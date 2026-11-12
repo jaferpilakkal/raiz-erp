@@ -20,8 +20,9 @@ milestone adds only business code.
 **Scope.** Private GitHub repo; `create-next-app` (TypeScript, App Router, Tailwind, ESLint); shadcn/ui init;
 Supabase CLI init with local stack; Drizzle + postgres.js wired to the local DB; drizzle-kit → `supabase/migrations`
 (verify the Supabase CLI tolerates drizzle's `meta/` folder, ADR-009); `lib/env.ts`; migration 1: `user_profile`,
-`staff_access`, `academic_year`, `institution`, `change_log` + audit trigger + RLS enablement, plus `REVOKE EXECUTE
-ON FUNCTION public.rls_auto_enable() FROM anon, authenticated` (platform function flagged by the security advisor);
+`staff_access`, `academic_year`, `institution`, `change_log` + audit trigger + RLS enablement, plus, if the platform function
+`public.rls_auto_enable()` exists, `REVOKE EXECUTE ON FUNCTION public.rls_auto_enable() FROM anon, authenticated`
+(flagged by the security advisor on the Sydney project; absent on the Mumbai one);
 `withActor`;
 Supabase Auth login page, `requireUser`, invite flow; `lib/authz` with the permission table and the role × action
 tests; `LockSection` component with a storybook-free demo page; Vitest, Playwright, GitHub Actions (lint, typecheck,

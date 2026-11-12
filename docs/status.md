@@ -3,11 +3,11 @@
 _Last updated: 12 Nov 2026. Keep this file short; it is read at the start of every session._
 
 ## Phase
-Phase 1 (Admission Portal). **M0 Skeleton built and verified locally; M1 Fee engine is next.**
+Phase 1 (Admission Portal). **M0 merged; M1 Fee engine in progress.**
 
 ## Done
 - Wireframe v1.0 final (11 Nov 2026), client-agreed decision log on screen 13.
-- Engineering foundation (12 Nov 2026): CLAUDE.md, requirements, data model, decisions (ADR-001 … ADR-013),
+- Engineering foundation (12 Nov 2026): CLAUDE.md, requirements, data model, decisions (ADR-001 … ADR-014),
   architecture, standards, workflow, roadmap.
 - Production Supabase project created (12 Nov 2026): **"Raiz ERP Production"**, ref `ajuktuguejaucjmuqvfw`,
   org "Raiz ERP", region `ap-south-1` (Mumbai), free plan, empty. Nothing has been pushed to it.
@@ -19,10 +19,14 @@ Phase 1 (Admission Portal). **M0 Skeleton built and verified locally; M1 Fee eng
   institutions, 3 fictional staff), CI, Prettier + pre-commit hook, Sentry (DSN optional). Verified locally: lint,
   typecheck, 51 unit, 6 integration, 5 e2e, build; anon Data API refused on every table. Details in roadmap notes.
 
+- M0 merged ([jaferpilakkal/raiz-erp#1](https://github.com/jaferpilakkal/raiz-erp/pull/1)); the first `e2e` job on
+  `main` passed.
+- **Merge flow** (12 Nov 2026, ADR-014): PRs open automatically and merge automatically after the user's approval
+  (label `approved` + CI `check` and `e2e` green). `e2e` now runs on every PR. Roadmap: every milestone M0–M9 has
+  "Done means" and "Tests" (M1 and M9 gained their Tests lines).
+
 ## In progress
-- M0 PR [jaferpilakkal/raiz-erp#1](https://github.com/jaferpilakkal/raiz-erp/pull/1) (`m0-skeleton` → `main`): CI green
-  on the branch; waiting for the user to merge. After the merge, check the first `e2e` job on `main` (it only runs
-  there and has not run in CI yet).
+- M1 Fee engine on branch `m1-fee-engine` (separate session).
 
 ## Next
 1. **M1 Fee engine** (`lib/fees`, pure, golden tests). See `docs/roadmap.md`.

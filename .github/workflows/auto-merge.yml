@@ -1,0 +1,50 @@
+name: Auto-merge
+
+# Merges a PR once the user has approved it (label "approved") and CI is green (ADR-014).
+# GitHub's own auto-merge and branch protection need GitHub Pro for a private repo; this is the same gate.
+on:
+  pull_request:
+    types: [labeled]
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+
+permissions:
+  contents: write
+  pull-requests: write
+  actions: write # dispatch CI on main after the merge
+  checks: read
+  statuses: read
+
+concurrency:
+  group: auto-merge-${{ github.event.pull_request.head.ref || github.event.workflow_run.head_branch }}
+
+jobs:
+  merge:
+    if: >-
+      (github.event_name == 'pull_request' && github.event.label.name == 'approved') ||
+      (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.head_branch != 'main')
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      PR: ${{ github.event.pull_request.number || github.event.workflow_run.head_branch }}
+    steps:
+      - name: Merge when approved and every check is green
+        run: |
+          approved=$(gh pr view "$PR" --json state,labels \
+            --jq 'select(.state == "OPEN") | any(.labels[]; .name == "approved")' || true)
+          [ "$approved" = "true" ] || { echo "Not an open PR labelled approved; nothing to do."; exit 0; }
+
+          # Every other check passed or was skipped, and CI's check and e2e jobs actually passed.
+          green=$(gh pr checks "$PR" --json name,workflow,bucket --jq '
+            [.[] | select(.workflow != "Auto-merge")] as $c
+            | ($c | all(.bucket == "pass" or .bucket == "skipping"))
+              and ([$c[] | select(.workflow == "CI" and .bucket == "pass") | .name]
+                   | any(. == "check") and any(. == "e2e"))' || true)
+          [ "$green" = "true" ] || { echo "Checks not all green yet; the next CI completion retries."; exit 0; }
+
+          gh pr merge "$PR" --merge
+          # A merge made with GITHUB_TOKEN triggers no push workflows, so run CI on main explicitly.
+          gh workflow run ci.yml --ref main

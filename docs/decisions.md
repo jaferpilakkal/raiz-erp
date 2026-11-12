@@ -269,3 +269,17 @@ holds the docs and the initial commit only.
    sibling → fees → approve → letter PDF → allocate → cards PDF — plus the lock switch (unlock, save, relock,
    activity log entry) and the "no 'edit' wording" sweep (a test greps rendered pages for the word).
 Coverage targets are per module, not global: 100% of `lib/fees`, `lib/authz`, `lib/workflows/transitions`.
+
+---
+
+## ADR-014 — PRs open automatically and merge automatically after the user's approval
+**Status:** Accepted · **Date:** 12 Nov 2026
+
+**Decision.** The agent opens a PR as soon as a milestone passes its local Definition of done. The user approves in
+chat or with the `approved` label; `.github/workflows/auto-merge.yml` then merges (merge commit) once CI `check` and
+`e2e` have passed and no other check failed, and dispatches CI on `main` (a merge made with `GITHUB_TOKEN` triggers no
+push workflows). `e2e` therefore runs on every PR, not only on `main`.
+**Why not GitHub's own auto-merge.** On GitHub Free, a private repository has neither auto-merge nor branch
+protection (API answers 403 "Upgrade to GitHub Pro"). A self-approval on GitHub is impossible for the PR author, so
+a label carries the approval. Limit: nothing stops a hand merge of a red PR; the workflow rule forbids it. Upgrade
+path: GitHub Pro (about USD 4/month) adds enforced required checks; then switch to native auto-merge.

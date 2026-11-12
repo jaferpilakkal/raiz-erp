@@ -1,0 +1,243 @@
+import { describe, expect, it } from "vitest";
+import { computeFeePlan, tuitionBreakdown } from "../index";
+import type { Discount, FeeInput } from "../types";
+import { aisha, daniel, hannah, lcGrade7, sibling } from "../../../tests/factories";
+
+const officer = (name: string, percent: number, flat: number): Discount => ({ kind: "officer", name, percent, flat });
+const letter = (input: FeeInput) => computeFeePlan(input).letter.map((l) => `${l.label}: ${l.value}`);
+
+describe("tuition goldens (data-model §7, FEE QUOTATIONS sheet)", () => {
+  const cases: [string, number, Discount[], number, [number, number, number]][] = [
+    ["G1–6 new", 6500, [], 6500, [1950, 2600, 1950]],
+    ["G1–6 new + sibling", 6500, [sibling], 5850, [1755, 2340, 1755]],
+    ["G7–9 new", 6800, [], 6800, [2040, 2720, 2040]],
+    ["G7–9 new + sibling", 6800, [sibling], 6120, [1836, 2448, 1836]],
+    ["G7–9 re-registration", 6300, [], 6300, [1890, 2520, 1890]],
+    ["G7–9 re-reg + sibling", 6300, [sibling], 5670, [1701, 2268, 1701]],
+    [
+      "G7 re-reg + sibling 10% + Staff child 5% + AED 100",
+      6300,
+      [sibling, officer("Staff child", 5, 100)],
+      5255,
+      [1577, 2102, 1576],
+    ],
+    ["KG (Raiz Buds) new", 6000, [], 6000, [1800, 2400, 1800]],
+  ];
+  for (const [name, annual, discounts, net, terms] of cases) {
+    it(name, () => {
+      const t = tuitionBreakdown(annual, discounts);
+      expect(t.net).toBe(net);
+      expect(t.terms).toEqual(terms);
+    });
+  }
+
+  it("works out the combined discount as the wireframe shows it", () => {
+    expect(tuitionBreakdown(6300, [sibling, officer("Staff child", 5, 100)])).toEqual({
+      annual: 6300,
+      totalPercent: 15,
+      percentAmount: 945,
+      flatAmount: 100,
+      net: 5255,
+      terms: [1577, 2102, 1576],
+    });
+  });
+});
+
+describe("rounding: whole dirhams, halves up, term 3 takes the remainder", () => {
+  it("percent amount rounds a half up and below a half down", () => {
+    expect(tuitionBreakdown(6350, [officer("Test", 1, 0)]).percentAmount).toBe(64); // 63.5
+    expect(tuitionBreakdown(6349, [officer("Test", 1, 0)]).percentAmount).toBe(63); // 63.49
+  });
+  it("terms 1 and 2 round to the nearest dirham", () => {
+    expect(tuitionBreakdown(5258).terms).toEqual([1577, 2103, 1578]); // 1577.4, 2103.2
+    expect(tuitionBreakdown(5254).terms).toEqual([1576, 2102, 1576]); // 1576.2, 2101.6
+  });
+  it("the three terms always add up to net and are never negative", () => {
+    for (let net = 0; net <= 20000; net++) {
+      const [t1, t2, t3] = tuitionBreakdown(net).terms;
+      if (t1 + t2 + t3 !== net || t3 < 0) expect.fail(`net ${net} split ${t1}/${t2}/${t3}`);
+    }
+  });
+});
+
+describe("whole-plan goldens from the wireframe", () => {
+  it("Aisha: GRADE-7 re-reg, uniform 0, robotics 50 × 10, Baniyas, sibling + Staff child = 9,655", () => {
+    const plan = computeFeePlan(aisha);
+    expect(plan.totals).toEqual({
+      oneTime: 600,
+      monthlyPerMonth: 380,
+      monthlyPerYear: 3800,
+      tuition: 5255,
+      year: 9655,
+    });
+    expect(plan.yearly).toEqual([
+      { when: "On admission", months: null, tuition: null, monthly: null, total: 600 },
+      { when: "Term 1", months: 3, tuition: 1577, monthly: 1140, total: 2717 },
+      { when: "Term 2", months: 4, tuition: 2102, monthly: 1520, total: 3622 },
+      { when: "Term 3", months: 3, tuition: 1576, monthly: 1140, total: 2716 },
+      { when: "Year", months: 10, tuition: 5255, monthly: 3800, total: 9655 },
+    ]);
+    expect(letter(aisha)).toEqual([
+      "Registration fee: 0",
+      "Books & activity fee: 600",
+      "Uniform fee: 0",
+      "Transportation fee / year: 3,300",
+      "Robotics club fee / year: 500",
+      "Term 1 fee: 1,577",
+      "Term 2 fee: 2,102",
+      "Term 3 fee: 1,576",
+      "Total tuition fee: 5,255",
+      "Total fee: 9,655",
+      "Sibling discount: 10% on tuition fee",
+      "Staff child discount: 5% + AED 100 on tuition fee",
+    ]);
+    expect(plan.warnings).toEqual([]);
+  });
+
+  it("Aisha's lines: changed amounts keep the standard figure, added lines are flagged", () => {
+    const byKey = Object.fromEntries(computeFeePlan(aisha).lines.map((l) => [l.key, l]));
+    expect(Object.keys(byKey)).toEqual(["registration", "books", "uniform", "robotics", "transport", "tuition"]);
+    expect(byKey.registration).toMatchObject({ amount: 0, standardAmount: 0, overridden: false, annual: 0 });
+    expect(byKey.uniform).toMatchObject({ amount: 0, standardAmount: 350, overridden: true, added: false });
+    expect(byKey.robotics).toMatchObject({ kind: "fee_type", amount: 50, annual: 500, added: true });
+    expect(byKey.transport).toMatchObject({ amount: 330, annual: 3300, area: "Baniyas", label: "Transportation fee" });
+    expect(byKey.tuition).toMatchObject({ basis: "termly", amount: 6300, standardAmount: 6300, annual: 5255 });
+  });
+
+  it("Daniel: KG-1 new, 200 + 400 + 300 + 6,000 + Al Wathba 3,800 = 10,700", () => {
+    expect(computeFeePlan(daniel).totals.year).toBe(10700);
+    expect(letter(daniel)).toEqual([
+      "Registration fee: 200",
+      "Books & activity fee: 400",
+      "Uniform fee: 300",
+      "Transportation fee / year: 3,800",
+      "Term 1 fee: 1,800",
+      "Term 2 fee: 2,400",
+      "Term 3 fee: 1,800",
+      "Total tuition fee: 6,000",
+      "Total fee: 10,700",
+    ]);
+  });
+
+  it("Hannah: GRADE-7 re-reg, no transport, no discount, 0 + 600 + 350 + 6,300 = 7,250", () => {
+    const plan = computeFeePlan(hannah);
+    expect(plan.totals.year).toBe(7250);
+    expect(plan.lines.map((l) => l.key)).toEqual(["registration", "books", "uniform", "tuition"]);
+    expect(letter(hannah)).toEqual([
+      "Registration fee: 0",
+      "Books & activity fee: 600",
+      "Uniform fee: 350",
+      "Term 1 fee: 1,890",
+      "Term 2 fee: 2,520",
+      "Term 3 fee: 1,890",
+      "Total tuition fee: 6,300",
+      "Total fee: 7,250",
+    ]);
+  });
+
+  it("on admission plus the three terms always equals the year", () => {
+    for (const input of [aisha, daniel, hannah]) {
+      const rows = computeFeePlan(input).yearly;
+      expect(rows.slice(0, 4).reduce((s, r) => s + r.total, 0)).toBe(rows[4].total);
+    }
+  });
+});
+
+describe("discounts", () => {
+  it("a discount left at 0% and AED 0 prints nothing", () => {
+    expect(letter({ ...hannah, discounts: [officer("Staff child", 0, 0)] })).toEqual(letter(hannah));
+  });
+  it("a flat-only discount prints the amount", () => {
+    expect(letter({ ...hannah, discounts: [officer("Hardship", 0, 1000)] }).at(-1)).toBe(
+      "Hardship discount: AED 1,000 on tuition fee",
+    );
+  });
+  it("percents summing over 100 make tuition 0 and warn", () => {
+    const plan = computeFeePlan({ ...hannah, discounts: [sibling, officer("Scholarship", 95, 0)] });
+    expect(plan.tuition).toMatchObject({ totalPercent: 105, net: 0, terms: [0, 0, 0] });
+    expect(plan.totals.year).toBe(950);
+    expect(plan.warnings).toEqual(["percent_over_100", "discount_exceeds_tuition"]);
+  });
+  it("a flat amount larger than tuition makes tuition 0 and warns", () => {
+    const plan = computeFeePlan({ ...hannah, discounts: [officer("Scholarship", 0, 7000)] });
+    expect(plan.tuition.net).toBe(0);
+    expect(plan.warnings).toEqual(["discount_exceeds_tuition"]);
+  });
+  it("discounts apply to an overridden tuition", () => {
+    const line = computeFeePlan({ ...hannah, diff: { overrides: { tuition: 5000 } }, discounts: [sibling] }).lines.at(
+      -1,
+    );
+    expect(line).toMatchObject({ amount: 5000, standardAmount: 6300, overridden: true, annual: 4500 });
+  });
+});
+
+describe("structure and the student's own changes", () => {
+  it("new admissions pay registration and the new tuition rate", () => {
+    const plan = computeFeePlan({ structure: lcGrade7, admissionType: "new", transport: null });
+    expect(plan.lines[0]).toMatchObject({ key: "registration", amount: 200, standardAmount: 200 });
+    expect(plan.tuition.annual).toBe(6800);
+    expect(plan.totals.year).toBe(7950);
+  });
+  it("a removed line is absent from lines, totals and the letter", () => {
+    const plan = computeFeePlan({ ...hannah, diff: { removed: ["uniform"] } });
+    expect(plan.lines.map((l) => l.key)).not.toContain("uniform");
+    expect(plan.totals.year).toBe(6900);
+    expect(plan.letter.map((l) => l.label)).not.toContain("Uniform fee");
+  });
+  it("removing transport drops it from the monthly fees", () => {
+    const plan = computeFeePlan({ ...aisha, diff: { ...aisha.diff, removed: ["transport"] } });
+    expect(plan.totals).toMatchObject({ monthlyPerMonth: 50, year: 6355 });
+  });
+  it("tuition cannot be removed", () => {
+    expect(() => computeFeePlan({ ...hannah, diff: { removed: ["tuition"] } })).toThrow(/tuition/i);
+  });
+  it("a selected fee type appears only once set for the student", () => {
+    expect(computeFeePlan(hannah).lines.map((l) => l.key)).not.toContain("robotics");
+  });
+  it("changes to lines the structure no longer has are ignored", () => {
+    expect(computeFeePlan({ ...hannah, diff: { overrides: { exam: 150 }, removed: ["gone"] } }).totals.year).toBe(7250);
+  });
+  it("unchanged lines follow a structure change; changed lines keep the student's amount", () => {
+    const structure = { ...lcGrade7, feeTypes: lcGrade7.feeTypes.map((f) => ({ ...f, amount: f.amount + 50 })) };
+    const byKey = Object.fromEntries(computeFeePlan({ ...aisha, structure }).lines.map((l) => [l.key, l]));
+    expect(byKey.books).toMatchObject({ amount: 650, overridden: false });
+    expect(byKey.uniform).toMatchObject({ amount: 0, standardAmount: 400, overridden: true });
+  });
+  it("one-off lines: one-time with the fees on admission, monthly × 10 after transport on the letter", () => {
+    const plan = computeFeePlan({
+      ...daniel,
+      diff: {
+        added: [
+          { key: "lunch", label: "Lunch fee", basis: "monthly", amount: 120 },
+          { key: "trip", label: "School trip fee", basis: "one_time", amount: 250 },
+        ],
+      },
+    });
+    expect(plan.lines.find((l) => l.key === "lunch")).toMatchObject({
+      kind: "adhoc",
+      annual: 1200,
+      standardAmount: null,
+      added: true,
+    });
+    expect(plan.totals).toMatchObject({ oneTime: 1150, monthlyPerMonth: 500, year: 10700 + 250 + 1200 });
+    expect(plan.letter.slice(0, 6).map((l) => l.label)).toEqual([
+      "Registration fee",
+      "Books & activity fee",
+      "Uniform fee",
+      "School trip fee",
+      "Transportation fee / year",
+      "Lunch fee / year",
+    ]);
+  });
+  it("two lines with the same key are refused", () => {
+    const added = [{ key: "books", label: "Books", basis: "one_time" as const, amount: 1 }];
+    expect(() => computeFeePlan({ ...hannah, diff: { added } })).toThrow(/duplicate/i);
+  });
+  it.each([
+    ["a fractional override", { ...hannah, diff: { overrides: { books: 99.5 } } }],
+    ["a negative transport rate", { ...hannah, transport: { area: "Baniyas", monthly: -330 } }],
+    ["a fractional percent", { ...hannah, discounts: [officer("Test", 2.5, 0)] }],
+  ])("refuses %s (whole dirhams only)", (_, input) => {
+    expect(() => computeFeePlan(input)).toThrow(RangeError);
+  });
+});

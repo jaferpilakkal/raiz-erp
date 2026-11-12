@@ -199,6 +199,7 @@ Added by engineering (12 Nov 2026):
 - Display timezone Asia/Dubai; admission date is a calendar date.
 - Change status (screen 12) is done by admission officers and the super admin; coordinators allocate divisions but do
   not change enrolment status (permission table in `lib/authz`, M0).
+- A student who does not take transport gets no "Transportation fee / year" line on the letter (M1; not drawn).
 
 ## 6. Open questions
 For the client (ask at the v1.0 review; defaults in brackets are what we build until answered):
@@ -218,6 +219,8 @@ For the client (ask at the v1.0 review; defaults in brackets are what we build u
 10. Data retention: rejected applications and their photos purged after 12 months [default proposal]; withdrawn
     students kept.
 11. Term month labels only appear in the yearly fee table ("3 months", "4 months"); confirm no dates are printed.
+12. KG re-registration tuition: FEE DETAILS says 6,000 (1,800 · 2,400 · 1,800), but the KG quote tab of FEE QUOTATIONS
+    shows re-registration as 1,800 · 2,000 · 1,800 = 5,600. Which is right [default: 6,000, the FEE DETAILS figure]?
 
 For the user (engineering): see `docs/status.md` → Decisions pending.
 

@@ -20,6 +20,18 @@ describe("no unguarded action (ADR-003)", () => {
   }
 });
 
+describe("fee engine is pure (M1)", () => {
+  it("lib/fees imports only its own files: no lib/db, no I/O", () => {
+    for (const { f, src } of read("lib/fees")) {
+      const imports = [...src.matchAll(/\bfrom\s+["']([^"']+)["']|\b(?:import|require)\s*\(\s*["']([^"']+)["']/g)];
+      expect(
+        imports.map((m) => m[1] ?? m[2]).filter((p) => !p.startsWith("./")),
+        `lib/fees/${f}`,
+      ).toEqual([]);
+    }
+  });
+});
+
 describe("every write path sets an actor", () => {
   it("actions and workflows never write through the global db()", () => {
     for (const dir of ["lib/actions", "lib/workflows"]) {

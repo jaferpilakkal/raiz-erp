@@ -203,6 +203,13 @@ Baniyas 330 × 10, registration 0, tuition 5,255) = **9,655**, yearly 600 / 2,71
 0 + 600 + 350 + 6,300) = **7,250**. Plus: no discount → no discount lines; 0% + AED 0 → no line; percents summing
 over 100 → net 0 and a warning; removed line absent from totals and letter.
 
+Built in M1 (`lib/fees`, types in `lib/fees/types.ts`, fixtures in `tests/factories.ts`). Decisions made while
+building it: a `selected` fee type joins a student's plan when an amount is set for it (an override row), so the M5
+mapping is rows → `overrides` / `removed` / `added`; an override or removal for a line the structure no longer has is
+ignored; a student without transport has no transport line (none on the letter); the letter's fee particulars run
+one-time fees, then "Transportation fee / year", then other monthly fees "/ year", then terms 1–3, total tuition,
+total fee, then one line per discount given; warnings are `percent_over_100` and `discount_exceeds_tuition`.
+
 ## 8. Identity and sensitive data
 - `emirates_id` is stored as entered (format `784-YYYY-NNNNNNN-N`, validated) and shown masked in lists; shown in full
   on the record and the letter only.

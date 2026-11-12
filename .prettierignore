@@ -1,0 +1,8 @@
+node_modules
+.next
+pnpm-lock.yaml
+supabase/migrations
+docs
+AGENTS.md
+CLAUDE.md
+README.md

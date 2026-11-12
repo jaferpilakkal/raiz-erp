@@ -1,0 +1,60 @@
+export type Role = "super_admin" | "admission_officer" | "academic_coordinator";
+
+export type AuthUser = { id: string; role: Role; isActive: boolean; institutionIds: readonly string[] };
+
+export const ACTIONS = [
+  "application.review",
+  "application.approve",
+  "application.unlock.details",
+  "feePlan.unlock",
+  "discount.unlock",
+  "division.manage",
+  "enrolment.allocate",
+  "enrolment.changeStatus",
+  "masters.manage",
+  "staffAccess.manage",
+  "sibling.search",
+  "student.unlock.details",
+  "document.read",
+] as const;
+export type Action = (typeof ACTIONS)[number];
+
+/** Actions that apply to every institution (no scope needed). */
+const GLOBAL: ReadonlySet<Action> = new Set(["sibling.search", "masters.manage", "staffAccess.manage"]);
+
+const officer: Action[] = [
+  "application.review",
+  "application.approve",
+  "application.unlock.details",
+  "feePlan.unlock",
+  "discount.unlock",
+  "enrolment.changeStatus", // assumption: officers own status changes (requirements §5)
+  "sibling.search",
+  "student.unlock.details",
+  "document.read",
+];
+const coordinator: Action[] = ["division.manage", "enrolment.allocate", "student.unlock.details", "document.read"];
+
+export const can: Record<Role, ReadonlySet<Action>> = {
+  super_admin: new Set(ACTIONS),
+  admission_officer: new Set(officer),
+  academic_coordinator: new Set(coordinator),
+};
+
+export type AuthzError = { code: "inactive" | "forbidden" | "out_of_scope"; action: Action };
+export type AuthzResult = { ok: true } | { ok: false; error: AuthzError };
+
+export function authorize(user: AuthUser, action: Action, scope?: { institutionId: string }): AuthzResult {
+  if (!user.isActive) return { ok: false, error: { code: "inactive", action } };
+  if (!can[user.role].has(action)) return { ok: false, error: { code: "forbidden", action } };
+  if (user.role === "super_admin" || GLOBAL.has(action)) return { ok: true };
+  if (!scope || !user.institutionIds.includes(scope.institutionId)) {
+    return { ok: false, error: { code: "out_of_scope", action } };
+  }
+  return { ok: true };
+}
+
+/** Institution ids a user may list; null means all (super admin). */
+export function institutionsFor(user: AuthUser): readonly string[] | null {
+  return user.role === "super_admin" ? null : user.institutionIds;
+}

@@ -85,7 +85,7 @@ joins. Migrations per ADR-009. `withActor(actorId, reason, fn)` = `db.transactio
 select set_config('app.actor_id', ${actorId}, true), set_config('app.reason', ${reason}, true)`); return fn(tx) })`.
 Every write path receives `tx`, never the global `db`. Reads outside transactions use `db` directly.
 
-Local development uses the Supabase CLI stack (Docker): Postgres on 54322, Studio on 54323, Auth and Storage
+Local development uses the Supabase CLI stack (Docker): Postgres on 44322, Studio on 44323, Auth and Storage
 emulated. `pnpm db:reset` rebuilds from migrations and `supabase/seed.sql` (fictional data: both institutions, the
 real fee structure from §4.5 of requirements, zones, three staff users, a few fictional applications).
 
@@ -136,8 +136,9 @@ the integration test suite, re-issue nothing (documents are versioned rows). Dri
 
 ## 13. Allowed dependencies (add to this list before adding to package.json)
 Runtime: `next`, `react`, `react-dom`, `@supabase/ssr`, `@supabase/supabase-js`, `drizzle-orm`, `postgres`, `zod`,
-`react-hook-form`, `@hookform/resolvers`, `tailwindcss`, shadcn/ui components (copied in, Radix primitives),
-`lucide-react`, `@tanstack/react-table`, `@react-pdf/renderer`, `qrcode`, `sharp`, `date-fns` + `date-fns-tz`,
+`react-hook-form`, `@hookform/resolvers`, `tailwindcss`, shadcn/ui components (copied in, Radix primitives; its
+support packages `radix-ui`, `class-variance-authority`, `cn`, `tw-animate-css` and `shadcn` for its base CSS, added
+by `shadcn init -b radix` at M0), `lucide-react`, `@tanstack/react-table`, `@react-pdf/renderer`, `qrcode`, `sharp`, `date-fns` + `date-fns-tz`,
 `pino`, `@sentry/nextjs`. Dev: `typescript`, `eslint`, `eslint-config-next`, `prettier`, `vitest`,
 `@playwright/test`, `drizzle-kit`, `supabase` (CLI), `tsx`. Anything else needs a line here and a reason.
 

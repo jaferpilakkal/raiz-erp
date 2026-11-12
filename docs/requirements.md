@@ -197,6 +197,8 @@ Added by engineering (12 Nov 2026):
 - A verified sibling who later withdraws does not change an already approved (frozen) fee plan.
 - Transport zones are priced per institution + year; if Raiz Global offers transport, its zones are entered separately.
 - Display timezone Asia/Dubai; admission date is a calendar date.
+- Change status (screen 12) is done by admission officers and the super admin; coordinators allocate divisions but do
+  not change enrolment status (permission table in `lib/authz`, M0).
 
 ## 6. Open questions
 For the client (ask at the v1.0 review; defaults in brackets are what we build until answered):

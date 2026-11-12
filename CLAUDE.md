@@ -87,4 +87,5 @@ Playwright · GitHub Actions · Vercel. Region: Supabase `ap-south-1` (Mumbai), 
 
 ## Commands
 Defined at M0: `pnpm dev`, `pnpm typecheck`, `pnpm lint`, `pnpm test` (unit), `pnpm test:int` (needs local Supabase),
-`pnpm e2e`, `pnpm db:generate`, `pnpm db:reset`, `pnpm db:push`. Until M0 lands there is no code to run.
+`pnpm e2e`, `pnpm db:generate`, `pnpm db:reset`, `pnpm db:push`. Local stack: `pnpm exec supabase start` (ports 443xx);
+`.env.local` comes from `pnpm exec supabase status -o env` (see `.env.example`). Seed staff password is in `supabase/seed.sql`.

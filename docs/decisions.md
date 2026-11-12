@@ -205,17 +205,16 @@ generated SQL into `supabase/migrations` with a script.
 **Facts.** The Supabase org "Raiz Learning Centre" is on the **free plan** (no backups, pauses after a week idle).
 Its only project holds a March 2026 prototype (19 tables, single-institution model, RLS off, no migration history,
 one test row each). No local source for that prototype was found on this machine. A second org **"Raiz ERP"** (free plan)
-holds the project **"Raiz ERP Project"** (ref `rnnndjssawuvvqotqgte`, created 10 Nov 2026, Postgres 17.11, empty
-public schema, no buckets, no migrations — verified 12 Nov 2026). It was created in **`ap-southeast-2` (Sydney)**;
-the only security advisor finding is the platform function `public.rls_auto_enable()` being executable by `anon`
-and `authenticated` (revoked in M0's first migration).
+held the project "Raiz ERP Project" (ref `rnnndjssawuvvqotqgte`, created 10 Nov 2026) in **`ap-southeast-2`
+(Sydney)**, about 200 ms from Abu Dhabi. A region cannot be changed in place, so on 12 Nov 2026 the user had it paused
+(pending deletion) and **"Raiz ERP Production"** (ref `ajuktuguejaucjmuqvfw`) created in `ap-south-1` through the
+connector. New Supabase projects ship a platform function `public.rls_auto_enable()` executable by `anon` and
+`authenticated` (security advisor warning); M0's first migration revokes that.
 
 **Decision.** (production target decided by the user; plan tier still proposed)
 - **Local:** Supabase CLI stack in Docker (`supabase start`) for development and integration tests. No shared dev DB.
-- **Production:** the project **"Raiz ERP Project"** in org **"Raiz ERP"**. Region: it should be `ap-south-1`
-  (Mumbai, ~40 ms from Abu Dhabi) rather than the current `ap-southeast-2` (Sydney, ~200 ms); because a region cannot
-  be changed in place, the recommendation is to delete and recreate the (still empty) project in Mumbai before M0's
-  remote steps (pending the user, see status.md). Upgrade to **Pro** before any real data enters it (daily backups,
+- **Production:** **"Raiz ERP Production"** (ref `ajuktuguejaucjmuqvfw`) in org **"Raiz ERP"**, region
+  `ap-south-1` (Mumbai, ~40 ms from Abu Dhabi). Upgrade to **Pro** before any real data enters it (daily backups,
   7-day retention, no pausing; add PITR if the client wants finer recovery). The prototype project in the old org is
   never used by this product (rule in CLAUDE.md); enable RLS on its tables or pause it, since its anon key exposes
   test data today.

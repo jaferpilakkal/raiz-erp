@@ -20,7 +20,9 @@ milestone adds only business code.
 **Scope.** Private GitHub repo; `create-next-app` (TypeScript, App Router, Tailwind, ESLint); shadcn/ui init;
 Supabase CLI init with local stack; Drizzle + postgres.js wired to the local DB; drizzle-kit → `supabase/migrations`
 (verify the Supabase CLI tolerates drizzle's `meta/` folder, ADR-009); `lib/env.ts`; migration 1: `user_profile`,
-`staff_access`, `academic_year`, `institution`, `change_log` + audit trigger + RLS enablement; `withActor`;
+`staff_access`, `academic_year`, `institution`, `change_log` + audit trigger + RLS enablement, plus `REVOKE EXECUTE
+ON FUNCTION public.rls_auto_enable() FROM anon, authenticated` (platform function flagged by the security advisor);
+`withActor`;
 Supabase Auth login page, `requireUser`, invite flow; `lib/authz` with the permission table and the role × action
 tests; `LockSection` component with a storybook-free demo page; Vitest, Playwright, GitHub Actions (lint, typecheck,
 unit, integration, build); Prettier + pre-commit hook; Sentry SDK (DSN optional); seed with two institutions and
@@ -157,7 +159,7 @@ arrives; the sheet for a division of 18 has 18 cards over 3 pages; OT card shows
 **Prerequisites.** M6, M8. User decisions on plans (ADR-010).
 **Scope.** Screen 12 students list and Change status action (transitions, reason, effective date, student status
 follow-through, withdrawn → letter unaffected). Slice 8 carry-over: manual entry with backdated admission date for the
-handful already issued letters (default per requirements §6 Q5). Production Supabase project "Raizn ERP Project"
+handful already issued letters (default per requirements §6 Q5). Production Supabase project "Raiz ERP Project"
 (org "Raiz ERP": verify region and empty schema, upgrade to Pro), RLS/Data API settings, custom SMTP, Vercel Pro,
 environment variables, migration workflow, Sentry project, weekly backup job +
 restore drill, retention job for rejected applications, security review pass (`/security-review`), performance

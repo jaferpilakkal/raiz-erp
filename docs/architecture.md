@@ -119,7 +119,7 @@ PDF cache). All access via server-created signed URLs with a 5-minute TTL; nothi
 | `SENTRY_DSN` | server + client | |
 | `APP_TIMEZONE=Asia/Dubai` | server | display formatting |
 `.env.example` lists every variable with a placeholder; `lib/env.ts` validates them with zod at boot so a missing
-secret fails fast. Environments: `local` (CLI stack), `production` (Supabase project "Raizn ERP Project" in org
+secret fails fast. Environments: `local` (CLI stack), `production` (Supabase project "Raiz ERP Project" in org
 "Raiz ERP" + Vercel). Staging is added when the fee portal starts (ADR-010).
 
 ## 11. Deployment

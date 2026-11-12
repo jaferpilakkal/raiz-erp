@@ -119,8 +119,8 @@ PDF cache). All access via server-created signed URLs with a 5-minute TTL; nothi
 | `SENTRY_DSN` | server + client | |
 | `APP_TIMEZONE=Asia/Dubai` | server | display formatting |
 `.env.example` lists every variable with a placeholder; `lib/env.ts` validates them with zod at boot so a missing
-secret fails fast. Environments: `local` (CLI stack), `production` (new Supabase project + Vercel). Staging is added
-when the fee portal starts (ADR-010).
+secret fails fast. Environments: `local` (CLI stack), `production` (Supabase project "Raizn ERP Project" in org
+"Raiz ERP" + Vercel). Staging is added when the fee portal starts (ADR-010).
 
 ## 11. Deployment
 GitHub Actions: on every push — install, lint, typecheck, unit tests, integration tests against `supabase start`, build;

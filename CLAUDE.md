@@ -48,6 +48,10 @@ OT card generated) → student is Enrolled. Eight more portals follow; fee colle
   builders). Nothing is "done" until verified per `docs/standards.md` → Definition of done.
 - **Secrets** live in `.env.local` (git-ignored) and the hosting provider's env settings. Never commit, log, echo or
   paste them into chat.
+- **One Supabase project.** Production is the project **"Raizn ERP Project"** in the Supabase org **"Raiz ERP"**.
+  The project `cbtmudxrfhymrbzdzpag` ("raizlearningcentre@gmail.com's Project", org "Raiz Learning Centre") is an
+  abandoned 2026 prototype: never read from, write to, migrate or seed it, even if it is the only project a
+  connector can see.
 - **Ask the user before**: changing the architecture or a recorded decision, weakening any security control, changing
   a business rule, deleting or rewriting data, running anything against a remote database, adding a dependency not
   listed in `docs/architecture.md`.

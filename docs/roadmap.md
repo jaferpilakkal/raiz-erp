@@ -157,8 +157,9 @@ arrives; the sheet for a division of 18 has 18 cards over 3 pages; OT card shows
 **Prerequisites.** M6, M8. User decisions on plans (ADR-010).
 **Scope.** Screen 12 students list and Change status action (transitions, reason, effective date, student status
 follow-through, withdrawn → letter unaffected). Slice 8 carry-over: manual entry with backdated admission date for the
-handful already issued letters (default per requirements §6 Q5). Production Supabase project (Pro), RLS/Data API
-settings, custom SMTP, Vercel Pro, environment variables, migration workflow, Sentry project, weekly backup job +
+handful already issued letters (default per requirements §6 Q5). Production Supabase project "Raizn ERP Project"
+(org "Raiz ERP": verify region and empty schema, upgrade to Pro), RLS/Data API settings, custom SMTP, Vercel Pro,
+environment variables, migration workflow, Sentry project, weekly backup job +
 restore drill, retention job for rejected applications, security review pass (`/security-review`), performance
 sanity on the lists with 1,000 fictional applications, UAT script walked with the client on production before real
 data, super admin created, staff invited, go-live checklist signed.

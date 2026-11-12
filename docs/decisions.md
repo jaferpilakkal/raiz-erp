@@ -202,16 +202,19 @@ generated SQL into `supabase/migrations` with a script.
 ## ADR-010 — Environments, hosting, the prototype project, backups
 **Status:** Proposed — needs the user (cost, client account ownership) · **Date:** 12 Nov 2026
 
-**Facts.** The client's Supabase org "Raiz Learning Centre" is on the **free plan** (no backups, pauses after a week
-idle). Its only project holds a March 2026 prototype (19 tables, single-institution model, RLS off, no migration
-history, one test row each). No local source for that prototype was found on this machine.
+**Facts.** The Supabase org "Raiz Learning Centre" is on the **free plan** (no backups, pauses after a week idle).
+Its only project holds a March 2026 prototype (19 tables, single-institution model, RLS off, no migration history,
+one test row each). No local source for that prototype was found on this machine. A second org **"Raiz ERP"** with
+the project **"Raizn ERP Project"** exists per the user (12 Nov 2026); the Supabase connector in this environment is
+not authorised for it yet, so its region, plan and ref are unverified.
 
-**Decision (proposed).**
+**Decision.** (production target decided by the user; plan tier still proposed)
 - **Local:** Supabase CLI stack in Docker (`supabase start`) for development and integration tests. No shared dev DB.
-- **Production:** a **new** Supabase project `raiz-erp` in the client's org, region `ap-south-1`, created at M9
-  (go-live preparation), on **Pro** (daily backups, 7-day retention, no pausing; add PITR if the client wants
-  finer recovery). The prototype project is left untouched for the client to delete; until then, enable RLS on its
-  tables or pause it, since its anon key exposes test data today.
+- **Production:** the project **"Raizn ERP Project"** in org **"Raiz ERP"**. Verify at the first remote step: region
+  `ap-south-1`, empty `public` schema, Postgres 17; upgrade to **Pro** before any real data enters it (daily backups,
+  7-day retention, no pausing; add PITR if the client wants finer recovery). The prototype project in the old org is
+  never used by this product (rule in CLAUDE.md); enable RLS on its tables or pause it, since its anon key exposes
+  test data today.
 - **Staging:** none until go-live; UAT happens on the production project before real data enters it. After go-live, a
   Supabase preview branch or a second small project becomes staging when the fee portal starts.
 - **App hosting:** Vercel Pro (Hobby prohibits commercial use). Alternative if cost matters more than ops: a small VPS
@@ -222,8 +225,8 @@ history, one test row each). No local source for that prototype was found on thi
 - **Secrets:** `.env.local` locally (git-ignored), Vercel env for prod; the service role key and the DB URL exist only
   there; rotation documented in `architecture.md`.
 
-**Alternatives.** Reuse the prototype project by dropping its schema (saves nothing: free plan anyway, and it keeps a
-confusing name/history). Neon/Vercel Postgres (no auth/storage, loses the client's account). Self-host everything (ops).
+**Alternatives.** Reuse the prototype project by dropping its schema (rejected by the user: separate org and project
+instead). Neon/Vercel Postgres (no auth/storage, loses the client's account). Self-host everything (ops).
 
 ---
 

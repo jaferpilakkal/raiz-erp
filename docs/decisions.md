@@ -1,0 +1,265 @@
+# Architecture decision records
+
+One file, newest at the bottom. Status is **Accepted** (engineering lead decision, 12 Nov 2026, standing unless the
+user objects) or **Proposed** (needs the user because it affects cost, ownership or something only they can do).
+To change an accepted decision: add a new ADR that supersedes it; do not rewrite history.
+
+---
+
+## ADR-001 — Web stack: Next.js + TypeScript on Supabase, Drizzle ORM
+**Status:** Accepted · **Date:** 12 Nov 2026
+
+**Context.** Greenfield; no code. One developer working with AI agents. A small internal portal (a handful of staff,
+a few hundred students) plus one public form, growing into nine portals. The developer's other project uses Next.js,
+`@supabase/ssr`, zod and Tailwind; the client already owns a Supabase organisation with a Postgres 17 project in
+`ap-south-1` (Mumbai, the closest Supabase region to the UAE; Supabase offers no Middle East region). Installed
+locally: Node 24, pnpm, Docker, gh. Not installed: PHP, Supabase CLI (runs via `npx`).
+
+**Options.**
+| Option | Complexity | Cost | Fit | Familiarity (user + agents) |
+|---|---|---|---|---|
+| A. Next.js + Supabase + Drizzle | Medium | Low | Good: SSR forms, server actions, PDFs in Node | High / very high |
+| B. Django + HTMX + Postgres | Medium | Low | Very good for CRUD/admin; PDF via WeasyPrint | Low / high |
+| C. Laravel + Filament | Low–medium | Low | Excellent for ERPs | None (no PHP) / high |
+| D. Next.js + supabase-js only (no ORM, SQL functions for workflows) | Low at first | Low | Weak: no transactions from PostgREST; workflow logic ends up in plpgsql | High / high |
+| E. Self-hosted Postgres on a VPS + any of the above | High ops | Lowest | Backups, patching and auth become our job | Medium |
+
+**Decision.** A. Next.js (App Router, TypeScript strict), Supabase for Postgres, Auth and Storage, **Drizzle ORM
+with postgres.js** for all data access from the server, supabase-js only for Auth and Storage. zod for validation,
+Tailwind + shadcn/ui for UI, @react-pdf/renderer for documents, Vitest and Playwright for tests.
+
+**Why not D** (the user's habit): the approval step writes a student, guardians, an enrolment, a frozen fee plan, a
+document and the application status **atomically**. PostgREST cannot do multi-statement transactions; the logic
+would move into Postgres functions, which are harder to test and for agents to get right. Drizzle gives typed schema,
+plain SQL when needed and `db.transaction`. **Why not B/C:** stronger ERP frameworks, but they discard the user's
+environment, the client's existing Supabase account and the Next.js skills already installed.
+
+**Consequences.** Learn Drizzle (small surface). Two migration producers (drizzle-kit, hand-written SQL) must flow
+into one folder (ADR-009). Vercel serverless needs the Supabase connection pooler (transaction mode, `prepare:
+false`). Versions pinned at M0 (today: Next 16.4, React 19.3, Drizzle 0.45, zod 4, Tailwind 4, Vitest 5,
+Playwright 1.65, Supabase CLI 3.1).
+
+---
+
+## ADR-002 — All data access on the server; RLS on with no policies; Data API hidden
+**Status:** Accepted · **Date:** 12 Nov 2026
+
+**Context.** Supabase ships a public Data API (PostgREST) usable with the anon key from any browser. The March 2026
+prototype in the client's project has RLS disabled on all 19 tables: anyone with its anon key can read or modify every
+row. Our data is children's PII.
+
+**Options.** (1) Browser talks to Supabase with the anon key and RLS policies express authorization. (2) Server-only
+access through a pooled connection; RLS enabled with **no** policies so the Data API returns nothing; service role
+key never leaves the server. (3) Both (policies plus server).
+
+**Decision.** (2). Authorization lives in one TypeScript module (ADR-003). RLS is enabled on every table as a
+backstop with zero policies, and `public` is removed from the Data API's exposed schemas at project creation. Storage
+buckets are private; files are uploaded and served through the server (signed URLs, short TTL).
+
+**Why.** One place to reason about who may do what, testable in Vitest; no duplicated rules in SQL; the anon key
+becomes harmless. (1)/(3) are right for apps with many client-side readers; this is a staff portal with a server.
+
+**Consequences.** Every page is server-rendered or calls a server action; no client-side Supabase queries. If a
+future portal (parents, buses) needs realtime or offline, revisit with a new ADR.
+
+---
+
+## ADR-003 — Authorization: role × action × institution scope, one `authorize()`
+**Status:** Accepted · **Date:** 12 Nov 2026
+
+**Decision.** `lib/authz` exports a permission table `can[role][action]` and `authorize(user, action, scope)`.
+Scope is `{ institutionId }` for anything institution-bound; super admins pass every scope; officers and
+coordinators pass only institutions in `staff_access`. Actions are named after the wireframe: `application.review`,
+`application.approve`, `application.unlock.details`, `feePlan.unlock`, `discount.unlock`, `division.manage`,
+`enrolment.allocate`, `enrolment.changeStatus`, `masters.manage`, `staffAccess.manage`, `sibling.search`
+(all institutions, minimal fields), `student.unlock.details`. Coordinators get `student.unlock.details` and
+`division.manage` but not fee, discount or master unlocks (assumption on record in requirements §5).
+
+**Rule.** Every server action and mutating route handler calls `authorize()` before touching data; queries that list
+institution-scoped rows take the user's institution set from the same module. A test asserts every exported action
+has a permission check (the "no unguarded action" test).
+
+**Alternatives.** Row Level Security policies (rejected in ADR-002); per-route middleware only (too coarse: the
+institution scope is per record).
+
+---
+
+## ADR-004 — Audit log by database trigger, actor from a transaction setting
+**Status:** Accepted · **Date:** 12 Nov 2026
+
+**Context.** "Every unlock anywhere writes a ChangeLog entry: who, what, old value, new value, when." An
+application-side helper would be forgotten by someone (or some agent) eventually.
+
+**Decision.** One generic trigger function `audit_row_change()` attached to every business table (masters, application,
+student, guardian, enrolment, fee_plan, fee_plan_line, discount, division, staff_access, user_profile). It writes
+`change_log(table_name, row_id, action, old, new, changed_columns, actor_user_id, reason)` reading
+`current_setting('app.actor_id', true)` and `current_setting('app.reason', true)`. The app sets both with `SET LOCAL`
+at the start of every transaction through `withActor(userId, reason?, tx => …)`; writes outside `withActor` are
+recorded with a null actor and fail CI's integration test for "every write path sets an actor". `change_log` is
+append-only for the application role.
+
+**Alternatives.** `pgaudit` (session-level, not row values); app-side logging (bypassable); Supabase "insert_username"
+extension (no old/new values).
+
+**Consequences.** The Activity log tab reads `change_log` and diffs `old`/`new` for display. Document regeneration is
+*not* trigger-driven; it is called explicitly by `saveUnlocked` (ADR-008) so it runs after the transaction commits.
+
+---
+
+## ADR-005 — Money as integer AED; a pure fee engine with golden tests
+**Status:** Accepted · **Date:** 12 Nov 2026
+
+**Decision.** All amounts are `integer` dirhams in the database and `number` integers in TypeScript. No floats, no
+`numeric`, no fils in Phase 1. Rounding is integer arithmetic, half up (`floor((x × p + 50) / 100)`). The fee engine
+(`lib/fees`) is pure: it takes structure + enrolment facts + plan diff + discounts and returns lines, tuition terms,
+totals, the yearly table and the letter lines. It performs no I/O and is the only place fee arithmetic exists.
+Golden tests (data-model §7) are the acceptance test for slices 1 and 4 and run on every CI job.
+
+**Why.** The client checks figures against their sheet to the dirham. Floating point would eventually print 1,576.99.
+A pure module can be built and proven before any schema or UI exists (it is milestone M1).
+
+**Consequences.** The fee collection portal (VAT 5% on receipts) may need fils later; that will be a receipts-side
+decision with its own column types, not a change to Phase 1 plans.
+
+---
+
+## ADR-006 — Fee plan: diff until frozen, materialised at approval
+**Status:** Accepted · **Date:** 12 Nov 2026
+
+**Context.** Rules: each student has their own copy of fee lines; unchanged lines keep following the fee structure
+until approval; changed, removed and added lines are that student's alone; after approval the plan is frozen and only
+deliberate unlocks change it.
+
+**Options.** (a) Copy every structure line into the plan when the officer first opens fees, then re-sync unchanged
+lines whenever a master changes (background job or on-read reconciliation). (b) Store only the officer's deviations
+before approval; compute the effective plan as structure ⊕ deviations on every read; at approval write every effective
+line and set `frozen_at`.
+
+**Decision.** (b). No sync job, no stale copies, and "follows the structure" is literally true. After freezing, the
+plan is plain rows edited behind the switch. Discounts are rows (`sibling`, `officer`) on the plan.
+
+**Consequences.** Reading an unfrozen plan calls the fee engine (cheap: a few rows). The freeze writes
+`standard_amount` next to each line so staff see "standard 350" in grey forever.
+
+---
+
+## ADR-007 — Application is a separate record; Student and Enrolment are created at approval
+**Status:** Accepted · **Date:** 12 Nov 2026
+
+**Decision.** The public form writes an `application` only. Approval creates (or links, when the admission number
+already belongs to a student with no enrolment this year) the `student`, its `guardian` rows and the `enrolment`, in
+one transaction (data-model §6). Pre-approval corrections behind the switch change the application; post-approval
+ones change the student/enrolment. The Details tab reads from whichever is current.
+
+**Alternatives.** Creating student + enrolment at submission (one status machine, simpler reads) was rejected: spam and
+rejected forms would become students, duplicate submissions would become duplicate students, and the sibling search
+would need extra filtering. A JSON "form_data" blob instead of typed columns was rejected because the submissions list
+filters on grade, type, transport and sibling claim.
+
+**Consequence.** Form fields exist on both `application` and `student`/`guardian`. One zod schema
+(`lib/validators/admissionForm.ts`) and one mapping function keep them aligned; a test asserts the mapping covers
+every form field.
+
+---
+
+## ADR-008 — Documents are versioned JSON snapshots rendered to PDF on demand
+**Status:** Accepted · **Date:** 12 Nov 2026
+
+**Context.** Letter, ID card and OT card are generated by completing a step, versioned, old versions kept, regenerated
+when a printed detail changes. Hosting is serverless; headless Chromium is heavy there.
+
+**Decision.** `document.snapshot` holds exactly what the template prints (already formatted). `content_hash` decides
+whether a change produces a new version (`refreshDocuments` rebuilds snapshots and inserts only on change). Rendering
+uses `@react-pdf/renderer` in a route handler (`/api/documents/[id]`), QR codes via the `qrcode` package with the
+admission number as payload. PDFs may be cached to private Storage (`pdf_path`) but the snapshot is the record of
+truth. Card sheets (A4, 8 per sheet) are a react-pdf layout over the division's current card snapshots.
+
+**Alternatives.** Puppeteer/Playwright HTML→PDF (needs Chromium on Vercel: cold starts, size limits); browser print of
+an HTML page (fine for a class list, but no stored versions); storing only PDFs (not diffable, regeneration rules
+become fuzzy).
+
+**Consequence.** Templates carry a `template_version`; a template change does not retroactively rewrite old snapshots.
+
+---
+
+## ADR-009 — Migrations: drizzle-kit generates, Supabase CLI applies, MCP tools only read
+**Status:** Accepted · **Date:** 12 Nov 2026
+
+**Decision.** Schema is authored in `lib/db/schema/*.ts`. `drizzle-kit generate` (configured with
+`migrations.prefix: "supabase"` and `out: "./supabase/migrations"`) produces timestamped SQL files the Supabase CLI
+understands. Triggers, RLS enablement, composite FKs and partial indexes are added as custom SQL migrations in the same
+folder (`drizzle-kit generate --custom`). Locally `supabase db reset` rebuilds from migrations + `seed.sql`; remotely
+`supabase db push` applies pending files (from CI, never by hand). The Supabase MCP server is used for
+inspection, advisors and logs only; its `apply_migration` and `execute_sql` must not be used against any remote
+project (they bypass the migration history).
+
+**Why.** One folder, one ordering, one runner; the MCP `list_migrations` and `get_advisors` still work. Verify at
+M0 that the CLI ignores drizzle's `meta/` journal directory; if not, point drizzle's `out` to `drizzle/` and copy
+generated SQL into `supabase/migrations` with a script.
+
+---
+
+## ADR-010 — Environments, hosting, the prototype project, backups
+**Status:** Proposed — needs the user (cost, client account ownership) · **Date:** 12 Nov 2026
+
+**Facts.** The client's Supabase org "Raiz Learning Centre" is on the **free plan** (no backups, pauses after a week
+idle). Its only project holds a March 2026 prototype (19 tables, single-institution model, RLS off, no migration
+history, one test row each). No local source for that prototype was found on this machine.
+
+**Decision (proposed).**
+- **Local:** Supabase CLI stack in Docker (`supabase start`) for development and integration tests. No shared dev DB.
+- **Production:** a **new** Supabase project `raiz-erp` in the client's org, region `ap-south-1`, created at M9
+  (go-live preparation), on **Pro** (daily backups, 7-day retention, no pausing; add PITR if the client wants
+  finer recovery). The prototype project is left untouched for the client to delete; until then, enable RLS on its
+  tables or pause it, since its anon key exposes test data today.
+- **Staging:** none until go-live; UAT happens on the production project before real data enters it. After go-live, a
+  Supabase preview branch or a second small project becomes staging when the fee portal starts.
+- **App hosting:** Vercel Pro (Hobby prohibits commercial use). Alternative if cost matters more than ops: a small VPS
+  with Coolify running the same Next.js build.
+- **Backups beyond Supabase:** a weekly `pg_dump` (GitHub Actions cron) to a separate private bucket owned by the
+  client, 12 weekly copies kept; a documented restore drill before go-live and once per term. Storage files
+  (photos) are included in the Supabase backup; the weekly job also mirrors the bucket.
+- **Secrets:** `.env.local` locally (git-ignored), Vercel env for prod; the service role key and the DB URL exist only
+  there; rotation documented in `architecture.md`.
+
+**Alternatives.** Reuse the prototype project by dropping its schema (saves nothing: free plan anyway, and it keeps a
+confusing name/history). Neon/Vercel Postgres (no auth/storage, loses the client's account). Self-host everything (ops).
+
+---
+
+## ADR-011 — Public form protection without a CAPTCHA by default
+**Status:** Accepted · **Date:** 12 Nov 2026
+
+**Decision.** The parent form is a server-rendered page posting to a server action: zod validation, a honeypot
+field, per-IP rate limiting (Vercel WAF rule or an in-DB token bucket, decided at M3), upload hardening (image
+types only, ≤ 2 MB, re-encoded and EXIF-stripped with `sharp`, stored under a server-generated name), and a
+confirmation screen with a reference number. No CAPTCHA at launch; Cloudflare Turnstile is the pre-chosen add-on if
+abuse appears. Submissions never create students (ADR-007) so spam costs only rows and office attention.
+
+---
+
+## ADR-012 — Repository outside OneDrive; GitHub private; CI on GitHub Actions
+**Status:** Proposed — needs the user to move the folder · **Date:** 12 Nov 2026
+
+**Decision.** The code lives in a private GitHub repository cloned to a non-synced path (e.g. `C:\dev\raiz-erp`).
+OneDrive sync fights `node_modules`, `.next`, Git's object store and Docker bind mounts, and silently produces
+conflict copies. CI (lint, typecheck, unit, integration against a Supabase CLI stack, e2e on main) runs in GitHub
+Actions; `supabase db push` to production runs from a protected workflow on tags. Until the move, the current folder
+holds the docs and the initial commit only.
+
+---
+
+## ADR-013 — Testing strategy
+**Status:** Accepted · **Date:** 12 Nov 2026
+
+**Decision.** Three layers, each with a clear job.
+1. **Unit (Vitest, no I/O):** fee engine goldens; `authorize()` matrix per role × action × scope; status transition
+   tables; document snapshot builders; zod schemas; the application→student mapping.
+2. **Integration (Vitest against the local Supabase Postgres, database reset per file):** workflows
+   (`approveApplication`, `allocateDivision`, `changeStatus`, `saveUnlocked`), database constraints (duplicate admission
+   number, composite FKs, one enrolment per year), the audit trigger (actor recorded, append-only), document
+   versioning (hash unchanged → no new version).
+3. **End-to-end (Playwright, local stack, seeded fictional data):** the golden path — submit form → review → verify
+   sibling → fees → approve → letter PDF → allocate → cards PDF — plus the lock switch (unlock, save, relock,
+   activity log entry) and the "no 'edit' wording" sweep (a test greps rendered pages for the word).
+Coverage targets are per module, not global: 100% of `lib/fees`, `lib/authz`, `lib/workflows/transitions`.

@@ -1,0 +1,217 @@
+# Data model — Phase 1
+
+Postgres 17 on Supabase. Schema is defined in `lib/db/schema/*.ts` (Drizzle) and shipped as SQL migrations; this
+document is the design the schema must match. Conventions: `uuid` primary keys (`gen_random_uuid()`), `timestamptz`
+everywhere, `created_at` / `updated_at` on every table, money as `integer` AED, enums as Postgres enums, soft
+disable with `is_active` rather than deletes for masters, `ON DELETE RESTRICT` by default.
+
+## 1. The shape in one picture
+```
+academic_year                 program ──< grade
+      │                          │
+institution ──< institution_program          area
+   │  │  │                                     │
+   │  │  └──< tuition_rate (inst, year, grade) │
+   │  ├─────< fee_type (inst, year) ──< fee_type_amount (grade)
+   │  ├─────< transport_rate (inst, year, area)
+   │  ├─────< staff_member            user_profile ──< staff_access >── institution
+   │  └─────< division (inst, year, grade)
+   │
+application (the submission; status submitted/needs_info/approved/rejected) ──> fee_plan
+   │ approval creates ↓
+student (one admission number for life) ──< guardian
+   └──< enrolment (student × academic_year; status approved/enrolled/completed/withdrawn)
+             ├──> fee_plan ──< fee_plan_line
+             │             └──< discount
+             └──< document (letter / id_card / ot_card, versioned)
+change_log  ← trigger on every audited table
+```
+
+## 2. Why the entities are split this way
+- **Application ≠ Student.** The application is what the parent (or the office) submitted, plus the officer's
+  workflow fields. A **student row is created only at approval**, so rejected and spam submissions never pollute the
+  student table or the sibling search, and the original submission stays as a record. (ADR-007)
+- **Student ≠ Enrolment.** The person is lifelong; grade, division, fee plan and status belong to one academic year.
+  Next year's promotion (deferred) inserts an enrolment instead of overwriting. (Client-agreed.)
+- **Fee plan is its own entity** referenced by the application during review and by the enrolment after approval —
+  the same row, no copying. Later promotion can create a fee plan without an application. (ADR-006)
+- **Program is a global catalogue**; `institution_program` is the only record of who runs what. Composite foreign
+  keys (section 5) make it impossible to price, allocate or enrol a grade in an institution that does not run it.
+- **Areas are places; prices are per institution + year.** A student's area (printed on the OT card) survives a price
+  change or a year change.
+
+## 3. Tables
+
+### Masters
+- **academic_year**: `id`, `label` text unique (`2027-2028`), `start_date`, `end_date`, `is_current` bool. Partial
+  unique index: at most one `is_current = true`.
+- **institution**: `id`, `name`, `short_code` unique (`RZG`, `RLC`), `trade_licence_no`, `address`, `logo_path`,
+  `letterhead_path`, `is_main` bool, `is_active`.
+- **program**: `id`, `name` unique (`Raiz Buds`, `Raiz Junior Scholar`), `is_active`.
+- **institution_program**: `institution_id`, `program_id`; PK (both).
+- **grade**: `id`, `program_id`, `name` (`KG-1`, `GRADE-7`), `sequence` int, `is_active`.
+  UNIQUE (program_id, name), UNIQUE (program_id, sequence), UNIQUE (id, program_id) — the last one exists only so
+  other tables can reference `(grade_id, program_id)` together.
+- **area**: `id`, `name` unique (`Baniyas`), `is_active`.
+- **transport_rate**: `id`, `institution_id`, `academic_year_id`, `area_id`, `monthly_fee` int ≥ 0.
+  UNIQUE (institution_id, academic_year_id, area_id).
+- **tuition_rate**: `id`, `institution_id`, `academic_year_id`, `program_id`, `grade_id`, `annual_new` int ≥ 0,
+  `annual_rereg` int ≥ 0. UNIQUE (institution_id, academic_year_id, grade_id).
+  FK (institution_id, program_id) → institution_program; FK (grade_id, program_id) → grade (id, program_id).
+- **fee_type**: `id`, `institution_id`, `academic_year_id`, `name`, `charge_basis` enum (`one_time`, `monthly`),
+  `applies_to` enum (`all_in_grade`, `new_admissions`, `selected`), `sort_order`, `is_active`.
+  UNIQUE (institution_id, academic_year_id, name). Registration is a fee type with `applies_to = new_admissions`;
+  books and uniform are `all_in_grade`; club-type fees are `selected`. Tuition and transport are **not** fee types.
+- **fee_type_amount**: `fee_type_id`, `grade_id`, `amount` int ≥ 0; PK (fee_type_id, grade_id). No row = "—", the
+  fee type does not apply to that grade.
+- **staff_member**: `id`, `institution_id`, `full_name`, `is_active`. Class teachers in Phase 1 (no login). The HR
+  portal later links or replaces this.
+- **division**: `id`, `institution_id`, `academic_year_id`, `program_id`, `grade_id`, `name` (`7-A`),
+  `class_teacher_id` → staff_member (nullable), `capacity` int > 0.
+  UNIQUE (institution_id, academic_year_id, grade_id, name); UNIQUE (id, institution_id, academic_year_id, grade_id)
+  for the enrolment FK; FK (institution_id, program_id) → institution_program; FK (grade_id, program_id) → grade.
+
+### People and access
+- **user_profile**: `user_id` PK → `auth.users(id)`, `full_name`, `role` enum (`super_admin`, `admission_officer`,
+  `academic_coordinator`), `is_active`. One role per person.
+- **staff_access**: `user_id`, `institution_id`; PK (both). Super admins need no rows (all institutions).
+
+### Admission
+- **application**: `id`, `academic_year_id`, `institution_id`, `program_id`, `grade_id`, `admission_type` enum
+  (`new`, `re_registration`), `status` enum (`submitted`, `needs_info`, `approved`, `rejected`), `source` enum
+  (`public_form`, `manual`), `submitted_at`, `submitted_by_user_id` (nullable; manual entry),
+  form snapshot columns: `student_name`, `dob`, `gender`, `nationality_state`, `emirates_id`,
+  `emirates_id_valid_to`, `email`, `mobile`, `whatsapp`, `photo_path`, `father_name`, `father_profession`,
+  `father_mobile`, `father_whatsapp`, `father_email`, `mother_*` (same five), `previous_school`, `completed_class`,
+  `school_country`, `curriculum`, `medical_info`, `area_id`, `villa_details`, `transport_opt_in` bool,
+  `pickup_point`, `claimed_admission_no`, `sibling_claimed` bool, `sibling_claim_text`;
+  officer columns: `admission_no` (confirmed number), `admission_date`, `sibling_verdict` enum (null, `verified`,
+  `not_eligible`), `sibling_student_id` → student (nullable), `sibling_verified_by`, `sibling_verified_at`,
+  `fee_plan_id` → fee_plan (nullable until fees are first opened), `needs_info_note`, `rejection_reason`,
+  `reviewed_by`, `decided_at`; `version` int (optimistic concurrency).
+  Partial UNIQUE index on `admission_no` WHERE status IN (`submitted`, `needs_info`): two open forms cannot claim one
+  number. Composite FKs as for division. Index on (institution_id, status, submitted_at).
+- **student**: `id`, `admission_no` text UNIQUE (stored upper-cased, trimmed), `full_name`, `dob`, `gender`,
+  `nationality_state`, `emirates_id`, `emirates_id_valid_to`, `email`, `mobile`, `whatsapp`, `photo_path`,
+  `previous_school`, `completed_class`, `school_country`, `curriculum`, `medical_info`, `area_id`, `villa_details`,
+  `status` enum (`active`, `withdrawn`, `alumni`), `created_from_application_id`, `version`.
+- **guardian**: `id`, `student_id`, `relation` enum (`father`, `mother`), `full_name`, `profession`, `mobile`,
+  `whatsapp`, `email`. UNIQUE (student_id, relation). (A table, not columns, because the parent portal later logs
+  guardians in.)
+- **enrolment**: `id`, `student_id`, `academic_year_id`, `institution_id`, `program_id`, `grade_id`, `division_id`
+  (nullable until allocation), `application_id` UNIQUE (nullable; promotion later creates enrolments without one),
+  `admission_type`, `admission_date`, `status` enum (`approved`, `enrolled`, `completed`, `withdrawn`),
+  `status_reason`, `status_effective_date`, `transport_opt_in`, `pickup_point`, `fee_plan_id` UNIQUE NOT NULL,
+  `approved_by`, `approved_at`, `allocated_by`, `allocated_at`, `version`.
+  UNIQUE (student_id, academic_year_id). FK (division_id, institution_id, academic_year_id, grade_id) → division:
+  a student can only sit in a division of their own institution, year and grade. Composite FKs to
+  institution_program and grade as above.
+
+### Fees
+- **fee_plan**: `id`, `institution_id`, `academic_year_id`, `grade_id`, `admission_type`, `frozen_at` (null while
+  the plan still follows the structure; set in the approval transaction), `created_at`.
+- **fee_plan_line**: `id`, `fee_plan_id`, `kind` enum (`tuition`, `fee_type`, `transport`, `adhoc`), `fee_type_id`
+  (nullable), `area_id` (nullable, transport), `label` (what the letter prints), `charge_basis` enum (`one_time`,
+  `monthly`, `termly`), `amount` int ≥ 0 (per month for monthly; annual before discounts for tuition),
+  `standard_amount` int (nullable; what the structure said at the time), `is_overridden` bool, `is_removed` bool,
+  `sort_order`. UNIQUE (fee_plan_id, fee_type_id) WHERE fee_type_id IS NOT NULL; CHECK (kind <> `tuition` OR NOT
+  is_removed). **Before `frozen_at`** only overridden, removed and added lines exist; the effective plan is
+  structure ⊕ these rows, computed by the fee engine on every read. **At freeze** every effective line is written
+  as a row. After that, lines are edited directly behind the switch.
+- **discount**: `id`, `fee_plan_id`, `kind` enum (`sibling`, `officer`), `name` (`Sibling`, or the typed reason),
+  `percent` int 0–100, `flat_amount` int ≥ 0, `created_by`. Partial UNIQUE (fee_plan_id) WHERE kind = `sibling`.
+  Phase 1 UI offers one officer discount; the table allows more without a migration.
+
+### Audit and documents
+- **change_log**: `id` bigserial, `at`, `actor_user_id` (nullable; null = system/public form), `table_name`,
+  `row_id` uuid, `action` enum (`insert`, `update`, `delete`), `old` jsonb, `new` jsonb, `changed_columns` text[],
+  `reason` text (nullable; `unlock` for lock-switch saves). Written **only** by the trigger below. Index (table_name,
+  row_id, at). Never updated or deleted by the application.
+- **document**: `id`, `enrolment_id`, `kind` enum (`admission_letter`, `id_card`, `ot_card`), `version` int,
+  `snapshot` jsonb (everything the template prints, already formatted: names upper-cased, amounts in whole AED,
+  discount lines), `content_hash` text, `template_version` text, `generated_at`, `reason` text (`approval`,
+  `allocation`, `change`, `photo`), `pdf_path` (nullable cache). UNIQUE (enrolment_id, kind, version). The current
+  document is the highest version. Old versions are never deleted.
+
+## 4. State machines (enforced in `lib/workflows/transitions.ts`, tested exhaustively)
+```
+application:  submitted ─► needs_info ─► submitted        (info received, office action)
+              submitted | needs_info ─► approved | rejected
+enrolment:    approved ─► enrolled (allocation only) | withdrawn
+              enrolled ─► completed | withdrawn
+student:      active ─► withdrawn | alumni ;  withdrawn ─► active (rejoins)
+```
+Rules: `approved` and `enrolled` are reached only through `approveApplication` and `allocateDivision`; the generic
+"Change status" action can never set them. Withdrawing an enrolment sets `student.status = withdrawn` in the same
+transaction (one enrolment per year, so nothing else can keep the student active). Reason is mandatory for
+`rejected` and `withdrawn`.
+
+## 5. Integrity rules the database enforces (not just the app)
+1. Admission number unique across the whole group (`student.admission_no` UNIQUE) and never claimed by two open
+   applications (partial unique index on `application.admission_no`).
+2. One enrolment per student per academic year.
+3. An enrolment, division, tuition rate or application can only name a grade whose program the institution runs
+   (composite FKs through `institution_program` and `grade (id, program_id)`).
+4. A student's division belongs to the student's institution, year and grade (composite FK).
+5. Money columns are integers ≥ 0; percent 0–100; capacity > 0.
+6. Every audited table has the `change_log` trigger; `change_log` is append-only (REVOKE UPDATE/DELETE from the app role).
+7. The tuition line of a fee plan cannot be removed.
+8. Masters referenced by anything cannot be deleted (RESTRICT); they are disabled with `is_active = false`.
+
+## 6. Invariants the application enforces (with tests)
+- Only `approveApplication` creates students, guardians, enrolments and letter v1, in one transaction:
+  lock the application `FOR UPDATE`; require status submitted/needs_info and a confirmed `admission_no`; if a
+  student with that number exists it must have no enrolment this year (link it, set status active) else insert the
+  student and guardians from the application's snapshot; compute the effective fee plan and **materialise** it
+  (`frozen_at = now()`); insert the enrolment (status approved); build the letter snapshot → document v1; set the
+  application to approved.
+- `allocateDivision` (one or many enrolments): require status approved; set division; status enrolled; ID + OT card
+  snapshots → document v1 each. Capacity exceeded = warning returned, not an error.
+- `saveUnlocked(table, id, expectedVersion, patch)`: optimistic concurrency (`WHERE version = expected`),
+  `reason = unlock` on the audit entry, then `refreshDocuments(enrolment)`.
+- `refreshDocuments(enrolment)`: rebuild each snapshot; insert a new version only when `content_hash` changed. No
+  hand-maintained list of "printed fields" — the snapshot builder *is* the list.
+- Fee structure edits never touch any `fee_plan` row (frozen plans are materialised; unfrozen plans recompute on read).
+- Sibling verification requires the sibling to be `active` and older (DOB earlier) at verification time; it stores the
+  verified student id, who verified and when. The 10% discount row is inserted/removed with the verdict.
+
+## 7. Fee engine contract (pure TypeScript, `lib/fees`)
+Input: structure for (institution, year, grade) — tuition new/rereg, applicable fee types with amounts, transport
+rate for the chosen area; enrolment facts — admission type, transport opt-in; plan diff — overridden / removed /
+added lines; discounts. Output: effective lines (label, basis, amount, annual value, standard amount, flags), tuition
+breakdown (annual, total percent, percent amount, flat amount, net, terms t1/t2/t3), totals (one-time, monthly per
+month, monthly per year, year total), the yearly table (on admission / term 1 / term 2 / term 3 / year) and the exact
+letter lines including discount lines.
+
+Arithmetic (integers only): `percentAmount = floor((annual × pct + 50) / 100)`; `net = max(0, annual −
+percentAmount − flat)`; `t1 = floor((net × 30 + 50) / 100)`; `t2 = floor((net × 40 + 50) / 100)`; `t3 = net − t1 −
+t2`; monthly lines × 10. Golden cases (must all pass before anything else is built on the engine):
+
+| Case | Tuition | Terms |
+|---|---|---|
+| G1–6 new | 6,500 | 1,950 · 2,600 · 1,950 |
+| G1–6 new + sibling | 5,850 | 1,755 · 2,340 · 1,755 |
+| G7–9 new | 6,800 | 2,040 · 2,720 · 2,040 |
+| G7–9 new + sibling | 6,120 | 1,836 · 2,448 · 1,836 |
+| G7–9 re-registration | 6,300 | 1,890 · 2,520 · 1,890 |
+| G7–9 re-reg + sibling | 5,670 | 1,701 · 2,268 · 1,701 |
+| G7 re-reg + sibling 10% + "Staff child" 5% + AED 100 | 5,255 | 1,577 · 2,102 · 1,576 |
+
+Whole-plan goldens from the wireframe: Aisha (G7 re-reg, books 600, uniform overridden to 0, robotics 50 × 10,
+Baniyas 330 × 10, registration 0, tuition 5,255) = **9,655**, yearly 600 / 2,717 / 3,622 / 2,716; Daniel (KG-1 new,
+200 + 400 + 300 + 6,000 + Al Wathba 3,800) = **10,700**; Hannah (G7 re-reg, no transport, no discount,
+0 + 600 + 350 + 6,300) = **7,250**. Plus: no discount → no discount lines; 0% + AED 0 → no line; percents summing
+over 100 → net 0 and a warning; removed line absent from totals and letter.
+
+## 8. Identity and sensitive data
+- `emirates_id` is stored as entered (format `784-YYYY-NNNNNNN-N`, validated) and shown masked in lists; shown in full
+  on the record and the letter only.
+- Photos live in a private Storage bucket under `applications/<id>/` then `students/<id>/`; served by short-lived
+  signed URLs from the server.
+- The sibling search endpoint returns only name, grade, institution, admission number and active flag.
+
+## 9. Open modelling points (decide when the milestone arrives, not before)
+- Whether `document.pdf_path` is populated eagerly at generation or lazily on first download (ADR-008 says lazy).
+- Whether `application` keeps the form as columns (current design, needed for list filters) or additionally stores
+  the raw submission JSON for forensic completeness. Default: columns only; the audit log already records changes.
+- Promotion (AY 2028–29, deferred) will add `enrolment.promoted_from_enrolment_id`; nothing in Phase 1 needs it.

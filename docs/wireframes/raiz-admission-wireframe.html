@@ -1,0 +1,1374 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RAIZ ERP — Phase 1 Wireframe (Admission Portal)</title>
+<style>
+:root{
+  --bg:#ececed; --panel:#f7f7f8; --card:#fff;
+  --line:#b9b9c2; --line2:#e3e3e8; --ink:#17171a; --mut:#6c6c77;
+  --note:#8a5a00; --noteBg:#fdf6e9; --noteLine:#e6cf9e;
+  --ok:#1f6b3f; --okBg:#eef7f1; --okLine:#bfe0cb;
+  --warn:#9b2c2c; --warnBg:#fcf2f2; --warnLine:#e3c3c3;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);
+  font:13px/1.5 "Inter",-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{display:flex;min-height:100vh}
+
+/* sidebar */
+.side{width:252px;flex:0 0 252px;background:#1d1d21;color:#d9d9de;padding:18px 0;
+      position:sticky;top:0;height:100vh;overflow:auto}
+.side h1{font-size:13px;letter-spacing:.1em;margin:0 18px 2px;color:#fff;text-transform:uppercase}
+.side .sub{font-size:11px;color:#8a8a95;margin:0 18px 16px;line-height:1.45}
+.side .grp{font-size:9.5px;letter-spacing:.14em;text-transform:uppercase;color:#71717d;margin:16px 18px 5px}
+.side a{display:block;padding:6.5px 18px;color:#c6c6cf;text-decoration:none;font-size:12.5px;
+        border-left:3px solid transparent;cursor:pointer}
+.side a:hover{background:#26262c;color:#fff}
+.side a.on{background:#2e2e36;color:#fff;border-left-color:#fff}
+.main{flex:1;padding:24px 30px 80px;max-width:1200px;min-width:0}
+
+/* screen chrome */
+.screen{display:none}.screen.on{display:block}
+.crumb{font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--mut);margin-bottom:5px}
+.shead{margin:0 0 5px;font-size:19px;font-weight:650;letter-spacing:-.01em}
+.sdesc{margin:0 0 16px;color:var(--mut);max-width:74ch}
+
+/* primitives */
+.frame{background:var(--card);border:1px solid var(--line);border-radius:4px;overflow:hidden;margin-bottom:16px}
+.topbar{display:flex;align-items:center;gap:9px;padding:8px 12px;border-bottom:1px solid var(--line2);
+        background:var(--panel);font-size:12px;flex-wrap:wrap}
+.logo{width:21px;height:21px;border:1px solid var(--line);border-radius:3px;display:grid;
+      place-items:center;font-size:8.5px;color:var(--mut);background:#fff}
+.spacer{flex:1}
+.pill{border:1px solid var(--line);border-radius:999px;padding:1.5px 9px;font-size:11px;color:var(--mut);background:#fff}
+.tabs{display:flex;border-bottom:1px solid var(--line2);background:#fff;overflow:auto}
+.tab{padding:9px 13px;font-size:12px;color:var(--mut);border-bottom:2px solid transparent;white-space:nowrap}
+.tab.on{color:var(--ink);border-bottom-color:var(--ink);font-weight:600}
+.body{padding:15px}
+.cols{display:grid;gap:15px}
+.c2{grid-template-columns:1fr 1fr}.c3{grid-template-columns:repeat(3,1fr)}
+.c4{grid-template-columns:repeat(4,1fr)}.c21{grid-template-columns:2fr 1fr}.c12{grid-template-columns:1fr 2fr}
+@media(max-width:920px){.cols{grid-template-columns:1fr!important}}
+
+.box{border:1px solid var(--line2);border-radius:3px;padding:12px;background:#fff}
+.box h4{margin:0 0 9px;font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--mut);font-weight:650}
+.box h4 .r{float:right;text-transform:none;letter-spacing:0;font-weight:400;font-size:11px}
+.box.ok{border-color:var(--okLine);background:var(--okBg)} .box.ok h4{color:var(--ok)}
+.box.am{border-color:var(--noteLine);background:var(--noteBg)} .box.am h4{color:var(--note)}
+
+/* the lock toggle: deliberately small and quiet */
+.lock{float:right;display:inline-flex;align-items:center;gap:4px;font-size:10px;color:#b0b0b8;
+      text-transform:none;letter-spacing:0;font-weight:400}
+.lock .sw{width:20px;height:11px;border-radius:999px;background:#dedee3;position:relative;display:inline-block}
+.lock .sw::after{content:"";position:absolute;top:2px;left:2px;width:7px;height:7px;border-radius:50%;background:#fff}
+.lock.on{color:var(--note)}
+.lock.on .sw{background:var(--note)}
+.lock.on .sw::after{left:11px}
+
+.fld{margin-bottom:9px}
+.fld label{display:block;font-size:11px;color:var(--mut);margin-bottom:3px}
+.val{padding:3px 0 5px;font-size:12.5px;color:var(--ink);border-bottom:1px solid var(--line2);min-height:24px}
+.inp{height:29px;border:1px solid var(--line);border-radius:3px;background:#fff;display:flex;
+     align-items:center;padding:0 9px;color:#4a4a54;font-size:12px;gap:6px}
+.inp.e{color:#a7a7b0}
+.inp.sel::after{content:"▾";margin-left:auto;color:var(--mut)}
+.inp.ta{height:56px;align-items:flex-start;padding-top:6px}
+.inp.ro{background:#f2f2f4;color:var(--mut)}
+.row{display:grid;gap:9px}
+.r2{grid-template-columns:1fr 1fr}.r3{grid-template-columns:repeat(3,1fr)}.r4{grid-template-columns:repeat(4,1fr)}
+.radio{display:flex;gap:14px;font-size:12px;padding:5px 0;flex-wrap:wrap}
+.radio span::before{content:"○ ";color:var(--mut)}
+.radio span.on::before{content:"● ";color:var(--ink)}
+.std{display:block;font-size:10.5px;color:#a7a7b0}
+
+.btn{display:inline-flex;align-items:center;gap:5px;height:29px;padding:0 12px;border:1px solid var(--line);
+     border-radius:3px;background:#fff;font-size:12px;color:var(--ink)}
+.btn.p{background:#1d1d21;color:#fff;border-color:#1d1d21}
+.btn.sm{height:24px;padding:0 9px;font-size:11px}
+.btns{display:flex;gap:7px;flex-wrap:wrap;align-items:center}
+
+table{width:100%;border-collapse:collapse;font-size:12px}
+th{text-align:left;font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--mut);
+   font-weight:650;padding:7px 9px;border-bottom:1px solid var(--line);background:var(--panel);white-space:nowrap}
+th .x{font-weight:400;text-transform:none;letter-spacing:0}
+td{padding:7px 9px;border-bottom:1px solid var(--line2);color:#3b3b42}
+tr:last-child td{border-bottom:0}
+td.n,th.n{text-align:right;white-space:nowrap}
+tr.tot td{border-top:1px solid var(--line);font-weight:650;color:var(--ink)}
+
+.ph{border:1px dashed var(--line);border-radius:3px;display:grid;place-items:center;color:#9a9aa4;
+    font-size:11px;text-align:center;padding:6px;
+    background:repeating-linear-gradient(135deg,#fafafb,#fafafb 6px,#f3f3f5 6px,#f3f3f5 12px)}
+
+.tag{display:inline-block;font-size:10.5px;padding:1px 7px;border-radius:999px;
+     border:1px solid var(--line2);background:var(--panel);color:var(--mut);white-space:nowrap}
+.tag.g{background:var(--okBg);border-color:var(--okLine);color:var(--ok)}
+.tag.r{background:var(--warnBg);border-color:var(--warnLine);color:var(--warn)}
+.tag.y{background:var(--noteBg);border-color:var(--noteLine);color:var(--note)}
+.tag.k{background:#1d1d21;border-color:#1d1d21;color:#fff}
+
+.kpi{border:1px solid var(--line2);border-radius:3px;padding:10px 12px;background:#fff}
+.kpi .l{font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--mut)}
+.kpi .v{font-size:21px;font-weight:650;margin-top:2px;letter-spacing:-.02em}
+.kpi .d{font-size:11px;color:var(--mut)}
+
+/* journey rail */
+.rail{display:flex;border:1px solid var(--line2);border-radius:3px;overflow:hidden;background:#fff;margin-bottom:13px}
+.step{flex:1;padding:7px 11px;border-right:1px solid var(--line2);font-size:10.5px;color:var(--mut)}
+.step:last-child{border-right:0}
+.step b{display:block;font-size:12px;font-weight:600;color:var(--ink)}
+.step.auto{background:repeating-linear-gradient(135deg,#fff,#fff 7px,#f6f6f8 7px,#f6f6f8 14px);font-style:italic}
+.step.auto b::before{content:"⚙ ";font-style:normal}
+.step.done{background:var(--okBg)}.step.done b{color:var(--ok)}
+.step.cur{background:#1d1d21;color:#b9b9c4}.step.cur b{color:#fff}
+
+.note{border:1px solid var(--noteLine);background:var(--noteBg);color:var(--note);
+      border-radius:3px;padding:9px 11px;font-size:12px;margin:0 0 13px}
+.auto-b{border:1px dashed var(--ok);background:var(--okBg);color:var(--ok);border-radius:3px;
+        padding:9px 11px;font-size:12px;margin:0 0 13px}
+.note ul,.auto-b ul{margin:5px 0 0 16px;padding:0}
+.note li,.auto-b li{margin-bottom:2px}
+
+/* swimlane */
+.lane{display:grid;grid-template-columns:150px 1fr 1fr 1fr;border:1px solid var(--line);
+      border-radius:4px;overflow:hidden;background:#fff;font-size:12px}
+.lane>div{border-right:1px solid var(--line2);border-bottom:1px solid var(--line2);padding:10px 11px;min-height:54px}
+.lane>div:nth-child(4n){border-right:0}
+.lane .hd{background:var(--panel);font-weight:650;font-size:10.5px;letter-spacing:.08em;
+          text-transform:uppercase;color:var(--mut);min-height:0;padding:8px 11px}
+.lane .role{background:var(--panel);font-weight:600;color:var(--ink);font-size:11.5px}
+.lane .act b{display:block;font-size:11.5px;margin-bottom:2px}
+.lane .act span{color:var(--mut);font-size:11px}
+.lane .no{background:#fafafb;color:#b3b3bb;font-size:11px}
+.lane .out{background:var(--okBg);color:var(--ok);font-size:11px}
+
+.tree{font-family:Consolas,"SFMono-Regular",monospace;font-size:12px;line-height:1.85;
+      background:#fff;border:1px solid var(--line2);border-radius:3px;padding:13px;color:#3b3b42;
+      white-space:pre;overflow:auto;margin:0}
+.small{font-size:11.5px;color:var(--mut)}
+ul.tight{margin:5px 0 0 17px;padding:0}
+ul.tight li{margin-bottom:3px}
+
+/* printed letter */
+.doc{background:#fff;border:1px solid var(--line);border-radius:3px;padding:22px 26px;font-size:11.5px}
+.doc .dh{text-align:center;font-weight:700;letter-spacing:.06em;font-size:13px;
+         border-bottom:2px solid var(--ink);padding-bottom:9px;margin-bottom:13px}
+.doc .sec{font-size:10px;letter-spacing:.1em;text-transform:uppercase;font-weight:700;
+          background:#ececee;padding:4px 8px;margin:13px 0 8px}
+.doc .dr{display:grid;grid-template-columns:150px 1fr 130px 1fr;gap:5px 10px;padding:3px 0;align-items:center}
+.doc .k{color:var(--mut);font-size:10.5px}
+.doc .v{border-bottom:1px dotted var(--line);min-height:16px;color:#2a2a30}
+.doc .sign{display:grid;grid-template-columns:1fr 1fr;gap:40px;margin-top:30px}
+.doc .sign div{border-top:1px solid var(--ink);padding-top:5px;font-size:10.5px;color:var(--mut)}
+
+/* cards */
+.idcard{width:270px;border:1px solid var(--line);border-radius:7px;overflow:hidden;background:#fff}
+.idcard .top{background:#1d1d21;color:#fff;padding:8px 11px;font-size:10px;letter-spacing:.09em;text-transform:uppercase}
+.idcard .mid{display:flex;gap:11px;padding:11px;align-items:flex-start}
+.idcard .f{font-size:10.5px;margin-bottom:5px}
+.idcard .f i{display:block;color:var(--mut);font-style:normal;font-size:9px;letter-spacing:.07em;text-transform:uppercase}
+.idcard .bot{border-top:1px dashed var(--line2);padding:7px 11px;font-size:10.5px;color:var(--mut)}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<nav class="side">
+  <h1>RAIZ ERP</h1>
+  <div class="sub">Phase 1 wireframe — Admission Portal<br><b style="color:#fff">v1.0 · final</b> · 11 Nov 2026 · AY 2027–2028</div>
+
+  <div class="grp">Overview</div>
+  <a data-s="scope" class="on">0 · Scope &amp; journey</a>
+  <a data-s="model">0b · Org hierarchy &amp; model</a>
+
+  <div class="grp">Shell</div>
+  <a data-s="login">1 · Login, roles &amp; access</a>
+  <a data-s="dash">2 · Dashboard</a>
+
+  <div class="grp">Step 1 — Parent</div>
+  <a data-s="pform">3 · Admission form</a>
+
+  <div class="grp">Step 2 — Admission Officer</div>
+  <a data-s="inbox">4 · Submissions</a>
+  <a data-s="app">5 · Review &amp; verify</a>
+  <a data-s="fee">6 · Fees &amp; approve</a>
+  <a data-s="letter">7 · Admission letter ⚙</a>
+
+  <div class="grp">Step 3 — Academic Coord.</div>
+  <a data-s="classes">8 · Division allocation</a>
+  <a data-s="cards">9 · ID &amp; OT cards ⚙</a>
+
+  <div class="grp">Masters</div>
+  <a data-s="inst">10 · Institutions &amp; programs</a>
+  <a data-s="feemaster">11 · Fees &amp; fee types</a>
+  <a data-s="students">12 · Students &amp; status</a>
+
+  <div class="grp">Build</div>
+  <a data-s="slices">13 · Decisions &amp; slices</a>
+
+  <div class="sub" style="margin-top:20px">⚙ = generated automatically, no button.<br>
+  <span class="lock" style="float:none">🔒<span class="sw"></span></span> = locked; switch on to change.<br><br>
+  All amounts AED, whole dirhams.</div>
+</nav>
+
+<main class="main">
+
+<!-- ============ 0 SCOPE ============ -->
+<section class="screen on" id="scope">
+  <div class="crumb">Overview</div>
+  <h2 class="shead">Phase 1 scope — admission, end to end</h2>
+  <p class="sdesc">From a parent submitting the admission form to an enrolled student holding an ID card. Every
+  submission comes from a family that has <b>already decided to enrol</b>, either a new admission or a re-registration.
+  There is no enquiry stage.</p>
+
+  <div class="lane">
+    <div class="hd">Role</div><div class="hd">Step 1</div><div class="hd">Step 2</div><div class="hd">Step 3</div>
+
+    <div class="role">Parent</div>
+    <div class="act"><b>Submits admission form</b><span>New or re-registration · elder sibling? · transport opt-in</span></div>
+    <div class="no">—</div>
+    <div class="no">—</div>
+
+    <div class="role">Admission Officer<br><span class="small" style="font-weight:400">and Super Admin</span></div>
+    <div class="no">—</div>
+    <div class="act"><b>Reviews, verifies, approves</b><span>Verifies sibling · sets admission number · gives a discount if needed · approves</span></div>
+    <div class="no">—</div>
+
+    <div class="role">Academic Coordinator</div>
+    <div class="no">—</div>
+    <div class="no">—</div>
+    <div class="act"><b>Allocates division</b><span>Creates divisions · places students · assigns class teacher</span></div>
+
+    <div class="role">System ⚙</div>
+    <div class="out">Lands on the dashboard of the super admin and every officer assigned to that institution, as <b>Submitted</b></div>
+    <div class="out">On approval: <b>admission letter generated automatically</b> → status <b>Approved</b></div>
+    <div class="out">On allocation: <b>ID card + OT card generated automatically</b> → status <b>Enrolled</b></div>
+  </div>
+
+  <div class="cols c3" style="margin:16px 0">
+    <div class="box"><h4>In Phase 1</h4>
+      <ul class="tight" style="color:var(--ink)">
+        <li>Admission form: new and re-registration</li>
+        <li>Review, verify, approve</li>
+        <li>Fee calculation: registration fee (new only), re-registration rate, optional transport</li>
+        <li>Discounts on tuition: sibling 10%, officer percent and flat</li>
+        <li>Custom fee types per institution, one-time or monthly</li>
+        <li>Per-student fee changes: any line, one-time or monthly</li>
+        <li>Admission letter, generated on approval</li>
+        <li>Division allocation + class teacher</li>
+        <li>ID card + OT card, generated on allocation</li>
+        <li>Staff access to more than one institution</li>
+        <li>Class management, student status, masters</li>
+      </ul></div>
+    <div class="box"><h4>Not in Phase 1</h4>
+      <p class="small" style="margin:0 0 6px">Everything deferred is kept in
+      <b>docs/deferred-items.md</b> so it doesn't creep in here.</p>
+      <p class="small" style="margin:0">The other client portals (fee collection, teacher, transport, bus, parent,
+      store, accounts, HR) follow later.</p></div>
+    <div class="box"><h4>Status</h4>
+      <div class="btns" style="margin-bottom:8px">
+        <span class="tag">Submitted</span><span class="tag y">Needs info</span>
+        <span class="tag g">Approved</span><span class="tag k">Enrolled</span>
+        <span class="tag r">Rejected</span><span class="tag r">Withdrawn</span>
+      </div>
+      <p class="small" style="margin:0">Six states. Each step's completion moves the status <i>and</i> produces its
+      document; nobody presses a separate "generate" button.</p></div>
+  </div>
+
+  <div class="note"><b>Changing data after it's entered.</b> Everything stays changeable, but nothing looks changeable.
+  Every section shows as a read-only record with a small <span class="lock" style="float:none">🔒<span class="sw"></span></span>
+  switch in its corner. There are no “edit” buttons or wording anywhere. Switching it on asks once to confirm, records who
+  unlocked it, and the section relocks on save or when you leave. Every change is logged, and any document that prints the
+  changed detail regenerates as a new version, keeping the old one.</div>
+</section>
+
+<!-- ============ 0b MODEL ============ -->
+<section class="screen" id="model">
+  <div class="crumb">Overview</div>
+  <h2 class="shead">Organisation hierarchy &amp; data model</h2>
+  <p class="sdesc">Institution → program → grade → class (division) → student, from <b>Raiz ERP Start</b>. Programs are
+  a global catalogue linked to any institution. <b>Fees belong to an institution and an academic year.</b></p>
+
+  <div class="cols c21">
+    <div>
+      <div class="box" style="margin-bottom:15px"><h4>Hierarchy <span class="r">program catalogue + per-centre links</span></h4>
+<pre class="tree">PROGRAM CATALOGUE          created once · link to any institution
+├── Raiz Buds ............. PRE-KG · KG-1 · KG-2
+└── Raiz Junior Scholar ... GRADE-1 … GRADE-9
+
+INSTITUTIONS               each with its own fees per academic year
+├── Raiz Global
+│   └── ▸ Raiz Buds
+│         └── Grade · KG-1 ──── Division ──── Student
+└── Raiz Learning Centre (main)
+    └── ▸ Raiz Junior Scholar
+          └── Grade · GRADE-7 ── Division ── Student
+
+A new centre links ▸ existing programs, or a brand-new one.
+Nothing is marked "shared" or "specific". The link decides.</pre>
+      </div>
+
+      <div class="box"><h4>Core entities</h4>
+        <table>
+          <tr><th>Entity</th><th>Key fields</th></tr>
+          <tr><td><b>Institution</b></td><td>name, trade licence, logo, letterhead, address</td></tr>
+          <tr><td><b>Program</b></td><td>name, grade set: global, no owner</td></tr>
+          <tr><td><b>InstitutionProgram</b></td><td>institution × program: the only record of who runs what</td></tr>
+          <tr><td><b>Grade</b></td><td>name, program, sequence</td></tr>
+          <tr><td><b>Division</b></td><td>institution, grade, year, name (7-A), class teacher, capacity</td></tr>
+          <tr><td><b>User</b></td><td>name, login, <b>one role</b></td></tr>
+          <tr><td><b>StaffAccess</b></td><td>user × institution: one by default, super admin can add more</td></tr>
+          <tr><td><b>Application</b></td><td>the form fields + admission type (new / re-registration) + sibling claim + transport opt-in + status</td></tr>
+          <tr><td><b>Student</b></td><td>admission no., name, DOB, Emirates ID, guardians, area, photo, status (Active / Withdrawn / Alumni)</td></tr>
+          <tr><td><b>Enrolment</b></td><td>student × academic year → institution, program, grade, division, admission type, sibling discount (verified by, elder sibling), officer discount (type, percent, flat), fee plan, status</td></tr>
+          <tr><td><b>FeeType</b></td><td>institution + year → name, charged (one-time / monthly × 10), applies to (all students in grade / selected students), amount per grade</td></tr>
+          <tr><td><b>Tuition</b></td><td>institution + program + grade + year → annual tuition (new), annual tuition (re-registration)</td></tr>
+          <tr><td><b>TransportZone</b></td><td>institution + year → area, monthly fee</td></tr>
+          <tr><td><b>FeePlan</b></td><td><b>the student's own copy</b> of fee lines, made from the fee structure: particular, charged (one-time / monthly), amount, standard amount, changed / added marker. Exactly what the letter prints.</td></tr>
+          <tr><td><b>ChangeLog</b></td><td>who unlocked what, old value, new value, when: one entry per change, anywhere</td></tr>
+          <tr><td><b>Document</b></td><td>letter / ID / OT, enrolment, version, generated_at, PDF</td></tr>
+        </table>
+      </div>
+    </div>
+
+    <div>
+      <div class="box" style="margin-bottom:15px"><h4>Keyed by</h4>
+        <table>
+          <tr><td>Grade list</td><td>Program: KG-1 means KG-1 everywhere</td></tr>
+          <tr><td>Tuition, fee types, transport</td><td><b>Institution + academic year</b> (+ grade)</td></tr>
+          <tr><td>Divisions</td><td>Institution + grade + year</td></tr>
+          <tr><td>Staff access</td><td>User × institution</td></tr>
+          <tr><td>Fee plan</td><td><b>One per student enrolment</b>: changing it never touches another student</td></tr>
+          <tr><td>Sibling check</td><td><b>All institutions</b>: any Raiz centre counts</td></tr>
+        </table>
+      </div>
+
+      <div class="box" style="margin-bottom:15px"><h4>Admission number</h4>
+        <p class="small" style="margin:0">Entered by the officer. A re-registering student keeps the number they already
+        have (e.g. <code>RZ-2024-118</code>); a new admission is offered the next free one
+        (<code>RZ-2027-NNN</code>). Duplicates are blocked, the one hard stop in Phase 1.</p>
+      </div>
+
+      <div class="box"><h4>Why Student ≠ Enrolment</h4>
+        <p class="small" style="margin:0">A student is a person with one admission number for life. Grade, division,
+        fee plan and status belong to a single academic year. Keeping them apart means a later year is
+        <i>added</i> rather than overwriting this one.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 1 LOGIN ============ -->
+<section class="screen" id="login">
+  <div class="crumb">Shell</div>
+  <h2 class="shead">Login, roles &amp; institution access</h2>
+  <p class="sdesc">Each person has <b>one role</b>. Officers and coordinators work in one institution by default; the
+  super admin can give them more, and they then manage all of them from one dashboard.</p>
+
+  <div class="cols c2">
+    <div>
+      <div class="frame">
+        <div class="topbar"><div class="logo">RZ</div><b>RAIZ ERP</b><div class="spacer"></div><span class="pill">AY 2027–2028</span></div>
+        <div class="body" style="padding:30px">
+          <div style="max-width:300px;margin:0 auto">
+            <div class="ph" style="height:48px;margin-bottom:16px">Institution logo</div>
+            <div class="fld"><label>Email / staff ID</label><div class="inp e">officer@raiz.ae</div></div>
+            <div class="fld"><label>Password</label><div class="inp e">••••••••</div></div>
+            <div class="btns" style="margin-top:13px"><button class="btn p" style="width:100%;justify-content:center">Sign in</button></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="box"><h4>Roles</h4>
+        <table>
+          <tr><th>Role</th><th>Institutions</th><th>Does</th><th>Can unlock</th></tr>
+          <tr><td><b>Super Admin</b></td><td class="small">All</td>
+              <td class="small">Approves any submission; masters, fees, fee types, staff access</td><td class="small">Everything</td></tr>
+          <tr><td><b>Admission Officer</b></td><td class="small">Assigned</td>
+              <td class="small">Step 2: review, verify sibling, discount, approve or reject</td><td class="small">Student details, fees, discount</td></tr>
+          <tr><td><b>Academic Coordinator</b></td><td class="small">Assigned</td>
+              <td class="small">Step 3: divisions, allocation, class teacher</td><td class="small">Student details, divisions</td></tr>
+          <tr><td><b>Parent</b></td><td class="small">—</td>
+              <td class="small">Fills and submits the admission form. No login.</td><td class="small">—</td></tr>
+        </table>
+      </div>
+    </div>
+
+    <div>
+      <div class="frame">
+        <div class="topbar"><div class="logo">RZ</div><b>Staff access</b><div class="spacer"></div><span class="pill">Super Admin</span></div>
+        <div class="body">
+          <table style="margin-bottom:13px">
+            <tr><th>Staff</th><th>Role</th><th>Institutions</th></tr>
+            <tr><td><b>Reshma Nair</b></td><td>Admission Officer</td><td>Raiz Learning Centre<br>Raiz Global</td></tr>
+            <tr><td><b>Priya Das</b></td><td>Admission Officer</td><td>Raiz Global</td></tr>
+            <tr><td><b>Joseph Thomas</b></td><td>Academic Coordinator</td><td>Raiz Learning Centre</td></tr>
+          </table>
+          <div class="box"><h4>Reshma Nair <span class="lock on">🔓<span class="sw"></span>unlocked</span></h4>
+            <div class="fld"><label>Role</label><div class="inp sel">Admission Officer</div></div>
+            <div class="fld"><label>Institutions she works in</label>
+              <div style="font-size:12px;line-height:1.9">☑ Raiz Learning Centre<br>☑ Raiz Global</div></div>
+            <div class="btns"><button class="btn sm p">Save</button><button class="btn sm">Cancel</button></div>
+            <p class="small" style="margin:9px 0 0">Shown unlocked, as the super admin is mid-change. Her dashboard then
+            shows submissions from both institutions together, with an institution column and filter. Fees for each
+            student still come from that student's institution.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="note"><b>The sibling lookup is wider than this.</b> Because a sibling at any Raiz centre counts, every
+      officer's sibling search covers all institutions, but it returns only name, grade, institution, admission number
+      and active status.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 2 DASHBOARD ============ -->
+<section class="screen" id="dash">
+  <div class="crumb">Shell</div>
+  <h2 class="shead">Admissions dashboard</h2>
+  <p class="sdesc">Every submitted form lands here for the super admin and for each admission officer assigned to that
+  institution. Shown here: an officer who has been given both institutions.</p>
+
+  <div class="frame">
+    <div class="topbar"><div class="logo">RZ</div><b>Admissions</b>
+      <span class="pill">Raiz Learning Centre + Raiz Global ▾</span><span class="pill">AY 2027–2028 ▾</span>
+      <div class="spacer"></div><span class="pill">Admission Officer · Reshma Nair</span></div>
+    <div class="tabs"><div class="tab on">Dashboard</div><div class="tab">Submissions</div><div class="tab">Students</div></div>
+    <div class="body">
+      <div class="cols c4" style="margin-bottom:15px">
+        <div class="kpi"><div class="l">Submitted · awaiting approval</div><div class="v">23</div><div class="d">oldest 2 days</div></div>
+        <div class="kpi"><div class="l">Needs info</div><div class="v">4</div><div class="d">waiting on parent</div></div>
+        <div class="kpi"><div class="l">Approved · awaiting division</div><div class="v">41</div><div class="d">step 3 queue</div></div>
+        <div class="kpi"><div class="l">Enrolled</div><div class="v">118</div><div class="d">cards generated</div></div>
+      </div>
+
+      <div class="cols c21">
+        <div class="box"><h4>Awaiting approval <span class="r">oldest first</span></h4>
+          <table>
+            <tr><th>Student</th><th>Institution</th><th>Type</th><th>Grade</th><th>Flags</th><th></th></tr>
+            <tr><td>Riya Menon</td><td>Raiz Global</td><td><span class="tag">Re-reg</span></td><td>KG-2</td><td><span class="tag y">Sibling to verify</span></td><td><button class="btn sm">Open</button></td></tr>
+            <tr><td>Mohammed Ayaan Khan</td><td>Raiz LC</td><td><span class="tag">New</span></td><td>GRADE-3</td><td><span class="tag r">Emirates ID expired</span></td><td><button class="btn sm">Open</button></td></tr>
+            <tr><td>Sara Thomas</td><td>Raiz LC</td><td><span class="tag">New</span></td><td>GRADE-1</td><td><span class="tag y">Photo missing</span></td><td><button class="btn sm">Open</button></td></tr>
+            <tr><td>Yusuf Ali</td><td>Raiz LC</td><td><span class="tag">New</span></td><td>GRADE-7</td><td><span class="small">none</span></td><td><button class="btn sm">Open</button></td></tr>
+          </table>
+        </div>
+        <div>
+          <div class="box" style="margin-bottom:15px"><h4>This intake</h4>
+            <table>
+              <tr><td>New admissions</td><td class="n">52</td></tr>
+              <tr><td>Re-registrations</td><td class="n">134</td></tr>
+              <tr><td>Sibling claims to verify</td><td class="n">7</td></tr>
+              <tr><td>Transport opted in</td><td class="n">61</td></tr>
+            </table>
+          </div>
+          <div class="box"><h4>Your institutions</h4>
+            <table>
+              <tr><td>Raiz Global</td><td class="n">71</td></tr>
+              <tr><td>Raiz Learning Centre</td><td class="n">115</td></tr>
+            </table>
+            <p class="small" style="margin:8px 0 0">An officer with one institution sees no institution column or filter.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 3 PARENT FORM ============ -->
+<section class="screen" id="pform">
+  <div class="crumb">Step 1 · Parent</div>
+  <h2 class="shead">Admission form</h2>
+  <p class="sdesc">Replaces the Google Form and keeps its fields in the same order. Everything that affects the fee
+  (admission type, elder sibling, transport) is asked up front. Every family fills the full form this year, returning
+  families included.</p>
+
+  <div class="frame">
+    <div class="topbar"><div class="logo">RZ</div><b>Admission Form 2027–2028</b></div>
+    <div class="body">
+      <div class="box" style="margin-bottom:13px"><h4>Admission</h4>
+        <div class="row r3">
+          <div class="fld"><label>Institution</label><div class="inp sel">Raiz Learning Centre</div></div>
+          <div class="fld"><label>Program</label><div class="inp sel">RAIZ JUNIOR SCHOLAR</div></div>
+          <div class="fld"><label>Grade</label><div class="inp sel">GRADE-7</div></div>
+        </div>
+        <div class="row r2">
+          <div class="fld"><label>Admission type</label>
+            <div class="radio"><span>New admission</span><span class="on">Re-registration (already studying at Raiz)</span></div></div>
+          <div class="fld"><label>Existing admission number <span class="small">(re-registration only, if known)</span></label>
+            <div class="inp">RZ-2024-118</div></div>
+        </div>
+        <div class="row r2">
+          <div class="fld"><label>Does the student have an <b>elder</b> brother or sister currently studying at any Raiz institution?</label>
+            <div class="radio"><span>No</span><span class="on">Yes</span></div></div>
+          <div class="fld"><label>Elder sibling: name · grade · institution</label>
+            <div class="inp">Omar Rahman · GRADE-9 · Raiz Learning Centre</div></div>
+        </div>
+        <p class="small" style="margin:0">Fees are calculated by the admission office and confirmed on approval.</p>
+      </div>
+
+      <div class="box" style="margin-bottom:13px"><h4>Student details</h4>
+        <div class="fld"><label>Name of the student</label><div class="inp">Aisha Rahman</div></div>
+        <div class="row r3">
+          <div class="fld"><label>Date of birth</label><div class="inp">14 / 05 / 2014</div></div>
+          <div class="fld"><label>Gender</label><div class="inp sel">Girl</div></div>
+          <div class="fld"><label>Nationality &amp; state</label><div class="inp">Indian, Kerala</div></div>
+        </div>
+        <div class="row r3">
+          <div class="fld"><label>Emirates ID number</label><div class="inp e">784-YYYY-NNNNNNN-N</div></div>
+          <div class="fld"><label>Valid to</label><div class="inp e">DD / MM / YYYY</div></div>
+          <div class="fld"><label>Email ID</label><div class="inp e">parent@example.com</div></div>
+        </div>
+        <div class="row r3">
+          <div class="fld"><label>Mobile number</label><div class="inp e">+971 · 50 000 0000</div></div>
+          <div class="fld"><label>WhatsApp number</label><div class="inp e">Same as mobile ☐</div></div>
+          <div class="fld"><label>Student photo</label><div class="ph" style="height:29px">Upload</div></div>
+        </div>
+      </div>
+
+      <div class="cols c2" style="margin-bottom:13px">
+        <div class="box"><h4>Father</h4>
+          <div class="fld"><label>Name of the father</label><div class="inp e"></div></div>
+          <div class="fld"><label>Profession</label><div class="inp e"></div></div>
+          <div class="row r2"><div class="fld"><label>Mobile</label><div class="inp e"></div></div>
+            <div class="fld"><label>WhatsApp</label><div class="inp e"></div></div></div>
+          <div class="fld"><label>Email ID</label><div class="inp e"></div></div>
+        </div>
+        <div class="box"><h4>Mother</h4>
+          <div class="fld"><label>Name of the mother</label><div class="inp e"></div></div>
+          <div class="fld"><label>Profession</label><div class="inp e"></div></div>
+          <div class="row r2"><div class="fld"><label>Mobile</label><div class="inp e"></div></div>
+            <div class="fld"><label>WhatsApp</label><div class="inp e"></div></div></div>
+          <div class="fld"><label>Email ID</label><div class="inp e"></div></div>
+        </div>
+      </div>
+
+      <div class="box" style="margin-bottom:13px"><h4>Previous academic information</h4>
+        <div class="row r4">
+          <div class="fld"><label>Previous school</label><div class="inp e">NIL if none</div></div>
+          <div class="fld"><label>Completed class</label><div class="inp e">NIL if none</div></div>
+          <div class="fld"><label>Country of school</label><div class="inp sel e">UAE / Other</div></div>
+          <div class="fld"><label>Curriculum</label><div class="inp sel e">CBSE / Other</div></div>
+        </div>
+        <div class="fld"><label>Medical information (if any)</label><div class="inp ta e">NIL if none</div></div>
+      </div>
+
+      <div class="box" style="margin-bottom:13px"><h4>Residence &amp; transportation</h4>
+        <div class="row r2">
+          <div class="fld"><label>Area <span class="small">(asked of everyone; printed on the OT card)</span></label><div class="inp sel">BANIYAS</div></div>
+          <div class="fld"><label>Villa details</label><div class="inp">Villa 14, Street 9, Baniyas West</div></div>
+        </div>
+        <div class="row r2">
+          <div class="fld"><label>Transportation required?</label>
+            <div class="radio"><span>No</span><span class="on">Yes</span></div></div>
+          <div class="fld"><label>Drop / pickup point <span class="small">(only if yes; defaults to villa above)</span></label>
+            <div class="inp sel">Drop and pick up</div></div>
+        </div>
+        <p class="small" style="margin:0">Transport is optional. If chosen, its fee is added to the fee particulars and
+        the admission officer finalises it. One price per area: no separate pickup-only or drop-only rate.</p>
+      </div>
+
+      <div class="btns"><button class="btn p">Submit admission form</button></div>
+    </div>
+  </div>
+
+  <div class="note"><b>Changes from the current Google Form, kept to the minimum.</b>
+    <ul>
+      <li><b>Added:</b> admission type, elder-sibling question, student photo (the letter and ID card both print one).</li>
+      <li><b>Area</b> is a dropdown of the priced zones, asked of everyone; the current form only asks it when transport is yes.</li>
+      <li><b>Phone numbers</b> are typed fields with a country code. The current sheet has one stored as <code>569,678,607,055,511,000</code>.</li>
+    </ul></div>
+</section>
+
+<!-- ============ 4 INBOX ============ -->
+<section class="screen" id="inbox">
+  <div class="crumb">Step 2 · Admission Officer</div>
+  <h2 class="shead">Submissions</h2>
+  <p class="sdesc">Every submitted admission form, waiting for approval. The super admin sees all institutions; an
+  admission officer sees every institution they've been given.</p>
+
+  <div class="rail">
+    <div class="step done"><b>1 · Submitted</b>Parent</div>
+    <div class="step cur"><b>2 · Review &amp; fees</b>Admission officer</div>
+    <div class="step auto"><b>Letter</b>on approval</div>
+    <div class="step"><b>3 · Division</b>Academic coordinator</div>
+    <div class="step auto"><b>ID + OT</b>on allocation</div>
+  </div>
+
+  <div class="frame">
+    <div class="topbar"><div class="logo">RZ</div><b>Submissions</b><span class="pill">My institutions: Raiz LC + Raiz Global ▾</span>
+      <div class="spacer"></div><button class="btn sm">Export</button><button class="btn sm p">+ Manual entry</button></div>
+    <div class="tabs"><div class="tab on">All <span class="tag" style="margin-left:5px">186</span></div>
+      <div class="tab">Submitted <span class="tag" style="margin-left:5px">23</span></div>
+      <div class="tab">Needs info <span class="tag y" style="margin-left:5px">4</span></div>
+      <div class="tab">Approved</div><div class="tab">Enrolled</div><div class="tab">Rejected</div></div>
+    <div class="body">
+      <div class="row r4" style="margin-bottom:13px">
+        <div class="inp sel e">Institution · all mine</div><div class="inp sel e">Type · all</div>
+        <div class="inp sel e">Sibling · any</div><div class="inp e">🔍 Name, admission no., mobile</div>
+      </div>
+      <table>
+        <tr><th>☐</th><th>Adm. no.</th><th>Student</th><th>Institution</th><th>Type</th><th>Grade</th><th>Sibling</th><th>Transport</th><th>Status</th><th></th></tr>
+        <tr><td>☐</td><td>RZ-2024-118</td><td><b>Aisha Rahman</b></td><td>Raiz LC</td><td><span class="tag">Re-reg</span></td>
+            <td>GRADE-7</td><td><span class="tag g">Verified</span></td><td>Baniyas · 330</td>
+            <td><span class="tag g">Approved</span></td><td><button class="btn sm">Open</button></td></tr>
+        <tr><td>☐</td><td>RZ-2025-067</td><td><b>Riya Menon</b></td><td>Raiz Global</td><td><span class="tag">Re-reg</span></td>
+            <td>KG-2</td><td><span class="tag y">Claimed</span></td><td>—</td>
+            <td><span class="tag">Submitted</span></td><td><button class="btn sm p">Review</button></td></tr>
+        <tr><td>☐</td><td><span class="small">—</span></td><td><b>Mohammed Ayaan Khan</b></td><td>Raiz LC</td><td><span class="tag">New</span></td>
+            <td>GRADE-3</td><td>—</td><td>Shamkha · 480</td>
+            <td><span class="tag y">Needs info</span></td><td><button class="btn sm">Open</button></td></tr>
+        <tr><td>☐</td><td><span class="small">—</span></td><td><b>Sara Thomas</b></td><td>Raiz LC</td><td><span class="tag">New</span></td>
+            <td>GRADE-1</td><td>—</td><td>—</td>
+            <td><span class="tag">Submitted</span></td><td><button class="btn sm p">Review</button></td></tr>
+        <tr><td>☐</td><td>RZ-2027-007</td><td><b>Daniel Joseph</b></td><td>Raiz Global</td><td><span class="tag">New</span></td>
+            <td>KG-1</td><td>—</td><td>Al Wathba · 380</td>
+            <td><span class="tag k">Enrolled</span></td><td><button class="btn sm">Open</button></td></tr>
+      </table>
+      <div class="btns" style="margin-top:13px;padding-top:12px;border-top:1px solid var(--line2)">
+        <span class="small">With selected:</span><button class="btn sm">Approve</button>
+        <span class="small">enabled only for rows with no open flags, such as an unverified sibling or expired ID</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="note"><b>Year one is the whole school.</b> Every continuing student re-registers through this form, so
+  the first cycle carries all existing children plus new joiners. That makes <b>manual entry</b> by the office a
+  first-class path, and bulk approve worth having.</div>
+</section>
+
+<!-- ============ 5 REVIEW ============ -->
+<section class="screen" id="app">
+  <div class="crumb">Step 2 · Admission Officer</div>
+  <h2 class="shead">Review &amp; verify</h2>
+  <p class="sdesc">The submitted form shows as a read-only record on the left, with the officer's checks on the right.
+  Any section can still be changed if a case really needs it, using its small 🔒 switch. Grade is confirmed here; the
+  <b>division is not</b>, which is step 3.</p>
+
+  <div class="rail">
+    <div class="step done"><b>1 · Submitted</b>Parent</div>
+    <div class="step cur"><b>2 · Review &amp; fees</b>Admission officer</div>
+    <div class="step auto"><b>Letter</b>on approval</div>
+    <div class="step"><b>3 · Division</b>Academic coordinator</div>
+    <div class="step auto"><b>ID + OT</b>on allocation</div>
+  </div>
+
+  <div class="frame">
+    <div class="topbar"><div class="logo">RZ</div><b>Aisha Rahman</b><span class="pill">Raiz Learning Centre</span>
+      <span class="tag">Re-registration</span><span class="tag">Submitted</span>
+      <div class="spacer"></div>
+      <button class="btn sm">Request info</button><button class="btn sm">Reject</button><button class="btn sm p">Continue to fees →</button></div>
+    <div class="tabs"><div class="tab on">Details</div><div class="tab">Fees</div><div class="tab">Letter</div><div class="tab">Activity log</div></div>
+    <div class="body">
+      <div class="cols c21">
+        <div>
+          <div class="box" style="margin-bottom:13px"><h4>Student <span class="lock">🔒<span class="sw"></span></span></h4>
+            <div class="row r3">
+              <div class="fld"><label>Name</label><div class="val">Aisha Rahman</div></div>
+              <div class="fld"><label>Date of birth</label><div class="val">14 May 2014</div></div>
+              <div class="fld"><label>Gender</label><div class="val">Girl</div></div>
+            </div>
+            <div class="row r3">
+              <div class="fld"><label>Nationality &amp; state</label><div class="val">Indian, Kerala</div></div>
+              <div class="fld"><label>Emirates ID</label><div class="val">784-2014-0000000-0</div></div>
+              <div class="fld"><label>Valid to</label><div class="val">20 Aug 2029 <span class="tag g">Valid</span></div></div>
+            </div>
+            <div class="row r3">
+              <div class="fld"><label>Mobile</label><div class="val">+971 50 000 0001</div></div>
+              <div class="fld"><label>WhatsApp</label><div class="val">+971 50 000 0001</div></div>
+              <div class="fld" style="margin:0"><label>Email</label><div class="val">khalid.r@example.com</div></div>
+            </div>
+          </div>
+          <div class="cols c2" style="margin-bottom:13px">
+            <div class="box"><h4>Father <span class="lock">🔒<span class="sw"></span></span></h4>
+              <div class="fld"><label>Name</label><div class="val">Khalid Rahman</div></div>
+              <div class="row r2"><div class="fld" style="margin:0"><label>Profession</label><div class="val">Engineer</div></div>
+                <div class="fld" style="margin:0"><label>Mobile</label><div class="val">+971 50 000 0001</div></div></div></div>
+            <div class="box"><h4>Mother <span class="lock">🔒<span class="sw"></span></span></h4>
+              <div class="fld"><label>Name</label><div class="val">Noor Rahman</div></div>
+              <div class="row r2"><div class="fld" style="margin:0"><label>Profession</label><div class="val">Teacher</div></div>
+                <div class="fld" style="margin:0"><label>Mobile</label><div class="val">+971 55 000 0002</div></div></div></div>
+          </div>
+          <div class="box"><h4>Previous school · medical · residence <span class="lock">🔒<span class="sw"></span></span></h4>
+            <div class="row r4">
+              <div class="fld"><label>Previous school</label><div class="val">Raiz Learning Centre</div></div>
+              <div class="fld"><label>Completed class</label><div class="val">GRADE-6</div></div>
+              <div class="fld"><label>Area</label><div class="val">Baniyas</div></div>
+              <div class="fld"><label>Transport</label><div class="val">Yes</div></div>
+            </div>
+            <div class="fld" style="margin:0"><label>Medical information</label><div class="val">NIL</div></div>
+          </div>
+        </div>
+
+        <div>
+          <div class="box" style="margin-bottom:13px"><h4>Officer confirms</h4>
+            <div class="row r2">
+              <div class="fld"><label>Program · grade</label><div class="val">Junior Scholar · GRADE-7</div></div>
+              <div class="fld"><label>Admission type</label><div class="val">Re-registration</div></div>
+            </div>
+            <p class="small" style="margin:-3px 0 9px">From the form. Re-registration waives the registration fee and uses the
+            re-registration tuition rate.</p>
+            <div class="fld"><label>Admission number</label>
+              <div class="inp">RZ-2024-118 <span class="tag g" style="margin-left:auto">Unique</span></div>
+              <p class="small" style="margin:4px 0 0">Re-registration keeps the existing number. For a new admission, next free: <b>RZ-2027-032</b>.</p></div>
+            <div class="fld" style="margin:0"><label>Admission date</label><div class="inp">11 Nov 2026</div></div>
+          </div>
+
+          <div class="box" style="margin-bottom:13px"><h4>Sibling verification</h4>
+            <p class="small" style="margin:0 0 7px">Parent says: elder sibling <b>Omar Rahman</b>, GRADE-9, Raiz Learning Centre.</p>
+            <div class="inp e" style="margin-bottom:7px">🔍 Search all institutions</div>
+            <table>
+              <tr><td>Omar Rahman<br><span class="small">RZ-2023-044 · GRADE-9 · Raiz LC</span></td><td><span class="tag g">Active</span></td></tr>
+            </table>
+            <div class="radio" style="margin-top:6px"><span class="on">Verified: apply 10%</span><span>Not eligible</span></div>
+            <p class="small" style="margin:2px 0 0">Applies only when the sibling is <b>older</b> and <b>active</b>. Checked by hand at approval.</p>
+          </div>
+
+          <div class="box"><h4>Checks</h4>
+            <table>
+              <tr><td>Emirates ID valid past AY end</td><td><span class="tag g">Pass</span></td></tr>
+              <tr><td>Duplicate (name + DOB)</td><td><span class="tag g">None</span></td></tr>
+              <tr><td>Photo uploaded</td><td><span class="tag g">Yes</span></td></tr>
+              <tr><td>Sibling claim</td><td><span class="tag g">Verified</span></td></tr>
+            </table>
+            <p class="small" style="margin:8px 0 0">These warn rather than block, except a duplicate admission number.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="box"><h4>How changing works, on every screen</h4>
+    <div class="cols c3">
+      <div>
+        <p class="small" style="margin:0 0 6px"><b>Default: locked</b></p>
+        <div class="box" style="background:var(--panel)"><h4>Father <span class="lock">🔒<span class="sw"></span></span></h4>
+          <div class="fld" style="margin:0"><label>Name</label><div class="val">Khalid Rahman</div></div></div>
+      </div>
+      <div>
+        <p class="small" style="margin:0 0 6px"><b>Switch on</b></p>
+        <div class="box" style="background:var(--panel)"><h4>Father <span class="lock on">🔓<span class="sw"></span>unlocked</span></h4>
+          <div class="fld"><label>Name</label><div class="inp">Khalid Rahman</div></div>
+          <div class="btns"><button class="btn sm p">Save</button><button class="btn sm">Cancel</button></div></div>
+      </div>
+      <div>
+        <ul class="tight small">
+          <li>No “edit” buttons or wording anywhere. The only sign is the small switch in a section's corner.</li>
+          <li>Switching it on asks once: “Unlock this section? Changes are recorded with your name.”</li>
+          <li>It relocks on Save, Cancel, or leaving the screen.</li>
+          <li>Every change is logged with old and new values; documents that print the detail regenerate.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 6 FEES ============ -->
+<section class="screen" id="fee">
+  <div class="crumb">Step 2 · Admission Officer</div>
+  <h2 class="shead">Fees &amp; approve</h2>
+  <p class="sdesc">Fees are <b>filled in automatically</b> from Raiz Learning Centre's fee structure for AY 2027–28,
+  into the student's own fee list. The list and the discount are locked like everything else; the officer switches them
+  on only when a case needs it. <b>Discounts only ever reduce tuition</b>, the way the sibling discount does in your fee
+  sheet. Approving generates the admission letter automatically.</p>
+
+  <div class="rail">
+    <div class="step done"><b>1 · Submitted</b>Parent</div>
+    <div class="step cur"><b>2 · Review &amp; fees</b>Admission officer</div>
+    <div class="step auto"><b>Letter</b>on approval</div>
+    <div class="step"><b>3 · Division</b>Academic coordinator</div>
+    <div class="step auto"><b>ID + OT</b>on allocation</div>
+  </div>
+
+  <div class="frame">
+    <div class="topbar"><div class="logo">RZ</div><b>Aisha Rahman</b>
+      <span class="pill">RZ-2024-118 · Raiz LC · GRADE-7</span>
+      <span class="tag">Re-registration</span><span class="tag g">Sibling verified</span>
+      <div class="spacer"></div><button class="btn sm">← Details</button><button class="btn sm p">Approve</button></div>
+    <div class="body">
+      <div class="cols c21">
+        <div>
+          <div class="box" style="margin-bottom:13px"><h4>Discounts <span class="lock">🔒<span class="sw"></span></span></h4>
+            <div class="row r3">
+              <div class="fld"><label>Sibling</label><div class="val">Verified · 10%</div></div>
+              <div class="fld"><label>Officer discount</label><div class="val">Staff child</div></div>
+              <div class="fld"><label>Amount</label><div class="val">5% + AED 100</div></div>
+            </div>
+            <p class="small" style="margin:0">Tuition only. Percents add up (sibling 10% + officer 5% = 15%); a flat amount
+            then comes off tuition split 30/40/30. When switched on: discount type (typed, required), percent, flat amount.
+            Every discount given is printed on the letter under its name; one left at 0% and AED 0 prints nothing.</p>
+          </div>
+
+          <div class="box" style="margin-bottom:13px"><h4>Aisha's fees <span class="lock">🔒<span class="sw"></span></span></h4>
+            <table>
+              <tr><th>Particular</th><th>Charged</th><th class="n">Amount</th><th class="n">Letter prints</th></tr>
+              <tr><td>Registration fee</td><td class="small">One-time</td><td class="n">0</td><td class="n">0</td></tr>
+              <tr><td>Books &amp; activity fee</td><td class="small">One-time</td><td class="n">600</td><td class="n">600</td></tr>
+              <tr><td>Uniform fee</td><td class="small">One-time</td><td class="n">0<span class="std">standard 350</span></td><td class="n">0</td></tr>
+              <tr><td>Robotics club fee <span class="std">added · example fee type</span></td><td class="small">Monthly × 10</td><td class="n">50</td><td class="n">500 / year</td></tr>
+              <tr><td>Transportation fee <span class="std">Baniyas</span></td><td class="small">Monthly × 10</td><td class="n">330</td><td class="n">3,300 / year</td></tr>
+              <tr><td>Tuition fee <span class="std">annual, before discounts</span></td><td class="small">3 terms</td><td class="n">6,300</td><td class="n">1,577 · 2,102 · 1,576<br><b>5,255</b></td></tr>
+              <tr class="tot"><td>Total fee</td><td></td><td></td><td class="n">9,655</td></tr>
+            </table>
+            <p class="small" style="margin:9px 0 0">When switched on, each amount becomes a box (tuition included), a ✕ appears on
+            every line except tuition, and <b>+ Add fee</b> appears for a fee type or a one-off, charged one-time or monthly
+            (× 10). A line that differs from the structure shows its standard amount in grey, for staff only; the letter just
+            prints the figure.</p>
+          </div>
+
+          <div class="box"><h4>Tuition worked out</h4>
+            <table>
+              <tr><td>Tuition in the list above <span class="small">(GRADE-7 re-registration rate)</span></td><td class="n">6,300</td></tr>
+              <tr><td>Sibling 10% + Staff child 5% = 15%</td><td class="n">−945</td></tr>
+              <tr><td>Flat discount, Staff child</td><td class="n">−100</td></tr>
+              <tr class="tot"><td>Tuition fee</td><td class="n">5,255</td></tr>
+              <tr><td class="small">Split 30% / 40% / 30%, whole dirhams. Term 3 takes any remainder so the terms add up.</td><td class="n">1,577 · 2,102 · 1,576</td></tr>
+            </table>
+          </div>
+        </div>
+
+        <div>
+          <div class="box" style="margin-bottom:13px"><h4>Yearly fee details</h4>
+            <table>
+              <tr><th>When</th><th class="n">Tuition</th><th class="n">Monthly fees</th><th class="n">Total</th></tr>
+              <tr><td class="small">On admission<br>one-time fees</td><td class="n">—</td><td class="n">—</td><td class="n">600</td></tr>
+              <tr><td class="small">Term 1<br>3 months</td><td class="n">1,577</td><td class="n">1,140</td><td class="n">2,717</td></tr>
+              <tr><td class="small">Term 2<br>4 months</td><td class="n">2,102</td><td class="n">1,520</td><td class="n">3,622</td></tr>
+              <tr><td class="small">Term 3<br>3 months</td><td class="n">1,576</td><td class="n">1,140</td><td class="n">2,716</td></tr>
+              <tr class="tot"><td>Year</td><td class="n">5,255</td><td class="n">3,800</td><td class="n">9,655</td></tr>
+            </table>
+            <p class="small" style="margin:8px 0 0">Monthly fees = transport 330 + robotics club 50, per month.</p>
+          </div>
+
+          <div class="auto-b"><b>⚙ On Approve</b>
+            <ul>
+              <li>The fee list stops following the fee structure</li>
+              <li>Admission letter is generated automatically with these exact amounts and a line for each discount given</li>
+              <li>Status → <b>Approved</b>; student joins the step 3 queue</li>
+            </ul></div>
+
+          <div class="box ok" style="margin:0"><h4>Changing Aisha's fees changes Aisha only</h4>
+            <p style="margin:0 0 7px">The list is <b>Aisha's own copy</b>, made from the fee structure when her fees were
+            first opened. No other student reads from it, so nothing done here can affect anyone else's fees.</p>
+            <ul class="tight">
+              <li><b>Lines nobody changed</b> keep following the fee structure until approval.</li>
+              <li><b>Changed and added lines</b> are hers alone; a later fee-structure change never overwrites them.</li>
+              <li><b>After approval</b> the list only changes if someone deliberately unlocks it; the letter then regenerates.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 7 LETTER ============ -->
+<section class="screen" id="letter">
+  <div class="crumb">Step 2 · generated automatically</div>
+  <h2 class="shead">Admission letter ⚙</h2>
+  <p class="sdesc">Generated <b>automatically when the officer approves</b>; there is no generate or issue button. It
+  follows the current <b>ADMISSION LETTER TEMPLATE</b>: one figure per fee particular, printing what the family actually
+  pays. <b>Every discount applied is named</b> under the fees. A student with no discount gets no discount lines at all.</p>
+
+  <div class="rail">
+    <div class="step done"><b>1 · Submitted</b>Parent</div>
+    <div class="step done"><b>2 · Review &amp; fees</b>Approved 11 Nov</div>
+    <div class="step auto cur"><b>Letter</b>generated</div>
+    <div class="step"><b>3 · Division</b>Academic coordinator</div>
+    <div class="step auto"><b>ID + OT</b>on allocation</div>
+  </div>
+
+  <div class="cols c21">
+    <div class="doc">
+      <div class="dh">ADMISSION FORM 2027-2028</div>
+      <div class="sec">Admission details</div>
+      <div class="dr"><span class="k">Date of admission</span><span class="v">11-11-2026</span>
+        <span class="k">Photo of student</span><span class="ph" style="height:74px">photo</span></div>
+      <div class="dr"><span class="k">Admitted program</span><span class="v">RAIZ JUNIOR SCHOLAR</span><span></span><span></span></div>
+      <div class="dr"><span class="k">Admission number</span><span class="v">RZ-2024-118</span><span></span><span></span></div>
+      <div class="dr"><span class="k">Admitted class</span><span class="v">GRADE-7</span><span class="k">Admission type</span><span class="v">RE-REGISTRATION</span></div>
+
+      <div class="sec">Student details</div>
+      <div class="dr"><span class="k">Name of the student</span><span class="v" style="grid-column:2/5">AISHA RAHMAN</span></div>
+      <div class="dr"><span class="k">Date of birth</span><span class="v">14-05-2014</span><span class="k">Gender</span><span class="v">GIRL</span></div>
+      <div class="dr"><span class="k">Nationality &amp; state</span><span class="v">INDIAN, KERALA</span><span class="k">Email ID</span><span class="v">khalid.r@example.com</span></div>
+      <div class="dr"><span class="k">Emirates ID number</span><span class="v">784-2014-0000000-0</span><span class="k">Valid upto</span><span class="v">20-08-2029</span></div>
+      <div class="dr"><span class="k">Mobile number</span><span class="v">+971 50 000 0001</span><span class="k">WhatsApp number</span><span class="v">+971 50 000 0001</span></div>
+
+      <div class="sec">Parent details</div>
+      <div class="dr"><span class="k">Name of the father</span><span class="v" style="grid-column:2/5">KHALID RAHMAN</span></div>
+      <div class="dr"><span class="k">Profession</span><span class="v">ENGINEER</span><span class="k">Email ID</span><span class="v">khalid.r@example.com</span></div>
+      <div class="dr"><span class="k">Mobile number</span><span class="v">+971 50 000 0001</span><span class="k">WhatsApp number</span><span class="v">+971 50 000 0001</span></div>
+      <div class="dr"><span class="k">Name of the mother</span><span class="v" style="grid-column:2/5">NOOR RAHMAN</span></div>
+      <div class="dr"><span class="k">Profession</span><span class="v">TEACHER</span><span class="k">Email ID</span><span class="v">noor.r@example.com</span></div>
+      <div class="dr"><span class="k">Mobile number</span><span class="v">+971 55 000 0002</span><span class="k">WhatsApp number</span><span class="v">+971 55 000 0002</span></div>
+
+      <div class="sec">Previous academic information</div>
+      <div class="dr"><span class="k">Previous school name</span><span class="v">RAIZ LEARNING CENTRE</span><span class="k">Completed class</span><span class="v">GRADE-6</span></div>
+      <div class="dr"><span class="k">Country</span><span class="v">UAE</span><span class="k">Curriculum</span><span class="v">CBSE</span></div>
+      <div class="dr"><span class="k">Medical information</span><span class="v" style="grid-column:2/5">NIL</span></div>
+
+      <div class="sec">Conveyance information</div>
+      <div class="dr"><span class="k">Transportation required</span><span class="v">YES</span><span class="k">Area</span><span class="v">BANIYAS</span></div>
+      <div class="dr"><span class="k">Pick/drop point (villa address)</span><span class="v" style="grid-column:2/5">VILLA 14, STREET 9, BANIYAS WEST</span></div>
+      <div class="dr"><span class="k">Transportation fee / month</span><span class="v">330</span><span></span><span></span></div>
+
+      <div class="sec">Fee particulars</div>
+      <div class="dr"><span class="k">Registration fee</span><span class="v">0</span><span class="k">Term 1 fee</span><span class="v">1,577</span></div>
+      <div class="dr"><span class="k">Books &amp; activity fee</span><span class="v">600</span><span class="k">Term 2 fee</span><span class="v">2,102</span></div>
+      <div class="dr"><span class="k">Uniform fee</span><span class="v">0</span><span class="k">Term 3 fee</span><span class="v">1,576</span></div>
+      <div class="dr"><span class="k">Transportation fee / year</span><span class="v">3,300</span><span class="k">Total tuition fee</span><span class="v">5,255</span></div>
+      <div class="dr"><span class="k">Robotics club fee / year</span><span class="v">500</span><span class="k"><b>Total fee</b></span><span class="v"><b>9,655</b></span></div>
+      <div class="dr"><span class="k">Sibling discount</span><span class="v" style="grid-column:2/5">10% on tuition fee</span></div>
+      <div class="dr"><span class="k">Staff child discount</span><span class="v" style="grid-column:2/5">5% + AED 100 on tuition fee</span></div>
+
+      <div class="sign"><div>Signature (parent)</div><div>Signature (admission office)</div></div>
+    </div>
+
+    <div>
+      <div class="box" style="margin-bottom:13px"><h4>Letter</h4>
+        <table>
+          <tr><td>Status</td><td><span class="tag g">Generated</span></td></tr>
+          <tr><td>Generated</td><td class="small">automatically on approval<br>11-11-2026 10:42</td></tr>
+          <tr><td>Version</td><td class="small">v1</td></tr>
+          <tr><td>Letterhead</td><td class="small">Raiz Learning Centre, from the institution record</td></tr>
+        </table>
+        <div class="btns" style="margin-top:11px"><button class="btn sm">Download PDF</button><button class="btn sm">Print</button></div>
+      </div>
+
+      <div class="box am" style="margin-bottom:13px"><h4>What the letter names</h4>
+        <ul class="tight">
+          <li><b>Each discount applied</b> gets its own line, using its name: “Sibling discount”, or the type the officer
+          typed (“Staff child discount”).</li>
+          <li>The line shows what was given: “10%”, “AED 100”, or both, “5% + AED 100”, always <b>on tuition fee</b>.</li>
+          <li><b>No discount, no line.</b> A discount left at 0% and AED 0 prints nothing.</li>
+          <li><b>Re-registration:</b> registration fee prints as 0. It isn't a discount, so it gets no discount line.</li>
+          <li><b>Changed amounts</b> print as plain figures with no note, e.g. this student's uniform fee of 0.</li>
+          <li><b>Custom fee types</b> print as extra lines under the standard ones, only when they apply.</li>
+        </ul>
+      </div>
+
+      <div class="auto-b"><b>⚙ Regenerates itself.</b> If any printed detail or fee changes after approval, the letter
+      is regenerated as v2 and v1 is kept in the history.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 8 DIVISIONS ============ -->
+<section class="screen" id="classes">
+  <div class="crumb">Step 3 · Academic Coordinator</div>
+  <h2 class="shead">Division allocation</h2>
+  <p class="sdesc">Step 3 belongs to the academic coordinator. They create divisions, place approved students and
+  assign class teachers. Allocating a student completes step 3, which <b>generates the ID and OT cards
+  automatically</b> and marks the student Enrolled. A coordinator with more than one institution switches between them
+  at the top.</p>
+
+  <div class="rail">
+    <div class="step done"><b>1 · Submitted</b>Parent</div>
+    <div class="step done"><b>2 · Review &amp; fees</b>Approved</div>
+    <div class="step done auto"><b>Letter</b>generated</div>
+    <div class="step cur"><b>3 · Division</b>Academic coordinator</div>
+    <div class="step auto"><b>ID + OT</b>on allocation</div>
+  </div>
+
+  <div class="frame">
+    <div class="topbar"><div class="logo">RZ</div><b>Divisions</b><span class="pill">Raiz Learning Centre ▾</span>
+      <span class="pill">GRADE-7 ▾</span><span class="pill">AY 2027–2028</span>
+      <div class="spacer"></div><button class="btn sm p">+ New division</button></div>
+    <div class="body">
+      <div class="box" style="margin-bottom:13px"><h4>GRADE-7 divisions</h4>
+        <table>
+          <tr><th>Division</th><th>Class teacher</th><th class="n">Allocated</th><th class="n">Capacity</th><th></th></tr>
+          <tr><td><b>7-A</b></td><td>Ms. Fathima Noor</td><td class="n">18</td><td class="n">25</td><td><button class="btn sm">Open</button></td></tr>
+          <tr><td><b>7-B</b></td><td><span class="tag y">Not assigned</span></td><td class="n">9</td><td class="n">25</td><td><button class="btn sm">Open</button></td></tr>
+        </table>
+      </div>
+
+      <div class="cols c2">
+        <div class="box"><h4>Approved, no division yet <span class="r">GRADE-7</span></h4>
+          <table>
+            <tr><th>☐</th><th>Adm. no.</th><th>Student</th><th>Type</th></tr>
+            <tr><td>☑</td><td>RZ-2024-118</td><td>Aisha Rahman</td><td><span class="tag">Re-reg</span></td></tr>
+            <tr><td>☑</td><td>RZ-2024-102</td><td>Hannah George</td><td><span class="tag">Re-reg</span></td></tr>
+            <tr><td>☐</td><td>RZ-2027-019</td><td>Yusuf Ali</td><td><span class="tag">New</span></td></tr>
+          </table>
+          <div class="btns" style="margin-top:11px">
+            <span class="small">Move 2 selected to</span><div class="inp sel" style="width:100px">7-A</div>
+            <button class="btn sm p">Allocate</button></div>
+          <div class="auto-b" style="margin:11px 0 0"><b>⚙ On Allocate:</b> status → Enrolled · ID card and OT card
+          generated for each student.</div>
+        </div>
+
+        <div class="box"><h4>Division 7-A <span class="lock">🔒<span class="sw"></span></span></h4>
+          <div class="row r2">
+            <div class="fld"><label>Class teacher</label><div class="val">Ms. Fathima Noor</div></div>
+            <div class="fld"><label>Capacity</label><div class="val">25 · 18 allocated</div></div></div>
+          <table style="margin-top:4px">
+            <tr><th>Roll</th><th>Student</th><th>Cards</th></tr>
+            <tr><td>1</td><td>Adam Varghese</td><td><span class="tag g">Generated</span></td></tr>
+            <tr><td>2</td><td>Fatima Al Marzooqi</td><td><span class="tag g">Generated</span></td></tr>
+            <tr><td>3</td><td>Joel Mathew</td><td><span class="tag y">Photo pending</span></td></tr>
+          </table>
+          <div class="btns" style="margin-top:11px"><button class="btn sm">Print class list</button>
+            <button class="btn sm">Print cards</button></div>
+          <p class="small" style="margin:9px 0 0">Opening a student shows their details as the same locked record as on
+          screen 5.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 9 CARDS ============ -->
+<section class="screen" id="cards">
+  <div class="crumb">Step 3 · generated automatically</div>
+  <h2 class="shead">ID card &amp; OT card ⚙</h2>
+  <p class="sdesc">Both are generated <b>automatically when the student is allocated a division</b>. There's no generate
+  button, only print. Both QR codes carry the <b>admission number only</b>.</p>
+
+  <div class="cols c3">
+    <div class="box"><h4>ID card <span class="r">student</span></h4>
+      <div class="idcard">
+        <div class="top">Raiz Learning Centre · 2027–2028</div>
+        <div class="mid">
+          <div class="ph" style="width:64px;height:78px;flex:0 0 64px">photo</div>
+          <div style="flex:1">
+            <div class="f"><i>Name</i>Aisha Rahman</div>
+            <div class="f"><i>Admission no.</i>RZ-2024-118</div>
+            <div class="f" style="margin-bottom:0"><i>Grade · division</i>GRADE-7 · 7-A</div>
+          </div>
+          <div class="ph" style="width:44px;height:44px;flex:0 0 44px">QR</div>
+        </div>
+        <div class="bot">If found, return to the school office</div>
+      </div>
+    </div>
+
+    <div class="box"><h4>OT card <span class="r">parent</span></h4>
+      <div class="idcard">
+        <div class="top">Parent card · Raiz Learning Centre · 2027–2028</div>
+        <div class="mid">
+          <div style="flex:1">
+            <div class="f"><i>Student</i>Aisha Rahman</div>
+            <div class="f"><i>Class</i>GRADE-7 · 7-A</div>
+            <div class="f"><i>Parent</i>Khalid Rahman</div>
+            <div class="f" style="margin-bottom:0"><i>Area</i>Baniyas</div>
+          </div>
+          <div class="ph" style="width:74px;height:74px;flex:0 0 74px">QR</div>
+        </div>
+        <div class="bot">Present at pickup</div>
+      </div>
+      <p class="small" style="margin:9px 0 0">Exactly your five fields: student name, class, parent name, area, QR.</p>
+    </div>
+
+    <div>
+      <div class="box" style="margin-bottom:13px"><h4>Division 7-A</h4>
+        <table>
+          <tr><td>ID cards</td><td><span class="tag g">18 generated</span></td></tr>
+          <tr><td>OT cards</td><td><span class="tag g">18 generated</span></td></tr>
+          <tr><td>Photo pending</td><td><span class="tag y">1</span></td></tr>
+        </table>
+        <div class="fld" style="margin-top:10px"><label>Print layout</label><div class="inp sel">A4 · 8 per sheet</div></div>
+        <div class="btns"><button class="btn sm p">Print ID cards</button><button class="btn sm">Print OT cards</button></div>
+      </div>
+      <div class="auto-b" style="margin:0"><b>⚙ Kept current automatically.</b> A card generated without a photo shows a
+      placeholder and regenerates when the photo is uploaded. Changing a printed detail (name, division, parent, area)
+      regenerates the card too.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 10 INSTITUTIONS ============ -->
+<section class="screen" id="inst">
+  <div class="crumb">Masters</div>
+  <h2 class="shead">Institutions, programs &amp; grades</h2>
+  <p class="sdesc">Super admin only. Created first; everything else hangs off it. Shown as locked records, like everything else.</p>
+
+  <div class="frame">
+    <div class="topbar"><div class="logo">RZ</div><b>Masters</b><div class="spacer"></div><span class="pill">Super Admin</span></div>
+    <div class="tabs"><div class="tab on">Institutions</div><div class="tab">Programs</div><div class="tab">Grades</div>
+      <div class="tab">Academic years</div><div class="tab">Staff access</div></div>
+    <div class="body">
+      <div class="cols c2" style="margin-bottom:13px">
+        <div class="box"><h4>Institutions</h4>
+          <table>
+            <tr><th>Name</th><th>Programs</th></tr>
+            <tr><td><b>Raiz Global</b></td><td>Raiz Buds</td></tr>
+            <tr><td><b>Raiz Learning Centre</b><br><span class="small">main</span></td><td>Raiz Junior Scholar</td></tr>
+          </table>
+          <div class="btns" style="margin-top:10px"><button class="btn sm p">+ Institution</button></div>
+        </div>
+        <div class="box"><h4>Raiz Global <span class="lock">🔒<span class="sw"></span></span></h4>
+          <div class="row r2">
+            <div class="fld"><label>Short code</label><div class="val">RZG</div></div>
+            <div class="fld"><label>Trade licence no.</label><div class="val">—</div></div></div>
+          <div class="row r2">
+            <div class="fld"><label>Logo</label><div class="ph" style="height:40px">logo</div></div>
+            <div class="fld"><label>Letterhead</label><div class="ph" style="height:40px">letterhead</div></div></div>
+          <div class="fld" style="margin:0"><label>Programs run here</label><div class="val">Raiz Buds</div>
+            <p class="small" style="margin:4px 0 0">When switched on: pick from the catalogue or create a new program here.</p></div>
+        </div>
+      </div>
+
+      <div class="box"><h4>Program catalogue <span class="lock">🔒<span class="sw"></span></span></h4>
+        <table>
+          <tr><th>Program</th><th>Grades</th><th>Run by</th></tr>
+          <tr><td><b>Raiz Buds</b></td><td>PRE-KG, KG-1, KG-2</td><td>Raiz Global</td></tr>
+          <tr><td><b>Raiz Junior Scholar</b></td><td>GRADE-1 … GRADE-9</td><td>Raiz Learning Centre</td></tr>
+        </table>
+        <div class="btns" style="margin-top:10px"><button class="btn sm p">+ Program</button><button class="btn sm">Link to institution</button></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 11 FEES & FEE TYPES ============ -->
+<section class="screen" id="feemaster">
+  <div class="crumb">Masters</div>
+  <h2 class="shead">Fees &amp; fee types</h2>
+  <p class="sdesc">Super admin only. <b>Every fee belongs to one institution and one academic year.</b> The super admin
+  can add a fee type (a new column), and change any amount by switching a table on. Changes apply to forms not yet
+  approved; approved students keep their fee. Figures are from the FEE QUOTATIONS sheet; the two
+  <span class="tag">example</span> fee types are made up to show how custom fees look.</p>
+
+  <div class="frame">
+    <div class="topbar"><div class="logo">RZ</div><b>Fees</b><span class="pill">AY 2027–2028 ▾</span>
+      <div class="spacer"></div><button class="btn sm">Copy from another centre</button></div>
+    <div class="tabs"><div class="tab">Raiz Global</div><div class="tab on">Raiz Learning Centre</div></div>
+    <div class="body">
+      <div class="box" style="margin-bottom:13px"><h4>Raiz Learning Centre · AY 2027–2028 · AED per grade <span class="lock">🔒<span class="sw"></span></span></h4>
+        <table>
+          <tr><th>Grade</th><th class="n">Registration<br><span class="x">new only</span></th><th class="n">Books &amp;<br><span class="x">activity</span></th>
+              <th class="n">Uniform</th>
+              <th class="n">Exam fee<br><span class="x">one-time · <span class="tag">example</span></span></th>
+              <th class="n">Robotics club<br><span class="x">monthly · selected · <span class="tag">example</span></span></th>
+              <th class="n">Tuition<br><span class="x">new</span></th><th class="n">Tuition<br><span class="x">re-registration</span></th></tr>
+          <tr><td>GRADE-1</td><td class="n">200</td><td class="n">500</td><td class="n">300</td><td class="n">—</td><td class="n">—</td><td class="n">6,500</td><td class="n">6,000</td></tr>
+          <tr><td>GRADE-2</td><td class="n">200</td><td class="n">500</td><td class="n">300</td><td class="n">—</td><td class="n">—</td><td class="n">6,500</td><td class="n">6,000</td></tr>
+          <tr><td>GRADE-3</td><td class="n">200</td><td class="n">500</td><td class="n">350</td><td class="n">—</td><td class="n">50</td><td class="n">6,500</td><td class="n">6,000</td></tr>
+          <tr><td>GRADE-4</td><td class="n">200</td><td class="n">550</td><td class="n">350</td><td class="n">—</td><td class="n">50</td><td class="n">6,500</td><td class="n">6,000</td></tr>
+          <tr><td>GRADE-5</td><td class="n">200</td><td class="n">550</td><td class="n">350</td><td class="n">—</td><td class="n">50</td><td class="n">6,500</td><td class="n">6,000</td></tr>
+          <tr><td>GRADE-6</td><td class="n">200</td><td class="n">550</td><td class="n">350</td><td class="n">—</td><td class="n">50</td><td class="n">6,500</td><td class="n">6,000</td></tr>
+          <tr><td>GRADE-7</td><td class="n">200</td><td class="n">600</td><td class="n">350</td><td class="n">—</td><td class="n">50</td><td class="n">6,800</td><td class="n">6,300</td></tr>
+          <tr><td>GRADE-8</td><td class="n">200</td><td class="n">600</td><td class="n">400</td><td class="n">—</td><td class="n">50</td><td class="n">6,800</td><td class="n">6,300</td></tr>
+          <tr><td>GRADE-9</td><td class="n">200</td><td class="n">650</td><td class="n">400</td><td class="n">150</td><td class="n">50</td><td class="n">6,800</td><td class="n">6,300</td></tr>
+        </table>
+        <p class="small" style="margin:8px 0 0">“—” means the fee type doesn't apply to that grade. Raiz Global's tab holds
+        Raiz Buds (PRE-KG, KG-1, KG-2 at 200 · 400 · 300 · tuition 6,000 new and 6,000 re-registration) and has no
+        custom fee types: fee types belong to one institution.</p>
+      </div>
+
+      <div class="cols c2" style="margin-bottom:13px">
+        <div class="box"><h4>Fee types · Raiz Learning Centre <span class="lock">🔒<span class="sw"></span></span></h4>
+          <table>
+            <tr><th>Fee type</th><th>Charged</th><th>Applies to</th></tr>
+            <tr><td>Registration</td><td class="small">One-time</td><td class="small">All · new admissions only</td></tr>
+            <tr><td>Books &amp; activity</td><td class="small">One-time</td><td class="small">All students</td></tr>
+            <tr><td>Uniform</td><td class="small">One-time</td><td class="small">All students</td></tr>
+            <tr><td>Exam fee <span class="tag">example</span></td><td class="small">One-time</td><td class="small">All students in the grade</td></tr>
+            <tr><td>Robotics club <span class="tag">example</span></td><td class="small">Monthly × 10</td><td class="small">Selected students</td></tr>
+            <tr><td><b>Tuition</b></td><td class="small">3 terms</td><td class="small">All · the only fee discounts touch</td></tr>
+            <tr><td><b>Transportation</b></td><td class="small">Monthly × 10</td><td class="small">Students who opt in</td></tr>
+          </table>
+          <div class="box" style="margin-top:11px;background:var(--panel)"><h4>+ New fee type</h4>
+            <div class="fld"><label>Name</label><div class="inp e">e.g. Lab fee</div></div>
+            <div class="fld"><label>Charged</label><div class="radio"><span class="on">One-time</span><span>Monthly (× 10)</span></div></div>
+            <div class="fld"><label>Applies to</label><div class="radio"><span class="on">All students in the grade</span><span>Selected students only (officer adds it to a student's fees)</span></div></div>
+            <p class="small" style="margin:0">It appears as a new column above; enter an amount for each grade it applies to.</p>
+          </div>
+        </div>
+
+        <div class="box"><h4>Fee rules <span class="lock">🔒<span class="sw"></span></span></h4>
+          <table>
+            <tr><td><b>Year</b></td><td>10 billable months: Term 1 = 3, Term 2 = 4, Term 3 = 3</td></tr>
+            <tr><td><b>Terms</b></td><td>30% · 40% · 30% of tuition. Terms 1 and 2 round to whole dirhams; Term 3 takes the remainder</td></tr>
+            <tr><td><b>Registration</b></td><td>New admissions only; 0 for re-registration</td></tr>
+            <tr><td><b>Discounts</b></td><td><b>Tuition only.</b> Every other fee is always the standard amount</td></tr>
+            <tr><td><b>Sibling</b></td><td>10%, when an elder sibling is active at any Raiz institution; officer verifies</td></tr>
+            <tr><td><b>Officer discount</b></td><td>Percent added to the sibling percent, then flat amount off tuition, split 30/40/30<br>
+              <span class="small">6,300 × 85% − 100 = 5,255</span></td></tr>
+            <tr><td><b>Monthly fees</b></td><td>× 10: transport and monthly fee types</td></tr>
+            <tr><td><b>Rounding</b></td><td>Whole dirhams everywhere, no fils</td></tr>
+            <tr><td><b>Changes</b></td><td>Apply to forms not yet approved, except lines an officer has changed for that student. Approved students keep their fee and letter</td></tr>
+          </table>
+        </div>
+      </div>
+
+      <div class="cols c2">
+        <div class="box"><h4>Transport zones · Raiz Learning Centre <span class="lock">🔒<span class="sw"></span></span></h4>
+          <table>
+            <tr><th>Area</th><th class="n">Per month</th><th class="n">Per year (×10)</th></tr>
+            <tr><td>Baniyas</td><td class="n">330</td><td class="n">3,300</td></tr>
+            <tr><td>Al Wathba</td><td class="n">380</td><td class="n">3,800</td></tr>
+            <tr><td>Shawamekh</td><td class="n">380</td><td class="n">3,800</td></tr>
+            <tr><td>Shamkha</td><td class="n">480</td><td class="n">4,800</td></tr>
+            <tr><td>Al Falah</td><td class="n">480</td><td class="n">4,800</td></tr>
+            <tr><td>Riyad City</td><td class="n">480</td><td class="n">4,800</td></tr>
+            <tr><td>MBZ / Shabiya</td><td class="n">480</td><td class="n">4,800</td></tr>
+            <tr><td>Samha / Shahama</td><td class="n">650</td><td class="n">6,500</td></tr>
+          </table>
+        </div>
+
+        <div class="box ok"><h4>How the sibling discount works in your sheet</h4>
+          <table style="background:#fff">
+            <tr><th>Tuition</th><th class="n">Standard</th><th class="n">With sibling</th></tr>
+            <tr><td>Grades 1–6, new</td><td class="n">1,950 · 2,600 · 1,950<br><b>6,500</b></td><td class="n">1,755 · 2,340 · 1,755<br><b>5,850</b></td></tr>
+            <tr><td>Grades 7–9, new</td><td class="n">2,040 · 2,720 · 2,040<br><b>6,800</b></td><td class="n">1,836 · 2,448 · 1,836<br><b>6,120</b></td></tr>
+            <tr><td>Grades 7–9, re-registration</td><td class="n">1,890 · 2,520 · 1,890<br><b>6,300</b></td><td class="n">1,701 · 2,268 · 1,701<br><b>5,670</b></td></tr>
+          </table>
+          <p class="small" style="margin:8px 0 0">10% off each tuition term, applied after the re-registration rate. Books
+          and uniform are unchanged (600 and 350 on your GRADE quote sheet). The officer discount uses exactly the same
+          calculation.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 12 STUDENTS ============ -->
+<section class="screen" id="students">
+  <div class="crumb">Masters</div>
+  <h2 class="shead">Students &amp; status</h2>
+  <p class="sdesc">Covers the client's <i>update student status</i>. Each row is a student's enrolment for the selected year.</p>
+
+  <div class="frame">
+    <div class="topbar"><div class="logo">RZ</div><b>Students</b><span class="pill">My institutions ▾</span>
+      <span class="pill">AY 2027–2028 ▾</span><div class="spacer"></div><button class="btn sm">Export</button></div>
+    <div class="body">
+      <div class="row r4" style="margin-bottom:13px">
+        <div class="inp sel e">Institution</div><div class="inp sel e">Grade · division</div>
+        <div class="inp sel e">Status</div><div class="inp e">🔍 Name or admission no.</div>
+      </div>
+      <table>
+        <tr><th>Adm. no.</th><th>Student</th><th>Institution</th><th>Grade · division</th><th>Type</th><th class="n">Fee</th><th>Enrolment</th><th>Student</th><th></th></tr>
+        <tr><td>RZ-2024-118</td><td><b>Aisha Rahman</b></td><td>Raiz LC</td><td>GRADE-7 · 7-A</td><td>Re-reg</td><td class="n">9,655<span class="std">discount · differs from standard</span></td><td><span class="tag k">Enrolled</span></td><td><span class="tag g">Active</span></td><td><button class="btn sm">Open</button></td></tr>
+        <tr><td>RZ-2027-007</td><td><b>Daniel Joseph</b></td><td>Raiz Global</td><td>KG-1 · A</td><td>New</td><td class="n">10,700</td><td><span class="tag k">Enrolled</span></td><td><span class="tag g">Active</span></td><td><button class="btn sm">Open</button></td></tr>
+        <tr><td>RZ-2024-102</td><td><b>Hannah George</b></td><td>Raiz LC</td><td>GRADE-7 · <span class="tag y">none</span></td><td>Re-reg</td><td class="n">7,250</td><td><span class="tag g">Approved</span></td><td><span class="tag g">Active</span></td><td><button class="btn sm">Open</button></td></tr>
+      </table>
+
+      <div class="cols c2" style="margin-top:15px">
+        <div class="box"><h4>Change status <span class="r">Hannah George · AY 2027–28</span></h4>
+          <div class="fld"><label>Current</label><div class="inp ro">Approved</div></div>
+          <div class="fld"><label>New status</label><div class="inp sel">Withdrawn</div></div>
+          <div class="fld"><label>Effective date</label><div class="inp">11 Nov 2026</div></div>
+          <div class="fld"><label>Reason</label><div class="inp ta e">Required for rejected and withdrawn</div></div>
+          <div class="btns"><button class="btn p">Update status</button></div>
+          <p class="small" style="margin:9px 0 0">Status changes are a normal action (the client's “update student status”),
+          so they aren't behind the switch.</p>
+        </div>
+        <div>
+          <div class="box" style="margin-bottom:13px"><h4>Enrolment status <span class="r">per year</span></h4>
+            <table>
+              <tr><td class="small">Submitted</td><td class="small">→ Approved · Needs info · Rejected</td></tr>
+              <tr><td class="small">Needs info</td><td class="small">→ Approved · Rejected</td></tr>
+              <tr><td class="small">Approved</td><td class="small">→ Enrolled (by allocation) · Withdrawn</td></tr>
+              <tr><td class="small">Enrolled</td><td class="small">→ Completed · Withdrawn</td></tr>
+            </table>
+          </div>
+          <div class="box"><h4>Student status <span class="r">lifelong</span></h4>
+            <table>
+              <tr><td class="small">Active</td><td class="small">→ Withdrawn · Alumni</td></tr>
+              <tr><td class="small">Withdrawn</td><td class="small">→ Active (rejoins)</td></tr>
+            </table>
+            <p class="small" style="margin:8px 0 0"><b>Active</b> is what the sibling check looks for: an elder sibling
+            must be an active student for the 10% to apply.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 13 DECISIONS & SLICES ============ -->
+<section class="screen" id="slices">
+  <div class="crumb">Build</div>
+  <h2 class="shead">Decisions, slices &amp; assumptions</h2>
+  <p class="sdesc"><b>v1.0, final for Phase 1.</b> Everything agreed, and how Phase 1 gets built. Deferred items live in
+  <b>docs/deferred-items.md</b>, not here.</p>
+
+  <div class="box ok" style="margin-bottom:16px"><h4>Decision log</h4>
+    <table style="background:#fff">
+      <tr><th>Topic</th><th>Decision</th></tr>
+      <tr><td><b>Programs</b></td><td>Global catalogue, linked to any institution. No shared/specific flag.</td></tr>
+      <tr><td><b>Submissions</b></td><td>No enquiry stage. Every form is a decision to enrol and lands on the dashboard of the super admin and every officer assigned to that institution.</td></tr>
+      <tr><td><b>Staff access</b></td><td>One role per person. Officers and coordinators work in one institution by default; the super admin can give them more, shown together on one dashboard.</td></tr>
+      <tr><td><b>Documents</b></td><td>Letter generated on approval (end of step 2); ID + OT cards on allocation (end of step 3). No generate buttons.</td></tr>
+      <tr><td><b>Division</b></td><td>Step 3, academic coordinator. Never step 2.</td></tr>
+      <tr><td><b>Changing data</b></td><td>Everything stays changeable, but nothing looks changeable. Each section is a read-only record behind a small 🔒 switch, with no “edit” buttons or wording. Switching on asks once, records who unlocked, and relocks on save or leaving. Changes are logged; affected documents regenerate.</td></tr>
+      <tr><td><b>Admission number</b></td><td>Manual. Re-registration keeps its number; new gets next free suggested; duplicates blocked.</td></tr>
+      <tr><td><b>Re-registration</b></td><td>Entered as an admission this year through the same full form, with admission type = re-registration.</td></tr>
+      <tr><td><b>Admission fee</b></td><td>The registration fee (AED 200). New only; 0 for re-registration.</td></tr>
+      <tr><td><b>Fees belong to</b></td><td>An institution and an academic year: tuition, fee types and transport zones.</td></tr>
+      <tr><td><b>Fee changes</b></td><td>Apply to forms not yet approved, except lines an officer has changed for that student. Approved students keep their fee and letter.</td></tr>
+      <tr><td><b>Per-student fees</b></td><td>Each student has their own copy of their fee lines. Behind the switch, the officer can change any amount (tuition included), remove a line, or add one (fee type or one-off, one-time or monthly). <b>Changing one student never affects another.</b> Changed figures print plainly on the letter.</td></tr>
+      <tr><td><b>Tuition</b></td><td>Annual figure per grade, new vs re-registration. Terms 30/40/30 over 10 months. KG re-registration is 6,000, the same as new.</td></tr>
+      <tr><td><b>Custom fee types</b></td><td>Super admin adds them per institution as new columns: one-time or monthly (× 10), for all students in a grade or selected students only.</td></tr>
+      <tr><td><b>Discounts</b></td><td>Tuition only. Sibling 10% (elder sibling active at any Raiz institution, officer verifies). Officer discount: typed reason, percent and/or flat; flat comes off tuition split 30/40/30. No cap, no second approval.</td></tr>
+      <tr><td><b>Discount percents</b></td><td>Add up, for now: sibling 10% + officer 5% = 15% off tuition.</td></tr>
+      <tr><td><b>Transport</b></td><td>Optional on the form. One price per area, × 10 months.</td></tr>
+      <tr><td><b>Letter</b></td><td>One fee per particular, as in the current template, printing what the family pays. Registration 0 for re-registration. Names every discount applied (sibling, and the officer discount under its typed name); no discount, no line.</td></tr>
+      <tr><td><b>Rounding</b></td><td>Whole dirhams everywhere, no fils.</td></tr>
+      <tr><td><b>OT card</b></td><td>Parent card: student name, class, parent name, area, QR.</td></tr>
+      <tr><td><b>QR payload</b></td><td>Admission number only, on both cards.</td></tr>
+    </table>
+  </div>
+
+  <div class="cols c2" style="margin-bottom:16px">
+    <div class="box"><h4>Slices</h4>
+      <table>
+        <tr><th>#</th><th>Slice</th><th>Done means</th></tr>
+        <tr><td><b>1</b></td><td>Masters: institutions, programs, grades, fees and fee types, transport zones, staff access; the lock switch and change log</td><td class="small">Fee rules reproduce every figure in the FEE DETAILS sheet; every change is logged</td></tr>
+        <tr><td><b>2</b></td><td>Admission form + submissions dashboard</td><td class="small">A submission appears for the super admin and every officer assigned to that institution</td></tr>
+        <tr><td><b>3</b></td><td>Review, sibling lookup, admission number</td><td class="small">Officer can verify everything; any detail can be corrected behind the switch</td></tr>
+        <tr><td><b>4</b></td><td>Fee calculation, per-student fee changes, discounts, approve</td><td class="small">Correct in whole dirhams for new/re-reg × sibling/not × officer discount/not; changing one student leaves every other student unchanged</td></tr>
+        <tr><td><b>5</b></td><td>Admission letter, auto on approval</td><td class="small">Matches the current template; names each discount; regenerates on change</td></tr>
+        <tr><td><b>6</b></td><td>Divisions, allocation, class teacher</td><td class="small">Coordinator can enrol a cohort in one action</td></tr>
+        <tr><td><b>7</b></td><td>ID + OT cards, auto on allocation</td><td class="small">Printable A4 sheets; QR = admission number</td></tr>
+        <tr><td><b>8</b></td><td>Carry over admissions completed in the sheet before go-live</td><td class="small">The handful already issued letters; everyone else re-enters</td></tr>
+      </table>
+    </div>
+
+    <div>
+      <div class="note"><b>Assumptions in this version</b>
+        <ul>
+          <li><b>“New forms”</b> means any form not yet approved. The fee is worked out at approval, so a form submitted
+          before a change but approved after it gets the new fee.</li>
+          <li><b>Rounding:</b> halves round up, and Term 3 absorbs any remainder so the terms always add up to the tuition.</li>
+          <li><b>Coordinators</b> can unlock student details and divisions, but not fees, discounts or masters.</li>
+          <li><b>Months:</b> Term 1 Apr–Jun, Term 2 Sep–Dec, Term 3 Jan–Mar, with Jul–Aug off. Fits 3 + 4 + 3; not stated.</li>
+          <li><b>Status changes</b> stay a normal action, not behind the switch, since “update student status” is a client requirement.</li>
+        </ul></div>
+
+      <div class="box"><h4>Traceability: client list, interface 1</h4>
+        <table>
+          <tr><td>Manage Admission</td><td class="small">3 · 4 · 5</td></tr>
+          <tr><td>Assign the Class</td><td class="small">8</td></tr>
+          <tr><td>Assign the Fee · Yearly Fee Details</td><td class="small">6 · 11</td></tr>
+          <tr><td>Generate Admission Letter</td><td class="small">7 ⚙</td></tr>
+          <tr><td>Assign the Transportation Fee</td><td class="small">3 · 6 · 11</td></tr>
+          <tr><td>Generate ID Card · OT Card</td><td class="small">9 ⚙</td></tr>
+          <tr><td>Class Management · Assign Class Teacher</td><td class="small">8</td></tr>
+          <tr><td>Update Student Status</td><td class="small">12</td></tr>
+        </table>
+      </div>
+    </div>
+  </div>
+</section>
+
+</main>
+</div>
+
+<script>
+document.querySelectorAll('.side a').forEach(function(a){
+  a.addEventListener('click', function(){
+    document.querySelectorAll('.side a').forEach(function(x){x.classList.remove('on')});
+    document.querySelectorAll('.screen').forEach(function(s){s.classList.remove('on')});
+    a.classList.add('on');
+    document.getElementById(a.dataset.s).classList.add('on');
+    window.scrollTo(0,0);
+  });
+});
+</script>
+</body>
+</html>

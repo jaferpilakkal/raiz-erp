@@ -1,0 +1,229 @@
+# Requirements — Phase 1, Admission Portal
+
+The written form of wireframe v1.0 (11 Nov 2026) and its decision log (screen 13), plus the client brief
+(`initial client doc.pdf`, interface 1). Every item carries one label:
+
+- **Confirmed** — agreed with the client or stated in the brief.
+- **Assumed** — our reading; the client has not objected yet. Build it, but keep it visible.
+- **Open** — needs an answer; the default we build in the meantime is stated.
+
+When the client answers, move the item and note the date. This file, not the HTML, is what agents read.
+
+## 1. Purpose and scope (Confirmed)
+Replace the Google Form + spreadsheet admission process with one portal that takes a family from the admission form
+to an enrolled student holding an ID card. There is **no enquiry stage**: every submission is a decision to enrol,
+either a new admission or a re-registration. In year one (AY 2027–2028) **the whole school re-registers through the
+form**, so there is no legacy import; manual entry by the office is a first-class path and bulk approval matters.
+
+Not in Phase 1: everything in `docs/deferred-items.md` (fee collection, VAT, receipts, invoices, monthly transport
+opt-out, promotion from AY 2028–29, refunds, all other portals).
+
+## 2. Actors and access (Confirmed)
+| Role | Institutions | Does | Can unlock |
+|---|---|---|---|
+| Super Admin | All | Approves any submission; masters, fees, fee types, staff access | Everything |
+| Admission Officer | Assigned (one by default; super admin can add more) | Step 2: review, verify sibling, discount, approve or reject | Student details, fees, discounts |
+| Academic Coordinator | Assigned | Step 3: divisions, allocation, class teacher | Student details, divisions |
+| Parent | — | Fills and submits the admission form. **No login.** | — |
+
+One role per person. A staff member with several institutions sees them together on one dashboard with an
+institution column and filter; with one institution, no column or filter. Sibling lookup searches **all**
+institutions for every officer but returns only name, grade, institution, admission number and active status.
+
+## 3. Journey and statuses (Confirmed)
+Step 1 parent submits → status **Submitted**, lands on the dashboard of the super admin and every officer assigned to
+that institution, oldest first. Step 2 officer reviews as a locked record, confirms grade, sets the admission number,
+verifies the sibling, works out fees and discounts, then **Approve** → letter generated → **Approved**, or **Request
+info** → **Needs info** (stays open, returns to the same queue), or **Reject** → **Rejected**. Step 3 coordinator
+places the approved student in a division and assigns the class teacher → ID card + OT card generated → **Enrolled**.
+Later: **Withdrawn**; end of year **Completed** (student status Alumni when leaving the school).
+
+Allowed moves (screen 12): Submitted → Approved · Needs info · Rejected; Needs info → Approved · Rejected (and back
+to Submitted when the information arrives — Assumed); Approved → Enrolled (by allocation) · Withdrawn;
+Enrolled → Completed · Withdrawn. Student (lifelong): Active → Withdrawn · Alumni; Withdrawn → Active (rejoins).
+
+## 4. Confirmed requirements by area
+
+### 4.1 Organisation
+- Hierarchy: Institution → Program → Grade → Division (class) → Student.
+- **Programs are a global catalogue** linked many-to-many to institutions. No "shared/specific" flag; the link decides.
+  Today: Raiz Global ↔ Raiz Buds (PRE-KG, KG-1, KG-2); Raiz Learning Centre (main) ↔ Raiz Junior Scholar (GRADE-1 … 9).
+- A grade name means the same thing everywhere within its program ("KG-1 means KG-1 everywhere").
+- Institution record: name, short code, trade licence no., logo, letterhead (used on the letter), address.
+- Super admin creates institutions, links or creates programs, maintains grades, academic years and staff access.
+
+### 4.2 Admission form (step 1, screen 3)
+Same fields as the current Google Form, same order, with three additions: admission type, elder-sibling question,
+student photo. Area is a dropdown of the priced zones and is asked of everyone (printed on the OT card). Phone
+numbers are typed fields with a country code.
+
+Sections and fields: **Admission** — institution, program, grade, admission type (New admission / Re-registration),
+existing admission number (re-registration only, if known), elder sibling currently studying at any Raiz institution
+(No/Yes; if yes: name · grade · institution). **Student** — name, date of birth, gender, nationality & state,
+Emirates ID number, valid to, email, mobile, WhatsApp (same as mobile tick), student photo upload. **Father** and
+**Mother** — name, profession, mobile, WhatsApp, email. **Previous academic information** — previous school,
+completed class, country of school, curriculum ("NIL if none"). **Medical information**. **Residence &
+transportation** — area, villa details, transportation required (No/Yes), drop/pick-up point (only if yes, defaults
+to the villa). Note shown to the parent: "Fees are calculated by the admission office and confirmed on approval."
+
+### 4.3 Submissions and dashboard (screens 2, 4)
+- Dashboard counters: Submitted · awaiting approval (with oldest age), Needs info, Approved · awaiting division,
+  Enrolled; "Awaiting approval, oldest first" list with flags (sibling to verify, Emirates ID expired, photo missing);
+  "This intake" totals (new, re-registrations, sibling claims to verify, transport opted in); per-institution counts.
+- Submissions list: status tabs (All / Submitted / Needs info / Approved / Enrolled / Rejected), filters
+  (institution, type, sibling), search (name, admission no., mobile), columns (adm. no., student, institution, type,
+  grade, sibling, transport with zone and price, status), **Export**, **+ Manual entry** (office fills the same form).
+- **Bulk approve** of selected rows, enabled only for rows with no open flags.
+
+### 4.4 Review and verify (step 2, screen 5)
+- Submitted form shown as a locked record (student, father, mother, previous school · medical · residence).
+- Officer confirms program · grade and admission type (from the form).
+- **Admission number is manual.** Re-registration keeps its existing number; a new admission is offered the next free
+  one (RZ-2027-NNN). **Duplicates are blocked — the one hard stop in Phase 1.** Everything else warns.
+- Admission date (defaults to today).
+- **Sibling verification**: parent's claim shown; officer searches all institutions; result rows show admission no.,
+  grade, institution, Active; officer chooses "Verified: apply 10%" or "Not eligible". Applies only when the sibling is
+  older and active; checked by hand.
+- Checks panel: Emirates ID valid past AY end, duplicate (name + DOB), photo uploaded, sibling claim. Warn, not block.
+- Actions: Request info, Reject, Continue to fees. Tabs: Details, Fees, Letter, Activity log.
+
+### 4.5 Fees (step 2, screen 6; masters screen 11)
+- Fees belong to an **institution + academic year**: tuition (per grade, new vs re-registration), fee types (per grade
+  amount, one-time or monthly × 10, applies to all students in the grade / selected students only / new admissions
+  only for Registration), transport zones (area → monthly fee × 10 months).
+- **Registration fee = the admission fee, AED 200, new admissions only; 0 for re-registration** (not a discount).
+- **Tuition**: one annual figure per grade. Terms **30% / 40% / 30%** over 10 billable months (3 + 4 + 3). Terms 1
+  and 2 round to whole dirhams; term 3 takes the remainder.
+- **Transport optional**: one price per area × 10 months; no separate pick-up-only or drop-only rate.
+- **Per-student fee plan**: each student has their **own copy** of fee lines built from the structure when first
+  opened. Behind the switch the officer can change any amount (tuition included), remove any line except tuition, or
+  add a line (a fee type or a one-off, charged one-time or monthly × 10). A line that differs from the structure shows
+  its standard amount in grey, staff only; the letter prints plain figures.
+- **Fee structure changes apply to forms not yet approved, except lines an officer changed for that student.**
+  After approval the plan is frozen; it changes only if someone deliberately unlocks it, and the letter regenerates.
+- Yearly fee details table: on admission (one-time fees), term 1 (3 months), term 2 (4 months), term 3 (3 months),
+  year; columns tuition, monthly fees, total.
+- **Whole dirhams everywhere, no fils.**
+
+Current figures (FEE QUOTATIONS sheet, AY 2027–2028, AED). Raiz Learning Centre, per grade:
+
+| Grade | Registration (new only) | Books & activity | Uniform | Tuition new | Tuition re-registration |
+|---|---|---|---|---|---|
+| GRADE-1, 2 | 200 | 500 | 300 | 6,500 | 6,000 |
+| GRADE-3 | 200 | 500 | 350 | 6,500 | 6,000 |
+| GRADE-4, 5, 6 | 200 | 550 | 350 | 6,500 | 6,000 |
+| GRADE-7 | 200 | 600 | 350 | 6,800 | 6,300 |
+| GRADE-8 | 200 | 600 | 400 | 6,800 | 6,300 |
+| GRADE-9 | 200 | 650 | 400 | 6,800 | 6,300 |
+
+Raiz Global (Raiz Buds: PRE-KG, KG-1, KG-2): registration 200, books 400, uniform 300, tuition 6,000 new and 6,000
+re-registration; no custom fee types. Transport zones (Raiz Learning Centre, per month): Baniyas 330, Al Wathba 380,
+Shawamekh 380, Shamkha 480, Al Falah 480, Riyad City 480, MBZ / Shabiya 480, Samha / Shahama 650. The wireframe's
+"Exam fee" and "Robotics club" fee types are **made-up examples**; do not seed them as real data.
+
+### 4.6 Discounts (Confirmed)
+- Discounts reduce **tuition only**. Every other fee is always the standard amount.
+- **Sibling 10%** when an elder sibling is an active student at any Raiz institution; parent declares, officer verifies;
+  applied automatically on verification.
+- **Officer discount**: typed reason/name (required), percent and/or flat amount. **Percents add** (sibling 10% +
+  officer 5% = 15%, "for now"); the flat amount then comes off tuition. No cap, no second approval.
+- Order: annual tuition at the new or re-registration rate → minus total percent → minus flat → split 30/40/30.
+  Worked example: 6,300 × 85% − 100 = 5,255 → 1,577 · 2,102 · 1,576.
+
+### 4.7 Admission letter (screen 7) — generated automatically on approval
+- Follows the current ADMISSION LETTER TEMPLATE layout: admission details (date, photo, program, admission number,
+  class, type), student details, parent details, previous academic information, conveyance information (transport
+  required, area, pick/drop point, transport fee / month), **fee particulars with one final figure per line**
+  (registration, books & activity, uniform, transportation / year, custom fee types / year, term 1–3 fees, total
+  tuition, total fee), then **one line per discount applied** ("Sibling discount — 10% on tuition fee",
+  "Staff child discount — 5% + AED 100 on tuition fee"). No discount, no line; 0% and AED 0 prints nothing.
+  Registration prints 0 for re-registration without a discount line. Changed amounts print plainly.
+- Letterhead from the institution record. Download PDF, Print. Versioned: v1 on approval; any later change to a printed
+  detail or fee → v2, v1 kept with timestamp.
+- Signature lines: parent, admission office.
+
+### 4.8 Division allocation (step 3, screen 8)
+- Coordinator picks institution, grade, academic year; creates divisions (7-A, 7-B) with capacity and class teacher.
+- Queue "Approved, no division yet" by grade; select students → Move to division → **Allocate** → status Enrolled,
+  ID + OT cards generated for each. One action can enrol a cohort.
+- Division record (locked): class teacher, capacity · allocated, roll list with card status (Generated / Photo pending).
+  Print class list, print cards.
+
+### 4.9 ID card and OT card (screen 9) — generated automatically on allocation
+- ID card (student): institution · academic year, photo, name, admission no., grade · division, QR, "If found, return
+  to the school office".
+- OT card (parent): "Parent card", institution · year, student name, class (grade · division), parent name, area, QR,
+  "Present at pickup".
+- **QR payload = admission number only**, on both cards. Print layout A4, 8 per sheet. A card without a photo shows a
+  placeholder and regenerates when the photo arrives; changing a printed detail regenerates the card.
+
+### 4.10 Students and status (screen 12)
+- Students list per selected year (institution, grade · division, type, fee total with "discount · differs from
+  standard" hint, enrolment status, student status), export, search.
+- **Change status** is a normal action (client's "Update student status"): new status, effective date, reason
+  (required for Rejected and Withdrawn).
+
+### 4.11 Changing data — the lock switch (Confirmed)
+Everything stays changeable, nothing looks changeable. Each section is a read-only record with a small unlabelled 🔒
+switch in its corner; no "edit" buttons or wording anywhere. Switching on asks once ("Unlock this section? Changes
+are recorded with your name."), records who unlocked, relocks on Save, Cancel or leaving. Every change is logged with
+old and new values; any document that prints the changed detail regenerates as a new version.
+
+### 4.12 Non-functional (Confirmed or implied by the brief)
+- Users: a handful of staff (one super admin, two or three officers, one or two coordinators) plus a public form.
+  Volume: about 190 submissions in the first intake, a few hundred students in total.
+- Printable, downloadable PDF documents; A4 card sheets.
+- Every change attributable to a person; old document versions kept.
+- Data is children's and parents' personal data including Emirates IDs and medical notes: treat as sensitive.
+
+## 5. Assumptions (build these; keep visible to the client)
+From screen 13:
+- "New forms" means any form not yet approved: a form submitted before a fee change but approved after it gets the new fee.
+- Rounding: halves round up; term 3 absorbs the remainder.
+- Coordinators can unlock student details and divisions, but not fees, discounts or masters.
+- Term months: term 1 Apr–Jun, term 2 Sep–Dec, term 3 Jan–Mar, Jul–Aug off (fits 3 + 4 + 3; not stated by the client).
+- Status changes stay a normal action, not behind the switch.
+
+Added by engineering (12 Nov 2026):
+- Admission numbers are unique across **all** institutions (one RZ series for the group); stored as text so legacy
+  numbers in any format work; the "next free" suggestion parses `RZ-<year>-<n>` and pads to three digits.
+- A Student record is created **at approval**, never at submission; a rejected or spam submission never becomes a student.
+- "Needs info" is resolved by the office: the officer records what the parent supplies (phone/WhatsApp) behind the
+  switch and moves the form back to Submitted. No parent-facing resume link in Phase 1.
+- No outbound email, SMS or WhatsApp to parents in Phase 1; the office downloads or prints the letter and cards.
+  (Staff password-reset emails are the only mail the system sends.)
+- Class teachers are names in a staff list maintained by the super admin; they have no login in Phase 1.
+- Division capacity warns when exceeded; it does not block (consistent with "one hard stop").
+- A verified sibling who later withdraws does not change an already approved (frozen) fee plan.
+- Transport zones are priced per institution + year; if Raiz Global offers transport, its zones are entered separately.
+- Display timezone Asia/Dubai; admission date is a calendar date.
+
+## 6. Open questions
+For the client (ask at the v1.0 review; defaults in brackets are what we build until answered):
+1. Needs info: how does the parent supply what is missing — call/WhatsApp to the office [default], or a resume link
+   by email (needs mail sending and tokens)?
+2. Bulk approve: for new admissions the admission number must exist first. Officer sets it on each row during review
+   [default: bulk approve only rows whose number is already confirmed], or auto-assign sequentially?
+3. Admission number format and scope: `RZ-YYYY-NNN` unique across both institutions [default]? Will any year exceed
+   999 new admissions (then NNNN)?
+4. Class teacher: a staff name list without logins is enough for Phase 1 [default]?
+5. Slice 8 carry-over: students whose letters were already issued from the sheet — the system still generates its own
+   letter v1 at approval [default], or should the issued letter be stored as v1?
+6. Parent communication: confirm nothing is emailed or messaged to parents in Phase 1 [default: nothing].
+7. Transport at Raiz Global: same zones and prices as Raiz Learning Centre, or none?
+8. The March 2026 prototype had an "on vacation" student status. Not in v1.0 — confirm it is not needed.
+9. Staff sign-in: email + password with reset by email, super admin invites staff [default]. Is MFA wanted?
+10. Data retention: rejected applications and their photos purged after 12 months [default proposal]; withdrawn
+    students kept.
+11. Term month labels only appear in the yearly fee table ("3 months", "4 months"); confirm no dates are printed.
+
+For the user (engineering): see `docs/status.md` → Decisions pending.
+
+## 7. Sources
+- `docs/wireframes/raiz-admission-wireframe.html` v1.0 (screens 0–13) and the three SVG diagrams beside it.
+- `docs/initial client doc.pdf` — the nine portals; interface 1 is Phase 1.
+- `docs/raiz phase 1 initial wireframes cha.txt` — client's numbered change list.
+- Google Sheets "FEE QUOTATIONS" (fees, sibling rates, transport zones) and "ADMISSION FORM 2027-2028 (Responses)"
+  (form fields, letter template); Google Doc "Raiz ERP Start" (journey, hierarchy). Read through the Drive/Sheets
+  connectors; never copy real family data out of them.
+- `docs/handoff.md` — design-phase record (historical).

@@ -1,0 +1,20 @@
+raiz phase 1 initial wireframes changes
+
+1. Not enquiry. It is admissiomn form coming from those who decided to enroll
+2. Once form submitted it should arrive in admin dashboard (and admission officer) for approval and admisision
+3. ADmission letter, ID card, and OT card are created automatically with approval or finishing the respective tasks (like step 2 (admission letter) and 3 completion(Id and OT), No need to click separate generate card or issue letter button
+4. Follow the prodedures in the current admission letter and form. Fees should be listed and new column for fee can be added
+5. Trasportation should be optional , I mean parents can choose to opt it or not when submitting form, if selected fees is added to particulars and finalized by the admin officer. (later in fee collection portal, each month fee should be optional, I mean parents can opt to not choose transportation in certain months
+6.Division allocation happens in step 3 , academic coordinator,not step 2
+7. transportation fee has changed, I will share new spreadsheet, you can take the free from there, no pick up only or drop fee
+   transportation fee should be editable for admission officer (later editable or removable in fee portal, like any other fee, differed, not in phase 1)
+8. New registrations have one time admission fee while re registrations does not have, so add that in the parents form . If re registration , the admission fee is dropped. 
+another option needed is discount, for any type (re or new), there is a 10 percent flat sibling discount, which is auto applied . parent should be asked whethere they have a sibling studying or not (will share the spreadsheet) (https://docs.google.com/spreadsheets/d/1SIOJBmgX0T1Dmrnc3ZH9nPnLZhKXDmyk5nkxafx4Of4/edit?gid=0#gid=0)
+
+9. All details should be editable for admin officer, and academic coord.
+10. 5 percent vat should be added in any receipt (refer spreadsheets, again differed, not included in phase 1. but added because we will attach payment collection to the portal. admission officer can collect fee and give receipt and it will be added to fee collection portal, don't work on it now, )
+
+10. save all differed suggestions in here to a separate doc and don't confuse adding in this phase
+11. only admission number in ot card and id card qr payload
+12. transportation fee is multiplied into 10 as inferred
+13. updated fee spreadsheet: https://docs.google.com/spreadsheets/d/1SIOJBmgX0T1Dmrnc3ZH9nPnLZhKXDmyk5nkxafx4Of4/edit?gid=0#gid=0

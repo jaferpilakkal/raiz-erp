@@ -1,0 +1,148 @@
+# Architecture
+
+How the Phase 1 Admission Portal is built and run. Decisions and their alternatives are in `docs/decisions.md`;
+this file describes the resulting system.
+
+## 1. Overview
+```
+ Parent (no login)             Staff (super admin · officer · coordinator)
+      │ HTTPS                          │ HTTPS, cookie session (Supabase Auth)
+      ▼                                ▼
+ ┌──────────────────────── Next.js app (Vercel) ────────────────────────┐
+ │ app/(public)/apply      app/(staff)/*        app/api/documents/[id]  │
+ │        │                     │                       │               │
+ │   server action         server actions          route handler       │
+ │        │                     │                       │               │
+ │   zod validate ──► authorize() ──► lib/workflows ──► lib/documents   │
+ │                                        │                 │           │
+ │                           lib/fees (pure)        @react-pdf/renderer │
+ │                                        │                             │
+ │                              lib/db (Drizzle, withActor)             │
+ └────────────────────────────────┬─────────────────────────────────────┘
+                                  │ pooled Postgres connection (server only)
+ ┌─────────────────────── Supabase (ap-south-1) ────────────────────────┐
+ │ Postgres 17: tables · constraints · audit trigger · RLS on, 0 policies│
+ │ Auth: staff email + password · Storage: private buckets (photos, pdf) │
+ └──────────────────────────────────────────────────────────────────────┘
+```
+One deployable. No background workers in Phase 1: everything happens inside the request that completes a step
+(document snapshots are small; PDF bytes are rendered when downloaded).
+
+## 2. Layers and the one allowed call direction
+`app/` (routes, pages, components) → `lib/actions` (server actions) → `lib/workflows` → `lib/db` / `lib/fees` /
+`lib/documents`. Lower layers never import higher ones. Components receive data from server components or action
+results; they never query.
+
+- **`lib/actions`** — thin: parse with zod, `authorize()`, call one workflow, map the result to `{ ok, data } |
+  { ok: false, error }`. Also `revalidatePath` for the affected screens.
+- **`lib/workflows`** — the business operations, one file each: `approveApplication`, `requestInfo`,
+  `rejectApplication`, `verifySibling`, `setAdmissionNumber`, `saveUnlocked`, `allocateDivision`, `changeStatus`,
+  `masters/*`. Each opens its own `withActor` transaction and returns typed results and warnings.
+- **`lib/fees`** — pure; see data-model §7.
+- **`lib/documents`** — `buildLetterSnapshot`, `buildIdCardSnapshot`, `buildOtCardSnapshot`, `refreshDocuments`,
+  PDF templates under `lib/documents/pdf/*`.
+- **`lib/db`** — Drizzle client (postgres.js, pooler URL, `prepare: false`), schema modules, `withActor`,
+  typed query helpers for lists (dashboard counters, submissions, students) that take the caller's institution set.
+- **`lib/authz`** — permission table + `authorize`; `institutionsFor(user)`.
+- **`lib/auth`** — Supabase SSR client factory, `getUser()`, `requireUser()` (redirects to `/login`), profile loading.
+- **`lib/validators`** — zod schemas; the admission form schema is shared by the public page and the manual-entry page.
+
+## 3. Request flows
+**Public form.** `GET /apply` renders the form with live masters (institutions, programs, grades, areas for the current
+academic year). `POST` server action: honeypot + rate limit → zod → store photo via server (sharp re-encode) → insert
+`application` (status submitted, source public_form) in `withActor(null, 'public_form')` → confirmation page with a
+reference. Nothing else is created (ADR-007).
+
+**Staff action** (e.g. approve). Server component loads the application for the user's institutions → user clicks
+Approve → server action → `authorize(user, 'application.approve', { institutionId })` → `approveApplication` runs
+the transaction in data-model §6 → returns `{ enrolmentId, warnings }` → `revalidatePath` → UI shows Approved and the
+Letter tab.
+
+**Document download.** `GET /api/documents/[id]` → `requireUser` → `authorize(…, 'document.read', scope of the
+enrolment)` → load snapshot → render PDF → stream with `Content-Disposition`. Optional cache to Storage.
+
+**Lock-switch save.** `LockSection` toggles local state, confirms once, renders inputs; Save calls `saveUnlocked`
+with the record's `version`; on version mismatch the UI shows "Someone changed this section; reload". After commit,
+`refreshDocuments` runs for the affected enrolment (letter and cards regenerate only if their snapshot hash changed).
+
+## 4. Authentication
+Supabase Auth, email + password, cookies managed by `@supabase/ssr` (httpOnly, secure, SameSite=Lax). Only staff
+have accounts; the super admin invites staff (`auth.admin.inviteUserByEmail` from a server action) and the invite
+creates `user_profile` + `staff_access`. Leaked-password protection and a minimum length of 12 are turned on in the
+Auth settings. Deactivating a staff member sets `user_profile.is_active = false` and bans the auth user; `requireUser`
+rejects inactive profiles. MFA is available in Supabase Auth and can be required for super admins later without
+code changes to the data layer. Password reset uses Supabase's email; before go-live the project uses a custom SMTP
+(Resend or the client's mail) because the built-in sender is rate-limited.
+
+## 5. Authorization
+ADR-003. Three roles, institution scope from `staff_access`, super admin everywhere. Checks happen in server actions
+and route handlers; list queries are filtered by the same institution set. Parent routes are public by design and
+carry no authorization beyond validation and rate limiting.
+
+## 6. Data layer
+Drizzle schema in `lib/db/schema/{masters,access,admission,fees,audit,documents}.ts`; relations declared for typed
+joins. Migrations per ADR-009. `withActor(actorId, reason, fn)` = `db.transaction(async tx => { await tx.execute(sql`
+select set_config('app.actor_id', ${actorId}, true), set_config('app.reason', ${reason}, true)`); return fn(tx) })`.
+Every write path receives `tx`, never the global `db`. Reads outside transactions use `db` directly.
+
+Local development uses the Supabase CLI stack (Docker): Postgres on 54322, Studio on 54323, Auth and Storage
+emulated. `pnpm db:reset` rebuilds from migrations and `supabase/seed.sql` (fictional data: both institutions, the
+real fee structure from §4.5 of requirements, zones, three staff users, a few fictional applications).
+
+## 7. Fee engine
+`lib/fees/engine.ts` (compute), `lib/fees/types.ts`, `lib/fees/letterLines.ts`, `lib/fees/__tests__/golden.test.ts`.
+Called by: the Fees tab (unfrozen plan on read), `approveApplication` (materialise), the letter snapshot builder,
+the students list fee column. Never called from the client.
+
+## 8. Documents and files
+ADR-008. Snapshots in `document.snapshot`; render in `app/api/documents/[id]`; card sheets at
+`app/api/documents/division/[id]/{id-cards,ot-cards}`. Storage buckets: `photos` (private; `applications/<id>/photo.jpg`
+then copied to `students/<id>/photo.jpg` at approval), `institution-assets` (logo, letterhead), `documents` (optional
+PDF cache). All access via server-created signed URLs with a 5-minute TTL; nothing public.
+
+## 9. Errors, logging, observability
+- Expected failures (validation, authorization, state conflicts, duplicate admission number) are returned as typed
+  errors from workflows and shown as messages; never thrown as 500s.
+- Unexpected errors are thrown, caught by Next.js error boundaries with a generic message, and reported to **Sentry**
+  (free tier; the Sentry connector is already wired into this environment). Sentry's `sendDefaultPii` stays off; PII is
+  scrubbed from breadcrumbs.
+- Server logs are structured JSON (`pino`), one line per action with `requestId`, `userId`, action name, duration and
+  outcome. **No PII and no secrets in logs**: never log form payloads or names; log ids.
+- Supabase advisors (security, performance) are checked after every schema change (MCP `get_advisors`).
+
+## 10. Configuration and environments
+| Variable | Where | Notes |
+|---|---|---|
+| `DATABASE_URL` | server only | pooler URL (6543, transaction mode) in prod; direct local URL in dev |
+| `SUPABASE_URL`, `SUPABASE_ANON_KEY` | server + client | anon key is harmless (ADR-002) but still not committed |
+| `SUPABASE_SERVICE_ROLE_KEY` | server only | admin auth calls, storage |
+| `SENTRY_DSN` | server + client | |
+| `APP_TIMEZONE=Asia/Dubai` | server | display formatting |
+`.env.example` lists every variable with a placeholder; `lib/env.ts` validates them with zod at boot so a missing
+secret fails fast. Environments: `local` (CLI stack), `production` (new Supabase project + Vercel). Staging is added
+when the fee portal starts (ADR-010).
+
+## 11. Deployment
+GitHub Actions: on every push — install, lint, typecheck, unit tests, integration tests against `supabase start`, build;
+on `main` — Playwright e2e. Vercel builds previews per PR and production from `main`. Database migrations are applied
+by a manual-approval workflow (`supabase db push` with the project ref and access token from repository secrets)
+**before** the matching app deploy; the app never auto-migrates at boot. Rollback = revert the app deploy; schema
+rollbacks are forward-only migrations.
+
+## 12. Backups and recovery
+Supabase Pro daily backups (7 days) plus the weekly `pg_dump` + bucket mirror to a client-owned private bucket
+(ADR-010). Recovery runbook (written at M9): restore the dump into a fresh project, point the app at it, verify with
+the integration test suite, re-issue nothing (documents are versioned rows). Drill before go-live and each term.
+
+## 13. Allowed dependencies (add to this list before adding to package.json)
+Runtime: `next`, `react`, `react-dom`, `@supabase/ssr`, `@supabase/supabase-js`, `drizzle-orm`, `postgres`, `zod`,
+`react-hook-form`, `@hookform/resolvers`, `tailwindcss`, shadcn/ui components (copied in, Radix primitives),
+`lucide-react`, `@tanstack/react-table`, `@react-pdf/renderer`, `qrcode`, `sharp`, `date-fns` + `date-fns-tz`,
+`pino`, `@sentry/nextjs`. Dev: `typescript`, `eslint`, `eslint-config-next`, `prettier`, `vitest`,
+`@playwright/test`, `drizzle-kit`, `supabase` (CLI), `tsx`. Anything else needs a line here and a reason.
+
+## 14. How later portals fit
+Each portal is a route group under `app/(staff)/` with its own `lib/workflows/<portal>` folder, sharing `lib/db`,
+`lib/authz` (new actions and roles), the audit trigger and the document pipeline. Fee collection attaches to
+`enrolment.fee_plan_id` (frozen plan = the invoice basis). Parent portal introduces guardian logins (Supabase Auth
+phone OTP) and the first client-side readers, which is when ADR-002 gets revisited for that surface only.

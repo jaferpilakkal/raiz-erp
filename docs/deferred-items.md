@@ -1,0 +1,47 @@
+# RAIZ ERP — Deferred items
+
+These came up while designing Phase 1 (the Admission Portal) and were agreed to be **out of Phase 1**.
+None of them are in the Phase 1 wireframe. Pick them up with the portal they belong to.
+
+Last updated: 11 Nov 2026 (per-student fee editing is now in Phase 1)
+
+---
+
+## Fee collection portal (client interface 2)
+
+- **5% VAT on every receipt.**
+- **Fee collection at admission.** The admission officer collects the fee and issues a receipt, and the payment
+  appears in the fee collection portal. The payment collection hooks into the admission portal; the collection itself
+  is built with the fee portal.
+- **Fee changes once payments start.** In Phase 1 the admission officer can already change, remove or add any fee
+  line for a student (behind the lock switch). Once fees are being collected, those changes move to the fee portal,
+  which has to account for amounts already paid. Keep the same lock switch there: no “edit” wording.
+- **Tuition collected monthly or term-wise**, decided per student in the fee portal.
+- **Changing how a fee is charged for one student**, e.g. paying a one-time fee monthly. Not in Phase 1.
+- **Monthly transport opt-out.** A parent can skip transport for particular months and that month's transport fee
+  drops. The yearly transport fee (monthly × 10) becomes a set of 10 monthly lines.
+- **Invoices and payment schedule** against the fee plan frozen at approval. They use the same figures the
+  admission letter prints: whole dirhams, with every discount already applied to tuition.
+- **Discounts on invoices and receipts.** The admission letter names every discount applied. Decide whether invoices
+  and receipts list them the same way.
+- **Withdrawal refunds.** A withdrawal needs a refund decision and a refund letter.
+
+## Promotion (from AY 2028–29)
+
+From next year a returning student is promoted, not re-entered:
+
+- Select a cohort (grade or division) and roll it to the next grade in the program.
+- Edit only what changed: Emirates ID expiry, phone numbers, area, transport, medical.
+- New fee plan from next year's structure: re-registration rate, no registration fee.
+- Recheck sibling eligibility. The elder sibling must still be an active student.
+- Exclude held-back or leaving students from the roll rather than deleting them.
+- No legacy import is needed. Every continuing student re-registers during the 2027–28 intake, so the whole school is
+  already in the database.
+
+Phase 1 already prepares for this by keeping **Student** (the person, admission number for life) separate from
+**Enrolment** (one academic year: grade, division, fee plan, status).
+
+## Other portals
+
+Teacher, transportation coordination, bus/van, parent, store, accounts and HR portals are listed in the
+client document (`initial client doc.pdf`) and follow after Phase 1.

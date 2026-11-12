@@ -1,0 +1,183 @@
+# Roadmap — Phase 1 Admission Portal
+
+Dependency-aware order. Each milestone is small enough to verify on its own and maps to the slices on wireframe
+screen 13. "Done means" is the acceptance test; nothing is done without it.
+
+```
+M0 Skeleton ──┐
+              ├─► M2 Masters ─► M3 Form & submissions ─► M4 Review ─► M5 Fees & approve ─┬─► M6 Letter ──┐
+M1 Fee engine ┘                                                                          └─► M7 Divisions ─► M8 Cards ─► M9 Students, carry-over, go-live
+```
+M0 ∥ M1 can run at the same time. M6 ∥ M7 after M5. Everything else is sequential because each step's workflow
+consumes the previous step's records.
+
+---
+
+## M0 — Skeleton: repo, app, local stack, auth, authz, audit, CI  (slice 1 groundwork)
+**Objective.** A running, deployable, tested empty application with the engineering rails in place, so every later
+milestone adds only business code.
+**Prerequisites.** User decision on repository location (ADR-012). Docker running.
+**Scope.** Private GitHub repo; `create-next-app` (TypeScript, App Router, Tailwind, ESLint); shadcn/ui init;
+Supabase CLI init with local stack; Drizzle + postgres.js wired to the local DB; drizzle-kit → `supabase/migrations`
+(verify the Supabase CLI tolerates drizzle's `meta/` folder, ADR-009); `lib/env.ts`; migration 1: `user_profile`,
+`staff_access`, `academic_year`, `institution`, `change_log` + audit trigger + RLS enablement; `withActor`;
+Supabase Auth login page, `requireUser`, invite flow; `lib/authz` with the permission table and the role × action
+tests; `LockSection` component with a storybook-free demo page; Vitest, Playwright, GitHub Actions (lint, typecheck,
+unit, integration, build); Prettier + pre-commit hook; Sentry SDK (DSN optional); seed with two institutions and
+three fictional staff users.
+**Deliverables.** Repo on GitHub with green CI; `pnpm dev` shows login → empty dashboard shell per role; `pnpm
+db:reset` works; the audit trigger records an insert with actor.
+**Done means.** Signing in as each role reaches the shell; an unauthorised action returns a typed error (test); a
+write through `withActor` produces a `change_log` row with the actor id (integration test); a write without an actor
+is caught by the "every write path sets an actor" test; CI green; no "edit" wording lint rule active.
+**Tests.** authz matrix; audit trigger; env validation; e2e login/logout.
+**Risks.** drizzle-kit/Supabase CLI folder interplay (fallback in ADR-009); Windows + Docker + Supabase CLI quirks
+(use WSL2 backend); OneDrive if the move is skipped (do not skip).
+
+## M1 — Fee engine (pure)  (the "done means" of slices 1 and 4)
+**Objective.** Prove the money rules before any schema or UI depends on them.
+**Prerequisites.** None (independent of M0; can start today in `lib/fees` with Vitest alone).
+**Scope.** `lib/fees`: types, `computeFeePlan`, tuition split, discounts, monthly × 10, yearly table, letter lines,
+diff application (overrides, removals, additions), warnings. Golden tests from `docs/data-model.md` §7, plus the
+three whole-plan cases (9,655 / 10,700 / 7,250) and edge cases.
+**Deliverables.** Module + tests; a tiny CLI script (`pnpm fees:demo`) printing the Aisha example as the letter
+would.
+**Done means.** All goldens pass; mutation check: changing any rounding constant breaks a test; 100% line coverage of
+`lib/fees`; the engine has zero imports from `lib/db`.
+**Risks.** Misreading a sheet rule — mitigate by re-reading FEE QUOTATIONS through the Sheets connector while
+writing the goldens (fee figures only, no family data).
+
+## M2 — Masters: institutions, programs, grades, years, fees, fee types, zones, staff access  (slice 1)
+**Objective.** Everything the admission flow reads exists and is changeable behind the switch, with the real fee
+structure for AY 2027–2028.
+**Prerequisites.** M0, M1.
+**Scope.** Migrations: `program`, `institution_program`, `grade`, `area`, `transport_rate`, `tuition_rate`,
+`fee_type`, `fee_type_amount`, `staff_member`, `division` (table only). Screens 10 and 11 (institutions & programs,
+fees & fee types incl. "+ New fee type" as a new column, fee rules panel, transport zones, "Copy from another
+centre"), staff access panel on screen 1, academic years. Seed = the figures in requirements §4.5 (examples
+excluded). Wire masters into the fee engine (structure loader).
+**Done means.** For every grade in both institutions the engine, fed from the database, reproduces the sheet figures
+(integration goldens); every master change behind the switch writes a `change_log` row and relocks; a coordinator
+cannot open masters (test); the super admin can give an officer a second institution and the list queries honour it.
+**Tests.** Integration goldens; authz on masters; e2e: add a fee type column and amount; unlock/relock.
+**Risks.** Composite FK wiring in Drizzle (custom SQL migration); "Copy from another centre" scope creep — copy
+tuition, fee types with amounts and zones for one year, nothing else.
+
+## M3 — Admission form and submissions dashboard  (slice 2)
+**Objective.** A parent can submit; the right staff see it immediately.
+**Prerequisites.** M2.
+**Scope.** Migration: `application`, Storage bucket `photos`. Screen 3 public form (server-rendered, shared zod
+schema, photo upload with sharp, honeypot, rate limit, confirmation page with reference). Screen 2 dashboard
+(counters, awaiting-approval list with flags, this-intake totals, per-institution counts; institution column/filter
+only for multi-institution staff). Screen 4 submissions (tabs, filters, search, columns, export CSV, "+ Manual entry"
+reusing the form with `source = manual`). Flags computed on read: sibling to verify, Emirates ID expired, photo
+missing, duplicate name + DOB.
+**Done means.** A submission for Raiz Global appears for the super admin and for an officer assigned to Raiz Global,
+and not for one assigned only to Raiz Learning Centre (integration + e2e); an officer with both sees both with the
+institution column; invalid or oversized uploads are refused; the public form holds under a burst (rate limit test);
+export contains only the caller's institutions.
+**Tests.** zod schema; upload hardening; scope filtering; e2e submit → appears.
+**Risks.** Form length on mobile (parents use phones) — verify with the mobile viewport; photo re-encoding on Vercel
+(sharp is supported; confirm bundle size).
+
+## M4 — Review and verify: locked record, sibling lookup, admission number, checks  (slice 3)
+**Objective.** The officer can verify everything and correct anything, with the one hard stop enforced.
+**Prerequisites.** M3.
+**Scope.** Screen 5: details tabs as `LockSection`s over the application; officer confirms program · grade and type;
+admission number with "next free" suggestion and duplicate block (partial unique index + check against students);
+admission date; sibling search across all institutions (minimal fields) and verdict (adds/removes the sibling
+discount row on the plan once M5 lands — stub stores the verdict now); checks panel; Request info (note) and Reject
+(reason) actions; back to Submitted when info arrives; Activity log tab from `change_log`.
+**Done means.** Two open forms cannot hold the same admission number and a number already on a student is refused
+(integration); every other check warns but allows Continue; a correction behind the switch is logged with old/new and
+the section relocks (e2e); sibling search by a Raiz Global officer finds a Raiz LC student and returns only the five
+fields (test on the action's return type).
+**Tests.** transitions; admission number rules; sibling search scope; e2e review path.
+**Risks.** "Next free" race — rely on the unique index and retry with the next number.
+
+## M5 — Fees, per-student changes, discounts, approve  (slice 4)
+**Objective.** Correct money for every combination, approval creates the student world atomically.
+**Prerequisites.** M4, M1.
+**Scope.** Migrations: `fee_plan`, `fee_plan_line`, `discount`, `student`, `guardian`, `enrolment`. Screen 6: fee
+list from the engine (unfrozen = structure ⊕ diff), lock switch turns amounts into inputs, ✕ on non-tuition lines,
+"+ Add fee" (fee type `selected` or one-off, one-time/monthly), discounts section (sibling from verdict; officer
+discount name + percent + flat), tuition worked out, yearly table, "On Approve" box. `approveApplication` transaction
+per data-model §6. Bulk approve on screen 4 for rows with a confirmed admission number and no open flags.
+**Done means.** Integration goldens for new/re-reg × sibling/not × officer discount/not in whole dirhams; changing
+one student's line leaves every other student's plan byte-identical (test with two applications); a structure change
+after one student's uniform override updates the other student's uniform but not the overridden one; after approval
+a structure change touches neither; approval creates student + guardians + enrolment + frozen plan or nothing (failure
+injection test rolls everything back); re-approval of an approved form is refused.
+**Tests.** as above + authz (coordinator cannot unlock fees) + e2e approve.
+**Risks.** The most logic-dense milestone; keep the UI thin and let the engine carry the rules. Bulk approve
+assumption (requirements §6 Q2) — build the default.
+
+## M6 — Admission letter, generated on approval  (slice 5)
+**Objective.** The letter the office prints matches the template and regenerates correctly.
+**Prerequisites.** M5.
+**Scope.** Migration: `document`, bucket `documents`. Snapshot builder for the letter; react-pdf template following the
+current ADMISSION LETTER TEMPLATE layout (letterhead from the institution, photo, all sections, fee particulars, one
+line per discount); `/api/documents/[id]`; Letter tab (status, generated at, version, letterhead, Download PDF, Print,
+version history); `refreshDocuments` wired into `saveUnlocked`.
+**Done means.** Letter v1 exists the instant approval commits (same transaction); figures equal the fee tab to the
+dirham (snapshot test against engine output); the Aisha example renders the two discount lines and nothing for a
+student without discounts; changing the uniform amount after approval produces v2 and keeps v1; changing a field the
+letter does not print produces no new version (hash test); the PDF downloads only for staff with scope.
+**Tests.** snapshot builder; hash regeneration; document authz; e2e download.
+**Risks.** react-pdf layout fidelity to the template — review a printed sheet with the user.
+
+## M7 — Divisions, allocation, class teacher  (slice 6)
+**Objective.** The coordinator can enrol a cohort in one action.
+**Prerequisites.** M5 (approved enrolments exist). Can run in parallel with M6.
+**Scope.** Screen 8: institution/grade/year pickers, division list, "+ New division" (name, capacity, class teacher
+from `staff_member`), approved-no-division queue, multi-select → Move to → Allocate (`allocateDivision`), division
+record behind the switch (teacher, capacity), roll list with card status, print class list (HTML print view is enough
+for the list). Staff members master (names) under masters.
+**Done means.** Allocating two of three selected students sets both Enrolled with the division and leaves the third
+Approved (integration); allocating into a division of another grade/institution/year is impossible (composite FK
+test); over-capacity returns a warning and still allocates; a coordinator assigned to Raiz Global cannot see Raiz LC
+divisions.
+**Tests.** allocation workflow; FK; authz; e2e allocate.
+**Risks.** None significant.
+
+## M8 — ID card and OT card, generated on allocation  (slice 7)
+**Objective.** Printable A4 sheets, 8 per page, QR = admission number.
+**Prerequisites.** M6 (document pipeline), M7.
+**Scope.** Snapshot builders for ID and OT cards; react-pdf card templates and the 8-per-A4 sheet layout for a
+division; `qrcode` SVG; screen 9 (card previews, counts, photo pending, Print ID cards / Print OT cards);
+regeneration on photo upload and on changes to name, division, parent, area.
+**Done means.** Both cards exist the instant allocation commits; QR decodes to exactly the admission number (test
+decodes the generated SVG/PNG); a student without a photo gets a placeholder card that regenerates to v2 when the photo
+arrives; the sheet for a division of 18 has 18 cards over 3 pages; OT card shows exactly the five fields.
+**Tests.** snapshot; QR decode; regeneration; e2e print.
+**Risks.** Print scaling — test on the office printer with the user.
+
+## M9 — Students & status, carry-over, hardening, go-live  (slice 8 + launch)
+**Objective.** The portal is ready for the AY 2027–2028 intake on the client's own accounts.
+**Prerequisites.** M6, M8. User decisions on plans (ADR-010).
+**Scope.** Screen 12 students list and Change status action (transitions, reason, effective date, student status
+follow-through, withdrawn → letter unaffected). Slice 8 carry-over: manual entry with backdated admission date for the
+handful already issued letters (default per requirements §6 Q5). Production Supabase project (Pro), RLS/Data API
+settings, custom SMTP, Vercel Pro, environment variables, migration workflow, Sentry project, weekly backup job +
+restore drill, retention job for rejected applications, security review pass (`/security-review`), performance
+sanity on the lists with 1,000 fictional applications, UAT script walked with the client on production before real
+data, super admin created, staff invited, go-live checklist signed.
+**Done means.** All e2e green against production configuration (fictional data, then wiped); restore drill
+documented and timed; advisors clean on production; no "edit" wording anywhere (sweep); the client's super admin signs
+in and completes one fictional application end to end.
+**Risks.** Client account access (billing on the client's Supabase org and Vercel); the first real intake is the
+whole school — keep manual entry fast and bulk approve working.
+
+---
+
+## First milestone: M0 + M1 together
+Start with **M1 (fee engine)** in the same breath as **M0 (skeleton)**:
+- M1 is the riskiest business logic and the only part the client will check to the dirham; it is pure and needs no
+  schema, no UI and no decisions from anyone, so it can start now and finish fast.
+- M0 removes the environmental risks (OneDrive, Windows + Docker + Supabase CLI, drizzle-kit folder interplay,
+  auth and audit rails) before any feature depends on them.
+- Both are prerequisites of M2; nothing else can usefully start before them. They touch disjoint files, so they can
+  run in parallel sessions.
+
+## Milestone notes (append one line when a milestone completes)
+- —

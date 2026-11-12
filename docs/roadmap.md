@@ -184,4 +184,4 @@ Start with **M1 (fee engine)** in the same breath as **M0 (skeleton)**:
   run in parallel sessions.
 
 ## Milestone notes (append one line when a milestone completes)
-- —
+- **M0** (12 Nov 2026, branch `m0-skeleton`): done means met locally (each role reaches its shell; typed `out_of_scope` / `forbidden` errors; `withActor` write logs the actor; a write without an actor is still logged with a null actor and the guard test forbids `db()` writes in actions/workflows; RLS on, zero policies, anon Data API 401; no-"edit" lint). ADR-009 verified: the Supabase CLI ignores drizzle's `meta/` folder inside `supabase/migrations`. Deviations: local stack on ports 443xx (54321–54327 used by another local project; 553xx falls in a Windows Hyper-V excluded range); Next 16 scaffold defaults `cacheComponents`/`partialPrefetching` turned off and `agentRules: false` (keeps one agent instruction file); e2e runs against `next build && next start`; shadcn init with `-b radix` (CLI now defaults to Base UI). Officer owns `enrolment.changeStatus` (assumption added to requirements §5).

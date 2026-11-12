@@ -1,0 +1,4 @@
+#!/bin/sh
+# Pre-commit: format check, no-edit-wording rule, typecheck, unit tests. Enabled by `pnpm prepare`.
+pnpm exec prettier --check . >/dev/null 2>&1 || { echo "Run 'pnpm format' (prettier check failed)"; exit 1; }
+pnpm lint && pnpm typecheck && pnpm test

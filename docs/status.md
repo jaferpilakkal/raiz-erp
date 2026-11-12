@@ -20,7 +20,9 @@ Phase 1 (Admission Portal). **M0 Skeleton built and verified locally; M1 Fee eng
   typecheck, 51 unit, 6 integration, 5 e2e, build; anon Data API refused on every table. Details in roadmap notes.
 
 ## In progress
-- M0 on branch `m0-skeleton`: confirm GitHub Actions is green, then merge to `main`.
+- M0 PR [jaferpilakkal/raiz-erp#1](https://github.com/jaferpilakkal/raiz-erp/pull/1) (`m0-skeleton` → `main`): CI green
+  on the branch; waiting for the user to merge. After the merge, check the first `e2e` job on `main` (it only runs
+  there and has not run in CI yet).
 
 ## Next
 1. **M1 Fee engine** (`lib/fees`, pure, golden tests). See `docs/roadmap.md`.
@@ -35,6 +37,8 @@ Phase 1 (Admission Portal). **M0 Skeleton built and verified locally; M1 Fee eng
 2. **Production plans and cost** (needed by M9, not before): Supabase Pro (about USD 25/month: daily backups, no
    pausing) and Vercel Pro (about USD 20/month; the Hobby plan forbids commercial use). Alternative: a small VPS with
    Coolify (about USD 5–10/month, more ops). (ADR-010)
+   Found 12 Nov 2026: a Vercel project `raiz-erp` (team `raiz-learning-centre`) is already connected to the repo and
+   builds a preview per PR. Previews have no Supabase env vars yet (M9), and the team/plan choice is part of this decision.
 3. **Client questions** in `docs/requirements.md` → section 6, plus the new assumption there that officers (not
    coordinators) change enrolment status. None blocks M1–M3.
 4. **Old OneDrive folder** (`Desktop\Projects\RAIZ ERP PROJECT`): keep only the client PDF and wireframe copies, or

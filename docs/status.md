@@ -3,7 +3,7 @@
 _Last updated: 12 Nov 2026. Keep this file short; it is read at the start of every session._
 
 ## Phase
-Phase 1 (Admission Portal). **M0 Skeleton built and verified locally; M1 Fee engine is next.**
+Phase 1 (Admission Portal). **M0 Skeleton merged; M1 Fee engine built, PR open; M2 Masters is next.**
 
 ## Done
 - Wireframe v1.0 final (11 Nov 2026), client-agreed decision log on screen 13.
@@ -18,15 +18,18 @@ Phase 1 (Admission Portal). **M0 Skeleton built and verified locally; M1 Fee eng
   `withActor`, login / logout / invite, `lib/authz` permission table, `LockSection` + `/lock-demo`, seed (2
   institutions, 3 fictional staff), CI, Prettier + pre-commit hook, Sentry (DSN optional). Verified locally: lint,
   typecheck, 51 unit, 6 integration, 5 e2e, build; anon Data API refused on every table. Details in roadmap notes.
+  Merged to `main` as [jaferpilakkal/raiz-erp#1](https://github.com/jaferpilakkal/raiz-erp/pull/1) on 12 Nov 2026;
+  the first CI run on `main`, including the `e2e` job, passed.
+- **M1 Fee engine** (12 Nov 2026, branch `m1-fee-engine`): `lib/fees` (`computeFeePlan`, `tuitionBreakdown`), golden
+  tests (data-model §7 table, Aisha 9,655 / Daniel 10,700 / Hannah 7,250, rounding, edge cases), 100% coverage enforced
+  in `pnpm test`, all 12 rounding-constant mutants caught, purity guard test, `pnpm fees:demo`. Details in roadmap notes.
 
 ## In progress
-- M0 PR [jaferpilakkal/raiz-erp#1](https://github.com/jaferpilakkal/raiz-erp/pull/1) (`m0-skeleton` → `main`): CI green
-  on the branch; waiting for the user to merge. After the merge, check the first `e2e` job on `main` (it only runs
-  there and has not run in CI yet).
+- M1 PR [jaferpilakkal/raiz-erp#3](https://github.com/jaferpilakkal/raiz-erp/pull/3) (`m1-fee-engine` → `main`): CI green on the branch; waiting for the user to merge.
 
 ## Next
-1. **M1 Fee engine** (`lib/fees`, pure, golden tests). See `docs/roadmap.md`.
-2. M2 Masters after M1.
+1. **M2 Masters** after the M1 merge: migrations for programs, grades, fee types, tuition and transport rates; screens 10
+   and 11; seed from requirements §4.5. The fee structure tables feed `FeeStructure` in `lib/fees/types.ts`.
 
 ## Decisions pending from the user
 1. **Supabase housekeeping (dashboard only).** Delete the paused Sydney project `rnnndjssawuvvqotqgte` ("Raiz ERP
@@ -40,7 +43,8 @@ Phase 1 (Admission Portal). **M0 Skeleton built and verified locally; M1 Fee eng
    Found 12 Nov 2026: a Vercel project `raiz-erp` (team `raiz-learning-centre`) is already connected to the repo and
    builds a preview per PR. Previews have no Supabase env vars yet (M9), and the team/plan choice is part of this decision.
 3. **Client questions** in `docs/requirements.md` → section 6, plus the new assumption there that officers (not
-   coordinators) change enrolment status. None blocks M1–M3.
+   coordinators) change enrolment status. New: Q12, KG re-registration tuition (sheet tabs disagree: 6,000 vs
+   5,600; we seed 6,000). None blocks M2–M3.
 4. **Old OneDrive folder** (`Desktop\Projects\RAIZ ERP PROJECT`): keep only the client PDF and wireframe copies, or
    retire it. The GitHub repo is now the source of truth.
 

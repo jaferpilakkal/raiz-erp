@@ -82,7 +82,7 @@ label is its name plus " fee" unless the name already ends in "fee" ("Books & ac
 - **staff_access**: `user_id`, `institution_id`; PK (both). Super admins need no rows (all institutions).
 
 ### Admission
-- **application**: `id`, `academic_year_id`, `institution_id`, `program_id`, `grade_id`, `admission_type` enum
+- **application**: `id`, `reference` (random, unique, shown to the parent), `academic_year_id`, `institution_id`, `program_id`, `grade_id`, `admission_type` enum
   (`new`, `re_registration`), `status` enum (`submitted`, `needs_info`, `approved`, `rejected`), `source` enum
   (`public_form`, `manual`), `submitted_at`, `submitted_by_user_id` (nullable; manual entry),
   form snapshot columns: `student_name`, `dob`, `gender`, `nationality_state`, `emirates_id`,
@@ -126,6 +126,8 @@ label is its name plus " fee" unless the name already ends in "fee" ("Books & ac
 - **discount**: `id`, `fee_plan_id`, `kind` enum (`sibling`, `officer`), `name` (`Sibling`, or the typed reason),
   `percent` int 0–100, `flat_amount` int ≥ 0, `created_by`. Partial UNIQUE (fee_plan_id) WHERE kind = `sibling`.
   Phase 1 UI offers one officer discount; the table allows more without a migration.
+
+- **rate_limit** (M3): `key` PK (scope + SHA-256 of the caller), `window_start`, `hits`. Fixed-window counters for the public form; RLS on, not audited.
 
 ### Audit and documents
 - **change_log**: `id` bigserial, `at`, `actor_user_id` (nullable; null = system/public form), `table_name`,

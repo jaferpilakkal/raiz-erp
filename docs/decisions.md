@@ -242,6 +242,8 @@ types only, ≤ 2 MB, re-encoded and EXIF-stripped with `sharp`, stored under a 
 confirmation screen with a reference number. No CAPTCHA at launch; Cloudflare Turnstile is the pre-chosen add-on if
 abuse appears. Submissions never create students (ADR-007) so spam costs only rows and office attention.
 
+**Decided at M3 (13 Nov 2026).** Rate limit = in-database fixed window (`rate_limit` table, one atomic upsert per request, 10 submissions per address per 10 minutes, key = hash of `x-vercel-forwarded-for` / first `x-forwarded-for`); no WAF dependency, testable. Known limit: up to 2× the cap across a window edge. Honeypot hits get the normal confirmation page with a fake reference and store nothing.
+
 ---
 
 ## ADR-012 — Repository outside OneDrive; GitHub private; CI on GitHub Actions

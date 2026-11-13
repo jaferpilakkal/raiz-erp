@@ -1,0 +1,58 @@
+import { and, asc, eq, inArray, sql } from "drizzle-orm";
+import { db } from "./client";
+import { area, grade, institution, institutionProgram, program } from "./schema";
+
+export type AdmissionOptions = {
+  institutions: { id: string; name: string }[];
+  programs: { id: string; name: string; institutionIds: string[] }[];
+  grades: { id: string; name: string; programId: string }[];
+  areas: { id: string; name: string }[];
+};
+
+/** What the admission form's dropdowns offer. `institutionIds` limits the list (manual entry: the caller's institutions). */
+export async function admissionOptions(institutionIds?: readonly string[] | null): Promise<AdmissionOptions> {
+  const scope = institutionIds ? inArray(institution.id, [...institutionIds]) : undefined;
+  const institutions = await db()
+    .select({ id: institution.id, name: institution.name })
+    .from(institution)
+    .where(and(eq(institution.isActive, true), scope))
+    .orderBy(asc(institution.name));
+  const links = await db()
+    .select({ id: program.id, name: program.name, institutionId: institutionProgram.institutionId })
+    .from(program)
+    .innerJoin(institutionProgram, eq(institutionProgram.programId, program.id))
+    .where(
+      and(
+        eq(program.isActive, true),
+        institutions.length
+          ? inArray(
+              institutionProgram.institutionId,
+              institutions.map((i) => i.id),
+            )
+          : sql`false`,
+      ),
+    )
+    .orderBy(asc(program.name));
+  const programs = new Map<string, { id: string; name: string; institutionIds: string[] }>();
+  for (const l of links) {
+    const p = programs.get(l.id) ?? { id: l.id, name: l.name, institutionIds: [] };
+    p.institutionIds.push(l.institutionId);
+    programs.set(l.id, p);
+  }
+  const grades = await db()
+    .select({ id: grade.id, name: grade.name, programId: grade.programId })
+    .from(grade)
+    .where(eq(grade.isActive, true))
+    .orderBy(asc(grade.sequence));
+  const areas = await db()
+    .select({ id: area.id, name: area.name })
+    .from(area)
+    .where(eq(area.isActive, true))
+    .orderBy(asc(area.name));
+  return {
+    institutions,
+    programs: [...programs.values()],
+    grades: grades.filter((g) => programs.has(g.programId)),
+    areas,
+  };
+}

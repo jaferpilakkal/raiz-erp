@@ -8,7 +8,8 @@ const read = (dir: string) =>
     .map((f) => ({ f, src: readFileSync(join(dir, f), "utf8") }));
 
 describe("no unguarded action (ADR-003)", () => {
-  const PUBLIC = new Set(["loginAction", "logoutAction"]); // no session exists yet / sign-out needs none
+  // no session exists yet / sign-out needs none / the parent form is public by design (ADR-011: honeypot, rate limit, zod)
+  const PUBLIC = new Set(["loginAction", "logoutAction", "submitPublicApplicationAction"]);
   for (const { f, src } of read("lib/actions")) {
     const names = [...src.matchAll(/export async function (\w+)/g)].map((m) => m[1]);
     for (const name of names.filter((n) => !PUBLIC.has(n))) {

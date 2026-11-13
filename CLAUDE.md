@@ -68,7 +68,7 @@ Playwright · GitHub Actions · Vercel. Region: Supabase `ap-south-1` (Mumbai), 
   helpers, `requireUser`, `profile` (`loadAuthUser`, `visibleInstitutions`) · `lib/authz` `authorize()` and the permission table
 - `lib/fees` pure fee engine, no I/O, golden tests · `lib/workflows` approveApplication, allocateDivision,
   changeStatus, saveUnlocked · `lib/documents` snapshot builders, PDF templates, `refreshDocuments`
-- `lib/validators` zod schemas shared by form and server · `lib/actions` thin server actions
+- `lib/applications` flags (computed on read), CSV export, labels · `lib/uploads` photo hardening (sharp) · `lib/validators` zod schemas shared by form and server · `lib/actions` thin server actions
 - `components/` UI incl. `LockSection`, `ActionForm` (workflow buttons), `Field`, `NavTabs` · `supabase/` config, migrations, seed · `tests/` integration + e2e · `docs/`
 
 ## Documentation map

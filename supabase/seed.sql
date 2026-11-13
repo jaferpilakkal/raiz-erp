@@ -21,6 +21,13 @@ values
    '{"provider":"email","providers":["email"]}', '{}', now(), now(), '', '', '', ''),
   ('00000000-0000-0000-0000-000000000000', 'cccccccc-cccc-4ccc-8ccc-cccccccccccc', 'authenticated', 'authenticated',
    'coordinator@raiz.test', extensions.crypt('Test-pass-12345', extensions.gen_salt('bf')), now(),
+   '{"provider":"email","providers":["email"]}', '{}', now(), now(), '', '', '', ''),
+  -- M3: two more officers so scope can be tested: Raiz Learning Centre only, and both institutions
+  ('00000000-0000-0000-0000-000000000000', 'dddddddd-dddd-4ddd-8ddd-dddddddddddd', 'authenticated', 'authenticated',
+   'officer.lc@raiz.test', extensions.crypt('Test-pass-12345', extensions.gen_salt('bf')), now(),
+   '{"provider":"email","providers":["email"]}', '{}', now(), now(), '', '', '', ''),
+  ('00000000-0000-0000-0000-000000000000', 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee', 'authenticated', 'authenticated',
+   'officer.both@raiz.test', extensions.crypt('Test-pass-12345', extensions.gen_salt('bf')), now(),
    '{"provider":"email","providers":["email"]}', '{}', now(), now(), '', '', '', '');
 
 insert into auth.identities (id, user_id, provider_id, provider, identity_data, last_sign_in_at, created_at, updated_at)
@@ -31,9 +38,14 @@ from auth.users u where u.email like '%@raiz.test';
 insert into public.user_profile (user_id, full_name, role) values
   ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 'Demo Super Admin', 'super_admin'),
   ('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb', 'Demo Admission Officer', 'admission_officer'),
-  ('cccccccc-cccc-4ccc-8ccc-cccccccccccc', 'Demo Academic Coordinator', 'academic_coordinator');
+  ('cccccccc-cccc-4ccc-8ccc-cccccccccccc', 'Demo Academic Coordinator', 'academic_coordinator'),
+  ('dddddddd-dddd-4ddd-8ddd-dddddddddddd', 'Demo Officer (Learning Centre)', 'admission_officer'),
+  ('eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee', 'Demo Officer (Both)', 'admission_officer');
 
 insert into public.staff_access (user_id, institution_id) values
+  ('dddddddd-dddd-4ddd-8ddd-dddddddddddd', '22222222-2222-4222-8222-222222222222'),
+  ('eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee', '11111111-1111-4111-8111-111111111111'),
+  ('eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee', '22222222-2222-4222-8222-222222222222'),
   ('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb', '11111111-1111-4111-8111-111111111111'),
   ('cccccccc-cccc-4ccc-8ccc-cccccccccccc', '22222222-2222-4222-8222-222222222222');
 

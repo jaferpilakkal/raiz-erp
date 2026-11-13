@@ -11,6 +11,7 @@ export default async function StaffLayout({ children }: { children: React.ReactN
         <nav className="flex items-center gap-4 text-sm">
           <span className="font-semibold">RAIZ ERP</span>
           <Link href="/dashboard">Dashboard</Link>
+          {can[user.role].has("application.review") && <Link href="/submissions">Submissions</Link>}
           {can[user.role].has("masters.manage") && (
             <>
               <Link href="/masters">Masters</Link>

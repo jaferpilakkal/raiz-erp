@@ -3,7 +3,7 @@
 _Last updated: 13 Nov 2026. Keep this file short; it is read at the start of every session._
 
 ## Phase
-Phase 1 (Admission Portal). **M0 and M1 merged; M2 Masters built, PR open; M3 Admission form is next.**
+Phase 1 (Admission Portal). **M0, M1, M2 merged; M3 Admission form and submissions built, PR open; M4 Review and verify is next.**
 
 ## Done
 - Wireframe v1.0 final (11 Nov 2026), client-agreed decision log on screen 13.
@@ -28,15 +28,13 @@ Phase 1 (Admission Portal). **M0 and M1 merged; M2 Masters built, PR open; M3 Ad
   AY 2027–2028 fee structure from the sheet; `loadFeeStructure` / `loadTransport` feed the engine; screens 10 (institutions,
   programs, grades, academic years, staff access + invite) and 11 (fee table, + new fee type, fee rules, zones, copy from
   another centre), super admin only. Verified: 108 unit, 31 integration, 8 e2e, build. Details in roadmap notes.
+- **M3 Admission form and submissions** (13 Nov 2026, branch `m3-admission-form`): `application` table + audit + RLS, private `photos` bucket, public form at `/apply` (zod, honeypot, in-DB rate limit, sharp re-encode, reference page), dashboard (screen 2), submissions with tabs, filters, search, CSV export and manual entry (screen 4), flags on read, all scoped through `institutionsFor`. Verified: 135 unit, 45 integration, 7 new e2e (+ existing), build. Details in roadmap notes. M2 merged as [jaferpilakkal/raiz-erp#4](https://github.com/jaferpilakkal/raiz-erp/pull/4); CI on `main` incl. e2e green.
 
 ## In progress
-- M2 PR [jaferpilakkal/raiz-erp#4](https://github.com/jaferpilakkal/raiz-erp/pull/4) (`m2-masters` → `main`): CI green on the
-  branch, Auto-fix on; waiting for the user to merge. After the merge, check the `e2e` job on `main`: it is the first CI
-  run of `tests/e2e/masters.spec.ts`.
+- M3 PR (`m3-admission-form` → `main`): see GitHub for CI. After the merge, check the `e2e` job on `main`: it is the first CI run of `tests/e2e/admission.spec.ts` (it needs the two new seed officers, applied by `supabase start`).
 
 ## Next
-1. **M3 Admission form and submissions** after the M2 merge: `application` table, `photos` bucket, screen 3 public form,
-   screen 4 submissions (filtered through `visibleInstitutions`). See `docs/roadmap.md`.
+1. **M4 Review and verify** (screen 5): locked record, admission number rules, sibling lookup, checks, request info / reject. See `docs/roadmap.md`.
 2. At go-live (M9): the production fee structure is entered through the masters screens or a one-off data migration;
    `supabase/seed.sql` is local only. Decide at M9.
 

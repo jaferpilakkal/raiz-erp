@@ -1,0 +1,153 @@
+import Link from "next/link";
+import { FlagTags } from "@/components/FlagTags";
+import { parseFilters } from "@/lib/applications/filters";
+import { siblingLabel, STATUS_LABEL, transportLabel } from "@/lib/applications/labels";
+import { requireUser } from "@/lib/auth";
+import { visibleInstitutions } from "@/lib/auth/profile";
+import { listApplications, statusCounts, STATUS_TABS } from "@/lib/db/applications";
+
+const TAB_LABEL = {
+  all: "All",
+  submitted: "Submitted",
+  needs_info: "Needs info",
+  approved: "Approved",
+  enrolled: "Enrolled",
+  rejected: "Rejected",
+};
+const sel = "rounded border border-neutral-400 bg-white px-2 py-1";
+
+export default async function SubmissionsPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const sp = await searchParams;
+  const user = await requireUser();
+  const f = parseFilters(sp);
+  const [institutions, rows, counts] = await Promise.all([
+    visibleInstitutions(user),
+    listApplications(user, f),
+    statusCounts(user, f),
+  ]);
+  const multi = institutions.length > 1;
+  const qs = (over: Record<string, string | undefined>) => {
+    const p = new URLSearchParams();
+    const cur: Record<string, string | undefined> = {
+      status: f.status,
+      institution: f.institutionId,
+      type: f.type,
+      sibling: f.sibling,
+      q: f.q,
+      ...over,
+    };
+    for (const [k, v] of Object.entries(cur)) if (v) p.set(k, v);
+    return p.toString();
+  };
+  const added = typeof sp.added === "string" ? sp.added : null;
+  return (
+    <section className="grid gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h1 className="text-xl font-semibold">Submissions</h1>
+        <div className="flex gap-2 text-sm">
+          <a href={`/api/submissions/export?${qs({})}`} className="rounded border px-3 py-1" data-testid="export">
+            Export
+          </a>
+          <Link href="/submissions/new" className="rounded bg-black px-3 py-1 text-white">
+            + Manual entry
+          </Link>
+        </div>
+      </div>
+      {added && (
+        <p role="status" className="rounded border border-green-300 bg-green-50 p-2 text-sm">
+          Form saved. Reference <strong>{added}</strong>.
+        </p>
+      )}
+      <nav className="flex flex-wrap gap-1 border-b text-sm">
+        {STATUS_TABS.map((t) => (
+          <Link
+            key={t}
+            href={`/submissions?${qs({ status: t === "all" ? undefined : t })}`}
+            aria-current={(f.status ?? "all") === t ? "page" : undefined}
+            className="-mb-px border-b-2 border-transparent px-3 py-2 aria-[current=page]:border-black aria-[current=page]:font-medium"
+          >
+            {TAB_LABEL[t]} <span className="rounded bg-neutral-100 px-1.5 text-xs">{counts[t]}</span>
+          </Link>
+        ))}
+      </nav>
+      <form className="flex flex-wrap gap-2 text-sm" role="search">
+        {f.status && <input type="hidden" name="status" value={f.status} />}
+        {multi && (
+          <select name="institution" defaultValue={f.institutionId ?? ""} aria-label="Institution" className={sel}>
+            <option value="">Institution · all mine</option>
+            {institutions.map((i) => (
+              <option key={i.id} value={i.id}>
+                {i.name}
+              </option>
+            ))}
+          </select>
+        )}
+        <select name="type" defaultValue={f.type ?? ""} aria-label="Type" className={sel}>
+          <option value="">Type · all</option>
+          <option value="new">New</option>
+          <option value="re_registration">Re-registration</option>
+        </select>
+        <select name="sibling" defaultValue={f.sibling ?? ""} aria-label="Sibling" className={sel}>
+          <option value="">Sibling · any</option>
+          <option value="claimed">Claimed, to verify</option>
+          <option value="verified">Verified</option>
+          <option value="not_eligible">Not eligible</option>
+          <option value="none">No sibling</option>
+        </select>
+        <input
+          name="q"
+          defaultValue={f.q ?? ""}
+          placeholder="Name, admission no., mobile"
+          aria-label="Search"
+          className={`${sel} min-w-56`}
+        />
+        <button className="rounded border px-3 py-1">Search</button>
+      </form>
+      <div className="overflow-x-auto">
+        <table className="w-full text-sm" data-testid="submissions">
+          <thead>
+            <tr className="text-left text-neutral-600">
+              <th className="p-1">Adm. no.</th>
+              <th className="p-1">Student</th>
+              {multi && <th className="p-1">Institution</th>}
+              <th className="p-1">Type</th>
+              <th className="p-1">Grade</th>
+              <th className="p-1">Sibling</th>
+              <th className="p-1">Transport</th>
+              <th className="p-1">Status</th>
+              <th className="p-1">Flags</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((r) => (
+              <tr key={r.id} className="border-t">
+                <td className="p-1">{r.admissionNo ?? r.claimedAdmissionNo ?? "—"}</td>
+                <td className="p-1 font-medium">{r.studentName}</td>
+                {multi && <td className="p-1">{r.institutionName}</td>}
+                <td className="p-1">{r.admissionType === "new" ? "New" : "Re-reg"}</td>
+                <td className="p-1">{r.gradeName}</td>
+                <td className="p-1">{siblingLabel(r)}</td>
+                <td className="p-1">{transportLabel(r)}</td>
+                <td className="p-1">{STATUS_LABEL[r.status]}</td>
+                <td className="p-1">
+                  <FlagTags flags={r.flags} />
+                </td>
+              </tr>
+            ))}
+            {!rows.length && (
+              <tr>
+                <td colSpan={9} className="p-3 text-neutral-500">
+                  No forms match.
+                </td>
+              </tr>
+            )}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  );
+}

@@ -57,8 +57,22 @@ describe("applicationInput", () => {
 
   it("checks the Emirates ID format and requires its expiry date", () => {
     expect(parse({ emiratesId: "784-2014-1234567-1", emiratesIdValidTo: "2028-01-31" }).success).toBe(true);
-    expect(message({ emiratesId: "784201412345671", emiratesIdValidTo: "2028-01-31" })).toMatch(/784-YYYY/);
+    expect(message({ emiratesId: "784-2014-123456-1", emiratesIdValidTo: "2028-01-31" })).toMatch(/15-digit/);
+    expect(message({ emiratesId: "123201412345671", emiratesIdValidTo: "2028-01-31" })).toMatch(/784/);
+    expect(message({ emiratesId: "784x201412345671", emiratesIdValidTo: "2028-01-31" })).toMatch(/15-digit/);
     expect(message({ emiratesId: "784-2014-1234567-1" })).toMatch(/valid to/i);
+  });
+
+  it("takes the Emirates ID typed on a number pad (no dashes) or with spaces, and stores it dashed", () => {
+    for (const typed of ["784201412345671", "784 2014 1234567 1"]) {
+      const r = parse({ emiratesId: typed, emiratesIdValidTo: "2028-01-31" });
+      expect(r.success && r.data.emiratesId).toBe("784-2014-1234567-1");
+    }
+  });
+
+  it("ignores a typed WhatsApp number when 'same as mobile' is ticked", () => {
+    const r = parse({ whatsappSame: "on", whatsapp: "abc" });
+    expect(r.success && r.data.whatsapp).toBe("+971500000000");
   });
 
   it("requires the elder sibling's details when the sibling box is Yes", () => {

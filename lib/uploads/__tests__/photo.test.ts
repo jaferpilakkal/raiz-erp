@@ -52,6 +52,17 @@ describe("processPhoto", () => {
     expect(await processPhoto(Buffer.alloc(0))).toEqual({ ok: false, reason: "not_an_image" });
   });
 
+  it("refuses well-formed images sharp could decode but the allow-list excludes (SVG, GIF, TIFF)", async () => {
+    const tiny = () => sharp({ create: { width: 4, height: 4, channels: 3, background: "#f00" } });
+    const svg = Buffer.from(
+      '<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"><rect width="10" height="10"/></svg>',
+    );
+    for (const b of [svg, await tiny().gif().toBuffer(), await tiny().tiff().toBuffer()]) {
+      expect(await sharp(b).metadata()).toBeTruthy(); // sharp itself would accept it: only the sniff stops it
+      expect(await processPhoto(b)).toEqual({ ok: false, reason: "not_an_image" });
+    }
+  });
+
   it("refuses a file that starts like an image but is corrupt", async () => {
     const bad = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.from("garbage")]);
     expect(await processPhoto(bad)).toEqual({ ok: false, reason: "not_an_image" });

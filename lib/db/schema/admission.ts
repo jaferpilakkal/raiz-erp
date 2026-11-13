@@ -21,7 +21,7 @@ export const applicationSource = pgEnum("application_source", ["public_form", "m
 export const siblingVerdict = pgEnum("sibling_verdict", ["verified", "not_eligible"]);
 export const gender = pgEnum("gender", ["girl", "boy"]);
 
-/** One submitted admission form (docs/data-model.md §3). Officer columns arrive with M4; the form snapshot is final. */
+/** One submitted admission form (docs/data-model.md §3). The form snapshot is complete; officer columns are partial. */
 export const application = pgTable(
   "application",
   {
@@ -81,7 +81,8 @@ export const application = pgTable(
     siblingClaimed: boolean("sibling_claimed").notNull(),
     siblingClaimText: text("sibling_claim_text"),
 
-    // officer columns (M4+): stored now so the table is final; nothing in M3 writes them
+    // officer columns that need no later table; nothing in M3 writes them. sibling_student_id, sibling_verified_* and
+    // fee_plan_id come with the student / fee_plan tables (M4–M6), since they reference them.
     admissionNo: text("admission_no"),
     admissionDate: date("admission_date"),
     siblingVerdict: siblingVerdict("sibling_verdict"),

@@ -1,7 +1,9 @@
 import type { AuthUser } from "@/lib/authz";
 import { listApplications, type Filters } from "@/lib/db/applications";
+import { env } from "@/lib/env";
 import { toCsv } from "./csv";
-import { siblingLabel, transportLabel } from "./labels";
+import { FLAG_LABEL } from "./flags";
+import { siblingLabel, STATUS_LABEL, transportLabel } from "./labels";
 
 const HEADER = [
   "Reference",
@@ -17,14 +19,17 @@ const HEADER = [
   "Flags",
 ];
 
-/** The same rows, scope and filters as the list on screen; sensitive columns (Emirates ID, phones, medical) are not exported. */
-export async function applicationsCsv(user: AuthUser, f: Filters): Promise<string> {
-  const rows = await listApplications(user, f);
-  return toCsv([
+/**
+ * The same scope and filters as the list on screen, without its row cap; sensitive columns (Emirates ID, phones,
+ * medical) are not exported. Dates are calendar dates in Asia/Dubai.
+ */
+export async function applicationsCsv(user: AuthUser, f: Filters): Promise<{ csv: string; count: number }> {
+  const rows = await listApplications(user, f, { limit: null });
+  const csv = toCsv([
     HEADER,
     ...rows.map((r) => [
       r.reference,
-      r.submittedAt.toISOString().slice(0, 10),
+      r.submittedAt.toLocaleDateString("en-CA", { timeZone: env().APP_TIMEZONE }),
       r.admissionNo ?? r.claimedAdmissionNo,
       r.studentName,
       r.institutionName,
@@ -32,8 +37,9 @@ export async function applicationsCsv(user: AuthUser, f: Filters): Promise<strin
       r.gradeName,
       siblingLabel(r),
       transportLabel(r),
-      r.status,
-      r.flags.join("; "),
+      STATUS_LABEL[r.status],
+      r.flags.map((x) => FLAG_LABEL[x]).join("; "),
     ]),
   ]);
+  return { csv, count: rows.length };
 }

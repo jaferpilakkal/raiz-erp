@@ -63,7 +63,7 @@ Playwright · GitHub Actions · Vercel. Region: Supabase `ap-south-1` (Mumbai), 
 
 ## Repository map (created at milestone M0 — keep current)
 - `app/(public)/apply` parent admission form, no login · `app/(staff)/…` authenticated portal (dashboard, submissions,
-  applications/[id], divisions, students, masters/*) · `app/api/documents/[id]` PDF delivery
+  applications/[id], divisions, students, masters/*) · `app/api/documents/[id]` PDF delivery · `app/api/submissions/export` CSV (audited in `export_log`)
 - `lib/db` drizzle client, `schema/`, `withActor`, `fee-structure` (masters → fee engine) · `lib/auth` Supabase SSR
   helpers, `requireUser`, `profile` (`loadAuthUser`, `visibleInstitutions`) · `lib/authz` `authorize()` and the permission table
 - `lib/fees` pure fee engine, no I/O, golden tests · `lib/workflows` approveApplication, allocateDivision,

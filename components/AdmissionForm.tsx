@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useActionState, useContext, useState, type ReactNode } from "react";
+import { createContext, useActionState, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import type { SubmitState } from "@/lib/actions/applications";
 import type { AdmissionOptions } from "@/lib/db/admission-options";
 
@@ -30,12 +30,20 @@ function F({
         {label} {hint && <span className="font-normal text-neutral-600">{hint}</span>}
       </span>
       {children}
-      {error && (
-        <span role="alert" className="text-red-700">
-          {error}
-        </span>
-      )}
+      {error && <span className="text-red-700">{error}</span>}
     </label>
+  );
+}
+
+/** A question answered with radio buttons: a fieldset, so tapping the question text never picks an answer. */
+function G({ name, label, children }: { name: string; label: string; children: ReactNode }) {
+  const error = useContext(Errors)[name];
+  return (
+    <fieldset className="flex min-w-0 flex-col gap-1 text-sm sm:col-span-3">
+      <legend className="mb-1 font-medium">{label}</legend>
+      {children}
+      {error && <span className="text-red-700">{error}</span>}
+    </fieldset>
   );
 }
 
@@ -78,8 +86,13 @@ export function AdmissionForm({
   const [sibling, setSibling] = useState(v.siblingClaimed ?? "no");
   const [transport, setTransport] = useState(v.transportOptIn ?? "no");
 
+  // After a refused submit the page is still scrolled to the button; move focus (and the view) to the message.
+  const summary = useRef<HTMLParagraphElement>(null);
+  useEffect(() => summary.current?.focus(), [state?.nonce]);
+  const bad = (name: string) => (err[name] ? true : undefined);
+
   const text = (name: string, props: Record<string, string | boolean> = {}) => (
-    <input name={name} defaultValue={v[name] ?? ""} className={control} {...props} />
+    <input name={name} defaultValue={v[name] ?? ""} aria-invalid={bad(name)} className={control} {...props} />
   );
   const yesNo = (name: string, value: string, set: (s: string) => void) => (
     <div className="flex gap-6 py-2">
@@ -97,6 +110,8 @@ export function AdmissionForm({
       <form key={state?.nonce} action={run} className="grid gap-4">
         {state && (
           <p
+            ref={summary}
+            tabIndex={-1}
             role="alert"
             data-testid="form-error"
             className="rounded border border-red-300 bg-red-50 p-3 text-sm text-red-800"
@@ -116,6 +131,7 @@ export function AdmissionForm({
             <select
               name="institutionId"
               required
+              aria-invalid={bad("institutionId")}
               value={institutionId}
               onChange={(e) => setInstitution(e.target.value)}
               className={control}
@@ -132,6 +148,7 @@ export function AdmissionForm({
             <select
               name="programId"
               required
+              aria-invalid={bad("programId")}
               value={activeProgram}
               onChange={(e) => setProgram(e.target.value)}
               className={control}
@@ -145,7 +162,14 @@ export function AdmissionForm({
             </select>
           </F>
           <F name="gradeId" label="Grade">
-            <select name="gradeId" required defaultValue={v.gradeId ?? ""} key={activeProgram} className={control}>
+            <select
+              name="gradeId"
+              required
+              aria-invalid={bad("gradeId")}
+              defaultValue={v.gradeId ?? ""}
+              key={activeProgram}
+              className={control}
+            >
               <option value="">Choose…</option>
               {grades.map((g) => (
                 <option key={g.id} value={g.id}>
@@ -154,7 +178,7 @@ export function AdmissionForm({
               ))}
             </select>
           </F>
-          <F name="admissionType" label="Admission type" span={3}>
+          <G name="admissionType" label="Admission type">
             <div className="flex flex-col gap-2 py-1 text-base">
               <label className="flex items-center gap-2">
                 <input
@@ -180,19 +204,18 @@ export function AdmissionForm({
                 Re-registration (already studying at Raiz)
               </label>
             </div>
-          </F>
+          </G>
           {type === "re_registration" && (
             <F name="claimedAdmissionNo" label="Existing admission number" hint="(if known)" span={3}>
               {text("claimedAdmissionNo")}
             </F>
           )}
-          <F
+          <G
             name="siblingClaimed"
             label="Does the student have an elder brother or sister currently studying at any Raiz institution?"
-            span={3}
           >
             {yesNo("siblingClaimed", sibling, setSibling)}
-          </F>
+          </G>
           {sibling === "yes" && (
             <F name="siblingClaimText" label="Elder sibling: name · grade · institution" span={3}>
               {text("siblingClaimText", { required: true })}
@@ -211,7 +234,13 @@ export function AdmissionForm({
             {text("dob", { type: "date", required: true })}
           </F>
           <F name="gender" label="Gender">
-            <select name="gender" required defaultValue={v.gender ?? ""} className={control}>
+            <select
+              name="gender"
+              required
+              aria-invalid={bad("gender")}
+              defaultValue={v.gender ?? ""}
+              className={control}
+            >
               <option value="">Choose…</option>
               <option value="girl">Girl</option>
               <option value="boy">Boy</option>
@@ -241,6 +270,8 @@ export function AdmissionForm({
               name="whatsapp"
               type="tel"
               defaultValue={v.whatsapp ?? ""}
+              aria-invalid={bad("whatsapp")}
+              aria-describedby={err.whatsapp ? "whatsapp-error" : undefined}
               placeholder="+971 50 000 0000"
               className={control}
             />
@@ -249,13 +280,19 @@ export function AdmissionForm({
               Same as mobile
             </label>
             {err.whatsapp && (
-              <span role="alert" className="text-red-700">
+              <span id="whatsapp-error" className="text-red-700">
                 {err.whatsapp}
               </span>
             )}
           </div>
           <F name="photo" label="Student photo" hint="(JPEG, PNG or WebP, up to 2 MB)" span={2}>
-            <input name="photo" type="file" accept="image/jpeg,image/png,image/webp" className="text-base" />
+            <input
+              name="photo"
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              aria-invalid={bad("photo")}
+              className="text-base"
+            />
           </F>
         </Box>
 
@@ -305,7 +342,13 @@ export function AdmissionForm({
 
         <Box title="Residence & transportation">
           <F name="areaId" label="Area" span={3}>
-            <select name="areaId" required defaultValue={v.areaId ?? ""} className={control}>
+            <select
+              name="areaId"
+              required
+              aria-invalid={bad("areaId")}
+              defaultValue={v.areaId ?? ""}
+              className={control}
+            >
               <option value="">Choose…</option>
               {options.areas.map((a) => (
                 <option key={a.id} value={a.id}>
@@ -317,9 +360,9 @@ export function AdmissionForm({
           <F name="villaDetails" label="Villa details" span={3}>
             {text("villaDetails", { required: true })}
           </F>
-          <F name="transportOptIn" label="Transportation required?" span={3}>
+          <G name="transportOptIn" label="Transportation required?">
             {yesNo("transportOptIn", transport, setTransport)}
-          </F>
+          </G>
           {transport === "yes" && (
             <F name="pickupPoint" label="Drop / pickup point" hint="(defaults to the villa above)" span={3}>
               {text("pickupPoint")}

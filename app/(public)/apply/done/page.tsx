@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { isReference } from "@/lib/applications/reference";
 
 export const metadata: Metadata = { title: "Form received · Raiz" };
 
@@ -7,7 +8,7 @@ export default async function DonePage({ searchParams }: { searchParams: Promise
   return (
     <main className="mx-auto w-full max-w-xl p-6 sm:p-10">
       <h1 className="mb-3 text-2xl font-semibold">Thank you. We have received your form.</h1>
-      {ref && /^[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(ref) && (
+      {isReference(ref) && (
         <p className="mb-3">
           Your reference is{" "}
           <strong data-testid="reference" className="font-mono text-lg">

@@ -157,7 +157,7 @@ would need extra filtering. A JSON "form_data" blob instead of typed columns was
 filters on grade, type, transport and sibling claim.
 
 **Consequence.** Form fields exist on both `application` and `student`/`guardian`. One zod schema
-(`lib/validators/admissionForm.ts`) and one mapping function keep them aligned; a test asserts the mapping covers
+(`lib/validators/application.ts`, built at M3) and one mapping function keep them aligned; a test asserts the mapping covers
 every form field.
 
 ---
@@ -242,7 +242,8 @@ types only, ≤ 2 MB, re-encoded and EXIF-stripped with `sharp`, stored under a 
 confirmation screen with a reference number. No CAPTCHA at launch; Cloudflare Turnstile is the pre-chosen add-on if
 abuse appears. Submissions never create students (ADR-007) so spam costs only rows and office attention.
 
-**Decided at M3 (13 Nov 2026).** Rate limit = in-database fixed window (`rate_limit` table, one atomic upsert per request, 10 submissions per address per 10 minutes, key = hash of `x-vercel-forwarded-for` / first `x-forwarded-for`); no WAF dependency, testable. Known limit: up to 2× the cap across a window edge. Honeypot hits get the normal confirmation page with a fake reference and store nothing.
+**Decided at M3 (13 Nov 2026).** Rate limit = in-database fixed window (`rate_limit` table, one atomic upsert per request, 10 submissions per address per 10 minutes, key = hash of `x-vercel-forwarded-for`, else the first `x-forwarded-for` hop, else `x-real-ip`, else "unknown"); no WAF dependency, testable. Known limit: up to 2× the cap across a window edge. Honeypot hits get the normal confirmation page with a fake reference and store nothing.
+**Amended at the M3 review.** Only a form that passes validation counts against the limit (a parent correcting mistakes keeps the allowance; invalid posts never reach storage or the photo decoder). The address headers are trusted because Vercel sets them; on any other host a client can send its own, so moving off Vercel (ADR-010's VPS option) must revisit this. The limit (10 per 10 minutes) is pending the client's confirmation (requirements §6 Q13): one school Wi-Fi or a mobile carrier's shared address can put many families behind one address.
 
 ---
 

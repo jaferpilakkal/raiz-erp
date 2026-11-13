@@ -6,7 +6,9 @@ const PASSWORD = "Test-pass-12345";
 const RUN = Date.now().toString(36); // names are unique per run so reruns never collide
 let nth = 0;
 const nextName = (label: string) => `E2E ${RUN} ${label} ${++nth}`;
-const ip = (n: number) => `198.51.100.${n}`; // the rate limit keys on this; tests 1-3 use their own fixed address, reset by db:reset
+// The rate limit keys on X-Forwarded-For (any string): a fresh value per run and per test, so reruns never share a window.
+const ip = (n: number) => `e2e-${RUN}-${n}`;
+const RLC = "22222222-2222-4222-8222-222222222222"; // Raiz Learning Centre (supabase/seed.sql)
 
 test.describe.configure({ mode: "serial" });
 
@@ -59,6 +61,21 @@ test.describe("parent form on a phone", () => {
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
     await fillForm(page, name, "Raiz Global");
 
+    // tapping a question's text never changes its answer (the answers drive the fees)
+    const transport = page.getByRole("group", { name: "Transportation required?" });
+    await transport.getByLabel("Yes").check();
+    await page.getByText("Transportation required?").click();
+    await expect(transport.getByLabel("Yes")).toBeChecked();
+    await transport.getByLabel("No").check();
+
+    // a refusal is shown where the parent is looking: the message takes focus and scrolls into view
+    await page.getByLabel("Mobile number").fill("050 000 0000");
+    await page.getByRole("button", { name: "Submit admission form" }).click();
+    await expect(page.getByTestId("form-error")).toBeFocused();
+    await expect(page.getByTestId("form-error")).toBeInViewport();
+    await expect(page.getByLabel("Mobile number")).toHaveAttribute("aria-invalid", "true");
+    await page.getByLabel("Mobile number").fill("+971 50 000 0000");
+
     await page.setInputFiles('input[name="photo"]', {
       name: "x.png",
       mimeType: "image/png",
@@ -66,6 +83,7 @@ test.describe("parent form on a phone", () => {
     });
     await page.getByRole("button", { name: "Submit admission form" }).click();
     await expect(page.getByTestId("form-error")).toContainText("JPEG, PNG or WebP");
+    await expect(page.getByTestId("form-error")).toContainText("Choose the photo again");
     await expect(page.getByLabel("Name of the student")).toHaveValue(name); // typed values survive the refusal
 
     await page.setInputFiles('input[name="photo"]', {
@@ -133,9 +151,10 @@ test("the export holds only the caller's institutions", async ({ page }) => {
   expect((await page.request.get("/api/submissions/export")).status()).toBe(401);
 });
 
-test("a coordinator has no submissions page", async ({ page }) => {
+test("a coordinator has no submissions page and cannot export", async ({ page }) => {
   await signIn(page, "coordinator@raiz.test");
   expect((await page.goto("/submissions"))?.status()).toBe(404);
+  expect((await page.request.get("/api/submissions/export")).status()).toBe(403);
   await signOut(page);
 });
 
@@ -156,8 +175,7 @@ test.describe("abuse protection", () => {
 });
 
 test.describe("burst", () => {
-  // fresh address per run: the window is 10 minutes
-  test.use({ extraHTTPHeaders: { "x-forwarded-for": ip(10 + (Date.now() % 200)) } });
+  test.use({ extraHTTPHeaders: { "x-forwarded-for": ip(10) } });
 
   test("the public form stops one address after ten submissions in ten minutes", async ({ page }) => {
     let refused = 0;
@@ -188,5 +206,16 @@ test("manual entry reuses the form, is limited to the officer's institutions and
   await page.getByRole("button", { name: "Save form" }).click();
   await expect(page.getByRole("status")).toContainText("Form saved");
   await expect(await rows(page, name)).toContainText(name);
+
+  // a crafted post for an institution outside the officer's scope is refused by the server, not just the dropdown
+  await page.goto("/submissions/new");
+  const crafted = nextName("Crafted");
+  await fillForm(page, crafted, "Raiz Global");
+  await page.locator('select[name="institutionId"]').evaluate((s: HTMLSelectElement, id) => {
+    s.add(new Option("x", id));
+    s.value = id;
+  }, RLC);
+  await page.getByRole("button", { name: "Save form" }).click();
+  await expect(page.getByTestId("form-error")).toContainText("You cannot enter forms for that institution");
   await signOut(page);
 });

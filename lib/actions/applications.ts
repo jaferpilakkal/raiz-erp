@@ -5,41 +5,44 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { newReference } from "@/lib/applications/reference";
 import { requireUser } from "@/lib/auth";
-import { supabaseAdmin } from "@/lib/auth/supabase";
 import { authorize } from "@/lib/authz";
 import { rateLimit } from "@/lib/db/rate-limit";
-import { MAX_PHOTO_BYTES, processPhoto } from "@/lib/uploads/photo";
 import { applicationInput } from "@/lib/validators/application";
 import { formToObject } from "@/lib/validators/masters";
-import { photoPathFor, submitApplication } from "@/lib/workflows/applications";
+import { submitApplication } from "@/lib/workflows/applications";
 
 export type SubmitState =
   undefined | { nonce: number; message: string; fields: Record<string, string>; values: Record<string, string> };
 
-const PUBLIC_MAX = 10; // submissions per IP …
+const PUBLIC_MAX = 10; // accepted forms per address …
 const PUBLIC_WINDOW = 600; // … per 10 minutes (ADR-011)
 
+const photoOf = (form: FormData) => {
+  const f = form.get("photo");
+  return f instanceof File && f.size > 0 ? f : null;
+};
+
+/** Typed values come back so the form can refill itself; a chosen file cannot, so the parent is told. */
 const fail = (form: FormData, message: string, fields: Record<string, string> = {}): SubmitState => ({
   nonce: Date.now(),
-  message,
+  message: photoOf(form) ? `${message} Choose the photo again before you resend.` : message,
   fields,
   values: Object.fromEntries([...form].filter((e): e is [string, string] => typeof e[1] === "string")),
 });
 
-/** The caller's address: Vercel's header first, then the first X-Forwarded-For hop. */
+/**
+ * The caller's address: Vercel's header first, then the first X-Forwarded-For hop.
+ * shortcut: trusts these headers because Vercel sets them; on any other host a client can send its own, so
+ * revisit (ADR-011) if hosting moves off Vercel.
+ */
 async function clientIp(): Promise<string> {
   const h = await headers();
   return (
-    h.get("x-vercel-forwarded-for") ?? h.get("x-forwarded-for")?.split(",")[0].trim() ?? h.get("x-real-ip") ?? "unknown"
+    h.get("x-vercel-forwarded-for") || h.get("x-forwarded-for")?.split(",")[0].trim() || h.get("x-real-ip") || "unknown"
   );
 }
 
-const PHOTO_ERROR = {
-  too_large: "The photo is larger than 2 MB. Choose a smaller one.",
-  not_an_image: "The photo must be a JPEG, PNG or WebP image.",
-} as const;
-
-/** validate → (authorize) → photo → one workflow. Returns an error state, or redirects on success. */
+/** validate → authorize (manual) or rate limit (public) → one workflow. Returns an error state, or redirects. */
 async function guarded(source: "public_form" | "manual", form: FormData): Promise<SubmitState> {
   const parsed = applicationInput.safeParse(formToObject(form));
   if (!parsed.success) {
@@ -54,43 +57,30 @@ async function guarded(source: "public_form" | "manual", form: FormData): Promis
     const auth = authorize(user, "application.review", { institutionId: parsed.data.institutionId });
     if (!auth.ok) return fail(form, "You cannot enter forms for that institution.");
     actorId = user.id;
+  } else if (!(await rateLimit("apply", await clientIp(), PUBLIC_MAX, PUBLIC_WINDOW))) {
+    // counted only once the form is valid, so a parent correcting mistakes does not use up the allowance
+    return fail(form, "Too many submissions from your connection. Please wait a few minutes and try again.");
   }
 
-  const id = crypto.randomUUID();
-  let photoPath: string | null = null;
-  const file = form.get("photo");
-  if (file instanceof File && file.size > 0) {
-    if (file.size > MAX_PHOTO_BYTES) return fail(form, PHOTO_ERROR.too_large, { photo: PHOTO_ERROR.too_large });
-    const photo = await processPhoto(Buffer.from(await file.arrayBuffer()));
-    if (!photo.ok) return fail(form, PHOTO_ERROR[photo.reason], { photo: PHOTO_ERROR[photo.reason] });
-    photoPath = photoPathFor(id);
-    const { error } = await supabaseAdmin()
-      .storage.from("photos")
-      .upload(photoPath, photo.jpeg, { contentType: "image/jpeg" });
-    if (error) return fail(form, "We could not store the photo. Please try again.");
-  }
-
-  let result;
-  try {
-    result = await submitApplication(actorId, source, id, parsed.data, photoPath);
-  } catch (e) {
-    if (photoPath) await supabaseAdmin().storage.from("photos").remove([photoPath]);
-    throw e;
-  }
+  const file = photoOf(form);
+  const result = await submitApplication(
+    actorId,
+    source,
+    parsed.data,
+    file ? Buffer.from(await file.arrayBuffer()) : null,
+  );
   if (!result.ok) {
-    if (photoPath) await supabaseAdmin().storage.from("photos").remove([photoPath]);
-    return fail(form, result.error.message);
+    const { message, field } = result.error;
+    return fail(form, message, field ? { [field]: message } : {});
   }
   revalidatePath("/dashboard");
   revalidatePath("/submissions");
   redirect(source === "manual" ? `/submissions?added=${result.reference}` : `/apply/done?ref=${result.reference}`);
 }
 
-/** Screen 3, no login. Honeypot and rate limit first (ADR-011); anything that trips them looks like a success. */
+/** Screen 3, no login. Honeypot first (ADR-011): a bot that fills the hidden field is shown a success and nothing is stored. */
 export async function submitPublicApplicationAction(_prev: SubmitState, form: FormData): Promise<SubmitState> {
-  if (String(form.get("website") ?? "") !== "") redirect(`/apply/done?ref=${newReference()}`); // a bot filled the hidden field
-  if (!(await rateLimit("apply", await clientIp(), PUBLIC_MAX, PUBLIC_WINDOW)))
-    return fail(form, "Too many submissions from your connection. Please wait a few minutes and try again.");
+  if (String(form.get("website") ?? "") !== "") redirect(`/apply/done?ref=${newReference()}`);
   return guarded("public_form", form);
 }
 

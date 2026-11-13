@@ -1,10 +1,11 @@
 import Link from "next/link";
 import { FlagTags } from "@/components/FlagTags";
 import { parseFilters } from "@/lib/applications/filters";
+import { isReference } from "@/lib/applications/reference";
 import { siblingLabel, STATUS_LABEL, transportLabel } from "@/lib/applications/labels";
 import { requireUser } from "@/lib/auth";
 import { visibleInstitutions } from "@/lib/auth/profile";
-import { listApplications, statusCounts, STATUS_TABS } from "@/lib/db/applications";
+import { LIST_CAP, listApplications, statusCounts, STATUS_TABS } from "@/lib/db/applications";
 
 const TAB_LABEL = {
   all: "All",
@@ -43,7 +44,7 @@ export default async function SubmissionsPage({
     for (const [k, v] of Object.entries(cur)) if (v) p.set(k, v);
     return p.toString();
   };
-  const added = typeof sp.added === "string" ? sp.added : null;
+  const added = isReference(sp.added) ? sp.added : null;
   return (
     <section className="grid gap-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -142,6 +143,13 @@ export default async function SubmissionsPage({
               <tr>
                 <td colSpan={9} className="p-3 text-neutral-500">
                   No forms match.
+                </td>
+              </tr>
+            )}
+            {rows.length === LIST_CAP && (
+              <tr>
+                <td colSpan={9} className="p-3 text-neutral-500">
+                  Showing the newest {LIST_CAP} forms. Narrow the filters, or export to get every row.
                 </td>
               </tr>
             )}

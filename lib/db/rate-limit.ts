@@ -15,5 +15,7 @@ export async function rateLimit(scope: string, who: string, max: number, windowS
       hits = case when rate_limit.window_start < now() - make_interval(secs => ${windowSeconds}) then 1 else rate_limit.hits + 1 end,
       window_start = case when rate_limit.window_start < now() - make_interval(secs => ${windowSeconds}) then now() else rate_limit.window_start end
     returning hits`);
+  // keep the table to roughly a day of callers; a stale counter is worth nothing
+  await db().execute(sql`delete from rate_limit where window_start < now() - interval '1 day'`);
   return rows[0].hits <= max;
 }

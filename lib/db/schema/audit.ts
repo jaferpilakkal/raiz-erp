@@ -1,4 +1,5 @@
-import { bigserial, index, jsonb, pgEnum, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import { bigserial, index, integer, jsonb, pgEnum, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import { userProfile } from "./access";
 
 export const auditAction = pgEnum("audit_action", ["insert", "update", "delete"]);
 
@@ -19,3 +20,15 @@ export const changeLog = pgTable(
   },
   (t) => [index("change_log_table_row_at").on(t.tableName, t.rowId, t.at)],
 );
+
+/** One row per staff data export (standards §1.6: exports are audited). Written through withActor, so it is audited too. */
+export const exportLog = pgTable("export_log", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  at: timestamp("at", { withTimezone: true }).notNull().defaultNow(),
+  actorUserId: uuid("actor_user_id")
+    .notNull()
+    .references(() => userProfile.userId),
+  what: text("what").notNull(),
+  filters: jsonb("filters").notNull(),
+  rowCount: integer("row_count").notNull(),
+});

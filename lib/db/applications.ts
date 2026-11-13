@@ -107,17 +107,21 @@ function base() {
 
 export type ApplicationRow = Awaited<ReturnType<typeof listApplications>>[number];
 
+/** The screen list stops at LIST_CAP rows (it says so); `limit: null` (the export) returns every row. */
+export const LIST_CAP = 1000;
+
 export async function listApplications(
   user: AuthUser,
   f: Filters,
-  opts: { oldestFirst?: boolean; limit?: number } = {},
+  opts: { oldestFirst?: boolean; limit?: number | null } = {},
 ) {
   const year = await currentYear();
   if (!year) return [];
-  const rows = await base()
+  const q = base()
     .where(where(user, year.id, f))
     .orderBy(opts.oldestFirst ? asc(application.submittedAt) : desc(application.submittedAt))
-    .limit(opts.limit ?? 1000);
+    .$dynamic();
+  const rows = await (opts.limit === null ? q : q.limit(opts.limit ?? LIST_CAP));
   const t = today();
   return rows.map((r) => ({ ...r, flags: computeFlags(r, t) as Flag[] }));
 }

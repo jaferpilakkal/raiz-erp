@@ -1,14 +1,23 @@
 import "./setup";
-import { and, eq, inArray, sql } from "drizzle-orm";
+import { and, eq, inArray, like, sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { applicationsCsv } from "@/lib/applications/export";
 import type { AuthUser } from "@/lib/authz";
 import { dashboardData, listApplications, statusCounts } from "@/lib/db/applications";
 import { db } from "@/lib/db/client";
 import { rateLimit } from "@/lib/db/rate-limit";
-import { application, area, changeLog, grade, rateLimit as rateLimitTable } from "@/lib/db/schema";
+import {
+  academicYear,
+  application,
+  area,
+  changeLog,
+  exportLog,
+  grade,
+  program,
+  rateLimit as rateLimitTable,
+} from "@/lib/db/schema";
 import { applicationInput } from "@/lib/validators/application";
-import { submitApplication } from "@/lib/workflows/applications";
+import { exportApplications, submitApplication } from "@/lib/workflows/applications";
 
 const RZG = "11111111-1111-4111-8111-111111111111";
 const RLC = "22222222-2222-4222-8222-222222222222";
@@ -47,10 +56,9 @@ const form = (over: Record<string, unknown>) => {
   return r.data;
 };
 async function submit(over: Record<string, unknown>) {
-  const id = crypto.randomUUID();
-  const r = await submitApplication(null, "public_form", id, form(over), null);
+  const r = await submitApplication(null, "public_form", form(over), null);
   if (!r.ok) throw new Error(r.error.message);
-  created.push(id);
+  created.push(r.id);
   return r;
 }
 
@@ -67,9 +75,12 @@ beforeAll(async () => {
     transportOptIn: "yes",
   });
 });
+const RL = `${TAG}-rl`; // rate-limit scope of this file only, so a concurrent e2e run keeps its counters
 afterAll(async () => {
   await db().delete(application).where(inArray(application.id, created));
-  await db().delete(rateLimitTable);
+  await db()
+    .delete(rateLimitTable)
+    .where(like(rateLimitTable.key, `${RL}:%`));
 });
 
 const names = (rows: { studentName: string }[]) =>
@@ -108,11 +119,51 @@ describe("scope: every list is filtered through the caller's institutions", () =
     expect((await dashboardData(officer()))!.perInstitution).toEqual([]);
   });
   it("the export contains only the caller's institutions and no contact details", async () => {
-    const csv = await applicationsCsv(officer(RZG), mine);
+    const { csv, count } = await applicationsCsv(officer(RZG), mine);
     expect(csv).toContain("Global Child");
     expect(csv).not.toContain("Learning Child");
     expect(csv).not.toMatch(/Fictional Father|parent@example|\+971/);
-    expect(await applicationsCsv(admin, mine)).toContain("Learning Child");
+    expect(csv).toMatch(/,Submitted,Photo missing/); // labels, not enum keys
+    expect(count).toBe(1);
+    expect((await applicationsCsv(admin, mine)).csv).toContain("Learning Child");
+  });
+  it("every export is recorded with who ran it, the filters and the row count", async () => {
+    const seedOfficer = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb"; // Raiz Global only (supabase/seed.sql)
+    const csv = await exportApplications({ ...officer(RZG), id: seedOfficer }, mine);
+    expect(csv).toContain("Global Child");
+    const [log] = await db()
+      .select()
+      .from(exportLog)
+      .where(and(eq(exportLog.actorUserId, seedOfficer), sql`${exportLog.filters}->>'q' = ${TAG}`));
+    expect(log).toMatchObject({ what: "submissions_csv", rowCount: 1 });
+    const [audit] = await db()
+      .select()
+      .from(changeLog)
+      .where(and(eq(changeLog.tableName, "export_log"), eq(changeLog.rowId, log.id)));
+    expect(audit).toMatchObject({ actorUserId: seedOfficer, reason: "export" });
+  });
+  it("lists only the current academic year", async () => {
+    const [old] = await db()
+      .insert(academicYear)
+      .values({ label: `${TAG}-old`, startDate: "2025-04-01", endDate: "2026-03-31", isCurrent: false })
+      .returning();
+    const [cur] = await db().select().from(application).where(eq(application.id, created[0]));
+    const [prev] = await db()
+      .insert(application)
+      .values({
+        ...cur,
+        id: crypto.randomUUID(),
+        reference: `${TAG}-old`,
+        academicYearId: old.id,
+        studentName: `${TAG} Last Year`,
+      })
+      .returning();
+    try {
+      expect(names(await listApplications(admin, mine))).not.toContain("Last Year");
+    } finally {
+      await db().delete(application).where(eq(application.id, prev.id));
+      await db().delete(academicYear).where(eq(academicYear.id, old.id));
+    }
   });
 });
 
@@ -161,16 +212,31 @@ describe("filters, search and flags", () => {
 });
 
 describe("integrity", () => {
-  it("refuses a grade from a program the institution does not run", async () => {
-    await expect(
-      submitApplication(
-        null,
-        "public_form",
-        crypto.randomUUID(),
-        form({ institutionId: RZG, programId: JUNIOR, gradeId: grade3 }),
-        null,
-      ),
-    ).rejects.toMatchObject({ cause: { code: "23503" } });
+  it("refuses, with a typed error, a grade the institution does not run, an inactive program and an unknown area", async () => {
+    const refused = (over: Record<string, unknown>) => submitApplication(null, "public_form", form(over), null);
+    expect(await refused({ institutionId: RZG, programId: JUNIOR, gradeId: grade3 })).toMatchObject({
+      ok: false,
+      error: { code: "unavailable", field: "gradeId" },
+    });
+    expect(await refused({ institutionId: RZG, programId: BUDS, gradeId: grade3 })).toMatchObject({ ok: false });
+    expect(
+      await refused({ institutionId: RZG, programId: BUDS, gradeId: kg1, areaId: crypto.randomUUID() }),
+    ).toMatchObject({ ok: false, error: { field: "areaId" } });
+    await db().update(program).set({ isActive: false }).where(eq(program.id, BUDS));
+    try {
+      expect(await refused({ institutionId: RZG, programId: BUDS, gradeId: kg1 })).toMatchObject({ ok: false });
+    } finally {
+      await db().update(program).set({ isActive: true }).where(eq(program.id, BUDS));
+    }
+  });
+  it("refuses a photo that is not an image before anything is stored", async () => {
+    const r = await submitApplication(
+      null,
+      "public_form",
+      form({ institutionId: RZG, programId: BUDS, gradeId: kg1 }),
+      Buffer.from("%PDF-1.7 not an image"),
+    );
+    expect(r).toMatchObject({ ok: false, error: { code: "not_an_image", field: "photo" } });
   });
   it("writes the submission to the audit log with no actor (public form)", async () => {
     const [log] = await db()
@@ -183,16 +249,29 @@ describe("integrity", () => {
 
 describe("rate limit (ADR-011)", () => {
   it("lets exactly `max` of a concurrent burst through, per caller", async () => {
-    const burst = await Promise.all(Array.from({ length: 30 }, () => rateLimit("apply", "203.0.113.7", 10, 600)));
+    const burst = await Promise.all(Array.from({ length: 30 }, () => rateLimit(RL, "203.0.113.7", 10, 600)));
     expect(burst.filter(Boolean)).toHaveLength(10);
-    expect(await rateLimit("apply", "203.0.113.8", 10, 600)).toBe(true); // another caller is unaffected
+    expect(await rateLimit(RL, "203.0.113.8", 10, 600)).toBe(true); // another caller is unaffected
   });
   it("opens a new window once the old one has expired", async () => {
-    await rateLimit("apply", "203.0.113.9", 1, 600);
-    expect(await rateLimit("apply", "203.0.113.9", 1, 600)).toBe(false);
+    await rateLimit(RL, "203.0.113.9", 1, 600);
+    expect(await rateLimit(RL, "203.0.113.9", 1, 600)).toBe(false);
     await db()
       .update(rateLimitTable)
-      .set({ windowStart: sql`now() - interval '11 minutes'` });
-    expect(await rateLimit("apply", "203.0.113.9", 1, 600)).toBe(true);
+      .set({ windowStart: sql`now() - interval '11 minutes'` })
+      .where(like(rateLimitTable.key, `${RL}:%`));
+    expect(await rateLimit(RL, "203.0.113.9", 1, 600)).toBe(true);
+  });
+  it("drops counters older than a day", async () => {
+    await db()
+      .insert(rateLimitTable)
+      .values({ key: `${RL}:stale`, windowStart: sql`now() - interval '2 days'`, hits: 3 });
+    await rateLimit(RL, "203.0.113.10", 10, 600);
+    expect(
+      await db()
+        .select()
+        .from(rateLimitTable)
+        .where(eq(rateLimitTable.key, `${RL}:stale`)),
+    ).toEqual([]);
   });
 });

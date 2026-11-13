@@ -226,6 +226,24 @@ For the client (ask at the v1.0 review; defaults in brackets are what we build u
 12. KG re-registration tuition: FEE DETAILS says 6,000 (1,800 · 2,400 · 1,800), but the KG quote tab of FEE QUOTATIONS
     shows re-registration as 1,800 · 2,000 · 1,800 = 5,600. Which is right [default: 6,000, the FEE DETAILS figure]?
 
+Raised at the M3 review (13 Nov 2026); the bracketed default is what M3 builds:
+13. Public form limit: 10 accepted forms per connection per 10 minutes [default]. Enough for an open day on the
+    school Wi-Fi, or for families sharing a mobile carrier's address?
+14. "Emirates ID expired" flag: valid-to before today [default], or before the end of the academic year (the M4
+    checks panel)? Should an expired ID block bulk approve?
+15. "Possible duplicate" (same name + date of birth this year) looks across both institutions and includes rejected
+    forms [default]. Acceptable for officers of one institution to see that flag?
+16. Required on the form: student email and mobile, one parent's name [default]; Emirates ID and photo optional
+    [default], although the letter and ID card print the photo. Date of birth on or after 1 Jan 2000 [default].
+17. Drop / pickup point: a place, defaulting to the villa [default, free text], or the service type the wireframe
+    shows ("Drop and pick up")? Country of school and curriculum: free text [default] or fixed lists ("UAE / Other",
+    "CBSE / Other" as drawn)?
+18. Phone numbers must start with a country code [default]. Accept local "05…" numbers and assume +971?
+19. Dashboard: "This intake" and the per-institution counts leave out rejected forms; the All tab includes them
+    [default]. The wireframe's figures add up as if all three counted every form.
+20. Retention (Q10): the audit log keeps a full copy of every application for good, so purging rejected
+    applications after 12 months would leave their details there. Purge the audit copies too, or keep them?
+
 For the user (engineering): see `docs/status.md` → Decisions pending.
 
 ## 7. Sources

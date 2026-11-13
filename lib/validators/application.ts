@@ -28,7 +28,13 @@ const phone = z
 const optPhone = z.preprocess(blank, phone.optional()).transform((v) => v ?? null);
 
 const day = z.iso.date("Enter a valid date");
-const EID = /^784-\d{4}-\d{7}-\d$/;
+
+/** 15 digits starting 784, typed with or without dashes/spaces (a phone's number pad has no dash); stored dashed. */
+const emiratesId = z
+  .string()
+  .transform((v) => v.replace(/[\s-]/g, ""))
+  .pipe(z.string().regex(/^784\d{12}$/, "Enter the 15-digit Emirates ID, starting 784"))
+  .transform((d) => `${d.slice(0, 3)}-${d.slice(3, 7)}-${d.slice(7, 14)}-${d.slice(14)}`);
 
 const email = z.preprocess(blank, z.email("Enter a valid email").max(200).optional()).transform((v) => v ?? null);
 
@@ -47,9 +53,7 @@ const base = z.object({
   }),
   gender: z.enum(["girl", "boy"], { error: "Choose a gender" }),
   nationalityState: text(120, "Nationality & state"),
-  emiratesId: z
-    .preprocess(blank, z.string().trim().regex(EID, "Format: 784-YYYY-NNNNNNN-N").optional())
-    .transform((v) => v ?? null),
+  emiratesId: z.preprocess(blank, emiratesId.optional()).transform((v) => v ?? null),
   emiratesIdValidTo: z.preprocess(blank, day.optional()).transform((v) => v ?? null),
   email: z.email("Enter a valid email").max(200),
   mobile: phone,
@@ -79,7 +83,12 @@ const base = z.object({
   pickupPoint: opt(300),
 });
 
-export const applicationInput = base
+/** "Same as mobile" ticked: whatever was typed in the WhatsApp box is ignored, so it cannot fail validation. */
+const sameAsMobile = (v: unknown) =>
+  v && typeof v === "object" && (v as Record<string, unknown>).whatsappSame === "on" ? { ...v, whatsapp: "" } : v;
+
+export const applicationInput = z
+  .preprocess(sameAsMobile, base)
   .superRefine((d, ctx) => {
     const add = (path: string, message: string) => ctx.addIssue({ code: "custom", path: [path], message });
     if (d.emiratesId && !d.emiratesIdValidTo) add("emiratesIdValidTo", "Enter the Emirates ID valid to date");

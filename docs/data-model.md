@@ -71,6 +71,11 @@ change_log  ← trigger on every audited table
   UNIQUE (institution_id, academic_year_id, grade_id, name); UNIQUE (id, institution_id, academic_year_id, grade_id)
   for the enrolment FK; FK (institution_id, program_id) → institution_program; FK (grade_id, program_id) → grade.
 
+Built in M2 (`lib/db/schema/masters.ts`; loader `lib/db/fee-structure.ts` feeds the fee engine). A fee type's letter
+label is its name plus " fee" unless the name already ends in "fee" ("Books & activity" → "Books & activity fee",
+"Lab fee" stays). Masters with a composite primary key (`institution_program`, `fee_type_amount`) are audited with
+`row_id` null; their keys are in the logged `old` / `new` JSON.
+
 ### People and access
 - **user_profile**: `user_id` PK → `auth.users(id)`, `full_name`, `role` enum (`super_admin`, `admission_officer`,
   `academic_coordinator`), `is_active`. One role per person.

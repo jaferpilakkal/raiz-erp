@@ -1,0 +1,391 @@
+import { and, asc, eq, inArray } from "drizzle-orm";
+import Link from "next/link";
+import { ActionForm } from "@/components/ActionForm";
+import { Field, inputClass } from "@/components/Field";
+import { LockSection } from "@/components/LockSection";
+import { addFeeTypeAction, copyFeesAction, saveFeeTableAction, saveTransportAction } from "@/lib/actions/masters";
+import { db } from "@/lib/db/client";
+import {
+  academicYear,
+  area,
+  feeType,
+  feeTypeAmount,
+  grade,
+  institution,
+  institutionProgram,
+  program,
+  transportRate,
+  tuitionRate,
+} from "@/lib/db/schema";
+
+const n = (v: number) => v.toLocaleString("en-US");
+const CHARGED = { one_time: "One-time", monthly: "Monthly × 10" } as const;
+const APPLIES = {
+  new_admissions: "All · new admissions only",
+  all_in_grade: "All students in the grade",
+  selected: "Selected students",
+} as const;
+const cell = "px-2 py-1 text-right";
+const amountInput = `${inputClass} w-20 text-right`;
+
+/** Screen 11: every fee belongs to one institution and one academic year. */
+export default async function FeesPage({ searchParams }: { searchParams: Promise<{ inst?: string; year?: string }> }) {
+  const params = await searchParams;
+  const [years, insts] = await Promise.all([
+    db().select().from(academicYear).orderBy(asc(academicYear.startDate)),
+    db().select().from(institution).orderBy(asc(institution.name)),
+  ]);
+  const year = years.find((y) => y.id === params.year) ?? years.find((y) => y.isCurrent) ?? years[0];
+  const inst = insts.find((i) => i.id === params.inst) ?? insts[0];
+  if (!year || !inst) return <p>Add an institution and an academic year first.</p>;
+  const scope = (t: typeof feeType | typeof tuitionRate | typeof transportRate) =>
+    and(eq(t.institutionId, inst.id), eq(t.academicYearId, year.id));
+
+  const [grades, types, tuition, areas, rates] = await Promise.all([
+    db()
+      .select({ id: grade.id, name: grade.name })
+      .from(grade)
+      .innerJoin(program, eq(program.id, grade.programId))
+      .innerJoin(
+        institutionProgram,
+        and(eq(institutionProgram.programId, grade.programId), eq(institutionProgram.institutionId, inst.id)),
+      )
+      .where(eq(grade.isActive, true))
+      .orderBy(asc(program.name), asc(grade.sequence)),
+    db().select().from(feeType).where(scope(feeType)).orderBy(asc(feeType.sortOrder)),
+    db().select().from(tuitionRate).where(scope(tuitionRate)),
+    db().select().from(area).where(eq(area.isActive, true)).orderBy(asc(area.name)),
+    db().select().from(transportRate).where(scope(transportRate)),
+  ]);
+  const amounts = types.length
+    ? await db()
+        .select()
+        .from(feeTypeAmount)
+        .where(
+          inArray(
+            feeTypeAmount.feeTypeId,
+            types.map((t) => t.id),
+          ),
+        )
+    : [];
+  const amountOf = (t: string, g: string) => amounts.find((a) => a.feeTypeId === t && a.gradeId === g)?.amount;
+  const tuitionOf = (g: string) => tuition.find((t) => t.gradeId === g);
+  const rateOf = (a: string) => rates.find((r) => r.areaId === a)?.monthlyFee;
+  const priced = areas
+    .filter((a) => rateOf(a.id) !== undefined)
+    .sort((a, b) => rateOf(a.id)! - rateOf(b.id)! || a.name.localeCompare(b.name));
+  const href = (i: string, y: string) => `?inst=${i}&year=${y}`;
+
+  const header = (
+    <tr>
+      <th className="text-left">Grade</th>
+      {types.map((t) => (
+        <th key={t.id} className={cell}>
+          {t.name}
+          <br />
+          <span className="text-xs font-normal text-neutral-500">
+            {t.appliesTo === "new_admissions" ? "new only" : CHARGED[t.chargeBasis].toLowerCase()}
+            {t.appliesTo === "selected" && " · selected"}
+          </span>
+        </th>
+      ))}
+      <th className={cell}>
+        Tuition
+        <br />
+        <span className="text-xs font-normal text-neutral-500">new</span>
+      </th>
+      <th className={cell}>
+        Tuition
+        <br />
+        <span className="text-xs font-normal text-neutral-500">re-registration</span>
+      </th>
+    </tr>
+  );
+
+  return (
+    <div className="flex flex-col gap-4">
+      <div className="flex flex-wrap items-center gap-3">
+        <h1 className="text-xl font-semibold">Fees</h1>
+        {years.map((y) => (
+          <Link
+            key={y.id}
+            href={href(inst.id, y.id)}
+            aria-current={y.id === year.id ? "page" : undefined}
+            className="rounded-full border px-3 py-1 text-sm aria-[current=page]:bg-black aria-[current=page]:text-white"
+          >
+            AY {y.label}
+          </Link>
+        ))}
+        {insts.length > 1 && (
+          <div className="ml-auto">
+            <ActionForm action={copyFeesAction.bind(null, inst.id, year.id)} submit="Copy from another centre">
+              <select name="fromInstitutionId" aria-label="Copy from" className={inputClass}>
+                {insts
+                  .filter((i) => i.id !== inst.id)
+                  .map((i) => (
+                    <option key={i.id} value={i.id}>
+                      {i.name}
+                    </option>
+                  ))}
+              </select>
+            </ActionForm>
+          </div>
+        )}
+      </div>
+
+      <nav className="flex gap-1 border-b text-sm">
+        {insts.map((i) => (
+          <Link
+            key={i.id}
+            href={href(i.id, year.id)}
+            aria-current={i.id === inst.id ? "page" : undefined}
+            className="-mb-px border-b-2 border-transparent px-3 py-2 aria-[current=page]:border-black aria-[current=page]:font-medium"
+          >
+            {i.name}
+          </Link>
+        ))}
+      </nav>
+
+      <LockSection
+        key={`fees-${inst.id}-${year.id}`}
+        title={`${inst.name} · AY ${year.label} · AED per grade`}
+        onSave={saveFeeTableAction.bind(null, inst.id, year.id)}
+        view={
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm" data-testid="fee-table">
+              <thead>{header}</thead>
+              <tbody>
+                {grades.map((g) => {
+                  const t = tuitionOf(g.id);
+                  return (
+                    <tr key={g.id}>
+                      <td>{g.name}</td>
+                      {types.map((ft) => {
+                        const a = amountOf(ft.id, g.id);
+                        return (
+                          <td key={ft.id} className={cell}>
+                            {a === undefined ? "—" : n(a)}
+                          </td>
+                        );
+                      })}
+                      <td className={cell}>{t ? n(t.annualNew) : "—"}</td>
+                      <td className={cell}>{t ? n(t.annualRereg) : "—"}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+            <p className="mt-2 text-xs text-neutral-500">“—” means the fee type doesn&apos;t apply to that grade.</p>
+          </div>
+        }
+        fields={
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead>{header}</thead>
+              <tbody>
+                {grades.map((g) => (
+                  <tr key={g.id}>
+                    <td>{g.name}</td>
+                    {types.map((ft) => (
+                      <td key={ft.id} className={cell}>
+                        <input
+                          name={`amount.${ft.id}.${g.id}`}
+                          defaultValue={amountOf(ft.id, g.id) ?? ""}
+                          aria-label={`${ft.name} ${g.name}`}
+                          inputMode="numeric"
+                          className={amountInput}
+                        />
+                      </td>
+                    ))}
+                    {(["annualNew", "annualRereg"] as const).map((k) => (
+                      <td key={k} className={cell}>
+                        <input
+                          name={`tuition.${g.id}.${k}`}
+                          defaultValue={tuitionOf(g.id)?.[k] ?? ""}
+                          aria-label={`Tuition ${k === "annualNew" ? "new" : "re-registration"} ${g.name}`}
+                          inputMode="numeric"
+                          className={amountInput}
+                        />
+                      </td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            <p className="mt-2 text-xs text-neutral-500">Whole dirhams. Leave a box empty for “—”.</p>
+          </div>
+        }
+      />
+
+      <div className="grid gap-4 md:grid-cols-2">
+        <LockSection
+          key={`types-${inst.id}-${year.id}`}
+          title={`Fee types · ${inst.name}`}
+          onSave={addFeeTypeAction.bind(null, inst.id, year.id)}
+          view={
+            <table className="w-full text-left text-sm">
+              <thead>
+                <tr>
+                  <th>Fee type</th>
+                  <th>Charged</th>
+                  <th>Applies to</th>
+                </tr>
+              </thead>
+              <tbody>
+                {types.map((t) => (
+                  <tr key={t.id}>
+                    <td>{t.name}</td>
+                    <td>{CHARGED[t.chargeBasis]}</td>
+                    <td>{APPLIES[t.appliesTo]}</td>
+                  </tr>
+                ))}
+                <tr>
+                  <td className="font-medium">Tuition</td>
+                  <td>3 terms</td>
+                  <td>All · the only fee discounts touch</td>
+                </tr>
+                <tr>
+                  <td className="font-medium">Transportation</td>
+                  <td>Monthly × 10</td>
+                  <td>Students who opt in</td>
+                </tr>
+              </tbody>
+            </table>
+          }
+          fields={
+            <div className="grid gap-3">
+              <h3 className="font-medium">+ New fee type</h3>
+              <Field label="Name">
+                <input name="name" placeholder="e.g. Lab fee" required className={inputClass} />
+              </Field>
+              <fieldset className="text-sm">
+                <legend className="text-neutral-500">Charged</legend>
+                <label className="mr-4">
+                  <input type="radio" name="chargeBasis" value="one_time" defaultChecked /> One-time
+                </label>
+                <label>
+                  <input type="radio" name="chargeBasis" value="monthly" /> Monthly (× 10)
+                </label>
+              </fieldset>
+              <fieldset className="text-sm">
+                <legend className="text-neutral-500">Applies to</legend>
+                <label className="mr-4">
+                  <input type="radio" name="appliesTo" value="all_in_grade" defaultChecked /> All students in the grade
+                </label>
+                <label>
+                  <input type="radio" name="appliesTo" value="selected" /> Selected students only (officer adds it to a
+                  student&apos;s fees)
+                </label>
+              </fieldset>
+              <p className="text-xs text-neutral-500">
+                It appears as a new column above; enter an amount for each grade it applies to.
+              </p>
+            </div>
+          }
+        />
+
+        <section className="rounded border p-4">
+          <h2 className="mb-3 font-medium">Fee rules</h2>
+          <table className="text-left text-sm">
+            <tbody>
+              {[
+                ["Year", "10 billable months: Term 1 = 3, Term 2 = 4, Term 3 = 3"],
+                [
+                  "Terms",
+                  "30% · 40% · 30% of tuition. Terms 1 and 2 round to whole dirhams; Term 3 takes the remainder",
+                ],
+                ["Registration", "New admissions only; 0 for re-registration"],
+                ["Discounts", "Tuition only. Every other fee is always the standard amount"],
+                ["Sibling", "10%, when an elder sibling is active at any Raiz institution; officer verifies"],
+                [
+                  "Officer discount",
+                  "Percent added to the sibling percent, then flat amount off tuition, split 30/40/30",
+                ],
+                ["Monthly fees", "× 10: transport and monthly fee types"],
+                ["Rounding", "Whole dirhams everywhere, no fils"],
+                [
+                  "Changes",
+                  "Apply to forms not yet approved, except lines an officer has changed for that student. Approved students keep their fee and letter",
+                ],
+              ].map(([k, v]) => (
+                <tr key={k}>
+                  <td className="pr-3 align-top font-medium">{k}</td>
+                  <td>{v}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </section>
+      </div>
+
+      <LockSection
+        key={`zones-${inst.id}-${year.id}`}
+        title={`Transport zones · ${inst.name}`}
+        onSave={saveTransportAction.bind(null, inst.id, year.id)}
+        view={
+          priced.length ? (
+            <table className="text-sm">
+              <thead>
+                <tr>
+                  <th className="text-left">Area</th>
+                  <th className={cell}>Per month</th>
+                  <th className={cell}>Per year (×10)</th>
+                </tr>
+              </thead>
+              <tbody>
+                {priced.map((a) => (
+                  <tr key={a.id}>
+                    <td>{a.name}</td>
+                    <td className={cell}>{n(rateOf(a.id)!)}</td>
+                    <td className={cell}>{n(rateOf(a.id)! * 10)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          ) : (
+            <p className="text-sm text-neutral-500">No transport zones for this centre and year.</p>
+          )
+        }
+        fields={
+          <table className="text-sm">
+            <thead>
+              <tr>
+                <th className="text-left">Area</th>
+                <th className={cell}>Per month</th>
+              </tr>
+            </thead>
+            <tbody>
+              {areas.map((a) => (
+                <tr key={a.id}>
+                  <td>{a.name}</td>
+                  <td className={cell}>
+                    <input
+                      name={`monthly.${a.id}`}
+                      defaultValue={rateOf(a.id) ?? ""}
+                      aria-label={`${a.name} per month`}
+                      inputMode="numeric"
+                      className={amountInput}
+                    />
+                  </td>
+                </tr>
+              ))}
+              <tr>
+                <td>
+                  <input name="newArea.name" placeholder="+ Area" aria-label="New area" className={inputClass} />
+                </td>
+                <td className={cell}>
+                  <input
+                    name="newArea.monthly"
+                    aria-label="New area per month"
+                    inputMode="numeric"
+                    className={amountInput}
+                  />
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        }
+      />
+    </div>
+  );
+}

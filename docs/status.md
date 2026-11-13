@@ -1,9 +1,9 @@
 # Status
 
-_Last updated: 12 Nov 2026. Keep this file short; it is read at the start of every session._
+_Last updated: 13 Nov 2026. Keep this file short; it is read at the start of every session._
 
 ## Phase
-Phase 1 (Admission Portal). **M0 Skeleton merged; M1 Fee engine built, PR open; M2 Masters is next.**
+Phase 1 (Admission Portal). **M0 and M1 merged; M2 Masters built, PR open; M3 Admission form is next.**
 
 ## Done
 - Wireframe v1.0 final (11 Nov 2026), client-agreed decision log on screen 13.
@@ -22,14 +22,23 @@ Phase 1 (Admission Portal). **M0 Skeleton merged; M1 Fee engine built, PR open; 
   the first CI run on `main`, including the `e2e` job, passed.
 - **M1 Fee engine** (12 Nov 2026, branch `m1-fee-engine`): `lib/fees` (`computeFeePlan`, `tuitionBreakdown`), golden
   tests (data-model §7 table, Aisha 9,655 / Daniel 10,700 / Hannah 7,250, rounding, edge cases), 100% coverage enforced
-  in `pnpm test`, all 12 rounding-constant mutants caught, purity guard test, `pnpm fees:demo`. Details in roadmap notes.
+  in `pnpm test`, all 12 rounding-constant mutants caught, purity guard test, `pnpm fees:demo`. Merged as
+  [jaferpilakkal/raiz-erp#3](https://github.com/jaferpilakkal/raiz-erp/pull/3) on 13 Nov 2026; CI on `main` green.
+- **M2 Masters** (13 Nov 2026, branch `m2-masters`): 10 tables with composite FKs, audit triggers and RLS; seed =
+  AY 2027–2028 fee structure from the sheet; `loadFeeStructure` / `loadTransport` feed the engine; screens 10 (institutions,
+  programs, grades, academic years, staff access + invite) and 11 (fee table, + new fee type, fee rules, zones, copy from
+  another centre), super admin only. Verified: 108 unit, 31 integration, 8 e2e, build. Details in roadmap notes.
 
 ## In progress
-- M1 PR [jaferpilakkal/raiz-erp#3](https://github.com/jaferpilakkal/raiz-erp/pull/3) (`m1-fee-engine` → `main`): CI green on the branch; waiting for the user to merge.
+- M2 PR [jaferpilakkal/raiz-erp#4](https://github.com/jaferpilakkal/raiz-erp/pull/4) (`m2-masters` → `main`): CI green on the
+  branch, Auto-fix on; waiting for the user to merge. After the merge, check the `e2e` job on `main`: it is the first CI
+  run of `tests/e2e/masters.spec.ts`.
 
 ## Next
-1. **M2 Masters** after the M1 merge: migrations for programs, grades, fee types, tuition and transport rates; screens 10
-   and 11; seed from requirements §4.5. The fee structure tables feed `FeeStructure` in `lib/fees/types.ts`.
+1. **M3 Admission form and submissions** after the M2 merge: `application` table, `photos` bucket, screen 3 public form,
+   screen 4 submissions (filtered through `visibleInstitutions`). See `docs/roadmap.md`.
+2. At go-live (M9): the production fee structure is entered through the masters screens or a one-off data migration;
+   `supabase/seed.sql` is local only. Decide at M9.
 
 ## Decisions pending from the user
 1. **Supabase housekeeping (dashboard only).** Delete the paused Sydney project `rnnndjssawuvvqotqgte` ("Raiz ERP

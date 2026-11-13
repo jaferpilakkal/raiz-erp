@@ -14,7 +14,7 @@ export default function LockDemoPage() {
         fields={<input name="name" defaultValue={name} className="rounded border px-3 py-2" />}
         onSave={async (data) => {
           setName(String(data.get("name") ?? ""));
-          return true;
+          return { ok: true };
         }}
       />
     </main>

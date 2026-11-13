@@ -33,3 +33,6 @@ desktop.ini
 # misc
 *.log
 .vercel
+
+# local code-analysis tool cache (not part of the project)
+.enola/

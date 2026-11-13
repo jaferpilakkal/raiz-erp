@@ -1,0 +1,103 @@
+import { asc } from "drizzle-orm";
+import Link from "next/link";
+import { Field, inputClass } from "@/components/Field";
+import { LockSection } from "@/components/LockSection";
+import { saveInstitutionAction } from "@/lib/actions/masters";
+import { db } from "@/lib/db/client";
+import { institution, institutionProgram, program } from "@/lib/db/schema";
+import { ProgramCatalogue } from "./program-catalogue";
+
+export default async function InstitutionsPage({ searchParams }: { searchParams: Promise<{ id?: string }> }) {
+  const { id } = await searchParams;
+  const [insts, programs, links] = await Promise.all([
+    db().select().from(institution).orderBy(asc(institution.name)),
+    db().select().from(program).orderBy(asc(program.name)),
+    db().select().from(institutionProgram),
+  ]);
+  const runs = (i: string) => programs.filter((p) => links.some((l) => l.institutionId === i && l.programId === p.id));
+  const sel = id === "new" ? undefined : (insts.find((i) => i.id === id) ?? insts[0]);
+  const ran = sel ? runs(sel.id) : [];
+
+  return (
+    <>
+      <div className="grid gap-4 md:grid-cols-2">
+        <section className="rounded border p-4">
+          <h2 className="mb-3 font-medium">Institutions</h2>
+          <table className="w-full text-left text-sm">
+            <thead>
+              <tr>
+                <th>Name</th>
+                <th>Programs</th>
+              </tr>
+            </thead>
+            <tbody>
+              {insts.map((i) => (
+                <tr key={i.id} className={i.id === sel?.id ? "bg-neutral-100" : undefined}>
+                  <td>
+                    <Link href={`?id=${i.id}`} className="font-medium">
+                      {i.name}
+                    </Link>
+                    {i.isMain && <span className="ml-2 text-xs text-neutral-500">main</span>}
+                  </td>
+                  <td>
+                    {runs(i.id)
+                      .map((p) => p.name)
+                      .join(", ") || "—"}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <Link href="?id=new" className="mt-3 inline-block rounded border px-3 py-1 text-sm">
+            + Institution
+          </Link>
+        </section>
+
+        <LockSection
+          key={sel?.id ?? "new"}
+          title={sel?.name ?? "New institution"}
+          onSave={saveInstitutionAction.bind(null, sel?.id)}
+          view={
+            sel ? (
+              <div className="grid grid-cols-2 gap-3">
+                <Field label="Short code">{sel.shortCode}</Field>
+                <Field label="Trade licence no.">{sel.tradeLicenceNo ?? "—"}</Field>
+                <Field label="Address">{sel.address ?? "—"}</Field>
+                <Field label="Programs run here">{ran.map((p) => p.name).join(", ") || "—"}</Field>
+                <Field label="Logo">{sel.logoPath ? "Uploaded" : "Not uploaded yet"}</Field>
+                <Field label="Letterhead">{sel.letterheadPath ? "Uploaded" : "Not uploaded yet"}</Field>
+              </div>
+            ) : (
+              <p className="text-sm text-neutral-500">Switch on to add the new institution.</p>
+            )
+          }
+          fields={
+            <div className="grid grid-cols-2 gap-3">
+              <Field label="Name">
+                <input name="name" defaultValue={sel?.name} required className={inputClass} />
+              </Field>
+              <Field label="Short code">
+                <input name="shortCode" defaultValue={sel?.shortCode} required className={inputClass} />
+              </Field>
+              <Field label="Trade licence no.">
+                <input name="tradeLicenceNo" defaultValue={sel?.tradeLicenceNo ?? ""} className={inputClass} />
+              </Field>
+              <Field label="Address">
+                <input name="address" defaultValue={sel?.address ?? ""} className={inputClass} />
+              </Field>
+              <fieldset className="col-span-2 text-sm">
+                <legend className="text-neutral-500">Programs run here</legend>
+                {programs.map((p) => (
+                  <label key={p.id} className="mr-4">
+                    <input type="checkbox" name={`programs.${p.id}`} defaultChecked={ran.includes(p)} /> {p.name}
+                  </label>
+                ))}
+              </fieldset>
+            </div>
+          }
+        />
+      </div>
+      <ProgramCatalogue />
+    </>
+  );
+}

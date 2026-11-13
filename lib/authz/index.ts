@@ -1,5 +1,11 @@
 export type Role = "super_admin" | "admission_officer" | "academic_coordinator";
 
+export const ROLE_LABEL: Record<Role, string> = {
+  super_admin: "Super Admin",
+  admission_officer: "Admission Officer",
+  academic_coordinator: "Academic Coordinator",
+};
+
 export type AuthUser = { id: string; role: Role; isActive: boolean; institutionIds: readonly string[] };
 
 export const ACTIONS = [

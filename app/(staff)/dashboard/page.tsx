@@ -1,18 +1,15 @@
 import { requireUser } from "@/lib/auth";
-
-const ROLE_LABEL = {
-  super_admin: "Super Admin",
-  admission_officer: "Admission Officer",
-  academic_coordinator: "Academic Coordinator",
-} as const;
+import { visibleInstitutions } from "@/lib/auth/profile";
+import { ROLE_LABEL } from "@/lib/authz";
 
 export default async function DashboardPage() {
   const user = await requireUser();
+  const institutions = await visibleInstitutions(user);
   return (
     <section data-testid="dashboard-shell" data-role={user.role}>
       <h1 className="text-xl font-semibold">{ROLE_LABEL[user.role]}</h1>
-      <p className="text-sm text-neutral-600">
-        {user.role === "super_admin" ? "All institutions" : `${user.institutionIds.length} institution(s) assigned`}
+      <p className="text-sm text-neutral-600" data-testid="dashboard-institutions">
+        {institutions.map((i) => i.name).join(" · ") || "No institution assigned yet"}
       </p>
     </section>
   );

@@ -1,0 +1,80 @@
+// Fee engine types. Pure data; mirrors the masters (M2) and fee_plan tables (M5) in docs/data-model.md.
+
+/** Whole dirhams (AED): a non-negative integer. Never fils, never floats. */
+export type Aed = number;
+
+export type AdmissionType = "new" | "re_registration";
+export type ChargeBasis = "one_time" | "monthly";
+
+/** One fee type as the structure prices it for this institution, year and grade (fee_type + fee_type_amount). */
+export type FeeTypeRate = {
+  key: string; // fee_type.id
+  label: string; // what the letter prints, e.g. "Books & activity fee"
+  basis: ChargeBasis;
+  appliesTo: "all_in_grade" | "new_admissions" | "selected";
+  amount: Aed; // per month when monthly
+};
+
+/** The fee structure for one institution + academic year + grade. Only fee types that apply to the grade. */
+export type FeeStructure = {
+  tuition: { annualNew: Aed; annualRereg: Aed };
+  feeTypes: FeeTypeRate[]; // in sort order
+};
+
+/** The student's own changes before approval: the overridden, removed and added fee_plan_line rows. */
+export type PlanDiff = {
+  /** Amount set for this student by line key ("tuition", "transport" or a fee type key). Setting a `selected` fee type adds it. */
+  overrides?: Record<string, Aed>;
+  /** Line keys removed for this student. Tuition cannot be removed. */
+  removed?: string[];
+  /** One-off lines added for this student. */
+  added?: { key: string; label: string; basis: ChargeBasis; amount: Aed }[];
+};
+
+export type Discount = { kind: "sibling" | "officer"; name: string; percent: number; flat: Aed };
+
+export type FeeInput = {
+  structure: FeeStructure;
+  admissionType: AdmissionType;
+  /** The chosen area's monthly rate; null when the student does not take transport. */
+  transport: { area: string; monthly: Aed } | null;
+  diff?: PlanDiff;
+  discounts?: Discount[];
+};
+
+export type FeeLine = {
+  key: string;
+  kind: "tuition" | "fee_type" | "transport" | "adhoc";
+  label: string;
+  basis: ChargeBasis | "termly";
+  amount: Aed; // per month for monthly; annual before discounts for tuition
+  annual: Aed; // the year's cost: one-time amount, monthly × 10, or net tuition
+  standardAmount: Aed | null; // what the structure says; null for one-off lines
+  overridden: boolean;
+  added: boolean;
+  area?: string; // transport only
+};
+
+export type TuitionBreakdown = {
+  annual: Aed; // before discounts
+  totalPercent: number;
+  percentAmount: Aed;
+  flatAmount: Aed;
+  net: Aed;
+  terms: [Aed, Aed, Aed];
+};
+
+export type YearRow = { when: string; months: number | null; tuition: Aed | null; monthly: Aed | null; total: Aed };
+
+export type LetterLine = { label: string; value: string };
+
+export type FeeWarning = "percent_over_100" | "discount_exceeds_tuition";
+
+export type FeePlan = {
+  lines: FeeLine[];
+  tuition: TuitionBreakdown;
+  totals: { oneTime: Aed; monthlyPerMonth: Aed; monthlyPerYear: Aed; tuition: Aed; year: Aed };
+  yearly: YearRow[]; // On admission, Term 1, Term 2, Term 3, Year
+  letter: LetterLine[]; // fee particulars, then one line per discount given
+  warnings: FeeWarning[];
+};

@@ -90,7 +90,7 @@ screenshot. Use the built-in browser pane for quick checks and Playwright (plugi
 | Library docs (Next.js, Drizzle, Supabase SSR, react-pdf, zod 4) | context7 MCP | prefer over memory; APIs moved recently (zod 4, Tailwind 4, Next 16) |
 | Inspect remote DB, advisors, logs | Supabase MCP (`list_tables`, `get_advisors`, `query_logs`) | read-only use only (ADR-009) |
 | Local DB | Supabase CLI via `npx supabase` (Docker installed) | `supabase start`, `db reset`, `db lint` |
-| Browser checks | built-in browser pane; Playwright plugin/MCP | e2e lives in `tests/e2e` |
+| Browser checks | built-in browser pane; Playwright plugin/MCP | e2e lives in `tests/e2e`. The pane auto-dismisses `window.confirm`, so lock-switch flows are verified with Playwright (`page.on("dialog", d => d.accept())`); start the dev server via `.claude/launch.json` (local only, git-excluded) |
 | Errors in production | Sentry MCP | project created at M9 |
 | Fee figures and form fields | Google Drive/Sheets connectors | read; never copy family data |
 | Planning | `superpowers:brainstorming` (scope questions), `superpowers:writing-plans`, `superpowers:executing-plans` | |
@@ -99,6 +99,10 @@ screenshot. Use the built-in browser pane for quick checks and Playwright (plugi
 | UI craft | `frontend-design:frontend-design`, `design-skills:accessibility-audit`, `vercel-react-best-practices` | wireframe wins over taste |
 | Architecture | `engineering:architecture`, `engineering:system-design`, `engineering:testing-strategy` | for new ADRs |
 | Memory across sessions | `docs/status.md` first; Claude auto-memory and cognee for user preferences only | repo docs are the source of truth |
+Learned 13 Nov 2026: `pnpm e2e` runs one worker (specs share seeded users; Supabase sign-out is global per user).
+Integration tests run against the seeded local DB and must restore what they change (goldens read the seed).
+A local analysis tool writes `.enola/` into the repo; it is in `.gitignore` (so prettier skips it too), never commit it. Stage files by
+name or check `git status` before committing.
 Not relevant here (installed for other work): blog, SEO, Instagram, LinkedIn, n8n, video skills. Recommended to add at
 M0: the Supabase agent skill (`npx skills add supabase/agent-skills`) for CLI and RLS guidance.
 

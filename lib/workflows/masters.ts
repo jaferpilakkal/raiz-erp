@@ -1,0 +1,327 @@
+import { and, eq, inArray, max, ne } from "drizzle-orm";
+import type { Tx } from "@/lib/db/client";
+import {
+  academicYear,
+  area,
+  feeType,
+  feeTypeAmount,
+  grade,
+  institution,
+  institutionProgram,
+  program,
+  staffAccess,
+  transportRate,
+  tuitionRate,
+  userProfile,
+} from "@/lib/db/schema";
+import { withActor } from "@/lib/db/with-actor";
+import {
+  copyFeesInput,
+  feeTableInput,
+  gradesInput,
+  institutionInput,
+  newFeeTypeInput,
+  programsInput,
+  staffAccessInput,
+  transportInput,
+  yearsInput,
+  type CopyFeesInput,
+  type FeeTableInput,
+  type GradesInput,
+  type InstitutionInput,
+  type NewFeeTypeInput,
+  type ProgramsInput,
+  type StaffAccessInput,
+  type TransportInput,
+  type YearsInput,
+} from "@/lib/validators/masters";
+
+// Every save here is a change made behind the lock switch: one transaction, actor set, audit reason "unlock".
+
+export type MasterResult = { ok: true } | { ok: false; error: { code: string; message: string } };
+const ok: MasterResult = { ok: true };
+const fail = (code: string, message: string): MasterResult => ({ ok: false, error: { code, message } });
+
+/** Brings a link table in line with `next` for one key: deletes what is gone, inserts what is new, leaves the rest. */
+async function setLinks(tx: Tx, by: "institutionId" | "programId", key: string, next: string[]) {
+  const other = by === "institutionId" ? "programId" : "institutionId";
+  const current = (await tx.select().from(institutionProgram).where(eq(institutionProgram[by], key))).map(
+    (r) => r[other],
+  );
+  const drop = current.filter((x) => !next.includes(x));
+  const add = next.filter((x) => !current.includes(x));
+  if (drop.length)
+    await tx
+      .delete(institutionProgram)
+      .where(and(eq(institutionProgram[by], key), inArray(institutionProgram[other], drop)));
+  if (add.length)
+    await tx
+      .insert(institutionProgram)
+      .values(
+        add.map((x) => ({ institutionId: by === "institutionId" ? key : x, programId: by === "programId" ? key : x })),
+      );
+}
+
+export async function saveFeeTable(actorId: string, input: FeeTableInput): Promise<MasterResult> {
+  const { institutionId, academicYearId, tuition, amount } = feeTableInput.parse(input);
+  const gradeIds = [...new Set([...Object.keys(tuition), ...Object.values(amount).flatMap((g) => Object.keys(g))])];
+  return withActor(actorId, "unlock", async (tx) => {
+    const run = gradeIds.length
+      ? await tx
+          .select({ id: grade.id, programId: grade.programId })
+          .from(grade)
+          .innerJoin(
+            institutionProgram,
+            and(eq(institutionProgram.programId, grade.programId), eq(institutionProgram.institutionId, institutionId)),
+          )
+          .where(inArray(grade.id, gradeIds))
+      : [];
+    if (run.length !== gradeIds.length)
+      return fail("grade_not_run", "This institution does not run one of these grades.");
+    const programOf = new Map(run.map((g) => [g.id, g.programId]));
+    const typeIds = Object.keys(amount);
+    const types = typeIds.length
+      ? await tx
+          .select({ id: feeType.id })
+          .from(feeType)
+          .where(
+            and(
+              inArray(feeType.id, typeIds),
+              eq(feeType.institutionId, institutionId),
+              eq(feeType.academicYearId, academicYearId),
+            ),
+          )
+      : [];
+    if (types.length !== typeIds.length)
+      return fail("fee_type_mismatch", "A fee type belongs to another centre or year.");
+
+    for (const [gradeId, t] of Object.entries(tuition)) {
+      if (t.annualNew === null || t.annualRereg === null) {
+        await tx
+          .delete(tuitionRate)
+          .where(
+            and(
+              eq(tuitionRate.institutionId, institutionId),
+              eq(tuitionRate.academicYearId, academicYearId),
+              eq(tuitionRate.gradeId, gradeId),
+            ),
+          );
+        continue;
+      }
+      const values = { annualNew: t.annualNew, annualRereg: t.annualRereg };
+      await tx
+        .insert(tuitionRate)
+        .values({ institutionId, academicYearId, gradeId, programId: programOf.get(gradeId)!, ...values })
+        .onConflictDoUpdate({
+          target: [tuitionRate.institutionId, tuitionRate.academicYearId, tuitionRate.gradeId],
+          set: values,
+        });
+    }
+    for (const [feeTypeId, byGrade] of Object.entries(amount)) {
+      for (const [gradeId, value] of Object.entries(byGrade)) {
+        if (value === null)
+          await tx
+            .delete(feeTypeAmount)
+            .where(and(eq(feeTypeAmount.feeTypeId, feeTypeId), eq(feeTypeAmount.gradeId, gradeId)));
+        else
+          await tx
+            .insert(feeTypeAmount)
+            .values({ feeTypeId, gradeId, amount: value })
+            .onConflictDoUpdate({ target: [feeTypeAmount.feeTypeId, feeTypeAmount.gradeId], set: { amount: value } });
+      }
+    }
+    return ok;
+  });
+}
+
+/** "+ New fee type": a new column in the fee table, after the existing ones. Amounts are entered per grade afterwards. */
+export async function addFeeType(actorId: string, input: NewFeeTypeInput): Promise<MasterResult> {
+  const data = newFeeTypeInput.parse(input);
+  return withActor(actorId, "unlock", async (tx) => {
+    const [{ last }] = await tx
+      .select({ last: max(feeType.sortOrder) })
+      .from(feeType)
+      .where(and(eq(feeType.institutionId, data.institutionId), eq(feeType.academicYearId, data.academicYearId)));
+    await tx.insert(feeType).values({ ...data, sortOrder: (last ?? 0) + 1 });
+    return ok;
+  });
+}
+
+export async function saveTransport(actorId: string, input: TransportInput): Promise<MasterResult> {
+  const { institutionId, academicYearId, monthly, newArea } = transportInput.parse(input);
+  if (newArea.name && newArea.monthly === null)
+    return fail("monthly_required", "Enter the monthly fee for the new area.");
+  return withActor(actorId, "unlock", async (tx) => {
+    const rates = Object.entries(monthly);
+    if (newArea.name) {
+      await tx.insert(area).values({ name: newArea.name }).onConflictDoNothing();
+      const [a] = await tx.select({ id: area.id }).from(area).where(eq(area.name, newArea.name));
+      rates.push([a.id, newArea.monthly]);
+    }
+    for (const [areaId, fee] of rates) {
+      if (fee === null)
+        await tx
+          .delete(transportRate)
+          .where(
+            and(
+              eq(transportRate.institutionId, institutionId),
+              eq(transportRate.academicYearId, academicYearId),
+              eq(transportRate.areaId, areaId),
+            ),
+          );
+      else
+        await tx
+          .insert(transportRate)
+          .values({ institutionId, academicYearId, areaId, monthlyFee: fee })
+          .onConflictDoUpdate({
+            target: [transportRate.institutionId, transportRate.academicYearId, transportRate.areaId],
+            set: { monthlyFee: fee },
+          });
+    }
+    return ok;
+  });
+}
+
+export async function saveInstitution(actorId: string, input: InstitutionInput): Promise<MasterResult> {
+  const { id, programs, ...fields } = institutionInput.parse(input);
+  return withActor(actorId, "unlock", async (tx) => {
+    let institutionId = id;
+    if (institutionId) await tx.update(institution).set(fields).where(eq(institution.id, institutionId));
+    else [{ id: institutionId }] = await tx.insert(institution).values(fields).returning({ id: institution.id });
+    await setLinks(tx, "institutionId", institutionId, programs);
+    return ok;
+  });
+}
+
+/** Program catalogue: rename, choose which institutions run each program, add a program. */
+export async function savePrograms(actorId: string, input: ProgramsInput): Promise<MasterResult> {
+  const { name, runBy, newProgram } = programsInput.parse(input);
+  return withActor(actorId, "unlock", async (tx) => {
+    for (const [programId, n] of Object.entries(name)) {
+      await tx.update(program).set({ name: n }).where(eq(program.id, programId));
+      await setLinks(tx, "programId", programId, runBy[programId] ?? []);
+    }
+    if (newProgram.name) {
+      const [p] = await tx.insert(program).values({ name: newProgram.name }).returning({ id: program.id });
+      await setLinks(tx, "programId", p.id, newProgram.runBy);
+    }
+    return ok;
+  });
+}
+
+export async function saveGrades(actorId: string, input: GradesInput): Promise<MasterResult> {
+  const { programId, name, sequence, newGrade } = gradesInput.parse(input);
+  if (newGrade.name && newGrade.sequence === null)
+    return fail("sequence_required", "Enter the order for the new grade.");
+  return withActor(actorId, "unlock", async (tx) => {
+    for (const [gradeId, n] of Object.entries(name))
+      await tx
+        .update(grade)
+        .set({ name: n, sequence: sequence[gradeId] })
+        .where(and(eq(grade.id, gradeId), eq(grade.programId, programId)));
+    if (newGrade.name) await tx.insert(grade).values({ programId, name: newGrade.name, sequence: newGrade.sequence! });
+    return ok;
+  });
+}
+
+export async function saveAcademicYears(actorId: string, input: YearsInput): Promise<MasterResult> {
+  const { label, startDate, endDate, current, newYear } = yearsInput.parse(input);
+  const { label: newLabel, startDate: newStart, endDate: newEnd } = newYear;
+  if (newLabel && (!newStart || !newEnd))
+    return fail("dates_required", "Enter the start and end dates of the new year.");
+  return withActor(actorId, "unlock", async (tx) => {
+    for (const [yearId, l] of Object.entries(label))
+      await tx
+        .update(academicYear)
+        .set({ label: l, startDate: startDate[yearId], endDate: endDate[yearId] })
+        .where(eq(academicYear.id, yearId));
+    if (newLabel) await tx.insert(academicYear).values({ label: newLabel, startDate: newStart!, endDate: newEnd! });
+    if (current) {
+      // two statements: the partial unique index allows only one current year at any moment
+      await tx
+        .update(academicYear)
+        .set({ isCurrent: false })
+        .where(and(eq(academicYear.isCurrent, true), ne(academicYear.id, current)));
+      await tx.update(academicYear).set({ isCurrent: true }).where(eq(academicYear.id, current));
+    }
+    return ok;
+  });
+}
+
+/** One role per person; officers and coordinators work in the institutions ticked here, super admins in all. */
+export async function saveStaffAccess(actorId: string, input: StaffAccessInput): Promise<MasterResult> {
+  const { userId, role, institutions } = staffAccessInput.parse(input);
+  if (userId === actorId && role !== "super_admin") return fail("self_demotion", "You cannot change your own role.");
+  const next = role === "super_admin" ? [] : institutions;
+  return withActor(actorId, "unlock", async (tx) => {
+    await tx.update(userProfile).set({ role }).where(eq(userProfile.userId, userId));
+    const current = (await tx.select().from(staffAccess).where(eq(staffAccess.userId, userId))).map(
+      (r) => r.institutionId,
+    );
+    const drop = current.filter((x) => !next.includes(x));
+    const add = next.filter((x) => !current.includes(x));
+    if (drop.length)
+      await tx.delete(staffAccess).where(and(eq(staffAccess.userId, userId), inArray(staffAccess.institutionId, drop)));
+    if (add.length) await tx.insert(staffAccess).values(add.map((institutionId) => ({ userId, institutionId })));
+    return ok;
+  });
+}
+
+/** "Copy from another centre": tuition, fee types with amounts and zones for one year, into a centre with none yet. */
+export async function copyFees(actorId: string, input: CopyFeesInput): Promise<MasterResult> {
+  const { fromInstitutionId: from, toInstitutionId: to, academicYearId: year } = copyFeesInput.parse(input);
+  return withActor(actorId, "copy_fees", async (tx) => {
+    const [t, f, z] = await Promise.all(
+      [tuitionRate, feeType, transportRate].map((table) =>
+        tx
+          .select({ id: table.id })
+          .from(table)
+          .where(and(eq(table.institutionId, to), eq(table.academicYearId, year)))
+          .limit(1),
+      ),
+    );
+    if (t.length || f.length || z.length)
+      return fail("already_has_fees", "This centre already has fees for this year.");
+
+    const programs = (await tx.select().from(institutionProgram).where(eq(institutionProgram.institutionId, to))).map(
+      (r) => r.programId,
+    );
+    const grades = programs.length
+      ? new Set(
+          (await tx.select({ id: grade.id }).from(grade).where(inArray(grade.programId, programs))).map((g) => g.id),
+        )
+      : new Set<string>();
+
+    const tuition = await tx
+      .select()
+      .from(tuitionRate)
+      .where(and(eq(tuitionRate.institutionId, from), eq(tuitionRate.academicYearId, year)));
+    const copied = tuition
+      .filter((r) => grades.has(r.gradeId))
+      .map((r) => ({ ...r, id: undefined, institutionId: to }));
+    if (copied.length) await tx.insert(tuitionRate).values(copied);
+
+    const types = await tx
+      .select()
+      .from(feeType)
+      .where(and(eq(feeType.institutionId, from), eq(feeType.academicYearId, year)));
+    for (const { id: fromId, ...type } of types) {
+      const [{ id }] = await tx
+        .insert(feeType)
+        .values({ ...type, institutionId: to })
+        .returning({ id: feeType.id });
+      const amounts = (await tx.select().from(feeTypeAmount).where(eq(feeTypeAmount.feeTypeId, fromId))).filter((a) =>
+        grades.has(a.gradeId),
+      );
+      if (amounts.length) await tx.insert(feeTypeAmount).values(amounts.map((a) => ({ ...a, feeTypeId: id })));
+    }
+
+    const zones = await tx
+      .select()
+      .from(transportRate)
+      .where(and(eq(transportRate.institutionId, from), eq(transportRate.academicYearId, year)));
+    if (zones.length)
+      await tx.insert(transportRate).values(zones.map((r) => ({ ...r, id: undefined, institutionId: to })));
+    return ok;
+  });
+}

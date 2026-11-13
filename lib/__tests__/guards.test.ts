@@ -12,12 +12,25 @@ describe("no unguarded action (ADR-003)", () => {
   for (const { f, src } of read("lib/actions")) {
     const names = [...src.matchAll(/export async function (\w+)/g)].map((m) => m[1]);
     for (const name of names.filter((n) => !PUBLIC.has(n))) {
-      it(`${f}: ${name} calls authorize()`, () => {
-        const body = src.slice(src.indexOf(`function ${name}`));
-        expect(body).toMatch(/authorize\(/);
+      it(`${f}: ${name} calls authorize() or guarded()`, () => {
+        const start = src.indexOf(`function ${name}`);
+        const next = src.indexOf("\nexport ", start); // only this function's own body
+        expect(src.slice(start, next === -1 ? undefined : next)).toMatch(/\b(authorize|guarded)\(/);
       });
     }
   }
+});
+
+describe("fee engine is pure (M1)", () => {
+  it("lib/fees imports only its own files: no lib/db, no I/O", () => {
+    for (const { f, src } of read("lib/fees")) {
+      const imports = [...src.matchAll(/\bfrom\s+["']([^"']+)["']|\b(?:import|require)\s*\(\s*["']([^"']+)["']/g)];
+      expect(
+        imports.map((m) => m[1] ?? m[2]).filter((p) => !p.startsWith("./")),
+        `lib/fees/${f}`,
+      ).toEqual([]);
+    }
+  });
 });
 
 describe("every write path sets an actor", () => {

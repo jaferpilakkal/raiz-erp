@@ -64,12 +64,12 @@ Playwright · GitHub Actions · Vercel. Region: Supabase `ap-south-1` (Mumbai), 
 ## Repository map (created at milestone M0 — keep current)
 - `app/(public)/apply` parent admission form, no login · `app/(staff)/…` authenticated portal (dashboard, submissions,
   applications/[id], divisions, students, masters/*) · `app/api/documents/[id]` PDF delivery
-- `lib/db` drizzle client, `schema/`, `withActor` · `lib/auth` Supabase SSR helpers, `requireUser` · `lib/authz`
-  `authorize()` and the permission table
+- `lib/db` drizzle client, `schema/`, `withActor`, `fee-structure` (masters → fee engine) · `lib/auth` Supabase SSR
+  helpers, `requireUser`, `profile` (`loadAuthUser`, `visibleInstitutions`) · `lib/authz` `authorize()` and the permission table
 - `lib/fees` pure fee engine, no I/O, golden tests · `lib/workflows` approveApplication, allocateDivision,
   changeStatus, saveUnlocked · `lib/documents` snapshot builders, PDF templates, `refreshDocuments`
 - `lib/validators` zod schemas shared by form and server · `lib/actions` thin server actions
-- `components/` UI incl. `LockSection` · `supabase/` config, migrations, seed · `tests/` integration + e2e · `docs/`
+- `components/` UI incl. `LockSection`, `ActionForm` (workflow buttons), `Field`, `NavTabs` · `supabase/` config, migrations, seed · `tests/` integration + e2e · `docs/`
 
 ## Documentation map
 | Question | File |
@@ -87,5 +87,5 @@ Playwright · GitHub Actions · Vercel. Region: Supabase `ap-south-1` (Mumbai), 
 
 ## Commands
 Defined at M0: `pnpm dev`, `pnpm typecheck`, `pnpm lint`, `pnpm test` (unit), `pnpm test:int` (needs local Supabase),
-`pnpm e2e`, `pnpm db:generate`, `pnpm db:reset`, `pnpm db:push`. Local stack: `pnpm exec supabase start` (ports 443xx);
+`pnpm e2e`, `pnpm db:generate`, `pnpm db:reset`, `pnpm db:push`, `pnpm fees:demo` (Aisha's letter fee lines). Local stack: `pnpm exec supabase start` (ports 443xx);
 `.env.local` comes from `pnpm exec supabase status -o env` (see `.env.example`). Seed staff password is in `supabase/seed.sql`.

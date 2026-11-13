@@ -30,7 +30,7 @@ Phase 1 (Admission Portal). **M0 and M1 merged; M2 Masters built, PR open; M3 Ad
   another centre), super admin only. Verified: 108 unit, 31 integration, 8 e2e, build. Details in roadmap notes.
 
 ## In progress
-- M2 PR PRLINK (`m2-masters` → `main`): waiting for CI and the user's merge.
+- M2 PR [jaferpilakkal/raiz-erp#4](https://github.com/jaferpilakkal/raiz-erp/pull/4) (`m2-masters` → `main`): CI green on the branch; waiting for the user to merge.
 
 ## Next
 1. **M3 Admission form and submissions** after the M2 merge: `application` table, `photos` bucket, screen 3 public form,

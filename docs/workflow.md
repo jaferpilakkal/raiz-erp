@@ -31,6 +31,14 @@ browser pane or Playwright. Never report "done" from reading code (`superpowers:
 **Record** — status, requirements assumptions, ADRs, data-model, CLAUDE.md map. Commit with a message naming the
 slice (`M4: sibling lookup across institutions`).
 
+**Ship** — one branch and one PR per milestone (or per standalone change). When the local Definition of done passes,
+the agent pushes and opens the PR without asking: title `M<n>: …`, body = the milestone's "Done means" with evidence
+(test counts, screenshots for UI). Approval is the one human gate: the user says so in chat (the agent then adds the
+`approved` label) or adds the label on GitHub. The `Auto-merge` workflow merges (merge commit) once CI `check` and
+`e2e` pass and no other check failed, then runs CI on `main` (ADR-014). A red check leaves the PR open: fix, push,
+and it merges when green. Approval covers fixes that turn CI green, nothing more; for a scope change remove the label
+and ask again. Never merge by hand around a red check (GitHub Free cannot enforce that for us).
+
 **Debug** — reproduce first, then `superpowers:systematic-debugging`; fix the root cause once in shared code.
 
 ## 3. What an agent decides alone, and what needs the user

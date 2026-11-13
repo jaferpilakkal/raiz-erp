@@ -7,7 +7,7 @@ Phase 1 (Admission Portal). **M0, M1, M2 merged; M3 Admission form and submissio
 
 ## Done
 - Wireframe v1.0 final (11 Nov 2026), client-agreed decision log on screen 13.
-- Engineering foundation (12 Nov 2026): CLAUDE.md, requirements, data model, decisions (ADR-001 … ADR-013),
+- Engineering foundation (12 Nov 2026): CLAUDE.md, requirements, data model, decisions (ADR-001 … ADR-014),
   architecture, standards, workflow, roadmap.
 - Production Supabase project created (12 Nov 2026): **"Raiz ERP Production"**, ref `ajuktuguejaucjmuqvfw`,
   org "Raiz ERP", region `ap-south-1` (Mumbai), free plan, empty. Nothing has been pushed to it.
@@ -28,10 +28,15 @@ Phase 1 (Admission Portal). **M0, M1, M2 merged; M3 Admission form and submissio
   AY 2027–2028 fee structure from the sheet; `loadFeeStructure` / `loadTransport` feed the engine; screens 10 (institutions,
   programs, grades, academic years, staff access + invite) and 11 (fee table, + new fee type, fee rules, zones, copy from
   another centre), super admin only. Verified: 108 unit, 31 integration, 8 e2e, build. Details in roadmap notes.
+  Merged as [jaferpilakkal/raiz-erp#4](https://github.com/jaferpilakkal/raiz-erp/pull/4) on 13 Nov 2026; CI on `main`
+  (incl. `e2e`) green.
+- **Merge flow** (12 Nov 2026, ADR-014): PRs open automatically and merge automatically after the user's approval
+  (label `approved` + CI `check` and `e2e` green). `e2e` now runs on every PR. Roadmap: every milestone M0–M9 has
+  "Done means" and "Tests" (M1 and M9 gained their Tests lines).
 - **M3 Admission form and submissions** (13 Nov 2026, branch `m3-admission-form`): `application` table + audit + RLS, private `photos` bucket, public form at `/apply` (zod, honeypot, in-DB rate limit, sharp re-encode, reference page), dashboard (screen 2), submissions with tabs, filters, search, CSV export and manual entry (screen 4), flags on read, all scoped through `institutionsFor`. Verified: 135 unit, 45 integration, 7 new e2e (+ existing), build. Details in roadmap notes. M2 merged as [jaferpilakkal/raiz-erp#4](https://github.com/jaferpilakkal/raiz-erp/pull/4); CI on `main` incl. e2e green.
 
 ## In progress
-- M3 PR (`m3-admission-form` → `main`): see GitHub for CI. After the merge, check the `e2e` job on `main`: it is the first CI run of `tests/e2e/admission.spec.ts` (it needs the two new seed officers, applied by `supabase start`).
+- M3 PR [jaferpilakkal/raiz-erp#5](https://github.com/jaferpilakkal/raiz-erp/pull/5) (`m3-admission-form` → `main`): CI green on the branch; waiting for the user's approval (ADR-014 merge flow). After the merge, check the `e2e` job on `main` (it needs the two new seed officers, applied by `supabase start`).
 
 ## Next
 1. **M4 Review and verify** (screen 5): locked record, admission number rules, sibling lookup, checks, request info / reject. See `docs/roadmap.md`.

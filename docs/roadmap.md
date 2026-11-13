@@ -1,7 +1,10 @@
 # Roadmap — Phase 1 Admission Portal
 
 Dependency-aware order. Each milestone is small enough to verify on its own and maps to the slices on wireframe
-screen 13. "Done means" is the acceptance test; nothing is done without it.
+screen 13. "Done means" is the acceptance test; nothing is done without it. Every milestone also meets the
+Definition of done in `docs/standards.md` §5 (typecheck, lint, unit, integration, e2e for user-visible steps, browser
+check, milestone code review per §4) and ships as one PR that merges automatically after the user's approval
+(`docs/workflow.md` §2, Ship).
 
 ```
 M0 Skeleton ──┐
@@ -47,6 +50,8 @@ three whole-plan cases (9,655 / 10,700 / 7,250) and edge cases.
 would.
 **Done means.** All goldens pass; mutation check: changing any rounding constant breaks a test; 100% line coverage of
 `lib/fees`; the engine has zero imports from `lib/db`.
+**Tests.** goldens (data-model §7 + the three whole-plan cases); rounding and term-3 remainder edge cases; coverage
+gate on `lib/fees`; import-boundary test. No e2e (no screen).
 **Risks.** Misreading a sheet rule — mitigate by re-reading FEE QUOTATIONS through the Sheets connector while
 writing the goldens (fee figures only, no family data).
 
@@ -170,6 +175,9 @@ data, super admin created, staff invited, go-live checklist signed.
 **Done means.** All e2e green against production configuration (fictional data, then wiped); restore drill
 documented and timed; advisors clean on production; no "edit" wording anywhere (sweep); the client's super admin signs
 in and completes one fictional application end to end.
+**Tests.** status transitions (allowed and refused moves, reason and effective date required, student status follows,
+withdrawn leaves the letter unchanged); backdated manual entry for carry-over; retention job purges only rejected
+applications past the retention period; e2e full journey on the production configuration; timed restore drill.
 **Risks.** Client account access (billing on the client's Supabase org and Vercel); the first real intake is the
 whole school — keep manual entry fast and bulk approve working.
 

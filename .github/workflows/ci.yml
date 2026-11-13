@@ -3,6 +3,7 @@ name: CI
 on:
   push:
   pull_request:
+  workflow_dispatch: # Auto-merge runs CI on main after it merges
 
 jobs:
   check:
@@ -30,7 +31,8 @@ jobs:
       - run: pnpm build
 
   e2e:
-    if: github.ref == 'refs/heads/main'
+    # Every PR (it gates the merge) and main; plain branch pushes skip it, the PR run covers them.
+    if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
     needs: check
     runs-on: ubuntu-latest
     steps:

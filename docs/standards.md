@@ -123,4 +123,5 @@ full set. "Must" is a gate; "should" is the default unless a documented reason e
 
 ## 6. CI gates (GitHub Actions)
 `lint` → `typecheck` → `unit` → `build` → `integration` (Supabase CLI stack) → `advisors` → `audit` on every push;
-`e2e` on `main` and release tags; `migrate-prod` manual approval job on tags. A red gate blocks merge to `main`.
+`e2e` on every PR, `main` and release tags; `migrate-prod` manual approval job on tags. A red gate blocks merge to
+`main`: PRs merge only through the `Auto-merge` workflow (label `approved` + `check` and `e2e` green, ADR-014).

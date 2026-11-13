@@ -71,10 +71,10 @@ describe("schema guards", () => {
     expect(policies.length).toBe(0);
   });
 
-  it("every public table except change_log has the audit trigger", async () => {
+  it("every public table except change_log and rate_limit (request counters, not business data) has the audit trigger", async () => {
     const rows = await db().execute<{ relname: string }>(
       sql`select c.relname from pg_class c join pg_namespace n on n.oid = c.relnamespace
-          where n.nspname = 'public' and c.relkind = 'r' and c.relname <> 'change_log'
+          where n.nspname = 'public' and c.relkind = 'r' and c.relname not in ('change_log', 'rate_limit')
           and not exists (select 1 from pg_trigger t where t.tgrelid = c.oid and t.tgname like 'audit_%')`,
     );
     expect(rows.map((r) => r.relname)).toEqual([]);

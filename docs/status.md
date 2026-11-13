@@ -3,7 +3,7 @@
 _Last updated: 13 Nov 2026. Keep this file short; it is read at the start of every session._
 
 ## Phase
-Phase 1 (Admission Portal). **M0, M1 and M2 merged; M3 Admission form in progress.**
+Phase 1 (Admission Portal). **M0, M1, M2 merged; M3 Admission form and submissions built, PR open; M4 Review and verify is next.**
 
 ## Done
 - Wireframe v1.0 final (11 Nov 2026), client-agreed decision log on screen 13.
@@ -33,12 +33,16 @@ Phase 1 (Admission Portal). **M0, M1 and M2 merged; M3 Admission form in progres
 - **Merge flow** (12 Nov 2026, ADR-014): PRs open automatically and merge automatically after the user's approval
   (label `approved` + CI `check` and `e2e` green). `e2e` now runs on every PR. Roadmap: every milestone M0–M9 has
   "Done means" and "Tests" (M1 and M9 gained their Tests lines).
+- **M3 Admission form and submissions** (13 Nov 2026, branch `m3-admission-form`): `application` table + audit + RLS, private `photos` bucket, public form at `/apply` (zod, honeypot, in-DB rate limit, sharp re-encode, reference page), dashboard (screen 2), submissions with tabs, filters, search, CSV export and manual entry (screen 4), flags on read, all scoped through `institutionsFor`. An independent review's fixes are in (phone form errors, radio
+  questions, Emirates ID entry, photo handling in the workflow, audited and uncapped CSV export `export_log`, typed
+  refusals, stronger guard and scope tests). Verified: 138 unit, 49 integration, 15 e2e (7 admission), build.
+  Details in roadmap notes ("M3" and "M3 review fixes").
 
 ## In progress
-- M3 Admission form on branch `m3-admission-form` (separate session).
+- M3 PR [jaferpilakkal/raiz-erp#5](https://github.com/jaferpilakkal/raiz-erp/pull/5) (`m3-admission-form` → `main`), review fixes pushed: waiting for the user's approval (ADR-014 merge flow). After the merge, check the `e2e` job on `main` (it needs the two new seed officers, applied by `supabase start`).
 
 ## Next
-1. **M4 Review and verify** after M3. See `docs/roadmap.md`.
+1. **M4 Review and verify** (screen 5): locked record, admission number rules, sibling lookup, checks, request info / reject. See `docs/roadmap.md`.
 2. At go-live (M9): the production fee structure is entered through the masters screens or a one-off data migration;
    `supabase/seed.sql` is local only. Decide at M9.
 
@@ -55,7 +59,9 @@ Phase 1 (Admission Portal). **M0, M1 and M2 merged; M3 Admission form in progres
    builds a preview per PR. Previews have no Supabase env vars yet (M9), and the team/plan choice is part of this decision.
 3. **Client questions** in `docs/requirements.md` → section 6, plus the new assumption there that officers (not
    coordinators) change enrolment status. New: Q12, KG re-registration tuition (sheet tabs disagree: 6,000 vs
-   5,600; we seed 6,000). None blocks M2–M3.
+   5,600; we seed 6,000). New from the M3 review: Q13–Q20 (form rate limit, "expired" Emirates ID, cross-institution
+   duplicate flag, required fields, pickup point / country / curriculum lists, local phone numbers, counters and
+   rejected forms, audit copies vs retention). None blocks M4; the bracketed defaults are built.
 4. **Old OneDrive folder** (`Desktop\Projects\RAIZ ERP PROJECT`): keep only the client PDF and wireframe copies, or
    retire it. The GitHub repo is now the source of truth.
 

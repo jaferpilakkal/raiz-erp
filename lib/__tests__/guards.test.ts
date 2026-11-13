@@ -8,14 +8,24 @@ const read = (dir: string) =>
     .map((f) => ({ f, src: readFileSync(join(dir, f), "utf8") }));
 
 describe("no unguarded action (ADR-003)", () => {
-  const PUBLIC = new Set(["loginAction", "logoutAction"]); // no session exists yet / sign-out needs none
+  // no session exists yet / sign-out needs none / the parent form is public by design (ADR-011: honeypot, rate limit, zod)
+  const PUBLIC = new Set(["loginAction", "logoutAction", "submitPublicApplicationAction"]);
+  /** A top-level function's own body: from its declaration to the next top-level declaration. */
+  const body = (src: string, name: string) => {
+    const start = src.search(new RegExp(`\\bfunction ${name}[<(]`)); // generic helpers: function guarded<S>(
+    const rest = src.slice(start + 1).search(/\n(export |async function |function |const |type )/);
+    return src.slice(start, rest === -1 ? undefined : start + 1 + rest);
+  };
   for (const { f, src } of read("lib/actions")) {
+    // local helpers count only if their own body calls authorize(), so removing it there fails every caller
+    const helpers = [...src.matchAll(/^async function (\w+)/gm)]
+      .map((m) => m[1])
+      .filter((h) => /\bauthorize\(/.test(body(src, h)));
+    const guard = new RegExp(`\\b(${["authorize", ...helpers].join("|")})\\(`);
     const names = [...src.matchAll(/export async function (\w+)/g)].map((m) => m[1]);
     for (const name of names.filter((n) => !PUBLIC.has(n))) {
-      it(`${f}: ${name} calls authorize() or guarded()`, () => {
-        const start = src.indexOf(`function ${name}`);
-        const next = src.indexOf("\nexport ", start); // only this function's own body
-        expect(src.slice(start, next === -1 ? undefined : next)).toMatch(/\b(authorize|guarded)\(/);
+      it(`${f}: ${name} calls authorize(), directly or through a local helper that does`, () => {
+        expect(body(src, name)).toMatch(guard);
       });
     }
   }

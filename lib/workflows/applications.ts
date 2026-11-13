@@ -1,0 +1,144 @@
+import { and, eq } from "drizzle-orm";
+import { applicationsCsv } from "@/lib/applications/export";
+import { newReference } from "@/lib/applications/reference";
+import { supabaseAdmin } from "@/lib/auth/supabase";
+import type { AuthUser } from "@/lib/authz";
+import type { Filters } from "@/lib/db/applications";
+import {
+  academicYear,
+  application,
+  area,
+  exportLog,
+  grade,
+  institution,
+  institutionProgram,
+  program,
+} from "@/lib/db/schema";
+import { withActor } from "@/lib/db/with-actor";
+import { processPhoto } from "@/lib/uploads/photo";
+import type { ApplicationInput } from "@/lib/validators/application";
+
+type SubmitError = {
+  code: "no_open_year" | "unavailable" | "too_large" | "not_an_image" | "photo_not_stored";
+  message: string;
+  field?: "photo" | "gradeId" | "areaId";
+};
+export type SubmitResult = { ok: true; id: string; reference: string } | { ok: false; error: SubmitError };
+
+export const photoPathFor = (id: string) => `applications/${id}/photo.jpg`;
+
+const PHOTO_ERROR = {
+  too_large: "The photo is larger than 2 MB. Choose a smaller one.",
+  not_an_image: "The photo must be a JPEG, PNG or WebP image.",
+} as const;
+
+const fail = (code: SubmitError["code"], message: string, field?: SubmitError["field"]): SubmitResult => ({
+  ok: false,
+  error: { code, message, field },
+});
+
+/**
+ * Stores one submitted form, with its photo (re-encoded, then uploaded to the private bucket) when one was sent.
+ * actorId is null for the public form (the audit log then records "system / public_form").
+ * shortcut: a crash between the upload and the commit leaves an orphan photo with no row; the M9 retention job
+ * should sweep `applications/<id>/` folders that have no application.
+ */
+export async function submitApplication(
+  actorId: string | null,
+  source: "public_form" | "manual",
+  input: ApplicationInput,
+  photo: Buffer | null,
+): Promise<SubmitResult> {
+  const id = crypto.randomUUID();
+  const jpeg = photo ? await processPhoto(photo) : null; // decode before opening a transaction
+  if (jpeg && !jpeg.ok) return fail(jpeg.reason, PHOTO_ERROR[jpeg.reason], "photo");
+  const photoPath = jpeg ? photoPathFor(id) : null;
+  let uploaded = false;
+  const removePhoto = async () => {
+    if (uploaded && photoPath) await supabaseAdmin().storage.from("photos").remove([photoPath]);
+  };
+
+  try {
+    const result = await withActor(actorId, source, async (tx): Promise<SubmitResult> => {
+      const [year] = await tx
+        .select({ id: academicYear.id })
+        .from(academicYear)
+        .where(eq(academicYear.isCurrent, true));
+      if (!year) return fail("no_open_year", "Admissions are not open yet.");
+
+      // Institution ⟷ program ⟷ grade (also enforced by composite FKs) and "still active", with a friendly message.
+      const [open] = await tx
+        .select({ id: grade.id })
+        .from(grade)
+        .innerJoin(program, eq(program.id, grade.programId))
+        .innerJoin(
+          institutionProgram,
+          and(eq(institutionProgram.programId, program.id), eq(institutionProgram.institutionId, input.institutionId)),
+        )
+        .innerJoin(institution, eq(institution.id, institutionProgram.institutionId))
+        .where(
+          and(
+            eq(grade.id, input.gradeId),
+            eq(grade.programId, input.programId),
+            eq(grade.isActive, true),
+            eq(program.isActive, true),
+            eq(institution.isActive, true),
+          ),
+        );
+      if (!open) return fail("unavailable", "That grade is not open for admission.", "gradeId");
+      const [zone] = await tx
+        .select({ id: area.id })
+        .from(area)
+        .where(and(eq(area.id, input.areaId), eq(area.isActive, true)));
+      if (!zone) return fail("unavailable", "Choose an area from the list.", "areaId");
+
+      if (jpeg?.ok && photoPath) {
+        const { error } = await supabaseAdmin()
+          .storage.from("photos")
+          .upload(photoPath, jpeg.jpeg, { contentType: "image/jpeg" });
+        if (error) return fail("photo_not_stored", "We could not store the photo. Please try again.", "photo");
+        uploaded = true;
+      }
+
+      const { institutionId, ...rest } = input;
+      for (let attempt = 0; ; attempt++) {
+        const reference = newReference();
+        try {
+          // savepoint: a reference collision must not abort the whole transaction
+          await tx.transaction((sp) =>
+            sp.insert(application).values({
+              ...rest,
+              id,
+              reference,
+              institutionId,
+              academicYearId: year.id,
+              source,
+              submittedByUserId: actorId,
+              photoPath,
+            }),
+          );
+          return { ok: true, id, reference };
+        } catch (e) {
+          const err = e as { code?: string; cause?: { code?: string; constraint_name?: string } };
+          const code = err.code ?? err.cause?.code;
+          const collision = code === "23505" && String(err.cause?.constraint_name ?? "").includes("reference");
+          if (!collision || attempt >= 4) throw e;
+        }
+      }
+    });
+    if (!result.ok) await removePhoto();
+    return result;
+  } catch (e) {
+    await removePhoto();
+    throw e;
+  }
+}
+
+/** The submissions CSV for the caller's institutions, recorded in export_log (who, which filters, how many rows). */
+export async function exportApplications(user: AuthUser, f: Filters): Promise<string> {
+  const { csv, count } = await applicationsCsv(user, f);
+  await withActor(user.id, "export", (tx) =>
+    tx.insert(exportLog).values({ actorUserId: user.id, what: "submissions_csv", filters: f, rowCount: count }),
+  );
+  return csv;
+}

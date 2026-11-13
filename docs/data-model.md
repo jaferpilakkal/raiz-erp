@@ -82,7 +82,7 @@ label is its name plus " fee" unless the name already ends in "fee" ("Books & ac
 - **staff_access**: `user_id`, `institution_id`; PK (both). Super admins need no rows (all institutions).
 
 ### Admission
-- **application**: `id`, `academic_year_id`, `institution_id`, `program_id`, `grade_id`, `admission_type` enum
+- **application**: `id`, `reference` (random, unique, shown to the parent), `academic_year_id`, `institution_id`, `program_id`, `grade_id`, `admission_type` enum
   (`new`, `re_registration`), `status` enum (`submitted`, `needs_info`, `approved`, `rejected`), `source` enum
   (`public_form`, `manual`), `submitted_at`, `submitted_by_user_id` (nullable; manual entry),
   form snapshot columns: `student_name`, `dob`, `gender`, `nationality_state`, `emirates_id`,
@@ -96,6 +96,10 @@ label is its name plus " fee" unless the name already ends in "fee" ("Books & ac
   `reviewed_by`, `decided_at`; `version` int (optimistic concurrency).
   Partial UNIQUE index on `admission_no` WHERE status IN (`submitted`, `needs_info`): two open forms cannot claim one
   number. Composite FKs as for division. Index on (institution_id, status, submitted_at).
+  Built in M3 (`lib/db/schema/admission.ts`): `gender` enum (`girl`, `boy`); CHECKs: `emirates_id` matches
+  `784-YYYY-NNNNNNN-N`, `emirates_id_valid_to` present when an Emirates ID is, `photo_path` is
+  `applications/<uuid>/<file>`; index on (lower(trim(student_name)), dob) for the duplicate flag. The officer columns
+  that reference later tables (`sibling_student_id`, `sibling_verified_*`, `fee_plan_id`) arrive with those tables.
 - **student**: `id`, `admission_no` text UNIQUE (stored upper-cased, trimmed), `full_name`, `dob`, `gender`,
   `nationality_state`, `emirates_id`, `emirates_id_valid_to`, `email`, `mobile`, `whatsapp`, `photo_path`,
   `previous_school`, `completed_class`, `school_country`, `curriculum`, `medical_info`, `area_id`, `villa_details`,
@@ -130,8 +134,12 @@ label is its name plus " fee" unless the name already ends in "fee" ("Books & ac
 ### Audit and documents
 - **change_log**: `id` bigserial, `at`, `actor_user_id` (nullable; null = system/public form), `table_name`,
   `row_id` uuid, `action` enum (`insert`, `update`, `delete`), `old` jsonb, `new` jsonb, `changed_columns` text[],
-  `reason` text (nullable; `unlock` for lock-switch saves). Written **only** by the trigger below. Index (table_name,
-  row_id, at). Never updated or deleted by the application.
+  `reason` text (nullable; `unlock` for lock-switch saves, `public_form` / `manual` for submissions, `export`).
+  Written **only** by the trigger below. Index (table_name, row_id, at). Never updated or deleted by the application.
+- **export_log** (M3): `id`, `at`, `actor_user_id` → user_profile, `what` (`submissions_csv`), `filters` jsonb,
+  `row_count`. One row per staff export (standards §1.6), written through `withActor`, so it is audited as well.
+- **rate_limit** (M3): `key` PK (scope + SHA-256 of the caller), `window_start`, `hits`. Fixed-window counters for
+  the public form; RLS on, not audited (request counters, no personal data). Rows older than a day are deleted on write.
 - **document**: `id`, `enrolment_id`, `kind` enum (`admission_letter`, `id_card`, `ot_card`), `version` int,
   `snapshot` jsonb (everything the template prints, already formatted: names upper-cased, amounts in whole AED,
   discount lines), `content_hash` text, `template_version` text, `generated_at`, `reason` text (`approval`,
@@ -221,6 +229,10 @@ total fee, then one line per discount given; warnings are `percent_over_100` and
 - Photos live in a private Storage bucket under `applications/<id>/` then `students/<id>/`; served by short-lived
   signed URLs from the server.
 - The sibling search endpoint returns only name, grade, institution, admission number and active flag.
+- The "Possible duplicate" flag (M3) compares name + date of birth against every form this year in **any**
+  institution, so an officer can learn that a same-name, same-birthday form exists somewhere they cannot open. This
+  is less than the sibling search already discloses, and catching one child applied to both institutions is the
+  point; pending the client's confirmation (requirements §6 Q15).
 
 ## 9. Open modelling points (decide when the milestone arrives, not before)
 - Whether `document.pdf_path` is populated eagerly at generation or lazily on first download (ADR-008 says lazy).

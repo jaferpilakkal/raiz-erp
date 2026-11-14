@@ -3,7 +3,7 @@
 _Last updated: 14 Nov 2026. Keep this file short; it is read at the start of every session._
 
 ## Phase
-Phase 1 (Admission Portal). **M0–M3 merged; M4 Review and verify in progress (branch `m4-review-verify`).**
+Phase 1 (Admission Portal). **M0–M3 merged; M4 Review and verify built, PR open; M5 Fees and approve is next.**
 
 ## Done
 - Wireframe v1.0 final (11 Nov 2026), client-agreed decision log on screen 13.
@@ -40,13 +40,20 @@ Phase 1 (Admission Portal). **M0–M3 merged; M4 Review and verify in progress (
   [jaferpilakkal/raiz-erp#5](https://github.com/jaferpilakkal/raiz-erp/pull/5) (merge commit `4db2830`) on 13 Nov 2026;
   CI on `main` (incl. `e2e`) green.
 
+- **M4 Review and verify** (14 Nov 2026, branch `m4-review-verify`): Open/Review buttons on screens 2 and 4; screen 5
+  with the form as lock-switch records, officer confirms (grade, type, admission number with next free, date),
+  sibling search across institutions (five fields) and verdict, checks panel (warn only), request info / info
+  received / reject, activity log. `student` and `enrolment` tables now (ADR-015), four fictional seed pupils. An
+  independent review and a security review: findings fixed. Verified: 210 unit, 86 integration, 19 e2e, browser at
+  375 px. Details and M5 hand-over in roadmap notes ("M4", "M4 review fixes").
+
 ## In progress
-- **M4 Review and verify** (screen 5), branch `m4-review-verify`: Open/Review buttons on screens 2 and 4, the review
-  screen as lock-switch records, officer confirms (grade, type, admission number, date), sibling search and verdict,
-  checks panel, request info / reject / info received, activity log.
+- M4 PR (`m4-review-verify` → `main`): waiting for the user's approval (ADR-014 merge flow). After the merge, check
+  the `e2e` job on `main`.
 
 ## Next
-1. **M5 Fees, per-student changes, discounts, approve** (screen 6). See `docs/roadmap.md`.
+1. **M5 Fees, per-student changes, discounts, approve** (screen 6). See `docs/roadmap.md` and the M4 notes' "For M5"
+   list (number lock order, sibling re-check, "Not this child?" at approval).
 2. At go-live (M9): the production fee structure is entered through the masters screens or a one-off data migration;
    `supabase/seed.sql` is local only. Decide at M9.
 
@@ -65,7 +72,8 @@ Phase 1 (Admission Portal). **M0–M3 merged; M4 Review and verify in progress (
    coordinators) change enrolment status. New: Q12, KG re-registration tuition (sheet tabs disagree: 6,000 vs
    5,600; we seed 6,000). New from the M3 review: Q13–Q20 (form rate limit, "expired" Emirates ID, cross-institution
    duplicate flag, required fields, pickup point / country / curriculum lists, local phone numbers, counters and
-   rejected forms, audit copies vs retention). None blocks M4; the bracketed defaults are built.
+   rejected forms, audit copies vs retention). None blocks M4; the bracketed defaults are built. New from M4: Q21 (is "Verified" refused, or only warned, when
+   the sibling is not older and active?).
 4. **Old OneDrive folder** (`Desktop\Projects\RAIZ ERP PROJECT`): keep only the client PDF and wireframe copies, or
    retire it. The GitHub repo is now the source of truth.
 

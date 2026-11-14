@@ -1,11 +1,11 @@
 import "./setup";
 import { and, eq, inArray } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { admissionNo as admissionNoInput } from "@/lib/applications/admission-no";
+import { admissionNo as admissionNoInput, sameChild } from "@/lib/applications/admission-no";
 import { computeChecks } from "@/lib/applications/checks";
 import { db } from "@/lib/db/client";
-import { activityLog, getReview, searchSiblings, suggestAdmissionNo } from "@/lib/db/review";
-import { application, area, changeLog, enrolment, grade, student } from "@/lib/db/schema";
+import { activityLog, getReview, numberOwner, searchSiblings, suggestAdmissionNo } from "@/lib/db/review";
+import { application, area, changeLog, enrolment, grade, institution, student } from "@/lib/db/schema";
 import { applicationInput } from "@/lib/validators/application";
 import { submitApplication } from "@/lib/workflows/applications";
 import {
@@ -328,5 +328,108 @@ describe("sibling search across all institutions, minimal fields (data-model §8
     const t = await submit({ siblingClaimed: "yes", siblingClaimText: "Someone" });
     expect(code(await setSiblingVerdict(OFFICER, t, { verdict: "not_eligible", siblingAdmissionNo: null }))).toBe("ok");
     expect(await row(t)).toMatchObject({ siblingVerdict: "not_eligible", siblingStudentId: null });
+  });
+});
+
+describe("M4 review fixes", () => {
+  it("a re-registration carrying another pupil's number is confirmed with a warning, never linked silently", async () => {
+    // Aisha's number on a younger child of the family (Omar's is held by an earlier test's open form)
+    const u = await submit({ admissionType: "re_registration", claimedAdmissionNo: AISHA, dob: "2019-04-05" });
+    expect(code(await confirm(u, AISHA))).toBe("ok"); // warns only (requirements §4.4)
+    const owner = await numberOwner(AISHA);
+    expect(owner).toEqual({ fullName: "Aisha Rahman", dob: "2014-05-14" });
+    const r = (await getReview(u))!;
+    expect(sameChild(owner!, { fullName: r.studentName, dob: r.dob })).toBe(false);
+    expect(await numberOwner("RZ-1999-999")).toBeNull();
+  });
+
+  it("a sibling verdict on a decided form is refused", async () => {
+    const v = await submit();
+    await rejectApplication(OFFICER, v, { reason: "Applied twice" });
+    expect(code(await setSiblingVerdict(OFFICER, v, { verdict: "not_eligible", siblingAdmissionNo: null }))).toBe(
+      "closed",
+    );
+  });
+
+  it("an unknown area on a section save is a typed error, not a 500", async () => {
+    const w = await submit();
+    expect(
+      await saveApplicationSection(OFFICER, w, {
+        version: (await row(w)).version,
+        areaId: crypto.randomUUID(),
+        villaDetails: "Villa 2",
+      }),
+    ).toMatchObject({ ok: false, error: { code: "invalid", fields: { areaId: expect.any(String) } } });
+  });
+
+  it("an inactive grade is refused on confirm", async () => {
+    const x = await submit();
+    const [g8] = await db().select().from(grade).where(eq(grade.name, "GRADE-8"));
+    await db().update(grade).set({ isActive: false }).where(eq(grade.id, g8.id));
+    try {
+      expect(await confirm(x, await suggestAdmissionNo(YEAR), { gradeId: g8.id })).toMatchObject({
+        ok: false,
+        error: { code: "invalid", fields: { gradeId: expect.any(String) } },
+      });
+    } finally {
+      await db().update(grade).set({ isActive: true }).where(eq(grade.id, g8.id));
+    }
+  });
+
+  it("a save that changes nothing visible leaves no empty activity entry", async () => {
+    const y = await submit();
+    const before = (await activityLog(y)).length;
+    expect(code(await saveApplicationSection(OFFICER, y, { version: (await row(y)).version, motherName: null }))).toBe(
+      "ok",
+    );
+    expect((await row(y)).version).toBe(2); // the save happened (and is in change_log) …
+    expect(await activityLog(y)).toHaveLength(before); // … but shows nothing to read
+  });
+});
+
+describe("new constraints (standards §3)", () => {
+  const omarId = async () => (await db().select().from(student).where(eq(student.admissionNo, OMAR)))[0].id;
+  it("a student has one enrolment per academic year", async () => {
+    const [prev] = await db()
+      .select()
+      .from(enrolment)
+      .where(eq(enrolment.studentId, await omarId()));
+    await expect(
+      db()
+        .insert(enrolment)
+        .values({ ...prev, id: undefined }),
+    ).rejects.toThrow();
+  });
+  it("an enrolment can only name a grade its institution runs", async () => {
+    const [rzg] = await db().select().from(institution).where(eq(institution.shortCode, "RZG"));
+    await expect(
+      db()
+        .insert(enrolment)
+        .values({
+          studentId: await omarId(),
+          academicYearId: YEAR,
+          institutionId: rzg.id,
+          programId: JUNIOR,
+          gradeId: grade3,
+        }),
+    ).rejects.toThrow();
+  });
+  it("a student's admission number is stored upper-cased and trimmed, and unique", async () => {
+    const base = { fullName: `${TAG} Constraint`, dob: "2018-01-01", gender: "boy" as const };
+    await expect(
+      db()
+        .insert(student)
+        .values({ ...base, admissionNo: "rz-2099-001" }),
+    ).rejects.toThrow();
+    await expect(
+      db()
+        .insert(student)
+        .values({ ...base, admissionNo: " RZ-2099-001" }),
+    ).rejects.toThrow();
+    await expect(
+      db()
+        .insert(student)
+        .values({ ...base, admissionNo: OMAR }),
+    ).rejects.toThrow();
   });
 });

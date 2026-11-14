@@ -102,6 +102,15 @@ export async function suggestAdmissionNo(yearId: string, exec: Exec = db()): Pro
   );
 }
 
+/** The student who holds an admission number, if any: shown beside a re-registration's number (ADR-015). */
+export async function numberOwner(no: string) {
+  const [s] = await db()
+    .select({ fullName: student.fullName, dob: student.dob })
+    .from(student)
+    .where(eq(student.admissionNo, no));
+  return s ?? null;
+}
+
 export type NumberConflict = { code: "number_on_student" | "already_enrolled" | "number_taken"; message: string };
 
 /**
@@ -279,15 +288,20 @@ export async function activityLog(id: string) {
     return /^\d{4}-\d{2}-\d{2}$/.test(s) ? formatDate(s) : s;
   };
 
-  return rows.map((r) => {
-    const o = (r.old ?? {}) as Record<string, unknown>;
-    const n = (r.new ?? {}) as Record<string, unknown>;
-    const changes =
-      r.action === "update"
-        ? (r.changedColumns ?? [])
-            .filter((c) => !HIDDEN.has(c))
-            .map((c) => ({ label: label(c), from: show(c, o[c]), to: show(c, n[c]) }))
-        : [];
-    return { at: r.at, action: r.action, reason: r.reason, actorName: r.actorName, changes };
-  });
+  return (
+    rows
+      .map((r) => {
+        const o = (r.old ?? {}) as Record<string, unknown>;
+        const n = (r.new ?? {}) as Record<string, unknown>;
+        const changes =
+          r.action === "update"
+            ? (r.changedColumns ?? [])
+                .filter((c) => !HIDDEN.has(c))
+                .map((c) => ({ label: label(c), from: show(c, o[c]), to: show(c, n[c]) }))
+            : [];
+        return { at: r.at, action: r.action, reason: r.reason, actorName: r.actorName, changes };
+      })
+      // a save that changed only bookkeeping (version, verified-at) has nothing to show
+      .filter((e) => e.action !== "update" || e.changes.length > 0)
+  );
 }

@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { Field, inputClass } from "./Field";
 
 export type GradeChoice = { id: string; programName: string; gradeName: string };
@@ -11,6 +12,8 @@ export function ConfirmFields(p: {
   admissionNo: string;
   admissionDate: string;
   suggestion: string;
+  /** Whose number this is, for a re-registration (rendered by the page). */
+  numberNote?: ReactNode;
   errors?: Record<string, string>;
 }) {
   const bad = (n: string) => (p.errors?.[n] ? true : undefined);
@@ -58,6 +61,7 @@ export function ConfirmFields(p: {
           className={inputClass}
         />
       </Field>
+      {p.numberNote && <p className="-mt-2">{p.numberNote}</p>}
       <p className="-mt-2 text-xs text-neutral-500">
         Re-registration keeps the existing number. For a new admission, next free: <b>{p.suggestion}</b>.
       </p>

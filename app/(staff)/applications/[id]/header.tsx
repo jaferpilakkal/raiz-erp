@@ -4,12 +4,13 @@ import { ReasonAction } from "@/components/ReasonAction";
 import { infoReceivedAction, rejectAction, requestInfoAction } from "@/lib/actions/review";
 import { STATUS_LABEL } from "@/lib/applications/labels";
 import type { Review } from "@/lib/db/review";
+import { OPEN_STATUSES } from "@/lib/workflows/transitions";
 
 const pill = "rounded bg-neutral-100 px-2 py-0.5 text-xs";
 
 /** Screen 5's top bar and tabs: who, where, status, and the workflow buttons (ordinary buttons, not behind the switch). */
 export function ReviewHeader({ review: r, showContinue }: { review: Review; showContinue: boolean }) {
-  const open = r.status === "submitted" || r.status === "needs_info";
+  const open = OPEN_STATUSES.includes(r.status);
   return (
     <>
       <div className="flex flex-wrap items-center gap-2" data-testid="review-top">

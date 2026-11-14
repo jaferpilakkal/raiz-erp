@@ -5,11 +5,13 @@ import { LockSection } from "@/components/LockSection";
 import { OfficerConfirmForm } from "@/components/OfficerConfirmForm";
 import { SiblingCheck } from "@/components/SiblingCheck";
 import { confirmAction, saveConfirmAction, saveSectionAction } from "@/lib/actions/review";
+import { sameChild } from "@/lib/applications/admission-no";
 import { computeChecks } from "@/lib/applications/checks";
 import { today } from "@/lib/db/applications";
 import { db } from "@/lib/db/client";
-import { activeAreas, gradeChoices, numberConflict, suggestAdmissionNo } from "@/lib/db/review";
+import { activeAreas, gradeChoices, numberConflict, numberOwner, suggestAdmissionNo } from "@/lib/db/review";
 import { formatDate } from "@/lib/format";
+import { OPEN_STATUSES } from "@/lib/workflows/transitions";
 import { ReviewHeader } from "./header";
 import { loadReview } from "./load";
 
@@ -39,9 +41,9 @@ const yesNo = (v: boolean) => (v ? "Yes" : "No");
 export default async function ReviewPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const { review: r } = await loadReview(id);
-  const open = r.status === "submitted" || r.status === "needs_info";
+  const open = OPEN_STATUSES.includes(r.status);
   const confirmed = r.admissionNo !== null;
-  const [grades, areas, suggestion] = await Promise.all([
+  const [activeGrades, activeAreaList, suggestion] = await Promise.all([
     gradeChoices(r.institutionId),
     activeAreas(),
     suggestAdmissionNo(r.academicYearId),
@@ -55,6 +57,13 @@ export default async function ReviewPage({ params }: { params: Promise<{ id: str
           formId: r.id,
         })
       : null;
+  // a grade or area switched off since the form came in stays selectable, so a save never changes it silently
+  const grades = activeGrades.some((g) => g.id === r.gradeId)
+    ? activeGrades
+    : [{ id: r.gradeId, programName: r.programName, gradeName: r.gradeName }, ...activeGrades];
+  const areas = activeAreaList.some((a) => a.id === r.areaId)
+    ? activeAreaList
+    : [{ id: r.areaId, name: r.areaName }, ...activeAreaList];
   const checks = computeChecks(r);
   const save = (section: "student" | "father" | "mother" | "school") => saveSectionAction.bind(null, r.id, section);
   const version = <input type="hidden" name="version" value={r.version} />;
@@ -63,10 +72,23 @@ export default async function ReviewPage({ params }: { params: Promise<{ id: str
     grades,
     gradeId: r.gradeId,
     admissionType: r.admissionType,
-    admissionNo: r.admissionNo ?? (r.admissionType === "re_registration" ? (r.claimedAdmissionNo ?? "") : suggestion),
+    admissionNo:
+      r.admissionNo ??
+      (r.admissionType === "re_registration" ? (r.claimedAdmissionNo ?? "").trim().toUpperCase() : suggestion),
     admissionDate: r.admissionDate ?? today(),
     suggestion,
   };
+  // a re-registration keeps the child's own number: say whose it is, and warn when it looks like someone else's (ADR-015)
+  const shownNo = confirmFields.admissionNo;
+  const owner = open && r.admissionType === "re_registration" && shownNo ? await numberOwner(shownNo) : null;
+  const ownerNote = owner && (
+    <span className="text-xs" data-testid="number-owner">
+      On student: {owner.fullName}{" "}
+      {!sameChild(owner, { fullName: r.studentName, dob: r.dob }) && (
+        <span className="rounded bg-yellow-100 px-2 py-0.5 text-yellow-900">Not this child?</span>
+      )}
+    </span>
+  );
   const idValid = r.emiratesIdValidTo !== null && r.emiratesIdValidTo >= today();
 
   const parent = (who: "father" | "mother", title: string) => {
@@ -232,18 +254,20 @@ export default async function ReviewPage({ params }: { params: Promise<{ id: str
                             {conflict ? "Taken" : "Unique"}
                           </span>
                         )}
+                        {ownerNote && <br />}
+                        {ownerNote}
                       </>
                     )}
                   </Val>
                   <Val label="Admission date">{r.admissionDate && formatDate(r.admissionDate)}</Val>
                 </dl>
               }
-              fields={<ConfirmFields {...confirmFields} />}
+              fields={<ConfirmFields {...confirmFields} numberNote={ownerNote} />}
             />
           ) : (
             <section className="rounded border p-4">
               <h2 className="mb-3 font-medium">Officer confirms</h2>
-              <OfficerConfirmForm action={confirmAction.bind(null, r.id)} {...confirmFields} />
+              <OfficerConfirmForm action={confirmAction.bind(null, r.id)} {...confirmFields} numberNote={ownerNote} />
             </section>
           )}
 

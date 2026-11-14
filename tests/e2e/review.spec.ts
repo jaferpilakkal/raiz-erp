@@ -179,6 +179,7 @@ test("a Raiz Global officer finds a Raiz Learning Centre sibling; other staff ca
   for (const email of ["officer.lc@raiz.test", "coordinator@raiz.test"]) {
     await signIn(page, email);
     expect((await page.goto(url))?.status(), email).toBe(404);
+    expect((await page.goto(`${url}/activity`))?.status(), `${email} activity`).toBe(404);
     await signOut(page);
   }
   await signIn(page, "officer.lc@raiz.test");

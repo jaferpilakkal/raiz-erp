@@ -39,6 +39,13 @@ export function LockSection({
   // leaving the page relocks (component unmounts); also relock if the tab is hidden for navigation
   useEffect(() => () => setUnlocked(false), []);
 
+  const open = unlocked && !closed; // a form decided while a section was unlocked shows its record
+
+  // unlocking moves focus to the first field
+  useEffect(() => {
+    if (open) form.current?.querySelector<HTMLElement>("input:not([type=hidden]), select, textarea")?.focus();
+  }, [open]);
+
   // a refusal is shown where the user is looking, and the refused inputs are marked
   useEffect(() => {
     const f = form.current;
@@ -83,7 +90,7 @@ export function LockSection({
             type="button"
             role="switch"
             aria-checked={unlocked}
-            aria-label="Lock"
+            aria-label={`Unlock ${title}`}
             onClick={toggle}
             className="rounded border px-2 py-1 text-sm"
           >
@@ -91,12 +98,15 @@ export function LockSection({
           </button>
         )}
       </div>
-      {unlocked ? (
+      {open ? (
         <form ref={form} onSubmit={submit} className="flex flex-col gap-3">
           {fields}
           {error && (
             <div ref={alert} tabIndex={-1} role="alert" className="text-sm text-red-700">
-              <p>{error.message}</p>
+              <p>
+                {error.message}
+                {error.suggestion && ` Next free now: ${error.suggestion}.`}
+              </p>
               {details.length > 0 && (
                 <ul className="list-disc pl-5">
                   {details.map((m) => (

@@ -130,6 +130,47 @@ describe("crafted ids sent to the server (M3 lesson: scope covers every action)"
   });
 });
 
+describe("crafted bodies (M4 review)", () => {
+  beforeEach(() => {
+    session.user = as("admission_officer", RLC);
+  });
+
+  it("extra keys on a section save are refused; status, scope and number stay untouched", async () => {
+    const before = (await db().select().from(application).where(eq(application.id, lcForm)))[0];
+    const crafted = fd({
+      version: String(before.version),
+      fatherName: "Crafted",
+      status: "approved",
+      institutionId: RZG,
+      admissionNo: "RZ-2027-999",
+    });
+    expect(await actions.saveSectionAction(lcForm, "father", crafted)).toMatchObject({
+      ok: false,
+      error: { code: "invalid" },
+    });
+    const after = (await db().select().from(application).where(eq(application.id, lcForm)))[0];
+    expect(after).toEqual(before);
+  });
+
+  it("a form argument that is not FormData is a typed refusal, not a crash", async () => {
+    const notForm = 42 as unknown as FormData;
+    expect(await actions.requestInfoAction(lcForm, undefined, notForm)).toMatchObject({ ok: false });
+    expect(await actions.saveSectionAction(lcForm, "father", notForm)).toMatchObject({ ok: false });
+  });
+
+  it("a NUL character typed into a field is dropped, not a database error", async () => {
+    const v = (await db().select().from(application).where(eq(application.id, lcForm)))[0].version;
+    const r = await actions.saveSectionAction(
+      lcForm,
+      "father",
+      fd({ version: String(v), fatherName: "Fictional\u0000 Father" }),
+    );
+    expect(r).toEqual({ ok: true });
+    const after = (await db().select().from(application).where(eq(application.id, lcForm)))[0];
+    expect(after.fatherName).toBe("Fictional Father");
+  });
+});
+
 describe("sibling search action (roadmap M4 done means)", () => {
   it("a Raiz Global officer finds a Raiz Learning Centre pupil and gets only the five fields", async () => {
     const r = await actions.searchSiblingsAction("Omar");

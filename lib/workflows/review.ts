@@ -41,6 +41,14 @@ function pgError(e: unknown) {
   return { code: err.cause?.code ?? err.code, constraint: err.cause?.constraint_name ?? err.constraint_name ?? "" };
 }
 
+/**
+ * Serialises everything that may give out one admission number (ADR-015). approveApplication (M5) must call this,
+ * after locking the form row, before it creates a student; bulk approve must lock in a fixed order (sorted numbers).
+ */
+export async function lockAdmissionNo(tx: Tx, no: string) {
+  await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`admission_no:${no}`}))`);
+}
+
 /** Locks the form for the rest of the transaction. */
 async function lockForm(tx: Tx, id: string) {
   const [a] = await tx
@@ -85,8 +93,7 @@ export async function confirmApplication(
       .where(and(eq(grade.id, input.gradeId), eq(grade.isActive, true), eq(program.isActive, true)));
     if (!g) return invalid("gradeId", "Choose a grade this institution runs.");
 
-    // approveApplication (M5) takes the same lock before it creates a student with this number
-    await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`admission_no:${input.admissionNo}`}))`);
+    await lockAdmissionNo(tx, input.admissionNo);
     const refuse = async (c: NumberConflict) =>
       fail(c.code, c.message, {
         fields: { admissionNo: c.message },

@@ -27,7 +27,8 @@ const phone = z
   .pipe(z.string().regex(/^\+[1-9]\d{7,14}$/, phoneText));
 const optPhone = z.preprocess(blank, phone.optional()).transform((v) => v ?? null);
 
-const day = z.iso.date("Enter a valid date");
+/** A calendar date Postgres can store: z.iso.date alone accepts year 0000, which the database refuses. */
+export const day = z.iso.date("Enter a valid date").refine((d) => d >= "0001-01-01", "Enter a valid date");
 
 /** 15 digits starting 784, typed with or without dashes/spaces (a phone's number pad has no dash); stored dashed. */
 const emiratesId = z

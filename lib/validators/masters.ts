@@ -6,13 +6,19 @@ import { z } from "zod";
  */
 export function formToObject(form: FormData): Record<string, unknown> {
   const out: Record<string, unknown> = Object.create(null);
-  for (const [key, value] of form) {
-    if (typeof value !== "string" || key.startsWith("$")) continue; // "$ACTION_*" fields are Next.js internals
+  if (!(form instanceof FormData)) return out; // a crafted call: the schema then refuses it, no TypeError
+  for (const [key, raw] of form) {
+    if (typeof raw !== "string" || key.startsWith("$")) continue; // "$ACTION_*" fields are Next.js internals
+    const value = raw.replaceAll("\u0000", ""); // Postgres text cannot hold NUL
     const path = key.split(".");
     if (path.some((p) => p === "__proto__" || p === "constructor" || p === "prototype")) continue;
-    let node = out;
-    for (const p of path.slice(0, -1)) node = (node[p] ??= Object.create(null)) as Record<string, unknown>;
-    node[path.at(-1)!] = value;
+    let node: unknown = out;
+    for (const p of path.slice(0, -1)) {
+      if (typeof node !== "object" || node === null) break;
+      node = (node as Record<string, unknown>)[p] ??= Object.create(null);
+    }
+    // "version" and "version.x" in one crafted form: the clash is dropped (the schema refuses the rest), no TypeError
+    if (typeof node === "object" && node !== null) (node as Record<string, unknown>)[path.at(-1)!] = value;
   }
   return out;
 }

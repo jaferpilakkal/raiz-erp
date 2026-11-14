@@ -121,6 +121,9 @@ export default async function SubmissionsPage({
               <th className="p-1">Transport</th>
               <th className="p-1">Status</th>
               <th className="p-1">Flags</th>
+              <th className="p-1">
+                <span className="sr-only">Open</span>
+              </th>
             </tr>
           </thead>
           <tbody>
@@ -137,18 +140,32 @@ export default async function SubmissionsPage({
                 <td className="p-1">
                   <FlagTags flags={r.flags} />
                 </td>
+                <td className="p-1 text-right">
+                  {/* the wireframe: Review for a form waiting on the officer, Open for the rest */}
+                  <Link
+                    href={`/applications/${r.id}`}
+                    aria-label={`${r.status === "submitted" ? "Review" : "Open"} ${r.studentName}`}
+                    className={
+                      r.status === "submitted"
+                        ? "rounded bg-black px-2 py-0.5 text-white"
+                        : "rounded border px-2 py-0.5"
+                    }
+                  >
+                    {r.status === "submitted" ? "Review" : "Open"}
+                  </Link>
+                </td>
               </tr>
             ))}
             {!rows.length && (
               <tr>
-                <td colSpan={9} className="p-3 text-neutral-500">
+                <td colSpan={10} className="p-3 text-neutral-500">
                   No forms match.
                 </td>
               </tr>
             )}
             {rows.length === LIST_CAP && (
               <tr>
-                <td colSpan={9} className="p-3 text-neutral-500">
+                <td colSpan={10} className="p-3 text-neutral-500">
                   Showing the newest {LIST_CAP} forms. Narrow the filters, or export to get every row.
                 </td>
               </tr>

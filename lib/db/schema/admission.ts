@@ -1,6 +1,7 @@
 import { sql } from "drizzle-orm";
 import {
   boolean,
+  check,
   date,
   foreignKey,
   index,
@@ -9,8 +10,10 @@ import {
   pgTable,
   text,
   timestamp,
+  unique,
   uniqueIndex,
   uuid,
+  type AnyPgColumn,
 } from "drizzle-orm/pg-core";
 import { userProfile } from "./access";
 import { academicYear, area, grade, institution, institutionProgram } from "./masters";
@@ -20,6 +23,63 @@ export const applicationStatus = pgEnum("application_status", ["submitted", "nee
 export const applicationSource = pgEnum("application_source", ["public_form", "manual"]);
 export const siblingVerdict = pgEnum("sibling_verdict", ["verified", "not_eligible"]);
 export const gender = pgEnum("gender", ["girl", "boy"]);
+export const studentStatus = pgEnum("student_status", ["active", "withdrawn", "alumni"]);
+export const enrolmentStatus = pgEnum("enrolment_status", ["approved", "enrolled", "completed", "withdrawn"]);
+
+/** Upper-cased and trimmed, so case or spaces cannot slip a second copy of a number past a unique index (ADR-015). */
+const normalised = (c: AnyPgColumn) => sql`${c} = upper(btrim(${c}))`;
+
+/**
+ * A person, with one admission number for life (data-model §3). M4 has the columns the sibling search and the number
+ * rule read; approval (M5) adds the rest. No M4 workflow creates a student (ADR-007, ADR-015).
+ */
+export const student = pgTable(
+  "student",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    admissionNo: text("admission_no").notNull().unique(),
+    fullName: text("full_name").notNull(),
+    dob: date("dob").notNull(),
+    gender: gender("gender").notNull(),
+    status: studentStatus("status").notNull().default("active"),
+    version: integer("version").notNull().default(1),
+  },
+  (t) => [check("student_admission_no_normalised", normalised(t.admissionNo))],
+);
+
+/** One academic year of a student: grade, institution, status. M5 adds the approval and fee plan columns, M7 the division. */
+export const enrolment = pgTable(
+  "enrolment",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    studentId: uuid("student_id")
+      .notNull()
+      .references(() => student.id),
+    academicYearId: uuid("academic_year_id")
+      .notNull()
+      .references(() => academicYear.id),
+    institutionId: uuid("institution_id")
+      .notNull()
+      .references(() => institution.id),
+    programId: uuid("program_id").notNull(),
+    gradeId: uuid("grade_id").notNull(),
+    status: enrolmentStatus("status").notNull().default("approved"),
+    version: integer("version").notNull().default(1),
+  },
+  (t) => [
+    unique("enrolment_student_year").on(t.studentId, t.academicYearId),
+    foreignKey({
+      name: "enrolment_institution_program_fk",
+      columns: [t.institutionId, t.programId],
+      foreignColumns: [institutionProgram.institutionId, institutionProgram.programId],
+    }),
+    foreignKey({
+      name: "enrolment_grade_program_fk",
+      columns: [t.gradeId, t.programId],
+      foreignColumns: [grade.id, grade.programId],
+    }),
+  ],
+);
 
 /** One submitted admission form (docs/data-model.md §3). The form snapshot is complete; officer columns are partial. */
 export const application = pgTable(
@@ -81,11 +141,13 @@ export const application = pgTable(
     siblingClaimed: boolean("sibling_claimed").notNull(),
     siblingClaimText: text("sibling_claim_text"),
 
-    // officer columns that need no later table; nothing in M3 writes them. sibling_student_id, sibling_verified_* and
-    // fee_plan_id come with the student / fee_plan tables (M4–M6), since they reference them.
+    // officer columns (M4); fee_plan_id comes with the fee_plan table (M5)
     admissionNo: text("admission_no"),
     admissionDate: date("admission_date"),
     siblingVerdict: siblingVerdict("sibling_verdict"),
+    siblingStudentId: uuid("sibling_student_id").references(() => student.id),
+    siblingVerifiedBy: uuid("sibling_verified_by").references(() => userProfile.userId),
+    siblingVerifiedAt: timestamp("sibling_verified_at", { withTimezone: true }),
     needsInfoNote: text("needs_info_note"),
     rejectionReason: text("rejection_reason"),
     reviewedBy: uuid("reviewed_by").references(() => userProfile.userId),
@@ -108,6 +170,9 @@ export const application = pgTable(
       .where(sql`${t.status} in ('submitted', 'needs_info')`),
     index("application_inst_status_submitted").on(t.institutionId, t.status, t.submittedAt),
     index("application_name_dob").on(sql`lower(trim(${t.studentName}))`, t.dob),
+    check("application_admission_no_normalised", normalised(t.admissionNo)),
+    // the form asks for one parent's name; a lock-switch save must not clear both (M4)
+    check("application_parent_named", sql`${t.fatherName} is not null or ${t.motherName} is not null`),
   ],
 );
 

@@ -1,16 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
+import { signIn } from "./helpers";
 
-// Fictional local seed users (supabase/seed.sql). Run after `pnpm db:reset`.
-const PASSWORD = "Test-pass-12345";
 const RLC = "22222222-2222-4222-8222-222222222222";
-
-async function signIn(page: Page, email: string) {
-  await page.goto("/login");
-  await page.fill('input[name="email"]', email);
-  await page.fill('input[name="password"]', PASSWORD);
-  await page.click('button:has-text("Sign in")');
-  await expect(page.getByTestId("dashboard-shell")).toBeVisible();
-}
 
 const section = (page: Page, title: RegExp) =>
   page.locator("section", { has: page.getByRole("heading", { name: title }) });

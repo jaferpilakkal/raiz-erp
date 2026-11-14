@@ -100,10 +100,14 @@ label is its name plus " fee" unless the name already ends in "fee" ("Books & ac
   `784-YYYY-NNNNNNN-N`, `emirates_id_valid_to` present when an Emirates ID is, `photo_path` is
   `applications/<uuid>/<file>`; index on (lower(trim(student_name)), dob) for the duplicate flag. The officer columns
   that reference later tables (`sibling_student_id`, `sibling_verified_*`, `fee_plan_id`) arrive with those tables.
+  M4 adds `sibling_student_id`, `sibling_verified_by`, `sibling_verified_at`, CHECK `admission_no` upper-cased and
+  trimmed, and CHECK father or mother name present (the form already required it; lock-switch saves now could clear it).
 - **student**: `id`, `admission_no` text UNIQUE (stored upper-cased, trimmed), `full_name`, `dob`, `gender`,
   `nationality_state`, `emirates_id`, `emirates_id_valid_to`, `email`, `mobile`, `whatsapp`, `photo_path`,
   `previous_school`, `completed_class`, `school_country`, `curriculum`, `medical_info`, `area_id`, `villa_details`,
   `status` enum (`active`, `withdrawn`, `alumni`), `created_from_application_id`, `version`.
+  Built in M4 (ADR-015) with `id`, `admission_no` (CHECK upper-cased and trimmed), `full_name`, `dob`, `gender`,
+  `status`, `version`; the other columns arrive with M5's approval, which writes them.
 - **guardian**: `id`, `student_id`, `relation` enum (`father`, `mother`), `full_name`, `profession`, `mobile`,
   `whatsapp`, `email`. UNIQUE (student_id, relation). (A table, not columns, because the parent portal later logs
   guardians in.)
@@ -115,6 +119,9 @@ label is its name plus " fee" unless the name already ends in "fee" ("Books & ac
   UNIQUE (student_id, academic_year_id). FK (division_id, institution_id, academic_year_id, grade_id) → division:
   a student can only sit in a division of their own institution, year and grade. Composite FKs to
   institution_program and grade as above.
+  Built in M4 (ADR-015) with `id`, `student_id`, `academic_year_id`, `institution_id`, `program_id`, `grade_id`,
+  `status`, `version`, UNIQUE (student_id, academic_year_id) and the composite FKs; M5 adds the approval columns and
+  `fee_plan_id`, M7 the division columns.
 
 ### Fees
 - **fee_plan**: `id`, `institution_id`, `academic_year_id`, `grade_id`, `admission_type`, `frozen_at` (null while
@@ -186,7 +193,14 @@ transaction (one enrolment per year, so nothing else can keep the student active
   hand-maintained list of "printed fields" — the snapshot builder *is* the list.
 - Fee structure edits never touch any `fee_plan` row (frozen plans are materialised; unfrozen plans recompute on read).
 - Sibling verification requires the sibling to be `active` and older (DOB earlier) at verification time; it stores the
-  verified student id, who verified and when. The 10% discount row is inserted/removed with the verdict.
+  verified student id, who verified and when. The 10% discount row is inserted/removed with the verdict (M5).
+- Admission number (M4, ADR-015): `confirmApplication` locks the form, takes `pg_advisory_xact_lock(hashtext('admission_no:'
+  || no))`, refuses a number on any student for a new admission and, for a re-registration, a student who already has an
+  enrolment in the form's year; the partial unique index refuses a second open form. `approveApplication` takes the same
+  lock before inserting a student. Every other check (Emirates ID past the AY end, duplicate name + DOB, photo, sibling
+  claim) is computed on read and only warns.
+- Status changes (`lib/workflows/transitions.ts`) run as `UPDATE … WHERE status IN (<states that may move there>)`;
+  lock-switch saves add `WHERE version = expected` and require an open form (`submitted`, `needs_info`).
 
 ## 7. Fee engine contract (pure TypeScript, `lib/fees`)
 Input: structure for (institution, year, grade) — tuition new/rereg, applicable fee types with amounts, transport

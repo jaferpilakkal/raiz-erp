@@ -1,0 +1,75 @@
+import { Field, inputClass } from "./Field";
+
+export type GradeChoice = { id: string; programName: string; gradeName: string };
+
+/** The "Officer confirms" inputs (screen 5): used by Continue and, once confirmed, behind the lock switch. */
+export function ConfirmFields(p: {
+  version: number;
+  grades: GradeChoice[];
+  gradeId: string;
+  admissionType: "new" | "re_registration";
+  admissionNo: string;
+  admissionDate: string;
+  suggestion: string;
+  errors?: Record<string, string>;
+}) {
+  const bad = (n: string) => (p.errors?.[n] ? true : undefined);
+  return (
+    <>
+      <input type="hidden" name="version" value={p.version} />
+      <Field label="Program · grade">
+        <select name="gradeId" defaultValue={p.gradeId} aria-invalid={bad("gradeId")} className={inputClass}>
+          {p.grades.map((g) => (
+            <option key={g.id} value={g.id}>
+              {g.programName} · {g.gradeName}
+            </option>
+          ))}
+        </select>
+      </Field>
+      <fieldset className="flex flex-col gap-1 text-sm" aria-invalid={bad("admissionType")}>
+        <legend className="text-neutral-500">Admission type</legend>
+        <div className="flex flex-wrap gap-4">
+          <label className="flex items-center gap-2">
+            <input type="radio" name="admissionType" value="new" defaultChecked={p.admissionType === "new"} />
+            New admission
+          </label>
+          <label className="flex items-center gap-2">
+            <input
+              type="radio"
+              name="admissionType"
+              value="re_registration"
+              defaultChecked={p.admissionType === "re_registration"}
+            />
+            Re-registration
+          </label>
+        </div>
+        <span className="text-xs text-neutral-500">
+          From the form. Re-registration waives the registration fee and uses the re-registration tuition rate.
+        </span>
+      </fieldset>
+      <Field label="Admission number">
+        <input
+          name="admissionNo"
+          defaultValue={p.admissionNo}
+          autoCapitalize="characters"
+          autoComplete="off"
+          spellCheck={false}
+          aria-invalid={bad("admissionNo")}
+          className={inputClass}
+        />
+      </Field>
+      <p className="-mt-2 text-xs text-neutral-500">
+        Re-registration keeps the existing number. For a new admission, next free: <b>{p.suggestion}</b>.
+      </p>
+      <Field label="Admission date">
+        <input
+          type="date"
+          name="admissionDate"
+          defaultValue={p.admissionDate}
+          aria-invalid={bad("admissionDate")}
+          className={inputClass}
+        />
+      </Field>
+    </>
+  );
+}

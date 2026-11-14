@@ -34,7 +34,7 @@ function scopeOf(user: AuthUser): SQL {
   return ids.length ? inArray(application.institutionId, [...ids]) : sql`false`;
 }
 
-const escapeLike = (s: string) => s.replace(/[\\%_]/g, (c) => `\\${c}`);
+export const escapeLike = (s: string) => s.replace(/[\\%_]/g, (c) => `\\${c}`);
 
 function where(user: AuthUser, yearId: string, f: Filters): SQL {
   const c: (SQL | undefined)[] = [scopeOf(user), eq(application.academicYearId, yearId)];
@@ -62,7 +62,8 @@ function where(user: AuthUser, yearId: string, f: Filters): SQL {
   return and(...c)!;
 }
 
-const duplicate = sql<boolean>`exists (
+/** Same name + date of birth on another form this year, any institution (requirements §6 Q15). */
+export const duplicate = sql<boolean>`exists (
   select 1 from application b where b.id <> ${application.id} and b.academic_year_id = ${application.academicYearId}
   and b.dob = ${application.dob} and lower(trim(b.student_name)) = lower(trim(${application.studentName})))`;
 

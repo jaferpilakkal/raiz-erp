@@ -104,3 +104,24 @@ insert into public.area (name) select name from zones;
 insert into public.transport_rate (institution_id, academic_year_id, area_id, monthly_fee)
 select '22222222-2222-4222-8222-222222222222', '33333333-3333-4333-8333-333333333333', a.id, z.monthly
 from zones z join public.area a on a.name = z.name;
+
+-- M4 (ADR-015): fictional pupils already at Raiz (the carry-over of slice 8), so the sibling search and the admission
+-- number rule have students to find. Names are the wireframe's fictional families. Enrolled in AY 2026–2027.
+insert into public.academic_year (id, label, start_date, end_date, is_current) values
+  ('33333333-3333-4333-8333-333333333332', '2026-2027', '2026-09-01', '2027-06-30', false);
+
+insert into public.student (id, admission_no, full_name, dob, gender, status) values
+  ('66666666-6666-4666-8666-666666666601', 'RZ-2023-044', 'Omar Rahman', '2012-02-10', 'boy', 'active'),
+  ('66666666-6666-4666-8666-666666666602', 'RZ-2024-118', 'Aisha Rahman', '2014-05-14', 'girl', 'active'),
+  ('66666666-6666-4666-8666-666666666603', 'RZ-2025-067', 'Riya Menon', '2022-01-20', 'girl', 'active'),
+  ('66666666-6666-4666-8666-666666666604', 'RZ-2022-015', 'Leo Fernandes', '2015-09-03', 'boy', 'withdrawn');
+
+insert into public.enrolment (student_id, academic_year_id, institution_id, program_id, grade_id, status)
+select s.id::uuid, '33333333-3333-4333-8333-333333333332', i.id, g.program_id, g.id, s.status::public.enrolment_status
+from (values ('66666666-6666-4666-8666-666666666601', 'RLC', 'GRADE-9', 'enrolled'),
+             ('66666666-6666-4666-8666-666666666602', 'RLC', 'GRADE-6', 'enrolled'),
+             ('66666666-6666-4666-8666-666666666603', 'RZG', 'KG-1', 'enrolled'),
+             ('66666666-6666-4666-8666-666666666604', 'RLC', 'GRADE-4', 'withdrawn')) s(id, inst, grade, status)
+join public.institution i on i.short_code = s.inst
+join public.institution_program ip on ip.institution_id = i.id
+join public.grade g on g.program_id = ip.program_id and g.name = s.grade;

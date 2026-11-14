@@ -7,7 +7,9 @@ import { authorize } from "@/lib/authz";
 import { inviteInput, loginInput } from "@/lib/validators/auth";
 import { inviteStaff } from "@/lib/workflows/inviteStaff";
 
-export type ActionResult = { ok: true } | { ok: false; error: { code: string; message: string } };
+export type ActionResult =
+  | { ok: true }
+  | { ok: false; error: { code: string; message: string; fields?: Record<string, string>; suggestion?: string } };
 
 export async function loginAction(_prev: ActionResult | undefined, form: FormData): Promise<ActionResult> {
   const parsed = loginInput.safeParse({ email: form.get("email"), password: form.get("password") });

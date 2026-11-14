@@ -1,0 +1,58 @@
+import { ActionForm } from "@/components/ActionForm";
+import { NavTabs } from "@/components/NavTabs";
+import { ReasonAction } from "@/components/ReasonAction";
+import { infoReceivedAction, rejectAction, requestInfoAction } from "@/lib/actions/review";
+import { STATUS_LABEL } from "@/lib/applications/labels";
+import type { Review } from "@/lib/db/review";
+
+const pill = "rounded bg-neutral-100 px-2 py-0.5 text-xs";
+
+/** Screen 5's top bar and tabs: who, where, status, and the workflow buttons (ordinary buttons, not behind the switch). */
+export function ReviewHeader({ review: r, showContinue }: { review: Review; showContinue: boolean }) {
+  const open = r.status === "submitted" || r.status === "needs_info";
+  return (
+    <>
+      <div className="flex flex-wrap items-center gap-2" data-testid="review-top">
+        <h1 className="text-xl font-semibold">{r.studentName}</h1>
+        <span className={pill}>{r.institutionName}</span>
+        <span className={pill}>{r.admissionType === "new" ? "New admission" : "Re-registration"}</span>
+        <span className={pill} data-testid="review-status">
+          {STATUS_LABEL[r.status]}
+        </span>
+        <div className="flex flex-1 flex-wrap justify-end gap-2">
+          {r.status === "submitted" && (
+            <ReasonAction
+              label="Request info"
+              prompt="What is missing?"
+              name="note"
+              action={requestInfoAction.bind(null, r.id)}
+            />
+          )}
+          {r.status === "needs_info" && (
+            <ActionForm action={infoReceivedAction.bind(null, r.id)} submit="Info received" />
+          )}
+          {open && <ReasonAction label="Reject" prompt="Reason" name="reason" action={rejectAction.bind(null, r.id)} />}
+          {open && showContinue && (
+            <button form="officer-confirm" className="rounded bg-black px-3 py-1 text-sm text-white">
+              Continue to fees →
+            </button>
+          )}
+        </div>
+      </div>
+      {r.status === "needs_info" && r.needsInfoNote && (
+        <p className="rounded border border-yellow-300 bg-yellow-50 p-2 text-sm">Info requested: {r.needsInfoNote}</p>
+      )}
+      {r.status === "rejected" && r.rejectionReason && (
+        <p className="rounded border border-red-300 bg-red-50 p-2 text-sm">Rejected: {r.rejectionReason}</p>
+      )}
+      <NavTabs
+        tabs={[
+          [`/applications/${r.id}`, "Details"],
+          [null, "Fees"], // M5
+          [null, "Letter"], // M6
+          [`/applications/${r.id}/activity`, "Activity log"],
+        ]}
+      />
+    </>
+  );
+}

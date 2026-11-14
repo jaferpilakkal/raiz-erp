@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { ActionResult } from "@/lib/actions/auth";
 
 type Props = {
@@ -14,7 +14,11 @@ type Props = {
   /** Called once after the user confirms the unlock, so the caller can record who unlocked. */
   onUnlock?: () => void;
   confirmText?: string;
+  /** A decided record: shown without the switch. */
+  closed?: boolean;
 };
+
+type Failure = Extract<ActionResult, { ok: false }>["error"];
 
 /** Every saved section is a read-only record behind a small unlabelled lock switch. Relocks on save, cancel or leaving. */
 export function LockSection({
@@ -24,13 +28,28 @@ export function LockSection({
   onSave,
   onUnlock,
   confirmText = "Unlock this section? Changes are recorded with your name.",
+  closed = false,
 }: Props) {
   const [unlocked, setUnlocked] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<Failure | null>(null);
+  const form = useRef<HTMLFormElement>(null);
+  const alert = useRef<HTMLDivElement>(null);
 
   // leaving the page relocks (component unmounts); also relock if the tab is hidden for navigation
   useEffect(() => () => setUnlocked(false), []);
+
+  // a refusal is shown where the user is looking, and the refused inputs are marked
+  useEffect(() => {
+    const f = form.current;
+    if (!f) return;
+    for (const el of f.querySelectorAll("[aria-invalid]")) el.removeAttribute("aria-invalid");
+    if (!error) return;
+    for (const name of Object.keys(error.fields ?? {}))
+      for (const el of f.querySelectorAll(`[name="${CSS.escape(name)}"]`)) el.setAttribute("aria-invalid", "true");
+    alert.current?.focus();
+    alert.current?.scrollIntoView({ block: "nearest" });
+  }, [error]);
 
   function relock() {
     setUnlocked(false);
@@ -51,31 +70,41 @@ export function LockSection({
     const result = await onSave(new FormData(e.currentTarget));
     setSaving(false);
     if (result.ok) relock();
-    else setError(result.error.message);
+    else setError(result.error);
   }
 
+  const details = error ? Object.values(error.fields ?? {}).filter((m) => m !== error.message) : [];
   return (
     <section className="rounded border p-4" data-unlocked={unlocked}>
-      <div className="mb-3 flex items-center justify-between">
+      <div className="mb-3 flex items-center justify-between gap-2">
         <h2 className="font-medium">{title}</h2>
-        <button
-          type="button"
-          role="switch"
-          aria-checked={unlocked}
-          aria-label="Lock"
-          onClick={toggle}
-          className="rounded border px-2 py-1 text-sm"
-        >
-          {unlocked ? "🔓" : "🔒"}
-        </button>
+        {!closed && (
+          <button
+            type="button"
+            role="switch"
+            aria-checked={unlocked}
+            aria-label="Lock"
+            onClick={toggle}
+            className="rounded border px-2 py-1 text-sm"
+          >
+            {unlocked ? "🔓" : "🔒"}
+          </button>
+        )}
       </div>
       {unlocked ? (
-        <form onSubmit={submit} className="flex flex-col gap-3">
+        <form ref={form} onSubmit={submit} className="flex flex-col gap-3">
           {fields}
           {error && (
-            <p role="alert" className="text-sm text-red-700">
-              {error}
-            </p>
+            <div ref={alert} tabIndex={-1} role="alert" className="text-sm text-red-700">
+              <p>{error.message}</p>
+              {details.length > 0 && (
+                <ul className="list-disc pl-5">
+                  {details.map((m) => (
+                    <li key={m}>{m}</li>
+                  ))}
+                </ul>
+              )}
+            </div>
           )}
           <div className="flex gap-2">
             <button disabled={saving} className="rounded bg-black px-3 py-1 text-white disabled:opacity-50">

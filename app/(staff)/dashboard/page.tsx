@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { FlagTags } from "@/components/FlagTags";
 import { requireUser } from "@/lib/auth";
 import { visibleInstitutions } from "@/lib/auth/profile";
@@ -54,6 +55,9 @@ export default async function DashboardPage() {
                         <th className="p-1">Type</th>
                         <th className="p-1">Grade</th>
                         <th className="p-1">Flags</th>
+                        <th className="p-1">
+                          <span className="sr-only">Open</span>
+                        </th>
                       </tr>
                     </thead>
                     <tbody>
@@ -66,11 +70,20 @@ export default async function DashboardPage() {
                           <td className="p-1">
                             <FlagTags flags={r.flags} />
                           </td>
+                          <td className="p-1 text-right">
+                            <Link
+                              href={`/applications/${r.id}`}
+                              aria-label={`Open ${r.studentName}`}
+                              className="rounded border px-2 py-0.5"
+                            >
+                              Open
+                            </Link>
+                          </td>
                         </tr>
                       ))}
                       {!queue.length && (
                         <tr>
-                          <td colSpan={5} className="p-2 text-neutral-500">
+                          <td colSpan={6} className="p-2 text-neutral-500">
                             Nothing is waiting for approval.
                           </td>
                         </tr>

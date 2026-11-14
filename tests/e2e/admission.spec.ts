@@ -1,8 +1,8 @@
 import { expect, test, type Page } from "@playwright/test";
 import sharp from "sharp";
+import { fillForm, signIn, signOut } from "./helpers";
 
-// Fictional local seed users (supabase/seed.sql). Run after `pnpm db:reset`.
-const PASSWORD = "Test-pass-12345";
+// Fictional local seed users (supabase/seed.sql), helpers in ./helpers. Run after `pnpm db:reset`.
 const RUN = Date.now().toString(36); // names are unique per run so reruns never collide
 let nth = 0;
 const nextName = (label: string) => `E2E ${RUN} ${label} ${++nth}`;
@@ -11,36 +11,6 @@ const ip = (n: number) => `e2e-${RUN}-${n}`;
 const RLC = "22222222-2222-4222-8222-222222222222"; // Raiz Learning Centre (supabase/seed.sql)
 
 test.describe.configure({ mode: "serial" });
-
-async function signIn(page: Page, email: string) {
-  await page.goto("/login");
-  await page.fill('input[name="email"]', email);
-  await page.fill('input[name="password"]', PASSWORD);
-  await page.click('button:has-text("Sign in")');
-  await expect(page.getByTestId("dashboard-shell")).toBeVisible();
-}
-const signOut = async (page: Page) => {
-  await page.click('button:has-text("Sign out")');
-  await expect(page).toHaveURL(/\/login/);
-};
-
-/** Fills every required field. institution: "Raiz Global" (KG-1) or "Raiz Learning Centre" (GRADE-3). */
-async function fillForm(page: Page, name: string, institution: "Raiz Global" | "Raiz Learning Centre") {
-  await page.locator('select[name="institutionId"]').selectOption({ label: institution });
-  await page
-    .locator('select[name="gradeId"]')
-    .selectOption({ label: institution === "Raiz Global" ? "KG-1" : "GRADE-3" });
-  await page.getByLabel("New admission").check();
-  await page.getByLabel("Name of the student").fill(name);
-  await page.getByLabel("Date of birth").fill("2019-04-05");
-  await page.getByLabel("Gender").selectOption("girl");
-  await page.getByLabel("Nationality & state").fill("Indian, Kerala");
-  await page.getByLabel("Email ID").first().fill("parent@example.com");
-  await page.getByLabel("Mobile number").fill("+971 50 000 0000");
-  await page.getByLabel("Name of the father").fill("Fictional Father");
-  await page.locator('select[name="areaId"]').selectOption({ label: "Baniyas" });
-  await page.getByLabel("Villa details").fill("Villa 1, Street 2");
-}
 
 const png = (w = 600, h = 600) =>
   sharp({ create: { width: w, height: h, channels: 3, background: "#456" } })

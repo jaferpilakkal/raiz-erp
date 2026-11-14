@@ -286,3 +286,29 @@ push workflows). `e2e` therefore runs on every PR, not only on `main`.
 protection (API answers 403 "Upgrade to GitHub Pro"). A self-approval on GitHub is impossible for the PR author, so
 a label carries the approval. Limit: nothing stops a hand merge of a red PR; the workflow rule forbids it. Upgrade
 path: GitHub Pro (about USD 4/month) adds enforced required checks; then switch to native auto-merge.
+
+---
+
+## ADR-015 — M4 creates `student` and `enrolment` ahead of approval; the admission number rule
+**Status:** Accepted · **Date:** 14 Nov 2026
+
+**Context.** M4's sibling search and the "number already on a student" rule read students, and the search shows
+grade and institution, which belong to the enrolment (Student ≠ Enrolment). ADR-007 creates student rows only at
+approval (M5).
+
+**Decision.** M4 creates the `student` and `enrolment` tables with the columns M4 reads (data-model §3); M5 adds the
+columns approval writes, M7 the division columns, as M3 did for the officer columns. No M4 workflow creates a
+student, so ADR-007 stands. The local seed adds fictional existing pupils (the carry-over of slice 8) with an
+enrolment in AY 2026–2027. Admission numbers are stored upper-cased and trimmed (CHECK on both tables).
+The hard stop: an open form's number is unique among open forms (partial unique index); for a new admission it must
+not be on any student; for a re-registration it may be that student's own number, but the student must not already
+have an enrolment in the form's year. The check and the write run under `pg_advisory_xact_lock` on the number, and
+`approveApplication` (M5) takes the same lock before it creates a student, so the cross-table rule cannot race.
+"Next free" is max(`RZ-<start year>-N`) over students and forms of any status, plus one, three digits; a
+suggestion only: a collision returns a typed error with a fresh suggestion. Sibling search returns exactly name,
+admission number, grade, institution and active (latest enrolment); the verdict names the sibling by admission number,
+so the search never hands out ids.
+
+**Alternatives.** Creating the whole `student` / `guardian` / `enrolment` / `fee_plan` set now (M5's schema in M4, with
+nothing to write it); reading grade and institution from the application (wrong for carried-over pupils); a
+trigger comparing `application` with `student` (same race without the lock).

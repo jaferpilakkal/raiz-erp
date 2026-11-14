@@ -1,0 +1,189 @@
+import { expect, test, type Browser, type Page } from "@playwright/test";
+import { fillForm, signIn, signOut } from "./helpers";
+
+// Screen 5 (M4). Forms are submitted through the public form, so every run starts from fresh, fictional data.
+const RUN = Date.now().toString(36);
+let nth = 0;
+const nextName = (label: string) => `E2E ${RUN} Review ${label} ${++nth}`;
+const dubaiToday = () => new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Dubai" });
+
+test.describe.configure({ mode: "serial" });
+
+/** A parent submits a form (own rate-limit window); returns the student's name. */
+async function parentSubmits(browser: Browser, institution: "Raiz Global" | "Raiz Learning Centre", label: string) {
+  const name = nextName(label);
+  const ctx = await browser.newContext({ extraHTTPHeaders: { "x-forwarded-for": `e2e-review-${RUN}-${nth}` } });
+  const page = await ctx.newPage();
+  await page.goto("/apply");
+  await fillForm(page, name, institution);
+  await page.getByRole("button", { name: "Submit admission form" }).click();
+  await expect(page.getByTestId("reference")).toBeVisible();
+  await ctx.close();
+  return name;
+}
+
+/** Opens a form from the submissions list (the Review / Open button); returns its URL. */
+async function openFromList(page: Page, name: string, button: "Review" | "Open" = "Review") {
+  await page.goto(`/submissions?q=${encodeURIComponent(name)}`);
+  await page.getByRole("link", { name: `${button} ${name}` }).click();
+  await expect(page.getByRole("heading", { name, level: 1 })).toBeVisible();
+  return page.url();
+}
+
+const section = (page: Page, title: string) =>
+  page.locator("section", { has: page.getByRole("heading", { name: title, exact: true }) });
+const continueToFees = (page: Page) => page.getByRole("button", { name: "Continue to fees →" }).click();
+
+test("the officer opens a form from the queue, confirms it, and a correction behind the switch is logged and relocks", async ({
+  page,
+  browser,
+}) => {
+  const name = await parentSubmits(browser, "Raiz Learning Centre", "Queue");
+  page.on("dialog", (d) => d.accept()); // "Unlock this section?"
+  await signIn(page, "officer.lc@raiz.test");
+
+  await page
+    .getByTestId("awaiting")
+    .getByRole("link", { name: `Open ${name}` })
+    .click();
+  await expect(page.getByRole("heading", { name, level: 1 })).toBeVisible();
+  await expect(page.getByTestId("review-status")).toHaveText("Submitted");
+
+  // Officer confirms: next free number and today's date (Asia/Dubai) are offered; Continue saves them
+  const confirm = section(page, "Officer confirms");
+  await expect(confirm.getByLabel("Admission number")).toHaveValue(/^RZ-2027-\d{3,}$/);
+  await expect(confirm.getByLabel("Admission date")).toHaveValue(dubaiToday());
+  const no = await confirm.getByLabel("Admission number").inputValue();
+  await continueToFees(page);
+  await expect(page.getByTestId("officer-confirms")).toContainText(no);
+  await expect(page.getByTestId("officer-confirms")).toContainText("Unique");
+  await expect(page.getByRole("button", { name: "Continue to fees →" })).toHaveCount(0);
+  // the checks panel warns (no photo was uploaded) without stopping anything
+  await expect(page.getByTestId("checks").getByRole("row", { name: /Photo uploaded/ })).toContainText("No");
+
+  // a correction behind the lock switch
+  const father = section(page, "Father");
+  await expect(father.getByRole("switch")).toHaveAttribute("aria-checked", "false");
+  await father.getByRole("switch").click();
+  await expect(father.getByRole("switch")).toHaveAttribute("aria-checked", "true");
+  await father.getByLabel("Profession").fill("Engineer");
+  await father.getByRole("button", { name: "Save" }).click();
+  await expect(father.getByRole("switch")).toHaveAttribute("aria-checked", "false");
+  await expect(father).toContainText("Engineer");
+  await expect(father.getByRole("textbox")).toHaveCount(0);
+
+  // the activity log has it, with old and new value and who
+  await page.getByRole("link", { name: "Activity log" }).click();
+  const entry = page.getByTestId("activity").getByRole("listitem").filter({ hasText: "Unlocked and changed" });
+  await expect(entry).toContainText("Father's profession: — → Engineer");
+  await expect(entry).toContainText("Demo Officer (Learning Centre)");
+  await expect(page.getByTestId("activity")).toContainText(`Admission number: — → ${no}`);
+  await expect(page.getByTestId("activity")).toContainText("Submitted by the parent");
+  await signOut(page);
+});
+
+test("a duplicate admission number is the one hard stop; a refused save keeps the section unlocked", async ({
+  page,
+  browser,
+}) => {
+  const first = await parentSubmits(browser, "Raiz Learning Centre", "First");
+  const second = await parentSubmits(browser, "Raiz Learning Centre", "Second");
+  page.on("dialog", (d) => d.accept());
+  await signIn(page, "officer.lc@raiz.test");
+
+  await openFromList(page, first);
+  const taken = await section(page, "Officer confirms").getByLabel("Admission number").inputValue();
+  await continueToFees(page);
+  await expect(page.getByTestId("officer-confirms")).toContainText(taken);
+
+  await openFromList(page, second);
+  const number = section(page, "Officer confirms").getByLabel("Admission number");
+  await number.fill(taken);
+  await continueToFees(page);
+  await expect(page.getByTestId("confirm-error")).toContainText("already on another open form");
+  await expect(page.getByTestId("confirm-error")).toContainText("Next free now");
+  await expect(page.getByTestId("confirm-error")).toBeFocused();
+  await expect(number).toHaveAttribute("aria-invalid", "true");
+
+  await number.fill("rz-2023-044"); // a seeded pupil's number, typed in lower case
+  await continueToFees(page);
+  await expect(page.getByTestId("confirm-error")).toContainText("RZ-2023-044 already belongs to a student");
+
+  const fresh = (await page.getByTestId("confirm-error").textContent())!.match(/Next free now: (RZ-\d{4}-\d+)/)![1];
+  await number.fill(fresh);
+  await continueToFees(page);
+  await expect(page.getByTestId("officer-confirms")).toContainText(fresh);
+
+  // a save the server refuses: the section stays unlocked, the field is marked, the message has focus
+  const mother = section(page, "Mother");
+  await mother.getByRole("switch").click();
+  await mother.getByLabel("Mobile").fill("050 000");
+  await mother.getByRole("button", { name: "Save" }).click();
+  await expect(mother.getByRole("alert")).toContainText("country code");
+  await expect(mother.getByRole("alert")).toBeFocused();
+  await expect(mother.getByLabel("Mobile")).toHaveAttribute("aria-invalid", "true");
+  await expect(mother.getByRole("switch")).toHaveAttribute("aria-checked", "true");
+  await mother.getByRole("button", { name: "Cancel" }).click();
+  await expect(mother.getByRole("switch")).toHaveAttribute("aria-checked", "false");
+  await signOut(page);
+});
+
+test("request info, info received, then reject; a decided form shows no switches", async ({ page, browser }) => {
+  const name = await parentSubmits(browser, "Raiz Learning Centre", "Status");
+  await signIn(page, "officer.lc@raiz.test");
+  await openFromList(page, name);
+
+  const ask = page.locator("details", { has: page.locator("summary", { hasText: "Request info" }) });
+  await ask.locator("summary").click(); // opens the note
+  await ask.getByLabel("What is missing?").fill("A copy of the Emirates ID");
+  await ask.getByRole("button", { name: "Request info" }).click();
+  await expect(page.getByTestId("review-status")).toHaveText("Needs info");
+  await expect(page.getByText("Info requested: A copy of the Emirates ID")).toBeVisible();
+
+  await page.getByRole("button", { name: "Info received" }).click();
+  await expect(page.getByTestId("review-status")).toHaveText("Submitted");
+
+  const reject = page.locator("details", { has: page.locator("summary", { hasText: "Reject" }) });
+  await reject.locator("summary").click();
+  await reject.getByLabel("Reason").fill("Applied twice");
+  await reject.getByRole("button", { name: "Reject" }).click();
+  await expect(page.getByTestId("review-status")).toHaveText("Rejected");
+  await expect(page.getByText("Rejected: Applied twice")).toBeVisible();
+  await expect(page.getByRole("switch")).toHaveCount(0);
+  await expect(page.locator("details")).toHaveCount(0); // no Request info / Reject
+  await expect(page.getByRole("button", { name: /Continue|Info received/ })).toHaveCount(0);
+  await signOut(page);
+});
+
+test("a Raiz Global officer finds a Raiz Learning Centre sibling; other staff cannot open the form at all", async ({
+  page,
+  browser,
+}) => {
+  const name = await parentSubmits(browser, "Raiz Global", "Sibling");
+  await signIn(page, "officer@raiz.test"); // Raiz Global only
+  const url = await openFromList(page, name);
+
+  await page.getByLabel("Search all institutions").fill("Omar");
+  await page.getByRole("button", { name: "Search" }).click();
+  const hit = page.getByTestId("sibling-hits").locator("label", { hasText: "RZ-2023-044" });
+  await expect(hit).toContainText("Omar Rahman");
+  await expect(hit).toContainText("GRADE-9 · Raiz Learning Centre");
+  await expect(hit).toContainText("Active");
+  await hit.getByRole("radio").check();
+  await page.getByRole("button", { name: "Verified: apply 10%" }).click();
+  await expect(page.getByTestId("sibling-verdict")).toHaveText("Verified: Omar Rahman (RZ-2023-044)");
+  await expect(page.getByTestId("checks").getByRole("row", { name: /Sibling claim/ })).toContainText("Verified");
+  await signOut(page);
+
+  // out of scope or not an officer: the same 404 as an unknown id
+  for (const email of ["officer.lc@raiz.test", "coordinator@raiz.test"]) {
+    await signIn(page, email);
+    expect((await page.goto(url))?.status(), email).toBe(404);
+    expect((await page.goto(`${url}/activity`))?.status(), `${email} activity`).toBe(404);
+    await signOut(page);
+  }
+  await signIn(page, "officer.lc@raiz.test");
+  expect((await page.goto("/applications/not-a-uuid"))?.status()).toBe(404);
+  expect((await page.goto(`/applications/${crypto.randomUUID()}/activity`))?.status()).toBe(404);
+  await signOut(page);
+});

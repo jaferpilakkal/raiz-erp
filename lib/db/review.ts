@@ -1,0 +1,307 @@
+import { and, asc, desc, eq, getTableColumns, ilike, inArray, like, ne, or, sql } from "drizzle-orm";
+import { nextAdmissionNo } from "@/lib/applications/admission-no";
+import { STATUS_LABEL } from "@/lib/applications/labels";
+import { formatDate } from "@/lib/format";
+import { OPEN_STATUSES } from "@/lib/workflows/transitions";
+import { duplicate, escapeLike } from "./applications";
+import { db, type Db, type Tx } from "./client";
+import {
+  academicYear,
+  application,
+  area,
+  changeLog,
+  enrolment,
+  grade,
+  institution,
+  institutionProgram,
+  program,
+  student,
+  userProfile,
+} from "./schema";
+
+type Exec = Db | Tx;
+
+/** The institution a form belongs to, for authorize(); null for an unknown id. */
+export async function institutionOf(id: string): Promise<string | null> {
+  const [r] = await db()
+    .select({ institutionId: application.institutionId })
+    .from(application)
+    .where(eq(application.id, id));
+  return r?.institutionId ?? null;
+}
+
+/** Everything screen 5 shows for one form. Callers authorize first (institutionOf + authorize). */
+export async function getReview(id: string) {
+  const [r] = await db()
+    .select({
+      ...getTableColumns(application),
+      institutionName: institution.name,
+      programName: program.name,
+      gradeName: grade.name,
+      areaName: area.name,
+      yearEnd: academicYear.endDate,
+      duplicate,
+      siblingName: student.fullName,
+      siblingNo: student.admissionNo,
+    })
+    .from(application)
+    .innerJoin(institution, eq(institution.id, application.institutionId))
+    .innerJoin(program, eq(program.id, application.programId))
+    .innerJoin(grade, eq(grade.id, application.gradeId))
+    .innerJoin(area, eq(area.id, application.areaId))
+    .innerJoin(academicYear, eq(academicYear.id, application.academicYearId))
+    .leftJoin(student, eq(student.id, application.siblingStudentId))
+    .where(eq(application.id, id));
+  if (!r) return null;
+  const { siblingName, siblingNo, ...rest } = r;
+  return { ...rest, sibling: siblingName && siblingNo ? { fullName: siblingName, admissionNo: siblingNo } : null };
+}
+export type Review = NonNullable<Awaited<ReturnType<typeof getReview>>>;
+
+/** "Program · grade" choices for the officer: the active grades of the programs this institution runs. */
+export function gradeChoices(institutionId: string) {
+  return db()
+    .select({ id: grade.id, programName: program.name, gradeName: grade.name })
+    .from(grade)
+    .innerJoin(program, eq(program.id, grade.programId))
+    .innerJoin(
+      institutionProgram,
+      and(eq(institutionProgram.programId, program.id), eq(institutionProgram.institutionId, institutionId)),
+    )
+    .where(and(eq(grade.isActive, true), eq(program.isActive, true)))
+    .orderBy(asc(program.name), asc(grade.sequence));
+}
+
+export function activeAreas() {
+  return db()
+    .select({ id: area.id, name: area.name })
+    .from(area)
+    .where(eq(area.isActive, true))
+    .orderBy(asc(area.name));
+}
+
+/** "Next free" RZ-<start year>-NNN for a year: over students and forms of any status (ADR-015). */
+export async function suggestAdmissionNo(yearId: string, exec: Exec = db()): Promise<string> {
+  const [y] = await exec
+    .select({ start: academicYear.startDate })
+    .from(academicYear)
+    .where(eq(academicYear.id, yearId));
+  const year = Number(y.start.slice(0, 4));
+  const prefix = `RZ-${year}-%`;
+  const onStudents = await exec
+    .select({ n: student.admissionNo })
+    .from(student)
+    .where(like(student.admissionNo, prefix));
+  const onForms = await exec
+    .select({ n: application.admissionNo })
+    .from(application)
+    .where(like(application.admissionNo, prefix));
+  return nextAdmissionNo(
+    year,
+    [...onStudents, ...onForms].map((r) => r.n ?? ""),
+  );
+}
+
+/** The student who holds an admission number, if any: shown beside a re-registration's number (ADR-015). */
+export async function numberOwner(no: string) {
+  const [s] = await db()
+    .select({ fullName: student.fullName, dob: student.dob })
+    .from(student)
+    .where(eq(student.admissionNo, no));
+  return s ?? null;
+}
+
+export type NumberConflict = { code: "number_on_student" | "already_enrolled" | "number_taken"; message: string };
+
+/**
+ * The admission number hard stop (ADR-015). A new admission may not reuse a student's number; a re-registration may
+ * keep its own, unless that student already has an enrolment this year; no two open forms share one. The partial unique
+ * index enforces the last one in the database as well.
+ */
+export async function numberConflict(
+  exec: Exec,
+  f: { no: string; admissionType: "new" | "re_registration"; yearId: string; formId: string },
+): Promise<NumberConflict | null> {
+  const [s] = await exec.select({ id: student.id }).from(student).where(eq(student.admissionNo, f.no));
+  if (s && f.admissionType === "new")
+    return {
+      code: "number_on_student",
+      message: `${f.no} already belongs to a student. A new admission needs a new number.`,
+    };
+  if (s) {
+    const [e] = await exec
+      .select({ id: enrolment.id })
+      .from(enrolment)
+      .where(and(eq(enrolment.studentId, s.id), eq(enrolment.academicYearId, f.yearId)));
+    if (e) return { code: "already_enrolled", message: `The student with ${f.no} is already enrolled this year.` };
+  }
+  const [o] = await exec
+    .select({ id: application.id })
+    .from(application)
+    .where(
+      and(
+        eq(application.admissionNo, f.no),
+        inArray(application.status, [...OPEN_STATUSES]),
+        ne(application.id, f.formId),
+      ),
+    );
+  return o ? { code: "number_taken", message: `${f.no} is already on another open form.` } : null;
+}
+
+/**
+ * Sibling search across all institutions (requirements §2): name, admission number, grade, institution and active,
+ * nothing else (data-model §8). Grade and institution come from the student's latest enrolment.
+ */
+export async function searchSiblings(q: string) {
+  const term = q.trim().slice(0, 80);
+  if (term.length < 2) return [];
+  const pattern = `%${escapeLike(term)}%`;
+  const latest = db()
+    .selectDistinctOn([enrolment.studentId], {
+      studentId: enrolment.studentId,
+      gradeId: enrolment.gradeId,
+      institutionId: enrolment.institutionId,
+    })
+    .from(enrolment)
+    .innerJoin(academicYear, eq(academicYear.id, enrolment.academicYearId))
+    .orderBy(enrolment.studentId, desc(academicYear.startDate))
+    .as("latest");
+  return db()
+    .select({
+      fullName: student.fullName,
+      admissionNo: student.admissionNo,
+      gradeName: grade.name,
+      institutionName: institution.name,
+      active: sql<boolean>`${student.status} = 'active'`,
+    })
+    .from(student)
+    .leftJoin(latest, eq(latest.studentId, student.id))
+    .leftJoin(grade, eq(grade.id, latest.gradeId))
+    .leftJoin(institution, eq(institution.id, latest.institutionId))
+    .where(or(ilike(student.fullName, pattern), ilike(student.admissionNo, pattern)))
+    .orderBy(asc(student.fullName))
+    .limit(10);
+}
+export type SiblingHit = Awaited<ReturnType<typeof searchSiblings>>[number];
+
+// ---- Activity log (ADR-004: read from change_log, diff old / new) ----
+
+const LABEL: Record<string, string> = {
+  status: "Status",
+  admission_type: "Admission type",
+  grade_id: "Grade",
+  program_id: "Program",
+  admission_no: "Admission number",
+  admission_date: "Admission date",
+  sibling_verdict: "Sibling verdict",
+  sibling_student_id: "Sibling",
+  needs_info_note: "Info requested",
+  rejection_reason: "Rejection reason",
+  student_name: "Student name",
+  dob: "Date of birth",
+  nationality_state: "Nationality & state",
+  emirates_id: "Emirates ID",
+  emirates_id_valid_to: "Emirates ID valid to",
+  whatsapp: "WhatsApp",
+  photo_path: "Photo",
+  school_country: "Country of school",
+  medical_info: "Medical information",
+  area_id: "Area",
+  transport_opt_in: "Transport",
+  pickup_point: "Drop / pickup point",
+  claimed_admission_no: "Existing admission number",
+  sibling_claimed: "Elder sibling claimed",
+  sibling_claim_text: "Elder sibling (parent says)",
+};
+for (const [p, who] of [
+  ["father", "Father's"],
+  ["mother", "Mother's"],
+] as const)
+  for (const [c, l] of [
+    ["name", "name"],
+    ["profession", "profession"],
+    ["mobile", "mobile"],
+    ["whatsapp", "WhatsApp"],
+    ["email", "email"],
+  ])
+    LABEL[`${p}_${c}`] = `${who} ${l}`;
+const label = (col: string) => LABEL[col] ?? col.charAt(0).toUpperCase() + col.slice(1).replaceAll("_", " ");
+
+/** Shown by the entry itself (who, when) or bookkeeping. */
+const HIDDEN = new Set(["version", "decided_at", "reviewed_by", "sibling_verified_at", "sibling_verified_by"]);
+
+export const REASON_LABEL: Record<string, string> = {
+  public_form: "Submitted by the parent",
+  manual: "Entered by the office",
+  unlock: "Unlocked and changed",
+  confirm: "Confirmed by the officer",
+  request_info: "Info requested",
+  info_received: "Info received",
+  reject: "Rejected",
+  sibling: "Sibling verdict",
+};
+
+const ENUM_LABEL: Record<string, Record<string, string>> = {
+  status: STATUS_LABEL,
+  admission_type: { new: "New admission", re_registration: "Re-registration" },
+  gender: { girl: "Girl", boy: "Boy" },
+  sibling_verdict: { verified: "Verified", not_eligible: "Not eligible" },
+};
+
+/** The form's audit trail, oldest first, with ids turned into names and each update reduced to old → new. */
+export async function activityLog(id: string) {
+  const rows = await db()
+    .select({
+      at: changeLog.at,
+      action: changeLog.action,
+      reason: changeLog.reason,
+      old: changeLog.old,
+      new: changeLog.new,
+      changedColumns: changeLog.changedColumns,
+      actorName: userProfile.fullName,
+    })
+    .from(changeLog)
+    .leftJoin(userProfile, eq(userProfile.userId, changeLog.actorUserId))
+    .where(and(eq(changeLog.tableName, "application"), eq(changeLog.rowId, id)))
+    .orderBy(asc(changeLog.at), asc(changeLog.id));
+
+  // masters are small; students only those named in this log
+  const names = new Map<string, string>();
+  for (const t of [grade, program, area] as const)
+    for (const r of await db().select({ id: t.id, name: t.name }).from(t)) names.set(r.id, r.name);
+  const studentIds = rows.flatMap((r) =>
+    [r.old, r.new].map((v) => (v as Record<string, unknown> | null)?.sibling_student_id).filter(Boolean),
+  ) as string[];
+  if (studentIds.length)
+    for (const s of await db()
+      .select({ id: student.id, no: student.admissionNo, name: student.fullName })
+      .from(student)
+      .where(inArray(student.id, studentIds)))
+      names.set(s.id, `${s.name} (${s.no})`);
+
+  const show = (col: string, v: unknown): string => {
+    if (v === null || v === undefined || v === "") return "—";
+    if (typeof v === "boolean") return v ? "Yes" : "No";
+    const s = String(v);
+    if (ENUM_LABEL[col]?.[s]) return ENUM_LABEL[col][s];
+    if (names.has(s)) return names.get(s)!;
+    return /^\d{4}-\d{2}-\d{2}$/.test(s) ? formatDate(s) : s;
+  };
+
+  return (
+    rows
+      .map((r) => {
+        const o = (r.old ?? {}) as Record<string, unknown>;
+        const n = (r.new ?? {}) as Record<string, unknown>;
+        const changes =
+          r.action === "update"
+            ? (r.changedColumns ?? [])
+                .filter((c) => !HIDDEN.has(c))
+                .map((c) => ({ label: label(c), from: show(c, o[c]), to: show(c, n[c]) }))
+            : [];
+        return { at: r.at, action: r.action, reason: r.reason, actorName: r.actorName, changes };
+      })
+      // a save that changed only bookkeeping (version, verified-at) has nothing to show
+      .filter((e) => e.action !== "update" || e.changes.length > 0)
+  );
+}

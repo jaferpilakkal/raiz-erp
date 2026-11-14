@@ -1,0 +1,272 @@
+import { and, eq, inArray, sql } from "drizzle-orm";
+import { STATUS_LABEL } from "@/lib/applications/labels";
+import type { Tx } from "@/lib/db/client";
+import { numberConflict, suggestAdmissionNo, type NumberConflict } from "@/lib/db/review";
+import { application, grade, institutionProgram, program, student } from "@/lib/db/schema";
+import { withActor } from "@/lib/db/with-actor";
+import type { ConfirmInput } from "@/lib/validators/review";
+import { APPLICATION_MOVES, fromsOf, OPEN_STATUSES, type ApplicationStatus } from "./transitions";
+
+type ReviewError = {
+  code:
+    | "not_found"
+    | "closed"
+    | "stale"
+    | "status_changed"
+    | "invalid"
+    | NumberConflict["code"]
+    | "sibling_not_found"
+    | "sibling_inactive"
+    | "sibling_not_older";
+  message: string;
+  fields?: Record<string, string>;
+  suggestion?: string;
+};
+export type ReviewResult = { ok: true } | { ok: false; error: ReviewError };
+
+const OK: ReviewResult = { ok: true };
+const MESSAGE: Partial<Record<ReviewError["code"], string>> = {
+  not_found: "This form is not available to you.",
+  closed: "This form has been decided, so it can no longer be changed here.",
+  stale: "Someone else saved this form since you opened it. Reload the page to see their changes.",
+};
+const fail = (code: ReviewError["code"], message = MESSAGE[code] ?? "", more: Partial<ReviewError> = {}) =>
+  ({ ok: false, error: { code, message, ...more } }) as const;
+const invalid = (field: string, message: string) => fail("invalid", message, { fields: { [field]: message } });
+const isOpen = (s: ApplicationStatus) => OPEN_STATUSES.includes(s);
+
+/** Postgres error code and constraint, through postgres.js and drizzle's wrapper. */
+function pgError(e: unknown) {
+  const err = e as { code?: string; constraint_name?: string; cause?: { code?: string; constraint_name?: string } };
+  return { code: err.cause?.code ?? err.code, constraint: err.cause?.constraint_name ?? err.constraint_name ?? "" };
+}
+
+/**
+ * Serialises everything that may give out one admission number (ADR-015). approveApplication (M5) must call this,
+ * after locking the form row, before it creates a student; bulk approve must lock in a fixed order (sorted numbers).
+ */
+export async function lockAdmissionNo(tx: Tx, no: string) {
+  await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`admission_no:${no}`}))`);
+}
+
+/** Locks the form for the rest of the transaction. */
+async function lockForm(tx: Tx, id: string) {
+  const [a] = await tx
+    .select({
+      status: application.status,
+      version: application.version,
+      institutionId: application.institutionId,
+      academicYearId: application.academicYearId,
+      dob: application.dob,
+    })
+    .from(application)
+    .where(eq(application.id, id))
+    .for("update");
+  return a;
+}
+
+/**
+ * Officer confirms: program · grade, admission type, admission number, admission date (screen 5). The number is the
+ * one hard stop (ADR-015); every check of the checks panel only warns, so nothing else is refused here.
+ * reason: "confirm" for Continue, "unlock" for a later change behind the lock switch.
+ */
+export async function confirmApplication(
+  actorId: string,
+  id: string,
+  input: ConfirmInput,
+  reason: "confirm" | "unlock",
+): Promise<ReviewResult> {
+  return withActor(actorId, reason, async (tx) => {
+    const a = await lockForm(tx, id);
+    if (!a) return fail("not_found");
+    if (!isOpen(a.status)) return fail("closed");
+    if (a.version !== input.version) return fail("stale");
+
+    const [g] = await tx
+      .select({ programId: grade.programId })
+      .from(grade)
+      .innerJoin(program, eq(program.id, grade.programId))
+      .innerJoin(
+        institutionProgram,
+        and(eq(institutionProgram.programId, program.id), eq(institutionProgram.institutionId, a.institutionId)),
+      )
+      .where(and(eq(grade.id, input.gradeId), eq(grade.isActive, true), eq(program.isActive, true)));
+    if (!g) return invalid("gradeId", "Choose a grade this institution runs.");
+
+    await lockAdmissionNo(tx, input.admissionNo);
+    const refuse = async (c: NumberConflict) =>
+      fail(c.code, c.message, {
+        fields: { admissionNo: c.message },
+        suggestion: await suggestAdmissionNo(a.academicYearId, tx),
+      });
+    const conflict = await numberConflict(tx, {
+      no: input.admissionNo,
+      admissionType: input.admissionType,
+      yearId: a.academicYearId,
+      formId: id,
+    });
+    if (conflict) return refuse(conflict);
+
+    try {
+      // savepoint: a unique violation must leave the transaction usable for the fresh suggestion
+      await tx.transaction((sp) =>
+        sp
+          .update(application)
+          .set({
+            gradeId: input.gradeId,
+            programId: g.programId,
+            admissionType: input.admissionType,
+            admissionNo: input.admissionNo,
+            admissionDate: input.admissionDate,
+            version: sql`${application.version} + 1`,
+          })
+          .where(eq(application.id, id)),
+      );
+    } catch (e) {
+      const { code, constraint } = pgError(e);
+      if (code !== "23505" || !constraint.includes("admission_no")) throw e;
+      return refuse({ code: "number_taken", message: `${input.admissionNo} is already on another open form.` });
+    }
+    return OK;
+  });
+}
+
+type SectionColumn =
+  | "studentName"
+  | "dob"
+  | "gender"
+  | "nationalityState"
+  | "emiratesId"
+  | "emiratesIdValidTo"
+  | "email"
+  | "mobile"
+  | "whatsapp"
+  | "fatherName"
+  | "fatherProfession"
+  | "fatherMobile"
+  | "fatherWhatsapp"
+  | "fatherEmail"
+  | "motherName"
+  | "motherProfession"
+  | "motherMobile"
+  | "motherWhatsapp"
+  | "motherEmail"
+  | "previousSchool"
+  | "completedClass"
+  | "schoolCountry"
+  | "curriculum"
+  | "medicalInfo"
+  | "areaId"
+  | "villaDetails"
+  | "transportOptIn"
+  | "pickupPoint";
+export type SectionSave = { version: number } & Partial<Pick<typeof application.$inferInsert, SectionColumn>>;
+
+/**
+ * A correction behind the lock switch (data-model §6 saveUnlocked): only an open form, only at the version the officer
+ * opened; the audit entry carries reason "unlock". Documents regenerate from M6 on (refreshDocuments).
+ */
+export async function saveApplicationSection(actorId: string, id: string, input: SectionSave): Promise<ReviewResult> {
+  const { version, ...patch } = input;
+  return withActor(actorId, "unlock", async (tx) => {
+    try {
+      const saved = await tx.transaction((sp) =>
+        sp
+          .update(application)
+          .set({ ...patch, version: sql`${application.version} + 1` })
+          .where(
+            and(
+              eq(application.id, id),
+              eq(application.version, version),
+              inArray(application.status, [...OPEN_STATUSES]),
+            ),
+          )
+          .returning({ id: application.id }),
+      );
+      if (saved.length) return OK;
+    } catch (e) {
+      const { code, constraint } = pgError(e);
+      if (constraint === "application_parent_named") return invalid("fatherName", "Enter the father or mother's name");
+      if (code === "23503" && constraint.includes("area")) return invalid("areaId", "Choose an area from the list.");
+      throw e;
+    }
+    const [cur] = await tx.select({ status: application.status }).from(application).where(eq(application.id, id));
+    return !cur ? fail("not_found") : !isOpen(cur.status) ? fail("closed") : fail("stale");
+  });
+}
+
+/** A status move as one UPDATE … WHERE status IN (states that may move there): a double click cannot apply twice. */
+async function move(
+  actorId: string,
+  id: string,
+  to: ApplicationStatus,
+  reason: string,
+  set: Partial<typeof application.$inferInsert> = {},
+): Promise<ReviewResult> {
+  return withActor(actorId, reason, async (tx) => {
+    const moved = await tx
+      .update(application)
+      .set({ ...set, status: to })
+      .where(and(eq(application.id, id), inArray(application.status, fromsOf(APPLICATION_MOVES, to))))
+      .returning({ id: application.id });
+    if (moved.length) return OK;
+    const [cur] = await tx.select({ status: application.status }).from(application).where(eq(application.id, id));
+    return cur
+      ? fail("status_changed", `This form is ${STATUS_LABEL[cur.status]} now. Reload the page to see it.`)
+      : fail("not_found");
+  });
+}
+
+/** Request info: Submitted → Needs info, with what is missing. The office collects it by phone (requirements §5). */
+export const requestInfo = (actorId: string, id: string, input: { note: string }) =>
+  move(actorId, id, "needs_info", "request_info", { needsInfoNote: input.note });
+
+/** The office has what was missing (recorded behind the lock switch): Needs info → Submitted, back in the queue. */
+export const infoReceived = (actorId: string, id: string) => move(actorId, id, "submitted", "info_received");
+
+export const rejectApplication = (actorId: string, id: string, input: { reason: string }) =>
+  move(actorId, id, "rejected", "reject", {
+    rejectionReason: input.reason,
+    reviewedBy: actorId,
+    decidedAt: new Date(),
+  });
+
+/**
+ * Sibling verdict (requirements §4.4). "Verified" needs a sibling who is active and older (data-model §6); the 10%
+ * discount row follows the verdict once fee plans exist (M5). The sibling is named by admission number, because the
+ * search hands out no ids.
+ */
+export async function setSiblingVerdict(
+  actorId: string,
+  id: string,
+  input: { verdict: "verified" | "not_eligible"; siblingAdmissionNo: string | null },
+): Promise<ReviewResult> {
+  return withActor(actorId, "sibling", async (tx) => {
+    const a = await lockForm(tx, id);
+    if (!a) return fail("not_found");
+    if (!isOpen(a.status)) return fail("closed");
+    const no = input.siblingAdmissionNo;
+    const [sib] = no
+      ? await tx
+          .select({ id: student.id, status: student.status, dob: student.dob })
+          .from(student)
+          .where(eq(student.admissionNo, no))
+      : [];
+    if (no && !sib) return fail("sibling_not_found", `No student has the admission number ${no}.`);
+    if (input.verdict === "verified") {
+      if (!sib) return fail("sibling_not_found", "Search for the sibling and choose them first.");
+      if (sib.status !== "active") return fail("sibling_inactive", "The sibling must be an active student.");
+      if (!(sib.dob < a.dob)) return fail("sibling_not_older", "The sibling must be older than this child.");
+    }
+    await tx
+      .update(application)
+      .set({
+        siblingVerdict: input.verdict,
+        siblingStudentId: sib?.id ?? null,
+        siblingVerifiedBy: actorId,
+        siblingVerifiedAt: new Date(),
+      })
+      .where(eq(application.id, id));
+    return OK;
+  });
+}

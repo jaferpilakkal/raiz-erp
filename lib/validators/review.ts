@@ -1,0 +1,80 @@
+import { z } from "zod";
+import { admissionNo } from "@/lib/applications/admission-no";
+import { applicationFields as f, blank, day } from "./application";
+
+// Every schema here is strict: an unexpected key is refused, never written (standards §1.4).
+const version = z.coerce.number().int().positive().max(2_147_483_647); // the column is an int4
+const text = (what: string) =>
+  z.string({ error: what }).trim().min(1, what).max(1000, "Keep it under 1,000 characters");
+
+/** Officer confirms (screen 5): program · grade, type, admission number, admission date. */
+export const confirmInput = z.strictObject({
+  version,
+  gradeId: z.uuid("Choose a grade"),
+  admissionType: z.enum(["new", "re_registration"], { error: "Choose the admission type" }),
+  admissionNo,
+  admissionDate: day,
+});
+export type ConfirmInput = z.output<typeof confirmInput>;
+
+/** The four locked sections of the form; each saves only its own fields, with the rules the parent's form used. */
+export const sectionInputs = {
+  student: f
+    .pick({
+      studentName: true,
+      dob: true,
+      gender: true,
+      nationalityState: true,
+      emiratesId: true,
+      emiratesIdValidTo: true,
+      email: true,
+      mobile: true,
+      whatsapp: true,
+    })
+    .extend({ version })
+    .strict()
+    .superRefine((d, ctx) => {
+      if (d.emiratesId && !d.emiratesIdValidTo)
+        ctx.addIssue({ code: "custom", path: ["emiratesIdValidTo"], message: "Enter the Emirates ID valid to date" });
+    }),
+  father: f
+    .pick({ fatherName: true, fatherProfession: true, fatherMobile: true, fatherWhatsapp: true, fatherEmail: true })
+    .extend({ version })
+    .strict(),
+  mother: f
+    .pick({ motherName: true, motherProfession: true, motherMobile: true, motherWhatsapp: true, motherEmail: true })
+    .extend({ version })
+    .strict(),
+  school: f
+    .pick({
+      previousSchool: true,
+      completedClass: true,
+      schoolCountry: true,
+      curriculum: true,
+      medicalInfo: true,
+      areaId: true,
+      villaDetails: true,
+      transportOptIn: true,
+      pickupPoint: true,
+    })
+    .extend({ version })
+    .strict()
+    .transform((d) => ({ ...d, pickupPoint: d.transportOptIn ? (d.pickupPoint ?? d.villaDetails) : null })),
+};
+export type Section = keyof typeof sectionInputs;
+
+export const noteInput = z.strictObject({ note: text("Write what is missing") });
+export const reasonInput = z.strictObject({ reason: text("Write the reason") });
+export const noInput = z.strictObject({});
+
+export const verdictInput = z.strictObject({
+  verdict: z.enum(["verified", "not_eligible"], { error: "Choose Verified or Not eligible" }),
+  siblingAdmissionNo: z.preprocess(blank, admissionNo.optional()).transform((v) => v ?? null),
+});
+
+export const siblingQuery = z
+  .string()
+  .trim()
+  .min(2, "Type at least two letters of a name, or an admission number")
+  .max(80)
+  .refine((q) => !q.includes("\u0000"), "Type a name or an admission number");

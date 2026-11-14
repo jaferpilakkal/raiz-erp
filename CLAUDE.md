@@ -64,11 +64,11 @@ Playwright · GitHub Actions · Vercel. Region: Supabase `ap-south-1` (Mumbai), 
 ## Repository map (created at milestone M0 — keep current)
 - `app/(public)/apply` parent admission form, no login · `app/(staff)/…` authenticated portal (dashboard, submissions,
   applications/[id], divisions, students, masters/*) · `app/api/documents/[id]` PDF delivery · `app/api/submissions/export` CSV (audited in `export_log`)
-- `lib/db` drizzle client, `schema/`, `withActor`, `fee-structure` (masters → fee engine) · `lib/auth` Supabase SSR
+- `lib/db` drizzle client, `schema/`, `withActor`, `fee-structure` (masters → fee engine), `applications` (scoped lists), `review` (screen 5 reads, admission number rule, sibling search, activity log) · `lib/auth` Supabase SSR
   helpers, `requireUser`, `profile` (`loadAuthUser`, `visibleInstitutions`) · `lib/authz` `authorize()` and the permission table
-- `lib/fees` pure fee engine, no I/O, golden tests · `lib/workflows` approveApplication, allocateDivision,
-  changeStatus, saveUnlocked · `lib/documents` snapshot builders, PDF templates, `refreshDocuments`
-- `lib/applications` flags (computed on read), CSV export, labels · `lib/uploads` photo hardening (sharp) · `lib/validators` zod schemas shared by form and server · `lib/actions` thin server actions
+- `lib/fees` pure fee engine, no I/O, golden tests · `lib/workflows` `transitions` (state machines), `review`
+  (confirm, lock-switch saves, request info / reject, sibling verdict); later approveApplication, allocateDivision, changeStatus · `lib/documents` snapshot builders, PDF templates, `refreshDocuments`
+- `lib/applications` flags and checks (computed on read), admission number, CSV export, labels · `lib/format` dates · `lib/uploads` photo hardening (sharp) · `lib/validators` zod schemas shared by form and server · `lib/actions` thin server actions
 - `components/` UI incl. `LockSection`, `ActionForm` (workflow buttons), `Field`, `NavTabs` · `supabase/` config, migrations, seed · `tests/` integration + e2e · `docs/`
 
 ## Documentation map

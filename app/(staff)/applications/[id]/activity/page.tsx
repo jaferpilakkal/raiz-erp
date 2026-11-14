@@ -1,0 +1,41 @@
+import { activityLog, REASON_LABEL } from "@/lib/db/review";
+import { formatDateTime } from "@/lib/format";
+import { ReviewHeader } from "../header";
+import { loadReview } from "../load";
+
+/** Screen 5, Activity log tab: the form's change_log, oldest first, each change as old → new (ADR-004). */
+export default async function ActivityPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const { review } = await loadReview(id);
+  const entries = await activityLog(review.id);
+  return (
+    <div className="grid gap-4">
+      <ReviewHeader review={review} showContinue={false} />
+      <ol className="grid gap-2 text-sm" data-testid="activity">
+        {entries.map((e, i) => (
+          <li key={i} className="rounded border p-3">
+            <div className="flex flex-wrap justify-between gap-2">
+              <span className="font-medium">
+                {REASON_LABEL[e.reason ?? ""] ?? (e.action === "insert" ? "Created" : "Changed")}
+              </span>
+              <span className="text-neutral-500">
+                {e.actorName ?? (e.reason === "public_form" ? "Parent (public form)" : "System")} ·{" "}
+                {formatDateTime(e.at)}
+              </span>
+            </div>
+            {e.changes.length > 0 && (
+              <ul className="mt-2 grid gap-1">
+                {e.changes.map((c) => (
+                  <li key={c.label}>
+                    <span className="text-neutral-500">{c.label}:</span> <s className="text-neutral-500">{c.from}</s> →{" "}
+                    {c.to}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </li>
+        ))}
+      </ol>
+    </div>
+  );
+}

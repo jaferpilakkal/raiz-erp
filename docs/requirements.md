@@ -204,6 +204,14 @@ Added by engineering (12 Nov 2026):
   tuition, fee types with amounts and transport zones, only for grades the target runs; it never overwrites. A blank
   fee box means "—" (the fee type does not apply to that grade). The fee rules panel is shown read-only: the rules are
   fixed in the fee engine. A super admin cannot change their own role.
+- Review (M4): "Continue to fees →" saves the officer's confirmation (program · grade, type, admission number, date);
+  status stays Submitted. Before the first Continue those four are inputs; afterwards they are a locked record behind
+  the switch like every other section. A rejected form releases its admission number, but "next free" never offers it
+  again. Admission numbers are upper-cased; letters, digits, "-" and "/" are accepted (legacy formats). Request info
+  needs a note and Reject a reason. "Info received" moves a Needs info form back to Submitted (its place in the
+  queue is its original submission time). The Emirates ID check warns "Not given" when there is no ID. The sibling
+  search matches a name or admission number (at least two characters, ten rows at most); grade and institution are
+  the pupil's latest enrolment.
 
 ## 6. Open questions
 For the client (ask at the v1.0 review; defaults in brackets are what we build until answered):
@@ -243,6 +251,11 @@ Raised at the M3 review (13 Nov 2026); the bracketed default is what M3 builds:
     [default]. The wireframe's figures add up as if all three counted every form.
 20. Retention (Q10): the audit log keeps a full copy of every application for good, so purging rejected
     applications after 12 months would leave their details there. Purge the audit copies too, or keep them?
+
+Raised at M4 (14 Nov 2026):
+21. Sibling verdict: "Verified: apply 10%" is refused unless the chosen sibling is an active student and older than
+    the child [default, data-model §6]. The wireframe says "checked by hand at approval": should the office be able
+    to record Verified anyway (a warning instead of a refusal)?
 
 For the user (engineering): see `docs/status.md` → Decisions pending.
 

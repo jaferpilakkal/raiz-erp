@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, type ReactNode } from "react";
+import { useActionState, useEffect, useRef, type ReactNode } from "react";
 import type { ActionResult } from "@/lib/actions/auth";
 
 /** A form for an ordinary workflow button (not behind the lock switch) that shows the action's result. */
@@ -14,6 +14,8 @@ export function ActionForm({
   children?: ReactNode;
 }) {
   const [state, run, pending] = useActionState(action, undefined);
+  const alert = useRef<HTMLParagraphElement>(null);
+  useEffect(() => alert.current?.focus(), [state]); // a refusal takes focus, so it is heard and seen
   return (
     <form action={run} className="flex flex-wrap items-center gap-2 text-sm">
       {children}
@@ -21,7 +23,7 @@ export function ActionForm({
         {submit}
       </button>
       {state?.ok === false && (
-        <p role="alert" className="text-red-700">
+        <p ref={alert} tabIndex={-1} role="alert" className="text-red-700">
           {state.error.message}
         </p>
       )}

@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 /** Form field names, shared by the form component and the server (one source of truth). */
-const blank = (v: unknown) => (typeof v === "string" && v.trim() === "" ? undefined : v);
+export const blank = (v: unknown) => (typeof v === "string" && v.trim() === "" ? undefined : v);
 const id = z.string().uuid("Choose an option");
 const text = (max: number, what = "This field") =>
   z
@@ -27,7 +27,8 @@ const phone = z
   .pipe(z.string().regex(/^\+[1-9]\d{7,14}$/, phoneText));
 const optPhone = z.preprocess(blank, phone.optional()).transform((v) => v ?? null);
 
-const day = z.iso.date("Enter a valid date");
+/** A calendar date Postgres can store: z.iso.date alone accepts year 0000, which the database refuses. */
+export const day = z.iso.date("Enter a valid date").refine((d) => d >= "0001-01-01", "Enter a valid date");
 
 /** 15 digits starting 784, typed with or without dashes/spaces (a phone's number pad has no dash); stored dashed. */
 const emiratesId = z
@@ -38,7 +39,8 @@ const emiratesId = z
 
 const email = z.preprocess(blank, z.email("Enter a valid email").max(200).optional()).transform((v) => v ?? null);
 
-const base = z.object({
+/** The form's fields, one rule each; the review screen's lock-switch sections pick from these (M4). */
+export const applicationFields = z.object({
   institutionId: id,
   programId: id,
   gradeId: id,
@@ -88,7 +90,7 @@ const sameAsMobile = (v: unknown) =>
   v && typeof v === "object" && (v as Record<string, unknown>).whatsappSame === "on" ? { ...v, whatsapp: "" } : v;
 
 export const applicationInput = z
-  .preprocess(sameAsMobile, base)
+  .preprocess(sameAsMobile, applicationFields)
   .superRefine((d, ctx) => {
     const add = (path: string, message: string) => ctx.addIssue({ code: "custom", path: [path], message });
     if (d.emiratesId && !d.emiratesIdValidTo) add("emiratesIdValidTo", "Enter the Emirates ID valid to date");

@@ -1,0 +1,54 @@
+import { describe, expect, it } from "vitest";
+import {
+  APPLICATION_MOVES,
+  canMove,
+  ENROLMENT_MOVES,
+  fromsOf,
+  OPEN_STATUSES,
+  STUDENT_MOVES,
+} from "@/lib/workflows/transitions";
+
+// Written out independently of the module, from docs/data-model.md §4 and requirements §3.
+const ALLOWED = {
+  application: [
+    "submitted>needs_info",
+    "submitted>approved",
+    "submitted>rejected",
+    "needs_info>submitted",
+    "needs_info>approved",
+    "needs_info>rejected",
+  ],
+  enrolment: ["approved>enrolled", "approved>withdrawn", "enrolled>completed", "enrolled>withdrawn"],
+  student: ["active>withdrawn", "active>alumni", "withdrawn>active"],
+};
+const MACHINES = { application: APPLICATION_MOVES, enrolment: ENROLMENT_MOVES, student: STUDENT_MOVES };
+
+describe("state machines (data-model §4), every pair", () => {
+  for (const [name, moves] of Object.entries(MACHINES)) {
+    const states = Object.keys(moves) as (keyof typeof moves)[];
+    for (const from of states)
+      for (const to of states) {
+        const allowed = ALLOWED[name as keyof typeof ALLOWED].includes(`${String(from)}>${String(to)}`);
+        it(`${name}: ${String(from)} → ${String(to)} is ${allowed ? "allowed" : "refused"}`, () => {
+          expect(canMove(moves as Record<string, readonly string[]>, String(from), String(to))).toBe(allowed);
+        });
+      }
+  }
+
+  it("covers every status of each enum", () => {
+    expect(Object.keys(APPLICATION_MOVES).sort()).toEqual(["approved", "needs_info", "rejected", "submitted"]);
+    expect(Object.keys(ENROLMENT_MOVES).sort()).toEqual(["approved", "completed", "enrolled", "withdrawn"]);
+    expect(Object.keys(STUDENT_MOVES).sort()).toEqual(["active", "alumni", "withdrawn"]);
+  });
+
+  it("fromsOf gives the WHERE clause of a status update", () => {
+    expect(fromsOf(APPLICATION_MOVES, "needs_info")).toEqual(["submitted"]);
+    expect(fromsOf(APPLICATION_MOVES, "submitted")).toEqual(["needs_info"]);
+    expect(fromsOf(APPLICATION_MOVES, "rejected").sort()).toEqual(["needs_info", "submitted"]);
+    expect(fromsOf(ENROLMENT_MOVES, "enrolled")).toEqual(["approved"]);
+  });
+
+  it("open forms are the ones that can still be decided", () => {
+    expect([...OPEN_STATUSES].sort()).toEqual(fromsOf(APPLICATION_MOVES, "approved").sort());
+  });
+});

@@ -1,0 +1,36 @@
+import type { applicationStatus, enrolmentStatus, studentStatus } from "@/lib/db/schema";
+
+export type ApplicationStatus = (typeof applicationStatus.enumValues)[number];
+export type EnrolmentStatus = (typeof enrolmentStatus.enumValues)[number];
+export type StudentStatus = (typeof studentStatus.enumValues)[number];
+
+/**
+ * The state machines of docs/data-model.md §4. `approved` (application) and `enrolled` (enrolment) are reached only
+ * through approveApplication and allocateDivision; a generic status change must never offer them.
+ */
+export const APPLICATION_MOVES: Record<ApplicationStatus, readonly ApplicationStatus[]> = {
+  submitted: ["needs_info", "approved", "rejected"],
+  needs_info: ["submitted", "approved", "rejected"], // back to submitted: the office received the info (requirements §5)
+  approved: [],
+  rejected: [],
+};
+export const ENROLMENT_MOVES: Record<EnrolmentStatus, readonly EnrolmentStatus[]> = {
+  approved: ["enrolled", "withdrawn"],
+  enrolled: ["completed", "withdrawn"],
+  completed: [],
+  withdrawn: [],
+};
+export const STUDENT_MOVES: Record<StudentStatus, readonly StudentStatus[]> = {
+  active: ["withdrawn", "alumni"],
+  withdrawn: ["active"],
+  alumni: [],
+};
+
+/** Forms still being reviewed: the lock switch saves and the review actions apply only to these. */
+export const OPEN_STATUSES: readonly ApplicationStatus[] = ["submitted", "needs_info"];
+
+export const canMove = <S extends string>(moves: Record<S, readonly S[]>, from: S, to: S) => moves[from].includes(to);
+
+/** The states from which `to` may be reached: the `WHERE status IN (…)` of a status update. */
+export const fromsOf = <S extends string>(moves: Record<S, readonly S[]>, to: S) =>
+  (Object.keys(moves) as S[]).filter((from) => moves[from].includes(to));

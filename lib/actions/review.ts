@@ -1,0 +1,114 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { z } from "zod";
+import { requireUser } from "@/lib/auth";
+import { authorize, type Action } from "@/lib/authz";
+import { institutionOf, searchSiblings, type SiblingHit } from "@/lib/db/review";
+import { formToObject } from "@/lib/validators/masters";
+import {
+  confirmInput,
+  noInput,
+  noteInput,
+  reasonInput,
+  sectionInputs,
+  siblingQuery,
+  verdictInput,
+  type Section,
+} from "@/lib/validators/review";
+import {
+  confirmApplication,
+  infoReceived,
+  rejectApplication,
+  requestInfo,
+  saveApplicationSection,
+  setSiblingVerdict,
+  type ReviewResult,
+} from "@/lib/workflows/review";
+import type { ActionResult } from "./auth";
+
+// Unknown, malformed and out-of-scope ids get the same answer, so a crafted id tells the caller nothing.
+const NOT_FOUND: ActionResult = {
+  ok: false,
+  error: { code: "not_found", message: "This form is not available to you." },
+};
+
+function invalid(error: z.ZodError): ActionResult {
+  const fields: Record<string, string> = {};
+  for (const i of error.issues) fields[String(i.path[0])] ??= i.message;
+  const message = error.issues.length === 1 ? error.issues[0].message : "Please check the highlighted fields.";
+  return { ok: false, error: { code: "invalid", message, fields } };
+}
+
+/** validate → authorize against the form's own institution → one workflow → typed result (ADR-003). */
+async function guarded<S extends z.ZodType>(
+  action: Action,
+  id: unknown,
+  schema: S,
+  input: unknown,
+  workflow: (actorId: string, id: string, data: z.output<S>) => Promise<ReviewResult>,
+): Promise<ActionResult> {
+  const formId = z.uuid().safeParse(id);
+  if (!formId.success) return NOT_FOUND;
+  const parsed = schema.safeParse(input);
+  if (!parsed.success) return invalid(parsed.error);
+  const user = await requireUser();
+  const institutionId = await institutionOf(formId.data);
+  if (!institutionId || !authorize(user, action, { institutionId }).ok) return NOT_FOUND;
+  const result = await workflow(user.id, formId.data, parsed.data);
+  if (result.ok) {
+    revalidatePath(`/applications/${formId.data}`, "layout");
+    revalidatePath("/dashboard");
+    revalidatePath("/submissions");
+  }
+  return result;
+}
+
+/** "Continue to fees →": the first confirmation of program · grade, type, admission number and date. */
+export async function confirmAction(id: string, _prev: ActionResult | undefined, form: FormData) {
+  return guarded("application.review", id, confirmInput, formToObject(form), (a, i, d) =>
+    confirmApplication(a, i, d, "confirm"),
+  );
+}
+
+/** The same record, changed later behind its lock switch. */
+export async function saveConfirmAction(id: string, form: FormData) {
+  return guarded("application.review", id, confirmInput, formToObject(form), (a, i, d) =>
+    confirmApplication(a, i, d, "unlock"),
+  );
+}
+
+/** One of the four locked sections of the form (student, father, mother, previous school · medical · residence). */
+export async function saveSectionAction(id: string, section: Section, form: FormData) {
+  const schema = Object.hasOwn(sectionInputs, section) ? sectionInputs[section] : null; // a bound arg is client data
+  if (!schema) return { ok: false, error: { code: "invalid", message: "Unknown section." } } satisfies ActionResult;
+  return guarded("application.unlock.details", id, schema, formToObject(form), saveApplicationSection);
+}
+
+export async function requestInfoAction(id: string, _prev: ActionResult | undefined, form: FormData) {
+  return guarded("application.review", id, noteInput, formToObject(form), requestInfo);
+}
+
+export async function infoReceivedAction(id: string, _prev: ActionResult | undefined, form: FormData) {
+  return guarded("application.review", id, noInput, formToObject(form), (a, i) => infoReceived(a, i));
+}
+
+export async function rejectAction(id: string, _prev: ActionResult | undefined, form: FormData) {
+  return guarded("application.approve", id, reasonInput, formToObject(form), rejectApplication);
+}
+
+export async function siblingVerdictAction(id: string, _prev: ActionResult | undefined, form: FormData) {
+  return guarded("application.review", id, verdictInput, formToObject(form), setSiblingVerdict);
+}
+
+/** Sibling search across every institution; returns only the five fields (data-model §8). */
+export async function searchSiblingsAction(
+  q: string,
+): Promise<{ ok: true; hits: SiblingHit[] } | { ok: false; error: { code: string; message: string } }> {
+  const parsed = siblingQuery.safeParse(q);
+  if (!parsed.success) return { ok: false, error: { code: "invalid", message: parsed.error.issues[0].message } };
+  const user = await requireUser();
+  const auth = authorize(user, "sibling.search");
+  if (!auth.ok) return { ok: false, error: { code: auth.error.code, message: "You cannot search students." } };
+  return { ok: true, hits: await searchSiblings(parsed.data) };
+}

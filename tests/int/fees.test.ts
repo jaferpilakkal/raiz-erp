@@ -8,7 +8,7 @@ import { feesInput } from "@/lib/validators/fees";
 import { approveApplication } from "@/lib/workflows/approve";
 import { saveFees, saveOfficerDiscount } from "@/lib/workflows/fees";
 import { pgError } from "@/lib/workflows/form";
-import { rejectApplication, setSiblingVerdict } from "@/lib/workflows/review";
+import { confirmApplication, rejectApplication, setSiblingVerdict } from "@/lib/workflows/review";
 import { code, fixtures, gradeId, OFFICER, OMAR, RLC, RZG, row, view, YEAR } from "./forms";
 
 const TAG = `m5fees-${Date.now()}`;
@@ -266,6 +266,33 @@ describe("discounts and the lock switch's guards", () => {
     ]);
     expect(code(await discountOf(a, { name: null, percent: 0, flat: 0 }))).toBe("ok");
     expect((await view(a)).discounts).toEqual([]);
+  });
+
+  it("before approval the plan is priced from the form: a new grade or type on Details carries over", async () => {
+    const a = await f.submit();
+    const no = await f.confirm(a);
+    expect(code(await setAmounts(a, { [uniform]: 0 }))).toBe("ok");
+    const r = await row(a);
+    expect(
+      code(
+        await confirmApplication(
+          OFFICER,
+          a,
+          {
+            version: r.version,
+            gradeId: await gradeId("GRADE-9"),
+            admissionType: "re_registration",
+            admissionNo: no,
+            admissionDate: "2026-11-16",
+          },
+          "unlock",
+        ),
+      ),
+    ).toBe("ok");
+    const v = await view(a);
+    expect(v.plan).toMatchObject({ gradeId: await gradeId("GRADE-9"), admissionType: "re_registration" });
+    // GRADE-9 re-registration: books 650, uniform still the student's own 0, tuition 6,300
+    expect(v.result!.totals.year).toBe(650 + 0 + 6300);
   });
 
   it("a save against an older version is stale; a rejected form's fees cannot change", async () => {

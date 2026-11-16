@@ -365,3 +365,38 @@ and fails closed. CodeRabbit or Greptile: another paid vendor with no gain here.
 **Limits and upgrade path.** Before go-live (M9): GitHub Pro (about USD 4/month) and a ruleset on `main` (PR required,
 `check` and `e2e` required, no force push). If Codex changes its status comment, merges wait until the gate is
 updated. Cloud sessions run Node 22, CI Node 24. The skill copies are refreshed by hand.
+
+---
+
+## ADR-017 — M5: plans appear with the first change, frozen plans keep the diff shape, "Not this child?" needs a tick
+**Status:** Accepted · **Date:** 16 Nov 2026
+
+**Context.** ADR-006 says an unfrozen plan is structure ⊕ the student's own rows and approval materialises it; it does
+not say when the plan row is created, what a frozen plan's rows look like when they change later, or how approval
+treats a re-registration whose number belongs to a student who does not look like this child (M4 hand-over).
+
+**Decision.**
+- **Plan row on first change.** `application.fee_plan_id` stays null until the first fee, discount or sibling-verdict
+  change (or approval) creates the plan; until then the plan is the structure itself. Reading the Fees tab never writes.
+- **One row shape before and after the freeze.** The freeze writes every line, removed ones too, with its
+  `standard_amount`; a frozen plan is then its own structure (standard amounts) ⊕ the same `is_overridden` /
+  `is_removed` columns, so one pure mapping (`lib/applications/fee-plan.ts`) and one save serve both, and the fees
+  stay changeable behind the switch after approval (M6 adds the letter's new version).
+- **A save changes only what the officer changed.** The fee form posts the amount each box showed; a box left as shown
+  is not a change, so a line keeps following the structure even if the structure moved while the page was open.
+  `fee_plan.version` guards concurrent saves of fees and discounts.
+- **"Not this child?" is warn-and-confirm.** Approving a re-registration whose number's student differs in name or date
+  of birth is refused until the officer ticks "Same child as …"; bulk approve never links such a form. Refusing
+  outright would block real corrections (a spelling or a date fixed on the new form), and requirements §4.4 keeps
+  every check but the duplicate number a warning. Linking refreshes the student's person columns and guardians from
+  the approved form, which is the newest record the office has verified. An alumnus cannot be re-registered
+  (`STUDENT_MOVES`).
+- **Approval checks before it writes.** Every refusal (status, number rule under `lockAdmissionNo`, sibling still
+  active and older, the link tick, no fee structure) returns before the first write, so a refused approval leaves
+  nothing behind; anything else that fails rolls the whole transaction back (tested by failure injection).
+- **Bulk approve is one transaction per form**, in admission-number order: a refusal stops only its own row, and each
+  transaction holds one form lock then one number lock, so concurrent approvals cannot deadlock.
+
+**Alternatives.** Creating the plan when the Fees tab is first opened (a write on a page read); materialising only the
+effective lines at approval (a second row shape and save path for frozen plans); refusing "Not this child?" (no way
+to correct a carried-over typo before M9); one transaction for a whole bulk approval (one bad row would undo all).

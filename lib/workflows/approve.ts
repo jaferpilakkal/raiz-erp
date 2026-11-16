@@ -9,7 +9,6 @@ import { loadPlan } from "@/lib/db/fee-plan";
 import { numberConflict, type NumberConflict } from "@/lib/db/review";
 import { application, enrolment, guardian, student } from "@/lib/db/schema";
 import { withActor } from "@/lib/db/with-actor";
-import { formatDate } from "@/lib/format";
 import { freezePlan, syncSiblingDiscount } from "./fees";
 import { lockForm } from "./form";
 import { lockAdmissionNo } from "./review";
@@ -84,12 +83,13 @@ export async function approveApplication(
         );
     }
 
-    // a re-registration links the student who holds the number; one that looks like another child is never silent
+    // a re-registration links the student who holds the number; one that looks like another child is never silent.
+    // The message names the student only: their date of birth is more than the sibling search may show (data-model §8).
     const [owner] = await tx.select().from(student).where(eq(student.admissionNo, no)).for("update");
     if (owner && !sameChild(owner, { fullName: a.studentName, dob: a.dob }) && (opts.bulk || !opts.confirmLink))
       return fail(
         "confirm_link",
-        `${no} belongs to ${owner.fullName}, born ${formatDate(owner.dob)}. ` +
+        `${no} belongs to ${owner.fullName}, whose name or date of birth differs from this form. ` +
           (opts.bulk ? "Open the form to approve it." : 'Tick "Same child" to link this form to that student.'),
       );
     if (owner && owner.status !== "active" && !canMove(STUDENT_MOVES, owner.status, "active"))

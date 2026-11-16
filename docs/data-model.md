@@ -102,15 +102,19 @@ label is its name plus " fee" unless the name already ends in "fee" ("Books & ac
   that reference later tables (`sibling_student_id`, `sibling_verified_*`, `fee_plan_id`) arrive with those tables.
   M4 adds `sibling_student_id`, `sibling_verified_by`, `sibling_verified_at`, CHECK `admission_no` upper-cased and
   trimmed, and CHECK father or mother name present (the form already required it; lock-switch saves now could clear it).
+  M5 adds `fee_plan_id` UNIQUE, set by the first fee, discount or sibling change (ADR-017); until then the plan is
+  the structure itself.
 - **student**: `id`, `admission_no` text UNIQUE (stored upper-cased, trimmed), `full_name`, `dob`, `gender`,
   `nationality_state`, `emirates_id`, `emirates_id_valid_to`, `email`, `mobile`, `whatsapp`, `photo_path`,
   `previous_school`, `completed_class`, `school_country`, `curriculum`, `medical_info`, `area_id`, `villa_details`,
   `status` enum (`active`, `withdrawn`, `alumni`), `created_from_application_id`, `version`.
   Built in M4 (ADR-015) with `id`, `admission_no` (CHECK upper-cased and trimmed), `full_name`, `dob`, `gender`,
-  `status`, `version`; the other columns arrive with M5's approval, which writes them.
+  `status`, `version`; M5 adds the other columns, all nullable (pupils carried over from before the system have only
+  the M4 ones). Approval copies them from the form through `lib/applications/to-student.ts`; a unit test fails if a
+  form field is neither copied nor listed as a workflow column (ADR-007).
 - **guardian**: `id`, `student_id`, `relation` enum (`father`, `mother`), `full_name`, `profession`, `mobile`,
   `whatsapp`, `email`. UNIQUE (student_id, relation). (A table, not columns, because the parent portal later logs
-  guardians in.)
+  guardians in.) Built in M5: one row per parent the form names; ON DELETE CASCADE from student.
 - **enrolment**: `id`, `student_id`, `academic_year_id`, `institution_id`, `program_id`, `grade_id`, `division_id`
   (nullable until allocation), `application_id` UNIQUE (nullable; promotion later creates enrolments without one),
   `admission_type`, `admission_date`, `status` enum (`approved`, `enrolled`, `completed`, `withdrawn`),
@@ -120,12 +124,16 @@ label is its name plus " fee" unless the name already ends in "fee" ("Books & ac
   a student can only sit in a division of their own institution, year and grade. Composite FKs to
   institution_program and grade as above.
   Built in M4 (ADR-015) with `id`, `student_id`, `academic_year_id`, `institution_id`, `program_id`, `grade_id`,
-  `status`, `version`, UNIQUE (student_id, academic_year_id) and the composite FKs; M5 adds the approval columns and
-  `fee_plan_id`, M7 the division columns.
+  `status`, `version`, UNIQUE (student_id, academic_year_id) and the composite FKs; M5 adds `application_id`,
+  `admission_type`, `admission_date` (both nullable for carried-over pupils), `transport_opt_in`, `pickup_point`,
+  `fee_plan_id`, `approved_by`, `approved_at`; M7 the division columns, M9 `status_reason` and
+  `status_effective_date`. The seed gives each carried-over pupil a frozen plan without lines, so `fee_plan_id` stays
+  NOT NULL.
 
 ### Fees
 - **fee_plan**: `id`, `institution_id`, `academic_year_id`, `grade_id`, `admission_type`, `frozen_at` (null while
-  the plan still follows the structure; set in the approval transaction), `created_at`.
+  the plan still follows the structure; set in the approval transaction), `created_at`, `version` (M5: the fee and
+  discount lock-switch saves check it). Before approval its grade and type follow the form's confirmation.
 - **fee_plan_line**: `id`, `fee_plan_id`, `kind` enum (`tuition`, `fee_type`, `transport`, `adhoc`), `fee_type_id`
   (nullable), `area_id` (nullable, transport), `label` (what the letter prints), `charge_basis` enum (`one_time`,
   `monthly`, `termly`), `amount` int ≥ 0 (per month for monthly; annual before discounts for tuition),
@@ -134,9 +142,19 @@ label is its name plus " fee" unless the name already ends in "fee" ("Books & ac
   is_removed). **Before `frozen_at`** only overridden, removed and added lines exist; the effective plan is
   structure ⊕ these rows, computed by the fee engine on every read. **At freeze** every effective line is written
   as a row. After that, lines are edited directly behind the switch.
+  Built in M5 (ADR-017): also UNIQUE (fee_plan_id, kind) WHERE kind IN (`tuition`, `transport`); CHECKs amounts ≥ 0,
+  `fee_type_id` present exactly for `fee_type` lines, `termly` exactly for tuition; ON DELETE CASCADE from fee_plan.
+  The freeze writes removed lines too (`is_removed`), each with its `standard_amount`, so a frozen plan is its own
+  structure (standard amounts) ⊕ the same diff columns, and one save path serves both: after the freeze a line keeps
+  its row and `is_overridden` means amount ≠ standard. A line's key is `tuition`, `transport`, its fee type's id or a
+  one-off row's own id (`lib/applications/fee-plan.ts`). A save changes only lines whose box the officer changed
+  (the form posts the amount it showed), so an untouched line keeps following the structure; a line set back to its
+  standard amount loses its row before the freeze. A `selected` fee type is in the plan only while it has a row. ✕ on
+  a one-off line deletes its row.
 - **discount**: `id`, `fee_plan_id`, `kind` enum (`sibling`, `officer`), `name` (`Sibling`, or the typed reason),
   `percent` int 0–100, `flat_amount` int ≥ 0, `created_by`. Partial UNIQUE (fee_plan_id) WHERE kind = `sibling`.
-  Phase 1 UI offers one officer discount; the table allows more without a migration.
+  Phase 1 UI offers one officer discount; the table allows more without a migration. Built in M5: CHECKs as above,
+  ON DELETE CASCADE from fee_plan; an officer discount saved with no name and nothing off is deleted.
 
 ### Audit and documents
 - **change_log**: `id` bigserial, `at`, `actor_user_id` (nullable; null = system/public form), `table_name`,
@@ -185,6 +203,14 @@ transaction (one enrolment per year, so nothing else can keep the student active
   student and guardians from the application's snapshot; compute the effective fee plan and **materialise** it
   (`frozen_at = now()`); insert the enrolment (status approved); build the letter snapshot → document v1; set the
   application to approved.
+  Built in M5 (`lib/workflows/approve.ts`, ADR-017; the letter arrives with M6). Every check runs before the first
+  write, so a refusal writes nothing: open status, confirmed number and date, then `lockAdmissionNo` and the number
+  rule again (`numberConflict`), then the sibling verdict again (still active and older), then the number's holder:
+  one whose name or date of birth differs from the form ("Not this child?") is linked only when the officer ticks
+  "Same child" (`confirmLink`), never in bulk; an alumnus cannot be re-registered; then a fee structure must exist. A
+  linked student's person columns are refreshed from the form and its guardians upserted. Bulk approve
+  (`approveMany`) runs one transaction per form in admission-number order and also refuses forms with open flags
+  (sibling to verify, Emirates ID expired, photo missing, possible duplicate).
 - `allocateDivision` (one or many enrolments): require status approved; set division; status enrolled; ID + OT card
   snapshots → document v1 each. Capacity exceeded = warning returned, not an error.
 - `saveUnlocked(table, id, expectedVersion, patch)`: optimistic concurrency (`WHERE version = expected`),
@@ -193,7 +219,8 @@ transaction (one enrolment per year, so nothing else can keep the student active
   hand-maintained list of "printed fields" — the snapshot builder *is* the list.
 - Fee structure edits never touch any `fee_plan` row (frozen plans are materialised; unfrozen plans recompute on read).
 - Sibling verification requires the sibling to be `active` and older (DOB earlier) at verification time; it stores the
-  verified student id, who verified and when. The 10% discount row is inserted/removed with the verdict (M5).
+  verified student id, who verified and when. The 10% discount row is inserted/removed with the verdict (M5:
+  `syncSiblingDiscount`, called by the verdict and again by approval).
 - Admission number (M4, ADR-015): `confirmApplication` locks the form, takes `pg_advisory_xact_lock(hashtext('admission_no:'
   || no))`, refuses a number on any student for a new admission and, for a re-registration, a student who already has an
   enrolment in the form's year; the partial unique index refuses a second open form. `approveApplication` takes the same

@@ -239,7 +239,14 @@ for (const [p, who] of [
 const label = (col: string) => LABEL[col] ?? col.charAt(0).toUpperCase() + col.slice(1).replaceAll("_", " ");
 
 /** Shown by the entry itself (who, when) or bookkeeping. */
-const HIDDEN = new Set(["version", "decided_at", "reviewed_by", "sibling_verified_at", "sibling_verified_by"]);
+const HIDDEN = new Set([
+  "version",
+  "decided_at",
+  "reviewed_by",
+  "sibling_verified_at",
+  "sibling_verified_by",
+  "fee_plan_id",
+]);
 
 export const REASON_LABEL: Record<string, string> = {
   public_form: "Submitted by the parent",
@@ -250,6 +257,7 @@ export const REASON_LABEL: Record<string, string> = {
   info_received: "Info received",
   reject: "Rejected",
   sibling: "Sibling verdict",
+  approve: "Approved",
 };
 
 const ENUM_LABEL: Record<string, Record<string, string>> = {

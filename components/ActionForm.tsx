@@ -8,18 +8,26 @@ export function ActionForm({
   action,
   submit,
   children,
+  id,
+  primary = false,
 }: {
   action: (prev: ActionResult | undefined, form: FormData) => Promise<ActionResult>;
   submit: string;
   children?: ReactNode;
+  /** Lets inputs elsewhere on the page join this form (`form="<id>"`), like screen 4's row checkboxes. */
+  id?: string;
+  primary?: boolean;
 }) {
   const [state, run, pending] = useActionState(action, undefined);
   const alert = useRef<HTMLParagraphElement>(null);
   useEffect(() => alert.current?.focus(), [state]); // a refusal takes focus, so it is heard and seen
   return (
-    <form action={run} className="flex flex-wrap items-center gap-2 text-sm">
+    <form id={id} action={run} className="flex flex-wrap items-center gap-2 text-sm">
       {children}
-      <button disabled={pending} className="rounded border px-3 py-1 disabled:opacity-50">
+      <button
+        disabled={pending}
+        className={`rounded px-3 py-1 disabled:opacity-50 ${primary ? "bg-black text-white" : "border"}`}
+      >
         {submit}
       </button>
       {state?.ok === false && (
@@ -27,7 +35,7 @@ export function ActionForm({
           {state.error.message}
         </p>
       )}
-      {state?.ok && <p role="status">Done.</p>}
+      {state?.ok && <p role="status">{state.message ?? "Done."}</p>}
     </form>
   );
 }

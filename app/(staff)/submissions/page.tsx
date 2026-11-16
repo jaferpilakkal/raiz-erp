@@ -1,11 +1,15 @@
 import Link from "next/link";
+import { ActionForm } from "@/components/ActionForm";
 import { FlagTags } from "@/components/FlagTags";
+import { bulkApproveAction } from "@/lib/actions/review";
 import { parseFilters } from "@/lib/applications/filters";
 import { isReference } from "@/lib/applications/reference";
 import { siblingLabel, STATUS_LABEL, transportLabel } from "@/lib/applications/labels";
 import { requireUser } from "@/lib/auth";
+import { can } from "@/lib/authz";
 import { visibleInstitutions } from "@/lib/auth/profile";
-import { LIST_CAP, listApplications, statusCounts, STATUS_TABS } from "@/lib/db/applications";
+import { LIST_CAP, listApplications, statusCounts, STATUS_TABS, type ApplicationRow } from "@/lib/db/applications";
+import { OPEN_STATUSES } from "@/lib/workflows/transitions";
 
 const TAB_LABEL = {
   all: "All",
@@ -16,6 +20,8 @@ const TAB_LABEL = {
   rejected: "Rejected",
 };
 const sel = "rounded border border-neutral-400 bg-white px-2 py-1";
+/** Bulk approve takes only forms with a confirmed number and no open flags (requirements §6 Q2); the server re-checks. */
+const bulkReady = (r: ApplicationRow) => OPEN_STATUSES.includes(r.status) && r.admissionNo !== null && !r.flags.length;
 
 export default async function SubmissionsPage({
   searchParams,
@@ -31,6 +37,7 @@ export default async function SubmissionsPage({
     statusCounts(user, f),
   ]);
   const multi = institutions.length > 1;
+  const canApprove = can[user.role].has("application.approve");
   const qs = (over: Record<string, string | undefined>) => {
     const p = new URLSearchParams();
     const cur: Record<string, string | undefined> = {
@@ -112,6 +119,11 @@ export default async function SubmissionsPage({
         <table className="w-full text-sm" data-testid="submissions">
           <thead>
             <tr className="text-left text-neutral-600">
+              {canApprove && (
+                <th className="p-1">
+                  <span className="sr-only">Select</span>
+                </th>
+              )}
               <th className="p-1">Adm. no.</th>
               <th className="p-1">Student</th>
               {multi && <th className="p-1">Institution</th>}
@@ -129,6 +141,17 @@ export default async function SubmissionsPage({
           <tbody>
             {rows.map((r) => (
               <tr key={r.id} className="border-t">
+                {canApprove && (
+                  <td className="p-1">
+                    <input
+                      type="checkbox"
+                      form="bulk-approve"
+                      name={`approve.${r.id}`}
+                      disabled={!bulkReady(r)}
+                      aria-label={`Select ${r.studentName}`}
+                    />
+                  </td>
+                )}
                 <td className="p-1">{r.admissionNo ?? r.claimedAdmissionNo ?? "—"}</td>
                 <td className="p-1 font-medium">{r.studentName}</td>
                 {multi && <td className="p-1">{r.institutionName}</td>}
@@ -158,14 +181,14 @@ export default async function SubmissionsPage({
             ))}
             {!rows.length && (
               <tr>
-                <td colSpan={10} className="p-3 text-neutral-500">
+                <td colSpan={11} className="p-3 text-neutral-500">
                   No forms match.
                 </td>
               </tr>
             )}
             {rows.length === LIST_CAP && (
               <tr>
-                <td colSpan={10} className="p-3 text-neutral-500">
+                <td colSpan={11} className="p-3 text-neutral-500">
                   Showing the newest {LIST_CAP} forms. Narrow the filters, or export to get every row.
                 </td>
               </tr>
@@ -173,6 +196,16 @@ export default async function SubmissionsPage({
           </tbody>
         </table>
       </div>
+      {canApprove && (
+        <div className="flex flex-wrap items-center gap-2 border-t pt-3 text-sm">
+          <span className="text-neutral-600">With selected:</span>
+          <ActionForm id="bulk-approve" action={bulkApproveAction} submit="Approve" />
+          <span className="text-xs text-neutral-500">
+            enabled only for rows with a confirmed admission number and no open flags, such as an unverified sibling or
+            expired ID
+          </span>
+        </div>
+      )}
     </section>
   );
 }

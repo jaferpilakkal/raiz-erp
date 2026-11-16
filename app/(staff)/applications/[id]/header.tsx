@@ -1,3 +1,5 @@
+import Link from "next/link";
+import type { ReactNode } from "react";
 import { ActionForm } from "@/components/ActionForm";
 import { NavTabs } from "@/components/NavTabs";
 import { ReasonAction } from "@/components/ReasonAction";
@@ -8,8 +10,19 @@ import { OPEN_STATUSES } from "@/lib/workflows/transitions";
 
 const pill = "rounded bg-neutral-100 px-2 py-0.5 text-xs";
 
-/** Screen 5's top bar and tabs: who, where, status, and the workflow buttons (ordinary buttons, not behind the switch). */
-export function ReviewHeader({ review: r, showContinue }: { review: Review; showContinue: boolean }) {
+/**
+ * Screens 5 and 6's top bar and tabs: who, where, status, and the workflow buttons (ordinary buttons, not behind the
+ * switch). `actions` replaces the Details tab's buttons, as screen 6 draws "← Details" and "Approve" instead.
+ */
+export function ReviewHeader({
+  review: r,
+  showContinue = false,
+  actions,
+}: {
+  review: Review;
+  showContinue?: boolean;
+  actions?: ReactNode;
+}) {
   const open = OPEN_STATUSES.includes(r.status);
   return (
     <>
@@ -21,22 +34,33 @@ export function ReviewHeader({ review: r, showContinue }: { review: Review; show
           {STATUS_LABEL[r.status]}
         </span>
         <div className="flex flex-1 flex-wrap justify-end gap-2">
-          {r.status === "submitted" && (
-            <ReasonAction
-              label="Request info"
-              prompt="What is missing?"
-              name="note"
-              action={requestInfoAction.bind(null, r.id)}
-            />
-          )}
-          {r.status === "needs_info" && (
-            <ActionForm action={infoReceivedAction.bind(null, r.id)} submit="Info received" />
-          )}
-          {open && <ReasonAction label="Reject" prompt="Reason" name="reason" action={rejectAction.bind(null, r.id)} />}
-          {open && showContinue && (
-            <button form="officer-confirm" className="rounded bg-black px-3 py-1 text-sm text-white">
-              Continue to fees →
-            </button>
+          {actions ?? (
+            <>
+              {r.status === "submitted" && (
+                <ReasonAction
+                  label="Request info"
+                  prompt="What is missing?"
+                  name="note"
+                  action={requestInfoAction.bind(null, r.id)}
+                />
+              )}
+              {r.status === "needs_info" && (
+                <ActionForm action={infoReceivedAction.bind(null, r.id)} submit="Info received" />
+              )}
+              {open && (
+                <ReasonAction label="Reject" prompt="Reason" name="reason" action={rejectAction.bind(null, r.id)} />
+              )}
+              {open && showContinue && (
+                <button form="officer-confirm" className="rounded bg-black px-3 py-1 text-sm text-white">
+                  Continue to fees →
+                </button>
+              )}
+              {open && !showContinue && (
+                <Link href={`/applications/${r.id}/fees`} className="rounded bg-black px-3 py-1 text-sm text-white">
+                  Continue to fees →
+                </Link>
+              )}
+            </>
           )}
         </div>
       </div>
@@ -49,7 +73,7 @@ export function ReviewHeader({ review: r, showContinue }: { review: Review; show
       <NavTabs
         tabs={[
           [`/applications/${r.id}`, "Details"],
-          [null, "Fees"], // M5
+          [`/applications/${r.id}/fees`, "Fees"],
           [null, "Letter"], // M6
           [`/applications/${r.id}/activity`, "Activity log"],
         ]}

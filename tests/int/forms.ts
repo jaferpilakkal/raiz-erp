@@ -1,0 +1,98 @@
+// Shared fixtures for the M5 integration tests: fictional forms, confirmed and cleaned up again.
+import { eq, inArray } from "drizzle-orm";
+import { db } from "@/lib/db/client";
+import { getFeeView } from "@/lib/db/fee-plan";
+import { suggestAdmissionNo } from "@/lib/db/review";
+import { application, area, enrolment, feePlan, grade, student } from "@/lib/db/schema";
+import { applicationInput } from "@/lib/validators/application";
+import { submitApplication } from "@/lib/workflows/applications";
+import { confirmApplication } from "@/lib/workflows/review";
+
+export const RZG = "11111111-1111-4111-8111-111111111111";
+export const RLC = "22222222-2222-4222-8222-222222222222";
+export const BUDS = "44444444-4444-4444-8444-444444444444";
+export const JUNIOR = "55555555-5555-4555-8555-555555555555";
+export const YEAR = "33333333-3333-4333-8333-333333333333";
+export const OFFICER = "dddddddd-dddd-4ddd-8ddd-dddddddddddd"; // Raiz Learning Centre officer
+export const OMAR = "RZ-2023-044"; // active, born 2012: an older sibling for anyone born later
+export const LEO = "RZ-2022-015"; // withdrawn
+
+export const gradeId = async (name: string) => (await db().select().from(grade).where(eq(grade.name, name)))[0].id;
+export const areaId = async (name: string) => (await db().select().from(area).where(eq(area.name, name)))[0].id;
+export const row = async (id: string) => (await db().select().from(application).where(eq(application.id, id)))[0];
+export const code = (r: { ok: boolean; error?: { code: string } }) => (r.ok ? "ok" : r.error!.code);
+/** A form's plan as screen 6 shows it. */
+export const view = async (id: string) => getFeeView(await row(id));
+
+/** Tracks what a test file creates, and deletes it again (integration tests restore what they change). */
+export function fixtures(tag: string) {
+  const forms: string[] = [];
+  const students: string[] = [];
+
+  async function submit(over: Record<string, unknown> = {}) {
+    const r = applicationInput.safeParse({
+      institutionId: RLC,
+      programId: JUNIOR,
+      gradeId: await gradeId("GRADE-7"),
+      admissionType: "new",
+      siblingClaimed: "no",
+      siblingClaimText: "Elder brother at Raiz", // kept only when siblingClaimed is "yes"
+      studentName: `${tag} Child ${forms.length}`,
+      dob: "2015-03-04",
+      gender: "girl",
+      nationalityState: "Indian, Kerala",
+      email: "parent@example.com",
+      mobile: "+971 50 000 0000",
+      fatherName: "Fictional Father",
+      motherName: "Fictional Mother",
+      areaId: await areaId("Baniyas"),
+      villaDetails: "Villa 1",
+      transportOptIn: "no",
+      ...over,
+    });
+    if (!r.success) throw new Error(JSON.stringify(r.error.issues));
+    const s = await submitApplication(null, "public_form", r.data, null);
+    if (!s.ok) throw new Error(s.error.message);
+    forms.push(s.id);
+    return s.id;
+  }
+
+  /** Officer confirms (screen 5) with the next free number unless one is given. Returns the number. */
+  async function confirm(id: string, admissionNo?: string) {
+    const a = await row(id);
+    const no = admissionNo ?? (await suggestAdmissionNo(YEAR));
+    const r = await confirmApplication(
+      OFFICER,
+      id,
+      {
+        version: a.version,
+        gradeId: a.gradeId,
+        admissionType: a.admissionType,
+        admissionNo: no,
+        admissionDate: "2026-11-16",
+      },
+      "confirm",
+    );
+    if (!r.ok) throw new Error(r.error.message);
+    return no;
+  }
+
+  async function cleanup() {
+    if (!forms.length && !students.length) return;
+    const plans = forms.length
+      ? (await db().select({ p: application.feePlanId }).from(application).where(inArray(application.id, forms)))
+          .map((r) => r.p)
+          .filter((p): p is string => p !== null)
+      : [];
+    if (forms.length) await db().delete(enrolment).where(inArray(enrolment.applicationId, forms));
+    if (students.length) await db().delete(enrolment).where(inArray(enrolment.studentId, students));
+    if (forms.length)
+      await db().update(application).set({ siblingStudentId: null }).where(inArray(application.id, forms));
+    if (forms.length) await db().delete(student).where(inArray(student.createdFromApplicationId, forms));
+    if (students.length) await db().delete(student).where(inArray(student.id, students));
+    if (forms.length) await db().delete(application).where(inArray(application.id, forms));
+    if (plans.length) await db().delete(feePlan).where(inArray(feePlan.id, plans));
+  }
+
+  return { forms, students, submit, confirm, cleanup };
+}

@@ -5,9 +5,10 @@ import { admissionNo as admissionNoInput, sameChild } from "@/lib/applications/a
 import { computeChecks } from "@/lib/applications/checks";
 import { db } from "@/lib/db/client";
 import { activityLog, getReview, numberOwner, searchSiblings, suggestAdmissionNo } from "@/lib/db/review";
-import { application, area, changeLog, enrolment, grade, institution, student } from "@/lib/db/schema";
+import { application, area, changeLog, enrolment, feePlan, grade, institution, student } from "@/lib/db/schema";
 import { applicationInput } from "@/lib/validators/application";
 import { submitApplication } from "@/lib/workflows/applications";
+import { pgError } from "@/lib/workflows/form";
 import {
   confirmApplication,
   infoReceived,
@@ -74,6 +75,15 @@ async function confirm(id: string, admissionNo: string, over: Record<string, unk
   );
 }
 const code = (r: { ok: boolean; error?: { code: string } }) => (r.ok ? "ok" : r.error!.code);
+/** Every enrolment has its own fee plan (M5): a fresh one, so a test's insert fails only on the rule it tests. */
+const newPlan = async (gradeId: string) =>
+  (
+    await db()
+      .insert(feePlan)
+      .values({ institutionId: RLC, academicYearId: YEAR, gradeId, admissionType: "re_registration" })
+      .returning()
+  )[0].id;
+const constraint = (name: string) => (e: unknown) => pgError(e).constraint === name;
 
 beforeAll(async () => {
   const g = async (n: string) => (await db().select().from(grade).where(eq(grade.name, n)))[0].id;
@@ -129,9 +139,15 @@ describe("admission number: the one hard stop (roadmap M4)", () => {
     expect(code(await confirm(h, OMAR))).toBe("ok");
 
     const [aisha] = await db().select().from(student).where(eq(student.admissionNo, AISHA));
-    await db()
-      .insert(enrolment)
-      .values({ studentId: aisha.id, academicYearId: YEAR, institutionId: RLC, programId: JUNIOR, gradeId: grade9 });
+    const feePlanId = await newPlan(grade9);
+    await db().insert(enrolment).values({
+      studentId: aisha.id,
+      academicYearId: YEAR,
+      institutionId: RLC,
+      programId: JUNIOR,
+      gradeId: grade9,
+      feePlanId,
+    });
     try {
       const i = await submit({ admissionType: "re_registration", claimedAdmissionNo: AISHA });
       expect(await confirm(i, AISHA)).toMatchObject({ ok: false, error: { code: "already_enrolled" } });
@@ -139,6 +155,7 @@ describe("admission number: the one hard stop (roadmap M4)", () => {
       await db()
         .delete(enrolment)
         .where(and(eq(enrolment.studentId, aisha.id), eq(enrolment.academicYearId, YEAR)));
+      await db().delete(feePlan).where(eq(feePlan.id, feePlanId));
     }
   });
 
@@ -394,14 +411,17 @@ describe("new constraints (standards §3)", () => {
       .select()
       .from(enrolment)
       .where(eq(enrolment.studentId, await omarId()));
+    const feePlanId = await newPlan(grade9);
     await expect(
       db()
         .insert(enrolment)
-        .values({ ...prev, id: undefined }),
-    ).rejects.toThrow();
+        .values({ ...prev, id: undefined, feePlanId }),
+    ).rejects.toSatisfy(constraint("enrolment_student_year"));
+    await db().delete(feePlan).where(eq(feePlan.id, feePlanId));
   });
   it("an enrolment can only name a grade its institution runs", async () => {
     const [rzg] = await db().select().from(institution).where(eq(institution.shortCode, "RZG"));
+    const feePlanId = await newPlan(grade3);
     await expect(
       db()
         .insert(enrolment)
@@ -411,8 +431,10 @@ describe("new constraints (standards §3)", () => {
           institutionId: rzg.id,
           programId: JUNIOR,
           gradeId: grade3,
+          feePlanId,
         }),
-    ).rejects.toThrow();
+    ).rejects.toSatisfy(constraint("enrolment_institution_program_fk"));
+    await db().delete(feePlan).where(eq(feePlan.id, feePlanId));
   });
   it("a student's admission number is stored upper-cased and trimmed, and unique", async () => {
     const base = { fullName: `${TAG} Constraint`, dob: "2018-01-01", gender: "boy" as const };

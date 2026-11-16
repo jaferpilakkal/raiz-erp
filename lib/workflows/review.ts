@@ -2,9 +2,11 @@ import { and, eq, inArray, sql } from "drizzle-orm";
 import { STATUS_LABEL } from "@/lib/applications/labels";
 import type { Tx } from "@/lib/db/client";
 import { numberConflict, suggestAdmissionNo, type NumberConflict } from "@/lib/db/review";
-import { application, grade, institutionProgram, program, student } from "@/lib/db/schema";
+import { application, feePlan, grade, institutionProgram, program, student } from "@/lib/db/schema";
 import { withActor } from "@/lib/db/with-actor";
 import type { ConfirmInput } from "@/lib/validators/review";
+import { syncSiblingDiscount } from "./fees";
+import { lockForm, pgError } from "./form";
 import { APPLICATION_MOVES, fromsOf, OPEN_STATUSES, type ApplicationStatus } from "./transitions";
 
 type ReviewError = {
@@ -35,34 +37,12 @@ const fail = (code: ReviewError["code"], message = MESSAGE[code] ?? "", more: Pa
 const invalid = (field: string, message: string) => fail("invalid", message, { fields: { [field]: message } });
 const isOpen = (s: ApplicationStatus) => OPEN_STATUSES.includes(s);
 
-/** Postgres error code and constraint, through postgres.js and drizzle's wrapper. */
-function pgError(e: unknown) {
-  const err = e as { code?: string; constraint_name?: string; cause?: { code?: string; constraint_name?: string } };
-  return { code: err.cause?.code ?? err.code, constraint: err.cause?.constraint_name ?? err.constraint_name ?? "" };
-}
-
 /**
  * Serialises everything that may give out one admission number (ADR-015). approveApplication (M5) must call this,
  * after locking the form row, before it creates a student; bulk approve must lock in a fixed order (sorted numbers).
  */
 export async function lockAdmissionNo(tx: Tx, no: string) {
   await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`admission_no:${no}`}))`);
-}
-
-/** Locks the form for the rest of the transaction. */
-async function lockForm(tx: Tx, id: string) {
-  const [a] = await tx
-    .select({
-      status: application.status,
-      version: application.version,
-      institutionId: application.institutionId,
-      academicYearId: application.academicYearId,
-      dob: application.dob,
-    })
-    .from(application)
-    .where(eq(application.id, id))
-    .for("update");
-  return a;
 }
 
 /**
@@ -127,6 +107,12 @@ export async function confirmApplication(
       if (code !== "23505" || !constraint.includes("admission_no")) throw e;
       return refuse({ code: "number_taken", message: `${input.admissionNo} is already on another open form.` });
     }
+    // an open form's plan is unfrozen: it is priced from the form, so its own grade and type follow the form
+    if (a.feePlanId)
+      await tx
+        .update(feePlan)
+        .set({ gradeId: input.gradeId, admissionType: input.admissionType })
+        .where(eq(feePlan.id, a.feePlanId));
     return OK;
   });
 }
@@ -233,8 +219,7 @@ export const rejectApplication = (actorId: string, id: string, input: { reason: 
 
 /**
  * Sibling verdict (requirements §4.4). "Verified" needs a sibling who is active and older (data-model §6); the 10%
- * discount row follows the verdict once fee plans exist (M5). The sibling is named by admission number, because the
- * search hands out no ids.
+ * discount row follows the verdict. The sibling is named by admission number, because the search hands out no ids.
  */
 export async function setSiblingVerdict(
   actorId: string,
@@ -267,6 +252,7 @@ export async function setSiblingVerdict(
         siblingVerifiedAt: new Date(),
       })
       .where(eq(application.id, id));
+    await syncSiblingDiscount(tx, actorId, a, input.verdict === "verified");
     return OK;
   });
 }

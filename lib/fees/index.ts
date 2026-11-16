@@ -13,6 +13,9 @@ import type {
 
 export type * from "./types";
 
+/** Requirements §4.6: 10% off tuition when an elder sibling is an active student, once the officer verifies it. */
+export const SIBLING_DISCOUNT: Discount = { kind: "sibling", name: "Sibling", percent: 10, flat: 0 };
+
 const TERM_MONTHS = [3, 4, 3] as const; // 10 billable months
 const MONTHS = TERM_MONTHS[0] + TERM_MONTHS[1] + TERM_MONTHS[2];
 const aed = new Intl.NumberFormat("en-US");

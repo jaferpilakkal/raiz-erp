@@ -1,0 +1,80 @@
+import { asc, eq, getTableColumns } from "drizzle-orm";
+import { feeInput, withRemoved, type Live, type PlanRow } from "@/lib/applications/fee-plan";
+import { computeFeePlan } from "@/lib/fees";
+import { db, type Db, type Tx } from "./client";
+import { loadFeeStructure, loadTransport, NoTuitionRate } from "./fee-structure";
+import { area, discount, feePlan, feePlanLine } from "./schema";
+
+type Exec = Db | Tx;
+/** What pricing a form needs from it. */
+export type PlanFacts = {
+  feePlanId: string | null;
+  institutionId: string;
+  academicYearId: string;
+  gradeId: string;
+  admissionType: "new" | "re_registration";
+  transportOptIn: boolean;
+  areaId: string;
+};
+
+/** The structure a form is priced from; null when its grade has no tuition rate this year (masters not set up). */
+async function liveFor(exec: Exec, f: PlanFacts): Promise<Live | null> {
+  try {
+    const structure = await loadFeeStructure(f.institutionId, f.academicYearId, f.gradeId, exec);
+    const transport = f.transportOptIn ? await loadTransport(f.institutionId, f.academicYearId, f.areaId, exec) : null;
+    return { structure, transport };
+  } catch (e) {
+    if (e instanceof NoTuitionRate) return null;
+    throw e;
+  }
+}
+
+/**
+ * A form's fee plan as stored (no row before the first change), the live structure, and the engine's input. Before
+ * approval the plan is structure ⊕ rows; after, the frozen rows alone (ADR-006). `input` is null when an unfrozen plan
+ * has no structure to follow.
+ */
+export async function loadPlan(exec: Exec, f: PlanFacts) {
+  const [plan] = f.feePlanId ? await exec.select().from(feePlan).where(eq(feePlan.id, f.feePlanId)) : [];
+  const rows: PlanRow[] = plan
+    ? await exec
+        .select({ ...getTableColumns(feePlanLine), areaName: area.name })
+        .from(feePlanLine)
+        .leftJoin(area, eq(area.id, feePlanLine.areaId))
+        .where(eq(feePlanLine.feePlanId, plan.id))
+        .orderBy(asc(feePlanLine.sortOrder))
+    : [];
+  const discounts = plan
+    ? await exec.select().from(discount).where(eq(discount.feePlanId, plan.id)).orderBy(asc(discount.kind))
+    : [];
+  const frozen = !!plan?.frozenAt;
+  const live = await liveFor(exec, f); // a frozen plan still offers the structure's selected fee types to add
+  const input =
+    frozen || live
+      ? feeInput(
+          {
+            frozen,
+            admissionType: frozen ? plan.admissionType : f.admissionType,
+            rows,
+            discounts: discounts.map((d) => ({ kind: d.kind, name: d.name, percent: d.percent, flat: d.flatAmount })),
+          },
+          live,
+        )
+      : null;
+  return { plan: plan ?? null, rows, discounts, live, input };
+}
+
+/** Screen 6: the plan as the engine computes it, every line for the switch (removed ones too), and what can be added. */
+export async function getFeeView(f: PlanFacts) {
+  const p = await loadPlan(db(), f);
+  if (!p.input) return { ...p, result: null, lines: [], addable: [] };
+  const lines = withRemoved(p.input);
+  const inPlan = new Set(lines.map((l) => l.key));
+  return {
+    ...p,
+    result: computeFeePlan(p.input),
+    lines,
+    addable: (p.live?.structure.feeTypes ?? []).filter((t) => t.appliesTo === "selected" && !inPlan.has(t.key)),
+  };
+}
+export type FeeView = Awaited<ReturnType<typeof getFeeView>>;

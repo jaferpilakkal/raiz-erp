@@ -6,6 +6,9 @@ import { area, feeType, feeTypeAmount, transportRate, tuitionRate } from "./sche
 /** What the letter prints for a fee type: its name plus "fee", unless the name already ends in "fee". */
 export const feeLabel = (name: string) => (/\bfee$/i.test(name) ? name : `${name} fee`);
 
+/** No tuition rate for the grade this year: the masters are not set up yet, so there is nothing to price. */
+export class NoTuitionRate extends Error {}
+
 /** The fee structure for one institution + year + grade, as the fee engine takes it. Throws if the grade has no tuition. */
 export async function loadFeeStructure(
   institutionId: string,
@@ -23,7 +26,7 @@ export async function loadFeeStructure(
         eq(tuitionRate.gradeId, gradeId),
       ),
     );
-  if (!tuition) throw new Error("No tuition rate for this grade, institution and year");
+  if (!tuition) throw new NoTuitionRate("No tuition rate for this grade, institution and year");
   const types = await q
     .select({ type: feeType, amount: feeTypeAmount.amount })
     .from(feeType)

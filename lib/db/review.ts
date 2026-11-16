@@ -30,6 +30,17 @@ export async function institutionOf(id: string): Promise<string | null> {
   return r?.institutionId ?? null;
 }
 
+/** The institution of each form, for authorize() on a bulk action; unknown ids are absent. */
+export async function institutionsOf(ids: string[]): Promise<Map<string, string>> {
+  const rows = ids.length
+    ? await db()
+        .select({ id: application.id, institutionId: application.institutionId })
+        .from(application)
+        .where(inArray(application.id, ids))
+    : [];
+  return new Map(rows.map((r) => [r.id, r.institutionId]));
+}
+
 /** Everything screen 5 shows for one form. Callers authorize first (institutionOf + authorize). */
 export async function getReview(id: string) {
   const [r] = await db()

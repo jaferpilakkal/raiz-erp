@@ -1,0 +1,208 @@
+import { and, eq, sql } from "drizzle-orm";
+import { changedLines, freezeRows, lineKey, rowTarget, withRemoved } from "@/lib/applications/fee-plan";
+import type { Tx } from "@/lib/db/client";
+import { loadPlan } from "@/lib/db/fee-plan";
+import { application, discount, feePlan, feePlanLine } from "@/lib/db/schema";
+import { withActor } from "@/lib/db/with-actor";
+import { SIBLING_DISCOUNT } from "@/lib/fees";
+import type { DiscountInput, FeesInput } from "@/lib/validators/fees";
+import { lockForm, type Form } from "./form";
+
+type FeeError = {
+  code: "not_found" | "closed" | "stale" | "invalid" | "no_fee_structure";
+  message: string;
+  fields?: Record<string, string>;
+};
+export type FeeResult = { ok: true } | { ok: false; error: FeeError };
+
+const OK: FeeResult = { ok: true };
+const MESSAGE: Record<FeeError["code"], string> = {
+  not_found: "This form is not available to you.",
+  closed: "This form was rejected, so its fees can no longer change.",
+  stale: "Someone changed these fees since you opened them. Reload the page to see their changes.",
+  invalid: "Please check the highlighted fields.",
+  no_fee_structure: "There are no fees for this grade and year yet. Set them up in Masters → Fees first.",
+};
+const fail = (code: FeeError["code"], message = MESSAGE[code], fields?: Record<string, string>) =>
+  ({ ok: false, error: { code, message, fields } }) as const;
+
+/** The form's plan row, created by the first change (until then the plan is the structure itself, ADR-006). */
+export async function ensurePlan(tx: Tx, a: Form): Promise<string> {
+  if (a.feePlanId) return a.feePlanId;
+  const [p] = await tx
+    .insert(feePlan)
+    .values({
+      institutionId: a.institutionId,
+      academicYearId: a.academicYearId,
+      gradeId: a.gradeId,
+      admissionType: a.admissionType,
+    })
+    .returning({ id: feePlan.id });
+  await tx.update(application).set({ feePlanId: p.id }).where(eq(application.id, a.id));
+  a.feePlanId = p.id;
+  return p.id;
+}
+
+const bump = (tx: Tx, planId: string) =>
+  tx
+    .update(feePlan)
+    .set({ version: sql`${feePlan.version} + 1` })
+    .where(eq(feePlan.id, planId));
+
+/** The sibling discount row follows the verdict (data-model §6): Verified adds it, anything else removes it. */
+export async function syncSiblingDiscount(tx: Tx, actorId: string, a: Form, verified: boolean) {
+  if (!verified && !a.feePlanId) return;
+  const planId = await ensurePlan(tx, a);
+  const changed = verified
+    ? await tx
+        .insert(discount)
+        .values({
+          feePlanId: planId,
+          kind: "sibling",
+          name: SIBLING_DISCOUNT.name,
+          percent: SIBLING_DISCOUNT.percent,
+          flatAmount: SIBLING_DISCOUNT.flat,
+          createdBy: actorId,
+        })
+        .onConflictDoNothing()
+        .returning({ id: discount.id })
+    : await tx
+        .delete(discount)
+        .where(and(eq(discount.feePlanId, planId), eq(discount.kind, "sibling")))
+        .returning({ id: discount.id });
+  if (changed.length) await bump(tx, planId);
+}
+
+/** Where fees may change: an open form, or an approved one behind the switch (its frozen plan). Not a rejected one. */
+async function openPlan(tx: Tx, id: string, version: number) {
+  const a = await lockForm(tx, id);
+  if (!a) return fail("not_found");
+  if (a.status === "rejected") return fail("closed");
+  const p = await loadPlan(tx, a);
+  if ((p.plan?.version ?? 0) !== version) return fail("stale");
+  return { ok: true, a, p } as const;
+}
+
+/**
+ * The fee list behind its switch (screen 6): changed amounts, ✕ taken or given back, one "+ Add fee" line. Only lines
+ * the officer changed become theirs; the rest keep following the structure until approval (requirements §4.5).
+ */
+export async function saveFees(actorId: string, id: string, input: FeesInput): Promise<FeeResult> {
+  return withActor(actorId, "unlock", async (tx) => {
+    const o = await openPlan(tx, id, input.version);
+    if (!o.ok) return o;
+    const { a, p } = o;
+    if (!p.input) return fail("no_fee_structure");
+    const frozen = !!p.plan?.frozenAt;
+    const lines = withRemoved(p.input);
+    const changes = changedLines(lines, input);
+
+    let add: Omit<typeof feePlanLine.$inferInsert, "feePlanId"> | null = null;
+    if (input.add?.type === "one_off") {
+      const { label, basis, amount } = input.add;
+      add = { kind: "adhoc", label, chargeBasis: basis, amount: amount!, standardAmount: null };
+    } else if (input.add) {
+      const t = p.live?.structure.feeTypes.find((f) => f.key === input.add!.type && f.appliesTo === "selected");
+      if (!t || lines.some((l) => l.key === t.key))
+        return fail("invalid", "Choose a fee type from the list.", { addType: "Choose a fee type from the list." });
+      const amount = input.add.amount ?? t.amount;
+      add = {
+        kind: "fee_type",
+        feeTypeId: t.key,
+        label: t.label,
+        chargeBasis: t.basis,
+        amount,
+        standardAmount: t.amount,
+        isOverridden: !frozen || amount !== t.amount, // before approval a selected fee type is in the plan only as a row
+      };
+    }
+    if (!changes.length && !add) return OK;
+
+    const planId = await ensurePlan(tx, a);
+    const rowOf = new Map(p.rows.map((r) => [lineKey(r), r]));
+    for (const c of changes) {
+      const line = lines.find((l) => l.key === c.key)!;
+      const row = rowOf.get(c.key);
+      if (line.kind === "adhoc") {
+        // a one-off line is its own row: ✕ deletes it
+        if (c.removed) await tx.delete(feePlanLine).where(eq(feePlanLine.id, row!.id));
+        else await tx.update(feePlanLine).set({ amount: c.amount }).where(eq(feePlanLine.id, row!.id));
+        continue;
+      }
+      const target = rowTarget(line, c, frozen);
+      if (!target) {
+        if (row) await tx.delete(feePlanLine).where(eq(feePlanLine.id, row.id));
+      } else if (row) {
+        await tx.update(feePlanLine).set(target).where(eq(feePlanLine.id, row.id));
+      } else {
+        await tx.insert(feePlanLine).values({
+          feePlanId: planId,
+          kind: line.kind,
+          feeTypeId: line.kind === "fee_type" ? line.key : null,
+          areaId: line.kind === "transport" ? a.areaId : null,
+          label: line.label,
+          chargeBasis: line.basis,
+          standardAmount: line.standardAmount,
+          ...target,
+        });
+      }
+    }
+    if (add)
+      await tx
+        .insert(feePlanLine)
+        .values({ ...add, feePlanId: planId, sortOrder: Math.max(-1, ...p.rows.map((r) => r.sortOrder)) + 1 });
+    await bump(tx, planId);
+    return OK;
+  });
+}
+
+/** The officer discount (one in Phase 1). No name and nothing off clears it. */
+export async function saveOfficerDiscount(actorId: string, id: string, input: DiscountInput): Promise<FeeResult> {
+  return withActor(actorId, "unlock", async (tx) => {
+    const o = await openPlan(tx, id, input.version);
+    if (!o.ok) return o;
+    const cur = o.p.discounts.find((d) => d.kind === "officer");
+    if (!input.name) {
+      if (!cur) return OK;
+      await tx.delete(discount).where(and(eq(discount.feePlanId, cur.feePlanId), eq(discount.kind, "officer")));
+      await bump(tx, cur.feePlanId);
+      return OK;
+    }
+    const values = { name: input.name, percent: input.percent, flatAmount: input.flat };
+    if (cur && cur.name === values.name && cur.percent === values.percent && cur.flatAmount === values.flatAmount)
+      return OK;
+    const planId = await ensurePlan(tx, o.a);
+    if (cur) await tx.update(discount).set(values).where(eq(discount.id, cur.id));
+    else await tx.insert(discount).values({ ...values, feePlanId: planId, kind: "officer", createdBy: actorId });
+    await bump(tx, planId);
+    return OK;
+  });
+}
+
+/**
+ * Approval's freeze (data-model §6): every line, removed ones too, written with its standard amount; from now on the
+ * plan never reads the structure again. Call inside the approval transaction, after the sibling discount is in step.
+ */
+export async function freezePlan(tx: Tx, a: Form) {
+  const planId = await ensurePlan(tx, a);
+  const p = await loadPlan(tx, a);
+  if (!p.input) throw new Error("freezePlan: no fee structure"); // approval checks this before any write
+  await tx.delete(feePlanLine).where(eq(feePlanLine.feePlanId, planId));
+  const rows = freezeRows(withRemoved(p.input)).map((r) => ({
+    ...r,
+    areaName: undefined, // the row stores the area's id
+    feePlanId: planId,
+    areaId: r.kind === "transport" ? a.areaId : null,
+  }));
+  if (rows.length) await tx.insert(feePlanLine).values(rows);
+  await tx
+    .update(feePlan)
+    .set({
+      frozenAt: new Date(),
+      gradeId: a.gradeId,
+      admissionType: a.admissionType,
+      version: sql`${feePlan.version} + 1`,
+    })
+    .where(eq(feePlan.id, planId));
+  return planId;
+}

@@ -1,0 +1,10 @@
+#!/bin/sh
+# Pre-push: nothing goes to main directly; PRs merge through the Auto-merge workflow (ADR-014, ADR-016).
+# GitHub Free cannot protect main for a private repo, so this stops the accident and CI's main-guard reports the rest.
+while read -r _local_ref _local_sha remote_ref _remote_sha; do
+  if [ "$remote_ref" = "refs/heads/main" ]; then
+    echo "Refusing to push to main: push a branch and open a PR (ADR-014)." >&2
+    exit 1
+  fi
+done
+exit 0

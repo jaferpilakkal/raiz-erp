@@ -108,6 +108,8 @@ full set. "Must" is a gate; "should" is the default unless a documented reason e
   additional `/security-review` pass.
 - Reviewers check: scope matches the wireframe; no "edit" wording; money integers; authorize present; transaction
   boundaries; tests present and meaningful; docs updated.
+- Every PR also gets an independent review from OpenAI Codex (rules: AGENTS.md "Code Review Rules"); a PR merges
+  only after Codex reviewed its latest commit without findings (ADR-016, review loop in `docs/workflow.md` §10).
 
 ## 5. Definition of done (per task and per milestone)
 1. Behaviour matches the wireframe screen(s) and the acceptance criteria in `docs/roadmap.md`.
@@ -124,4 +126,6 @@ full set. "Must" is a gate; "should" is the default unless a documented reason e
 ## 6. CI gates (GitHub Actions)
 `lint` → `typecheck` → `unit` → `build` → `integration` (Supabase CLI stack) → `advisors` → `audit` on every push;
 `e2e` on every PR, `main` and release tags; `migrate-prod` manual approval job on tags. A red gate blocks merge to
-`main`: PRs merge only through the `Auto-merge` workflow (label `approved` + `check` and `e2e` green, ADR-014).
+`main`: PRs merge only through the `Auto-merge` workflow (label `approved` + `check` and `e2e` green + Codex passed,
+ADR-014, ADR-016). Nobody pushes to `main`: the pre-push hook refuses it and CI's `main-guard` opens an issue if it
+happens anyway.

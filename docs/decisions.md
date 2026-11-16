@@ -312,3 +312,48 @@ so the search never hands out ids.
 **Alternatives.** Creating the whole `student` / `guardian` / `enrolment` / `fee_plan` set now (M5's schema in M4, with
 nothing to write it); reading grade and institution from the application (wrong for carried-over pupils); a
 trigger comparing `application` with `student` (same race without the lock).
+
+---
+
+## ADR-016 — Remote work in Claude cloud sessions; Codex reviews every PR before it merges
+**Status:** Accepted · **Date:** 16 Nov 2026
+
+**Context.** The owner wants to keep working while the PC is off, from the phone, with the same context and skills as
+locally, and wants every change reviewed by an agent from another provider before it merges. The repository is
+private on GitHub Free, so `main` cannot be protected (ADR-014).
+
+**Decision.**
+- **Remote work** runs in Claude Code cloud sessions (claude.ai/code, the Code tab of the Claude app) in the cloud
+  environment `raiz-erp`: Limited network plus package managers, `mcp.context7.com` and Playwright's download hosts;
+  no environment variables or secrets; Supabase, Vercel and Google connectors off. Docker is preinstalled, so the
+  local Supabase stack and every test suite run there. Work moves between PC and cloud through GitHub (commit and push
+  first), "Continue in cloud" and `claude --teleport`; Remote Control drives a PC session from the phone while the PC
+  is on. Procedure: `docs/workflow.md` §10.
+- **Same tools in the cloud.** A cloud session loads only what the repo carries (CLAUDE.md, `.claude/settings.json`
+  hooks, `.claude/skills/`, `.mcp.json`), not the owner's plugins, personal skills or hooks. The repo therefore
+  carries copies of the skills the workflow uses (sources and licences in `.claude/skills/README.md`), the context7
+  and Playwright MCP servers, and a SessionStart hook that, in cloud sessions only, installs dependencies and loads
+  the superpowers and ponytail rules. Locally nothing changes: the hook exits at once, personal skills win over
+  same-named copies, and `.claude/settings.local.json` (git-excluded) switches the repo's MCP servers off.
+- **Independent review** is OpenAI Codex code review on GitHub through the owner's ChatGPT plan: automatic on PR
+  open, again on each `@codex review` comment; it reports only P0/P1 findings, following AGENTS.md "Code Review
+  Rules". `auto-merge.yml` now also requires that Codex finished reviewing the PR's head commit and posted no review
+  on it (it posts one only for findings); it reads Codex's `codex-review-state` summary comment and its PR reviews,
+  and Codex's comments re-trigger it. The owner's `approved` label stays the final gate.
+- **Fix loop.** The coding session turns on Auto-fix for its PR, fixes CI failures and Codex findings, pushes, and
+  comments `@codex review`. Three review rounds at most per PR, then it stops and asks the owner. It never weakens a
+  test, CI or the review rules to pass.
+- **`main` without GitHub Pro.** `.githooks/pre-push` refuses pushes to `main` (PC and cloud); CI's `main-guard`
+  opens an issue and fails on any push event to `main`, which only a bypass produces (Auto-merge's `GITHUB_TOKEN`
+  merges fire none). Detection, not prevention: an accepted risk while nothing is live.
+
+**Why.** A managed cloud session over a self-hosted always-on server with a Telegram or WhatsApp bot: no server to
+maintain, GitHub credentials stay outside the VM, an official phone app; Claude Code Channels is a research preview
+that needs a running process and lets anyone on the chat approve tool use, and WhatsApp is not supported. Codex over
+a second Claude: another provider and model. The ChatGPT-plan review over the `openai/codex-action` CI job: no API
+key in the repo and no per-review charge; the price is a gate that reads a versioned but undocumented status comment
+and fails closed. CodeRabbit or Greptile: another paid vendor with no gain here.
+
+**Limits and upgrade path.** Before go-live (M9): GitHub Pro (about USD 4/month) and a ruleset on `main` (PR required,
+`check` and `e2e` required, no force push). If Codex changes its status comment, merges wait until the gate is
+updated. Cloud sessions run Node 22, CI Node 24. The skill copies are refreshed by hand.

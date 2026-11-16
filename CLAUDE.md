@@ -70,6 +70,7 @@ Playwright · GitHub Actions · Vercel. Region: Supabase `ap-south-1` (Mumbai), 
   (confirm, lock-switch saves, request info / reject, sibling verdict); later approveApplication, allocateDivision, changeStatus · `lib/documents` snapshot builders, PDF templates, `refreshDocuments`
 - `lib/applications` flags and checks (computed on read), admission number, CSV export, labels · `lib/format` dates · `lib/uploads` photo hardening (sharp) · `lib/validators` zod schemas shared by form and server · `lib/actions` thin server actions
 - `components/` UI incl. `LockSection`, `ActionForm` (workflow buttons), `Field`, `NavTabs` · `supabase/` config, migrations, seed · `tests/` integration + e2e · `docs/`
+- `.github/workflows` CI (+ `main-guard`), Auto-merge (label + CI + Codex gate) · `.githooks/` pre-commit, pre-push (no pushes to `main`) · `.claude/` cloud-session hook and skill copies, `.mcp.json` (ADR-016; remote work: `docs/workflow.md` §10)
 
 ## Documentation map
 | Question | File |

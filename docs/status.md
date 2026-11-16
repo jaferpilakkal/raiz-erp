@@ -1,13 +1,13 @@
 # Status
 
-_Last updated: 14 Nov 2026. Keep this file short; it is read at the start of every session._
+_Last updated: 16 Nov 2026. Keep this file short; it is read at the start of every session._
 
 ## Phase
-Phase 1 (Admission Portal). **M0–M3 merged; M4 Review and verify built, PR open; M5 Fees and approve is next.**
+Phase 1 (Admission Portal). **M0–M4 merged; remote work and Codex review being set up; M5 Fees and approve is next.**
 
 ## Done
 - Wireframe v1.0 final (11 Nov 2026), client-agreed decision log on screen 13.
-- Engineering foundation (12 Nov 2026): CLAUDE.md, requirements, data model, decisions (ADR-001 … ADR-014),
+- Engineering foundation (12 Nov 2026): CLAUDE.md, requirements, data model, decisions (ADR-001 … ADR-016),
   architecture, standards, workflow, roadmap.
 - Production Supabase project created (12 Nov 2026): **"Raiz ERP Production"**, ref `ajuktuguejaucjmuqvfw`,
   org "Raiz ERP", region `ap-south-1` (Mumbai), free plan, empty. Nothing has been pushed to it.
@@ -45,11 +45,16 @@ Phase 1 (Admission Portal). **M0–M3 merged; M4 Review and verify built, PR ope
   sibling search across institutions (five fields) and verdict, checks panel (warn only), request info / info
   received / reject, activity log. `student` and `enrolment` tables now (ADR-015), four fictional seed pupils. An
   independent review and a security review: findings fixed. Verified: 210 unit, 86 integration, 19 e2e, browser at
-  375 px. Details and M5 hand-over in roadmap notes ("M4", "M4 review fixes").
+  375 px. Details and M5 hand-over in roadmap notes ("M4", "M4 review fixes"). Merged as
+  [jaferpilakkal/raiz-erp#6](https://github.com/jaferpilakkal/raiz-erp/pull/6) (merge commit `cb4bebf`) on 14 Nov
+  2026; CI on `main` green.
 
 ## In progress
-- M4 PR (`m4-review-verify` → `main`): waiting for the user's approval (ADR-014 merge flow). After the merge, check
-  the `e2e` job on `main`.
+- **Remote work and independent review** (16 Nov 2026, branch `remote-dev-review`, ADR-016): cloud sessions with the
+  repo's skills, MCP servers and a cloud-only SessionStart hook; Codex review gate in `auto-merge.yml`; pre-push hook
+  and CI `main-guard` instead of branch protection. Waiting for the owner's one-time setup (`docs/workflow.md` §10),
+  then: Codex reviews this PR, a first cloud session runs every test suite, and a test PR with a planted bug proves
+  the review loop.
 
 ## Next
 1. **M5 Fees, per-student changes, discounts, approve** (screen 6). See `docs/roadmap.md` and the M4 notes' "For M5"
@@ -64,7 +69,8 @@ Phase 1 (Admission Portal). **M0–M3 merged; M4 Review and verify built, PR ope
    (e.g. staging) can be created. Separately: the prototype project `cbtmudxrfhymrbzdzpag` still has RLS disabled on
    19 tables; enable RLS on it or pause it. (ADR-010)
 2. **Production plans and cost** (needed by M9, not before): Supabase Pro (about USD 25/month: daily backups, no
-   pausing) and Vercel Pro (about USD 20/month; the Hobby plan forbids commercial use). Alternative: a small VPS with
+   pausing), Vercel Pro (about USD 20/month; the Hobby plan forbids commercial use) and GitHub Pro (about USD 4/month:
+   a ruleset that stops pushes to `main`, which today are only reported, ADR-016). Alternative: a small VPS with
    Coolify (about USD 5–10/month, more ops). (ADR-010)
    Found 12 Nov 2026: a Vercel project `raiz-erp` (team `raiz-learning-centre`) is already connected to the repo and
    builds a preview per PR. Previews have no Supabase env vars yet (M9), and the team/plan choice is part of this decision.

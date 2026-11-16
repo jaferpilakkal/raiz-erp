@@ -139,6 +139,8 @@ describe("goldens: new / re-registration × sibling × officer discount, GRADE-7
     expect(v.result!.yearly.map((y) => y.total)).toEqual([600, 2717, 3622, 2716, 9655]);
     expect(v.result!.lines.find((l) => l.key === uniform)).toMatchObject({ amount: 0, standardAmount: 350 });
     expect(v.addable).toEqual([]);
+    // a crafted second add of the same fee type is a typed refusal, not a unique-index error
+    expect(code(await setAmounts(id, {}, { addType: robotics.id }))).toBe("invalid");
 
     // a one-off line, then ✕ on it
     expect(code(await setAmounts(id, {}, { addType: "one_off", addLabel: "Field trip", addAmount: "90" }))).toBe("ok");

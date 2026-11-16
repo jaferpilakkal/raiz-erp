@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ActionForm } from "@/components/ActionForm";
 import { FlagTags } from "@/components/FlagTags";
+import { SelectAll } from "@/components/SelectAll";
 import { bulkApproveAction } from "@/lib/actions/review";
 import { parseFilters } from "@/lib/applications/filters";
 import { isReference } from "@/lib/applications/reference";
@@ -121,7 +122,7 @@ export default async function SubmissionsPage({
             <tr className="text-left text-neutral-600">
               {canApprove && (
                 <th className="p-1">
-                  <span className="sr-only">Select</span>
+                  <SelectAll form="bulk-approve" label="Select every form that can be approved" />
                 </th>
               )}
               <th className="p-1">Adm. no.</th>

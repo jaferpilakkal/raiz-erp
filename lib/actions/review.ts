@@ -38,7 +38,7 @@ const NOT_FOUND: ActionResult = {
 
 function invalid(error: z.ZodError): ActionResult {
   const fields: Record<string, string> = {};
-  for (const i of error.issues) fields[String(i.path[0])] ??= i.message;
+  for (const i of error.issues) fields[i.path.join(".")] ??= i.message; // "amount.<line>" names the box that is wrong
   const message = error.issues.length === 1 ? error.issues[0].message : "Please check the highlighted fields.";
   return { ok: false, error: { code: "invalid", message, fields } };
 }

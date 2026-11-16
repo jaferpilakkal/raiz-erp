@@ -63,14 +63,17 @@ export const discountInput = z
   .transform((d) => ({ ...d, name: d.name ?? null }));
 export type DiscountInput = z.output<typeof discountInput>;
 
-/** Approve on screen 6. `confirmLink`: the officer says a re-registration is the child already holding the number. */
+/**
+ * Approve on screen 6: the plan's version and year total as the page showed them, so approval refuses fees that
+ * changed since. `confirmLink`: the officer says a re-registration is the child already holding the number.
+ */
 export const approveInput = z
-  .strictObject({ confirmLink: z.literal("on").optional() })
-  .transform((d) => ({ confirmLink: d.confirmLink === "on" }));
+  .strictObject({ version, total: money, confirmLink: z.literal("on").optional() })
+  .transform((d) => ({ confirmLink: d.confirmLink === "on", seen: { version: d.version, total: d.total } }));
 
 /** Bulk approve on screen 4: the ticked rows. */
 export const bulkApproveInput = z
   .strictObject({ approve: z.record(z.uuid(), z.literal("on")).default({}) })
   .transform((d) => Object.keys(d.approve))
   .refine((ids) => ids.length > 0, "Tick the forms to approve")
-  .refine((ids) => ids.length <= 1000, "Approve at most 1,000 forms at once");
+  .refine((ids) => ids.length <= 100, "Approve at most 100 forms at once");

@@ -67,6 +67,9 @@ export default async function FeesPage({ params }: { params: Promise<{ id: strin
       </Link>
       {canApprove && r.admissionNo && res && (
         <ActionForm action={approveAction.bind(null, r.id)} submit="Approve" primary>
+          {/* what this page shows: approval refuses fees that changed since */}
+          {version}
+          <input type="hidden" name="total" value={res.totals.year} />
           {askLink && (
             <label className="flex items-center gap-2 rounded bg-yellow-100 px-2 py-0.5 text-yellow-900">
               <input type="checkbox" name="confirmLink" />

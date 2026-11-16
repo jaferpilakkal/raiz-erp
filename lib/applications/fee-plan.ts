@@ -98,7 +98,8 @@ export function freezeRows(lines: CandidateLine[]) {
     chargeBasis: l.basis,
     amount: l.amount,
     standardAmount: l.standardAmount,
-    isOverridden: l.overridden,
+    // after the freeze "overridden" means amount ≠ standard (a selected fee type at its own amount is not)
+    isOverridden: l.standardAmount !== null && l.amount !== l.standardAmount,
     isRemoved: l.removed,
     sortOrder: i,
   }));

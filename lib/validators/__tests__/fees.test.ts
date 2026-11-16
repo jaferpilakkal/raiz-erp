@@ -72,10 +72,12 @@ describe("officer discount input", () => {
 });
 
 describe("approve inputs", () => {
-  it("confirmLink is an explicit tick", () => {
-    expect(approveInput.parse({})).toEqual({ confirmLink: false });
-    expect(approveInput.parse({ confirmLink: "on" })).toEqual({ confirmLink: true });
-    expect(approveInput.safeParse({ confirmLink: "yes" }).success).toBe(false);
+  it("approve carries what the page showed; confirmLink is an explicit tick", () => {
+    const seen = { version: "2", total: "9655" };
+    expect(approveInput.parse(seen)).toEqual({ confirmLink: false, seen: { version: 2, total: 9655 } });
+    expect(approveInput.parse({ ...seen, confirmLink: "on" }).confirmLink).toBe(true);
+    expect(approveInput.safeParse({ ...seen, confirmLink: "yes" }).success).toBe(false);
+    expect(approveInput.safeParse({}).success).toBe(false);
   });
   it("bulk approve takes ticked ids only", () => {
     expect(bulkApproveInput.parse({ approve: { [ID]: "on" } })).toEqual([ID]);

@@ -53,3 +53,11 @@ export const enrolmentFromForm = (a: Form) => ({
   transportOptIn: a.transportOptIn,
   pickupPoint: a.pickupPoint,
 });
+
+/** A re-registration refreshes the student from the form, but a field the new form leaves blank keeps its stored value. */
+export const keepWhereBlank = <T extends Record<string, unknown>>(fresh: T, stored: Record<string, unknown>) =>
+  Object.fromEntries(Object.entries(fresh).map(([k, v]) => [k, v ?? stored[k] ?? null])) as T;
+
+/** Only the values a form gives: an upsert with these keeps what a blank would otherwise clear. */
+export const present = <T extends Record<string, unknown>>(row: T) =>
+  Object.fromEntries(Object.entries(row).filter(([, v]) => v !== null && v !== undefined)) as Partial<T>;

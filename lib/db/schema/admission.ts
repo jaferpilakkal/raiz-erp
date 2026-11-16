@@ -38,22 +38,27 @@ const normalised = (c: AnyPgColumn) => sql`${c} = upper(btrim(${c}))`;
  * (structure ⊕ lines, computed on read); approval writes every line with its standard amount and sets `frozen_at`.
  * `version` guards the fee and discount lock-switch saves.
  */
-export const feePlan = pgTable("fee_plan", {
-  id: uuid("id").primaryKey().defaultRandom(),
-  institutionId: uuid("institution_id")
-    .notNull()
-    .references(() => institution.id),
-  academicYearId: uuid("academic_year_id")
-    .notNull()
-    .references(() => academicYear.id),
-  gradeId: uuid("grade_id")
-    .notNull()
-    .references(() => grade.id),
-  admissionType: admissionType("admission_type").notNull(),
-  frozenAt: timestamp("frozen_at", { withTimezone: true }),
-  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-  version: integer("version").notNull().default(1),
-});
+export const feePlan = pgTable(
+  "fee_plan",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    institutionId: uuid("institution_id")
+      .notNull()
+      .references(() => institution.id),
+    academicYearId: uuid("academic_year_id")
+      .notNull()
+      .references(() => academicYear.id),
+    gradeId: uuid("grade_id")
+      .notNull()
+      .references(() => grade.id),
+    admissionType: admissionType("admission_type").notNull(),
+    frozenAt: timestamp("frozen_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    version: integer("version").notNull().default(1),
+  },
+  // exists only so an enrolment can name (plan, institution, year) together
+  (t) => [unique("fee_plan_id_institution_year").on(t.id, t.institutionId, t.academicYearId)],
+);
 
 export const feePlanLine = pgTable(
   "fee_plan_line",
@@ -87,6 +92,8 @@ export const feePlanLine = pgTable(
     check("fee_plan_line_amounts", sql`${t.amount} >= 0 and coalesce(${t.standardAmount}, 0) >= 0`),
     check("fee_plan_line_fee_type", sql`(${t.kind} = 'fee_type') = (${t.feeTypeId} is not null)`),
     check("fee_plan_line_termly", sql`(${t.kind} = 'tuition') = (${t.chargeBasis} = 'termly')`),
+    check("fee_plan_line_area", sql`(${t.kind} = 'transport') = (${t.areaId} is not null)`),
+    check("fee_plan_line_standard", sql`(${t.kind} = 'adhoc') = (${t.standardAmount} is null)`),
   ],
 );
 
@@ -210,6 +217,12 @@ export const enrolment = pgTable(
       name: "enrolment_grade_program_fk",
       columns: [t.gradeId, t.programId],
       foreignColumns: [grade.id, grade.programId],
+    }),
+    // the enrolment's own plan is for its own institution and year
+    foreignKey({
+      name: "enrolment_fee_plan_fk",
+      columns: [t.feePlanId, t.institutionId, t.academicYearId],
+      foreignColumns: [feePlan.id, feePlan.institutionId, feePlan.academicYearId],
     }),
   ],
 );

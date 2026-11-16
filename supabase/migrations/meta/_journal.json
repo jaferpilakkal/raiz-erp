@@ -85,6 +85,13 @@
       "when": 1794824327086,
       "tag": "20261116101847_m5_audit_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1794828505290,
+      "tag": "20261116112825_m5_plan_integrity",
+      "breakpoints": true
     }
   ]
 }

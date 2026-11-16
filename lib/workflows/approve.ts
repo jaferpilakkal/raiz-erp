@@ -1,14 +1,22 @@
-import { and, eq, inArray, sql } from "drizzle-orm";
+import * as Sentry from "@sentry/nextjs";
+import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import { sameChild } from "@/lib/applications/admission-no";
 import { computeFlags, FLAG_LABEL } from "@/lib/applications/flags";
 import { STATUS_LABEL } from "@/lib/applications/labels";
-import { enrolmentFromForm, guardiansFromForm, studentFromForm } from "@/lib/applications/to-student";
+import {
+  enrolmentFromForm,
+  guardiansFromForm,
+  keepWhereBlank,
+  present,
+  studentFromForm,
+} from "@/lib/applications/to-student";
 import { duplicate, today } from "@/lib/db/applications";
 import { db } from "@/lib/db/client";
 import { loadPlan } from "@/lib/db/fee-plan";
 import { numberConflict, type NumberConflict } from "@/lib/db/review";
 import { application, enrolment, guardian, student } from "@/lib/db/schema";
 import { withActor } from "@/lib/db/with-actor";
+import { computeFeePlan } from "@/lib/fees";
 import { freezePlan, syncSiblingDiscount } from "./fees";
 import { lockForm } from "./form";
 import { lockAdmissionNo } from "./review";
@@ -24,7 +32,8 @@ type ApproveError = {
     | "sibling_changed"
     | "confirm_link"
     | "student_left"
-    | "no_fee_structure";
+    | "no_fee_structure"
+    | "stale";
   message: string;
 };
 export type ApproveResult = { ok: true; studentId: string } | { ok: false; error: ApproveError };
@@ -33,12 +42,13 @@ const fail = (code: ApproveError["code"], message: string) => ({ ok: false, erro
 /**
  * Approve (data-model §6, ADR-007): the only way a student, their guardians, an enrolment and a frozen fee plan come
  * into being, all in one transaction or not at all. Every check runs before the first write, so a refusal writes
- * nothing. `bulk` (screen 4) also refuses forms with open flags or a number that looks like another child's.
+ * nothing. `seen` is the plan the officer looked at (screen 6): approval refuses fees that changed since. `bulk`
+ * (screen 4) also refuses forms with open flags or a number that looks like another child's.
  */
 export async function approveApplication(
   actorId: string,
   id: string,
-  opts: { confirmLink?: boolean; bulk?: boolean } = {},
+  opts: { confirmLink?: boolean; bulk?: boolean; seen?: { version: number; total: number } } = {},
 ): Promise<ApproveResult> {
   return withActor(actorId, "approve", async (tx) => {
     const a = await lockForm(tx, id);
@@ -94,11 +104,17 @@ export async function approveApplication(
       );
     if (owner && owner.status !== "active" && !canMove(STUDENT_MOVES, owner.status, "active"))
       return fail("student_left", `${owner.fullName} has left Raiz, so ${no} cannot be re-registered.`);
-    if (!(await loadPlan(tx, a)).input)
+    const p = await loadPlan(tx, a);
+    if (!p.input)
       return fail("no_fee_structure", "There are no fees for this grade and year yet. Set them up in Masters → Fees.");
+    // a save by someone else, or a fee structure change, since the page was shown: the letter would print other figures
+    const { seen } = opts;
+    if (seen && ((p.plan?.version ?? 0) !== seen.version || computeFeePlan(p.input).totals.year !== seen.total))
+      return fail("stale", "The fees changed since this page was opened. Reload it and check them before approving.");
 
-    // every check passed: from here on everything is written, or nothing
-    const person = studentFromForm(a);
+    // every check passed: from here on everything is written, or nothing.
+    // A blank on a re-registration form keeps what the student already has (no photo this year keeps last year's).
+    const person = owner ? keepWhereBlank(studentFromForm(a), owner) : studentFromForm(a);
     const [{ id: studentId }] = owner
       ? await tx
           .update(student)
@@ -113,7 +129,7 @@ export async function approveApplication(
       await tx
         .insert(guardian)
         .values({ ...g, relation, studentId })
-        .onConflictDoUpdate({ target: [guardian.studentId, guardian.relation], set: g });
+        .onConflictDoUpdate({ target: [guardian.studentId, guardian.relation], set: present(g) });
     await syncSiblingDiscount(tx, actorId, a, a.siblingVerdict === "verified");
     const feePlanId = await freezePlan(tx, a);
     await tx.insert(enrolment).values({
@@ -135,23 +151,29 @@ export async function approveApplication(
 }
 
 /**
- * Bulk approve (screen 4, requirements §6 Q2): one transaction per form, in admission number order, so a refusal
- * stops only its own row and two bulk approvals take their locks in the same order. Callers authorize every id.
+ * Bulk approve (screen 4, requirements §6 Q2): one transaction per form, so a refusal or an error stops only its own
+ * row. Each transaction holds one form lock, then one number lock, so concurrent approvals cannot deadlock; admission
+ * number order keeps the run predictable. Callers authorize every id.
  */
 export async function approveMany(actorId: string, ids: string[]) {
   const rows = ids.length
     ? await db()
-        .select({ id: application.id, no: application.admissionNo, name: application.studentName })
+        .select({ id: application.id, name: application.studentName })
         .from(application)
         .where(inArray(application.id, ids))
+        .orderBy(asc(application.admissionNo))
     : [];
-  rows.sort((x, y) => ((x.no ?? "") < (y.no ?? "") ? -1 : (x.no ?? "") > (y.no ?? "") ? 1 : 0));
   let approved = 0;
   const refused: { name: string; message: string }[] = [];
   for (const r of rows) {
-    const res = await approveApplication(actorId, r.id, { bulk: true });
-    if (res.ok) approved++;
-    else refused.push({ name: r.name, message: res.error.message });
+    try {
+      const res = await approveApplication(actorId, r.id, { bulk: true });
+      if (res.ok) approved++;
+      else refused.push({ name: r.name, message: res.error.message });
+    } catch (e) {
+      Sentry.captureException(e); // ids and SQL, never the form's contents
+      refused.push({ name: r.name, message: "Could not be approved just now. Try again." });
+    }
   }
   return { approved, refused };
 }

@@ -54,9 +54,12 @@ Phase 1 (Admission Portal). **M0–M4 merged; remote work and Codex review being
   repo's skills, MCP servers and a cloud-only SessionStart hook; Codex review gate in `auto-merge.yml`; pre-push hook
   and CI `main-guard` instead of branch protection. Owner's setup done (16 Nov). A cloud session ran every suite on the
   branch (210 unit, 86 integration, 19 e2e) and found Docker not started and the connectors attached; Codex found two
-  P1s in the gate (an API failure read as "no findings"; no tests). All four fixed on the branch (gate moved to the
-  tested `scripts/codex-gate.ts`). Next: Codex re-review, the owner's approval, then on `main` a new cloud session
-  confirms the hook, skills, MCP servers and connector denial load by themselves, and a planted-bug PR proves the loop.
+  P1s in the gate (an API failure read as "no findings"; no tests). Rounds 2 and 3 found two more (the gate could not
+  bootstrap; the pre-push hook had no test). All fixed on the branch; the journey is the first entry of
+  `docs/journal.md`. Also added at the owner's request: `docs/journal.md`, `docs/development-guide.md`, and handover
+  rules (switch to the branch in progress, one place at a time). Next: Codex round 4 (past the three-round limit: any
+  new finding goes to the owner), the owner's approval, then on `main` a new cloud session confirms the hook, skills,
+  MCP servers and connector denial load by themselves, and a planted-bug PR proves the loop.
 
 ## Next
 1. **M5 Fees, per-student changes, discounts, approve** (screen 6). See `docs/roadmap.md` and the M4 notes' "For M5"

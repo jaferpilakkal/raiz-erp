@@ -4,11 +4,14 @@ How a session works in this repository, for a human developer and for coding age
 ordinary engineering discipline, no flooding of context.
 
 ## 1. Session ritual
-1. Read `CLAUDE.md`, then `docs/status.md`. If status says something is mid-flight, continue it; do not start afresh.
+1. Read `CLAUDE.md`, then `docs/status.md` and the newest entry of `docs/journal.md`. If status names a branch in
+   progress, switch to it first (`git fetch origin && git checkout <branch> && git pull`): a cloud session starts on
+   `main`. Continue mid-flight work; do not start afresh.
 2. Read only the docs the task touches (map in CLAUDE.md). Open the wireframe HTML when the task is a screen.
 3. State in one line what you are about to do and which milestone/slice it belongs to.
-4. Work (section 2). Before stopping: update `docs/status.md`, note any new assumption in `docs/requirements.md`
-   §5, add an ADR if you decided something, keep the CLAUDE.md repository map current.
+4. Work (section 2). Before stopping: update `docs/status.md` and the change's journal entry, note any new assumption
+   in `docs/requirements.md` §5, add an ADR if you decided something, keep the CLAUDE.md repository map current, then
+   commit and push, because the next session (on the PC or in the cloud) starts from GitHub.
 
 ## 2. Task lifecycle
 **Inspect** — grep for every caller, test, fixture, migration and doc your change reaches before editing. Read the
@@ -28,8 +31,9 @@ change; finish callers, tests and fixtures). Keep layers: action → workflow �
 **Verify** — run the real thing: `pnpm test`, `pnpm test:int` when data changed, then the screen in the built-in
 browser pane or Playwright. Never report "done" from reading code (`superpowers:verification-before-completion`).
 
-**Record** — status, requirements assumptions, ADRs, data-model, CLAUDE.md map. Commit with a message naming the
-slice (`M4: sibling lookup across institutions`).
+**Record** — status, the change's entry in `docs/journal.md` (in the same commit as the work), requirements
+assumptions, ADRs, data-model, CLAUDE.md map. Commit with a message naming the slice
+(`M4: sibling lookup across institutions`).
 
 **Ship** — one branch and one PR per milestone (or per standalone change). When the local Definition of done passes,
 the agent pushes and opens the PR without asking: title `M<n>: …`, body = the milestone's "Done means" with evidence
@@ -114,13 +118,14 @@ Not relevant here (installed for other work): blog, SEO, Instagram, LinkedIn, n8
 M0: the Supabase agent skill (`npx skills add supabase/agent-skills`) for CLI and RLS guidance.
 
 ## 8. Documentation maintenance
-- `docs/status.md` every session. `docs/requirements.md` when the client answers or an assumption is added.
+- `docs/status.md` every session; `docs/journal.md` at each stage of a change (its "How to keep it" rules).
+  `docs/requirements.md` when the client answers or an assumption is added.
   `docs/decisions.md` when a decision is made or superseded. `docs/data-model.md` when the schema design changes
   (before the migration). `docs/architecture.md` when a component, dependency or flow changes. `docs/roadmap.md` when
   a milestone's scope or acceptance changes, and a short "notes" line when it completes. `CLAUDE.md` only for rules
   and maps.
 - Do not duplicate: link to the section instead of restating it. Do not create new top-level docs without removing or
-  merging an old one.
+  merging an old one, unless the owner asks for one (as for `docs/journal.md` and `docs/development-guide.md`).
 
 ## 9. Handover between sessions
 A session ends with `docs/status.md` updated and committed. If work is mid-flight, status names the branch, the
@@ -139,6 +144,8 @@ from `supabase status -o env` as CI's `e2e` job does). Node is 22 there and 24 i
 **Handover.** Commit and push before switching. PC → cloud: "Continue in cloud" in the desktop app (or `claude --cloud
 "<task>"` for new work). Cloud → PC: `claude --teleport` or **Open in › Terminal** on claude.ai. PC on and the owner
 away: Remote Control drives the PC session from the phone. Whoever stops updates `docs/status.md` (§9).
+One place at a time: a branch is worked on either on the PC or in the cloud, never both at once. The side that starts
+pulls first; if both sides committed, `git pull --rebase` and settle any conflict before doing anything else.
 
 **Review loop.** Codex reviews when a PR opens. Then, on its findings or a red check (turn on Auto-fix for the PR so
 these arrive by themselves): fix the root cause, push, and comment `@codex review` (Codex does not re-review pushes

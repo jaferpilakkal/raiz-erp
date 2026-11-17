@@ -9,6 +9,12 @@ The one agent-specific part is below: Codex reads it when it reviews a pull requ
 Review the change against CLAUDE.md ("Product rules" and "Engineering rules") and `docs/standards.md`. Lint, types,
 formatting and test results are CI's job; do not report them.
 
+What the change is meant to do: the PR description (its claims and evidence), the PR's entry in `docs/journal.md`
+(request, plan, earlier review rounds and how each finding was settled), the milestone's "Done means" in
+`docs/roadmap.md`, and, for a screen, its section of `docs/requirements.md`. Report a change that does less than its
+plan or the "Done means" claims, or more than the wireframe draws. Do not raise again a finding the journal records
+as settled, unless the new commits reopen it.
+
 ### Server, authorization and data
 
 - Every server action and mutating route handler validates with zod, calls `authorize()` (role and institution scope)

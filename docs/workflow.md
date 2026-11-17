@@ -129,11 +129,11 @@ not updated.
 
 ## 10. Remote work and the review loop (ADR-016)
 **Cloud sessions** (claude.ai/code, the Code tab of the Claude app) start from a fresh clone of GitHub, in the cloud
-environment `raiz-erp`. The SessionStart hook installs dependencies and loads the superpowers and ponytail rules; the
-skills in `.claude/skills/` have no `superpowers:` / `frontend-design:` prefix there. Not available in the cloud: the
-built-in browser pane (use Playwright, MCP or scripts), the Supabase, Sentry and Google connectors (off on purpose), the
-owner's auto-memory (the repo docs carry the context), `.env.local` (create it from `supabase status -o env`). Node is
-22 there and 24 in CI. `gh pr …` and `gh issue …` fail in cloud sessions (GraphQL is blocked); use
+environment `raiz-erp`. The SessionStart hook installs dependencies, starts Docker and loads the superpowers and
+ponytail rules; the skills in `.claude/skills/` have no `superpowers:` / `frontend-design:` prefix there. Not available
+in the cloud: the built-in browser pane (use Playwright, MCP or scripts); the Supabase, Vercel and Google connectors
+(denied by `.claude/settings.json`); the owner's auto-memory (the repo docs carry the context); `.env.local` (write it
+from `supabase status -o env` as CI's `e2e` job does). Node is 22 there and 24 in CI. `gh pr …` and `gh issue …` fail in cloud sessions (GraphQL is blocked); use
 `gh api repos/jaferpilakkal/raiz-erp/…`.
 
 **Handover.** Commit and push before switching. PC → cloud: "Continue in cloud" in the desktop app (or `claude --cloud
@@ -154,5 +154,6 @@ AGENTS.md's review rules to get a pass. After three review rounds on one PR, sto
 4. claude.ai/code → environment `raiz-erp`: network Limited with package managers allowed, plus the domains
    `mcp.context7.com`, `cdn.playwright.dev` and `playwright.download.prss.microsoft.com`; no environment variables,
    no setup script.
-5. In cloud sessions, switch off the Supabase, Vercel and Google Drive/Sheets/Docs connectors.
+5. In cloud sessions, switch off the Supabase, Vercel and Google Drive/Sheets/Docs connectors (the repo also denies
+   them there; switching them off keeps their tools out of the session altogether).
 6. Phone: the Claude app → Code tab → `raiz-erp`, permission mode Auto or Accept edits.

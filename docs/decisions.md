@@ -325,21 +325,25 @@ private on GitHub Free, so `main` cannot be protected (ADR-014).
 **Decision.**
 - **Remote work** runs in Claude Code cloud sessions (claude.ai/code, the Code tab of the Claude app) in the cloud
   environment `raiz-erp`: Limited network plus package managers, `mcp.context7.com` and Playwright's download hosts;
-  no environment variables or secrets; Supabase, Vercel and Google connectors off. Docker is preinstalled, so the
-  local Supabase stack and every test suite run there. Work moves between PC and cloud through GitHub (commit and push
+  no environment variables or secrets. The Supabase, Vercel and Google connectors are denied in cloud sessions by
+  `.claude/settings.json` (their cloud names; locally the same connectors have other names and stay as they are).
+  Docker is preinstalled and the hook starts it, so the local Supabase stack and every test suite run there (checked
+  16 Nov 2026: 210 unit, 86 integration, 19 e2e, about 3 minutes). Work moves between PC and cloud through GitHub (commit and push
   first), "Continue in cloud" and `claude --teleport`; Remote Control drives a PC session from the phone while the PC
   is on. Procedure: `docs/workflow.md` §10.
 - **Same tools in the cloud.** A cloud session loads only what the repo carries (CLAUDE.md, `.claude/settings.json`
   hooks, `.claude/skills/`, `.mcp.json`), not the owner's plugins, personal skills or hooks. The repo therefore
   carries copies of the skills the workflow uses (sources and licences in `.claude/skills/README.md`), the context7
-  and Playwright MCP servers, and a SessionStart hook that, in cloud sessions only, installs dependencies and loads
-  the superpowers and ponytail rules. Locally nothing changes: the hook exits at once, personal skills win over
+  and Playwright MCP servers, and a SessionStart hook that, in cloud sessions only, installs dependencies, starts
+  Docker and loads the superpowers and ponytail rules. Locally nothing changes: the hook exits at once, personal skills win over
   same-named copies, and `.claude/settings.local.json` (git-excluded) switches the repo's MCP servers off.
 - **Independent review** is OpenAI Codex code review on GitHub through the owner's ChatGPT plan: automatic on PR
   open, again on each `@codex review` comment; it reports only P0/P1 findings, following AGENTS.md "Code Review
   Rules". `auto-merge.yml` now also requires that Codex finished reviewing the PR's head commit and posted no review
-  on it (it posts one only for findings); it reads Codex's `codex-review-state` summary comment and its PR reviews,
-  and Codex's comments re-trigger it. The owner's `approved` label stays the final gate.
+  on it (it posts one only for findings). `scripts/codex-gate.ts` (unit-tested) reads Codex's `codex-review-state`
+  summary comment and its PR reviews; the workflow runs `main`'s copy, so a PR cannot change the gate that judges it,
+  and any API or parsing failure means wait, never green. Codex's comments re-trigger the workflow. The owner's
+  `approved` label stays the final gate.
 - **Fix loop.** The coding session turns on Auto-fix for its PR, fixes CI failures and Codex findings, pushes, and
   comments `@codex review`. Three review rounds at most per PR, then it stops and asks the owner. It never weakens a
   test, CI or the review rules to pass.

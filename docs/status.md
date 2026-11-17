@@ -52,9 +52,11 @@ Phase 1 (Admission Portal). **M0–M4 merged; remote work and Codex review being
 ## In progress
 - **Remote work and independent review** (16 Nov 2026, branch `remote-dev-review`, ADR-016): cloud sessions with the
   repo's skills, MCP servers and a cloud-only SessionStart hook; Codex review gate in `auto-merge.yml`; pre-push hook
-  and CI `main-guard` instead of branch protection. Waiting for the owner's one-time setup (`docs/workflow.md` §10),
-  then: Codex reviews this PR, a first cloud session runs every test suite, and a test PR with a planted bug proves
-  the review loop.
+  and CI `main-guard` instead of branch protection. Owner's setup done (16 Nov). A cloud session ran every suite on the
+  branch (210 unit, 86 integration, 19 e2e) and found Docker not started and the connectors attached; Codex found two
+  P1s in the gate (an API failure read as "no findings"; no tests). All four fixed on the branch (gate moved to the
+  tested `scripts/codex-gate.ts`). Next: Codex re-review, the owner's approval, then on `main` a new cloud session
+  confirms the hook, skills, MCP servers and connector denial load by themselves, and a planted-bug PR proves the loop.
 
 ## Next
 1. **M5 Fees, per-student changes, discounts, approve** (screen 6). See `docs/roadmap.md` and the M4 notes' "For M5"

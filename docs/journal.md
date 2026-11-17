@@ -30,8 +30,19 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 - **Branch**: `m5-fees-approve`, rebuilt from `main` at `ab28de5`: first the PR #7 records and cleanup, then the
   earlier M5 commits replayed on top (their status-only commit dropped).
 - **Commits**: `3ea2f72` records and cleanup after PR #7. `f3636d3`, `b6c0777`, `1572d0d`, `dfaff06` the earlier
-  build and its review fixes, replayed. The next commit runs those fixes against the database (migration order,
-  missing tests, deterministic lock tests).
+  build and its review fixes, replayed. `815070a` those fixes run against the database (migration order, missing
+  tests, deterministic lock tests). `3676a9d` code review fixes. `cd78656` security review fix. The next commit holds
+  the records (roadmap note, status, this entry).
+- **Verified locally** (17 Nov): lint, typecheck, 254 unit, 133 integration (after a fresh `pnpm db:reset`), 22 e2e;
+  screen 6 in the browser at desktop and 375 px. One full e2e run timed out once on a navigation in the bulk-approve
+  test under load; the spec passed on rerun and a later full run passed.
+- **Review** (Claude, before the PR):
+  - `/code-review high`: six findings. Fixed: a Details grade or type change now bumps the plan version; the Emirates
+    ID and its expiry are kept as a pair on re-registration; "Continue to fees" shows only once the form is
+    confirmed; one revalidation helper. Not needed: approval's total check before the sibling row sync (since M5
+    every verdict writes the row). Accepted: the select-all header box does not follow the row boxes (cosmetic).
+  - `/security-review`: one finding (confidence 8/10). A failed query's error ends with its params, which for approval
+    are the child's and parents' details, and would reach Sentry. Fixed with a `beforeSend` (`lib/sentry.ts`).
 
 ### Remote work and independent review: PR #7, branch `remote-dev-review` (ADR-016)
 

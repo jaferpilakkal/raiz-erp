@@ -3,7 +3,7 @@
 _Last updated: 17 Nov 2026. Keep this file short; it is read at the start of every session._
 
 ## Phase
-Phase 1 (Admission Portal). **M0–M4 and the remote-work setup (#7) merged; M5 Fees and approve in progress.**
+Phase 1 (Admission Portal). **M0–M4 and the remote-work setup (#7) merged; M5 Fees and approve in review.**
 
 ## Done
 - Wireframe v1.0 final (11 Nov 2026), client-agreed decision log on screen 13.
@@ -57,18 +57,12 @@ Phase 1 (Admission Portal). **M0–M4 and the remote-work setup (#7) merged; M5 
   2026; CI on `main` green. A post-merge cloud check and a planted-bug PR (#8, closed) proved the loop (journal).
 
 ## In progress
-- **M5 Fees, per-student changes, discounts, approve** (screen 6), branch `m5-fees-approve`. Scope: `docs/roadmap.md`
-  M5. Built on 16 Nov by an earlier session and verified then (239 unit, 128 integration, 22 e2e, 375 px check, 22 of
-  23 hand mutations caught, security review clean); an independent review's fixes are committed but not yet run.
-  17 Nov: the review fixes now run: migration order fixed (`pnpm db:reset` clean, no schema drift), the missing tests
-  added (stale approve, blanks kept on re-registration, plan CHECKs and FK, marked fee box, select-all) and the lock
-  tests made deterministic (`pg_locks`; approve's number lock, confirm's number lock and approve's form-row lock each
-  fail a test when removed). Next, in order:
-  1. `pnpm e2e`; screen 6 in the browser at desktop and 375 px.
-  2. `/code-review high` and `/security-review`; fix findings with tests.
-  3. Record: the roadmap M5 note; for M6, fee changes on the Activity log; before `db:push`, production's `enrolment`
-     must be empty (`fee_plan_id` is NOT NULL, no backfill).
-  4. Push, open the PR, run the Codex loop (`docs/workflow.md` §10), ask the owner to approve.
+- **M5 Fees, per-student changes, discounts, approve** (screen 6), branch `m5-fees-approve`, PR to open on 17 Nov.
+  Built on 16 Nov by an earlier session; on 17 Nov its review fixes were run, the missing tests added, the lock tests
+  made deterministic, and `/code-review high` and `/security-review` findings fixed. Verified locally: lint,
+  typecheck, 254 unit, 133 integration, 22 e2e, `pnpm db:reset` clean, screen 6 at desktop and 375 px. Details in the
+  roadmap "M5" note and the journal. Next: the Codex review loop (`docs/workflow.md` §10, three rounds at most), then
+  the owner's approval (label `approved`).
 
 ## Next
 1. After M5: M6 Admission letter ∥ M7 Divisions (roadmap).

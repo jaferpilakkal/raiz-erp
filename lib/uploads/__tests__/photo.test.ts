@@ -74,5 +74,5 @@ describe("processPhoto", () => {
       .toBuffer();
     expect(huge.length).toBeLessThan(MAX_PHOTO_BYTES); // flat colour compresses to almost nothing
     expect(await processPhoto(huge)).toEqual({ ok: false, reason: "not_an_image" });
-  });
+  }, 30_000); // building the 81-megapixel fixture takes seconds on a busy machine; the refusal itself is immediate
 });

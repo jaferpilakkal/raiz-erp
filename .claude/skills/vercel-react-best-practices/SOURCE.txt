@@ -1,0 +1,5 @@
+﻿Installed from https://github.com/vercel-labs/agent-skills (skills/react-best-practices)
+Registry name: vercel-labs/agent-skills@vercel-react-best-practices  (~885.6K installs)
+Author: Vercel | License: MIT | Skill version: 1.0.0
+Installed: 2026-11-10
+Update: re-clone the repo and refresh this folder, then re-run Install-Skill-All.ps1

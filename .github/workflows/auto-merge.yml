@@ -1,6 +1,7 @@
 name: Auto-merge
 
-# Merges a PR once the user has approved it (label "approved") and CI is green (ADR-014).
+# Merges a PR once the user has approved it (label "approved"), CI is green (ADR-014) and Codex has reviewed the
+# PR's latest commit without findings (ADR-016).
 # GitHub's own auto-merge and branch protection need GitHub Pro for a private repo; this is the same gate.
 on:
   pull_request:
@@ -8,6 +9,8 @@ on:
   workflow_run:
     workflows: [CI]
     types: [completed]
+  issue_comment: # Codex creates or edits its comments when a review starts and finishes
+    types: [created, edited]
 
 permissions:
   contents: write
@@ -17,27 +20,51 @@ permissions:
   statuses: read
 
 concurrency:
-  group: auto-merge-${{ github.event.pull_request.head.ref || github.event.workflow_run.head_branch }}
+  group: auto-merge-${{ github.event.pull_request.number || github.event.issue.number || github.event.workflow_run.pull_requests[0].number || github.event.workflow_run.head_branch }}
 
 jobs:
   merge:
     if: >-
       (github.event_name == 'pull_request' && github.event.label.name == 'approved') ||
       (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' &&
-       github.event.workflow_run.head_branch != 'main')
+       github.event.workflow_run.head_branch != 'main') ||
+      (github.event_name == 'issue_comment' && github.event.issue.pull_request &&
+       github.event.comment.user.login == 'chatgpt-codex-connector[bot]')
     runs-on: ubuntu-latest
     env:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
-      PR: ${{ github.event.pull_request.number || github.event.workflow_run.head_branch }}
+      PR: ${{ github.event.pull_request.number || github.event.issue.number || github.event.workflow_run.pull_requests[0].number || github.event.workflow_run.head_branch }}
     steps:
-      - name: Merge when approved and every check is green
+      - uses: actions/checkout@v4
+        with:
+          # The gate's code comes from main, so a PR cannot change the gate that judges it.
+          ref: ${{ github.event.repository.default_branch }}
+          sparse-checkout: scripts/codex-gate.ts
+          sparse-checkout-cone-mode: false
+      - # Bootstrap: only while main has no gate (the PR that adds it) does the approved PR run its own copy.
+        if: hashFiles('scripts/codex-gate.ts') == '' && github.event_name == 'pull_request'
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          sparse-checkout: scripts/codex-gate.ts
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Merge when approved, every check is green and Codex passed the latest commit
         run: |
           approved=$(gh pr view "$PR" --json state,labels \
             --jq 'select(.state == "OPEN") | any(.labels[]; .name == "approved")' || true)
           [ "$approved" = "true" ] || { echo "Not an open PR labelled approved; nothing to do."; exit 0; }
 
-          # green = every other check passed or was skipped and CI's check and e2e actually passed;
+          # green / red / wait from scripts/codex-gate.ts (tested); any failure here means wait, never green.
+          codex_gate() {
+            pr=$(gh pr view "$PR" --json number,headRefOid --jq '"\(.number) \(.headRefOid)"') || { echo wait; return; }
+            node scripts/codex-gate.ts $pr || echo wait
+          }
+
+          # green = every other check passed or was skipped, CI's check and e2e actually passed, and Codex passed;
           # red = something failed; otherwise wait (up to 30 min) so an early approval still merges.
           for i in $(seq 60); do
             gate=$(gh pr checks "$PR" --json name,workflow,bucket --jq '
@@ -47,10 +74,11 @@ jobs:
                   and ([$c[] | select(.workflow == "CI" and .bucket == "pass") | .name]
                        | any(. == "check") and any(. == "e2e")) then "green"
                 else "wait" end' || echo wait)
+            [ "$gate" = "green" ] && gate=$(codex_gate)
             [ "$gate" = "wait" ] || break
             sleep 30
           done
-          [ "$gate" = "green" ] || { echo "Checks are $gate; not merging. A later CI completion retries."; exit 0; }
+          [ "$gate" = "green" ] || { echo "Gate is $gate; not merging. A later CI run or Codex review retries."; exit 0; }
 
           gh pr merge "$PR" --merge
           # A merge made with GITHUB_TOKEN triggers no push workflows, so run CI on main explicitly.

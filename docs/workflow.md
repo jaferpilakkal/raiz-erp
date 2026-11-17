@@ -4,11 +4,14 @@ How a session works in this repository, for a human developer and for coding age
 ordinary engineering discipline, no flooding of context.
 
 ## 1. Session ritual
-1. Read `CLAUDE.md`, then `docs/status.md`. If status says something is mid-flight, continue it; do not start afresh.
+1. Read `CLAUDE.md`, then `docs/status.md` and the newest entry of `docs/journal.md`. If status names a branch in
+   progress, switch to it first (`git fetch origin && git checkout <branch> && git pull`): a cloud session starts on
+   `main`. Continue mid-flight work; do not start afresh.
 2. Read only the docs the task touches (map in CLAUDE.md). Open the wireframe HTML when the task is a screen.
 3. State in one line what you are about to do and which milestone/slice it belongs to.
-4. Work (section 2). Before stopping: update `docs/status.md`, note any new assumption in `docs/requirements.md`
-   §5, add an ADR if you decided something, keep the CLAUDE.md repository map current.
+4. Work (section 2). Before stopping: update `docs/status.md` and the change's journal entry, note any new assumption
+   in `docs/requirements.md` §5, add an ADR if you decided something, keep the CLAUDE.md repository map current, then
+   commit and push, because the next session (on the PC or in the cloud) starts from GitHub.
 
 ## 2. Task lifecycle
 **Inspect** — grep for every caller, test, fixture, migration and doc your change reaches before editing. Read the
@@ -28,16 +31,19 @@ change; finish callers, tests and fixtures). Keep layers: action → workflow �
 **Verify** — run the real thing: `pnpm test`, `pnpm test:int` when data changed, then the screen in the built-in
 browser pane or Playwright. Never report "done" from reading code (`superpowers:verification-before-completion`).
 
-**Record** — status, requirements assumptions, ADRs, data-model, CLAUDE.md map. Commit with a message naming the
-slice (`M4: sibling lookup across institutions`).
+**Record** — status, the change's entry in `docs/journal.md` (in the same commit as the work), requirements
+assumptions, ADRs, data-model, CLAUDE.md map. Commit with a message naming the slice
+(`M4: sibling lookup across institutions`).
 
 **Ship** — one branch and one PR per milestone (or per standalone change). When the local Definition of done passes,
 the agent pushes and opens the PR without asking: title `M<n>: …`, body = the milestone's "Done means" with evidence
 (test counts, screenshots for UI). Approval is the one human gate: the user says so in chat (the agent then adds the
 `approved` label) or adds the label on GitHub. The `Auto-merge` workflow merges (merge commit) once CI `check` and
-`e2e` pass and no other check failed, then runs CI on `main` (ADR-014). A red check leaves the PR open: fix, push,
-and it merges when green. Approval covers fixes that turn CI green, nothing more; for a scope change remove the label
-and ask again. Never merge by hand around a red check (GitHub Free cannot enforce that for us).
+`e2e` pass, no other check failed and Codex has reviewed the latest commit without findings, then runs CI on `main`
+(ADR-014, ADR-016). A red check or a Codex finding leaves the PR open: fix, push, comment `@codex review`, and it
+merges when everything is green (the review loop: §10). Approval covers fixes that turn CI and the review green,
+nothing more; for a scope change remove the label and ask again. Never push to `main` and never merge by hand around
+a red check or an open finding (GitHub Free cannot enforce that; the pre-push hook and CI's `main-guard` report it).
 
 **Debug** — reproduce first, then `superpowers:systematic-debugging`; fix the root cause once in shared code.
 
@@ -45,6 +51,11 @@ and ask again. Never merge by hand around a red check (GitHub Free cannot enforc
 Alone, within the standards: file layout inside the documented folders, component composition, query shape, test
 design, naming, refactors that keep behaviour, choosing between two documented patterns, fixing bugs, performance work
 that does not change schema.
+
+Working with the owner: decide technical questions yourself and record them (ADRs, assumptions in
+`docs/requirements.md` §5); bring the owner only what changes business rules, cost, security or long-term direction,
+always with a recommendation, and say plainly what is assumed or unverified. "Merge and start M<n>" is the go-ahead to
+add `approved` to the open PR, let it merge (CI green, Codex passed), then begin M<n> on a new branch from `main`.
 
 Needs the user first (stop and ask, with a recommendation): a new or changed ADR; any schema change not already in
 `docs/data-model.md`; weakening or bypassing authorization, RLS, validation or audit; changing a business rule or a
@@ -95,7 +106,7 @@ screenshot. Use the built-in browser pane for quick checks and Playwright (plugi
 | Fee figures and form fields | Google Drive/Sheets connectors | read; never copy family data |
 | Planning | `superpowers:brainstorming` (scope questions), `superpowers:writing-plans`, `superpowers:executing-plans` | |
 | Discipline | `superpowers:test-driven-development`, `superpowers:systematic-debugging`, `superpowers:verification-before-completion` | |
-| Review | `/code-review high`, `superpowers:code-reviewer`, `/security-review`, `/simplify` | at milestone ends |
+| Review | `/code-review high`, `superpowers:code-reviewer`, `/security-review`, `/simplify` | at milestone ends; Codex reviews every PR independently (§10) |
 | UI craft | `frontend-design:frontend-design`, `design-skills:accessibility-audit`, `vercel-react-best-practices` | wireframe wins over taste |
 | Architecture | `engineering:architecture`, `engineering:system-design`, `engineering:testing-strategy` | for new ADRs |
 | Memory across sessions | `docs/status.md` first; Claude auto-memory and cognee for user preferences only | repo docs are the source of truth |
@@ -107,15 +118,49 @@ Not relevant here (installed for other work): blog, SEO, Instagram, LinkedIn, n8
 M0: the Supabase agent skill (`npx skills add supabase/agent-skills`) for CLI and RLS guidance.
 
 ## 8. Documentation maintenance
-- `docs/status.md` every session. `docs/requirements.md` when the client answers or an assumption is added.
+- `docs/status.md` every session; `docs/journal.md` at each stage of a change (its "How to keep it" rules).
+  `docs/requirements.md` when the client answers or an assumption is added.
   `docs/decisions.md` when a decision is made or superseded. `docs/data-model.md` when the schema design changes
   (before the migration). `docs/architecture.md` when a component, dependency or flow changes. `docs/roadmap.md` when
   a milestone's scope or acceptance changes, and a short "notes" line when it completes. `CLAUDE.md` only for rules
   and maps.
 - Do not duplicate: link to the section instead of restating it. Do not create new top-level docs without removing or
-  merging an old one.
+  merging an old one, unless the owner asks for one (as for `docs/journal.md` and `docs/development-guide.md`).
 
 ## 9. Handover between sessions
 A session ends with `docs/status.md` updated and committed. If work is mid-flight, status names the branch, the
 failing test or the next command. No separate handoff files; `docs/handoff.md` is the design-phase record and is
 not updated.
+
+## 10. Remote work and the review loop (ADR-016)
+**Cloud sessions** (claude.ai/code, the Code tab of the Claude app) start from a fresh clone of GitHub, in the cloud
+environment `raiz-erp`. The SessionStart hook installs dependencies, starts Docker and loads the superpowers and
+ponytail rules; the skills in `.claude/skills/` have no `superpowers:` / `frontend-design:` prefix there. Not available
+in the cloud: the built-in browser pane (use Playwright, MCP or scripts); the Supabase, Vercel and Google connectors
+(denied by `.claude/settings.json`); the owner's auto-memory (the repo docs carry the context); `.env.local` (write it
+from `supabase status -o env` as CI's `e2e` job does). Node is 22 there and 24 in CI. `gh pr …` and `gh issue …` fail in cloud sessions (GraphQL is blocked); use
+`gh api repos/jaferpilakkal/raiz-erp/…`.
+
+**Handover.** Commit and push before switching. PC → cloud: "Continue in cloud" in the desktop app (or `claude --cloud
+"<task>"` for new work). Cloud → PC: `claude --teleport` or **Open in › Terminal** on claude.ai. PC on and the owner
+away: Remote Control drives the PC session from the phone. Whoever stops updates `docs/status.md` (§9).
+One place at a time: a branch is worked on either on the PC or in the cloud, never both at once. The side that starts
+pulls first; if both sides committed, `git pull --rebase` and settle any conflict before doing anything else.
+
+**Review loop.** Codex reviews when a PR opens. Then, on its findings or a red check (turn on Auto-fix for the PR so
+these arrive by themselves): fix the root cause, push, and comment `@codex review` (Codex does not re-review pushes
+by itself): `gh api repos/jaferpilakkal/raiz-erp/issues/<n>/comments -f body='@codex review'`. A finding you judge
+wrong: reply on its thread with the reason and leave it for the owner; never weaken a test, CI, the git hooks or
+AGENTS.md's review rules to get a pass. After three review rounds on one PR, stop and ask the owner.
+
+**One-time setup by the owner** (no secrets in any of it):
+1. ChatGPT → Settings → Data controls: "Improve the model for everyone" off.
+2. chatgpt.com/codex: connect GitHub (only `raiz-erp`); Settings → Code review: turn the repository on and turn on
+   Automatic review.
+3. github.com/apps/claude: install the Claude GitHub App, only `raiz-erp` (cloud sessions and Auto-fix need it).
+4. claude.ai/code → environment `raiz-erp`: network Limited with package managers allowed, plus the domains
+   `mcp.context7.com`, `cdn.playwright.dev` and `playwright.download.prss.microsoft.com`; no environment variables,
+   no setup script.
+5. In cloud sessions, switch off the Supabase, Vercel and Google Drive/Sheets/Docs connectors (the repo also denies
+   them there; switching them off keeps their tools out of the session altogether).
+6. Phone: the Claude app → Code tab → `raiz-erp`, permission mode Auto or Accept edits.

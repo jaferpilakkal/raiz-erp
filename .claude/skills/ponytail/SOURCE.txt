@@ -1,0 +1,6 @@
+﻿Ponytail skills installed from the official source:
+  https://github.com/DietrichGebert/ponytail
+Version: 5.3.3 (plugin.json)
+Installed: 2026-11-10
+Sibling skills from the same repo: ponytail-audit, ponytail-debt, ponytail-gain, ponytail-help, ponytail-review
+License: MIT

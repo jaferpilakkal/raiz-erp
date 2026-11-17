@@ -56,3 +56,24 @@ jobs:
             echo "SUPABASE_SERVICE_ROLE_KEY=$SERVICE_ROLE_KEY"
           } > .env.local
       - run: pnpm e2e
+
+  main-guard:
+    # Auto-merge merges with GITHUB_TOKEN, which fires no push event, so a push event on main means a person or an
+    # agent went around the PR flow. GitHub Free cannot block that for a private repo; this raises the alarm (ADR-016).
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      ACTOR: ${{ github.actor }}
+      SHA: ${{ github.sha }}
+      COMPARE: ${{ github.event.compare }}
+    steps:
+      - name: Open an issue and fail
+        run: |
+          body="Commit $SHA reached main without the Auto-merge workflow: $COMPARE."
+          body="$body If it should not be there, revert it through a PR (ADR-016)."
+          gh issue create --title "Direct push to main by $ACTOR (${SHA:0:7})" --body "$body"
+          exit 1

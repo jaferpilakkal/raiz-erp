@@ -1,6 +1,8 @@
 import { expect, test, type Page } from "@playwright/test";
+import sharp from "sharp";
 import { signIn } from "./helpers";
 
+const RZG = "11111111-1111-4111-8111-111111111111";
 const RLC = "22222222-2222-4222-8222-222222222222";
 
 const section = (page: Page, title: RegExp) =>
@@ -53,4 +55,36 @@ test("an academic coordinator cannot open masters", async ({ page }) => {
   const res = await page.goto("/masters/fees");
   expect(res?.status()).toBe(404);
   await expect(page.getByText("AED per grade")).toHaveCount(0);
+});
+
+test("super admin sets a logo and letterhead behind the switch; an SVG is refused", async ({ page }) => {
+  page.on("dialog", (d) => d.accept());
+  await signIn(page, "admin@raiz.test");
+  await page.goto(`/masters?id=${RZG}`);
+  const inst = section(page, /^Raiz Global$/);
+  // a plain fictional image, uncompressed so it is about 1.9 MB: within the 2 MB limit, and logo plus letterhead
+  // in one save are larger than one 2 MB file (Codex round 1). Same bytes every run, so the stored file is the same.
+  const png = await sharp({ create: { width: 900, height: 700, channels: 3, background: "#dfe9e2" } })
+    .png({ compressionLevel: 0 })
+    .toBuffer();
+  expect(png.length).toBeGreaterThan(1.8 * 1024 * 1024);
+
+  await inst.getByRole("switch").click();
+  await inst.locator('input[name="letterhead"]').setInputFiles({
+    name: "letterhead.svg",
+    mimeType: "image/svg+xml",
+    buffer: Buffer.from("<svg xmlns='http://www.w3.org/2000/svg'><script>alert(1)</script></svg>"),
+  });
+  await inst.getByRole("button", { name: "Save" }).click();
+  await expect(inst.getByRole("alert")).toHaveText("The letterhead must be a JPEG, PNG or WebP image.");
+  await expect(inst.getByRole("switch")).toHaveAttribute("aria-checked", "true");
+
+  await inst
+    .locator('input[name="letterhead"]')
+    .setInputFiles({ name: "letterhead.png", mimeType: "image/png", buffer: png });
+  await inst.locator('input[name="logo"]').setInputFiles({ name: "logo.png", mimeType: "image/png", buffer: png });
+  await inst.getByRole("button", { name: "Save" }).click();
+  await expect(inst.getByRole("switch")).toHaveAttribute("aria-checked", "false");
+  await expect(inst.getByRole("img", { name: "Raiz Global letterhead" })).toBeVisible();
+  await expect(inst.getByRole("img", { name: "Raiz Global logo" })).toBeVisible();
 });

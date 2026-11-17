@@ -92,6 +92,20 @@
       "when": 1794828505290,
       "tag": "20261116112825_m5_plan_integrity",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1794930181905,
+      "tag": "20261117154301_m6_document",
+      "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1794930211452,
+      "tag": "20261117154331_m6_document_audit_rls",
+      "breakpoints": true
     }
   ]
 }

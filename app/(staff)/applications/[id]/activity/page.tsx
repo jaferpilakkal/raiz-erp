@@ -3,7 +3,7 @@ import { formatDateTime } from "@/lib/format";
 import { ReviewHeader } from "../header";
 import { loadReview } from "../load";
 
-/** Screen 5, Activity log tab: the form's change_log, oldest first, each change as old → new (ADR-004). */
+/** Activity log tab: the form's change_log, its fee changes and letter versions, oldest first, old → new (ADR-004). */
 export default async function ActivityPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const { review } = await loadReview(id);
@@ -16,7 +16,7 @@ export default async function ActivityPage({ params }: { params: Promise<{ id: s
           <li key={i} className="rounded border p-3">
             <div className="flex flex-wrap justify-between gap-2">
               <span className="font-medium">
-                {REASON_LABEL[e.reason ?? ""] ?? (e.action === "insert" ? "Created" : "Changed")}
+                {e.title ?? REASON_LABEL[e.reason ?? ""] ?? (e.action === "insert" ? "Created" : "Changed")}
               </span>
               <span className="text-neutral-500">
                 {e.actorName ?? (e.reason === "public_form" ? "Parent (public form)" : "System")} ·{" "}

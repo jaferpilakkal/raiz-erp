@@ -1,13 +1,27 @@
 import { asc } from "drizzle-orm";
 import Link from "next/link";
+import { notFound } from "next/navigation";
 import { Field, inputClass } from "@/components/Field";
 import { LockSection } from "@/components/LockSection";
 import { saveInstitutionAction } from "@/lib/actions/masters";
+import { requireUser } from "@/lib/auth";
+import { authorize } from "@/lib/authz";
 import { db } from "@/lib/db/client";
 import { institution, institutionProgram, program } from "@/lib/db/schema";
+import { signedUrl } from "@/lib/documents/read";
 import { ProgramCatalogue } from "./program-catalogue";
 
+const Asset = ({ url, alt }: { url: string | null; alt: string }) =>
+  url ? (
+    // eslint-disable-next-line @next/next/no-img-element -- a private image through a 5-minute signed URL
+    <img src={url} alt={alt} className="max-h-12 max-w-full border object-contain" />
+  ) : (
+    <>Not uploaded yet</>
+  );
+
 export default async function InstitutionsPage({ searchParams }: { searchParams: Promise<{ id?: string }> }) {
+  // the layout checks too, but a layout can be skipped on client navigation; this page now signs image URLs
+  if (!authorize(await requireUser(), "masters.manage").ok) notFound();
   const { id } = await searchParams;
   const [insts, programs, links] = await Promise.all([
     db().select().from(institution).orderBy(asc(institution.name)),
@@ -17,6 +31,10 @@ export default async function InstitutionsPage({ searchParams }: { searchParams:
   const runs = (i: string) => programs.filter((p) => links.some((l) => l.institutionId === i && l.programId === p.id));
   const sel = id === "new" ? undefined : (insts.find((i) => i.id === id) ?? insts[0]);
   const ran = sel ? runs(sel.id) : [];
+  const [logoUrl, letterheadUrl] = await Promise.all([
+    signedUrl("institution-assets", sel?.logoPath ?? null),
+    signedUrl("institution-assets", sel?.letterheadPath ?? null),
+  ]);
 
   return (
     <>
@@ -64,8 +82,12 @@ export default async function InstitutionsPage({ searchParams }: { searchParams:
                 <Field label="Trade licence no.">{sel.tradeLicenceNo ?? "—"}</Field>
                 <Field label="Address">{sel.address ?? "—"}</Field>
                 <Field label="Programs run here">{ran.map((p) => p.name).join(", ") || "—"}</Field>
-                <Field label="Logo">{sel.logoPath ? "Uploaded" : "Not uploaded yet"}</Field>
-                <Field label="Letterhead">{sel.letterheadPath ? "Uploaded" : "Not uploaded yet"}</Field>
+                <Field label="Logo">
+                  <Asset url={logoUrl} alt={`${sel.name} logo`} />
+                </Field>
+                <Field label="Letterhead">
+                  <Asset url={letterheadUrl} alt={`${sel.name} letterhead`} />
+                </Field>
               </div>
             ) : (
               <p className="text-sm text-neutral-500">Switch on to add the new institution.</p>
@@ -84,6 +106,12 @@ export default async function InstitutionsPage({ searchParams }: { searchParams:
               </Field>
               <Field label="Address">
                 <input name="address" defaultValue={sel?.address ?? ""} className={inputClass} />
+              </Field>
+              <Field label="Logo (JPEG, PNG or WebP, up to 2 MB)">
+                <input type="file" name="logo" accept="image/png,image/jpeg,image/webp" className="text-sm" />
+              </Field>
+              <Field label="Letterhead (printed at the top of the admission letter)">
+                <input type="file" name="letterhead" accept="image/png,image/jpeg,image/webp" className="text-sm" />
               </Field>
               <fieldset className="col-span-2 text-sm">
                 <legend className="text-neutral-500">Programs run here</legend>

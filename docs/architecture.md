@@ -97,8 +97,9 @@ the students list fee column. Never called from the client.
 ## 8. Documents and files
 ADR-008. Snapshots in `document.snapshot`; render in `app/api/documents/[id]`; card sheets at
 `app/api/documents/division/[id]/{id-cards,ot-cards}`. Storage buckets: `photos` (private; `applications/<id>/photo.jpg`
-then copied to `students/<id>/photo.jpg` at approval), `institution-assets` (logo, letterhead), `documents` (optional
-PDF cache). All access via server-created signed URLs with a 5-minute TTL; nothing public.
+then copied to `students/<id>/photo.jpg` at approval), `institution-assets` (logo, letterhead, stored by content:
+`institutions/<id>/<kind>-<hash>.png`). No PDF cache: each download renders the stored snapshot (M6). The PDF route
+reads images server-side; pages show them through server-created signed URLs with a 5-minute TTL; nothing public.
 
 ## 9. Errors, logging, observability
 - Expected failures (validation, authorization, state conflicts, duplicate admission number) are returned as typed

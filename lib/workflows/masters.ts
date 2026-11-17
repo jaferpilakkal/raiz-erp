@@ -1,5 +1,7 @@
+import { createHash } from "node:crypto";
 import { and, eq, inArray, max, ne } from "drizzle-orm";
-import type { Tx } from "@/lib/db/client";
+import { supabaseAdmin } from "@/lib/auth/supabase";
+import { db, type Tx } from "@/lib/db/client";
 import {
   academicYear,
   area,
@@ -15,6 +17,8 @@ import {
   userProfile,
 } from "@/lib/db/schema";
 import { withActor } from "@/lib/db/with-actor";
+import { inScope, refreshLetters } from "@/lib/documents/refresh";
+import { processAsset } from "@/lib/uploads/photo";
 import {
   copyFeesInput,
   feeTableInput,
@@ -37,10 +41,16 @@ import {
 } from "@/lib/validators/masters";
 
 // Every save here is a change made behind the lock switch: one transaction, actor set, audit reason "unlock".
+// A row this save changed may be printed on letters: those letters are refreshed, and their hash decides (ADR-008).
+// Rows saved unchanged are skipped, since each form posts every row and a refresh of every letter costs seconds.
 
 export type MasterResult = { ok: true } | { ok: false; error: { code: string; message: string } };
 const ok: MasterResult = { ok: true };
 const fail = (code: string, message: string): MasterResult => ({ ok: false, error: { code, message } });
+
+/** Whether `next` sets any column of `before` to another value. */
+const changed = (before: Record<string, unknown>, next: Record<string, unknown>) =>
+  Object.entries(next).some(([k, v]) => v !== undefined && before[k] !== v);
 
 /** Brings a link table in line with `next` for one key: deletes what is gone, inserts what is new, leaves the rest. */
 async function setLinks(tx: Tx, by: "institutionId" | "programId", key: string, next: string[]) {
@@ -182,12 +192,47 @@ export async function saveTransport(actorId: string, input: TransportInput): Pro
   });
 }
 
-export async function saveInstitution(actorId: string, input: InstitutionInput): Promise<MasterResult> {
+const ASSET_LABEL = { logo: "logo", letterhead: "letterhead" } as const;
+const ASSET_ERROR = {
+  too_large: (k: string) => `The ${k} is larger than 2 MB.`,
+  not_an_image: (k: string) => `The ${k} must be a JPEG, PNG or WebP image.`,
+};
+export type InstitutionFiles = { logo?: Buffer | null; letterhead?: Buffer | null };
+
+/**
+ * An institution record behind its switch, with its logo and letterhead (screen 10). Images are re-encoded and stored
+ * under a name made from their content, so every letter version keeps printing the letterhead it was made with.
+ * shortcut: an upload whose transaction then fails leaves an unused file; harmless, sweep it if storage ever matters.
+ */
+export async function saveInstitution(
+  actorId: string,
+  input: InstitutionInput,
+  files: InstitutionFiles = {},
+): Promise<MasterResult> {
   const { id, programs, ...fields } = institutionInput.parse(input);
+  if (id && !(await db().select({ id: institution.id }).from(institution).where(eq(institution.id, id))).length)
+    return fail("not_found", "That institution no longer exists. Reload the page.");
+  const institutionId = id ?? crypto.randomUUID();
+  const paths: { logoPath?: string; letterheadPath?: string } = {};
+  for (const kind of ["logo", "letterhead"] as const) {
+    const bytes = files[kind];
+    if (!bytes) continue;
+    const r = await processAsset(bytes);
+    if (!r.ok) return fail(r.reason, ASSET_ERROR[r.reason](ASSET_LABEL[kind]));
+    const path = `institutions/${institutionId}/${kind}-${createHash("sha256").update(r.png).digest("hex").slice(0, 12)}.png`;
+    const { error } = await supabaseAdmin()
+      .storage.from("institution-assets")
+      .upload(path, r.png, { contentType: "image/png", upsert: true });
+    if (error) return fail("not_stored", `We could not store the ${ASSET_LABEL[kind]}. Please try again.`);
+    paths[`${kind}Path`] = path;
+  }
   return withActor(actorId, "unlock", async (tx) => {
-    let institutionId = id;
-    if (institutionId) await tx.update(institution).set(fields).where(eq(institution.id, institutionId));
-    else [{ id: institutionId }] = await tx.insert(institution).values(fields).returning({ id: institution.id });
+    const next = { ...fields, ...paths };
+    if (id) {
+      const [before] = await tx.select().from(institution).where(eq(institution.id, id));
+      await tx.update(institution).set(next).where(eq(institution.id, id));
+      if (before && changed(before, next)) await refreshLetters(tx, inScope.institution(id));
+    } else await tx.insert(institution).values({ id: institutionId, ...next });
     await setLinks(tx, "institutionId", institutionId, programs);
     return ok;
   });
@@ -197,6 +242,7 @@ export async function saveInstitution(actorId: string, input: InstitutionInput):
 export async function savePrograms(actorId: string, input: ProgramsInput): Promise<MasterResult> {
   const { name, runBy, newProgram } = programsInput.parse(input);
   return withActor(actorId, "unlock", async (tx) => {
+    const before = new Map((await tx.select().from(program)).map((p) => [p.id, p]));
     for (const [programId, n] of Object.entries(name)) {
       await tx.update(program).set({ name: n }).where(eq(program.id, programId));
       await setLinks(tx, "programId", programId, runBy[programId] ?? []);
@@ -205,6 +251,8 @@ export async function savePrograms(actorId: string, input: ProgramsInput): Promi
       const [p] = await tx.insert(program).values({ name: newProgram.name }).returning({ id: program.id });
       await setLinks(tx, "programId", p.id, newProgram.runBy);
     }
+    const renamed = Object.keys(name).filter((p) => before.has(p) && changed(before.get(p)!, { name: name[p] }));
+    if (renamed.length) await refreshLetters(tx, inScope.programs(renamed));
     return ok;
   });
 }
@@ -214,12 +262,17 @@ export async function saveGrades(actorId: string, input: GradesInput): Promise<M
   if (newGrade.name && newGrade.sequence === null)
     return fail("sequence_required", "Enter the order for the new grade.");
   return withActor(actorId, "unlock", async (tx) => {
+    const before = new Map((await tx.select().from(grade).where(eq(grade.programId, programId))).map((g) => [g.id, g]));
     for (const [gradeId, n] of Object.entries(name))
       await tx
         .update(grade)
         .set({ name: n, sequence: sequence[gradeId] })
         .where(and(eq(grade.id, gradeId), eq(grade.programId, programId)));
     if (newGrade.name) await tx.insert(grade).values({ programId, name: newGrade.name, sequence: newGrade.sequence! });
+    const moved = Object.keys(name).filter(
+      (g) => before.has(g) && changed(before.get(g)!, { name: name[g], sequence: sequence[g] }),
+    );
+    if (moved.length) await refreshLetters(tx, inScope.grades(moved));
     return ok;
   });
 }
@@ -230,6 +283,7 @@ export async function saveAcademicYears(actorId: string, input: YearsInput): Pro
   if (newLabel && (!newStart || !newEnd))
     return fail("dates_required", "Enter the start and end dates of the new year.");
   return withActor(actorId, "unlock", async (tx) => {
+    const before = new Map((await tx.select().from(academicYear)).map((y) => [y.id, y]));
     for (const [yearId, l] of Object.entries(label))
       await tx
         .update(academicYear)
@@ -244,6 +298,11 @@ export async function saveAcademicYears(actorId: string, input: YearsInput): Pro
         .where(and(eq(academicYear.isCurrent, true), ne(academicYear.id, current)));
       await tx.update(academicYear).set({ isCurrent: true }).where(eq(academicYear.id, current));
     }
+    const moved = Object.keys(label).filter(
+      (y) =>
+        before.has(y) && changed(before.get(y)!, { label: label[y], startDate: startDate[y], endDate: endDate[y] }),
+    );
+    if (moved.length) await refreshLetters(tx, inScope.years(moved)); // the year is the letter's title
     return ok;
   });
 }

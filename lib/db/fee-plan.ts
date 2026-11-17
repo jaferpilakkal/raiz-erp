@@ -34,7 +34,7 @@ async function liveFor(exec: Exec, f: PlanFacts): Promise<Live | null> {
  * approval the plan is structure ⊕ rows; after, the frozen rows alone (ADR-006). `input` is null when an unfrozen plan
  * has no structure to follow.
  */
-export async function loadPlan(exec: Exec, f: PlanFacts) {
+export async function loadPlan(exec: Exec, f: PlanFacts, opts: { structure?: boolean } = {}) {
   const [plan] = f.feePlanId ? await exec.select().from(feePlan).where(eq(feePlan.id, f.feePlanId)) : [];
   const rows: PlanRow[] = plan
     ? await exec
@@ -48,7 +48,8 @@ export async function loadPlan(exec: Exec, f: PlanFacts) {
     ? await exec.select().from(discount).where(eq(discount.feePlanId, plan.id)).orderBy(asc(discount.kind))
     : [];
   const frozen = !!plan?.frozenAt;
-  const live = await liveFor(exec, f); // a frozen plan still offers the structure's selected fee types to add
+  // a frozen plan still offers the structure's selected fee types to add; the letter does not need them
+  const live = frozen && opts.structure === false ? null : await liveFor(exec, f);
   const input =
     frozen || live
       ? feeInput(

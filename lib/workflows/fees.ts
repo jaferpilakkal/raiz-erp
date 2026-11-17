@@ -2,8 +2,9 @@ import { and, eq, sql } from "drizzle-orm";
 import { changedLines, freezeRows, lineKey, rowTarget, withRemoved } from "@/lib/applications/fee-plan";
 import type { Tx } from "@/lib/db/client";
 import { loadPlan } from "@/lib/db/fee-plan";
-import { application, discount, feePlan, feePlanLine } from "@/lib/db/schema";
+import { application, discount, enrolment, feePlan, feePlanLine } from "@/lib/db/schema";
 import { withActor } from "@/lib/db/with-actor";
+import { refreshDocuments } from "@/lib/documents/refresh";
 import { SIBLING_DISCOUNT, type FeeInput } from "@/lib/fees";
 import type { DiscountInput, FeesInput } from "@/lib/validators/fees";
 import { lockForm, type Form } from "./form";
@@ -43,11 +44,15 @@ export async function ensurePlan(tx: Tx, a: Form): Promise<string> {
   return p.id;
 }
 
-const bump = (tx: Tx, planId: string) =>
-  tx
+/** Every saved plan change ends here: a new plan version and, once approved, the letter's new version (§4.7). */
+async function bump(tx: Tx, planId: string) {
+  await tx
     .update(feePlan)
     .set({ version: sql`${feePlan.version} + 1` })
     .where(eq(feePlan.id, planId));
+  const [e] = await tx.select({ id: enrolment.id }).from(enrolment).where(eq(enrolment.feePlanId, planId));
+  if (e) await refreshDocuments(tx, e.id);
+}
 
 /** The sibling discount row follows the verdict (data-model §6): Verified adds it, anything else removes it. */
 export async function syncSiblingDiscount(tx: Tx, actorId: string, a: Form, verified: boolean) {

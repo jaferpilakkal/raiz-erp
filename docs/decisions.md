@@ -179,6 +179,9 @@ an HTML page (fine for a class list, but no stored versions); storing only PDFs 
 become fuzzy).
 
 **Consequence.** Templates carry a `template_version`; a template change does not retroactively rewrite old snapshots.
+M6 (17 Nov 2026): no PDF cache after all (render per download; `pdf_path` and the `documents` bucket dropped), so
+document rows are immutable (a trigger refuses UPDATE and DELETE); images are stored under content-derived names so
+each version keeps printing the logo, letterhead and photo it was made with.
 
 ---
 

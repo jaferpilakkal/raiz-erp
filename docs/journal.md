@@ -18,6 +18,69 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### M6 Admission letter, generated on approval: branch `claude/m6-admission-letter-cb5c14`
+
+- **Asked** (17 Nov 2026): the owner said "Start m6 and finish end to end in new session": from a new branch to a
+  merged PR, following `docs/workflow.md`, with a first commit for the M5 post-merge records and three small process
+  fixes (switching to the cloud mid-task, e2e on its own port, a "try the app yourself" section for the owner).
+- **Branch**: `claude/m6-admission-letter-cb5c14`, in its own worktree so the owner's checkout stays on `main`; cut
+  from `main` at `b67de73`.
+- **Plan** (17 Nov): roadmap § M6 with the M2 hand-over (logo and letterhead upload) and the M5 one (letter in the
+  approval transaction, a new version on a later fee change, fee and discount changes on the Activity log). Taken
+  here and recorded in data-model §3, §6, §9 and ADR-008: no PDF cache (render per download), so document rows are
+  immutable; images stored under content-derived names; the refresh points (approval, fee and discount saves on an
+  approved form, masters saves of printed names).
+- **Commits**: `46d0f7d` the M5 records, the "Switching mid-task" rules (`docs/workflow.md` §10,
+  `docs/development-guide.md` §5), e2e on port 3100 and the guide's "Try the app yourself" section. The next commit
+  builds M6: `document` table and migration, snapshot builder and hash, `refreshDocuments` wired into approval, fee
+  saves and masters saves, the PDF route, the Letter tab, logo and letterhead upload, the Activity log entries.
+- **Verified so far** (17 Nov): 271 unit, 147 integration, e2e `letter` (2) and `masters` (4); seven hand mutations
+  (no letter at approval, no refresh on a fee save, no enrolment lock, no `authorize` on read, no refresh on a grade
+  rename or an institution save, a version on every refresh) each fail a test. The enrolment-lock mutation first
+  survived (a document insert's FK check already waits on a `FOR UPDATE` holder); the test now holds `NO KEY UPDATE`.
+- **Review** (Claude, before the PR):
+  - `/code-review high`: seven findings, all fixed with a test. A photographic logo or letterhead re-encoded to PNG
+    could pass 2 MB and be refused by the bucket (now a 256-colour PNG, checked against the limit); the letter loaded
+    the live fee structure for a frozen plan (skipped); the Letter tab of a form approved before M6 was a 404 (now a
+    note); the snapshot held the address and logo also when a letterhead replaces them (spurious versions); a crafted
+    institution id stored images for no record (refused first); old versions would render with a newer template
+    (refused until one exists); Print had no test (e2e now checks its frame).
+  - `/security-review`: nothing at confidence 8 or more. Noted: masters pages check access in their layout only
+    (pre-existing since M2); the institutions page, which now signs image URLs, checks it itself as well.
+- **Verified** on `37b3579` (17 Nov): `pnpm db:reset` clean; 273 unit, 149 integration, 25 e2e; screens 7 and 10 and
+  the Activity log at desktop width, screen 7 at 375 px without horizontal overflow; the PDF checked by eye against
+  wireframe screen 7. Screenshots and a sample PDF on the `pr-assets` branch (never merged).
+- **PR**: [jaferpilakkal/raiz-erp#10](https://github.com/jaferpilakkal/raiz-erp/pull/10), opened 17 Nov on
+  `812e103`. Turning on Auto-fix was refused by the session's permission check, so the PR is checked by hand. CI
+  `check` and `e2e` green on `812e103`, one run per push (the new trigger).
+- **Review** (Codex):
+  - Round 1 on `812e103`: two P2s. (1) A logo and a letterhead of up to 2 MB each could not be saved together: Next
+    refused the request above the 3 MB server-action limit. Fixed in the next commit: the limit is 5 MB, and the e2e
+    upload sends two 1.9 MB images in one save (it failed with "Body exceeded 3mb limit" before). (2) A
+    re-registration approval updates the shared student and guardian rows but refreshed only the new enrolment's
+    letter, so last year's letter kept stale details. Fixed in the next commit: approval also refreshes every letter
+    of that student; an integration test re-registers a pupil with last year's letter and a new mobile number (v2
+    prints it, v1 is unchanged); it failed before the fix.
+  - CI `check` and `e2e` green on `d6eef56`.
+  - Round 2 on `d6eef56`: round 1's two threads settled; one new P2. Renaming a discount without changing its figures
+    made a new letter version, but the Activity log dropped the entry (it compared only the figures). Fixed in the
+    next commit: a renamed discount shows its old and new names; integration test, which failed before the fix.
+  - Round 3 on `d0bb8e9`: clean ("Didn't find any major issues"). CI `check` red on `d0bb8e9`: the M4 test "request
+    info → needs info → info received → submitted" read `change_log` without ORDER BY and got the two rows in reverse.
+    Rows come back in storage order, and M6's large audit rows (letter snapshots) leave room in earlier pages that
+    later small rows fill. Fixed in the next commit: the test orders by `change_log.id`; no other test depends on the
+    order of an unordered read (checked). 151 integration tests pass locally.
+  - Round 4 on `eec12b7`: one P2, an owner-review notice for the `ci.yml` push trigger (AGENTS.md asks the owner to
+    read `.github/` changes), not a defect. CI `check` and `e2e` green on `eec12b7`. Third round with findings, so it
+    went to the owner with the summary.
+- **Approved**: 17 Nov 2026; the owner said "Approve and merge", which also acknowledges the `ci.yml` change. This
+  commit records it; Codex's notice thread is resolved, Codex reviews this head, then the label `approved` lets
+  Auto-merge merge once CI and Codex are green.
+- **Process change** (17 Nov, owner-approved through the session that started this one): push after every commit;
+  the plan in the repo as `docs/plans/M6.md`, ticked task by task; CI's `push` trigger only for `main` (a branch runs
+  CI through its PR, once per push); "Switching mid-task" gains the push rule and the unplanned-stop steps
+  (`docs/workflow.md` §2 and §10, `docs/development-guide.md` §5, CLAUDE.md doc map).
+
 ### M5 Fees, per-student changes, discounts, approve: branch `m5-fees-approve`
 
 - **Asked** (17 Nov 2026): the owner said "start m5 … end to end": from a new branch to a merged PR, following
@@ -61,7 +124,13 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
     brought to the owner (`docs/workflow.md` §10), who said to continue (17 Nov). CI was green on `3a04639` by then.
     Fixed in the next commit: `freezePlan` takes the input approval checked; an integration test raises the tuition
     from a trigger inside the approval, between check and freeze, and the frozen plan still matches what was shown.
-  - Round 4: requested; past the three-round limit, so any new finding goes to the owner.
+  - Round 4 on `f1281e8` (17 Nov, 12:41 UTC): clean ("Didn't find any major issues"). CI `check` and `e2e` green on
+    `f1281e8`.
+- **Approved**: 17 Nov 2026, 14:59 UTC (the owner added the label `approved`).
+- **Merged**: 17 Nov 2026, 14:59 UTC, by the Auto-merge workflow, as `b67de73`. CI on `main` (dispatched after the
+  merge): `check` and `e2e` green; `main-guard` skipped, as designed (no push event), and no "Direct push to main"
+  issue opened.
+- **After merge**: nothing pending; M6 started from `b67de73` (next entry).
 
 ### Remote work and independent review: PR #7, branch `remote-dev-review` (ADR-016)
 

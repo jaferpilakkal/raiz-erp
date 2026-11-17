@@ -250,3 +250,24 @@ Start with **M1 (fee engine)** in the same breath as **M0 (skeleton)**:
   For M6: generate the letter in the approval transaction (and a new version on a later fee change behind the
   switch); show fee and discount changes on the Activity log. For M9: before `db:push`, production's `enrolment`
   must be empty, because `fee_plan_id` is NOT NULL with no backfill.
+- **M6** (17 Nov 2026, branch `claude/m6-admission-letter-cb5c14`): done means met locally. Letter v1 is written by
+  `approveApplication` in its own transaction (a failure injected at the letter's insert rolls back student,
+  enrolment and freeze); its fee lines are the engine's letter lines, equal to the Fees tab before and after approval
+  (integration). The wireframe's two discount lines print for sibling + "Staff child" 5% + AED 100, none for a student
+  without discounts (unit + integration). Uniform set to 0 after approval → v2, v1 unchanged; a discount given and
+  taken back → one version each; an unchanged save, and a field the letter does not print (trade licence), → none
+  (hash). Masters renames (grade, program, year, institution address, letterhead) give a new version only to the
+  letters that print them. `GET /api/documents/[id]`: 401 without a session, 404 for another institution, a malformed
+  or unknown id; officers and coordinators of the institution and the super admin get the PDF (integration + e2e).
+  Seven hand mutations each fail a test (no letter at approval, no refresh on a fee save, no enrolment lock, no
+  `authorize` on read, no refresh on a grade rename or an institution save, a version on every refresh).
+  Decisions (data-model §3, §6, §9; ADR-008 consequence): no PDF cache, so versions are immutable rows; images under
+  content-derived names; refresh points are approval, fee and discount saves on an approved form, and masters saves of
+  printed names; a letterhead replaces the printed logo, name and address. Logo and letterhead upload on the
+  institution record (moved from M2): JPEG/PNG/WebP up to 2 MB, re-encoded to a palette PNG up to 2000 px, SVG refused.
+  The Activity log now shows fee and discount changes (old → new) and each letter version (M5 hand-over).
+  Deviations from the wireframe: none on screen 7; screen 10's logo and letterhead are image previews of the uploads.
+  Not done: printing on the office printer with the client (roadmap risk) and the template compared against the
+  client's own ADMISSION LETTER TEMPLATE file (built from wireframe screen 7). For M8: cards reuse `document`,
+  `refreshDocuments` and the PDF route; a student photo change must give the letter a new version too (the photo path
+  is in the snapshot, its bytes are not).

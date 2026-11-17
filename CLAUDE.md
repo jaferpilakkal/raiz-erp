@@ -65,13 +65,13 @@ Playwright · GitHub Actions · Vercel. Region: Supabase `ap-south-1` (Mumbai), 
 
 ## Repository map (created at milestone M0 — keep current)
 - `app/(public)/apply` parent admission form, no login · `app/(staff)/…` authenticated portal (dashboard, submissions,
-  applications/[id] with its fees tab, divisions, students, masters/*) · `app/api/documents/[id]` PDF delivery · `app/api/submissions/export` CSV (audited in `export_log`)
-- `lib/db` drizzle client, `schema/`, `withActor`, `fee-structure` (masters → fee engine), `applications` (scoped lists), `review` (screen 5 reads, admission number rule, sibling search, activity log), `fee-plan` (`loadPlan`, `getFeeView`) · `lib/auth` Supabase SSR
+  applications/[id] with its fees and letter tabs, divisions, students, masters/*) · `app/api/documents/[id]` PDF delivery · `app/api/submissions/export` CSV (audited in `export_log`)
+- `lib/db` drizzle client, `schema/`, `withActor`, `fee-structure` (masters → fee engine), `applications` (scoped lists), `review` (screen 5 reads, admission number rule, sibling search, activity log), `fee-plan` (`loadPlan`, `getFeeView`), `documents` (letter facts, versions) · `lib/auth` Supabase SSR
   helpers, `requireUser`, `profile` (`loadAuthUser`, `visibleInstitutions`) · `lib/authz` `authorize()` and the permission table
 - `lib/fees` pure fee engine, no I/O, golden tests · `lib/workflows` `transitions` (state machines), `review`
-  (confirm, lock-switch saves, request info / reject, sibling verdict), `fees` (fee and discount saves, sibling row, freeze), `approve` (`approveApplication`, `approveMany`), `form` (`lockForm`); later allocateDivision, changeStatus · `lib/documents` snapshot builders, PDF templates, `refreshDocuments`
-- `lib/applications` flags and checks (computed on read), admission number, CSV export, labels, `fee-plan` (plan rows ↔ fee engine), `to-student` (approved form → student, guardians, enrolment) · `lib/format` dates · `lib/sentry` (`beforeSend`: no form data in events) · `lib/uploads` photo hardening (sharp) · `lib/validators` zod schemas shared by form and server · `lib/actions` thin server actions
-- `components/` UI incl. `LockSection`, `ActionForm` (workflow buttons), `Field`, `NavTabs` · `supabase/` config, migrations, seed · `tests/` integration + e2e · `docs/`
+  (confirm, lock-switch saves, request info / reject, sibling verdict), `fees` (fee and discount saves, sibling row, freeze), `approve` (`approveApplication`, `approveMany`), `form` (`lockForm`); later allocateDivision, changeStatus · `lib/documents` `letter` (snapshot builder, hash, layout), `refresh` (`refreshDocuments`, `refreshLetters`), `read` (scope check, PDF, signed URLs), `pdf/letter.tsx` (react-pdf)
+- `lib/applications` flags and checks (computed on read), admission number, CSV export, labels, `fee-plan` (plan rows ↔ fee engine), `to-student` (approved form → student, guardians, enrolment) · `lib/format` dates · `lib/sentry` (`beforeSend`: no form data in events) · `lib/uploads` photo, logo and letterhead hardening (sharp) · `lib/validators` zod schemas shared by form and server · `lib/actions` thin server actions
+- `components/` UI incl. `LockSection`, `ActionForm` (workflow buttons), `Field`, `NavTabs`, `LetterView`, `PrintButton` · `supabase/` config, migrations, seed · `tests/` integration + e2e · `docs/`
 - `.github/workflows` CI (+ `main-guard`), Auto-merge (label + CI + Codex gate, `scripts/codex-gate.ts`) · `.githooks/` pre-commit, pre-push (no pushes to `main`) · `.claude/` cloud-session hook and skill copies, `.mcp.json` (ADR-016; remote work: `docs/workflow.md` §10)
 
 ## Documentation map
@@ -84,6 +84,7 @@ Playwright · GitHub Actions · Vercel. Region: Supabase `ap-south-1` (Mumbai), 
 | Security, coding, testing, review standards; definition of done | `docs/standards.md` |
 | How to work here; tools, skills, agents, handover | `docs/workflow.md` |
 | Milestones, order, acceptance criteria | `docs/roadmap.md` |
+| The plan of the milestone in progress: one checkbox per task with its check, ticked as it lands | `docs/plans/M<n>.md` |
 | Done / in progress / next / pending decisions | `docs/status.md` |
 | How each change went from request to merge (plan, commits, PR, CI, reviews, merge) | `docs/journal.md` |
 | The development process explained for a beginner, with every term | `docs/development-guide.md` |

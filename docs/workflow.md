@@ -18,7 +18,9 @@ ordinary engineering discipline, no flooding of context.
 existing pattern (a workflow, a LockSection, a schema module) and copy it rather than inventing a second one.
 
 **Plan** — for anything beyond a small fix, write the plan first (the `superpowers:writing-plans` skill) as a short
-list of verifiable steps with the acceptance criterion from `docs/roadmap.md`. A plan that touches the schema names
+list of verifiable steps with the acceptance criterion from `docs/roadmap.md`. A milestone's plan lives in the repo
+as `docs/plans/M<n>.md` (not the skill's default path): one checkbox per task, each with its check; commit it before
+the work starts and tick each task in the commit that completes it, so a cloud session can carry on from GitHub alone. A plan that touches the schema names
 the tables and constraints. The user approves plans that change scope, schema or security; ordinary implementation
 plans do not need approval.
 
@@ -148,6 +150,27 @@ from `supabase status -o env` as CI's `e2e` job does). Node is 22 there and 24 i
 away: Remote Control drives the PC session from the phone. Whoever stops updates `docs/status.md` (§9).
 One place at a time: a branch is worked on either on the PC or in the cloud, never both at once. The side that starts
 pulls first; if both sides committed, `git pull --rebase` and settle any conflict before doing anything else.
+
+**Push after every commit.** Commit at each green step (pre-commit passing) and push it at once: a cloud session can
+continue only from GitHub, so a dead PC then loses at most the step in progress. Every commit keeps `docs/status.md`
+"In progress" naming the branch and the first unticked task of `docs/plans/M<n>.md`. CI runs for pull requests and
+`main` only (`push: branches: [main]`), so before a PR exists only the local pre-commit checks run on a branch.
+
+**Switching mid-task.** Switch at a green point: finish the current small step so the pre-commit checks pass. Before
+switching, update `docs/status.md` ("In progress": the branch and the exact next step) and the change's journal entry,
+then commit and push. Then "Continue in cloud": the cloud session takes the branch and a summary of the conversation,
+and its first step is to read the status and the journal. If the owner must switch while tests are red, a
+work-in-progress commit that skips the hooks (`--no-verify`) is allowed only when the owner says so explicitly; the
+next session fixes it first, and such a commit never goes into an open PR (finish and push the fix before the PR, or
+before the next push to an open one). Coming back to the PC: teleport, or a new session that reads the status and the
+journal.
+
+**Unplanned stop** (the PC went off mid-task). On the phone: Claude app → Code → new session on `raiz-erp` in the
+`raiz-erp` environment, and say: "The PC session on M<n> stopped unexpectedly. Read docs/status.md, the journal and
+docs/plans/M<n>.md, switch to the branch, check the last commit is green, and continue from the first unticked task."
+Back on the PC: stop the old local session before it carries on (a PC that was only asleep may resume it). Check its
+worktree for uncommitted leftovers, compare them with what the cloud session did, and re-apply or discard them. Git
+refuses a push from an out-of-date copy, so nothing is overwritten silently.
 
 **Review loop.** Codex reviews when a PR opens. Then, on its findings or a red check (turn on Auto-fix for the PR so
 these arrive by themselves): fix the root cause, push, and comment `@codex review` (Codex does not re-review pushes

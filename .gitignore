@@ -36,3 +36,6 @@ desktop.ini
 
 # local code-analysis tool cache (not part of the project)
 .enola/
+
+# Playwright MCP screenshots and page snapshots (local tool output)
+.playwright-mcp/

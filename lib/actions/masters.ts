@@ -96,8 +96,18 @@ export async function copyFeesAction(
   return guarded("masters.manage", copyFeesInput, { ...formToObject(form), toInstitutionId, academicYearId }, copyFees);
 }
 
+const fileOf = (form: FormData, name: string) => {
+  const f = form instanceof FormData ? form.get(name) : null;
+  return f instanceof File && f.size > 0 ? f : null;
+};
+const bytes = async (f: File | null) => (f ? Buffer.from(await f.arrayBuffer()) : null);
+
 export async function saveInstitutionAction(id: string | undefined, form: FormData) {
-  return guarded("masters.manage", institutionInput, { ...formToObject(form), id }, saveInstitution);
+  const [logo, letterhead] = [fileOf(form, "logo"), fileOf(form, "letterhead")];
+  // the files are read only once the caller is authorized (guarded runs the workflow last)
+  return guarded("masters.manage", institutionInput, { ...formToObject(form), id }, async (actorId, data) =>
+    saveInstitution(actorId, data, { logo: await bytes(logo), letterhead: await bytes(letterhead) }),
+  );
 }
 
 export async function saveProgramsAction(form: FormData) {

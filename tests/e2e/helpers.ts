@@ -1,4 +1,5 @@
-import { expect, type Page } from "@playwright/test";
+import { expect, type Browser, type Page } from "@playwright/test";
+import sharp from "sharp";
 
 // Fictional local seed users (supabase/seed.sql). Run after `pnpm db:reset`.
 export const PASSWORD = "Test-pass-12345";
@@ -32,4 +33,35 @@ export async function fillForm(page: Page, name: string, institution: "Raiz Glob
   await page.getByLabel("Name of the father").fill("Fictional Father");
   await page.locator('select[name="areaId"]').selectOption({ label: "Baniyas" });
   await page.getByLabel("Villa details").fill("Villa 1, Street 2");
+}
+
+export const RUN = Date.now().toString(36);
+let nth = 0;
+
+/** A parent submits a Raiz Learning Centre GRADE-3 form (own rate-limit window), with a photo if asked. */
+export async function submitForm(browser: Browser, spec: string, label: string, photo = false) {
+  const name = `E2E ${RUN} ${spec} ${label} ${++nth}`;
+  const ctx = await browser.newContext({ extraHTTPHeaders: { "x-forwarded-for": `e2e-${spec}-${RUN}-${nth}` } });
+  const page = await ctx.newPage();
+  await page.goto("/apply");
+  await fillForm(page, name, "Raiz Learning Centre");
+  if (photo) {
+    const png = await sharp({ create: { width: 300, height: 300, channels: 3, background: "#456" } })
+      .png()
+      .toBuffer();
+    await page.setInputFiles('input[name="photo"]', { name: "photo.png", mimeType: "image/png", buffer: png });
+  }
+  await page.getByRole("button", { name: "Submit admission form" }).click();
+  await expect(page.getByTestId("reference")).toBeVisible();
+  await ctx.close();
+  return name;
+}
+
+/** Opens the form from the list and confirms it on screen 5: Continue opens the Fees tab. */
+export async function confirmFromList(page: Page, name: string) {
+  await page.goto(`/submissions?q=${encodeURIComponent(name)}`);
+  await page.getByRole("link", { name: `Review ${name}` }).click();
+  await page.getByRole("button", { name: "Continue to fees →" }).click();
+  await expect(page).toHaveURL(/\/applications\/[0-9a-f-]+\/fees$/);
+  return page.url();
 }

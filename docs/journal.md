@@ -18,6 +18,21 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### M8 ID card and OT card, generated on allocation: branch `claude/great-gauss-t1apje`
+
+- **Asked** (18 Nov 2026): after M7's merge the owner said "Start with m8 when usage limit resets after finishing
+  m7": M8 end to end, from a new branch to a merged PR, following `docs/workflow.md`, with a first commit for the M7
+  post-merge records.
+- **Branch**: `claude/great-gauss-t1apje` (the cloud session's branch), cut from `main` at `c992644` after CI on
+  `main` for it was green.
+- **Plan** (18 Nov): `docs/plans/M8.md`, from roadmap § M8, requirements §4.9, wireframe screen 9, data-model §3 and
+  §6, and the M6 hand-over (cards reuse `document` and `refreshDocuments`; a photo change gives the letter a new
+  version too). No schema change. Two questions went to the owner, each with a recommendation, and the owner took
+  both: no staff photo upload is drawn, so M8 builds the photo workflow and M9's student record brings the upload
+  control; `jsqr` may be added as a dev-only dependency to decode the QR in a test (`docs/architecture.md` §13).
+- **Commits**: the first holds the M7 post-merge records, the status, this plan and entry, and `jsqr` on the
+  allowed list.
+
 ### M7 Divisions, allocation, class teacher: branch `claude/m7-divisions-allocation-b6bd88`
 
 - **Asked** (17 Nov 2026): the owner said "start with m7, if m6 is finished, in a new session": M7 end to end, from a
@@ -77,6 +92,15 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   kept `min-width: auto`, so their tables' `overflow-x-auto` never scrolled. Fixed in this commit with `min-w-0` on
   the screen's boxes; the e2e now names its division `Division<run>`, one long word, and its overflow check failed
   on the old build (48 px) and passes on the fix. Screenshots on the `pr-assets` branch under `m7/` (never merged).
+- **PR**: [jaferpilakkal/raiz-erp#11](https://github.com/jaferpilakkal/raiz-erp/pull/11), opened 17 Nov (20:56 UTC) on
+  `7f1ba22` through `gh api` (`gh pr` fails in cloud sessions); the session subscribed to its activity. CI `check`
+  and `e2e` green on `7f1ba22`.
+- **Review** (Codex): round 1 on `7f1ba22` clean (👍, no comments). No further round.
+- **Approved**: 17 Nov 2026 (about 21:05 UTC); the owner said "Yes. Proceed" to the summary, and the session added `approved`.
+- **Merged** (17 Nov 2026, 21:08 UTC): Auto-merge merged PR #11 as `c992644` (merge commit).
+- **After merge** (recorded at the start of M8): CI on `main` for `c992644` green (`check` and `e2e`; run
+  44176643998, started by Auto-merge); `main-guard` skipped as expected; no "Direct push to main" issue. Nothing from
+  this entry is left pending: tasks 9 and 10 of `docs/plans/M7.md` are ticked in M8's first commit.
 
 ### M6 Admission letter, generated on approval: branch `claude/m6-admission-letter-cb5c14`
 

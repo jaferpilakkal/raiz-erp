@@ -3,7 +3,7 @@
 _Last updated: 18 Nov 2026. Keep this file short; it is read at the start of every session._
 
 ## Phase
-Phase 1 (Admission Portal). **M0–M6 and the remote-work setup (#7) merged; M7 Divisions in progress.**
+Phase 1 (Admission Portal). **M0–M7 and the remote-work setup (#7) merged; M8 Cards in progress.**
 
 ## Done
 - Wireframe v1.0 final (11 Nov 2026), client-agreed decision log on screen 13.
@@ -69,15 +69,20 @@ Phase 1 (Admission Portal). **M0–M6 and the remote-work setup (#7) merged; M7 
   rounds with findings, all fixed. Merged as [jaferpilakkal/raiz-erp#10](https://github.com/jaferpilakkal/raiz-erp/pull/10)
   (merge commit `f811a08`) on 17 Nov 2026; CI on `main` green. Details in the roadmap "M6" note and the journal.
 
+- **M7 Divisions, allocation, class teacher** (17–18 Nov 2026, built on the PC, verified and shipped from a cloud
+  session): screen 8 (divisions, the approved-no-division queue, Allocate, the division record behind the switch, the
+  roll, Print class list), Masters → Staff members, counters and tabs by enrolment status. Verified: 277 unit, 168
+  integration, 26 e2e, screen 8 at desktop and 375 px; Codex clean in round 1. Merged as
+  [jaferpilakkal/raiz-erp#11](https://github.com/jaferpilakkal/raiz-erp/pull/11) (merge commit `c992644`); CI on
+  `main` green. Details in the roadmap "M7" note and the journal.
+
 ## In progress
-- **M7 Divisions, allocation, class teacher** (screen 8), branch `claude/m7-divisions-allocation-b6bd88`, plan
-  `docs/plans/M7.md`. Tasks 0–8 done; moved to a cloud session on 18 Nov 2026 after task 7. Task 8 verified it after a
-  clean `pnpm db:reset`: 277 unit, 168 integration, 26 e2e; screen 8 at desktop and 375 px (an overflow at 375 px
-  with a long division name found and fixed). Next: task 9, the PR "M7: divisions, allocation, class teacher" and the
-  Codex loop; then task 10, the owner's approval.
+- **M8 ID card and OT card, generated on allocation** (screen 9), branch `claude/great-gauss-t1apje`, plan
+  `docs/plans/M8.md`. Owner decisions (18 Nov): the photo workflow in M8, its upload control with M9's student record;
+  `jsqr` allowed as a dev-only dependency. Next: task 1, card snapshots and the QR.
 
 ## Next
-1. M8 ID card and OT card, generated on allocation (needs M7).
+1. M9 Students and status, carry-over, hardening, go-live (needs M8); it brings the student photo upload.
 2. At go-live (M9): the production fee structure is entered through the masters screens or a one-off data migration;
    `supabase/seed.sql` is local only. Decide at M9.
 

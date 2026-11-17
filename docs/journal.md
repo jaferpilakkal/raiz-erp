@@ -43,6 +43,12 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
     every verdict writes the row). Accepted: the select-all header box does not follow the row boxes (cosmetic).
   - `/security-review`: one finding (confidence 8/10). A failed query's error ends with its params, which for approval
     are the child's and parents' details, and would reach Sentry. Fixed with a `beforeSend` (`lib/sentry.ts`).
+- **PR**: [jaferpilakkal/raiz-erp#9](https://github.com/jaferpilakkal/raiz-erp/pull/9), opened 17 Nov; Auto-fix on.
+  Screenshots on the `pr-assets` branch (never merged).
+- **Review** (Codex):
+  - Round 1 on `45c3c2f`: one P1. The `auto-merge.yml` fallback for an already-merged PR had no test. Fixed in the
+    next commit: `scripts/__tests__/auto-merge.test.ts` runs the workflow's own merge step with a stub `gh` (merged by
+    another run: success without a second CI run; never merged: failure); two mutants of the fallback each fail it.
 
 ### Remote work and independent review: PR #7, branch `remote-dev-review` (ADR-016)
 

@@ -107,11 +107,12 @@ export async function confirmApplication(
       if (code !== "23505" || !constraint.includes("admission_no")) throw e;
       return refuse({ code: "number_taken", message: `${input.admissionNo} is already on another open form.` });
     }
-    // an open form's plan is unfrozen: it is priced from the form, so its own grade and type follow the form
-    if (a.feePlanId)
+    // an open form's plan is unfrozen: it is priced from the form, so its own grade and type follow the form, and a
+    // Fees tab opened before the change is stale
+    if (a.feePlanId && (a.gradeId !== input.gradeId || a.admissionType !== input.admissionType))
       await tx
         .update(feePlan)
-        .set({ gradeId: input.gradeId, admissionType: input.admissionType })
+        .set({ gradeId: input.gradeId, admissionType: input.admissionType, version: sql`${feePlan.version} + 1` })
         .where(eq(feePlan.id, a.feePlanId));
     return OK;
   });

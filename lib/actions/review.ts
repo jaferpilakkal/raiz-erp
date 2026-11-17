@@ -61,16 +61,15 @@ async function guarded<S extends z.ZodType>(
   const result = await workflow(user.id, formId.data, parsed.data);
   if (result.ok) {
     revalidatePath(`/applications/${formId.data}`, "layout");
-    revalidatePath("/dashboard");
-    revalidatePath("/submissions");
+    revalidateLists();
   }
   return result;
 }
 
-const revalidateLists = () => {
+function revalidateLists() {
   revalidatePath("/dashboard");
   revalidatePath("/submissions");
-};
+}
 
 /** "Continue to fees →": the first confirmation of program · grade, type, admission number and date, then the Fees tab. */
 export async function confirmAction(id: string, _prev: ActionResult | undefined, form: FormData) {

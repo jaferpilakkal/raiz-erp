@@ -1,6 +1,6 @@
 import { getTableColumns } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { enrolmentFromForm, guardiansFromForm, studentFromForm } from "@/lib/applications/to-student";
+import { enrolmentFromForm, guardiansFromForm, keepWhereBlank, studentFromForm } from "@/lib/applications/to-student";
 import { application } from "@/lib/db/schema";
 
 type Form = typeof application.$inferSelect;
@@ -45,5 +45,17 @@ describe("approved form → student, guardians, enrolment (ADR-007)", () => {
 
   it("a parent the form does not name gets no guardian row", () => {
     expect(guardiansFromForm({ ...form, motherName: null }).map((g) => g.relation)).toEqual(["father"]);
+  });
+
+  it("a re-registration keeps a stored value its form leaves blank; the Emirates ID and its expiry go together", () => {
+    const stored = { mobile: "+971500000001", emiratesId: "784-2015-1234567-1", emiratesIdValidTo: "2030-01-31" };
+    expect(keepWhereBlank({ mobile: null, emiratesId: null, emiratesIdValidTo: null }, stored)).toEqual(stored);
+    // a new expiry without a new ID would sit beside last year's ID: the stored pair is kept whole
+    expect(
+      keepWhereBlank({ mobile: "+971500000002", emiratesId: null, emiratesIdValidTo: "2031-05-01" }, stored),
+    ).toEqual({ ...stored, mobile: "+971500000002" });
+    expect(
+      keepWhereBlank({ mobile: null, emiratesId: "784-2015-7654321-2", emiratesIdValidTo: "2031-05-01" }, stored),
+    ).toEqual({ ...stored, emiratesId: "784-2015-7654321-2", emiratesIdValidTo: "2031-05-01" });
   });
 });

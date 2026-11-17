@@ -54,9 +54,16 @@ export const enrolmentFromForm = (a: Form) => ({
   pickupPoint: a.pickupPoint,
 });
 
-/** A re-registration refreshes the student from the form, but a field the new form leaves blank keeps its stored value. */
-export const keepWhereBlank = <T extends Record<string, unknown>>(fresh: T, stored: Record<string, unknown>) =>
-  Object.fromEntries(Object.entries(fresh).map(([k, v]) => [k, v ?? stored[k] ?? null])) as T;
+/**
+ * A re-registration refreshes the student from the form, but a field the new form leaves blank keeps its stored value.
+ * The Emirates ID and its expiry describe one card, so they are kept or replaced together.
+ */
+export function keepWhereBlank<T extends Record<string, unknown>>(fresh: T, stored: Record<string, unknown>) {
+  const out = Object.fromEntries(Object.entries(fresh).map(([k, v]) => [k, v ?? stored[k] ?? null]));
+  if ("emiratesId" in fresh && fresh.emiratesId == null)
+    out.emiratesIdValidTo = stored.emiratesIdValidTo ?? fresh.emiratesIdValidTo ?? null;
+  return out as T;
+}
 
 /** Only the values a form gives: an upsert with these keeps what a blank would otherwise clear. */
 export const present = <T extends Record<string, unknown>>(row: T) =>

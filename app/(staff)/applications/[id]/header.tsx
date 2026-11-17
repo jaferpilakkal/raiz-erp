@@ -55,7 +55,8 @@ export function ReviewHeader({
                   Continue to fees →
                 </button>
               )}
-              {open && !showContinue && (
+              {/* once confirmed; before that, Continue on the Details tab is the way on */}
+              {open && !showContinue && r.admissionNo && (
                 <Link href={`/applications/${r.id}/fees`} className="rounded bg-black px-3 py-1 text-sm text-white">
                   Continue to fees →
                 </Link>

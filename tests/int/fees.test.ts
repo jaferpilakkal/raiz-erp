@@ -275,6 +275,7 @@ describe("discounts and the lock switch's guards", () => {
     const no = await f.confirm(a);
     expect(code(await setAmounts(a, { [uniform]: 0 }))).toBe("ok");
     const r = await row(a);
+    const shown = (await view(a)).plan!.version;
     expect(
       code(
         await confirmApplication(
@@ -295,6 +296,11 @@ describe("discounts and the lock switch's guards", () => {
     expect(v.plan).toMatchObject({ gradeId: await gradeId("GRADE-9"), admissionType: "re_registration" });
     // GRADE-9 re-registration: books 650, uniform still the student's own 0, tuition 6,300
     expect(v.result!.totals.year).toBe(650 + 0 + 6300);
+    // the plan moved under a Fees tab opened before: a save from that tab is stale
+    expect(v.plan!.version).toBe(shown + 1);
+    expect(code(await saveOfficerDiscount(OFFICER, a, { version: shown, name: "Late", percent: 5, flat: 0 }))).toBe(
+      "stale",
+    );
   });
 
   it("a save against an older version is stale; a rejected form's fees cannot change", async () => {

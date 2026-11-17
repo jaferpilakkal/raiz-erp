@@ -22,12 +22,14 @@ let dir: string;
 beforeEach(() => {
   dir = mkdtempSync(join(tmpdir(), "auto-merge-"));
   // gh: logs its arguments; `pr merge` exits with $MERGE_EXIT, `pr view` prints $STATE. sleep: returns at once.
+  // Both executable, or Linux falls through to the real gh on PATH (as on CI's runners).
   writeFileSync(
     join(dir, "gh"),
     '#!/bin/bash\necho "$*" >> "$LOG"\n' +
       'case "$1 $2" in\n  "pr merge") exit "${MERGE_EXIT:-0}" ;;\n  "pr view") echo "$STATE" ;;\nesac\n',
+    { mode: 0o755 },
   );
-  writeFileSync(join(dir, "sleep"), "#!/bin/bash\nexit 0\n");
+  writeFileSync(join(dir, "sleep"), "#!/bin/bash\nexit 0\n", { mode: 0o755 });
   writeFileSync(join(dir, "step.sh"), `set -e\n${step()}\n`);
 });
 afterEach(() => rmSync(dir, { recursive: true, force: true }));
@@ -35,8 +37,11 @@ afterEach(() => rmSync(dir, { recursive: true, force: true }));
 const run = (env: { MERGE_EXIT: string; STATE: string }) => {
   const log = join(dir, "gh.log");
   writeFileSync(log, "");
+  // No GitHub credentials reach the step: if a stub were ever missed, a real gh could not act on a real PR.
+  const clean = { ...process.env };
+  for (const k of ["GH_TOKEN", "GITHUB_TOKEN", "GH_ENTERPRISE_TOKEN"]) delete clean[k];
   const r = spawnSync("bash", [join(dir, "step.sh")], {
-    env: { ...process.env, ...env, PR: "9", LOG: log, PATH: `${dir}${delimiter}${process.env.PATH}` },
+    env: { ...clean, ...env, PR: "9", LOG: log, GH_CONFIG_DIR: dir, PATH: `${dir}${delimiter}${process.env.PATH}` },
     encoding: "utf8",
   });
   return { status: r.status, calls: readFileSync(log, "utf8").split("\n").filter(Boolean) };

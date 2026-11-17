@@ -53,6 +53,12 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
     Masters change that moves money between lines (tuition −100, uniform +100) would freeze figures the officer never
     saw. Fixed in the next commit: the page posts `feeFingerprint` (letter lines, terms, yearly totals) and approval
     compares it; integration test with exactly that change, unit test on the fingerprint.
+  - CI `check` red on `171242a` and `d8a6a21`: the new auto-merge test wrote its stub `gh` without the executable bit,
+    so on Linux the step ran the runner's real `gh` (no token there; it failed after 30 s). Fixed in the next commit:
+    the stubs are executable, and the test strips GitHub tokens and points `GH_CONFIG_DIR` at its scratch folder.
+  - Round 3 on `d8a6a21`: rounds 1–2 settled; one P2. `freezePlan` loads the plan again after approval checked the
+    fingerprint, so a Masters fee save landing between the two would be frozen unreviewed. Third round with findings:
+    brought to the owner (`docs/workflow.md` §10).
 
 ### Remote work and independent review: PR #7, branch `remote-dev-review` (ADR-016)
 

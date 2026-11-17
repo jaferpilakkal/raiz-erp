@@ -1,11 +1,12 @@
 // Shared fixtures for the M5 integration tests: fictional forms, confirmed and cleaned up again.
-import { eq, inArray, or, sql } from "drizzle-orm";
+import { eq, inArray, or, sql, type SQL } from "drizzle-orm";
 import { db } from "@/lib/db/client";
 import { getFeeView } from "@/lib/db/fee-plan";
 import { suggestAdmissionNo } from "@/lib/db/review";
 import { application, area, document, enrolment, feePlan, grade, student } from "@/lib/db/schema";
 import { applicationInput } from "@/lib/validators/application";
 import { submitApplication } from "@/lib/workflows/applications";
+import { pgError } from "@/lib/workflows/form";
 import { confirmApplication } from "@/lib/workflows/review";
 
 export const RZG = "11111111-1111-4111-8111-111111111111";
@@ -23,6 +24,31 @@ export const row = async (id: string) => (await db().select().from(application).
 export const code = (r: { ok: boolean; error?: { code: string } }) => (r.ok ? "ok" : r.error!.code);
 /** A form's plan as screen 6 shows it. */
 export const view = async (id: string) => getFeeView(await row(id));
+
+/**
+ * The backend that waits for `lock` (a pg_locks condition), once one does; null if none does within the time. No
+ * timer to guess: a workflow that skips the lock never shows up here, however slow the machine.
+ */
+export async function waiterFor(lock: SQL, ms = 10_000) {
+  for (const until = Date.now() + ms; Date.now() < until;) {
+    const [r] = await db().execute<{ pid: number }>(
+      sql`select pid from pg_locks where not granted and ${lock} limit 1`,
+    );
+    if (r) return r.pid;
+    await new Promise((res) => setTimeout(res, 20));
+  }
+  return null;
+}
+
+/** The constraint a write breaks, or "" when it succeeds. */
+export const broken = async (write: Promise<unknown>) => {
+  try {
+    await write;
+    return "";
+  } catch (e) {
+    return pgError(e).constraint;
+  }
+};
 
 /** Tracks what a test file creates, and deletes it again (integration tests restore what they change). */
 export function fixtures(tag: string) {

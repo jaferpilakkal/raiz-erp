@@ -1,15 +1,15 @@
 import "./setup";
-import { and, eq, gt, inArray, max, sql, type SQL } from "drizzle-orm";
+import { and, eq, gt, inArray, max, sql } from "drizzle-orm";
 import { afterAll, describe, expect, it } from "vitest";
 import { db, type Tx } from "@/lib/db/client";
 import { dashboardData, listApplications, statusCounts } from "@/lib/db/applications";
 import { divisionScreen } from "@/lib/db/divisions";
+import { getReview } from "@/lib/db/review";
 import { changeLog, division, enrolment, grade, staffMember } from "@/lib/db/schema";
 import { approveApplication } from "@/lib/workflows/approve";
-import { pgError } from "@/lib/workflows/form";
 import { allocateDivision, createDivision, saveDivision } from "@/lib/workflows/divisions";
 import { saveStaffMembers } from "@/lib/workflows/masters";
-import { fixtures, gradeId, OFFICER, RLC, RZG, YEAR } from "./forms";
+import { broken, fixtures, gradeId, OFFICER, RLC, RZG, waiterFor, YEAR } from "./forms";
 
 const TAG = `m7div-${Date.now()}`;
 const PREV_YEAR = "33333333-3333-4333-8333-333333333332";
@@ -23,16 +23,6 @@ afterAll(async () => {
   if (divisions.length) await db().delete(division).where(inArray(division.id, divisions));
   if (staff.length) await db().delete(staffMember).where(inArray(staffMember.id, staff));
 });
-
-/** The constraint a write breaks, or "" when it succeeds. */
-const broken = async (write: Promise<unknown>) => {
-  try {
-    await write;
-    return "";
-  } catch (e) {
-    return pgError(e).constraint;
-  }
-};
 
 const lastLogId = async () =>
   (
@@ -51,21 +41,6 @@ const teacher = async (fullName: string) =>
 const divisionNamed = async (name: string) => (await db().select().from(division).where(eq(division.name, name)))[0];
 const code = (r: { ok: boolean; error?: { code: string } }) => (r.ok ? "ok" : r.error!.code);
 const enrolmentRow = async (id: string) => (await db().select().from(enrolment).where(eq(enrolment.id, id)))[0];
-
-/**
- * The backend that waits for `lock` (a pg_locks condition), once one does; null if none does within the time. No
- * timer to guess: a workflow that skips the lock never shows up here, however slow the machine.
- */
-async function waiterFor(lock: SQL, ms = 10_000) {
-  for (const until = Date.now() + ms; Date.now() < until;) {
-    const [r] = await db().execute<{ pid: number }>(
-      sql`select pid from pg_locks where not granted and ${lock} limit 1`,
-    );
-    if (r) return r.pid;
-    await new Promise((res) => setTimeout(res, 20));
-  }
-  return null;
-}
 
 /**
  * Takes row locks in `first`, starts `during` and waits until it is blocked on them (null when it never is), then
@@ -218,8 +193,17 @@ describe("createDivision and the division record (screen 8)", () => {
     );
     expect(await divisionNamed(`${TAG}-B`)).toBeUndefined();
 
+    const g9 = await gradeId("GRADE-9"); // switched off for a moment: a crafted id for it is refused
+    await db().update(grade).set({ isActive: false }).where(eq(grade.id, g9));
+    try {
+      expect(code(await createDivision(COORD, { ...base, name: `${TAG}-B`, gradeId: g9 }))).toBe("grade_not_run");
+    } finally {
+      await db().update(grade).set({ isActive: true }).where(eq(grade.id, g9));
+    }
+
     const d = await newDivision();
     expect(code(await createDivision(COORD, { ...base, name: d.name }))).toBe("duplicate");
+    expect(code(await createDivision(COORD, { ...base, name: d.name.toUpperCase() }))).toBe("duplicate");
     expect(code(await saveDivision(COORD, { id: d.id, capacity: "25", classTeacherId: sara.id }))).toBe("teacher");
     expect(code(await saveDivision(COORD, { id: crypto.randomUUID(), capacity: "25", classTeacherId: "" }))).toBe(
       "not_found",
@@ -371,6 +355,7 @@ describe("counters and tabs follow the enrolment (roadmap M7)", () => {
     expect(await ids("enrolled")).toContain(e.applicationId);
     const [row] = (await listApplications(officer, { status: "enrolled" })).filter((r) => r.id === e.applicationId);
     expect(row).toMatchObject({ status: "approved", listStatus: "enrolled" });
+    expect((await getReview(e.applicationId!))?.listStatus).toBe("enrolled"); // screen 5's status pill
     expect((await dashboardData(officer))?.counts).toEqual(after);
   });
 });

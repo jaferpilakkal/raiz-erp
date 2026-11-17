@@ -52,6 +52,16 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   teacher, the officer approves three forms and gets 404 on `/divisions`, the coordinator creates a division,
   allocates two of three (the third stays waiting), the record relocks after a capacity save, the print frame shows
   the list, no overflow at 375 px, the dashboard's Enrolled +2 and awaiting −2.
+- **Review** (Claude, before the PR):
+  - `/code-review high`: six findings, five fixed with a test. (1) The lists' status filter needed the enrolment
+    joined, which a new caller could forget (a 500): the list status is now a subquery any query can use; it first
+    broke, because drizzle drops table names in a single-table select and a bare `"id"` bound to the enrolment, so the
+    outer columns are written qualified. (2) Screen 5's status pill said Approved for an allocated student: it shows
+    the list status (Enrolled). (3) A switched-off grade could get a division through a crafted id: refused. (4) "7-a"
+    could sit beside "7-A": names compare without case. (5) Lock and constraint test helpers were copied between
+    files: shared from `tests/int/forms.ts`. Not changed (6): the class teacher's centre is checked in code, not by a
+    composite FK, since that is a schema change data-model does not hold; every write to `division` goes through
+    `lib/workflows/divisions.ts`.
 
 ### M6 Admission letter, generated on approval: branch `claude/m6-admission-letter-cb5c14`
 

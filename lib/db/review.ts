@@ -3,7 +3,7 @@ import { nextAdmissionNo } from "@/lib/applications/admission-no";
 import { STATUS_LABEL } from "@/lib/applications/labels";
 import { formatAed, formatDate } from "@/lib/format";
 import { OPEN_STATUSES } from "@/lib/workflows/transitions";
-import { duplicate, escapeLike } from "./applications";
+import { duplicate, escapeLike, listStatus } from "./applications";
 import { db, type Db, type Tx } from "./client";
 import {
   academicYear,
@@ -52,6 +52,7 @@ export async function getReview(id: string) {
       areaName: area.name,
       yearEnd: academicYear.endDate,
       duplicate,
+      listStatus,
       siblingName: student.fullName,
       siblingNo: student.admissionNo,
     })

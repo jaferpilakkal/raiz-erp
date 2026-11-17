@@ -38,7 +38,7 @@ export async function createDivision(actorId: string, input: NewDivisionInput): 
         institutionProgram,
         and(eq(institutionProgram.programId, grade.programId), eq(institutionProgram.institutionId, d.institutionId)),
       )
-      .where(eq(grade.id, d.gradeId));
+      .where(and(eq(grade.id, d.gradeId), eq(grade.isActive, true)));
     if (!g) return fail("grade_not_run", "This centre does not run that grade.");
     if (d.classTeacherId && !(await teacherOfCentre(tx, d.institutionId, d.classTeacherId)))
       return fail("teacher", TEACHER);
@@ -50,7 +50,7 @@ export async function createDivision(actorId: string, input: NewDivisionInput): 
           eq(division.institutionId, d.institutionId),
           eq(division.academicYearId, d.academicYearId),
           eq(division.gradeId, d.gradeId),
-          eq(division.name, d.name),
+          sql`lower(${division.name}) = lower(${d.name})`, // "7-a" is the same division as "7-A"
         ),
       );
     if (taken) return fail("duplicate", `There is already a division ${d.name} in this grade.`);

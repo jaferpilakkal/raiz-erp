@@ -4,7 +4,7 @@ import { institutionsFor, type AuthUser } from "@/lib/authz";
 import { env } from "@/lib/env";
 import { db } from "./client";
 import type { ApplicationStatus, EnrolmentStatus } from "@/lib/workflows/transitions";
-import { academicYear, application, area, enrolment, grade, institution, transportRate } from "./schema";
+import { academicYear, application, area, grade, institution, transportRate } from "./schema";
 
 export const STATUS_TABS = ["all", "submitted", "needs_info", "approved", "enrolled", "rejected"] as const;
 export type StatusTab = (typeof STATUS_TABS)[number];
@@ -37,12 +37,13 @@ function scopeOf(user: AuthUser): SQL {
 
 /**
  * Where a form sits in the lists: its own status until approval, then its enrolment's once that moves on (Enrolled at
- * allocation), so "Approved" means awaiting a division. Needs the enrolment joined on the form (`withEnrolment`).
+ * allocation), so "Approved" means awaiting a division. A subquery, so any query on `application` can use it.
  */
 export type ListStatus = ApplicationStatus | Exclude<EnrolmentStatus, "approved">;
-const listStatus = sql<ListStatus>`case when ${enrolment.status} is not null and ${enrolment.status} <> 'approved'
-  then ${enrolment.status}::text else ${application.status}::text end`;
-const withEnrolment = eq(enrolment.applicationId, application.id);
+// written out qualified: drizzle drops the table name from columns in a single-table select, and a bare "id" in the
+// subquery would then be the enrolment's own
+export const listStatus = sql<ListStatus>`coalesce((select e.status::text from enrolment e
+  where e.application_id = "application"."id" and e.status <> 'approved'), "application"."status"::text)`;
 
 export const escapeLike = (s: string) => s.replace(/[\\%_]/g, (c) => `\\${c}`);
 
@@ -50,7 +51,7 @@ function where(user: AuthUser, yearId: string, f: Filters): SQL {
   const c: (SQL | undefined)[] = [scopeOf(user), eq(application.academicYearId, yearId)];
   if (f.institutionId) c.push(eq(application.institutionId, f.institutionId));
   if (f.type) c.push(eq(application.admissionType, f.type));
-  if (f.status && f.status !== "all") c.push(sql`${listStatus} = ${f.status}`); // callers join the enrolment
+  if (f.status && f.status !== "all") c.push(sql`${listStatus} = ${f.status}`);
   if (f.sibling === "none") c.push(eq(application.siblingClaimed, false));
   if (f.sibling === "claimed") c.push(and(eq(application.siblingClaimed, true), isNull(application.siblingVerdict)));
   if (f.sibling === "verified" || f.sibling === "not_eligible") c.push(eq(application.siblingVerdict, f.sibling));
@@ -105,7 +106,6 @@ function base() {
     .innerJoin(institution, eq(institution.id, application.institutionId))
     .innerJoin(grade, eq(grade.id, application.gradeId))
     .innerJoin(area, eq(area.id, application.areaId))
-    .leftJoin(enrolment, withEnrolment)
     .leftJoin(
       transportRate,
       and(
@@ -144,7 +144,6 @@ export async function statusCounts(user: AuthUser, f: Filters = {}) {
   const rows = await db()
     .select({ status: listStatus, n: count() })
     .from(application)
-    .leftJoin(enrolment, withEnrolment)
     .where(where(user, year.id, { ...f, status: undefined }))
     .groupBy(listStatus);
   for (const r of rows) {

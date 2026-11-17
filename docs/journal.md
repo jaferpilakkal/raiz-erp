@@ -18,6 +18,18 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### M7 Divisions, allocation, class teacher: branch `claude/m7-divisions-allocation-b6bd88`
+
+- **Asked** (17 Nov 2026): the owner said "start with m7, if m6 is finished, in a new session": M7 end to end, from a
+  new branch to a merged PR, following `docs/workflow.md`, with a first commit for the M6 post-merge records.
+- **Branch**: `claude/m7-divisions-allocation-b6bd88`, in its own worktree; fast-forwarded to `main` at `f811a08`
+  after CI on `main` for it was green.
+- **Plan** (17 Nov): `docs/plans/M7.md`, from roadmap § M7, the M2 note (class-teacher lists come with M7) and
+  data-model §3, §4, §6. The schema it needs is already in data-model §3 (`staff_member` and `division` exist since
+  M2; the enrolment gains `division_id`, `allocated_by`, `allocated_at` and the composite FK to the division), so no
+  schema question for the owner. ID and OT cards stay in M8.
+- **Commits**: the first commit holds the M6 post-merge records, the status and the plan.
+
 ### M6 Admission letter, generated on approval: branch `claude/m6-admission-letter-cb5c14`
 
 - **Asked** (17 Nov 2026): the owner said "Start m6 and finish end to end in new session": from a new branch to a
@@ -76,6 +88,11 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 - **Approved**: 17 Nov 2026; the owner said "Approve and merge", which also acknowledges the `ci.yml` change. This
   commit records it; Codex's notice thread is resolved, Codex reviews this head, then the label `approved` lets
   Auto-merge merge once CI and Codex are green.
+- **Merged** (17 Nov 2026, 18:44 UTC): Auto-merge merged PR #10 as `f811a08` (merge commit) once CI and Codex were
+  green on `426fa17`.
+- **After merge** (recorded at the start of M7): CI on `main` for `f811a08` green (`check` and `e2e`; run
+  44151070003, started by Auto-merge); `main-guard` skipped as expected; no "Direct push to main" issue. Nothing from
+  this entry is left pending: tasks 10 and 11 of `docs/plans/M6.md` are done (ticked in M7's first commit).
 - **Process change** (17 Nov, owner-approved through the session that started this one): push after every commit;
   the plan in the repo as `docs/plans/M6.md`, ticked task by task; CI's `push` trigger only for `main` (a branch runs
   CI through its PR, once per push); "Switching mid-task" gains the push rule and the unplanned-stop steps

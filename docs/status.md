@@ -3,7 +3,7 @@
 _Last updated: 17 Nov 2026. Keep this file short; it is read at the start of every session._
 
 ## Phase
-Phase 1 (Admission Portal). **M0–M5 and the remote-work setup (#7) merged; M6 Admission letter in progress.**
+Phase 1 (Admission Portal). **M0–M6 and the remote-work setup (#7) merged; M7 Divisions in progress.**
 
 ## Done
 - Wireframe v1.0 final (11 Nov 2026), client-agreed decision log on screen 13.
@@ -63,17 +63,19 @@ Phase 1 (Admission Portal). **M0–M5 and the remote-work setup (#7) merged; M6 
   [jaferpilakkal/raiz-erp#9](https://github.com/jaferpilakkal/raiz-erp/pull/9) (merge commit `b67de73`) on 17 Nov
   2026; CI on `main` green. Details in the roadmap "M5" note and the journal.
 
+- **M6 Admission letter, generated on approval** (17 Nov 2026, branch `claude/m6-admission-letter-cb5c14`): letter v1
+  in the approval transaction, a new version on any change to a printed detail, `GET /api/documents/[id]` for staff
+  with scope, the Letter tab, logo and letterhead upload. Verified: 273 unit, 151 integration, 25 e2e; three Codex
+  rounds with findings, all fixed. Merged as [jaferpilakkal/raiz-erp#10](https://github.com/jaferpilakkal/raiz-erp/pull/10)
+  (merge commit `f811a08`) on 17 Nov 2026; CI on `main` green. Details in the roadmap "M6" note and the journal.
+
 ## In progress
-- **M6 Admission letter, generated on approval** (screen 7), branch `claude/m6-admission-letter-cb5c14` (worktree
-  `.claude/worktrees/m6-admission-letter-cb5c14`), plan `docs/plans/M6.md`. Built, reviewed (`/code-review high`,
-  `/security-review`), fixed and verified (273 unit, 149 integration, 25 e2e). PR
-  [jaferpilakkal/raiz-erp#10](https://github.com/jaferpilakkal/raiz-erp/pull/10) is open; Codex rounds 1 (two P2s)
-  and 2 (one P2) are fixed, round 3 was clean; a test that read `change_log` without ORDER BY turned CI red and is
-  fixed. The owner approved on 17 Nov ("Approve and merge"). Next: Auto-merge
-  merges once CI and Codex pass this head (label `approved`); then task 11's after-merge checks.
+- **M7 Divisions, allocation, class teacher** (screen 8), branch `claude/m7-divisions-allocation-b6bd88` (worktree
+  `.claude/worktrees/m7-divisions-allocation-b6bd88`), plan `docs/plans/M7.md`. Next: task 1, the schema (enrolment
+  division columns and the composite FK).
 
 ## Next
-1. M7 Divisions (can run beside M6; roadmap).
+1. M8 ID card and OT card, generated on allocation (needs M7).
 2. At go-live (M9): the production fee structure is entered through the masters screens or a one-off data migration;
    `supabase/seed.sql` is local only. Decide at M9.
 

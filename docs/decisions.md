@@ -341,8 +341,9 @@ private on GitHub Free, so `main` cannot be protected (ADR-014).
   open, again on each `@codex review` comment; it reports only P0/P1 findings, following AGENTS.md "Code Review
   Rules". `auto-merge.yml` now also requires that Codex finished reviewing the PR's head commit and posted no review
   on it (it posts one only for findings). `scripts/codex-gate.ts` (unit-tested) reads Codex's `codex-review-state`
-  summary comment and its PR reviews; the workflow runs `main`'s copy, so a PR cannot change the gate that judges it,
-  and any API or parsing failure means wait, never green. Codex's comments re-trigger the workflow. The owner's
+  summary comment and its PR reviews; the workflow runs `main`'s copy, so a PR cannot change the gate that judges it
+  (only the PR that first adds the gate, while `main` has none, runs its own copy), and any API or parsing failure
+  means wait, never green. Codex's comments re-trigger the workflow. The owner's
   `approved` label stays the final gate.
 - **Fix loop.** The coding session turns on Auto-fix for its PR, fixes CI failures and Codex findings, pushes, and
   comments `@codex review`. Three review rounds at most per PR, then it stops and asks the owner. It never weakens a

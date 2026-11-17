@@ -31,4 +31,5 @@ formatting and test results are CI's job; do not report them.
 
 - New logic without a test that would fail without it, or a test deleted, skipped or loosened to make CI pass, is a
   finding.
-- A change to `.github/`, the git hooks, this section or CLAUDE.md's rules: point it out so the owner reads it.
+- A change to `.github/`, the merge gate (`scripts/codex-gate.ts`), the git hooks, this section or CLAUDE.md's rules:
+  point it out so the owner reads it.

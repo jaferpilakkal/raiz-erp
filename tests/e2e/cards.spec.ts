@@ -84,6 +84,9 @@ test("allocating generates both cards; screen 9 previews them and prints each ki
   await page.setViewportSize({ width: 375, height: 800 });
   await page.reload();
   expect(await overflow(page)).toBeLessThanOrEqual(0);
+  // a long name wraps as on the printed card, never clipped (code review, M8)
+  const name = page.getByTestId("id-card").getByText(noPhoto, { exact: true });
+  expect(await name.evaluate((e) => e.scrollWidth - e.clientWidth)).toBeLessThanOrEqual(0);
   await page.setViewportSize({ width: 1280, height: 800 });
   await signOut(page);
 

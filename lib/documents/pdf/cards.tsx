@@ -54,6 +54,9 @@ const s = StyleSheet.create({
   },
 });
 
+/** Names break only at spaces: react-pdf's default hyphenation would print "Abdul-rahman" for Abdulrahman. */
+const whole = (word: string) => [word];
+
 function Card({ c, at }: { c: PrintedCard; at: number }) {
   const place = { left: X0 + (at % 2) * (W + GAP), top: Y0 + Math.floor(at / 2) * (H + GAP) };
   const id = "photo" in c.snap; // only the ID card prints a photo
@@ -73,7 +76,9 @@ function Card({ c, at }: { c: PrintedCard; at: number }) {
           {c.snap.rows.map((r) => (
             <View key={r.label}>
               <Text style={s.k}>{r.label}</Text>
-              <Text style={s.v}>{r.value}</Text>
+              <Text style={s.v} hyphenationCallback={whole}>
+                {r.value}
+              </Text>
             </View>
           ))}
         </View>

@@ -1,7 +1,10 @@
 /* eslint-disable @next/next/no-img-element -- a private photo through a 5-minute signed URL and a data-URL QR */
 import type { CardSnapshot } from "@/lib/documents/cards";
 
-/** A card as it prints (wireframe screen 9), from its stored snapshot; the page passes the photo and QR as URLs. */
+/**
+ * A card as it prints (wireframe screen 9), from its stored snapshot; the page passes the photo and QR as URLs. Long values
+ * wrap as on the PDF (no clipping: the card grows past its ratio rather than hide a long name).
+ */
 export function CardView({
   snap,
   photo,
@@ -15,10 +18,10 @@ export function CardView({
 }) {
   return (
     <div
-      className="flex aspect-[85.6/54] w-full max-w-sm flex-col overflow-hidden rounded border border-dashed border-neutral-400 bg-white text-xs"
+      className="flex aspect-[85.6/54] w-full max-w-sm flex-col rounded border border-dashed border-neutral-400 bg-white text-xs"
       data-testid={testId}
     >
-      <div className="bg-neutral-100 px-2 py-1 font-semibold">{snap.header}</div>
+      <div className="rounded-t bg-neutral-100 px-2 py-1 font-semibold">{snap.header}</div>
       <div className="flex min-h-0 flex-1 items-center gap-2 px-2">
         {"photo" in snap &&
           (photo ? (
@@ -32,7 +35,7 @@ export function CardView({
           {snap.rows.map((r) => (
             <div key={r.label}>
               <dt className="text-[10px] text-neutral-500">{r.label}</dt>
-              <dd className="truncate font-semibold">{r.value}</dd>
+              <dd className="font-semibold break-words">{r.value}</dd>
             </div>
           ))}
         </dl>

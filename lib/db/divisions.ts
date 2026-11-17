@@ -164,20 +164,22 @@ export async function classList(divisionId: string) {
  * current cards of the first student on the roll as previews. Null when the division is unknown.
  */
 export async function cardsScreen(divisionId: string) {
-  const list = await classList(divisionId);
+  const [list, counts] = await Promise.all([
+    classList(divisionId),
+    db()
+      .select({ kind: document.kind, n: countDistinct(document.enrolmentId) })
+      .from(document)
+      .innerJoin(enrolment, eq(enrolment.id, document.enrolmentId))
+      .where(
+        and(
+          eq(enrolment.divisionId, divisionId),
+          eq(enrolment.status, "enrolled"),
+          inArray(document.kind, ["id_card", "ot_card"]),
+        ),
+      )
+      .groupBy(document.kind),
+  ]);
   if (!list) return null;
-  const counts = await db()
-    .select({ kind: document.kind, n: countDistinct(document.enrolmentId) })
-    .from(document)
-    .innerJoin(enrolment, eq(enrolment.id, document.enrolmentId))
-    .where(
-      and(
-        eq(enrolment.divisionId, divisionId),
-        eq(enrolment.status, "enrolled"),
-        inArray(document.kind, ["id_card", "ot_card"]),
-      ),
-    )
-    .groupBy(document.kind);
   const n = (kind: string) => counts.find((c) => c.kind === kind)?.n ?? 0;
   const first = list.roll[0];
   const [id, ot] = first

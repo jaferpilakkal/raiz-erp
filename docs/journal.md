@@ -54,7 +54,25 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   "Print cards" and its On Allocate box names the cards. E2e `cards`: allocate two (one with a photo), the roll shows
   Photo pending, screen 9 previews the first on the roll with the placeholder and the QR, counts 2 / 2 / 1, both
   Print buttons load a 200 PDF in the print frame, a bad kind 404, no session 401, a Raiz Global officer 404 on the
-  route and on screen 9, no overflow at 375 px.
+  route and on screen 9, no overflow at 375 px. `663631f` task 5.
+- **Review** (Claude, before the PR):
+  - `/code-review high` on `663631f`: ten findings, two fixed. (8) The card preview truncated long values while the
+    PDF wraps them, so a long four-part name showed cut on screen 9: the preview wraps; an e2e check (no clipped name
+    at 375 px) failed on the old preview (11 px) and passes. (9) Screen 9 ran two independent reads one after the
+    other: they run together. Not changed: (1, 2) an enrolment with a division but no document gets no cards from a
+    refresh, or a first card marked `allocation` from another refresh; in production allocation needs approval,
+    which writes the letter, so it cannot occur. (3) Cards keep refreshing for an enrolment that is no longer
+    Enrolled: withdrawal arrives in M9, which decides it. (4) A new photo gives earlier years' documents a new
+    version: the rule M6 settled for re-registration (Codex round 1 on #10). (5) Officers may fetch the card PDFs
+    (`document.read`, as for letters) but not open screen 9 (`division.manage`): as designed. (6, 7) Allocation and a
+    re-registration rebuild the letter too: a few queries per student, and ADR-008 keeps one refresh, not a list of
+    which document prints what. (10) The photo save is audited `unlock`: M9's photo field sits behind the switch.
+  - Found while checking a long name on the PDF: react-pdf hyphenated "Abdulrahman" as "Abdul-rahman". Card values
+    now break only at spaces (`hyphenationCallback`), checked on a rasterised sample; the letter is unchanged.
+  - `/security-review`: nothing at confidence 8 or more. Checked: the print route (401, the `id`/`ot` allow-list,
+    one 404 for unknown, malformed and out-of-scope), the composite FK keeping every card of a division in its
+    institution, server-made photo paths only, no unsafe HTML, writes inside `withActor`. Noted for M9: its photo
+    action must authorize before calling `saveStudentPhoto`, which has no caller yet.
 
 ### M7 Divisions, allocation, class teacher: branch `claude/m7-divisions-allocation-b6bd88`
 

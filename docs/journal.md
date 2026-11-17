@@ -61,6 +61,10 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
     letter, so last year's letter kept stale details. Fixed in the next commit: approval also refreshes every letter
     of that student; an integration test re-registers a pupil with last year's letter and a new mobile number (v2
     prints it, v1 is unchanged); it failed before the fix.
+  - CI `check` and `e2e` green on `d6eef56`.
+  - Round 2 on `d6eef56`: round 1's two threads settled; one new P2. Renaming a discount without changing its figures
+    made a new letter version, but the Activity log dropped the entry (it compared only the figures). Fixed in the
+    next commit: a renamed discount shows its old and new names; integration test, which failed before the fix.
 - **Process change** (17 Nov, owner-approved through the session that started this one): push after every commit;
   the plan in the repo as `docs/plans/M6.md`, ticked task by task; CI's `push` trigger only for `main` (a branch runs
   CI through its PR, once per push); "Switching mid-task" gains the push rule and the unplanned-stop steps

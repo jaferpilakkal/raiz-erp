@@ -502,3 +502,17 @@ describe("Codex round 1 on #10", () => {
     }
   });
 });
+
+describe("Codex round 2 on #10", () => {
+  it("renaming a discount (same figures) shows on the Activity log with the old and new names, and on a new letter", async () => {
+    const id = await approved();
+    expect(code(await discountOf(id, { name: "Staff child", percent: 5, flat: 0 }))).toBe("ok");
+    expect(code(await discountOf(id, { name: "Special concession", percent: 5, flat: 0 }))).toBe("ok");
+    expect((await letters(id)).map((d) => d.version)).toEqual([1, 2, 3]);
+    const fees = (await activityLog(id)).filter((e) => e.title === "Fees changed").flatMap((e) => e.changes);
+    expect(fees).toEqual([
+      { label: "Staff child discount", from: "—", to: "5%" },
+      { label: "Special concession discount", from: "Staff child, 5%", to: "Special concession, 5%" },
+    ]);
+  });
+});

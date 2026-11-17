@@ -280,7 +280,12 @@ const standard = (l: Json) => (l.standard_amount === null ? "—" : formatAed(Nu
 /** One fee line or discount change behind the switch, as old → new (before approval a row is the change itself). */
 function feeChange(table: string, o: Json | null, n: Json | null) {
   const r = (n ?? o)!;
-  if (table === "discount") return { label: `${r.name} discount`, from: off(o), to: off(n) };
+  if (table === "discount") {
+    // a renamed discount prints under its new name: show the names when they differ
+    const renamed = o && n && o.name !== n.name;
+    const show = (d: Json | null) => (renamed && d ? `${d.name}, ${off(d)}` : off(d));
+    return { label: `${r.name} discount`, from: show(o), to: show(n) };
+  }
   return { label: String(r.label), from: o ? lineValue(o) : standard(n!), to: n ? lineValue(n) : standard(o!) };
 }
 

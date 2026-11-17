@@ -5,8 +5,8 @@ import { visibleInstitutions } from "@/lib/auth/profile";
 import { can, ROLE_LABEL } from "@/lib/authz";
 import { dashboardData, listApplications } from "@/lib/db/applications";
 
-const Kpi = ({ label, value, note }: { label: string; value: number; note: string }) => (
-  <div className="rounded border p-3">
+const Kpi = ({ label, value, note, testId }: { label: string; value: number; note: string; testId?: string }) => (
+  <div className="rounded border p-3" data-testid={testId}>
     <div className="text-xs text-neutral-600">{label}</div>
     <div className="text-2xl font-semibold">{value}</div>
     <div className="text-xs text-neutral-500">{note}</div>
@@ -39,8 +39,13 @@ export default async function DashboardPage() {
               note={data.oldestDays === null ? "none waiting" : `oldest ${data.oldestDays} days`}
             />
             <Kpi label="Needs info" value={data.counts.needs_info} note="waiting on parent" />
-            <Kpi label="Approved · awaiting division" value={data.counts.approved} note="step 3 queue" />
-            <Kpi label="Enrolled" value={data.counts.enrolled} note="cards generated" />
+            <Kpi
+              label="Approved · awaiting division"
+              value={data.counts.approved}
+              note="step 3 queue"
+              testId="kpi-approved"
+            />
+            <Kpi label="Enrolled" value={data.counts.enrolled} note="cards generated" testId="kpi-enrolled" />
           </div>
           <div className="grid gap-4 lg:grid-cols-3">
             {canReview && (

@@ -45,7 +45,13 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   already waits on a `FOR UPDATE` holder; the test now holds `NO KEY UPDATE` (as M6 learned for the enrolment lock).
   Task 5: a form's list status follows its enrolment once that moves on, so "Approved · awaiting division", the
   Approved tab and the Enrolled counter and tab count by the enrolment; the Status column and the CSV say Enrolled.
-  Integration: an allocated form moves from Approved to Enrolled (it failed before the change).
+  Integration: an allocated form moves from Approved to Enrolled (it failed before the change). Task 6: screen 8 at
+  `/divisions` (pickers, "+ New division", the divisions table, the queue with Move to → Allocate, the division record
+  behind the switch, the roll with card status) and the class list print view `/print/divisions/[id]` loaded by the
+  print frame; Divisions in the nav for coordinators and the super admin. E2e `divisions`: the admin adds a class
+  teacher, the officer approves three forms and gets 404 on `/divisions`, the coordinator creates a division,
+  allocates two of three (the third stays waiting), the record relocks after a capacity save, the print frame shows
+  the list, no overflow at 375 px, the dashboard's Enrolled +2 and awaiting −2.
 
 ### M6 Admission letter, generated on approval: branch `claude/m6-admission-letter-cb5c14`
 

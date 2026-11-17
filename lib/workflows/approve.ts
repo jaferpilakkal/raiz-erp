@@ -171,7 +171,7 @@ export async function approveMany(actorId: string, ids: string[]) {
       if (res.ok) approved++;
       else refused.push({ name: r.name, message: res.error.message });
     } catch (e) {
-      Sentry.captureException(e); // ids and SQL, never the form's contents
+      Sentry.captureException(e); // beforeSend drops the failed query's params (lib/sentry.ts)
       refused.push({ name: r.name, message: "Could not be approved just now. Try again." });
     }
   }

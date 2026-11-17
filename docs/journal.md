@@ -58,7 +58,10 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
     the stubs are executable, and the test strips GitHub tokens and points `GH_CONFIG_DIR` at its scratch folder.
   - Round 3 on `d8a6a21`: rounds 1–2 settled; one P2. `freezePlan` loads the plan again after approval checked the
     fingerprint, so a Masters fee save landing between the two would be frozen unreviewed. Third round with findings:
-    brought to the owner (`docs/workflow.md` §10).
+    brought to the owner (`docs/workflow.md` §10), who said to continue (17 Nov). CI was green on `3a04639` by then.
+    Fixed in the next commit: `freezePlan` takes the input approval checked; an integration test raises the tuition
+    from a trigger inside the approval, between check and freeze, and the frozen plan still matches what was shown.
+  - Round 4: requested; past the three-round limit, so any new finding goes to the owner.
 
 ### Remote work and independent review: PR #7, branch `remote-dev-review` (ADR-016)
 

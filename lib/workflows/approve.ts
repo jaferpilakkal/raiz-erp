@@ -132,7 +132,7 @@ export async function approveApplication(
         .values({ ...g, relation, studentId })
         .onConflictDoUpdate({ target: [guardian.studentId, guardian.relation], set: present(g) });
     await syncSiblingDiscount(tx, actorId, a, a.siblingVerdict === "verified");
-    const feePlanId = await freezePlan(tx, a);
+    const feePlanId = await freezePlan(tx, a, p.input);
     await tx.insert(enrolment).values({
       ...enrolmentFromForm(a),
       studentId,

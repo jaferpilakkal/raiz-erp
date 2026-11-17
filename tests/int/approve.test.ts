@@ -329,6 +329,40 @@ describe("approveApplication (data-model §6)", () => {
     expect(code(await approveApplication(OFFICER, other, { seen }))).toBe("ok");
   });
 
+  it("freezes the fees it checked, even if Masters changes them in the same moment", async () => {
+    const id = await f.submit();
+    await f.confirm(id);
+    const shown = (await view(id)).result!;
+    const g = (await row(id)).gradeId;
+    const [rate] = await db()
+      .select()
+      .from(tuitionRate)
+      .where(and(eq(tuitionRate.institutionId, RLC), eq(tuitionRate.gradeId, g)));
+    // a Masters save landing after approval's check and before its freeze: fired, inside the approval, by the student
+    // insert that sits between the two
+    const fn = `m5_race_${Date.now()}`;
+    await db().execute(
+      sql.raw(`create function ${fn}() returns trigger language plpgsql as $$ begin
+        update tuition_rate set annual_new = annual_new + 100 where id = '${rate.id}'; return new; end $$`),
+    );
+    await db().execute(
+      sql.raw(`create trigger ${fn} after insert on student for each row
+        when (new.created_from_application_id = '${id}') execute function ${fn}()`),
+    );
+    try {
+      expect(code(await approveApplication(OFFICER, id, { seen: { version: 0, fees: feeFingerprint(shown) } }))).toBe(
+        "ok",
+      );
+    } finally {
+      await db().execute(sql.raw(`drop trigger ${fn} on student`));
+      await db().execute(sql.raw(`drop function ${fn}()`));
+      await db().update(tuitionRate).set({ annualNew: rate.annualNew }).where(eq(tuitionRate.id, rate.id));
+    }
+    const frozen = (await view(id)).result!;
+    expect(frozen.lines.find((l) => l.kind === "tuition")!.amount).toBe(rate.annualNew);
+    expect(feeFingerprint(frozen)).toBe(feeFingerprint(shown));
+  });
+
   it("a grade without fees this year cannot be approved, and nothing is written", async () => {
     const g1 = await gradeId("GRADE-1");
     const [rate] = await db()

@@ -4,7 +4,7 @@ import type { Tx } from "@/lib/db/client";
 import { loadPlan } from "@/lib/db/fee-plan";
 import { application, discount, feePlan, feePlanLine } from "@/lib/db/schema";
 import { withActor } from "@/lib/db/with-actor";
-import { SIBLING_DISCOUNT } from "@/lib/fees";
+import { SIBLING_DISCOUNT, type FeeInput } from "@/lib/fees";
 import type { DiscountInput, FeesInput } from "@/lib/validators/fees";
 import { lockForm, type Form } from "./form";
 
@@ -181,14 +181,13 @@ export async function saveOfficerDiscount(actorId: string, id: string, input: Di
 
 /**
  * Approval's freeze (data-model §6): every line, removed ones too, written with its standard amount; from now on the
- * plan never reads the structure again. Call inside the approval transaction, after the sibling discount is in step.
+ * plan never reads the structure again. `input` is the plan approval checked against the page: freezing it, not a
+ * fresh load, keeps a Masters save that lands in between out of the frozen plan (ADR-017).
  */
-export async function freezePlan(tx: Tx, a: Form) {
+export async function freezePlan(tx: Tx, a: Form, input: FeeInput) {
   const planId = await ensurePlan(tx, a);
-  const p = await loadPlan(tx, a);
-  if (!p.input) throw new Error("freezePlan: no fee structure"); // approval checks this before any write
   await tx.delete(feePlanLine).where(eq(feePlanLine.feePlanId, planId));
-  const rows = freezeRows(withRemoved(p.input)).map((r) => ({
+  const rows = freezeRows(withRemoved(input)).map((r) => ({
     ...r,
     areaName: undefined, // the row stores the area's id
     feePlanId: planId,

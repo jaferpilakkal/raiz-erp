@@ -400,7 +400,8 @@ treats a re-registration whose number belongs to a student who does not look lik
 - **Approve checks what the page showed.** Screen 6 posts the plan's version and a fingerprint of the full breakdown
   (`feeFingerprint`: the letter's lines, the tuition terms, the yearly totals) with Approve; a fee save by someone else
   or a fee structure change since then, even one that keeps the year total, is refused as `stale`, so the letter
-  never prints figures the officer did not see.
+  never prints figures the officer did not see. The freeze writes the plan that was checked, not a fresh load, so a
+  Masters save landing inside the approval transaction cannot slip in either.
 - **A blank keeps the stored value on re-registration.** Linking refreshes the student and guardians from the form,
   except fields the new form leaves blank (no photo or Emirates ID this year keeps last year's).
 - **Overrides survive Details changes.** A changed line is keyed by `tuition`, `transport` or its fee type, so a new

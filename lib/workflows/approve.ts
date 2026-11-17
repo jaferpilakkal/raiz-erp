@@ -1,6 +1,7 @@
 import * as Sentry from "@sentry/nextjs";
 import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import { sameChild } from "@/lib/applications/admission-no";
+import { feeFingerprint } from "@/lib/applications/fee-plan";
 import { computeFlags, FLAG_LABEL } from "@/lib/applications/flags";
 import { STATUS_LABEL } from "@/lib/applications/labels";
 import {
@@ -48,7 +49,7 @@ const fail = (code: ApproveError["code"], message: string) => ({ ok: false, erro
 export async function approveApplication(
   actorId: string,
   id: string,
-  opts: { confirmLink?: boolean; bulk?: boolean; seen?: { version: number; total: number } } = {},
+  opts: { confirmLink?: boolean; bulk?: boolean; seen?: { version: number; fees: string } } = {},
 ): Promise<ApproveResult> {
   return withActor(actorId, "approve", async (tx) => {
     const a = await lockForm(tx, id);
@@ -109,7 +110,7 @@ export async function approveApplication(
       return fail("no_fee_structure", "There are no fees for this grade and year yet. Set them up in Masters → Fees.");
     // a save by someone else, or a fee structure change, since the page was shown: the letter would print other figures
     const { seen } = opts;
-    if (seen && ((p.plan?.version ?? 0) !== seen.version || computeFeePlan(p.input).totals.year !== seen.total))
+    if (seen && ((p.plan?.version ?? 0) !== seen.version || feeFingerprint(computeFeePlan(p.input)) !== seen.fees))
       return fail("stale", "The fees changed since this page was opened. Reload it and check them before approving.");
 
     // every check passed: from here on everything is written, or nothing.

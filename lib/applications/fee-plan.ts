@@ -2,6 +2,7 @@
 import {
   computeFeePlan,
   type AdmissionType,
+  type FeePlan,
   type ChargeBasis,
   type Discount,
   type FeeInput,
@@ -137,3 +138,11 @@ export function rowTarget(line: CandidateLine, s: LineState, frozen: boolean) {
   if (!frozen && !isOverridden && !s.removed) return null;
   return { amount: s.amount, isOverridden, isRemoved: s.removed };
 }
+
+/**
+ * Everything the letter would print from a plan: its particulars and discount lines, the tuition terms and the yearly
+ * totals. Screen 6 posts it with Approve; approval refuses when the plan now gives another one (ADR-017), so a fee
+ * moved between lines is caught even when the year total stays the same.
+ */
+export const feeFingerprint = (p: FeePlan) =>
+  JSON.stringify([p.letter.map((l) => [l.label, l.value]), p.tuition.terms, p.yearly.map((y) => y.total)]);

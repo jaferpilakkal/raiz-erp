@@ -397,9 +397,10 @@ treats a re-registration whose number belongs to a student who does not look lik
 - **Bulk approve is one transaction per form**, in admission-number order: a refusal stops only its own row, and each
   transaction holds one form lock then one number lock, so concurrent approvals cannot deadlock. An error in one row
   is reported for that row only; one request takes at most 100 forms.
-- **Approve checks what the page showed.** Screen 6 posts the plan's version and year total with Approve; a fee save
-  by someone else or a fee structure change since then is refused as `stale`, so the letter never prints figures the
-  officer did not see.
+- **Approve checks what the page showed.** Screen 6 posts the plan's version and a fingerprint of the full breakdown
+  (`feeFingerprint`: the letter's lines, the tuition terms, the yearly totals) with Approve; a fee save by someone else
+  or a fee structure change since then, even one that keeps the year total, is refused as `stale`, so the letter
+  never prints figures the officer did not see.
 - **A blank keeps the stored value on re-registration.** Linking refreshes the student and guardians from the form,
   except fields the new form leaves blank (no photo or Emirates ID this year keeps last year's).
 - **Overrides survive Details changes.** A changed line is keyed by `tuition`, `transport` or its fee type, so a new

@@ -73,8 +73,8 @@ describe("officer discount input", () => {
 
 describe("approve inputs", () => {
   it("approve carries what the page showed; confirmLink is an explicit tick", () => {
-    const seen = { version: "2", total: "9655" };
-    expect(approveInput.parse(seen)).toEqual({ confirmLink: false, seen: { version: 2, total: 9655 } });
+    const seen = { version: "2", fees: '[[["Total fee","9,655"]]]' };
+    expect(approveInput.parse(seen)).toEqual({ confirmLink: false, seen: { version: 2, fees: seen.fees } });
     expect(approveInput.parse({ ...seen, confirmLink: "on" }).confirmLink).toBe(true);
     expect(approveInput.safeParse({ ...seen, confirmLink: "yes" }).success).toBe(false);
     expect(approveInput.safeParse({}).success).toBe(false);

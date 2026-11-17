@@ -64,12 +64,12 @@ export const discountInput = z
 export type DiscountInput = z.output<typeof discountInput>;
 
 /**
- * Approve on screen 6: the plan's version and year total as the page showed them, so approval refuses fees that
- * changed since. `confirmLink`: the officer says a re-registration is the child already holding the number.
+ * Approve on screen 6: the plan's version and the fees as the page showed them (`feeFingerprint`), so approval refuses
+ * fees that changed since. `confirmLink`: the officer says a re-registration is the child already holding the number.
  */
 export const approveInput = z
-  .strictObject({ version, total: money, confirmLink: z.literal("on").optional() })
-  .transform((d) => ({ confirmLink: d.confirmLink === "on", seen: { version: d.version, total: d.total } }));
+  .strictObject({ version, fees: z.string().min(1).max(8000), confirmLink: z.literal("on").optional() })
+  .transform((d) => ({ confirmLink: d.confirmLink === "on", seen: { version: d.version, fees: d.fees } }));
 
 /** Bulk approve on screen 4: the ticked rows. */
 export const bulkApproveInput = z

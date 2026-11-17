@@ -50,7 +50,7 @@ beforeEach(() => {
 const everyAction = (id: string) => ({
   fees: () => actions.saveFeesAction(id, fd({ version: "0", "amount.tuition": "1", "shown.tuition": "6800" })),
   discount: () => actions.saveDiscountAction(id, fd({ version: "0", name: "Crafted", percent: "100" })),
-  approve: () => actions.approveAction(id, undefined, fd({ version: "0", total: "0" })),
+  approve: () => actions.approveAction(id, undefined, fd({ version: "0", fees: "[]" })),
 });
 const untouched = async () =>
   expect(await row(form)).toMatchObject({ status: "submitted", feePlanId: null, academicYearId: YEAR });

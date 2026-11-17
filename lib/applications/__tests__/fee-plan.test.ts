@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   changedLines,
   diffOf,
+  feeFingerprint,
   feeInput,
   freezeRows,
   rowTarget,
@@ -208,5 +209,20 @@ describe("rowTarget: the row a line needs", () => {
       isOverridden: false,
       isRemoved: false,
     });
+  });
+});
+
+describe("what Approve compares with the page (feeFingerprint)", () => {
+  const priced = (s: typeof lcGrade7) =>
+    computeFeePlan(feeInput({ ...aisha, rows: [], discounts: [] }, { structure: s, transport: baniyas }));
+  it("the same fees give the same fingerprint; moving AED 100 from tuition to uniform does not", () => {
+    const shown = priced(lcGrade7);
+    const moved = priced({
+      tuition: { annualNew: 6800, annualRereg: 6200 },
+      feeTypes: lcGrade7.feeTypes.map((t) => (t.key === "uniform" ? { ...t, amount: 450 } : t)),
+    });
+    expect(moved.totals.year).toBe(shown.totals.year);
+    expect(feeFingerprint(priced(lcGrade7))).toBe(feeFingerprint(shown));
+    expect(feeFingerprint(moved)).not.toBe(feeFingerprint(shown));
   });
 });

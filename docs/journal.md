@@ -49,6 +49,10 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   - Round 1 on `45c3c2f`: one P1. The `auto-merge.yml` fallback for an already-merged PR had no test. Fixed in the
     next commit: `scripts/__tests__/auto-merge.test.ts` runs the workflow's own merge step with a stub `gh` (merged by
     another run: success without a second CI run; never merged: failure); two mutants of the fallback each fail it.
+  - Round 2 on `171242a`: round 1's P1 settled; one P2. Approve compared only the plan version and year total, so a
+    Masters change that moves money between lines (tuition −100, uniform +100) would freeze figures the officer never
+    saw. Fixed in the next commit: the page posts `feeFingerprint` (letter lines, terms, yearly totals) and approval
+    compares it; integration test with exactly that change, unit test on the fingerprint.
 
 ### Remote work and independent review: PR #7, branch `remote-dev-review` (ADR-016)
 

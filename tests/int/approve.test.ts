@@ -3,7 +3,17 @@ import { and, eq, sql, type SQL } from "drizzle-orm";
 import { afterAll, describe, expect, it } from "vitest";
 import { db } from "@/lib/db/client";
 import { suggestAdmissionNo } from "@/lib/db/review";
-import { application, enrolment, feePlan, feePlanLine, guardian, student, tuitionRate } from "@/lib/db/schema";
+import { feeFingerprint } from "@/lib/applications/fee-plan";
+import {
+  application,
+  enrolment,
+  feePlan,
+  feePlanLine,
+  feeTypeAmount,
+  guardian,
+  student,
+  tuitionRate,
+} from "@/lib/db/schema";
 import { approveApplication, approveMany, type ApproveResult } from "@/lib/workflows/approve";
 import { saveOfficerDiscount } from "@/lib/workflows/fees";
 import { pgError } from "@/lib/workflows/form";
@@ -273,8 +283,7 @@ describe("approveApplication (data-model §6)", () => {
   it("Approve refuses fees that changed since the page showed them: another save, or a fee structure change", async () => {
     const id = await f.submit();
     await f.confirm(id);
-    const before = await view(id);
-    const shown = { version: 0, total: before.result!.totals.year };
+    const shown = { version: 0, fees: feeFingerprint((await view(id)).result!) };
     expect(code(await saveOfficerDiscount(OFFICER, id, { version: 0, name: "Staff child", percent: 5, flat: 0 }))).toBe(
       "ok",
     );
@@ -283,24 +292,41 @@ describe("approveApplication (data-model §6)", () => {
       error: { code: "stale" },
     });
 
-    const v = await view(id);
-    const seen = { version: v.plan!.version, total: v.result!.totals.year };
+    // Masters moves AED 100 from tuition to uniform: the year total stays, the letter's figures do not
+    const other = await f.submit();
+    await f.confirm(other);
+    const before = (await view(other)).result!;
+    const seen = { version: 0, fees: feeFingerprint(before) };
+    const g = (await row(other)).gradeId;
     const [rate] = await db()
       .select()
       .from(tuitionRate)
-      .where(and(eq(tuitionRate.institutionId, RLC), eq(tuitionRate.gradeId, (await row(id)).gradeId)));
+      .where(and(eq(tuitionRate.institutionId, RLC), eq(tuitionRate.gradeId, g)));
+    const uniform = before.lines.find((l) => l.label.startsWith("Uniform"))!;
+    const [fta] = await db()
+      .select()
+      .from(feeTypeAmount)
+      .where(and(eq(feeTypeAmount.feeTypeId, uniform.key), eq(feeTypeAmount.gradeId, g)));
+    const setUniform = (amount: number) =>
+      db()
+        .update(feeTypeAmount)
+        .set({ amount })
+        .where(and(eq(feeTypeAmount.feeTypeId, uniform.key), eq(feeTypeAmount.gradeId, g)));
     await db()
       .update(tuitionRate)
-      .set({ annualNew: rate.annualNew + 100 })
+      .set({ annualNew: rate.annualNew - 100 })
       .where(eq(tuitionRate.id, rate.id));
+    await setUniform(fta.amount + 100);
     try {
-      expect(code(await approveApplication(OFFICER, id, { seen }))).toBe("stale");
+      expect((await view(other)).result!.totals.year).toBe(before.totals.year);
+      expect(code(await approveApplication(OFFICER, other, { seen }))).toBe("stale");
     } finally {
       await db().update(tuitionRate).set({ annualNew: rate.annualNew }).where(eq(tuitionRate.id, rate.id));
+      await setUniform(fta.amount);
     }
-    expect(await createdFrom(id)).toEqual([]);
-    expect((await row(id)).status).toBe("submitted");
-    expect(code(await approveApplication(OFFICER, id, { seen }))).toBe("ok");
+    expect(await createdFrom(other)).toEqual([]);
+    expect((await row(other)).status).toBe("submitted");
+    expect(code(await approveApplication(OFFICER, other, { seen }))).toBe("ok");
   });
 
   it("a grade without fees this year cannot be approved, and nothing is written", async () => {

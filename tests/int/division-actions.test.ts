@@ -3,7 +3,9 @@ import { eq, inArray } from "drizzle-orm";
 import { afterAll, describe, expect, it, vi } from "vitest";
 import type { SessionUser } from "@/lib/auth";
 import { db } from "@/lib/db/client";
-import { division, grade, staffMember } from "@/lib/db/schema";
+import { division, enrolment, grade, staffMember } from "@/lib/db/schema";
+import { approveApplication } from "@/lib/workflows/approve";
+import { fixtures } from "./forms";
 
 // The real server actions, with only the session and Next's cache stubbed: what a crafted request would reach.
 const session = vi.hoisted(() => ({ user: null as unknown }));
@@ -29,8 +31,10 @@ const fd = (o: Record<string, string>) => {
   return f;
 };
 
+const f = fixtures(TAG);
 const created: string[] = [];
 afterAll(async () => {
+  await f.cleanup(); // enrolments first: they reference the divisions
   if (created.length) await db().delete(division).where(inArray(division.id, created));
 });
 const gradeId = async (name: string) => (await db().select().from(grade).where(eq(grade.name, name)))[0].id;
@@ -74,5 +78,32 @@ describe("divisions are managed only within the coordinator's own institutions",
     expect(await actions.saveDivisionAction(d.id, save)).toMatchObject({ ok: false, error: { code: "not_found" } });
     expect(await actions.saveDivisionAction("not-a-uuid", save)).toMatchObject({ ok: false });
     expect((await named(`${TAG}-X`)).capacity).toBe(25);
+  });
+});
+
+describe("allocation is scoped to the division's institution", () => {
+  it("another centre's coordinator gets not_found and nothing moves; the centre's own coordinator allocates", async () => {
+    const id = await f.submit();
+    await f.confirm(id);
+    const approved = await approveApplication("dddddddd-dddd-4ddd-8ddd-dddddddddddd", id);
+    if (!approved.ok) throw new Error(approved.error.message);
+    const [e] = await db().select().from(enrolment).where(eq(enrolment.applicationId, id));
+    session.user = as("academic_coordinator", RLC);
+    await actions.createDivisionAction(RLC, e.gradeId, undefined, fd({ name: `${TAG}-Y`, capacity: "25" }));
+    const d = await named(`${TAG}-Y`);
+    created.push(d.id);
+    const form = fd({ divisionId: d.id, [`enrolment.${e.id}`]: "on" });
+
+    session.user = as("academic_coordinator", RZG);
+    expect(await actions.allocateAction(undefined, form)).toMatchObject({ ok: false, error: { code: "not_found" } });
+    expect((await db().select().from(enrolment).where(eq(enrolment.id, e.id)))[0].status).toBe("approved");
+
+    session.user = as("academic_coordinator", RLC);
+    expect(await actions.allocateAction(undefined, fd({ divisionId: d.id }))).toMatchObject({
+      ok: false,
+      error: { message: "Tick the students to allocate first" },
+    });
+    expect(await actions.allocateAction(undefined, form)).toEqual({ ok: true, message: `Allocated 1 to ${d.name}.` });
+    expect((await db().select().from(enrolment).where(eq(enrolment.id, e.id)))[0].status).toBe("enrolled");
   });
 });

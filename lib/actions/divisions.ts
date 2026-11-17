@@ -7,8 +7,8 @@ import { authorize, type Action } from "@/lib/authz";
 import { currentYear } from "@/lib/db/applications";
 import { divisionInstitution } from "@/lib/db/divisions";
 import { formToObject } from "@/lib/validators/masters";
-import { divisionInput, newDivisionInput } from "@/lib/validators/divisions";
-import { createDivision, saveDivision } from "@/lib/workflows/divisions";
+import { allocateInput, divisionInput, newDivisionInput } from "@/lib/validators/divisions";
+import { allocateDivision, createDivision, saveDivision } from "@/lib/workflows/divisions";
 import { pgError } from "@/lib/workflows/form";
 import type { ActionResult } from "./auth";
 
@@ -78,5 +78,19 @@ export async function saveDivisionAction(id: string, form: FormData): Promise<Ac
     { ...formToObject(form), id },
     (d) => divisionInstitution(d.id),
     saveDivision,
+  );
+}
+
+/** "Move selected to … Allocate": the warning (over capacity) is part of the success message. */
+export async function allocateAction(_prev: ActionResult | undefined, form: FormData): Promise<ActionResult> {
+  return guarded(
+    "enrolment.allocate",
+    allocateInput,
+    formToObject(form),
+    (d) => divisionInstitution(d.divisionId),
+    async (actorId, data) => {
+      const r = await allocateDivision(actorId, data);
+      return r.ok ? { ok: true, message: [r.message, r.warning].filter(Boolean).join(" ") } : r;
+    },
   );
 }

@@ -30,6 +30,7 @@ export const allocateInput = z.object({
   enrolment: z
     .union([z.record(id, z.literal("on")).transform((r) => Object.keys(r)), z.array(id)])
     .default([])
+    .transform((ids) => [...new Set(ids)])
     .refine((ids) => ids.length > 0, "Tick the students to allocate first"),
 });
 export type AllocateInput = z.input<typeof allocateInput>;

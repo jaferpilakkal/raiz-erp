@@ -36,7 +36,13 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   off, another centre's section leaving the row alone, the audit actor and reason, and a coordinator refused. Task 3:
   `createDivision` and `saveDivision` with their actions (validate, authorize against the division's institution,
   workflow); integration tests for create and save (audited `unlock`), a teacher of another centre or switched off, a
-  grade not run, a name in use, an unknown division, and another centre's coordinator or an officer refused.
+  grade not run, a name in use, an unknown division, and another centre's coordinator or an officer refused. Task 4:
+  `allocateDivision` (all or nothing; locks the division, then the enrolments in id order), `allocateAction`, and the
+  screen read `divisionScreen`. Integration: two of three selected → both Enrolled with the division, the third
+  Approved; over capacity warns and allocates; stale, unknown, other-grade and empty selections write nothing; an RZG
+  coordinator neither allocates into nor sees RLC divisions. Hand mutations: without the enrolment lock or the
+  division lock a lock test fails. The division-lock mutation first survived, because the allocation's FK check
+  already waits on a `FOR UPDATE` holder; the test now holds `NO KEY UPDATE` (as M6 learned for the enrolment lock).
 
 ### M6 Admission letter, generated on approval: branch `claude/m6-admission-letter-cb5c14`
 

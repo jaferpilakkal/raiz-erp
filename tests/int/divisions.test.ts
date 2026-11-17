@@ -1,11 +1,12 @@
 import "./setup";
-import { and, eq, gt, inArray, max } from "drizzle-orm";
+import { and, eq, gt, inArray, max, sql, type SQL } from "drizzle-orm";
 import { afterAll, describe, expect, it } from "vitest";
-import { db } from "@/lib/db/client";
+import { db, type Tx } from "@/lib/db/client";
+import { divisionScreen } from "@/lib/db/divisions";
 import { changeLog, division, enrolment, grade, staffMember } from "@/lib/db/schema";
 import { approveApplication } from "@/lib/workflows/approve";
 import { pgError } from "@/lib/workflows/form";
-import { createDivision, saveDivision } from "@/lib/workflows/divisions";
+import { allocateDivision, createDivision, saveDivision } from "@/lib/workflows/divisions";
 import { saveStaffMembers } from "@/lib/workflows/masters";
 import { fixtures, gradeId, OFFICER, RLC, RZG, YEAR } from "./forms";
 
@@ -48,6 +49,49 @@ const teacher = async (fullName: string) =>
   (await db().select().from(staffMember).where(eq(staffMember.fullName, fullName)))[0];
 const divisionNamed = async (name: string) => (await db().select().from(division).where(eq(division.name, name)))[0];
 const code = (r: { ok: boolean; error?: { code: string } }) => (r.ok ? "ok" : r.error!.code);
+const enrolmentRow = async (id: string) => (await db().select().from(enrolment).where(eq(enrolment.id, id)))[0];
+
+/**
+ * The backend that waits for `lock` (a pg_locks condition), once one does; null if none does within the time. No
+ * timer to guess: a workflow that skips the lock never shows up here, however slow the machine.
+ */
+async function waiterFor(lock: SQL, ms = 10_000) {
+  for (const until = Date.now() + ms; Date.now() < until;) {
+    const [r] = await db().execute<{ pid: number }>(
+      sql`select pid from pg_locks where not granted and ${lock} limit 1`,
+    );
+    if (r) return r.pid;
+    await new Promise((res) => setTimeout(res, 20));
+  }
+  return null;
+}
+
+/**
+ * Takes row locks in `first`, starts `during` and waits until it is blocked on them (null when it never is), then
+ * runs `then` in the same transaction and commits. Returns whether `during` waited, and what it returned.
+ */
+async function whileHeld<T>(
+  first: (tx: Tx) => Promise<unknown>,
+  during: () => Promise<T>,
+  then: (tx: Tx) => Promise<unknown>,
+) {
+  let release!: () => void;
+  const released = new Promise<void>((r) => (release = r));
+  let held!: () => void;
+  const holding = new Promise<void>((r) => (held = r));
+  const holder = db().transaction(async (tx) => {
+    await first(tx);
+    held();
+    await released;
+    await then(tx);
+  });
+  await holding;
+  const result = during();
+  const waited = await waiterFor(sql`locktype = 'transactionid'`); // a row lock is waited for on its holder's xid
+  release();
+  await holder;
+  return { waited, result: await result };
+}
 
 /** A division made directly (the workflow has its own tests), tracked for clean-up. */
 async function newDivision(over: { institutionId?: string; yearId?: string; grade?: string; capacity?: number } = {}) {
@@ -193,5 +237,116 @@ describe("createDivision and the division record (screen 8)", () => {
     await db().update(staffMember).set({ isActive: false }).where(eq(staffMember.id, t.id));
     expect(await saveDivision(COORD, { id: d.id, capacity: "20", classTeacherId: t.id })).toEqual({ ok: true });
     expect(await divisionNamed(d.name)).toMatchObject({ capacity: 20, classTeacherId: t.id });
+  });
+});
+
+describe("allocateDivision (data-model §6): one action enrols a cohort", () => {
+  it("allocating two of three selected sets both Enrolled with the division and leaves the third Approved", async () => {
+    const [a, b, c] = [await approvedEnrolment(), await approvedEnrolment(), await approvedEnrolment()];
+    const d = await newDivision();
+    const before = await lastLogId();
+    const r = await allocateDivision(COORD, { divisionId: d.id, enrolment: [a.id, b.id] });
+    expect(r).toMatchObject({ ok: true, message: `Allocated 2 to ${d.name}.` });
+    expect(r.ok && r.warning).toBeFalsy();
+    for (const e of [a, b])
+      expect(await enrolmentRow(e.id)).toMatchObject({
+        status: "enrolled",
+        divisionId: d.id,
+        allocatedBy: COORD,
+        version: e.version + 1,
+      });
+    expect((await enrolmentRow(a.id)).allocatedAt).toBeInstanceOf(Date);
+    expect(await enrolmentRow(c.id)).toMatchObject({ status: "approved", divisionId: null, allocatedBy: null });
+    const logs = await logsAfter(before, "enrolment");
+    expect(logs.length).toBe(2);
+    expect(logs.every((l) => l.actorUserId === COORD && l.reason === "allocate")).toBe(true);
+  });
+
+  it("over capacity returns a warning and still allocates", async () => {
+    const [a, b] = [await approvedEnrolment(), await approvedEnrolment()];
+    const d = await newDivision({ capacity: 1 });
+    const r = await allocateDivision(COORD, { divisionId: d.id, enrolment: [a.id, b.id] });
+    expect(r.ok).toBe(true);
+    expect(r.ok && r.warning).toBe(`${d.name} now has 2 students for 1 place.`);
+    expect((await enrolmentRow(b.id)).status).toBe("enrolled");
+  });
+
+  it("a stale or mismatched selection writes nothing", async () => {
+    const [a, b] = [await approvedEnrolment(), await approvedEnrolment()];
+    const other = await approvedEnrolment({ gradeId: await gradeId("GRADE-8") });
+    const d = await newDivision();
+    await allocateDivision(COORD, { divisionId: d.id, enrolment: [a.id] });
+
+    const allocate = (divisionId: string, ids: string[]) => allocateDivision(COORD, { divisionId, enrolment: ids });
+    expect(code(await allocate(d.id, [a.id, b.id]))).toBe("stale");
+    expect(code(await allocate(d.id, [b.id, crypto.randomUUID()]))).toBe("stale");
+    expect(code(await allocate(d.id, [b.id, other.id]))).toBe("wrong_grade");
+    expect(code(await allocate(crypto.randomUUID(), [b.id]))).toBe("not_found");
+    expect(await enrolmentRow(b.id)).toMatchObject({ status: "approved", divisionId: null });
+    expect(await enrolmentRow(other.id)).toMatchObject({ status: "approved", divisionId: null });
+    await expect(allocate(d.id, [])).rejects.toThrow();
+  });
+
+  it("locks the enrolments: a student allocated meanwhile by someone else is refused, not moved", async () => {
+    const a = await approvedEnrolment();
+    const [mine, theirs] = [await newDivision(), await newDivision()];
+    const { waited, result } = await whileHeld(
+      (tx) => tx.select().from(enrolment).where(eq(enrolment.id, a.id)).for("update"),
+      () => allocateDivision(COORD, { divisionId: mine.id, enrolment: [a.id] }),
+      (tx) => tx.update(enrolment).set({ status: "enrolled", divisionId: theirs.id }).where(eq(enrolment.id, a.id)),
+    );
+    expect(waited).not.toBeNull();
+    expect(code(result)).toBe("stale");
+    expect((await enrolmentRow(a.id)).divisionId).toBe(theirs.id);
+  });
+
+  it("locks the division: the capacity count includes an allocation that committed meanwhile", async () => {
+    const [a, b] = [await approvedEnrolment(), await approvedEnrolment()];
+    const d = await newDivision({ capacity: 1 });
+    // NO KEY UPDATE: an allocation's FK check does not wait on it (it would on FOR UPDATE); only the division lock does
+    const { waited, result } = await whileHeld(
+      (tx) => tx.select().from(division).where(eq(division.id, d.id)).for("no key update"),
+      () => allocateDivision(COORD, { divisionId: d.id, enrolment: [a.id] }),
+      (tx) => tx.update(enrolment).set({ status: "enrolled", divisionId: d.id }).where(eq(enrolment.id, b.id)),
+    );
+    expect(waited).not.toBeNull();
+    expect(result.ok && result.warning).toBe(`${d.name} now has 2 students for 1 place.`);
+  });
+});
+
+describe("divisionScreen (screen 8): scoped to the user's institutions", () => {
+  const coordinatorOf = (...institutionIds: string[]) => ({
+    id: COORD,
+    role: "academic_coordinator" as const,
+    isActive: true,
+    institutionIds,
+  });
+
+  it("a coordinator assigned to Raiz Global cannot see Raiz Learning Centre divisions", async () => {
+    const lc = await newDivision();
+    const s = await divisionScreen(coordinatorOf(RZG), { institutionId: RLC, gradeId: lc.gradeId, divisionId: lc.id });
+    expect(s.institutions.map((i) => i.id)).toEqual([RZG]);
+    expect(s.institution?.id).toBe(RZG);
+    expect(s.grade?.id).not.toBe(lc.gradeId);
+    expect(s.divisions.map((d) => d.id)).not.toContain(lc.id);
+    expect(s.division?.id).not.toBe(lc.id);
+  });
+
+  it("lists the divisions with their allocated count, the approved-no-division queue and the roll", async () => {
+    const a = await approvedEnrolment({ studentName: `${TAG} Zara` });
+    const b = await approvedEnrolment({ studentName: `${TAG} Adam` });
+    const c = await approvedEnrolment();
+    const d = await newDivision({ capacity: 2 });
+    await allocateDivision(COORD, { divisionId: d.id, enrolment: [a.id, b.id] });
+    const s = await divisionScreen(coordinatorOf(RLC), { gradeId: d.gradeId, divisionId: d.id });
+    expect(s.year?.id).toBe(YEAR);
+    expect(s.divisions.find((x) => x.id === d.id)).toMatchObject({ allocated: 2, capacity: 2, teacher: null });
+    expect(s.queue.map((q) => q.id)).toContain(c.id);
+    expect(s.queue.map((q) => q.id)).not.toContain(a.id);
+    expect(s.roll.map((r) => [r.roll, r.name, r.cards])).toEqual([
+      [1, `${TAG} Adam`, "photo_pending"],
+      [2, `${TAG} Zara`, "photo_pending"],
+    ]);
+    expect(s.teachers.map((t) => t.fullName)).toContain("Ms. Fathima Noor");
   });
 });

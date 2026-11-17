@@ -1,8 +1,16 @@
-import { and, eq } from "drizzle-orm";
+import { and, asc, count, eq, inArray, sql } from "drizzle-orm";
 import type { Tx } from "@/lib/db/client";
-import { division, grade, institutionProgram, staffMember } from "@/lib/db/schema";
+import { division, enrolment, grade, institutionProgram, staffMember, student } from "@/lib/db/schema";
 import { withActor } from "@/lib/db/with-actor";
-import { divisionInput, newDivisionInput, type DivisionInput, type NewDivisionInput } from "@/lib/validators/divisions";
+import {
+  allocateInput,
+  divisionInput,
+  newDivisionInput,
+  type AllocateInput,
+  type DivisionInput,
+  type NewDivisionInput,
+} from "@/lib/validators/divisions";
+import { ENROLMENT_MOVES, fromsOf } from "./transitions";
 
 export type DivisionResult = { ok: true; message?: string } | { ok: false; error: { code: string; message: string } };
 const fail = (code: string, message: string) => ({ ok: false, error: { code, message } }) as const;
@@ -65,5 +73,75 @@ export async function saveDivision(actorId: string, input: DivisionInput): Promi
       return fail("teacher", TEACHER);
     await tx.update(division).set({ capacity, classTeacherId }).where(eq(division.id, id));
     return { ok: true };
+  });
+}
+
+export type AllocateResult =
+  { ok: true; message: string; warning?: string } | { ok: false; error: { code: string; message: string } };
+
+/**
+ * "Move selected to … Allocate" (screen 8, data-model §6): every selected student becomes Enrolled in the division, or
+ * none does. The division row is locked first, so allocations into one division queue and its count is exact; then the
+ * enrolments in id order, so two allocations of overlapping students cannot deadlock. Over capacity warns, never
+ * blocks (requirements §5). ID and OT cards arrive with M8.
+ */
+export async function allocateDivision(actorId: string, input: AllocateInput): Promise<AllocateResult> {
+  const { divisionId, enrolment: ids } = allocateInput.parse(input);
+  return withActor(actorId, "allocate", async (tx) => {
+    const [d] = await tx.select().from(division).where(eq(division.id, divisionId)).for("update");
+    if (!d) return fail("not_found", "This division is not available to you.");
+    const rows = await tx
+      .select({
+        id: enrolment.id,
+        status: enrolment.status,
+        institutionId: enrolment.institutionId,
+        academicYearId: enrolment.academicYearId,
+        gradeId: enrolment.gradeId,
+        name: student.fullName,
+      })
+      .from(enrolment)
+      .innerJoin(student, eq(student.id, enrolment.studentId))
+      .where(inArray(enrolment.id, ids))
+      .orderBy(asc(enrolment.id))
+      .for("update", { of: enrolment });
+    // no names here: a crafted id may be another centre's student
+    if (
+      rows.some(
+        (e) => e.institutionId !== d.institutionId || e.academicYearId !== d.academicYearId || e.gradeId !== d.gradeId,
+      )
+    )
+      return fail("wrong_grade", "Some of these students are not in this division's grade and year. Reload the page.");
+    const moved = rows.filter((e) => e.status !== "approved");
+    if (rows.length !== ids.length || moved.length)
+      return fail(
+        "stale",
+        `${moved.map((e) => e.name).join(", ") || "Some of these students"} cannot be allocated any more. Reload the page.`,
+      );
+
+    const done = await tx
+      .update(enrolment)
+      .set({
+        divisionId: d.id,
+        status: "enrolled",
+        allocatedBy: actorId,
+        allocatedAt: new Date(),
+        version: sql`${enrolment.version} + 1`,
+      })
+      .where(and(inArray(enrolment.id, ids), inArray(enrolment.status, fromsOf(ENROLMENT_MOVES, "enrolled"))))
+      .returning({ id: enrolment.id });
+    if (done.length !== ids.length) throw new Error("allocateDivision: a locked enrolment changed status");
+
+    const [{ n }] = await tx
+      .select({ n: count() })
+      .from(enrolment)
+      .where(and(eq(enrolment.divisionId, d.id), eq(enrolment.status, "enrolled")));
+    const message = `Allocated ${done.length} to ${d.name}.`;
+    return n > d.capacity
+      ? {
+          ok: true,
+          message,
+          warning: `${d.name} now has ${n} students for ${d.capacity} place${d.capacity === 1 ? "" : "s"}.`,
+        }
+      : { ok: true, message };
   });
 }

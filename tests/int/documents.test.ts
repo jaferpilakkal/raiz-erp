@@ -1,10 +1,21 @@
 import "./setup";
-import { and, asc, eq, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import sharp from "sharp";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { db } from "@/lib/db/client";
 import { withActor } from "@/lib/db/with-actor";
-import { academicYear, document, enrolment, feeType, grade, institution, program } from "@/lib/db/schema";
+import {
+  academicYear,
+  document,
+  enrolment,
+  feePlan,
+  feeType,
+  grade,
+  institution,
+  program,
+  student,
+} from "@/lib/db/schema";
+import { refreshDocuments } from "@/lib/documents/refresh";
 import type { Role } from "@/lib/authz";
 import { splitFees, type LetterSnapshot } from "@/lib/documents/letter";
 import { letterFileName, letterPdf, readDocument } from "@/lib/documents/read";
@@ -37,7 +48,11 @@ vi.mock("@/lib/auth/supabase", async (real) => ({
 const TAG = `m6doc-${Date.now()}`;
 const f = fixtures(TAG);
 const ADMIN = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
-afterAll(f.cleanup);
+const extraPlans: string[] = []; // plans made directly by a test, deleted after the enrolments that use them
+afterAll(async () => {
+  await f.cleanup();
+  if (extraPlans.length) await db().delete(feePlan).where(inArray(feePlan.id, extraPlans));
+});
 
 /** The letter versions of a form's enrolment, oldest first. */
 const letters = async (id: string) =>
@@ -419,5 +434,71 @@ describe("review fixes (code review, 17 Nov)", () => {
     const [v1] = await letters(lcLetter);
     await expect(letterPdf(snap(v1), "letter-0")).rejects.toThrow(/No renderer for template letter-0/);
     expect((await letterPdf(snap(v1), v1.template)).subarray(0, 5).toString()).toBe("%PDF-");
+  });
+});
+
+describe("Codex round 1 on #10", () => {
+  it("a re-registration that changes printed person details gives the pupil's earlier letters a new version too", async () => {
+    // a pupil with last year's enrolment and its letter (made directly: approval only writes the current year)
+    const PREV = "33333333-3333-4333-8333-333333333332";
+    const [s] = await db()
+      .insert(student)
+      .values({
+        admissionNo: `RZ-1998-${Date.now() % 100000}`,
+        fullName: `${TAG} Returning`,
+        dob: "2013-01-01",
+        gender: "girl",
+        mobile: "+971501111111",
+      })
+      .returning();
+    f.students.push(s.id);
+    const g6 = await gradeId("GRADE-6");
+    const { e, planId } = await withActor(OFFICER, "test", async (tx) => {
+      const [p] = await tx
+        .insert(feePlan)
+        .values({ institutionId: RLC, academicYearId: PREV, gradeId: g6, admissionType: "new", frozenAt: new Date() })
+        .returning();
+      const [e] = await tx
+        .insert(enrolment)
+        .values({
+          studentId: s.id,
+          academicYearId: PREV,
+          institutionId: RLC,
+          programId: JUNIOR,
+          gradeId: g6,
+          status: "enrolled",
+          feePlanId: p.id,
+        })
+        .returning();
+      await refreshDocuments(tx, e.id);
+      return { e, planId: p.id };
+    });
+    extraPlans.push(planId);
+    {
+      const old = () =>
+        db().select().from(document).where(eq(document.enrolmentId, e.id)).orderBy(asc(document.version));
+      expect((await old()).map((d) => d.version)).toEqual([1]);
+
+      const id = await f.submit({
+        admissionType: "re_registration",
+        claimedAdmissionNo: s.admissionNo,
+        studentName: s.fullName,
+        dob: s.dob,
+        mobile: "+971 50 222 3333",
+      });
+      await f.confirm(id, s.admissionNo);
+      expect(code(await approveApplication(OFFICER, id))).toBe("ok");
+
+      const [{ mobile }] = await db().select({ mobile: student.mobile }).from(student).where(eq(student.id, s.id));
+      expect(mobile).not.toBe("+971501111111");
+      const versions = await old();
+      expect(versions.map((d) => [d.version, d.reason])).toEqual([
+        [1, "approval"],
+        [2, "change"],
+      ]);
+      expect(printed(snap(versions[1]), "Mobile number")?.value).toBe(mobile);
+      expect(printed(snap(versions[0]), "Mobile number")?.value).toBe("+971501111111"); // v1 kept as it was
+      expect((await letters(id)).map((d) => d.version)).toEqual([1]); // the new year's letter
+    }
   });
 });

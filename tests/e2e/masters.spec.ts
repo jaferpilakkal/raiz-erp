@@ -62,10 +62,12 @@ test("super admin sets a logo and letterhead behind the switch; an SVG is refuse
   await signIn(page, "admin@raiz.test");
   await page.goto(`/masters?id=${RZG}`);
   const inst = section(page, /^Raiz Global$/);
-  // a plain fictional image; the same bytes every run, so the stored file (named by its content) is the same
-  const png = await sharp({ create: { width: 800, height: 120, channels: 3, background: "#dfe9e2" } })
-    .png()
+  // a plain fictional image, uncompressed so it is about 1.9 MB: within the 2 MB limit, and logo plus letterhead
+  // in one save are larger than one 2 MB file (Codex round 1). Same bytes every run, so the stored file is the same.
+  const png = await sharp({ create: { width: 900, height: 700, channels: 3, background: "#dfe9e2" } })
+    .png({ compressionLevel: 0 })
     .toBuffer();
+  expect(png.length).toBeGreaterThan(1.8 * 1024 * 1024);
 
   await inst.getByRole("switch").click();
   await inst.locator('input[name="letterhead"]').setInputFiles({

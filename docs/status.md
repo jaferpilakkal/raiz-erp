@@ -66,8 +66,9 @@ Phase 1 (Admission Portal). **M0–M5 and the remote-work setup (#7) merged; M6 
 ## In progress
 - **M6 Admission letter, generated on approval** (screen 7), branch `claude/m6-admission-letter-cb5c14` (worktree
   `.claude/worktrees/m6-admission-letter-cb5c14`), plan `docs/plans/M6.md`. Built, reviewed (`/code-review high`,
-  `/security-review`), fixed and verified (273 unit, 149 integration, 25 e2e). Next unticked task: 10, the PR
-  "M6: admission letter, generated on approval" and the Codex loop, then 11, the owner's approval.
+  `/security-review`), fixed and verified (273 unit, 149 integration, 25 e2e). PR
+  [jaferpilakkal/raiz-erp#10](https://github.com/jaferpilakkal/raiz-erp/pull/10) is open; Codex round 1's two P2s
+  are fixed. Next unticked task: 10, Codex round 2 (`@codex review`), then 11, the owner's approval.
 
 ## Next
 1. M7 Divisions (can run beside M6; roadmap).

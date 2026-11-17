@@ -48,6 +48,7 @@ export async function refreshLetters(tx: Tx, scope: SQL) {
 }
 
 export const inScope = {
+  student: (id: string) => eq(enrolment.studentId, id),
   institution: (id: string) => eq(enrolment.institutionId, id),
   programs: (ids: string[]) => inArray(enrolment.programId, ids),
   grades: (ids: string[]) => inArray(enrolment.gradeId, ids),

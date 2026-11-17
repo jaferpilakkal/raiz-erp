@@ -38,7 +38,11 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   in its transaction. Integration: both cards on allocation, a failure injected at the OT card's insert rolls the
   allocation back, a grade rename gives each card v2 and keeps v1, a carried-over pupil gets no letter. An M6 test
   that built last year's letter directly now passes reason `approval`. Hand mutation: without the allocation's
-  refresh three card tests fail.
+  refresh three card tests fail. `c62b0b5` task 2. Task 3: `saveStudentPhoto`
+  (`lib/workflows/students.ts`): re-encoded as at submission, stored as `students/<id>/photo-<12 hex>.jpg`, then
+  every document of the student refreshed with reason `photo`. Integration: ID card and letter v2 `photo`, the OT card
+  unchanged, v1 kept, the same photo again writes nothing, a non-image and an unknown student refused. Hand mutation:
+  without the refresh the photo test fails.
 
 ### M7 Divisions, allocation, class teacher: branch `claude/m7-divisions-allocation-b6bd88`
 

@@ -1,15 +1,30 @@
 import "./setup";
 import { and, asc, eq, inArray, sql } from "drizzle-orm";
-import { afterAll, describe, expect, it } from "vitest";
+import sharp from "sharp";
+import { afterAll, describe, expect, it, vi } from "vitest";
 import { db } from "@/lib/db/client";
 import { withActor } from "@/lib/db/with-actor";
-import { division, document, enrolment, grade } from "@/lib/db/schema";
+import { division, document, enrolment, grade, student } from "@/lib/db/schema";
 import type { CardSnapshot } from "@/lib/documents/cards";
 import { refreshDocuments } from "@/lib/documents/refresh";
 import { approveApplication } from "@/lib/workflows/approve";
 import { allocateDivision } from "@/lib/workflows/divisions";
 import { saveGrades } from "@/lib/workflows/masters";
+import { saveStudentPhoto } from "@/lib/workflows/students";
 import { fixtures, gradeId, JUNIOR, OFFICER, RLC, YEAR } from "./forms";
+
+// Storage in memory: CI's check job has no Storage key; the real private bucket is exercised by e2e.
+const { storage } = vi.hoisted(() => ({ storage: new Map<string, Buffer>() }));
+vi.mock("@/lib/auth/supabase", async (real) => ({
+  ...(await real<typeof import("@/lib/auth/supabase")>()),
+  supabaseAdmin: () => ({
+    storage: {
+      from: (bucket: string) => ({
+        upload: async (path: string, body: Buffer) => (storage.set(`${bucket}/${path}`, body), { error: null }),
+      }),
+    },
+  }),
+}));
 
 const TAG = `m8card-${Date.now()}`;
 const ADMIN = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
@@ -148,5 +163,63 @@ describe("a printed change is a new card version; old versions are kept (ADR-008
     const [e] = await db().select().from(enrolment).where(eq(enrolment.studentId, OMAR_2026));
     await withActor(ADMIN, "unlock", (tx) => refreshDocuments(tx, e.id));
     expect(await db().select().from(document).where(eq(document.enrolmentId, e.id))).toEqual([]);
+  });
+});
+
+describe("the photo arrives (requirements §4.9; the upload control comes with M9)", () => {
+  const png = (colour: string) =>
+    sharp({ create: { width: 300, height: 360, channels: 3, background: colour } })
+      .png()
+      .toBuffer();
+  const photoOf = async (id: string) =>
+    (await db().select({ p: student.photoPath }).from(student).where(eq(student.id, id)))[0].p;
+
+  it("a card made without a photo regenerates to v2 with it; the letter too, the OT card not; v1 is kept", async () => {
+    const a = await approvedEnrolment();
+    const d = await newDivision();
+    await allocateDivision(COORD, { divisionId: d.id, enrolment: [a.id] });
+    const [[id1], [letter1]] = [await versions(a.id, "id_card"), await versions(a.id, "admission_letter")];
+    expect(card(id1).photo).toBeNull(); // the placeholder
+
+    expect(await saveStudentPhoto(ADMIN, a.studentId, await png("#456"))).toEqual({ ok: true });
+    const path = await photoOf(a.studentId);
+    expect(path).toMatch(new RegExp(`^students/${a.studentId}/photo-[0-9a-f]{12}\\.jpg$`));
+    expect(storage.has(`photos/${path}`)).toBe(true);
+    const [id, ot, letters] = [
+      await versions(a.id, "id_card"),
+      await versions(a.id, "ot_card"),
+      await versions(a.id, "admission_letter"),
+    ];
+    expect(id.map((x) => [x.version, x.reason])).toEqual([
+      [1, "allocation"],
+      [2, "photo"],
+    ]);
+    expect(card(id[1]).photo).toBe(path);
+    expect(id[0]).toEqual(id1);
+    expect(letters.map((x) => [x.version, x.reason])).toEqual([
+      [1, "approval"],
+      [2, "photo"],
+    ]);
+    expect((letters[1].snapshot as { photo: string }).photo).toBe(path);
+    expect(letters[0]).toEqual(letter1);
+    expect(ot.map((x) => x.version)).toEqual([1]); // the OT card prints no photo
+
+    expect(await saveStudentPhoto(ADMIN, a.studentId, await png("#456"))).toEqual({ ok: true }); // the same photo
+    expect((await versions(a.id, "id_card")).length).toBe(2);
+  });
+
+  it("refuses a file that is not an image, and an unknown student, and writes nothing", async () => {
+    const a = await approvedEnrolment();
+    const r = await saveStudentPhoto(ADMIN, a.studentId, Buffer.from("not an image"));
+    expect(r).toEqual({
+      ok: false,
+      error: { code: "not_an_image", message: "The photo must be a JPEG, PNG or WebP image." },
+    });
+    expect(await photoOf(a.studentId)).toBeNull();
+    expect((await versions(a.id, "admission_letter")).length).toBe(1);
+    expect(await saveStudentPhoto(ADMIN, crypto.randomUUID(), await png("#456"))).toMatchObject({
+      ok: false,
+      error: { code: "not_found" },
+    });
   });
 });

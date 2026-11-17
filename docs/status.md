@@ -79,7 +79,7 @@ Phase 1 (Admission Portal). **M0–M7 and the remote-work setup (#7) merged; M8 
 ## In progress
 - **M8 ID card and OT card, generated on allocation** (screen 9), branch `claude/great-gauss-t1apje`, plan
   `docs/plans/M8.md`. Owner decisions (18 Nov): the photo workflow in M8, its upload control with M9's student record;
-  `jsqr` allowed as a dev-only dependency. Tasks 0–2 done. Next: task 3, the photo workflow.
+  `jsqr` allowed as a dev-only dependency. Tasks 0–3 done. Next: task 4, the card PDFs and the print route.
 
 ## Next
 1. M9 Students and status, carry-over, hardening, go-live (needs M8); it brings the student photo upload.

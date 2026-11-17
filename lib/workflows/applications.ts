@@ -27,7 +27,7 @@ export type SubmitResult = { ok: true; id: string; reference: string } | { ok: f
 
 export const photoPathFor = (id: string) => `applications/${id}/photo.jpg`;
 
-const PHOTO_ERROR = {
+export const PHOTO_ERROR = {
   too_large: "The photo is larger than 2 MB. Choose a smaller one.",
   not_an_image: "The photo must be a JPEG, PNG or WebP image.",
 } as const;

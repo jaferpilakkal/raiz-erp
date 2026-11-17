@@ -12,6 +12,7 @@ import {
   institutionProgram,
   program,
   staffAccess,
+  staffMember,
   transportRate,
   tuitionRate,
   userProfile,
@@ -27,6 +28,7 @@ import {
   newFeeTypeInput,
   programsInput,
   staffAccessInput,
+  staffMembersInput,
   transportInput,
   yearsInput,
   type CopyFeesInput,
@@ -36,6 +38,7 @@ import {
   type NewFeeTypeInput,
   type ProgramsInput,
   type StaffAccessInput,
+  type StaffMembersInput,
   type TransportInput,
   type YearsInput,
 } from "@/lib/validators/masters";
@@ -322,6 +325,20 @@ export async function saveStaffAccess(actorId: string, input: StaffAccessInput):
     if (drop.length)
       await tx.delete(staffAccess).where(and(eq(staffAccess.userId, userId), inArray(staffAccess.institutionId, drop)));
     if (add.length) await tx.insert(staffAccess).values(add.map((institutionId) => ({ userId, institutionId })));
+    return ok;
+  });
+}
+
+/** A centre's class teachers (no login in Phase 1); a row of another centre is left alone. Never deleted, only off. */
+export async function saveStaffMembers(actorId: string, input: StaffMembersInput): Promise<MasterResult> {
+  const { institutionId, name, active, newMember } = staffMembersInput.parse(input);
+  return withActor(actorId, "unlock", async (tx) => {
+    for (const [memberId, fullName] of Object.entries(name))
+      await tx
+        .update(staffMember)
+        .set({ fullName, isActive: active.includes(memberId) })
+        .where(and(eq(staffMember.id, memberId), eq(staffMember.institutionId, institutionId)));
+    if (newMember.name) await tx.insert(staffMember).values({ institutionId, fullName: newMember.name });
     return ok;
   });
 }

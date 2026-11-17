@@ -71,8 +71,8 @@ Phase 1 (Admission Portal). **M0–M6 and the remote-work setup (#7) merged; M7 
 
 ## In progress
 - **M7 Divisions, allocation, class teacher** (screen 8), branch `claude/m7-divisions-allocation-b6bd88` (worktree
-  `.claude/worktrees/m7-divisions-allocation-b6bd88`), plan `docs/plans/M7.md`. Task 1 (schema) done. Next: task 2, the
-  staff members master.
+  `.claude/worktrees/m7-divisions-allocation-b6bd88`), plan `docs/plans/M7.md`. Tasks 1 (schema) and 2 (staff members
+  master) done. Next: task 3, divisions (`createDivision`, `saveDivision`).
 
 ## Next
 1. M8 ID card and OT card, generated on allocation (needs M7).

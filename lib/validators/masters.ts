@@ -129,6 +129,15 @@ export const staffAccessInput = z.object({
 });
 export type StaffAccessInput = z.input<typeof staffAccessInput>;
 
+/** Class teachers of one centre (requirements §5): every row's name, the ticked rows are active, plus one new name. */
+export const staffMembersInput = z.object({
+  institutionId: id,
+  name: z.record(id, name).default({}),
+  active: ids,
+  newMember: z.object({ name: optName }).default({ name: null }),
+});
+export type StaffMembersInput = z.input<typeof staffMembersInput>;
+
 export const copyFeesInput = z
   .object({ fromInstitutionId: id, toInstitutionId: id, academicYearId: id })
   .refine((c) => c.fromInstitutionId !== c.toInstitutionId, { message: "Pick another centre to copy from" });

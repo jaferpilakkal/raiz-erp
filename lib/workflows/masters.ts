@@ -18,7 +18,7 @@ import {
   userProfile,
 } from "@/lib/db/schema";
 import { withActor } from "@/lib/db/with-actor";
-import { inScope, refreshLetters } from "@/lib/documents/refresh";
+import { inScope, refreshDocumentsIn } from "@/lib/documents/refresh";
 import { processAsset } from "@/lib/uploads/photo";
 import {
   copyFeesInput,
@@ -234,7 +234,7 @@ export async function saveInstitution(
     if (id) {
       const [before] = await tx.select().from(institution).where(eq(institution.id, id));
       await tx.update(institution).set(next).where(eq(institution.id, id));
-      if (before && changed(before, next)) await refreshLetters(tx, inScope.institution(id));
+      if (before && changed(before, next)) await refreshDocumentsIn(tx, inScope.institution(id));
     } else await tx.insert(institution).values({ id: institutionId, ...next });
     await setLinks(tx, "institutionId", institutionId, programs);
     return ok;
@@ -255,7 +255,7 @@ export async function savePrograms(actorId: string, input: ProgramsInput): Promi
       await setLinks(tx, "programId", p.id, newProgram.runBy);
     }
     const renamed = Object.keys(name).filter((p) => before.has(p) && changed(before.get(p)!, { name: name[p] }));
-    if (renamed.length) await refreshLetters(tx, inScope.programs(renamed));
+    if (renamed.length) await refreshDocumentsIn(tx, inScope.programs(renamed));
     return ok;
   });
 }
@@ -275,7 +275,7 @@ export async function saveGrades(actorId: string, input: GradesInput): Promise<M
     const moved = Object.keys(name).filter(
       (g) => before.has(g) && changed(before.get(g)!, { name: name[g], sequence: sequence[g] }),
     );
-    if (moved.length) await refreshLetters(tx, inScope.grades(moved));
+    if (moved.length) await refreshDocumentsIn(tx, inScope.grades(moved));
     return ok;
   });
 }
@@ -305,7 +305,7 @@ export async function saveAcademicYears(actorId: string, input: YearsInput): Pro
       (y) =>
         before.has(y) && changed(before.get(y)!, { label: label[y], startDate: startDate[y], endDate: endDate[y] }),
     );
-    if (moved.length) await refreshLetters(tx, inScope.years(moved)); // the year is the letter's title
+    if (moved.length) await refreshDocumentsIn(tx, inScope.years(moved)); // the year is the letter's title and on the cards
     return ok;
   });
 }

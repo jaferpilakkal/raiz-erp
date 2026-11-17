@@ -30,8 +30,15 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   version too). No schema change. Two questions went to the owner, each with a recommendation, and the owner took
   both: no staff photo upload is drawn, so M8 builds the photo workflow and M9's student record brings the upload
   control; `jsqr` may be added as a dev-only dependency to decode the QR in a test (`docs/architecture.md` §13).
-- **Commits**: the first holds the M7 post-merge records, the status, this plan and entry, and `jsqr` on the
-  allowed list.
+- **Commits**: `974c9ac` the M7 post-merge records, the status, this plan and entry, and `jsqr` on the allowed list.
+  `15c183f` task 1: `buildIdCard`, `buildOtCard` and `qrPng` with 6 unit tests, the QR decoded by `jsqr`; `qrcode`
+  has no types, so `types/qrcode.d.ts` declares the one call used. Task 2: `refreshDocuments` writes the cards once
+  the enrolment has a division (v1 `allocation`), the letter only at approval or once it exists;
+  `refreshLetters` became `refreshDocumentsIn` (any document); `allocateDivision` refreshes each student in id order
+  in its transaction. Integration: both cards on allocation, a failure injected at the OT card's insert rolls the
+  allocation back, a grade rename gives each card v2 and keeps v1, a carried-over pupil gets no letter. An M6 test
+  that built last year's letter directly now passes reason `approval`. Hand mutation: without the allocation's
+  refresh three card tests fail.
 
 ### M7 Divisions, allocation, class teacher: branch `claude/m7-divisions-allocation-b6bd88`
 

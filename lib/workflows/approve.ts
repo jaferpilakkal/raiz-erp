@@ -17,7 +17,7 @@ import { loadPlan } from "@/lib/db/fee-plan";
 import { numberConflict, type NumberConflict } from "@/lib/db/review";
 import { application, enrolment, guardian, student } from "@/lib/db/schema";
 import { withActor } from "@/lib/db/with-actor";
-import { inScope, refreshDocuments, refreshLetters } from "@/lib/documents/refresh";
+import { inScope, refreshDocuments, refreshDocumentsIn } from "@/lib/documents/refresh";
 import { computeFeePlan } from "@/lib/fees";
 import { freezePlan, syncSiblingDiscount } from "./fees";
 import { lockForm } from "./form";
@@ -145,9 +145,9 @@ export async function approveApplication(
         approvedAt: new Date(),
       })
       .returning({ id: enrolment.id });
-    await refreshDocuments(tx, enrolmentId); // letter v1 (requirements §4.7): from approval, never a button
-    // a re-registration may have changed the shared person and guardian rows, which earlier years' letters print too
-    if (owner) await refreshLetters(tx, inScope.student(studentId));
+    await refreshDocuments(tx, enrolmentId, "approval"); // letter v1 (requirements §4.7): from approval, never a button
+    // a re-registration may have changed the shared person and guardian rows, which earlier years' documents print too
+    if (owner) await refreshDocumentsIn(tx, inScope.student(studentId));
     const moved = await tx
       .update(application)
       .set({ status: "approved", reviewedBy: actorId, decidedAt: new Date(), version: sql`${application.version} + 1` })

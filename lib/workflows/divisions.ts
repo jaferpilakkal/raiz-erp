@@ -1,5 +1,6 @@
 import { and, asc, count, eq, inArray, sql } from "drizzle-orm";
 import type { Tx } from "@/lib/db/client";
+import { refreshDocuments } from "@/lib/documents/refresh";
 import { division, enrolment, grade, institutionProgram, staffMember, student } from "@/lib/db/schema";
 import { withActor } from "@/lib/db/with-actor";
 import {
@@ -83,7 +84,7 @@ export type AllocateResult =
  * "Move selected to … Allocate" (screen 8, data-model §6): every selected student becomes Enrolled in the division, or
  * none does. The division row is locked first, so allocations into one division queue and its count is exact; then the
  * enrolments in id order, so two allocations of overlapping students cannot deadlock. Over capacity warns, never
- * blocks (requirements §5). ID and OT cards arrive with M8.
+ * blocks (requirements §5). Each student's ID and OT cards are written in the same transaction (M8).
  */
 export async function allocateDivision(actorId: string, input: AllocateInput): Promise<AllocateResult> {
   const { divisionId, enrolment: ids } = allocateInput.parse(input);
@@ -130,6 +131,8 @@ export async function allocateDivision(actorId: string, input: AllocateInput): P
       .where(and(inArray(enrolment.id, ids), inArray(enrolment.status, fromsOf(ENROLMENT_MOVES, "enrolled"))))
       .returning({ id: enrolment.id });
     if (done.length !== ids.length) throw new Error("allocateDivision: a locked enrolment changed status");
+    // ID card and OT card v1 for each (requirements §4.9): from allocation, never a button
+    for (const e of rows) await refreshDocuments(tx, e.id);
 
     const [{ n }] = await tx
       .select({ n: count() })

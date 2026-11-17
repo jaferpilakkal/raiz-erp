@@ -5,12 +5,14 @@ import { db } from "@/lib/db/client";
 import { changeLog, division, enrolment, grade, staffMember } from "@/lib/db/schema";
 import { approveApplication } from "@/lib/workflows/approve";
 import { pgError } from "@/lib/workflows/form";
+import { createDivision, saveDivision } from "@/lib/workflows/divisions";
 import { saveStaffMembers } from "@/lib/workflows/masters";
 import { fixtures, gradeId, OFFICER, RLC, RZG, YEAR } from "./forms";
 
 const TAG = `m7div-${Date.now()}`;
 const PREV_YEAR = "33333333-3333-4333-8333-333333333332";
 const ADMIN = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+const COORD = "cccccccc-cccc-4ccc-8ccc-cccccccccccc"; // Raiz Learning Centre coordinator
 const f = fixtures(TAG);
 const divisions: string[] = [];
 const staff: string[] = [];
@@ -42,6 +44,10 @@ const logsAfter = (id: number, table: string) =>
     .from(changeLog)
     .where(and(gt(changeLog.id, id), eq(changeLog.tableName, table)));
 const member = async (id: string) => (await db().select().from(staffMember).where(eq(staffMember.id, id)))[0];
+const teacher = async (fullName: string) =>
+  (await db().select().from(staffMember).where(eq(staffMember.fullName, fullName)))[0];
+const divisionNamed = async (name: string) => (await db().select().from(division).where(eq(division.name, name)))[0];
+const code = (r: { ok: boolean; error?: { code: string } }) => (r.ok ? "ok" : r.error!.code);
 
 /** A division made directly (the workflow has its own tests), tracked for clean-up. */
 async function newDivision(over: { institutionId?: string; yearId?: string; grade?: string; capacity?: number } = {}) {
@@ -121,5 +127,71 @@ describe("saveStaffMembers (masters; requirements §5: class teachers are names 
     await expect(
       saveStaffMembers(ADMIN, { institutionId: RZG, name: { [crypto.randomUUID()]: " " } }),
     ).rejects.toThrow();
+  });
+});
+
+describe("createDivision and the division record (screen 8)", () => {
+  it("creates a division with a class teacher of its centre; the record saves behind the switch", async () => {
+    const fathima = await teacher("Ms. Fathima Noor");
+    const g7 = await gradeId("GRADE-7");
+    const before = await lastLogId();
+    const r = await createDivision(COORD, {
+      institutionId: RLC,
+      academicYearId: YEAR,
+      gradeId: g7,
+      name: ` ${TAG}-A `,
+      capacity: "25",
+      classTeacherId: fathima.id,
+    });
+    expect(code(r)).toBe("ok");
+    const d = await divisionNamed(`${TAG}-A`);
+    divisions.push(d.id);
+    expect(d).toMatchObject({ institutionId: RLC, academicYearId: YEAR, gradeId: g7, capacity: 25 });
+    expect(d.classTeacherId).toBe(fathima.id);
+
+    expect(await saveDivision(COORD, { id: d.id, capacity: "30", classTeacherId: "" })).toEqual({ ok: true });
+    expect(await divisionNamed(`${TAG}-A`)).toMatchObject({ capacity: 30, classTeacherId: null });
+    const logs = await logsAfter(before, "division");
+    expect(logs.map((l) => l.action)).toEqual(["insert", "update"]);
+    expect(logs.every((l) => l.actorUserId === COORD && l.reason === "unlock")).toBe(true);
+  });
+
+  it("refuses a teacher of another centre or switched off, a grade the centre does not run, a name in use", async () => {
+    const g7 = await gradeId("GRADE-7");
+    const base = { institutionId: RLC, academicYearId: YEAR, gradeId: g7, capacity: "25" };
+    const sara = await teacher("Ms. Sara Ali"); // Raiz Global's
+    const [off] = await db()
+      .insert(staffMember)
+      .values({ institutionId: RLC, fullName: `${TAG} Former`, isActive: false })
+      .returning();
+    staff.push(off.id);
+
+    expect(code(await createDivision(COORD, { ...base, name: `${TAG}-B`, classTeacherId: sara.id }))).toBe("teacher");
+    expect(code(await createDivision(COORD, { ...base, name: `${TAG}-B`, classTeacherId: off.id }))).toBe("teacher");
+    expect(code(await createDivision(COORD, { ...base, name: `${TAG}-B`, gradeId: await gradeId("KG-1") }))).toBe(
+      "grade_not_run",
+    );
+    expect(await divisionNamed(`${TAG}-B`)).toBeUndefined();
+
+    const d = await newDivision();
+    expect(code(await createDivision(COORD, { ...base, name: d.name }))).toBe("duplicate");
+    expect(code(await saveDivision(COORD, { id: d.id, capacity: "25", classTeacherId: sara.id }))).toBe("teacher");
+    expect(code(await saveDivision(COORD, { id: crypto.randomUUID(), capacity: "25", classTeacherId: "" }))).toBe(
+      "not_found",
+    );
+    await expect(saveDivision(COORD, { id: d.id, capacity: "0", classTeacherId: "" })).rejects.toThrow();
+  });
+
+  it("keeps a class teacher who was switched off later when the record is saved again", async () => {
+    const d = await newDivision();
+    const [t] = await db()
+      .insert(staffMember)
+      .values({ institutionId: RLC, fullName: `${TAG} Leaving` })
+      .returning();
+    staff.push(t.id);
+    expect(await saveDivision(COORD, { id: d.id, capacity: "25", classTeacherId: t.id })).toEqual({ ok: true });
+    await db().update(staffMember).set({ isActive: false }).where(eq(staffMember.id, t.id));
+    expect(await saveDivision(COORD, { id: d.id, capacity: "20", classTeacherId: t.id })).toEqual({ ok: true });
+    expect(await divisionNamed(d.name)).toMatchObject({ capacity: 20, classTeacherId: t.id });
   });
 });

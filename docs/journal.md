@@ -33,7 +33,10 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   grade), three fictional class teachers in the seed; an integration test refuses a division of another grade,
   institution or year (it failed before the migration). Task 2: `saveStaffMembers` and Masters → Staff members (a
   section per centre behind the switch: names, active box, one new name); integration tests for add, rename, switch
-  off, another centre's section leaving the row alone, the audit actor and reason, and a coordinator refused.
+  off, another centre's section leaving the row alone, the audit actor and reason, and a coordinator refused. Task 3:
+  `createDivision` and `saveDivision` with their actions (validate, authorize against the division's institution,
+  workflow); integration tests for create and save (audited `unlock`), a teacher of another centre or switched off, a
+  grade not run, a name in use, an unknown division, and another centre's coordinator or an officer refused.
 
 ### M6 Admission letter, generated on approval: branch `claude/m6-admission-letter-cb5c14`
 

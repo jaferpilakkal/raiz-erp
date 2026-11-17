@@ -1,16 +1,18 @@
 import "./setup";
-import { eq } from "drizzle-orm";
-import { describe, expect, it, vi } from "vitest";
+import { eq, inArray } from "drizzle-orm";
+import { afterAll, describe, expect, it, vi } from "vitest";
 import type { SessionUser } from "@/lib/auth";
 import { db } from "@/lib/db/client";
-import { staffMember } from "@/lib/db/schema";
+import { division, grade, staffMember } from "@/lib/db/schema";
 
 // The real server actions, with only the session and Next's cache stubbed: what a crafted request would reach.
 const session = vi.hoisted(() => ({ user: null as unknown }));
 vi.mock("@/lib/auth", () => ({ requireUser: async () => session.user }));
 vi.mock("next/cache", () => ({ revalidatePath: () => undefined }));
 const masters = await import("@/lib/actions/masters");
+const actions = await import("@/lib/actions/divisions");
 
+const RZG = "11111111-1111-4111-8111-111111111111";
 const RLC = "22222222-2222-4222-8222-222222222222";
 const TAG = `m7act-${Date.now()}`;
 const as = (role: SessionUser["role"], ...institutionIds: string[]): SessionUser => ({
@@ -27,6 +29,13 @@ const fd = (o: Record<string, string>) => {
   return f;
 };
 
+const created: string[] = [];
+afterAll(async () => {
+  if (created.length) await db().delete(division).where(inArray(division.id, created));
+});
+const gradeId = async (name: string) => (await db().select().from(grade).where(eq(grade.name, name)))[0].id;
+const named = async (name: string) => (await db().select().from(division).where(eq(division.name, name)))[0];
+
 describe("staff members are a master: super admin only", () => {
   it("refuses a coordinator, even of that institution", async () => {
     session.user = as("academic_coordinator", RLC);
@@ -38,5 +47,32 @@ describe("staff members are a master: super admin only", () => {
         .from(staffMember)
         .where(eq(staffMember.fullName, `${TAG} Teacher`)),
     ).toEqual([]);
+  });
+});
+
+describe("divisions are managed only within the coordinator's own institutions", () => {
+  it("creates for the centre's coordinator; another centre's coordinator and an officer get not_found", async () => {
+    const g7 = await gradeId("GRADE-7");
+    const form = (name: string) => fd({ name, capacity: "25", classTeacherId: "" });
+
+    session.user = as("academic_coordinator", RZG);
+    expect(await actions.createDivisionAction(RLC, g7, undefined, form(`${TAG}-X`))).toMatchObject({
+      ok: false,
+      error: { code: "not_found" },
+    });
+    session.user = as("admission_officer", RLC);
+    expect((await actions.createDivisionAction(RLC, g7, undefined, form(`${TAG}-X`))).ok).toBe(false);
+    expect(await named(`${TAG}-X`)).toBeUndefined();
+
+    session.user = as("academic_coordinator", RLC);
+    expect((await actions.createDivisionAction(RLC, g7, undefined, form(`${TAG}-X`))).ok).toBe(true);
+    const d = await named(`${TAG}-X`);
+    created.push(d.id);
+
+    session.user = as("academic_coordinator", RZG);
+    const save = fd({ capacity: "5", classTeacherId: "" });
+    expect(await actions.saveDivisionAction(d.id, save)).toMatchObject({ ok: false, error: { code: "not_found" } });
+    expect(await actions.saveDivisionAction("not-a-uuid", save)).toMatchObject({ ok: false });
+    expect((await named(`${TAG}-X`)).capacity).toBe(25);
   });
 });

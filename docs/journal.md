@@ -25,8 +25,18 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   fixes (switching to the cloud mid-task, e2e on its own port, a "try the app yourself" section for the owner).
 - **Branch**: `claude/m6-admission-letter-cb5c14`, in its own worktree so the owner's checkout stays on `main`; cut
   from `main` at `b67de73`.
-- **Commits**: the first holds the M5 records, the "Switching mid-task" rules (`docs/workflow.md` §10,
-  `docs/development-guide.md` §5), e2e on port 3100 and the guide's "Try the app yourself" section.
+- **Plan** (17 Nov): roadmap § M6 with the M2 hand-over (logo and letterhead upload) and the M5 one (letter in the
+  approval transaction, a new version on a later fee change, fee and discount changes on the Activity log). Taken
+  here and recorded in data-model §3, §6, §9 and ADR-008: no PDF cache (render per download), so document rows are
+  immutable; images stored under content-derived names; the refresh points (approval, fee and discount saves on an
+  approved form, masters saves of printed names).
+- **Commits**: `46d0f7d` the M5 records, the "Switching mid-task" rules (`docs/workflow.md` §10,
+  `docs/development-guide.md` §5), e2e on port 3100 and the guide's "Try the app yourself" section. The next commit
+  builds M6: `document` table and migration, snapshot builder and hash, `refreshDocuments` wired into approval, fee
+  saves and masters saves, the PDF route, the Letter tab, logo and letterhead upload, the Activity log entries.
+- **Verified so far** (17 Nov): 271 unit, 147 integration, e2e `letter` (2) and `masters` (4); seven hand mutations
+  (no letter at approval, no refresh on a fee save, no enrolment lock, no `authorize` on read, no refresh on a grade
+  rename or an institution save, a version on every refresh) each fail a test.
 
 ### M5 Fees, per-student changes, discounts, approve: branch `m5-fees-approve`
 

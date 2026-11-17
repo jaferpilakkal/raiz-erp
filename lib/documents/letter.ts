@@ -1,0 +1,160 @@
+// The admission letter's snapshot (ADR-008, requirements §4.7, wireframe screen 7). Pure: facts in, the formatted
+// page out. The snapshot builder IS the list of printed details: whatever it reads, a change to it is a new version.
+import { createHash } from "node:crypto";
+import type { FeePlan, LetterLine } from "@/lib/fees";
+import { formatAed } from "@/lib/format";
+
+/** Bump when the PDF layout changes; old versions keep the template they were made with (ADR-008). */
+export const LETTER_TEMPLATE = "letter-1";
+
+type Text = string | null;
+export type LetterFacts = {
+  yearLabel: string;
+  institution: { name: string; address: Text; logoPath: Text; letterheadPath: Text };
+  admissionDate: Text; // ISO date
+  programName: string;
+  admissionNo: string;
+  gradeName: string;
+  admissionType: "new" | "re_registration" | null;
+  student: {
+    fullName: string;
+    dob: string;
+    gender: "girl" | "boy";
+    nationalityState: Text;
+    email: Text;
+    emiratesId: Text;
+    emiratesIdValidTo: Text;
+    mobile: Text;
+    whatsapp: Text;
+    photoPath: Text;
+    previousSchool: Text;
+    completedClass: Text;
+    schoolCountry: Text;
+    curriculum: Text;
+    medicalInfo: Text;
+    villaDetails: Text;
+  };
+  guardians: {
+    relation: "father" | "mother";
+    fullName: string;
+    profession: Text;
+    mobile: Text;
+    whatsapp: Text;
+    email: Text;
+  }[];
+  transport: { optIn: boolean; areaName: Text; pickupPoint: Text };
+  fees: FeePlan; // the engine's result for the enrolment's own (frozen) plan
+};
+
+export type LetterRow = { label: string; value: string; wide?: true };
+export type LetterSnapshot = {
+  title: string;
+  institution: { name: string; address: string; letterhead: Text; logo: Text }; // storage paths
+  photo: Text; // storage path in the photos bucket
+  sections: { title: string; rows: LetterRow[] }[];
+  fees: LetterLine[]; // the engine's letter lines, unchanged
+};
+
+const up = (s: Text) => (s ?? "").trim().toUpperCase();
+const plain = (s: Text) => (s ?? "").trim();
+/** "2014-05-14" → "14-05-2014", as the template prints dates. */
+const dmy = (iso: Text) => (iso ? iso.split("-").reverse().join("-") : "");
+const row = (label: string, value: string): LetterRow => ({ label, value });
+const wide = (label: string, value: string): LetterRow => ({ label, value, wide: true });
+
+export function buildLetterSnapshot(f: LetterFacts): LetterSnapshot {
+  const s = f.student;
+  const parent = (relation: "father" | "mother") => {
+    const g = f.guardians.find((x) => x.relation === relation);
+    return [
+      wide(`Name of the ${relation}`, up(g?.fullName ?? null)),
+      row("Profession", up(g?.profession ?? null)),
+      row("Email ID", plain(g?.email ?? null)),
+      row("Mobile number", plain(g?.mobile ?? null)),
+      row("WhatsApp number", plain(g?.whatsapp ?? null)),
+    ];
+  };
+  const transportLine = f.fees.lines.find((l) => l.kind === "transport");
+  const t = f.transport;
+  return {
+    title: `ADMISSION FORM ${f.yearLabel}`,
+    institution: {
+      name: f.institution.name,
+      address: plain(f.institution.address),
+      letterhead: f.institution.letterheadPath,
+      logo: f.institution.logoPath,
+    },
+    photo: s.photoPath,
+    sections: [
+      {
+        title: "Admission details",
+        rows: [
+          row("Date of admission", dmy(f.admissionDate)),
+          row("Admitted program", up(f.programName)),
+          row("Admission number", f.admissionNo),
+          row("Admitted class", up(f.gradeName)),
+          row("Admission type", f.admissionType === "new" ? "NEW ADMISSION" : f.admissionType ? "RE-REGISTRATION" : ""),
+        ],
+      },
+      {
+        title: "Student details",
+        rows: [
+          wide("Name of the student", up(s.fullName)),
+          row("Date of birth", dmy(s.dob)),
+          row("Gender", up(s.gender)),
+          row("Nationality & state", up(s.nationalityState)),
+          row("Email ID", plain(s.email)),
+          row("Emirates ID number", plain(s.emiratesId)),
+          row("Valid upto", dmy(s.emiratesIdValidTo)),
+          row("Mobile number", plain(s.mobile)),
+          row("WhatsApp number", plain(s.whatsapp)),
+        ],
+      },
+      { title: "Parent details", rows: [...parent("father"), ...parent("mother")] },
+      {
+        title: "Previous academic information",
+        rows: [
+          row("Previous school name", up(s.previousSchool)),
+          row("Completed class", up(s.completedClass)),
+          row("Country", up(s.schoolCountry)),
+          row("Curriculum", up(s.curriculum)),
+          wide("Medical information", up(s.medicalInfo)),
+        ],
+      },
+      {
+        title: "Conveyance information",
+        rows: [
+          row("Transportation required", t.optIn ? "YES" : "NO"),
+          row("Area", up(t.areaName)),
+          wide("Pick/drop point (villa address)", t.optIn ? up(t.pickupPoint || s.villaDetails) : ""),
+          row("Transportation fee / month", t.optIn && transportLine ? formatAed(transportLine.amount) : ""),
+        ],
+      },
+    ],
+    fees: f.fees.letter,
+  };
+}
+
+/** sha256 of the snapshot as built (key order is the builder's, so equal snapshots hash equally). */
+export const contentHash = (s: LetterSnapshot) => createHash("sha256").update(JSON.stringify(s)).digest("hex");
+
+/** The template's lines (PDF and Letter tab alike): two fields side by side, a wide field on its own. */
+export function layoutRows(rows: LetterRow[]): LetterRow[][] {
+  const out: LetterRow[][] = [];
+  for (const r of rows) {
+    const last = out.at(-1);
+    if (!r.wide && last?.length === 1 && !last[0].wide) last.push(r);
+    else out.push([r]);
+  }
+  return out;
+}
+
+/**
+ * The template's fee block: particulars on the left, terms and totals on the right, then one line per discount
+ * (the engine's order, data-model §7).
+ */
+export function splitFees(fees: LetterLine[]) {
+  const t1 = fees.findIndex((l) => l.label === "Term 1 fee");
+  const total = fees.findIndex((l) => l.label === "Total fee");
+  return { left: fees.slice(0, t1), right: fees.slice(t1, total + 1), discounts: fees.slice(total + 1) };
+}

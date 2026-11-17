@@ -17,6 +17,7 @@ import { loadPlan } from "@/lib/db/fee-plan";
 import { numberConflict, type NumberConflict } from "@/lib/db/review";
 import { application, enrolment, guardian, student } from "@/lib/db/schema";
 import { withActor } from "@/lib/db/with-actor";
+import { refreshDocuments } from "@/lib/documents/refresh";
 import { computeFeePlan } from "@/lib/fees";
 import { freezePlan, syncSiblingDiscount } from "./fees";
 import { lockForm } from "./form";
@@ -133,14 +134,18 @@ export async function approveApplication(
         .onConflictDoUpdate({ target: [guardian.studentId, guardian.relation], set: present(g) });
     await syncSiblingDiscount(tx, actorId, a, a.siblingVerdict === "verified");
     const feePlanId = await freezePlan(tx, a, p.input);
-    await tx.insert(enrolment).values({
-      ...enrolmentFromForm(a),
-      studentId,
-      feePlanId,
-      status: "approved",
-      approvedBy: actorId,
-      approvedAt: new Date(),
-    });
+    const [{ id: enrolmentId }] = await tx
+      .insert(enrolment)
+      .values({
+        ...enrolmentFromForm(a),
+        studentId,
+        feePlanId,
+        status: "approved",
+        approvedBy: actorId,
+        approvedAt: new Date(),
+      })
+      .returning({ id: enrolment.id });
+    await refreshDocuments(tx, enrolmentId); // letter v1 (requirements §4.7): from approval, never a button
     const moved = await tx
       .update(application)
       .set({ status: "approved", reviewedBy: actorId, decidedAt: new Date(), version: sql`${application.version} + 1` })

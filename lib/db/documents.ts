@@ -1,0 +1,85 @@
+import { and, asc, desc, eq } from "drizzle-orm";
+import type { LetterFacts } from "@/lib/documents/letter";
+import { computeFeePlan } from "@/lib/fees";
+import { db, type Db, type Tx } from "./client";
+import { loadPlan } from "./fee-plan";
+import { academicYear, area, document, enrolment, grade, guardian, institution, program, student } from "./schema";
+
+/** Everything the letter prints for one enrolment, read from the student world approval created. */
+export async function letterFacts(exec: Db | Tx, enrolmentId: string): Promise<LetterFacts> {
+  const [r] = await exec
+    .select({ e: enrolment, s: student, i: institution, programName: program.name, gradeName: grade.name })
+    .from(enrolment)
+    .innerJoin(student, eq(student.id, enrolment.studentId))
+    .innerJoin(institution, eq(institution.id, enrolment.institutionId))
+    .innerJoin(program, eq(program.id, enrolment.programId))
+    .innerJoin(grade, eq(grade.id, enrolment.gradeId))
+    .where(eq(enrolment.id, enrolmentId));
+  if (!r) throw new Error("letterFacts: no such enrolment");
+  const { e, s, i } = r;
+  const [[year], [zone], guardians] = await Promise.all([
+    exec.select({ label: academicYear.label }).from(academicYear).where(eq(academicYear.id, e.academicYearId)),
+    s.areaId ? exec.select({ name: area.name }).from(area).where(eq(area.id, s.areaId)) : Promise.resolve([]),
+    exec.select().from(guardian).where(eq(guardian.studentId, s.id)),
+  ]);
+  const p = await loadPlan(exec, {
+    feePlanId: e.feePlanId,
+    institutionId: e.institutionId,
+    academicYearId: e.academicYearId,
+    gradeId: e.gradeId,
+    admissionType: e.admissionType ?? "new",
+    transportOptIn: e.transportOptIn,
+    areaId: s.areaId ?? "",
+  });
+  if (!p.input) throw new Error("letterFacts: the enrolment's plan cannot be priced");
+  return {
+    yearLabel: year.label,
+    institution: { name: i.name, address: i.address, logoPath: i.logoPath, letterheadPath: i.letterheadPath },
+    admissionDate: e.admissionDate,
+    programName: r.programName,
+    admissionNo: s.admissionNo,
+    gradeName: r.gradeName,
+    admissionType: e.admissionType,
+    student: s,
+    guardians,
+    transport: { optIn: e.transportOptIn, areaName: zone?.name ?? null, pickupPoint: e.pickupPoint },
+    fees: computeFeePlan(p.input),
+  };
+}
+
+/** The newest letter of an enrolment, or none. */
+export async function latestLetter(exec: Db | Tx, enrolmentId: string) {
+  const [d] = await exec
+    .select()
+    .from(document)
+    .where(and(eq(document.enrolmentId, enrolmentId), eq(document.kind, "admission_letter")))
+    .orderBy(desc(document.version))
+    .limit(1);
+  return d ?? null;
+}
+
+/** The Letter tab (screen 7): every version of the form's letter, newest first, and the institution's letterhead. */
+export async function lettersOf(applicationId: string) {
+  return db()
+    .select({
+      id: document.id,
+      version: document.version,
+      generatedAt: document.generatedAt,
+      reason: document.reason,
+      snapshot: document.snapshot,
+    })
+    .from(document)
+    .innerJoin(enrolment, eq(enrolment.id, document.enrolmentId))
+    .where(and(eq(enrolment.applicationId, applicationId), eq(document.kind, "admission_letter")))
+    .orderBy(desc(document.version), asc(document.id));
+}
+
+/** A document with the institution that scopes it (for `document.read`), or null. */
+export async function documentWithScope(id: string) {
+  const [d] = await db()
+    .select({ doc: document, institutionId: enrolment.institutionId })
+    .from(document)
+    .innerJoin(enrolment, eq(enrolment.id, document.enrolmentId))
+    .where(eq(document.id, id));
+  return d ?? null;
+}

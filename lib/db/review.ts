@@ -1,7 +1,7 @@
 import { and, asc, desc, eq, getTableColumns, ilike, inArray, like, ne, or, sql } from "drizzle-orm";
 import { nextAdmissionNo } from "@/lib/applications/admission-no";
 import { STATUS_LABEL } from "@/lib/applications/labels";
-import { formatDate } from "@/lib/format";
+import { formatAed, formatDate } from "@/lib/format";
 import { OPEN_STATUSES } from "@/lib/workflows/transitions";
 import { duplicate, escapeLike } from "./applications";
 import { db, type Db, type Tx } from "./client";
@@ -267,11 +267,35 @@ const ENUM_LABEL: Record<string, Record<string, string>> = {
   sibling_verdict: { verified: "Verified", not_eligible: "Not eligible" },
 };
 
-/** The form's audit trail, oldest first, with ids turned into names and each update reduced to old → new. */
+type Json = Record<string, unknown>;
+const off = (d: Json | null) =>
+  !d
+    ? "—"
+    : [Number(d.percent) > 0 && `${d.percent}%`, Number(d.flat_amount) > 0 && `AED ${formatAed(Number(d.flat_amount))}`]
+        .filter(Boolean)
+        .join(" + ") || "—";
+const lineValue = (l: Json) => (l.is_removed ? "Removed" : formatAed(Number(l.amount)));
+const standard = (l: Json) => (l.standard_amount === null ? "—" : formatAed(Number(l.standard_amount)));
+
+/** One fee line or discount change behind the switch, as old → new (before approval a row is the change itself). */
+function feeChange(table: string, o: Json | null, n: Json | null) {
+  const r = (n ?? o)!;
+  if (table === "discount") return { label: `${r.name} discount`, from: off(o), to: off(n) };
+  return { label: String(r.label), from: o ? lineValue(o) : standard(n!), to: n ? lineValue(n) : standard(o!) };
+}
+
+/**
+ * The form's audit trail, oldest first: the form's own changes with ids turned into names, its fee and discount
+ * changes behind the switch, and every letter version (ADR-004: read from change_log, each update as old → new).
+ */
 export async function activityLog(id: string) {
+  const [form] = await db().select({ planId: application.feePlanId }).from(application).where(eq(application.id, id));
+  const [enr] = await db().select({ id: enrolment.id }).from(enrolment).where(eq(enrolment.applicationId, id));
+  const planId = form?.planId;
   const rows = await db()
     .select({
       at: changeLog.at,
+      table: changeLog.tableName,
       action: changeLog.action,
       reason: changeLog.reason,
       old: changeLog.old,
@@ -281,7 +305,24 @@ export async function activityLog(id: string) {
     })
     .from(changeLog)
     .leftJoin(userProfile, eq(userProfile.userId, changeLog.actorUserId))
-    .where(and(eq(changeLog.tableName, "application"), eq(changeLog.rowId, id)))
+    .where(
+      or(
+        and(eq(changeLog.tableName, "application"), eq(changeLog.rowId, id)),
+        planId
+          ? and(
+              inArray(changeLog.tableName, ["fee_plan_line", "discount"]),
+              eq(changeLog.reason, "unlock"), // the officer's changes; approval's freeze rewrites rows, changing nothing
+              or(
+                sql`${changeLog.new} ->> 'fee_plan_id' = ${planId}`,
+                sql`${changeLog.old} ->> 'fee_plan_id' = ${planId}`,
+              ),
+            )
+          : undefined,
+        enr
+          ? and(eq(changeLog.tableName, "document"), sql`${changeLog.new} ->> 'enrolment_id' = ${enr.id}`)
+          : undefined,
+      ),
+    )
     .orderBy(asc(changeLog.at), asc(changeLog.id));
 
   // masters are small; students only those named in this log
@@ -289,7 +330,7 @@ export async function activityLog(id: string) {
   for (const t of [grade, program, area] as const)
     for (const r of await db().select({ id: t.id, name: t.name }).from(t)) names.set(r.id, r.name);
   const studentIds = rows.flatMap((r) =>
-    [r.old, r.new].map((v) => (v as Record<string, unknown> | null)?.sibling_student_id).filter(Boolean),
+    [r.old, r.new].map((v) => (v as Json | null)?.sibling_student_id).filter(Boolean),
   ) as string[];
   if (studentIds.length)
     for (const s of await db()
@@ -307,20 +348,34 @@ export async function activityLog(id: string) {
     return /^\d{4}-\d{2}-\d{2}$/.test(s) ? formatDate(s) : s;
   };
 
-  return (
-    rows
-      .map((r) => {
-        const o = (r.old ?? {}) as Record<string, unknown>;
-        const n = (r.new ?? {}) as Record<string, unknown>;
-        const changes =
-          r.action === "update"
-            ? (r.changedColumns ?? [])
-                .filter((c) => !HIDDEN.has(c))
-                .map((c) => ({ label: label(c), from: show(c, o[c]), to: show(c, n[c]) }))
-            : [];
-        return { at: r.at, action: r.action, reason: r.reason, actorName: r.actorName, changes };
-      })
+  type Entry = Pick<(typeof rows)[number], "at" | "action" | "reason" | "actorName"> & {
+    title?: string;
+    changes: { label: string; from: string; to: string }[];
+  };
+  const out: Entry[] = [];
+  for (const r of rows) {
+    const o = r.old as Json | null;
+    const n = r.new as Json | null;
+    const base = { at: r.at, action: r.action, reason: r.reason, actorName: r.actorName };
+    if (r.table === "document") out.push({ ...base, title: `Letter v${n!.version} generated`, changes: [] });
+    else if (r.table !== "application") {
+      // one save's lines and discount are one entry
+      const last = out.at(-1);
+      const change = feeChange(r.table, o, n);
+      if (change.from === change.to) continue;
+      if (last?.title === "Fees changed" && +last.at === +r.at && last.actorName === r.actorName)
+        last.changes.push(change);
+      else out.push({ ...base, title: "Fees changed", changes: [change] });
+    } else {
+      const changes =
+        r.action === "update"
+          ? (r.changedColumns ?? [])
+              .filter((c) => !HIDDEN.has(c))
+              .map((c) => ({ label: label(c), from: show(c, o?.[c]), to: show(c, n?.[c]) }))
+          : [];
       // a save that changed only bookkeeping (version, verified-at) has nothing to show
-      .filter((e) => e.action !== "update" || e.changes.length > 0)
-  );
+      if (r.action !== "update" || changes.length) out.push({ ...base, changes });
+    }
+  }
+  return out;
 }

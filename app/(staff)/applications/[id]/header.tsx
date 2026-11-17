@@ -75,7 +75,7 @@ export function ReviewHeader({
         tabs={[
           [`/applications/${r.id}`, "Details"],
           [`/applications/${r.id}/fees`, "Fees"],
-          [null, "Letter"], // M6
+          [r.status === "approved" ? `/applications/${r.id}/letter` : null, "Letter"], // generated on approval
           [`/applications/${r.id}/activity`, "Activity log"],
         ]}
       />

@@ -1,0 +1,400 @@
+import "./setup";
+import { and, asc, eq, sql } from "drizzle-orm";
+import sharp from "sharp";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { db } from "@/lib/db/client";
+import { withActor } from "@/lib/db/with-actor";
+import { academicYear, document, enrolment, feeType, grade, institution, program } from "@/lib/db/schema";
+import type { Role } from "@/lib/authz";
+import { splitFees, type LetterSnapshot } from "@/lib/documents/letter";
+import { letterFileName, letterPdf, readDocument } from "@/lib/documents/read";
+import { feesInput } from "@/lib/validators/fees";
+import { approveApplication } from "@/lib/workflows/approve";
+import { saveFees, saveOfficerDiscount } from "@/lib/workflows/fees";
+import { pgError } from "@/lib/workflows/form";
+import { saveAcademicYears, saveGrades, saveInstitution, savePrograms } from "@/lib/workflows/masters";
+import { setSiblingVerdict } from "@/lib/workflows/review";
+import { activityLog } from "@/lib/db/review";
+import { BUDS, code, fixtures, gradeId, JUNIOR, OFFICER, OMAR, RLC, row, RZG, view, YEAR } from "./forms";
+
+// Storage in memory: CI's check job has no Storage key; the real private buckets are exercised by e2e.
+const { storage } = vi.hoisted(() => ({ storage: new Map<string, Buffer>() }));
+vi.mock("@/lib/auth/supabase", async (real) => ({
+  ...(await real<typeof import("@/lib/auth/supabase")>()),
+  supabaseAdmin: () => ({
+    storage: {
+      from: (bucket: string) => ({
+        upload: async (path: string, body: Buffer) => (storage.set(`${bucket}/${path}`, body), { error: null }),
+        download: async (path: string) => {
+          const b = storage.get(`${bucket}/${path}`);
+          return b ? { data: new Blob([new Uint8Array(b)]), error: null } : { data: null, error: new Error("none") };
+        },
+      }),
+    },
+  }),
+}));
+
+const TAG = `m6doc-${Date.now()}`;
+const f = fixtures(TAG);
+const ADMIN = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+afterAll(f.cleanup);
+
+/** The letter versions of a form's enrolment, oldest first. */
+const letters = async (id: string) =>
+  db()
+    .select({
+      id: document.id,
+      version: document.version,
+      reason: document.reason,
+      hash: document.contentHash,
+      template: document.templateVersion,
+      snapshot: document.snapshot,
+    })
+    .from(document)
+    .innerJoin(enrolment, eq(enrolment.id, document.enrolmentId))
+    .where(and(eq(enrolment.applicationId, id), eq(document.kind, "admission_letter")))
+    .orderBy(asc(document.version));
+const snap = (d: { snapshot: unknown }) => d.snapshot as LetterSnapshot;
+const printed = (s: LetterSnapshot, label: string) => s.sections.flatMap((x) => x.rows).find((r) => r.label === label);
+
+async function approved(over: Record<string, unknown> = {}) {
+  const id = await f.submit(over);
+  await f.confirm(id);
+  expect(code(await approveApplication(OFFICER, id))).toBe("ok");
+  return id;
+}
+/** Screen 6's fee form as the officer submits it: every shown amount, with the given ones typed over. */
+async function setAmounts(id: string, typed: Record<string, number>) {
+  const v = await view(id);
+  const shown = Object.fromEntries(v.lines.map((l) => [l.key, String(l.amount)]));
+  const amount = { ...shown, ...Object.fromEntries(Object.entries(typed).map(([k, n]) => [k, String(n)])) };
+  return saveFees(OFFICER, id, feesInput.parse({ version: String(v.plan?.version ?? 0), amount, shown }));
+}
+const discountOf = async (id: string, d: { name: string | null; percent: number; flat: number }) =>
+  saveOfficerDiscount(OFFICER, id, { version: (await view(id)).plan?.version ?? 0, ...d });
+
+let uniform: string;
+let lcLetter: string; // an approved GRADE-7 form at Raiz Learning Centre
+let globalLetter: string; // an approved KG-1 form at Raiz Global: other institution, program and grade
+beforeAll(async () => {
+  [{ id: uniform }] = await db()
+    .select()
+    .from(feeType)
+    .where(and(eq(feeType.institutionId, RLC), eq(feeType.name, "Uniform")));
+  lcLetter = await approved();
+  globalLetter = await approved({ institutionId: RZG, programId: BUDS, gradeId: await gradeId("KG-1") });
+});
+
+describe("document table (data-model §3: old versions are never changed or deleted)", () => {
+  it("refuses UPDATE and DELETE of a version, and a second row with the same version", async () => {
+    const [v1] = await letters(lcLetter);
+    const err = async (p: Promise<unknown>) =>
+      p.then(
+        () => "",
+        (e: unknown) => String((e as Error).cause ?? e),
+      );
+    expect(await err(db().update(document).set({ contentHash: "x" }).where(eq(document.id, v1.id)))).toMatch(
+      /versions are kept/,
+    );
+    expect(await err(db().delete(document).where(eq(document.id, v1.id)))).toMatch(/versions are kept/);
+    const [e] = await db().select().from(enrolment).where(eq(enrolment.applicationId, lcLetter));
+    const dup = db().insert(document).values({
+      enrolmentId: e.id,
+      kind: "admission_letter",
+      version: 1,
+      snapshot: {},
+      contentHash: "x",
+      templateVersion: "letter-1",
+      reason: "change",
+    });
+    expect(
+      await dup.then(
+        () => "",
+        (x: unknown) => pgError(x).constraint,
+      ),
+    ).toBe("document_enrolment_kind_version");
+  });
+});
+
+describe("approval writes letter v1 in the same transaction (roadmap M6)", () => {
+  it("v1 exists the instant approval commits, and its figures are the Fees tab's to the dirham", async () => {
+    const id = await f.submit({ transportOptIn: "yes", siblingClaimed: "yes" });
+    await f.confirm(id);
+    expect(code(await setSiblingVerdict(OFFICER, id, { verdict: "verified", siblingAdmissionNo: OMAR }))).toBe("ok");
+    expect(code(await discountOf(id, { name: "Staff child", percent: 5, flat: 100 }))).toBe("ok");
+    const shown = (await view(id)).result!.letter;
+    expect(code(await approveApplication(OFFICER, id))).toBe("ok");
+
+    const [v1, ...more] = await letters(id);
+    expect(more).toEqual([]);
+    expect(v1).toMatchObject({ version: 1, reason: "approval", template: "letter-1" });
+    expect(snap(v1).fees).toEqual(shown);
+    expect(snap(v1).fees).toEqual((await view(id)).result!.letter);
+    // the wireframe's two discount lines, one per discount given
+    expect(splitFees(snap(v1).fees).discounts).toEqual([
+      { label: "Sibling discount", value: "10% on tuition fee" },
+      { label: "Staff child discount", value: "5% + AED 100 on tuition fee" },
+    ]);
+    expect(printed(snap(v1), "Admission number")?.value).toBe((await row(id)).admissionNo);
+    expect(printed(snap(v1), "Transportation fee / month")?.value).toBe("330");
+  });
+
+  it("a student without discounts gets no discount line", async () => {
+    const [v1] = await letters(lcLetter);
+    expect(splitFees(snap(v1).fees).discounts).toEqual([]);
+  });
+
+  it("a failure while writing the letter rolls the whole approval back", async () => {
+    const id = await f.submit();
+    await f.confirm(id);
+    const fn = `m6_fail_${Date.now()}`;
+    await db().execute(
+      sql.raw(`create function ${fn}() returns trigger language plpgsql as $$ begin
+        raise exception 'injected failure'; end $$`),
+    );
+    await db().execute(sql.raw(`create trigger ${fn} before insert on document for each row execute function ${fn}()`));
+    try {
+      await expect(approveApplication(OFFICER, id)).rejects.toThrow();
+    } finally {
+      await db().execute(sql.raw(`drop trigger ${fn} on document`));
+      await db().execute(sql.raw(`drop function ${fn}()`));
+    }
+    expect((await row(id)).status).toBe("submitted");
+    expect(await db().select().from(enrolment).where(eq(enrolment.applicationId, id))).toEqual([]);
+    expect((await view(id)).plan?.frozenAt ?? null).toBeNull();
+  });
+});
+
+describe("a printed change after approval is a new version; old versions are kept", () => {
+  it("uniform set to 0 behind the switch → v2 with the new figures; v1 stays exactly as it was", async () => {
+    const id = await approved();
+    const [v1] = await letters(id);
+    expect(code(await setAmounts(id, { [uniform]: 0 }))).toBe("ok");
+    const [again, v2, ...more] = await letters(id);
+    expect(more).toEqual([]);
+    expect(again).toEqual(v1);
+    expect(v2).toMatchObject({ version: 2, reason: "change" });
+    expect(snap(v2).fees.find((l) => l.label === "Uniform fee")?.value).toBe("0");
+    expect(snap(v2).fees).toEqual((await view(id)).result!.letter);
+    expect(v2.hash).not.toBe(v1.hash);
+  });
+
+  it("a discount given and taken back → one version each; an unchanged save → none", async () => {
+    const id = await approved();
+    expect(code(await discountOf(id, { name: "Staff child", percent: 5, flat: 0 }))).toBe("ok");
+    expect(code(await discountOf(id, { name: "Staff child", percent: 5, flat: 0 }))).toBe("ok"); // same values
+    expect(code(await setAmounts(id, {}))).toBe("ok"); // nothing typed over
+    expect(code(await discountOf(id, { name: null, percent: 0, flat: 0 }))).toBe("ok");
+    const all = await letters(id);
+    expect(all.map((d) => d.version)).toEqual([1, 2, 3]);
+    expect(splitFees(snap(all[1]).fees).discounts).toEqual([
+      { label: "Staff child discount", value: "5% on tuition fee" },
+    ]);
+    expect(snap(all[2]).fees).toEqual(snap(all[0]).fees);
+  });
+});
+
+describe("masters changes reach the letters that print them, and only those (the builder is the list)", () => {
+  const count = async (id: string) => (await letters(id)).length;
+
+  it("a field the letter does not print (trade licence) writes no version; the address does, for that institution only", async () => {
+    const [rlc] = await db().select().from(institution).where(eq(institution.id, RLC));
+    const save = (over: Partial<typeof rlc>) =>
+      saveInstitution(ADMIN, {
+        id: RLC,
+        name: rlc.name,
+        shortCode: rlc.shortCode,
+        tradeLicenceNo: rlc.tradeLicenceNo,
+        address: rlc.address,
+        programs: [JUNIOR],
+        ...over,
+      });
+    const [lc, global] = [await count(lcLetter), await count(globalLetter)];
+    try {
+      expect(await save({ tradeLicenceNo: "TL-DEMO-9999" })).toEqual({ ok: true });
+      expect(await count(lcLetter)).toBe(lc);
+      expect(await save({ address: "Another Example Avenue, Abu Dhabi" })).toEqual({ ok: true });
+      expect(await count(lcLetter)).toBe(lc + 1);
+      expect(snap((await letters(lcLetter)).at(-1)!).institution.address).toBe("Another Example Avenue, Abu Dhabi");
+      expect(await count(globalLetter)).toBe(global);
+    } finally {
+      await save({});
+    }
+    expect(await count(lcLetter)).toBe(lc + 2); // the address back is printed again
+  });
+
+  it("renaming a grade, a program or the year is a new version for the letters that print it", async () => {
+    const g7 = await gradeId("GRADE-7");
+    const [{ sequence }] = await db().select().from(grade).where(eq(grade.id, g7));
+    const [{ name: progName }] = await db().select().from(program).where(eq(program.id, JUNIOR));
+    const [y] = await db().select().from(academicYear).where(eq(academicYear.id, YEAR));
+    const renameGrade = (name: string) =>
+      saveGrades(ADMIN, { programId: JUNIOR, name: { [g7]: name }, sequence: { [g7]: sequence } });
+    const renameProgram = (name: string) =>
+      savePrograms(ADMIN, { name: { [JUNIOR]: name }, runBy: { [JUNIOR]: [RLC] } });
+    const relabel = (label: string) =>
+      saveAcademicYears(ADMIN, {
+        label: { [YEAR]: label },
+        startDate: { [YEAR]: y.startDate },
+        endDate: { [YEAR]: y.endDate },
+      });
+
+    const [lc, global] = [await count(lcLetter), await count(globalLetter)];
+    try {
+      expect(await renameGrade("GRADE-7X")).toEqual({ ok: true });
+      expect(printed(snap((await letters(lcLetter)).at(-1)!), "Admitted class")?.value).toBe("GRADE-7X");
+      expect(await renameProgram(`${progName} X`)).toEqual({ ok: true });
+      expect(await count(lcLetter)).toBe(lc + 2);
+      expect(await count(globalLetter)).toBe(global); // another institution, program and grade
+      expect(await relabel("2027-2029")).toEqual({ ok: true });
+      expect(snap((await letters(globalLetter)).at(-1)!).title).toBe("ADMISSION FORM 2027-2029");
+    } finally {
+      await renameGrade("GRADE-7");
+      await renameProgram(progName);
+      await relabel(y.label);
+    }
+    expect(snap((await letters(lcLetter)).at(-1)!).title).toBe(`ADMISSION FORM ${y.label}`);
+  });
+});
+
+describe("document access: document.read in the enrolment's institution (roadmap M6)", () => {
+  const staff = (role: Role, institutionIds: string[], isActive = true) => ({
+    id: OFFICER,
+    role,
+    isActive,
+    institutionIds,
+  });
+
+  it("staff with the letter's institution and the super admin read it; everyone else gets nothing", async () => {
+    const [v1] = await letters(lcLetter);
+    const read = async (u: ReturnType<typeof staff>, id = v1.id) => (await readDocument(u, id))?.id ?? null;
+    expect(await read(staff("admission_officer", [RLC]))).toBe(v1.id);
+    expect(await read(staff("academic_coordinator", [RLC]))).toBe(v1.id);
+    expect(await read(staff("super_admin", []))).toBe(v1.id);
+    expect(await read(staff("admission_officer", [RZG]))).toBeNull();
+    expect(await read(staff("academic_coordinator", [RZG]))).toBeNull();
+    expect(await read(staff("admission_officer", [RLC], false))).toBeNull();
+    expect(await read(staff("super_admin", []), "not-a-uuid")).toBeNull();
+    expect(await read(staff("super_admin", []), crypto.randomUUID())).toBeNull();
+  });
+
+  it("renders the stored snapshot as a one-page PDF named after the admission number and version", async () => {
+    const [v1] = await letters(lcLetter);
+    const pdf = await letterPdf(snap(v1));
+    expect(pdf.subarray(0, 5).toString()).toBe("%PDF-");
+    expect(pdf.toString("latin1").match(/\/Type\s*\/Page\b/g)).toHaveLength(1);
+    expect(letterFileName(snap(v1), 1)).toBe(`admission-letter-${(await row(lcLetter)).admissionNo}-v1.pdf`);
+    expect(
+      letterFileName(
+        { ...snap(v1), sections: [{ title: "x", rows: [{ label: "Admission number", value: 'RZ/7 "x"' }] }] },
+        2,
+      ),
+    ).toBe("admission-letter-RZ-7-x--v2.pdf");
+  });
+});
+
+describe("logo and letterhead on the institution record (screen 10, moved here from M2)", () => {
+  it("a new letterhead is stored by content, printed by a new version of that institution's letters, and embedded in the PDF", async () => {
+    const png = await sharp({ create: { width: 600, height: 90, channels: 3, background: "#2a5" } })
+      .png()
+      .toBuffer();
+    const [rlc] = await db().select().from(institution).where(eq(institution.id, RLC));
+    const input = {
+      id: RLC,
+      name: rlc.name,
+      shortCode: rlc.shortCode,
+      tradeLicenceNo: rlc.tradeLicenceNo,
+      address: rlc.address,
+      programs: [JUNIOR],
+    };
+    const [lc, global] = [
+      await letters(lcLetter).then((l) => l.length),
+      await letters(globalLetter).then((l) => l.length),
+    ];
+    try {
+      const bad = Buffer.from("<svg xmlns='http://www.w3.org/2000/svg'><script>alert(1)</script></svg>");
+      expect(await saveInstitution(ADMIN, input, { letterhead: bad })).toEqual({
+        ok: false,
+        error: { code: "not_an_image", message: "The letterhead must be a JPEG, PNG or WebP image." },
+      });
+
+      expect(await saveInstitution(ADMIN, input, { letterhead: png })).toEqual({ ok: true });
+      const [after] = await db().select().from(institution).where(eq(institution.id, RLC));
+      expect(after.letterheadPath).toMatch(new RegExp(`^institutions/${RLC}/letterhead-[0-9a-f]{12}\.png$`));
+      expect(storage.has(`institution-assets/${after.letterheadPath}`)).toBe(true);
+      const all = await letters(lcLetter);
+      expect(all).toHaveLength(lc + 1);
+      expect(snap(all.at(-1)!).institution.letterhead).toBe(after.letterheadPath);
+      expect(await letters(globalLetter).then((l) => l.length)).toBe(global);
+      expect((await letterPdf(snap(all.at(-1)!))).toString("latin1")).toMatch(/\/Subtype\s*\/Image/);
+
+      // the same image again is the same file: nothing printed changed, so no new version
+      expect(await saveInstitution(ADMIN, input, { letterhead: png })).toEqual({ ok: true });
+      expect(await letters(lcLetter).then((l) => l.length)).toBe(lc + 1);
+    } finally {
+      await withActor(ADMIN, "test", (tx) =>
+        tx.update(institution).set({ letterheadPath: null }).where(eq(institution.id, RLC)),
+      );
+    }
+  });
+});
+
+describe("Activity log: fee and discount changes and letter versions (M5 hand-over)", () => {
+  it("shows the approval's letter, a fee change behind the switch with old → new, and the letter it regenerated", async () => {
+    const id = await approved();
+    expect(code(await setAmounts(id, { [uniform]: 0 }))).toBe("ok");
+    expect(code(await discountOf(id, { name: "Staff child", percent: 5, flat: 100 }))).toBe("ok");
+    const log = await activityLog(id);
+    const titles = log.map((e) => e.title ?? e.reason);
+    expect(titles).toEqual(
+      expect.arrayContaining(["Letter v1 generated", "Fees changed", "Letter v2 generated", "Letter v3 generated"]),
+    );
+    const fees = log.filter((e) => e.title === "Fees changed").flatMap((e) => e.changes);
+    expect(fees).toEqual([
+      { label: "Uniform fee", from: "350", to: "0" },
+      { label: "Staff child discount", from: "—", to: "5% + AED 100" },
+    ]);
+    // the order things happened: approval and v1, the fee change and v2, the discount and v3
+    expect(titles.indexOf("Letter v1 generated")).toBeLessThan(titles.indexOf("Fees changed"));
+    expect(titles.lastIndexOf("Fees changed")).toBeLessThan(titles.indexOf("Letter v3 generated"));
+  });
+});
+
+describe("one refresh per enrolment at a time", () => {
+  /** The backend waiting on a row lock, once one does; null if none does within the time (no timer to guess). */
+  async function rowLockWaiter(ms = 10_000) {
+    for (const until = Date.now() + ms; Date.now() < until;) {
+      const [r] = await db().execute<{ pid: number }>(
+        sql`select pid from pg_locks where not granted and locktype in ('transactionid', 'tuple') limit 1`,
+      );
+      if (r) return r.pid;
+      await new Promise((res) => setTimeout(res, 20));
+    }
+    return null;
+  }
+
+  it("a save after approval waits while another transaction holds the enrolment, then writes the next version", async () => {
+    const id = await approved();
+    const [e] = await db().select().from(enrolment).where(eq(enrolment.applicationId, id));
+    let release!: () => void;
+    let locked!: () => void;
+    const isLocked = new Promise<void>((r) => (locked = r));
+    const holder = db().transaction(async (tx) => {
+      // NO KEY UPDATE: it blocks refreshDocuments' FOR UPDATE but not the key-share lock a document insert's FK
+      // check takes, so the save waits here only because of that lock
+      await tx.select().from(enrolment).where(eq(enrolment.id, e.id)).for("no key update");
+      locked();
+      await new Promise<void>((r) => (release = r));
+    });
+    await isLocked;
+    const save = setAmounts(id, { [uniform]: 0 });
+    try {
+      expect(await rowLockWaiter()).not.toBeNull();
+    } finally {
+      release();
+      await holder;
+    }
+    expect(code(await save)).toBe("ok");
+    expect((await letters(id)).map((d) => d.version)).toEqual([1, 2]);
+  });
+});

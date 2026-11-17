@@ -1,40 +1,10 @@
 import { expect, test, type Browser, type Page } from "@playwright/test";
-import sharp from "sharp";
-import { fillForm, signIn, signOut } from "./helpers";
+import { confirmFromList, RUN, signIn, signOut, submitForm } from "./helpers";
 
 // Screen 6 and bulk approve (M5). Forms come through the public form, so every run starts from fresh, fictional data.
-const RUN = Date.now().toString(36);
-let nth = 0;
-
 test.describe.configure({ mode: "serial" });
 
-/** A parent submits a Raiz Learning Centre GRADE-3 form (own rate-limit window), with a photo if asked. */
-async function parentSubmits(browser: Browser, label: string, photo = false) {
-  const name = `E2E ${RUN} Fees ${label} ${++nth}`;
-  const ctx = await browser.newContext({ extraHTTPHeaders: { "x-forwarded-for": `e2e-fees-${RUN}-${nth}` } });
-  const page = await ctx.newPage();
-  await page.goto("/apply");
-  await fillForm(page, name, "Raiz Learning Centre");
-  if (photo) {
-    const png = await sharp({ create: { width: 300, height: 300, channels: 3, background: "#456" } })
-      .png()
-      .toBuffer();
-    await page.setInputFiles('input[name="photo"]', { name: "photo.png", mimeType: "image/png", buffer: png });
-  }
-  await page.getByRole("button", { name: "Submit admission form" }).click();
-  await expect(page.getByTestId("reference")).toBeVisible();
-  await ctx.close();
-  return name;
-}
-
-/** Opens the form from the list and confirms it on screen 5: Continue now opens the Fees tab. */
-async function confirmFromList(page: Page, name: string) {
-  await page.goto(`/submissions?q=${encodeURIComponent(name)}`);
-  await page.getByRole("link", { name: `Review ${name}` }).click();
-  await page.getByRole("button", { name: "Continue to fees →" }).click();
-  await expect(page).toHaveURL(/\/applications\/[0-9a-f-]+\/fees$/);
-  return page.url();
-}
+const parentSubmits = (browser: Browser, label: string, photo = false) => submitForm(browser, "Fees", label, photo);
 
 const section = (page: Page, title: string) =>
   page.locator("section", { has: page.getByRole("heading", { name: title, exact: true }) });

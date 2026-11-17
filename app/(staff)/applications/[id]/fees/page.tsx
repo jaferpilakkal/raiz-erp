@@ -368,6 +368,10 @@ export default async function FeesPage({ params }: { params: Promise<{ id: strin
               <ul className="list-disc pl-5">
                 <li>The fee list stops following the fee structure</li>
                 <li>
+                  Admission letter is generated automatically with these exact amounts and a line for each discount
+                  given
+                </li>
+                <li>
                   Status → <b>Approved</b>; the student joins the step 3 queue
                 </li>
               </ul>
@@ -378,7 +382,8 @@ export default async function FeesPage({ params }: { params: Promise<{ id: strin
           ) : (
             r.status === "approved" && (
               <p className="rounded border p-4 text-sm">
-                Approved. The fee list no longer follows the fee structure; it changes only when someone unlocks it.
+                Approved. The fee list no longer follows the fee structure; it changes only when someone unlocks it, and
+                the <Link href={`/applications/${r.id}/letter`}>admission letter</Link> then regenerates.
               </p>
             )
           )}
@@ -392,7 +397,9 @@ export default async function FeesPage({ params }: { params: Promise<{ id: strin
               <li>
                 Changed and added lines are {first}&apos;s alone; a later fee-structure change never overwrites them.
               </li>
-              <li>After approval the list only changes if someone deliberately unlocks it.</li>
+              <li>
+                After approval the list only changes if someone deliberately unlocks it; the letter then regenerates.
+              </li>
             </ul>
           </Box>
         </div>

@@ -1,4 +1,4 @@
-import sharp from "sharp";
+import sharp, { type Sharp } from "sharp";
 
 export const MAX_PHOTO_BYTES = 2 * 1024 * 1024;
 const MAX_PIXELS = 25_000_000; // 5000 × 5000; a flat 9000 × 9000 PNG is tiny on disk but huge in memory
@@ -12,18 +12,29 @@ function sniff(b: Buffer): boolean {
   return jpeg || png || webp;
 }
 
-/** Re-encodes to a JPEG ≤ 800 px. sharp drops EXIF/ICC by default, so location and camera data never reach storage. */
-export async function processPhoto(input: Buffer): Promise<PhotoResult> {
-  if (input.length > MAX_PHOTO_BYTES) return { ok: false, reason: "too_large" };
-  if (!sniff(input)) return { ok: false, reason: "not_an_image" };
+/** Sniffs, then re-encodes through `out`. sharp drops EXIF/ICC by default, so location and camera data never reach storage. */
+async function reencode(input: Buffer, out: (s: Sharp) => Sharp) {
+  if (input.length > MAX_PHOTO_BYTES) return { ok: false, reason: "too_large" } as const;
+  if (!sniff(input)) return { ok: false, reason: "not_an_image" } as const;
   try {
-    const jpeg = await sharp(input, { limitInputPixels: MAX_PIXELS, failOn: "error" })
-      .rotate() // apply the camera orientation before the metadata is dropped
-      .resize(800, 800, { fit: "inside", withoutEnlargement: true })
-      .jpeg({ quality: 82 })
-      .toBuffer();
-    return { ok: true, jpeg };
+    const s = sharp(input, { limitInputPixels: MAX_PIXELS, failOn: "error" }).rotate(); // camera orientation first
+    return { ok: true, data: await out(s).toBuffer() } as const;
   } catch {
-    return { ok: false, reason: "not_an_image" };
+    return { ok: false, reason: "not_an_image" } as const;
   }
+}
+
+/** A student photo: a JPEG ≤ 800 px. */
+export async function processPhoto(input: Buffer): Promise<PhotoResult> {
+  const r = await reencode(input, (s) =>
+    s.resize(800, 800, { fit: "inside", withoutEnlargement: true }).jpeg({ quality: 82 }),
+  );
+  return r.ok ? { ok: true, jpeg: r.data } : r;
+}
+
+export type AssetResult = { ok: true; png: Buffer } | { ok: false; reason: "too_large" | "not_an_image" };
+/** An institution's logo or letterhead: a PNG ≤ 2000 px (PNG keeps a logo's transparency; SVG never passes the sniff). */
+export async function processAsset(input: Buffer): Promise<AssetResult> {
+  const r = await reencode(input, (s) => s.resize(2000, 2000, { fit: "inside", withoutEnlargement: true }).png());
+  return r.ok ? { ok: true, png: r.data } : r;
 }

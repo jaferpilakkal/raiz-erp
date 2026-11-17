@@ -168,8 +168,15 @@ label is its name plus " fee" unless the name already ends in "fee" ("Books & ac
 - **document**: `id`, `enrolment_id`, `kind` enum (`admission_letter`, `id_card`, `ot_card`), `version` int,
   `snapshot` jsonb (everything the template prints, already formatted: names upper-cased, amounts in whole AED,
   discount lines), `content_hash` text, `template_version` text, `generated_at`, `reason` text (`approval`,
-  `allocation`, `change`, `photo`), `pdf_path` (nullable cache). UNIQUE (enrolment_id, kind, version). The current
+  `allocation`, `change`, `photo`). UNIQUE (enrolment_id, kind, version). The current
   document is the highest version. Old versions are never deleted.
+  Built in M6 (`lib/db/schema/documents.ts`): `kind` and `reason` are enums; FK to enrolment (RESTRICT); CHECK
+  version ≥ 1; audited; a trigger refuses UPDATE and DELETE, so a version once written never changes. No `pdf_path`:
+  the PDF is rendered from the snapshot on every download (§9). The letter's snapshot holds the title, the
+  institution header (name, address, logo and letterhead paths), the photo path, the sections of label/value rows and
+  the fee engine's letter lines unchanged (`lib/documents/letter.ts`). Logos and letterheads live in the private
+  `institution-assets` bucket at `institutions/<id>/<logo|letterhead>-<12 hex of sha256>.png`, a new name per image,
+  so an old version still prints its own letterhead.
 
 ## 4. State machines (enforced in `lib/workflows/transitions.ts`, tested exhaustively)
 ```
@@ -217,6 +224,11 @@ transaction (one enrolment per year, so nothing else can keep the student active
   `reason = unlock` on the audit entry, then `refreshDocuments(enrolment)`.
 - `refreshDocuments(enrolment)`: rebuild each snapshot; insert a new version only when `content_hash` changed. No
   hand-maintained list of "printed fields" — the snapshot builder *is* the list.
+  Built in M6 (`lib/documents/refresh.ts`): approval writes letter v1 in its own transaction; every fee or discount
+  save on an approved form refreshes its letter (`bump` in `lib/workflows/fees.ts`); masters saves of what letters
+  print (institution record, program, grade and academic year names) refresh the letters in that scope
+  (`refreshLetters`). A refresh locks the enrolment row, so two saves never write the same version. Details sections
+  close once a form is decided, so nothing else changes a printed detail until student details unlock (M9).
 - Fee structure edits never touch any `fee_plan` row (frozen plans are materialised; unfrozen plans recompute on read).
 - Sibling verification requires the sibling to be `active` and older (DOB earlier) at verification time; it stores the
   verified student id, who verified and when. The 10% discount row is inserted/removed with the verdict (M5:
@@ -276,7 +288,8 @@ total fee, then one line per discount given; warnings are `percent_over_100` and
   point; pending the client's confirmation (requirements §6 Q15).
 
 ## 9. Open modelling points (decide when the milestone arrives, not before)
-- Whether `document.pdf_path` is populated eagerly at generation or lazily on first download (ADR-008 says lazy).
+- ~~Whether `document.pdf_path` is populated eagerly or lazily~~ Decided at M6: neither; there is no PDF cache. A
+  one-page letter renders in well under a second, and with no cache a version can never drift from its snapshot.
 - Whether `application` keeps the form as columns (current design, needed for list filters) or additionally stores
   the raw submission JSON for forensic completeness. Default: columns only; the audit log already records changes.
 - Promotion (AY 2028–29, deferred) will add `enrolment.promoted_from_enrolment_id`; nothing in Phase 1 needs it.

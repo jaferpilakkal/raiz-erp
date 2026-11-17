@@ -1,9 +1,9 @@
 // Shared fixtures for the M5 integration tests: fictional forms, confirmed and cleaned up again.
-import { eq, inArray } from "drizzle-orm";
+import { eq, inArray, or, sql } from "drizzle-orm";
 import { db } from "@/lib/db/client";
 import { getFeeView } from "@/lib/db/fee-plan";
 import { suggestAdmissionNo } from "@/lib/db/review";
-import { application, area, enrolment, feePlan, grade, student } from "@/lib/db/schema";
+import { application, area, document, enrolment, feePlan, grade, student } from "@/lib/db/schema";
 import { applicationInput } from "@/lib/validators/application";
 import { submitApplication } from "@/lib/workflows/applications";
 import { confirmApplication } from "@/lib/workflows/review";
@@ -84,6 +84,23 @@ export function fixtures(tag: string) {
           .map((r) => r.p)
           .filter((p): p is string => p !== null)
       : [];
+    const enrolments = (
+      await db()
+        .select({ id: enrolment.id })
+        .from(enrolment)
+        .where(
+          or(
+            forms.length ? inArray(enrolment.applicationId, forms) : undefined,
+            students.length ? inArray(enrolment.studentId, students) : undefined,
+          ),
+        )
+    ).map((e) => e.id);
+    if (enrolments.length)
+      // document versions are never deleted (a trigger refuses it); a test's own fictional ones go, with triggers off
+      await db().transaction(async (tx) => {
+        await tx.execute(sql`set local session_replication_role = replica`);
+        await tx.delete(document).where(inArray(document.enrolmentId, enrolments));
+      });
     if (forms.length) await db().delete(enrolment).where(inArray(enrolment.applicationId, forms));
     if (students.length) await db().delete(enrolment).where(inArray(enrolment.studentId, students));
     if (forms.length)

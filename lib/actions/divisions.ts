@@ -1,0 +1,96 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { z } from "zod";
+import { requireUser } from "@/lib/auth";
+import { authorize, type Action } from "@/lib/authz";
+import { currentYear } from "@/lib/db/applications";
+import { divisionInstitution } from "@/lib/db/divisions";
+import { formToObject } from "@/lib/validators/masters";
+import { allocateInput, divisionInput, newDivisionInput } from "@/lib/validators/divisions";
+import { allocateDivision, createDivision, saveDivision } from "@/lib/workflows/divisions";
+import { pgError } from "@/lib/workflows/form";
+import type { ActionResult } from "./auth";
+
+// Unknown, malformed and out-of-scope ids get the same answer, so a crafted id tells the caller nothing.
+const NOT_FOUND: ActionResult = {
+  ok: false,
+  error: { code: "not_found", message: "This division is not available to you." },
+};
+
+/** validate → authorize against the division's own institution → one workflow → typed result (ADR-003). */
+async function guarded<S extends z.ZodType>(
+  action: Action,
+  schema: S,
+  input: unknown,
+  institutionOf: (data: z.output<S>) => Promise<string | null> | string,
+  workflow: (actorId: string, data: z.output<S>) => Promise<ActionResult>,
+): Promise<ActionResult> {
+  const parsed = schema.safeParse(input);
+  if (!parsed.success) {
+    const issue = parsed.error.issues[0];
+    // a malformed id (only a crafted request sends one) is answered like an unknown one
+    return issue.code === "invalid_format"
+      ? NOT_FOUND
+      : { ok: false, error: { code: "invalid", message: issue.message } };
+  }
+  const user = await requireUser();
+  const institutionId = await institutionOf(parsed.data);
+  if (!institutionId || !authorize(user, action, { institutionId }).ok) return NOT_FOUND;
+  let result: ActionResult;
+  try {
+    result = await workflow(user.id, parsed.data);
+  } catch (e) {
+    // two people creating the same division at once: the unique index answers the second
+    if (pgError(e).code !== "23505") throw e;
+    result = { ok: false, error: { code: "duplicate", message: "That division already exists. Reload the page." } };
+  }
+  if (result.ok) {
+    revalidatePath("/divisions");
+    revalidatePath("/dashboard");
+    revalidatePath("/submissions");
+  }
+  return result;
+}
+
+/** "+ New division" for the grade picked on screen 8, in the current academic year. */
+export async function createDivisionAction(
+  institutionId: string,
+  gradeId: string,
+  _prev: ActionResult | undefined,
+  form: FormData,
+): Promise<ActionResult> {
+  const year = await currentYear();
+  if (!year) return { ok: false, error: { code: "no_year", message: "No academic year is current." } };
+  return guarded(
+    "division.manage",
+    newDivisionInput,
+    { ...formToObject(form), institutionId, gradeId, academicYearId: year.id },
+    (d) => d.institutionId,
+    createDivision,
+  );
+}
+
+export async function saveDivisionAction(id: string, form: FormData): Promise<ActionResult> {
+  return guarded(
+    "division.manage",
+    divisionInput,
+    { ...formToObject(form), id },
+    (d) => divisionInstitution(d.id),
+    saveDivision,
+  );
+}
+
+/** "Move selected to … Allocate": the warning (over capacity) is part of the success message. */
+export async function allocateAction(_prev: ActionResult | undefined, form: FormData): Promise<ActionResult> {
+  return guarded(
+    "enrolment.allocate",
+    allocateInput,
+    formToObject(form),
+    (d) => divisionInstitution(d.divisionId),
+    async (actorId, data) => {
+      const r = await allocateDivision(actorId, data);
+      return r.ok ? { ok: true, message: [r.message, r.warning].filter(Boolean).join(" ") } : r;
+    },
+  );
+}

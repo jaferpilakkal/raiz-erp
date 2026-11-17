@@ -160,7 +160,7 @@ export default async function SubmissionsPage({
                 <td className="p-1">{r.gradeName}</td>
                 <td className="p-1">{siblingLabel(r)}</td>
                 <td className="p-1">{transportLabel(r)}</td>
-                <td className="p-1">{STATUS_LABEL[r.status]}</td>
+                <td className="p-1">{STATUS_LABEL[r.listStatus]}</td>
                 <td className="p-1">
                   <FlagTags flags={r.flags} />
                 </td>

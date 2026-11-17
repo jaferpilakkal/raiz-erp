@@ -11,6 +11,7 @@ export default function SetupLayout({ children }: { children: React.ReactNode })
           ["/masters/grades", "Grades"],
           ["/masters/years", "Academic years"],
           ["/masters/staff", "Staff access"],
+          ["/masters/staff-members", "Staff members"],
         ]}
       />
       <div className="flex flex-col gap-4">{children}</div>

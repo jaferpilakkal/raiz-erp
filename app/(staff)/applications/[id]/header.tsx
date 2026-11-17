@@ -31,7 +31,7 @@ export function ReviewHeader({
         <span className={pill}>{r.institutionName}</span>
         <span className={pill}>{r.admissionType === "new" ? "New admission" : "Re-registration"}</span>
         <span className={pill} data-testid="review-status">
-          {STATUS_LABEL[r.status]}
+          {STATUS_LABEL[r.listStatus]}
         </span>
         <div className="flex flex-1 flex-wrap justify-end gap-2">
           {actions ?? (

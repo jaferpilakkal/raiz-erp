@@ -13,6 +13,7 @@ import {
   newFeeTypeInput,
   programsInput,
   staffAccessInput,
+  staffMembersInput,
   transportInput,
   yearsInput,
 } from "@/lib/validators/masters";
@@ -25,6 +26,7 @@ import {
   saveInstitution,
   savePrograms,
   saveStaffAccess,
+  saveStaffMembers,
   saveTransport,
   type MasterResult,
 } from "@/lib/workflows/masters";
@@ -124,4 +126,8 @@ export async function saveYearsAction(form: FormData) {
 
 export async function saveStaffAccessAction(userId: string, form: FormData) {
   return guarded("staffAccess.manage", staffAccessInput, { ...formToObject(form), userId }, saveStaffAccess);
+}
+
+export async function saveStaffMembersAction(institutionId: string, form: FormData) {
+  return guarded("masters.manage", staffMembersInput, { ...formToObject(form), institutionId }, saveStaffMembers);
 }

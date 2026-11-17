@@ -7,11 +7,12 @@ export default async function StaffLayout({ children }: { children: React.ReactN
   const user = await requireUser();
   return (
     <div className="min-h-screen">
-      <header className="flex items-center justify-between border-b px-6 py-3">
+      <header className="flex items-center justify-between gap-3 border-b px-6 py-3">
         <nav className="flex items-center gap-4 text-sm">
           <span className="font-semibold">RAIZ ERP</span>
           <Link href="/dashboard">Dashboard</Link>
           {can[user.role].has("application.review") && <Link href="/submissions">Submissions</Link>}
+          {can[user.role].has("division.manage") && <Link href="/divisions">Divisions</Link>}
           {can[user.role].has("masters.manage") && (
             <>
               <Link href="/masters">Masters</Link>

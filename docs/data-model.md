@@ -75,6 +75,11 @@ Built in M2 (`lib/db/schema/masters.ts`; loader `lib/db/fee-structure.ts` feeds 
 label is its name plus " fee" unless the name already ends in "fee" ("Books & activity" → "Books & activity fee",
 "Lab fee" stays). Masters with a composite primary key (`institution_program`, `fee_type_amount`) are audited with
 `row_id` null; their keys are in the logged `old` / `new` JSON.
+Built in M7: Masters → Staff members (`saveStaffMembers`: names and the active flag per centre, never deleted) and the
+division workflows (`lib/workflows/divisions.ts`: `createDivision`, `saveDivision`). The workflow, not a composite FK,
+keeps a class teacher to an active staff member of the division's centre (one switched off later stays on a record
+saved again), refuses a grade the centre does not run or has switched off, and compares division names without case
+within a grade and year ("7-a" is "7-A").
 
 ### People and access
 - **user_profile**: `user_id` PK → `auth.users(id)`, `full_name`, `role` enum (`super_admin`, `admission_officer`,
@@ -128,7 +133,9 @@ label is its name plus " fee" unless the name already ends in "fee" ("Books & ac
   `admission_type`, `admission_date` (both nullable for carried-over pupils), `transport_opt_in`, `pickup_point`,
   `fee_plan_id`, `approved_by`, `approved_at`; M7 the division columns, M9 `status_reason` and
   `status_effective_date`. The seed gives each carried-over pupil a frozen plan without lines, so `fee_plan_id` stays
-  NOT NULL.
+  NOT NULL. Built in M7 (migration `m7_enrolment_division`): `division_id`, `allocated_by` → user_profile,
+  `allocated_at`, FK `enrolment_division_fk` and an index on `division_id`. The roll number is not stored: it is the
+  student's place in the division's alphabetical roll, computed on read.
 
 ### Fees
 - **fee_plan**: `id`, `institution_id`, `academic_year_id`, `grade_id`, `admission_type`, `frozen_at` (null while
@@ -220,6 +227,12 @@ transaction (one enrolment per year, so nothing else can keep the student active
   (sibling to verify, Emirates ID expired, photo missing, possible duplicate).
 - `allocateDivision` (one or many enrolments): require status approved; set division; status enrolled; ID + OT card
   snapshots → document v1 each. Capacity exceeded = warning returned, not an error.
+  Built in M7 (`lib/workflows/divisions.ts`; the cards arrive with M8): all or nothing. It locks the division row first
+  (allocations into one division queue, so the count behind the warning is exact), then the enrolments in id order (no
+  deadlock between overlapping selections); every one must be Approved and of the division's institution, year and
+  grade, else nothing is written. It sets division, Enrolled, `allocated_by` / `allocated_at` and version + 1. From
+  then on the form's list status is its enrolment's (`listStatus`, `lib/db/applications.ts`), so the dashboard
+  counters, the tabs, the Status column and the CSV say Enrolled.
 - `saveUnlocked(table, id, expectedVersion, patch)`: optimistic concurrency (`WHERE version = expected`),
   `reason = unlock` on the audit entry, then `refreshDocuments(enrolment)`.
 - `refreshDocuments(enrolment)`: rebuild each snapshot; insert a new version only when `content_hash` changed. No

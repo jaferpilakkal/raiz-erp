@@ -18,6 +18,66 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### M7 Divisions, allocation, class teacher: branch `claude/m7-divisions-allocation-b6bd88`
+
+- **Asked** (17 Nov 2026): the owner said "start with m7, if m6 is finished, in a new session": M7 end to end, from a
+  new branch to a merged PR, following `docs/workflow.md`, with a first commit for the M6 post-merge records.
+- **Branch**: `claude/m7-divisions-allocation-b6bd88`, in its own worktree; fast-forwarded to `main` at `f811a08`
+  after CI on `main` for it was green.
+- **Plan** (17 Nov): `docs/plans/M7.md`, from roadmap § M7, the M2 note (class-teacher lists come with M7) and
+  data-model §3, §4, §6. The schema it needs is already in data-model §3 (`staff_member` and `division` exist since
+  M2; the enrolment gains `division_id`, `allocated_by`, `allocated_at` and the composite FK to the division), so no
+  schema question for the owner. ID and OT cards stay in M8.
+- **Commits**: `c4da663` the M6 post-merge records, the status and the plan. Task 1 (schema): enrolment
+  `division_id`, `allocated_by`, `allocated_at`, FK `enrolment_division_fk` to the division's (id, institution, year,
+  grade), three fictional class teachers in the seed; an integration test refuses a division of another grade,
+  institution or year (it failed before the migration). Task 2: `saveStaffMembers` and Masters → Staff members (a
+  section per centre behind the switch: names, active box, one new name); integration tests for add, rename, switch
+  off, another centre's section leaving the row alone, the audit actor and reason, and a coordinator refused. Task 3:
+  `createDivision` and `saveDivision` with their actions (validate, authorize against the division's institution,
+  workflow); integration tests for create and save (audited `unlock`), a teacher of another centre or switched off, a
+  grade not run, a name in use, an unknown division, and another centre's coordinator or an officer refused. Task 4:
+  `allocateDivision` (all or nothing; locks the division, then the enrolments in id order), `allocateAction`, and the
+  screen read `divisionScreen`. Integration: two of three selected → both Enrolled with the division, the third
+  Approved; over capacity warns and allocates; stale, unknown, other-grade and empty selections write nothing; an RZG
+  coordinator neither allocates into nor sees RLC divisions. Hand mutations: without the enrolment lock or the
+  division lock a lock test fails. The division-lock mutation first survived, because the allocation's FK check
+  already waits on a `FOR UPDATE` holder; the test now holds `NO KEY UPDATE` (as M6 learned for the enrolment lock).
+  Task 5: a form's list status follows its enrolment once that moves on, so "Approved · awaiting division", the
+  Approved tab and the Enrolled counter and tab count by the enrolment; the Status column and the CSV say Enrolled.
+  Integration: an allocated form moves from Approved to Enrolled (it failed before the change). Task 6: screen 8 at
+  `/divisions` (pickers, "+ New division", the divisions table, the queue with Move to → Allocate, the division record
+  behind the switch, the roll with card status) and the class list print view `/print/divisions/[id]` loaded by the
+  print frame; Divisions in the nav for coordinators and the super admin. E2e `divisions`: the admin adds a class
+  teacher, the officer approves three forms and gets 404 on `/divisions`, the coordinator creates a division,
+  allocates two of three (the third stays waiting), the record relocks after a capacity save, the print frame shows
+  the list, no overflow at 375 px, the dashboard's Enrolled +2 and awaiting −2.
+- **Review** (Claude, before the PR):
+  - `/code-review high`: six findings, five fixed with a test. (1) The lists' status filter needed the enrolment
+    joined, which a new caller could forget (a 500): the list status is now a subquery any query can use; it first
+    broke, because drizzle drops table names in a single-table select and a bare `"id"` bound to the enrolment, so the
+    outer columns are written qualified. (2) Screen 5's status pill said Approved for an allocated student: it shows
+    the list status (Enrolled). (3) A switched-off grade could get a division through a crafted id: refused. (4) "7-a"
+    could sit beside "7-A": names compare without case. (5) Lock and constraint test helpers were copied between
+    files: shared from `tests/int/forms.ts`. Not changed (6): the class teacher's centre is checked in code, not by a
+    composite FK, since that is a schema change data-model does not hold; every write to `division` goes through
+    `lib/workflows/divisions.ts`.
+  - `/security-review` on `273f14e`: nothing at confidence 8 or more. Checked: every division action authorizes
+    against the stored division's institution (or the bound one for a new division), allocation refuses enrolments
+    of another centre before naming anyone, the screen read and the print route fall back to or 404 outside the
+    user's scope, raw SQL takes only columns and bound parameters, no unsafe HTML.
+- **Switched to the cloud** (18 Nov 2026, owner's request) at a green point after task 7: tree clean, `273f14e`
+  pushed, status names task 8 as the next step.
+- **Verified** (18 Nov, cloud session, from `2e3461d`): `.env.local` written from `supabase status -o env` as CI's
+  `e2e` job does; after a clean `pnpm db:reset`: `pnpm db:generate` reports no change, 277 unit, 168 integration, 26
+  e2e (all specs; reset again before e2e). The cloud's pre-installed Chromium is older than the repo's Playwright
+  1.65, so e2e ran through a local wrapper config that only sets `launchOptions.executablePath` (not committed).
+  Screen 8 as `coordinator@raiz.test` at desktop width and 375 px: at 375 px the boxes ran 22 px into the right
+  margin, and an unbreakable division name ("Sunflowerdivision") widened the page to 419 px. Cause: the grid boxes
+  kept `min-width: auto`, so their tables' `overflow-x-auto` never scrolled. Fixed in this commit with `min-w-0` on
+  the screen's boxes; the e2e now names its division `Division<run>`, one long word, and its overflow check failed
+  on the old build (48 px) and passes on the fix. Screenshots on the `pr-assets` branch under `m7/` (never merged).
+
 ### M6 Admission letter, generated on approval: branch `claude/m6-admission-letter-cb5c14`
 
 - **Asked** (17 Nov 2026): the owner said "Start m6 and finish end to end in new session": from a new branch to a
@@ -76,6 +136,11 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 - **Approved**: 17 Nov 2026; the owner said "Approve and merge", which also acknowledges the `ci.yml` change. This
   commit records it; Codex's notice thread is resolved, Codex reviews this head, then the label `approved` lets
   Auto-merge merge once CI and Codex are green.
+- **Merged** (17 Nov 2026, 18:44 UTC): Auto-merge merged PR #10 as `f811a08` (merge commit) once CI and Codex were
+  green on `426fa17`.
+- **After merge** (recorded at the start of M7): CI on `main` for `f811a08` green (`check` and `e2e`; run
+  44151070003, started by Auto-merge); `main-guard` skipped as expected; no "Direct push to main" issue. Nothing from
+  this entry is left pending: tasks 10 and 11 of `docs/plans/M6.md` are done (ticked in M7's first commit).
 - **Process change** (17 Nov, owner-approved through the session that started this one): push after every commit;
   the plan in the repo as `docs/plans/M6.md`, ticked task by task; CI's `push` trigger only for `main` (a branch runs
   CI through its PR, once per push); "Switching mid-task" gains the push rule and the unplanned-stop steps

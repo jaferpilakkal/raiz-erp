@@ -1,0 +1,100 @@
+import { expect, test, type Page } from "@playwright/test";
+import { confirmFromList, RUN, signIn, signOut, submitForm } from "./helpers";
+
+// Screen 8 (M7): the coordinator creates a division and enrols a cohort in one action.
+test.describe.configure({ mode: "serial" });
+
+const overflow = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+const kpi = async (page: Page, id: string) => Number(await page.getByTestId(id).locator(".text-2xl").textContent());
+
+test("a coordinator creates a division, allocates two of three; the roll and the dashboard show them", async ({
+  page,
+  browser,
+}) => {
+  const names = [
+    await submitForm(browser, "Divisions", "A"),
+    await submitForm(browser, "Divisions", "B"),
+    await submitForm(browser, "Divisions", "C"),
+  ];
+  const teacher = `E2E ${RUN} Teacher`;
+  const division = `Division${RUN}`; // one long word: it must scroll inside its table, not widen the page at 375 px
+  page.on("dialog", (d) => d.accept()); // "Unlock this section?"
+
+  // the super admin keeps the class teachers (Masters → Staff members)
+  await signIn(page, "admin@raiz.test");
+  await page.goto("/masters/staff-members");
+  const lc = page.locator("section").filter({
+    has: page.getByRole("heading", { name: "Raiz Learning Centre · staff members" }),
+  });
+  await lc.getByRole("switch").click();
+  await lc.getByLabel("New staff member").fill(teacher);
+  await lc.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByTestId("staff-members-RLC")).toContainText(teacher);
+  await signOut(page);
+
+  // the officer approves the three; divisions are not theirs
+  await signIn(page, "officer.lc@raiz.test");
+  for (const name of names) {
+    await confirmFromList(page, name);
+    await page.getByRole("button", { name: "Approve" }).click();
+    await expect(page.getByTestId("review-status")).toHaveText("Approved");
+  }
+  expect((await page.goto("/divisions"))?.status()).toBe(404);
+  await signOut(page);
+
+  await signIn(page, "coordinator@raiz.test");
+  const [approvedBefore, enrolledBefore] = [await kpi(page, "kpi-approved"), await kpi(page, "kpi-enrolled")];
+  await page.getByRole("link", { name: "Divisions", exact: true }).click();
+  await page.getByLabel("Grade").selectOption({ label: "GRADE-3" });
+  await page.getByRole("button", { name: "Show" }).click();
+  await expect(page.getByTestId("divisions")).toContainText("GRADE-3 divisions");
+
+  const form = page.getByTestId("new-division");
+  await form.getByText("+ New division").click();
+  await form.getByLabel("Division").fill(division);
+  await form.getByLabel("Capacity").fill("25");
+  await form.getByLabel("Class teacher").selectOption({ label: teacher });
+  await form.getByRole("button", { name: "Create division" }).click();
+  await expect(form).toContainText(`Division ${division} created.`);
+  await page.getByRole("link", { name: `Open ${division}` }).click();
+
+  const queue = page.getByTestId("queue");
+  for (const name of names) await expect(queue).toContainText(name);
+  await page.getByLabel(`Select ${names[0]}`).check();
+  await page.getByLabel(`Select ${names[1]}`).check();
+  await queue.locator('select[name="divisionId"]').selectOption({ label: division });
+  await queue.getByRole("button", { name: "Allocate" }).click();
+  await expect(queue).toContainText(`Allocated 2 to ${division}.`);
+  await expect(queue).not.toContainText(names[0]);
+  await expect(queue).toContainText(names[2]); // the third stays Approved, waiting
+
+  const record = page.getByTestId("division-record");
+  await expect(record).toContainText(teacher);
+  await expect(record.getByTestId("capacity")).toHaveText("25 · 2 allocated");
+  const roll = page.getByTestId("roll");
+  await expect(roll).toContainText(names[0]);
+  await expect(roll).toContainText(names[1]);
+  await expect(roll).not.toContainText(names[2]);
+
+  // the division record sits behind the switch and relocks on save
+  await record.getByRole("switch").click();
+  await record.getByLabel("Capacity").fill("30");
+  await record.getByRole("button", { name: "Save" }).click();
+  await expect(record.getByTestId("capacity")).toHaveText("30 · 2 allocated");
+  await expect(record.getByRole("switch")).toHaveAttribute("aria-checked", "false");
+
+  await page.getByRole("button", { name: "Print class list" }).click();
+  await expect(page.locator("iframe#print-frame")).toHaveAttribute("src", /^\/print\/divisions\/[0-9a-f-]+$/);
+  const printed = page.frameLocator("iframe#print-frame").getByTestId("class-list");
+  await expect(printed).toContainText(division);
+  await expect(printed).toContainText(names[0]);
+
+  await page.setViewportSize({ width: 375, height: 800 });
+  await page.reload();
+  expect(await overflow(page)).toBeLessThanOrEqual(0);
+  await page.setViewportSize({ width: 1280, height: 800 });
+
+  await page.goto("/dashboard");
+  expect(await kpi(page, "kpi-enrolled")).toBe(enrolledBefore + 2);
+  expect(await kpi(page, "kpi-approved")).toBe(approvedBefore - 2);
+});

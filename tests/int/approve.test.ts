@@ -1,5 +1,5 @@
 import "./setup";
-import { and, eq, sql, type SQL } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { afterAll, describe, expect, it } from "vitest";
 import { db } from "@/lib/db/client";
 import { suggestAdmissionNo } from "@/lib/db/review";
@@ -16,9 +16,8 @@ import {
 } from "@/lib/db/schema";
 import { approveApplication, approveMany, type ApproveResult } from "@/lib/workflows/approve";
 import { saveOfficerDiscount } from "@/lib/workflows/fees";
-import { pgError } from "@/lib/workflows/form";
 import { confirmApplication, lockAdmissionNo, setSiblingVerdict } from "@/lib/workflows/review";
-import { code, fixtures, gradeId, OFFICER, OMAR, RLC, row, RZG, view, YEAR } from "./forms";
+import { broken, code, fixtures, gradeId, OFFICER, OMAR, RLC, row, RZG, view, waiterFor, YEAR } from "./forms";
 
 const TAG = `m5appr-${Date.now()}`;
 const f = fixtures(TAG);
@@ -47,32 +46,9 @@ const withPhoto = (id: string) =>
     .set({ photoPath: `applications/${id}/photo.jpg` })
     .where(eq(application.id, id));
 
-/**
- * The backend that waits for `lock` (a pg_locks condition), once one does; null if none does within the time. No
- * timer to guess: a workflow that skips the lock never shows up here, however slow the machine.
- */
-async function waiterFor(lock: SQL, ms = 10_000) {
-  for (const until = Date.now() + ms; Date.now() < until;) {
-    const [r] = await db().execute<{ pid: number }>(
-      sql`select pid from pg_locks where not granted and ${lock} limit 1`,
-    );
-    if (r) return r.pid;
-    await new Promise((res) => setTimeout(res, 20));
-  }
-  return null;
-}
 /** The transaction-level advisory lock `lockAdmissionNo` takes: its key's low 32 bits are the lock's objid. */
 const numberLock = (no: string) =>
   sql`locktype = 'advisory' and objid::bigint = (hashtext(${`admission_no:${no}`})::bigint & 4294967295)`;
-/** The constraint a write breaks, or "" when it succeeds. */
-const broken = async (write: Promise<unknown>) => {
-  try {
-    await write;
-    return "";
-  } catch (e) {
-    return pgError(e).constraint;
-  }
-};
 
 describe("approveApplication (data-model §6)", () => {
   it("creates the student, both guardians, the enrolment and a frozen plan; the form is Approved", async () => {

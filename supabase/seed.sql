@@ -138,3 +138,9 @@ from carried c
 join public.institution i on i.short_code = c.inst
 join public.institution_program ip on ip.institution_id = i.id
 join public.grade g on g.program_id = ip.program_id and g.name = c.grade;
+
+-- M7: class teachers are names without a login (requirements §5). Fictional, the first from the wireframe's screen 8.
+insert into public.staff_member (institution_id, full_name) values
+  ('22222222-2222-4222-8222-222222222222', 'Ms. Fathima Noor'),
+  ('22222222-2222-4222-8222-222222222222', 'Mr. Joseph Thomas'),
+  ('11111111-1111-4111-8111-111111111111', 'Ms. Sara Ali');

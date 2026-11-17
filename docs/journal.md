@@ -29,6 +29,9 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   `m5-fees-approve-backup`); the remaining steps are in `docs/status.md`.
 - **Branch**: `m5-fees-approve`, rebuilt from `main` at `ab28de5`: first the PR #7 records and cleanup, then the
   earlier M5 commits replayed on top (their status-only commit dropped).
+- **Commits**: `3ea2f72` records and cleanup after PR #7. `f3636d3`, `b6c0777`, `1572d0d`, `dfaff06` the earlier
+  build and its review fixes, replayed. The next commit runs those fixes against the database (migration order,
+  missing tests, deterministic lock tests).
 
 ### Remote work and independent review: PR #7, branch `remote-dev-review` (ADR-016)
 

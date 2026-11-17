@@ -318,7 +318,13 @@ describe("fee plan constraints (data-model §5)", () => {
       .insert(feePlan)
       .values({ institutionId: RLC, academicYearId: YEAR, gradeId: g7, admissionType: "new" })
       .returning();
-    const line = { feePlanId: p.id, label: "Tuition fee", chargeBasis: "termly" as const, amount: 6800 };
+    const line = {
+      feePlanId: p.id,
+      label: "Tuition fee",
+      chargeBasis: "termly" as const,
+      amount: 6800,
+      standardAmount: 6800,
+    };
     try {
       await expect(
         db()
@@ -346,7 +352,7 @@ describe("fee plan constraints (data-model §5)", () => {
       await expect(
         db()
           .insert(feePlanLine)
-          .values({ ...line, kind: "adhoc", chargeBasis: "termly" }),
+          .values({ ...line, kind: "adhoc", chargeBasis: "termly", standardAmount: null }),
       ).rejects.toSatisfy(constraint("fee_plan_line_termly"));
       const d = { feePlanId: p.id, name: "Sibling", createdBy: OFFICER };
       await db()

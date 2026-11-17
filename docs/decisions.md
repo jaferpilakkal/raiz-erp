@@ -395,7 +395,15 @@ treats a re-registration whose number belongs to a student who does not look lik
   active and older, the link tick, no fee structure) returns before the first write, so a refused approval leaves
   nothing behind; anything else that fails rolls the whole transaction back (tested by failure injection).
 - **Bulk approve is one transaction per form**, in admission-number order: a refusal stops only its own row, and each
-  transaction holds one form lock then one number lock, so concurrent approvals cannot deadlock.
+  transaction holds one form lock then one number lock, so concurrent approvals cannot deadlock. An error in one row
+  is reported for that row only; one request takes at most 100 forms.
+- **Approve checks what the page showed.** Screen 6 posts the plan's version and year total with Approve; a fee save
+  by someone else or a fee structure change since then is refused as `stale`, so the letter never prints figures the
+  officer did not see.
+- **A blank keeps the stored value on re-registration.** Linking refreshes the student and guardians from the form,
+  except fields the new form leaves blank (no photo or Emirates ID this year keeps last year's).
+- **Overrides survive Details changes.** A changed line is keyed by `tuition`, `transport` or its fee type, so a new
+  grade, admission type or area on Details reprices the rest of the plan and keeps the officer's amount.
 
 **Alternatives.** Creating the plan when the Fees tab is first opened (a write on a page read); materialising only the
 effective lines at approval (a second row shape and save path for frozen plans); refusing "Not this child?" (no way

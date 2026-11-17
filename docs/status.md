@@ -60,21 +60,15 @@ Phase 1 (Admission Portal). **M0–M4 and the remote-work setup (#7) merged; M5 
 - **M5 Fees, per-student changes, discounts, approve** (screen 6), branch `m5-fees-approve`. Scope: `docs/roadmap.md`
   M5. Built on 16 Nov by an earlier session and verified then (239 unit, 128 integration, 22 e2e, 375 px check, 22 of
   23 hand mutations caught, security review clean); an independent review's fixes are committed but not yet run.
-  Next, in order:
-  1. Reorder `supabase/migrations/20261116112825_m5_plan_integrity.sql`: its UNIQUE on fee_plan must come before
-     `enrolment_fee_plan_fk`. Then `pnpm db:reset`.
-  2. `tests/int/fees-actions.test.ts`: `approveAction` now needs `version` and `total`; post them, so the
-     coordinator and scope cases still reach `not_found`.
-  3. Tests still to add: a re-registration without a photo or Emirates ID keeps the stored ones; Approve refuses
-     `stale` when the plan version or year total changed; `aria-invalid` on a refused fee box in the e2e; the new
-     CHECKs and the plan FK; select-all on screen 4.
-  4. Make "approve waits for the number's lock" deterministic (poll `pg_locks` for a waiting advisory lock instead of
-     a timer); the same test for `confirmApplication`, and one for approve's `FOR UPDATE` on the form row.
-  5. Run every suite; `/code-review high` and `/security-review`; screen 6 in the browser at desktop and 375 px.
-  6. Record: ADR-017 additions (a blank keeps the stored value on re-registration; overrides survive grade, type and
-     area changes; Approve checks version and total; bulk cap 100); the roadmap M5 note; for M6, fee changes on the
-     Activity log; before `db:push`, production's `enrolment` must be empty (`fee_plan_id` is NOT NULL, no backfill).
-  7. Push, open the PR, run the Codex loop (`docs/workflow.md` §10), ask the owner to approve.
+  17 Nov: the review fixes now run: migration order fixed (`pnpm db:reset` clean, no schema drift), the missing tests
+  added (stale approve, blanks kept on re-registration, plan CHECKs and FK, marked fee box, select-all) and the lock
+  tests made deterministic (`pg_locks`; approve's number lock, confirm's number lock and approve's form-row lock each
+  fail a test when removed). Next, in order:
+  1. `pnpm e2e`; screen 6 in the browser at desktop and 375 px.
+  2. `/code-review high` and `/security-review`; fix findings with tests.
+  3. Record: the roadmap M5 note; for M6, fee changes on the Activity log; before `db:push`, production's `enrolment`
+     must be empty (`fee_plan_id` is NOT NULL, no backfill).
+  4. Push, open the PR, run the Codex loop (`docs/workflow.md` §10), ask the owner to approve.
 
 ## Next
 1. After M5: M6 Admission letter ∥ M7 Divisions (roadmap).

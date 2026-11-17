@@ -1,12 +1,14 @@
 import "./setup";
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq, sql, type SQL } from "drizzle-orm";
 import { afterAll, describe, expect, it } from "vitest";
 import { db } from "@/lib/db/client";
+import { suggestAdmissionNo } from "@/lib/db/review";
 import { application, enrolment, feePlan, feePlanLine, guardian, student, tuitionRate } from "@/lib/db/schema";
-import { approveApplication, approveMany } from "@/lib/workflows/approve";
+import { approveApplication, approveMany, type ApproveResult } from "@/lib/workflows/approve";
 import { saveOfficerDiscount } from "@/lib/workflows/fees";
+import { pgError } from "@/lib/workflows/form";
 import { confirmApplication, lockAdmissionNo, setSiblingVerdict } from "@/lib/workflows/review";
-import { code, fixtures, gradeId, OFFICER, OMAR, RLC, row, view, YEAR } from "./forms";
+import { code, fixtures, gradeId, OFFICER, OMAR, RLC, row, RZG, view, YEAR } from "./forms";
 
 const TAG = `m5appr-${Date.now()}`;
 const f = fixtures(TAG);
@@ -34,6 +36,33 @@ const withPhoto = (id: string) =>
     .update(application)
     .set({ photoPath: `applications/${id}/photo.jpg` })
     .where(eq(application.id, id));
+
+/**
+ * The backend that waits for `lock` (a pg_locks condition), once one does; null if none does within the time. No
+ * timer to guess: a workflow that skips the lock never shows up here, however slow the machine.
+ */
+async function waiterFor(lock: SQL, ms = 10_000) {
+  for (const until = Date.now() + ms; Date.now() < until;) {
+    const [r] = await db().execute<{ pid: number }>(
+      sql`select pid from pg_locks where not granted and ${lock} limit 1`,
+    );
+    if (r) return r.pid;
+    await new Promise((res) => setTimeout(res, 20));
+  }
+  return null;
+}
+/** The transaction-level advisory lock `lockAdmissionNo` takes: its key's low 32 bits are the lock's objid. */
+const numberLock = (no: string) =>
+  sql`locktype = 'advisory' and objid::bigint = (hashtext(${`admission_no:${no}`})::bigint & 4294967295)`;
+/** The constraint a write breaks, or "" when it succeeds. */
+const broken = async (write: Promise<unknown>) => {
+  try {
+    await write;
+    return "";
+  } catch (e) {
+    return pgError(e).constraint;
+  }
+};
 
 describe("approveApplication (data-model §6)", () => {
   it("creates the student, both guardians, the enrolment and a frozen plan; the form is Approved", async () => {
@@ -206,6 +235,74 @@ describe("approveApplication (data-model §6)", () => {
     expect(await enrolmentsOf(id)).toEqual([]);
   });
 
+  it("a re-registration keeps the photo, Emirates ID and parent details its new form leaves blank", async () => {
+    const pupil = await existingPupil({
+      fullName: `${TAG} Kept`,
+      dob: "2015-03-04",
+      photoPath: "applications/00000000-0000-4000-8000-000000000001/photo.jpg",
+      emiratesId: "784-2015-1234567-1",
+      emiratesIdValidTo: "2030-01-31",
+    });
+    await db()
+      .insert(guardian)
+      .values({ studentId: pupil.id, relation: "father", fullName: "Old Father", mobile: "+971501234567" });
+    const id = await f.submit({
+      admissionType: "re_registration",
+      claimedAdmissionNo: pupil.admissionNo,
+      studentName: `${TAG} Kept`,
+    });
+    await f.confirm(id, pupil.admissionNo);
+    const a = await row(id);
+    expect([a.photoPath, a.emiratesId, a.fatherMobile]).toEqual([null, null, null]);
+
+    expect(code(await approveApplication(OFFICER, id))).toBe("ok");
+    const [s] = await db().select().from(student).where(eq(student.id, pupil.id));
+    expect(s).toMatchObject({
+      photoPath: pupil.photoPath,
+      emiratesId: "784-2015-1234567-1",
+      emiratesIdValidTo: "2030-01-31",
+      mobile: "+971500000000", // given on the new form, so refreshed
+    });
+    const [father] = await db()
+      .select()
+      .from(guardian)
+      .where(and(eq(guardian.studentId, pupil.id), eq(guardian.relation, "father")));
+    expect(father).toMatchObject({ fullName: "Fictional Father", mobile: "+971501234567" });
+  });
+
+  it("Approve refuses fees that changed since the page showed them: another save, or a fee structure change", async () => {
+    const id = await f.submit();
+    await f.confirm(id);
+    const before = await view(id);
+    const shown = { version: 0, total: before.result!.totals.year };
+    expect(code(await saveOfficerDiscount(OFFICER, id, { version: 0, name: "Staff child", percent: 5, flat: 0 }))).toBe(
+      "ok",
+    );
+    expect(await approveApplication(OFFICER, id, { seen: shown })).toMatchObject({
+      ok: false,
+      error: { code: "stale" },
+    });
+
+    const v = await view(id);
+    const seen = { version: v.plan!.version, total: v.result!.totals.year };
+    const [rate] = await db()
+      .select()
+      .from(tuitionRate)
+      .where(and(eq(tuitionRate.institutionId, RLC), eq(tuitionRate.gradeId, (await row(id)).gradeId)));
+    await db()
+      .update(tuitionRate)
+      .set({ annualNew: rate.annualNew + 100 })
+      .where(eq(tuitionRate.id, rate.id));
+    try {
+      expect(code(await approveApplication(OFFICER, id, { seen }))).toBe("stale");
+    } finally {
+      await db().update(tuitionRate).set({ annualNew: rate.annualNew }).where(eq(tuitionRate.id, rate.id));
+    }
+    expect(await createdFrom(id)).toEqual([]);
+    expect((await row(id)).status).toBe("submitted");
+    expect(code(await approveApplication(OFFICER, id, { seen }))).toBe("ok");
+  });
+
   it("a grade without fees this year cannot be approved, and nothing is written", async () => {
     const g1 = await gradeId("GRADE-1");
     const [rate] = await db()
@@ -225,19 +322,49 @@ describe("approveApplication (data-model §6)", () => {
   });
 });
 
-describe("the admission number lock (ADR-015, M4 hand-over)", () => {
+describe("the form and number locks (ADR-015, M4 hand-over)", () => {
   it("approve waits for the number's lock before it creates a student", async () => {
     const id = await f.submit();
     const no = await f.confirm(id);
-    let settled = false;
-    let approval!: Promise<unknown>;
+    let approval!: Promise<ApproveResult>;
     await db().transaction(async (tx) => {
       await lockAdmissionNo(tx, no); // as a confirmation of the same number would
-      approval = approveApplication(OFFICER, id).finally(() => (settled = true));
-      await new Promise((r) => setTimeout(r, 750));
-      expect(settled).toBe(false);
+      approval = approveApplication(OFFICER, id);
+      expect(await waiterFor(numberLock(no))).not.toBeNull();
+      expect(await createdFrom(id)).toEqual([]);
     });
-    expect(code((await approval) as { ok: boolean })).toBe("ok");
+    expect(code(await approval)).toBe("ok");
+  });
+
+  it("confirm waits for the number's lock too", async () => {
+    const id = await f.submit();
+    const no = await suggestAdmissionNo(YEAR);
+    let confirmation!: Promise<string>;
+    await db().transaction(async (tx) => {
+      await lockAdmissionNo(tx, no); // as an approval of the same number would
+      confirmation = f.confirm(id, no);
+      expect(await waiterFor(numberLock(no))).not.toBeNull();
+    });
+    expect(await confirmation).toBe(no);
+  });
+
+  it("approve locks the form row first: it waits for another holder before it reads anything else", async () => {
+    const id = await f.submit();
+    await f.confirm(id);
+    let approval!: Promise<ApproveResult>;
+    await db().transaction(async (tx) => {
+      await tx.select().from(application).where(eq(application.id, id)).for("update");
+      const [{ x }] = await tx.execute<{ x: string }>(sql`select xid(pg_current_xact_id())::text as x`);
+      approval = approveApplication(OFFICER, id);
+      const pid = await waiterFor(sql`locktype = 'transactionid' and transactionid = ${x}::xid`);
+      expect(pid).not.toBeNull();
+      // without FOR UPDATE it would only block at its last write, after reading and writing students
+      const [{ n }] = await tx.execute<{ n: number }>(
+        sql`select count(*)::int as n from pg_locks where pid = ${pid} and relation = 'student'::regclass`,
+      );
+      expect(n).toBe(0);
+    });
+    expect(code(await approval)).toBe("ok");
   });
 
   it("concurrent confirm and approve of one number: exactly one form ends up holding it", async () => {
@@ -328,5 +455,42 @@ describe("audit", () => {
     expect(new Set(logged.map((l) => l.actor_user_id))).toEqual(new Set([OFFICER]));
     expect(await db().select().from(feePlanLine).where(eq(feePlanLine.feePlanId, e.feePlanId))).toHaveLength(4);
     expect((await db().select().from(feePlan).where(eq(feePlan.id, e.feePlanId)))[0].frozenAt).not.toBeNull();
+  });
+});
+
+describe("plan integrity in the database (data-model, ADR-017)", () => {
+  it("refuses a transport line without an area, a one-off with a standard amount, and another centre's plan", async () => {
+    const id = await f.submit();
+    await f.confirm(id);
+    expect(code(await approveApplication(OFFICER, id))).toBe("ok");
+    const [e] = await enrolmentsOf(id);
+    const line = { feePlanId: e.feePlanId, label: "Crafted", amount: 10 };
+    expect(
+      await broken(
+        db()
+          .insert(feePlanLine)
+          .values({ ...line, kind: "transport", chargeBasis: "monthly", standardAmount: 10 }),
+      ),
+    ).toBe("fee_plan_line_area");
+    expect(
+      await broken(
+        db()
+          .insert(feePlanLine)
+          .values({ ...line, kind: "adhoc", chargeBasis: "one_time", standardAmount: 10 }),
+      ),
+    ).toBe("fee_plan_line_standard");
+
+    // a plan of Raiz Global for this year: the enrolment (Raiz Learning Centre) may not point at it
+    const [other] = await db()
+      .insert(feePlan)
+      .values({ institutionId: RZG, academicYearId: YEAR, gradeId: e.gradeId, admissionType: "new" })
+      .returning();
+    try {
+      expect(await broken(db().update(enrolment).set({ feePlanId: other.id }).where(eq(enrolment.id, e.id)))).toBe(
+        "enrolment_fee_plan_fk",
+      );
+    } finally {
+      await db().delete(feePlan).where(eq(feePlan.id, other.id));
+    }
   });
 });

@@ -92,7 +92,7 @@ label is its name plus " fee" unless the name already ends in "fee" ("Books & ac
   `pickup_point`, `claimed_admission_no`, `sibling_claimed` bool, `sibling_claim_text`;
   officer columns: `admission_no` (confirmed number), `admission_date`, `sibling_verdict` enum (null, `verified`,
   `not_eligible`), `sibling_student_id` → student (nullable), `sibling_verified_by`, `sibling_verified_at`,
-  `fee_plan_id` → fee_plan (nullable until fees are first opened), `needs_info_note`, `rejection_reason`,
+  `fee_plan_id` → fee_plan (null until the first fee, discount or sibling change, or approval; ADR-017), `needs_info_note`, `rejection_reason`,
   `reviewed_by`, `decided_at`; `version` int (optimistic concurrency).
   Partial UNIQUE index on `admission_no` WHERE status IN (`submitted`, `needs_info`): two open forms cannot claim one
   number. Composite FKs as for division. Index on (institution_id, status, submitted_at).

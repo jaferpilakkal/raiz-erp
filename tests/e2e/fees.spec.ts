@@ -70,6 +70,8 @@ test("Continue opens the Fees tab; a fee and a discount change behind the switch
   await fees.getByRole("button", { name: "Save" }).click();
   await expect(fees.getByRole("alert")).toContainText("Whole dirhams only");
   await expect(fees.getByRole("alert")).toBeFocused();
+  await expect(fees.getByLabel("Books & activity fee amount")).toHaveAttribute("aria-invalid", "true");
+  await expect(fees.getByLabel("Uniform fee amount")).not.toHaveAttribute("aria-invalid");
   await expect(fees.getByRole("switch")).toHaveAttribute("aria-checked", "true");
   await fees.getByRole("button", { name: "Cancel" }).click();
 
@@ -118,7 +120,10 @@ test("bulk approve takes only confirmed forms without open flags", async ({ page
   const box = (n: string) => page.getByLabel(`Select ${n}`);
   await expect(box(unconfirmed)).toBeDisabled();
   await expect(box(noPhoto)).toBeDisabled(); // "Photo missing" is an open flag
-  for (const n of ready) await box(n).check();
+  // the header box ticks every row that can be approved, and only those
+  await page.getByLabel("Select every form that can be approved").check();
+  for (const n of ready) await expect(box(n)).toBeChecked();
+  for (const n of [unconfirmed, noPhoto]) await expect(box(n)).not.toBeChecked();
   await page.getByRole("button", { name: "Approve", exact: true }).click();
   await expect(page.getByRole("status").filter({ hasText: "Approved 2 of 2." })).toBeVisible();
   const table = page.getByTestId("submissions");

@@ -16,7 +16,7 @@ import {
   type AnyPgColumn,
 } from "drizzle-orm/pg-core";
 import { userProfile } from "./access";
-import { academicYear, area, feeType, grade, institution, institutionProgram } from "./masters";
+import { academicYear, area, division, feeType, grade, institution, institutionProgram } from "./masters";
 
 export const admissionType = pgEnum("admission_type", ["new", "re_registration"]);
 export const applicationStatus = pgEnum("application_status", ["submitted", "needs_info", "approved", "rejected"]);
@@ -173,7 +173,7 @@ export const guardian = pgTable(
   (t) => [unique("guardian_student_relation").on(t.studentId, t.relation)],
 );
 
-/** One academic year of a student: grade, institution, status, own fee plan. M7 adds the division. */
+/** One academic year of a student: grade, institution, status, own fee plan, and from allocation the division (M7). */
 export const enrolment = pgTable(
   "enrolment",
   {
@@ -204,10 +204,21 @@ export const enrolment = pgTable(
       .references(() => feePlan.id),
     approvedBy: uuid("approved_by").references(() => userProfile.userId),
     approvedAt: timestamp("approved_at", { withTimezone: true }),
+    /** Null until allocation (allocateDivision). */
+    divisionId: uuid("division_id"),
+    allocatedBy: uuid("allocated_by").references(() => userProfile.userId),
+    allocatedAt: timestamp("allocated_at", { withTimezone: true }),
     version: integer("version").notNull().default(1),
   },
   (t) => [
     unique("enrolment_student_year").on(t.studentId, t.academicYearId),
+    // a student sits only in a division of their own institution, year and grade (data-model §5.4)
+    foreignKey({
+      name: "enrolment_division_fk",
+      columns: [t.divisionId, t.institutionId, t.academicYearId, t.gradeId],
+      foreignColumns: [division.id, division.institutionId, division.academicYearId, division.gradeId],
+    }),
+    index("enrolment_division").on(t.divisionId),
     foreignKey({
       name: "enrolment_institution_program_fk",
       columns: [t.institutionId, t.programId],

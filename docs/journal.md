@@ -28,7 +28,10 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   data-model §3, §4, §6. The schema it needs is already in data-model §3 (`staff_member` and `division` exist since
   M2; the enrolment gains `division_id`, `allocated_by`, `allocated_at` and the composite FK to the division), so no
   schema question for the owner. ID and OT cards stay in M8.
-- **Commits**: the first commit holds the M6 post-merge records, the status and the plan.
+- **Commits**: `c4da663` the M6 post-merge records, the status and the plan. Task 1 (schema): enrolment
+  `division_id`, `allocated_by`, `allocated_at`, FK `enrolment_division_fk` to the division's (id, institution, year,
+  grade), three fictional class teachers in the seed; an integration test refuses a division of another grade,
+  institution or year (it failed before the migration).
 
 ### M6 Admission letter, generated on approval: branch `claude/m6-admission-letter-cb5c14`
 

@@ -331,12 +331,15 @@ private on GitHub Free, so `main` cannot be protected (ADR-014).
   16 Nov 2026: 210 unit, 86 integration, 19 e2e, about 3 minutes). Work moves between PC and cloud through GitHub (commit and push
   first), "Continue in cloud" and `claude --teleport`; Remote Control drives a PC session from the phone while the PC
   is on. Procedure: `docs/workflow.md` §10.
-- **Same tools in the cloud.** A cloud session loads only what the repo carries (CLAUDE.md, `.claude/settings.json`
-  hooks, `.claude/skills/`, `.mcp.json`), not the owner's plugins, personal skills or hooks. The repo therefore
-  carries copies of the skills the workflow uses (sources and licences in `.claude/skills/README.md`), the context7
-  and Playwright MCP servers, and a SessionStart hook that, in cloud sessions only, installs dependencies, starts
-  Docker and loads the superpowers and ponytail rules. Locally nothing changes: the hook exits at once, personal skills win over
-  same-named copies, and `.claude/settings.local.json` (git-excluded) switches the repo's MCP servers off.
+- **Same tools in the cloud.** A cloud session loads what the repo carries (CLAUDE.md, `.claude/settings.json`
+  hooks, `.claude/skills/`, `.mcp.json`) and the owner's account-level plugins, but not personal skills or local
+  hooks. The account-level superpowers plugin loads there with its `superpowers:` prefix (checked 17 Nov 2026; the
+  repo's copies were removed then, since superpowers loaded twice). The repo therefore carries copies of the other
+  skills the workflow uses (ponytail, frontend-design, vercel-react-best-practices; sources and licences in
+  `.claude/skills/README.md`), the context7 and Playwright MCP servers, and a SessionStart hook that, in cloud
+  sessions only, installs dependencies, starts Docker and loads the ponytail rules. Locally nothing changes: the hook
+  exits at once, personal skills win over same-named copies, and `.claude/settings.local.json` (git-excluded)
+  switches the repo's MCP servers off.
 - **Independent review** is OpenAI Codex code review on GitHub through the owner's ChatGPT plan: automatic on PR
   open, again on each `@codex review` comment; it reports only P0/P1 findings, following AGENTS.md "Code Review
   Rules". `auto-merge.yml` now also requires that Codex finished reviewing the PR's head commit and posted no review

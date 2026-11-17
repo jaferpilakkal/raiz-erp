@@ -134,8 +134,10 @@ not updated.
 
 ## 10. Remote work and the review loop (ADR-016)
 **Cloud sessions** (claude.ai/code, the Code tab of the Claude app) start from a fresh clone of GitHub, in the cloud
-environment `raiz-erp`. The SessionStart hook installs dependencies, starts Docker and loads the superpowers and
-ponytail rules; the skills in `.claude/skills/` have no `superpowers:` / `frontend-design:` prefix there. Not available
+environment `raiz-erp` (choose it when starting the session; the Default environment blocks context7). The
+SessionStart hook installs dependencies, starts Docker and loads the ponytail rules. The superpowers skills come from
+the owner's account-level plugin, with the `superpowers:` prefix as locally; the copies in `.claude/skills/`
+(ponytail, frontend-design, vercel-react-best-practices) have no plugin prefix there. Not available
 in the cloud: the built-in browser pane (use Playwright, MCP or scripts); the Supabase, Vercel and Google connectors
 (denied by `.claude/settings.json`); the owner's auto-memory (the repo docs carry the context); `.env.local` (write it
 from `supabase status -o env` as CI's `e2e` job does). Node is 22 there and 24 in CI. `gh pr …` and `gh issue …` fail in cloud sessions (GraphQL is blocked); use

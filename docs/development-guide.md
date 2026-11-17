@@ -134,7 +134,7 @@ reviewer from another company finds no serious problem, and **you** approve.
 - **Connector / MCP server**: a plug that gives the agent a tool, such as a database, Google Sheets or a docs search.
   Risky connectors are blocked in the cloud.
 - **Skill**: a written method the agent follows, such as "write the test first" or "find the root cause before
-  fixing". Copies live in the repo so the cloud has the same ones as your PC.
+  fixing". Your account's plugins bring most of them to the cloud too; the repo carries copies of the rest.
 
 ---
 

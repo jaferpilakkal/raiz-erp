@@ -18,6 +18,18 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### M5 Fees, per-student changes, discounts, approve: branch `m5-fees-approve`
+
+- **Asked** (17 Nov 2026): the owner said "start m5 … end to end": from a new branch to a merged PR, following
+  `docs/workflow.md`, with a first commit for the records and cleanup left over from PR #7.
+- **Plan**: roadmap § M5 and the "For M5" list in the M4 notes. An earlier session had already built M5 on a local
+  branch of this name (16 Nov, cut from `cb4bebf`, never pushed): schema, `approveApplication`, screen 6 and bulk
+  approve, verified at 239 unit, 128 integration and 22 e2e tests, then an independent review whose fixes were
+  committed but not yet run. That work is kept (old tip `2e4831d`, saved as the local branch
+  `m5-fees-approve-backup`); the remaining steps are in `docs/status.md`.
+- **Branch**: `m5-fees-approve`, rebuilt from `main` at `ab28de5`: first the PR #7 records and cleanup, then the
+  earlier M5 commits replayed on top (their status-only commit dropped).
+
 ### Remote work and independent review: PR #7, branch `remote-dev-review` (ADR-016)
 
 - **Asked** (15 Nov 2026): keep working while the PC is off, from the phone, with the same context and skills; an
@@ -28,8 +40,9 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   journal and `docs/development-guide.md`.
 - **Branch**: `remote-dev-review`, cut from `main` at `cb4bebf`.
 - **Commits**: `d689a90` the setup (skill copies, cloud hook, `.mcp.json`, Codex gate, pre-push hook, `main-guard`,
-  docs). `d4c6517` review round 1 fixes and the cloud check's fixes. `2018d34` the round 2 fix. The next commit holds
-  the round 3 fix, this journal, the guide and the handover rules.
+  docs). `d4c6517` review round 1 fixes and the cloud check's fixes. `2018d34` the round 2 fix. `3c0b752` (the
+  final commit) the round 3 fix, this journal, the guide and the handover rules; it also gave the decompression-bomb
+  photo test a 30 s budget (building its 81-megapixel fixture takes seconds on a busy machine).
 - **PR**: [jaferpilakkal/raiz-erp#7](https://github.com/jaferpilakkal/raiz-erp/pull/7), opened 16 Nov.
 - **CI**: `check` and `e2e` green on `d689a90` and later commits; `main-guard` skipped on PRs, as designed.
 - **Cloud check** (16 Nov, results as a comment on #7): in the `raiz-erp` cloud environment, on this branch, 210
@@ -42,14 +55,20 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
     `2018d34`: only while `main` has no gate does an approved PR run its own copy.
   - Round 3 on `2018d34`: one P1. The pre-push hook had no test. Fixed in the next commit with
     `scripts/__tests__/pre-push.test.ts` (a scratch remote; a mutation that disables the hook fails two tests).
-  - Round 4: requested. This is beyond the three-round limit, so any new finding goes to the owner.
-- **Approved**: pending. Approve only after Codex passes: until this PR merges, the old Auto-merge on `main` does not
-  wait for Codex.
-- **Merged**: pending.
-- **After merge**: a new cloud session started on `main` should confirm, without manual steps, that the hook ran
-  (Docker up, rules loaded), that the skills and the context7 and Playwright tools are present, and that the
-  Supabase, Vercel and Google connectors are denied. Then a throwaway PR with a deliberate bug proves the whole loop:
-  Codex finds it, Auto-fix repairs it, the gate turns green. Close that PR without merging.
+  - Round 4 on `3c0b752` (17 Nov): clean ("Didn't find any major issues").
+- **Approved**: 17 Nov 2026, 08:22 UTC (label `approved`, after Codex passed).
+- **Merged**: 17 Nov 2026 as `ab28de5`; CI on `main` (dispatched after the merge) green. A one-off race: the old
+  Auto-merge on `main`, run by CI's completion, merged the PR while the new label-triggered run hit "Merge already in
+  progress" and failed. Since M5's first commit the merge step succeeds when the PR is already merged.
+- **After merge** (17 Nov, comment "Post-merge cloud check" on #7): a fresh cloud session on `main` loaded the hook,
+  Docker, dependencies, git hooks, skills and Playwright by itself and had no Supabase, Vercel or Google tools.
+  context7 failed to connect because the session ran in the Default environment, not `raiz-erp`. Superpowers loaded
+  twice (repo hook and the owner's account-level plugin); M5's first commit removed the repo copies. The loop test,
+  [jaferpilakkal/raiz-erp#8](https://github.com/jaferpilakkal/raiz-erp/pull/8): Codex flagged a planted P1 (fee
+  text with fils) at PR open in about 1.4 min; the fix was re-reviewed clean in about 1.5 min; CI and the gate were
+  green, Auto-merge refused without `approved`, and the PR was closed without merging. Open owner items: start cloud
+  sessions in the `raiz-erp` environment, and set `raiz-erp` to Limited plus the three domains in
+  `docs/workflow.md` §10 (it is Unrestricted).
 
 ### M4 Review and verify: PR #6, branch `m4-review-verify`
 

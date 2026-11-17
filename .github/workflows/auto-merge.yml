@@ -80,6 +80,13 @@ jobs:
           done
           [ "$gate" = "green" ] || { echo "Gate is $gate; not merging. A later CI run or Codex review retries."; exit 0; }
 
-          gh pr merge "$PR" --merge
+          if ! gh pr merge "$PR" --merge; then
+            # A concurrent run merged it first ("Merge already in progress"); that run starts CI on main.
+            for _ in $(seq 6); do
+              [ "$(gh pr view "$PR" --json state --jq .state)" = MERGED ] && exit 0
+              sleep 5
+            done
+            exit 1
+          fi
           # A merge made with GITHUB_TOKEN triggers no push workflows, so run CI on main explicitly.
           gh workflow run ci.yml --ref main

@@ -42,7 +42,13 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   (`lib/workflows/students.ts`): re-encoded as at submission, stored as `students/<id>/photo-<12 hex>.jpg`, then
   every document of the student refreshed with reason `photo`. Integration: ID card and letter v2 `photo`, the OT card
   unchanged, v1 kept, the same photo again writes nothing, a non-image and an unknown student refused. Hand mutation:
-  without the refresh the photo test fails.
+  without the refresh the photo test fails. `553e09b` task 3. Task 4: the card template (CR80, 85.6 × 54 mm, 2 × 4 on
+  A4 with dashed cut lines, a placeholder box without a photo), `cardsPdf` (refuses a template it has no renderer
+  for), `readDivisionCards` (`document.read` in the division's institution; the current version of each Enrolled
+  student's card in roll order) and `GET /api/divisions/[id]/cards/[kind]`. Unit: 18, 8 and 9 cards give 3, 1 and 2
+  pages. Integration: roll order, a newer version replaces the old on the sheet, staff of the centre and the super
+  admin read it, another centre, an inactive user, a bad or unknown id read nothing. A sample sheet of each kind was
+  rasterised and checked by eye; the photo and QR were then enlarged to fill the card.
 
 ### M7 Divisions, allocation, class teacher: branch `claude/m7-divisions-allocation-b6bd88`
 

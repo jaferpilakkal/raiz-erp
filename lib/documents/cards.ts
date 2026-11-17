@@ -57,6 +57,6 @@ export function buildOtCard(f: CardFacts): CardSnapshot {
   };
 }
 
-/** The QR image: the admission number only (requirements §4.9). 256 px is sharp at the printed 20 mm. */
+/** The QR image: the admission number only (requirements §4.9). 256 px is sharp at the printed 23 mm. */
 export const qrPng = (payload: string) =>
   QRCode.toBuffer(payload, { type: "png", margin: 1, width: 256, errorCorrectionLevel: "M" });

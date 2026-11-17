@@ -1,5 +1,5 @@
-import { and, asc, desc, eq } from "drizzle-orm";
-import type { CardFacts } from "@/lib/documents/cards";
+import { and, asc, desc, eq, sql } from "drizzle-orm";
+import type { CardFacts, CardSnapshot } from "@/lib/documents/cards";
 import type { LetterFacts } from "@/lib/documents/letter";
 import { computeFeePlan } from "@/lib/fees";
 import { db, type Db, type Tx } from "./client";
@@ -133,4 +133,31 @@ export async function documentWithScope(id: string) {
     .innerJoin(enrolment, eq(enrolment.id, document.enrolmentId))
     .where(eq(document.id, id));
   return d ?? null;
+}
+
+/**
+ * A division's sheet of one kind of card: the current version for every Enrolled student, in roll order (alphabetical,
+ * as screen 8's roll). Null for an unknown division; the caller checks `document.read` against `institutionId`.
+ */
+export async function divisionCards(divisionId: string, kind: "id_card" | "ot_card") {
+  const [d] = await db()
+    .select({ institutionId: division.institutionId, name: division.name })
+    .from(division)
+    .where(eq(division.id, divisionId));
+  if (!d) return null;
+  const cards = await db()
+    .select({ snapshot: document.snapshot, templateVersion: document.templateVersion })
+    .from(document)
+    .innerJoin(enrolment, eq(enrolment.id, document.enrolmentId))
+    .innerJoin(student, eq(student.id, enrolment.studentId))
+    .where(
+      and(
+        eq(enrolment.divisionId, divisionId),
+        eq(enrolment.status, "enrolled"),
+        eq(document.kind, kind),
+        sql`${document.version} = (select max(d.version) from document d where d.enrolment_id = ${document.enrolmentId} and d.kind = ${document.kind})`,
+      ),
+    )
+    .orderBy(asc(student.fullName), asc(student.admissionNo));
+  return { ...d, cards: cards.map((c) => ({ ...c, snapshot: c.snapshot as CardSnapshot })) };
 }

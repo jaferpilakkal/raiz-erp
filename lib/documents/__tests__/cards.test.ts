@@ -2,6 +2,7 @@ import jsQR from "jsqr";
 import sharp from "sharp";
 import { describe, expect, it } from "vitest";
 import { buildIdCard, buildOtCard, qrPng, type CardFacts } from "../cards";
+import { renderCardsPdf } from "../pdf/cards";
 
 // Wireframe screen 9 (fictional): Aisha, GRADE-7 · 7-A at Raiz Learning Centre.
 const facts = (over: Partial<CardFacts> = {}): CardFacts => ({
@@ -72,5 +73,24 @@ describe("QR (requirements §4.9: the admission number only)", () => {
       .raw()
       .toBuffer({ resolveWithObject: true });
     expect(jsQR(new Uint8ClampedArray(data), info.width, info.height)?.data).toBe(no);
+  });
+});
+
+describe("the print sheet: A4, 8 cards per page (requirements §4.9)", () => {
+  const pages = (pdf: Buffer) => pdf.toString("latin1").match(/\/Type\s*\/Page\b/g)?.length ?? 0;
+  it.each([
+    [18, 3],
+    [8, 1],
+    [9, 2],
+  ])("%i cards → %i pages", async (n, expected) => {
+    const qr = await qrPng("RZ-2024-118");
+    const cards = Array.from({ length: n }, (_, i) => ({
+      snap: buildIdCard(facts({ studentName: `Pupil ${i + 1}`, photoPath: null })),
+      photo: null,
+      qr,
+    }));
+    const pdf = await renderCardsPdf(cards, "ID cards 7-A");
+    expect(pdf.subarray(0, 5).toString()).toBe("%PDF-");
+    expect(pages(pdf)).toBe(expected);
   });
 });

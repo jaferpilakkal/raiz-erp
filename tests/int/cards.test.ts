@@ -5,13 +5,15 @@ import { afterAll, describe, expect, it, vi } from "vitest";
 import { db } from "@/lib/db/client";
 import { withActor } from "@/lib/db/with-actor";
 import { division, document, enrolment, grade, student } from "@/lib/db/schema";
+import type { Role } from "@/lib/authz";
 import type { CardSnapshot } from "@/lib/documents/cards";
+import { cardsPdf, readDivisionCards } from "@/lib/documents/read";
 import { refreshDocuments } from "@/lib/documents/refresh";
 import { approveApplication } from "@/lib/workflows/approve";
 import { allocateDivision } from "@/lib/workflows/divisions";
 import { saveGrades } from "@/lib/workflows/masters";
 import { saveStudentPhoto } from "@/lib/workflows/students";
-import { fixtures, gradeId, JUNIOR, OFFICER, RLC, YEAR } from "./forms";
+import { fixtures, gradeId, JUNIOR, OFFICER, RLC, RZG, YEAR } from "./forms";
 
 // Storage in memory: CI's check job has no Storage key; the real private bucket is exercised by e2e.
 const { storage } = vi.hoisted(() => ({ storage: new Map<string, Buffer>() }));
@@ -21,6 +23,10 @@ vi.mock("@/lib/auth/supabase", async (real) => ({
     storage: {
       from: (bucket: string) => ({
         upload: async (path: string, body: Buffer) => (storage.set(`${bucket}/${path}`, body), { error: null }),
+        download: async (path: string) => {
+          const b = storage.get(`${bucket}/${path}`);
+          return b ? { data: new Blob([new Uint8Array(b)]), error: null } : { data: null, error: new Error("none") };
+        },
       }),
     },
   }),
@@ -67,8 +73,8 @@ async function newDivision() {
 }
 
 /** A form submitted, confirmed and approved: its enrolment is Approved, with letter v1 and no cards yet. */
-async function approvedEnrolment() {
-  const id = await f.submit();
+async function approvedEnrolment(over: Record<string, unknown> = {}) {
+  const id = await f.submit(over);
   const no = await f.confirm(id);
   const r = await approveApplication(OFFICER, id);
   if (!r.ok) throw new Error(r.error.message);
@@ -221,5 +227,58 @@ describe("the photo arrives (requirements §4.9; the upload control comes with M
       ok: false,
       error: { code: "not_found" },
     });
+  });
+});
+
+describe("printing a division's cards (screen 9): document.read in its institution, roll order, current versions", () => {
+  const staff = (role: Role, institutionIds: string[], isActive = true) => ({
+    id: OFFICER,
+    role,
+    isActive,
+    institutionIds,
+  });
+
+  it("gives the centre's staff and the super admin each student's current card in roll order; others nothing", async () => {
+    const [zed, amy, max] = [
+      await approvedEnrolment({ studentName: `${TAG} Zed` }),
+      await approvedEnrolment({ studentName: `${TAG} Amy` }),
+      await approvedEnrolment({ studentName: `${TAG} Max` }),
+    ];
+    const d = await newDivision();
+    await allocateDivision(COORD, { divisionId: d.id, enrolment: [zed.id, amy.id, max.id] });
+    await saveStudentPhoto(
+      ADMIN,
+      max.studentId,
+      await sharp({ create: { width: 30, height: 36, channels: 3, background: "#789" } })
+        .png()
+        .toBuffer(),
+    );
+
+    const sheet = await readDivisionCards(staff("academic_coordinator", [RLC]), d.id, "id_card");
+    expect(sheet?.name).toBe(d.name);
+    expect(sheet?.cards.map((c) => c.snapshot.rows[0].value)).toEqual([`${TAG} Amy`, `${TAG} Max`, `${TAG} Zed`]);
+    expect(sheet?.cards.map((c) => c.snapshot.photo === null)).toEqual([true, false, true]); // Max's v2, not v1
+    expect((await readDivisionCards(staff("academic_coordinator", [RLC]), d.id, "ot_card"))?.cards).toHaveLength(3);
+
+    const read = async (u: ReturnType<typeof staff>, id = d.id) =>
+      (await readDivisionCards(u, id, "id_card"))?.cards.length ?? null;
+    expect(await read(staff("admission_officer", [RLC]))).toBe(3);
+    expect(await read(staff("super_admin", []))).toBe(3);
+    expect(await read(staff("academic_coordinator", [RZG]))).toBeNull();
+    expect(await read(staff("admission_officer", [RZG]))).toBeNull();
+    expect(await read(staff("academic_coordinator", [RLC], false))).toBeNull();
+    expect(await read(staff("super_admin", []), "not-a-uuid")).toBeNull();
+    expect(await read(staff("super_admin", []), crypto.randomUUID())).toBeNull();
+
+    const pdf = await cardsPdf(sheet!.cards, "ID cards");
+    expect(pdf.subarray(0, 5).toString()).toBe("%PDF-");
+    expect(pdf.toString("latin1").match(/\/Type\s*\/Page\b/g)).toHaveLength(1);
+  });
+
+  it("renders a card only with the template it was made with", async () => {
+    const snapshot = { header: "x", rows: [], qr: "RZ-2024-118", footer: "y" };
+    await expect(cardsPdf([{ snapshot, templateVersion: "card-0" }], "x")).rejects.toThrow(
+      "No renderer for template card-0",
+    );
   });
 });

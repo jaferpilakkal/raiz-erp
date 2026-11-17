@@ -18,6 +18,16 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### M6 Admission letter, generated on approval: branch `claude/m6-admission-letter-cb5c14`
+
+- **Asked** (17 Nov 2026): the owner said "Start m6 and finish end to end in new session": from a new branch to a
+  merged PR, following `docs/workflow.md`, with a first commit for the M5 post-merge records and three small process
+  fixes (switching to the cloud mid-task, e2e on its own port, a "try the app yourself" section for the owner).
+- **Branch**: `claude/m6-admission-letter-cb5c14`, in its own worktree so the owner's checkout stays on `main`; cut
+  from `main` at `b67de73`.
+- **Commits**: the first holds the M5 records, the "Switching mid-task" rules (`docs/workflow.md` §10,
+  `docs/development-guide.md` §5), e2e on port 3100 and the guide's "Try the app yourself" section.
+
 ### M5 Fees, per-student changes, discounts, approve: branch `m5-fees-approve`
 
 - **Asked** (17 Nov 2026): the owner said "start m5 … end to end": from a new branch to a merged PR, following
@@ -61,7 +71,13 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
     brought to the owner (`docs/workflow.md` §10), who said to continue (17 Nov). CI was green on `3a04639` by then.
     Fixed in the next commit: `freezePlan` takes the input approval checked; an integration test raises the tuition
     from a trigger inside the approval, between check and freeze, and the frozen plan still matches what was shown.
-  - Round 4: requested; past the three-round limit, so any new finding goes to the owner.
+  - Round 4 on `f1281e8` (17 Nov, 12:41 UTC): clean ("Didn't find any major issues"). CI `check` and `e2e` green on
+    `f1281e8`.
+- **Approved**: 17 Nov 2026, 14:59 UTC (the owner added the label `approved`).
+- **Merged**: 17 Nov 2026, 14:59 UTC, by the Auto-merge workflow, as `b67de73`. CI on `main` (dispatched after the
+  merge): `check` and `e2e` green; `main-guard` skipped, as designed (no push event), and no "Direct push to main"
+  issue opened.
+- **After merge**: nothing pending; M6 started from `b67de73` (next entry).
 
 ### Remote work and independent review: PR #7, branch `remote-dev-review` (ADR-016)
 

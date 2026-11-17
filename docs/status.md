@@ -3,7 +3,7 @@
 _Last updated: 17 Nov 2026. Keep this file short; it is read at the start of every session._
 
 ## Phase
-Phase 1 (Admission Portal). **M0–M4 and the remote-work setup (#7) merged; M5 Fees and approve in review.**
+Phase 1 (Admission Portal). **M0–M5 and the remote-work setup (#7) merged; M6 Admission letter in progress.**
 
 ## Done
 - Wireframe v1.0 final (11 Nov 2026), client-agreed decision log on screen 13.
@@ -56,16 +56,20 @@ Phase 1 (Admission Portal). **M0–M4 and the remote-work setup (#7) merged; M5 
   [jaferpilakkal/raiz-erp#7](https://github.com/jaferpilakkal/raiz-erp/pull/7) (merge commit `ab28de5`) on 17 Nov
   2026; CI on `main` green. A post-merge cloud check and a planted-bug PR (#8, closed) proved the loop (journal).
 
+- **M5 Fees, per-student changes, discounts, approve** (16–17 Nov 2026, branch `m5-fees-approve`): screen 6 (fee
+  list behind the switch, + Add fee, discounts, yearly table), `approveApplication` / bulk approve creating student,
+  guardians, enrolment and a frozen plan in one transaction (ADR-017). Verified: 254 unit, 133 integration, 22 e2e,
+  screen 6 at desktop and 375 px; four Codex rounds, the last clean. Merged as
+  [jaferpilakkal/raiz-erp#9](https://github.com/jaferpilakkal/raiz-erp/pull/9) (merge commit `b67de73`) on 17 Nov
+  2026; CI on `main` green. Details in the roadmap "M5" note and the journal.
+
 ## In progress
-- **M5 Fees, per-student changes, discounts, approve** (screen 6), branch `m5-fees-approve`, PR to open on 17 Nov.
-  Built on 16 Nov by an earlier session; on 17 Nov its review fixes were run, the missing tests added, the lock tests
-  made deterministic, and `/code-review high` and `/security-review` findings fixed. Verified locally: lint,
-  typecheck, 254 unit, 133 integration, 22 e2e, `pnpm db:reset` clean, screen 6 at desktop and 375 px. Details in the
-  roadmap "M5" note and the journal. Next: the Codex review loop (`docs/workflow.md` §10, three rounds at most), then
-  the owner's approval (label `approved`).
+- **M6 Admission letter, generated on approval** (screen 7), branch `claude/m6-admission-letter-cb5c14` (worktree
+  `.claude/worktrees/m6-admission-letter-cb5c14`). Next step: write the M6 plan (roadmap § M6), then build it
+  test-first.
 
 ## Next
-1. After M5: M6 Admission letter ∥ M7 Divisions (roadmap).
+1. M7 Divisions (can run beside M6; roadmap).
 2. At go-live (M9): the production fee structure is entered through the masters screens or a one-off data migration;
    `supabase/seed.sql` is local only. Decide at M9.
 

@@ -149,6 +149,15 @@ away: Remote Control drives the PC session from the phone. Whoever stops updates
 One place at a time: a branch is worked on either on the PC or in the cloud, never both at once. The side that starts
 pulls first; if both sides committed, `git pull --rebase` and settle any conflict before doing anything else.
 
+**Switching mid-task.** Switch at a green point: finish the current small step so the pre-commit checks pass. Before
+switching, update `docs/status.md` ("In progress": the branch and the exact next step) and the change's journal entry,
+then commit and push. Then "Continue in cloud": the cloud session takes the branch and a summary of the conversation,
+and its first step is to read the status and the journal. If the owner must switch while tests are red, a
+work-in-progress commit that skips the hooks (`--no-verify`) is allowed only when the owner says so explicitly; the
+next session fixes it first, and such a commit never goes into an open PR (finish and push the fix before the PR, or
+before the next push to an open one). Coming back to the PC: teleport, or a new session that reads the status and the
+journal.
+
 **Review loop.** Codex reviews when a PR opens. Then, on its findings or a red check (turn on Auto-fix for the PR so
 these arrive by themselves): fix the root cause, push, and comment `@codex review` (Codex does not re-review pushes
 by itself): `gh api repos/jaferpilakkal/raiz-erp/issues/<n>/comments -f body='@codex review'`. A finding you judge

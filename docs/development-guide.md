@@ -244,6 +244,13 @@ never changed directly. Then the next change starts again at step 1.
   journal. The side that starts pulls first. Work on one branch in one place at a time.
 - **Moving a conversation**: "Continue in cloud" (PC to cloud) carries a summary of the conversation. Teleport (cloud
   to PC) carries the whole conversation. The files carry everything else.
+- **Switching mid-task**: switch at a green point, when the current small step is finished and the pre-commit checks
+  pass. Before you switch, the agent updates the status ("In progress": the branch and the exact next step) and the
+  journal, then commits and pushes. Then press "Continue in cloud": the cloud session gets the branch and a summary of
+  the conversation, and starts by reading the status and the journal. If you must switch while tests are failing, say
+  so plainly; only then may the agent make a work-in-progress commit that skips the checks. The next session fixes it
+  first, and such a commit never goes into an open pull request. Back at the PC: teleport, or start a new session
+  that reads the status and the journal.
 
 ---
 
@@ -307,3 +314,36 @@ PR #7 set up this very process. It went through every step above:
 8. **Approval, merge, and the after-merge checks**: in progress.
 
 The full trail is the first entry in `docs/journal.md`.
+
+---
+
+## 10. Try the app yourself
+
+Everything runs on your PC, with fictional data only. In a terminal, in `C:\Users\jafer\Client Projects\raiz-erp`
+(on `main`, or on the branch you want to try):
+
+1. Start **Docker Desktop** and wait until it says it is running. Then start the local database:
+   `pnpm exec supabase start`.
+2. `pnpm db:reset` gives you the latest tables and the sample data (both institutions, the fee structure, a few
+   pupils, five staff accounts). It wipes only the local database on your PC, never anything online.
+3. `pnpm dev`, then open http://localhost:3000. `/apply` is the parent form (no sign-in); `/login` is for staff.
+   (The first time, `pnpm install` comes before this, and the agent creates the git-ignored `.env.local` file.)
+4. Staff accounts: `admin@raiz.test` (super admin), `officer@raiz.test` (Raiz Global), `officer.lc@raiz.test` (Raiz
+   Learning Centre), `officer.both@raiz.test` (both) and `coordinator@raiz.test`. The password is in
+   `supabase/seed.sql`.
+
+A short tour:
+
+- `/apply`: fill the form for the sample pupil Aisha Rahman (born 14 May 2014) at Raiz Learning Centre, GRADE-7,
+  re-registration, admission number `RZ-2024-118`, with an elder sibling. Note the reference it shows.
+- Sign in as `officer.lc@raiz.test`. The form is on the dashboard: **Review** it. Confirm grade, type, admission
+  number and date, then **Continue to fees**. Search the sibling (`Omar`) and mark it Verified.
+- **Fees** tab: switch the 🔒 on, change the uniform to 0, add an officer discount ("Staff child", 5%, AED 100), save.
+  Then **Approve**.
+- **Letter** tab: the admission letter appeared by itself as v1. Download the PDF or print it. Then go back to Fees,
+  switch the 🔒 on, change the books fee and save: the Letter tab now shows v2, and v1 is still in the history.
+- As `admin@raiz.test`: **Masters** → institutions, where the logo and letterhead are set (they print on the letter).
+
+One caveat: while a coding session runs the integration tests, the shared local database is reset under you, so
+your sample data changes and you may have to sign in again. The automated browser tests use their own port (3100),
+so they never touch your `pnpm dev` on 3000.

@@ -68,6 +68,15 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
     user's scope, raw SQL takes only columns and bound parameters, no unsafe HTML.
 - **Switched to the cloud** (18 Nov 2026, owner's request) at a green point after task 7: tree clean, `273f14e`
   pushed, status names task 8 as the next step.
+- **Verified** (18 Nov, cloud session, from `2e3461d`): `.env.local` written from `supabase status -o env` as CI's
+  `e2e` job does; after a clean `pnpm db:reset`: `pnpm db:generate` reports no change, 277 unit, 168 integration, 26
+  e2e (all specs; reset again before e2e). The cloud's pre-installed Chromium is older than the repo's Playwright
+  1.65, so e2e ran through a local wrapper config that only sets `launchOptions.executablePath` (not committed).
+  Screen 8 as `coordinator@raiz.test` at desktop width and 375 px: at 375 px the boxes ran 22 px into the right
+  margin, and an unbreakable division name ("Sunflowerdivision") widened the page to 419 px. Cause: the grid boxes
+  kept `min-width: auto`, so their tables' `overflow-x-auto` never scrolled. Fixed in this commit with `min-w-0` on
+  the screen's boxes; the e2e now names its division `Division<run>`, one long word, and its overflow check failed
+  on the old build (48 px) and passes on the fix. Screenshots on the `pr-assets` branch under `m7/` (never merged).
 
 ### M6 Admission letter, generated on approval: branch `claude/m6-admission-letter-cb5c14`
 

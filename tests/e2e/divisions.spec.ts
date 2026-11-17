@@ -17,7 +17,7 @@ test("a coordinator creates a division, allocates two of three; the roll and the
     await submitForm(browser, "Divisions", "C"),
   ];
   const teacher = `E2E ${RUN} Teacher`;
-  const division = `3-${RUN}`;
+  const division = `Division${RUN}`; // one long word: it must scroll inside its table, not widen the page at 375 px
   page.on("dialog", (d) => d.accept()); // "Unlock this section?"
 
   // the super admin keeps the class teachers (Masters → Staff members)

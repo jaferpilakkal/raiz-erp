@@ -271,3 +271,23 @@ Start with **M1 (fee engine)** in the same breath as **M0 (skeleton)**:
   client's own ADMISSION LETTER TEMPLATE file (built from wireframe screen 7). For M8: cards reuse `document`,
   `refreshDocuments` and the PDF route; a student photo change must give the letter a new version too (the photo path
   is in the snapshot, its bytes are not).
+- **M7** (17–18 Nov 2026, branch `claude/m7-divisions-allocation-b6bd88`; built on the PC, verified and shipped from a
+  cloud session): done means met locally. Allocating two of three selected students sets both Enrolled with the
+  division and leaves the third Approved; over capacity returns a warning and still allocates; a stale, unknown,
+  other-grade or empty selection writes nothing (integration). The composite FK `enrolment_division_fk` refuses a
+  division of another grade, institution or year (integration, failed before the migration). A Raiz Global
+  coordinator neither lists nor allocates into Raiz LC divisions; an officer gets 404 on `/divisions` and `not_found`
+  from the actions (integration + e2e). Both locks are shown by tests: removing the division lock or the enrolment
+  lock fails one. Dashboard counters, the Approved / Enrolled tabs, the Status column and the CSV follow the
+  enrolment once allocated (`listStatus`). Masters → Staff members keeps the class teachers (super admin; add,
+  rename, switch off, never delete). Screen 8 at desktop width and 375 px: an unbreakable division name widened the
+  page past 375 px (the grid boxes could not shrink, so the tables never scrolled); fixed with `min-w-0`, and the e2e
+  now names its division with one long word so its overflow check catches it. Totals: 277 unit, 168 integration,
+  26 e2e. Reviews: `/code-review high` (five fixed, one accepted: the class teacher's centre is checked in the
+  workflow, not by a composite FK) and `/security-review` (nothing at confidence 8 or more); details in the journal.
+  Deviations from the wireframe: the academic year is the current one, shown as a badge as drawn, not a picker;
+  "Move selected to" names no count. Not done here: the ID and OT cards, "Print cards" and the "ID card and OT card
+  generated" line of the On Allocate box (M8; the roll's Cards column already shows Photo pending, and Generated
+  once an ID card document exists); roll names stay plain text until M9's students screen ("Opening a student shows
+  their details"). For M8: generate both cards in the allocation transaction (`allocateDivision` already locks the
+  division and the enrolments) and add "Print cards" beside "Print class list".

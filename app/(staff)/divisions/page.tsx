@@ -21,7 +21,8 @@ const tag = (tone: "g" | "y", text: string) => (
   </span>
 );
 const Box = ({ title, children, testId }: { title: ReactNode; children: ReactNode; testId?: string }) => (
-  <section className="rounded border p-4" data-testid={testId}>
+  // min-w-0: a grid item grows to its table's widest word unless told it may shrink, so the table could not scroll
+  <section className="min-w-0 rounded border p-4" data-testid={testId}>
     <h2 className="mb-3 font-medium">{title}</h2>
     {children}
   </section>

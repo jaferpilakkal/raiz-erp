@@ -65,8 +65,9 @@ Phase 1 (Admission Portal). **M0–M5 and the remote-work setup (#7) merged; M6 
 
 ## In progress
 - **M6 Admission letter, generated on approval** (screen 7), branch `claude/m6-admission-letter-cb5c14` (worktree
-  `.claude/worktrees/m6-admission-letter-cb5c14`). Next step: write the M6 plan (roadmap § M6), then build it
-  test-first.
+  `.claude/worktrees/m6-admission-letter-cb5c14`), plan `docs/plans/M6.md`. Built, reviewed (`/code-review high`,
+  `/security-review`) and fixed. Next unticked task: 9, verify and record (full suites after `pnpm db:reset`), then
+  10, the PR and the Codex loop.
 
 ## Next
 1. M7 Divisions (can run beside M6; roadmap).

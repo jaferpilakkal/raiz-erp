@@ -1,3 +1,4 @@
+import { randomBytes } from "node:crypto";
 import sharp from "sharp";
 import { describe, expect, it } from "vitest";
 import { MAX_PHOTO_BYTES, processAsset } from "../photo";
@@ -15,6 +16,16 @@ describe("processAsset: logo and letterhead (standards §1.5)", () => {
     expect([meta.width, meta.height]).toEqual([2000, 400]);
     expect(meta.hasAlpha).toBe(true);
   });
+
+  it("a photographic image just under 2 MB still fits the bucket's 2 MB limit after re-encoding", async () => {
+    const noise = randomBytes(1200 * 800 * 3); // the worst case for compression: a plain PNG of it is about 2.8 MB
+    const jpeg = await sharp(noise, { raw: { width: 1200, height: 800, channels: 3 } })
+      .jpeg({ quality: 95 })
+      .toBuffer();
+    expect(jpeg.length).toBeLessThanOrEqual(MAX_PHOTO_BYTES);
+    const r = await processAsset(jpeg);
+    expect(r.ok && r.png.length).toBeLessThanOrEqual(MAX_PHOTO_BYTES);
+  }, 30_000);
 
   it("strips metadata", async () => {
     const withExif = await img(80, 80)

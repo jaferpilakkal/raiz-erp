@@ -251,6 +251,17 @@ never changed directly. Then the next change starts again at step 1.
   so plainly; only then may the agent make a work-in-progress commit that skips the checks. The next session fixes it
   first, and such a commit never goes into an open pull request. Back at the PC: teleport, or start a new session
   that reads the status and the journal.
+- **Push after every commit**: the agent commits at each green step and pushes it straight away, and keeps the plan
+  in the repo (`docs/plans/M<n>.md`, ticked task by task), so a cloud session can carry on from GitHub alone if the PC
+  dies. The robot checks (CI) run for pull requests and `main` only; before a pull request exists, only the checks on
+  the PC run.
+- **If the PC goes off unexpectedly**: on the phone, open the Claude app → Code, start a new session on `raiz-erp` in
+  the `raiz-erp` environment, and say: "The PC session on M<n> stopped unexpectedly. Read docs/status.md, the journal
+  and docs/plans/M<n>.md, switch to the branch, check the last commit is green, and continue from the first unticked
+  task."
+- **Back on the PC after that**: stop the old session on the PC before it carries on (if the PC was only asleep, it
+  may wake up and continue). Ask the agent to check the old copy for unsaved leftovers, compare them with what the
+  cloud did, and keep or drop them. Git refuses to push from an out-of-date copy, so nothing is overwritten silently.
 
 ---
 

@@ -84,6 +84,7 @@ Playwright · GitHub Actions · Vercel. Region: Supabase `ap-south-1` (Mumbai), 
 | Security, coding, testing, review standards; definition of done | `docs/standards.md` |
 | How to work here; tools, skills, agents, handover | `docs/workflow.md` |
 | Milestones, order, acceptance criteria | `docs/roadmap.md` |
+| The plan of the milestone in progress: one checkbox per task with its check, ticked as it lands | `docs/plans/M<n>.md` |
 | Done / in progress / next / pending decisions | `docs/status.md` |
 | How each change went from request to merge (plan, commits, PR, CI, reviews, merge) | `docs/journal.md` |
 | The development process explained for a beginner, with every term | `docs/development-guide.md` |

@@ -22,16 +22,20 @@ export async function letterFacts(exec: Db | Tx, enrolmentId: string): Promise<L
     s.areaId ? exec.select({ name: area.name }).from(area).where(eq(area.id, s.areaId)) : Promise.resolve([]),
     exec.select().from(guardian).where(eq(guardian.studentId, s.id)),
   ]);
-  const p = await loadPlan(exec, {
-    feePlanId: e.feePlanId,
-    institutionId: e.institutionId,
-    academicYearId: e.academicYearId,
-    gradeId: e.gradeId,
-    admissionType: e.admissionType ?? "new",
-    transportOptIn: e.transportOptIn,
-    areaId: s.areaId ?? "",
-  });
-  if (!p.input) throw new Error("letterFacts: the enrolment's plan cannot be priced");
+  const p = await loadPlan(
+    exec,
+    {
+      feePlanId: e.feePlanId,
+      institutionId: e.institutionId,
+      academicYearId: e.academicYearId,
+      gradeId: e.gradeId,
+      admissionType: e.admissionType ?? "new",
+      transportOptIn: e.transportOptIn,
+      areaId: s.areaId ?? "",
+    },
+    { structure: false }, // approved: the frozen plan alone (ADR-006)
+  );
+  if (!p.input || !p.plan?.frozenAt) throw new Error("letterFacts: the enrolment's plan is not frozen");
   return {
     yearLabel: year.label,
     institution: { name: i.name, address: i.address, logoPath: i.logoPath, letterheadPath: i.letterheadPath },

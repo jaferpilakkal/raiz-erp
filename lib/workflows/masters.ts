@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { and, eq, inArray, max, ne } from "drizzle-orm";
 import { supabaseAdmin } from "@/lib/auth/supabase";
-import type { Tx } from "@/lib/db/client";
+import { db, type Tx } from "@/lib/db/client";
 import {
   academicYear,
   area,
@@ -210,6 +210,8 @@ export async function saveInstitution(
   files: InstitutionFiles = {},
 ): Promise<MasterResult> {
   const { id, programs, ...fields } = institutionInput.parse(input);
+  if (id && !(await db().select({ id: institution.id }).from(institution).where(eq(institution.id, id))).length)
+    return fail("not_found", "That institution no longer exists. Reload the page.");
   const institutionId = id ?? crypto.randomUUID();
   const paths: { logoPath?: string; letterheadPath?: string } = {};
   for (const kind of ["logo", "letterhead"] as const) {

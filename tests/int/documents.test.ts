@@ -398,3 +398,26 @@ describe("one refresh per enrolment at a time", () => {
     expect((await letters(id)).map((d) => d.version)).toEqual([1, 2]);
   });
 });
+
+describe("review fixes (code review, 17 Nov)", () => {
+  it("an institution id that does not exist is refused before any image is stored", async () => {
+    const png = await sharp({ create: { width: 40, height: 40, channels: 3, background: "#123" } })
+      .png()
+      .toBuffer();
+    const before = storage.size;
+    const ghost = crypto.randomUUID();
+    expect(
+      await saveInstitution(ADMIN, { id: ghost, name: "Ghost", shortCode: "GHST", programs: [] }, { logo: png }),
+    ).toEqual({
+      ok: false,
+      error: { code: "not_found", message: "That institution no longer exists. Reload the page." },
+    });
+    expect(storage.size).toBe(before);
+  });
+
+  it("a version is rendered only with the template it was made with", async () => {
+    const [v1] = await letters(lcLetter);
+    await expect(letterPdf(snap(v1), "letter-0")).rejects.toThrow(/No renderer for template letter-0/);
+    expect((await letterPdf(snap(v1), v1.template)).subarray(0, 5).toString()).toBe("%PDF-");
+  });
+});

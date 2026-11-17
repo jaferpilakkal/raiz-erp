@@ -3,7 +3,7 @@ import { z } from "zod";
 import { supabaseAdmin } from "@/lib/auth/supabase";
 import { authorize, type AuthUser } from "@/lib/authz";
 import { documentWithScope } from "@/lib/db/documents";
-import type { LetterSnapshot } from "./letter";
+import { LETTER_TEMPLATE, type LetterSnapshot } from "./letter";
 import { renderLetterPdf } from "./pdf/letter";
 
 /** The document if this user may read it (`document.read` in its enrolment's institution); null for any refusal. */
@@ -28,7 +28,9 @@ export async function signedUrl(bucket: "photos" | "institution-assets", path: s
   return data?.signedUrl ?? null;
 }
 
-export async function letterPdf(snap: LetterSnapshot) {
+export async function letterPdf(snap: LetterSnapshot, templateVersion = LETTER_TEMPLATE) {
+  // a layout change keeps the old template for old versions (ADR-008); until one exists, refuse to guess
+  if (templateVersion !== LETTER_TEMPLATE) throw new Error(`No renderer for template ${templateVersion}`);
   const [letterhead, logo, photo] = await Promise.all([
     image("institution-assets", snap.institution.letterhead),
     image("institution-assets", snap.institution.logo),

@@ -33,8 +33,14 @@ export async function processPhoto(input: Buffer): Promise<PhotoResult> {
 }
 
 export type AssetResult = { ok: true; png: Buffer } | { ok: false; reason: "too_large" | "not_an_image" };
-/** An institution's logo or letterhead: a PNG ≤ 2000 px (PNG keeps a logo's transparency; SVG never passes the sniff). */
+/**
+ * An institution's logo or letterhead: a PNG ≤ 2000 px (PNG keeps a logo's transparency; SVG never passes the sniff).
+ * A 256-colour palette keeps it small, so it fits the bucket's 2 MB limit like the upload did.
+ */
 export async function processAsset(input: Buffer): Promise<AssetResult> {
-  const r = await reencode(input, (s) => s.resize(2000, 2000, { fit: "inside", withoutEnlargement: true }).png());
+  const r = await reencode(input, (s) =>
+    s.resize(2000, 2000, { fit: "inside", withoutEnlargement: true }).png({ palette: true, compressionLevel: 9 }),
+  );
+  if (r.ok && r.data.length > MAX_PHOTO_BYTES) return { ok: false, reason: "too_large" };
   return r.ok ? { ok: true, png: r.data } : r;
 }

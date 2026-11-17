@@ -71,13 +71,13 @@ export function LetterView({ snap, urls }: { snap: LetterSnapshot; urls: LetterU
       ))}
 
       <Sec title="Fee particulars" />
-      <div className="grid gap-x-2 sm:grid-cols-2">
+      <div className="grid items-start gap-x-2 sm:grid-cols-2">
         <div className="grid grid-cols-[8rem_1fr] items-center gap-x-2 gap-y-1 sm:grid-cols-[9rem_1fr]">
           {fees.left.map((r) => (
             <Pair key={r.label} r={r} />
           ))}
         </div>
-        <div className="grid grid-cols-[8rem_1fr] items-center gap-x-2 gap-y-1 self-start">
+        <div className="grid grid-cols-[8rem_1fr] items-center gap-x-2 gap-y-1">
           {fees.right.map((r) => (
             <Pair key={r.label} r={r} strong={r.label === "Total fee"} />
           ))}

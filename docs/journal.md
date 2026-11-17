@@ -36,7 +36,21 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   saves and masters saves, the PDF route, the Letter tab, logo and letterhead upload, the Activity log entries.
 - **Verified so far** (17 Nov): 271 unit, 147 integration, e2e `letter` (2) and `masters` (4); seven hand mutations
   (no letter at approval, no refresh on a fee save, no enrolment lock, no `authorize` on read, no refresh on a grade
-  rename or an institution save, a version on every refresh) each fail a test.
+  rename or an institution save, a version on every refresh) each fail a test. The enrolment-lock mutation first
+  survived (a document insert's FK check already waits on a `FOR UPDATE` holder); the test now holds `NO KEY UPDATE`.
+- **Review** (Claude, before the PR):
+  - `/code-review high`: seven findings, all fixed with a test. A photographic logo or letterhead re-encoded to PNG
+    could pass 2 MB and be refused by the bucket (now a 256-colour PNG, checked against the limit); the letter loaded
+    the live fee structure for a frozen plan (skipped); the Letter tab of a form approved before M6 was a 404 (now a
+    note); the snapshot held the address and logo also when a letterhead replaces them (spurious versions); a crafted
+    institution id stored images for no record (refused first); old versions would render with a newer template
+    (refused until one exists); Print had no test (e2e now checks its frame).
+  - `/security-review`: nothing at confidence 8 or more. Noted: masters pages check access in their layout only
+    (pre-existing since M2); the institutions page, which now signs image URLs, checks it itself as well.
+- **Process change** (17 Nov, owner-approved through the session that started this one): push after every commit;
+  the plan in the repo as `docs/plans/M6.md`, ticked task by task; CI's `push` trigger only for `main` (a branch runs
+  CI through its PR, once per push); "Switching mid-task" gains the push rule and the unplanned-stop steps
+  (`docs/workflow.md` §2 and §10, `docs/development-guide.md` §5, CLAUDE.md doc map).
 
 ### M5 Fees, per-student changes, discounts, approve: branch `m5-fees-approve`
 

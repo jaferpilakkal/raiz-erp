@@ -1,4 +1,3 @@
-import { notFound } from "next/navigation";
 import { LetterView } from "@/components/LetterView";
 import { PrintButton } from "@/components/PrintButton";
 import { lettersOf } from "@/lib/db/documents";
@@ -16,7 +15,17 @@ export default async function LetterPage({ params }: { params: Promise<{ id: str
   const { id } = await params;
   const { review: r } = await loadReview(id);
   const versions = await lettersOf(r.id);
-  if (!versions.length) notFound(); // a form that is not approved has no letter yet (its tab is not a link)
+  if (!versions.length)
+    return (
+      <div className="grid gap-4">
+        <ReviewHeader review={r} />
+        <p className="rounded border p-4 text-sm" data-testid="no-letter">
+          {r.status === "approved"
+            ? "This form was approved before admission letters were generated, so it has no letter."
+            : "The admission letter is generated when the form is approved."}
+        </p>
+      </div>
+    );
   const [cur] = versions;
   const snap = cur.snapshot as LetterSnapshot;
   const [letterhead, logo, photo] = await Promise.all([

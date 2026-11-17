@@ -1,8 +1,11 @@
 import { asc } from "drizzle-orm";
 import Link from "next/link";
+import { notFound } from "next/navigation";
 import { Field, inputClass } from "@/components/Field";
 import { LockSection } from "@/components/LockSection";
 import { saveInstitutionAction } from "@/lib/actions/masters";
+import { requireUser } from "@/lib/auth";
+import { authorize } from "@/lib/authz";
 import { db } from "@/lib/db/client";
 import { institution, institutionProgram, program } from "@/lib/db/schema";
 import { signedUrl } from "@/lib/documents/read";
@@ -17,6 +20,8 @@ const Asset = ({ url, alt }: { url: string | null; alt: string }) =>
   );
 
 export default async function InstitutionsPage({ searchParams }: { searchParams: Promise<{ id?: string }> }) {
+  // the layout checks too, but a layout can be skipped on client navigation; this page now signs image URLs
+  if (!authorize(await requireUser(), "masters.manage").ok) notFound();
   const { id } = await searchParams;
   const [insts, programs, links] = await Promise.all([
     db().select().from(institution).orderBy(asc(institution.name)),

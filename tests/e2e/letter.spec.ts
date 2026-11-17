@@ -39,6 +39,8 @@ test("Approve generates letter v1; a fee change behind the switch makes v2 and k
       .subarray(0, 5)
       .toString(),
   ).toBe("%PDF-");
+  await page.getByRole("button", { name: "Print" }).click(); // the browser's print dialog opens on the frame
+  await expect(page.locator("iframe#print-frame")).toHaveAttribute("src", /^\/api\/documents\/[0-9a-f-]+$/);
   v1Url = new URL(
     (await page.getByRole("link", { name: "Download PDF", exact: true }).getAttribute("href"))!,
     page.url(),

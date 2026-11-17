@@ -78,12 +78,15 @@ export function buildLetterSnapshot(f: LetterFacts): LetterSnapshot {
   const t = f.transport;
   return {
     title: `ADMISSION FORM ${f.yearLabel}`,
-    institution: {
-      name: f.institution.name,
-      address: plain(f.institution.address),
-      letterhead: f.institution.letterheadPath,
-      logo: f.institution.logoPath,
-    },
+    // a letterhead replaces the printed logo, name and address; the name stays for the PDF's metadata
+    institution: f.institution.letterheadPath
+      ? { name: f.institution.name, address: "", letterhead: f.institution.letterheadPath, logo: null }
+      : {
+          name: f.institution.name,
+          address: plain(f.institution.address),
+          letterhead: null,
+          logo: f.institution.logoPath,
+        },
     photo: s.photoPath,
     sections: [
       {

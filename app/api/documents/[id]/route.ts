@@ -13,7 +13,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
   const doc = await readDocument(user, (await params).id);
   if (!doc || doc.kind !== "admission_letter") return new NextResponse(null, { status: 404 });
   const snap = doc.snapshot as LetterSnapshot;
-  const pdf = await letterPdf(snap);
+  const pdf = await letterPdf(snap, doc.templateVersion);
   const disposition = req.nextUrl.searchParams.has("download") ? "attachment" : "inline";
   return new NextResponse(new Uint8Array(pdf), {
     headers: {

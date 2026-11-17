@@ -66,11 +66,19 @@ describe("buildLetterSnapshot (wireframe screen 7, requirements §4.7)", () => {
 
   it("prints the year, institution header, photo and the template's sections in order", () => {
     expect(s.title).toBe("ADMISSION FORM 2027-2028");
+    // the letterhead replaces logo, name and address on the page, so they are not part of what it prints
     expect(s.institution).toEqual({
       name: "Raiz Learning Centre",
-      address: "Example Avenue, Abu Dhabi",
+      address: "",
       letterhead: "institutions/x/letterhead-abc.png",
       logo: null,
+    });
+    const plainHead = { ...facts().institution, letterheadPath: null, logoPath: "institutions/x/logo-abc.png" };
+    expect(buildLetterSnapshot(facts({ institution: plainHead })).institution).toEqual({
+      name: "Raiz Learning Centre",
+      address: "Example Avenue, Abu Dhabi",
+      letterhead: null,
+      logo: "institutions/x/logo-abc.png",
     });
     expect(s.photo).toBe("applications/a/photo.jpg");
     expect(s.sections.map((x) => x.title)).toEqual([
@@ -194,6 +202,11 @@ describe("contentHash: a new version only when a printed detail changes", () => 
       { yearLabel: "2028-2029" },
     ];
     for (const over of changed) expect(contentHash(buildLetterSnapshot(facts(over)))).not.toBe(h);
+  });
+
+  it("with a letterhead, the address and logo (not printed) do not move it", () => {
+    const other = { ...facts().institution, address: "Elsewhere", logoPath: "institutions/x/logo-new.png" };
+    expect(contentHash(buildLetterSnapshot(facts({ institution: other })))).toBe(h);
   });
 
   it("the fee plan's arithmetic that does not reach the letter does not move it", () => {

@@ -1,7 +1,10 @@
 name: CI
 
 on:
+  # Branches run CI through their PR only (one run per push, not two); before a PR exists only the local pre-commit
+  # checks run. Pushes to main still run, so main-guard can report one that bypassed the PR flow (ADR-016).
   push:
+    branches: [main]
   pull_request:
   workflow_dispatch: # Auto-merge runs CI on main after it merges
 

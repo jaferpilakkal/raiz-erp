@@ -18,6 +18,68 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### M8 ID card and OT card, generated on allocation: branch `claude/great-gauss-t1apje`
+
+- **Asked** (18 Nov 2026): after M7's merge the owner said "Start with m8 when usage limit resets after finishing
+  m7": M8 end to end, from a new branch to a merged PR, following `docs/workflow.md`, with a first commit for the M7
+  post-merge records.
+- **Branch**: `claude/great-gauss-t1apje` (the cloud session's branch), cut from `main` at `c992644` after CI on
+  `main` for it was green.
+- **Plan** (18 Nov): `docs/plans/M8.md`, from roadmap § M8, requirements §4.9, wireframe screen 9, data-model §3 and
+  §6, and the M6 hand-over (cards reuse `document` and `refreshDocuments`; a photo change gives the letter a new
+  version too). No schema change. Two questions went to the owner, each with a recommendation, and the owner took
+  both: no staff photo upload is drawn, so M8 builds the photo workflow and M9's student record brings the upload
+  control; `jsqr` may be added as a dev-only dependency to decode the QR in a test (`docs/architecture.md` §13).
+- **Commits**: `974c9ac` the M7 post-merge records, the status, this plan and entry, and `jsqr` on the allowed list.
+  `15c183f` task 1: `buildIdCard`, `buildOtCard` and `qrPng` with 6 unit tests, the QR decoded by `jsqr`; `qrcode`
+  has no types, so `types/qrcode.d.ts` declares the one call used. Task 2: `refreshDocuments` writes the cards once
+  the enrolment has a division (v1 `allocation`), the letter only at approval or once it exists;
+  `refreshLetters` became `refreshDocumentsIn` (any document); `allocateDivision` refreshes each student in id order
+  in its transaction. Integration: both cards on allocation, a failure injected at the OT card's insert rolls the
+  allocation back, a grade rename gives each card v2 and keeps v1, a carried-over pupil gets no letter. An M6 test
+  that built last year's letter directly now passes reason `approval`. Hand mutation: without the allocation's
+  refresh three card tests fail. `c62b0b5` task 2. Task 3: `saveStudentPhoto`
+  (`lib/workflows/students.ts`): re-encoded as at submission, stored as `students/<id>/photo-<12 hex>.jpg`, then
+  every document of the student refreshed with reason `photo`. Integration: ID card and letter v2 `photo`, the OT card
+  unchanged, v1 kept, the same photo again writes nothing, a non-image and an unknown student refused. Hand mutation:
+  without the refresh the photo test fails. `553e09b` task 3. Task 4: the card template (CR80, 85.6 × 54 mm, 2 × 4 on
+  A4 with dashed cut lines, a placeholder box without a photo), `cardsPdf` (refuses a template it has no renderer
+  for), `readDivisionCards` (`document.read` in the division's institution; the current version of each Enrolled
+  student's card in roll order) and `GET /api/divisions/[id]/cards/[kind]`. Unit: 18, 8 and 9 cards give 3, 1 and 2
+  pages. Integration: roll order, a newer version replaces the old on the sheet, staff of the centre and the super
+  admin read it, another centre, an inactive user, a bad or unknown id read nothing. A sample sheet of each kind was
+  rasterised and checked by eye; the photo and QR were then enlarged to fill the card. `7d5326f` task 4. Task 5:
+  screen 9 at `/divisions/[id]/cards` (the first student's ID and OT card as HTML previews from the stored snapshots,
+  counts, "A4 · 8 per sheet", Print ID cards / Print OT cards, the "Kept current automatically" note); screen 8 gains
+  "Print cards" and its On Allocate box names the cards. E2e `cards`: allocate two (one with a photo), the roll shows
+  Photo pending, screen 9 previews the first on the roll with the placeholder and the QR, counts 2 / 2 / 1, both
+  Print buttons load a 200 PDF in the print frame, a bad kind 404, no session 401, a Raiz Global officer 404 on the
+  route and on screen 9, no overflow at 375 px. `663631f` task 5.
+- **Review** (Claude, before the PR):
+  - `/code-review high` on `663631f`: ten findings, two fixed. (8) The card preview truncated long values while the
+    PDF wraps them, so a long four-part name showed cut on screen 9: the preview wraps; an e2e check (no clipped name
+    at 375 px) failed on the old preview (11 px) and passes. (9) Screen 9 ran two independent reads one after the
+    other: they run together. Not changed: (1, 2) an enrolment with a division but no document gets no cards from a
+    refresh, or a first card marked `allocation` from another refresh; in production allocation needs approval,
+    which writes the letter, so it cannot occur. (3) Cards keep refreshing for an enrolment that is no longer
+    Enrolled: withdrawal arrives in M9, which decides it. (4) A new photo gives earlier years' documents a new
+    version: the rule M6 settled for re-registration (Codex round 1 on #10). (5) Officers may fetch the card PDFs
+    (`document.read`, as for letters) but not open screen 9 (`division.manage`): as designed. (6, 7) Allocation and a
+    re-registration rebuild the letter too: a few queries per student, and ADR-008 keeps one refresh, not a list of
+    which document prints what. (10) The photo save is audited `unlock`: M9's photo field sits behind the switch.
+  - Found while checking a long name on the PDF: react-pdf hyphenated "Abdulrahman" as "Abdul-rahman". Card values
+    now break only at spaces (`hyphenationCallback`), checked on a rasterised sample; the letter is unchanged.
+  - `/security-review`: nothing at confidence 8 or more. Checked: the print route (401, the `id`/`ot` allow-list,
+    one 404 for unknown, malformed and out-of-scope), the composite FK keeping every card of a division in its
+    institution, server-made photo paths only, no unsafe HTML, writes inside `withActor`. Noted for M9: its photo
+    action must authorize before calling `saveStudentPhoto`, which has no caller yet.
+- **Verified** (18 Nov, on `e5fe4d0`): `pnpm db:reset` clean, `pnpm db:generate` reports no change; 286 unit, 176
+  integration, 27 e2e (all specs, after a second reset; the local wrapper config that points Playwright at the
+  cloud's pre-installed Chromium, not committed). Screen 9 as `coordinator@raiz.test` at desktop width and 375 px
+  without horizontal overflow; the ID and OT sheets fetched from the print route (the photo from the real private
+  bucket, the placeholder for the student without one), rasterised, and both QR codes decoded with `jsqr` to the
+  admission numbers printed beside them. Screenshots and the two sheets on the `pr-assets` branch under `m8/`.
+
 ### M7 Divisions, allocation, class teacher: branch `claude/m7-divisions-allocation-b6bd88`
 
 - **Asked** (17 Nov 2026): the owner said "start with m7, if m6 is finished, in a new session": M7 end to end, from a
@@ -77,6 +139,15 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   kept `min-width: auto`, so their tables' `overflow-x-auto` never scrolled. Fixed in this commit with `min-w-0` on
   the screen's boxes; the e2e now names its division `Division<run>`, one long word, and its overflow check failed
   on the old build (48 px) and passes on the fix. Screenshots on the `pr-assets` branch under `m7/` (never merged).
+- **PR**: [jaferpilakkal/raiz-erp#11](https://github.com/jaferpilakkal/raiz-erp/pull/11), opened 17 Nov (20:56 UTC) on
+  `7f1ba22` through `gh api` (`gh pr` fails in cloud sessions); the session subscribed to its activity. CI `check`
+  and `e2e` green on `7f1ba22`.
+- **Review** (Codex): round 1 on `7f1ba22` clean (👍, no comments). No further round.
+- **Approved**: 17 Nov 2026 (about 21:05 UTC); the owner said "Yes. Proceed" to the summary, and the session added `approved`.
+- **Merged** (17 Nov 2026, 21:08 UTC): Auto-merge merged PR #11 as `c992644` (merge commit).
+- **After merge** (recorded at the start of M8): CI on `main` for `c992644` green (`check` and `e2e`; run
+  44176643998, started by Auto-merge); `main-guard` skipped as expected; no "Direct push to main" issue. Nothing from
+  this entry is left pending: tasks 9 and 10 of `docs/plans/M7.md` are ticked in M8's first commit.
 
 ### M6 Admission letter, generated on approval: branch `claude/m6-admission-letter-cb5c14`
 

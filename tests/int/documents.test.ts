@@ -470,7 +470,7 @@ describe("Codex round 1 on #10", () => {
           feePlanId: p.id,
         })
         .returning();
-      await refreshDocuments(tx, e.id);
+      await refreshDocuments(tx, e.id, "approval"); // letter v1 is born only at approval
       return { e, planId: p.id };
     });
     extraPlans.push(planId);

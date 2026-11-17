@@ -1,11 +1,14 @@
-import { and, asc, eq, isNull, sql } from "drizzle-orm";
+import { and, asc, countDistinct, eq, inArray, isNull, sql } from "drizzle-orm";
 import { visibleInstitutions } from "@/lib/auth/profile";
 import type { AuthUser } from "@/lib/authz";
+import type { CardSnapshot } from "@/lib/documents/cards";
 import { currentYear } from "./applications";
 import { db } from "./client";
+import { latestDocument } from "./documents";
 import {
   academicYear,
   division,
+  document,
   enrolment,
   grade,
   institution,
@@ -141,6 +144,7 @@ export async function classList(divisionId: string) {
       id: division.id,
       name: division.name,
       institutionId: division.institutionId,
+      gradeId: division.gradeId,
       institution: institution.name,
       year: academicYear.label,
       grade: grade.name,
@@ -153,4 +157,41 @@ export async function classList(divisionId: string) {
     .leftJoin(staffMember, eq(staffMember.id, division.classTeacherId))
     .where(eq(division.id, divisionId));
   return d ? { ...d, roll: await rollOf(d.id) } : null;
+}
+
+/**
+ * Screen 9: a division's cards. How many Enrolled students have each card, how many still wait for a photo, and the
+ * current cards of the first student on the roll as previews. Null when the division is unknown.
+ */
+export async function cardsScreen(divisionId: string) {
+  const [list, counts] = await Promise.all([
+    classList(divisionId),
+    db()
+      .select({ kind: document.kind, n: countDistinct(document.enrolmentId) })
+      .from(document)
+      .innerJoin(enrolment, eq(enrolment.id, document.enrolmentId))
+      .where(
+        and(
+          eq(enrolment.divisionId, divisionId),
+          eq(enrolment.status, "enrolled"),
+          inArray(document.kind, ["id_card", "ot_card"]),
+        ),
+      )
+      .groupBy(document.kind),
+  ]);
+  if (!list) return null;
+  const n = (kind: string) => counts.find((c) => c.kind === kind)?.n ?? 0;
+  const first = list.roll[0];
+  const [id, ot] = first
+    ? await Promise.all([
+        latestDocument(db(), first.enrolmentId, "id_card"),
+        latestDocument(db(), first.enrolmentId, "ot_card"),
+      ])
+    : [null, null];
+  return {
+    ...list,
+    generated: { id: n("id_card"), ot: n("ot_card") },
+    photoPending: list.roll.filter((r) => r.cards === "photo_pending").length,
+    preview: { id: (id?.snapshot ?? null) as CardSnapshot | null, ot: (ot?.snapshot ?? null) as CardSnapshot | null },
+  };
 }

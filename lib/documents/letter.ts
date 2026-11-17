@@ -138,8 +138,8 @@ export function buildLetterSnapshot(f: LetterFacts): LetterSnapshot {
   };
 }
 
-/** sha256 of the snapshot as built (key order is the builder's, so equal snapshots hash equally). */
-export const contentHash = (s: LetterSnapshot) => createHash("sha256").update(JSON.stringify(s)).digest("hex");
+/** sha256 of a snapshot as built (key order is the builder's, so equal snapshots hash equally); letters and cards alike. */
+export const contentHash = (s: object) => createHash("sha256").update(JSON.stringify(s)).digest("hex");
 
 /** The template's lines (PDF and Letter tab alike): two fields side by side, a wide field on its own. */
 export function layoutRows(rows: LetterRow[]): LetterRow[][] {

@@ -31,7 +31,8 @@ const one = (v: string | string[] | undefined) => (typeof v === "string" ? v : u
 
 /**
  * Screen 8, step 3 (academic coordinator): divisions of one grade in the current year, the approved students waiting
- * for one, and the division record with its roll. Allocating makes the students Enrolled; ID and OT cards are M8.
+ * for one, and the division record with its roll. Allocating makes the students Enrolled and writes their ID and OT
+ * cards (screen 9).
  */
 export default async function DivisionsPage({
   searchParams,
@@ -233,7 +234,7 @@ export default async function DivisionsPage({
                 <p className="mt-3 text-sm text-neutral-600">Create a division first.</p>
               )}
               <p className="mt-3 rounded bg-neutral-50 p-2 text-xs text-neutral-700">
-                <b>⚙ On Allocate:</b> status → Enrolled.
+                <b>⚙ On Allocate:</b> status → Enrolled · ID card and OT card generated for each student.
               </p>
             </Box>
 
@@ -312,12 +313,15 @@ export default async function DivisionsPage({
                       </tbody>
                     </table>
                   </div>
-                  <div className="mt-3">
+                  <div className="mt-3 flex flex-wrap gap-2">
                     <PrintButton
                       href={`/print/divisions/${d.id}`}
                       label="Print class list"
                       className="rounded border px-3 py-1 text-sm"
                     />
+                    <Link href={`/divisions/${d.id}/cards`} className="rounded border px-3 py-1 text-sm">
+                      Print cards
+                    </Link>
                   </div>
                 </Box>
               </div>

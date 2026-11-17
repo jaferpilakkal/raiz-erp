@@ -142,7 +142,8 @@ support packages `radix-ui`, `class-variance-authority`, `cn`, `tw-animate-css` 
 by `shadcn init -b radix` at M0), `lucide-react`, `@tanstack/react-table`, `@react-pdf/renderer`, `qrcode`, `sharp`, `date-fns` + `date-fns-tz`,
 `pino`, `@sentry/nextjs`. Dev: `typescript`, `eslint`, `eslint-config-next`, `prettier`, `vitest`,
 `@playwright/test`, `drizzle-kit`, `supabase` (CLI), `tsx`, `@vitest/coverage-v8` (M1: enforces 100% line coverage
-of `lib/fees` in `pnpm test`). Anything else needs a line here and a reason.
+of `lib/fees` in `pnpm test`), `jsqr` (M8, owner-approved: tests decode the cards' QR image back to the admission
+number; never shipped). Anything else needs a line here and a reason.
 
 ## 14. How later portals fit
 Each portal is a route group under `app/(staff)/` with its own `lib/workflows/<portal>` folder, sharing `lib/db`,

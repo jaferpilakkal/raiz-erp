@@ -47,6 +47,9 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
     (refused until one exists); Print had no test (e2e now checks its frame).
   - `/security-review`: nothing at confidence 8 or more. Noted: masters pages check access in their layout only
     (pre-existing since M2); the institutions page, which now signs image URLs, checks it itself as well.
+- **Verified** on `37b3579` (17 Nov): `pnpm db:reset` clean; 273 unit, 149 integration, 25 e2e; screens 7 and 10 and
+  the Activity log at desktop width, screen 7 at 375 px without horizontal overflow; the PDF checked by eye against
+  wireframe screen 7. Screenshots and a sample PDF on the `pr-assets` branch (never merged).
 - **Process change** (17 Nov, owner-approved through the session that started this one): push after every commit;
   the plan in the repo as `docs/plans/M6.md`, ticked task by task; CI's `push` trigger only for `main` (a branch runs
   CI through its PR, once per push); "Switching mid-task" gains the push rule and the unplanned-stop steps

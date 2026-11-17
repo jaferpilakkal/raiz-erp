@@ -62,6 +62,12 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
     files: shared from `tests/int/forms.ts`. Not changed (6): the class teacher's centre is checked in code, not by a
     composite FK, since that is a schema change data-model does not hold; every write to `division` goes through
     `lib/workflows/divisions.ts`.
+  - `/security-review` on `273f14e`: nothing at confidence 8 or more. Checked: every division action authorizes
+    against the stored division's institution (or the bound one for a new division), allocation refuses enrolments
+    of another centre before naming anyone, the screen read and the print route fall back to or 404 outside the
+    user's scope, raw SQL takes only columns and bound parameters, no unsafe HTML.
+- **Switched to the cloud** (18 Nov 2026, owner's request) at a green point after task 7: tree clean, `273f14e`
+  pushed, status names task 8 as the next step.
 
 ### M6 Admission letter, generated on approval: branch `claude/m6-admission-letter-cb5c14`
 

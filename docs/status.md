@@ -71,8 +71,11 @@ Phase 1 (Admission Portal). **M0–M6 and the remote-work setup (#7) merged; M7 
 
 ## In progress
 - **M7 Divisions, allocation, class teacher** (screen 8), branch `claude/m7-divisions-allocation-b6bd88` (worktree
-  `.claude/worktrees/m7-divisions-allocation-b6bd88`), plan `docs/plans/M7.md`. Tasks 1–6 (schema, staff members, divisions,
-  allocation, counters, screen 8) done. Next: task 7, `/code-review high` and `/security-review`.
+  `.claude/worktrees/m7-divisions-allocation-b6bd88` on the PC), plan `docs/plans/M7.md`. Tasks 1–7 done (schema,
+  staff members, divisions, allocation, counters, screen 8, reviews); every commit is pushed and green. Moved to a
+  cloud session on 18 Nov 2026. Next: task 8, verify and record: `pnpm db:reset`, `pnpm test`, `pnpm test:int`,
+  `pnpm e2e` (all specs), screenshots of screen 8 at desktop and 375 px (Playwright; no browser pane in the cloud),
+  then the roadmap "M7" note and data-model "Built in M7" lines. Then task 9, the PR.
 
 ## Next
 1. M8 ID card and OT card, generated on allocation (needs M7).

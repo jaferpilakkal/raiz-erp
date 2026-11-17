@@ -292,3 +292,24 @@ Start with **M1 (fee engine)** in the same breath as **M0 (skeleton)**:
   once an ID card document exists); roll names stay plain text until M9's students screen ("Opening a student shows
   their details"). For M8: generate both cards in the allocation transaction (`allocateDivision` already locks the
   division and the enrolments) and add "Print cards" beside "Print class list".
+- **M8** (18 Nov 2026, branch `claude/great-gauss-t1apje`, a cloud session): done means met locally. Both cards exist
+  the instant allocation commits: `allocateDivision` writes ID and OT card v1 (reason `allocation`) in its own
+  transaction, and a failure injected at the OT card's insert rolls the allocation back (integration). The QR decodes
+  to exactly the admission number: a unit test decodes `qrPng` with `jsqr`, and the QR codes on a sheet fetched from
+  the print route, rasterised, decoded to the numbers printed beside them. A student without a photo gets a card with
+  the placeholder, and `saveStudentPhoto` gives it v2 (reason `photo`), the letter v2 too, the OT card none, v1 kept
+  (integration). A sheet of 18 cards is 3 pages (unit, with 8 → 1 and 9 → 2). The OT card holds exactly student,
+  class, parent (the father, else the mother), area and the QR (unit). Masters renames give cards new versions too.
+  Screen 9 at `/divisions/[id]/cards`: the first student's cards as previews, the counts (generated, photo pending),
+  "A4 · 8 per sheet" and Print ID cards / Print OT cards (`GET /api/divisions/[id]/cards/[kind]`, `document.read` in
+  the division's institution); screen 8 gains "Print cards". E2e `cards`: previews, counts, both PDFs, 401 without a
+  session, 404 for a bad kind and for a Raiz Global officer, 375 px without overflow. Totals: 286 unit, 176
+  integration, 27 e2e. Owner decisions (18 Nov): the photo workflow now and its upload control with M9's student
+  record; `jsqr` as a dev-only dependency. Reviews: `/code-review high` (two fixed: the preview wraps long values as
+  the PDF does, screen 9's reads run together; eight recorded) and `/security-review` (nothing at confidence 8 or
+  more); card values no longer hyphenate on the PDF. Deviations from the wireframe: the previews are the first student
+  on the roll (the wireframe shows one card of each); "A4 · 8 per sheet" is plain text, as it is the only layout.
+  Not done: printing on the office printer with the client (roadmap risk: print at actual size, 100%, and check one
+  sheet against a real CR80 card). For M9: the student record's photo field calls `saveStudentPhoto` after
+  `authorize` against the student's institution; decide whether a withdrawn student's cards keep refreshing; a name,
+  parent or area change behind the switch refreshes the cards through `refreshDocuments`.

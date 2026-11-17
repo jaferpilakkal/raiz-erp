@@ -73,6 +73,12 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
     one 404 for unknown, malformed and out-of-scope), the composite FK keeping every card of a division in its
     institution, server-made photo paths only, no unsafe HTML, writes inside `withActor`. Noted for M9: its photo
     action must authorize before calling `saveStudentPhoto`, which has no caller yet.
+- **Verified** (18 Nov, on `e5fe4d0`): `pnpm db:reset` clean, `pnpm db:generate` reports no change; 286 unit, 176
+  integration, 27 e2e (all specs, after a second reset; the local wrapper config that points Playwright at the
+  cloud's pre-installed Chromium, not committed). Screen 9 as `coordinator@raiz.test` at desktop width and 375 px
+  without horizontal overflow; the ID and OT sheets fetched from the print route (the photo from the real private
+  bucket, the placeholder for the student without one), rasterised, and both QR codes decoded with `jsqr` to the
+  admission numbers printed beside them. Screenshots and the two sheets on the `pr-assets` branch under `m8/`.
 
 ### M7 Divisions, allocation, class teacher: branch `claude/m7-divisions-allocation-b6bd88`
 

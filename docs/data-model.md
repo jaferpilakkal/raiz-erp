@@ -184,6 +184,11 @@ within a grade and year ("7-a" is "7-A").
   the fee engine's letter lines unchanged (`lib/documents/letter.ts`). Logos and letterheads live in the private
   `institution-assets` bucket at `institutions/<id>/<logo|letterhead>-<12 hex of sha256>.png`, a new name per image,
   so an old version still prints its own letterhead.
+  Built in M8 (`lib/documents/cards.ts`): `id_card` and `ot_card` rows, template `card-1`. The ID card's snapshot holds
+  the header (institution · year), the photo path (null prints the placeholder), the rows Name, Admission no. and
+  Grade · division, the QR payload (the admission number) and the footer; the OT card's has no photo and the rows
+  Student, Class, Parent (the father, else the mother) and Area. Names as entered, not upper-cased. The QR is rendered
+  from the payload on every download, like the PDF.
 
 ## 4. State machines (enforced in `lib/workflows/transitions.ts`, tested exhaustively)
 ```
@@ -242,6 +247,12 @@ transaction (one enrolment per year, so nothing else can keep the student active
   print (institution record, program, grade and academic year names) refresh the letters in that scope
   (`refreshLetters`). A refresh locks the enrolment row, so two saves never write the same version. Details sections
   close once a form is decided, so nothing else changes a printed detail until student details unlock (M9).
+  Built in M8: `refreshDocuments(tx, enrolment, reason)` rebuilds the letter and both cards and writes a version per
+  kind whose hash moved. The letter is born only at approval (reason `approval`) and is refreshed later only if one
+  exists, so a carried-over pupil gets none; the cards are born once the enrolment has a division (reason
+  `allocation`), later versions `change` or `photo`. `refreshLetters` became `refreshDocumentsIn` (every enrolment
+  with any document). `saveStudentPhoto` (`lib/workflows/students.ts`) refreshes every document of the student with
+  reason `photo`; its upload control comes with M9's student record.
 - Fee structure edits never touch any `fee_plan` row (frozen plans are materialised; unfrozen plans recompute on read).
 - Sibling verification requires the sibling to be `active` and older (DOB earlier) at verification time; it stores the
   verified student id, who verified and when. The 10% discount row is inserted/removed with the verdict (M5:
@@ -293,7 +304,9 @@ total fee, then one line per discount given; warnings are `percent_over_100` and
 - `emirates_id` is stored as entered (format `784-YYYY-NNNNNNN-N`, validated) and shown masked in lists; shown in full
   on the record and the letter only.
 - Photos live in a private Storage bucket under `applications/<id>/` then `students/<id>/`; served by short-lived
-  signed URLs from the server.
+  signed URLs from the server. Built in M8: a photo saved after submission is stored as
+  `students/<id>/photo-<12 hex of sha256>.jpg`, a new name per image, so earlier versions keep their photo; a form's
+  photo stays at `applications/<id>/photo.jpg` (nothing needs it moved).
 - The sibling search endpoint returns only name, grade, institution, admission number and active flag.
 - The "Possible duplicate" flag (M3) compares name + date of birth against every form this year in **any**
   institution, so an officer can learn that a same-name, same-birthday form exists somewhere they cannot open. This

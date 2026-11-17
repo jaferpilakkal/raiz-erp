@@ -48,7 +48,13 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   student's card in roll order) and `GET /api/divisions/[id]/cards/[kind]`. Unit: 18, 8 and 9 cards give 3, 1 and 2
   pages. Integration: roll order, a newer version replaces the old on the sheet, staff of the centre and the super
   admin read it, another centre, an inactive user, a bad or unknown id read nothing. A sample sheet of each kind was
-  rasterised and checked by eye; the photo and QR were then enlarged to fill the card.
+  rasterised and checked by eye; the photo and QR were then enlarged to fill the card. `7d5326f` task 4. Task 5:
+  screen 9 at `/divisions/[id]/cards` (the first student's ID and OT card as HTML previews from the stored snapshots,
+  counts, "A4 · 8 per sheet", Print ID cards / Print OT cards, the "Kept current automatically" note); screen 8 gains
+  "Print cards" and its On Allocate box names the cards. E2e `cards`: allocate two (one with a photo), the roll shows
+  Photo pending, screen 9 previews the first on the roll with the placeholder and the QR, counts 2 / 2 / 1, both
+  Print buttons load a 200 PDF in the print frame, a bad kind 404, no session 401, a Raiz Global officer 404 on the
+  route and on screen 9, no overflow at 375 px.
 
 ### M7 Divisions, allocation, class teacher: branch `claude/m7-divisions-allocation-b6bd88`
 

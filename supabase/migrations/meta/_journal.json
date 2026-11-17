@@ -71,6 +71,27 @@
       "when": 1794648324166,
       "tag": "20261114092524_m4_audit_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1794824310803,
+      "tag": "20261116101830_m5_fees_approve",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1794824327086,
+      "tag": "20261116101847_m5_audit_rls",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1794828505290,
+      "tag": "20261116112825_m5_plan_integrity",
+      "breakpoints": true
     }
   ]
 }

@@ -212,6 +212,21 @@ Added by engineering (12 Nov 2026):
   queue is its original submission time). The Emirates ID check warns "Not given" when there is no ID. The sibling
   search matches a name or admission number (at least two characters, ten rows at most); grade and institution are
   the pupil's latest enrolment.
+- Fees and approve (M5): Continue now opens the Fees tab. A line becomes the student's own only when the officer
+  changes its box; saving with a box untouched never pins it, and a line set back to its standard amount follows the
+  structure again. "+ Add fee" offers the structure's "selected" fee types (a fee type's own amount when left blank)
+  and a one-off fee, one line per save; ✕ on a one-off line deletes it, on any other line it can be unticked later.
+  Fees and discounts stay changeable behind the switch after approval (the letter's new version arrives with M6); a
+  rejected form's fees cannot change. A pupil who opts into transport in an area the institution has no rate for gets
+  no transport line, and the Fees tab says so.
+- Approve (M5): a re-registration whose number belongs to a student with another name or date of birth is approved
+  only after the officer ticks "Same child as …"; approving a re-registration refreshes that student's details and
+  parents from the form, except fields the new form leaves blank (last year's photo or Emirates ID stays). A pupil
+  who left as an alumnus cannot be re-registered with the old number. Approve is refused when the fees changed since
+  the page was opened (another officer's save or a fee structure change): reload and check them. Bulk approve (Q2
+  default) takes forms with a confirmed number and no open flags (sibling to verify, Emirates ID expired, photo
+  missing, possible duplicate), at most 100 at once, approves each on its own and lists the ones it refused with the
+  reason; the header box ticks every row that can be approved.
 
 ## 6. Open questions
 For the client (ask at the v1.0 review; defaults in brackets are what we build until answered):

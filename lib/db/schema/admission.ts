@@ -16,7 +16,7 @@ import {
   type AnyPgColumn,
 } from "drizzle-orm/pg-core";
 import { userProfile } from "./access";
-import { academicYear, area, grade, institution, institutionProgram } from "./masters";
+import { academicYear, area, feeType, grade, institution, institutionProgram } from "./masters";
 
 export const admissionType = pgEnum("admission_type", ["new", "re_registration"]);
 export const applicationStatus = pgEnum("application_status", ["submitted", "needs_info", "approved", "rejected"]);
@@ -25,13 +25,106 @@ export const siblingVerdict = pgEnum("sibling_verdict", ["verified", "not_eligib
 export const gender = pgEnum("gender", ["girl", "boy"]);
 export const studentStatus = pgEnum("student_status", ["active", "withdrawn", "alumni"]);
 export const enrolmentStatus = pgEnum("enrolment_status", ["approved", "enrolled", "completed", "withdrawn"]);
+export const feeLineKind = pgEnum("fee_line_kind", ["tuition", "fee_type", "transport", "adhoc"]);
+export const lineBasis = pgEnum("line_basis", ["one_time", "monthly", "termly"]);
+export const discountKind = pgEnum("discount_kind", ["sibling", "officer"]);
+export const guardianRelation = pgEnum("guardian_relation", ["father", "mother"]);
 
 /** Upper-cased and trimmed, so case or spaces cannot slip a second copy of a number past a unique index (ADR-015). */
 const normalised = (c: AnyPgColumn) => sql`${c} = upper(btrim(${c}))`;
 
 /**
- * A person, with one admission number for life (data-model §3). M4 has the columns the sibling search and the number
- * rule read; approval (M5) adds the rest. No M4 workflow creates a student (ADR-007, ADR-015).
+ * One student's own fee list for one year (ADR-006). Until `frozen_at` its lines are only the officer's deviations
+ * (structure ⊕ lines, computed on read); approval writes every line with its standard amount and sets `frozen_at`.
+ * `version` guards the fee and discount lock-switch saves.
+ */
+export const feePlan = pgTable(
+  "fee_plan",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    institutionId: uuid("institution_id")
+      .notNull()
+      .references(() => institution.id),
+    academicYearId: uuid("academic_year_id")
+      .notNull()
+      .references(() => academicYear.id),
+    gradeId: uuid("grade_id")
+      .notNull()
+      .references(() => grade.id),
+    admissionType: admissionType("admission_type").notNull(),
+    frozenAt: timestamp("frozen_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    version: integer("version").notNull().default(1),
+  },
+  // exists only so an enrolment can name (plan, institution, year) together
+  (t) => [unique("fee_plan_id_institution_year").on(t.id, t.institutionId, t.academicYearId)],
+);
+
+export const feePlanLine = pgTable(
+  "fee_plan_line",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    feePlanId: uuid("fee_plan_id")
+      .notNull()
+      .references(() => feePlan.id, { onDelete: "cascade" }),
+    kind: feeLineKind("kind").notNull(),
+    feeTypeId: uuid("fee_type_id").references(() => feeType.id),
+    areaId: uuid("area_id").references(() => area.id),
+    /** What the letter prints. */
+    label: text("label").notNull(),
+    chargeBasis: lineBasis("charge_basis").notNull(),
+    /** Per month for monthly lines; annual before discounts for tuition. */
+    amount: integer("amount").notNull(),
+    /** What the structure said; null for one-off lines. */
+    standardAmount: integer("standard_amount"),
+    isOverridden: boolean("is_overridden").notNull().default(false),
+    isRemoved: boolean("is_removed").notNull().default(false),
+    sortOrder: integer("sort_order").notNull().default(0),
+  },
+  (t) => [
+    uniqueIndex("fee_plan_line_fee_type")
+      .on(t.feePlanId, t.feeTypeId)
+      .where(sql`${t.feeTypeId} is not null`),
+    uniqueIndex("fee_plan_line_one_per_kind")
+      .on(t.feePlanId, t.kind)
+      .where(sql`${t.kind} in ('tuition', 'transport')`),
+    check("fee_plan_line_tuition_kept", sql`${t.kind} <> 'tuition' or not ${t.isRemoved}`),
+    check("fee_plan_line_amounts", sql`${t.amount} >= 0 and coalesce(${t.standardAmount}, 0) >= 0`),
+    check("fee_plan_line_fee_type", sql`(${t.kind} = 'fee_type') = (${t.feeTypeId} is not null)`),
+    check("fee_plan_line_termly", sql`(${t.kind} = 'tuition') = (${t.chargeBasis} = 'termly')`),
+    check("fee_plan_line_area", sql`(${t.kind} = 'transport') = (${t.areaId} is not null)`),
+    check("fee_plan_line_standard", sql`(${t.kind} = 'adhoc') = (${t.standardAmount} is null)`),
+  ],
+);
+
+/** Discounts reduce tuition only (requirements §4.6). The sibling row follows the officer's verdict. */
+export const discount = pgTable(
+  "discount",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    feePlanId: uuid("fee_plan_id")
+      .notNull()
+      .references(() => feePlan.id, { onDelete: "cascade" }),
+    kind: discountKind("kind").notNull(),
+    name: text("name").notNull(),
+    percent: integer("percent").notNull().default(0),
+    flatAmount: integer("flat_amount").notNull().default(0),
+    createdBy: uuid("created_by")
+      .notNull()
+      .references(() => userProfile.userId),
+  },
+  (t) => [
+    uniqueIndex("discount_one_sibling")
+      .on(t.feePlanId)
+      .where(sql`${t.kind} = 'sibling'`),
+    check("discount_percent", sql`${t.percent} between 0 and 100`),
+    check("discount_flat", sql`${t.flatAmount} >= 0`),
+  ],
+);
+
+/**
+ * A person, with one admission number for life (data-model §3). The person columns are copied from the approved form
+ * (lib/applications/to-student.ts); pupils carried over from before the system have only the M4 columns.
  */
 export const student = pgTable(
   "student",
@@ -42,12 +135,45 @@ export const student = pgTable(
     dob: date("dob").notNull(),
     gender: gender("gender").notNull(),
     status: studentStatus("status").notNull().default("active"),
+    nationalityState: text("nationality_state"),
+    emiratesId: text("emirates_id"),
+    emiratesIdValidTo: date("emirates_id_valid_to"),
+    email: text("email"),
+    mobile: text("mobile"),
+    whatsapp: text("whatsapp"),
+    photoPath: text("photo_path"),
+    previousSchool: text("previous_school"),
+    completedClass: text("completed_class"),
+    schoolCountry: text("school_country"),
+    curriculum: text("curriculum"),
+    medicalInfo: text("medical_info"),
+    areaId: uuid("area_id").references(() => area.id),
+    villaDetails: text("villa_details"),
+    createdFromApplicationId: uuid("created_from_application_id").references((): AnyPgColumn => application.id),
     version: integer("version").notNull().default(1),
   },
   (t) => [check("student_admission_no_normalised", normalised(t.admissionNo))],
 );
 
-/** One academic year of a student: grade, institution, status. M5 adds the approval and fee plan columns, M7 the division. */
+/** Father and mother, from the approved form. A table, not columns: the parent portal later signs guardians in. */
+export const guardian = pgTable(
+  "guardian",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    studentId: uuid("student_id")
+      .notNull()
+      .references(() => student.id, { onDelete: "cascade" }),
+    relation: guardianRelation("relation").notNull(),
+    fullName: text("full_name").notNull(),
+    profession: text("profession"),
+    mobile: text("mobile"),
+    whatsapp: text("whatsapp"),
+    email: text("email"),
+  },
+  (t) => [unique("guardian_student_relation").on(t.studentId, t.relation)],
+);
+
+/** One academic year of a student: grade, institution, status, own fee plan. M7 adds the division. */
 export const enrolment = pgTable(
   "enrolment",
   {
@@ -64,6 +190,20 @@ export const enrolment = pgTable(
     programId: uuid("program_id").notNull(),
     gradeId: uuid("grade_id").notNull(),
     status: enrolmentStatus("status").notNull().default("approved"),
+    /** Null for enrolments made without a form (carried-over pupils, later promotion). */
+    applicationId: uuid("application_id")
+      .unique()
+      .references((): AnyPgColumn => application.id),
+    admissionType: admissionType("admission_type"),
+    admissionDate: date("admission_date"),
+    transportOptIn: boolean("transport_opt_in").notNull().default(false),
+    pickupPoint: text("pickup_point"),
+    feePlanId: uuid("fee_plan_id")
+      .notNull()
+      .unique()
+      .references(() => feePlan.id),
+    approvedBy: uuid("approved_by").references(() => userProfile.userId),
+    approvedAt: timestamp("approved_at", { withTimezone: true }),
     version: integer("version").notNull().default(1),
   },
   (t) => [
@@ -77,6 +217,12 @@ export const enrolment = pgTable(
       name: "enrolment_grade_program_fk",
       columns: [t.gradeId, t.programId],
       foreignColumns: [grade.id, grade.programId],
+    }),
+    // the enrolment's own plan is for its own institution and year
+    foreignKey({
+      name: "enrolment_fee_plan_fk",
+      columns: [t.feePlanId, t.institutionId, t.academicYearId],
+      foreignColumns: [feePlan.id, feePlan.institutionId, feePlan.academicYearId],
     }),
   ],
 );
@@ -141,13 +287,17 @@ export const application = pgTable(
     siblingClaimed: boolean("sibling_claimed").notNull(),
     siblingClaimText: text("sibling_claim_text"),
 
-    // officer columns (M4); fee_plan_id comes with the fee_plan table (M5)
+    // officer columns (M4, M5)
     admissionNo: text("admission_no"),
     admissionDate: date("admission_date"),
     siblingVerdict: siblingVerdict("sibling_verdict"),
     siblingStudentId: uuid("sibling_student_id").references(() => student.id),
     siblingVerifiedBy: uuid("sibling_verified_by").references(() => userProfile.userId),
     siblingVerifiedAt: timestamp("sibling_verified_at", { withTimezone: true }),
+    /** Created by the first fee, discount or sibling change; until then the plan is the structure itself. */
+    feePlanId: uuid("fee_plan_id")
+      .unique()
+      .references(() => feePlan.id),
     needsInfoNote: text("needs_info_note"),
     rejectionReason: text("rejection_reason"),
     reviewedBy: uuid("reviewed_by").references(() => userProfile.userId),

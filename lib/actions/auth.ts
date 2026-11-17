@@ -8,7 +8,7 @@ import { inviteInput, loginInput } from "@/lib/validators/auth";
 import { inviteStaff } from "@/lib/workflows/inviteStaff";
 
 export type ActionResult =
-  | { ok: true }
+  | { ok: true; message?: string }
   | { ok: false; error: { code: string; message: string; fields?: Record<string, string>; suggestion?: string } };
 
 export async function loginAction(_prev: ActionResult | undefined, form: FormData): Promise<ActionResult> {

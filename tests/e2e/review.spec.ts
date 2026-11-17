@@ -33,6 +33,12 @@ async function openFromList(page: Page, name: string, button: "Review" | "Open" 
 const section = (page: Page, title: string) =>
   page.locator("section", { has: page.getByRole("heading", { name: title, exact: true }) });
 const continueToFees = (page: Page) => page.getByRole("button", { name: "Continue to fees →" }).click();
+/** A confirmation that succeeds opens the Fees tab (M5); these tests carry on from Details. */
+async function backToDetails(page: Page) {
+  await expect(page).toHaveURL(/\/fees$/);
+  await page.getByRole("link", { name: "← Details" }).click();
+  await expect(page.getByTestId("officer-confirms")).toBeVisible();
+}
 
 test("the officer opens a form from the queue, confirms it, and a correction behind the switch is logged and relocks", async ({
   page,
@@ -55,6 +61,7 @@ test("the officer opens a form from the queue, confirms it, and a correction beh
   await expect(confirm.getByLabel("Admission date")).toHaveValue(dubaiToday());
   const no = await confirm.getByLabel("Admission number").inputValue();
   await continueToFees(page);
+  await backToDetails(page);
   await expect(page.getByTestId("officer-confirms")).toContainText(no);
   await expect(page.getByTestId("officer-confirms")).toContainText("Unique");
   await expect(page.getByRole("button", { name: "Continue to fees →" })).toHaveCount(0);
@@ -94,6 +101,7 @@ test("a duplicate admission number is the one hard stop; a refused save keeps th
   await openFromList(page, first);
   const taken = await section(page, "Officer confirms").getByLabel("Admission number").inputValue();
   await continueToFees(page);
+  await backToDetails(page);
   await expect(page.getByTestId("officer-confirms")).toContainText(taken);
 
   await openFromList(page, second);
@@ -112,6 +120,7 @@ test("a duplicate admission number is the one hard stop; a refused save keeps th
   const fresh = (await page.getByTestId("confirm-error").textContent())!.match(/Next free now: (RZ-\d{4}-\d+)/)![1];
   await number.fill(fresh);
   await continueToFees(page);
+  await backToDetails(page);
   await expect(page.getByTestId("officer-confirms")).toContainText(fresh);
 
   // a save the server refuses: the section stays unlocked, the field is marked, the message has focus
@@ -180,6 +189,7 @@ test("a Raiz Global officer finds a Raiz Learning Centre sibling; other staff ca
     await signIn(page, email);
     expect((await page.goto(url))?.status(), email).toBe(404);
     expect((await page.goto(`${url}/activity`))?.status(), `${email} activity`).toBe(404);
+    expect((await page.goto(`${url}/fees`))?.status(), `${email} fees`).toBe(404);
     await signOut(page);
   }
   await signIn(page, "officer.lc@raiz.test");

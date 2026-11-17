@@ -331,12 +331,15 @@ private on GitHub Free, so `main` cannot be protected (ADR-014).
   16 Nov 2026: 210 unit, 86 integration, 19 e2e, about 3 minutes). Work moves between PC and cloud through GitHub (commit and push
   first), "Continue in cloud" and `claude --teleport`; Remote Control drives a PC session from the phone while the PC
   is on. Procedure: `docs/workflow.md` §10.
-- **Same tools in the cloud.** A cloud session loads only what the repo carries (CLAUDE.md, `.claude/settings.json`
-  hooks, `.claude/skills/`, `.mcp.json`), not the owner's plugins, personal skills or hooks. The repo therefore
-  carries copies of the skills the workflow uses (sources and licences in `.claude/skills/README.md`), the context7
-  and Playwright MCP servers, and a SessionStart hook that, in cloud sessions only, installs dependencies, starts
-  Docker and loads the superpowers and ponytail rules. Locally nothing changes: the hook exits at once, personal skills win over
-  same-named copies, and `.claude/settings.local.json` (git-excluded) switches the repo's MCP servers off.
+- **Same tools in the cloud.** A cloud session loads what the repo carries (CLAUDE.md, `.claude/settings.json`
+  hooks, `.claude/skills/`, `.mcp.json`) and the owner's account-level plugins, but not personal skills or local
+  hooks. The account-level superpowers plugin loads there with its `superpowers:` prefix (checked 17 Nov 2026; the
+  repo's copies were removed then, since superpowers loaded twice). The repo therefore carries copies of the other
+  skills the workflow uses (ponytail, frontend-design, vercel-react-best-practices; sources and licences in
+  `.claude/skills/README.md`), the context7 and Playwright MCP servers, and a SessionStart hook that, in cloud
+  sessions only, installs dependencies, starts Docker and loads the ponytail rules. Locally nothing changes: the hook
+  exits at once, personal skills win over same-named copies, and `.claude/settings.local.json` (git-excluded)
+  switches the repo's MCP servers off.
 - **Independent review** is OpenAI Codex code review on GitHub through the owner's ChatGPT plan: automatic on PR
   open, again on each `@codex review` comment; it reports only P0/P1 findings, following AGENTS.md "Code Review
   Rules". `auto-merge.yml` now also requires that Codex finished reviewing the PR's head commit and posted no review
@@ -362,3 +365,48 @@ and fails closed. CodeRabbit or Greptile: another paid vendor with no gain here.
 **Limits and upgrade path.** Before go-live (M9): GitHub Pro (about USD 4/month) and a ruleset on `main` (PR required,
 `check` and `e2e` required, no force push). If Codex changes its status comment, merges wait until the gate is
 updated. Cloud sessions run Node 22, CI Node 24. The skill copies are refreshed by hand.
+
+---
+
+## ADR-017 — M5: plans appear with the first change, frozen plans keep the diff shape, "Not this child?" needs a tick
+**Status:** Accepted · **Date:** 16 Nov 2026
+
+**Context.** ADR-006 says an unfrozen plan is structure ⊕ the student's own rows and approval materialises it; it does
+not say when the plan row is created, what a frozen plan's rows look like when they change later, or how approval
+treats a re-registration whose number belongs to a student who does not look like this child (M4 hand-over).
+
+**Decision.**
+- **Plan row on first change.** `application.fee_plan_id` stays null until the first fee, discount or sibling-verdict
+  change (or approval) creates the plan; until then the plan is the structure itself. Reading the Fees tab never writes.
+- **One row shape before and after the freeze.** The freeze writes every line, removed ones too, with its
+  `standard_amount`; a frozen plan is then its own structure (standard amounts) ⊕ the same `is_overridden` /
+  `is_removed` columns, so one pure mapping (`lib/applications/fee-plan.ts`) and one save serve both, and the fees
+  stay changeable behind the switch after approval (M6 adds the letter's new version).
+- **A save changes only what the officer changed.** The fee form posts the amount each box showed; a box left as shown
+  is not a change, so a line keeps following the structure even if the structure moved while the page was open.
+  `fee_plan.version` guards concurrent saves of fees and discounts.
+- **"Not this child?" is warn-and-confirm.** Approving a re-registration whose number's student differs in name or date
+  of birth is refused until the officer ticks "Same child as …"; bulk approve never links such a form. Refusing
+  outright would block real corrections (a spelling or a date fixed on the new form), and requirements §4.4 keeps
+  every check but the duplicate number a warning. Linking refreshes the student's person columns and guardians from
+  the approved form, which is the newest record the office has verified. An alumnus cannot be re-registered
+  (`STUDENT_MOVES`).
+- **Approval checks before it writes.** Every refusal (status, number rule under `lockAdmissionNo`, sibling still
+  active and older, the link tick, no fee structure) returns before the first write, so a refused approval leaves
+  nothing behind; anything else that fails rolls the whole transaction back (tested by failure injection).
+- **Bulk approve is one transaction per form**, in admission-number order: a refusal stops only its own row, and each
+  transaction holds one form lock then one number lock, so concurrent approvals cannot deadlock. An error in one row
+  is reported for that row only; one request takes at most 100 forms.
+- **Approve checks what the page showed.** Screen 6 posts the plan's version and a fingerprint of the full breakdown
+  (`feeFingerprint`: the letter's lines, the tuition terms, the yearly totals) with Approve; a fee save by someone else
+  or a fee structure change since then, even one that keeps the year total, is refused as `stale`, so the letter
+  never prints figures the officer did not see. The freeze writes the plan that was checked, not a fresh load, so a
+  Masters save landing inside the approval transaction cannot slip in either.
+- **A blank keeps the stored value on re-registration.** Linking refreshes the student and guardians from the form,
+  except fields the new form leaves blank (no photo or Emirates ID this year keeps last year's).
+- **Overrides survive Details changes.** A changed line is keyed by `tuition`, `transport` or its fee type, so a new
+  grade, admission type or area on Details reprices the rest of the plan and keeps the officer's amount.
+
+**Alternatives.** Creating the plan when the Fees tab is first opened (a write on a page read); materialising only the
+effective lines at approval (a second row shape and save path for frozen plans); refusing "Not this child?" (no way
+to correct a carried-over typo before M9); one transaction for a whole bulk approval (one bad row would undo all).

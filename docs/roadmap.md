@@ -226,3 +226,27 @@ Start with **M1 (fee engine)** in the same breath as **M0 (skeleton)**:
   - Approval re-checks the sibling verdict (still active and older).
   - Approval shows the "Not this child?" warning again before linking.
   - Add a concurrent confirm + approve test on one number.
+- **M5** (16–17 Nov 2026, branch `m5-fees-approve`; built on 16 Nov, review fixes run and shipped on 17 Nov): done
+  means met locally. Goldens for new / re-registration × sibling / not × officer discount / not in whole dirhams,
+  including the wireframe's Aisha (9,655) and the KG-1 Q12 default (integration). Changing one student's lines and
+  discount leaves another student's plan byte-identical; a structure change reaches an unapproved plan except the
+  line changed for that student, and never an approved one (integration). Approval creates student, guardians,
+  enrolment and a frozen plan or nothing (failure injection rolls all back); re-approval is refused; coordinators
+  cannot unlock fees or discounts or approve, and other institutions get `not_found` (integration + e2e). The M4
+  hand-over is in: approval locks the form row, then the number; re-checks the sibling (active, older) and the number
+  rule; asks for "Same child" when the number's student looks like another child, never in bulk; a concurrent
+  confirm + approve on one number leaves exactly one holder. Lock tests wait on `pg_locks`: removing approve's number
+  lock, confirm's number lock or approve's `FOR UPDATE` each fails a test (22 of 23 earlier hand mutations caught as
+  well). Screen 6 checked at desktop and 375 px (no horizontal overflow). Totals: 254 unit, 133 integration, 22 e2e.
+  Decisions: ADR-017 (plan row on the first change, one row shape before and after the freeze, saves change only what
+  the officer changed, "Not this child?" is warn-and-confirm, checks before the first write, bulk is one transaction
+  per form, Approve checks what the page showed, blanks keep stored values on re-registration). Reviews:
+  `/code-review high` (4 fixed: plan version on a Details grade change, Emirates ID kept as a pair, "Continue to fees"
+  only once confirmed, one revalidation helper; 1 not needed; the select-all header box not tracking row boxes is
+  accepted as cosmetic) and `/security-review` (1 fixed: a failed query's params, which hold the child's and parents'
+  details, no longer reach Sentry; `lib/sentry.ts`).
+  Deviations from the wireframe: the "On Approve" box does not yet say the admission letter is generated, and the
+  Letter tab stays inactive (M6). Fee and discount changes are in `change_log` but not yet on the Activity log tab.
+  For M6: generate the letter in the approval transaction (and a new version on a later fee change behind the
+  switch); show fee and discount changes on the Activity log. For M9: before `db:push`, production's `enrolment`
+  must be empty, because `fee_plan_id` is NOT NULL with no backfill.

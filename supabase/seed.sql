@@ -116,12 +116,25 @@ insert into public.student (id, admission_no, full_name, dob, gender, status) va
   ('66666666-6666-4666-8666-666666666603', 'RZ-2025-067', 'Riya Menon', '2022-01-20', 'girl', 'active'),
   ('66666666-6666-4666-8666-666666666604', 'RZ-2022-015', 'Leo Fernandes', '2015-09-03', 'boy', 'withdrawn');
 
-insert into public.enrolment (student_id, academic_year_id, institution_id, program_id, grade_id, status)
-select s.id::uuid, '33333333-3333-4333-8333-333333333332', i.id, g.program_id, g.id, s.status::public.enrolment_status
-from (values ('66666666-6666-4666-8666-666666666601', 'RLC', 'GRADE-9', 'enrolled'),
-             ('66666666-6666-4666-8666-666666666602', 'RLC', 'GRADE-6', 'enrolled'),
-             ('66666666-6666-4666-8666-666666666603', 'RZG', 'KG-1', 'enrolled'),
-             ('66666666-6666-4666-8666-666666666604', 'RLC', 'GRADE-4', 'withdrawn')) s(id, inst, grade, status)
-join public.institution i on i.short_code = s.inst
+-- M5: every enrolment has its own fee plan. These pupils' 2026–2027 fees predate the system, so their plans are
+-- frozen and hold no lines.
+create temp table carried (id uuid, plan uuid, inst text, grade text, status text);
+insert into carried values
+  ('66666666-6666-4666-8666-666666666601', '77777777-7777-4777-8777-777777777701', 'RLC', 'GRADE-9', 'enrolled'),
+  ('66666666-6666-4666-8666-666666666602', '77777777-7777-4777-8777-777777777702', 'RLC', 'GRADE-6', 'enrolled'),
+  ('66666666-6666-4666-8666-666666666603', '77777777-7777-4777-8777-777777777703', 'RZG', 'KG-1', 'enrolled'),
+  ('66666666-6666-4666-8666-666666666604', '77777777-7777-4777-8777-777777777704', 'RLC', 'GRADE-4', 'withdrawn');
+
+insert into public.fee_plan (id, institution_id, academic_year_id, grade_id, admission_type, frozen_at)
+select c.plan, i.id, '33333333-3333-4333-8333-333333333332', g.id, 're_registration', now()
+from carried c
+join public.institution i on i.short_code = c.inst
 join public.institution_program ip on ip.institution_id = i.id
-join public.grade g on g.program_id = ip.program_id and g.name = s.grade;
+join public.grade g on g.program_id = ip.program_id and g.name = c.grade;
+
+insert into public.enrolment (student_id, academic_year_id, institution_id, program_id, grade_id, status, fee_plan_id)
+select c.id, '33333333-3333-4333-8333-333333333332', i.id, g.program_id, g.id, c.status::public.enrolment_status, c.plan
+from carried c
+join public.institution i on i.short_code = c.inst
+join public.institution_program ip on ip.institution_id = i.id
+join public.grade g on g.program_id = ip.program_id and g.name = c.grade;

@@ -1,9 +1,9 @@
 # Status
 
-_Last updated: 16 Nov 2026. Keep this file short; it is read at the start of every session._
+_Last updated: 17 Nov 2026. Keep this file short; it is read at the start of every session._
 
 ## Phase
-Phase 1 (Admission Portal). **M0–M4 merged; remote work and Codex review being set up; M5 Fees and approve is next.**
+Phase 1 (Admission Portal). **M0–M4 and the remote-work setup (#7) merged; M5 Fees and approve in review.**
 
 ## Done
 - Wireframe v1.0 final (11 Nov 2026), client-agreed decision log on screen 13.
@@ -49,21 +49,23 @@ Phase 1 (Admission Portal). **M0–M4 merged; remote work and Codex review being
   [jaferpilakkal/raiz-erp#6](https://github.com/jaferpilakkal/raiz-erp/pull/6) (merge commit `cb4bebf`) on 14 Nov
   2026; CI on `main` green.
 
+- **Remote work and independent review** (ADR-016, branch `remote-dev-review`): cloud sessions with the repo's
+  ponytail and design skills, MCP servers and a cloud-only SessionStart hook; Codex reviews every PR and
+  `auto-merge.yml` waits for it (`scripts/codex-gate.ts`); `.githooks/pre-push` and CI's `main-guard` instead of
+  branch protection; `docs/journal.md` and `docs/development-guide.md`. Four Codex rounds, the last clean. Merged as
+  [jaferpilakkal/raiz-erp#7](https://github.com/jaferpilakkal/raiz-erp/pull/7) (merge commit `ab28de5`) on 17 Nov
+  2026; CI on `main` green. A post-merge cloud check and a planted-bug PR (#8, closed) proved the loop (journal).
+
 ## In progress
-- **Remote work and independent review** (16 Nov 2026, branch `remote-dev-review`, ADR-016): cloud sessions with the
-  repo's skills, MCP servers and a cloud-only SessionStart hook; Codex review gate in `auto-merge.yml`; pre-push hook
-  and CI `main-guard` instead of branch protection. Owner's setup done (16 Nov). A cloud session ran every suite on the
-  branch (210 unit, 86 integration, 19 e2e) and found Docker not started and the connectors attached; Codex found two
-  P1s in the gate (an API failure read as "no findings"; no tests). Rounds 2 and 3 found two more (the gate could not
-  bootstrap; the pre-push hook had no test). All fixed on the branch; the journey is the first entry of
-  `docs/journal.md`. Also added at the owner's request: `docs/journal.md`, `docs/development-guide.md`, and handover
-  rules (switch to the branch in progress, one place at a time). Next: Codex round 4 (past the three-round limit: any
-  new finding goes to the owner), the owner's approval, then on `main` a new cloud session confirms the hook, skills,
-  MCP servers and connector denial load by themselves, and a planted-bug PR proves the loop.
+- **M5 Fees, per-student changes, discounts, approve** (screen 6), branch `m5-fees-approve`, PR to open on 17 Nov.
+  Built on 16 Nov by an earlier session; on 17 Nov its review fixes were run, the missing tests added, the lock tests
+  made deterministic, and `/code-review high` and `/security-review` findings fixed. Verified locally: lint,
+  typecheck, 254 unit, 133 integration, 22 e2e, `pnpm db:reset` clean, screen 6 at desktop and 375 px. Details in the
+  roadmap "M5" note and the journal. Next: the Codex review loop (`docs/workflow.md` §10, three rounds at most), then
+  the owner's approval (label `approved`).
 
 ## Next
-1. **M5 Fees, per-student changes, discounts, approve** (screen 6). See `docs/roadmap.md` and the M4 notes' "For M5"
-   list (number lock order, sibling re-check, "Not this child?" at approval).
+1. After M5: M6 Admission letter ∥ M7 Divisions (roadmap).
 2. At go-live (M9): the production fee structure is entered through the masters screens or a one-off data migration;
    `supabase/seed.sql` is local only. Decide at M9.
 
@@ -85,7 +87,10 @@ Phase 1 (Admission Portal). **M0–M4 merged; remote work and Codex review being
    duplicate flag, required fields, pickup point / country / curriculum lists, local phone numbers, counters and
    rejected forms, audit copies vs retention). None blocks M4; the bracketed defaults are built. New from M4: Q21 (is "Verified" refused, or only warned, when
    the sibling is not older and active?).
-4. **Old OneDrive folder** (`Desktop\Projects\RAIZ ERP PROJECT`): keep only the client PDF and wireframe copies, or
+4. **Cloud environment** (from the post-merge check on #7): start cloud sessions with the environment `raiz-erp`
+   selected (the check ran in Default, where context7 cannot connect), and set `raiz-erp` to Limited plus the three
+   domains in `docs/workflow.md` §10 (it is Unrestricted today). Recommended: both, in the claude.ai/code settings.
+5. **Old OneDrive folder** (`Desktop\Projects\RAIZ ERP PROJECT`): keep only the client PDF and wireframe copies, or
    retire it. The GitHub repo is now the source of truth.
 
 ## How to update this file

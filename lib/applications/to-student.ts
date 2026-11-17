@@ -1,0 +1,70 @@
+import type { application } from "@/lib/db/schema";
+
+type Form = typeof application.$inferSelect;
+
+/** ADR-007: the one mapping from an approved form to the student's own columns. */
+export const studentFromForm = (a: Form) => ({
+  fullName: a.studentName,
+  dob: a.dob,
+  gender: a.gender,
+  nationalityState: a.nationalityState,
+  emiratesId: a.emiratesId,
+  emiratesIdValidTo: a.emiratesIdValidTo,
+  email: a.email,
+  mobile: a.mobile,
+  whatsapp: a.whatsapp,
+  photoPath: a.photoPath, // stays under applications/<id>/ until ID cards need it (M8)
+  previousSchool: a.previousSchool,
+  completedClass: a.completedClass,
+  schoolCountry: a.schoolCountry,
+  curriculum: a.curriculum,
+  medicalInfo: a.medicalInfo,
+  areaId: a.areaId,
+  villaDetails: a.villaDetails,
+});
+
+/** Father and mother, each only when the form names them. */
+export const guardiansFromForm = (a: Form) =>
+  (["father", "mother"] as const).flatMap((r) => {
+    const fullName = a[`${r}Name`];
+    return fullName
+      ? [
+          {
+            relation: r,
+            fullName,
+            profession: a[`${r}Profession`],
+            mobile: a[`${r}Mobile`],
+            whatsapp: a[`${r}Whatsapp`],
+            email: a[`${r}Email`],
+          },
+        ]
+      : [];
+  });
+
+/** The year's facts: they belong to the enrolment, not the person (Student ≠ Enrolment). */
+export const enrolmentFromForm = (a: Form) => ({
+  academicYearId: a.academicYearId,
+  institutionId: a.institutionId,
+  programId: a.programId,
+  gradeId: a.gradeId,
+  applicationId: a.id,
+  admissionType: a.admissionType,
+  admissionDate: a.admissionDate,
+  transportOptIn: a.transportOptIn,
+  pickupPoint: a.pickupPoint,
+});
+
+/**
+ * A re-registration refreshes the student from the form, but a field the new form leaves blank keeps its stored value.
+ * The Emirates ID and its expiry describe one card, so they are kept or replaced together.
+ */
+export function keepWhereBlank<T extends Record<string, unknown>>(fresh: T, stored: Record<string, unknown>) {
+  const out = Object.fromEntries(Object.entries(fresh).map(([k, v]) => [k, v ?? stored[k] ?? null]));
+  if ("emiratesId" in fresh && fresh.emiratesId == null)
+    out.emiratesIdValidTo = stored.emiratesIdValidTo ?? fresh.emiratesIdValidTo ?? null;
+  return out as T;
+}
+
+/** Only the values a form gives: an upsert with these keeps what a blank would otherwise clear. */
+export const present = <T extends Record<string, unknown>>(row: T) =>
+  Object.fromEntries(Object.entries(row).filter(([, v]) => v !== null && v !== undefined)) as Partial<T>;

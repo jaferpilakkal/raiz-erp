@@ -1,10 +1,12 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth";
 import { authorize, type Action } from "@/lib/authz";
-import { institutionOf, searchSiblings, type SiblingHit } from "@/lib/db/review";
+import { institutionOf, institutionsOf, searchSiblings, type SiblingHit } from "@/lib/db/review";
+import { approveInput, bulkApproveInput, discountInput, feesInput } from "@/lib/validators/fees";
 import { formToObject } from "@/lib/validators/masters";
 import {
   confirmInput,
@@ -23,8 +25,9 @@ import {
   requestInfo,
   saveApplicationSection,
   setSiblingVerdict,
-  type ReviewResult,
 } from "@/lib/workflows/review";
+import { approveApplication, approveMany } from "@/lib/workflows/approve";
+import { saveFees, saveOfficerDiscount } from "@/lib/workflows/fees";
 import type { ActionResult } from "./auth";
 
 // Unknown, malformed and out-of-scope ids get the same answer, so a crafted id tells the caller nothing.
@@ -35,7 +38,7 @@ const NOT_FOUND: ActionResult = {
 
 function invalid(error: z.ZodError): ActionResult {
   const fields: Record<string, string> = {};
-  for (const i of error.issues) fields[String(i.path[0])] ??= i.message;
+  for (const i of error.issues) fields[i.path.join(".")] ??= i.message; // "amount.<line>" names the box that is wrong
   const message = error.issues.length === 1 ? error.issues[0].message : "Please check the highlighted fields.";
   return { ok: false, error: { code: "invalid", message, fields } };
 }
@@ -46,7 +49,7 @@ async function guarded<S extends z.ZodType>(
   id: unknown,
   schema: S,
   input: unknown,
-  workflow: (actorId: string, id: string, data: z.output<S>) => Promise<ReviewResult>,
+  workflow: (actorId: string, id: string, data: z.output<S>) => Promise<ActionResult>,
 ): Promise<ActionResult> {
   const formId = z.uuid().safeParse(id);
   if (!formId.success) return NOT_FOUND;
@@ -58,17 +61,23 @@ async function guarded<S extends z.ZodType>(
   const result = await workflow(user.id, formId.data, parsed.data);
   if (result.ok) {
     revalidatePath(`/applications/${formId.data}`, "layout");
-    revalidatePath("/dashboard");
-    revalidatePath("/submissions");
+    revalidateLists();
   }
   return result;
 }
 
-/** "Continue to fees →": the first confirmation of program · grade, type, admission number and date. */
+function revalidateLists() {
+  revalidatePath("/dashboard");
+  revalidatePath("/submissions");
+}
+
+/** "Continue to fees →": the first confirmation of program · grade, type, admission number and date, then the Fees tab. */
 export async function confirmAction(id: string, _prev: ActionResult | undefined, form: FormData) {
-  return guarded("application.review", id, confirmInput, formToObject(form), (a, i, d) =>
+  const result = await guarded("application.review", id, confirmInput, formToObject(form), (a, i, d) =>
     confirmApplication(a, i, d, "confirm"),
   );
+  if (result.ok) redirect(`/applications/${id}/fees`); // guarded accepted id as a uuid
+  return result;
 }
 
 /** The same record, changed later behind its lock switch. */
@@ -111,4 +120,42 @@ export async function searchSiblingsAction(
   const auth = authorize(user, "sibling.search");
   if (!auth.ok) return { ok: false, error: { code: auth.error.code, message: "You cannot search students." } };
   return { ok: true, hits: await searchSiblings(parsed.data) };
+}
+
+/** The fee list behind its lock switch (screen 6). Coordinators cannot change fees (requirements §5). */
+export async function saveFeesAction(id: string, form: FormData) {
+  return guarded("feePlan.unlock", id, feesInput, formToObject(form), saveFees);
+}
+
+/** The officer discount behind its lock switch (screen 6). */
+export async function saveDiscountAction(id: string, form: FormData) {
+  return guarded("discount.unlock", id, discountInput, formToObject(form), saveOfficerDiscount);
+}
+
+/** Approve (screen 6): an ordinary workflow button, not behind the switch. */
+export async function approveAction(id: string, _prev: ActionResult | undefined, form: FormData) {
+  return guarded("application.approve", id, approveInput, formToObject(form), approveApplication);
+}
+
+/** Bulk approve (screen 4): every ticked form is authorized against its own institution, then approved on its own. */
+export async function bulkApproveAction(_prev: ActionResult | undefined, form: FormData): Promise<ActionResult> {
+  const parsed = bulkApproveInput.safeParse(formToObject(form));
+  if (!parsed.success) return invalid(parsed.error);
+  const user = await requireUser();
+  const owners = await institutionsOf(parsed.data);
+  const allowed = parsed.data.filter((id) => {
+    const institutionId = owners.get(id);
+    return institutionId !== undefined && authorize(user, "application.approve", { institutionId }).ok;
+  });
+  const { approved, refused } = await approveMany(user.id, allowed);
+  if (approved) revalidateLists();
+  const hidden = parsed.data.length - allowed.length;
+  const message = [
+    `Approved ${approved} of ${parsed.data.length}.`,
+    ...refused.map((r) => `${r.name}: ${r.message}`),
+    hidden ? `${hidden} not available to you.` : "",
+  ]
+    .filter(Boolean)
+    .join(" ");
+  return approved ? { ok: true, message } : { ok: false, error: { code: "refused", message } };
 }

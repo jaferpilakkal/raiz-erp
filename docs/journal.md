@@ -70,6 +70,12 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
     Rows come back in storage order, and M6's large audit rows (letter snapshots) leave room in earlier pages that
     later small rows fill. Fixed in the next commit: the test orders by `change_log.id`; no other test depends on the
     order of an unordered read (checked). 151 integration tests pass locally.
+  - Round 4 on `eec12b7`: one P2, an owner-review notice for the `ci.yml` push trigger (AGENTS.md asks the owner to
+    read `.github/` changes), not a defect. CI `check` and `e2e` green on `eec12b7`. Third round with findings, so it
+    went to the owner with the summary.
+- **Approved**: 17 Nov 2026; the owner said "Approve and merge", which also acknowledges the `ci.yml` change. This
+  commit records it; Codex's notice thread is resolved, Codex reviews this head, then the label `approved` lets
+  Auto-merge merge once CI and Codex are green.
 - **Process change** (17 Nov, owner-approved through the session that started this one): push after every commit;
   the plan in the repo as `docs/plans/M6.md`, ticked task by task; CI's `push` trigger only for `main` (a branch runs
   CI through its PR, once per push); "Switching mid-task" gains the push rule and the unplanned-stop steps

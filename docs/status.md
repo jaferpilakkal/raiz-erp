@@ -69,7 +69,8 @@ Phase 1 (Admission Portal). **M0–M5 and the remote-work setup (#7) merged; M6 
   `/security-review`), fixed and verified (273 unit, 149 integration, 25 e2e). PR
   [jaferpilakkal/raiz-erp#10](https://github.com/jaferpilakkal/raiz-erp/pull/10) is open; Codex rounds 1 (two P2s)
   and 2 (one P2) are fixed, round 3 was clean; a test that read `change_log` without ORDER BY turned CI red and is
-  fixed. Next unticked task: 10, CI green and Codex clean on the new head, then 11, the owner's approval.
+  fixed. The owner approved on 17 Nov ("Approve and merge"). Next: Auto-merge
+  merges once CI and Codex pass this head (label `approved`); then task 11's after-merge checks.
 
 ## Next
 1. M7 Divisions (can run beside M6; roadmap).

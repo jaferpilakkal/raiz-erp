@@ -3,7 +3,8 @@ import { computeFlags, type Flag } from "@/lib/applications/flags";
 import { institutionsFor, type AuthUser } from "@/lib/authz";
 import { env } from "@/lib/env";
 import { db } from "./client";
-import { academicYear, application, area, grade, institution, transportRate } from "./schema";
+import type { ApplicationStatus, EnrolmentStatus } from "@/lib/workflows/transitions";
+import { academicYear, application, area, enrolment, grade, institution, transportRate } from "./schema";
 
 export const STATUS_TABS = ["all", "submitted", "needs_info", "approved", "enrolled", "rejected"] as const;
 export type StatusTab = (typeof STATUS_TABS)[number];
@@ -34,15 +35,22 @@ function scopeOf(user: AuthUser): SQL {
   return ids.length ? inArray(application.institutionId, [...ids]) : sql`false`;
 }
 
+/**
+ * Where a form sits in the lists: its own status until approval, then its enrolment's once that moves on (Enrolled at
+ * allocation), so "Approved" means awaiting a division. Needs the enrolment joined on the form (`withEnrolment`).
+ */
+export type ListStatus = ApplicationStatus | Exclude<EnrolmentStatus, "approved">;
+const listStatus = sql<ListStatus>`case when ${enrolment.status} is not null and ${enrolment.status} <> 'approved'
+  then ${enrolment.status}::text else ${application.status}::text end`;
+const withEnrolment = eq(enrolment.applicationId, application.id);
+
 export const escapeLike = (s: string) => s.replace(/[\\%_]/g, (c) => `\\${c}`);
 
 function where(user: AuthUser, yearId: string, f: Filters): SQL {
   const c: (SQL | undefined)[] = [scopeOf(user), eq(application.academicYearId, yearId)];
   if (f.institutionId) c.push(eq(application.institutionId, f.institutionId));
   if (f.type) c.push(eq(application.admissionType, f.type));
-  // "enrolled" is an enrolment status; no enrolment exists before M6, so that tab is empty until then.
-  if (f.status === "enrolled") c.push(sql`false`);
-  else if (f.status && f.status !== "all") c.push(eq(application.status, f.status));
+  if (f.status && f.status !== "all") c.push(sql`${listStatus} = ${f.status}`); // callers join the enrolment
   if (f.sibling === "none") c.push(eq(application.siblingClaimed, false));
   if (f.sibling === "claimed") c.push(and(eq(application.siblingClaimed, true), isNull(application.siblingVerdict)));
   if (f.sibling === "verified" || f.sibling === "not_eligible") c.push(eq(application.siblingVerdict, f.sibling));
@@ -72,6 +80,7 @@ const row = {
   reference: application.reference,
   submittedAt: application.submittedAt,
   status: application.status,
+  listStatus,
   admissionType: application.admissionType,
   admissionNo: application.admissionNo,
   claimedAdmissionNo: application.claimedAdmissionNo,
@@ -96,6 +105,7 @@ function base() {
     .innerJoin(institution, eq(institution.id, application.institutionId))
     .innerJoin(grade, eq(grade.id, application.gradeId))
     .innerJoin(area, eq(area.id, application.areaId))
+    .leftJoin(enrolment, withEnrolment)
     .leftJoin(
       transportRate,
       and(
@@ -132,10 +142,11 @@ export async function statusCounts(user: AuthUser, f: Filters = {}) {
   const out: Record<string, number> = { all: 0, submitted: 0, needs_info: 0, approved: 0, enrolled: 0, rejected: 0 };
   if (!year) return out;
   const rows = await db()
-    .select({ status: application.status, n: count() })
+    .select({ status: listStatus, n: count() })
     .from(application)
+    .leftJoin(enrolment, withEnrolment)
     .where(where(user, year.id, { ...f, status: undefined }))
-    .groupBy(application.status);
+    .groupBy(listStatus);
   for (const r of rows) {
     out[r.status] = r.n;
     out.all += r.n;

@@ -37,7 +37,7 @@ export async function applicationsCsv(user: AuthUser, f: Filters): Promise<{ csv
       r.gradeName,
       siblingLabel(r),
       transportLabel(r),
-      STATUS_LABEL[r.status],
+      STATUS_LABEL[r.listStatus],
       r.flags.map((x) => FLAG_LABEL[x]).join("; "),
     ]),
   ]);

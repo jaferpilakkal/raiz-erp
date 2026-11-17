@@ -2,6 +2,7 @@ import "./setup";
 import { and, eq, gt, inArray, max, sql, type SQL } from "drizzle-orm";
 import { afterAll, describe, expect, it } from "vitest";
 import { db, type Tx } from "@/lib/db/client";
+import { dashboardData, listApplications, statusCounts } from "@/lib/db/applications";
 import { divisionScreen } from "@/lib/db/divisions";
 import { changeLog, division, enrolment, grade, staffMember } from "@/lib/db/schema";
 import { approveApplication } from "@/lib/workflows/approve";
@@ -348,5 +349,28 @@ describe("divisionScreen (screen 8): scoped to the user's institutions", () => {
       [2, `${TAG} Zara`, "photo_pending"],
     ]);
     expect(s.teachers.map((t) => t.fullName)).toContain("Ms. Fathima Noor");
+  });
+});
+
+describe("counters and tabs follow the enrolment (roadmap M7)", () => {
+  it("an allocated form moves from Approved · awaiting division to Enrolled", async () => {
+    const officer = { id: OFFICER, role: "admission_officer" as const, isActive: true, institutionIds: [RLC] };
+    const e = await approvedEnrolment();
+    const d = await newDivision();
+    const ids = async (status: "approved" | "enrolled") =>
+      (await listApplications(officer, { status })).map((r) => r.id);
+    const before = await statusCounts(officer);
+    expect(await ids("approved")).toContain(e.applicationId);
+
+    await allocateDivision(COORD, { divisionId: d.id, enrolment: [e.id] });
+    const after = await statusCounts(officer);
+    expect(after.approved).toBe(before.approved - 1);
+    expect(after.enrolled).toBe(before.enrolled + 1);
+    expect(after.all).toBe(before.all);
+    expect(await ids("approved")).not.toContain(e.applicationId);
+    expect(await ids("enrolled")).toContain(e.applicationId);
+    const [row] = (await listApplications(officer, { status: "enrolled" })).filter((r) => r.id === e.applicationId);
+    expect(row).toMatchObject({ status: "approved", listStatus: "enrolled" });
+    expect((await dashboardData(officer))?.counts).toEqual(after);
   });
 });

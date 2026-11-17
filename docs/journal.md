@@ -43,6 +43,9 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   coordinator neither allocates into nor sees RLC divisions. Hand mutations: without the enrolment lock or the
   division lock a lock test fails. The division-lock mutation first survived, because the allocation's FK check
   already waits on a `FOR UPDATE` holder; the test now holds `NO KEY UPDATE` (as M6 learned for the enrolment lock).
+  Task 5: a form's list status follows its enrolment once that moves on, so "Approved · awaiting division", the
+  Approved tab and the Enrolled counter and tab count by the enrolment; the Status column and the CSV say Enrolled.
+  Integration: an allocated form moves from Approved to Enrolled (it failed before the change).
 
 ### M6 Admission letter, generated on approval: branch `claude/m6-admission-letter-cb5c14`
 

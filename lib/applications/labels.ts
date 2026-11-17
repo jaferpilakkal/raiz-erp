@@ -19,4 +19,8 @@ export const STATUS_LABEL = {
   needs_info: "Needs info",
   approved: "Approved",
   rejected: "Rejected",
+  // a form's list status once its enrolment moves on (lib/db/applications.ts)
+  enrolled: "Enrolled",
+  completed: "Completed",
+  withdrawn: "Withdrawn",
 } as const;

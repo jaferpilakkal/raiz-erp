@@ -68,8 +68,8 @@ Phase 1 (Admission Portal). **M0–M5 and the remote-work setup (#7) merged; M6 
   `.claude/worktrees/m6-admission-letter-cb5c14`), plan `docs/plans/M6.md`. Built, reviewed (`/code-review high`,
   `/security-review`), fixed and verified (273 unit, 149 integration, 25 e2e). PR
   [jaferpilakkal/raiz-erp#10](https://github.com/jaferpilakkal/raiz-erp/pull/10) is open; Codex rounds 1 (two P2s)
-  and 2 (one P2) are fixed. Next unticked task: 10, Codex round 3 (the last before the owner decides), then 11, the
-  owner's approval.
+  and 2 (one P2) are fixed, round 3 was clean; a test that read `change_log` without ORDER BY turned CI red and is
+  fixed. Next unticked task: 10, CI green and Codex clean on the new head, then 11, the owner's approval.
 
 ## Next
 1. M7 Divisions (can run beside M6; roadmap).

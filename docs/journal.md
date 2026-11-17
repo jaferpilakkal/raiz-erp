@@ -65,6 +65,11 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   - Round 2 on `d6eef56`: round 1's two threads settled; one new P2. Renaming a discount without changing its figures
     made a new letter version, but the Activity log dropped the entry (it compared only the figures). Fixed in the
     next commit: a renamed discount shows its old and new names; integration test, which failed before the fix.
+  - Round 3 on `d0bb8e9`: clean ("Didn't find any major issues"). CI `check` red on `d0bb8e9`: the M4 test "request
+    info → needs info → info received → submitted" read `change_log` without ORDER BY and got the two rows in reverse.
+    Rows come back in storage order, and M6's large audit rows (letter snapshots) leave room in earlier pages that
+    later small rows fill. Fixed in the next commit: the test orders by `change_log.id`; no other test depends on the
+    order of an unordered read (checked). 151 integration tests pass locally.
 - **Process change** (17 Nov, owner-approved through the session that started this one): push after every commit;
   the plan in the repo as `docs/plans/M6.md`, ticked task by task; CI's `push` trigger only for `main` (a branch runs
   CI through its PR, once per push); "Switching mid-task" gains the push rule and the unplanned-stop steps

@@ -1,5 +1,5 @@
 import "./setup";
-import { and, eq, inArray } from "drizzle-orm";
+import { and, asc, eq, inArray } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { admissionNo as admissionNoInput, sameChild } from "@/lib/applications/admission-no";
 import { computeChecks } from "@/lib/applications/checks";
@@ -277,7 +277,10 @@ describe("status moves (UPDATE … WHERE status = expected)", () => {
     const logs = await db()
       .select({ reason: changeLog.reason, actor: changeLog.actorUserId })
       .from(changeLog)
-      .where(and(eq(changeLog.rowId, p), eq(changeLog.action, "update")));
+      .where(and(eq(changeLog.rowId, p), eq(changeLog.action, "update")))
+      // the order things happened: without ORDER BY, rows come back in storage order, which large audit rows
+      // (M6's letter snapshots) can shuffle
+      .orderBy(asc(changeLog.id));
     expect(logs.map((l) => l.reason)).toEqual(["request_info", "info_received"]);
     expect(logs.every((l) => l.actor === OFFICER)).toBe(true);
   });

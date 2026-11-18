@@ -293,6 +293,8 @@ Raised at the M3 review (13 Nov 2026); the bracketed default is what M3 builds:
     [default]. The wireframe's figures add up as if all three counted every form.
 20. Retention (Q10): the audit log keeps a full copy of every application for good, so purging rejected
     applications after 12 months would leave their details there. Purge the audit copies too, or keep them?
+    **Answered by the owner (18 Nov 2026, M9b):** purge rejected applications 12 months after rejection, with
+    their photos and their audit copies (Q10 too).
 
 Raised at M4 (14 Nov 2026):
 21. Sibling verdict: "Verified: apply 10%" is refused unless the chosen sibling is an active student and older than

@@ -31,7 +31,13 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   retention job if decided, the production masters as decided, runbooks for go-live, UAT (with carry-over) and
   restore. Part B (the client's accounts, after the merge): B1–B12, each asked first. Five questions to the owner:
   plans and billing, SMTP, the backup bucket, the production masters, retention (Q10, Q20).
-- **Commits**: task 0, the M9a post-merge records, the status, the plan and this entry.
+- **Owner decisions** (18 Nov, asked after task 0): free tiers (Supabase free, Vercel Hobby, no GitHub Pro), risk
+  accepted, against the recommendation of Pro; billing on the client's accounts; SMTP Google Workspace (the owner's
+  rule: Supabase's mailer if free covers it; it reaches only the project's team, about 2 an hour); backups to
+  Cloudflare R2 on a client account, daily (14 + 8 weekly), which also keeps the free project awake; the masters by
+  a one-off data migration; retention built: rejected applications, photos and audit copies purged after 12 months.
+- **Commits**: `99119ee` task 0, the M9a post-merge records, the status, the plan and this entry. Then the owner's
+  decisions in the plan, status, requirements Q20 and an ADR-010 amendment.
 
 ### M9 Students and status, carry-over, hardening, go-live: branch `claude/elegant-hamilton-8pu5f6`
 

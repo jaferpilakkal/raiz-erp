@@ -92,8 +92,9 @@ Phase 1 (Admission Portal). **M0–M8, M9a and the remote-work setup (#7) merged
 
 ## In progress
 - **M9b Go-live**, branch `claude/m9b-go-live`, plan `docs/plans/M9.md` § M9b (part A: workflows and runbooks in a
-  PR; part B: steps on the client's accounts after it merges, each asked first). Task 0 done; waiting on the owner's
-  five decisions (plan § "Owner decisions"). Next: task 1, the `db-push` workflow.
+  PR; part B: steps on the client's accounts after it merges, each asked first). Task 0 done; the owner's five
+  decisions are in the plan (free plans, client accounts, Google Workspace SMTP, daily R2 backup, masters by
+  migration, retention built). Next: task 1, the `db-push` workflow.
 
 ## Next
 1. M9b part A (tasks 1–10), then part B (B1–B12) with the owner.
@@ -105,12 +106,8 @@ Phase 1 (Admission Portal). **M0–M8, M9a and the remote-work setup (#7) merged
    The free tier allows two active projects per account owner, so the paused one must go before any further project
    (e.g. staging) can be created. Separately: the prototype project `cbtmudxrfhymrbzdzpag` still has RLS disabled on
    19 tables; enable RLS on it or pause it. (ADR-010)
-2. **Production plans and cost** (asked at M9b task 0, 18 Nov): Supabase Pro (about USD 25/month: daily backups, no
-   pausing), Vercel Pro (about USD 20/month; the Hobby plan forbids commercial use) and GitHub Pro (about USD 4/month:
-   a ruleset that stops pushes to `main`, which today are only reported, ADR-016). Alternative: a small VPS with
-   Coolify (about USD 5–10/month, more ops). (ADR-010)
-   Found 12 Nov 2026: a Vercel project `raiz-erp` (team `raiz-learning-centre`) is already connected to the repo and
-   builds a preview per PR. Previews have no Supabase env vars yet (M9), and the team/plan choice is part of this decision.
+2. **Production plans: decided 18 Nov 2026** (M9b): free tiers on the client's accounts, risk accepted by the owner
+   (plan § M9b "Owner decisions"). Still open: the client to take Google Workspace for SMTP (B2 waits on it).
 3. **Client questions** in `docs/requirements.md` → section 6, plus the new assumption there that officers (not
    coordinators) change enrolment status. New: Q12, KG re-registration tuition (sheet tabs disagree: 6,000 vs
    5,600; we seed 6,000). New from the M3 review: Q13–Q20 (form rate limit, "expired" Emirates ID, cross-institution

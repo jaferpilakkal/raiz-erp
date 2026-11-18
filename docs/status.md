@@ -99,9 +99,12 @@ Phase 1 (Admission Portal). **M0–M8, M9a, M9b part A and the remote-work setup
   `a025b15`); CI on `main` green. Details in the roadmap "M9b part A" note and the journal.
 
 ## In progress
-- **M9b Go-live, part B** (`docs/runbooks/go-live.md`): part A merged (PR #14, `a025b15`). B3 done (`SUPABASE_DB_URL`);
-  B4's apply was refused by the CLI without `--yes`: the fix is on branch `claude/m9b-db-push-yes` (its own PR). Next:
-  merge it, apply on production, then B5 (Vercel env vars, Production only) and a redeploy.
+- **M9b Go-live, part B** (`docs/runbooks/go-live.md`): part A merged (PR #14), the `--yes` fix (PR #15) and the key
+  rename (PR #17) merged. B3: only `SUPABASE_DB_URL` is set so far. B4: applied on 18 Nov (run 44297230424, all 19
+  migrations, masters included; the next run said "up to date"); the advisors are still to read. B10's way in for the
+  first staff, before SMTP: `scripts/ops/create-staff.ts` (owner's decision, 18 Nov), on branch
+  `claude/m9b-first-staff`, its own PR: verified locally, not yet run on production. Next: B5 (check the Vercel
+  Production env vars and the domain, redeploy), then B2, B6, B7.
 
 ## Next
 1. M9b part A (tasks 1–10), then part B (B1–B12) with the owner.

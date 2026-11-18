@@ -60,3 +60,15 @@ describe("every write path sets an actor", () => {
     }
   });
 });
+
+describe("staff creation with no signed-in actor stays out of the web app (go-live B10)", () => {
+  // createStaffWithLink checks no role: it is the owner's script's way in (scripts/ops/create-staff.ts). A server
+  // action, a route or a component that called it would let anyone who reaches it make a super admin.
+  it("nothing under app/, components/ or lib/actions mentions it", () => {
+    for (const dir of ["app", "components", "lib/actions"]) {
+      for (const f of readdirSync(dir, { recursive: true, encoding: "utf8" }).filter((n) => /\.tsx?$/.test(n))) {
+        expect(readFileSync(join(dir, f), "utf8"), `${dir}/${f}`).not.toMatch(/\bcreateStaffWithLink\b/);
+      }
+    }
+  });
+});

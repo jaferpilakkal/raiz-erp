@@ -5,6 +5,7 @@ import {
   ENROLMENT_MOVES,
   fromsOf,
   OPEN_STATUSES,
+  statusChoices,
   STUDENT_MOVES,
 } from "@/lib/workflows/transitions";
 
@@ -50,5 +51,14 @@ describe("state machines (data-model §4), every pair", () => {
 
   it("open forms are the ones that can still be decided", () => {
     expect([...OPEN_STATUSES].sort()).toEqual(fromsOf(APPLICATION_MOVES, "approved").sort());
+  });
+});
+
+describe("Change status (screen 12)", () => {
+  it("offers only the moves a person makes: never Enrolled (allocation) or Approved (approval)", () => {
+    expect(statusChoices("approved")).toEqual(["withdrawn"]);
+    expect(statusChoices("enrolled")).toEqual(["completed", "withdrawn"]);
+    expect(statusChoices("completed")).toEqual([]);
+    expect(statusChoices("withdrawn")).toEqual([]);
   });
 });

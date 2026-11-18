@@ -34,3 +34,9 @@ export const canMove = <S extends string>(moves: Record<S, readonly S[]>, from: 
 /** The states from which `to` may be reached: the `WHERE status IN (…)` of a status update. */
 export const fromsOf = <S extends string>(moves: Record<S, readonly S[]>, to: S) =>
   (Object.keys(moves) as S[]).filter((from) => moves[from].includes(to));
+
+/**
+ * Change status (screen 12): the enrolment moves a person makes. `enrolled` comes only from allocation and `approved`
+ * only from approval (data-model §4); Alumni comes with promotion (owner decision, 18 Nov 2026).
+ */
+export const statusChoices = (from: EnrolmentStatus) => ENROLMENT_MOVES[from].filter((to) => to !== "enrolled");

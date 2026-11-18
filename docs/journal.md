@@ -39,6 +39,13 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   `status_effective_date` with CHECKs that a Withdrawn enrolment has a reason and a Completed or Withdrawn one an
   effective date (migration `m9_enrolment_status`); the seed's withdrawn pupil gets both; roadmap § M9 split into
   M9a and M9b. Integration: the CHECKs refuse each missing value (failed before the migration); 177 integration.
+  `5fa0389` task 1. Task 2: `statusChoices` (unit: never Enrolled or Approved), `changeStatus` and
+  `changeStatusAction`. Integration: Approved → Withdrawn keeps reason and date, the student follows, the letter gets
+  no new version, the audit entry names the officer; Enrolled → Completed keeps the student Active, Enrolled →
+  Withdrawn leaves the cards alone; a disallowed move, a stale version and an unknown id write nothing; a withdrawn
+  student is no longer an elder sibling; a coordinator and another centre's officer get not found, a missing reason or
+  date and "enrolled" are refused. Hand mutations: no student follow-through (3 tests fail), no version guard (1), no
+  status guard (1), no `authorize` in the action (1). 287 unit, 183 integration.
 
 ### M8 ID card and OT card, generated on allocation: branch `claude/great-gauss-t1apje`
 

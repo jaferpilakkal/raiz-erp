@@ -199,6 +199,10 @@ Added by engineering (12 Nov 2026):
 - Display timezone Asia/Dubai; admission date is a calendar date.
 - Change status (screen 12) is done by admission officers and the super admin; coordinators allocate divisions but do
   not change enrolment status (permission table in `lib/authz`, M0).
+- Change status (M9a): an Approved enrolment can be Withdrawn, an Enrolled one Completed or Withdrawn; the effective
+  date is always asked, the reason only for Withdrawn. Withdrawing makes the student Withdrawn; Completed leaves the
+  student Active, and Alumni comes with promotion (owner decision, 18 Nov 2026). Withdrawn and Completed are final for
+  that year.
 - A student who does not take transport gets no "Transportation fee / year" line on the letter (M1; not drawn).
 - Masters (M2): "Copy from another centre" fills a centre that has no fees yet for that year, with the other centre's
   tuition, fee types with amounts and transport zones, only for grades the target runs; it never overwrites. A blank

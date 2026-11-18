@@ -256,6 +256,10 @@ transaction (one enrolment per year, so nothing else can keep the student active
   `allocation`), later versions `change` or `photo`. `refreshLetters` became `refreshDocumentsIn` (every enrolment
   with any document). `saveStudentPhoto` (`lib/workflows/students.ts`) refreshes every document of the student with
   reason `photo`; its upload control comes with M9's student record.
+- `changeStatus` (M9a, `lib/workflows/students.ts`): `UPDATE enrolment … WHERE id AND version = expected AND status
+  IN (fromsOf(to))`, audited `change_status`; the moves offered are `statusChoices` (never `enrolled` or `approved`).
+  Withdrawn sets an Active student Withdrawn in the same transaction; Completed leaves the student Active (Alumni
+  comes with promotion). No document is refreshed: none prints the status.
 - Fee structure edits never touch any `fee_plan` row (frozen plans are materialised; unfrozen plans recompute on read).
 - Sibling verification requires the sibling to be `active` and older (DOB earlier) at verification time; it stores the
   verified student id, who verified and when. The 10% discount row is inserted/removed with the verdict (M5:

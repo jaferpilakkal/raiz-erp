@@ -51,7 +51,12 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   moved out, same ids; licence and address left for the client); 199 integration after a reset; one figure changed
   in the migration fails 3 masters tests. `209aa13` task 5. Task 6: runbooks for go-live, UAT and restore;
   architecture §4, §10–12. Found: no set-password page for invited staff and no "forgot password" page (go-live B10
-  blocked); put to the owner.
+  blocked); put to the owner. `56d5500` task 6.
+- **Owner decision** (18 Nov, asked after task 6): both pages in M9b ("Set your password" where invite and reset
+  links land; "Forgot password?" on the sign-in page).
+- **Commits** (continued): task 6b: `/auth/confirm`, `/set-password`, `/forgot-password`, the two email templates,
+  local auth config matching production; 8 unit, 3 e2e (tokens from the admin API's `generateLink`, no mail server);
+  199 integration and 33 e2e after a reset.
 
 ### M9 Students and status, carry-over, hardening, go-live: branch `claude/elegant-hamilton-8pu5f6`
 

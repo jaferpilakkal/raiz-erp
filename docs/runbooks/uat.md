@@ -3,7 +3,7 @@
 The client's walk through the Admission Portal on production, before any real family's data enters it
 (`docs/runbooks/go-live.md`, B11). **Fictional data only**: invented names, `example.com` emails, `+971 50 000 0000`
 style numbers, no real Emirates ID. Each step says what to do and what must be seen; tick it or write what differed.
-At the end the data is wiped. Takes about two hours with an officer and a coordinator.
+At the end the data is wiped. 26 steps, about two hours with an officer and a coordinator.
 
 **Who:** the client's super admin, one admission officer per institution, one academic coordinator, a "parent" on a
 phone. **Where:** the production address, the parent without a login.
@@ -53,13 +53,15 @@ phone. **Where:** the production address, the parent without a login.
 
 ## H. Access (super admin)
 21. Invite a fictional staff member for one institution only. — The email arrives; they set a password and sign in;
-    they see only their institution's forms. (Needs the set-password page: go-live B10.)
-22. An officer of one institution cannot open the other's forms (search a known name). — Nothing is found.
+    they see only their institution's forms.
+22. On the sign-in page, "Forgot password?" with that staff member's email. — A reset email arrives; its link sets
+    a new password; the old one no longer works.
+23. An officer of one institution cannot open the other's forms (search a known name). — Nothing is found.
 
 ## I. Reject and retention
-23. Reject a form with a reason. — Status Rejected; it leaves "This intake". (Rejected forms are purged with their
+24. Reject a form with a reason. — Status Rejected; it leaves "This intake". (Rejected forms are purged with their
     photo 12 months after rejection by the daily job; not visible in a UAT.)
 
 ## J. Finish
-24. Wipe the UAT data (go-live B11; the method agreed at B9) and confirm screen 2 shows nothing.
-25. Sign the go-live checklist (`docs/runbooks/go-live.md`, B12) if every step passed.
+25. Wipe the UAT data (go-live B11; the method agreed at B9) and confirm screen 2 shows nothing.
+26. Sign the go-live checklist (`docs/runbooks/go-live.md`, B12) if every step passed.

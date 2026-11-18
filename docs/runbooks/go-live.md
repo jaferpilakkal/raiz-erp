@@ -20,6 +20,8 @@ Vercel Hobby's terms forbid commercial use, pushes to `main` are reported, not b
 - [ ] Authentication → URL configuration: Site URL = the production address (B5); redirect URLs = that address.
 - [ ] Authentication → sign-ups off (invites still work); minimum password length 12; leaked-password protection
       on if the plan offers it.
+- [ ] Authentication → Email templates: "Invite user" and "Reset password" from `supabase/templates/invite.html` and
+      `recovery.html` (subjects as in `supabase/config.toml`). Without them the links do not reach `/auth/confirm`.
 - [ ] Authentication → SMTP: Google Workspace (decision 2): host `smtp.gmail.com`, port 587, a Workspace mailbox
       and its app password, sender name "Raiz Admissions". Send one test invite to the owner. **Blocked until the
       client has Workspace.**
@@ -78,8 +80,6 @@ Previews must never reach production: set these for the Production environment o
       the `db-push` workflow, only before the checklist is signed).
 
 ## B10. People — client's super admin
-- [ ] **Blocked:** the app has no page for an invited staff member to set a password, and no "forgot password"
-      page (found at M9b task 6; to the owner).
 - [ ] The client's super admin created. Only a super admin can invite, so the first one needs a way in: a hand
       insert into `user_profile` would break the rule that production is never changed by hand, so the method is put
       to the owner here (recommended: a small reviewed script, run once by the owner).

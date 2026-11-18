@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/auth";
 import { supabaseServer } from "@/lib/auth/supabase";
 import { authorize } from "@/lib/authz";
-import { inviteInput, loginInput } from "@/lib/validators/auth";
+import { forgotPasswordInput, inviteInput, loginInput, setPasswordInput } from "@/lib/validators/auth";
 import { inviteStaff } from "@/lib/workflows/inviteStaff";
 
 export type ActionResult =
@@ -37,4 +37,32 @@ export async function inviteStaffAction(_prev: ActionResult | undefined, form: F
   if (!auth.ok) return { ok: false, error: { code: auth.error.code, message: "You cannot invite staff." } };
   const r = await inviteStaff(user.id, parsed.data);
   return r.ok ? { ok: true } : { ok: false, error: r.error };
+}
+
+/** Where an invite or reset link lands (/set-password): the link's session sets the staff member's own password. */
+export async function setPasswordAction(_prev: ActionResult | undefined, form: FormData): Promise<ActionResult> {
+  const parsed = setPasswordInput.safeParse({ password: form.get("password"), confirm: form.get("confirm") });
+  if (!parsed.success) return { ok: false, error: { code: "invalid", message: parsed.error.issues[0].message } };
+  await requireUser(); // only an active staff member with a valid session
+  const { error } = await (await supabaseServer()).auth.updateUser({ password: parsed.data.password });
+  if (error) {
+    const message =
+      error.code === "same_password"
+        ? "Choose a password different from the old one."
+        : error.code === "weak_password"
+          ? "That password is too easy to guess. Choose another."
+          : "The password could not be set. Ask for a new link.";
+    return { ok: false, error: { code: "rejected", message } };
+  }
+  redirect("/dashboard");
+}
+
+/** Sends a reset link. The answer never says whether the email has an account. */
+export async function forgotPasswordAction(_prev: ActionResult | undefined, form: FormData): Promise<ActionResult> {
+  const parsed = forgotPasswordInput.safeParse({ email: form.get("email") });
+  if (!parsed.success) return { ok: false, error: { code: "invalid", message: "Enter your email." } };
+  const { error } = await (await supabaseServer()).auth.resetPasswordForEmail(parsed.data.email);
+  if (error?.status === 429)
+    return { ok: false, error: { code: "rate_limited", message: "Too many requests. Try again in a few minutes." } };
+  return { ok: true, message: "If that email belongs to a staff account, a link to set a new password is on its way." };
 }

@@ -9,7 +9,15 @@ const read = (dir: string) =>
 
 describe("no unguarded action (ADR-003)", () => {
   // no session exists yet / sign-out needs none / the parent form is public by design (ADR-011: honeypot, rate limit, zod)
-  const PUBLIC = new Set(["loginAction", "logoutAction", "submitPublicApplicationAction"]);
+  // / a reset request has no session and answers the same for any email / a staff member sets only their own password,
+  // with the session an invite or reset link opened (requireUser; M9b)
+  const PUBLIC = new Set([
+    "loginAction",
+    "logoutAction",
+    "submitPublicApplicationAction",
+    "forgotPasswordAction",
+    "setPasswordAction",
+  ]);
   /** A top-level function's own body: from its declaration to the next top-level declaration. */
   const body = (src: string, name: string) => {
     const start = src.search(new RegExp(`\\bfunction ${name}[<(]`)); // generic helpers: function guarded<S>(

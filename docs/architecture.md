@@ -71,7 +71,9 @@ have accounts; the super admin invites staff (`auth.admin.inviteUserByEmail` fro
 creates `user_profile` + `staff_access`. Leaked-password protection and a minimum length of 12 are turned on in the
 Auth settings. Deactivating a staff member sets `user_profile.is_active = false` and bans the auth user; `requireUser`
 rejects inactive profiles. MFA is available in Supabase Auth and can be required for super admins later without
-code changes to the data layer. Password reset uses Supabase's email through custom SMTP: Google Workspace on the
+code changes to the data layer. Invite and reset emails link to `/auth/confirm` (token checked
+with `verifyOtp`), which leads to `/set-password`; `/forgot-password` sends the reset link (M9b; templates in
+`supabase/templates/`, pasted into production's Auth settings). Mail goes through custom SMTP: Google Workspace on the
 client's domain (M9b; Supabase's own sender reaches only the project's team, about 2 mails an hour).
 
 ## 5. Authorization

@@ -1,0 +1,1236 @@
+[
+ {
+  "name": "01-login",
+  "url": "/login",
+  "vp": "desktop",
+  "status": 200,
+  "file": "01-login-desktop.png",
+  "font": "\"Times New Roman\"",
+  "bodyPx": "16px",
+  "sizes": {
+   "14": 29,
+   "16": 7,
+   "24": 8
+  },
+  "smallShare": 0,
+  "lowContrast": [],
+  "height": 900,
+  "width": 1440,
+  "axe": []
+ },
+ {
+  "name": "02-forgot-password",
+  "url": "/forgot-password",
+  "vp": "desktop",
+  "status": 200,
+  "file": "02-forgot-password-desktop.png",
+  "font": "\"Times New Roman\"",
+  "bodyPx": "16px",
+  "sizes": {
+   "14": 20,
+   "16": 11,
+   "24": 15
+  },
+  "smallShare": 0,
+  "lowContrast": [],
+  "height": 900,
+  "width": 1440,
+  "axe": []
+ },
+ {
+  "name": "03-set-password",
+  "url": "/set-password",
+  "vp": "desktop",
+  "status": 200,
+  "file": "03-set-password-desktop.png",
+  "font": "\"Times New Roman\"",
+  "bodyPx": "16px",
+  "sizes": {
+   "14": 29,
+   "16": 7,
+   "24": 8
+  },
+  "smallShare": 0,
+  "lowContrast": [],
+  "height": 900,
+  "width": 1440,
+  "axe": []
+ },
+ {
+  "name": "04-apply",
+  "url": "/apply",
+  "vp": "desktop",
+  "status": 200,
+  "file": "04-apply-desktop.png",
+  "font": "\"Times New Roman\"",
+  "bodyPx": "16px",
+  "sizes": {
+   "14": 840,
+   "16": 93,
+   "24": 23
+  },
+  "smallShare": 0,
+  "lowContrast": [],
+  "height": 2019,
+  "width": 1440,
+  "axe": []
+ },
+ {
+  "name": "10-dashboard",
+  "url": "/dashboard",
+  "vp": "desktop",
+  "status": 200,
+  "file": "10-dashboard-desktop.png",
+  "font": "\"Times New Roman\"",
+  "bodyPx": "16px",
+  "sizes": {
+   "12": 210,
+   "14": 805,
+   "20": 11,
+   "24": 4
+  },
+  "smallShare": 20,
+  "lowContrast": [],
+  "height": 900,
+  "width": 1440,
+  "axe": [
+   {
+    "id": "landmark-one-main",
+    "impact": "moderate",
+    "nodes": 1,
+    "help": "Document should have one main landmark"
+   },
+   {
+    "id": "region",
+    "impact": "moderate",
+    "nodes": 1,
+    "help": "All page content should be contained by landmarks"
+   }
+  ]
+ },
+ {
+  "name": "11-submissions",
+  "url": "/submissions",
+  "vp": "desktop",
+  "status": 200,
+  "file": "11-submissions-desktop.png",
+  "font": "\"Times New Roman\"",
+  "bodyPx": "16px",
+  "sizes": {
+   "12": 307,
+   "14": 1924,
+   "20": 11
+  },
+  "smallShare": 14,
+  "lowContrast": [],
+  "height": 945,
+  "width": 1440,
+  "axe": [
+   {
+    "id": "landmark-one-main",
+    "impact": "moderate",
+    "nodes": 1,
+    "help": "Document should have one main landmark"
+   },
+   {
+    "id": "landmark-unique",
+    "impact": "moderate",
+    "nodes": 1,
+    "help": "Landmarks should have a unique role or role/label/title (i.e. accessible name) combination"
+   },
+   {
+    "id": "region",
+    "impact": "moderate",
+    "nodes": 4,
+    "help": "All page content should be contained by landmarks"
+   }
+  ]
+ },
+ {
+  "name": "12-submissions-new",
+  "url": "/submissions/new",
+  "vp": "desktop",
+  "status": 200,
+  "file": "12-submissions-new-desktop.png",
+  "font": "\"Times New Roman\"",
+  "bodyPx": "16px",
+  "sizes": {
+   "14": 964,
+   "16": 81,
+   "20": 12
+  },
+  "smallShare": 0,
+  "lowContrast": [],
+  "height": 2058,
+  "width": 1440,
+  "axe": [
+   {
+    "id": "landmark-one-main",
+    "impact": "moderate",
+    "nodes": 1,
+    "help": "Document should have one main landmark"
+   },
+   {
+    "id": "region",
+    "impact": "moderate",
+    "nodes": 8,
+    "help": "All page content should be contained by landmarks"
+   }
+  ]
+ },
+ {
+  "name": "13-review-submitted",
+  "url": "/applications/6d59d98c-16d7-46bc-948c-2c7230b46aaa",
+  "vp": "desktop",
+  "status": 200,
+  "file": "13-review-submitted-desktop.png",
+  "font": "\"Times New Roman\"",
+  "bodyPx": "16px",
+  "sizes": {
+   "12": 652,
+   "14": 613,
+   "16": 98,
+   "20": 29
+  },
+  "smallShare": 47,
+  "lowContrast": [
+   "2.58 14px \"Letter\""
+  ],
+  "height": 1055,
+  "width": 1440,
+  "axe": [
+   {
+    "id": "landmark-one-main",
+    "impact": "moderate",
+    "nodes": 1,
+    "help": "Document should have one main landmark"
+   },
+   {
+    "id": "landmark-unique",
+    "impact": "moderate",
+    "nodes": 1,
+    "help": "Landmarks should have a unique role or role/label/title (i.e. accessible name) combination"
+   },
+   {
+    "id": "region",
+    "impact": "moderate",
+    "nodes": 16,
+    "help": "All page content should be contained by landmarks"
+   }
+  ]
+ },
+ {
+  "name": "14-review-rejected",
+  "url": "/applications/e7e98ad2-8c4c-47ac-95e5-152a8d11457f",
+  "vp": "desktop",
+  "status": 200,
+  "file": "14-review-rejected-desktop.png",
+  "font": "\"Times New Roman\"",
+  "bodyPx": "16px",
+  "sizes": {
+   "12": 456,
+   "14": 433,
+   "16": 98,
+   "20": 28
+  },
+  "smallShare": 45,
+  "lowContrast": [
+   "2.58 14px \"Letter\""
+  ],
+  "height": 957,
+  "width": 1440,
+  "axe": [
+   {
+    "id": "landmark-one-main",
+    "impact": "moderate",
+    "nodes": 1,
+    "help": "Document should have one main landmark"
+   },
+   {
+    "id": "landmark-unique",
+    "impact": "moderate",
+    "nodes": 1,
+    "help": "Landmarks should have a unique role or role/label/title (i.e. accessible name) combination"
+   },
+   {
+    "id": "region",
+    "impact": "moderate",
+    "nodes": 3,
+    "help": "All page content should be contained by landmarks"
+   }
+  ]
+ },
+ {
+  "name": "15-fees",
+  "url": "/applications/c5264ec2-165a-4632-9949-7fbbcaceb8fa/fees",
+  "vp": "desktop",
+  "status": 200,
+  "file": "15-fees-desktop.png",
+  "font": "\"Times New Roman\"",
+  "bodyPx": "16px",
+  "sizes": {
+   "12": 453,
+   "14": 958,
+   "16": 91,
+   "20": 26
+  },
+  "smallShare": 30,
+  "lowContrast": [],
+  "height": 900,
+  "width": 1440,
+  "axe": [
+   {
+    "id": "landmark-one-main",
+    "impact": "moderate",
+    "nodes": 1,
+    "help": "Document should have one main landmark"
+   },
+   {
+    "id": "landmark-unique",
+    "impact": "moderate",
+    "nodes": 1,
+    "help": "Landmarks should have a unique role or role/label/title (i.e. accessible name) combination"
+   },
+   {
+    "id": "region",
+    "impact": "moderate",
+    "nodes": 2,
+    "help": "All page content should be contained by landmarks"
+   }
+  ]
+ },
+ {
+  "name": "16-letter",
+  "url": "/applications/c5264ec2-165a-4632-9949-7fbbcaceb8fa/letter",
+  "vp": "desktop",
+  "status": 200,
+  "file": "16-letter-desktop.png",
+  "font": "\"Times New Roman\"",
+  "bodyPx": "16px",
+  "sizes": {
+   "10": 112,
+   "11": 630,
+   "12": 288,
+   "14": 493,
+   "16": 20,
+   "20": 26
+  },
+  "smallShare": 66,
+  "lowContrast": [],
+  "height": 1155,
+  "width": 1440,
+  "axe": [
+   {
+    "id": "landmark-one-main",
+    "impact": "moderate",
+    "nodes": 1,
+    "help": "Document should have one main landmark"
+   },
+   {
+    "id": "landmark-unique",
+    "impact": "moderate",
+    "nodes": 1,
+    "help": "Landmarks should have a unique role or role/label/title (i.e. accessible name) combination"
+   },
+   {
+    "id": "region",
+    "impact": "moderate",
+    "nodes": 7,
+    "help": "All page content should be contained by landmarks"
+   }
+  ]
+ },
+ {
+  "name": "17-activity",
+  "url": "/applications/c5264ec2-165a-4632-9949-7fbbcaceb8fa/activity",
+  "vp": "desktop",
+  "status": 200,
+  "file": "17-activity-desktop.png",
+  "font": "\"Times New Roman\"",
+  "bodyPx": "16px",
+  "sizes": {
+   "12": 41,
+   "14": 578,
+   "20": 26
+  },
+  "smallShare": 6,
+  "lowContrast": [],
+  "height": 900,
+  "width": 1440,
+  "axe": [
+   {
+    "id": "landmark-one-main",
+    "impact": "moderate",
+    "nodes": 1,
+    "help": "Document should have one main landmark"
+   },
+   {
+    "id": "landmark-unique",
+    "impact": "moderate",
+    "nodes": 1,
+    "help": "Landmarks should have a unique role or role/label/title (i.e. accessible name) combination"
+   },
+   {
+    "id": "region",
+    "impact": "moderate",
+    "nodes": 2,
+    "help": "All page content should be contained by landmarks"
+   }
+  ]
+ },
+ {
+  "name": "18-divisions",
+  "url": "/divisions",
+  "vp": "desktop",
+  "status": 200,
+  "file": "18-divisions-desktop.png",
+  "font": "\"Times New Roman\"",
+  "bodyPx": "16px",
+  "sizes": {
+   "12": 81,
+   "14": 362,
+   "16": 41,
+   "20": 9
+  },
+  "smallShare": 16,
+  "lowContrast": [],
+  "height": 900,
+  "width": 1440,
+  "axe": [
+   {
+    "id": "landmark-one-main",
+    "impact": "moderate",
+    "nodes": 1,
+    "help": "Document should have one main landmark"
+   },
+   {
+    "id": "region",
+    "impact": "moderate",
+    "nodes": 6,
+    "help": "All page content should be contained by landmarks"
+   }
+  ]
+ },
+ {
+  "name": "19-cards",
+  "url": "/divisions/8939f840-711c-422e-9327-5d6b75dd7509/cards",
+  "vp": "desktop",
+  "status": 200,
+  "file": "19-cards-desktop.png",
+  "font": "\"Times New Roman\"",
+  "bodyPx": "16px",
+  "sizes": {
+   "10": 109,
+   "12": 450,
+   "14": 250,
+   "16": 14,
+   "20": 17
+  },
+  "smallShare": 67,
+  "lowContrast": [],
+  "height": 900,
+  "width": 1440,
+  "axe": [
+   {
+    "id": "landmark-one-main",
+    "impact": "moderate",
+    "nodes": 1,
+    "help": "Document should have one main landmark"
+   },
+   {
+    "id": "region",
+    "impact": "moderate",
+    "nodes": 8,
+    "help": "All page content should be contained by landmarks"
+   }
+  ]
+ },
+ {
+  "name": "20-class-list-print",
+  "url": "/print/divisions/8939f840-711c-422e-9327-5d6b75dd7509",
+  "vp": "desktop",
+  "status": 200,
+  "file": "20-class-list-print-desktop.png",
+  "font": "\"Times New Roman\"",
+  "bodyPx": "16px",
+  "sizes": {
+   "12": 9,
+   "14": 155,
+   "18": 20
+  },
+  "smallShare": 5,
+  "lowContrast": [],
+  "height": 900,
+  "width": 1440,
+  "axe": []
+ },
+ {
+  "name": "21-students",
+  "url": "/students",
+  "vp": "desktop",
+  "status": 200,
+  "file": "21-students-desktop.png",
+  "font": "\"Times New Roman\"",
+  "bodyPx": "16px",
+  "sizes": {
+   "12": 257,
+   "14": 1141,
+   "20": 17
+  },
+  "smallShare": 18,
+  "lowContrast": [],
+  "height": 900,
+  "width": 1440,
+  "axe": [
+   {
+    "id": "landmark-one-main",
+    "impact": "moderate",
+    "nodes": 1,
+    "help": "Document should have one main landmark"
+   },
+   {
+    "id": "region",
+    "impact": "moderate",
+    "nodes": 2,
+    "help": "All page content should be contained by landmarks"
+   }
+  ]
+ },
+ {
+  "name": "22-masters",
+  "url": "/masters",
+  "vp": "desktop",
+  "status": 200,
+  "file": "22-masters-desktop.png",
+  "font": "\"Times New Roman\"",
+  "bodyPx": "16px",
+  "sizes": {
+   "12": 4,
+   "14": 522,
+   "16": 40,
+   "20": 7
+  },
+  "smallShare": 1,
+  "lowContrast": [
+   "4.35 12px \"main\""
+  ],
+  "height": 900,
+  "width": 1440,
+  "axe": [
+   {
+    "id": "color-contrast",
+    "impact": "serious",
+    "nodes": 1,
+    "help": "Elements must meet minimum color contrast ratio thresholds"
+   },
+   {
+    "id": "landmark-one-main",
+    "impact": "moderate",
+    "nodes": 1,
+    "help": "Document should have one main landmark"
+   },
+   {
+    "id": "landmark-unique",
+    "impact": "moderate",
+    "nodes": 1,
+    "help": "Landmarks should have a unique role or role/label/title (i.e. accessible name) combination"
+   },
+   {
+    "id": "region",
+    "impact": "moderate",
+    "nodes": 2,
+    "help": "All page content should be contained by landmarks"
+   }
+  ]
+ },
+ {
+  "name": "23-masters-programs",
+  "url": "/masters/programs",
+  "vp": "desktop",
+  "status": 200,
+  "file": "23-masters-programs-desktop.png",
+  "font": "\"Times New Roman\"",
+  "bodyPx": "16px",
+  "sizes": {
+   "14": 322,
+   "16": 17,
+   "20": 7
+  },
+  "smallShare": 0,
+  "lowContrast": [],
+  "height": 900,
+  "width": 1440,
+  "axe": [
+   {
+    "id": "landmark-one-main",
+    "impact": "moderate",
+    "nodes": 1,
+    "help": "Document should have one main landmark"
+   },
+   {
+    "id": "landmark-unique",
+    "impact": "moderate",
+    "nodes": 1,
+    "help": "Landmarks should have a unique role or role/label/title (i.e. accessible name) combination"
+   },
+   {
+    "id": "region",
+    "impact": "moderate",
+    "nodes": 2,
+    "help": "All page content should be contained by landmarks"
+   }
+  ]
+ },
+ {
+  "name": "24-masters-grades",
+  "url": "/masters/grades",
+  "vp": "desktop",
+  "status": 200,
+  "file": "24-masters-grades-desktop.png",
+  "font": "\"Times New Roman\"",
+  "bodyPx": "16px",
+  "sizes": {
+   "14": 246,
+   "16": 46,
+   "20": 7
+  },
+  "smallShare": 0,
+  "lowContrast": [],
+  "height": 900,
+  "width": 1440,
+  "axe": [
+   {
+    "id": "landmark-one-main",
+    "impact": "moderate",
+    "nodes": 1,
+    "help": "Document should have one main landmark"
+   },
+   {
+    "id": "landmark-unique",
+    "impact": "moderate",
+    "nodes": 1,
+    "help": "Landmarks should have a unique role or role/label/title (i.e. accessible name) combination"
+   },
+   {
+    "id": "region",
+    "impact": "moderate",
+    "nodes": 2,
+    "help": "All page content should be contained by landmarks"
+   }
+  ]
+ },
+ {
+  "name": "25-masters-years",
+  "url": "/masters/years",
+  "vp": "desktop",
+  "status": 200,
+  "file": "25-masters-years-desktop.png",
+  "font": "\"Times New Roman\"",
+  "bodyPx": "16px",
+  "sizes": {
+   "14": 233,
+   "16": 14,
+   "20": 7
+  },
+  "smallShare": 0,
+  "lowContrast": [],
+  "height": 900,
+  "width": 1440,
+  "axe": [
+   {
+    "id": "landmark-one-main",
+    "impact": "moderate",
+    "nodes": 1,
+    "help": "Document should have one main landmark"
+   },
+   {
+    "id": "landmark-unique",
+    "impact": "moderate",
+    "nodes": 1,
+    "help": "Landmarks should have a unique role or role/label/title (i.e. accessible name) combination"
+   },
+   {
+    "id": "region",
+    "impact": "moderate",
+    "nodes": 2,
+    "help": "All page content should be contained by landmarks"
+   }
+  ]
+ },
+ {
+  "name": "26-masters-staff",
+  "url": "/masters/staff",
+  "vp": "desktop",
+  "status": 200,
+  "file": "26-masters-staff-desktop.png",
+  "font": "\"Times New Roman\"",
+  "bodyPx": "16px",
+  "sizes": {
+   "14": 547,
+   "16": 49,
+   "20": 7
+  },
+  "smallShare": 0,
+  "lowContrast": [],
+  "height": 900,
+  "width": 1440,
+  "axe": [
+   {
+    "id": "landmark-one-main",
+    "impact": "moderate",
+    "nodes": 1,
+    "help": "Document should have one main landmark"
+   },
+   {
+    "id": "landmark-unique",
+    "impact": "moderate",
+    "nodes": 1,
+    "help": "Landmarks should have a unique role or role/label/title (i.e. accessible name) combination"
+   },
+   {
+    "id": "region",
+    "impact": "moderate",
+    "nodes": 8,
+    "help": "All page content should be contained by landmarks"
+   },
+   {
+    "id": "target-size",
+    "impact": "serious",
+    "nodes": 3,
+    "help": "All touch targets must be 24px large, or leave sufficient space"
+   }
+  ]
+ },
+ {
+  "name": "27-masters-staff-members",
+  "url": "/masters/staff-members",
+  "vp": "desktop",
+  "status": 200,
+  "file": "27-masters-staff-members-desktop.png",
+  "font": "\"Times New Roman\"",
+  "bodyPx": "16px",
+  "sizes": {
+   "14": 214,
+   "16": 63,
+   "20": 7
+  },
+  "smallShare": 0,
+  "lowContrast": [],
+  "height": 900,
+  "width": 1440,
+  "axe": [
+   {
+    "id": "landmark-one-main",
+    "impact": "moderate",
+    "nodes": 1,
+    "help": "Document should have one main landmark"
+   },
+   {
+    "id": "landmark-unique",
+    "impact": "moderate",
+    "nodes": 1,
+    "help": "Landmarks should have a unique role or role/label/title (i.e. accessible name) combination"
+   },
+   {
+    "id": "region",
+    "impact": "moderate",
+    "nodes": 2,
+    "help": "All page content should be contained by landmarks"
+   }
+  ]
+ },
+ {
+  "name": "28-masters-fees",
+  "url": "/masters/fees",
+  "vp": "desktop",
+  "status": 200,
+  "file": "28-masters-fees-desktop.png",
+  "font": "\"Times New Roman\"",
+  "bodyPx": "16px",
+  "sizes": {
+   "12": 93,
+   "14": 1271,
+   "16": 103,
+   "20": 4
+  },
+  "smallShare": 6,
+  "lowContrast": [],
+  "height": 900,
+  "width": 1440,
+  "axe": [
+   {
+    "id": "landmark-one-main",
+    "impact": "moderate",
+    "nodes": 1,
+    "help": "Document should have one main landmark"
+   },
+   {
+    "id": "landmark-unique",
+    "impact": "moderate",
+    "nodes": 1,
+    "help": "Landmarks should have a unique role or role/label/title (i.e. accessible name) combination"
+   },
+   {
+    "id": "region",
+    "impact": "moderate",
+    "nodes": 7,
+    "help": "All page content should be contained by landmarks"
+   }
+  ]
+ },
+ {
+  "name": "01-login",
+  "url": "/login",
+  "vp": "mobile",
+  "status": 200,
+  "file": "01-login-mobile.png",
+  "font": "\"Times New Roman\"",
+  "bodyPx": "16px",
+  "sizes": {
+   "14": 29,
+   "16": 7,
+   "24": 8
+  },
+  "smallShare": 0,
+  "lowContrast": [],
+  "height": 812,
+  "width": 375,
+  "axe": null
+ },
+ {
+  "name": "02-forgot-password",
+  "url": "/forgot-password",
+  "vp": "mobile",
+  "status": 200,
+  "file": "02-forgot-password-mobile.png",
+  "font": "\"Times New Roman\"",
+  "bodyPx": "16px",
+  "sizes": {
+   "14": 20,
+   "16": 11,
+   "24": 15
+  },
+  "smallShare": 0,
+  "lowContrast": [],
+  "height": 812,
+  "width": 375,
+  "axe": null
+ },
+ {
+  "name": "03-set-password",
+  "url": "/set-password",
+  "vp": "mobile",
+  "status": 200,
+  "file": "03-set-password-mobile.png",
+  "font": "\"Times New Roman\"",
+  "bodyPx": "16px",
+  "sizes": {
+   "14": 29,
+   "16": 7,
+   "24": 8
+  },
+  "smallShare": 0,
+  "lowContrast": [],
+  "height": 812,
+  "width": 375,
+  "axe": null
+ },
+ {
+  "name": "04-apply",
+  "url": "/apply",
+  "vp": "mobile",
+  "status": 200,
+  "file": "04-apply-mobile.png",
+  "font": "\"Times New Roman\"",
+  "bodyPx": "16px",
+  "sizes": {
+   "14": 840,
+   "16": 93,
+   "24": 23
+  },
+  "smallShare": 0,
+  "lowContrast": [],
+  "height": 3255,
+  "width": 375,
+  "axe": null
+ },
+ {
+  "name": "10-dashboard",
+  "url": "/dashboard",
+  "vp": "mobile",
+  "status": 200,
+  "file": "10-dashboard-mobile.png",
+  "font": "\"Times New Roman\"",
+  "bodyPx": "16px",
+  "sizes": {
+   "12": 210,
+   "14": 805,
+   "20": 11,
+   "24": 4
+  },
+  "smallShare": 20,
+  "lowContrast": [],
+  "height": 1517,
+  "width": 409,
+  "axe": null
+ },
+ {
+  "name": "11-submissions",
+  "url": "/submissions",
+  "vp": "mobile",
+  "status": 200,
+  "file": "11-submissions-mobile.png",
+  "font": "\"Times New Roman\"",
+  "bodyPx": "16px",
+  "sizes": {
+   "12": 307,
+   "14": 1924,
+   "20": 11
+  },
+  "smallShare": 14,
+  "lowContrast": [],
+  "height": 2292,
+  "width": 589,
+  "axe": null
+ },
+ {
+  "name": "12-submissions-new",
+  "url": "/submissions/new",
+  "vp": "mobile",
+  "status": 200,
+  "file": "12-submissions-new-mobile.png",
+  "font": "\"Times New Roman\"",
+  "bodyPx": "16px",
+  "sizes": {
+   "14": 964,
+   "16": 81,
+   "20": 12
+  },
+  "smallShare": 0,
+  "lowContrast": [],
+  "height": 3446,
+  "width": 375,
+  "axe": null
+ },
+ {
+  "name": "13-review-submitted",
+  "url": "/applications/6d59d98c-16d7-46bc-948c-2c7230b46aaa",
+  "vp": "mobile",
+  "status": 200,
+  "file": "13-review-submitted-mobile.png",
+  "font": "\"Times New Roman\"",
+  "bodyPx": "16px",
+  "sizes": {
+   "12": 652,
+   "14": 613,
+   "16": 98,
+   "20": 29
+  },
+  "smallShare": 47,
+  "lowContrast": [
+   "2.58 14px \"Letter\""
+  ],
+  "height": 2871,
+  "width": 375,
+  "axe": null
+ },
+ {
+  "name": "14-review-rejected",
+  "url": "/applications/e7e98ad2-8c4c-47ac-95e5-152a8d11457f",
+  "vp": "mobile",
+  "status": 200,
+  "file": "14-review-rejected-mobile.png",
+  "font": "\"Times New Roman\"",
+  "bodyPx": "16px",
+  "sizes": {
+   "12": 456,
+   "14": 433,
+   "16": 98,
+   "20": 28
+  },
+  "smallShare": 45,
+  "lowContrast": [
+   "2.58 14px \"Letter\""
+  ],
+  "height": 2592,
+  "width": 375,
+  "axe": null
+ },
+ {
+  "name": "15-fees",
+  "url": "/applications/c5264ec2-165a-4632-9949-7fbbcaceb8fa/fees",
+  "vp": "mobile",
+  "status": 200,
+  "file": "15-fees-mobile.png",
+  "font": "\"Times New Roman\"",
+  "bodyPx": "16px",
+  "sizes": {
+   "12": 453,
+   "14": 958,
+   "16": 91,
+   "20": 26
+  },
+  "smallShare": 30,
+  "lowContrast": [],
+  "height": 1882,
+  "width": 375,
+  "axe": null
+ },
+ {
+  "name": "16-letter",
+  "url": "/applications/c5264ec2-165a-4632-9949-7fbbcaceb8fa/letter",
+  "vp": "mobile",
+  "status": 200,
+  "file": "16-letter-mobile.png",
+  "font": "\"Times New Roman\"",
+  "bodyPx": "16px",
+  "sizes": {
+   "10": 112,
+   "11": 630,
+   "12": 288,
+   "14": 493,
+   "16": 20,
+   "20": 26
+  },
+  "smallShare": 66,
+  "lowContrast": [],
+  "height": 2067,
+  "width": 375,
+  "axe": null
+ },
+ {
+  "name": "17-activity",
+  "url": "/applications/c5264ec2-165a-4632-9949-7fbbcaceb8fa/activity",
+  "vp": "mobile",
+  "status": 200,
+  "file": "17-activity-mobile.png",
+  "font": "\"Times New Roman\"",
+  "bodyPx": "16px",
+  "sizes": {
+   "12": 41,
+   "14": 578,
+   "20": 26
+  },
+  "smallShare": 6,
+  "lowContrast": [],
+  "height": 925,
+  "width": 375,
+  "axe": null
+ },
+ {
+  "name": "18-divisions",
+  "url": "/divisions",
+  "vp": "mobile",
+  "status": 200,
+  "file": "18-divisions-mobile.png",
+  "font": "\"Times New Roman\"",
+  "bodyPx": "16px",
+  "sizes": {
+   "12": 81,
+   "14": 362,
+   "16": 41,
+   "20": 9
+  },
+  "smallShare": 16,
+  "lowContrast": [],
+  "height": 812,
+  "width": 375,
+  "axe": null
+ },
+ {
+  "name": "19-cards",
+  "url": "/divisions/8939f840-711c-422e-9327-5d6b75dd7509/cards",
+  "vp": "mobile",
+  "status": 200,
+  "file": "19-cards-mobile.png",
+  "font": "\"Times New Roman\"",
+  "bodyPx": "16px",
+  "sizes": {
+   "10": 109,
+   "12": 450,
+   "14": 250,
+   "16": 14,
+   "20": 17
+  },
+  "smallShare": 67,
+  "lowContrast": [],
+  "height": 1121,
+  "width": 375,
+  "axe": null
+ },
+ {
+  "name": "20-class-list-print",
+  "url": "/print/divisions/8939f840-711c-422e-9327-5d6b75dd7509",
+  "vp": "mobile",
+  "status": 200,
+  "file": "20-class-list-print-mobile.png",
+  "font": "\"Times New Roman\"",
+  "bodyPx": "16px",
+  "sizes": {
+   "12": 9,
+   "14": 155,
+   "18": 20
+  },
+  "smallShare": 5,
+  "lowContrast": [],
+  "height": 812,
+  "width": 375,
+  "axe": null
+ },
+ {
+  "name": "21-students",
+  "url": "/students",
+  "vp": "mobile",
+  "status": 200,
+  "file": "21-students-mobile.png",
+  "font": "\"Times New Roman\"",
+  "bodyPx": "16px",
+  "sizes": {
+   "12": 257,
+   "14": 1141,
+   "20": 17
+  },
+  "smallShare": 18,
+  "lowContrast": [],
+  "height": 1377,
+  "width": 375,
+  "axe": null
+ },
+ {
+  "name": "22-masters",
+  "url": "/masters",
+  "vp": "mobile",
+  "status": 200,
+  "file": "22-masters-mobile.png",
+  "font": "\"Times New Roman\"",
+  "bodyPx": "16px",
+  "sizes": {
+   "12": 4,
+   "14": 522,
+   "16": 40,
+   "20": 7
+  },
+  "smallShare": 1,
+  "lowContrast": [
+   "4.35 12px \"main\""
+  ],
+  "height": 1010,
+  "width": 375,
+  "axe": null
+ },
+ {
+  "name": "23-masters-programs",
+  "url": "/masters/programs",
+  "vp": "mobile",
+  "status": 200,
+  "file": "23-masters-programs-mobile.png",
+  "font": "\"Times New Roman\"",
+  "bodyPx": "16px",
+  "sizes": {
+   "14": 322,
+   "16": 17,
+   "20": 7
+  },
+  "smallShare": 0,
+  "lowContrast": [],
+  "height": 812,
+  "width": 375,
+  "axe": null
+ },
+ {
+  "name": "24-masters-grades",
+  "url": "/masters/grades",
+  "vp": "mobile",
+  "status": 200,
+  "file": "24-masters-grades-mobile.png",
+  "font": "\"Times New Roman\"",
+  "bodyPx": "16px",
+  "sizes": {
+   "14": 246,
+   "16": 46,
+   "20": 7
+  },
+  "smallShare": 0,
+  "lowContrast": [],
+  "height": 812,
+  "width": 375,
+  "axe": null
+ },
+ {
+  "name": "25-masters-years",
+  "url": "/masters/years",
+  "vp": "mobile",
+  "status": 200,
+  "file": "25-masters-years-mobile.png",
+  "font": "\"Times New Roman\"",
+  "bodyPx": "16px",
+  "sizes": {
+   "14": 233,
+   "16": 14,
+   "20": 7
+  },
+  "smallShare": 0,
+  "lowContrast": [],
+  "height": 812,
+  "width": 375,
+  "axe": null
+ },
+ {
+  "name": "26-masters-staff",
+  "url": "/masters/staff",
+  "vp": "mobile",
+  "status": 200,
+  "file": "26-masters-staff-mobile.png",
+  "font": "\"Times New Roman\"",
+  "bodyPx": "16px",
+  "sizes": {
+   "14": 547,
+   "16": 49,
+   "20": 7
+  },
+  "smallShare": 0,
+  "lowContrast": [],
+  "height": 999,
+  "width": 375,
+  "axe": null
+ },
+ {
+  "name": "27-masters-staff-members",
+  "url": "/masters/staff-members",
+  "vp": "mobile",
+  "status": 200,
+  "file": "27-masters-staff-members-mobile.png",
+  "font": "\"Times New Roman\"",
+  "bodyPx": "16px",
+  "sizes": {
+   "14": 214,
+   "16": 63,
+   "20": 7
+  },
+  "smallShare": 0,
+  "lowContrast": [],
+  "height": 812,
+  "width": 375,
+  "axe": null
+ },
+ {
+  "name": "28-masters-fees",
+  "url": "/masters/fees",
+  "vp": "mobile",
+  "status": 200,
+  "file": "28-masters-fees-mobile.png",
+  "font": "\"Times New Roman\"",
+  "bodyPx": "16px",
+  "sizes": {
+   "12": 93,
+   "14": 1271,
+   "16": 103,
+   "20": 4
+  },
+  "smallShare": 6,
+  "lowContrast": [],
+  "height": 1588,
+  "width": 375,
+  "axe": null
+ }
+]

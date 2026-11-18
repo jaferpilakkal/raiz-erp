@@ -50,7 +50,45 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   unit (twice in a row) and 205 integration tests green. Not run
   locally: e2e (nothing it covers changed; CI runs it). One unit test, `cards.test.ts` "18 cards → 3 pages", failed in
   the first full run and passed alone and in a second full run; its message was not captured.
-- **Not done**: not run on production. The owner runs it there (runbook B10) after B5.
+- **PR**: [jaferpilakkal/raiz-erp#20](https://github.com/jaferpilakkal/raiz-erp/pull/20), opened 18 Nov 2026, 14:19 UTC.
+- **CI**: `check` and `e2e` green on `c879f50` and on `7cdd34a`; `main-guard` skipped on PRs.
+- **Review** (Codex), continued: round 2 on `7cdd34a`: clean ("Didn't find any major issues"). The round 1 thread was
+  answered and resolved.
+- **Approved**: 18 Nov 2026, 17:37 UTC (label `approved`, on the owner's word "Approve and merge", after the three
+  production logins below had worked).
+- **Merged**: 18 Nov 2026, 17:38 UTC, by Auto-merge as `976265d`. No `main-guard` run (Auto-merge pushes with
+  `GITHUB_TOKEN`, which fires no push event). CI on `main` (run 44360846410, dispatched after the merge): `check` and
+  `e2e` green.
+- **Production run** (18 Nov, the owner's "run them", go-live B10; the script ran from this branch at `7cdd34a`, before
+  the merge):
+  - What changed on production (Supabase `ajuktuguejaucjmuqvfw`): three fictional test accounts, each an Auth user,
+    a `user_profile` and its `staff_access` rows, audited with no actor and the reason `bootstrap`:
+    `superadmin@raiz.test` (super admin), `officer@raiz.test` (admission officer, Raiz Global and Raiz Learning
+    Centre), `coordinator@raiz.test` (academic coordinator, both). They are throwaway: delete them in Authentication
+    → Users before go-live (their profiles and access rows go with them).
+  - How: `scripts/ops/create-staff.ts`, driven by a helper `.ps1` in the session's scratchpad (not in the repo, no
+    secrets) typed into the owner's Terminal tab. The owner pasted `DATABASE_URL` and the secret key at hidden
+    prompts; the session never saw them, and the helper cleared them in a `finally`. The first try (a command list
+    for the owner's own PowerShell) left both secrets unset (an empty paste) and created nothing.
+  - The site address: the GitHub repo's homepage field, `https://raiz-erp-six.vercel.app`. `raiz-erp.vercel.app` is
+    a different app (its login page and its `/apply`, which redirects to login, do not match this repo), so it was
+    not used; the team alias `raiz-erp-raiz-learning-centre.vercel.app` sits behind a Vercel sign-in. The site serves
+    `/login`, `/apply` (public) and `/forgot-password`, and `/set-password` without a session redirects to login.
+  - Passwords: set by the owner on `/set-password`, in the in-app browser pane; the session opened the links and never
+    typed a password. The super admin's invite link was already used when opened ("expired or already used"; the
+    links were under 32 minutes old), so a fresh `recovery` link was made through the admin API's `generate_link`
+    with a second helper. Supabase refused the secret key from PowerShell's default User-Agent ("Forbidden use of
+    secret API key in browser": it starts with `Mozilla`) until the helper sent its own. One attempt evidently got
+    the clipboard's old error text in place of the key (142 characters entered, not 41) and failed with "Invalid API
+    key"; the rest of that paste ran as stray commands in the tab and changed nothing.
+  - Checked on production after each password: super admin: Submissions, Divisions, Students, Masters, Fees, and
+    Masters lists both institutions, Raiz Buds (PRE-KG, KG-1, KG-2) and Raiz Junior Scholar (GRADE-1 to GRADE-9), with
+    licence number, address, logo and letterhead still empty (go-live B8); officer: Submissions and Students, no
+    Masters, both institutions; coordinator: Divisions and Students. The pane was signed out afterwards. Not tried:
+    that the officer and coordinator get a 404 on Masters.
+  - Not done: the client's real super admin (B10) and staff invited on screen 10 (needs SMTP, B2). The script refuses
+    an email that already has an Auth user, so a lapsed link means deleting the user and running it again; add a
+    `--resend` through a PR if that comes up again.
 
 ### Production fix: Vercel framework preset and Supabase key names, branch `claude/supabase-new-key-names`
 
@@ -64,7 +102,11 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   passed to supabase-js as plain strings, so no logic changed. Local `.env.local` renamed to match. CI e2e failed on the first push because `tests/e2e/passwords.spec.ts` and `scripts/ops/*` still read the old
   names (found by the failing job, not by my first search); fixed in a second commit.
 - **Verified**: typecheck, lint, unit tests (100% coverage). Not run: integration and e2e (need local Supabase).
-- **After merge**: redeploy production and check `/apply` loads.
+- **Merged**: [jaferpilakkal/raiz-erp#17](https://github.com/jaferpilakkal/raiz-erp/pull/17), 18 Nov 2026, 13:08 UTC as
+  `902284d`, by the owner's account and not through Auto-merge: `main-guard` opened issue #18 (since closed). `check`
+  and `e2e` green on the push run (44310623786).
+- **After merge**: production serves `/login` and `/apply` at `https://raiz-erp-six.vercel.app` (checked 18 Nov, and
+  the three test accounts then signed in).
 
 ### db-push `--yes`: branch `claude/m9b-db-push-yes`
 
@@ -74,6 +116,12 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   the stack made to look like a fresh project (`local-fresh.sh`), `db push --remote=<url> --yes` applies all 19
   migrations (2 institutions, 36 fee amounts, no grants to `anon`); the CLI asks only for remote targets, so the
   prompt itself shows only on a runner. The first real check is the next apply on production.
+- **Merged**: [jaferpilakkal/raiz-erp#15](https://github.com/jaferpilakkal/raiz-erp/pull/15), 18 Nov 2026, 11:41 UTC as
+  `68c59f4`, by the owner's account and not through Auto-merge: `main-guard` opened issue #16 (since closed). `check`
+  and `e2e` green on the push run (44296919707).
+- **After merge** (the owner's go-ahead for each run): apply on production, run 44297230424 (11:43 UTC): the `--yes`
+  worked and all 19 migrations were applied, the masters (`m9b_masters`) among them; run 44297391158 (11:44 UTC) said
+  "Remote database is up to date". The masters were seen on screen 10 on 18 Nov. The advisors (B4) are still to read.
 
 ### M9b Go-live: branch `claude/m9b-go-live`
 

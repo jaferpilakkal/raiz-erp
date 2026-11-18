@@ -6,9 +6,10 @@ _Last updated: 18 Nov 2026. Keep this file short; it is read at the start of eve
 Phase 1 (Admission Portal). **M0–M8, M9a, M9b part A and the remote-work setup (#7) merged; M9b part B (go-live) in progress.**
 
 ## Done
-- **Production fix** (18 Nov 2026, branch `claude/supabase-new-key-names`): Vercel Framework Preset set to Next.js (was
-  empty, caused 404 on every URL); env vars renamed to `SUPABASE_PUBLISHABLE_KEY` / `SUPABASE_SECRET_KEY` to use the new
-  Supabase keys. Pending: merge, redeploy, confirm `/apply` loads. Status below is otherwise stale (see journal).
+- **Production fix** (18 Nov 2026): Vercel Framework Preset set to Next.js (was empty, caused 404 on every URL); env
+  vars renamed to `SUPABASE_PUBLISHABLE_KEY` / `SUPABASE_SECRET_KEY` to use the new Supabase keys. Merged as PR #17
+  (`902284d`). The live address is `https://raiz-erp-six.vercel.app` (not `raiz-erp.vercel.app`, which is another
+  app); it serves `/login` and `/apply`.
 - Wireframe v1.0 final (11 Nov 2026), client-agreed decision log on screen 13.
 - Engineering foundation (12 Nov 2026): CLAUDE.md, requirements, data model, decisions (ADR-001 … ADR-016),
   architecture, standards, workflow, roadmap.
@@ -97,17 +98,25 @@ Phase 1 (Admission Portal). **M0–M8, M9a, M9b part A and the remote-work setup
   "Forgot password?", runbooks for go-live, UAT and restore. Verified: 311 unit, 200 integration, 33 e2e; Codex clean
   in round 3. Merged as [jaferpilakkal/raiz-erp#14](https://github.com/jaferpilakkal/raiz-erp/pull/14) (merge commit
   `a025b15`); CI on `main` green. Details in the roadmap "M9b part A" note and the journal.
+- **M9b B10, first staff accounts without email** (18 Nov 2026): `scripts/ops/create-staff.ts` makes an Auth user with
+  no mail, its profile and institutions in one audited transaction (no actor, reason `bootstrap`), and prints a
+  one-time set-password link; refuses a project without `--confirm <ref>`; a guard test keeps `createStaffWithLink`
+  out of the web app. Verified: 335 unit, 205 integration; Codex clean in round 2. Merged as
+  [jaferpilakkal/raiz-erp#20](https://github.com/jaferpilakkal/raiz-erp/pull/20) (merge commit `976265d`). Run on
+  production the same day: three fictional test accounts (`superadmin@`, `officer@`, `coordinator@raiz.test`), all
+  three signed in with the right menus. Details in the journal.
 
 ## In progress
-- **M9b Go-live, part B** (`docs/runbooks/go-live.md`): part A merged (PR #14), the `--yes` fix (PR #15) and the key
-  rename (PR #17) merged. B3: only `SUPABASE_DB_URL` is set so far. B4: applied on 18 Nov (run 44297230424, all 19
-  migrations, masters included; the next run said "up to date"); the advisors are still to read. B10's way in for the
-  first staff, before SMTP: `scripts/ops/create-staff.ts` (owner's decision, 18 Nov), on branch
-  `claude/m9b-first-staff`, its own PR: verified locally, not yet run on production. Next: B5 (check the Vercel
-  Production env vars and the domain, redeploy), then B2, B6, B7.
+- **M9b Go-live, part B** (`docs/runbooks/go-live.md`): part A (PR #14), the `--yes` fix (PR #15), the key rename
+  (PR #17) and the B10 script (PR #20) are merged. B3: only `SUPABASE_DB_URL` is set so far. B4: applied on 18 Nov
+  (run 44297230424, all 19 migrations, masters included; the next run said "up to date"); the advisors are still to
+  read. B10: the three test accounts exist on production and **must be deleted in Authentication → Users before
+  go-live**; the client's real super admin is still to do. Next: B2 (Auth settings, then Workspace SMTP when the
+  client has it), B5 (the client's domain; today's address works), B6 Sentry, B7 backups, B8 masters entered (licence,
+  address, logo, letterhead).
 
 ## Next
-1. M9b part A (tasks 1–10), then part B (B1–B12) with the owner.
+1. M9b part B (B1–B12) with the owner.
 2. Fee collection (the next portal), after go-live.
 
 ## Decisions pending from the user

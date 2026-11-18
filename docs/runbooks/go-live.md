@@ -55,7 +55,10 @@ Previews must never reach production: set these for the Production environment o
 | `SUPABASE_SECRET_KEY` | the secret key (`sb_secret_…`) |
 | `SENTRY_DSN` | from B6 |
 | `APP_TIMEZONE` | `Asia/Dubai` |
-- [ ] The domain (the client's, e.g. an `admissions.` subdomain) added and verified; HTTPS on.
+- [ ] The domain (the client's, e.g. an `admissions.` subdomain) added and verified; HTTPS on. Until then the site
+      is at `https://raiz-erp-six.vercel.app` (the project's own name on `vercel.app`; `raiz-erp.vercel.app` is
+      another app, and `raiz-erp-raiz-learning-centre.vercel.app` sits behind a Vercel sign-in). Use the address you
+      verified as `--site` in B10: it is where the one-time links will send the person's token.
 - [ ] Redeploy `main`; `/login` loads; `/apply` loads without a login.
 
 ## B6. Sentry — owner
@@ -99,7 +102,9 @@ Previews must never reach production: set these for the Production environment o
 - [ ] The link is a password in waiting: send it only to that person, over a channel only they read. It works once
       and lapses after the project's email OTP expiry (one hour by default). If it lapses unused, delete the user in
       Authentication → Users (their profile goes with it) and run the script again; once SMTP works, "Forgot
-      password?" does the same.
+      password?" does the same. (Calling Supabase's admin API yourself from PowerShell with a secret key needs
+      `-UserAgent` set to anything but the default: its default starts with `Mozilla`, and Supabase answers
+      "Forbidden use of secret API key in browser".)
 - [ ] Before SMTP (decision 2) the same script makes throwaway test accounts (fictional emails, e.g. `officer@raiz.test`,
       one per role) for B9 and for trying the portals by hand. Delete each in Authentication → Users before go-live.
 - [ ] Staff invited on screen 10 by the super admin (this sends email: it needs SMTP, B2); each signs in.

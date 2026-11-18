@@ -1,7 +1,7 @@
 // Copies every Storage bucket to a folder and back (docs/plans/M9.md § M9b: the backup and the restore drill).
 //   tsx scripts/ops/storage-mirror.ts download <dir>   every object of every bucket, plus manifest.json
 //   tsx scripts/ops/storage-mirror.ts upload <dir>     recreates missing buckets with their settings, uploads objects
-// Env: SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY. Prints counts only, never a path or a key.
+// Env: SUPABASE_URL, SUPABASE_SECRET_KEY. Prints counts only, never a path or a key.
 import { createClient } from "@supabase/supabase-js";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
@@ -16,7 +16,7 @@ function need(name: string): string {
 }
 
 // Its own client, not lib/auth/supabase: lib/env would demand DATABASE_URL and the anon key, which this script never uses.
-const sb = createClient(need("SUPABASE_URL"), need("SUPABASE_SERVICE_ROLE_KEY"), {
+const sb = createClient(need("SUPABASE_URL"), need("SUPABASE_SECRET_KEY"), {
   auth: { persistSession: false, autoRefreshToken: false },
 });
 

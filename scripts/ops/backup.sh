@@ -2,7 +2,7 @@
 # One encrypted backup archive (docs/plans/M9.md § M9b, task 2): the database (public and the migration history;
 # auth users and identities) and every Storage object. Restore: scripts/ops/restore.sh.
 # Usage: backup.sh <out.tar.gpg>
-# Env: DB_URL, SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, BACKUP_PUBLIC_KEY (an armored public key file),
+# Env: DB_URL, SUPABASE_URL, SUPABASE_SECRET_KEY, BACKUP_PUBLIC_KEY (an armored public key file),
 #      PG_DUMP (optional: a pg_dump at least as new as the server, 17).
 set -euo pipefail
 out=${1:?usage: backup.sh <out.tar.gpg>}

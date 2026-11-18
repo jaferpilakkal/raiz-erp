@@ -22,7 +22,7 @@ client's hands). **Time:** about 2 s for the drill's data locally (18 Nov 2026);
 1. Write down the time you start.
 2. Set the target's details in the shell (never in a file you commit):
    `DB_URL` (session pooler, port 5432, or `postgresql://postgres:postgres@127.0.0.1:44322/postgres` locally),
-   `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`; `PG_RESTORE=/usr/lib/postgresql/17/bin/pg_restore` if your default is
+   `SUPABASE_URL`, `SUPABASE_SECRET_KEY`; `PG_RESTORE=/usr/lib/postgresql/17/bin/pg_restore` if your default is
    older.
 3. Run `scripts/ops/restore.sh raiz-YYYY-MM-DD.tar.gpg`. It refuses a target with tables in `public` or any auth user, then restores,
    in order: staff logins (the rows of `auth.users` and `auth.identities`), the schema and data of `public` and the migration history in one transaction (the audit log

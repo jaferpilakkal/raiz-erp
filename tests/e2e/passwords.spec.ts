@@ -6,7 +6,7 @@ import { PASSWORD, RUN } from "./helpers";
 // Invite and reset links (M9b): the token comes from the admin API's generateLink, the same token the email carries,
 // so no mail server is needed. Fictional users only.
 process.loadEnvFile(".env.local");
-const admin = createClient(process.env.SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, {
+const admin = createClient(process.env.SUPABASE_URL!, process.env.SUPABASE_SECRET_KEY!, {
   auth: { persistSession: false, autoRefreshToken: false },
 });
 const NEW_PASSWORD = "Another-pass-67890";

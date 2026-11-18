@@ -6,6 +6,9 @@ _Last updated: 18 Nov 2026. Keep this file short; it is read at the start of eve
 Phase 1 (Admission Portal). **M0–M8, M9a, M9b part A and the remote-work setup (#7) merged; M9b part B (go-live) in progress.**
 
 ## Done
+- **Production fix** (18 Nov 2026, branch `claude/supabase-new-key-names`): Vercel Framework Preset set to Next.js (was
+  empty, caused 404 on every URL); env vars renamed to `SUPABASE_PUBLISHABLE_KEY` / `SUPABASE_SECRET_KEY` to use the new
+  Supabase keys. Pending: merge, redeploy, confirm `/apply` loads. Status below is otherwise stale (see journal).
 - Wireframe v1.0 final (11 Nov 2026), client-agreed decision log on screen 13.
 - Engineering foundation (12 Nov 2026): CLAUDE.md, requirements, data model, decisions (ADR-001 … ADR-016),
   architecture, standards, workflow, roadmap.

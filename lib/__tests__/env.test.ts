@@ -4,8 +4,8 @@ import { parseEnv } from "../env";
 const ok = {
   DATABASE_URL: "postgres://x",
   SUPABASE_URL: "http://127.0.0.1:44321",
-  SUPABASE_ANON_KEY: "a",
-  SUPABASE_SERVICE_ROLE_KEY: "s",
+  SUPABASE_PUBLISHABLE_KEY: "a",
+  SUPABASE_SECRET_KEY: "s",
 };
 
 describe("parseEnv", () => {
@@ -13,6 +13,6 @@ describe("parseEnv", () => {
     expect(parseEnv(ok).APP_TIMEZONE).toBe("Asia/Dubai");
   });
   it("lists every missing variable without echoing values", () => {
-    expect(() => parseEnv({ SUPABASE_URL: "nope" })).toThrow(/DATABASE_URL.*SUPABASE_URL.*SUPABASE_ANON_KEY/);
+    expect(() => parseEnv({ SUPABASE_URL: "nope" })).toThrow(/DATABASE_URL.*SUPABASE_URL.*SUPABASE_PUBLISHABLE_KEY/);
   });
 });

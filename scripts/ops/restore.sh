@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Restores a backup archive from backup.sh into a fresh Supabase project (docs/runbooks/restore.md).
 # Usage: restore.sh <archive.tar.gpg>
-# Env: DB_URL, SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY (all of the TARGET project), PG_RESTORE (optional: a 17
+# Env: DB_URL, SUPABASE_URL, SUPABASE_SECRET_KEY (all of the TARGET project), PG_RESTORE (optional: a 17
 #      pg_restore). The private key must be in the gpg keyring. The target's public schema must be empty.
 set -euo pipefail
 archive=${1:?usage: restore.sh <archive.tar.gpg>}

@@ -117,8 +117,8 @@ reads images server-side; pages show them through server-created signed URLs wit
 | Variable | Where | Notes |
 |---|---|---|
 | `DATABASE_URL` | server only | pooler URL (6543, transaction mode) in prod; direct local URL in dev |
-| `SUPABASE_URL`, `SUPABASE_ANON_KEY` | server + client | anon key is harmless (ADR-002) but still not committed |
-| `SUPABASE_SERVICE_ROLE_KEY` | server only | admin auth calls, storage |
+| `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` | server + client | publishable key is harmless (ADR-002) but still not committed |
+| `SUPABASE_SECRET_KEY` | server only | admin auth calls, storage |
 | `SENTRY_DSN` | server + client | |
 | `APP_TIMEZONE=Asia/Dubai` | server | display formatting |
 `.env.example` lists every variable with a placeholder; `lib/env.ts` validates them with zod at boot so a missing

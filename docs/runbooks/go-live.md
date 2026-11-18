@@ -51,8 +51,8 @@ Previews must never reach production: set these for the Production environment o
 |---|---|
 | `DATABASE_URL` | transaction pooler URL, port 6543 |
 | `SUPABASE_URL` | `https://ajuktuguejaucjmuqvfw.supabase.co` |
-| `SUPABASE_ANON_KEY` | the anon key |
-| `SUPABASE_SERVICE_ROLE_KEY` | the service role key |
+| `SUPABASE_PUBLISHABLE_KEY` | the publishable key (`sb_publishable_…`) |
+| `SUPABASE_SECRET_KEY` | the secret key (`sb_secret_…`) |
 | `SENTRY_DSN` | from B6 |
 | `APP_TIMEZONE` | `Asia/Dubai` |
 - [ ] The domain (the client's, e.g. an `admissions.` subdomain) added and verified; HTTPS on.

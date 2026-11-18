@@ -18,6 +18,21 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### M9 Students and status, carry-over, hardening, go-live: branch `claude/elegant-hamilton-8pu5f6`
+
+- **Asked** (18 Nov 2026): start M9 from a new branch following `docs/workflow.md`, with a first commit for the M8
+  post-merge records; propose a split of M9 (app work and go-live) with a recommendation and stop for the owner
+  before building.
+- **Branch**: `claude/elegant-hamilton-8pu5f6` (the cloud session's branch), at `main`'s `ca150a4` after CI on `main`
+  for it was green (run 44203540637) and no "Direct push to main" issue was open.
+- **Plan** (18 Nov): `docs/plans/M9.md`, from roadmap § M9, requirements §3, §4.10, §6 Q5, wireframe screen 12,
+  data-model §3, §4, §6 and the M8 hand-over. Proposed: M9a (screen 12, Change status, the student record with its
+  photo field, carry-over, the lists at 1,000 forms) on this branch, M9b (go-live on the client's accounts) after it.
+  Asked of the owner, each with a recommendation: the split, how a student becomes Alumni, and the production plans.
+  Decided and recorded in the plan: a withdrawn student's documents keep refreshing; transport stays as approved on
+  the student record. Schema: `enrolment.status_reason` and `status_effective_date`, already in data-model §3.
+- **Commits**: task 0, the M8 post-merge records, the status, this plan and entry.
+
 ### M8 ID card and OT card, generated on allocation: branch `claude/great-gauss-t1apje`
 
 - **Asked** (18 Nov 2026): after M7's merge the owner said "Start with m8 when usage limit resets after finishing
@@ -79,6 +94,14 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   without horizontal overflow; the ID and OT sheets fetched from the print route (the photo from the real private
   bucket, the placeholder for the student without one), rasterised, and both QR codes decoded with `jsqr` to the
   admission numbers printed beside them. Screenshots and the two sheets on the `pr-assets` branch under `m8/`.
+- **PR**: [jaferpilakkal/raiz-erp#12](https://github.com/jaferpilakkal/raiz-erp/pull/12), opened 17 Nov (23:29 UTC) on
+  `a4c4a93` through `gh api`. CI `check` and `e2e` green on `a4c4a93`.
+- **Review** (Codex): round 1 on `a4c4a93` clean (👍 at 23:31 UTC, no comments). No further round.
+- **Approved**: 17 Nov 2026; the owner said "Add approved label" to the summary, and the label went on at 23:55 UTC.
+- **Merged** (17 Nov 2026, 23:55 UTC): Auto-merge merged PR #12 as `ca150a4` (merge commit).
+- **After merge** (recorded at the start of M9): CI on `main` for `ca150a4` green (`check` and `e2e`; run
+  44203540637, started by Auto-merge); no "Direct push to main" issue. Nothing from this entry is left pending: tasks
+  8 and 9 of `docs/plans/M8.md` are ticked in M9's first commit.
 
 ### M7 Divisions, allocation, class teacher: branch `claude/m7-divisions-allocation-b6bd88`
 

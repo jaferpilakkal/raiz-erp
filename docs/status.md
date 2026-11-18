@@ -3,7 +3,7 @@
 _Last updated: 18 Nov 2026. Keep this file short; it is read at the start of every session._
 
 ## Phase
-Phase 1 (Admission Portal). **M0–M7 and the remote-work setup (#7) merged; M8 Cards in progress.**
+Phase 1 (Admission Portal). **M0–M8 and the remote-work setup (#7) merged; M9 planned, waiting on the owner.**
 
 ## Done
 - Wireframe v1.0 final (11 Nov 2026), client-agreed decision log on screen 13.
@@ -76,25 +76,31 @@ Phase 1 (Admission Portal). **M0–M7 and the remote-work setup (#7) merged; M8 
   [jaferpilakkal/raiz-erp#11](https://github.com/jaferpilakkal/raiz-erp/pull/11) (merge commit `c992644`); CI on
   `main` green. Details in the roadmap "M7" note and the journal.
 
+- **M8 ID card and OT card, generated on allocation** (18 Nov 2026, a cloud session): both cards in the allocation
+  transaction and kept current by `refreshDocuments`, QR = admission number, `saveStudentPhoto`, A4 sheets of 8 from
+  `GET /api/divisions/[id]/cards/[kind]`, screen 9. Verified: 286 unit, 176 integration, 27 e2e, screen 9 at desktop
+  and 375 px; Codex clean in round 1. Merged as [jaferpilakkal/raiz-erp#12](https://github.com/jaferpilakkal/raiz-erp/pull/12)
+  (merge commit `ca150a4`); CI on `main` green. Details in the roadmap "M8" note and the journal.
+
 ## In progress
-- **M8 ID card and OT card, generated on allocation** (screen 9), branch `claude/great-gauss-t1apje`, plan
-  `docs/plans/M8.md`. Owner decisions (18 Nov): the photo workflow in M8, its upload control with M9's student record;
-  `jsqr` allowed as a dev-only dependency. Tasks 0–7 done: verified after a clean `pnpm db:reset` with 286 unit, 176
-  integration and 27 e2e; screen 9 at desktop and 375 px. Next: task 8, the PR "M8: ID card and OT card, generated on
-  allocation" and the Codex loop; then task 9, the owner's approval.
+- **M9**, branch `claude/elegant-hamilton-8pu5f6`, plan `docs/plans/M9.md`. Task 0 done (M8 records, the plan).
+  Waiting on the owner for the three M9 questions below; then task 1 (status columns), if the split is taken.
 
 ## Next
-1. M9 Students and status, carry-over, hardening, go-live (needs M8); it brings the student photo upload.
-2. At go-live (M9): the production fee structure is entered through the masters screens or a one-off data migration;
-   `supabase/seed.sql` is local only. Decide at M9.
+1. M9a Students and status, carry-over (tasks 1–11 of `docs/plans/M9.md`).
+2. M9b Go-live on the client's accounts (outline in the plan): needs pending decision 2. The production fee structure
+   (masters screens or a one-off data migration) is decided there; `supabase/seed.sql` is local only.
 
 ## Decisions pending from the user
+0. **M9 (asked 18 Nov 2026, details in `docs/plans/M9.md`)**: split M9 into M9a (app) and M9b (go-live)
+   [recommended]; how a student becomes Alumni [recommended: Completed keeps the student Active, Alumni comes with
+   year-end promotion, deferred]; the production plans (item 2).
 1. **Supabase housekeeping (dashboard only).** Delete the paused Sydney project `rnnndjssawuvvqotqgte` ("Raiz ERP
    Project"); optionally rename "Raiz ERP Production" afterwards (then update CLAUDE.md, ADR-010 and this file).
    The free tier allows two active projects per account owner, so the paused one must go before any further project
    (e.g. staging) can be created. Separately: the prototype project `cbtmudxrfhymrbzdzpag` still has RLS disabled on
    19 tables; enable RLS on it or pause it. (ADR-010)
-2. **Production plans and cost** (needed by M9, not before): Supabase Pro (about USD 25/month: daily backups, no
+2. **Production plans and cost** (needed by M9b, not before): Supabase Pro (about USD 25/month: daily backups, no
    pausing), Vercel Pro (about USD 20/month; the Hobby plan forbids commercial use) and GitHub Pro (about USD 4/month:
    a ruleset that stops pushes to `main`, which today are only reported, ADR-016). Alternative: a small VPS with
    Coolify (about USD 5–10/month, more ops). (ADR-010)

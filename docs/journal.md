@@ -27,7 +27,8 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   under `SUPABASE_PUBLISHABLE_KEY` and `SUPABASE_SECRET_KEY` (legacy keys retire soon).
 - **Change** (owner-approved): renamed the two variables to `SUPABASE_PUBLISHABLE_KEY` / `SUPABASE_SECRET_KEY` in
   `lib/env.ts`, `lib/auth/supabase.ts`, `proxy.ts`, tests, `.env.example`, CI and `docs/architecture.md`. Values are
-  passed to supabase-js as plain strings, so no logic changed. Local `.env.local` renamed to match.
+  passed to supabase-js as plain strings, so no logic changed. Local `.env.local` renamed to match. CI e2e failed on the first push because `tests/e2e/passwords.spec.ts` and `scripts/ops/*` still read the old
+  names (found by the failing job, not by my first search); fixed in a second commit.
 - **Verified**: typecheck, lint, unit tests (100% coverage). Not run: integration and e2e (need local Supabase).
 - **After merge**: redeploy production and check `/apply` loads.
 

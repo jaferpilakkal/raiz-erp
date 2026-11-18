@@ -73,7 +73,10 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   code, a test each. Integration: a manual entry confirmed with an issued number in a legacy format and admission date
   15 Sep 2026, then approved, gives the enrolment that date and letter v1 (reason `approval`) printing "15-09-2026"
   and the number. E2e: the officer walks the same through manual entry, Review, Fees and the Letter tab. 193
-  integration, 30 e2e.
+  integration, 30 e2e. `9438031` task 6. Task 7: `tests/int/scale.test.ts` writes 1,000 approved forms (students,
+  frozen plans, enrolments, some one-off lines and discounts) in SQL and deletes them after; each list's second call
+  locally: dashboard 12 ms, submissions 25 ms, division queue 11 ms, students 50 ms; the test fails above 1 s. 194
+  integration.
 
 ### M8 ID card and OT card, generated on allocation: branch `claude/great-gauss-t1apje`
 

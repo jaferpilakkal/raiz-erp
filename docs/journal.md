@@ -91,7 +91,16 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
     export route checks the role and lets the query apply the institution scope, as the reviewed submissions export
     does; a list across institutions has no single scope for `authorize()`. (6) Each action file keeps its own guard
     because each resolves its scope from a different record (form, division, enrolment).
-  - After the fixes: 292 unit, 195 integration, 30 e2e (all specs, after a reset).
+  - After the fixes: 292 unit, 195 integration, 30 e2e (all specs, after a reset). `6c0a28d`.
+  - `/security-review` on `6c0a28d`: nothing at confidence 8 or more. Checked: every screen 12 action authorizes
+    against the enrolment's own institution before any read or write (the photo before a byte is read or stored, its
+    path made from the database id); the section schemas are strict, so no status, number or photo path can be set
+    through them; `open` and the filters are uuids, enums or a capped search through `ilike` with `escapeLike`; the
+    export and the list share one scope rule and the screen's columns; no unsafe HTML. Below the bar, noted: the
+    student row is one person shared by all their enrolments, so a centre that holds any enrolment of the student reads
+    and changes their current details (the rule approval already follows), and withdrawing an old year's enrolment
+    would mark the person Withdrawn (the Phase 1 shortcut in `changeStatus`: one enrolment per student until
+    promotion).
 
 ### M8 ID card and OT card, generated on allocation: branch `claude/great-gauss-t1apje`
 

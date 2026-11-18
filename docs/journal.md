@@ -34,12 +34,20 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   `/auth/confirm` link. A guard test (`lib/__tests__/guards.test.ts`) fails if anything under `app/`, `components/` or
   `lib/actions` mentions `createStaffWithLink`, because it checks no role and must stay the script's way in. Runbook
   B10, the M9 plan and status updated. No schema change, no dependency, no change to authorization.
-- **Verified** (local stack after `pnpm db:reset`): 15 unit tests for the CLI's checks; 5 integration tests (super
+- **Review** (Codex): round 1 on `c879f50` (18 Nov): one P2. The script's role/institution guard lives in `main()`
+  and no test reached it, so deleting it would have changed no result. Fixed in the next commit: `main(argv)` is
+  exported and 8 unit tests drive it with the database and `createStaffWithLink` stood in. They show that an officer or
+  coordinator with no institutions, a super admin with institutions, an unknown code, a project without `--confirm`
+  and a bad email or role each fail before `createStaffWithLink` is reached, and that a super admin and an officer
+  reach it with the right input. Disabling the guard fails 3 of them; removing the target check from `main` fails 1.
+  The first full run after adding them timed out one test (7.8 s against the 5 s default): `main()` loads drizzle and
+  the schema on first use, so a `beforeAll` now loads them.
+- **Verified** (local stack after `pnpm db:reset`): 23 unit tests for the CLI (15 for its checks, 8 for `main`); 5 integration tests (super
   admin, institutions, a second run for one email refused, rollback of the Auth user, and `inviteStaff` unchanged); two
   mutations (no cleanup, a wrong reason) each fail one test. A real run against the local stack (real GoTrue): the
   link's token opened a session once and was refused the second time (HTTP 403), and the rows and the audit entry were
-  as designed; the guards refused each bad input; the new guard test fails on a planted mention. Lint, typecheck, 327
-  unit and 205 integration tests green. Not run
+  as designed; the guards refused each bad input; the new guard test fails on a planted mention. Lint, typecheck, 335
+  unit (twice in a row) and 205 integration tests green. Not run
   locally: e2e (nothing it covers changed; CI runs it). One unit test, `cards.test.ts` "18 cards → 3 pages", failed in
   the first full run and passed alone and in a second full run; its message was not captured.
 - **Not done**: not run on production. The owner runs it there (runbook B10) after B5.

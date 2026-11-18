@@ -80,9 +80,10 @@ export function inviteLink(site: string, tokenHash: string): string {
   return `${site.replace(/\/+$/, "")}/auth/confirm?token_hash=${encodeURIComponent(tokenHash)}&type=invite`;
 }
 
-async function main() {
+/** The whole run. Exported so the tests can drive it with the database and the account creation stood in. */
+export async function main(argv: string[]): Promise<void> {
   process.env.SUPABASE_PUBLISHABLE_KEY ??= "not-used-by-this-script"; // lib/env requires it
-  const args = parseCli(process.argv.slice(2));
+  const args = parseCli(argv);
   checkTarget(process.env.SUPABASE_URL ?? "", process.env.DATABASE_URL ?? "", args.confirm);
   new URL(args.site); // a typo in the address would print a link that goes nowhere
 
@@ -123,7 +124,7 @@ async function main() {
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
-  main()
+  main(process.argv.slice(2))
     .then(() => process.exit(0))
     .catch((e: unknown) => {
       console.error("create-staff failed:", e instanceof Error ? e.message : e);

@@ -3,7 +3,7 @@
 These came up while designing Phase 1 (the Admission Portal) and were agreed to be **out of Phase 1**.
 None of them are in the Phase 1 wireframe. Pick them up with the portal they belong to.
 
-Last updated: 11 Nov 2026 (per-student fee editing is now in Phase 1)
+Last updated: 18 Nov 2026 (Alumni moves to promotion)
 
 ---
 
@@ -35,6 +35,8 @@ From next year a returning student is promoted, not re-entered:
 - New fee plan from next year's structure: re-registration rate, no registration fee.
 - Recheck sibling eligibility. The elder sibling must still be an active student.
 - Exclude held-back or leaving students from the roll rather than deleting them.
+- **Alumni.** A student leaving the school becomes Alumni at year end. In Phase 1, Completed leaves the student
+  Active (owner decision, 18 Nov 2026, M9).
 - No legacy import is needed. Every continuing student re-registers during the 2027–28 intake, so the whole school is
   already in the database.
 

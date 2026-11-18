@@ -31,7 +31,11 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   Asked of the owner, each with a recommendation: the split, how a student becomes Alumni, and the production plans.
   Decided and recorded in the plan: a withdrawn student's documents keep refreshing; transport stays as approved on
   the student record. Schema: `enrolment.status_reason` and `status_effective_date`, already in data-model §3.
-- **Commits**: task 0, the M8 post-merge records, the status, this plan and entry.
+- **Owner decisions** (18 Nov, asked after task 0): all three recommendations taken. M9 is split: M9a on this branch,
+  M9b on a new one after M9a merges. Completed leaves the student Active; Alumni comes with promotion
+  (`docs/deferred-items.md`). Production plans are decided at M9b.
+- **Commits**: `c72a65f` task 0, the M8 post-merge records, the status, this plan and entry. Then the owner's
+  decisions recorded in the plan, status and deferred items.
 
 ### M8 ID card and OT card, generated on allocation: branch `claude/great-gauss-t1apje`
 

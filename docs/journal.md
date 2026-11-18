@@ -35,7 +35,10 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   M9b on a new one after M9a merges. Completed leaves the student Active; Alumni comes with promotion
   (`docs/deferred-items.md`). Production plans are decided at M9b.
 - **Commits**: `c72a65f` task 0, the M8 post-merge records, the status, this plan and entry. Then the owner's
-  decisions recorded in the plan, status and deferred items.
+  decisions recorded in the plan, status and deferred items (`bb679ab`). Task 1: `enrolment.status_reason` and
+  `status_effective_date` with CHECKs that a Withdrawn enrolment has a reason and a Completed or Withdrawn one an
+  effective date (migration `m9_enrolment_status`); the seed's withdrawn pupil gets both; roadmap § M9 split into
+  M9a and M9b. Integration: the CHECKs refuse each missing value (failed before the migration); 177 integration.
 
 ### M8 ID card and OT card, generated on allocation: branch `claude/great-gauss-t1apje`
 

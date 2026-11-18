@@ -136,6 +136,9 @@ within a grade and year ("7-a" is "7-A").
   NOT NULL. Built in M7 (migration `m7_enrolment_division`): `division_id`, `allocated_by` → user_profile,
   `allocated_at`, FK `enrolment_division_fk` and an index on `division_id`. The roll number is not stored: it is the
   student's place in the division's alphabetical roll, computed on read.
+  Built in M9a (migration `m9_enrolment_status`): `status_reason` text and `status_effective_date` date; CHECK
+  `enrolment_withdrawn_reason` (Withdrawn has a reason) and `enrolment_status_dated` (Completed and Withdrawn have an
+  effective date). The seed's withdrawn pupil has both.
 
 ### Fees
 - **fee_plan**: `id`, `institution_id`, `academic_year_id`, `grade_id`, `admission_type`, `frozen_at` (null while

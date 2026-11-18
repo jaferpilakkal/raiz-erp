@@ -59,6 +59,17 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   coordinator, each filter and the search; the fee equals the Fees tab's year total and the hint reads "discount ·
   differs from standard" after a discount and a changed line; the export's rows and its log entry. Unit: the filter
   parser and the Change status input. Hand mutation: without the scope rule a test fails. 192 integration.
+  `34465d6` task 4. Task 5: screen 12 at `/students`: the year picker, filters, the drawn columns, Export, and Open,
+  which shows under the list the Change status box (officers and the super admin), the two status boxes, a Photo
+  section and the record sections, all behind the switch. Screen 5's sections moved into
+  `components/RecordSections.tsx`, shared by screen 5 (transport asked) and the record (transport shown). Students in
+  the nav for all three roles; the roll's names on screen 8 open the student. E2e `students`: an officer withdraws an
+  approved student (the reason is required, both statuses say Withdrawn, the letter stays v1, the CSV holds the row, no
+  session gets 401); a coordinator opens a student from the roll (no Change status), renames them, adds a photo, the
+  page has no overflow at 375 px, Photo pending leaves the roll and screen 9's preview shows the new name; another
+  centre's officer finds nothing. At 375 px the page first ran 145 px wide: the header did not wrap with the extra nav
+  link, the list's box could not shrink (M7's `min-w-0`) and the absolutely placed "Open" header escaped the scroll box;
+  all three fixed, and the check passes. All 29 e2e pass after a reset.
 
 ### M8 ID card and OT card, generated on allocation: branch `claude/great-gauss-t1apje`
 

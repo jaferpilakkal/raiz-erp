@@ -1,12 +1,24 @@
 // Screen 12 reads: the students list and the opened student's record (M9a).
-import { and, asc, eq, getTableColumns, ilike, inArray, or, sql, type SQL } from "drizzle-orm";
+import { and, asc, desc, eq, getTableColumns, ilike, inArray, or, sql, type SQL } from "drizzle-orm";
 import { feeInput, type PlanRow } from "@/lib/applications/fee-plan";
 import { institutionsFor, type AuthUser } from "@/lib/authz";
 import { computeFeePlan } from "@/lib/fees";
 import type { EnrolmentStatus } from "@/lib/workflows/transitions";
 import { escapeLike, LIST_CAP } from "./applications";
 import { db } from "./client";
-import { area, discount, division, enrolment, feePlan, feePlanLine, grade, institution, student } from "./schema";
+import {
+  academicYear,
+  area,
+  discount,
+  division,
+  enrolment,
+  feePlan,
+  feePlanLine,
+  grade,
+  guardian,
+  institution,
+  student,
+} from "./schema";
 
 /** Whose enrolment it is and where: every screen 12 action is authorized against this institution. */
 export const enrolmentScope = async (id: string) =>
@@ -118,4 +130,136 @@ async function feesOf(planIds: string[]) {
     out.set(p.id, { fee: computeFeePlan(feeInput(plan, null)).totals.year, feeHint: hint.join(" · ") || null });
   }
   return out;
+}
+
+/** The year picker: newest first. */
+export const academicYears = () =>
+  db()
+    .select({ id: academicYear.id, label: academicYear.label, isCurrent: academicYear.isCurrent })
+    .from(academicYear)
+    .orderBy(desc(academicYear.startDate));
+
+/** The "Grade · division" filter: the grades and divisions that have students this year in the user's institutions. */
+export async function classChoices(user: AuthUser, yearId: string) {
+  const ids = institutionsFor(user);
+  const rows = await db()
+    .selectDistinct({
+      gradeId: grade.id,
+      gradeName: grade.name,
+      sequence: grade.sequence,
+      divisionId: division.id,
+      divisionName: division.name,
+    })
+    .from(enrolment)
+    .innerJoin(grade, eq(grade.id, enrolment.gradeId))
+    .leftJoin(division, eq(division.id, enrolment.divisionId))
+    .where(
+      and(
+        eq(enrolment.academicYearId, yearId),
+        ids === null ? undefined : ids.length ? inArray(enrolment.institutionId, [...ids]) : sql`false`,
+      ),
+    )
+    .orderBy(asc(grade.sequence), asc(grade.name), asc(division.name));
+  const out: { value: string; label: string }[] = [];
+  for (const r of rows) {
+    if (!out.some((o) => o.value === `grade:${r.gradeId}`))
+      out.push({ value: `grade:${r.gradeId}`, label: r.gradeName });
+    if (r.divisionId) out.push({ value: `division:${r.divisionId}`, label: `${r.gradeName} · ${r.divisionName}` });
+  }
+  return out;
+}
+
+type Parent = "Name" | "Profession" | "Mobile" | "Whatsapp" | "Email";
+/** The admission form's details, as screen 5 shows a form and screen 12 a student (field names are the form's). */
+export type RecordData = {
+  version: number;
+  studentName: string;
+  dob: string;
+  gender: "girl" | "boy";
+  nationalityState: string | null;
+  emiratesId: string | null;
+  emiratesIdValidTo: string | null;
+  mobile: string | null;
+  whatsapp: string | null;
+  email: string | null;
+  previousSchool: string | null;
+  completedClass: string | null;
+  schoolCountry: string | null;
+  curriculum: string | null;
+  areaId: string | null;
+  areaName: string | null;
+  villaDetails: string | null;
+  transportOptIn: boolean;
+  pickupPoint: string | null;
+  medicalInfo: string | null;
+} & { [K in `${"father" | "mother"}${Parent}`]: string | null };
+
+/**
+ * The opened student (screen 12): their record in the form's field names, and the enrolment's facts for the header and
+ * Change status. The caller has authorized against `institutionId`. Null when unknown.
+ */
+export async function studentRecord(enrolmentId: string) {
+  const [r] = await db()
+    .select({
+      e: enrolment,
+      s: student,
+      areaName: area.name,
+      yearLabel: academicYear.label,
+      institutionName: institution.name,
+      gradeName: grade.name,
+      divisionName: division.name,
+    })
+    .from(enrolment)
+    .innerJoin(student, eq(student.id, enrolment.studentId))
+    .innerJoin(academicYear, eq(academicYear.id, enrolment.academicYearId))
+    .innerJoin(institution, eq(institution.id, enrolment.institutionId))
+    .innerJoin(grade, eq(grade.id, enrolment.gradeId))
+    .leftJoin(division, eq(division.id, enrolment.divisionId))
+    .leftJoin(area, eq(area.id, student.areaId))
+    .where(eq(enrolment.id, enrolmentId));
+  if (!r) return null;
+  const { e, s } = r;
+  const guardians = await db().select().from(guardian).where(eq(guardian.studentId, s.id));
+  const parent = (relation: "father" | "mother") => {
+    const g = guardians.find((x) => x.relation === relation);
+    return {
+      [`${relation}Name`]: g?.fullName ?? null,
+      [`${relation}Profession`]: g?.profession ?? null,
+      [`${relation}Mobile`]: g?.mobile ?? null,
+      [`${relation}Whatsapp`]: g?.whatsapp ?? null,
+      [`${relation}Email`]: g?.email ?? null,
+    } as { [K in `${typeof relation}${Parent}`]: string | null };
+  };
+  const record = {
+    version: s.version,
+    studentName: s.fullName,
+    dob: s.dob,
+    gender: s.gender,
+    nationalityState: s.nationalityState,
+    emiratesId: s.emiratesId,
+    emiratesIdValidTo: s.emiratesIdValidTo,
+    mobile: s.mobile,
+    whatsapp: s.whatsapp,
+    email: s.email,
+    previousSchool: s.previousSchool,
+    completedClass: s.completedClass,
+    schoolCountry: s.schoolCountry,
+    curriculum: s.curriculum,
+    areaId: s.areaId,
+    areaName: r.areaName,
+    villaDetails: s.villaDetails,
+    transportOptIn: e.transportOptIn,
+    pickupPoint: e.pickupPoint,
+    medicalInfo: s.medicalInfo,
+    ...parent("father"),
+    ...parent("mother"),
+  } as RecordData;
+  return {
+    record,
+    enrolment: { id: e.id, version: e.version, status: e.status, institutionId: e.institutionId },
+    student: { admissionNo: s.admissionNo, status: s.status, photoPath: s.photoPath },
+    yearLabel: r.yearLabel,
+    institutionName: r.institutionName,
+    klass: `${r.gradeName} · ${r.divisionName ?? "none"}`,
+  };
 }

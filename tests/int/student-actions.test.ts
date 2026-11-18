@@ -76,7 +76,7 @@ describe("changeStatusAction: validate → authorize → changeStatus", () => {
     }
     expect((await enrolmentRow(e.id)).status).toBe("approved");
     session.user = as("super_admin");
-    expect(await actions.changeStatusAction(undefined, form())).toEqual({ ok: true });
+    expect(await actions.changeStatusAction(undefined, form())).toEqual({ ok: true, message: "Status updated." });
     expect((await enrolmentRow(e.id)).status).toBe("withdrawn");
   });
 

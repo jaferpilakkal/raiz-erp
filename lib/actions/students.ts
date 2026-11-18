@@ -48,9 +48,10 @@ async function guarded<S extends z.ZodType>(
 /** "Update status" (screen 12): a normal action, not behind the switch (requirements §5). */
 export async function changeStatusAction(_prev: ActionResult | undefined, form: FormData): Promise<ActionResult> {
   const input = formToObject(form);
-  return guarded("enrolment.changeStatus", input.id, changeStatusInput, input, (actorId, _id, data) =>
-    changeStatus(actorId, data),
-  );
+  return guarded("enrolment.changeStatus", input.id, changeStatusInput, input, async (actorId, _id, data) => {
+    const r = await changeStatus(actorId, data);
+    return r.ok ? { ok: true, message: "Status updated." } : r;
+  });
 }
 
 /** A section of the student record saved behind the switch. */

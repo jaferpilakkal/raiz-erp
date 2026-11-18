@@ -211,6 +211,10 @@ Added by engineering (12 Nov 2026):
   `students_csv`); rows are ordered by name. "Grade · division" filters by a grade or by one division. The fee is the
   year total of the student's frozen plan; the hint names "discount" when any discount is given and "differs from
   standard" when any line was changed, removed or added. A pupil from before the system shows no fee.
+- Screen 12 layout (M9a): Open shows the drawn Change status box under the list for that student, and below it the
+  record, with the photo as its own section behind the switch. The reason's hint says "Required for withdrawn" (the
+  wireframe's "rejected and withdrawn": a form is rejected on screen 5, never here). A Withdrawn or Completed enrolment
+  shows that no further change is possible this year.
 - A student who does not take transport gets no "Transportation fee / year" line on the letter (M1; not drawn).
 - Masters (M2): "Copy from another centre" fills a centre that has no fees yet for that year, with the other centre's
   tuition, fee types with amounts and transport zones, only for grades the target runs; it never overwrites. A blank

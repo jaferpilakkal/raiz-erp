@@ -293,7 +293,11 @@ export default async function DivisionsPage({
                         {s.roll.map((r) => (
                           <tr key={r.enrolmentId} className="border-t">
                             <td className="p-1 tabular-nums">{r.roll}</td>
-                            <td className="p-1">{r.name}</td>
+                            <td className="p-1">
+                              <Link href={`/students?open=${r.enrolmentId}#student`} className="underline">
+                                {r.name}
+                              </Link>
+                            </td>
                             <td className="p-1">
                               {r.cards === "photo_pending"
                                 ? tag("y", "Photo pending")

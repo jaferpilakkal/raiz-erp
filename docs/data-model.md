@@ -136,6 +136,9 @@ within a grade and year ("7-a" is "7-A").
   NOT NULL. Built in M7 (migration `m7_enrolment_division`): `division_id`, `allocated_by` → user_profile,
   `allocated_at`, FK `enrolment_division_fk` and an index on `division_id`. The roll number is not stored: it is the
   student's place in the division's alphabetical roll, computed on read.
+  Built in M9a (migration `m9_enrolment_status`): `status_reason` text and `status_effective_date` date; CHECK
+  `enrolment_withdrawn_reason` (Withdrawn has a reason) and `enrolment_status_dated` (Completed and Withdrawn have an
+  effective date). The seed's withdrawn pupil has both.
 
 ### Fees
 - **fee_plan**: `id`, `institution_id`, `academic_year_id`, `grade_id`, `admission_type`, `frozen_at` (null while
@@ -253,6 +256,15 @@ transaction (one enrolment per year, so nothing else can keep the student active
   `allocation`), later versions `change` or `photo`. `refreshLetters` became `refreshDocumentsIn` (every enrolment
   with any document). `saveStudentPhoto` (`lib/workflows/students.ts`) refreshes every document of the student with
   reason `photo`; its upload control comes with M9's student record.
+- `changeStatus` (M9a, `lib/workflows/students.ts`): `UPDATE enrolment … WHERE id AND version = expected AND status
+  IN (fromsOf(to))`, audited `change_status`; the moves offered are `statusChoices` (never `enrolled` or `approved`).
+  Withdrawn sets an Active student Withdrawn in the same transaction; Completed leaves the student Active (Alumni
+  comes with promotion). No document is refreshed: none prints the status.
+- `saveStudentSection` (M9a): the student record behind the switch (screen 5's sections on `student` and `guardian`;
+  the pickup point on the opened enrolment, kept only with transport). The student's `version` guards every section,
+  the audit reason is `unlock`, then `refreshDocumentsIn(tx, inScope.student(id), "change")`. A parent may be removed
+  only while the other is on record. Its actions authorize `student.unlock.details` against the enrolment's
+  institution before anything is read or stored, the photo included (`savePhotoAction` → `saveStudentPhoto`).
 - Fee structure edits never touch any `fee_plan` row (frozen plans are materialised; unfrozen plans recompute on read).
 - Sibling verification requires the sibling to be `active` and older (DOB earlier) at verification time; it stores the
   verified student id, who verified and when. The 10% discount row is inserted/removed with the verdict (M5:

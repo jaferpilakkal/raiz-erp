@@ -14,6 +14,8 @@ export const siblingLabel = (r: SiblingBits) =>
 export const transportLabel = (r: TransportBits) =>
   r.transportOptIn ? (r.transportMonthly === null ? r.areaName : `${r.areaName} · ${r.transportMonthly}`) : "—";
 
+export const STUDENT_STATUS_LABEL = { active: "Active", withdrawn: "Withdrawn", alumni: "Alumni" } as const;
+
 export const STATUS_LABEL = {
   submitted: "Submitted",
   needs_info: "Needs info",

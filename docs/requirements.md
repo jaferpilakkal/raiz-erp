@@ -199,6 +199,24 @@ Added by engineering (12 Nov 2026):
 - Display timezone Asia/Dubai; admission date is a calendar date.
 - Change status (screen 12) is done by admission officers and the super admin; coordinators allocate divisions but do
   not change enrolment status (permission table in `lib/authz`, M0).
+- Change status (M9a): an Approved enrolment can be Withdrawn, an Enrolled one Completed or Withdrawn; the effective
+  date is always asked, the reason only for Withdrawn. Withdrawing makes the student Withdrawn; Completed leaves the
+  student Active, and Alumni comes with promotion (owner decision, 18 Nov 2026). Withdrawn and Completed are final for
+  that year.
+- Student record (M9a): opening a student on screen 12 shows screen 5's sections (student with photo, father,
+  mother, previous school · medical · residence) behind the switch, for officers, coordinators and the super admin.
+  A change there gives the letter and cards a new version where they print it. Transport and its fee stay as approved
+  there: the officer changes the transport line on the Fees tab. A parent can be removed while the other is on record.
+- Screen 12 (M9a): all three staff roles see the students of their institutions and may export them (audited, as
+  `students_csv`); rows are ordered by name. "Grade · division" filters by a grade or by one division. The fee is the
+  year total of the student's frozen plan; the hint names "discount" when any discount is given and "differs from
+  standard" when any line was changed, removed or added. A pupil from before the system shows no fee.
+- Change status takes effect when it is recorded; the effective date is recorded with it (no change is scheduled for
+  later). A parent's details cannot be kept without a name: clear every field to remove the parent (M9a).
+- Screen 12 layout (M9a): Open shows the drawn Change status box under the list for that student, and below it the
+  record, with the photo as its own section behind the switch. The reason's hint says "Required for withdrawn" (the
+  wireframe's "rejected and withdrawn": a form is rejected on screen 5, never here). A Withdrawn or Completed enrolment
+  shows that no further change is possible this year.
 - A student who does not take transport gets no "Transportation fee / year" line on the letter (M1; not drawn).
 - Masters (M2): "Copy from another centre" fills a centre that has no fees yet for that year, with the other centre's
   tuition, fee types with amounts and transport zones, only for grades the target runs; it never overwrites. A blank

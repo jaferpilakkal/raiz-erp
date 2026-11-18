@@ -6,6 +6,15 @@ import { loadFeeStructure, loadTransport, NoTuitionRate } from "./fee-structure"
 import { area, discount, feePlan, feePlanLine } from "./schema";
 
 type Exec = Db | Tx;
+/** A plan line as the engine mapping reads it, and a stored discount as the engine takes it (one definition each). */
+export const planLineColumns = { ...getTableColumns(feePlanLine), areaName: area.name };
+export const engineDiscount = (d: typeof discount.$inferSelect) => ({
+  kind: d.kind,
+  name: d.name,
+  percent: d.percent,
+  flat: d.flatAmount,
+});
+
 /** What pricing a form needs from it. */
 export type PlanFacts = {
   feePlanId: string | null;
@@ -38,7 +47,7 @@ export async function loadPlan(exec: Exec, f: PlanFacts, opts: { structure?: boo
   const [plan] = f.feePlanId ? await exec.select().from(feePlan).where(eq(feePlan.id, f.feePlanId)) : [];
   const rows: PlanRow[] = plan
     ? await exec
-        .select({ ...getTableColumns(feePlanLine), areaName: area.name })
+        .select(planLineColumns)
         .from(feePlanLine)
         .leftJoin(area, eq(area.id, feePlanLine.areaId))
         .where(eq(feePlanLine.feePlanId, plan.id))
@@ -57,7 +66,7 @@ export async function loadPlan(exec: Exec, f: PlanFacts, opts: { structure?: boo
             frozen,
             admissionType: frozen ? plan.admissionType : f.admissionType,
             rows,
-            discounts: discounts.map((d) => ({ kind: d.kind, name: d.name, percent: d.percent, flat: d.flatAmount })),
+            discounts: discounts.map(engineDiscount),
           },
           live,
         )

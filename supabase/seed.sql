@@ -132,8 +132,12 @@ join public.institution i on i.short_code = c.inst
 join public.institution_program ip on ip.institution_id = i.id
 join public.grade g on g.program_id = ip.program_id and g.name = c.grade;
 
-insert into public.enrolment (student_id, academic_year_id, institution_id, program_id, grade_id, status, fee_plan_id)
-select c.id, '33333333-3333-4333-8333-333333333332', i.id, g.program_id, g.id, c.status::public.enrolment_status, c.plan
+-- M9: a withdrawn enrolment says why and from when.
+insert into public.enrolment (student_id, academic_year_id, institution_id, program_id, grade_id, status, fee_plan_id,
+  status_reason, status_effective_date)
+select c.id, '33333333-3333-4333-8333-333333333332', i.id, g.program_id, g.id, c.status::public.enrolment_status, c.plan,
+  case when c.status = 'withdrawn' then 'Family moved to another emirate' end,
+  case when c.status = 'withdrawn' then date '2027-01-15' end
 from carried c
 join public.institution i on i.short_code = c.inst
 join public.institution_program ip on ip.institution_id = i.id

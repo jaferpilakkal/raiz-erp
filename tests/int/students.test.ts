@@ -1,0 +1,439 @@
+import "./setup";
+import { and, asc, eq, gt, inArray, max } from "drizzle-orm";
+import { afterAll, describe, expect, it } from "vitest";
+import type { AuthUser } from "@/lib/authz";
+import { db, type Tx } from "@/lib/db/client";
+import { studentsList, type StudentFilters } from "@/lib/db/students";
+import { application, changeLog, division, document, enrolment, exportLog, guardian, student } from "@/lib/db/schema";
+import type { LetterSnapshot } from "@/lib/documents/letter";
+import { approveApplication } from "@/lib/workflows/approve";
+import { allocateDivision } from "@/lib/workflows/divisions";
+import { saveFees, saveOfficerDiscount } from "@/lib/workflows/fees";
+import { setSiblingVerdict } from "@/lib/workflows/review";
+import { feesInput } from "@/lib/validators/fees";
+import { applicationInput } from "@/lib/validators/application";
+import { recordInputs, type RecordSave } from "@/lib/validators/students";
+import { submitApplication } from "@/lib/workflows/applications";
+import { confirmApplication } from "@/lib/workflows/review";
+import { changeStatus, exportStudents, saveStudentSection } from "@/lib/workflows/students";
+import { areaId, broken, code, fixtures, gradeId, JUNIOR, OFFICER, OMAR, RLC, RZG, view, YEAR } from "./forms";
+
+const TAG = `m9stu-${Date.now()}`;
+const COORD = "cccccccc-cccc-4ccc-8ccc-cccccccccccc"; // Raiz Learning Centre coordinator
+const f = fixtures(TAG);
+const divisions: string[] = [];
+afterAll(async () => {
+  await f.cleanup(); // enrolments and their documents first: they reference the divisions
+  if (divisions.length) await db().delete(division).where(inArray(division.id, divisions));
+});
+
+const enrolmentRow = async (id: string) => (await db().select().from(enrolment).where(eq(enrolment.id, id)))[0];
+const studentRow = async (id: string) => (await db().select().from(student).where(eq(student.id, id)))[0];
+const documents = (enrolmentId: string) =>
+  db()
+    .select()
+    .from(document)
+    .where(eq(document.enrolmentId, enrolmentId))
+    .orderBy(asc(document.kind), asc(document.version));
+const lastLogId = async () =>
+  (
+    await db()
+      .select({ m: max(changeLog.id) })
+      .from(changeLog)
+  )[0].m ?? 0;
+
+/** A form submitted, confirmed and approved: its enrolment is Approved, with letter v1. */
+async function approvedEnrolment(over: Record<string, unknown> = {}) {
+  const id = await f.submit(over);
+  const no = await f.confirm(id);
+  const r = await approveApplication(OFFICER, id);
+  if (!r.ok) throw new Error(r.error.message);
+  const [e] = await db().select().from(enrolment).where(eq(enrolment.applicationId, id));
+  return { ...e, no };
+}
+
+/** Approved, then allocated to a fresh GRADE-7 division: Enrolled, with both cards. */
+async function enrolledEnrolment() {
+  const e = await approvedEnrolment();
+  const [d] = await db()
+    .insert(division)
+    .values({
+      institutionId: RLC,
+      academicYearId: YEAR,
+      programId: JUNIOR,
+      gradeId: await gradeId("GRADE-7"),
+      name: `${TAG}-${divisions.length}`,
+      capacity: 25,
+    })
+    .returning();
+  divisions.push(d.id);
+  const r = await allocateDivision(COORD, { divisionId: d.id, enrolment: [e.id] });
+  if (!r.ok) throw new Error(r.error.message);
+  return { ...(await enrolmentRow(e.id)), no: e.no };
+}
+
+const DAY = "2027-02-01";
+const withdraw = (e: { id: string; version: number }, reason = "Family moved abroad") =>
+  changeStatus(OFFICER, { id: e.id, version: e.version, status: "withdrawn", effectiveDate: DAY, reason });
+
+/** The constraint `write` breaks, or "" when it succeeds; never committed either way. */
+const brokenInRollback = (write: (tx: Tx) => Promise<unknown>) =>
+  broken(
+    db().transaction(async (tx) => {
+      await write(tx);
+      throw new Error("rolled back");
+    }),
+  );
+
+describe("enrolment status columns (M9)", () => {
+  it("needs a reason for Withdrawn and an effective date for Withdrawn and Completed", async () => {
+    const [{ id: omar }] = await db().select({ id: student.id }).from(student).where(eq(student.admissionNo, OMAR));
+    const set = (s: Partial<typeof enrolment.$inferInsert>) => (tx: Tx) =>
+      tx.update(enrolment).set(s).where(eq(enrolment.studentId, omar));
+    const day = "2026-11-18";
+    expect(await brokenInRollback(set({ status: "withdrawn", statusEffectiveDate: day }))).toBe(
+      "enrolment_withdrawn_reason",
+    );
+    expect(await brokenInRollback(set({ status: "withdrawn", statusReason: "Moved abroad" }))).toBe(
+      "enrolment_status_dated",
+    );
+    expect(await brokenInRollback(set({ status: "completed" }))).toBe("enrolment_status_dated");
+    expect(await brokenInRollback(set({ status: "completed", statusEffectiveDate: day }))).toBe("");
+    expect(
+      await brokenInRollback(set({ status: "withdrawn", statusReason: "Moved abroad", statusEffectiveDate: day })),
+    ).toBe("");
+  });
+});
+
+describe("changeStatus (screen 12, data-model §4)", () => {
+  it("Approved → Withdrawn: reason and date kept, the student follows, the letter gets no new version", async () => {
+    const e = await approvedEnrolment();
+    const before = await documents(e.id);
+    expect(before.map((d) => d.kind)).toEqual(["admission_letter"]);
+    const log = await lastLogId();
+    expect(await withdraw(e)).toEqual({ ok: true });
+    expect(await enrolmentRow(e.id)).toMatchObject({
+      status: "withdrawn",
+      statusReason: "Family moved abroad",
+      statusEffectiveDate: DAY,
+      version: e.version + 1,
+    });
+    expect((await studentRow(e.studentId)).status).toBe("withdrawn");
+    expect(await documents(e.id)).toEqual(before);
+    const [entry] = await db()
+      .select()
+      .from(changeLog)
+      .where(and(gt(changeLog.id, log), eq(changeLog.tableName, "enrolment")));
+    expect(entry).toMatchObject({ actorUserId: OFFICER, reason: "change_status", rowId: e.id });
+  });
+
+  it("Enrolled → Completed keeps the student Active (Alumni comes with promotion); Enrolled → Withdrawn", async () => {
+    const a = await enrolledEnrolment();
+    expect(
+      await changeStatus(OFFICER, {
+        id: a.id,
+        version: a.version,
+        status: "completed",
+        effectiveDate: DAY,
+        reason: null,
+      }),
+    ).toEqual({ ok: true });
+    expect(await enrolmentRow(a.id)).toMatchObject({
+      status: "completed",
+      statusEffectiveDate: DAY,
+      statusReason: null,
+    });
+    expect((await studentRow(a.studentId)).status).toBe("active");
+
+    const b = await enrolledEnrolment();
+    const cards = await documents(b.id);
+    expect(await withdraw(b)).toEqual({ ok: true });
+    expect((await enrolmentRow(b.id)).status).toBe("withdrawn");
+    expect((await studentRow(b.studentId)).status).toBe("withdrawn");
+    expect(await documents(b.id)).toEqual(cards);
+  });
+
+  it("refuses a move the state machine does not allow, a stale version and an unknown id, writing nothing", async () => {
+    const e = await approvedEnrolment();
+    const done = { id: e.id, version: e.version, effectiveDate: DAY, reason: null };
+    expect(await changeStatus(OFFICER, { ...done, status: "completed" })).toMatchObject({
+      ok: false,
+      error: { code: "not_allowed", message: "An Approved student cannot move to Completed." },
+    });
+    expect(code(await withdraw({ id: e.id, version: e.version + 1 }))).toBe("stale");
+    expect(code(await withdraw({ id: "00000000-0000-4000-8000-000000000000", version: 1 }))).toBe("not_found");
+    expect(await enrolmentRow(e.id)).toMatchObject({ status: "approved", version: e.version, statusReason: null });
+    expect((await studentRow(e.studentId)).status).toBe("active");
+
+    expect(await withdraw(e)).toEqual({ ok: true });
+    const w = await enrolmentRow(e.id);
+    expect(code(await withdraw(w, "Twice"))).toBe("not_allowed"); // Withdrawn is final
+    expect((await enrolmentRow(e.id)).statusReason).toBe("Family moved abroad");
+  });
+
+  it("a withdrawn student is no longer an elder sibling for the 10%", async () => {
+    const elder = await approvedEnrolment({ dob: "2012-01-01" });
+    const child = await f.submit({ siblingClaimed: "yes" });
+    await f.confirm(child);
+    expect(await withdraw(elder)).toEqual({ ok: true });
+    expect(code(await setSiblingVerdict(OFFICER, child, { verdict: "verified", siblingAdmissionNo: elder.no }))).toBe(
+      "sibling_inactive",
+    );
+  });
+});
+
+describe("the student record behind the switch (screen 12)", () => {
+  const latest = async (enrolmentId: string, kind: "admission_letter" | "id_card" | "ot_card") =>
+    (await documents(enrolmentId)).filter((d) => d.kind === kind).at(-1)!;
+  const kinds = async (enrolmentId: string) =>
+    Object.fromEntries(
+      await Promise.all(
+        (["admission_letter", "id_card", "ot_card"] as const).map(async (k) => [
+          k,
+          (await latest(enrolmentId, k)).version,
+        ]),
+      ),
+    );
+  // raw values as the form posts them, through the record's own schemas
+  const studentSection = (s: typeof student.$inferSelect, over: Record<string, unknown> = {}) =>
+    recordInputs.student.parse({
+      version: s.version,
+      studentName: s.fullName,
+      dob: s.dob,
+      gender: s.gender,
+      nationalityState: s.nationalityState,
+      emiratesId: s.emiratesId ?? "",
+      emiratesIdValidTo: s.emiratesIdValidTo ?? "",
+      email: s.email,
+      mobile: s.mobile,
+      whatsapp: s.whatsapp ?? "",
+      ...over,
+    });
+  const parent = <R extends "father" | "mother">(s: typeof student.$inferSelect, relation: R, name: string) =>
+    recordInputs[relation].parse({ version: s.version, [`${relation}Name`]: name }) as RecordSave[R];
+
+  it("a name change gives the letter, the ID card and the OT card a new version, reason change", async () => {
+    const e = await enrolledEnrolment();
+    const s = await studentRow(e.studentId);
+    const log = await lastLogId();
+    expect(
+      await saveStudentSection(COORD, e.id, "student", studentSection(s, { studentName: `${TAG} Renamed` })),
+    ).toEqual({ ok: true });
+    expect(await studentRow(e.studentId)).toMatchObject({ fullName: `${TAG} Renamed`, version: s.version + 1 });
+    expect(await kinds(e.id)).toEqual({ admission_letter: 2, id_card: 2, ot_card: 2 });
+    expect((await latest(e.id, "id_card")).reason).toBe("change");
+    const [entry] = await db()
+      .select()
+      .from(changeLog)
+      .where(and(gt(changeLog.id, log), eq(changeLog.tableName, "student")));
+    expect(entry).toMatchObject({ actorUserId: COORD, reason: "unlock" });
+  });
+
+  it("a parent's name reaches the letter and the OT card, not the ID card; an unchanged save writes none", async () => {
+    const e = await enrolledEnrolment();
+    let s = await studentRow(e.studentId);
+    expect(await saveStudentSection(OFFICER, e.id, "father", parent(s, "father", "Fictional Father Renamed"))).toEqual({
+      ok: true,
+    });
+    expect(await kinds(e.id)).toEqual({ admission_letter: 2, id_card: 1, ot_card: 2 });
+    s = await studentRow(e.studentId);
+    expect(await saveStudentSection(OFFICER, e.id, "student", studentSection(s))).toEqual({ ok: true });
+    expect(await kinds(e.id)).toEqual({ admission_letter: 2, id_card: 1, ot_card: 2 });
+  });
+
+  it("an area change reaches the letter and the OT card; the pickup point is the enrolment's, with transport only", async () => {
+    const e = await enrolledEnrolment();
+    const s = await studentRow(e.studentId);
+    const school = recordInputs.school.parse({
+      version: s.version,
+      previousSchool: "Fictional Primary",
+      completedClass: "GRADE-6",
+      medicalInfo: "None",
+      areaId: await areaId("Al Wathba"),
+      villaDetails: "Villa 9",
+      pickupPoint: "Gate 2",
+    });
+    expect(await saveStudentSection(OFFICER, e.id, "school", school)).toEqual({ ok: true });
+    expect(await studentRow(e.studentId)).toMatchObject({ areaId: school.areaId, previousSchool: "Fictional Primary" });
+    expect((await enrolmentRow(e.id)).pickupPoint).toBeNull(); // this family did not opt into transport
+    expect(await kinds(e.id)).toEqual({ admission_letter: 2, id_card: 1, ot_card: 2 });
+  });
+
+  it("an unknown area is a field error; a parent's details without a name are refused, not dropped", async () => {
+    const e = await enrolledEnrolment();
+    const s = await studentRow(e.studentId);
+    const school = recordInputs.school.parse({
+      version: s.version,
+      previousSchool: "NIL",
+      completedClass: "NIL",
+      medicalInfo: "NIL",
+      areaId: "00000000-0000-4000-8000-000000000000",
+      villaDetails: "Villa 1",
+    });
+    expect(await saveStudentSection(OFFICER, e.id, "school", school)).toMatchObject({
+      ok: false,
+      error: { code: "invalid", fields: { areaId: "Choose an area from the list." } },
+    });
+    const father = recordInputs.father.parse({ version: s.version, fatherName: "", fatherMobile: "+971 50 111 1111" });
+    expect(await saveStudentSection(OFFICER, e.id, "father", father)).toMatchObject({
+      ok: false,
+      error: { code: "invalid", fields: { fatherName: "Enter the father's name, or clear every field to remove him" } },
+    });
+    expect(await studentRow(e.studentId)).toEqual(s);
+  });
+
+  it("refuses a stale version and removing the only parent, writing nothing; the other parent may go", async () => {
+    const e = await enrolledEnrolment();
+    const s = await studentRow(e.studentId);
+    expect(
+      code(await saveStudentSection(OFFICER, e.id, "student", studentSection({ ...s, version: s.version + 1 }))),
+    ).toBe("stale");
+    expect(
+      code(
+        await saveStudentSection(OFFICER, "00000000-0000-4000-8000-000000000000", "father", parent(s, "father", "X")),
+      ),
+    ).toBe("not_found");
+    expect(await saveStudentSection(OFFICER, e.id, "mother", parent(s, "mother", ""))).toEqual({ ok: true });
+    const fathers = () => db().select().from(guardian).where(eq(guardian.studentId, e.studentId));
+    expect((await fathers()).map((g) => g.relation)).toEqual(["father"]);
+    const t = await studentRow(e.studentId);
+    expect(await saveStudentSection(OFFICER, e.id, "father", parent(t, "father", ""))).toMatchObject({
+      ok: false,
+      error: { code: "invalid", fields: { fatherName: "Enter the father or mother's name" } },
+    });
+    expect((await fathers()).map((g) => g.relation)).toEqual(["father"]);
+    expect((await studentRow(e.studentId)).version).toBe(t.version);
+  });
+});
+
+describe("screen 12 list and export (studentsList)", () => {
+  const PREV_YEAR = "33333333-3333-4333-8333-333333333332";
+  const user = (role: AuthUser["role"], ...institutionIds: string[]): AuthUser => ({
+    id: role === "super_admin" ? "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa" : OFFICER,
+    role,
+    isActive: true,
+    institutionIds,
+  });
+  const ADMIN = user("super_admin");
+
+  it("lists a year's enrolments in the user's institutions, by name, with each filter and the search", async () => {
+    const prev = await studentsList(ADMIN, { yearId: PREV_YEAR });
+    expect(prev.map((r) => [r.admissionNo, r.studentName, r.enrolmentStatus, r.studentStatus])).toEqual([
+      ["RZ-2024-118", "Aisha Rahman", "enrolled", "active"],
+      ["RZ-2022-015", "Leo Fernandes", "withdrawn", "withdrawn"],
+      [OMAR, "Omar Rahman", "enrolled", "active"],
+      ["RZ-2025-067", "Riya Menon", "enrolled", "active"],
+    ]);
+    expect(
+      (await studentsList(user("admission_officer", RLC), { yearId: PREV_YEAR })).map((r) => r.studentName),
+    ).toEqual(["Aisha Rahman", "Leo Fernandes", "Omar Rahman"]);
+    expect(
+      (await studentsList(user("academic_coordinator", RZG), { yearId: PREV_YEAR })).map((r) => r.studentName),
+    ).toEqual(["Riya Menon"]);
+    expect(await studentsList(user("admission_officer"), { yearId: PREV_YEAR })).toEqual([]);
+    const names = async (f: Omit<StudentFilters, "yearId">) =>
+      (await studentsList(ADMIN, { yearId: PREV_YEAR, ...f })).map((r) => r.studentName);
+    expect(await names({ institutionId: RZG })).toEqual(["Riya Menon"]);
+    expect(await names({ status: "withdrawn" })).toEqual(["Leo Fernandes"]);
+    expect(await names({ gradeId: await gradeId("GRADE-9") })).toEqual(["Omar Rahman"]);
+    expect(await names({ q: "rahman" })).toEqual(["Aisha Rahman", "Omar Rahman"]);
+    expect(await names({ q: "rz-2025" })).toEqual(["Riya Menon"]);
+
+    const e = await enrolledEnrolment();
+    const [row] = await studentsList(ADMIN, { yearId: YEAR, divisionId: e.divisionId! });
+    expect(row).toMatchObject({ id: e.id, admissionNo: e.no, divisionName: `${TAG}-${divisions.length - 1}` });
+    expect(row.gradeName).toBe("GRADE-7");
+  });
+
+  it("the fee is the plan's year total, as on the Fees tab; the hint names a discount and a changed line", async () => {
+    const plain = await f.submit();
+    const changed = await f.submit({ transportOptIn: "yes" });
+    for (const id of [plain, changed]) await f.confirm(id);
+    expect(
+      code(await saveOfficerDiscount(OFFICER, changed, { version: 0, name: "Staff child", percent: 5, flat: 0 })),
+    ).toBe("ok");
+    const v = await view(changed);
+    const shown = Object.fromEntries(v.lines.map((l) => [l.key, String(l.amount)]));
+    const typed = { ...shown, [v.lines.find((l) => l.kind === "fee_type")!.key]: "0" };
+    expect(
+      code(
+        await saveFees(OFFICER, changed, feesInput.parse({ version: String(v.plan!.version), amount: typed, shown })),
+      ),
+    ).toBe("ok");
+    const totals = {
+      plain: (await view(plain)).result!.totals.year,
+      changed: (await view(changed)).result!.totals.year,
+    };
+    for (const id of [plain, changed]) expect(code(await approveApplication(OFFICER, id))).toBe("ok");
+    const rows = await studentsList(ADMIN, { yearId: YEAR, q: TAG });
+    const byForm = async (id: string) => {
+      const [e] = await db().select().from(enrolment).where(eq(enrolment.applicationId, id));
+      return rows.find((r) => r.id === e.id)!;
+    };
+    expect(await byForm(plain)).toMatchObject({ fee: totals.plain, feeHint: null });
+    expect(await byForm(changed)).toMatchObject({ fee: totals.changed, feeHint: "discount · differs from standard" });
+    expect(totals.changed).not.toBe(totals.plain);
+  });
+
+  it("the export holds the same rows and is recorded in export_log", async () => {
+    const mine = () => db().select().from(exportLog).where(eq(exportLog.what, "students_csv"));
+    const seen = new Set((await mine()).map((r) => r.id));
+    const csv = await exportStudents(ADMIN, { yearId: PREV_YEAR, institutionId: RLC });
+    const lines = csv.trim().split("\r\n");
+    expect(lines[0]).toBe("Adm. no.,Student,Institution,Grade · division,Type,Fee,Enrolment,Student status");
+    expect(lines.slice(1).map((l) => l.split(",")[1])).toEqual(["Aisha Rahman", "Leo Fernandes", "Omar Rahman"]);
+    const fresh = (await mine()).filter((r) => !seen.has(r.id));
+    expect(fresh.length).toBe(1);
+    expect(fresh[0]).toMatchObject({ what: "students_csv", rowCount: 3, actorUserId: ADMIN.id });
+  });
+});
+
+describe("carry-over (slice 8, requirements §6 Q5): manual entry with the issued number and a backdated date", () => {
+  it("approval writes the system's own letter v1, printing the backdated admission date", async () => {
+    const input = applicationInput.parse({
+      institutionId: RLC,
+      programId: JUNIOR,
+      gradeId: await gradeId("GRADE-7"),
+      admissionType: "new",
+      siblingClaimed: "no",
+      studentName: `${TAG} Carried Over`,
+      dob: "2015-03-04",
+      gender: "boy",
+      nationalityState: "Indian, Kerala",
+      email: "parent@example.com",
+      mobile: "+971 50 000 0000",
+      fatherName: "Fictional Father",
+      areaId: await areaId("Baniyas"),
+      villaDetails: "Villa 1",
+      transportOptIn: "no",
+    });
+    const s = await submitApplication(OFFICER, "manual", input, null);
+    if (!s.ok) throw new Error(s.error.message);
+    f.forms.push(s.id);
+    const issued = `CO-${TAG.slice(-6).toUpperCase()}`; // a number issued from the sheet, in a legacy format
+    const [form] = await db().select().from(application).where(eq(application.id, s.id));
+    expect(form.source).toBe("manual");
+    const confirmed = await confirmApplication(
+      OFFICER,
+      s.id,
+      {
+        version: form.version,
+        gradeId: form.gradeId,
+        admissionType: "new",
+        admissionNo: issued,
+        admissionDate: "2026-09-15",
+      },
+      "confirm",
+    );
+    expect(confirmed).toEqual({ ok: true });
+    expect(code(await approveApplication(OFFICER, s.id))).toBe("ok");
+    const [e] = await db().select().from(enrolment).where(eq(enrolment.applicationId, s.id));
+    expect(e.admissionDate).toBe("2026-09-15");
+    expect((await studentRow(e.studentId)).admissionNo).toBe(issued);
+    const docs = await documents(e.id);
+    expect(docs.map((d) => [d.kind, d.version, d.reason])).toEqual([["admission_letter", 1, "approval"]]);
+    const rows = (docs[0].snapshot as LetterSnapshot).sections.flatMap((x) => x.rows);
+    expect(rows.find((r) => r.label === "Date of admission")?.value).toBe("15-09-2026");
+    expect(rows.find((r) => r.label === "Admission number")?.value).toBe(issued);
+  });
+});

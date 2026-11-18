@@ -208,10 +208,18 @@ export const enrolment = pgTable(
     divisionId: uuid("division_id"),
     allocatedBy: uuid("allocated_by").references(() => userProfile.userId),
     allocatedAt: timestamp("allocated_at", { withTimezone: true }),
+    /** Change status (screen 12): why and from when; a Withdrawn enrolment always has both. */
+    statusReason: text("status_reason"),
+    statusEffectiveDate: date("status_effective_date"),
     version: integer("version").notNull().default(1),
   },
   (t) => [
     unique("enrolment_student_year").on(t.studentId, t.academicYearId),
+    check("enrolment_withdrawn_reason", sql`${t.status} <> 'withdrawn' or ${t.statusReason} is not null`),
+    check(
+      "enrolment_status_dated",
+      sql`${t.status} not in ('completed', 'withdrawn') or ${t.statusEffectiveDate} is not null`,
+    ),
     // a student sits only in a division of their own institution, year and grade (data-model §5.4)
     foreignKey({
       name: "enrolment_division_fk",

@@ -18,6 +18,102 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### M9 Students and status, carry-over, hardening, go-live: branch `claude/elegant-hamilton-8pu5f6`
+
+- **Asked** (18 Nov 2026): start M9 from a new branch following `docs/workflow.md`, with a first commit for the M8
+  post-merge records; propose a split of M9 (app work and go-live) with a recommendation and stop for the owner
+  before building.
+- **Branch**: `claude/elegant-hamilton-8pu5f6` (the cloud session's branch), at `main`'s `ca150a4` after CI on `main`
+  for it was green (run 44203540637) and no "Direct push to main" issue was open.
+- **Plan** (18 Nov): `docs/plans/M9.md`, from roadmap § M9, requirements §3, §4.10, §6 Q5, wireframe screen 12,
+  data-model §3, §4, §6 and the M8 hand-over. Proposed: M9a (screen 12, Change status, the student record with its
+  photo field, carry-over, the lists at 1,000 forms) on this branch, M9b (go-live on the client's accounts) after it.
+  Asked of the owner, each with a recommendation: the split, how a student becomes Alumni, and the production plans.
+  Decided and recorded in the plan: a withdrawn student's documents keep refreshing; transport stays as approved on
+  the student record. Schema: `enrolment.status_reason` and `status_effective_date`, already in data-model §3.
+- **Owner decisions** (18 Nov, asked after task 0): all three recommendations taken. M9 is split: M9a on this branch,
+  M9b on a new one after M9a merges. Completed leaves the student Active; Alumni comes with promotion
+  (`docs/deferred-items.md`). Production plans are decided at M9b.
+- **Commits**: `c72a65f` task 0, the M8 post-merge records, the status, this plan and entry. Then the owner's
+  decisions recorded in the plan, status and deferred items (`bb679ab`). Task 1: `enrolment.status_reason` and
+  `status_effective_date` with CHECKs that a Withdrawn enrolment has a reason and a Completed or Withdrawn one an
+  effective date (migration `m9_enrolment_status`); the seed's withdrawn pupil gets both; roadmap § M9 split into
+  M9a and M9b. Integration: the CHECKs refuse each missing value (failed before the migration); 177 integration.
+  `5fa0389` task 1. Task 2: `statusChoices` (unit: never Enrolled or Approved), `changeStatus` and
+  `changeStatusAction`. Integration: Approved → Withdrawn keeps reason and date, the student follows, the letter gets
+  no new version, the audit entry names the officer; Enrolled → Completed keeps the student Active, Enrolled →
+  Withdrawn leaves the cards alone; a disallowed move, a stale version and an unknown id write nothing; a withdrawn
+  student is no longer an elder sibling; a coordinator and another centre's officer get not found, a missing reason or
+  date and "enrolled" are refused. Hand mutations: no student follow-through (3 tests fail), no version guard (1), no
+  status guard (1), no `authorize` in the action (1). 288 unit, 183 integration.
+  `4d0cbdb` task 2. Task 3: `recordInputs` (screen 5's sections; the school section without transport),
+  `saveStudentSection`, `saveRecordAction` and `savePhotoAction`. Integration: a name change → letter, ID card and OT
+  card v2 `change`, audited `unlock`; a father's name → letter and OT card; an area → letter and OT card, the pickup
+  point stays null without transport; an unchanged save → none; a stale version and an unknown enrolment refused;
+  removing the only parent refused, the other parent may go; another centre's coordinator gets not found for a section
+  and a photo and nothing reaches storage; the centre's coordinator saves both. Hand mutations: no refresh (3 tests
+  fail), no `authorize` (2). 189 integration. `4f373b2` task 3. Task 4: `studentsList` (the year's enrolments in the
+  user's institutions by name; the fee from the frozen plan through the engine, three queries for the whole list),
+  `studentsCsv`, `exportStudents` (`export_log` `students_csv`), `parseStudentFilters` and `GET
+  /api/students/export`. Integration: last year's seed pupils for the super admin, an RLC officer and an RZG
+  coordinator, each filter and the search; the fee equals the Fees tab's year total and the hint reads "discount ·
+  differs from standard" after a discount and a changed line; the export's rows and its log entry. Unit: the filter
+  parser and the Change status input. Hand mutation: without the scope rule a test fails. 192 integration.
+  `34465d6` task 4. Task 5: screen 12 at `/students`: the year picker, filters, the drawn columns, Export, and Open,
+  which shows under the list the Change status box (officers and the super admin), the two status boxes, a Photo
+  section and the record sections, all behind the switch. Screen 5's sections moved into
+  `components/RecordSections.tsx`, shared by screen 5 (transport asked) and the record (transport shown). Students in
+  the nav for all three roles; the roll's names on screen 8 open the student. E2e `students`: an officer withdraws an
+  approved student (the reason is required, both statuses say Withdrawn, the letter stays v1, the CSV holds the row, no
+  session gets 401); a coordinator opens a student from the roll (no Change status), renames them, adds a photo, the
+  page has no overflow at 375 px, Photo pending leaves the roll and screen 9's preview shows the new name; another
+  centre's officer finds nothing. At 375 px the page first ran 145 px wide: the header did not wrap with the extra nav
+  link, the list's box could not shrink (M7's `min-w-0`) and the absolutely placed "Open" header escaped the scroll box;
+  all three fixed, and the check passes. All 29 e2e pass after a reset. `0fca726` task 5. Task 6, carry-over: no
+  code, a test each. Integration: a manual entry confirmed with an issued number in a legacy format and admission date
+  15 Sep 2026, then approved, gives the enrolment that date and letter v1 (reason `approval`) printing "15-09-2026"
+  and the number. E2e: the officer walks the same through manual entry, Review, Fees and the Letter tab. 193
+  integration, 30 e2e. `9438031` task 6. Task 7: `tests/int/scale.test.ts` writes 1,000 approved forms (students,
+  frozen plans, enrolments, some one-off lines and discounts) in SQL and deletes them after; each list's second call
+  locally: dashboard 12 ms, submissions 25 ms, division queue 11 ms, students 50 ms; the test fails above 1 s. 194
+  integration. `379d9a8` task 7.
+- **Review** (Claude, before the PR):
+  - `/code-review high` on `379d9a8`: ten findings, seven fixed. (1) A record save with an unknown area threw a 500:
+    it is now the field error "Choose an area from the list.", as on screen 5 (integration, failed before). (2) The
+    "Grade · division" filter and `open` accepted any 36 characters of hex and hyphens, so "000…" reached Postgres as
+    a uuid (a 500): both are checked as uuids (unit, failed before). (3) Clearing a parent's name deleted the guardian
+    and silently dropped the mobile or email typed beside it: refused with "Enter the father's name, or clear every
+    field to remove him" (integration, failed before). (7) The screen 12 fee read rebuilt `loadPlan`'s line shape and
+    discount mapping: both are shared from `lib/db/fee-plan.ts`. (8) Two loops were quadratic: linear now. (9) The
+    opened student loaded only after the list: in parallel now. (10) The section and parent-field unions were
+    declared more than once: one each. Not changed: (4) a status change applies when it is recorded, and the effective
+    date is kept with it, as drawn; scheduling future changes is not in the wireframe (requirements §5). (5) The
+    export route checks the role and lets the query apply the institution scope, as the reviewed submissions export
+    does; a list across institutions has no single scope for `authorize()`. (6) Each action file keeps its own guard
+    because each resolves its scope from a different record (form, division, enrolment).
+  - After the fixes: 292 unit, 195 integration, 30 e2e (all specs, after a reset). `6c0a28d`.
+  - `/security-review` on `6c0a28d`: nothing at confidence 8 or more. Checked: every screen 12 action authorizes
+    against the enrolment's own institution before any read or write (the photo before a byte is read or stored, its
+    path made from the database id); the section schemas are strict, so no status, number or photo path can be set
+    through them; `open` and the filters are uuids, enums or a capped search through `ilike` with `escapeLike`; the
+    export and the list share one scope rule and the screen's columns; no unsafe HTML. Below the bar, noted: the
+    student row is one person shared by all their enrolments, so a centre that holds any enrolment of the student reads
+    and changes their current details (the rule approval already follows), and withdrawing an old year's enrolment
+    would mark the person Withdrawn (the Phase 1 shortcut in `changeStatus`: one enrolment per student until
+    promotion).
+- **Verified** (18 Nov, on `e65f8e9`): `pnpm db:reset` clean, `pnpm db:generate` reports no change, lint, the "no
+  edit" sweep and typecheck clean; 292 unit, 195 integration, 30 e2e (all specs, after a second reset; the local
+  wrapper config for the cloud's Chromium, not committed). Screen 12 as `officer.lc@raiz.test` at desktop width and
+  375 px, and the list as the super admin; screenshots on the `pr-assets` branch under `m9a/` (`170edf8`).
+- **PR**: [jaferpilakkal/raiz-erp#13](https://github.com/jaferpilakkal/raiz-erp/pull/13), opened 18 Nov (01:48 UTC) on
+  `650e5cf` through `gh api`; the session subscribed to its activity. CI `check` green on `650e5cf`.
+- **Review** (Codex):
+  - Round 1 on `650e5cf`, one finding (P1): opening another student on screen 12 changes only the query string, so
+    the record's lock sections stayed mounted, unlocked and holding the typed values while their save and hidden
+    version pointed at the new student; a save would write one child's details onto another. Confirmed: an e2e step
+    (unlock, type, open another student, expect every section locked) failed on `650e5cf`. Fixed by keying the opened
+    record on the enrolment id, so another student remounts it; the step passes.
+
 ### M8 ID card and OT card, generated on allocation: branch `claude/great-gauss-t1apje`
 
 - **Asked** (18 Nov 2026): after M7's merge the owner said "Start with m8 when usage limit resets after finishing
@@ -79,6 +175,14 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   without horizontal overflow; the ID and OT sheets fetched from the print route (the photo from the real private
   bucket, the placeholder for the student without one), rasterised, and both QR codes decoded with `jsqr` to the
   admission numbers printed beside them. Screenshots and the two sheets on the `pr-assets` branch under `m8/`.
+- **PR**: [jaferpilakkal/raiz-erp#12](https://github.com/jaferpilakkal/raiz-erp/pull/12), opened 17 Nov (23:29 UTC) on
+  `a4c4a93` through `gh api`. CI `check` and `e2e` green on `a4c4a93`.
+- **Review** (Codex): round 1 on `a4c4a93` clean (👍 at 23:31 UTC, no comments). No further round.
+- **Approved**: 17 Nov 2026; the owner said "Add approved label" to the summary, and the label went on at 23:55 UTC.
+- **Merged** (17 Nov 2026, 23:55 UTC): Auto-merge merged PR #12 as `ca150a4` (merge commit).
+- **After merge** (recorded at the start of M9): CI on `main` for `ca150a4` green (`check` and `e2e`; run
+  44203540637, started by Auto-merge); no "Direct push to main" issue. Nothing from this entry is left pending: tasks
+  8 and 9 of `docs/plans/M8.md` are ticked in M9's first commit.
 
 ### M7 Divisions, allocation, class teacher: branch `claude/m7-divisions-allocation-b6bd88`
 

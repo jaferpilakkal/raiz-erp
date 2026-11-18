@@ -9,7 +9,7 @@ check, milestone code review per §4) and ships as one PR that merges automatica
 ```
 M0 Skeleton ──┐
               ├─► M2 Masters ─► M3 Form & submissions ─► M4 Review ─► M5 Fees & approve ─┬─► M6 Letter ──┐
-M1 Fee engine ┘                                                                          └─► M7 Divisions ─► M8 Cards ─► M9 Students, carry-over, go-live
+M1 Fee engine ┘                                                                          └─► M7 Divisions ─► M8 Cards ─► M9a Students ─► M9b Go-live
 ```
 M0 ∥ M1 can run at the same time. M6 ∥ M7 after M5. Everything else is sequential because each step's workflow
 consumes the previous step's records.
@@ -165,23 +165,39 @@ arrives; the sheet for a division of 18 has 18 cards over 3 pages; OT card shows
 **Risks.** Print scaling — test on the office printer with the user.
 
 ## M9 — Students & status, carry-over, hardening, go-live  (slice 8 + launch)
-**Objective.** The portal is ready for the AY 2027–2028 intake on the client's own accounts.
-**Prerequisites.** M6, M8. User decisions on plans (ADR-010).
+Split by the owner on 18 Nov 2026 into M9a (the app, local only) and M9b (go-live on the client's accounts), each
+with its own branch and PR; plan `docs/plans/M9.md`.
+
+### M9a — Students & status, carry-over
+**Objective.** Screen 12, Change status and the student record; the pupils already issued letters carried over.
+**Prerequisites.** M6, M8.
 **Scope.** Screen 12 students list and Change status action (transitions, reason, effective date, student status
 follow-through, withdrawn → letter unaffected); opening a student shows the locked student record, whose photo field
-calls M8's `saveStudentPhoto` (owner decision, 18 Nov 2026). Slice 8 carry-over: manual entry with backdated admission date for the
-handful already issued letters (default per requirements §6 Q5). Production Supabase project "Raiz ERP Production"
+calls M8's `saveStudentPhoto` (owner decision, 18 Nov 2026). Completed leaves the student Active; Alumni comes with
+promotion (owner decision, 18 Nov 2026; `docs/deferred-items.md`). Slice 8 carry-over: manual entry with backdated
+admission date for the handful already issued letters (default per requirements §6 Q5). Performance sanity on the
+lists with 1,000 fictional applications; no "edit" wording anywhere (sweep); `/security-review`.
+**Done means.** Withdrawing sets the student Withdrawn and leaves the letter unchanged; refused moves write nothing;
+a name, parent or area change behind the switch gives the letter and cards a new version; a photo added on the record
+regenerates the ID card; a carried-over pupil's letter v1 prints the backdated admission date; each list reads in
+under a second with 1,000 forms.
+**Tests.** status transitions (allowed and refused moves, reason and effective date required, student status follows,
+withdrawn leaves the letter unchanged); student record saves and the photo action (authorize first); backdated manual
+entry for carry-over; e2e screen 12.
+
+### M9b — Go-live
+**Objective.** The portal is ready for the AY 2027–2028 intake on the client's own accounts.
+**Prerequisites.** M9a. User decisions on plans (ADR-010), asked again at M9b (owner, 18 Nov 2026).
+**Scope.** Production Supabase project "Raiz ERP Production"
 (org "Raiz ERP", `ap-south-1`, already created: upgrade to Pro), RLS/Data API settings, custom SMTP, Vercel Pro,
 environment variables, migration workflow, Sentry project, weekly backup job +
-restore drill, retention job for rejected applications, security review pass (`/security-review`), performance
-sanity on the lists with 1,000 fictional applications, UAT script walked with the client on production before real
-data, super admin created, staff invited, go-live checklist signed.
+restore drill, retention job for rejected applications, security review pass (`/security-review`), UAT script walked
+with the client on production before real data, super admin created, staff invited, go-live checklist signed.
 **Done means.** All e2e green against production configuration (fictional data, then wiped); restore drill
-documented and timed; advisors clean on production; no "edit" wording anywhere (sweep); the client's super admin signs
-in and completes one fictional application end to end.
-**Tests.** status transitions (allowed and refused moves, reason and effective date required, student status follows,
-withdrawn leaves the letter unchanged); backdated manual entry for carry-over; retention job purges only rejected
-applications past the retention period; e2e full journey on the production configuration; timed restore drill.
+documented and timed; advisors clean on production; the client's super admin signs in and completes one fictional
+application end to end.
+**Tests.** retention job purges only rejected applications past the retention period; e2e full journey on the
+production configuration; timed restore drill.
 **Risks.** Client account access (billing on the client's Supabase org and Vercel); the first real intake is the
 whole school — keep manual entry fast and bulk approve working.
 
@@ -313,3 +329,18 @@ Start with **M1 (fee engine)** in the same breath as **M0 (skeleton)**:
   sheet against a real CR80 card). For M9: the student record's photo field calls `saveStudentPhoto` after
   `authorize` against the student's institution; decide whether a withdrawn student's cards keep refreshing; a name,
   parent or area change behind the switch refreshes the cards through `refreshDocuments`.
+- **M9a** (18 Nov 2026, branch `claude/elegant-hamilton-8pu5f6`, a cloud session; M9 split by the owner): done means
+  met locally. Withdrawing an Approved or Enrolled student sets the enrolment and the student Withdrawn, keeps the
+  reason and date, and writes no document version; Completed keeps the student Active (Alumni comes with promotion);
+  disallowed moves, a stale version and an unknown id write nothing (integration; three hand mutations each fail a
+  test). The student record behind the switch: a name, parent or area change gives the letter and the cards a new
+  version where they print it (integration); the photo action authorizes before anything is read or stored, and a new
+  photo regenerates the ID card and drops Photo pending (integration + e2e). Carry-over: a manual entry with the issued
+  number and a backdated date is approved into letter v1 that prints the date (integration + e2e). Lists at 1,000
+  forms: 12 to 50 ms each locally (integration, fails above 1 s). Screen 12 at `/students` for all three roles,
+  scoped, with Export (`students_csv`); screen 5's sections now come from `components/RecordSections.tsx`. Schema:
+  `enrolment.status_reason`, `status_effective_date` and two CHECKs. Totals: 292 unit, 195 integration, 30 e2e.
+  Reviews: `/code-review high` (seven fixed, three recorded) and `/security-review` (nothing at confidence 8 or
+  more); details in the journal. Deviations from the wireframe: Open shows the record under the drawn boxes, with the
+  photo as its own section; the reason's hint says "Required for withdrawn". For M9b: production starts with one
+  enrolment per student, which `changeStatus`'s student follow-through assumes until promotion.

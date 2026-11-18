@@ -1,0 +1,80 @@
+import { z } from "zod";
+import type { StudentFilters } from "@/lib/db/students";
+import { applicationFields as f, blank, day } from "./application";
+import { sectionInputs } from "./review";
+
+const version = z.coerce.number().int().positive().max(2_147_483_647); // the column is an int4
+
+/** Change status (screen 12): the new status, effective date and reason (required for Withdrawn, requirements §4.10). */
+export const changeStatusInput = z
+  .strictObject({
+    id: z.uuid(),
+    version,
+    status: z.enum(["completed", "withdrawn"], { error: "Choose the new status" }),
+    effectiveDate: day,
+    reason: z
+      .preprocess(blank, z.string().trim().max(1000, "Keep it under 1,000 characters").optional())
+      .transform((v) => v ?? null),
+  })
+  .refine((d) => d.status !== "withdrawn" || d.reason, {
+    path: ["reason"],
+    message: "Write the reason for the withdrawal",
+  });
+export type ChangeStatusInput = z.output<typeof changeStatusInput>;
+
+/**
+ * The student record (screen 12): screen 5's sections, with the same rules, on the person. Transport is not here: it
+ * would change a frozen fee plan, and the officer changes the transport line on the Fees tab (requirements §5).
+ */
+export const recordInputs = {
+  student: sectionInputs.student,
+  father: sectionInputs.father,
+  mother: sectionInputs.mother,
+  school: f
+    .pick({
+      previousSchool: true,
+      completedClass: true,
+      schoolCountry: true,
+      curriculum: true,
+      medicalInfo: true,
+      areaId: true,
+      villaDetails: true,
+      pickupPoint: true,
+    })
+    .extend({ version })
+    .strict(),
+};
+export type RecordSection = keyof typeof recordInputs;
+export type RecordSave = { [K in RecordSection]: z.output<(typeof recordInputs)[K]> };
+
+const filterSchema = z.object({
+  year: z.uuid().optional().catch(undefined),
+  institution: z.uuid().optional().catch(undefined),
+  // screen 12's one "Grade · division" select: "grade:<id>" or "division:<id>"
+  class: z
+    .string()
+    .regex(/^(grade|division):[^:]+$/)
+    .optional()
+    .catch(undefined),
+  status: z.enum(["approved", "enrolled", "completed", "withdrawn"]).optional().catch(undefined),
+  q: z.string().trim().max(80).optional().catch(undefined),
+});
+
+/** Screen 12's query string → filters (the year falls back to the current one). Anything unrecognised is ignored. */
+export function parseStudentFilters(
+  sp: Record<string, string | string[] | undefined>,
+): Partial<StudentFilters> & { year?: string } {
+  const one = (k: string) => (Array.isArray(sp[k]) ? sp[k][0] : sp[k]);
+  const p = filterSchema.parse(Object.fromEntries(Object.keys(filterSchema.shape).map((k) => [k, one(k)])));
+  const [kind, raw] = p.class?.split(":") ?? [];
+  const id = z.uuid().safeParse(raw).success ? raw : undefined; // the regex alone lets "000…" reach Postgres
+  const f = {
+    year: p.year,
+    institutionId: p.institution,
+    gradeId: kind === "grade" ? id : undefined,
+    divisionId: kind === "division" ? id : undefined,
+    status: p.status,
+    q: p.q || undefined,
+  };
+  return Object.fromEntries(Object.entries(f).filter(([, v]) => v !== undefined));
+}

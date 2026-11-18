@@ -35,6 +35,9 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 - **Review round 1** (Codex, 18 Nov): P1 owner-review callout for `smoke.yml` and the hook (owner reviewed, said so in
   chat); P1 no test for the build-time env check, fixed with `scripts/__tests__/next-config-env.test.ts` (fails when
   the check is removed).
+- **Review round 2** (Codex): the owner-review callout again (a process rule, not a defect; satisfied by the owner's
+  review); P1 no test for `pnpm branch`, fixed with `scripts/__tests__/new-branch.test.ts` (temporary origin with an
+  advanced `main`; fails if the fetch or the `origin/main` start point is removed).
 - **Needs the owner**: this PR changes `.github/workflows/smoke.yml` (new) and `.githooks/pre-commit`; please read both.
 
 ### Production fix: Vercel framework preset and Supabase key names, branch `claude/supabase-new-key-names`

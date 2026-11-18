@@ -217,7 +217,14 @@ export default async function StudentsPage({
         )}
       </div>
 
-      {opened && <Opened o={opened} canChange={authorize(user, "enrolment.changeStatus", opened.enrolment).ok} />}
+      {/* keyed: opening another student remounts the record, so no unlocked section or typed value carries over */}
+      {opened && (
+        <Opened
+          key={opened.enrolment.id}
+          o={opened}
+          canChange={authorize(user, "enrolment.changeStatus", opened.enrolment).ok}
+        />
+      )}
     </section>
   );
 }

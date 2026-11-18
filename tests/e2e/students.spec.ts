@@ -107,6 +107,14 @@ test("a coordinator opens a student from the roll, renames them and adds a photo
   await photo.getByRole("button", { name: "Save" }).click();
   await expect(photo.getByRole("img", { name: `Photo of ${renamed}` })).toBeVisible();
 
+  // opening another student mid-unlock drops the unsaved form and relocks every section (Codex, PR #13 round 1)
+  await student.getByRole("switch").click();
+  await student.getByLabel("Name").fill("Typed for the wrong child");
+  await page.getByRole("link", { name: `Open ${second}` }).click();
+  await expect(page.getByTestId("record-title")).toContainText(second);
+  await expect(student.getByRole("switch")).toHaveAttribute("aria-checked", "false");
+  await expect(student.getByLabel("Name")).toHaveCount(0);
+
   await page.setViewportSize({ width: 375, height: 800 });
   await page.reload();
   expect(await overflow(page)).toBeLessThanOrEqual(0);

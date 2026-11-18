@@ -105,6 +105,14 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   edit" sweep and typecheck clean; 292 unit, 195 integration, 30 e2e (all specs, after a second reset; the local
   wrapper config for the cloud's Chromium, not committed). Screen 12 as `officer.lc@raiz.test` at desktop width and
   375 px, and the list as the super admin; screenshots on the `pr-assets` branch under `m9a/` (`170edf8`).
+- **PR**: [jaferpilakkal/raiz-erp#13](https://github.com/jaferpilakkal/raiz-erp/pull/13), opened 18 Nov (01:48 UTC) on
+  `650e5cf` through `gh api`; the session subscribed to its activity. CI `check` green on `650e5cf`.
+- **Review** (Codex):
+  - Round 1 on `650e5cf`, one finding (P1): opening another student on screen 12 changes only the query string, so
+    the record's lock sections stayed mounted, unlocked and holding the typed values while their save and hidden
+    version pointed at the new student; a save would write one child's details onto another. Confirmed: an e2e step
+    (unlock, type, open another student, expect every section locked) failed on `650e5cf`. Fixed by keying the opened
+    record on the enrolment id, so another student remounts it; the step passes.
 
 ### M8 ID card and OT card, generated on allocation: branch `claude/great-gauss-t1apje`
 

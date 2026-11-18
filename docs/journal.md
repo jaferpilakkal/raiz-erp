@@ -18,6 +18,29 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### UI audit, step 1 of the UI and design work: branch `claude/ui-audit`
+
+- **Asked** (18 Nov 2026): the owner finds the UI unfit for production (black and white, no branding, small type,
+  much white space) and wants it right across the whole ERP before testing. The session gave an outline of the design
+  work and the design skills (six installed globally on the owner's word: `shadcn`, `web-design-guidelines`,
+  `tailwind-design-system`, `accessibility`, `extract-design-system`, `better-typography`, each read before install).
+  The owner then said "Run the UI audit".
+- **Branch**: `claude/ui-audit`, a worktree cut from `origin/main` at `7157c47` (PR #21); the main checkout's `main`
+  was 14 PRs behind.
+- **How**: production build against the local stack; data from `seed.sql` plus one e2e run. A scratchpad Playwright
+  script (not in the repo) took 46 full-page screenshots (23 screens × 1440 and 375 px) and measured font, text sizes,
+  text contrast, page width and axe-core 4.14 per page; a second checked the keyboard focus ring. Code scanned against
+  Vercel's Web Interface Guidelines. Screenshots and `report.json` pushed to `pr-assets` under `ui-audit/`.
+- **Change**: `docs/ui-audit.md` (new), status (In progress, Next, the #21 record), the CLAUDE.md documentation map.
+  No code change.
+- **Found** (details in the audit): `--font-sans` refers to itself, so every screen renders in Times New Roman; no
+  colour system (shadcn's zero-chroma defaults, about 200 raw palette classes); the shadcn Button imported nowhere;
+  93% of the text at 14 px or smaller; no app shell or `<main>`; a faint focus ring and input borders under 3:1;
+  Dashboard and Submissions scroll sideways at 375 px.
+- **e2e on this PC** (the run that made the data, not a check of this branch): 23 passed, 3 failed, 7 did not run.
+  The three (`admission.spec.ts:26` phone form, `divisions.spec.ts:10`, `students.spec.ts:55`) and their two
+  dependants passed when run again (5 passed, 1.4 min): timing on a first, cold run, not a fault. CI on `main` is green.
+
 ### First staff accounts without email (go-live B10): branch `claude/m9b-first-staff`
 
 - **Asked** (18 Nov 2026): the owner wanted production passwords for a super admin, an admission officer and an
@@ -89,6 +112,9 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   - Not done: the client's real super admin (B10) and staff invited on screen 10 (needs SMTP, B2). The script refuses
     an email that already has an Auth user, so a lapsed link means deleting the user and running it again; add a
     `--resend` through a PR if that comes up again.
+- **Records**: this entry, status and the live address went in through
+  [jaferpilakkal/raiz-erp#21](https://github.com/jaferpilakkal/raiz-erp/pull/21) (branch `claude/m9b-b10-records`),
+  approved and merged by Auto-merge on 18 Nov 2026, 18:00 UTC, as `7157c47`. CI on `main` (run 44364898294): green.
 
 ### Production fix: Vercel framework preset and Supabase key names, branch `claude/supabase-new-key-names`
 

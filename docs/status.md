@@ -1,9 +1,9 @@
 # Status
 
-_Last updated: 18 Nov 2026. Keep this file short; it is read at the start of every session._
+_Last updated: 18 Nov 2026 (UI audit). Keep this file short; it is read at the start of every session._
 
 ## Phase
-Phase 1 (Admission Portal). **M0–M8, M9a, M9b part A and the remote-work setup (#7) merged; M9b part B (go-live) in progress.**
+Phase 1 (Admission Portal). **M0–M8, M9a, M9b part A and the remote-work setup (#7) merged; M9b part B (go-live) and a UI and design pass before UAT in progress.**
 
 ## Done
 - **Production fix** (18 Nov 2026): Vercel Framework Preset set to Next.js (was empty, caused 404 on every URL); env
@@ -104,9 +104,20 @@ Phase 1 (Admission Portal). **M0–M8, M9a, M9b part A and the remote-work setup
   out of the web app. Verified: 335 unit, 205 integration; Codex clean in round 2. Merged as
   [jaferpilakkal/raiz-erp#20](https://github.com/jaferpilakkal/raiz-erp/pull/20) (merge commit `976265d`). Run on
   production the same day: three fictional test accounts (`superadmin@`, `officer@`, `coordinator@raiz.test`), all
-  three signed in with the right menus. Details in the journal.
+  three signed in with the right menus. The records (journal, status, the live address) merged as
+  [jaferpilakkal/raiz-erp#21](https://github.com/jaferpilakkal/raiz-erp/pull/21) (`7157c47`); CI on `main` green.
+  Details in the journal.
 
 ## In progress
+- **UI and design before UAT** (owner, 18 Nov 2026: the UI is greyscale, unbranded, small-type and sparse; make it
+  production-ready across the ERP before the full UAT in `docs/runbooks/uat.md`). The outline: brand inputs from
+  Raiz → **audit** → one direction, recorded as an ADR (the wireframe governs screens and fields; the look comes from
+  the design system) → tokens, components and `docs/design-system.md` → app shell → screen groups (parent form, login,
+  dashboard and submissions, review and fees, divisions and cards, students, masters) → the PDFs → guardrails so later
+  portals follow it → UAT. Step 1 done on branch `claude/ui-audit`: `docs/ui-audit.md` (23 screens at desktop and
+  375 px; every screen renders in Times New Roman because `--font-sans` refers to itself; no colour system; the
+  shadcn Button unused; 93% of the text at 14 px or smaller). Waiting on: the logo, colours and fonts from Raiz, and the
+  owner's yes to the ADR.
 - **M9b Go-live, part B** (`docs/runbooks/go-live.md`): part A (PR #14), the `--yes` fix (PR #15), the key rename
   (PR #17) and the B10 script (PR #20) are merged. B3: only `SUPABASE_DB_URL` is set so far. B4: applied on 18 Nov
   (run 44297230424, all 19 migrations, masters included; the next run said "up to date"); the advisors are still to
@@ -116,8 +127,10 @@ Phase 1 (Admission Portal). **M0–M8, M9a, M9b part A and the remote-work setup
   address, logo, letterhead).
 
 ## Next
-1. M9b part B (B1–B12) with the owner.
-2. Fee collection (the next portal), after go-live.
+1. UI and design: the direction (mock-ups of two or three directions on Login, the parent form, Submissions and
+   Review), once Raiz's brand inputs arrive.
+2. M9b part B (B1–B12) with the owner; UAT after the redesign.
+3. Fee collection (the next portal), after go-live.
 
 ## Decisions pending from the user
 1. **Supabase housekeeping (dashboard only).** Delete the paused Sydney project `rnnndjssawuvvqotqgte` ("Raiz ERP

@@ -88,6 +88,7 @@ Playwright · GitHub Actions · Vercel. Region: Supabase `ap-south-1` (Mumbai), 
 | Done / in progress / next / pending decisions | `docs/status.md` |
 | How each change went from request to merge (plan, commits, PR, CI, reviews, merge) | `docs/journal.md` |
 | The development process explained for a beginner, with every term | `docs/development-guide.md` |
+| What the UI looks like today, measured (input to the design system) | `docs/ui-audit.md` |
 | Out of Phase 1 | `docs/deferred-items.md` |
 | Design-phase record (historical, do not update) | `docs/handoff.md` |
 

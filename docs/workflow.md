@@ -47,6 +47,14 @@ merges when everything is green (the review loop: §10). Approval covers fixes t
 nothing more; for a scope change remove the label and ask again. Never push to `main` and never merge by hand around
 a red check or an open finding (GitHub Free cannot enforce that; the pre-push hook and CI's `main-guard` report it).
 
+**Waiting and branches** — never end a turn with "ask me to check": after opening a PR, bind it and watch it (a
+background `gh pr checks <n> --watch`, or the PR monitor) and continue when CI and Codex have answered. Cut every
+branch with `pnpm branch <name>` (fetches and starts from the latest `origin/main`, never a stale local one). A rename
+of a variable, route or file is not done until the unbounded `git grep` of the old name is empty (read all of it, no
+`head`) and CI is green; for environment variables the guard test `scripts/__tests__/env-names.test.ts` enforces it.
+After a merge the `Production smoke test` workflow requests `/apply` and `/login` on the live site: a red run means
+production is broken even though Vercel shows READY.
+
 **Debug** — reproduce first, then `superpowers:systematic-debugging`; fix the root cause once in shared code.
 
 ## 3. What an agent decides alone, and what needs the user

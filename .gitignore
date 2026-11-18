@@ -34,6 +34,9 @@ desktop.ini
 *.log
 .vercel
 
+# Claude Code worktrees (separate checkouts of this repo)
+.claude/worktrees/
+
 # local code-analysis tool cache (not part of the project)
 .enola/
 

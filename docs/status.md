@@ -6,6 +6,8 @@ _Last updated: 18 Nov 2026. Keep this file short; it is read at the start of eve
 Phase 1 (Admission Portal). **M0–M8, M9a, M9b part A and the remote-work setup (#7) merged; M9b part B (go-live) in progress.**
 
 ## Done
+- **Workflow speed-ups** (18 Nov 2026, branch `claude/dev-workflow-speedups`): smoke test after deploy, build-time env
+  check, env-names guard, lighter pre-commit, `pnpm branch`. Pending: owner reads the workflow and hook changes, merge.
 - **Production fix** (18 Nov 2026, branch `claude/supabase-new-key-names`): Vercel Framework Preset set to Next.js (was
   empty, caused 404 on every URL); env vars renamed to `SUPABASE_PUBLISHABLE_KEY` / `SUPABASE_SECRET_KEY` to use the new
   Supabase keys. Pending: merge, redeploy, confirm `/apply` loads. Status below is otherwise stale (see journal).

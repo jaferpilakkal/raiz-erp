@@ -18,6 +18,22 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### Development workflow speed-ups, branch `claude/dev-workflow-speedups`
+
+- **Asked** (18 Nov 2026): the production fix took many round trips; find the causes and fix the workflow.
+- **Causes**: no check of the live site after a deploy (READY while serving 404/500); env validated only at runtime;
+  go-live runbook stale after Supabase renamed its keys; a partial rename (search output truncated, scripts and e2e
+  missed); the Codex re-review and the owner-review rule for `.github/` changes needing manual steps; agent handing
+  polling back to the owner; slow whole-repo pre-commit prettier, a 30 s image test timing out, stale local `main`.
+- **Tier 1**: `vercel.json` (framework), build-time env validation on Vercel production, `Production smoke test`
+  workflow, env-names guard test (also checks the go-live runbook lists every variable).
+- **Tier 2**: pre-commit prettier on staged files only, `.claude/worktrees` ignored, test timeout 60 s and 4 workers,
+  `pnpm branch`, workflow rules (waiting, renames), read-only `gh` commands allow-listed in `.claude/settings.json`.
+- **Not done, owner's call**: auto-posting `@codex review` on pushes and a one-click owner acknowledgement for
+  `.github/` changes (they change the review gate). The `approved` label and `@codex review` comments were
+  deliberately not allow-listed: the label is the owner's approval gate.
+- **Needs the owner**: this PR changes `.github/workflows/smoke.yml` (new) and `.githooks/pre-commit`; please read both.
+
 ### Production fix: Vercel framework preset and Supabase key names, branch `claude/supabase-new-key-names`
 
 - **Asked** (18 Nov 2026): the Vercel app was not working.

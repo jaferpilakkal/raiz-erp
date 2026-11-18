@@ -12,13 +12,20 @@ import { code, fixtures, OFFICER, row, view } from "./forms";
 // Retention (requirements §6 Q10, Q20; docs/plans/M9.md § M9b task 4): rejected forms go 12 months after rejection,
 // with their photo, their fee plan and every audit copy; nothing else does.
 // Storage as a map, as in the other integration tests (CI has no real service key).
-const { storage } = vi.hoisted(() => ({ storage: new Map<string, Buffer>() }));
+const { storage, removeCalls } = vi.hoisted(() => ({
+  storage: new Map<string, Buffer>(),
+  removeCalls: [] as number[],
+}));
 vi.mock("@/lib/auth/supabase", async (real) => ({
   ...(await real<typeof import("@/lib/auth/supabase")>()),
   supabaseAdmin: () => ({
     storage: {
       from: (bucket: string) => ({
-        remove: async (paths: string[]) => (paths.forEach((p) => storage.delete(`${bucket}/${p}`)), { error: null }),
+        remove: async (paths: string[]) => {
+          removeCalls.push(paths.length);
+          paths.forEach((p) => storage.delete(`${bucket}/${p}`));
+          return { error: null };
+        },
       }),
     },
   }),
@@ -163,6 +170,20 @@ describe("purgeRejected", () => {
 
   it("a second run finds nothing", async () => {
     expect(await purgeRejected(NOW)).toEqual({ purged: 0, photos: 0 });
+  });
+
+  it("works through a backlog in batches, each removal within the storage limit", async () => {
+    const backlog = [await f.submit(), await f.submit(), await f.submit()];
+    for (const id of backlog) {
+      await withPhoto(id);
+      expect(code(await rejectApplication(OFFICER, id, { reason: "Test" }))).toBe("ok");
+      await decidedAt(id, monthsBefore(14));
+    }
+    removeCalls.length = 0;
+    expect(await purgeRejected(NOW, 2)).toEqual({ purged: 3, photos: 3 });
+    expect(removeCalls).toEqual([2, 1]);
+    for (const id of backlog) expect(await row(id)).toBeUndefined();
+    expect((await row(recent)).status).toBe("rejected");
   });
 
   it("the audit log still refuses every other delete and every update", async () => {

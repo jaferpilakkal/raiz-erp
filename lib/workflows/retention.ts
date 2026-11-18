@@ -19,13 +19,28 @@ export function retentionCutoff(now: Date): Date {
  * them. Run daily by the backup workflow after a successful backup (`scripts/ops/purge-rejected.ts`); copies in the
  * backups age out with them (8 weeks at most). Nothing else is touched: approved, open and recent rejected forms stay.
  */
-export async function purgeRejected(now: Date): Promise<{ purged: number; photos: number }> {
+export async function purgeRejected(now: Date, batch = BATCH): Promise<{ purged: number; photos: number }> {
+  const total = { purged: 0, photos: 0 };
+  for (;;) {
+    const r = await purgeBatch(now, batch);
+    total.purged += r.purged;
+    total.photos += r.photos;
+    if (r.found < batch) return total;
+  }
+}
+
+/** Storage removes at most 1,000 objects per call, so a backlog (a long stop) is purged 1,000 forms at a time. */
+const BATCH = 1000;
+
+async function purgeBatch(now: Date, batch: number) {
   const due = and(eq(application.status, "rejected"), lt(application.decidedAt, retentionCutoff(now)));
   const rows = await db()
     .select({ id: application.id, photoPath: application.photoPath, feePlanId: application.feePlanId })
     .from(application)
-    .where(due);
-  if (!rows.length) return { purged: 0, photos: 0 };
+    .where(due)
+    .orderBy(application.decidedAt)
+    .limit(batch);
+  if (!rows.length) return { found: 0, purged: 0, photos: 0 };
 
   // Storage is outside the transaction, so the photos go first: if the rows then fail to go, the next run retries
   // them, and a photo already removed is no loss for a form that is being purged anyway.
@@ -62,5 +77,5 @@ export async function purgeRejected(now: Date): Promise<{ purged: number; photos
       );
     return gone.length;
   });
-  return { purged, photos: photos.length };
+  return { found: rows.length, purged, photos: photos.length };
 }

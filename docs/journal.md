@@ -91,6 +91,9 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
     Confirmed: `backup.sh` on a freshly reset stack failed with `ENOENT`. Fixed: the folder is created first; the same
     run then writes the archive and a restore of it gives equal counts. (P1) The new workflows under `.github/` need
     the owner's reading (AGENTS.md): pointed out in the PR description and on the thread; no code change.
+  - Round 2 on `253b811`, one finding (P2): Storage removes at most 1,000 objects per call, so a backlog of more than
+    1,000 expired rejections would fail every run. Fixed: the purge works 1,000 forms at a time, oldest first
+    (integration: three forms with batch 2 → removals of 2 and 1, all purged; without the limit the test fails).
 
 ### M9 Students and status, carry-over, hardening, go-live: branch `claude/elegant-hamilton-8pu5f6`
 

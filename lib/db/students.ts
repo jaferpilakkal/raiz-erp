@@ -1,10 +1,11 @@
 // Screen 12 reads: the students list and the opened student's record (M9a).
-import { and, asc, desc, eq, getTableColumns, ilike, inArray, or, sql, type SQL } from "drizzle-orm";
+import { and, asc, desc, eq, ilike, inArray, or, sql, type SQL } from "drizzle-orm";
 import { feeInput, type PlanRow } from "@/lib/applications/fee-plan";
 import { institutionsFor, type AuthUser } from "@/lib/authz";
 import { computeFeePlan } from "@/lib/fees";
 import type { EnrolmentStatus } from "@/lib/workflows/transitions";
 import { escapeLike, LIST_CAP } from "./applications";
+import { engineDiscount, planLineColumns } from "./fee-plan";
 import { db } from "./client";
 import {
   academicYear,
@@ -86,7 +87,11 @@ export type StudentRow = Awaited<ReturnType<typeof studentsList>>[number];
 
 const group = <T, K>(items: T[], key: (t: T) => K) => {
   const m = new Map<K, T[]>();
-  for (const t of items) m.set(key(t), [...(m.get(key(t)) ?? []), t]);
+  for (const t of items) {
+    const list = m.get(key(t));
+    if (list) list.push(t);
+    else m.set(key(t), [t]);
+  }
   return m;
 };
 
@@ -104,7 +109,7 @@ async function feesOf(planIds: string[]) {
       .from(feePlan)
       .where(inArray(feePlan.id, planIds)),
     db()
-      .select({ ...getTableColumns(feePlanLine), areaName: area.name })
+      .select(planLineColumns)
       .from(feePlanLine)
       .leftJoin(area, eq(area.id, feePlanLine.areaId))
       .where(inArray(feePlanLine.feePlanId, planIds))
@@ -121,7 +126,7 @@ async function feesOf(planIds: string[]) {
       frozen: true,
       admissionType: p.admissionType,
       rows,
-      discounts: given.map((d) => ({ kind: d.kind, name: d.name, percent: d.percent, flat: d.flatAmount })),
+      discounts: given.map(engineDiscount),
     };
     const hint = [
       given.length ? "discount" : null,
@@ -161,15 +166,18 @@ export async function classChoices(user: AuthUser, yearId: string) {
     )
     .orderBy(asc(grade.sequence), asc(grade.name), asc(division.name));
   const out: { value: string; label: string }[] = [];
+  const grades = new Set<string>();
   for (const r of rows) {
-    if (!out.some((o) => o.value === `grade:${r.gradeId}`))
+    if (!grades.has(r.gradeId)) {
+      grades.add(r.gradeId);
       out.push({ value: `grade:${r.gradeId}`, label: r.gradeName });
+    }
     if (r.divisionId) out.push({ value: `division:${r.divisionId}`, label: `${r.gradeName} · ${r.divisionName}` });
   }
   return out;
 }
 
-type Parent = "Name" | "Profession" | "Mobile" | "Whatsapp" | "Email";
+export type Parent = "Name" | "Profession" | "Mobile" | "Whatsapp" | "Email";
 /** The admission form's details, as screen 5 shows a form and screen 12 a student (field names are the form's). */
 export type RecordData = {
   version: number;

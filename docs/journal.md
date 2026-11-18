@@ -76,7 +76,22 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   integration, 30 e2e. `9438031` task 6. Task 7: `tests/int/scale.test.ts` writes 1,000 approved forms (students,
   frozen plans, enrolments, some one-off lines and discounts) in SQL and deletes them after; each list's second call
   locally: dashboard 12 ms, submissions 25 ms, division queue 11 ms, students 50 ms; the test fails above 1 s. 194
-  integration.
+  integration. `379d9a8` task 7.
+- **Review** (Claude, before the PR):
+  - `/code-review high` on `379d9a8`: ten findings, seven fixed. (1) A record save with an unknown area threw a 500:
+    it is now the field error "Choose an area from the list.", as on screen 5 (integration, failed before). (2) The
+    "Grade · division" filter and `open` accepted any 36 characters of hex and hyphens, so "000…" reached Postgres as
+    a uuid (a 500): both are checked as uuids (unit, failed before). (3) Clearing a parent's name deleted the guardian
+    and silently dropped the mobile or email typed beside it: refused with "Enter the father's name, or clear every
+    field to remove him" (integration, failed before). (7) The screen 12 fee read rebuilt `loadPlan`'s line shape and
+    discount mapping: both are shared from `lib/db/fee-plan.ts`. (8) Two loops were quadratic: linear now. (9) The
+    opened student loaded only after the list: in parallel now. (10) The section and parent-field unions were
+    declared more than once: one each. Not changed: (4) a status change applies when it is recorded, and the effective
+    date is kept with it, as drawn; scheduling future changes is not in the wireframe (requirements §5). (5) The
+    export route checks the role and lets the query apply the institution scope, as the reviewed submissions export
+    does; a list across institutions has no single scope for `authorize()`. (6) Each action file keeps its own guard
+    because each resolves its scope from a different record (form, division, enrolment).
+  - After the fixes: 292 unit, 195 integration, 30 e2e (all specs, after a reset).
 
 ### M8 ID card and OT card, generated on allocation: branch `claude/great-gauss-t1apje`
 

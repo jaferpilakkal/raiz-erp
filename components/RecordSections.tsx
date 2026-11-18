@@ -3,7 +3,8 @@ import { Field, inputClass } from "@/components/Field";
 import { LockSection } from "@/components/LockSection";
 import type { ActionResult } from "@/lib/actions/auth";
 import { today } from "@/lib/db/applications";
-import type { RecordData } from "@/lib/db/students";
+import type { Parent, RecordData } from "@/lib/db/students";
+import type { Section } from "@/lib/validators/review";
 import { formatDate } from "@/lib/format";
 
 const tag = (ok: boolean) =>
@@ -29,7 +30,7 @@ const Input = (p: React.InputHTMLAttributes<HTMLInputElement> & { label: string;
 };
 const yesNo = (v: boolean) => (v ? "Yes" : "No");
 
-export type Section = "student" | "father" | "mother" | "school";
+export type { Section };
 
 /**
  * The Student, Father, Mother and "Previous school · medical · residence" sections, each a record behind the switch.
@@ -54,7 +55,6 @@ export function RecordSections({
   const areaChoices =
     r.areaId && !areas.some((a) => a.id === r.areaId) ? [{ id: r.areaId, name: r.areaName ?? "" }, ...areas] : areas;
 
-  type Parent = "Name" | "Profession" | "Mobile" | "Whatsapp" | "Email";
   const parent = (who: "father" | "mother", title: string) => {
     const k = (f: Parent) => `${who}${f}` as const;
     const v = (f: Parent) => r[k(f)];

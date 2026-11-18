@@ -13,6 +13,7 @@ import { inScope, refreshDocumentsIn } from "@/lib/documents/refresh";
 import { processPhoto } from "@/lib/uploads/photo";
 import type { ChangeStatusInput, RecordSave, RecordSection } from "@/lib/validators/students";
 import { PHOTO_ERROR } from "./applications";
+import { pgError } from "./form";
 import { ENROLMENT_MOVES, fromsOf } from "./transitions";
 
 export type StudentResult =
@@ -111,6 +112,11 @@ export async function saveStudentSection<S extends RecordSection>(
     const relation = section === "father" || section === "mother" ? (section as "father" | "mother") : null;
     const parent = relation ? (d as Record<string, string | null>) : null;
     if (relation && parent && !parent[`${relation}Name`]) {
+      // details without a name cannot be kept (a guardian is a named person): say so rather than drop them
+      if (Object.values(parent).some(Boolean)) {
+        const message = `Enter the ${relation}'s name, or clear every field to remove ${relation === "father" ? "him" : "her"}`;
+        return fail("invalid", message, { [`${relation}Name`]: message });
+      }
       // a parent may be removed only while the other one is on record (the form needs one of them)
       const other = relation === "father" ? "mother" : "father";
       const [kept] = await tx
@@ -125,11 +131,21 @@ export async function saveStudentSection<S extends RecordSection>(
     const person = section === "student" ? studentColumns(d as RecordSave["student"]) : {};
     const school = section === "school" ? (d as RecordSave["school"]) : null;
     const { pickupPoint, ...schoolColumns } = school ?? { pickupPoint: undefined };
-    const [saved] = await tx
-      .update(student)
-      .set({ ...person, ...schoolColumns, version: sql`${student.version} + 1` })
-      .where(and(eq(student.id, e.studentId), eq(student.version, version)))
-      .returning({ id: student.id });
+    let saved: { id: string } | undefined;
+    try {
+      [saved] = await tx.transaction((sp) =>
+        sp
+          .update(student)
+          .set({ ...person, ...schoolColumns, version: sql`${student.version} + 1` })
+          .where(and(eq(student.id, e.studentId), eq(student.version, version)))
+          .returning({ id: student.id }),
+      );
+    } catch (err) {
+      const { code, constraint } = pgError(err);
+      if (code !== "23503" || !constraint.includes("area")) throw err;
+      const message = "Choose an area from the list.";
+      return fail("invalid", message, { areaId: message });
+    }
     if (!saved) return fail("stale", "Someone else saved this student since you opened it. Reload the page to see it.");
     if (school)
       await tx

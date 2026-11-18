@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
+import { z } from "zod";
 import { ActionForm } from "@/components/ActionForm";
 import { Field, inputClass } from "@/components/Field";
 import { LockSection } from "@/components/LockSection";
@@ -77,10 +78,18 @@ export default async function StudentsPage({
   const yearId = years.find((y) => y.id === year)?.id ?? years.find((y) => y.isCurrent)?.id ?? years[0]?.id;
   if (!yearId) notFound();
   const filters = { ...f, yearId };
-  const [institutions, rows, classes] = await Promise.all([
+  const openId = typeof sp.open === "string" && z.uuid().safeParse(sp.open).success ? sp.open : null;
+  const openStudent = async () => {
+    const scope = openId ? await enrolmentScope(openId) : null;
+    return scope && authorize(user, "student.unlock.details", { institutionId: scope.institutionId }).ok
+      ? studentRecord(openId!)
+      : null;
+  };
+  const [institutions, rows, classes, opened] = await Promise.all([
     visibleInstitutions(user),
     studentsList(user, filters),
     classChoices(user, yearId),
+    openStudent(),
   ]);
   const multi = institutions.length > 1;
   const cls = f.divisionId ? `division:${f.divisionId}` : f.gradeId ? `grade:${f.gradeId}` : "";
@@ -90,13 +99,6 @@ export default async function StudentsPage({
     for (const [k, v] of Object.entries(cur)) if (v) p.set(k, v);
     return p.toString();
   };
-
-  const openId = typeof sp.open === "string" ? sp.open : null;
-  const scope = openId && /^[0-9a-f-]{36}$/i.test(openId) ? await enrolmentScope(openId) : null;
-  const opened =
-    scope && authorize(user, "student.unlock.details", { institutionId: scope.institutionId }).ok
-      ? await studentRecord(openId!)
-      : null;
 
   return (
     <section className="grid gap-4">

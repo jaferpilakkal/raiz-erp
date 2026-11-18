@@ -211,6 +211,8 @@ Added by engineering (12 Nov 2026):
   `students_csv`); rows are ordered by name. "Grade · division" filters by a grade or by one division. The fee is the
   year total of the student's frozen plan; the hint names "discount" when any discount is given and "differs from
   standard" when any line was changed, removed or added. A pupil from before the system shows no fee.
+- Change status takes effect when it is recorded; the effective date is recorded with it (no change is scheduled for
+  later). A parent's details cannot be kept without a name: clear every field to remove the parent (M9a).
 - Screen 12 layout (M9a): Open shows the drawn Change status box under the list for that student, and below it the
   record, with the photo as its own section behind the switch. The reason's hint says "Required for withdrawn" (the
   wireframe's "rejected and withdrawn": a form is rejected on screen 5, never here). A Withdrawn or Completed enrolment

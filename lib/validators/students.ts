@@ -53,7 +53,7 @@ const filterSchema = z.object({
   // screen 12's one "Grade · division" select: "grade:<id>" or "division:<id>"
   class: z
     .string()
-    .regex(/^(grade|division):[0-9a-f-]{36}$/i)
+    .regex(/^(grade|division):[^:]+$/)
     .optional()
     .catch(undefined),
   status: z.enum(["approved", "enrolled", "completed", "withdrawn"]).optional().catch(undefined),
@@ -66,7 +66,8 @@ export function parseStudentFilters(
 ): Partial<StudentFilters> & { year?: string } {
   const one = (k: string) => (Array.isArray(sp[k]) ? sp[k][0] : sp[k]);
   const p = filterSchema.parse(Object.fromEntries(Object.keys(filterSchema.shape).map((k) => [k, one(k)])));
-  const [kind, id] = p.class?.split(":") ?? [];
+  const [kind, raw] = p.class?.split(":") ?? [];
+  const id = z.uuid().safeParse(raw).success ? raw : undefined; // the regex alone lets "000…" reach Postgres
   const f = {
     year: p.year,
     institutionId: p.institution,

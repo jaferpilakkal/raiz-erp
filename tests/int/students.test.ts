@@ -259,6 +259,29 @@ describe("the student record behind the switch (screen 12)", () => {
     expect(await kinds(e.id)).toEqual({ admission_letter: 2, id_card: 1, ot_card: 2 });
   });
 
+  it("an unknown area is a field error; a parent's details without a name are refused, not dropped", async () => {
+    const e = await enrolledEnrolment();
+    const s = await studentRow(e.studentId);
+    const school = recordInputs.school.parse({
+      version: s.version,
+      previousSchool: "NIL",
+      completedClass: "NIL",
+      medicalInfo: "NIL",
+      areaId: "00000000-0000-4000-8000-000000000000",
+      villaDetails: "Villa 1",
+    });
+    expect(await saveStudentSection(OFFICER, e.id, "school", school)).toMatchObject({
+      ok: false,
+      error: { code: "invalid", fields: { areaId: "Choose an area from the list." } },
+    });
+    const father = recordInputs.father.parse({ version: s.version, fatherName: "", fatherMobile: "+971 50 111 1111" });
+    expect(await saveStudentSection(OFFICER, e.id, "father", father)).toMatchObject({
+      ok: false,
+      error: { code: "invalid", fields: { fatherName: "Enter the father's name, or clear every field to remove him" } },
+    });
+    expect(await studentRow(e.studentId)).toEqual(s);
+  });
+
   it("refuses a stale version and removing the only parent, writing nothing; the other parent may go", async () => {
     const e = await enrolledEnrolment();
     const s = await studentRow(e.studentId);

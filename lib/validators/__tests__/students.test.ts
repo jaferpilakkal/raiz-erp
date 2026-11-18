@@ -12,6 +12,9 @@ describe("screen 12 filters", () => {
     expect(
       parseStudentFilters({ year: "x", institution: "1; drop", class: `room:${ID}`, status: "submitted", q: "" }),
     ).toEqual({});
+    const notUuid = "0".repeat(36); // 36 characters of the right alphabet, but no uuid: Postgres would refuse it
+    expect(parseStudentFilters({ class: `grade:${notUuid}` })).toEqual({});
+    expect(parseStudentFilters({ class: `division:${"-".repeat(36)}` })).toEqual({});
   });
 });
 

@@ -36,6 +36,7 @@ async function listAll(bucket: string, prefix = ""): Promise<{ path: string; con
 }
 
 async function download(dir: string) {
+  await mkdir(dir, { recursive: true }); // empty buckets (a new project) still get a manifest
   const { data: buckets, error } = await sb.storage.listBuckets();
   if (error) throw error;
   const manifest: Manifest = { buckets: [], objects: [] };

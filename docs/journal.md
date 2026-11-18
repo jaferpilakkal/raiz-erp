@@ -83,6 +83,14 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   and typecheck clean; 311 unit, 199 integration, 33 e2e (all specs, after a second reset; the local wrapper config
   for the cloud's Chromium). "Set your password" and "Forgot password" at desktop and 375 px without overflow;
   screenshots on `pr-assets` under `m9b/` (`2750b18`).
+- **PR**: [jaferpilakkal/raiz-erp#14](https://github.com/jaferpilakkal/raiz-erp/pull/14), opened 18 Nov (08:54 UTC) on
+  `4f8dfea` through `gh api`; the session subscribed to its activity.
+- **Review** (Codex):
+  - Round 1 on `4f8dfea`, two findings. (P2) With every bucket empty, as on a new production project, the storage
+    mirror never created its folder and writing `manifest.json` failed, so the first backup (B7) would fail.
+    Confirmed: `backup.sh` on a freshly reset stack failed with `ENOENT`. Fixed: the folder is created first; the same
+    run then writes the archive and a restore of it gives equal counts. (P1) The new workflows under `.github/` need
+    the owner's reading (AGENTS.md): pointed out in the PR description and on the thread; no code change.
 
 ### M9 Students and status, carry-over, hardening, go-live: branch `claude/elegant-hamilton-8pu5f6`
 

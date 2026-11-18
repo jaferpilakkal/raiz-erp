@@ -15,6 +15,7 @@ function need(name: string): string {
   return v;
 }
 
+// Its own client, not lib/auth/supabase: lib/env would demand DATABASE_URL and the anon key, which this script never uses.
 const sb = createClient(need("SUPABASE_URL"), need("SUPABASE_SERVICE_ROLE_KEY"), {
   auth: { persistSession: false, autoRefreshToken: false },
 });

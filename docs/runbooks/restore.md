@@ -24,8 +24,8 @@ client's hands). **Time:** about 2 s for the drill's data locally (18 Nov 2026);
    `DB_URL` (session pooler, port 5432, or `postgresql://postgres:postgres@127.0.0.1:44322/postgres` locally),
    `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`; `PG_RESTORE=/usr/lib/postgresql/17/bin/pg_restore` if your default is
    older.
-3. Run `scripts/ops/restore.sh raiz-YYYY-MM-DD.tar.gpg`. It restores, in order: staff logins (`auth.users`,
-   `auth.identities`), the schema and data of `public` and the migration history in one transaction (the audit log
+3. Run `scripts/ops/restore.sh raiz-YYYY-MM-DD.tar.gpg`. It refuses a target with tables in `public` or any auth user, then restores,
+   in order: staff logins (the rows of `auth.users` and `auth.identities`), the schema and data of `public` and the migration history in one transaction (the audit log
    gains no rows), the migrations' revokes, then every bucket and file. It stops with "restore FAILED a check" if the
    API roles hold any table grant: do not use the project until that is fixed.
 4. Check, against the numbers you expect (or the source, in a drill): the counts of `auth.users`, `application`,

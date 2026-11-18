@@ -57,6 +57,22 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 - **Commits** (continued): task 6b: `/auth/confirm`, `/set-password`, `/forgot-password`, the two email templates,
   local auth config matching production; 8 unit, 3 e2e (tokens from the admin API's `generateLink`, no mail server);
   199 integration and 33 e2e after a reset.
+- **Review** (Claude, before the PR):
+  - `/code-review high` on `74936a3`: nine findings, eight fixed. (1) The retention purge found the audit copies of
+    plan lines and discounts by the ids still present, so a discount removed before the rejection kept its copies
+    (with its free-text name): now found by the plan they belonged to (integration: a removed discount, failed
+    before; the old id-based clause fails the test). The test also used a fixed 2028 "now", which purged forms other
+    tests had rejected today: now the real time. (2) The backup took auth and public in two `pg_dump` runs, not one
+    snapshot: now one dump with the `auth` schema (`-t` would have made pg_dump ignore `-n`: the first attempt held
+    only auth, 8 KB, caught by the drill); the restore takes the users' then identities' rows. (3) The e2e reset
+    test restored the seed password only on success: in `finally` now. (4) A failed restore left auth rows and a re-run
+    then failed: the restore now refuses a target with any auth user. (5) A password change needed no recent sign-in:
+    `secure_password_change` on locally and in go-live B2 (the link's session counts). (6) A reset email that failed to
+    send was silent: logged by error code, no address. (7) The invite e2e left its user behind: deleted in `finally`.
+    (9) A comment on why the storage mirror has its own client. Not changed: (8) the link is consumed on GET, so a
+    mail scanner could use it up first; recorded as a shortcut in the route, to be tested with the client's mail at
+    B2. Drill again after the fixes: counts equal, a second restore refused, a half-restored target refused. 199
+    integration; e2e `passwords` and `login` 8/8 after a restart with the new auth config.
 
 ### M9 Students and status, carry-over, hardening, go-live: branch `claude/elegant-hamilton-8pu5f6`
 

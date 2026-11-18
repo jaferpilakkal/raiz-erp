@@ -18,8 +18,8 @@ Vercel Hobby's terms forbid commercial use, pushes to `main` are reported, not b
 
 ## B2. Supabase settings — owner, in the dashboard
 - [ ] Authentication → URL configuration: Site URL = the production address (B5); redirect URLs = that address.
-- [ ] Authentication → sign-ups off (invites still work); minimum password length 12; leaked-password protection
-      on if the plan offers it.
+- [ ] Authentication → sign-ups off (invites still work); minimum password length 12; secure password change on
+      (a change needs a recent sign-in); leaked-password protection on if the plan offers it.
 - [ ] Authentication → Email templates: "Invite user" and "Reset password" from `supabase/templates/invite.html` and
       `recovery.html` (subjects as in `supabase/config.toml`). Without them the links do not reach `/auth/confirm`.
 - [ ] Authentication → SMTP: Google Workspace (decision 2): host `smtp.gmail.com`, port 587, a Workspace mailbox

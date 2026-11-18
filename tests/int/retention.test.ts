@@ -25,7 +25,8 @@ vi.mock("@/lib/auth/supabase", async (real) => ({
 }));
 
 const f = fixtures("Retention");
-const NOW = new Date("2028-06-01T00:00:00Z");
+// now, so forms other tests rejected today are recent and stay
+const NOW = new Date();
 const monthsBefore = (n: number) => {
   const d = new Date(NOW);
   d.setUTCMonth(d.getUTCMonth() - n);
@@ -55,15 +56,32 @@ const copies = async (table: string, ids: string[]) =>
           .where(and(eq(changeLog.tableName, table), inArray(changeLog.rowId, ids)))
       )[0].n
     : 0;
+const copiesOfPlan = async (planId: string) =>
+  (
+    await db()
+      .select({ n: sql<number>`count(*)::int` })
+      .from(changeLog)
+      .where(
+        and(
+          inArray(changeLog.tableName, ["fee_plan_line", "discount"]),
+          sql`coalesce(${changeLog.new} ->> 'fee_plan_id', ${changeLog.old} ->> 'fee_plan_id') = ${planId}`,
+        ),
+      )
+  )[0].n;
 const decidedAt = (id: string, at: Date) =>
   db().update(application).set({ decidedAt: at }).where(eq(application.id, id));
 
 beforeAll(async () => {
   old = await f.submit();
   await f.confirm(old);
-  expect(
-    code(await saveOfficerDiscount(OFFICER, old, { version: 0, name: "Staff child", percent: 5, flat: 100 })),
-  ).toBe("ok");
+  // a discount removed before the rejection: its audit copies must go too
+  const discountOf = async (name: string | null, percent: number, flat: number) => {
+    const version = (await view(old)).plan?.version ?? 0;
+    return code(await saveOfficerDiscount(OFFICER, old, { version, name, percent, flat }));
+  };
+  expect(await discountOf("Removed (Fictional Family)", 3, 0)).toBe("ok");
+  expect(await discountOf(null, 0, 0)).toBe("ok");
+  expect(await discountOf("Staff child", 5, 100)).toBe("ok");
   // one changed line, so the plan has lines of its own
   const v = await view(old);
   const shown = Object.fromEntries(v.lines.map((l) => [l.key, String(l.amount)]));
@@ -97,13 +115,15 @@ afterAll(() => f.cleanup());
 
 describe("purgeRejected", () => {
   it("the cutoff is 12 calendar months back", () => {
-    expect(retentionCutoff(NOW).toISOString()).toBe("2027-06-01T00:00:00.000Z");
+    expect(retentionCutoff(new Date("2028-06-01T00:00:00Z")).toISOString()).toBe("2027-06-01T00:00:00.000Z");
   });
 
   it("purges only rejections older than 12 months, with photo, fee plan and every audit copy", async () => {
     expect(oldLines.length).toBeGreaterThan(0);
     expect(oldDiscounts.length).toBeGreaterThan(0);
     expect(await copies("application", [old])).toBeGreaterThan(0);
+    // the removed discount's insert and delete, the current lines and discount
+    expect(await copiesOfPlan(oldPlan)).toBeGreaterThan(oldLines.length + oldDiscounts.length);
     const before = { recent: await copies("application", [recent]), open: await copies("application", [open]) };
     const others =
       (
@@ -123,6 +143,7 @@ describe("purgeRejected", () => {
     expect(await copies("fee_plan", [oldPlan])).toBe(0);
     expect(await copies("fee_plan_line", oldLines)).toBe(0);
     expect(await copies("discount", oldDiscounts)).toBe(0);
+    expect(await copiesOfPlan(oldPlan)).toBe(0);
     expect(await photoExists(`applications/${old}/photo.jpg`)).toBe(false);
 
     // the recent rejection and the old open form stay, with their photo and their audit trail

@@ -64,5 +64,7 @@ export async function forgotPasswordAction(_prev: ActionResult | undefined, form
   const { error } = await (await supabaseServer()).auth.resetPasswordForEmail(parsed.data.email);
   if (error?.status === 429)
     return { ok: false, error: { code: "rate_limited", message: "Too many requests. Try again in a few minutes." } };
+  // the answer stays the same; the log (and Sentry) show a broken mail setup. No email address in the log.
+  if (error) console.error("password reset email failed:", error.code ?? error.status);
   return { ok: true, message: "If that email belongs to a staff account, a link to set a new password is on its way." };
 }

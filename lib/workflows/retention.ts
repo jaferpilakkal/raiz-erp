@@ -1,7 +1,7 @@
 import { and, eq, inArray, lt, or, sql } from "drizzle-orm";
 import { supabaseAdmin } from "@/lib/auth/supabase";
 import { db } from "@/lib/db/client";
-import { application, changeLog, discount, feePlan, feePlanLine } from "@/lib/db/schema";
+import { application, changeLog, feePlan } from "@/lib/db/schema";
 import { withActor } from "@/lib/db/with-actor";
 
 export const RETENTION_MONTHS = 12;
@@ -40,31 +40,24 @@ export async function purgeRejected(now: Date): Promise<{ purged: number; photos
   const purged = await withActor(null, "retention", async (tx) => {
     // The only transaction the audit log lets delete its rows (migration m9b_retention).
     await tx.execute(sql`select set_config('app.retention_purge', 'on', true)`);
-    const lineIds = planIds.length
-      ? (await tx.select({ id: feePlanLine.id }).from(feePlanLine).where(inArray(feePlanLine.feePlanId, planIds))).map(
-          (r) => r.id,
-        )
-      : [];
-    const discountIds = planIds.length
-      ? (await tx.select({ id: discount.id }).from(discount).where(inArray(discount.feePlanId, planIds))).map(
-          (r) => r.id,
-        )
-      : [];
     const gone = await tx
       .delete(application)
       .where(and(inArray(application.id, ids), due))
       .returning({ id: application.id });
     if (planIds.length) await tx.delete(feePlan).where(inArray(feePlan.id, planIds));
-    const copiesOf = (table: string, rowIds: string[]) =>
-      rowIds.length ? [and(eq(changeLog.tableName, table), inArray(changeLog.rowId, rowIds))] : [];
+    // Lines and discounts by the plan they belonged to, so rows removed before the rejection go too.
+    const ofPlan = sql<string>`coalesce(${changeLog.new} ->> 'fee_plan_id', ${changeLog.old} ->> 'fee_plan_id')`;
     await tx
       .delete(changeLog)
       .where(
         or(
-          ...copiesOf("application", ids),
-          ...copiesOf("fee_plan", planIds),
-          ...copiesOf("fee_plan_line", lineIds),
-          ...copiesOf("discount", discountIds),
+          and(eq(changeLog.tableName, "application"), inArray(changeLog.rowId, ids)),
+          ...(planIds.length
+            ? [
+                and(eq(changeLog.tableName, "fee_plan"), inArray(changeLog.rowId, planIds)),
+                and(inArray(changeLog.tableName, ["fee_plan_line", "discount"]), inArray(ofPlan, planIds)),
+              ]
+            : []),
         ),
       );
     return gone.length;

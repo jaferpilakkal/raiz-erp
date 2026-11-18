@@ -4,10 +4,10 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth";
 import { authorize, type Action } from "@/lib/authz";
-import { enrolmentInstitution } from "@/lib/db/students";
+import { enrolmentScope } from "@/lib/db/students";
 import { formToObject } from "@/lib/validators/masters";
-import { changeStatusInput } from "@/lib/validators/students";
-import { changeStatus } from "@/lib/workflows/students";
+import { changeStatusInput, recordInputs, type RecordSection } from "@/lib/validators/students";
+import { changeStatus, saveStudentPhoto, saveStudentSection } from "@/lib/workflows/students";
 import type { ActionResult } from "./auth";
 
 // Unknown, malformed and out-of-scope ids get the same answer, so a crafted id tells the caller nothing.
@@ -23,25 +23,54 @@ function invalid(error: z.ZodError): ActionResult {
   return { ok: false, error: { code: "invalid", message, fields } };
 }
 
+type Scope = { institutionId: string; studentId: string };
+
 /** validate → authorize against the enrolment's own institution → one workflow → typed result (ADR-003). */
-async function guarded<S extends z.ZodType<{ id: string }>>(
+async function guarded<S extends z.ZodType>(
   action: Action,
+  id: unknown,
   schema: S,
-  input: Record<string, unknown>,
-  workflow: (actorId: string, data: z.output<S>) => Promise<ActionResult>,
+  input: unknown,
+  workflow: (actorId: string, id: string, data: z.output<S>, scope: Scope) => Promise<ActionResult>,
 ): Promise<ActionResult> {
-  if (!z.uuid().safeParse(input.id).success) return NOT_FOUND;
+  const enrolmentId = z.uuid().safeParse(id);
+  if (!enrolmentId.success) return NOT_FOUND;
   const parsed = schema.safeParse(input);
   if (!parsed.success) return invalid(parsed.error);
   const user = await requireUser();
-  const institutionId = await enrolmentInstitution(parsed.data.id);
-  if (!institutionId || !authorize(user, action, { institutionId }).ok) return NOT_FOUND;
-  const result = await workflow(user.id, parsed.data);
+  const scope = await enrolmentScope(enrolmentId.data);
+  if (!scope || !authorize(user, action, { institutionId: scope.institutionId }).ok) return NOT_FOUND;
+  const result = await workflow(user.id, enrolmentId.data, parsed.data, scope);
   if (result.ok) for (const p of ["/students", "/dashboard", "/submissions", "/divisions"]) revalidatePath(p);
   return result;
 }
 
 /** "Update status" (screen 12): a normal action, not behind the switch (requirements §5). */
 export async function changeStatusAction(_prev: ActionResult | undefined, form: FormData): Promise<ActionResult> {
-  return guarded("enrolment.changeStatus", changeStatusInput, formToObject(form), changeStatus);
+  const input = formToObject(form);
+  return guarded("enrolment.changeStatus", input.id, changeStatusInput, input, (actorId, _id, data) =>
+    changeStatus(actorId, data),
+  );
+}
+
+/** A section of the student record saved behind the switch. */
+export async function saveRecordAction(enrolmentId: string, section: RecordSection, form: FormData) {
+  if (!Object.hasOwn(recordInputs, section)) return NOT_FOUND; // a crafted section name
+  return guarded(
+    "student.unlock.details",
+    enrolmentId,
+    recordInputs[section],
+    formToObject(form),
+    (actorId, id, data) => saveStudentSection(actorId, id, section, data),
+  );
+}
+
+/** The photo field of the record: authorized before a byte is read or stored (the M8 hand-over). */
+export async function savePhotoAction(enrolmentId: string, form: FormData): Promise<ActionResult> {
+  return guarded("student.unlock.details", enrolmentId, z.unknown(), null, async (actorId, _id, _data, scope) => {
+    const file = form instanceof FormData ? form.get("photo") : null;
+    if (!(file instanceof File) || !file.size)
+      return { ok: false, error: { code: "invalid", message: "Choose a photo", fields: { photo: "Choose a photo" } } };
+    return saveStudentPhoto(actorId, scope.studentId, Buffer.from(await file.arrayBuffer()));
+  });
 }

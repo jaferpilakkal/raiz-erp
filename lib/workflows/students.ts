@@ -4,16 +4,20 @@ import { and, eq, inArray, sql } from "drizzle-orm";
 import { STATUS_LABEL } from "@/lib/applications/labels";
 import { supabaseAdmin } from "@/lib/auth/supabase";
 import { db } from "@/lib/db/client";
-import { enrolment, student } from "@/lib/db/schema";
+import { enrolment, guardian, student } from "@/lib/db/schema";
 import { withActor } from "@/lib/db/with-actor";
 import { inScope, refreshDocumentsIn } from "@/lib/documents/refresh";
 import { processPhoto } from "@/lib/uploads/photo";
-import type { ChangeStatusInput } from "@/lib/validators/students";
+import type { ChangeStatusInput, RecordSave, RecordSection } from "@/lib/validators/students";
 import { PHOTO_ERROR } from "./applications";
 import { ENROLMENT_MOVES, fromsOf } from "./transitions";
 
-export type StudentResult = { ok: true } | { ok: false; error: { code: string; message: string } };
-const fail = (code: string, message: string): StudentResult => ({ ok: false, error: { code, message } });
+export type StudentResult =
+  { ok: true } | { ok: false; error: { code: string; message: string; fields?: Record<string, string> } };
+const fail = (code: string, message: string, fields?: Record<string, string>): StudentResult => ({
+  ok: false,
+  error: { code, message, ...(fields && { fields }) },
+});
 
 /**
  * A student's photo (requirements §4.9: a card made without one regenerates when it arrives). Re-encoded as at
@@ -82,3 +86,82 @@ export async function changeStatus(actorId: string, input: ChangeStatusInput): P
     return fail("not_allowed", `${article} ${STATUS_LABEL[cur.status]} student cannot move to ${STATUS_LABEL[to]}.`);
   });
 }
+
+/**
+ * A section of the student record saved behind the switch (data-model §6 saveUnlocked): the student's `version` guards
+ * the whole record, the audit entry carries reason "unlock", and every document of the student that prints a changed
+ * detail gets a new version (a name, parent or area change: the M8 hand-over).
+ */
+export async function saveStudentSection<S extends RecordSection>(
+  actorId: string,
+  enrolmentId: string,
+  section: S,
+  input: RecordSave[S],
+): Promise<StudentResult> {
+  return withActor(actorId, "unlock", async (tx) => {
+    const [e] = await tx
+      .select({ studentId: enrolment.studentId, transport: enrolment.transportOptIn })
+      .from(enrolment)
+      .where(eq(enrolment.id, enrolmentId));
+    if (!e) return fail("not_found", "This student is not available to you.");
+    const { version, ...d } = input as RecordSave[RecordSection];
+    const relation = section === "father" || section === "mother" ? (section as "father" | "mother") : null;
+    const parent = relation ? (d as Record<string, string | null>) : null;
+    if (relation && parent && !parent[`${relation}Name`]) {
+      // a parent may be removed only while the other one is on record (the form needs one of them)
+      const other = relation === "father" ? "mother" : "father";
+      const [kept] = await tx
+        .select({ id: guardian.id })
+        .from(guardian)
+        .where(and(eq(guardian.studentId, e.studentId), eq(guardian.relation, other)));
+      if (!kept) {
+        const message = "Enter the father or mother's name";
+        return fail("invalid", message, { [`${relation}Name`]: message });
+      }
+    }
+    const person = section === "student" ? studentColumns(d as RecordSave["student"]) : {};
+    const school = section === "school" ? (d as RecordSave["school"]) : null;
+    const { pickupPoint, ...schoolColumns } = school ?? { pickupPoint: undefined };
+    const [saved] = await tx
+      .update(student)
+      .set({ ...person, ...schoolColumns, version: sql`${student.version} + 1` })
+      .where(and(eq(student.id, e.studentId), eq(student.version, version)))
+      .returning({ id: student.id });
+    if (!saved) return fail("stale", "Someone else saved this student since you opened it. Reload the page to see it.");
+    if (school)
+      await tx
+        .update(enrolment)
+        .set({ pickupPoint: e.transport ? (pickupPoint ?? school.villaDetails) : null })
+        .where(eq(enrolment.id, enrolmentId));
+    if (relation && parent) {
+      const p = (k: string) => parent[`${relation}${k}`] ?? null;
+      const name = p("Name");
+      const where = and(eq(guardian.studentId, e.studentId), eq(guardian.relation, relation));
+      if (!name) await tx.delete(guardian).where(where);
+      else {
+        const row = {
+          fullName: name,
+          profession: p("Profession"),
+          mobile: p("Mobile"),
+          whatsapp: p("Whatsapp"),
+          email: p("Email"),
+        };
+        await tx
+          .insert(guardian)
+          .values({ studentId: e.studentId, relation, ...row })
+          .onConflictDoUpdate({ target: [guardian.studentId, guardian.relation], set: row });
+      }
+    }
+    await refreshDocumentsIn(tx, inScope.student(e.studentId), "change");
+    return { ok: true } as const;
+  });
+}
+
+/** Screen 5's field names → the student's own columns (as `studentFromForm` maps them at approval). */
+const studentColumns = ({ studentName, ...rest }: Omit<RecordSave["student"], "version">) => ({
+  fullName: studentName,
+  ...rest,
+  emiratesId: rest.emiratesId ?? null,
+  emiratesIdValidTo: rest.emiratesIdValidTo ?? null,
+  whatsapp: rest.whatsapp ?? null,
+});

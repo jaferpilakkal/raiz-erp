@@ -45,7 +45,14 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   Withdrawn leaves the cards alone; a disallowed move, a stale version and an unknown id write nothing; a withdrawn
   student is no longer an elder sibling; a coordinator and another centre's officer get not found, a missing reason or
   date and "enrolled" are refused. Hand mutations: no student follow-through (3 tests fail), no version guard (1), no
-  status guard (1), no `authorize` in the action (1). 287 unit, 183 integration.
+  status guard (1), no `authorize` in the action (1). 288 unit, 183 integration.
+  `4d0cbdb` task 2. Task 3: `recordInputs` (screen 5's sections; the school section without transport),
+  `saveStudentSection`, `saveRecordAction` and `savePhotoAction`. Integration: a name change → letter, ID card and OT
+  card v2 `change`, audited `unlock`; a father's name → letter and OT card; an area → letter and OT card, the pickup
+  point stays null without transport; an unchanged save → none; a stale version and an unknown enrolment refused;
+  removing the only parent refused, the other parent may go; another centre's coordinator gets not found for a section
+  and a photo and nothing reaches storage; the centre's coordinator saves both. Hand mutations: no refresh (3 tests
+  fail), no `authorize` (2). 189 integration.
 
 ### M8 ID card and OT card, generated on allocation: branch `claude/great-gauss-t1apje`
 

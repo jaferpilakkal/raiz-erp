@@ -203,6 +203,10 @@ Added by engineering (12 Nov 2026):
   date is always asked, the reason only for Withdrawn. Withdrawing makes the student Withdrawn; Completed leaves the
   student Active, and Alumni comes with promotion (owner decision, 18 Nov 2026). Withdrawn and Completed are final for
   that year.
+- Student record (M9a): opening a student on screen 12 shows screen 5's sections (student with photo, father,
+  mother, previous school · medical · residence) behind the switch, for officers, coordinators and the super admin.
+  A change there gives the letter and cards a new version where they print it. Transport and its fee stay as approved
+  there: the officer changes the transport line on the Fees tab. A parent can be removed while the other is on record.
 - A student who does not take transport gets no "Transportation fee / year" line on the letter (M1; not drawn).
 - Masters (M2): "Copy from another centre" fills a centre that has no fees yet for that year, with the other centre's
   tuition, fee types with amounts and transport zones, only for grades the target runs; it never overwrites. A blank

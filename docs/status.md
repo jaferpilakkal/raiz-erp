@@ -85,7 +85,7 @@ Phase 1 (Admission Portal). **M0–M8 and the remote-work setup (#7) merged; M9a
 ## In progress
 - **M9a Students and status, carry-over**, branch `claude/elegant-hamilton-8pu5f6`, plan `docs/plans/M9.md`. Owner
   decisions (18 Nov): M9 split into M9a and M9b; Alumni comes with promotion (deferred); production plans decided at
-  M9b. Tasks 0–2 done. Next: task 3, the student record saves and the photo action.
+  M9b. Tasks 0–3 done. Next: task 4, the screen 12 reads and export.
 
 ## Next
 1. M9a Students and status, carry-over (tasks 1–11 of `docs/plans/M9.md`).

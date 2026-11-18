@@ -260,6 +260,11 @@ transaction (one enrolment per year, so nothing else can keep the student active
   IN (fromsOf(to))`, audited `change_status`; the moves offered are `statusChoices` (never `enrolled` or `approved`).
   Withdrawn sets an Active student Withdrawn in the same transaction; Completed leaves the student Active (Alumni
   comes with promotion). No document is refreshed: none prints the status.
+- `saveStudentSection` (M9a): the student record behind the switch (screen 5's sections on `student` and `guardian`;
+  the pickup point on the opened enrolment, kept only with transport). The student's `version` guards every section,
+  the audit reason is `unlock`, then `refreshDocumentsIn(tx, inScope.student(id), "change")`. A parent may be removed
+  only while the other is on record. Its actions authorize `student.unlock.details` against the enrolment's
+  institution before anything is read or stored, the photo included (`savePhotoAction` → `saveStudentPhoto`).
 - Fee structure edits never touch any `fee_plan` row (frozen plans are materialised; unfrozen plans recompute on read).
 - Sibling verification requires the sibling to be `active` and older (DOB earlier) at verification time; it stores the
   verified student id, who verified and when. The 10% discount row is inserted/removed with the verdict (M5:

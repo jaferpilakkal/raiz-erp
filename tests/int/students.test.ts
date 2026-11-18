@@ -2,12 +2,13 @@ import "./setup";
 import { and, asc, eq, gt, inArray, max } from "drizzle-orm";
 import { afterAll, describe, expect, it } from "vitest";
 import { db, type Tx } from "@/lib/db/client";
-import { changeLog, division, document, enrolment, student } from "@/lib/db/schema";
+import { changeLog, division, document, enrolment, guardian, student } from "@/lib/db/schema";
 import { approveApplication } from "@/lib/workflows/approve";
 import { allocateDivision } from "@/lib/workflows/divisions";
 import { setSiblingVerdict } from "@/lib/workflows/review";
-import { changeStatus } from "@/lib/workflows/students";
-import { broken, code, fixtures, gradeId, JUNIOR, OFFICER, OMAR, RLC, YEAR } from "./forms";
+import { recordInputs, type RecordSave } from "@/lib/validators/students";
+import { changeStatus, saveStudentSection } from "@/lib/workflows/students";
+import { areaId, broken, code, fixtures, gradeId, JUNIOR, OFFICER, OMAR, RLC, YEAR } from "./forms";
 
 const TAG = `m9stu-${Date.now()}`;
 const COORD = "cccccccc-cccc-4ccc-8ccc-cccccccccccc"; // Raiz Learning Centre coordinator
@@ -21,7 +22,11 @@ afterAll(async () => {
 const enrolmentRow = async (id: string) => (await db().select().from(enrolment).where(eq(enrolment.id, id)))[0];
 const studentRow = async (id: string) => (await db().select().from(student).where(eq(student.id, id)))[0];
 const documents = (enrolmentId: string) =>
-  db().select().from(document).where(eq(document.enrolmentId, enrolmentId)).orderBy(asc(document.id));
+  db()
+    .select()
+    .from(document)
+    .where(eq(document.enrolmentId, enrolmentId))
+    .orderBy(asc(document.kind), asc(document.version));
 const lastLogId = async () =>
   (
     await db()
@@ -166,5 +171,106 @@ describe("changeStatus (screen 12, data-model §4)", () => {
     expect(code(await setSiblingVerdict(OFFICER, child, { verdict: "verified", siblingAdmissionNo: elder.no }))).toBe(
       "sibling_inactive",
     );
+  });
+});
+
+describe("the student record behind the switch (screen 12)", () => {
+  const latest = async (enrolmentId: string, kind: "admission_letter" | "id_card" | "ot_card") =>
+    (await documents(enrolmentId)).filter((d) => d.kind === kind).at(-1)!;
+  const kinds = async (enrolmentId: string) =>
+    Object.fromEntries(
+      await Promise.all(
+        (["admission_letter", "id_card", "ot_card"] as const).map(async (k) => [
+          k,
+          (await latest(enrolmentId, k)).version,
+        ]),
+      ),
+    );
+  // raw values as the form posts them, through the record's own schemas
+  const studentSection = (s: typeof student.$inferSelect, over: Record<string, unknown> = {}) =>
+    recordInputs.student.parse({
+      version: s.version,
+      studentName: s.fullName,
+      dob: s.dob,
+      gender: s.gender,
+      nationalityState: s.nationalityState,
+      emiratesId: s.emiratesId ?? "",
+      emiratesIdValidTo: s.emiratesIdValidTo ?? "",
+      email: s.email,
+      mobile: s.mobile,
+      whatsapp: s.whatsapp ?? "",
+      ...over,
+    });
+  const parent = <R extends "father" | "mother">(s: typeof student.$inferSelect, relation: R, name: string) =>
+    recordInputs[relation].parse({ version: s.version, [`${relation}Name`]: name }) as RecordSave[R];
+
+  it("a name change gives the letter, the ID card and the OT card a new version, reason change", async () => {
+    const e = await enrolledEnrolment();
+    const s = await studentRow(e.studentId);
+    const log = await lastLogId();
+    expect(
+      await saveStudentSection(COORD, e.id, "student", studentSection(s, { studentName: `${TAG} Renamed` })),
+    ).toEqual({ ok: true });
+    expect(await studentRow(e.studentId)).toMatchObject({ fullName: `${TAG} Renamed`, version: s.version + 1 });
+    expect(await kinds(e.id)).toEqual({ admission_letter: 2, id_card: 2, ot_card: 2 });
+    expect((await latest(e.id, "id_card")).reason).toBe("change");
+    const [entry] = await db()
+      .select()
+      .from(changeLog)
+      .where(and(gt(changeLog.id, log), eq(changeLog.tableName, "student")));
+    expect(entry).toMatchObject({ actorUserId: COORD, reason: "unlock" });
+  });
+
+  it("a parent's name reaches the letter and the OT card, not the ID card; an unchanged save writes none", async () => {
+    const e = await enrolledEnrolment();
+    let s = await studentRow(e.studentId);
+    expect(await saveStudentSection(OFFICER, e.id, "father", parent(s, "father", "Fictional Father Renamed"))).toEqual({
+      ok: true,
+    });
+    expect(await kinds(e.id)).toEqual({ admission_letter: 2, id_card: 1, ot_card: 2 });
+    s = await studentRow(e.studentId);
+    expect(await saveStudentSection(OFFICER, e.id, "student", studentSection(s))).toEqual({ ok: true });
+    expect(await kinds(e.id)).toEqual({ admission_letter: 2, id_card: 1, ot_card: 2 });
+  });
+
+  it("an area change reaches the letter and the OT card; the pickup point is the enrolment's, with transport only", async () => {
+    const e = await enrolledEnrolment();
+    const s = await studentRow(e.studentId);
+    const school = recordInputs.school.parse({
+      version: s.version,
+      previousSchool: "Fictional Primary",
+      completedClass: "GRADE-6",
+      medicalInfo: "None",
+      areaId: await areaId("Al Wathba"),
+      villaDetails: "Villa 9",
+      pickupPoint: "Gate 2",
+    });
+    expect(await saveStudentSection(OFFICER, e.id, "school", school)).toEqual({ ok: true });
+    expect(await studentRow(e.studentId)).toMatchObject({ areaId: school.areaId, previousSchool: "Fictional Primary" });
+    expect((await enrolmentRow(e.id)).pickupPoint).toBeNull(); // this family did not opt into transport
+    expect(await kinds(e.id)).toEqual({ admission_letter: 2, id_card: 1, ot_card: 2 });
+  });
+
+  it("refuses a stale version and removing the only parent, writing nothing; the other parent may go", async () => {
+    const e = await enrolledEnrolment();
+    const s = await studentRow(e.studentId);
+    expect(
+      code(await saveStudentSection(OFFICER, e.id, "student", studentSection({ ...s, version: s.version + 1 }))),
+    ).toBe("stale");
+    expect(
+      code(
+        await saveStudentSection(OFFICER, "00000000-0000-4000-8000-000000000000", "father", parent(s, "father", "X")),
+      ),
+    ).toBe("not_found");
+    expect(await saveStudentSection(OFFICER, e.id, "mother", parent(s, "mother", ""))).toEqual({ ok: true });
+    const fathers = () => db().select().from(guardian).where(eq(guardian.studentId, e.studentId));
+    expect((await fathers()).map((g) => g.relation)).toEqual(["father"]);
+    const t = await studentRow(e.studentId);
+    expect(await saveStudentSection(OFFICER, e.id, "father", parent(t, "father", ""))).toMatchObject({
+      ok: false,
+      error: { code: "invalid", fields: { fatherName: "Enter the father or mother's name" } },
+    });
+    expect((await fathers()).map((g) => g.relation)).toEqual(["father"]);
+    expect((await studentRow(e.studentId)).version).toBe(t.version);
   });
 });

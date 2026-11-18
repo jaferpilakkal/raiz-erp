@@ -1,5 +1,6 @@
 import { z } from "zod";
-import { blank, day } from "./application";
+import { applicationFields as f, blank, day } from "./application";
+import { sectionInputs } from "./review";
 
 const version = z.coerce.number().int().positive().max(2_147_483_647); // the column is an int4
 
@@ -19,3 +20,28 @@ export const changeStatusInput = z
     message: "Write the reason for the withdrawal",
   });
 export type ChangeStatusInput = z.output<typeof changeStatusInput>;
+
+/**
+ * The student record (screen 12): screen 5's sections, with the same rules, on the person. Transport is not here: it
+ * would change a frozen fee plan, and the officer changes the transport line on the Fees tab (requirements §5).
+ */
+export const recordInputs = {
+  student: sectionInputs.student,
+  father: sectionInputs.father,
+  mother: sectionInputs.mother,
+  school: f
+    .pick({
+      previousSchool: true,
+      completedClass: true,
+      schoolCountry: true,
+      curriculum: true,
+      medicalInfo: true,
+      areaId: true,
+      villaDetails: true,
+      pickupPoint: true,
+    })
+    .extend({ version })
+    .strict(),
+};
+export type RecordSection = keyof typeof recordInputs;
+export type RecordSave = { [K in RecordSection]: z.output<(typeof recordInputs)[K]> };

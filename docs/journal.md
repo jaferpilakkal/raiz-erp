@@ -41,7 +41,11 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   preflight script; locally each guard refuses (branch, `confirm`, the URL's project, a non-empty first push), an
   empty database gets all 17 migrations in the dry run. `babdecc` task 1. Task 2: the daily backup workflow, `backup.sh`,
   `storage-mirror.ts` and `prune-backups.ts`; unit tests for the pruning (4) and the preflight with a stub `psql` (7);
-  a local run wrote a 36 KB encrypted archive with both dumps and the stored photo.
+  a local run wrote a 36 KB encrypted archive with both dumps and the stored photo. `0e01588` task 2. Task 3: `restore.sh` and
+  `local-fresh.sh`; the local drill restored the archive in 1.9 s with every count equal and no grant to `anon`,
+  after two fixes the drill forced (skip the platform's default privileges; re-run the migrations' revokes, which a
+  dump does not hold: the first restore left `anon` 350 table grants). Integration on the restored database 194/195:
+  the one failure is FK firing order (plan, task 3).
 
 ### M9 Students and status, carry-over, hardening, go-live: branch `claude/elegant-hamilton-8pu5f6`
 

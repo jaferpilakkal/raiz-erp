@@ -82,15 +82,20 @@ describe("the print sheet: A4, 8 cards per page (requirements §4.9)", () => {
     [18, 3],
     [8, 1],
     [9, 2],
-  ])("%i cards → %i pages", async (n, expected) => {
-    const qr = await qrPng("RZ-2024-118");
-    const cards = Array.from({ length: n }, (_, i) => ({
-      snap: buildIdCard(facts({ studentName: `Pupil ${i + 1}`, photoPath: null })),
-      photo: null,
-      qr,
-    }));
-    const pdf = await renderCardsPdf(cards, "ID cards 7-A");
-    expect(pdf.subarray(0, 5).toString()).toBe("%PDF-");
-    expect(pages(pdf)).toBe(expected);
-  });
+  ])(
+    "%i cards → %i pages",
+    async (n, expected) => {
+      const qr = await qrPng("RZ-2024-118");
+      const cards = Array.from({ length: n }, (_, i) => ({
+        snap: buildIdCard(facts({ studentName: `Pupil ${i + 1}`, photoPath: null })),
+        photo: null,
+        qr,
+      }));
+      const pdf = await renderCardsPdf(cards, "ID cards 7-A");
+      expect(pdf.subarray(0, 5).toString()).toBe("%PDF-");
+      expect(pages(pdf)).toBe(expected);
+    },
+    // the first real PDF render loads react-pdf's layout engine: in full parallel runs it took over 5 s
+    20_000,
+  );
 });

@@ -32,7 +32,7 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   text contrast, page width and axe-core 4.14 per page; a second checked the keyboard focus ring. Code scanned against
   Vercel's Web Interface Guidelines. Screenshots and `report.json` pushed to `pr-assets` under `ui-audit/`.
 - **Change**: `docs/ui-audit.md` (new), status (In progress, Next, the #21 record), the CLAUDE.md documentation map.
-  No code change.
+  No app code change (one test timeout, below).
 - **Found** (details in the audit): `--font-sans` refers to itself, so every screen renders in Times New Roman; no
   colour system (shadcn's zero-chroma defaults, about 200 raw palette classes); the shadcn Button imported nowhere;
   93% of the text at 14 px or smaller; no app shell or `<main>`; a faint focus ring and input borders under 3:1;
@@ -40,6 +40,11 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 - **e2e on this PC** (the run that made the data, not a check of this branch): 23 passed, 3 failed, 7 did not run.
   The three (`admission.spec.ts:26` phone form, `divisions.spec.ts:10`, `students.spec.ts:55`) and their two
   dependants passed when run again (5 passed, 1.4 min): timing on a first, cold run, not a fault. CI on `main` is green.
+- **Pre-commit**: the first commit was refused: `cards.test.ts` "18 cards → 3 pages" timed out (5.7 s against the
+  5 s default) with the app server running, passed on the next try, then timed out again with the server stopped.
+  Third time that day (see the B10 entry), always the first case of the file, never alone (the file takes 3.7 s): the
+  first real PDF render loads react-pdf's layout engine, which under the full parallel run with coverage passes 5 s.
+  Fixed in the second commit: the three card-sheet cases get 20 s. Test-only change; 335 of 335 then passed.
 
 ### First staff accounts without email (go-live B10): branch `claude/m9b-first-staff`
 

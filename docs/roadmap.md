@@ -329,3 +329,18 @@ Start with **M1 (fee engine)** in the same breath as **M0 (skeleton)**:
   sheet against a real CR80 card). For M9: the student record's photo field calls `saveStudentPhoto` after
   `authorize` against the student's institution; decide whether a withdrawn student's cards keep refreshing; a name,
   parent or area change behind the switch refreshes the cards through `refreshDocuments`.
+- **M9a** (18 Nov 2026, branch `claude/elegant-hamilton-8pu5f6`, a cloud session; M9 split by the owner): done means
+  met locally. Withdrawing an Approved or Enrolled student sets the enrolment and the student Withdrawn, keeps the
+  reason and date, and writes no document version; Completed keeps the student Active (Alumni comes with promotion);
+  disallowed moves, a stale version and an unknown id write nothing (integration; three hand mutations each fail a
+  test). The student record behind the switch: a name, parent or area change gives the letter and the cards a new
+  version where they print it (integration); the photo action authorizes before anything is read or stored, and a new
+  photo regenerates the ID card and drops Photo pending (integration + e2e). Carry-over: a manual entry with the issued
+  number and a backdated date is approved into letter v1 that prints the date (integration + e2e). Lists at 1,000
+  forms: 12 to 50 ms each locally (integration, fails above 1 s). Screen 12 at `/students` for all three roles,
+  scoped, with Export (`students_csv`); screen 5's sections now come from `components/RecordSections.tsx`. Schema:
+  `enrolment.status_reason`, `status_effective_date` and two CHECKs. Totals: 292 unit, 195 integration, 30 e2e.
+  Reviews: `/code-review high` (seven fixed, three recorded) and `/security-review` (nothing at confidence 8 or
+  more); details in the journal. Deviations from the wireframe: Open shows the record under the drawn boxes, with the
+  photo as its own section; the reason's hint says "Required for withdrawn". For M9b: production starts with one
+  enrolment per student, which `changeStatus`'s student follow-through assumes until promotion.

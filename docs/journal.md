@@ -101,6 +101,10 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
     and changes their current details (the rule approval already follows), and withdrawing an old year's enrolment
     would mark the person Withdrawn (the Phase 1 shortcut in `changeStatus`: one enrolment per student until
     promotion).
+- **Verified** (18 Nov, on `e65f8e9`): `pnpm db:reset` clean, `pnpm db:generate` reports no change, lint, the "no
+  edit" sweep and typecheck clean; 292 unit, 195 integration, 30 e2e (all specs, after a second reset; the local
+  wrapper config for the cloud's Chromium, not committed). Screen 12 as `officer.lc@raiz.test` at desktop width and
+  375 px, and the list as the super admin; screenshots on the `pr-assets` branch under `m9a/` (`170edf8`).
 
 ### M8 ID card and OT card, generated on allocation: branch `claude/great-gauss-t1apje`
 

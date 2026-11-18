@@ -1,14 +1,18 @@
 import "./setup";
 import { and, asc, eq, gt, inArray, max } from "drizzle-orm";
 import { afterAll, describe, expect, it } from "vitest";
+import type { AuthUser } from "@/lib/authz";
 import { db, type Tx } from "@/lib/db/client";
-import { changeLog, division, document, enrolment, guardian, student } from "@/lib/db/schema";
+import { studentsList, type StudentFilters } from "@/lib/db/students";
+import { changeLog, division, document, enrolment, exportLog, guardian, student } from "@/lib/db/schema";
 import { approveApplication } from "@/lib/workflows/approve";
 import { allocateDivision } from "@/lib/workflows/divisions";
+import { saveFees, saveOfficerDiscount } from "@/lib/workflows/fees";
 import { setSiblingVerdict } from "@/lib/workflows/review";
+import { feesInput } from "@/lib/validators/fees";
 import { recordInputs, type RecordSave } from "@/lib/validators/students";
-import { changeStatus, saveStudentSection } from "@/lib/workflows/students";
-import { areaId, broken, code, fixtures, gradeId, JUNIOR, OFFICER, OMAR, RLC, YEAR } from "./forms";
+import { changeStatus, exportStudents, saveStudentSection } from "@/lib/workflows/students";
+import { areaId, broken, code, fixtures, gradeId, JUNIOR, OFFICER, OMAR, RLC, RZG, view, YEAR } from "./forms";
 
 const TAG = `m9stu-${Date.now()}`;
 const COORD = "cccccccc-cccc-4ccc-8ccc-cccccccccccc"; // Raiz Learning Centre coordinator
@@ -272,5 +276,87 @@ describe("the student record behind the switch (screen 12)", () => {
     });
     expect((await fathers()).map((g) => g.relation)).toEqual(["father"]);
     expect((await studentRow(e.studentId)).version).toBe(t.version);
+  });
+});
+
+describe("screen 12 list and export (studentsList)", () => {
+  const PREV_YEAR = "33333333-3333-4333-8333-333333333332";
+  const user = (role: AuthUser["role"], ...institutionIds: string[]): AuthUser => ({
+    id: role === "super_admin" ? "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa" : OFFICER,
+    role,
+    isActive: true,
+    institutionIds,
+  });
+  const ADMIN = user("super_admin");
+
+  it("lists a year's enrolments in the user's institutions, by name, with each filter and the search", async () => {
+    const prev = await studentsList(ADMIN, { yearId: PREV_YEAR });
+    expect(prev.map((r) => [r.admissionNo, r.studentName, r.enrolmentStatus, r.studentStatus])).toEqual([
+      ["RZ-2024-118", "Aisha Rahman", "enrolled", "active"],
+      ["RZ-2022-015", "Leo Fernandes", "withdrawn", "withdrawn"],
+      [OMAR, "Omar Rahman", "enrolled", "active"],
+      ["RZ-2025-067", "Riya Menon", "enrolled", "active"],
+    ]);
+    expect(
+      (await studentsList(user("admission_officer", RLC), { yearId: PREV_YEAR })).map((r) => r.studentName),
+    ).toEqual(["Aisha Rahman", "Leo Fernandes", "Omar Rahman"]);
+    expect(
+      (await studentsList(user("academic_coordinator", RZG), { yearId: PREV_YEAR })).map((r) => r.studentName),
+    ).toEqual(["Riya Menon"]);
+    expect(await studentsList(user("admission_officer"), { yearId: PREV_YEAR })).toEqual([]);
+    const names = async (f: Omit<StudentFilters, "yearId">) =>
+      (await studentsList(ADMIN, { yearId: PREV_YEAR, ...f })).map((r) => r.studentName);
+    expect(await names({ institutionId: RZG })).toEqual(["Riya Menon"]);
+    expect(await names({ status: "withdrawn" })).toEqual(["Leo Fernandes"]);
+    expect(await names({ gradeId: await gradeId("GRADE-9") })).toEqual(["Omar Rahman"]);
+    expect(await names({ q: "rahman" })).toEqual(["Aisha Rahman", "Omar Rahman"]);
+    expect(await names({ q: "rz-2025" })).toEqual(["Riya Menon"]);
+
+    const e = await enrolledEnrolment();
+    const [row] = await studentsList(ADMIN, { yearId: YEAR, divisionId: e.divisionId! });
+    expect(row).toMatchObject({ id: e.id, admissionNo: e.no, divisionName: `${TAG}-${divisions.length - 1}` });
+    expect(row.gradeName).toBe("GRADE-7");
+  });
+
+  it("the fee is the plan's year total, as on the Fees tab; the hint names a discount and a changed line", async () => {
+    const plain = await f.submit();
+    const changed = await f.submit({ transportOptIn: "yes" });
+    for (const id of [plain, changed]) await f.confirm(id);
+    expect(
+      code(await saveOfficerDiscount(OFFICER, changed, { version: 0, name: "Staff child", percent: 5, flat: 0 })),
+    ).toBe("ok");
+    const v = await view(changed);
+    const shown = Object.fromEntries(v.lines.map((l) => [l.key, String(l.amount)]));
+    const typed = { ...shown, [v.lines.find((l) => l.kind === "fee_type")!.key]: "0" };
+    expect(
+      code(
+        await saveFees(OFFICER, changed, feesInput.parse({ version: String(v.plan!.version), amount: typed, shown })),
+      ),
+    ).toBe("ok");
+    const totals = {
+      plain: (await view(plain)).result!.totals.year,
+      changed: (await view(changed)).result!.totals.year,
+    };
+    for (const id of [plain, changed]) expect(code(await approveApplication(OFFICER, id))).toBe("ok");
+    const rows = await studentsList(ADMIN, { yearId: YEAR, q: TAG });
+    const byForm = async (id: string) => {
+      const [e] = await db().select().from(enrolment).where(eq(enrolment.applicationId, id));
+      return rows.find((r) => r.id === e.id)!;
+    };
+    expect(await byForm(plain)).toMatchObject({ fee: totals.plain, feeHint: null });
+    expect(await byForm(changed)).toMatchObject({ fee: totals.changed, feeHint: "discount · differs from standard" });
+    expect(totals.changed).not.toBe(totals.plain);
+  });
+
+  it("the export holds the same rows and is recorded in export_log", async () => {
+    const mine = () => db().select().from(exportLog).where(eq(exportLog.what, "students_csv"));
+    const seen = new Set((await mine()).map((r) => r.id));
+    const csv = await exportStudents(ADMIN, { yearId: PREV_YEAR, institutionId: RLC });
+    const lines = csv.trim().split("\r\n");
+    expect(lines[0]).toBe("Adm. no.,Student,Institution,Grade · division,Type,Fee,Enrolment,Student status");
+    expect(lines.slice(1).map((l) => l.split(",")[1])).toEqual(["Aisha Rahman", "Leo Fernandes", "Omar Rahman"]);
+    const fresh = (await mine()).filter((r) => !seen.has(r.id));
+    expect(fresh.length).toBe(1);
+    expect(fresh[0]).toMatchObject({ what: "students_csv", rowCount: 3, actorUserId: ADMIN.id });
   });
 });

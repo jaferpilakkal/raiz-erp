@@ -52,7 +52,13 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   point stays null without transport; an unchanged save → none; a stale version and an unknown enrolment refused;
   removing the only parent refused, the other parent may go; another centre's coordinator gets not found for a section
   and a photo and nothing reaches storage; the centre's coordinator saves both. Hand mutations: no refresh (3 tests
-  fail), no `authorize` (2). 189 integration.
+  fail), no `authorize` (2). 189 integration. `4f373b2` task 3. Task 4: `studentsList` (the year's enrolments in the
+  user's institutions by name; the fee from the frozen plan through the engine, three queries for the whole list),
+  `studentsCsv`, `exportStudents` (`export_log` `students_csv`), `parseStudentFilters` and `GET
+  /api/students/export`. Integration: last year's seed pupils for the super admin, an RLC officer and an RZG
+  coordinator, each filter and the search; the fee equals the Fees tab's year total and the hint reads "discount ·
+  differs from standard" after a discount and a changed line; the export's rows and its log entry. Unit: the filter
+  parser and the Change status input. Hand mutation: without the scope rule a test fails. 192 integration.
 
 ### M8 ID card and OT card, generated on allocation: branch `claude/great-gauss-t1apje`
 

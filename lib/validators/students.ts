@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { StudentFilters } from "@/lib/db/students";
 import { applicationFields as f, blank, day } from "./application";
 import { sectionInputs } from "./review";
 
@@ -45,3 +46,34 @@ export const recordInputs = {
 };
 export type RecordSection = keyof typeof recordInputs;
 export type RecordSave = { [K in RecordSection]: z.output<(typeof recordInputs)[K]> };
+
+const filterSchema = z.object({
+  year: z.uuid().optional().catch(undefined),
+  institution: z.uuid().optional().catch(undefined),
+  // screen 12's one "Grade · division" select: "grade:<id>" or "division:<id>"
+  class: z
+    .string()
+    .regex(/^(grade|division):[0-9a-f-]{36}$/i)
+    .optional()
+    .catch(undefined),
+  status: z.enum(["approved", "enrolled", "completed", "withdrawn"]).optional().catch(undefined),
+  q: z.string().trim().max(80).optional().catch(undefined),
+});
+
+/** Screen 12's query string → filters (the year falls back to the current one). Anything unrecognised is ignored. */
+export function parseStudentFilters(
+  sp: Record<string, string | string[] | undefined>,
+): Partial<StudentFilters> & { year?: string } {
+  const one = (k: string) => (Array.isArray(sp[k]) ? sp[k][0] : sp[k]);
+  const p = filterSchema.parse(Object.fromEntries(Object.keys(filterSchema.shape).map((k) => [k, one(k)])));
+  const [kind, id] = p.class?.split(":") ?? [];
+  const f = {
+    year: p.year,
+    institutionId: p.institution,
+    gradeId: kind === "grade" ? id : undefined,
+    divisionId: kind === "division" ? id : undefined,
+    status: p.status,
+    q: p.q || undefined,
+  };
+  return Object.fromEntries(Object.entries(f).filter(([, v]) => v !== undefined));
+}

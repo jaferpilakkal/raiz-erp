@@ -1,10 +1,13 @@
 // Screen 12: Change status and the student record. M8 brought the photo, which the ID card and the letter print.
 import { createHash } from "node:crypto";
 import { and, eq, inArray, sql } from "drizzle-orm";
+import { studentsCsv } from "@/lib/applications/export";
 import { STATUS_LABEL } from "@/lib/applications/labels";
+import type { AuthUser } from "@/lib/authz";
 import { supabaseAdmin } from "@/lib/auth/supabase";
 import { db } from "@/lib/db/client";
-import { enrolment, guardian, student } from "@/lib/db/schema";
+import { enrolment, exportLog, guardian, student } from "@/lib/db/schema";
+import type { StudentFilters } from "@/lib/db/students";
 import { withActor } from "@/lib/db/with-actor";
 import { inScope, refreshDocumentsIn } from "@/lib/documents/refresh";
 import { processPhoto } from "@/lib/uploads/photo";
@@ -165,3 +168,12 @@ const studentColumns = ({ studentName, ...rest }: Omit<RecordSave["student"], "v
   emiratesIdValidTo: rest.emiratesIdValidTo ?? null,
   whatsapp: rest.whatsapp ?? null,
 });
+
+/** Screen 12's Export, recorded in export_log like every staff export (standards §1.6). */
+export async function exportStudents(user: AuthUser, f: StudentFilters): Promise<string> {
+  const { csv, count } = await studentsCsv(user, f);
+  await withActor(user.id, "export", (tx) =>
+    tx.insert(exportLog).values({ actorUserId: user.id, what: "students_csv", filters: f, rowCount: count }),
+  );
+  return csv;
+}

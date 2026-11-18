@@ -207,6 +207,10 @@ Added by engineering (12 Nov 2026):
   mother, previous school · medical · residence) behind the switch, for officers, coordinators and the super admin.
   A change there gives the letter and cards a new version where they print it. Transport and its fee stay as approved
   there: the officer changes the transport line on the Fees tab. A parent can be removed while the other is on record.
+- Screen 12 (M9a): all three staff roles see the students of their institutions and may export them (audited, as
+  `students_csv`); rows are ordered by name. "Grade · division" filters by a grade or by one division. The fee is the
+  year total of the student's frozen plan; the hint names "discount" when any discount is given and "differs from
+  standard" when any line was changed, removed or added. A pupil from before the system shows no fee.
 - A student who does not take transport gets no "Transportation fee / year" line on the letter (M1; not drawn).
 - Masters (M2): "Copy from another centre" fills a centre that has no fees yet for that year, with the other centre's
   tuition, fee types with amounts and transport zones, only for grades the target runs; it never overwrites. A blank

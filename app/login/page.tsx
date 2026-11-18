@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useActionState } from "react";
 import { loginAction } from "@/lib/actions/auth";
 
@@ -32,6 +33,9 @@ export default function LoginPage() {
           Sign in
         </button>
       </form>
+      <Link href="/forgot-password" className="text-sm underline">
+        Forgot password?
+      </Link>
     </main>
   );
 }

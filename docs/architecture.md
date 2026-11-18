@@ -71,8 +71,10 @@ have accounts; the super admin invites staff (`auth.admin.inviteUserByEmail` fro
 creates `user_profile` + `staff_access`. Leaked-password protection and a minimum length of 12 are turned on in the
 Auth settings. Deactivating a staff member sets `user_profile.is_active = false` and bans the auth user; `requireUser`
 rejects inactive profiles. MFA is available in Supabase Auth and can be required for super admins later without
-code changes to the data layer. Password reset uses Supabase's email; before go-live the project uses a custom SMTP
-(Resend or the client's mail) because the built-in sender is rate-limited.
+code changes to the data layer. Invite and reset emails link to `/auth/confirm` (token checked
+with `verifyOtp`), which leads to `/set-password`; `/forgot-password` sends the reset link (M9b; templates in
+`supabase/templates/`, pasted into production's Auth settings). Mail goes through custom SMTP: Google Workspace on the
+client's domain (M9b; Supabase's own sender reaches only the project's team, about 2 mails an hour).
 
 ## 5. Authorization
 ADR-003. Three roles, institution scope from `staff_access`, super admin everywhere. Checks happen in server actions
@@ -122,18 +124,26 @@ reads images server-side; pages show them through server-created signed URLs wit
 `.env.example` lists every variable with a placeholder; `lib/env.ts` validates them with zod at boot so a missing
 secret fails fast. Environments: `local` (CLI stack), `production` (Supabase project "Raiz ERP Production", ref
 `ajuktuguejaucjmuqvfw`, org "Raiz ERP", `ap-south-1` + Vercel). Staging is added when the fee portal starts (ADR-010).
+Where each production secret lives (M9b): Vercel's Production environment only (never previews) for the app's
+variables; GitHub Actions secrets `SUPABASE_DB_URL`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` and the four `R2_*`
+for the workflows; the backup's private key offline with the client. Rotation: change the value at its source
+(Supabase database password or API keys, R2 token), then in each place above, then redeploy; list in
+`docs/runbooks/go-live.md` (B3, B5).
 
 ## 11. Deployment
 GitHub Actions: on every push — install, lint, typecheck, unit tests, integration tests against `supabase start`, build;
 on `main` — Playwright e2e. Vercel builds previews per PR and production from `main`. Database migrations are applied
-by a manual-approval workflow (`supabase db push` with the project ref and access token from repository secrets)
-**before** the matching app deploy; the app never auto-migrates at boot. Rollback = revert the app deploy; schema
+by the manual `db-push` workflow (M9b: run on `main` with the project ref typed, a dry run first, then again with
+`apply`; one secret, `SUPABASE_DB_URL`) **before** the matching app deploy; the app never auto-migrates at boot. Rollback = revert the app deploy; schema
 rollbacks are forward-only migrations.
 
 ## 12. Backups and recovery
-Supabase Pro daily backups (7 days) plus the weekly `pg_dump` + bucket mirror to a client-owned private bucket
-(ADR-010). Recovery runbook (written at M9): restore the dump into a fresh project, point the app at it, verify with
-the integration test suite, re-issue nothing (documents are versioned rows). Drill before go-live and each term.
+Supabase free has no backups (owner's decision at M9b, ADR-010), so `.github/workflows/backup.yml` is the only one:
+daily at 02:00 Abu Dhabi, the database (`public` and the migration history; staff logins) and every Storage object,
+encrypted to the client's public key, to the client's Cloudflare R2 bucket; 14 daily and 8 Sunday copies kept. The
+same run then purges rejected applications 12 months after rejection (`purgeRejected`). Recovery:
+`docs/runbooks/restore.md` (`scripts/ops/restore.sh` into a fresh project; nothing is re-issued, documents are
+versioned rows). Drill before go-live and each term; the first, local, took 1.9 s on the seed data (M9b task 3).
 
 ## 13. Allowed dependencies (add to this list before adding to package.json)
 Runtime: `next`, `react`, `react-dom`, `@supabase/ssr`, `@supabase/supabase-js`, `drizzle-orm`, `postgres`, `zod`,

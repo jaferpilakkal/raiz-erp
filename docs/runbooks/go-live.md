@@ -1,0 +1,98 @@
+# Runbook: go-live (M9b part B)
+
+The steps on the client's accounts, in order, after the M9b PR has merged. Each step is asked of the owner first and
+done one at a time; the session records each in `docs/journal.md` (what changed, where, by whom). The owner or the
+client types every secret into the provider's settings: never into chat, a commit or a log. The plan and the owner's
+decisions: `docs/plans/M9.md` § M9b. Production project: **"Raiz ERP Production"**, ref `ajuktuguejaucjmuqvfw`,
+`ap-south-1`. Never touch the other two Supabase projects (CLAUDE.md).
+
+**Plans (decision 1):** Supabase free, Vercel Hobby, GitHub free, risk accepted by the owner: no Supabase backups (the
+daily R2 backup is the only one), the project pauses after about a week idle (the daily backup keeps it awake),
+Vercel Hobby's terms forbid commercial use, pushes to `main` are reported, not blocked.
+
+## B1. Accounts — owner and client
+- [ ] Supabase org "Raiz ERP" belongs to the client; the owner is a member.
+- [ ] Vercel: the project `raiz-erp` (today in team `raiz-learning-centre`) on the client's account; decide whether
+      it is used or moved. Production branch `main`.
+- [ ] Cloudflare (R2) and Google Workspace accounts on the client's domain; the owner a member where needed.
+
+## B2. Supabase settings — owner, in the dashboard
+- [ ] Authentication → URL configuration: Site URL = the production address (B5); redirect URLs = that address.
+- [ ] Authentication → sign-ups off (invites still work); minimum password length 12; secure password change on
+      (a change needs a recent sign-in); leaked-password protection on if the plan offers it.
+- [ ] Authentication → Email templates: "Invite user" and "Reset password" from `supabase/templates/invite.html` and
+      `recovery.html` (subjects as in `supabase/config.toml`). Without them the links do not reach `/auth/confirm`.
+- [ ] Authentication → SMTP: Google Workspace (decision 2): host `smtp.gmail.com`, port 587, a Workspace mailbox
+      and its app password, sender name "Raiz Admissions". Send one test invite to the owner. **Blocked until the
+      client has Workspace.**
+- [ ] Data API: no exposed schema (or the Data API off). Every table already has RLS on and no policies.
+- [ ] Database password reset to a long random one, stored by the client.
+
+## B3. GitHub secrets — owner, repo Settings → Secrets and variables → Actions
+| Secret | Value | Used by |
+|---|---|---|
+| `SUPABASE_DB_URL` | session pooler URL, port 5432, with the database password | db-push, backup, retention |
+| `SUPABASE_URL` | `https://ajuktuguejaucjmuqvfw.supabase.co` | backup (storage) |
+| `SUPABASE_SERVICE_ROLE_KEY` | the service role key | backup (storage), retention |
+| `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` | an R2 API token limited to the backup bucket | backup |
+| `R2_ENDPOINT` | `https://<account id>.r2.cloudflarestorage.com` | backup |
+| `R2_BUCKET` | the bucket's name | backup |
+
+## B4. First push — owner runs, session reads
+- [ ] Actions → db-push → Run workflow on `main`, `confirm` = `ajuktuguejaucjmuqvfw`, apply unticked. The log lists
+      every migration as pending and the preflight passes (empty database).
+- [ ] Read the list together; run again with apply ticked.
+- [ ] Advisors (security and performance), read only, asked first: clean, or each finding recorded with its fix.
+- [ ] The migrations brought the masters (`m9b_masters`): two institutions, AY 2027–2028, the fee structure, zones.
+
+## B5. Vercel — owner, project Settings → Environment Variables, **Production only**
+Previews must never reach production: set these for the Production environment only.
+| Variable | Value |
+|---|---|
+| `DATABASE_URL` | transaction pooler URL, port 6543 |
+| `SUPABASE_URL` | `https://ajuktuguejaucjmuqvfw.supabase.co` |
+| `SUPABASE_ANON_KEY` | the anon key |
+| `SUPABASE_SERVICE_ROLE_KEY` | the service role key |
+| `SENTRY_DSN` | from B6 |
+| `APP_TIMEZONE` | `Asia/Dubai` |
+- [ ] The domain (the client's, e.g. an `admissions.` subdomain) added and verified; HTTPS on.
+- [ ] Redeploy `main`; `/login` loads; `/apply` loads without a login.
+
+## B6. Sentry — owner
+- [ ] A project for the app; its DSN into Vercel (B5).
+- [ ] One test error from production; the event holds no form data (`lib/sentry.ts` `beforeSend`).
+
+## B7. Backups — owner and client
+- [ ] The client creates an R2 bucket (private, no public access) and an API token for it alone (B3).
+- [ ] The client makes a key pair (`gpg --quick-gen-key "Raiz backups" default default never`), keeps the private key
+      offline in two places, and gives the owner the public key (`gpg --armor --export "Raiz backups"`).
+- [ ] The public key is committed as `ops/backup-public-key.asc` through a PR.
+- [ ] Actions → backup → Run workflow: green; the archive is in `daily/`; the retention step reports 0.
+- [ ] The restore drill from that archive (`docs/runbooks/restore.md`), timed and recorded.
+
+## B8. Masters checked — client
+- [ ] Screen 10: each institution's trade licence number, address, logo and letterhead entered.
+- [ ] Screen 11: every fee figure checked against the FEE QUOTATIONS sheet (open: Q12, KG re-registration 6,000).
+
+## B9. E2e on the production configuration — owner and session
+- [ ] A fictional staff account; the e2e journey against the production address with fictional data only.
+- [ ] The fictional data wiped. The method is put to the owner at this step (recommended: a guarded reset through
+      the `db-push` workflow, only before the checklist is signed).
+
+## B10. People — client's super admin
+- [ ] The client's super admin created. Only a super admin can invite, so the first one needs a way in: a hand
+      insert into `user_profile` would break the rule that production is never changed by hand, so the method is put
+      to the owner here (recommended: a small reviewed script, run once by the owner).
+- [ ] Staff invited on screen 10 by the super admin; each signs in.
+
+## B11. UAT — client
+- [ ] The client walks `docs/runbooks/uat.md` on production with fictional data and completes one application end
+      to end. The data is wiped again; advisors clean.
+
+## B12. Sign-off
+| Item | Signed by | Date |
+|---|---|---|
+| UAT script passed | client | |
+| Restore drill timed | owner | |
+| Backups running daily | owner | |
+| Go-live: real admissions may start | client | |

@@ -1,0 +1,67 @@
+name: backup
+
+# Daily encrypted backup of production to the client's Cloudflare R2 bucket (docs/plans/M9.md § M9b, decision 3):
+# the database and every Storage object, encrypted to ops/backup-public-key.asc (the client keeps the private key
+# offline). 14 daily and 8 Sunday copies are kept. Supabase free has no backups of its own, so this is the only one;
+# the daily run also keeps the free project from pausing. After a successful backup it runs the retention job
+# (rejected applications purged 12 months after rejection). A failed run fails the workflow and GitHub mails the owner.
+on:
+  schedule:
+    - cron: "0 22 * * *" # 02:00 in Abu Dhabi
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: backup
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    env:
+      DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+      DATABASE_URL: ${{ secrets.SUPABASE_DB_URL }}
+      SUPABASE_ANON_KEY: not-used-by-these-jobs # lib/env requires it
+      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+      AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+      AWS_DEFAULT_REGION: auto
+      AWS_REQUEST_CHECKSUM_CALCULATION: when_required # R2 does not take the CLI's default checksums
+      AWS_RESPONSE_CHECKSUM_VALIDATION: when_required
+      R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
+      R2_BUCKET: ${{ secrets.R2_BUCKET }}
+      BACKUP_PUBLIC_KEY: ops/backup-public-key.asc
+      PG_DUMP: /usr/lib/postgresql/17/bin/pg_dump
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: PostgreSQL 17 client (pg_dump must be as new as the server)
+        run: |
+          sudo apt-get install -y -qq postgresql-common
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+          sudo apt-get install -y -qq postgresql-client-17
+      - name: Back up
+        run: |
+          name="raiz-$(TZ=Asia/Dubai date +%F).tar.gpg"
+          scripts/ops/backup.sh "$name"
+          echo "NAME=$name" >> "$GITHUB_ENV"
+      - name: Upload to R2
+        run: aws s3 cp "$NAME" "s3://$R2_BUCKET/daily/$NAME" --endpoint-url "$R2_ENDPOINT" --only-show-errors
+      - name: Keep 14 daily and 8 Sunday copies
+        run: |
+          aws s3 ls "s3://$R2_BUCKET/daily/" --endpoint-url "$R2_ENDPOINT" | awk '{print $4}' \
+            | pnpm exec tsx scripts/ops/prune-backups.ts > old.txt
+          while read -r old; do
+            aws s3 rm "s3://$R2_BUCKET/daily/$old" --endpoint-url "$R2_ENDPOINT" --only-show-errors
+          done < old.txt
+          echo "pruned $(wc -l < old.txt) old copies"
+      - name: Retention (rejected applications older than 12 months)
+        run: pnpm exec tsx scripts/ops/purge-rejected.ts

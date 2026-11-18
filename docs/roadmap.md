@@ -344,3 +344,15 @@ Start with **M1 (fee engine)** in the same breath as **M0 (skeleton)**:
   more); details in the journal. Deviations from the wireframe: Open shows the record under the drawn boxes, with the
   photo as its own section; the reason's hint says "Required for withdrawn". For M9b: production starts with one
   enrolment per student, which `changeStatus`'s student follow-through assumes until promotion.
+- **M9b part A** (18 Nov 2026, branch `claude/m9b-go-live`, a cloud session): the repo side of go-live, on the
+  owner's decisions (free plans on the client's accounts, Google Workspace SMTP, daily encrypted backup to the
+  client's R2, masters by migration, retention built). `db-push` workflow (dispatch on `main`, typed ref, dry run
+  then apply; preflight refuses a non-empty first push). Daily backup (one `pg_dump` snapshot with staff logins, every
+  Storage object, gpg to the client's key, 14 + 8 copies) and `restore.sh`; the local drill restores in under 2 s with
+  every count equal; it found that a restore into a fresh project leaves the API roles 350 table grants (a dump holds no
+  revokes), now re-applied and checked. Retention: `purgeRejected` after each backup, the audit log's one delete
+  exception (`m9b_retention`). Masters: `m9b_masters` (the seed keeps staff and pupils). "Set your password" and
+  "Forgot password?" (found missing while writing the go-live runbook: invited staff could not have signed in).
+  Runbooks: go-live (B1–B12), UAT (26 steps), restore. Totals: 311 unit, 199 integration, 33 e2e. Reviews: code review
+  eight of nine fixed, security review nothing at confidence 8 or more. For part B: every step on the client's
+  accounts is asked first; B2 waits on the client's Google Workspace.

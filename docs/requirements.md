@@ -217,6 +217,9 @@ Added by engineering (12 Nov 2026):
   record, with the photo as its own section behind the switch. The reason's hint says "Required for withdrawn" (the
   wireframe's "rejected and withdrawn": a form is rejected on screen 5, never here). A Withdrawn or Completed enrolment
   shows that no further change is possible this year.
+- Staff passwords (M9b, owner's decision of 18 Nov 2026; not drawn in the wireframe): an invite or reset email links
+  to "Set your password" (at least 12 characters, typed twice); "Forgot password?" on the sign-in page sends a reset
+  link and never says whether the email has an account. Needed for the agreed sign-in rule (§6 Q9).
 - A student who does not take transport gets no "Transportation fee / year" line on the letter (M1; not drawn).
 - Masters (M2): "Copy from another centre" fills a centre that has no fees yet for that year, with the other centre's
   tuition, fee types with amounts and transport zones, only for grades the target runs; it never overwrites. A blank
@@ -293,6 +296,8 @@ Raised at the M3 review (13 Nov 2026); the bracketed default is what M3 builds:
     [default]. The wireframe's figures add up as if all three counted every form.
 20. Retention (Q10): the audit log keeps a full copy of every application for good, so purging rejected
     applications after 12 months would leave their details there. Purge the audit copies too, or keep them?
+    **Answered by the owner (18 Nov 2026, M9b):** purge rejected applications 12 months after rejection, with
+    their photos and their audit copies (Q10 too).
 
 Raised at M4 (14 Nov 2026):
 21. Sibling verdict: "Verified: apply 10%" is refused unless the chosen sibling is an active student and older than

@@ -215,6 +215,9 @@ transaction (one enrolment per year, so nothing else can keep the student active
 4. A student's division belongs to the student's institution, year and grade (composite FK).
 5. Money columns are integers ≥ 0; percent 0–100; capacity > 0.
 6. Every audited table has the `change_log` trigger; `change_log` is append-only (REVOKE UPDATE/DELETE from the app role).
+   One exception (M9b, migration `m9b_retention`): the retention job's own transaction (`app.retention_purge` set)
+   may delete the rows of `application`, `fee_plan`, `fee_plan_line` and `discount`, to purge a rejected form's audit
+   copies 12 months after rejection (requirements §6 Q10, Q20).
 7. The tuition line of a fee plan cannot be removed.
 8. Masters referenced by anything cannot be deleted (RESTRICT); they are disabled with `is_active = false`.
 

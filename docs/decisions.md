@@ -231,6 +231,13 @@ connector. New Supabase projects ship a platform function `public.rls_auto_enabl
 - **Secrets:** `.env.local` locally (git-ignored), Vercel env for prod; the service role key and the DB URL exist only
   there; rotation documented in `architecture.md`.
 
+**Amended at M9b (18 Nov 2026, the owner).** Go-live on **free tiers** on the client's accounts, risk accepted:
+Supabase free (no Supabase backups, pauses after about a week idle), Vercel Hobby (its terms forbid commercial use),
+no GitHub Pro. Backups beyond Supabase become the only backups: **daily** (14 daily + 8 weekly kept) to a client-owned
+**Cloudflare R2** bucket, encrypted; the daily run also keeps the project awake. SMTP: Google Workspace on the
+client's domain (Supabase's own mailer reaches only the project's team). Pro remains the recommendation once real
+data grows.
+
 **Alternatives.** Reuse the prototype project by dropping its schema (rejected by the user: separate org and project
 instead). Neon/Vercel Postgres (no auth/storage, loses the client's account). Self-host everything (ops).
 

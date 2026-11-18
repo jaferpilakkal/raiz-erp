@@ -18,6 +18,83 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### M9b Go-live: branch `claude/m9b-go-live`
+
+- **Asked** (18 Nov 2026): start M9b from a new branch following `docs/workflow.md`: a first commit with the M9a
+  post-merge records and the full M9b plan (repo work in a PR, account steps one at a time, each asked first), then
+  the open decisions to the owner, each with a recommendation, and stop.
+- **Branch**: `claude/m9b-go-live`, cut from `main` at `7f80a7c` after CI on `main` for it was green (run
+  44232896472: `check` and `e2e`; `main-guard` skipped) and no "Direct push to main" issue was open.
+- **Plan** (18 Nov): `docs/plans/M9.md` § M9b, from roadmap § M9b, architecture §10–12, ADR-010, requirements §6 Q10
+  and Q20, and the M5 and M9a hand-overs. Part A (repo, one PR): `db-push` workflow (dispatch on `main`, `confirm` =
+  project ref, dry run unless `apply`), weekly encrypted `pg_dump` + bucket mirror, a local restore drill, the
+  retention job if decided, the production masters as decided, runbooks for go-live, UAT (with carry-over) and
+  restore. Part B (the client's accounts, after the merge): B1–B12, each asked first. Five questions to the owner:
+  plans and billing, SMTP, the backup bucket, the production masters, retention (Q10, Q20).
+- **Owner decisions** (18 Nov, asked after task 0): free tiers (Supabase free, Vercel Hobby, no GitHub Pro), risk
+  accepted, against the recommendation of Pro; billing on the client's accounts; SMTP Google Workspace (the owner's
+  rule: Supabase's mailer if free covers it; it reaches only the project's team, about 2 an hour); backups to
+  Cloudflare R2 on a client account, daily (14 + 8 weekly), which also keeps the free project awake; the masters by
+  a one-off data migration; retention built: rejected applications, photos and audit copies purged after 12 months.
+- **Commits**: `99119ee` task 0, the M9a post-merge records, the status, the plan and this entry. Then the owner's
+  decisions in the plan, status, requirements Q20 and an ADR-010 amendment. (`92cb6bb`). Task 1: the `db-push` workflow and its
+  preflight script; locally each guard refuses (branch, `confirm`, the URL's project, a non-empty first push), an
+  empty database gets all 17 migrations in the dry run. `babdecc` task 1. Task 2: the daily backup workflow, `backup.sh`,
+  `storage-mirror.ts` and `prune-backups.ts`; unit tests for the pruning (4) and the preflight with a stub `psql` (7);
+  a local run wrote a 36 KB encrypted archive with both dumps and the stored photo. `0e01588` task 2. Task 3: `restore.sh` and
+  `local-fresh.sh`; the local drill restored the archive in 1.9 s with every count equal and no grant to `anon`,
+  after two fixes the drill forced (skip the platform's default privileges; re-run the migrations' revokes, which a
+  dump does not hold: the first restore left `anon` 350 table grants). Integration on the restored database 194/195:
+  the one failure is FK firing order (plan, task 3). `a73c330` task 3. Task 4: migration `m9b_retention`, `purgeRejected`,
+  `purge-rejected.ts` run after each backup; integration 4 tests; three hand mutations (age check, audit delete, the
+  trigger's table list) each fail one. `ef501e0` task 4. Task 5: migration `m9b_masters` (the seed's masters
+  moved out, same ids; licence and address left for the client); 199 integration after a reset; one figure changed
+  in the migration fails 3 masters tests. `209aa13` task 5. Task 6: runbooks for go-live, UAT and restore;
+  architecture §4, §10–12. Found: no set-password page for invited staff and no "forgot password" page (go-live B10
+  blocked); put to the owner. `56d5500` task 6.
+- **Owner decision** (18 Nov, asked after task 6): both pages in M9b ("Set your password" where invite and reset
+  links land; "Forgot password?" on the sign-in page).
+- **Commits** (continued): task 6b: `/auth/confirm`, `/set-password`, `/forgot-password`, the two email templates,
+  local auth config matching production; 8 unit, 3 e2e (tokens from the admin API's `generateLink`, no mail server);
+  199 integration and 33 e2e after a reset.
+- **Review** (Claude, before the PR):
+  - `/code-review high` on `74936a3`: nine findings, eight fixed. (1) The retention purge found the audit copies of
+    plan lines and discounts by the ids still present, so a discount removed before the rejection kept its copies
+    (with its free-text name): now found by the plan they belonged to (integration: a removed discount, failed
+    before; the old id-based clause fails the test). The test also used a fixed 2028 "now", which purged forms other
+    tests had rejected today: now the real time. (2) The backup took auth and public in two `pg_dump` runs, not one
+    snapshot: now one dump with the `auth` schema (`-t` would have made pg_dump ignore `-n`: the first attempt held
+    only auth, 8 KB, caught by the drill); the restore takes the users' then identities' rows. (3) The e2e reset
+    test restored the seed password only on success: in `finally` now. (4) A failed restore left auth rows and a re-run
+    then failed: the restore now refuses a target with any auth user. (5) A password change needed no recent sign-in:
+    `secure_password_change` on locally and in go-live B2 (the link's session counts). (6) A reset email that failed to
+    send was silent: logged by error code, no address. (7) The invite e2e left its user behind: deleted in `finally`.
+    (9) A comment on why the storage mirror has its own client. Not changed: (8) the link is consumed on GET, so a
+    mail scanner could use it up first; recorded as a shortcut in the route, to be tested with the client's mail at
+    B2. Drill again after the fixes: counts equal, a second restore refused, a half-restored target refused. 199
+    integration; e2e `passwords` and `login` 8/8 after a restart with the new auth config. `65888d9`.
+  - `/security-review` on `65888d9`: nothing at confidence 8 or more. Checked: `/auth/confirm` validates the link
+    with zod, checks the token server-side and redirects only to fixed paths; the password actions validate, need a
+    session (set) or answer the same for any email (forgot) and log no address; the audit log's delete exception is
+    limited to the purge's transaction and four tables, and the API roles hold no grant on it; the workflows run only
+    on dispatch or schedule with read-only permissions and print no secret; the restore re-applies the revokes and
+    checks them. Below the bar: a link consumed on GET can be used up by a mail scanner (a failed link, no access).
+- **Verified** (18 Nov, on `65888d9`): `pnpm db:reset` clean, `pnpm db:generate` no change, lint, the "no edit" sweep
+  and typecheck clean; 311 unit, 199 integration, 33 e2e (all specs, after a second reset; the local wrapper config
+  for the cloud's Chromium). "Set your password" and "Forgot password" at desktop and 375 px without overflow;
+  screenshots on `pr-assets` under `m9b/` (`2750b18`).
+- **PR**: [jaferpilakkal/raiz-erp#14](https://github.com/jaferpilakkal/raiz-erp/pull/14), opened 18 Nov (08:54 UTC) on
+  `4f8dfea` through `gh api`; the session subscribed to its activity.
+- **Review** (Codex):
+  - Round 1 on `4f8dfea`, two findings. (P2) With every bucket empty, as on a new production project, the storage
+    mirror never created its folder and writing `manifest.json` failed, so the first backup (B7) would fail.
+    Confirmed: `backup.sh` on a freshly reset stack failed with `ENOENT`. Fixed: the folder is created first; the same
+    run then writes the archive and a restore of it gives equal counts. (P1) The new workflows under `.github/` need
+    the owner's reading (AGENTS.md): pointed out in the PR description and on the thread; no code change.
+  - Round 2 on `253b811`, one finding (P2): Storage removes at most 1,000 objects per call, so a backlog of more than
+    1,000 expired rejections would fail every run. Fixed: the purge works 1,000 forms at a time, oldest first
+    (integration: three forms with batch 2 → removals of 2 and 1, all purged; without the limit the test fails).
+
 ### M9 Students and status, carry-over, hardening, go-live: branch `claude/elegant-hamilton-8pu5f6`
 
 - **Asked** (18 Nov 2026): start M9 from a new branch following `docs/workflow.md`, with a first commit for the M8
@@ -113,6 +190,12 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
     version pointed at the new student; a save would write one child's details onto another. Confirmed: an e2e step
     (unlock, type, open another student, expect every section locked) failed on `650e5cf`. Fixed by keying the opened
     record on the enrolment id, so another student remounts it; the step passes.
+  - Round 2 on `8776fff`: clean ("Didn't find any major issues", 01:58 UTC). The round 1 thread was answered and
+    resolved. CI `check` and `e2e` green on `8776fff` (and on `650e5cf` before it).
+- **Approved**: the owner said "Approved"; the session added `approved` at 03:47 UTC on 18 Nov.
+- **Merged**: 18 Nov 2026, 03:47 UTC, by Auto-merge as `7f80a7c` (merge commit).
+- **After merge**: CI on `main` for `7f80a7c` green (`check` and `e2e`; run 44232896472, started by Auto-merge);
+  `main-guard` skipped; no "Direct push to main" issue.
 
 ### M8 ID card and OT card, generated on allocation: branch `claude/great-gauss-t1apje`
 

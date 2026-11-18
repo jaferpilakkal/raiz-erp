@@ -45,7 +45,9 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   `local-fresh.sh`; the local drill restored the archive in 1.9 s with every count equal and no grant to `anon`,
   after two fixes the drill forced (skip the platform's default privileges; re-run the migrations' revokes, which a
   dump does not hold: the first restore left `anon` 350 table grants). Integration on the restored database 194/195:
-  the one failure is FK firing order (plan, task 3).
+  the one failure is FK firing order (plan, task 3). `a73c330` task 3. Task 4: migration `m9b_retention`, `purgeRejected`,
+  `purge-rejected.ts` run after each backup; integration 4 tests; three hand mutations (age check, audit delete, the
+  trigger's table list) each fail one.
 
 ### M9 Students and status, carry-over, hardening, go-live: branch `claude/elegant-hamilton-8pu5f6`
 

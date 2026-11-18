@@ -1,0 +1,164 @@
+import "./setup";
+import { and, eq, inArray, sql } from "drizzle-orm";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { db } from "@/lib/db/client";
+import { application, changeLog, discount, feePlan, feePlanLine } from "@/lib/db/schema";
+import { feesInput } from "@/lib/validators/fees";
+import { saveFees, saveOfficerDiscount } from "@/lib/workflows/fees";
+import { purgeRejected, retentionCutoff } from "@/lib/workflows/retention";
+import { rejectApplication } from "@/lib/workflows/review";
+import { code, fixtures, OFFICER, row, view } from "./forms";
+
+// Retention (requirements §6 Q10, Q20; docs/plans/M9.md § M9b task 4): rejected forms go 12 months after rejection,
+// with their photo, their fee plan and every audit copy; nothing else does.
+// Storage as a map, as in the other integration tests (CI has no real service key).
+const { storage } = vi.hoisted(() => ({ storage: new Map<string, Buffer>() }));
+vi.mock("@/lib/auth/supabase", async (real) => ({
+  ...(await real<typeof import("@/lib/auth/supabase")>()),
+  supabaseAdmin: () => ({
+    storage: {
+      from: (bucket: string) => ({
+        remove: async (paths: string[]) => (paths.forEach((p) => storage.delete(`${bucket}/${p}`)), { error: null }),
+      }),
+    },
+  }),
+}));
+
+const f = fixtures("Retention");
+const NOW = new Date("2028-06-01T00:00:00Z");
+const monthsBefore = (n: number) => {
+  const d = new Date(NOW);
+  d.setUTCMonth(d.getUTCMonth() - n);
+  return d;
+};
+
+let old: string; // rejected 13 months before NOW, with a photo, a fee plan, its lines and a discount
+let recent: string; // rejected 11 months before NOW, with a photo
+let open: string; // submitted two years before NOW, never decided
+let oldPlan: string;
+let oldLines: string[];
+let oldDiscounts: string[];
+
+async function withPhoto(id: string) {
+  const path = `applications/${id}/photo.jpg`;
+  storage.set(`photos/${path}`, Buffer.from("fictional jpeg"));
+  await db().update(application).set({ photoPath: path }).where(eq(application.id, id));
+  return path;
+}
+const photoExists = async (path: string) => storage.has(`photos/${path}`);
+const copies = async (table: string, ids: string[]) =>
+  ids.length
+    ? (
+        await db()
+          .select({ n: sql<number>`count(*)::int` })
+          .from(changeLog)
+          .where(and(eq(changeLog.tableName, table), inArray(changeLog.rowId, ids)))
+      )[0].n
+    : 0;
+const decidedAt = (id: string, at: Date) =>
+  db().update(application).set({ decidedAt: at }).where(eq(application.id, id));
+
+beforeAll(async () => {
+  old = await f.submit();
+  await f.confirm(old);
+  expect(
+    code(await saveOfficerDiscount(OFFICER, old, { version: 0, name: "Staff child", percent: 5, flat: 100 })),
+  ).toBe("ok");
+  // one changed line, so the plan has lines of its own
+  const v = await view(old);
+  const shown = Object.fromEntries(v.lines.map((l) => [l.key, String(l.amount)]));
+  const line = v.lines.find((l) => l.key !== "tuition")!;
+  const amount = { ...shown, [line.key]: String(line.amount + 50) };
+  const version = String(v.plan?.version ?? 0);
+  expect(code(await saveFees(OFFICER, old, feesInput.parse({ version, amount, shown })))).toBe("ok");
+  await withPhoto(old);
+  expect(code(await rejectApplication(OFFICER, old, { reason: "Test" }))).toBe("ok");
+  await decidedAt(old, monthsBefore(13));
+  oldPlan = (await row(old)).feePlanId!;
+  oldLines = (
+    await db().select({ id: feePlanLine.id }).from(feePlanLine).where(eq(feePlanLine.feePlanId, oldPlan))
+  ).map((r) => r.id);
+  oldDiscounts = (await db().select({ id: discount.id }).from(discount).where(eq(discount.feePlanId, oldPlan))).map(
+    (r) => r.id,
+  );
+
+  recent = await f.submit();
+  await withPhoto(recent);
+  expect(code(await rejectApplication(OFFICER, recent, { reason: "Test" }))).toBe("ok");
+  await decidedAt(recent, monthsBefore(11));
+
+  open = await f.submit();
+  await db()
+    .update(application)
+    .set({ submittedAt: monthsBefore(24) })
+    .where(eq(application.id, open));
+}, 30_000);
+afterAll(() => f.cleanup());
+
+describe("purgeRejected", () => {
+  it("the cutoff is 12 calendar months back", () => {
+    expect(retentionCutoff(NOW).toISOString()).toBe("2027-06-01T00:00:00.000Z");
+  });
+
+  it("purges only rejections older than 12 months, with photo, fee plan and every audit copy", async () => {
+    expect(oldLines.length).toBeGreaterThan(0);
+    expect(oldDiscounts.length).toBeGreaterThan(0);
+    expect(await copies("application", [old])).toBeGreaterThan(0);
+    const before = { recent: await copies("application", [recent]), open: await copies("application", [open]) };
+    const others =
+      (
+        await db()
+          .select({ n: sql<number>`count(*)::int` })
+          .from(application)
+      )[0].n - 1;
+
+    const r = await purgeRejected(NOW);
+    expect(r.purged).toBe(1);
+    expect(r.photos).toBe(1);
+
+    expect(await row(old)).toBeUndefined();
+    expect(await db().select().from(feePlan).where(eq(feePlan.id, oldPlan))).toEqual([]);
+    expect(await db().select().from(feePlanLine).where(inArray(feePlanLine.id, oldLines))).toEqual([]);
+    expect(await copies("application", [old])).toBe(0);
+    expect(await copies("fee_plan", [oldPlan])).toBe(0);
+    expect(await copies("fee_plan_line", oldLines)).toBe(0);
+    expect(await copies("discount", oldDiscounts)).toBe(0);
+    expect(await photoExists(`applications/${old}/photo.jpg`)).toBe(false);
+
+    // the recent rejection and the old open form stay, with their photo and their audit trail
+    expect((await row(recent)).status).toBe("rejected");
+    expect((await row(open)).status).toBe("submitted");
+    expect(await photoExists(`applications/${recent}/photo.jpg`)).toBe(true);
+    expect(await copies("application", [recent])).toBe(before.recent);
+    expect(await copies("application", [open])).toBe(before.open);
+    expect(
+      (
+        await db()
+          .select({ n: sql<number>`count(*)::int` })
+          .from(application)
+      )[0].n,
+    ).toBe(others);
+  });
+
+  it("a second run finds nothing", async () => {
+    expect(await purgeRejected(NOW)).toEqual({ purged: 0, photos: 0 });
+  });
+
+  it("the audit log still refuses every other delete and every update", async () => {
+    const [any] = await db().select({ id: changeLog.id }).from(changeLog).where(eq(changeLog.tableName, "institution"));
+    await expect(db().delete(changeLog).where(eq(changeLog.id, any.id))).rejects.toThrow();
+    // even inside a purge transaction, rows of other tables stay
+    await expect(
+      db().transaction(async (tx) => {
+        await tx.execute(sql`select set_config('app.retention_purge', 'on', true)`);
+        await tx.delete(changeLog).where(eq(changeLog.id, any.id));
+      }),
+    ).rejects.toThrow();
+    await expect(
+      db().transaction(async (tx) => {
+        await tx.execute(sql`select set_config('app.retention_purge', 'on', true)`);
+        await tx.update(changeLog).set({ reason: "x" }).where(eq(changeLog.tableName, "application"));
+      }),
+    ).rejects.toThrow();
+  });
+});

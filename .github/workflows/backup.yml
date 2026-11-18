@@ -3,7 +3,8 @@ name: backup
 # Daily encrypted backup of production to the client's Cloudflare R2 bucket (docs/plans/M9.md § M9b, decision 3):
 # the database and every Storage object, encrypted to ops/backup-public-key.asc (the client keeps the private key
 # offline). 14 daily and 8 Sunday copies are kept. Supabase free has no backups of its own, so this is the only one;
-# the daily run also keeps the free project from pausing. A failed run fails the workflow and GitHub mails the owner.
+# the daily run also keeps the free project from pausing. After a successful backup it runs the retention job
+# (rejected applications purged 12 months after rejection). A failed run fails the workflow and GitHub mails the owner.
 on:
   schedule:
     - cron: "0 22 * * *" # 02:00 in Abu Dhabi
@@ -21,6 +22,8 @@ jobs:
     runs-on: ubuntu-latest
     env:
       DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+      DATABASE_URL: ${{ secrets.SUPABASE_DB_URL }}
+      SUPABASE_ANON_KEY: not-used-by-these-jobs # lib/env requires it
       SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
       SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
       AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
@@ -60,3 +63,5 @@ jobs:
             aws s3 rm "s3://$R2_BUCKET/daily/$old" --endpoint-url "$R2_ENDPOINT" --only-show-errors
           done < old.txt
           echo "pruned $(wc -l < old.txt) old copies"
+      - name: Retention (rejected applications older than 12 months)
+        run: pnpm exec tsx scripts/ops/purge-rejected.ts

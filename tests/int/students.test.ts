@@ -4,13 +4,17 @@ import { afterAll, describe, expect, it } from "vitest";
 import type { AuthUser } from "@/lib/authz";
 import { db, type Tx } from "@/lib/db/client";
 import { studentsList, type StudentFilters } from "@/lib/db/students";
-import { changeLog, division, document, enrolment, exportLog, guardian, student } from "@/lib/db/schema";
+import { application, changeLog, division, document, enrolment, exportLog, guardian, student } from "@/lib/db/schema";
+import type { LetterSnapshot } from "@/lib/documents/letter";
 import { approveApplication } from "@/lib/workflows/approve";
 import { allocateDivision } from "@/lib/workflows/divisions";
 import { saveFees, saveOfficerDiscount } from "@/lib/workflows/fees";
 import { setSiblingVerdict } from "@/lib/workflows/review";
 import { feesInput } from "@/lib/validators/fees";
+import { applicationInput } from "@/lib/validators/application";
 import { recordInputs, type RecordSave } from "@/lib/validators/students";
+import { submitApplication } from "@/lib/workflows/applications";
+import { confirmApplication } from "@/lib/workflows/review";
 import { changeStatus, exportStudents, saveStudentSection } from "@/lib/workflows/students";
 import { areaId, broken, code, fixtures, gradeId, JUNIOR, OFFICER, OMAR, RLC, RZG, view, YEAR } from "./forms";
 
@@ -358,5 +362,55 @@ describe("screen 12 list and export (studentsList)", () => {
     const fresh = (await mine()).filter((r) => !seen.has(r.id));
     expect(fresh.length).toBe(1);
     expect(fresh[0]).toMatchObject({ what: "students_csv", rowCount: 3, actorUserId: ADMIN.id });
+  });
+});
+
+describe("carry-over (slice 8, requirements §6 Q5): manual entry with the issued number and a backdated date", () => {
+  it("approval writes the system's own letter v1, printing the backdated admission date", async () => {
+    const input = applicationInput.parse({
+      institutionId: RLC,
+      programId: JUNIOR,
+      gradeId: await gradeId("GRADE-7"),
+      admissionType: "new",
+      siblingClaimed: "no",
+      studentName: `${TAG} Carried Over`,
+      dob: "2015-03-04",
+      gender: "boy",
+      nationalityState: "Indian, Kerala",
+      email: "parent@example.com",
+      mobile: "+971 50 000 0000",
+      fatherName: "Fictional Father",
+      areaId: await areaId("Baniyas"),
+      villaDetails: "Villa 1",
+      transportOptIn: "no",
+    });
+    const s = await submitApplication(OFFICER, "manual", input, null);
+    if (!s.ok) throw new Error(s.error.message);
+    f.forms.push(s.id);
+    const issued = `CO-${TAG.slice(-6).toUpperCase()}`; // a number issued from the sheet, in a legacy format
+    const [form] = await db().select().from(application).where(eq(application.id, s.id));
+    expect(form.source).toBe("manual");
+    const confirmed = await confirmApplication(
+      OFFICER,
+      s.id,
+      {
+        version: form.version,
+        gradeId: form.gradeId,
+        admissionType: "new",
+        admissionNo: issued,
+        admissionDate: "2026-09-15",
+      },
+      "confirm",
+    );
+    expect(confirmed).toEqual({ ok: true });
+    expect(code(await approveApplication(OFFICER, s.id))).toBe("ok");
+    const [e] = await db().select().from(enrolment).where(eq(enrolment.applicationId, s.id));
+    expect(e.admissionDate).toBe("2026-09-15");
+    expect((await studentRow(e.studentId)).admissionNo).toBe(issued);
+    const docs = await documents(e.id);
+    expect(docs.map((d) => [d.kind, d.version, d.reason])).toEqual([["admission_letter", 1, "approval"]]);
+    const rows = (docs[0].snapshot as LetterSnapshot).sections.flatMap((x) => x.rows);
+    expect(rows.find((r) => r.label === "Date of admission")?.value).toBe("15-09-2026");
+    expect(rows.find((r) => r.label === "Admission number")?.value).toBe(issued);
   });
 });

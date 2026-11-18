@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import sharp from "sharp";
-import { confirmFromList, RUN, signIn, signOut, submitForm } from "./helpers";
+import { confirmFromList, fillForm, RUN, signIn, signOut, submitForm } from "./helpers";
 
 // Screen 12 (M9a): the students list, Change status, and the student record behind the switch with its photo.
 test.describe.configure({ mode: "serial" });
@@ -123,4 +123,31 @@ test("a coordinator opens a student from the roll, renames them and adds a photo
   await signIn(page, "officer@raiz.test");
   await page.goto(`/students?q=${encodeURIComponent(renamed)}`);
   await expect(page.getByTestId("students")).toContainText("No students match.");
+});
+
+test("carry-over: manual entry with the issued number and a backdated admission date; letter v1 prints that date", async ({
+  page,
+}) => {
+  const name = `E2E ${RUN} Students Carried`;
+  const issued = `CO-${RUN.toUpperCase()}`; // issued from the sheet before go-live, in a legacy format
+  await signIn(page, "officer.lc@raiz.test");
+  await page.goto("/submissions/new");
+  await fillForm(page, name, "Raiz Learning Centre");
+  await page.getByRole("button", { name: "Save form" }).click();
+  await expect(page.getByRole("status")).toContainText("Form saved");
+
+  await page.goto(`/submissions?q=${encodeURIComponent(name)}`);
+  await page.getByRole("link", { name: `Review ${name}` }).click();
+  await page.getByLabel("Admission number").fill(issued);
+  await page.getByLabel("Admission date").fill("2026-09-15");
+  await page.getByRole("button", { name: "Continue to fees →" }).click();
+  await expect(page).toHaveURL(/\/fees$/);
+  await page.getByRole("button", { name: "Approve" }).click();
+  await expect(page.getByTestId("review-status")).toHaveText("Approved");
+
+  await page.getByRole("link", { name: "Letter", exact: true }).click();
+  await expect(page.getByTestId("letter-version")).toHaveText("v1");
+  await expect(page.getByTestId("letter")).toContainText(issued);
+  await expect(page.getByTestId("letter")).toContainText("15-09-2026");
+  await signOut(page);
 });

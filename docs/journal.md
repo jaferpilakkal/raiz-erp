@@ -69,7 +69,11 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   page has no overflow at 375 px, Photo pending leaves the roll and screen 9's preview shows the new name; another
   centre's officer finds nothing. At 375 px the page first ran 145 px wide: the header did not wrap with the extra nav
   link, the list's box could not shrink (M7's `min-w-0`) and the absolutely placed "Open" header escaped the scroll box;
-  all three fixed, and the check passes. All 29 e2e pass after a reset.
+  all three fixed, and the check passes. All 29 e2e pass after a reset. `0fca726` task 5. Task 6, carry-over: no
+  code, a test each. Integration: a manual entry confirmed with an issued number in a legacy format and admission date
+  15 Sep 2026, then approved, gives the enrolment that date and letter v1 (reason `approval`) printing "15-09-2026"
+  and the number. E2e: the officer walks the same through manual entry, Review, Fees and the Letter tab. 193
+  integration, 30 e2e.
 
 ### M8 ID card and OT card, generated on allocation: branch `claude/great-gauss-t1apje`
 

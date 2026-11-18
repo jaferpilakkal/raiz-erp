@@ -39,7 +39,9 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 - **Commits**: `99119ee` task 0, the M9a post-merge records, the status, the plan and this entry. Then the owner's
   decisions in the plan, status, requirements Q20 and an ADR-010 amendment. (`92cb6bb`). Task 1: the `db-push` workflow and its
   preflight script; locally each guard refuses (branch, `confirm`, the URL's project, a non-empty first push), an
-  empty database gets all 17 migrations in the dry run.
+  empty database gets all 17 migrations in the dry run. `babdecc` task 1. Task 2: the daily backup workflow, `backup.sh`,
+  `storage-mirror.ts` and `prune-backups.ts`; unit tests for the pruning (4) and the preflight with a stub `psql` (7);
+  a local run wrote a 36 KB encrypted archive with both dumps and the stored photo.
 
 ### M9 Students and status, carry-over, hardening, go-live: branch `claude/elegant-hamilton-8pu5f6`
 

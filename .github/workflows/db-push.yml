@@ -43,4 +43,5 @@ jobs:
         run: pnpm exec supabase db push --remote="$DB_URL" --dry-run
       - name: Apply
         if: inputs.apply
-        run: pnpm exec supabase db push --remote="$DB_URL"
+        # --yes: the CLI asks before a remote push and cannot ask on a runner; the dispatch with apply ticked is the yes
+        run: pnpm exec supabase db push --remote="$DB_URL" --yes

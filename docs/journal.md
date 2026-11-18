@@ -18,6 +18,15 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### db-push `--yes`: branch `claude/m9b-db-push-yes`
+
+- **Asked** (18 Nov 2026): the owner said "apply" after reading the dry run; the CLI refused without `--yes`.
+- **Branch**: `claude/m9b-db-push-yes`, from `main` at `a025b15` (CI on `main` green, run 44275524862).
+- **Change**: the Apply step passes `--yes`; the dispatch with `apply` ticked is the confirmation. Checked locally: on
+  the stack made to look like a fresh project (`local-fresh.sh`), `db push --remote=<url> --yes` applies all 19
+  migrations (2 institutions, 36 fee amounts, no grants to `anon`); the CLI asks only for remote targets, so the
+  prompt itself shows only on a runner. The first real check is the next apply on production.
+
 ### M9b Go-live: branch `claude/m9b-go-live`
 
 - **Asked** (18 Nov 2026): start M9b from a new branch following `docs/workflow.md`: a first commit with the M9a
@@ -94,6 +103,18 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   - Round 2 on `253b811`, one finding (P2): Storage removes at most 1,000 objects per call, so a backlog of more than
     1,000 expired rejections would fail every run. Fixed: the purge works 1,000 forms at a time, oldest first
     (integration: three forms with batch 2 → removals of 2 and 1, all purged; without the limit the test fails).
+- **Review** (Codex, continued): round 3 on `aeeac71`: clean ("Didn't find any major issues", 09:06 UTC). CI `check`
+  and `e2e` green on `aeeac71`. The thread asking the owner to read the two workflows stayed open until they had.
+- **Approved**: the owner said "it is approved" once Codex had reviewed the workflows; the session added `approved`
+  and resolved the last thread at 09:23 UTC on 18 Nov.
+- **Merged**: 18 Nov 2026, 09:23 UTC, by Auto-merge as `a025b15` (merge commit).
+- **After merge**: CI on `main` for `a025b15` green (`check` and `e2e`; run 44275524862); `main-guard` skipped; no
+  "Direct push to main" issue. Vercel built the production deployment of `a025b15` (no env vars yet: B5).
+- **Part B, B3–B4** (18 Nov, the owner's go-ahead for each run): the owner added `SUPABASE_DB_URL`. Dry run 1 (run
+  44290941218) stopped in the preflight: the database refused the secret's password; nothing reached the database.
+  The owner corrected the secret. Dry run 2 (run 44294979082): preflight ok (empty database), 19 migrations listed.
+  Apply (run 44295228358, owner: "apply") refused by the CLI: a remote push asks for confirmation, which a runner
+  cannot give; nothing was changed. Fixed on branch `claude/m9b-db-push-yes` (`--yes`; below).
 
 ### M9 Students and status, carry-over, hardening, go-live: branch `claude/elegant-hamilton-8pu5f6`
 

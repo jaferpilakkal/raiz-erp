@@ -3,7 +3,7 @@
 _Last updated: 18 Nov 2026. Keep this file short; it is read at the start of every session._
 
 ## Phase
-Phase 1 (Admission Portal). **M0–M8, M9a and the remote-work setup (#7) merged; M9b Go-live in progress.**
+Phase 1 (Admission Portal). **M0–M8, M9a, M9b part A and the remote-work setup (#7) merged; M9b part B (go-live) in progress.**
 
 ## Done
 - Wireframe v1.0 final (11 Nov 2026), client-agreed decision log on screen 13.
@@ -89,13 +89,16 @@ Phase 1 (Admission Portal). **M0–M8, M9a and the remote-work setup (#7) merged
   ms. Verified: 292 unit, 195 integration, 30 e2e; Codex clean in round 2. Merged as
   [jaferpilakkal/raiz-erp#13](https://github.com/jaferpilakkal/raiz-erp/pull/13) (merge commit `7f80a7c`); CI on
   `main` green. Details in the roadmap "M9a" note and the journal.
+- **M9b part A, go-live workflows and runbooks** (18 Nov 2026, a cloud session): `db-push` and the daily encrypted
+  backup to R2 with retention, the restore script and drill, production masters by migration, "Set your password" and
+  "Forgot password?", runbooks for go-live, UAT and restore. Verified: 311 unit, 200 integration, 33 e2e; Codex clean
+  in round 3. Merged as [jaferpilakkal/raiz-erp#14](https://github.com/jaferpilakkal/raiz-erp/pull/14) (merge commit
+  `a025b15`); CI on `main` green. Details in the roadmap "M9b part A" note and the journal.
 
 ## In progress
-- **M9b Go-live**, branch `claude/m9b-go-live`, plan `docs/plans/M9.md` § M9b (part A: workflows and runbooks in a
-  PR; part B: steps on the client's accounts after it merges, each asked first). Task 0 done; the owner's five
-  decisions are in the plan (free plans, client accounts, Google Workspace SMTP, daily R2 backup, masters by
-  migration, retention built). Tasks 0–8 done (incl. 6b, the set-password and forgot-password pages). Next: task 9, the PR "M9b: go-live workflows
-  and runbooks" and the Codex loop.
+- **M9b Go-live, part B** (`docs/runbooks/go-live.md`): part A merged (PR #14, `a025b15`). B3 done (`SUPABASE_DB_URL`);
+  B4's apply was refused by the CLI without `--yes`: the fix is on branch `claude/m9b-db-push-yes` (its own PR). Next:
+  merge it, apply on production, then B5 (Vercel env vars, Production only) and a redeploy.
 
 ## Next
 1. M9b part A (tasks 1–10), then part B (B1–B12) with the owner.

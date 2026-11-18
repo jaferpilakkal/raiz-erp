@@ -49,7 +49,9 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   `purge-rejected.ts` run after each backup; integration 4 tests; three hand mutations (age check, audit delete, the
   trigger's table list) each fail one. `ef501e0` task 4. Task 5: migration `m9b_masters` (the seed's masters
   moved out, same ids; licence and address left for the client); 199 integration after a reset; one figure changed
-  in the migration fails 3 masters tests.
+  in the migration fails 3 masters tests. `209aa13` task 5. Task 6: runbooks for go-live, UAT and restore;
+  architecture §4, §10–12. Found: no set-password page for invited staff and no "forgot password" page (go-live B10
+  blocked); put to the owner.
 
 ### M9 Students and status, carry-over, hardening, go-live: branch `claude/elegant-hamilton-8pu5f6`
 

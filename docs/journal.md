@@ -18,6 +18,21 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### M9b Go-live: branch `claude/m9b-go-live`
+
+- **Asked** (18 Nov 2026): start M9b from a new branch following `docs/workflow.md`: a first commit with the M9a
+  post-merge records and the full M9b plan (repo work in a PR, account steps one at a time, each asked first), then
+  the open decisions to the owner, each with a recommendation, and stop.
+- **Branch**: `claude/m9b-go-live`, cut from `main` at `7f80a7c` after CI on `main` for it was green (run
+  44232896472: `check` and `e2e`; `main-guard` skipped) and no "Direct push to main" issue was open.
+- **Plan** (18 Nov): `docs/plans/M9.md` § M9b, from roadmap § M9b, architecture §10–12, ADR-010, requirements §6 Q10
+  and Q20, and the M5 and M9a hand-overs. Part A (repo, one PR): `db-push` workflow (dispatch on `main`, `confirm` =
+  project ref, dry run unless `apply`), weekly encrypted `pg_dump` + bucket mirror, a local restore drill, the
+  retention job if decided, the production masters as decided, runbooks for go-live, UAT (with carry-over) and
+  restore. Part B (the client's accounts, after the merge): B1–B12, each asked first. Five questions to the owner:
+  plans and billing, SMTP, the backup bucket, the production masters, retention (Q10, Q20).
+- **Commits**: task 0, the M9a post-merge records, the status, the plan and this entry.
+
 ### M9 Students and status, carry-over, hardening, go-live: branch `claude/elegant-hamilton-8pu5f6`
 
 - **Asked** (18 Nov 2026): start M9 from a new branch following `docs/workflow.md`, with a first commit for the M8
@@ -113,6 +128,12 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
     version pointed at the new student; a save would write one child's details onto another. Confirmed: an e2e step
     (unlock, type, open another student, expect every section locked) failed on `650e5cf`. Fixed by keying the opened
     record on the enrolment id, so another student remounts it; the step passes.
+  - Round 2 on `8776fff`: clean ("Didn't find any major issues", 01:58 UTC). The round 1 thread was answered and
+    resolved. CI `check` and `e2e` green on `8776fff` (and on `650e5cf` before it).
+- **Approved**: the owner said "Approved"; the session added `approved` at 03:47 UTC on 18 Nov.
+- **Merged**: 18 Nov 2026, 03:47 UTC, by Auto-merge as `7f80a7c` (merge commit).
+- **After merge**: CI on `main` for `7f80a7c` green (`check` and `e2e`; run 44232896472, started by Auto-merge);
+  `main-guard` skipped; no "Direct push to main" issue.
 
 ### M8 ID card and OT card, generated on allocation: branch `claude/great-gauss-t1apje`
 

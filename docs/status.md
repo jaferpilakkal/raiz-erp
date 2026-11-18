@@ -3,7 +3,7 @@
 _Last updated: 18 Nov 2026. Keep this file short; it is read at the start of every session._
 
 ## Phase
-Phase 1 (Admission Portal). **M0–M8 and the remote-work setup (#7) merged; M9a Students and status in progress.**
+Phase 1 (Admission Portal). **M0–M8, M9a and the remote-work setup (#7) merged; M9b Go-live in progress.**
 
 ## Done
 - Wireframe v1.0 final (11 Nov 2026), client-agreed decision log on screen 13.
@@ -82,15 +82,22 @@ Phase 1 (Admission Portal). **M0–M8 and the remote-work setup (#7) merged; M9a
   and 375 px; Codex clean in round 1. Merged as [jaferpilakkal/raiz-erp#12](https://github.com/jaferpilakkal/raiz-erp/pull/12)
   (merge commit `ca150a4`); CI on `main` green. Details in the roadmap "M8" note and the journal.
 
+- **M9a Students and status, carry-over** (18 Nov 2026, a cloud session): screen 12 at `/students` (year, filters,
+  fee with the discount hint, Export audited as `students_csv`), Change status (Approved → Withdrawn; Enrolled →
+  Completed · Withdrawn, reason and effective date kept), the student record behind the switch with its photo
+  (documents get a new version where they print a change), carry-over by manual entry, lists at 1,000 forms in 12–50
+  ms. Verified: 292 unit, 195 integration, 30 e2e; Codex clean in round 2. Merged as
+  [jaferpilakkal/raiz-erp#13](https://github.com/jaferpilakkal/raiz-erp/pull/13) (merge commit `7f80a7c`); CI on
+  `main` green. Details in the roadmap "M9a" note and the journal.
+
 ## In progress
-- **M9a Students and status, carry-over**, branch `claude/elegant-hamilton-8pu5f6`, plan `docs/plans/M9.md`. Owner
-  decisions (18 Nov): M9 split into M9a and M9b; Alumni comes with promotion (deferred); production plans decided at
-  M9b. Tasks 0–9 done. Next: task 10, the PR "M9a: students and status, carry-over" and the Codex loop.
+- **M9b Go-live**, branch `claude/m9b-go-live`, plan `docs/plans/M9.md` § M9b (part A: workflows and runbooks in a
+  PR; part B: steps on the client's accounts after it merges, each asked first). Task 0 done; waiting on the owner's
+  five decisions (plan § "Owner decisions"). Next: task 1, the `db-push` workflow.
 
 ## Next
-1. M9a Students and status, carry-over (tasks 1–11 of `docs/plans/M9.md`).
-2. M9b Go-live on the client's accounts (outline in the plan): needs pending decision 2. The production fee structure
-   (masters screens or a one-off data migration) is decided there; `supabase/seed.sql` is local only.
+1. M9b part A (tasks 1–10), then part B (B1–B12) with the owner.
+2. Fee collection (the next portal), after go-live.
 
 ## Decisions pending from the user
 1. **Supabase housekeeping (dashboard only).** Delete the paused Sydney project `rnnndjssawuvvqotqgte` ("Raiz ERP
@@ -98,7 +105,7 @@ Phase 1 (Admission Portal). **M0–M8 and the remote-work setup (#7) merged; M9a
    The free tier allows two active projects per account owner, so the paused one must go before any further project
    (e.g. staging) can be created. Separately: the prototype project `cbtmudxrfhymrbzdzpag` still has RLS disabled on
    19 tables; enable RLS on it or pause it. (ADR-010)
-2. **Production plans and cost** (asked again at M9b, the owner's choice of 18 Nov): Supabase Pro (about USD 25/month: daily backups, no
+2. **Production plans and cost** (asked at M9b task 0, 18 Nov): Supabase Pro (about USD 25/month: daily backups, no
    pausing), Vercel Pro (about USD 20/month; the Hobby plan forbids commercial use) and GitHub Pro (about USD 4/month:
    a ruleset that stops pushes to `main`, which today are only reported, ADR-016). Alternative: a small VPS with
    Coolify (about USD 5–10/month, more ops). (ADR-010)

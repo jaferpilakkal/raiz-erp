@@ -72,7 +72,17 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
     (9) A comment on why the storage mirror has its own client. Not changed: (8) the link is consumed on GET, so a
     mail scanner could use it up first; recorded as a shortcut in the route, to be tested with the client's mail at
     B2. Drill again after the fixes: counts equal, a second restore refused, a half-restored target refused. 199
-    integration; e2e `passwords` and `login` 8/8 after a restart with the new auth config.
+    integration; e2e `passwords` and `login` 8/8 after a restart with the new auth config. `65888d9`.
+  - `/security-review` on `65888d9`: nothing at confidence 8 or more. Checked: `/auth/confirm` validates the link
+    with zod, checks the token server-side and redirects only to fixed paths; the password actions validate, need a
+    session (set) or answer the same for any email (forgot) and log no address; the audit log's delete exception is
+    limited to the purge's transaction and four tables, and the API roles hold no grant on it; the workflows run only
+    on dispatch or schedule with read-only permissions and print no secret; the restore re-applies the revokes and
+    checks them. Below the bar: a link consumed on GET can be used up by a mail scanner (a failed link, no access).
+- **Verified** (18 Nov, on `65888d9`): `pnpm db:reset` clean, `pnpm db:generate` no change, lint, the "no edit" sweep
+  and typecheck clean; 311 unit, 199 integration, 33 e2e (all specs, after a second reset; the local wrapper config
+  for the cloud's Chromium). "Set your password" and "Forgot password" at desktop and 375 px without overflow;
+  screenshots on `pr-assets` under `m9b/` (`2750b18`).
 
 ### M9 Students and status, carry-over, hardening, go-live: branch `claude/elegant-hamilton-8pu5f6`
 

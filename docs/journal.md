@@ -32,6 +32,9 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 - **Not done, owner's call**: auto-posting `@codex review` on pushes and a one-click owner acknowledgement for
   `.github/` changes (they change the review gate). The `approved` label and `@codex review` comments were
   deliberately not allow-listed: the label is the owner's approval gate.
+- **Review round 1** (Codex, 18 Nov): P1 owner-review callout for `smoke.yml` and the hook (owner reviewed, said so in
+  chat); P1 no test for the build-time env check, fixed with `scripts/__tests__/next-config-env.test.ts` (fails when
+  the check is removed).
 - **Needs the owner**: this PR changes `.github/workflows/smoke.yml` (new) and `.githooks/pre-commit`; please read both.
 
 ### Production fix: Vercel framework preset and Supabase key names, branch `claude/supabase-new-key-names`

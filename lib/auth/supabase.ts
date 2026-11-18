@@ -6,7 +6,7 @@ import { env } from "@/lib/env";
 /** Cookie-bound client for the signed-in staff member (anon key; server only). */
 export async function supabaseServer() {
   const store = await cookies();
-  return createServerClient(env().SUPABASE_URL, env().SUPABASE_ANON_KEY, {
+  return createServerClient(env().SUPABASE_URL, env().SUPABASE_PUBLISHABLE_KEY, {
     cookies: {
       getAll: () => store.getAll(),
       setAll: (list) => {
@@ -22,7 +22,7 @@ export async function supabaseServer() {
 
 /** Service-role client for admin calls (invite, ban). Never import from client code. */
 export function supabaseAdmin() {
-  return createClient(env().SUPABASE_URL, env().SUPABASE_SERVICE_ROLE_KEY, {
+  return createClient(env().SUPABASE_URL, env().SUPABASE_SECRET_KEY, {
     auth: { autoRefreshToken: false, persistSession: false },
   });
 }

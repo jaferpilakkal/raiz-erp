@@ -18,6 +18,19 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### Production fix: Vercel framework preset and Supabase key names, branch `claude/supabase-new-key-names`
+
+- **Asked** (18 Nov 2026): the Vercel app was not working.
+- **Found**: every URL returned Vercel's `NOT_FOUND` because the project's Framework Preset was empty (builds were
+  READY). After setting it to Next.js and redeploying (`dpl_EFUce8uCcActyxfGq26dRueZsQ1f`), pages returned 500:
+  `Invalid environment: SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY`. Production already held the new-style keys
+  under `SUPABASE_PUBLISHABLE_KEY` and `SUPABASE_SECRET_KEY` (legacy keys retire soon).
+- **Change** (owner-approved): renamed the two variables to `SUPABASE_PUBLISHABLE_KEY` / `SUPABASE_SECRET_KEY` in
+  `lib/env.ts`, `lib/auth/supabase.ts`, `proxy.ts`, tests, `.env.example`, CI and `docs/architecture.md`. Values are
+  passed to supabase-js as plain strings, so no logic changed. Local `.env.local` renamed to match.
+- **Verified**: typecheck, lint, unit tests (100% coverage). Not run: integration and e2e (need local Supabase).
+- **After merge**: redeploy production and check `/apply` loads.
+
 ### db-push `--yes`: branch `claude/m9b-db-push-yes`
 
 - **Asked** (18 Nov 2026): the owner said "apply" after reading the dry run; the CLI refused without `--yes`.

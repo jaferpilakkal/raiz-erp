@@ -47,7 +47,9 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   dump does not hold: the first restore left `anon` 350 table grants). Integration on the restored database 194/195:
   the one failure is FK firing order (plan, task 3). `a73c330` task 3. Task 4: migration `m9b_retention`, `purgeRejected`,
   `purge-rejected.ts` run after each backup; integration 4 tests; three hand mutations (age check, audit delete, the
-  trigger's table list) each fail one.
+  trigger's table list) each fail one. `ef501e0` task 4. Task 5: migration `m9b_masters` (the seed's masters
+  moved out, same ids; licence and address left for the client); 199 integration after a reset; one figure changed
+  in the migration fails 3 masters tests.
 
 ### M9 Students and status, carry-over, hardening, go-live: branch `claude/elegant-hamilton-8pu5f6`
 

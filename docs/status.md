@@ -94,7 +94,7 @@ Phase 1 (Admission Portal). **M0–M8, M9a and the remote-work setup (#7) merged
 - **M9b Go-live**, branch `claude/m9b-go-live`, plan `docs/plans/M9.md` § M9b (part A: workflows and runbooks in a
   PR; part B: steps on the client's accounts after it merges, each asked first). Task 0 done; the owner's five
   decisions are in the plan (free plans, client accounts, Google Workspace SMTP, daily R2 backup, masters by
-  migration, retention built). Tasks 1–4 done. Next: task 5, the production masters migration.
+  migration, retention built). Tasks 1–5 done. Next: task 6, the runbooks.
 
 ## Next
 1. M9b part A (tasks 1–10), then part B (B1–B12) with the owner.

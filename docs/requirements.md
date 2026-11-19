@@ -258,42 +258,66 @@ Added by engineering (12 Nov 2026):
   approved; Print opens the browser's print dialog for the PDF. Coordinators can download a letter (`document.read`)
   but do not open the review screens. Logo and letterhead: JPEG, PNG or WebP up to 2 MB, stored as PNG up to 2000 px.
 
-## 6. Open questions
+## 6. Questions and answers
+Every question below is answered (the owner, 18 and 19 Nov 2026); each answer sits under its question. None is open.
+
 For the client (ask at the v1.0 review; defaults in brackets are what we build until answered):
 1. Needs info: how does the parent supply what is missing — call/WhatsApp to the office [default], or a resume link
    by email (needs mail sending and tokens)?
+   **Answered (19 Nov 2026):** Office contacts the parent (phone, WhatsApp, or email by hand); no resume link.
 2. Bulk approve: for new admissions the admission number must exist first. Officer sets it on each row during review
    [default: bulk approve only rows whose number is already confirmed], or auto-assign sequentially?
+   **Answered (19 Nov 2026):** Yes: only forms whose number is confirmed.
 3. Admission number format and scope: `RZ-YYYY-NNN` unique across both institutions [default]? Will any year exceed
    999 new admissions (then NNNN)?
+   **Answered (19 Nov 2026):** **Changed.** Each institution gets its own editable admission-number format and
+   starting number in its settings; counters are not shared, and a later institution may use a completely different
+   system. Numbers already given never change. (Built in its own PR.)
 4. Class teacher: a staff name list without logins is enough for Phase 1 [default]?
+   **Answered (19 Nov 2026):** Yes for Phase 1; a teachers' portal later (`docs/deferred-items.md`).
 5. Slice 8 carry-over: students whose letters were already issued from the sheet — the system still generates its own
    letter v1 at approval [default], or should the issued letter be stored as v1?
+   **Answered (19 Nov 2026):** The system makes a new letter v1 for every student.
 6. Parent communication: confirm nothing is emailed or messaged to parents in Phase 1 [default: nothing].
+   **Answered (19 Nov 2026):** Nothing is sent by the system in Phase 1. Later the admission letter should reach
+   parents by email or WhatsApp; decided later (`docs/deferred-items.md`).
 7. Transport at Raiz Global: same zones and prices as Raiz Learning Centre, or none?
+   **Answered (19 Nov 2026):** The same zones and monthly fees as Raiz Learning Centre (migration
+   `20261119125653_raiz_global_transport`).
 8. The March 2026 prototype had an "on vacation" student status. Not in v1.0 — confirm it is not needed.
+   **Answered (19 Nov 2026):** Not needed now (`docs/deferred-items.md`).
 9. Staff sign-in: email + password with reset by email, super admin invites staff [default]. Is MFA wanted?
+   **Answered (19 Nov 2026):** No MFA.
 10. Data retention: rejected applications and their photos purged after 12 months [default proposal]; withdrawn
     students kept.
 11. Term month labels only appear in the yearly fee table ("3 months", "4 months"); confirm no dates are printed.
+   **Answered (19 Nov 2026):** Keep Term 1/2/3 with their month counts; no dates.
 12. KG re-registration tuition: FEE DETAILS says 6,000 (1,800 · 2,400 · 1,800), but the KG quote tab of FEE QUOTATIONS
     shows re-registration as 1,800 · 2,000 · 1,800 = 5,600. Which is right [default: 6,000, the FEE DETAILS figure]?
+   **Answered (19 Nov 2026):** 6,000. Closed.
 
 Raised at the M3 review (13 Nov 2026); the bracketed default is what M3 builds:
 13. Public form limit: 10 accepted forms per connection per 10 minutes [default]. Enough for an open day on the
     school Wi-Fi, or for families sharing a mobile carrier's address?
+   **Answered (19 Nov 2026):** Raise to 50 accepted forms per connection per 10 minutes (ADR-011 amended).
 14. "Emirates ID expired" flag: valid-to before today [default], or before the end of the academic year (the M4
     checks panel)? Should an expired ID block bulk approve?
+   **Answered (19 Nov 2026):** As built: valid-to before today; a warning, it does not block.
 15. "Possible duplicate" (same name + date of birth this year) looks across both institutions and includes rejected
     forms [default]. Acceptable for officers of one institution to see that flag?
+   **Answered (19 Nov 2026):** As built: a warning only; the officer decides whether it is the same child.
 16. Required on the form: student email and mobile, one parent's name [default]; Emirates ID and photo optional
     [default], although the letter and ID card print the photo. Date of birth on or after 1 Jan 2000 [default].
+   **Answered (19 Nov 2026):** As built.
 17. Drop / pickup point: a place, defaulting to the villa [default, free text], or the service type the wireframe
     shows ("Drop and pick up")? Country of school and curriculum: free text [default] or fixed lists ("UAE / Other",
     "CBSE / Other" as drawn)?
+   **Answered (19 Nov 2026):** As built (free text).
 18. Phone numbers must start with a country code [default]. Accept local "05…" numbers and assume +971?
+   **Answered (19 Nov 2026):** As built (a country code is required).
 19. Dashboard: "This intake" and the per-institution counts leave out rejected forms; the All tab includes them
     [default]. The wireframe's figures add up as if all three counted every form.
+   **Answered (19 Nov 2026):** As built.
 20. Retention (Q10): the audit log keeps a full copy of every application for good, so purging rejected
     applications after 12 months would leave their details there. Purge the audit copies too, or keep them?
     **Answered by the owner (18 Nov 2026, M9b):** purge rejected applications 12 months after rejection, with
@@ -303,6 +327,7 @@ Raised at M4 (14 Nov 2026):
 21. Sibling verdict: "Verified: apply 10%" is refused unless the chosen sibling is an active student and older than
     the child [default, data-model §6]. The wireframe says "checked by hand at approval": should the office be able
     to record Verified anyway (a warning instead of a refusal)?
+   **Answered (19 Nov 2026):** As built: refused unless the sibling is older and active.
 
 For the user (engineering): see `docs/status.md` → Decisions pending.
 

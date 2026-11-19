@@ -1,5 +1,9 @@
 import { defineConfig } from "@playwright/test";
 
+// every spec may reach the local database or the admin API (DATABASE_URL, SUPABASE_*): load .env.local once, here,
+// rather than rely on whichever spec happens to load it first (Codex, PR #25)
+process.loadEnvFile(".env.local");
+
 // e2e has its own port, so a local run never reuses (and tests) the owner's `pnpm dev` on 3000
 const port = 3100;
 

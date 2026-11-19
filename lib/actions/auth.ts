@@ -2,6 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/auth";
+import { loadAuthUser } from "@/lib/auth/profile";
 import { supabaseServer } from "@/lib/auth/supabase";
 import { authorize } from "@/lib/authz";
 import { forgotPasswordInput, inviteInput, loginInput, setPasswordInput } from "@/lib/validators/auth";
@@ -14,8 +15,17 @@ export type ActionResult =
 export async function loginAction(_prev: ActionResult | undefined, form: FormData): Promise<ActionResult> {
   const parsed = loginInput.safeParse({ email: form.get("email"), password: form.get("password") });
   if (!parsed.success) return { ok: false, error: { code: "invalid", message: "Enter your email and password." } };
-  const { error } = await (await supabaseServer()).auth.signInWithPassword(parsed.data);
+  const supabase = await supabaseServer();
+  const { data, error } = await supabase.auth.signInWithPassword(parsed.data);
   if (error) return { ok: false, error: { code: "credentials", message: "Email or password is incorrect." } };
+  // a sign-in account without an active staff profile would only bounce back here from /dashboard, with no reason
+  if (!(await loadAuthUser(data.user.id))) {
+    await supabase.auth.signOut();
+    return {
+      ok: false,
+      error: { code: "no_access", message: "This account has no access to Raiz ERP yet. Ask your super admin." },
+    };
+  }
   redirect("/dashboard");
 }
 

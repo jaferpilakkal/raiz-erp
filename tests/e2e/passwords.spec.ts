@@ -5,7 +5,6 @@ import { PASSWORD, RUN } from "./helpers";
 
 // Invite and reset links (M9b): the token comes from the admin API's generateLink, the same token the email carries,
 // so no mail server is needed. Fictional users only.
-process.loadEnvFile(".env.local");
 const admin = createClient(process.env.SUPABASE_URL!, process.env.SUPABASE_SECRET_KEY!, {
   auth: { persistSession: false, autoRefreshToken: false },
 });
@@ -96,4 +95,20 @@ test("a malformed link and an unknown token go to Forgot password; set-password 
   await expect(page.getByText("expired or was already used")).toBeVisible();
   await page.goto("/set-password");
   await expect(page).toHaveURL(/\/login/);
+});
+
+test("an account with no staff profile is told so, and is not left signed in", async ({ page }) => {
+  // made on Supabase's Authentication page only, as the owner first did on production: no role, no institutions
+  const email = `noprofile-${RUN}@raiz.test`;
+  const { data, error } = await admin.auth.admin.createUser({ email, password: PASSWORD, email_confirm: true });
+  expect(error).toBeNull();
+  try {
+    await signInWith(page, email, PASSWORD);
+    await expect(page.getByRole("alert").filter({ hasText: "no access to Raiz ERP yet" })).toBeVisible();
+    await expect(page).toHaveURL(/\/login/);
+    await page.goto("/dashboard");
+    await expect(page).toHaveURL(/\/login/); // signed out again, so no session is left behind
+  } finally {
+    await admin.auth.admin.deleteUser(data.user!.id);
+  }
 });

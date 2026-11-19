@@ -6,6 +6,7 @@ import { revalidatePath } from "next/cache";
 import { newReference } from "@/lib/applications/reference";
 import { requireUser } from "@/lib/auth";
 import { authorize } from "@/lib/authz";
+import { PUBLIC_FORM_LIMIT } from "@/lib/applications/form-limit";
 import { rateLimit } from "@/lib/db/rate-limit";
 import { applicationInput } from "@/lib/validators/application";
 import { formToObject } from "@/lib/validators/masters";
@@ -13,9 +14,6 @@ import { submitApplication } from "@/lib/workflows/applications";
 
 export type SubmitState =
   undefined | { nonce: number; message: string; fields: Record<string, string>; values: Record<string, string> };
-
-const PUBLIC_MAX = 10; // accepted forms per address …
-const PUBLIC_WINDOW = 600; // … per 10 minutes (ADR-011)
 
 const photoOf = (form: FormData) => {
   const f = form.get("photo");
@@ -57,7 +55,7 @@ async function guarded(source: "public_form" | "manual", form: FormData): Promis
     const auth = authorize(user, "application.review", { institutionId: parsed.data.institutionId });
     if (!auth.ok) return fail(form, "You cannot enter forms for that institution.");
     actorId = user.id;
-  } else if (!(await rateLimit("apply", await clientIp(), PUBLIC_MAX, PUBLIC_WINDOW))) {
+  } else if (!(await rateLimit("apply", await clientIp(), PUBLIC_FORM_LIMIT.max, PUBLIC_FORM_LIMIT.windowSeconds))) {
     // counted only once the form is valid, so a parent correcting mistakes does not use up the allowance
     return fail(form, "Too many submissions from your connection. Please wait a few minutes and try again.");
   }

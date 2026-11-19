@@ -3,7 +3,7 @@
 These came up while designing Phase 1 (the Admission Portal) and were agreed to be **out of Phase 1**.
 None of them are in the Phase 1 wireframe. Pick them up with the portal they belong to.
 
-Last updated: 18 Nov 2026 (Alumni moves to promotion)
+Last updated: 19 Nov 2026 (teachers' portal, letter to parents, on-vacation status)
 
 ---
 
@@ -44,6 +44,12 @@ Phase 1 already prepares for this by keeping **Student** (the person, admission 
 **Enrolment** (one academic year: grade, division, fee plan, status).
 
 ## Other portals
+
+- **Teachers' portal.** Class teachers sign in (Phase 1 keeps them as a name list without logins; owner, 19 Nov 2026,
+  requirements §6 Q4).
+- **The admission letter sent to parents** by email or WhatsApp. The owner wants it, to be decided later; Phase 1 sends
+  nothing (19 Nov 2026, Q6).
+- **An "on vacation" student status** (the March 2026 prototype had one). Not now (19 Nov 2026, Q8).
 
 Teacher, transportation coordination, bus/van, parent, store, accounts and HR portals are listed in the
 client document (`initial client doc.pdf`) and follow after Phase 1.

@@ -1,6 +1,6 @@
 # Status
 
-_Last updated: 19 Nov 2026 (design system merged). Keep this file short; it is read at the start of every session._
+_Last updated: 19 Nov 2026 (owner's answers, PR #19 merged). Keep this file short; it is read at the start of every session._
 
 ## Phase
 Phase 1 (Admission Portal). **M0–M8, M9a, M9b part A and the remote-work setup (#7) merged; M9b part B (go-live) and a UI and design pass before UAT in progress.**
@@ -8,8 +8,8 @@ Phase 1 (Admission Portal). **M0–M8, M9a, M9b part A and the remote-work setup
 ## Done
 - **Workflow speed-ups** (18–19 Nov 2026, PR #19, branch `claude/dev-workflow-speedups`): smoke test after deploy,
   build-time env check, env-names guard, lighter pre-commit, tests at 4 workers and 60 s, `pnpm branch`. The owner
-  read the workflow and hook changes; brought up to date with `main` and merging on the owner's "Update and merge"
-  (19 Nov).
+  read the workflow and hook changes; brought up to date with `main` on the owner's "Update and merge" and merged by
+  Auto-merge as `f0e78b7` (19 Nov).
 - **Production fix** (18 Nov 2026): Vercel Framework Preset set to Next.js (was empty, caused 404 on every URL); env
   vars renamed to `SUPABASE_PUBLISHABLE_KEY` / `SUPABASE_SECRET_KEY` to use the new Supabase keys. Merged as PR #17
   (`902284d`). The live address is `https://raiz-erp-six.vercel.app` (not `raiz-erp.vercel.app`, which is another
@@ -138,36 +138,31 @@ Phase 1 (Admission Portal). **M0–M8, M9a, M9b part A and the remote-work setup
 - **M9b Go-live, part B** (`docs/runbooks/go-live.md`): part A (PR #14), the `--yes` fix (PR #15), the key rename
   (PR #17) and the B10 script (PR #20) are merged. B3: only `SUPABASE_DB_URL` is set so far. B4: applied on 18 Nov
   (run 44297230424, all 19 migrations, masters included; the next run said "up to date"); the advisors are still to
-  read. B10: the three test accounts exist on production and **must be deleted in Authentication → Users before
-  go-live**; the client's real super admin is still to do. Next: B2 (Auth settings, then Workspace SMTP when the
+  read. B10: the owner deleted the three test accounts (19 Nov) and made users on Supabase's Authentication page
+  only, which the app cannot use (no profile; the login now says so). Decided: only the super admin is made by
+  `create-staff` (a helper in the owner's Terminal tab); the super admin creates everyone else (invites need SMTP,
+  B2). **Test data entered on production is wiped before go-live** (a reviewed script, the owner's OK at the time). Next: B2 (Auth settings, then Workspace SMTP when the
   client has it), B5 (the client's domain; today's address works), B6 Sentry, B7 backups, B8 masters entered (licence,
   address, logo, letterhead).
 
 ## Next
-1. UI and design: the screen groups (parent form and sign-in, dashboard and submissions, review and fees, divisions
+1. The owner's answers (19 Nov, requirements §6): branch `claude/owner-answers` (form limit 50, a "no access yet"
+   login message, Raiz Global transport zones, the answers recorded); then per-institution admission-number format
+   and starting number (its own PR); then the production test-data wipe script.
+2. UI and design: the screen groups (parent form and sign-in, dashboard and submissions, review and fees, divisions
    and cards, students, masters), then the PDFs.
-2. M9b part B (B1–B12) with the owner; UAT after the redesign.
-3. Fee collection (the next portal), after go-live.
+3. M9b part B (B1–B12) with the owner; UAT after the redesign.
+4. Fee collection (the next portal), after go-live.
 
 ## Decisions pending from the user
-1. **Supabase housekeeping (dashboard only).** Delete the paused Sydney project `rnnndjssawuvvqotqgte` ("Raiz ERP
-   Project"); optionally rename "Raiz ERP Production" afterwards (then update CLAUDE.md, ADR-010 and this file).
-   The free tier allows two active projects per account owner, so the paused one must go before any further project
-   (e.g. staging) can be created. Separately: the prototype project `cbtmudxrfhymrbzdzpag` still has RLS disabled on
-   19 tables; enable RLS on it or pause it. (ADR-010)
-2. **Production plans: decided 18 Nov 2026** (M9b): free tiers on the client's accounts, risk accepted by the owner
-   (plan § M9b "Owner decisions"). Still open: the client to take Google Workspace for SMTP (B2 waits on it).
-3. **Client questions** in `docs/requirements.md` → section 6, plus the new assumption there that officers (not
-   coordinators) change enrolment status. New: Q12, KG re-registration tuition (sheet tabs disagree: 6,000 vs
-   5,600; we seed 6,000). New from the M3 review: Q13–Q20 (form rate limit, "expired" Emirates ID, cross-institution
-   duplicate flag, required fields, pickup point / country / curriculum lists, local phone numbers, counters and
-   rejected forms, audit copies vs retention). None blocks M4; the bracketed defaults are built. New from M4: Q21 (is "Verified" refused, or only warned, when
-   the sibling is not older and active?).
-4. **Cloud environment** (from the post-merge check on #7): start cloud sessions with the environment `raiz-erp`
-   selected (the check ran in Default, where context7 cannot connect), and set `raiz-erp` to Limited plus the three
-   domains in `docs/workflow.md` §10 (it is Unrestricted today). Recommended: both, in the claude.ai/code settings.
-5. **Old OneDrive folder** (`Desktop\Projects\RAIZ ERP PROJECT`): keep only the client PDF and wireframe copies, or
-   retire it. The GitHub repo is now the source of truth.
+1. **Google Workspace for SMTP** (client): B2 and the super admin's invites wait on it. Production plans are decided
+   (18 Nov 2026: free tiers on the client's accounts, risk accepted).
+2. **Cloud environment** (from the post-merge check on #7): start cloud sessions with the environment `raiz-erp`
+   selected, and set `raiz-erp` to Limited plus the three domains in `docs/workflow.md` §10. Recommended, in the
+   claude.ai/code settings.
+
+Closed on 19 Nov 2026: every client question in `docs/requirements.md` §6 is answered there; the paused Sydney
+Supabase project is deleted; the old prototype project and the OneDrive folder are the owner's own business.
 
 ## How to update this file
 Replace, do not append. Done: a few lines per milestone. In progress: what is literally mid-flight, with the branch

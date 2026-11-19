@@ -1,5 +1,8 @@
 import { expect, test, type Page } from "@playwright/test";
+import { createHash } from "node:crypto";
+import postgres from "postgres";
 import sharp from "sharp";
+import { PUBLIC_FORM_LIMIT } from "../../lib/applications/form-limit";
 import { fillForm, signIn, signOut } from "./helpers";
 
 // Fictional local seed users (supabase/seed.sql), helpers in ./helpers. Run after `pnpm db:reset`.
@@ -147,22 +150,23 @@ test.describe("abuse protection", () => {
 test.describe("burst", () => {
   test.use({ extraHTTPHeaders: { "x-forwarded-for": ip(10) } });
 
-  test("the public form stops one address after ten submissions in ten minutes", async ({ page }) => {
-    let refused = 0;
-    let accepted = 0;
-    for (let i = 0; i < 13; i++) {
+  test("the public form stops one address after the limit in ten minutes", async ({ page }) => {
+    // start this address one form short of the limit, rather than send 50 forms (same key as lib/db/rate-limit.ts)
+    const key = `apply:${createHash("sha256").update(ip(10)).digest("hex").slice(0, 32)}`;
+    const sql = postgres(process.env.DATABASE_URL!);
+    await sql`insert into rate_limit (key, window_start, hits) values (${key}, now(), ${PUBLIC_FORM_LIMIT.max - 1})
+              on conflict (key) do update set window_start = now(), hits = excluded.hits`;
+    await sql.end();
+    const results: string[] = [];
+    for (let i = 0; i < 2; i++) {
       await page.goto("/apply");
       await fillForm(page, nextName("Burst"), "Raiz Global");
       await page.getByRole("button", { name: "Submit admission form" }).click();
       await expect(page.getByTestId("reference").or(page.getByTestId("form-error"))).toBeVisible();
-      if (await page.getByTestId("reference").isVisible()) accepted++;
-      else {
-        await expect(page.getByTestId("form-error")).toContainText("Too many submissions");
-        refused++;
-      }
+      results.push((await page.getByTestId("reference").isVisible()) ? "accepted" : "refused");
     }
-    expect(accepted).toBe(10);
-    expect(refused).toBe(3);
+    expect(results).toEqual(["accepted", "refused"]); // the 50th is taken, the 51st refused
+    await expect(page.getByTestId("form-error")).toContainText("Too many submissions");
   });
 });
 

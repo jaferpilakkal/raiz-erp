@@ -18,6 +18,34 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### The owner's answers (19 Nov 2026): branch `claude/owner-answers`
+
+- **Asked** (19 Nov 2026): the owner wanted to test production now and answered every open question at once ("don't
+  make me answer these questions again"); then "Start now" on the changes they bring.
+- **Branch**: `claude/owner-answers`, a new worktree from `origin/main` at `f0e78b7` (PR #19).
+- **Change**: the answers under each question in `docs/requirements.md` §6 (the section renamed "Questions and
+  answers"); ADR-011 amended (50 forms per 10 minutes, `lib/applications/form-limit.ts`); the burst e2e test starts
+  the counter one short of the limit in `rate_limit` instead of sending 50 forms; the login tells an account with no
+  staff profile "This account has no access to Raiz ERP yet" and signs it out (before, `/dashboard` bounced it back to
+  `/login` with no word, which is what the owner's Authentication-page users met); Raiz Global gets Raiz Learning
+  Centre's transport zones (migration `20261119125653_raiz_global_transport`, `on conflict do nothing`);
+  `docs/deferred-items.md` (teachers' portal, letter to parents by email or WhatsApp, "on vacation"); status (B10,
+  next steps, pending decisions trimmed). CLAUDE.md is left alone here (any edit to it needs the owner's review).
+- **Production users**: the owner deleted the three test accounts; their new users exist only in Supabase Auth.
+  Decided: only the super admin by `create-staff` (a helper in the owner's Terminal tab, secrets at hidden prompts);
+  the super admin creates the rest.
+- **Verified** (local stack): typecheck; masters integration 25 of 25 (the zone tests now cover both institutions; the
+  "unpriced zone" case makes its own zone); e2e: the limit test (50th accepted, 51st refused) and the new no-profile
+  test pass; "super_admin signs in and signs out" timed out on its first run twice and passed alone with and without
+  the login change (the local super admin's dashboard is very long after a day of test data).
+- **Pre-commit**: the first commit was refused: `new-branch.test.ts` (from #19) timed out in its `beforeAll` at
+  vitest's 10 s hook default while the PC was busy. `vitest.config.ts` now gives hooks the same 60 s as tests.
+- **PR**: [jaferpilakkal/raiz-erp#25](https://github.com/jaferpilakkal/raiz-erp/pull/25), opened 19 Nov 2026. CI
+  `check` and `e2e` green on `7815c8d`.
+- **Review** (Codex) round 1 on `7815c8d`: one P1. The burst test reads `DATABASE_URL`, but only `passwords.spec.ts`
+  loaded `.env.local`; the test passed because that file is collected first. Fixed: `playwright.config.ts` loads
+  `.env.local` once for every spec (the line in `passwords.spec.ts` removed).
+
 ### Development workflow speed-ups, branch `claude/dev-workflow-speedups`
 
 - **Asked** (18 Nov 2026): the production fix took many round trips; find the causes and fix the workflow.
@@ -42,6 +70,8 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 - **Updated** (19 Nov 2026): reviewed again by the session that built the design system (Codex clean on `1093a20`,
   CI green, only `docs/status.md` and `docs/journal.md` conflicting with `main` after #20–#23); the owner said "Update
   and merge". `main` merged into the branch, the two docs resolved, no code changed.
+- **Merged**: Codex clean on `7dc812f`, CI `check` and `e2e` green; label `approved`; merged by Auto-merge on 19 Nov
+  2026, 11:42 UTC, as `f0e78b7`.
 
 ### Design system, direction A: branch `claude/design-system`
 

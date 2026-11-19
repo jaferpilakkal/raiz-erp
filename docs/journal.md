@@ -30,6 +30,15 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 - **Verified**: the YAML parses (js-yaml); a manual run on `main` (44574235105) passed, `/apply` and `/login` 200.
   The `status` trigger can only be seen working after merge (GitHub reads that workflow from `main`): this PR's own
   merge deploys to production and should start it.
+- **PR**: [jaferpilakkal/raiz-erp#27](https://github.com/jaferpilakkal/raiz-erp/pull/27), opened 19 Nov 2026. CI
+  `check` and `e2e` green on `11669a0`. **Approved** 19 Nov 2026 ("Approve #27"; label `approved`).
+- **Review** (Codex) round 1 on `11669a0`: two P2s. (1) No test for the new filter, and the manual run bypasses it.
+  Fixed: the decision moved to `scripts/smoke-trigger.ts` (`isProductionDeploy`, run by `node` like the Codex gate);
+  the workflow keeps a cheap prefilter (Vercel + success) so other statuses start no runner, asks the script, and
+  checks the site only on its `true`; a broken gate fails the step instead of skipping it. Unit tests cover
+  production, a preview, pending, failure, error, another service's status, no branches, the script as the workflow
+  runs it (and with a missing event file) and the workflow's wiring. (2) A `.github/` change needs the owner's
+  review: answered on the thread with the owner's approval.
 
 ### Admission numbers per institution (ADR-019): branch `claude/admission-number-format`
 

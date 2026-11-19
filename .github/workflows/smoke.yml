@@ -8,19 +8,31 @@ on:
   status:
   workflow_dispatch:
 
-permissions: {}
+permissions:
+  contents: read
 
 jobs:
   smoke:
-    if: >-
-      github.event_name == 'workflow_dispatch' ||
-      (github.event.context == 'Vercel' && github.event.state == 'success' &&
-       contains(github.event.branches.*.name, 'main'))
+    # Cheap prefilter so other statuses start no runner; the full decision is scripts/smoke-trigger.ts (tested).
+    if: github.event_name == 'workflow_dispatch' || (github.event.context == 'Vercel' && github.event.state == 'success')
     runs-on: ubuntu-latest
     env:
       PROD_URL: https://raiz-erp-six.vercel.app
     steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: scripts/smoke-trigger.ts
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Is this a production deploy?
+        id: gate
+        run: | # an assignment fails the step if the script fails, so a broken gate is red, never a silent skip
+          run=$(node scripts/smoke-trigger.ts)
+          echo "run=$run" >> "$GITHUB_OUTPUT"
       - name: Public pages return 200
+        if: steps.gate.outputs.run == 'true'
         run: |
           for path in /apply /login; do
             code=000

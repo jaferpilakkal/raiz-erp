@@ -255,6 +255,8 @@ abuse appears. Submissions never create students (ADR-007) so spam costs only ro
 **Decided at M3 (13 Nov 2026).** Rate limit = in-database fixed window (`rate_limit` table, one atomic upsert per request, 10 submissions per address per 10 minutes, key = hash of `x-vercel-forwarded-for`, else the first `x-forwarded-for` hop, else `x-real-ip`, else "unknown"); no WAF dependency, testable. Known limit: up to 2× the cap across a window edge. Honeypot hits get the normal confirmation page with a fake reference and store nothing.
 **Amended at the M3 review.** Only a form that passes validation counts against the limit (a parent correcting mistakes keeps the allowance; invalid posts never reach storage or the photo decoder). The address headers are trusted because Vercel sets them; on any other host a client can send its own, so moving off Vercel (ADR-010's VPS option) must revisit this. The limit (10 per 10 minutes) is pending the client's confirmation (requirements §6 Q13): one school Wi-Fi or a mobile carrier's shared address can put many families behind one address.
 
+**Amended 19 Nov 2026 (the owner, Q13):** 50 accepted forms per connection per 10 minutes, so an open day on the school Wi-Fi or many families on one mobile network never meet it, while a flood is still stopped. The figure lives in `lib/applications/form-limit.ts`.
+
 ---
 
 ## ADR-012 — Repository outside OneDrive; GitHub private; CI on GitHub Actions

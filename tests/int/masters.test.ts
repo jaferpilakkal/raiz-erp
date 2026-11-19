@@ -96,11 +96,12 @@ describe("the engine fed from the database reproduces the FEE QUOTATIONS sheet",
     });
   }
 
-  it("Raiz Learning Centre transport zones: monthly × 10", async () => {
+  it("transport zones, the same at both institutions (owner, 19 Nov 2026): monthly × 10", async () => {
     for (const [name, monthly] of ZONES) {
       const [a] = await db().select().from(area).where(eq(area.name, name));
       const transport = await loadTransport(RLC, YEAR, a.id);
       expect(transport).toEqual({ area: name, monthly });
+      expect(await loadTransport(RZG, YEAR, a.id)).toEqual({ area: name, monthly });
       const structure = await loadFeeStructure(RLC, YEAR, await gradeId("GRADE-7"));
       const plan = computeFeePlan({ structure, admissionType: "re_registration", transport });
       expect(plan.lines.find((l) => l.kind === "transport")?.annual).toBe(monthly * 10);
@@ -113,8 +114,19 @@ describe("the engine fed from the database reproduces the FEE QUOTATIONS sheet",
   });
 
   it("a zone the institution does not price loads as no transport", async () => {
-    const [a] = await db().select().from(area).where(eq(area.name, "Baniyas"));
-    expect(await loadTransport(RZG, YEAR, a.id)).toBeNull();
+    const name = `Raiz Global only ${Date.now()}`;
+    await saveTransport(ADMIN, {
+      institutionId: RZG,
+      academicYearId: YEAR,
+      monthly: {},
+      newArea: { name, monthly: 300 },
+    });
+    const [a] = await db().select().from(area).where(eq(area.name, name));
+    cleanups.push(async () => {
+      await saveTransport(ADMIN, { institutionId: RZG, academicYearId: YEAR, monthly: { [a.id]: null } });
+      await withActor(ADMIN, "cleanup", (tx) => tx.delete(area).where(eq(area.id, a.id)));
+    });
+    expect(await loadTransport(RLC, YEAR, a.id)).toBeNull();
   });
 });
 

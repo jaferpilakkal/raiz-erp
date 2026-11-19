@@ -1,0 +1,980 @@
+[
+ {
+  "name": "01-login",
+  "url": "/login",
+  "vp": "desktop",
+  "status": 200,
+  "file": "01-login-desktop.png",
+  "font": "Poppins, \"Poppins Fallback\", ui-sans-serif, system-ui, sans-serif",
+  "bodyPx": "15px",
+  "sizes": {
+   "14": 29,
+   "15": 7,
+   "24": 75
+  },
+  "smallShare": 0,
+  "lowContrast": [],
+  "height": 900,
+  "width": 1440,
+  "axe": []
+ },
+ {
+  "name": "02-forgot-password",
+  "url": "/forgot-password",
+  "vp": "desktop",
+  "status": 200,
+  "file": "02-forgot-password-desktop.png",
+  "font": "Poppins, \"Poppins Fallback\", ui-sans-serif, system-ui, sans-serif",
+  "bodyPx": "15px",
+  "sizes": {
+   "14": 20,
+   "15": 11,
+   "24": 83
+  },
+  "smallShare": 0,
+  "lowContrast": [],
+  "height": 900,
+  "width": 1440,
+  "axe": []
+ },
+ {
+  "name": "03-set-password",
+  "url": "/set-password",
+  "vp": "desktop",
+  "status": 200,
+  "file": "03-set-password-desktop.png",
+  "font": "Poppins, \"Poppins Fallback\", ui-sans-serif, system-ui, sans-serif",
+  "bodyPx": "15px",
+  "sizes": {
+   "14": 29,
+   "15": 7,
+   "24": 75
+  },
+  "smallShare": 0,
+  "lowContrast": [],
+  "height": 900,
+  "width": 1440,
+  "axe": []
+ },
+ {
+  "name": "04-apply",
+  "url": "/apply",
+  "vp": "desktop",
+  "status": 200,
+  "file": "04-apply-desktop.png",
+  "font": "Poppins, \"Poppins Fallback\", ui-sans-serif, system-ui, sans-serif",
+  "bodyPx": "15px",
+  "sizes": {
+   "14": 715,
+   "15": 41,
+   "16": 177,
+   "30": 23
+  },
+  "smallShare": 0,
+  "lowContrast": [],
+  "height": 2290,
+  "width": 1440,
+  "axe": []
+ },
+ {
+  "name": "10-dashboard",
+  "url": "/dashboard",
+  "vp": "desktop",
+  "status": 200,
+  "file": "10-dashboard-desktop.png",
+  "font": "Poppins, \"Poppins Fallback\", ui-sans-serif, system-ui, sans-serif",
+  "bodyPx": "15px",
+  "sizes": {
+   "13": 259,
+   "14": 807,
+   "15": 15,
+   "20": 11,
+   "24": 4
+  },
+  "smallShare": 24,
+  "lowContrast": [
+   "1.00 14px \"Dashboard\""
+  ],
+  "height": 900,
+  "width": 1440,
+  "axe": []
+ },
+ {
+  "name": "11-submissions",
+  "url": "/submissions",
+  "vp": "desktop",
+  "status": 200,
+  "file": "11-submissions-desktop.png",
+  "font": "Poppins, \"Poppins Fallback\", ui-sans-serif, system-ui, sans-serif",
+  "bodyPx": "15px",
+  "sizes": {
+   "13": 707,
+   "14": 2239,
+   "15": 15,
+   "20": 11
+  },
+  "smallShare": 24,
+  "lowContrast": [
+   "1.00 14px \"Submissions\""
+  ],
+  "height": 2071,
+  "width": 1440,
+  "axe": []
+ },
+ {
+  "name": "12-submissions-new",
+  "url": "/submissions/new",
+  "vp": "desktop",
+  "status": 200,
+  "file": "12-submissions-new-desktop.png",
+  "font": "Poppins, \"Poppins Fallback\", ui-sans-serif, system-ui, sans-serif",
+  "bodyPx": "15px",
+  "sizes": {
+   "13": 13,
+   "14": 865,
+   "15": 22,
+   "16": 165,
+   "20": 12
+  },
+  "smallShare": 1,
+  "lowContrast": [
+   "1.00 14px \"Submissions\""
+  ],
+  "height": 2199,
+  "width": 1440,
+  "axe": []
+ },
+ {
+  "name": "13-review-submitted",
+  "url": "/applications/6d59d98c-16d7-46bc-948c-2c7230b46aaa",
+  "vp": "desktop",
+  "status": 200,
+  "file": "13-review-submitted-desktop.png",
+  "font": "Poppins, \"Poppins Fallback\", ui-sans-serif, system-ui, sans-serif",
+  "bodyPx": "15px",
+  "sizes": {
+   "13": 665,
+   "14": 597,
+   "15": 57,
+   "16": 56,
+   "20": 29
+  },
+  "smallShare": 47,
+  "lowContrast": [
+   "2.40 14px \"Letter\""
+  ],
+  "height": 1120,
+  "width": 1440,
+  "axe": []
+ },
+ {
+  "name": "14-review-rejected",
+  "url": "/applications/e7e98ad2-8c4c-47ac-95e5-152a8d11457f",
+  "vp": "desktop",
+  "status": 200,
+  "file": "14-review-rejected-desktop.png",
+  "font": "Poppins, \"Poppins Fallback\", ui-sans-serif, system-ui, sans-serif",
+  "bodyPx": "15px",
+  "sizes": {
+   "13": 469,
+   "14": 425,
+   "15": 41,
+   "16": 72,
+   "20": 28
+  },
+  "smallShare": 45,
+  "lowContrast": [
+   "2.40 14px \"Letter\""
+  ],
+  "height": 940,
+  "width": 1440,
+  "axe": []
+ },
+ {
+  "name": "15-fees",
+  "url": "/applications/c5264ec2-165a-4632-9949-7fbbcaceb8fa/fees",
+  "vp": "desktop",
+  "status": 200,
+  "file": "15-fees-desktop.png",
+  "font": "Poppins, \"Poppins Fallback\", ui-sans-serif, system-ui, sans-serif",
+  "bodyPx": "15px",
+  "sizes": {
+   "13": 530,
+   "14": 882,
+   "15": 87,
+   "16": 19,
+   "20": 26
+  },
+  "smallShare": 34,
+  "lowContrast": [],
+  "height": 950,
+  "width": 1440,
+  "axe": []
+ },
+ {
+  "name": "16-letter",
+  "url": "/applications/c5264ec2-165a-4632-9949-7fbbcaceb8fa/letter",
+  "vp": "desktop",
+  "status": 200,
+  "file": "16-letter-desktop.png",
+  "font": "Poppins, \"Poppins Fallback\", ui-sans-serif, system-ui, sans-serif",
+  "bodyPx": "15px",
+  "sizes": {
+   "10": 112,
+   "11": 630,
+   "13": 301,
+   "14": 485,
+   "15": 15,
+   "16": 20,
+   "20": 26
+  },
+  "smallShare": 66,
+  "lowContrast": [],
+  "height": 1183,
+  "width": 1440,
+  "axe": []
+ },
+ {
+  "name": "17-activity",
+  "url": "/applications/c5264ec2-165a-4632-9949-7fbbcaceb8fa/activity",
+  "vp": "desktop",
+  "status": 200,
+  "file": "17-activity-desktop.png",
+  "font": "Poppins, \"Poppins Fallback\", ui-sans-serif, system-ui, sans-serif",
+  "bodyPx": "15px",
+  "sizes": {
+   "13": 54,
+   "14": 570,
+   "15": 15,
+   "20": 26
+  },
+  "smallShare": 8,
+  "lowContrast": [],
+  "height": 900,
+  "width": 1440,
+  "axe": []
+ },
+ {
+  "name": "18-divisions",
+  "url": "/divisions",
+  "vp": "desktop",
+  "status": 200,
+  "file": "18-divisions-desktop.png",
+  "font": "Poppins, \"Poppins Fallback\", ui-sans-serif, system-ui, sans-serif",
+  "bodyPx": "15px",
+  "sizes": {
+   "13": 155,
+   "14": 293,
+   "15": 56,
+   "20": 9
+  },
+  "smallShare": 30,
+  "lowContrast": [
+   "1.00 14px \"Divisions\""
+  ],
+  "height": 900,
+  "width": 1440,
+  "axe": []
+ },
+ {
+  "name": "19-cards",
+  "url": "/divisions/8939f840-711c-422e-9327-5d6b75dd7509/cards",
+  "vp": "desktop",
+  "status": 200,
+  "file": "19-cards-desktop.png",
+  "font": "Poppins, \"Poppins Fallback\", ui-sans-serif, system-ui, sans-serif",
+  "bodyPx": "15px",
+  "sizes": {
+   "10": 109,
+   "13": 463,
+   "14": 242,
+   "15": 29,
+   "20": 17
+  },
+  "smallShare": 67,
+  "lowContrast": [
+   "1.00 14px \"Divisions\""
+  ],
+  "height": 900,
+  "width": 1440,
+  "axe": []
+ },
+ {
+  "name": "20-class-list-print",
+  "url": "/print/divisions/8939f840-711c-422e-9327-5d6b75dd7509",
+  "vp": "desktop",
+  "status": 200,
+  "file": "20-class-list-print-desktop.png",
+  "font": "Poppins, \"Poppins Fallback\", ui-sans-serif, system-ui, sans-serif",
+  "bodyPx": "15px",
+  "sizes": {
+   "13": 28,
+   "14": 136,
+   "18": 20
+  },
+  "smallShare": 15,
+  "lowContrast": [],
+  "height": 900,
+  "width": 1440,
+  "axe": []
+ },
+ {
+  "name": "21-students",
+  "url": "/students",
+  "vp": "desktop",
+  "status": 200,
+  "file": "21-students-desktop.png",
+  "font": "Poppins, \"Poppins Fallback\", ui-sans-serif, system-ui, sans-serif",
+  "bodyPx": "15px",
+  "sizes": {
+   "13": 453,
+   "14": 1675,
+   "15": 15,
+   "20": 17
+  },
+  "smallShare": 21,
+  "lowContrast": [
+   "1.00 14px \"Students\""
+  ],
+  "height": 1448,
+  "width": 1440,
+  "axe": []
+ },
+ {
+  "name": "22-masters",
+  "url": "/masters",
+  "vp": "desktop",
+  "status": 200,
+  "file": "22-masters-desktop.png",
+  "font": "Poppins, \"Poppins Fallback\", ui-sans-serif, system-ui, sans-serif",
+  "bodyPx": "15px",
+  "sizes": {
+   "13": 48,
+   "14": 479,
+   "15": 27,
+   "16": 28,
+   "20": 7
+  },
+  "smallShare": 8,
+  "lowContrast": [
+   "1.00 14px \"Masters\""
+  ],
+  "height": 900,
+  "width": 1440,
+  "axe": []
+ },
+ {
+  "name": "23-masters-programs",
+  "url": "/masters/programs",
+  "vp": "desktop",
+  "status": 200,
+  "file": "23-masters-programs-desktop.png",
+  "font": "Poppins, \"Poppins Fallback\", ui-sans-serif, system-ui, sans-serif",
+  "bodyPx": "15px",
+  "sizes": {
+   "13": 32,
+   "14": 293,
+   "15": 15,
+   "16": 17,
+   "20": 7
+  },
+  "smallShare": 9,
+  "lowContrast": [
+   "1.00 14px \"Masters\""
+  ],
+  "height": 900,
+  "width": 1440,
+  "axe": []
+ },
+ {
+  "name": "24-masters-grades",
+  "url": "/masters/grades",
+  "vp": "desktop",
+  "status": 200,
+  "file": "24-masters-grades-desktop.png",
+  "font": "Poppins, \"Poppins Fallback\", ui-sans-serif, system-ui, sans-serif",
+  "bodyPx": "15px",
+  "sizes": {
+   "13": 13,
+   "14": 234,
+   "15": 15,
+   "16": 46,
+   "20": 7
+  },
+  "smallShare": 4,
+  "lowContrast": [
+   "1.00 14px \"Masters\""
+  ],
+  "height": 900,
+  "width": 1440,
+  "axe": []
+ },
+ {
+  "name": "25-masters-years",
+  "url": "/masters/years",
+  "vp": "desktop",
+  "status": 200,
+  "file": "25-masters-years-desktop.png",
+  "font": "Poppins, \"Poppins Fallback\", ui-sans-serif, system-ui, sans-serif",
+  "bodyPx": "15px",
+  "sizes": {
+   "13": 34,
+   "14": 202,
+   "15": 15,
+   "16": 14,
+   "20": 7
+  },
+  "smallShare": 13,
+  "lowContrast": [
+   "1.00 14px \"Masters\""
+  ],
+  "height": 900,
+  "width": 1440,
+  "axe": []
+ },
+ {
+  "name": "26-masters-staff",
+  "url": "/masters/staff",
+  "vp": "desktop",
+  "status": 200,
+  "file": "26-masters-staff-desktop.png",
+  "font": "Poppins, \"Poppins Fallback\", ui-sans-serif, system-ui, sans-serif",
+  "bodyPx": "15px",
+  "sizes": {
+   "13": 34,
+   "14": 516,
+   "15": 39,
+   "16": 25,
+   "20": 7
+  },
+  "smallShare": 5,
+  "lowContrast": [
+   "1.00 14px \"Masters\""
+  ],
+  "height": 900,
+  "width": 1440,
+  "axe": []
+ },
+ {
+  "name": "27-masters-staff-members",
+  "url": "/masters/staff-members",
+  "vp": "desktop",
+  "status": 200,
+  "file": "27-masters-staff-members-desktop.png",
+  "font": "Poppins, \"Poppins Fallback\", ui-sans-serif, system-ui, sans-serif",
+  "bodyPx": "15px",
+  "sizes": {
+   "13": 13,
+   "14": 222,
+   "15": 15,
+   "16": 63,
+   "20": 7
+  },
+  "smallShare": 4,
+  "lowContrast": [
+   "1.00 14px \"Masters\""
+  ],
+  "height": 900,
+  "width": 1440,
+  "axe": []
+ },
+ {
+  "name": "28-masters-fees",
+  "url": "/masters/fees",
+  "vp": "desktop",
+  "status": 200,
+  "file": "28-masters-fees-desktop.png",
+  "font": "Poppins, \"Poppins Fallback\", ui-sans-serif, system-ui, sans-serif",
+  "bodyPx": "15px",
+  "sizes": {
+   "13": 185,
+   "14": 1178,
+   "15": 24,
+   "16": 94,
+   "20": 4
+  },
+  "smallShare": 12,
+  "lowContrast": [
+   "1.00 14px \"Fees\""
+  ],
+  "height": 1126,
+  "width": 1440,
+  "axe": []
+ },
+ {
+  "name": "01-login",
+  "url": "/login",
+  "vp": "mobile",
+  "status": 200,
+  "file": "01-login-mobile.png",
+  "font": "Poppins, \"Poppins Fallback\", ui-sans-serif, system-ui, sans-serif",
+  "bodyPx": "15px",
+  "sizes": {
+   "14": 29,
+   "15": 7,
+   "18": 68,
+   "24": 7
+  },
+  "smallShare": 0,
+  "lowContrast": [],
+  "height": 812,
+  "width": 375,
+  "axe": null
+ },
+ {
+  "name": "02-forgot-password",
+  "url": "/forgot-password",
+  "vp": "mobile",
+  "status": 200,
+  "file": "02-forgot-password-mobile.png",
+  "font": "Poppins, \"Poppins Fallback\", ui-sans-serif, system-ui, sans-serif",
+  "bodyPx": "15px",
+  "sizes": {
+   "14": 20,
+   "15": 11,
+   "18": 68,
+   "24": 15
+  },
+  "smallShare": 0,
+  "lowContrast": [],
+  "height": 812,
+  "width": 375,
+  "axe": null
+ },
+ {
+  "name": "03-set-password",
+  "url": "/set-password",
+  "vp": "mobile",
+  "status": 200,
+  "file": "03-set-password-mobile.png",
+  "font": "Poppins, \"Poppins Fallback\", ui-sans-serif, system-ui, sans-serif",
+  "bodyPx": "15px",
+  "sizes": {
+   "14": 29,
+   "15": 7,
+   "18": 68,
+   "24": 7
+  },
+  "smallShare": 0,
+  "lowContrast": [],
+  "height": 812,
+  "width": 375,
+  "axe": null
+ },
+ {
+  "name": "04-apply",
+  "url": "/apply",
+  "vp": "mobile",
+  "status": 200,
+  "file": "04-apply-mobile.png",
+  "font": "Poppins, \"Poppins Fallback\", ui-sans-serif, system-ui, sans-serif",
+  "bodyPx": "15px",
+  "sizes": {
+   "14": 715,
+   "15": 41,
+   "16": 177,
+   "30": 23
+  },
+  "smallShare": 0,
+  "lowContrast": [],
+  "height": 3684,
+  "width": 375,
+  "axe": null
+ },
+ {
+  "name": "10-dashboard",
+  "url": "/dashboard",
+  "vp": "mobile",
+  "status": 200,
+  "file": "10-dashboard-mobile.png",
+  "font": "Poppins, \"Poppins Fallback\", ui-sans-serif, system-ui, sans-serif",
+  "bodyPx": "15px",
+  "sizes": {
+   "13": 246,
+   "14": 739,
+   "15": 15,
+   "20": 11,
+   "24": 4
+  },
+  "smallShare": 24,
+  "lowContrast": [],
+  "height": 1663,
+  "width": 375,
+  "axe": null
+ },
+ {
+  "name": "11-submissions",
+  "url": "/submissions",
+  "vp": "mobile",
+  "status": 200,
+  "file": "11-submissions-mobile.png",
+  "font": "Poppins, \"Poppins Fallback\", ui-sans-serif, system-ui, sans-serif",
+  "bodyPx": "15px",
+  "sizes": {
+   "13": 694,
+   "14": 2171,
+   "15": 15,
+   "20": 11
+  },
+  "smallShare": 24,
+  "lowContrast": [],
+  "height": 3389,
+  "width": 375,
+  "axe": null
+ },
+ {
+  "name": "12-submissions-new",
+  "url": "/submissions/new",
+  "vp": "mobile",
+  "status": 200,
+  "file": "12-submissions-new-mobile.png",
+  "font": "Poppins, \"Poppins Fallback\", ui-sans-serif, system-ui, sans-serif",
+  "bodyPx": "15px",
+  "sizes": {
+   "14": 797,
+   "15": 22,
+   "16": 165,
+   "20": 12
+  },
+  "smallShare": 0,
+  "lowContrast": [],
+  "height": 3657,
+  "width": 375,
+  "axe": null
+ },
+ {
+  "name": "13-review-submitted",
+  "url": "/applications/6d59d98c-16d7-46bc-948c-2c7230b46aaa",
+  "vp": "mobile",
+  "status": 200,
+  "file": "13-review-submitted-mobile.png",
+  "font": "Poppins, \"Poppins Fallback\", ui-sans-serif, system-ui, sans-serif",
+  "bodyPx": "15px",
+  "sizes": {
+   "13": 652,
+   "14": 529,
+   "15": 57,
+   "16": 56,
+   "20": 29
+  },
+  "smallShare": 49,
+  "lowContrast": [
+   "2.40 14px \"Letter\""
+  ],
+  "height": 3055,
+  "width": 375,
+  "axe": null
+ },
+ {
+  "name": "14-review-rejected",
+  "url": "/applications/e7e98ad2-8c4c-47ac-95e5-152a8d11457f",
+  "vp": "mobile",
+  "status": 200,
+  "file": "14-review-rejected-mobile.png",
+  "font": "Poppins, \"Poppins Fallback\", ui-sans-serif, system-ui, sans-serif",
+  "bodyPx": "15px",
+  "sizes": {
+   "13": 456,
+   "14": 357,
+   "15": 41,
+   "16": 72,
+   "20": 28
+  },
+  "smallShare": 48,
+  "lowContrast": [
+   "2.40 14px \"Letter\""
+  ],
+  "height": 2662,
+  "width": 375,
+  "axe": null
+ },
+ {
+  "name": "15-fees",
+  "url": "/applications/c5264ec2-165a-4632-9949-7fbbcaceb8fa/fees",
+  "vp": "mobile",
+  "status": 200,
+  "file": "15-fees-mobile.png",
+  "font": "Poppins, \"Poppins Fallback\", ui-sans-serif, system-ui, sans-serif",
+  "bodyPx": "15px",
+  "sizes": {
+   "13": 517,
+   "14": 814,
+   "15": 87,
+   "16": 19,
+   "20": 26
+  },
+  "smallShare": 35,
+  "lowContrast": [],
+  "height": 2026,
+  "width": 375,
+  "axe": null
+ },
+ {
+  "name": "16-letter",
+  "url": "/applications/c5264ec2-165a-4632-9949-7fbbcaceb8fa/letter",
+  "vp": "mobile",
+  "status": 200,
+  "file": "16-letter-mobile.png",
+  "font": "Poppins, \"Poppins Fallback\", ui-sans-serif, system-ui, sans-serif",
+  "bodyPx": "15px",
+  "sizes": {
+   "10": 112,
+   "11": 630,
+   "13": 288,
+   "14": 417,
+   "15": 15,
+   "16": 20,
+   "20": 26
+  },
+  "smallShare": 68,
+  "lowContrast": [],
+  "height": 2198,
+  "width": 375,
+  "axe": null
+ },
+ {
+  "name": "17-activity",
+  "url": "/applications/c5264ec2-165a-4632-9949-7fbbcaceb8fa/activity",
+  "vp": "mobile",
+  "status": 200,
+  "file": "17-activity-mobile.png",
+  "font": "Poppins, \"Poppins Fallback\", ui-sans-serif, system-ui, sans-serif",
+  "bodyPx": "15px",
+  "sizes": {
+   "13": 41,
+   "14": 502,
+   "15": 15,
+   "20": 26
+  },
+  "smallShare": 7,
+  "lowContrast": [],
+  "height": 950,
+  "width": 375,
+  "axe": null
+ },
+ {
+  "name": "18-divisions",
+  "url": "/divisions",
+  "vp": "mobile",
+  "status": 200,
+  "file": "18-divisions-mobile.png",
+  "font": "Poppins, \"Poppins Fallback\", ui-sans-serif, system-ui, sans-serif",
+  "bodyPx": "15px",
+  "sizes": {
+   "13": 142,
+   "14": 225,
+   "15": 56,
+   "20": 9
+  },
+  "smallShare": 33,
+  "lowContrast": [],
+  "height": 812,
+  "width": 375,
+  "axe": null
+ },
+ {
+  "name": "19-cards",
+  "url": "/divisions/8939f840-711c-422e-9327-5d6b75dd7509/cards",
+  "vp": "mobile",
+  "status": 200,
+  "file": "19-cards-mobile.png",
+  "font": "Poppins, \"Poppins Fallback\", ui-sans-serif, system-ui, sans-serif",
+  "bodyPx": "15px",
+  "sizes": {
+   "10": 109,
+   "13": 450,
+   "14": 174,
+   "15": 29,
+   "20": 17
+  },
+  "smallShare": 72,
+  "lowContrast": [],
+  "height": 1153,
+  "width": 375,
+  "axe": null
+ },
+ {
+  "name": "20-class-list-print",
+  "url": "/print/divisions/8939f840-711c-422e-9327-5d6b75dd7509",
+  "vp": "mobile",
+  "status": 200,
+  "file": "20-class-list-print-mobile.png",
+  "font": "Poppins, \"Poppins Fallback\", ui-sans-serif, system-ui, sans-serif",
+  "bodyPx": "15px",
+  "sizes": {
+   "13": 28,
+   "14": 136,
+   "18": 20
+  },
+  "smallShare": 15,
+  "lowContrast": [],
+  "height": 812,
+  "width": 375,
+  "axe": null
+ },
+ {
+  "name": "21-students",
+  "url": "/students",
+  "vp": "mobile",
+  "status": 200,
+  "file": "21-students-mobile.png",
+  "font": "Poppins, \"Poppins Fallback\", ui-sans-serif, system-ui, sans-serif",
+  "bodyPx": "15px",
+  "sizes": {
+   "13": 440,
+   "14": 1607,
+   "15": 15,
+   "20": 17
+  },
+  "smallShare": 21,
+  "lowContrast": [],
+  "height": 2256,
+  "width": 375,
+  "axe": null
+ },
+ {
+  "name": "22-masters",
+  "url": "/masters",
+  "vp": "mobile",
+  "status": 200,
+  "file": "22-masters-mobile.png",
+  "font": "Poppins, \"Poppins Fallback\", ui-sans-serif, system-ui, sans-serif",
+  "bodyPx": "15px",
+  "sizes": {
+   "13": 35,
+   "14": 411,
+   "15": 27,
+   "16": 28,
+   "20": 7
+  },
+  "smallShare": 7,
+  "lowContrast": [],
+  "height": 1232,
+  "width": 375,
+  "axe": null
+ },
+ {
+  "name": "23-masters-programs",
+  "url": "/masters/programs",
+  "vp": "mobile",
+  "status": 200,
+  "file": "23-masters-programs-mobile.png",
+  "font": "Poppins, \"Poppins Fallback\", ui-sans-serif, system-ui, sans-serif",
+  "bodyPx": "15px",
+  "sizes": {
+   "13": 19,
+   "14": 225,
+   "15": 15,
+   "16": 17,
+   "20": 7
+  },
+  "smallShare": 7,
+  "lowContrast": [],
+  "height": 812,
+  "width": 375,
+  "axe": null
+ },
+ {
+  "name": "24-masters-grades",
+  "url": "/masters/grades",
+  "vp": "mobile",
+  "status": 200,
+  "file": "24-masters-grades-mobile.png",
+  "font": "Poppins, \"Poppins Fallback\", ui-sans-serif, system-ui, sans-serif",
+  "bodyPx": "15px",
+  "sizes": {
+   "14": 166,
+   "15": 15,
+   "16": 46,
+   "20": 7
+  },
+  "smallShare": 0,
+  "lowContrast": [],
+  "height": 812,
+  "width": 375,
+  "axe": null
+ },
+ {
+  "name": "25-masters-years",
+  "url": "/masters/years",
+  "vp": "mobile",
+  "status": 200,
+  "file": "25-masters-years-mobile.png",
+  "font": "Poppins, \"Poppins Fallback\", ui-sans-serif, system-ui, sans-serif",
+  "bodyPx": "15px",
+  "sizes": {
+   "13": 21,
+   "14": 134,
+   "15": 15,
+   "16": 14,
+   "20": 7
+  },
+  "smallShare": 11,
+  "lowContrast": [],
+  "height": 812,
+  "width": 375,
+  "axe": null
+ },
+ {
+  "name": "26-masters-staff",
+  "url": "/masters/staff",
+  "vp": "mobile",
+  "status": 200,
+  "file": "26-masters-staff-mobile.png",
+  "font": "Poppins, \"Poppins Fallback\", ui-sans-serif, system-ui, sans-serif",
+  "bodyPx": "15px",
+  "sizes": {
+   "13": 21,
+   "14": 448,
+   "15": 39,
+   "16": 25,
+   "20": 7
+  },
+  "smallShare": 4,
+  "lowContrast": [],
+  "height": 1331,
+  "width": 375,
+  "axe": null
+ },
+ {
+  "name": "27-masters-staff-members",
+  "url": "/masters/staff-members",
+  "vp": "mobile",
+  "status": 200,
+  "file": "27-masters-staff-members-mobile.png",
+  "font": "Poppins, \"Poppins Fallback\", ui-sans-serif, system-ui, sans-serif",
+  "bodyPx": "15px",
+  "sizes": {
+   "14": 154,
+   "15": 15,
+   "16": 63,
+   "20": 7
+  },
+  "smallShare": 0,
+  "lowContrast": [],
+  "height": 812,
+  "width": 375,
+  "axe": null
+ },
+ {
+  "name": "28-masters-fees",
+  "url": "/masters/fees",
+  "vp": "mobile",
+  "status": 200,
+  "file": "28-masters-fees-mobile.png",
+  "font": "Poppins, \"Poppins Fallback\", ui-sans-serif, system-ui, sans-serif",
+  "bodyPx": "15px",
+  "sizes": {
+   "13": 172,
+   "14": 1110,
+   "15": 24,
+   "16": 94,
+   "20": 4
+  },
+  "smallShare": 12,
+  "lowContrast": [],
+  "height": 2141,
+  "width": 375,
+  "axe": null
+ }
+]

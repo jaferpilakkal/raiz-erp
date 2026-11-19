@@ -39,7 +39,7 @@ export default async function InstitutionsPage({ searchParams }: { searchParams:
   return (
     <>
       <div className="grid gap-4 md:grid-cols-2">
-        <section className="rounded border p-4">
+        <section className="rounded-xl border bg-card p-4">
           <h2 className="mb-3 font-medium">Institutions</h2>
           <table className="w-full text-left text-sm">
             <thead>
@@ -66,7 +66,10 @@ export default async function InstitutionsPage({ searchParams }: { searchParams:
               ))}
             </tbody>
           </table>
-          <Link href="?id=new" className="mt-3 inline-block rounded border px-3 py-1 text-sm">
+          <Link
+            href="?id=new"
+            className="mt-3 inline-block rounded-lg border border-input bg-card px-3 py-1.5 font-medium hover:bg-muted text-sm"
+          >
             + Institution
           </Link>
         </section>

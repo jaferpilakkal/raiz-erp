@@ -65,7 +65,10 @@ export function SiblingCheck({
               placeholder="🔍 Search all institutions"
               className={`${inputClass} min-w-0 flex-1`}
             />
-            <button disabled={pending} className="rounded border px-3 py-1 disabled:opacity-50">
+            <button
+              disabled={pending}
+              className="rounded-lg border border-input bg-card px-3 py-1.5 font-medium hover:bg-muted disabled:opacity-50"
+            >
               Search
             </button>
           </form>
@@ -107,7 +110,7 @@ export function SiblingCheck({
                 name="verdict"
                 value="verified"
                 disabled={pending}
-                className="rounded border px-3 py-1 disabled:opacity-50"
+                className="rounded-lg border border-input bg-card px-3 py-1.5 font-medium hover:bg-muted disabled:opacity-50"
               >
                 Verified: apply 10%
               </button>
@@ -115,7 +118,7 @@ export function SiblingCheck({
                 name="verdict"
                 value="not_eligible"
                 disabled={pending}
-                className="rounded border px-3 py-1 disabled:opacity-50"
+                className="rounded-lg border border-input bg-card px-3 py-1.5 font-medium hover:bg-muted disabled:opacity-50"
               >
                 Not eligible
               </button>

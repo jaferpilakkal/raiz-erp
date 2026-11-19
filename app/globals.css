@@ -2,43 +2,76 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 
-@custom-variant dark (&:is(.dark *));
+/* Raiz design system, direction A "Roots" (docs/design-system.md, ADR-018). Light only. */
 
 @theme inline {
+  --font-sans: var(--font-poppins), ui-sans-serif, system-ui, sans-serif;
+  --font-heading: var(--font-poppins), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: ui-monospace, "SFMono-Regular", Consolas, monospace;
+
+  /* the smallest step is 13 px, never 12 (docs/ui-audit.md, root cause 4) */
+  --text-xs: 0.8125rem;
+  --text-xs--line-height: 1.4;
+
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-sans);
-  --font-mono: var(--font-geist-mono);
-  --font-heading: var(--font-sans);
-  --color-sidebar-ring: var(--sidebar-ring);
-  --color-sidebar-border: var(--sidebar-border);
-  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
-  --color-sidebar-accent: var(--sidebar-accent);
-  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
-  --color-sidebar-primary: var(--sidebar-primary);
-  --color-sidebar-foreground: var(--sidebar-foreground);
-  --color-sidebar: var(--sidebar);
-  --color-chart-5: var(--chart-5);
-  --color-chart-4: var(--chart-4);
-  --color-chart-3: var(--chart-3);
-  --color-chart-2: var(--chart-2);
-  --color-chart-1: var(--chart-1);
-  --color-ring: var(--ring);
-  --color-input: var(--input);
-  --color-border: var(--border);
-  --color-destructive: var(--destructive);
-  --color-accent-foreground: var(--accent-foreground);
-  --color-accent: var(--accent);
-  --color-muted-foreground: var(--muted-foreground);
-  --color-muted: var(--muted);
-  --color-secondary-foreground: var(--secondary-foreground);
-  --color-secondary: var(--secondary);
-  --color-primary-foreground: var(--primary-foreground);
-  --color-primary: var(--primary);
-  --color-popover-foreground: var(--popover-foreground);
-  --color-popover: var(--popover);
-  --color-card-foreground: var(--card-foreground);
   --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+
+  /* brand */
+  --color-brand-purple: #6e4099;
+  --color-brand-deep: #2e1a47;
+  --color-brand-green: #47a87e;
+  --color-brand-yellow: #fcd535;
+
+  /* status: one meaning per colour on every screen (components/StatusBadge.tsx) */
+  --color-status-office: #5b3382;
+  --color-status-office-soft: #efe8f7;
+  --color-status-parent: #7a5a00;
+  --color-status-parent-soft: #fff4c7;
+  --color-status-ok: #1f6b4b;
+  --color-status-ok-soft: #e2f3ea;
+  --color-status-enrolled: #1d5a8c;
+  --color-status-enrolled-soft: #dff0ff;
+  --color-status-closed: #a12b2b;
+  --color-status-closed-soft: #f8e3e3;
+  --color-status-done: #4a4256;
+  --color-status-done-soft: #ecebf0;
+
+  /* the raw neutrals still used on screens take Raiz's purple-grey (same lightness, so the same contrast) */
+  --color-neutral-50: oklch(0.985 0.004 300);
+  --color-neutral-100: oklch(0.967 0.008 300);
+  --color-neutral-200: oklch(0.922 0.012 300);
+  --color-neutral-300: oklch(0.87 0.014 300);
+  --color-neutral-400: oklch(0.708 0.018 300);
+  --color-neutral-500: oklch(0.5 0.02 300);
+  --color-neutral-600: oklch(0.44 0.02 300);
+  --color-neutral-700: oklch(0.38 0.022 300);
+  --color-neutral-800: oklch(0.29 0.022 300);
+  --color-neutral-900: oklch(0.22 0.02 300);
+
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);
   --radius-lg: var(--radius);
@@ -49,82 +82,122 @@
 }
 
 :root {
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --radius: 0.625rem;
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.205 0 0);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
-}
-
-.dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.922 0 0);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.269 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.556 0 0);
+  --radius: 0.75rem;
+  --background: #f7f5fa;
+  --foreground: #1f1a27;
+  --card: #ffffff;
+  --card-foreground: #1f1a27;
+  --popover: #ffffff;
+  --popover-foreground: #1f1a27;
+  --primary: #6e4099;
+  --primary-foreground: #ffffff;
+  --secondary: #f1edf6;
+  --secondary-foreground: #2e1a47;
+  --muted: #f1edf6;
+  --muted-foreground: #5f586b;
+  --accent: #f1edf6;
+  --accent-foreground: #2e1a47;
+  --destructive: #b42318;
+  --border: #e2dcea;
+  --input: #8f86a0; /* 3.4:1 on white: input edges meet WCAG 1.4.11 */
+  --ring: #6e4099;
+  --sidebar: #2e1a47;
+  --sidebar-foreground: #ede6f5;
+  --sidebar-primary: #fcd535;
+  --sidebar-primary-foreground: #2e1a47;
+  --sidebar-accent: rgb(255 255 255 / 0.1);
+  --sidebar-accent-foreground: #ffffff;
+  --sidebar-border: rgb(255 255 255 / 0.14);
+  --sidebar-ring: #fcd535;
 }
 
 @layer base {
   * {
-    @apply border-border outline-ring/50;
-  }
-  body {
-    @apply bg-background text-foreground;
+    @apply border-border;
   }
   html {
     @apply font-sans;
+  }
+  body {
+    @apply bg-background text-foreground antialiased;
+    font-size: 0.9375rem;
+    line-height: 1.55;
+  }
+  h1,
+  h2,
+  h3 {
+    line-height: 1.25;
+    text-wrap: balance;
+  }
+  :focus-visible {
+    outline: 3px solid var(--ring);
+    outline-offset: 2px;
+  }
+  input:not([type="checkbox"], [type="radio"], [type="file"], [type="hidden"]),
+  select,
+  textarea {
+    border-color: var(--input);
+    background-color: var(--card);
+    border-radius: var(--radius-md);
+    min-height: 2.5rem;
+    font-size: 1rem; /* 16 px: no zoom on focus on an iPhone */
+    font-weight: 400;
+  }
+  input[type="checkbox"],
+  input[type="radio"] {
+    accent-color: var(--primary);
+    width: 1.125rem;
+    height: 1.125rem;
+  }
+  button:not(:disabled),
+  summary,
+  [role="switch"] {
+    cursor: pointer;
+  }
+  table {
+    background-color: var(--card);
+  }
+  th {
+    padding: 0.625rem 0.75rem;
+    text-align: left;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--muted-foreground);
+    background-color: var(--muted);
+    white-space: nowrap;
+  }
+  td {
+    padding: 0.625rem 0.75rem;
+  }
+  /* on a phone a scrollable table keeps each row on one line and scrolls, rather than wrapping codes and names */
+  @media (width < 40rem) {
+    .overflow-x-auto td {
+      white-space: nowrap;
+    }
+  }
+  tbody tr:hover {
+    background-color: color-mix(in oklch, var(--muted) 45%, transparent);
+  }
+  /* tables scroll inside their own box: a hidden header label must not stretch the page (docs/ui-audit.md) */
+  .overflow-x-auto {
+    position: relative;
+  }
+  /* a fieldset or grid column must never be wider than the phone: their contents wrap or scroll instead */
+  fieldset,
+  .grid > * {
+    min-width: 0;
+  }
+  .tnum,
+  td {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition: none !important;
+    animation: none !important;
   }
 }

@@ -11,8 +11,8 @@ export default async function ApplyPage() {
   const [year, options] = await Promise.all([currentYear(), admissionOptions()]);
   return (
     <main className="mx-auto w-full max-w-4xl p-4 sm:p-8">
-      <h1 className="mb-1 text-2xl font-semibold">Admission Form {year?.label.replace("-", "–")}</h1>
-      <p className="mb-6 text-sm text-neutral-600">Raiz Global · Raiz Learning Centre</p>
+      <h1 className="mb-1 text-3xl font-semibold text-brand-deep">Admission Form {year?.label.replace("-", "–")}</h1>
+      <p className="mb-8 text-muted-foreground">Raiz Global · Raiz Learning Centre</p>
       {year ? (
         <AdmissionForm action={submitPublicApplicationAction} options={options} />
       ) : (

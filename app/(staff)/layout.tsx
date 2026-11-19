@@ -1,32 +1,45 @@
-import Link from "next/link";
+import { LogOut } from "lucide-react";
+import { StaffNav } from "@/components/StaffNav";
 import { logoutAction } from "@/lib/actions/auth";
 import { requireUser } from "@/lib/auth";
-import { can } from "@/lib/authz";
+import { can, ROLE_LABEL } from "@/lib/authz";
 
 export default async function StaffLayout({ children }: { children: React.ReactNode }) {
   const user = await requireUser();
+  const may = can[user.role];
+  const links = [
+    { href: "/dashboard", label: "Dashboard" },
+    may.has("application.review") && { href: "/submissions", label: "Submissions" },
+    may.has("division.manage") && { href: "/divisions", label: "Divisions" },
+    may.has("student.unlock.details") && { href: "/students", label: "Students" },
+    may.has("masters.manage") && { href: "/masters", label: "Masters" },
+    may.has("masters.manage") && { href: "/masters/fees", label: "Fees" },
+  ].filter((l): l is { href: string; label: string } => Boolean(l));
+
   return (
-    <div className="min-h-screen">
-      <header className="flex flex-wrap items-center justify-between gap-3 border-b px-6 py-3">
-        <nav className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
-          <span className="font-semibold">RAIZ ERP</span>
-          <Link href="/dashboard">Dashboard</Link>
-          {can[user.role].has("application.review") && <Link href="/submissions">Submissions</Link>}
-          {can[user.role].has("division.manage") && <Link href="/divisions">Divisions</Link>}
-          {can[user.role].has("student.unlock.details") && <Link href="/students">Students</Link>}
-          {can[user.role].has("masters.manage") && (
-            <>
-              <Link href="/masters">Masters</Link>
-              <Link href="/masters/fees">Fees</Link>
-            </>
-          )}
-        </nav>
-        <form action={logoutAction} className="flex items-center gap-3 text-sm">
-          <span>{user.fullName}</span>
-          <button className="rounded border px-3 py-1">Sign out</button>
-        </form>
-      </header>
-      <div className="p-6">{children}</div>
+    <div className="min-h-screen lg:grid lg:grid-cols-[15.5rem_minmax(0,1fr)]">
+      <a
+        href="#content"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-lg focus:bg-card focus:px-4 focus:py-2"
+      >
+        Skip to content
+      </a>
+      <StaffNav
+        links={links}
+        name={user.fullName}
+        role={ROLE_LABEL[user.role]}
+        signOut={
+          <form action={logoutAction}>
+            <button className="inline-flex items-center gap-2 rounded-lg border border-sidebar-border px-3 py-1.5 font-medium text-white hover:bg-sidebar-accent">
+              <LogOut aria-hidden="true" className="size-4" />
+              Sign out
+            </button>
+          </form>
+        }
+      />
+      <main id="content" className="min-w-0 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+        <div className="mx-auto max-w-7xl">{children}</div>
+      </main>
     </div>
   );
 }

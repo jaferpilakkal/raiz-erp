@@ -1,5 +1,6 @@
 "use client";
 
+import { Lock, LockOpen } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { ActionResult } from "@/lib/actions/auth";
 
@@ -82,9 +83,9 @@ export function LockSection({
 
   const details = error ? Object.values(error.fields ?? {}).filter((m) => m !== error.message) : [];
   return (
-    <section className="rounded border p-4" data-unlocked={unlocked}>
+    <section className="rounded-xl border bg-card p-4" data-unlocked={unlocked}>
       <div className="mb-3 flex items-center justify-between gap-2">
-        <h2 className="font-medium">{title}</h2>
+        <h2 className="text-base font-semibold">{title}</h2>
         {!closed && (
           <button
             type="button"
@@ -92,9 +93,13 @@ export function LockSection({
             aria-checked={unlocked}
             aria-label={`Unlock ${title}`}
             onClick={toggle}
-            className="rounded border px-2 py-1 text-sm"
+            className="grid size-9 place-items-center rounded-lg border border-border bg-card text-muted-foreground hover:border-primary hover:text-primary aria-checked:border-primary aria-checked:text-primary"
           >
-            {unlocked ? "🔓" : "🔒"}
+            {unlocked ? (
+              <LockOpen aria-hidden="true" className="size-4" />
+            ) : (
+              <Lock aria-hidden="true" className="size-4" />
+            )}
           </button>
         )}
       </div>
@@ -117,10 +122,17 @@ export function LockSection({
             </div>
           )}
           <div className="flex gap-2">
-            <button disabled={saving} className="rounded bg-black px-3 py-1 text-white disabled:opacity-50">
+            <button
+              disabled={saving}
+              className="rounded-lg bg-primary px-3 py-1.5 font-medium hover:bg-primary/90 text-white disabled:opacity-50"
+            >
               Save
             </button>
-            <button type="button" onClick={relock} className="rounded border px-3 py-1">
+            <button
+              type="button"
+              onClick={relock}
+              className="rounded-lg border border-input bg-card px-3 py-1.5 font-medium hover:bg-muted"
+            >
               Cancel
             </button>
           </div>

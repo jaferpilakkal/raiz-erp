@@ -105,13 +105,13 @@ export default async function ReviewPage({ params }: { params: Promise<{ id: str
               fields={<ConfirmFields {...confirmFields} numberNote={ownerNote} />}
             />
           ) : (
-            <section className="rounded border p-4">
+            <section className="rounded-xl border bg-card p-4">
               <h2 className="mb-3 font-medium">Officer confirms</h2>
               <OfficerConfirmForm action={confirmAction.bind(null, r.id)} {...confirmFields} numberNote={ownerNote} />
             </section>
           )}
 
-          <section className="rounded border p-4">
+          <section className="rounded-xl border bg-card p-4">
             <h2 className="mb-3 font-medium">Sibling verification</h2>
             <SiblingCheck
               formId={r.id}
@@ -122,7 +122,7 @@ export default async function ReviewPage({ params }: { params: Promise<{ id: str
             />
           </section>
 
-          <section className="rounded border p-4">
+          <section className="rounded-xl border bg-card p-4">
             <h2 className="mb-3 font-medium">Checks</h2>
             <table className="w-full text-sm" data-testid="checks">
               <tbody>

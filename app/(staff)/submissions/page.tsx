@@ -5,7 +5,8 @@ import { SelectAll } from "@/components/SelectAll";
 import { bulkApproveAction } from "@/lib/actions/review";
 import { parseFilters } from "@/lib/applications/filters";
 import { isReference } from "@/lib/applications/reference";
-import { siblingLabel, STATUS_LABEL, transportLabel } from "@/lib/applications/labels";
+import { siblingLabel, transportLabel } from "@/lib/applications/labels";
+import { StatusBadge } from "@/components/StatusBadge";
 import { requireUser } from "@/lib/auth";
 import { can } from "@/lib/authz";
 import { visibleInstitutions } from "@/lib/auth/profile";
@@ -20,7 +21,7 @@ const TAB_LABEL = {
   enrolled: "Enrolled",
   rejected: "Rejected",
 };
-const sel = "rounded border border-neutral-400 bg-white px-2 py-1";
+const sel = "rounded border border-input bg-white px-2 py-1";
 /** Bulk approve takes only forms with a confirmed number and no open flags (requirements §6 Q2); the server re-checks. */
 const bulkReady = (r: ApplicationRow) => OPEN_STATUSES.includes(r.status) && r.admissionNo !== null && !r.flags.length;
 
@@ -58,10 +59,17 @@ export default async function SubmissionsPage({
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h1 className="text-xl font-semibold">Submissions</h1>
         <div className="flex gap-2 text-sm">
-          <a href={`/api/submissions/export?${qs({})}`} className="rounded border px-3 py-1" data-testid="export">
+          <a
+            href={`/api/submissions/export?${qs({})}`}
+            className="rounded-lg border border-input bg-card px-3 py-1.5 font-medium hover:bg-muted"
+            data-testid="export"
+          >
             Export
           </a>
-          <Link href="/submissions/new" className="rounded bg-black px-3 py-1 text-white">
+          <Link
+            href="/submissions/new"
+            className="rounded-lg bg-primary px-3 py-1.5 font-medium hover:bg-primary/90 text-white"
+          >
             + Manual entry
           </Link>
         </div>
@@ -77,7 +85,7 @@ export default async function SubmissionsPage({
             key={t}
             href={`/submissions?${qs({ status: t === "all" ? undefined : t })}`}
             aria-current={(f.status ?? "all") === t ? "page" : undefined}
-            className="-mb-px border-b-2 border-transparent px-3 py-2 aria-[current=page]:border-black aria-[current=page]:font-medium"
+            className="-mb-px border-b-2 border-transparent px-3 py-2 aria-[current=page]:border-primary aria-[current=page]:font-medium"
           >
             {TAB_LABEL[t]} <span className="rounded bg-neutral-100 px-1.5 text-xs">{counts[t]}</span>
           </Link>
@@ -114,27 +122,29 @@ export default async function SubmissionsPage({
           aria-label="Search"
           className={`${sel} min-w-56`}
         />
-        <button className="rounded border px-3 py-1">Search</button>
+        <button className="rounded-lg border border-input bg-card px-3 py-1.5 font-medium hover:bg-muted">
+          Search
+        </button>
       </form>
-      <div className="overflow-x-auto">
+      <div className="overflow-x-auto rounded-xl border bg-card">
         <table className="w-full text-sm" data-testid="submissions">
           <thead>
             <tr className="text-left text-neutral-600">
               {canApprove && (
-                <th className="p-1">
+                <th>
                   <SelectAll form="bulk-approve" label="Select every form that can be approved" />
                 </th>
               )}
-              <th className="p-1">Adm. no.</th>
-              <th className="p-1">Student</th>
-              {multi && <th className="p-1">Institution</th>}
-              <th className="p-1">Type</th>
-              <th className="p-1">Grade</th>
-              <th className="p-1">Sibling</th>
-              <th className="p-1">Transport</th>
-              <th className="p-1">Status</th>
-              <th className="p-1">Flags</th>
-              <th className="p-1">
+              <th>Adm. no.</th>
+              <th>Student</th>
+              {multi && <th>Institution</th>}
+              <th>Type</th>
+              <th>Grade</th>
+              <th>Sibling</th>
+              <th>Transport</th>
+              <th>Status</th>
+              <th>Flags</th>
+              <th>
                 <span className="sr-only">Open</span>
               </th>
             </tr>
@@ -143,7 +153,7 @@ export default async function SubmissionsPage({
             {rows.map((r) => (
               <tr key={r.id} className="border-t">
                 {canApprove && (
-                  <td className="p-1">
+                  <td>
                     <input
                       type="checkbox"
                       form="bulk-approve"
@@ -153,26 +163,28 @@ export default async function SubmissionsPage({
                     />
                   </td>
                 )}
-                <td className="p-1">{r.admissionNo ?? r.claimedAdmissionNo ?? "—"}</td>
-                <td className="p-1 font-medium">{r.studentName}</td>
-                {multi && <td className="p-1">{r.institutionName}</td>}
-                <td className="p-1">{r.admissionType === "new" ? "New" : "Re-reg"}</td>
-                <td className="p-1">{r.gradeName}</td>
-                <td className="p-1">{siblingLabel(r)}</td>
-                <td className="p-1">{transportLabel(r)}</td>
-                <td className="p-1">{STATUS_LABEL[r.listStatus]}</td>
-                <td className="p-1">
+                <td>{r.admissionNo ?? r.claimedAdmissionNo ?? "—"}</td>
+                <td className="font-medium">{r.studentName}</td>
+                {multi && <td>{r.institutionName}</td>}
+                <td>{r.admissionType === "new" ? "New" : "Re-reg"}</td>
+                <td>{r.gradeName}</td>
+                <td>{siblingLabel(r)}</td>
+                <td>{transportLabel(r)}</td>
+                <td>
+                  <StatusBadge status={r.listStatus} />
+                </td>
+                <td>
                   <FlagTags flags={r.flags} />
                 </td>
-                <td className="p-1 text-right">
+                <td className="text-right">
                   {/* the wireframe: Review for a form waiting on the officer, Open for the rest */}
                   <Link
                     href={`/applications/${r.id}`}
                     aria-label={`${r.status === "submitted" ? "Review" : "Open"} ${r.studentName}`}
                     className={
                       r.status === "submitted"
-                        ? "rounded bg-black px-2 py-0.5 text-white"
-                        : "rounded border px-2 py-0.5"
+                        ? "rounded bg-primary px-2 py-0.5 text-white"
+                        : "rounded-lg border border-input bg-card px-2.5 py-1 font-medium hover:bg-muted"
                     }
                   >
                     {r.status === "submitted" ? "Review" : "Open"}

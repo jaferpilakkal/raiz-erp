@@ -18,7 +18,7 @@ export function CardView({
 }) {
   return (
     <div
-      className="flex aspect-[85.6/54] w-full max-w-sm flex-col rounded border border-dashed border-neutral-400 bg-white text-xs"
+      className="flex aspect-[85.6/54] w-full max-w-sm flex-col rounded border border-dashed border-input bg-white text-xs"
       data-testid={testId}
     >
       <div className="rounded-t bg-neutral-100 px-2 py-1 font-semibold">{snap.header}</div>

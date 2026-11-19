@@ -1,0 +1,102 @@
+# Design system
+
+How every RAIZ ERP screen looks: the admission portal now and every portal after it. ADR-018 splits the work: the
+wireframe decides what is on a screen (fields, options, actions, order, flows); this file decides how it looks. The
+look is direction **A, "Roots"**, chosen by the owner on 19 Nov 2026 from three mock-ups
+(`docs/design/directions/index.html`, open it in a browser and use the switcher). The brand comes from the designer's
+folder "Raiz Works" (brand book, logo, letterhead, brochures); `docs/ui-audit.md` is what it replaced and why.
+
+## Principles
+
+- **Raiz, not a template.** Deep purple frame, purple actions, the root mark, the yellow-and-green ribbon used once
+  (sign-in). Colour carries meaning; it is not decoration.
+- **Readable first.** Body 15 px, inputs 16 px, nothing under 13 px except inside document previews that mimic print.
+- **One meaning per colour.** A status looks the same on every screen (see Status).
+- **Same content, any width.** Nothing scrolls sideways on a 375 px phone; wide tables scroll inside their own box.
+
+## Where it lives
+
+| What | File |
+|---|---|
+| Colours, type scale, radius, base styles for inputs, focus, tables | `app/globals.css` |
+| Typeface (Poppins via `next/font`) | `app/layout.tsx` |
+| Staff frame: sidebar, current page, who is signed in, sign out, phone menu | `components/StaffNav.tsx`, `app/(staff)/layout.tsx` |
+| Sign in, Forgot password, Set password frame; the ribbon | `components/AuthShell.tsx` |
+| Parent pages' brand bar | `app/(public)/layout.tsx` |
+| Status badge | `components/StatusBadge.tsx` |
+| Lock switch | `components/LockSection.tsx` |
+| Logos, favicon | `public/brand/logo-white.png`, `public/brand/logo-colour.png`, `app/icon.png` |
+| Guard test (font wiring, input edge, brand purple) | `lib/__tests__/design-tokens.test.ts` |
+
+## Colour
+
+| Token (Tailwind class) | Value | Use |
+|---|---|---|
+| `primary` | `#6e4099` Raiz purple | the one main action per screen, current tab, links, focus ring |
+| `brand-deep` / `sidebar` | `#2e1a47` deep purple | the staff sidebar, the parent pages' bar, the sign-in panel |
+| `brand-green` | `#47a87e` | the logo mark, small markers (form section dots); not for text on white |
+| `brand-yellow` | `#fcd535` | the sidebar's current-page edge, the avatar, the reference number; never text |
+| `background` | `#f7f5fa` | the page behind cards |
+| `card` | `#ffffff` | cards, tables, inputs |
+| `foreground` | `#1f1a27` | text |
+| `muted-foreground` | `#5f586b` | labels, hints, secondary text (5.9:1 or better on the page and cards) |
+| `border` | `#e2dcea` | card and table lines |
+| `input` | `#8f86a0` | input edges (3.4:1 on white: WCAG 1.4.11) |
+| `destructive` | `#b42318` | refusals and destructive actions |
+
+The raw Tailwind `neutral-*` scale is retinted to Raiz's purple-grey at the same lightness, so older screens that still
+use `text-neutral-500` match. New code uses the semantic tokens above, not raw palette values.
+
+## Status
+
+`<StatusBadge status=… />`; never a hand-made chip for a status.
+
+| Tone | Statuses | Colour |
+|---|---|---|
+| office (waiting on the office) | Submitted | purple on lavender |
+| parent (waiting on the parent) | Needs info | dark amber on yellow |
+| ok | Approved, Active | green |
+| enrolled | Enrolled | blue |
+| closed | Rejected, Withdrawn | red |
+| done | Completed, Alumni | grey |
+
+Flags (`FlagTags`) keep their own two tones: amber to look at, red to act on.
+
+## Type
+
+Poppins 400, 500, 600, 700, one family for everything. Scale: page title 26–30 px semibold; card title 16 px
+semibold; body 15 px; tables 14 px; labels and hints 13 px (`text-xs` is 13 px here, not Tailwind's 12). Inputs are
+16 px so an iPhone does not zoom on focus. Numbers in tables use tabular figures.
+
+## Components and patterns
+
+- **App shell.** Desktop: a 248 px deep-purple sidebar (white logo, links, signed-in user, Sign out) beside the page;
+  the current link has a lighter fill and a yellow left edge. Below 1024 px the sidebar folds into a top bar with a
+  Menu button. Content sits in a `max-w-7xl` column with a skip link to it.
+- **Buttons.** Main action: `bg-primary`, white text, `rounded-lg`, `px-3 py-1.5` or larger, `font-medium`. Others:
+  white with an `input`-coloured edge. One main action per area. Workflow actions are ordinary buttons; changing a
+  saved record goes through the lock switch.
+- **Cards.** `rounded-xl border bg-card p-4`/`p-5`; a card title is `text-base font-semibold`.
+- **Lock switch.** A small square button with a drawn lock (`lucide` `Lock` / `LockOpen`), no text, `role="switch"`
+  with `aria-label="Unlock …"`. The product rule (CLAUDE.md) is unchanged: no "edit" anywhere.
+- **Inputs.** 40 px tall at least, 16 px text, `input` edge, `rounded-md`; base styles give every input this without
+  classes. Labels sit above, 14 px medium; hints and errors below.
+- **Tables.** Header row on `muted` with 13 px semibold labels; cells `0.625rem 0.75rem`; row hover tint. Wrap a table
+  in `overflow-x-auto` (made `position: relative` globally so a screen-reader-only header cannot stretch the page).
+  Page-level lists sit in a card (`rounded-xl border bg-card`). Below 640 px the rows of a scrollable table stay on
+  one line and the table scrolls inside its card.
+- **Focus.** A 3 px purple outline 2 px off the element; yellow inside the sidebar.
+- **Layout safety.** `fieldset` and every grid child have `min-width: 0` (base styles), so a long label or a table
+  never pushes a phone page sideways.
+
+## Documents (PDFs)
+
+The letter and the cards are drawn by `@react-pdf/renderer`, which does not read these styles. Their pass (Poppins,
+the same purple, the logo on the cards too) is a step of its own.
+
+## Checking a change
+
+Build, then for every screen at 1440 and 375 px: no sideways scrolling, axe-core clean (WCAG 2.0–2.2 A/AA), and a
+look against the mock-up. The audit's script did this on 19 Nov 2026: 23 screens, no page wider than the phone,
+no axe violation. If a style change seems to have no effect after `pnpm build`, delete `.next` and build again: on
+this PC Turbopack once kept an older compiled `globals.css`.

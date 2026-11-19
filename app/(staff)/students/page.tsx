@@ -17,8 +17,9 @@ import { academicYears, classChoices, enrolmentScope, studentRecord, studentsLis
 import { signedUrl } from "@/lib/documents/read";
 import { parseStudentFilters } from "@/lib/validators/students";
 import { statusChoices } from "@/lib/workflows/transitions";
+import { StatusBadge } from "@/components/StatusBadge";
 
-const sel = "rounded border border-neutral-400 bg-white px-2 py-1";
+const sel = "rounded border border-input bg-white px-2 py-1";
 const TAG = {
   g: "bg-green-100 text-green-900",
   y: "bg-yellow-100 text-yellow-900",
@@ -27,9 +28,8 @@ const TAG = {
 const tag = (tone: keyof typeof TAG, text: string) => (
   <span className={`rounded px-2 py-0.5 text-xs ${TAG[tone]}`}>{text}</span>
 );
-const enrolmentTag = (s: keyof typeof STATUS_LABEL) =>
-  tag(s === "enrolled" ? "k" : s === "withdrawn" ? "y" : "g", STATUS_LABEL[s]);
-const studentTag = (s: keyof typeof STUDENT_STATUS_LABEL) => tag(s === "active" ? "g" : "y", STUDENT_STATUS_LABEL[s]);
+const enrolmentTag = (s: keyof typeof STATUS_LABEL) => <StatusBadge status={s} />;
+const studentTag = (s: keyof typeof STUDENT_STATUS_LABEL) => <StatusBadge status={s} />;
 const Box = ({
   title,
   right,
@@ -41,7 +41,7 @@ const Box = ({
   children: ReactNode;
   testId?: string;
 }) => (
-  <section className="min-w-0 rounded border p-4" data-testid={testId}>
+  <section className="min-w-0 rounded-xl border bg-card p-4" data-testid={testId}>
     <h2 className="mb-3 flex flex-wrap justify-between gap-2 font-medium">
       {title} {right && <span className="text-sm font-normal text-neutral-600">{right}</span>}
     </h2>
@@ -112,7 +112,11 @@ export default async function StudentsPage({
               </option>
             ))}
           </select>
-          <a href={`/api/students/export?${qs({})}`} className="rounded border px-3 py-1" data-testid="export">
+          <a
+            href={`/api/students/export?${qs({})}`}
+            className="rounded-lg border border-input bg-card px-3 py-1.5 font-medium hover:bg-muted"
+            data-testid="export"
+          >
             Export
           </a>
         </div>
@@ -151,23 +155,25 @@ export default async function StudentsPage({
           aria-label="Search"
           className={`${sel} min-w-56`}
         />
-        <button className="rounded border px-3 py-1">Search</button>
+        <button className="rounded-lg border border-input bg-card px-3 py-1.5 font-medium hover:bg-muted">
+          Search
+        </button>
       </form>
 
       {/* min-w-0: a grid item grows to its table unless told it may shrink, so the table could not scroll (M7) */}
-      <div className="relative min-w-0 overflow-x-auto">
+      <div className="relative min-w-0 overflow-x-auto rounded-xl border bg-card">
         <table className="w-full text-sm" data-testid="students">
           <thead>
             <tr className="text-left text-neutral-600">
-              <th className="p-1">Adm. no.</th>
-              <th className="p-1">Student</th>
-              {multi && <th className="p-1">Institution</th>}
-              <th className="p-1">Grade · division</th>
-              <th className="p-1">Type</th>
-              <th className="p-1 text-right">Fee</th>
-              <th className="p-1">Enrolment</th>
-              <th className="p-1">Student</th>
-              <th className="p-1">
+              <th>Adm. no.</th>
+              <th>Student</th>
+              {multi && <th>Institution</th>}
+              <th>Grade · division</th>
+              <th>Type</th>
+              <th className="text-right">Fee</th>
+              <th>Enrolment</th>
+              <th>Student</th>
+              <th>
                 <span className="sr-only">Open</span>
               </th>
             </tr>
@@ -175,25 +181,23 @@ export default async function StudentsPage({
           <tbody>
             {rows.map((r) => (
               <tr key={r.id} className="border-t" aria-current={r.id === opened?.enrolment.id ? "true" : undefined}>
-                <td className="p-1 whitespace-nowrap">{r.admissionNo}</td>
-                <td className="p-1 font-medium">{r.studentName}</td>
-                {multi && <td className="p-1">{r.institutionName}</td>}
-                <td className="p-1">
+                <td className="whitespace-nowrap">{r.admissionNo}</td>
+                <td className="font-medium">{r.studentName}</td>
+                {multi && <td>{r.institutionName}</td>}
+                <td>
                   {r.gradeName} · {r.divisionName ?? tag("y", "none")}
                 </td>
-                <td className="p-1">
-                  {r.admissionType === "new" ? "New" : r.admissionType === "re_registration" ? "Re-reg" : "—"}
-                </td>
-                <td className="p-1 text-right tabular-nums">
+                <td>{r.admissionType === "new" ? "New" : r.admissionType === "re_registration" ? "Re-reg" : "—"}</td>
+                <td className="text-right tabular-nums">
                   {r.fee === null ? "—" : r.fee.toLocaleString("en-US")}
                   {r.feeHint && <span className="block text-xs text-neutral-500">{r.feeHint}</span>}
                 </td>
-                <td className="p-1">{enrolmentTag(r.enrolmentStatus)}</td>
-                <td className="p-1">{studentTag(r.studentStatus)}</td>
-                <td className="p-1">
+                <td>{enrolmentTag(r.enrolmentStatus)}</td>
+                <td>{studentTag(r.studentStatus)}</td>
+                <td>
                   <Link
                     href={`/students?${qs({ open: r.id })}#student`}
-                    className="rounded border px-2 py-0.5"
+                    className="rounded-lg border border-input bg-card px-2.5 py-1 font-medium hover:bg-muted"
                     aria-label={`Open ${r.studentName}`}
                   >
                     Open

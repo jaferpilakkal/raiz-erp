@@ -123,7 +123,12 @@ Phase 1 (Admission Portal). **M0–M8, M9a, M9b part A and the remote-work setup
   19 Nov over a paid Cocogoose Pro web licence; Raiz's print material already uses it). Direction chosen
   19 Nov: **A, Roots** (owner's pick of three mocked in `docs/design/directions/index.html`): a deep-purple sidebar
   with the white logo, a light work area, purple primary actions, the yellow-and-green ribbon once on login, one
-  meaning per status colour, 16 px inputs, a yellow focus ring, a drawn lock icon.
+  meaning per status colour, 16 px inputs, a yellow focus ring, a drawn lock icon. **Design system** on branch
+  `claude/design-system` (cut from `claude/ui-audit`, so it stacks on PR #22): `docs/design-system.md`, the theme in
+  `app/globals.css` (Raiz colours, Poppins, the font bug fixed, 13 px floor, input and focus base styles, the phone
+  overflow fixed), the purple sidebar (`StaffNav`), the sign-in frame (`AuthShell`), the parent pages' brand bar,
+  `StatusBadge`, the drawn lock. Measured after: Poppins on all 23 screens, none wider than a 375 px phone, no axe
+  violation. Next: the screen groups (tables, buttons and spacing screen by screen), then the PDFs.
   To ask Raiz (not blocking): the brochures say Buds is KG-1 and KG-2 and Junior Scholar Grade 1–8, the app has PRE-KG
   and Grade 9 too; no material mentions "Raiz Global".
 - **M9b Go-live, part B** (`docs/runbooks/go-live.md`): part A (PR #14), the `--yes` fix (PR #15), the key rename
@@ -135,8 +140,8 @@ Phase 1 (Admission Portal). **M0–M8, M9a, M9b part A and the remote-work setup
   address, logo, letterhead).
 
 ## Next
-1. UI and design: the design system from direction A (tokens in `app/globals.css`, Poppins via `next/font`, the font
-   bug, shadcn components, the sidebar shell, `docs/design-system.md`), then the screen groups.
+1. UI and design: merge #22, then the design-system PR; then the screen groups (parent form and sign-in, dashboard
+   and submissions, review and fees, divisions and cards, students, masters), then the PDFs.
 2. M9b part B (B1–B12) with the owner; UAT after the redesign.
 3. Fee collection (the next portal), after go-live.
 

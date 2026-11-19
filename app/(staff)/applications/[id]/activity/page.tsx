@@ -13,7 +13,7 @@ export default async function ActivityPage({ params }: { params: Promise<{ id: s
       <ReviewHeader review={review} showContinue={false} />
       <ol className="grid gap-2 text-sm" data-testid="activity">
         {entries.map((e, i) => (
-          <li key={i} className="rounded border p-3">
+          <li key={i} className="rounded-xl border bg-card p-3">
             <div className="flex flex-wrap justify-between gap-2">
               <span className="font-medium">
                 {e.title ?? REASON_LABEL[e.reason ?? ""] ?? (e.action === "insert" ? "Created" : "Changed")}

@@ -13,16 +13,25 @@ export function ForgotPasswordForm() {
     );
   return (
     <form action={action} className="flex flex-col gap-4">
-      <label className="flex flex-col gap-1 text-sm">
+      <label className="flex flex-col gap-1.5 text-sm font-medium">
         Email
-        <input name="email" type="email" autoComplete="username" required className="rounded border px-3 py-2" />
+        <input
+          name="email"
+          type="email"
+          autoComplete="username"
+          required
+          className="w-full rounded-lg border px-3 py-2"
+        />
       </label>
       {state && !state.ok && (
-        <p role="alert" className="text-sm text-red-700">
+        <p role="alert" className="rounded-lg bg-status-closed-soft px-3 py-2 text-sm text-status-closed">
           {state.error.message}
         </p>
       )}
-      <button disabled={pending} className="rounded bg-black px-3 py-2 text-white disabled:opacity-50">
+      <button
+        disabled={pending}
+        className="rounded-lg bg-primary px-3 py-2.5 font-medium text-white hover:bg-primary/90 disabled:opacity-50"
+      >
         Send a link
       </button>
     </form>

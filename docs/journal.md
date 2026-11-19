@@ -18,6 +18,38 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### Design system, direction A: branch `claude/design-system`
+
+- **Asked** (19 Nov 2026): after choosing direction A, the owner said "start building".
+- **Branch**: `claude/design-system`, cut from `claude/ui-audit` at `90ee809` (PR #22 not merged yet), in the same
+  worktree.
+- **Change**: the theme (`app/globals.css`): Raiz colours as the shadcn tokens, status colours, the `neutral` scale
+  retinted, `text-xs` 13 px, base styles for inputs (16 px, 3.4:1 edge), focus (3 px purple), tables, and two layout
+  guards (`overflow-x-auto` positioned; `fieldset` and grid children `min-width: 0`). Poppins via `next/font`
+  (`--font-poppins`; the self-referring `--font-sans` was the Times New Roman bug). `StaffNav` sidebar with a phone
+  menu and a skip link, `AuthShell` for the three sign-in pages, a brand bar for the parent pages, `StatusBadge` on
+  Submissions, Review and Students, the lock switch drawn with `lucide`. A scripted pass across 24 screen files: black
+  buttons to `primary`, bordered boxes to white cards, table cells to the base padding. Logos in `public/brand`, the
+  mark as `app/icon.png` (Next's default `favicon.ico` removed). `docs/design-system.md`, standards and CLAUDE.md
+  maps. A guard test, `lib/__tests__/design-tokens.test.ts` (font wiring, input edge, brand purple).
+- **Found on the way**: Turbopack kept an older compiled `globals.css` across two builds (the new rules were missing
+  from `.next/static`); deleting `.next` fixed it. Recorded in the design-system doc.
+- **Verified** (local stack, production build): lint, typecheck, 337 unit, 205 integration; the audit's script on all
+  23 screens at 1440 and 375 px: Poppins everywhere, no page wider than 375 px, axe-core 4.14 no violation (the audit
+  had five kinds); the only text under 4.5:1 left is the disabled "Letter" tab (exempt). A first try at keeping table
+  rows on one line on phones widened five pages whose tables have no scroll box; the rule now applies only inside
+  `overflow-x-auto`, and the re-run showed every page at 375 px again.
+- **e2e on this PC** (CPU at 80–87% from other programs): the full run gave 16 passed, 8 failed, 9 did not run. Run
+  again: review and masters (2 passed); admission, cards, letter, fees, students (passed, fees and students alone);
+  divisions failed alone twice, each time a different step timing out (once at "Continue", once at "Review"), and it
+  also failed in the run before this change. A sign-in took 1.2–5 s and a click into a review 1–2.8 s on this server,
+  so the PR's CI `e2e` job, on an idle runner, is the check that counts.
+- **PR**: [jaferpilakkal/raiz-erp#23](https://github.com/jaferpilakkal/raiz-erp/pull/23), opened 19 Nov 2026,
+  stacked on #22 (base `main`; its first five commits are #22's). CI `check` green on `9295af0`.
+- **Review** (Codex) round 1 on `9295af0`: two P1. (1) The phone menu had no test: added "on a phone: the staff menu
+  opens, closes after a link, and holds Sign out" (`tests/e2e/login.spec.ts`, 375 px; passed locally). (2) "Owner
+  review required" for CLAUDE.md's changed UI source-of-truth rule: the owner's decision (ADR-018, "Yes, record it",
+  19 Nov); answered on the thread and left for the owner, who asked to review before approving.
 ### UI audit, step 1 of the UI and design work: branch `claude/ui-audit`
 
 - **Asked** (18 Nov 2026): the owner finds the UI unfit for production (black and white, no branding, small type,

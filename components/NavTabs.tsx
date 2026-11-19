@@ -14,7 +14,7 @@ export function NavTabs({ tabs }: { tabs: [href: string | null, label: string][]
             key={label}
             href={href}
             aria-current={path === href ? "page" : undefined}
-            className="-mb-px border-b-2 border-transparent px-3 py-2 aria-[current=page]:border-black aria-[current=page]:font-medium"
+            className="-mb-px border-b-2 border-transparent px-3 py-2 aria-[current=page]:border-primary aria-[current=page]:font-medium"
           >
             {label}
           </Link>

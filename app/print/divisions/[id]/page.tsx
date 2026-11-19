@@ -24,17 +24,17 @@ export default async function ClassListPage({ params }: { params: Promise<{ id: 
       <table className="w-full border-collapse">
         <thead>
           <tr className="border-b text-left">
-            <th className="p-1">Roll</th>
-            <th className="p-1">Adm. no.</th>
-            <th className="p-1">Student</th>
+            <th>Roll</th>
+            <th>Adm. no.</th>
+            <th>Student</th>
           </tr>
         </thead>
         <tbody>
           {list.roll.map((r) => (
             <tr key={r.enrolmentId} className="border-b">
-              <td className="p-1 tabular-nums">{r.roll}</td>
-              <td className="p-1">{r.admissionNo}</td>
-              <td className="p-1">{r.name}</td>
+              <td className="tabular-nums">{r.roll}</td>
+              <td>{r.admissionNo}</td>
+              <td>{r.name}</td>
             </tr>
           ))}
         </tbody>

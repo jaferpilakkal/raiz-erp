@@ -26,7 +26,7 @@ export function ActionForm({
       {children}
       <button
         disabled={pending}
-        className={`rounded px-3 py-1 disabled:opacity-50 ${primary ? "bg-black text-white" : "border"}`}
+        className={`rounded px-3 py-1 disabled:opacity-50 ${primary ? "bg-primary text-white" : "border"}`}
       >
         {submit}
       </button>

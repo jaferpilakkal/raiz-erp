@@ -4,7 +4,7 @@ import { createContext, useActionState, useContext, useEffect, useRef, useState,
 import type { SubmitState } from "@/lib/actions/applications";
 import type { AdmissionOptions } from "@/lib/db/admission-options";
 
-const control = "w-full rounded border border-neutral-400 bg-white px-3 py-2 text-base";
+const control = "w-full rounded border border-input bg-white px-3 py-2 text-base";
 
 const Errors = createContext<Record<string, string>>({});
 const SPAN = { 2: "sm:col-span-2", 3: "sm:col-span-3", 4: "sm:col-span-4", 6: "sm:col-span-6" };
@@ -49,8 +49,11 @@ function G({ name, label, children }: { name: string; label: string; children: R
 
 function Box({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <fieldset className="grid gap-3 rounded border p-4 sm:grid-cols-6">
-      <legend className="px-1 text-sm font-semibold">{title}</legend>
+    <fieldset className="grid gap-4 rounded-xl border bg-card p-5 sm:grid-cols-6 sm:p-6">
+      <legend className="flex items-center gap-2 px-2 text-base font-semibold text-brand-deep">
+        <span aria-hidden="true" className="size-2.5 rounded-sm bg-brand-green" />
+        {title}
+      </legend>
       {children}
     </fieldset>
   );
@@ -377,7 +380,7 @@ export function AdmissionForm({
         <div>
           <button
             disabled={pending}
-            className="w-full rounded bg-black px-5 py-3 text-base font-medium text-white disabled:opacity-50 sm:w-auto"
+            className="w-full rounded bg-primary px-5 py-3 text-base font-medium text-white disabled:opacity-50 sm:w-auto"
           >
             {pending ? "Submitting…" : submitLabel}
           </button>

@@ -4,7 +4,7 @@ import { ActionForm } from "@/components/ActionForm";
 import { NavTabs } from "@/components/NavTabs";
 import { ReasonAction } from "@/components/ReasonAction";
 import { infoReceivedAction, rejectAction, requestInfoAction } from "@/lib/actions/review";
-import { STATUS_LABEL } from "@/lib/applications/labels";
+import { StatusBadge } from "@/components/StatusBadge";
 import type { Review } from "@/lib/db/review";
 import { OPEN_STATUSES } from "@/lib/workflows/transitions";
 
@@ -30,9 +30,7 @@ export function ReviewHeader({
         <h1 className="text-xl font-semibold">{r.studentName}</h1>
         <span className={pill}>{r.institutionName}</span>
         <span className={pill}>{r.admissionType === "new" ? "New admission" : "Re-registration"}</span>
-        <span className={pill} data-testid="review-status">
-          {STATUS_LABEL[r.listStatus]}
-        </span>
+        <StatusBadge status={r.listStatus} testId="review-status" />
         <div className="flex flex-1 flex-wrap justify-end gap-2">
           {actions ?? (
             <>
@@ -51,13 +49,19 @@ export function ReviewHeader({
                 <ReasonAction label="Reject" prompt="Reason" name="reason" action={rejectAction.bind(null, r.id)} />
               )}
               {open && showContinue && (
-                <button form="officer-confirm" className="rounded bg-black px-3 py-1 text-sm text-white">
+                <button
+                  form="officer-confirm"
+                  className="rounded-lg bg-primary px-3 py-1.5 font-medium hover:bg-primary/90 text-sm text-white"
+                >
                   Continue to fees →
                 </button>
               )}
               {/* once confirmed; before that, Continue on the Details tab is the way on */}
               {open && !showContinue && r.admissionNo && (
-                <Link href={`/applications/${r.id}/fees`} className="rounded bg-black px-3 py-1 text-sm text-white">
+                <Link
+                  href={`/applications/${r.id}/fees`}
+                  className="rounded-lg bg-primary px-3 py-1.5 font-medium hover:bg-primary/90 text-sm text-white"
+                >
                   Continue to fees →
                 </Link>
               )}

@@ -1,3 +1,4 @@
+import { AuthShell } from "@/components/AuthShell";
 import { requireUser } from "@/lib/auth";
 import { SetPasswordForm } from "./form";
 
@@ -5,10 +6,9 @@ import { SetPasswordForm } from "./form";
 export default async function SetPasswordPage() {
   const user = await requireUser();
   return (
-    <main className="mx-auto flex min-h-screen max-w-sm flex-col justify-center gap-6 p-6">
-      <h1 className="text-2xl font-semibold">Set your password</h1>
-      <p className="text-sm text-neutral-600">{user.email}</p>
+    <AuthShell title="Set your password">
+      <p className="-mt-3 text-sm text-muted-foreground">{user.email}</p>
       <SetPasswordForm />
-    </main>
+    </AuthShell>
   );
 }

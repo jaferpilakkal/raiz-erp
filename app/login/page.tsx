@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useActionState } from "react";
 import { AuthShell } from "@/components/AuthShell";
 import { loginAction } from "@/lib/actions/auth";
+import { Button } from "@/components/ui/button";
 
 export default function LoginPage() {
   const [state, action, pending] = useActionState(loginAction, undefined);
@@ -17,7 +18,7 @@ export default function LoginPage() {
             type="email"
             autoComplete="username"
             required
-            className="w-full rounded-lg border px-3 py-2"
+            className="w-full rounded-lg border px-3 py-2.5"
           />
         </label>
         <label className="flex flex-col gap-1.5 text-sm font-medium">
@@ -27,7 +28,7 @@ export default function LoginPage() {
             type="password"
             autoComplete="current-password"
             required
-            className="w-full rounded-lg border px-3 py-2"
+            className="w-full rounded-lg border px-3 py-2.5"
           />
         </label>
         {state && !state.ok && (
@@ -35,12 +36,9 @@ export default function LoginPage() {
             {state.error.message}
           </p>
         )}
-        <button
-          disabled={pending}
-          className="rounded-lg bg-primary px-3 py-2.5 font-medium text-white hover:bg-primary/90 disabled:opacity-50"
-        >
+        <Button size="lg" pending={pending}>
           Sign in
-        </button>
+        </Button>
       </form>
       <Link href="/forgot-password" className="text-sm font-medium text-primary underline underline-offset-4">
         Forgot password?

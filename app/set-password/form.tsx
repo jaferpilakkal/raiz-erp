@@ -2,6 +2,7 @@
 
 import { useActionState } from "react";
 import { setPasswordAction } from "@/lib/actions/auth";
+import { Button } from "@/components/ui/button";
 
 export function SetPasswordForm() {
   const [state, action, pending] = useActionState(setPasswordAction, undefined);
@@ -15,7 +16,7 @@ export function SetPasswordForm() {
           autoComplete="new-password"
           minLength={12}
           required
-          className="w-full rounded-lg border px-3 py-2"
+          className="w-full rounded-lg border px-3 py-2.5"
         />
       </label>
       <label className="flex flex-col gap-1.5 text-sm font-medium">
@@ -25,7 +26,7 @@ export function SetPasswordForm() {
           type="password"
           autoComplete="new-password"
           required
-          className="w-full rounded-lg border px-3 py-2"
+          className="w-full rounded-lg border px-3 py-2.5"
         />
       </label>
       {state && !state.ok && (
@@ -33,12 +34,9 @@ export function SetPasswordForm() {
           {state.error.message}
         </p>
       )}
-      <button
-        disabled={pending}
-        className="rounded-lg bg-primary px-3 py-2.5 font-medium text-white hover:bg-primary/90 disabled:opacity-50"
-      >
+      <Button size="lg" pending={pending}>
         Set password
-      </button>
+      </Button>
     </form>
   );
 }

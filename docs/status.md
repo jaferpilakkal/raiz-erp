@@ -1,6 +1,6 @@
 # Status
 
-_Last updated: 20 Nov 2026 (#28 and #29 merged; the screen groups started on `claude/ui-screen-groups-aba013`, moved to the cloud). Keep this file short; it is read at the start of every session._
+_Last updated: 20 Nov 2026 (screen group 1 built and verified on `claude/ui-screen-groups-aba013`, a cloud session). Keep this file short; it is read at the start of every session._
 
 ## Phase
 Phase 1 (Admission Portal). **M0–M8, M9a, M9b part A and the remote-work setup (#7) merged; M9b part B (go-live) and a UI and design pass before UAT in progress.**
@@ -139,8 +139,10 @@ Phase 1 (Admission Portal). **M0–M8, M9a, M9b part A and the remote-work setup
   `app/globals.css` (Raiz colours, Poppins, the font bug fixed, 13 px floor, input and focus base styles, the phone
   overflow fixed), the purple sidebar (`StaffNav`), the sign-in frame (`AuthShell`), the parent pages' brand bar,
   `StatusBadge`, the drawn lock. Measured after: Poppins on all 23 screens, none wider than a 375 px phone, no axe
-  violation. **Screen groups** (20 Nov): branch `claude/ui-screen-groups-aba013` for group 1 (parent form and
-  sign-in), one PR per group, continued in a cloud session; journal "UI screen group 1". Then the PDFs.
+  violation. **Screen groups** (20 Nov, a cloud session): one PR per group. Group 1 (parent form and sign-in) is
+  built and verified on `claude/ui-screen-groups-aba013` (the house `Button` with a `pending` spinner; the form's
+  controls, sections and errors); its PR is next, then group 2 from the updated `main`. Journal "UI screen group 1".
+  Then the PDFs.
   To ask Raiz (not blocking): the brochures say Buds is KG-1 and KG-2 and Junior Scholar Grade 1–8, the app has PRE-KG
   and Grade 9 too; no material mentions "Raiz Global".
 - **M9b Go-live, part B** (`docs/runbooks/go-live.md`): part A (PR #14), the `--yes` fix (PR #15), the key rename

@@ -2,6 +2,7 @@
 
 import { useActionState } from "react";
 import { forgotPasswordAction } from "@/lib/actions/auth";
+import { Button } from "@/components/ui/button";
 
 export function ForgotPasswordForm() {
   const [state, action, pending] = useActionState(forgotPasswordAction, undefined);
@@ -20,7 +21,7 @@ export function ForgotPasswordForm() {
           type="email"
           autoComplete="username"
           required
-          className="w-full rounded-lg border px-3 py-2"
+          className="w-full rounded-lg border px-3 py-2.5"
         />
       </label>
       {state && !state.ok && (
@@ -28,12 +29,9 @@ export function ForgotPasswordForm() {
           {state.error.message}
         </p>
       )}
-      <button
-        disabled={pending}
-        className="rounded-lg bg-primary px-3 py-2.5 font-medium text-white hover:bg-primary/90 disabled:opacity-50"
-      >
+      <Button size="lg" pending={pending}>
         Send a link
-      </button>
+      </Button>
     </form>
   );
 }

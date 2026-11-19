@@ -23,6 +23,7 @@ folder "Raiz Works" (brand book, logo, letterhead, brochures); `docs/ui-audit.md
 | Staff frame: sidebar, current page, who is signed in, sign out, phone menu | `components/StaffNav.tsx`, `app/(staff)/layout.tsx` |
 | Sign in, Forgot password, Set password frame; the ribbon | `components/AuthShell.tsx` |
 | Parent pages' brand bar | `app/(public)/layout.tsx` |
+| Buttons (main, outline, destructive, link; `pending` spinner) | `components/ui/button.tsx` |
 | Status badge | `components/StatusBadge.tsx` |
 | Lock switch | `components/LockSection.tsx` |
 | Logos, favicon | `public/brand/logo-white.png`, `public/brand/logo-colour.png`, `app/icon.png` |
@@ -73,14 +74,21 @@ semibold; body 15 px; tables 14 px; labels and hints 13 px (`text-xs` is 13 px h
 - **App shell.** Desktop: a 248 px deep-purple sidebar (white logo, links, signed-in user, Sign out) beside the page;
   the current link has a lighter fill and a yellow left edge. Below 1024 px the sidebar folds into a top bar with a
   Menu button. Content sits in a `max-w-7xl` column with a skip link to it.
-- **Buttons.** Main action: `bg-primary`, white text, `rounded-lg`, `px-3 py-1.5` or larger, `font-medium`. Others:
-  white with an `input`-coloured edge. One main action per area. Workflow actions are ordinary buttons; changing a
-  saved record goes through the lock switch.
+- **Buttons.** `<Button>` from `components/ui/button.tsx` (shadcn's, resized): `default` is the main action (purple,
+  white text), `outline` the others (white, `input`-coloured edge, purple on hover), `destructive` a refusal (red text
+  on white), `link` a text link. Sizes: `default` 40 px, `sm` 32 px (table rows), `lg` 44 px (a form's submit). All
+  `rounded-lg`, `font-medium`, the global focus outline. One main action per area. Workflow actions are ordinary
+  buttons; changing a saved record goes through the lock switch.
 - **Cards.** `rounded-xl border bg-card p-4`/`p-5`; a card title is `text-base font-semibold`.
 - **Lock switch.** A small square button with a drawn lock (`lucide` `Lock` / `LockOpen`), no text, `role="switch"`
   with `aria-label="Unlock …"`. The product rule (CLAUDE.md) is unchanged: no "edit" anywhere.
-- **Inputs.** 40 px tall at least, 16 px text, `input` edge, `rounded-md`; base styles give every input this without
-  classes. Labels sit above, 14 px medium; hints and errors below.
+- **Inputs.** 40 px tall at least (44 px on the sign-in pages and the parent form), 16 px text, `input` edge,
+  `rounded-lg`; base styles give every input the edge, height and size. Labels sit above, 14 px medium; hints beside
+  or below in `muted-foreground`; a field's error below in `destructive`, and its edge turns red (`aria-invalid`).
+  A form's refusal is one `role="alert"` box (`status-closed` on its soft tint) that takes focus.
+- **Form sections.** A `fieldset` card whose `legend` is floated, so the title (18 px semibold, deep purple, a green
+  dot) sits inside the card as its first row; radio answers are rows at least 40 px tall. The file picker's button is
+  drawn like an outline button (`file:` classes).
 - **Tables.** Header row on `muted` with 13 px semibold labels; cells `0.625rem 0.75rem`; row hover tint. Wrap a table
   in `overflow-x-auto` (made `position: relative` globally so a screen-reader-only header cannot stretch the page).
   Page-level lists sit in a card (`rounded-xl border bg-card`). Below 640 px the rows of a scrollable table stay on
@@ -89,7 +97,7 @@ semibold; body 15 px; tables 14 px; labels and hints 13 px (`text-xs` is 13 px h
 - **Waiting.** A link whose page is loading runs a 4 px bar along the top of the window (`LinkPending` inside the
   `Link`; yellow over the deep-purple frame, purple over the work area; it fades in after 100 ms so a fast page does
   not flash it). A button whose action is running is disabled and shows a spinning `LoaderCircle` before its label
-  (`ActionForm`, the lock switch's Save). Staff links take `prefetch={false}`: their pages are rendered per request,
+  (`<Button pending>`, `ActionForm`, the lock switch's Save). Staff links take `prefetch={false}`: their pages are rendered per request,
   so a prefetch cost a call to Supabase Auth and made no click faster (ADR-020).
 - **Layout safety.** `fieldset` and every grid child have `min-width: 0` (base styles), so a long label or a table
   never pushes a phone page sideways.

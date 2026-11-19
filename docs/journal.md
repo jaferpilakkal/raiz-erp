@@ -25,6 +25,28 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   students; masters), then the PDFs. Restyle only (ADR-018). The owner, the same day: continue in the cloud.
 - **Branch**: `claude/ui-screen-groups-aba013` from `main` at `881e76c`. First commit: the post-merge facts of #28 and
   #29 and the status refresh. Moved to a cloud session (environment `raiz-erp`) before any screen work.
+- **Plan** (group 1): the screens already had the frame from #23 (`AuthShell`, the parent pages' bar, Poppins); what
+  was left was the controls. Make shadcn's `Button` the house button and use it; finish the parent form's inputs,
+  sections, radios, file picker, errors and submit; give the confirmation page a card. No new field, text or step:
+  the Roots mock-up's section list and "About 10 minutes" line are not in the wireframe, so they stay out (ADR-018).
+- **Change** (group 1):
+  - `components/ui/button.tsx`: sizes 40 / 32 / 44 px, `outline` white with the `input` edge, `destructive` red on
+    white, the global focus outline instead of shadcn's half-tint ring, and `pending` (disabled, a spinner before the
+    label, the name unchanged). Test: `lib/__tests__/button.test.ts`.
+  - Sign in, Forgot password, Set password: `<Button size="lg" pending>`, so a slow sign-in shows a spinner; inputs
+    44 px.
+  - `AdmissionForm` (the parent form and the office's manual entry): inputs 44 px `rounded-lg` with a red edge when
+    refused; the section title inside its card (a floated `legend`, still the fieldset's name); radio rows 40 px, the
+    long "Re-registration" answer aligned to its first line; the file picker's button drawn like an outline button;
+    hints `muted-foreground`, errors `destructive`, the refusal box in the status-closed tint; Submit is
+    `<Button size="lg" pending>`; cards `p-4` on a phone.
+  - `/apply/done`: the message in a card with a green check.
+  - `docs/design-system.md`: Buttons, Inputs, Form sections, Waiting.
+- **Verified** (group 1, local stack, production build): typecheck, lint (no-edit-wording ok), unit 367 (34 files);
+  e2e admission, login and passwords 18 of 18 on a reset database. Seven screens and states (sign in, refused, signing
+  in, forgot, set password, the form, the form refused, received) at 1280 and 375 px: none wider than the window, no
+  text under 14 px, axe-core 4.14 (WCAG 2.0–2.2 A/AA and best practice) no violation at either width. Screenshots:
+  `pr-assets`, folder `ui-g1/`; before: `ui-audit/`.
 
 ### The test data wipe before go-live: branch `claude/test-data-wipe`
 

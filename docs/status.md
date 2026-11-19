@@ -115,8 +115,8 @@ Phase 1 (Admission Portal). **M0–M8, M9a, M9b part A and the remote-work setup
 ## In progress
 - **Click latency** (branch `claude/nifty-dirac-u0xr61`, ADR-020, journal "Click latency"): functions pinned to `bom1`
   (Mumbai, beside Supabase; they ran in Washington, about 190 ms per round trip, 2–7.6 s per click), one Auth check per
-  request, a loading bar on links and spinners on buttons, no staff-link prefetches. Pushed, no PR yet. After it
-  deploys, check `x-vercel-id` on the live site reads `bom1`.
+  request, a loading bar on links and spinners on buttons, no staff-link prefetches. Approved by the owner ("merge and
+  deploy"); merges when CI and Codex are green. After it deploys, check `x-vercel-id` on the live site reads `bom1`.
 - **UI and design before UAT** (owner, 18 Nov 2026: the UI is greyscale, unbranded, small-type and sparse; make it
   production-ready across the ERP before the full UAT in `docs/runbooks/uat.md`). The outline: brand inputs from
   Raiz → **audit** → one direction → tokens, components and `docs/design-system.md` → app shell → screen groups
@@ -150,11 +150,9 @@ Phase 1 (Admission Portal). **M0–M8, M9a, M9b part A and the remote-work setup
   address, logo, letterhead).
 
 ## Next
-1. The owner's answers (19 Nov, requirements §6): PR #25, branch `claude/owner-answers` (form limit 50, a "no access
-   yet" login message, Raiz Global transport zones, the answers recorded); then branch
-   `claude/admission-number-format`, stacked on it (each institution's admission-number format and first number,
-   ADR-019); then the production test-data wipe script. After they merge, the `db-push` workflow takes the two
-   migrations to production.
+1. The owner's answers are merged (#25, #26) and their two migrations are on production (19 Nov). The owner sets
+   each institution's own admission-number format on screen 10. Next: the production test-data wipe script (before
+   go-live); the smoke test's trigger (branch `claude/smoke-trigger`).
 2. UI and design: the screen groups (parent form and sign-in, dashboard and submissions, review and fees, divisions
    and cards, students, masters), then the PDFs.
 3. M9b part B (B1–B12) with the owner; UAT after the redesign.

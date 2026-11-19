@@ -1,21 +1,38 @@
 name: Production smoke test
 
-# Vercel reports every production deploy to GitHub as a deployment_status event. A READY build can still serve 404 or
-# 500 (wrong framework preset, missing variables), so this requests the public pages and fails loudly if they are not 200.
+# A READY build can still serve 404 or 500 (wrong framework preset, missing variables), so after every production
+# deploy this requests the public pages and fails loudly if they are not 200. Vercel reports deploys to this repository
+# as a commit status named "Vercel", not as a GitHub deployment (deployment_status never fired, 19 Nov 2026); previews
+# post the same status, so only a commit on main counts: Auto-merge's merge commit is what Vercel deploys to production.
 on:
-  deployment_status:
+  status:
   workflow_dispatch:
 
-permissions: {}
+permissions:
+  contents: read
 
 jobs:
   smoke:
-    if: github.event_name == 'workflow_dispatch' || (github.event.deployment_status.state == 'success' && github.event.deployment.environment == 'Production')
+    # Cheap prefilter so other statuses start no runner; the full decision is scripts/smoke-trigger.ts (tested).
+    if: github.event_name == 'workflow_dispatch' || (github.event.context == 'Vercel' && github.event.state == 'success')
     runs-on: ubuntu-latest
     env:
       PROD_URL: https://raiz-erp-six.vercel.app
     steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: scripts/smoke-trigger.ts
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Is this a production deploy?
+        id: gate
+        run: | # an assignment fails the step if the script fails, so a broken gate is red, never a silent skip
+          run=$(node scripts/smoke-trigger.ts)
+          echo "run=$run" >> "$GITHUB_OUTPUT"
       - name: Public pages return 200
+        if: steps.gate.outputs.run == 'true'
         run: |
           for path in /apply /login; do
             code=000

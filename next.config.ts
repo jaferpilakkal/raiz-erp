@@ -1,4 +1,9 @@
 import type { NextConfig } from "next";
+import { parseEnv } from "./lib/env";
+
+// A production build on Vercel must have every variable: a missing one fails the build, so the previous deployment
+// keeps serving instead of a broken one going live. Local and CI builds stay free of secrets.
+if (process.env.VERCEL_ENV === "production") parseEnv(process.env);
 
 const nextConfig: NextConfig = {
   // one instruction file for agents (CLAUDE.md); stop next dev rewriting AGENTS.md

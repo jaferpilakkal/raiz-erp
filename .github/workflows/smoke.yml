@@ -1,0 +1,29 @@
+name: Production smoke test
+
+# Vercel reports every production deploy to GitHub as a deployment_status event. A READY build can still serve 404 or
+# 500 (wrong framework preset, missing variables), so this requests the public pages and fails loudly if they are not 200.
+on:
+  deployment_status:
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  smoke:
+    if: github.event_name == 'workflow_dispatch' || (github.event.deployment_status.state == 'success' && github.event.deployment.environment == 'Production')
+    runs-on: ubuntu-latest
+    env:
+      PROD_URL: https://raiz-erp-six.vercel.app
+    steps:
+      - name: Public pages return 200
+        run: |
+          for path in /apply /login; do
+            code=000
+            for _ in 1 2 3 4 5 6 7 8 9 10; do
+              code=$(curl -s -o /dev/null -w '%{http_code}' "$PROD_URL$path")
+              [ "$code" = 200 ] && break
+              sleep 10
+            done
+            echo "$path -> $code"
+            [ "$code" = 200 ] || { echo "::error::$path returned $code on production"; exit 1; }
+          done

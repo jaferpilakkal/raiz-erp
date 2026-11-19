@@ -13,6 +13,7 @@
     "test:int": "vitest run -c vitest.int.config.ts",
     "e2e": "playwright test",
     "format": "prettier --write .",
+    "branch": "node scripts/new-branch.mjs",
     "db:generate": "drizzle-kit generate",
     "db:reset": "supabase db reset",
     "db:push": "supabase db push",

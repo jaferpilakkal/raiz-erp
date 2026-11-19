@@ -1,11 +1,15 @@
 # Status
 
-_Last updated: 19 Nov 2026 (UI audit, ADR-018). Keep this file short; it is read at the start of every session._
+_Last updated: 19 Nov 2026 (design system merged). Keep this file short; it is read at the start of every session._
 
 ## Phase
 Phase 1 (Admission Portal). **M0–M8, M9a, M9b part A and the remote-work setup (#7) merged; M9b part B (go-live) and a UI and design pass before UAT in progress.**
 
 ## Done
+- **Workflow speed-ups** (18–19 Nov 2026, PR #19, branch `claude/dev-workflow-speedups`): smoke test after deploy,
+  build-time env check, env-names guard, lighter pre-commit, tests at 4 workers and 60 s, `pnpm branch`. The owner
+  read the workflow and hook changes; brought up to date with `main` and merging on the owner's "Update and merge"
+  (19 Nov).
 - **Production fix** (18 Nov 2026): Vercel Framework Preset set to Next.js (was empty, caused 404 on every URL); env
   vars renamed to `SUPABASE_PUBLISHABLE_KEY` / `SUPABASE_SECRET_KEY` to use the new Supabase keys. Merged as PR #17
   (`902284d`). The live address is `https://raiz-erp-six.vercel.app` (not `raiz-erp.vercel.app`, which is another
@@ -123,8 +127,8 @@ Phase 1 (Admission Portal). **M0–M8, M9a, M9b part A and the remote-work setup
   19 Nov over a paid Cocogoose Pro web licence; Raiz's print material already uses it). Direction chosen
   19 Nov: **A, Roots** (owner's pick of three mocked in `docs/design/directions/index.html`): a deep-purple sidebar
   with the white logo, a light work area, purple primary actions, the yellow-and-green ribbon once on login, one
-  meaning per status colour, 16 px inputs, a yellow focus ring, a drawn lock icon. **Design system** on branch
-  `claude/design-system` (cut from `claude/ui-audit`, so it stacks on PR #22): `docs/design-system.md`, the theme in
+  meaning per status colour, 16 px inputs, a yellow focus ring, a drawn lock icon. **Design system** merged as
+  PR #23 (`94f66fe`, 19 Nov; the audit and ADR-018 as PR #22, `a07fc1e`): `docs/design-system.md`, the theme in
   `app/globals.css` (Raiz colours, Poppins, the font bug fixed, 13 px floor, input and focus base styles, the phone
   overflow fixed), the purple sidebar (`StaffNav`), the sign-in frame (`AuthShell`), the parent pages' brand bar,
   `StatusBadge`, the drawn lock. Measured after: Poppins on all 23 screens, none wider than a 375 px phone, no axe
@@ -140,8 +144,8 @@ Phase 1 (Admission Portal). **M0–M8, M9a, M9b part A and the remote-work setup
   address, logo, letterhead).
 
 ## Next
-1. UI and design: merge #22, then the design-system PR; then the screen groups (parent form and sign-in, dashboard
-   and submissions, review and fees, divisions and cards, students, masters), then the PDFs.
+1. UI and design: the screen groups (parent form and sign-in, dashboard and submissions, review and fees, divisions
+   and cards, students, masters), then the PDFs.
 2. M9b part B (B1–B12) with the owner; UAT after the redesign.
 3. Fee collection (the next portal), after go-live.
 

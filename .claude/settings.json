@@ -1,5 +1,6 @@
 {
   "permissions": {
+    "allow": ["Bash(gh pr view:*)", "Bash(gh pr checks:*)", "Bash(gh run list:*)", "Bash(gh run view:*)"],
     "deny": ["mcp__Supabase", "mcp__Vercel", "mcp__Google_Drive", "mcp__Google_Sheets", "mcp__Google_Docs"]
   },
   "hooks": {

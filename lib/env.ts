@@ -11,6 +11,9 @@ const schema = z.object({
 
 export type Env = z.infer<typeof schema>;
 
+/** Every variable the app reads. The env-names guard test and the go-live runbook check against this list. */
+export const ENV_KEYS = Object.keys(schema.shape);
+
 /** Validates a raw env object; throws one readable error listing every bad variable. */
 export function parseEnv(raw: Record<string, string | undefined>): Env {
   const r = schema.safeParse(raw);

@@ -122,7 +122,9 @@ reads images server-side; pages show them through server-created signed URLs wit
 | `SENTRY_DSN` | server + client | |
 | `APP_TIMEZONE=Asia/Dubai` | server | display formatting |
 `.env.example` lists every variable with a placeholder; `lib/env.ts` validates them with zod at boot so a missing
-secret fails fast. Environments: `local` (CLI stack), `production` (Supabase project "Raiz ERP Production", ref
+secret fails fast. A production build on Vercel validates them at build time (`next.config.ts`), so a missing
+variable fails the build and the previous deployment keeps serving; `vercel.json` pins the Next.js framework preset;
+the `Production smoke test` workflow checks the live pages after each deploy. Environments: `local` (CLI stack), `production` (Supabase project "Raiz ERP Production", ref
 `ajuktuguejaucjmuqvfw`, org "Raiz ERP", `ap-south-1` + Vercel). Staging is added when the fee portal starts (ADR-010).
 Where each production secret lives (M9b): Vercel's Production environment only (never previews) for the app's
 variables; GitHub Actions secrets `SUPABASE_DB_URL`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` and the four `R2_*`

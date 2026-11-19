@@ -8,6 +8,9 @@ export default defineConfig({
   test: {
     include: ["lib/**/__tests__/**/*.test.ts", "scripts/__tests__/**/*.test.ts"],
     environment: "node",
+    // the image-hardening tests re-encode real photos; 30 s was too close on a slow PC. Fewer workers = less contention.
+    testTimeout: 60_000,
+    maxWorkers: 4,
     // M1 done-means: every line of the fee engine is exercised by its tests.
     coverage: { provider: "v8", include: ["lib/fees/**/*.ts"], reporter: ["text"], thresholds: { lines: 100 } },
   },

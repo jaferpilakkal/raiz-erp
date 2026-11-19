@@ -7,3 +7,5 @@ AGENTS.md
 CLAUDE.md
 README.md
 .claude/skills
+.claude/worktrees
+.playwright-mcp

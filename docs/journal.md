@@ -18,6 +18,31 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### Development workflow speed-ups, branch `claude/dev-workflow-speedups`
+
+- **Asked** (18 Nov 2026): the production fix took many round trips; find the causes and fix the workflow.
+- **Causes**: no check of the live site after a deploy (READY while serving 404/500); env validated only at runtime;
+  go-live runbook stale after Supabase renamed its keys; a partial rename (search output truncated, scripts and e2e
+  missed); the Codex re-review and the owner-review rule for `.github/` changes needing manual steps; agent handing
+  polling back to the owner; slow whole-repo pre-commit prettier, a 30 s image test timing out, stale local `main`.
+- **Tier 1**: `vercel.json` (framework), build-time env validation on Vercel production, `Production smoke test`
+  workflow, env-names guard test (also checks the go-live runbook lists every variable).
+- **Tier 2**: pre-commit prettier on staged files only, `.claude/worktrees` ignored, test timeout 60 s and 4 workers,
+  `pnpm branch`, workflow rules (waiting, renames), read-only `gh` commands allow-listed in `.claude/settings.json`.
+- **Not done, owner's call**: auto-posting `@codex review` on pushes and a one-click owner acknowledgement for
+  `.github/` changes (they change the review gate). The `approved` label and `@codex review` comments were
+  deliberately not allow-listed: the label is the owner's approval gate.
+- **Review round 1** (Codex, 18 Nov): P1 owner-review callout for `smoke.yml` and the hook (owner reviewed, said so in
+  chat); P1 no test for the build-time env check, fixed with `scripts/__tests__/next-config-env.test.ts` (fails when
+  the check is removed).
+- **Review round 2** (Codex): the owner-review callout again (a process rule, not a defect; satisfied by the owner's
+  review); P1 no test for `pnpm branch`, fixed with `scripts/__tests__/new-branch.test.ts` (temporary origin with an
+  advanced `main`; fails if the fetch or the `origin/main` start point is removed).
+- **Needs the owner**: this PR changes `.github/workflows/smoke.yml` (new) and `.githooks/pre-commit`; please read both.
+- **Updated** (19 Nov 2026): reviewed again by the session that built the design system (Codex clean on `1093a20`,
+  CI green, only `docs/status.md` and `docs/journal.md` conflicting with `main` after #20–#23); the owner said "Update
+  and merge". `main` merged into the branch, the two docs resolved, no code changed.
+
 ### Design system, direction A: branch `claude/design-system`
 
 - **Asked** (19 Nov 2026): after choosing direction A, the owner said "start building".
@@ -50,6 +75,10 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   opens, closes after a link, and holds Sign out" (`tests/e2e/login.spec.ts`, 375 px; passed locally). (2) "Owner
   review required" for CLAUDE.md's changed UI source-of-truth rule: the owner's decision (ADR-018, "Yes, record it",
   19 Nov); answered on the thread and left for the owner, who asked to review before approving.
+- **Review** round 2 on `5cd2d4d` (after `@codex review`): no findings. CI `check` and `e2e` green (the full e2e suite
+  passed on CI, which settles the local timeouts).
+- **Approved**: 19 Nov 2026 ("approved for pr 23"; label `approved`). **Merged** by Auto-merge on 19 Nov, 11:27 UTC,
+  as `94f66fe`.
 ### UI audit, step 1 of the UI and design work: branch `claude/ui-audit`
 
 - **Asked** (18 Nov 2026): the owner finds the UI unfit for production (black and white, no branding, small type,
@@ -96,6 +125,14 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   `asset.test.ts` "a photographic image just under 2 MB…" timed out at its 30 s limit (it takes about 15 s alone) and
   `db-push-preflight.test.ts` cases, which each start bash, passed the 5 s default. Both pass alone. Their limits are
   now 60 s and 20 s, in the same commit; test-only changes.
+- **Review** (Codex) on `90ee809`, after `@codex review`: one P1, the owner-visibility note on CLAUDE.md's amended rule
+  (ADR-018); "not alleging an application regression". CI `check` and `e2e` green.
+- **Approved**: 19 Nov 2026 (the owner reviewed first, then "Approve #22"; label `approved`). The gate
+  (`scripts/codex-gate.ts`) stops on any Codex finding on the head, so Auto-merge could not merge it.
+- **Merged**: 19 Nov 2026, 10:31 UTC, as `a07fc1e`, by the session with `gh pr merge --merge --match-head-commit
+  90ee809` on the owner's "Merge it", the one deliberate exception to the gate; the owner's approval is on the
+  Codex thread. CI on `main` (run 44506524169): `check` and `e2e` green; `main-guard` failed as designed and opened
+  issue #24 ("Direct push to main"), which the agent was not allowed to close; the owner closes it.
 
 ### First staff accounts without email (go-live B10): branch `claude/m9b-first-staff`
 

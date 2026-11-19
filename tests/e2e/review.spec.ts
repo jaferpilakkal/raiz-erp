@@ -89,6 +89,34 @@ test("the officer opens a form from the queue, confirms it, and a correction beh
   await signOut(page);
 });
 
+test("a Save whose request fails says so, keeps what was typed and the section open, and the next Save goes through", async ({
+  page,
+  browser,
+}) => {
+  const name = await parentSubmits(browser, "Raiz Learning Centre", "SaveFails");
+  page.on("dialog", (d) => d.accept()); // "Unlock this section?"
+  await signIn(page, "officer.lc@raiz.test");
+  const url = await openFromList(page, name);
+
+  const father = section(page, "Father");
+  await father.getByRole("switch").click();
+  await father.getByLabel("Profession").fill("Pilot");
+  // the save never reaches the server (connection lost): the server action's promise rejects
+  await page.route(url, (r) => (r.request().method() === "POST" ? r.abort() : r.fallback()));
+  await father.getByRole("button", { name: "Save" }).click();
+  await expect(father.getByRole("alert")).toHaveText("Not saved. Try again; if this repeats, reload the page.");
+  await expect(father.getByRole("button", { name: "Save" })).toBeEnabled();
+  await expect(father.getByRole("switch")).toHaveAttribute("aria-checked", "true");
+  await expect(father.getByLabel("Profession")).toHaveValue("Pilot");
+
+  // connection back: the same Save goes through and the section relocks with the value
+  await page.unroute(url);
+  await father.getByRole("button", { name: "Save" }).click();
+  await expect(father.getByRole("switch")).toHaveAttribute("aria-checked", "false");
+  await expect(father).toContainText("Pilot");
+  await signOut(page);
+});
+
 test("a duplicate admission number is the one hard stop; a refused save keeps the section unlocked", async ({
   page,
   browser,

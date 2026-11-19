@@ -64,6 +64,12 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   spinner while disabled.
 - **Approved** 19 Nov 2026 ("merge and deploy", after the report and the answer that the projected speed is normal
   for such an app); label `approved` added with the PR.
+- **PR**: [jaferpilakkal/raiz-erp#28](https://github.com/jaferpilakkal/raiz-erp/pull/28), opened 19 Nov 2026 on
+  `9ef70d0`. The preview built with `regions: ["bom1"]` (the plan accepts it); it sits behind Vercel's sign-in, so the
+  region shows only on production.
+- **Review** (Codex) round 1 on `9ef70d0`: one P1. Nothing tested the new failed-Save path in `LockSection`. Fixed: an
+  e2e test in `review.spec.ts` aborts the Save request and checks the message, the re-enabled Save, the section still
+  unlocked with what was typed, then a Save that goes through and relocks.
 
 ### The smoke test's trigger: branch `claude/smoke-trigger`
 

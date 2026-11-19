@@ -1,0 +1,149 @@
+import "./setup";
+import { and, eq, sql } from "drizzle-orm";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { db, type Db, type Tx } from "@/lib/db/client";
+import { changeLog } from "@/lib/db/schema";
+import { withActor } from "@/lib/db/with-actor";
+import { approveApplication } from "@/lib/workflows/approve";
+import { countTestData, main, REASON, removePhotos, wipeIn } from "@/scripts/ops/wipe-test-data";
+import { code, fixtures, OFFICER } from "./forms";
+
+// The pre-go-live wipe (docs/runbooks/go-live.md B9, B11): every form and what it made goes; masters, staff, divisions
+// and the audit log stay. The wipe itself runs in a transaction that is rolled back, so other tests keep their data.
+// Storage is a stand-in (CI has no real service key): it records what each call would remove.
+const { removed } = vi.hoisted(() => ({ removed: [] as { bucket: string; names: string[] }[] }));
+vi.mock("@/lib/auth/supabase", async (real) => ({
+  ...(await real<typeof import("@/lib/auth/supabase")>()),
+  supabaseAdmin: () => ({
+    storage: {
+      from: (bucket: string) => ({
+        remove: async (names: string[]) => {
+          removed.push({ bucket, names });
+          return { data: names.map((name) => ({ name })), error: null };
+        },
+      }),
+    },
+  }),
+}));
+
+const KEPT = [
+  "institution",
+  "academic_year",
+  "grade",
+  "area",
+  "tuition_rate",
+  "transport_rate",
+  "fee_type",
+  "fee_type_amount",
+  "staff_member",
+  "division",
+  "user_profile",
+  "staff_access",
+  "export_log",
+];
+const rows = async (exec: Db | Tx, table: string) =>
+  (await exec.execute<{ n: number }>(sql`select count(*)::int as n from ${sql.identifier(table)}`))[0].n;
+const keptCounts = async (exec: Db | Tx) =>
+  Object.fromEntries(await Promise.all(KEPT.map(async (t) => [t, await rows(exec, t)])));
+const earlierAudit = (exec: Db | Tx) =>
+  exec.execute<{ n: number }>(sql`select count(*)::int as n from change_log where reason is distinct from ${REASON}`);
+
+class Rollback extends Error {}
+const f = fixtures("Wipe");
+let approved: string;
+
+beforeAll(async () => {
+  approved = await f.submit();
+  await f.confirm(approved);
+  expect(code(await approveApplication(OFFICER, approved))).toBe("ok"); // a student, an enrolment, a plan, a letter
+  await f.submit();
+}, 30_000);
+afterAll(() => f.cleanup());
+
+describe("wiping the test data before go-live", () => {
+  it("a dry run only counts", async () => {
+    const before = await countTestData(db());
+    const log = vi.spyOn(console, "log").mockImplementation(() => {});
+    await main([]);
+    expect(log.mock.calls.flat().join("\n")).toContain(`${before.applications} applications`);
+    log.mockRestore();
+    expect(await countTestData(db())).toEqual(before);
+    expect(removed).toEqual([]);
+  });
+
+  it("refuses a count other than the one the dry run showed, and changes nothing", async () => {
+    const before = await countTestData(db());
+    await expect(main(["--wipe", String(before.applications + 1)])).rejects.toThrow(/nothing was wiped/);
+    await expect(main(["--wipe", "all"])).rejects.toThrow(/number of applications/);
+    expect(await countTestData(db())).toEqual(before);
+    expect(removed).toEqual([]);
+  });
+
+  it("removes every form, student, enrolment, fee plan and document; keeps masters, staff and the audit log", async () => {
+    const before = await countTestData(db());
+    const kept = await keptCounts(db());
+    expect(before.applications).toBeGreaterThanOrEqual(2);
+    expect(before.documents).toBeGreaterThanOrEqual(1);
+    const [{ n: audit }] = await earlierAudit(db());
+
+    await expect(
+      withActor(null, REASON, async (tx) => {
+        expect(await wipeIn(tx, before.applications)).toEqual(before);
+        expect(await countTestData(tx)).toEqual({
+          ...before,
+          applications: 0,
+          students: 0,
+          guardians: 0,
+          enrolments: 0,
+          feePlans: 0,
+          documents: 0,
+        });
+        expect(await keptCounts(tx)).toEqual(kept);
+        for (const t of ["fee_plan_line", "discount"]) expect(await rows(tx, t)).toBe(0);
+        // the audit log keeps every earlier row and records each delete as the wipe's
+        expect((await earlierAudit(tx))[0].n).toBe(audit);
+        const mine = await tx
+          .select({ reason: changeLog.reason, actor: changeLog.actorUserId })
+          .from(changeLog)
+          .where(
+            and(eq(changeLog.tableName, "application"), eq(changeLog.rowId, approved), eq(changeLog.action, "delete")),
+          );
+        expect(mine).toEqual([{ reason: REASON, actor: null }]);
+        // every document version's delete too (Codex, PR #29), and the guard that refuses it is back on
+        const [{ n: docs }] = await tx.execute<{ n: number }>(
+          sql`select count(*)::int as n from change_log where table_name = 'document' and action = 'delete' and reason = ${REASON}`,
+        );
+        expect(docs).toBe(before.documents);
+        const [{ on }] = await tx.execute<{ on: string }>(
+          sql`select tgenabled as on from pg_trigger where tgname = 'document_no_change'`,
+        );
+        expect(on).toBe("O");
+        throw new Rollback();
+      }),
+    ).rejects.toThrow(Rollback);
+    expect(await countTestData(db())).toEqual(before);
+  });
+
+  it("removes every object of the photos bucket, 1,000 per call, and none of another bucket", async () => {
+    const fake = Array.from({ length: 1001 }, (_, i) => `applications/wipe-test-${i}/photo.jpg`);
+    await expect(
+      db().transaction(async (tx) => {
+        await tx.execute(
+          sql`insert into storage.objects (bucket_id, name)
+              select 'photos', 'applications/wipe-test-' || i || '/photo.jpg' from generate_series(0, 1000) i`,
+        );
+        await tx.execute(
+          sql`insert into storage.objects (bucket_id, name) values ('institution-assets', 'wipe-test/logo.png')`,
+        );
+        const listed = (
+          await tx.execute<{ name: string }>(sql`select name from storage.objects where bucket_id = 'photos'`)
+        ).map((r) => r.name);
+        expect(await removePhotos(tx)).toBe(listed.length);
+        expect(removed.every((c) => c.bucket === "photos" && c.names.length <= 1000)).toBe(true);
+        expect(removed.flatMap((c) => c.names).sort()).toEqual(listed.sort());
+        expect(listed).toEqual(expect.arrayContaining(fake));
+        throw new Rollback();
+      }),
+    ).rejects.toThrow(Rollback);
+  });
+});

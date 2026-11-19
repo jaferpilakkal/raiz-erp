@@ -1,0 +1,120 @@
+// The test data wipe before go-live (docs/runbooks/go-live.md B9 and B11; the owner's answer of 19 Nov 2026). Run by
+// the owner, with their OK at the time, from their own terminal. Without --wipe it only counts. Delete this script once
+// the go-live checklist is signed (B12): after that, every form is real.
+// Env: DATABASE_URL, SUPABASE_URL, SUPABASE_SECRET_KEY (the target project's; set in the shell, never in a file).
+// Flags: [--confirm <project ref>] (required for a Supabase project) [--wipe <the number of applications counted>]
+import { parseArgs } from "node:util";
+import { pathToFileURL } from "node:url";
+import { sql } from "drizzle-orm";
+import { supabaseAdmin } from "@/lib/auth/supabase";
+import { db, type Db, type Tx } from "@/lib/db/client";
+import { application, document, enrolment, feePlan, student } from "@/lib/db/schema";
+import { withActor } from "@/lib/db/with-actor";
+import { checkTarget } from "./create-staff";
+
+export const REASON = "test data wipe";
+
+export type Counts = {
+  applications: number;
+  students: number;
+  guardians: number;
+  enrolments: number;
+  feePlans: number;
+  documents: number;
+  photos: number;
+};
+
+/** Everything a form and its processing made. Masters, divisions, staff, exports and the audit log are not counted. */
+export async function countTestData(exec: Db | Tx): Promise<Counts> {
+  const [c] = await exec.execute<Counts>(sql`select
+    (select count(*) from application)::int as applications,
+    (select count(*) from student)::int as students,
+    (select count(*) from guardian)::int as guardians,
+    (select count(*) from enrolment)::int as enrolments,
+    (select count(*) from fee_plan)::int as "feePlans",
+    (select count(*) from document)::int as documents,
+    (select count(*) from storage.objects where bucket_id = 'photos')::int as photos`);
+  return c;
+}
+
+/**
+ * Deletes every form and what it made, in one transaction (the caller's, with the actor set): the audit trigger
+ * records each delete with the reason "test data wipe", and nothing earlier in the audit log goes. Refuses, deleting
+ * nothing, unless the applications are exactly the number the dry run showed: a form that arrived since may be real.
+ */
+export async function wipeIn(tx: Tx, expected: number): Promise<Counts> {
+  await tx.execute(sql`lock table application in exclusive mode`); // a form submitted now waits for the count
+  const before = await countTestData(tx);
+  if (before.applications !== expected)
+    throw new Error(
+      `The dry run showed ${expected} applications, there are ${before.applications} now: nothing was wiped. ` +
+        `Count again and check no real form has arrived.`,
+    );
+  // Document versions are never deleted (trigger document_no_change); this is the one exception, audited like the
+  // rest. The guard is off only inside this transaction: a failure rolls the switch back with everything else.
+  await tx.execute(sql`alter table document disable trigger document_no_change`);
+  await tx.delete(document).where(sql`true`);
+  await tx.execute(sql`alter table document enable trigger document_no_change`);
+  await tx.delete(enrolment).where(sql`true`);
+  // One statement: a student names the form that made it and a form its sibling student, and these foreign keys
+  // (NO ACTION) are checked at the statement's end, when both are gone. Guardians cascade.
+  await tx.execute(sql`with forms as (delete from ${application}) delete from ${student}`);
+  await tx.delete(feePlan).where(sql`true`); // lines and discounts cascade
+  return before;
+}
+
+/**
+ * Every object in the photos bucket, which holds only form and student photos (every version a document printed).
+ * Not emptyBucket: that only queues the job ("may take up to an hour"). Storage removes at most 1,000 per call.
+ * shortcut: a form submitted during the wipe keeps its row but loses its photo; fine only before go-live.
+ */
+export async function removePhotos(exec: Db | Tx): Promise<number> {
+  const names = (
+    await exec.execute<{ name: string }>(sql`select name from storage.objects where bucket_id = 'photos'`)
+  ).map((r) => r.name);
+  for (let i = 0; i < names.length; i += 1000) {
+    const { error } = await supabaseAdmin()
+      .storage.from("photos")
+      .remove(names.slice(i, i + 1000));
+    if (error) throw new Error(`The rows are wiped, not all photos (${error.message}): run again with --wipe 0.`);
+  }
+  return names.length;
+}
+
+const show = (c: Counts) =>
+  `${c.applications} applications, ${c.students} students, ${c.guardians} guardians, ${c.enrolments} enrolments, ` +
+  `${c.feePlans} fee plans, ${c.documents} documents, ${c.photos} photos`;
+
+/** The whole run. Exported so the tests can drive it. */
+export async function main(argv: string[]): Promise<void> {
+  process.env.SUPABASE_PUBLISHABLE_KEY ??= "not-used-by-this-script"; // lib/env requires it
+  const { values } = parseArgs({
+    args: argv,
+    strict: true,
+    options: { confirm: { type: "string" }, wipe: { type: "string" } },
+  });
+  checkTarget(process.env.SUPABASE_URL ?? "", process.env.DATABASE_URL ?? "", values.confirm);
+
+  if (values.wipe === undefined) {
+    console.log(`Found ${show(await countTestData(db()))}.`);
+    console.log("Nothing changed. To wipe all of it, run again with --wipe <the number of applications above>.");
+    return;
+  }
+  const expected = Number(values.wipe);
+  if (!/^\d+$/.test(values.wipe) || !Number.isSafeInteger(expected))
+    throw new Error("--wipe takes the number of applications the dry run showed, like --wipe 12.");
+
+  const before = await withActor(null, REASON, (tx) => wipeIn(tx, expected));
+  await removePhotos(db());
+  console.log(`Wiped ${show(before)}.`);
+  console.log(`Left: ${show(await countTestData(db()))}.`);
+}
+
+if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
+  main(process.argv.slice(2))
+    .then(() => process.exit(0))
+    .catch((e: unknown) => {
+      console.error("wipe-test-data failed:", e instanceof Error ? e.message : e);
+      process.exit(1);
+    });
+}

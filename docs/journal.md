@@ -18,6 +18,35 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### The test data wipe before go-live: branch `claude/test-data-wipe`
+
+- **Asked** (19 Nov 2026): the owner's answer "wipe" (test data on production goes before go-live, so numbers start
+  fresh; a reviewed script, the owner's OK at the time), then "Yes, build it".
+- **Plan**: an ops script like `create-staff` (the same target guard), run by the owner at B9 and B11. Without
+  `--wipe` it only counts; `--wipe <n>` deletes only if the applications are still exactly the `n` the count showed.
+  Deleted: forms, students, guardians, enrolments, fee plans (lines, discounts), documents, every object in the photos
+  bucket. Kept: masters, divisions, class teachers, staff, the export log and the audit log (append-only; the
+  deletes are audited with the reason "test data wipe", actor none). Deleted after sign-off (B12).
+- **Branch**: `claude/test-data-wipe` from `main` at `0256727`.
+- **Change**: `scripts/ops/wipe-test-data.ts` (`countTestData`, `wipeIn`, `removePhotos`, `main`); runbook B9, B11
+  and B12; status. Found on the way: a student names the form that made it and a form its sibling student, so the
+  two are deleted in one statement (their foreign keys are checked at its end); document rows refuse DELETE (trigger),
+  so that guard is switched off inside the wipe's transaction only; Storage's `emptyBucket` only queues the job
+  ("may take up to an hour", seen on the local stack), so the photos are listed and removed 1,000 per call instead.
+- **Verified** (local stack): `tests/int/wipe-test-data.test.ts`, 4 tests: a dry run only counts; a wrong count or a
+  non-number refuses and changes nothing; the wipe (in a transaction rolled back, so other tests keep their data)
+  leaves every counted table empty and every kept table as it was, keeps every earlier audit row and records the
+  form's delete as the wipe's; photo removal covers 1,001 objects in calls of at most 1,000 and no other bucket.
+  Integration 210 of 210 (the other files unaffected); typecheck, lint. Not run against production: that is the
+  owner's step at B9, with their OK at the time.
+- **PR**: [jaferpilakkal/raiz-erp#29](https://github.com/jaferpilakkal/raiz-erp/pull/29), opened 19 Nov 2026 on
+  `e483c3c`. `main` merged in at `2c29cd9` (#28, click latency, merged meanwhile): conflicts only in this file and
+  `docs/status.md`, both kept.
+- **Review** (Codex) round 1 on `8629f82`: one P1. Documents went by TRUNCATE, which fires no row trigger, so the
+  audit log would show their versions made and never removed. Fixed: the immutability trigger is disabled inside the
+  wipe's transaction only, the documents are deleted (audited, reason "test data wipe") and the trigger is enabled
+  again before commit; the test checks one audited delete per document and the trigger back on.
+
 ### Click latency (ADR-020): branch `claude/nifty-dirac-u0xr61`
 
 - **Asked** (19 Nov 2026, a cloud session): the web app feels slow or unresponsive when clicking buttons; find the
@@ -102,6 +131,11 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   production, a preview, pending, failure, error, another service's status, no branches, the script as the workflow
   runs it (and with a missing event file) and the workflow's wiring. (2) A `.github/` change needs the owner's
   review: answered on the thread with the owner's approval.
+- **Review** round 2 on `f7b55f9`: clean. CI `check` and `e2e` green. **Merged** by Auto-merge 19 Nov 2026 17:42 UTC
+  as `0256727`; CI on `main` green (44580154160).
+- **After merge**: the first trigger seen working. Vercel's "pending" status on `0256727` started a run that the
+  prefilter skipped (44580161498); its "success" status started run 44580267831: the gate said production, `/apply`
+  and `/login` returned 200.
 
 ### Admission numbers per institution (ADR-019): branch `claude/admission-number-format`
 

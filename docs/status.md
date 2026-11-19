@@ -1,6 +1,6 @@
 # Status
 
-_Last updated: 19 Nov 2026 (click latency, ADR-020; owner's answers, PR #19 merged). Keep this file short; it is read at the start of every session._
+_Last updated: 19 Nov 2026 (click latency, ADR-020, #28; smoke trigger #27; the test data wipe script). Keep this file short; it is read at the start of every session._
 
 ## Phase
 Phase 1 (Admission Portal). **M0–M8, M9a, M9b part A and the remote-work setup (#7) merged; M9b part B (go-live) and a UI and design pass before UAT in progress.**
@@ -145,14 +145,16 @@ Phase 1 (Admission Portal). **M0–M8, M9a, M9b part A and the remote-work setup
   read. B10: the owner deleted the three test accounts (19 Nov) and made users on Supabase's Authentication page
   only, which the app cannot use (no profile; the login now says so). Decided: only the super admin is made by
   `create-staff` (a helper in the owner's Terminal tab); the super admin creates everyone else (invites need SMTP,
-  B2). **Test data entered on production is wiped before go-live** (a reviewed script, the owner's OK at the time). Next: B2 (Auth settings, then Workspace SMTP when the
+  B2). **Test data entered on production is wiped before go-live** (a reviewed script, the owner's OK at the time:
+  `scripts/ops/wipe-test-data.ts`, branch `claude/test-data-wipe`; runbook B9). Next: B2 (Auth settings, then Workspace SMTP when the
   client has it), B5 (the client's domain; today's address works), B6 Sentry, B7 backups, B8 masters entered (licence,
   address, logo, letterhead).
 
 ## Next
 1. The owner's answers are merged (#25, #26) and their two migrations are on production (19 Nov). The owner sets
-   each institution's own admission-number format on screen 10. Next: the production test-data wipe script (before
-   go-live); the smoke test's trigger (branch `claude/smoke-trigger`).
+   each institution's own admission-number format on screen 10. The smoke test now starts on every production deploy (#27,
+   merged; first automatic run passed). The test data wipe script: branch `claude/test-data-wipe` (run only at B9 and
+   B11, with the owner's OK at the time).
 2. UI and design: the screen groups (parent form and sign-in, dashboard and submissions, review and fees, divisions
    and cards, students, masters), then the PDFs.
 3. M9b part B (B1–B12) with the owner; UAT after the redesign.

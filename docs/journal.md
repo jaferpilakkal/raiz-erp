@@ -18,6 +18,14 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### UI screen group 1, parent form and sign-in: branch `claude/ui-screen-groups-aba013`
+
+- **Asked** (20 Nov 2026, from the lead session): apply the Roots design system to every staff and public screen, one
+  screen group per PR (parent form and sign-in; dashboard and submissions; review and fees; divisions and cards;
+  students; masters), then the PDFs. Restyle only (ADR-018). The owner, the same day: continue in the cloud.
+- **Branch**: `claude/ui-screen-groups-aba013` from `main` at `881e76c`. First commit: the post-merge facts of #28 and
+  #29 and the status refresh. Moved to a cloud session (environment `raiz-erp`) before any screen work.
+
 ### The test data wipe before go-live: branch `claude/test-data-wipe`
 
 - **Asked** (19 Nov 2026): the owner's answer "wipe" (test data on production goes before go-live, so numbers start
@@ -46,6 +54,12 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   audit log would show their versions made and never removed. Fixed: the immutability trigger is disabled inside the
   wipe's transaction only, the documents are deleted (audited, reason "test data wipe") and the trigger is enabled
   again before commit; the test checks one audited delete per document and the trigger back on.
+- **Review** (Codex) round 2 on `6b1c9bd`: clean. CI `check` and `e2e` green.
+- **Approved** 19 Nov 2026 ("Approve #29"; label `approved`).
+- **Merged** by Auto-merge 19 Nov 2026 20:02 UTC as `881e76c`. CI on `main` (run 44604457400): `check` and `e2e`
+  green.
+- **After merge**: the production smoke test, run 44604562260, passed on `881e76c`. The script has not been run on
+  production; it runs only at go-live B9 and B11, with the owner's OK at the time.
 
 ### Click latency (ADR-020): branch `claude/nifty-dirac-u0xr61`
 
@@ -109,6 +123,8 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
     the menu folds, the bar shows and has faded in, then releases the page and checks the bar is gone. It fails
     without the portal (the bar hides with the menu).
   - Login and review specs: 12 of 12.
+- **Merged** by Auto-merge 19 Nov 2026 18:08 UTC as `2c29cd9`. **After merge**: the production smoke test, run
+  44589043201, passed on `2c29cd9`; on 20 Nov the live site answers `x-vercel-id: bom1::…` (was `iad1`).
 
 ### The smoke test's trigger: branch `claude/smoke-trigger`
 

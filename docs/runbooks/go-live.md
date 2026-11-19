@@ -79,8 +79,20 @@ Previews must never reach production: set these for the Production environment o
 
 ## B9. E2e on the production configuration — owner and session
 - [ ] A fictional staff account; the e2e journey against the production address with fictional data only.
-- [ ] The fictional data wiped. The method is put to the owner at this step (recommended: a guarded reset through
-      the `db-push` workflow, only before the checklist is signed).
+- [ ] The fictional data wiped, with the owner's OK at the time. The method is the owner's decision of 19 Nov 2026: a
+      reviewed script, `scripts/ops/wipe-test-data.ts`. It deletes every form and what it made (students, guardians,
+      enrolments, fee plans, documents, every photo); masters, divisions, class teachers, staff accounts, the export
+      log and the audit log stay, and the audit log records each delete with the reason "test data wipe". In a new
+      PowerShell window in the repository, on `main`, with the three values set as in B10:
+      ```powershell
+      pnpm exec tsx scripts/ops/wipe-test-data.ts --confirm ajuktuguejaucjmuqvfw
+      ```
+      That only counts. When the number of applications is the test forms and nothing else:
+      ```powershell
+      pnpm exec tsx scripts/ops/wipe-test-data.ts --confirm ajuktuguejaucjmuqvfw --wipe <that number>
+      ```
+      If a form has arrived since the count, it refuses and deletes nothing. "Left:" shows 0 everywhere. Then clear
+      the values as in B10. Test staff accounts are not touched: they are deleted in Authentication → Users (B10).
 
 ## B10. People — client's super admin
 - [ ] The client's super admin created. Only a super admin can invite, so the first one needs a way in. The owner's
@@ -111,7 +123,7 @@ Previews must never reach production: set these for the Production environment o
 
 ## B11. UAT — client
 - [ ] The client walks `docs/runbooks/uat.md` on production with fictional data and completes one application end
-      to end. The data is wiped again; advisors clean.
+      to end. The data is wiped again (the script of B9); advisors clean.
 
 ## B12. Sign-off
 | Item | Signed by | Date |
@@ -120,3 +132,6 @@ Previews must never reach production: set these for the Production environment o
 | Restore drill timed | owner | |
 | Backups running daily | owner | |
 | Go-live: real admissions may start | client | |
+
+- [ ] Once signed, `scripts/ops/wipe-test-data.ts` and its test are deleted through a PR: from then on every form is
+      real.

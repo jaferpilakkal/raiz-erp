@@ -146,11 +146,9 @@ Phase 1 (Admission Portal). **M0–M8, M9a, M9b part A and the remote-work setup
   address, logo, letterhead).
 
 ## Next
-1. The owner's answers (19 Nov, requirements §6): PR #25, branch `claude/owner-answers` (form limit 50, a "no access
-   yet" login message, Raiz Global transport zones, the answers recorded); then branch
-   `claude/admission-number-format`, stacked on it (each institution's admission-number format and first number,
-   ADR-019); then the production test-data wipe script. After they merge, the `db-push` workflow takes the two
-   migrations to production.
+1. The owner's answers are merged (#25, #26) and their two migrations are on production (19 Nov). The owner sets
+   each institution's own admission-number format on screen 10. Next: the production test-data wipe script (before
+   go-live); the smoke test's trigger (branch `claude/smoke-trigger`).
 2. UI and design: the screen groups (parent form and sign-in, dashboard and submissions, review and fees, divisions
    and cards, students, masters), then the PDFs.
 3. M9b part B (B1–B12) with the owner; UAT after the redesign.

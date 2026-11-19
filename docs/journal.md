@@ -70,6 +70,16 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 - **Review** (Codex) round 1 on `9ef70d0`: one P1. Nothing tested the new failed-Save path in `LockSection`. Fixed: an
   e2e test in `review.spec.ts` aborts the Save request and checks the message, the re-enabled Save, the section still
   unlocked with what was typed, then a Save that goes through and relocks.
+- **Review** (Codex) round 2 on `be9824a`: two P1s, both missing tests.
+  - (1) Nothing tested that `getUser` is cached per request. React memoizes `cache()` only inside its server
+    renderer, through an internal dispatcher, and Next bundles its own copy, so a behaviour test would test React by
+    faking its internals. Fixed in proportion: a guard test pins `getUser` to React's `cache()` (not a module-level
+    memo, which would carry one staff member's session into the next request). It fails without the wrapper. The
+    measured effect is above (Auth round trips per click 2–21 → 2–5).
+  - (2) Nothing tested `LinkPending`. Fixed: an e2e test on a phone holds the Submissions page's answer, checks that
+    the menu folds, the bar shows and has faded in, then releases the page and checks the bar is gone. It fails
+    without the portal (the bar hides with the menu).
+  - Login and review specs: 12 of 12.
 
 ### The smoke test's trigger: branch `claude/smoke-trigger`
 

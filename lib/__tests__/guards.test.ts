@@ -78,4 +78,11 @@ describe("the app runs next to its database (ADR-020)", () => {
     // Vercel's default is iad1 (Washington): every query then crossed the globe, 2–7 s per click
     expect(JSON.parse(readFileSync("vercel.json", "utf8")).regions).toEqual(["bom1"]);
   });
+  it("getUser is React's cache(): the staff layout and its page share one Auth check, and each request makes its own", () => {
+    // React scopes cache() to one server request; a memo of our own (a module variable) would hand one staff member's
+    // session to the next request. Its per-request behaviour is React's to test: it needs React's server renderer.
+    const src = readFileSync("lib/auth/index.ts", "utf8");
+    expect(src).toMatch(/^import \{ cache \} from "react";$/m);
+    expect(src).toMatch(/^export const getUser = cache\(async \(\)/m);
+  });
 });

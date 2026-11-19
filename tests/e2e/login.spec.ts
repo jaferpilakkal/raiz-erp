@@ -41,3 +41,34 @@ test("lock switch asks once, relocks on save", async ({ page }) => {
   await page.click('button:has-text("Save")');
   await expect(page.getByTestId("demo-view")).toHaveText("Zainab Example");
 });
+
+test.describe("on a phone", () => {
+  test.use({ viewport: { width: 375, height: 812 } });
+
+  test("the staff menu opens, closes after a link, and holds Sign out", async ({ page }) => {
+    await page.goto("/login");
+    await page.fill('input[name="email"]', "officer@raiz.test");
+    await page.fill('input[name="password"]', PASSWORD);
+    await page.click('button:has-text("Sign in")');
+    await expect(page.getByTestId("dashboard-shell")).toBeVisible();
+
+    // folded: the links and Sign out wait behind Menu
+    const menu = page.getByRole("button", { name: "Menu" });
+    const main = page.getByRole("navigation", { name: "Main" });
+    await expect(menu).toHaveAttribute("aria-expanded", "false");
+    await expect(main).toBeHidden();
+
+    await menu.click();
+    await expect(menu).toHaveAttribute("aria-expanded", "true");
+    await main.getByRole("link", { name: "Submissions" }).click();
+    await expect(page).toHaveURL(/\/submissions/);
+    await expect(menu).toHaveAttribute("aria-expanded", "false"); // a followed link folds the menu
+    await expect(main).toBeHidden();
+
+    await menu.click();
+    await expect(main.getByRole("link", { name: "Submissions" })).toHaveAttribute("aria-current", "page");
+    await page.getByRole("button", { name: "Sign out" }).click();
+    await expect(page).toHaveURL(/\/login/);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  });
+});

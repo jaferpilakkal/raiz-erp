@@ -44,6 +44,12 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   divisions failed alone twice, each time a different step timing out (once at "Continue", once at "Review"), and it
   also failed in the run before this change. A sign-in took 1.2–5 s and a click into a review 1–2.8 s on this server,
   so the PR's CI `e2e` job, on an idle runner, is the check that counts.
+- **PR**: [jaferpilakkal/raiz-erp#23](https://github.com/jaferpilakkal/raiz-erp/pull/23), opened 19 Nov 2026,
+  stacked on #22 (base `main`; its first five commits are #22's). CI `check` green on `9295af0`.
+- **Review** (Codex) round 1 on `9295af0`: two P1. (1) The phone menu had no test: added "on a phone: the staff menu
+  opens, closes after a link, and holds Sign out" (`tests/e2e/login.spec.ts`, 375 px; passed locally). (2) "Owner
+  review required" for CLAUDE.md's changed UI source-of-truth rule: the owner's decision (ADR-018, "Yes, record it",
+  19 Nov); answered on the thread and left for the owner, who asked to review before approving.
 ### UI audit, step 1 of the UI and design work: branch `claude/ui-audit`
 
 - **Asked** (18 Nov 2026): the owner finds the UI unfit for production (black and white, no branding, small type,

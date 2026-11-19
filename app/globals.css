@@ -193,6 +193,20 @@
   }
 }
 
+/* the bar a link shows at the top of the window while its page loads (components/LinkPending.tsx): it fills quickly,
+   then slowly, and never finishes, as the page replaces it. With reduced motion it simply shows, full width. */
+@theme {
+  --animate-link-pending: link-pending 4s cubic-bezier(0.1, 0.7, 0.3, 1) forwards;
+  @keyframes link-pending {
+    from {
+      clip-path: inset(0 100% 0 0);
+    }
+    to {
+      clip-path: inset(0 10% 0 0);
+    }
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

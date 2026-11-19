@@ -1,5 +1,6 @@
 "use client";
 
+import { LoaderCircle } from "lucide-react";
 import { useActionState, useEffect, useRef, type ReactNode } from "react";
 import type { ActionResult } from "@/lib/actions/auth";
 
@@ -26,8 +27,9 @@ export function ActionForm({
       {children}
       <button
         disabled={pending}
-        className={`rounded px-3 py-1 disabled:opacity-50 ${primary ? "bg-primary text-white" : "border"}`}
+        className={`inline-flex items-center gap-1.5 rounded px-3 py-1 disabled:opacity-50 ${primary ? "bg-primary text-white" : "border"}`}
       >
+        {pending && <LoaderCircle aria-hidden="true" className="size-4 animate-spin" />}
         {submit}
       </button>
       {state?.ok === false && (

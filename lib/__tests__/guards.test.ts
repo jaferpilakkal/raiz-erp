@@ -72,3 +72,10 @@ describe("staff creation with no signed-in actor stays out of the web app (go-li
     }
   });
 });
+
+describe("the app runs next to its database (ADR-020)", () => {
+  it("vercel.json pins functions to bom1, Mumbai: Supabase's ap-south-1", () => {
+    // Vercel's default is iad1 (Washington): every query then crossed the globe, 2–7 s per click
+    expect(JSON.parse(readFileSync("vercel.json", "utf8")).regions).toEqual(["bom1"]);
+  });
+});

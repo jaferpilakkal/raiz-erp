@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { z } from "zod";
 import { CardView } from "@/components/CardView";
+import { LinkPending } from "@/components/LinkPending";
 import { PrintButton } from "@/components/PrintButton";
 import { requireUser } from "@/lib/auth";
 import { authorize } from "@/lib/authz";
@@ -44,8 +45,9 @@ export default async function CardsPage({ params }: { params: Promise<{ id: stri
         <h1 className="text-xl font-semibold">ID card &amp; OT card</h1>
         <p className="text-sm text-neutral-600">
           {s.institution} · AY {s.year.replace("-", "–")} · {s.grade} ·{" "}
-          <Link href={back} className="underline">
+          <Link prefetch={false} href={back} className="underline">
             Division {s.name}
+            <LinkPending />
           </Link>
         </p>
       </div>

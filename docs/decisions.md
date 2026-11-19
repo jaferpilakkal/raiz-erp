@@ -488,3 +488,34 @@ institutions, and free text (ADR-015).
 **Alternatives.** A counter column per institution (a second source of truth that drifts from the numbers actually
 issued, and breaks when an officer types a number by hand); refusing identical formats (would block today's data,
 where both share `RZ-`); per-institution uniqueness (two children could hold the same number, against ADR-015).
+
+---
+
+## ADR-020 — The app runs in Mumbai, next to its database; one auth check per request; staff links do not prefetch
+**Status:** Accepted for the PR (the owner approves it by approving the PR) · **Date:** 19 Nov 2026 (the owner: buttons
+feel slow; find the actual causes, measure, fix)
+
+**Context.** Measured on 19 Nov 2026 (journal, "Click latency"). The live site answered `x-vercel-id: iad1::iad1::…`:
+Vercel runs a new project's functions in Washington, D.C. (`iad1`) by default, while the database and Supabase Auth
+are in Mumbai (`ap-south-1`), about 190 ms away per round trip. A click makes 10–39 database and 2–4 Auth round trips,
+most one after another, so a production build with 190 ms added per round trip took 1.8–4.3 s per page and 6–7.6 s
+per save; with 2 ms (same region) the same code took 0.05–0.19 s. Navigation showed nothing until the page arrived.
+Each staff page view also fired 10–23 link prefetches, each a call to Supabase Auth in `proxy.ts`, that made no click
+faster (every staff page is rendered per request).
+
+**Decision.**
+- `vercel.json` sets `"regions": ["bom1"]` (Mumbai, AWS `ap-south-1`): functions run beside Supabase, and nearer the
+  UAE than Washington. Hobby allows one region. A guard test keeps it. The proxy (`proxy.ts`) is Vercel Routing
+  Middleware, which runs near the visitor whatever this setting says.
+- `getUser()` is wrapped in React `cache()`, so the staff layout and its page share one Auth check per request; the
+  profile and its institutions load in one round trip. The check itself is unchanged (`auth.getUser()`, verified with
+  Supabase every request).
+- No `loading.tsx`: a streamed page answers 200, and screens that must answer a plain 404 (scope checks) would change.
+  Instead `LinkPending` (Next's `useLinkStatus`) shows a bar while a link's page loads, staff links take
+  `prefetch={false}`, and `ActionForm` and the lock switch's Save show a spinner while their action runs. A failed
+  request no longer leaves Save disabled for good.
+
+**Alternatives.** `loading.tsx` per route (changes 404s to 200s); verifying the session locally with `getClaims()`
+instead of `getUser()` (fewer Auth calls, but a weaker check: needs the owner's decision); parallelising the remaining
+sequential queries in page loaders (under 40 ms in total once in the same region, so left as they are); a VPS in the
+UAE (ADR-010's alternative; more operations work).

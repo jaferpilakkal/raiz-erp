@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 import { ActionForm } from "@/components/ActionForm";
 import { Field, inputClass } from "@/components/Field";
+import { LinkPending } from "@/components/LinkPending";
 import { LockSection } from "@/components/LockSection";
 import { PrintButton } from "@/components/PrintButton";
 import { SelectAll } from "@/components/SelectAll";
@@ -149,11 +150,13 @@ export default async function DivisionsPage({
                       <td className={num}>{x.capacity}</td>
                       <td className="text-right">
                         <Link
+                          prefetch={false}
                           href={href(x.id)}
                           aria-label={`Open ${x.name}`}
                           className="rounded-lg border border-input bg-card px-2.5 py-1 font-medium hover:bg-muted"
                         >
                           Open
+                          <LinkPending />
                         </Link>
                       </td>
                     </tr>
@@ -300,8 +303,13 @@ export default async function DivisionsPage({
                           <tr key={r.enrolmentId} className="border-t">
                             <td className="tabular-nums">{r.roll}</td>
                             <td>
-                              <Link href={`/students?open=${r.enrolmentId}#student`} className="underline">
+                              <Link
+                                prefetch={false}
+                                href={`/students?open=${r.enrolmentId}#student`}
+                                className="underline"
+                              >
                                 {r.name}
+                                <LinkPending />
                               </Link>
                             </td>
                             <td>
@@ -330,10 +338,12 @@ export default async function DivisionsPage({
                       className="rounded-lg border border-input bg-card px-3 py-1.5 font-medium hover:bg-muted text-sm"
                     />
                     <Link
+                      prefetch={false}
                       href={`/divisions/${d.id}/cards`}
                       className="rounded-lg border border-input bg-card px-3 py-1.5 font-medium hover:bg-muted text-sm"
                     >
                       Print cards
+                      <LinkPending />
                     </Link>
                   </div>
                 </Box>

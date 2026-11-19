@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { z } from "zod";
 import { ActionForm } from "@/components/ActionForm";
 import { Field, inputClass } from "@/components/Field";
+import { LinkPending } from "@/components/LinkPending";
 import { LockSection } from "@/components/LockSection";
 import { RecordSections, type Section } from "@/components/RecordSections";
 import { changeStatusAction, savePhotoAction, saveRecordAction } from "@/lib/actions/students";
@@ -196,11 +197,13 @@ export default async function StudentsPage({
                 <td>{studentTag(r.studentStatus)}</td>
                 <td>
                   <Link
+                    prefetch={false}
                     href={`/students?${qs({ open: r.id })}#student`}
                     className="rounded-lg border border-input bg-card px-2.5 py-1 font-medium hover:bg-muted"
                     aria-label={`Open ${r.studentName}`}
                   >
                     Open
+                    <LinkPending />
                   </Link>
                 </td>
               </tr>

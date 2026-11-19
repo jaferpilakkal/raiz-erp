@@ -31,8 +31,8 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 - **Change**: `scripts/ops/wipe-test-data.ts` (`countTestData`, `wipeIn`, `removePhotos`, `main`); runbook B9, B11
   and B12; status. Found on the way: a student names the form that made it and a form its sibling student, so the
   two are deleted in one statement (their foreign keys are checked at its end); document rows refuse DELETE (trigger),
-  so they go by TRUNCATE, which fires no row trigger; Storage's `emptyBucket` only queues the job ("may take up to
-  an hour", seen on the local stack), so the photos are listed and removed 1,000 per call instead.
+  so that guard is switched off inside the wipe's transaction only; Storage's `emptyBucket` only queues the job
+  ("may take up to an hour", seen on the local stack), so the photos are listed and removed 1,000 per call instead.
 - **Verified** (local stack): `tests/int/wipe-test-data.test.ts`, 4 tests: a dry run only counts; a wrong count or a
   non-number refuses and changes nothing; the wipe (in a transaction rolled back, so other tests keep their data)
   leaves every counted table empty and every kept table as it was, keeps every earlier audit row and records the
@@ -42,6 +42,10 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 - **PR**: [jaferpilakkal/raiz-erp#29](https://github.com/jaferpilakkal/raiz-erp/pull/29), opened 19 Nov 2026 on
   `e483c3c`. `main` merged in at `2c29cd9` (#28, click latency, merged meanwhile): conflicts only in this file and
   `docs/status.md`, both kept.
+- **Review** (Codex) round 1 on `8629f82`: one P1. Documents went by TRUNCATE, which fires no row trigger, so the
+  audit log would show their versions made and never removed. Fixed: the immutability trigger is disabled inside the
+  wipe's transaction only, the documents are deleted (audited, reason "test data wipe") and the trigger is enabled
+  again before commit; the test checks one audited delete per document and the trigger back on.
 
 ### Click latency (ADR-020): branch `claude/nifty-dirac-u0xr61`
 

@@ -109,6 +109,15 @@ describe("wiping the test data before go-live", () => {
             and(eq(changeLog.tableName, "application"), eq(changeLog.rowId, approved), eq(changeLog.action, "delete")),
           );
         expect(mine).toEqual([{ reason: REASON, actor: null }]);
+        // every document version's delete too (Codex, PR #29), and the guard that refuses it is back on
+        const [{ n: docs }] = await tx.execute<{ n: number }>(
+          sql`select count(*)::int as n from change_log where table_name = 'document' and action = 'delete' and reason = ${REASON}`,
+        );
+        expect(docs).toBe(before.documents);
+        const [{ on }] = await tx.execute<{ on: string }>(
+          sql`select tgenabled as on from pg_trigger where tgname = 'document_no_change'`,
+        );
+        expect(on).toBe("O");
         throw new Rollback();
       }),
     ).rejects.toThrow(Rollback);

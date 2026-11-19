@@ -8,7 +8,7 @@ import { pathToFileURL } from "node:url";
 import { sql } from "drizzle-orm";
 import { supabaseAdmin } from "@/lib/auth/supabase";
 import { db, type Db, type Tx } from "@/lib/db/client";
-import { application, enrolment, feePlan, student } from "@/lib/db/schema";
+import { application, document, enrolment, feePlan, student } from "@/lib/db/schema";
 import { withActor } from "@/lib/db/with-actor";
 import { checkTarget } from "./create-staff";
 
@@ -50,8 +50,11 @@ export async function wipeIn(tx: Tx, expected: number): Promise<Counts> {
       `The dry run showed ${expected} applications, there are ${before.applications} now: nothing was wiped. ` +
         `Count again and check no real form has arrived.`,
     );
-  // Document versions are never deleted: a trigger refuses DELETE. TRUNCATE fires no row trigger; only here.
-  await tx.execute(sql`truncate table document`);
+  // Document versions are never deleted (trigger document_no_change); this is the one exception, audited like the
+  // rest. The guard is off only inside this transaction: a failure rolls the switch back with everything else.
+  await tx.execute(sql`alter table document disable trigger document_no_change`);
+  await tx.delete(document).where(sql`true`);
+  await tx.execute(sql`alter table document enable trigger document_no_change`);
   await tx.delete(enrolment).where(sql`true`);
   // One statement: a student names the form that made it and a form its sibling student, and these foreign keys
   // (NO ACTION) are checked at the statement's end, when both are gone. Guardians cascade.

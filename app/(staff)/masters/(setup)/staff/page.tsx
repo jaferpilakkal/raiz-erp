@@ -34,7 +34,7 @@ export default async function StaffAccessPage({ searchParams }: { searchParams: 
   return (
     <>
       <div className="grid gap-4 md:grid-cols-2">
-        <section className="rounded border p-4">
+        <section className="rounded-xl border bg-card p-4">
           <h2 className="mb-3 font-medium">Staff access</h2>
           <table className="w-full text-left text-sm">
             <thead>
@@ -108,7 +108,7 @@ export default async function StaffAccessPage({ searchParams }: { searchParams: 
         )}
       </div>
 
-      <section className="rounded border p-4">
+      <section className="rounded-xl border bg-card p-4">
         <h2 className="mb-3 font-medium">Invite staff</h2>
         <ActionForm action={inviteStaffAction} submit="Send invite">
           <input name="email" type="email" placeholder="Email" aria-label="Email" required className={inputClass} />

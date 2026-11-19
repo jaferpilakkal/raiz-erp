@@ -89,7 +89,9 @@ full set. "Must" is a gate; "should" is the default unless a documented reason e
   `aria-pressed`, focus management on unlock, colour never the only signal.
 - Comments explain *why*; the "why" of a business rule links to requirements §4.x. Shortcuts carry
   `// shortcut: <limit>, <when to upgrade>`.
-- No feature flags, no i18n, no theming in Phase 1. English only.
+- UI look: `docs/design-system.md` (ADR-018). Semantic colour tokens (`bg-primary`, `text-muted-foreground`, …),
+  statuses through `StatusBadge`; no raw palette values in new code; nothing scrolls sideways at 375 px.
+- No feature flags, no i18n, no theme switching or dark mode in Phase 1. English only.
 
 ## 3. Testing expectations (ADR-013)
 - Unit tests next to the module (`__tests__`), integration tests in `tests/integration`, e2e in `tests/e2e`.

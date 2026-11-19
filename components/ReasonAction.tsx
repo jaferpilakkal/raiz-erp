@@ -18,7 +18,7 @@ export function ReasonAction({
 }) {
   return (
     <details className="relative">
-      <summary className="cursor-pointer list-none rounded border px-3 py-1 text-sm [&::-webkit-details-marker]:hidden">
+      <summary className="cursor-pointer list-none rounded-lg border border-input bg-card px-3 py-1.5 font-medium hover:bg-muted text-sm [&::-webkit-details-marker]:hidden">
         {label}
       </summary>
       <div className="mt-2 rounded border bg-white p-3 shadow-sm sm:absolute sm:right-0 sm:z-10 sm:w-80">

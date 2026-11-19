@@ -19,7 +19,7 @@ const BASIS = { one_time: "One-time", monthly: "Monthly × 10", termly: "3 terms
 const note = "block text-xs text-neutral-500";
 const num = "py-1 text-right tabular-nums";
 const Box = ({ title, children, testId }: { title: string; children: ReactNode; testId?: string }) => (
-  <section className="rounded border p-4" data-testid={testId}>
+  <section className="rounded-xl border bg-card p-4" data-testid={testId}>
     <h2 className="mb-3 font-medium">{title}</h2>
     {children}
   </section>
@@ -63,7 +63,10 @@ export default async function FeesPage({ params }: { params: Promise<{ id: strin
 
   const actions = (
     <>
-      <Link href={`/applications/${r.id}`} className="rounded border px-3 py-1 text-sm">
+      <Link
+        href={`/applications/${r.id}`}
+        className="rounded-lg border border-input bg-card px-3 py-1.5 font-medium hover:bg-muted text-sm"
+      >
         ← Details
       </Link>
       {canApprove && r.admissionNo && res && (
@@ -381,7 +384,7 @@ export default async function FeesPage({ params }: { params: Promise<{ id: strin
             </section>
           ) : (
             r.status === "approved" && (
-              <p className="rounded border p-4 text-sm">
+              <p className="rounded-xl border bg-card p-4 text-sm">
                 Approved. The fee list no longer follows the fee structure; it changes only when someone unlocks it, and
                 the <Link href={`/applications/${r.id}/letter`}>admission letter</Link> then regenerates.
               </p>

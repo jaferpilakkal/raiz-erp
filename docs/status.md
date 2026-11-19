@@ -1,16 +1,19 @@
 # Status
 
-_Last updated: 18 Nov 2026. Keep this file short; it is read at the start of every session._
+_Last updated: 19 Nov 2026 (design system merged). Keep this file short; it is read at the start of every session._
 
 ## Phase
-Phase 1 (Admission Portal). **M0–M8, M9a, M9b part A and the remote-work setup (#7) merged; M9b part B (go-live) in progress.**
+Phase 1 (Admission Portal). **M0–M8, M9a, M9b part A and the remote-work setup (#7) merged; M9b part B (go-live) and a UI and design pass before UAT in progress.**
 
 ## Done
-- **Workflow speed-ups** (18 Nov 2026, branch `claude/dev-workflow-speedups`): smoke test after deploy, build-time env
-  check, env-names guard, lighter pre-commit, `pnpm branch`. Pending: owner reads the workflow and hook changes, merge.
-- **Production fix** (18 Nov 2026, branch `claude/supabase-new-key-names`): Vercel Framework Preset set to Next.js (was
-  empty, caused 404 on every URL); env vars renamed to `SUPABASE_PUBLISHABLE_KEY` / `SUPABASE_SECRET_KEY` to use the new
-  Supabase keys. Pending: merge, redeploy, confirm `/apply` loads. Status below is otherwise stale (see journal).
+- **Workflow speed-ups** (18–19 Nov 2026, PR #19, branch `claude/dev-workflow-speedups`): smoke test after deploy,
+  build-time env check, env-names guard, lighter pre-commit, tests at 4 workers and 60 s, `pnpm branch`. The owner
+  read the workflow and hook changes; brought up to date with `main` and merging on the owner's "Update and merge"
+  (19 Nov).
+- **Production fix** (18 Nov 2026): Vercel Framework Preset set to Next.js (was empty, caused 404 on every URL); env
+  vars renamed to `SUPABASE_PUBLISHABLE_KEY` / `SUPABASE_SECRET_KEY` to use the new Supabase keys. Merged as PR #17
+  (`902284d`). The live address is `https://raiz-erp-six.vercel.app` (not `raiz-erp.vercel.app`, which is another
+  app); it serves `/login` and `/apply`.
 - Wireframe v1.0 final (11 Nov 2026), client-agreed decision log on screen 13.
 - Engineering foundation (12 Nov 2026): CLAUDE.md, requirements, data model, decisions (ADR-001 … ADR-016),
   architecture, standards, workflow, roadmap.
@@ -99,15 +102,52 @@ Phase 1 (Admission Portal). **M0–M8, M9a, M9b part A and the remote-work setup
   "Forgot password?", runbooks for go-live, UAT and restore. Verified: 311 unit, 200 integration, 33 e2e; Codex clean
   in round 3. Merged as [jaferpilakkal/raiz-erp#14](https://github.com/jaferpilakkal/raiz-erp/pull/14) (merge commit
   `a025b15`); CI on `main` green. Details in the roadmap "M9b part A" note and the journal.
+- **M9b B10, first staff accounts without email** (18 Nov 2026): `scripts/ops/create-staff.ts` makes an Auth user with
+  no mail, its profile and institutions in one audited transaction (no actor, reason `bootstrap`), and prints a
+  one-time set-password link; refuses a project without `--confirm <ref>`; a guard test keeps `createStaffWithLink`
+  out of the web app. Verified: 335 unit, 205 integration; Codex clean in round 2. Merged as
+  [jaferpilakkal/raiz-erp#20](https://github.com/jaferpilakkal/raiz-erp/pull/20) (merge commit `976265d`). Run on
+  production the same day: three fictional test accounts (`superadmin@`, `officer@`, `coordinator@raiz.test`), all
+  three signed in with the right menus. The records (journal, status, the live address) merged as
+  [jaferpilakkal/raiz-erp#21](https://github.com/jaferpilakkal/raiz-erp/pull/21) (`7157c47`); CI on `main` green.
+  Details in the journal.
 
 ## In progress
-- **M9b Go-live, part B** (`docs/runbooks/go-live.md`): part A merged (PR #14, `a025b15`). B3 done (`SUPABASE_DB_URL`);
-  B4's apply was refused by the CLI without `--yes`: the fix is on branch `claude/m9b-db-push-yes` (its own PR). Next:
-  merge it, apply on production, then B5 (Vercel env vars, Production only) and a redeploy.
+- **UI and design before UAT** (owner, 18 Nov 2026: the UI is greyscale, unbranded, small-type and sparse; make it
+  production-ready across the ERP before the full UAT in `docs/runbooks/uat.md`). The outline: brand inputs from
+  Raiz → **audit** → one direction → tokens, components and `docs/design-system.md` → app shell → screen groups
+  (parent form, login, dashboard and submissions, review and fees, divisions and cards, students, masters) → the PDFs
+  → guardrails so later portals follow it → UAT. Step 1 done on branch `claude/ui-audit`: `docs/ui-audit.md` (23 screens at desktop and
+  375 px; every screen renders in Times New Roman because `--font-sans` refers to itself; no colour system; the
+  shadcn Button unused; 93% of the text at 14 px or smaller). ADR-018 recorded on 19 Nov at the owner's word: the
+  wireframe decides what is on a screen, the design system how it looks (CLAUDE.md's rule amended). Brand inputs in
+  hand (19 Nov): the designer's Drive folder "Raiz Works" (brand book, logo as vector and PNG, letterhead, the Buds and
+  Junior Scholar brochures; one Raiz identity for both). Purple #6E4099 and green #47A87E (measured from the logo),
+  plus a yellow and a deep purple to confirm with the designer. Typeface: **Poppins** (free; the owner's choice on
+  19 Nov over a paid Cocogoose Pro web licence; Raiz's print material already uses it). Direction chosen
+  19 Nov: **A, Roots** (owner's pick of three mocked in `docs/design/directions/index.html`): a deep-purple sidebar
+  with the white logo, a light work area, purple primary actions, the yellow-and-green ribbon once on login, one
+  meaning per status colour, 16 px inputs, a yellow focus ring, a drawn lock icon. **Design system** merged as
+  PR #23 (`94f66fe`, 19 Nov; the audit and ADR-018 as PR #22, `a07fc1e`): `docs/design-system.md`, the theme in
+  `app/globals.css` (Raiz colours, Poppins, the font bug fixed, 13 px floor, input and focus base styles, the phone
+  overflow fixed), the purple sidebar (`StaffNav`), the sign-in frame (`AuthShell`), the parent pages' brand bar,
+  `StatusBadge`, the drawn lock. Measured after: Poppins on all 23 screens, none wider than a 375 px phone, no axe
+  violation. Next: the screen groups (tables, buttons and spacing screen by screen), then the PDFs.
+  To ask Raiz (not blocking): the brochures say Buds is KG-1 and KG-2 and Junior Scholar Grade 1–8, the app has PRE-KG
+  and Grade 9 too; no material mentions "Raiz Global".
+- **M9b Go-live, part B** (`docs/runbooks/go-live.md`): part A (PR #14), the `--yes` fix (PR #15), the key rename
+  (PR #17) and the B10 script (PR #20) are merged. B3: only `SUPABASE_DB_URL` is set so far. B4: applied on 18 Nov
+  (run 44297230424, all 19 migrations, masters included; the next run said "up to date"); the advisors are still to
+  read. B10: the three test accounts exist on production and **must be deleted in Authentication → Users before
+  go-live**; the client's real super admin is still to do. Next: B2 (Auth settings, then Workspace SMTP when the
+  client has it), B5 (the client's domain; today's address works), B6 Sentry, B7 backups, B8 masters entered (licence,
+  address, logo, letterhead).
 
 ## Next
-1. M9b part A (tasks 1–10), then part B (B1–B12) with the owner.
-2. Fee collection (the next portal), after go-live.
+1. UI and design: the screen groups (parent form and sign-in, dashboard and submissions, review and fees, divisions
+   and cards, students, masters), then the PDFs.
+2. M9b part B (B1–B12) with the owner; UAT after the redesign.
+3. Fee collection (the next portal), after go-live.
 
 ## Decisions pending from the user
 1. **Supabase housekeeping (dashboard only).** Delete the paused Sydney project `rnnndjssawuvvqotqgte` ("Raiz ERP

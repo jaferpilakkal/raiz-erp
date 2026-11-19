@@ -9,7 +9,7 @@ import { cardsScreen } from "@/lib/db/divisions";
 import { qrPng, type CardSnapshot } from "@/lib/documents/cards";
 import { signedUrl } from "@/lib/documents/read";
 
-const btn = "rounded border px-3 py-1 text-sm";
+const btn = "rounded-lg border border-input bg-card px-3 py-1.5 font-medium hover:bg-muted text-sm";
 const tag = (tone: "g" | "y", text: string) => (
   <span
     className={`rounded px-2 py-0.5 text-xs ${tone === "g" ? "bg-green-100 text-green-900" : "bg-yellow-100 text-yellow-900"}`}
@@ -51,7 +51,7 @@ export default async function CardsPage({ params }: { params: Promise<{ id: stri
       </div>
 
       <div className="grid items-start gap-4 lg:grid-cols-3">
-        <section className="min-w-0 rounded border p-4">
+        <section className="min-w-0 rounded-xl border bg-card p-4">
           <h2 className="mb-3 flex justify-between font-medium">
             ID card <span className="text-sm font-normal text-neutral-500">student</span>
           </h2>
@@ -61,7 +61,7 @@ export default async function CardsPage({ params }: { params: Promise<{ id: stri
             <p className="text-sm text-neutral-600">No students allocated yet.</p>
           )}
         </section>
-        <section className="min-w-0 rounded border p-4">
+        <section className="min-w-0 rounded-xl border bg-card p-4">
           <h2 className="mb-3 flex justify-between font-medium">
             OT card <span className="text-sm font-normal text-neutral-500">parent</span>
           </h2>
@@ -73,21 +73,21 @@ export default async function CardsPage({ params }: { params: Promise<{ id: stri
         </section>
 
         <div className="grid min-w-0 gap-4">
-          <section className="rounded border p-4 text-sm" data-testid="card-counts">
+          <section className="rounded-xl border bg-card p-4 text-sm" data-testid="card-counts">
             <h2 className="mb-3 font-medium">Division {s.name}</h2>
             <table className="w-full">
               <tbody>
                 <tr>
-                  <td className="p-1">ID cards</td>
-                  <td className="p-1">{tag("g", `${s.generated.id} generated`)}</td>
+                  <td>ID cards</td>
+                  <td>{tag("g", `${s.generated.id} generated`)}</td>
                 </tr>
                 <tr>
-                  <td className="p-1">OT cards</td>
-                  <td className="p-1">{tag("g", `${s.generated.ot} generated`)}</td>
+                  <td>OT cards</td>
+                  <td>{tag("g", `${s.generated.ot} generated`)}</td>
                 </tr>
                 <tr>
-                  <td className="p-1">Photo pending</td>
-                  <td className="p-1">{tag("y", String(s.photoPending))}</td>
+                  <td>Photo pending</td>
+                  <td>{tag("y", String(s.photoPending))}</td>
                 </tr>
               </tbody>
             </table>
@@ -98,7 +98,7 @@ export default async function CardsPage({ params }: { params: Promise<{ id: stri
                 <PrintButton
                   href={`/api/divisions/${s.id}/cards/id`}
                   label="Print ID cards"
-                  className="rounded bg-neutral-900 px-3 py-1 text-sm text-white"
+                  className="rounded-lg bg-primary px-3 py-1.5 font-medium hover:bg-primary/90 text-sm text-white"
                 />
                 <PrintButton href={`/api/divisions/${s.id}/cards/ot`} label="Print OT cards" className={btn} />
               </div>

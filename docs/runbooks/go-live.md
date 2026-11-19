@@ -55,7 +55,10 @@ Previews must never reach production: set these for the Production environment o
 | `SUPABASE_SECRET_KEY` | the secret key (`sb_secret_…`) |
 | `SENTRY_DSN` | from B6 |
 | `APP_TIMEZONE` | `Asia/Dubai` |
-- [ ] The domain (the client's, e.g. an `admissions.` subdomain) added and verified; HTTPS on.
+- [ ] The domain (the client's, e.g. an `admissions.` subdomain) added and verified; HTTPS on. Until then the site
+      is at `https://raiz-erp-six.vercel.app` (the project's own name on `vercel.app`; `raiz-erp.vercel.app` is
+      another app, and `raiz-erp-raiz-learning-centre.vercel.app` sits behind a Vercel sign-in). Use the address you
+      verified as `--site` in B10: it is where the one-time links will send the person's token.
 - [ ] Redeploy `main`; `/login` loads; `/apply` loads without a login.
 
 ## B6. Sentry — owner
@@ -80,10 +83,31 @@ Previews must never reach production: set these for the Production environment o
       the `db-push` workflow, only before the checklist is signed).
 
 ## B10. People — client's super admin
-- [ ] The client's super admin created. Only a super admin can invite, so the first one needs a way in: a hand
-      insert into `user_profile` would break the rule that production is never changed by hand, so the method is put
-      to the owner here (recommended: a small reviewed script, run once by the owner).
-- [ ] Staff invited on screen 10 by the super admin; each signs in.
+- [ ] The client's super admin created. Only a super admin can invite, so the first one needs a way in. The owner's
+      decision (18 Nov 2026): a reviewed script, run by the owner, once per account: `scripts/ops/create-staff.ts`.
+      It makes the Auth user with the admin API's `generateLink` (no email, so it works before SMTP), writes the
+      profile and institutions in one audited transaction (no actor, reason `bootstrap`), and prints a one-time link.
+      The person opens it, sets a password and signs in. In a new PowerShell window in the repository, on `main`:
+      the three values are typed here, never saved to a file or pasted into chat.
+      ```powershell
+      $env:DATABASE_URL = "<the session pooler URL of B3, the password percent-encoded>"
+      $env:SUPABASE_URL = "https://ajuktuguejaucjmuqvfw.supabase.co"
+      $env:SUPABASE_SECRET_KEY = "<the sb_secret_… key>"
+      pnpm exec tsx scripts/ops/create-staff.ts --confirm ajuktuguejaucjmuqvfw --site https://<the app's address> --email <their email> --name "<full name>" --role super_admin
+      ```
+      Roles: `super_admin` (leave out `--institutions`), `admission_officer` and `academic_coordinator` (add
+      `--institutions RZG`, `RLC` or `RZG,RLC`). The script refuses a target without `--confirm <project ref>`, a
+      database URL of another project, an unknown institution code and an email that already has an Auth user.
+      Then clear the values: `Remove-Item Env:DATABASE_URL, Env:SUPABASE_SECRET_KEY`.
+- [ ] The link is a password in waiting: send it only to that person, over a channel only they read. It works once
+      and lapses after the project's email OTP expiry (one hour by default). If it lapses unused, delete the user in
+      Authentication → Users (their profile goes with it) and run the script again; once SMTP works, "Forgot
+      password?" does the same. (Calling Supabase's admin API yourself from PowerShell with a secret key needs
+      `-UserAgent` set to anything but the default: its default starts with `Mozilla`, and Supabase answers
+      "Forbidden use of secret API key in browser".)
+- [ ] Before SMTP (decision 2) the same script makes throwaway test accounts (fictional emails, e.g. `officer@raiz.test`,
+      one per role) for B9 and for trying the portals by hand. Delete each in Authentication → Users before go-live.
+- [ ] Staff invited on screen 10 by the super admin (this sends email: it needs SMTP, B2); each signs in.
 
 ## B11. UAT — client
 - [ ] The client walks `docs/runbooks/uat.md` on production with fictional data and completes one application end

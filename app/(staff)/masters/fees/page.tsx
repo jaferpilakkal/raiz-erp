@@ -111,7 +111,7 @@ export default async function FeesPage({ searchParams }: { searchParams: Promise
             key={y.id}
             href={href(inst.id, y.id)}
             aria-current={y.id === year.id ? "page" : undefined}
-            className="rounded-full border px-3 py-1 text-sm aria-[current=page]:bg-black aria-[current=page]:text-white"
+            className="rounded-full border px-3 py-1 text-sm aria-[current=page]:bg-primary aria-[current=page]:text-white"
           >
             AY {y.label}
           </Link>
@@ -139,7 +139,7 @@ export default async function FeesPage({ searchParams }: { searchParams: Promise
             key={i.id}
             href={href(i.id, year.id)}
             aria-current={i.id === inst.id ? "page" : undefined}
-            className="-mb-px border-b-2 border-transparent px-3 py-2 aria-[current=page]:border-black aria-[current=page]:font-medium"
+            className="-mb-px border-b-2 border-transparent px-3 py-2 aria-[current=page]:border-primary aria-[current=page]:font-medium"
           >
             {i.name}
           </Link>
@@ -284,7 +284,7 @@ export default async function FeesPage({ searchParams }: { searchParams: Promise
           }
         />
 
-        <section className="rounded border p-4">
+        <section className="rounded-xl border bg-card p-4">
           <h2 className="mb-3 font-medium">Fee rules</h2>
           <table className="text-left text-sm">
             <tbody>

@@ -39,6 +39,175 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   review); P1 no test for `pnpm branch`, fixed with `scripts/__tests__/new-branch.test.ts` (temporary origin with an
   advanced `main`; fails if the fetch or the `origin/main` start point is removed).
 - **Needs the owner**: this PR changes `.github/workflows/smoke.yml` (new) and `.githooks/pre-commit`; please read both.
+- **Updated** (19 Nov 2026): reviewed again by the session that built the design system (Codex clean on `1093a20`,
+  CI green, only `docs/status.md` and `docs/journal.md` conflicting with `main` after #20–#23); the owner said "Update
+  and merge". `main` merged into the branch, the two docs resolved, no code changed.
+
+### Design system, direction A: branch `claude/design-system`
+
+- **Asked** (19 Nov 2026): after choosing direction A, the owner said "start building".
+- **Branch**: `claude/design-system`, cut from `claude/ui-audit` at `90ee809` (PR #22 not merged yet), in the same
+  worktree.
+- **Change**: the theme (`app/globals.css`): Raiz colours as the shadcn tokens, status colours, the `neutral` scale
+  retinted, `text-xs` 13 px, base styles for inputs (16 px, 3.4:1 edge), focus (3 px purple), tables, and two layout
+  guards (`overflow-x-auto` positioned; `fieldset` and grid children `min-width: 0`). Poppins via `next/font`
+  (`--font-poppins`; the self-referring `--font-sans` was the Times New Roman bug). `StaffNav` sidebar with a phone
+  menu and a skip link, `AuthShell` for the three sign-in pages, a brand bar for the parent pages, `StatusBadge` on
+  Submissions, Review and Students, the lock switch drawn with `lucide`. A scripted pass across 24 screen files: black
+  buttons to `primary`, bordered boxes to white cards, table cells to the base padding. Logos in `public/brand`, the
+  mark as `app/icon.png` (Next's default `favicon.ico` removed). `docs/design-system.md`, standards and CLAUDE.md
+  maps. A guard test, `lib/__tests__/design-tokens.test.ts` (font wiring, input edge, brand purple).
+- **Found on the way**: Turbopack kept an older compiled `globals.css` across two builds (the new rules were missing
+  from `.next/static`); deleting `.next` fixed it. Recorded in the design-system doc.
+- **Verified** (local stack, production build): lint, typecheck, 337 unit, 205 integration; the audit's script on all
+  23 screens at 1440 and 375 px: Poppins everywhere, no page wider than 375 px, axe-core 4.14 no violation (the audit
+  had five kinds); the only text under 4.5:1 left is the disabled "Letter" tab (exempt). A first try at keeping table
+  rows on one line on phones widened five pages whose tables have no scroll box; the rule now applies only inside
+  `overflow-x-auto`, and the re-run showed every page at 375 px again.
+- **e2e on this PC** (CPU at 80–87% from other programs): the full run gave 16 passed, 8 failed, 9 did not run. Run
+  again: review and masters (2 passed); admission, cards, letter, fees, students (passed, fees and students alone);
+  divisions failed alone twice, each time a different step timing out (once at "Continue", once at "Review"), and it
+  also failed in the run before this change. A sign-in took 1.2–5 s and a click into a review 1–2.8 s on this server,
+  so the PR's CI `e2e` job, on an idle runner, is the check that counts.
+- **PR**: [jaferpilakkal/raiz-erp#23](https://github.com/jaferpilakkal/raiz-erp/pull/23), opened 19 Nov 2026,
+  stacked on #22 (base `main`; its first five commits are #22's). CI `check` green on `9295af0`.
+- **Review** (Codex) round 1 on `9295af0`: two P1. (1) The phone menu had no test: added "on a phone: the staff menu
+  opens, closes after a link, and holds Sign out" (`tests/e2e/login.spec.ts`, 375 px; passed locally). (2) "Owner
+  review required" for CLAUDE.md's changed UI source-of-truth rule: the owner's decision (ADR-018, "Yes, record it",
+  19 Nov); answered on the thread and left for the owner, who asked to review before approving.
+- **Review** round 2 on `5cd2d4d` (after `@codex review`): no findings. CI `check` and `e2e` green (the full e2e suite
+  passed on CI, which settles the local timeouts).
+- **Approved**: 19 Nov 2026 ("approved for pr 23"; label `approved`). **Merged** by Auto-merge on 19 Nov, 11:27 UTC,
+  as `94f66fe`.
+### UI audit, step 1 of the UI and design work: branch `claude/ui-audit`
+
+- **Asked** (18 Nov 2026): the owner finds the UI unfit for production (black and white, no branding, small type,
+  much white space) and wants it right across the whole ERP before testing. The session gave an outline of the design
+  work and the design skills (six installed globally on the owner's word: `shadcn`, `web-design-guidelines`,
+  `tailwind-design-system`, `accessibility`, `extract-design-system`, `better-typography`, each read before install).
+  The owner then said "Run the UI audit".
+- **Branch**: `claude/ui-audit`, a worktree cut from `origin/main` at `7157c47` (PR #21); the main checkout's `main`
+  was 14 PRs behind.
+- **How**: production build against the local stack; data from `seed.sql` plus one e2e run. A scratchpad Playwright
+  script (not in the repo) took 46 full-page screenshots (23 screens × 1440 and 375 px) and measured font, text sizes,
+  text contrast, page width and axe-core 4.14 per page; a second checked the keyboard focus ring. Code scanned against
+  Vercel's Web Interface Guidelines. Screenshots and `report.json` pushed to `pr-assets` under `ui-audit/`.
+- **Change**: `docs/ui-audit.md` (new), status (In progress, Next, the #21 record), the CLAUDE.md documentation map.
+  No app code change (one test timeout, below).
+- **Found** (details in the audit): `--font-sans` refers to itself, so every screen renders in Times New Roman; no
+  colour system (shadcn's zero-chroma defaults, about 200 raw palette classes); the shadcn Button imported nowhere;
+  93% of the text at 14 px or smaller; no app shell or `<main>`; a faint focus ring and input borders under 3:1;
+  Dashboard and Submissions scroll sideways at 375 px.
+- **e2e on this PC** (the run that made the data, not a check of this branch): 23 passed, 3 failed, 7 did not run.
+  The three (`admission.spec.ts:26` phone form, `divisions.spec.ts:10`, `students.spec.ts:55`) and their two
+  dependants passed when run again (5 passed, 1.4 min): timing on a first, cold run, not a fault. CI on `main` is green.
+- **Pre-commit**: the first commit was refused: `cards.test.ts` "18 cards → 3 pages" timed out (5.7 s against the
+  5 s default) with the app server running, passed on the next try, then timed out again with the server stopped.
+  Third time that day (see the B10 entry), always the first case of the file, never alone (the file takes 3.7 s): the
+  first real PDF render loads react-pdf's layout engine, which under the full parallel run with coverage passes 5 s.
+  Fixed in the second commit: the three card-sheet cases get 20 s. Test-only change; 335 of 335 then passed.
+- **PR**: [jaferpilakkal/raiz-erp#22](https://github.com/jaferpilakkal/raiz-erp/pull/22), opened 18 Nov 2026, 19:33
+  UTC. **CI** on `eb2864c`: `check` and `e2e` green; `main-guard` skipped. **Review** (Codex) round 1 on `eb2864c`:
+  clean.
+- **ADR-018** (19 Nov 2026): the owner answered the audit's question "Yes, record it". `docs/decisions.md` gains
+  ADR-018 (the wireframe decides what is on a screen; the design system decides how it looks); CLAUDE.md's "UI source
+  of truth" rule says so; the audit and status no longer call it pending. Docs only; Codex reviews the new head.
+- **Brand inputs and the typeface** (19 Nov 2026): the owner shared the designer's Drive folder "Raiz Works"; on the
+  owner's "do it" ten files (brand book, logo PDF, AI and four PNGs, letterhead, two brochures) were downloaded to
+  `C:\Users\jafer\Client Projects\raiz-brand\`, outside the repo, and read. The owner chose Poppins (free) over a
+  Cocogoose Pro web licence. Recorded in status; no app change yet.
+- **Direction** (19 Nov 2026): on the owner's "Start the mock-ups", three directions (A Roots, B Brochure, C Ledger)
+  were built as one static page with the same wireframe content (`docs/design/directions/index.html`, logos cropped
+  from the brand files into `assets/`), screenshotted at 1440 and 375 px and fixed until none scrolled sideways (the
+  cause, an absolutely positioned screen-reader label escaping the table's scroll box, is likely the live app's phone
+  overflow too). The session recommended C for staff and B for parents; the owner chose **A, Roots**.
+- **Pre-commit, again**: committing that was refused four times (19 Nov, the PC at 60–80% CPU from other programs):
+  `asset.test.ts` "a photographic image just under 2 MB…" timed out at its 30 s limit (it takes about 15 s alone) and
+  `db-push-preflight.test.ts` cases, which each start bash, passed the 5 s default. Both pass alone. Their limits are
+  now 60 s and 20 s, in the same commit; test-only changes.
+- **Review** (Codex) on `90ee809`, after `@codex review`: one P1, the owner-visibility note on CLAUDE.md's amended rule
+  (ADR-018); "not alleging an application regression". CI `check` and `e2e` green.
+- **Approved**: 19 Nov 2026 (the owner reviewed first, then "Approve #22"; label `approved`). The gate
+  (`scripts/codex-gate.ts`) stops on any Codex finding on the head, so Auto-merge could not merge it.
+- **Merged**: 19 Nov 2026, 10:31 UTC, as `a07fc1e`, by the session with `gh pr merge --merge --match-head-commit
+  90ee809` on the owner's "Merge it", the one deliberate exception to the gate; the owner's approval is on the
+  Codex thread. CI on `main` (run 44506524169): `check` and `e2e` green; `main-guard` failed as designed and opened
+  issue #24 ("Direct push to main"), which the agent was not allowed to close; the owner closes it.
+
+### First staff accounts without email (go-live B10): branch `claude/m9b-first-staff`
+
+- **Asked** (18 Nov 2026): the owner wanted production passwords for a super admin, an admission officer and an
+  academic coordinator to test by hand before Google Workspace, email or Cloudflare exist. The session first offered a
+  dashboard stopgap (an Auth user, then a hand-run SQL insert for the profile, against the rule that production is
+  never changed by hand) and recommended the reviewed script that go-live B10 already named; the owner said "Yes,
+  build it".
+- **Branch**: `claude/m9b-first-staff`, cut from `origin/main` at `902284d` (PR #17), not tracking it.
+- **Change**: `createStaffWithLink` in `lib/workflows/inviteStaff.ts` (the admin API's `generateLink`, no mail; the
+  profile and institutions in one transaction with no actor and the reason `bootstrap`; the new Auth user is removed
+  again if the profile cannot be saved). `inviteStaff` now shares the profile step (same behaviour). The CLI,
+  `scripts/ops/create-staff.ts`: refuses a project without `--confirm <ref>`, a database URL of another project,
+  an unknown institution code, a super admin with institutions and any other role without; prints the
+  `/auth/confirm` link. A guard test (`lib/__tests__/guards.test.ts`) fails if anything under `app/`, `components/` or
+  `lib/actions` mentions `createStaffWithLink`, because it checks no role and must stay the script's way in. Runbook
+  B10, the M9 plan and status updated. No schema change, no dependency, no change to authorization.
+- **Review** (Codex): round 1 on `c879f50` (18 Nov): one P2. The script's role/institution guard lives in `main()`
+  and no test reached it, so deleting it would have changed no result. Fixed in the next commit: `main(argv)` is
+  exported and 8 unit tests drive it with the database and `createStaffWithLink` stood in. They show that an officer or
+  coordinator with no institutions, a super admin with institutions, an unknown code, a project without `--confirm`
+  and a bad email or role each fail before `createStaffWithLink` is reached, and that a super admin and an officer
+  reach it with the right input. Disabling the guard fails 3 of them; removing the target check from `main` fails 1.
+  The first full run after adding them timed out one test (7.8 s against the 5 s default): `main()` loads drizzle and
+  the schema on first use, so a `beforeAll` now loads them.
+- **Verified** (local stack after `pnpm db:reset`): 23 unit tests for the CLI (15 for its checks, 8 for `main`); 5 integration tests (super
+  admin, institutions, a second run for one email refused, rollback of the Auth user, and `inviteStaff` unchanged); two
+  mutations (no cleanup, a wrong reason) each fail one test. A real run against the local stack (real GoTrue): the
+  link's token opened a session once and was refused the second time (HTTP 403), and the rows and the audit entry were
+  as designed; the guards refused each bad input; the new guard test fails on a planted mention. Lint, typecheck, 335
+  unit (twice in a row) and 205 integration tests green. Not run
+  locally: e2e (nothing it covers changed; CI runs it). One unit test, `cards.test.ts` "18 cards → 3 pages", failed in
+  the first full run and passed alone and in a second full run; its message was not captured.
+- **PR**: [jaferpilakkal/raiz-erp#20](https://github.com/jaferpilakkal/raiz-erp/pull/20), opened 18 Nov 2026, 14:19 UTC.
+- **CI**: `check` and `e2e` green on `c879f50` and on `7cdd34a`; `main-guard` skipped on PRs.
+- **Review** (Codex), continued: round 2 on `7cdd34a`: clean ("Didn't find any major issues"). The round 1 thread was
+  answered and resolved.
+- **Approved**: 18 Nov 2026, 17:37 UTC (label `approved`, on the owner's word "Approve and merge", after the three
+  production logins below had worked).
+- **Merged**: 18 Nov 2026, 17:38 UTC, by Auto-merge as `976265d`. No `main-guard` run (Auto-merge pushes with
+  `GITHUB_TOKEN`, which fires no push event). CI on `main` (run 44360846410, dispatched after the merge): `check` and
+  `e2e` green.
+- **Production run** (18 Nov, the owner's "run them", go-live B10; the script ran from this branch at `7cdd34a`, before
+  the merge):
+  - What changed on production (Supabase `ajuktuguejaucjmuqvfw`): three fictional test accounts, each an Auth user,
+    a `user_profile` and its `staff_access` rows, audited with no actor and the reason `bootstrap`:
+    `superadmin@raiz.test` (super admin), `officer@raiz.test` (admission officer, Raiz Global and Raiz Learning
+    Centre), `coordinator@raiz.test` (academic coordinator, both). They are throwaway: delete them in Authentication
+    → Users before go-live (their profiles and access rows go with them).
+  - How: `scripts/ops/create-staff.ts`, driven by a helper `.ps1` in the session's scratchpad (not in the repo, no
+    secrets) typed into the owner's Terminal tab. The owner pasted `DATABASE_URL` and the secret key at hidden
+    prompts; the session never saw them, and the helper cleared them in a `finally`. The first try (a command list
+    for the owner's own PowerShell) left both secrets unset (an empty paste) and created nothing.
+  - The site address: the GitHub repo's homepage field, `https://raiz-erp-six.vercel.app`. `raiz-erp.vercel.app` is
+    a different app (its login page and its `/apply`, which redirects to login, do not match this repo), so it was
+    not used; the team alias `raiz-erp-raiz-learning-centre.vercel.app` sits behind a Vercel sign-in. The site serves
+    `/login`, `/apply` (public) and `/forgot-password`, and `/set-password` without a session redirects to login.
+  - Passwords: set by the owner on `/set-password`, in the in-app browser pane; the session opened the links and never
+    typed a password. The super admin's invite link was already used when opened ("expired or already used"; the
+    links were under 32 minutes old), so a fresh `recovery` link was made through the admin API's `generate_link`
+    with a second helper. Supabase refused the secret key from PowerShell's default User-Agent ("Forbidden use of
+    secret API key in browser": it starts with `Mozilla`) until the helper sent its own. One attempt evidently got
+    the clipboard's old error text in place of the key (142 characters entered, not 41) and failed with "Invalid API
+    key"; the rest of that paste ran as stray commands in the tab and changed nothing.
+  - Checked on production after each password: super admin: Submissions, Divisions, Students, Masters, Fees, and
+    Masters lists both institutions, Raiz Buds (PRE-KG, KG-1, KG-2) and Raiz Junior Scholar (GRADE-1 to GRADE-9), with
+    licence number, address, logo and letterhead still empty (go-live B8); officer: Submissions and Students, no
+    Masters, both institutions; coordinator: Divisions and Students. The pane was signed out afterwards. Not tried:
+    that the officer and coordinator get a 404 on Masters.
+  - Not done: the client's real super admin (B10) and staff invited on screen 10 (needs SMTP, B2). The script refuses
+    an email that already has an Auth user, so a lapsed link means deleting the user and running it again; add a
+    `--resend` through a PR if that comes up again.
+- **Records**: this entry, status and the live address went in through
+  [jaferpilakkal/raiz-erp#21](https://github.com/jaferpilakkal/raiz-erp/pull/21) (branch `claude/m9b-b10-records`),
+  approved and merged by Auto-merge on 18 Nov 2026, 18:00 UTC, as `7157c47`. CI on `main` (run 44364898294): green.
 
 ### Production fix: Vercel framework preset and Supabase key names, branch `claude/supabase-new-key-names`
 
@@ -52,7 +221,11 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   passed to supabase-js as plain strings, so no logic changed. Local `.env.local` renamed to match. CI e2e failed on the first push because `tests/e2e/passwords.spec.ts` and `scripts/ops/*` still read the old
   names (found by the failing job, not by my first search); fixed in a second commit.
 - **Verified**: typecheck, lint, unit tests (100% coverage). Not run: integration and e2e (need local Supabase).
-- **After merge**: redeploy production and check `/apply` loads.
+- **Merged**: [jaferpilakkal/raiz-erp#17](https://github.com/jaferpilakkal/raiz-erp/pull/17), 18 Nov 2026, 13:08 UTC as
+  `902284d`, by the owner's account and not through Auto-merge: `main-guard` opened issue #18 (since closed). `check`
+  and `e2e` green on the push run (44310623786).
+- **After merge**: production serves `/login` and `/apply` at `https://raiz-erp-six.vercel.app` (checked 18 Nov, and
+  the three test accounts then signed in).
 
 ### db-push `--yes`: branch `claude/m9b-db-push-yes`
 
@@ -62,6 +235,12 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   the stack made to look like a fresh project (`local-fresh.sh`), `db push --remote=<url> --yes` applies all 19
   migrations (2 institutions, 36 fee amounts, no grants to `anon`); the CLI asks only for remote targets, so the
   prompt itself shows only on a runner. The first real check is the next apply on production.
+- **Merged**: [jaferpilakkal/raiz-erp#15](https://github.com/jaferpilakkal/raiz-erp/pull/15), 18 Nov 2026, 11:41 UTC as
+  `68c59f4`, by the owner's account and not through Auto-merge: `main-guard` opened issue #16 (since closed). `check`
+  and `e2e` green on the push run (44296919707).
+- **After merge** (the owner's go-ahead for each run): apply on production, run 44297230424 (11:43 UTC): the `--yes`
+  worked and all 19 migrations were applied, the masters (`m9b_masters`) among them; run 44297391158 (11:44 UTC) said
+  "Remote database is up to date". The masters were seen on screen 10 on 18 Nov. The advisors (B4) are still to read.
 
 ### M9b Go-live: branch `claude/m9b-go-live`
 

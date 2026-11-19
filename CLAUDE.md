@@ -15,8 +15,10 @@ OT card generated) → student is Enrolled. Eight more portals follow; fee colle
 3. `docs/workflow.md` — how work is done here: inspect → plan → tests → implement → verify → record.
 
 ## Product rules that never bend
-- **UI source of truth** is `docs/wireframes/raiz-admission-wireframe.html` v1.0 (15 screens). Screen 13 is the
-  client-agreed decision log. Build what is drawn. Do not add features, fields or options the wireframe lacks.
+- **UI source of truth** is `docs/wireframes/raiz-admission-wireframe.html` v1.0 (15 screens) for what is on each
+  screen: its fields, options, actions, their order and the flows. Screen 13 is the client-agreed decision log. Build
+  what is drawn. Do not add features, fields or options the wireframe lacks. How it looks (type, colour, spacing,
+  components, app shell) comes from the design system, not from the drawing's grey sketch style (ADR-018).
 - **Whole dirhams everywhere.** Money is an integer count of AED; never floats, never fils. Halves round up;
   tuition term 3 takes the remainder so the three terms always add up.
 - **Lock switch, no "edit".** Every saved section is a read-only record behind a small unlabelled 🔒 switch.
@@ -71,7 +73,7 @@ Playwright · GitHub Actions · Vercel. Region: Supabase `ap-south-1` (Mumbai), 
 - `lib/fees` pure fee engine, no I/O, golden tests · `lib/workflows` `transitions` (state machines), `review`
   (confirm, lock-switch saves, request info / reject, sibling verdict), `fees` (fee and discount saves, sibling row, freeze), `approve` (`approveApplication`, `approveMany`), `form` (`lockForm`), `divisions` (`allocateDivision`), `students` (`changeStatus`, `saveStudentSection`, `saveStudentPhoto`, `exportStudents`) · `lib/documents` `letter` (snapshot builder, hash, layout), `refresh` (`refreshDocuments`, `refreshLetters`), `read` (scope check, PDF, signed URLs), `pdf/letter.tsx` (react-pdf)
 - `lib/applications` flags and checks (computed on read), admission number, CSV export, labels, `fee-plan` (plan rows ↔ fee engine), `to-student` (approved form → student, guardians, enrolment) · `lib/format` dates · `lib/sentry` (`beforeSend`: no form data in events) · `lib/uploads` photo, logo and letterhead hardening (sharp) · `lib/validators` zod schemas shared by form and server · `lib/actions` thin server actions
-- `components/` UI incl. `LockSection`, `RecordSections` (the form's sections, screens 5 and 12), `ActionForm` (workflow buttons), `Field`, `NavTabs`, `LetterView`, `CardView`, `PrintButton` · `supabase/` config, migrations, seed · `tests/` integration + e2e · `docs/`
+- `components/` UI incl. `StaffNav` (sidebar shell), `AuthShell` (sign-in frame), `StatusBadge`, `LockSection`, `RecordSections` (the form's sections, screens 5 and 12), `ActionForm` (workflow buttons), `Field`, `NavTabs`, `LetterView`, `CardView`, `PrintButton` · `supabase/` config, migrations, seed · `tests/` integration + e2e · `docs/`
 - `.github/workflows` CI (+ `main-guard`), Auto-merge (label + CI + Codex gate, `scripts/codex-gate.ts`) · `.githooks/` pre-commit, pre-push (no pushes to `main`) · `.claude/` cloud-session hook and skill copies, `.mcp.json` (ADR-016; remote work: `docs/workflow.md` §10)
 
 ## Documentation map
@@ -88,6 +90,8 @@ Playwright · GitHub Actions · Vercel. Region: Supabase `ap-south-1` (Mumbai), 
 | Done / in progress / next / pending decisions | `docs/status.md` |
 | How each change went from request to merge (plan, commits, PR, CI, reviews, merge) | `docs/journal.md` |
 | The development process explained for a beginner, with every term | `docs/development-guide.md` |
+| How every screen looks: colours, type, components, app shell | `docs/design-system.md` |
+| What the UI looked like before the design system, measured | `docs/ui-audit.md` |
 | Out of Phase 1 | `docs/deferred-items.md` |
 | Design-phase record (historical, do not update) | `docs/handoff.md` |
 

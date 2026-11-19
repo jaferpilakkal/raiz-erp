@@ -6,7 +6,7 @@ import { can, ROLE_LABEL } from "@/lib/authz";
 import { dashboardData, listApplications } from "@/lib/db/applications";
 
 const Kpi = ({ label, value, note, testId }: { label: string; value: number; note: string; testId?: string }) => (
-  <div className="rounded border p-3" data-testid={testId}>
+  <div className="rounded-xl border bg-card p-3" data-testid={testId}>
     <div className="text-xs text-neutral-600">{label}</div>
     <div className="text-2xl font-semibold">{value}</div>
     <div className="text-xs text-neutral-500">{note}</div>
@@ -49,18 +49,18 @@ export default async function DashboardPage() {
           </div>
           <div className="grid gap-4 lg:grid-cols-3">
             {canReview && (
-              <div className="rounded border p-3 lg:col-span-2">
+              <div className="rounded-xl border bg-card p-3 lg:col-span-2">
                 <h2 className="mb-2 text-sm font-semibold">Awaiting approval · oldest first</h2>
                 <div className="overflow-x-auto">
                   <table className="w-full text-sm" data-testid="awaiting">
                     <thead>
                       <tr className="text-left text-neutral-600">
-                        <th className="p-1">Student</th>
-                        {multi && <th className="p-1">Institution</th>}
-                        <th className="p-1">Type</th>
-                        <th className="p-1">Grade</th>
-                        <th className="p-1">Flags</th>
-                        <th className="p-1">
+                        <th>Student</th>
+                        {multi && <th>Institution</th>}
+                        <th>Type</th>
+                        <th>Grade</th>
+                        <th>Flags</th>
+                        <th>
                           <span className="sr-only">Open</span>
                         </th>
                       </tr>
@@ -68,18 +68,18 @@ export default async function DashboardPage() {
                     <tbody>
                       {queue.map((r) => (
                         <tr key={r.id} className="border-t">
-                          <td className="p-1">{r.studentName}</td>
-                          {multi && <td className="p-1">{r.institutionName}</td>}
-                          <td className="p-1">{r.admissionType === "new" ? "New" : "Re-reg"}</td>
-                          <td className="p-1">{r.gradeName}</td>
-                          <td className="p-1">
+                          <td>{r.studentName}</td>
+                          {multi && <td>{r.institutionName}</td>}
+                          <td>{r.admissionType === "new" ? "New" : "Re-reg"}</td>
+                          <td>{r.gradeName}</td>
+                          <td>
                             <FlagTags flags={r.flags} />
                           </td>
-                          <td className="p-1 text-right">
+                          <td className="text-right">
                             <Link
                               href={`/applications/${r.id}`}
                               aria-label={`Open ${r.studentName}`}
-                              className="rounded border px-2 py-0.5"
+                              className="rounded-lg border border-input bg-card px-2.5 py-1 font-medium hover:bg-muted"
                             >
                               Open
                             </Link>
@@ -99,7 +99,7 @@ export default async function DashboardPage() {
               </div>
             )}
             <div className="grid content-start gap-4">
-              <div className="rounded border p-3">
+              <div className="rounded-xl border bg-card p-3">
                 <h2 className="mb-2 text-sm font-semibold">This intake</h2>
                 <dl className="grid grid-cols-[1fr_auto] gap-1 text-sm">
                   <dt>New admissions</dt>
@@ -112,7 +112,7 @@ export default async function DashboardPage() {
                   <dd>{data.intake.transport}</dd>
                 </dl>
               </div>
-              <div className="rounded border p-3">
+              <div className="rounded-xl border bg-card p-3">
                 <h2 className="mb-2 text-sm font-semibold">Your institutions</h2>
                 <dl className="grid grid-cols-[1fr_auto] gap-1 text-sm" data-testid="per-institution">
                   {data.perInstitution.map((i) => (

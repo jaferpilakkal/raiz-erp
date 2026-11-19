@@ -11,7 +11,7 @@ import { requireUser } from "@/lib/auth";
 import { can } from "@/lib/authz";
 import { divisionScreen } from "@/lib/db/divisions";
 
-const sel = "rounded border border-neutral-400 bg-white px-2 py-1";
+const sel = "rounded border border-input bg-white px-2 py-1";
 const num = "p-1 text-right tabular-nums";
 const tag = (tone: "g" | "y", text: string) => (
   <span
@@ -22,7 +22,7 @@ const tag = (tone: "g" | "y", text: string) => (
 );
 const Box = ({ title, children, testId }: { title: ReactNode; children: ReactNode; testId?: string }) => (
   // min-w-0: a grid item grows to its table's widest word unless told it may shrink, so the table could not scroll
-  <section className="min-w-0 rounded border p-4" data-testid={testId}>
+  <section className="min-w-0 rounded-xl border bg-card p-4" data-testid={testId}>
     <h2 className="mb-3 font-medium">{title}</h2>
     {children}
   </section>
@@ -88,7 +88,9 @@ export default async function DivisionsPage({
               ))}
             </select>
           )}
-          <button className="rounded border px-3 py-1">Show</button>
+          <button className="rounded-lg border border-input bg-card px-3 py-1.5 font-medium hover:bg-muted">
+            Show
+          </button>
         </form>
         {s.year && (
           <span className="rounded bg-neutral-100 px-2 py-1 text-sm">AY {s.year.label.replace("-", "–")}</span>
@@ -105,7 +107,7 @@ export default async function DivisionsPage({
         </p>
       ) : (
         <>
-          <details className="rounded border p-3 text-sm" data-testid="new-division">
+          <details className="rounded-xl border bg-card p-3 text-sm" data-testid="new-division">
             <summary className="cursor-pointer font-medium">+ New division</summary>
             <div className="mt-3">
               <ActionForm action={createDivisionAction.bind(null, inst.id, grade.id)} submit="Create division" primary>
@@ -129,11 +131,11 @@ export default async function DivisionsPage({
               <table className="w-full text-sm">
                 <thead>
                   <tr className="text-left text-neutral-600">
-                    <th className="p-1">Division</th>
-                    <th className="p-1">Class teacher</th>
-                    <th className="p-1 text-right">Allocated</th>
-                    <th className="p-1 text-right">Capacity</th>
-                    <th className="p-1">
+                    <th>Division</th>
+                    <th>Class teacher</th>
+                    <th className="text-right">Allocated</th>
+                    <th className="text-right">Capacity</th>
+                    <th>
                       <span className="sr-only">Open</span>
                     </th>
                   </tr>
@@ -141,12 +143,16 @@ export default async function DivisionsPage({
                 <tbody>
                   {s.divisions.map((x) => (
                     <tr key={x.id} className={`border-t ${x.id === d?.id ? "bg-neutral-50" : ""}`}>
-                      <td className="p-1 font-medium">{x.name}</td>
-                      <td className="p-1">{x.teacher ?? tag("y", "Not assigned")}</td>
+                      <td className="font-medium">{x.name}</td>
+                      <td>{x.teacher ?? tag("y", "Not assigned")}</td>
                       <td className={num}>{x.allocated}</td>
                       <td className={num}>{x.capacity}</td>
-                      <td className="p-1 text-right">
-                        <Link href={href(x.id)} aria-label={`Open ${x.name}`} className="rounded border px-2 py-0.5">
+                      <td className="text-right">
+                        <Link
+                          href={href(x.id)}
+                          aria-label={`Open ${x.name}`}
+                          className="rounded-lg border border-input bg-card px-2.5 py-1 font-medium hover:bg-muted"
+                        >
                           Open
                         </Link>
                       </td>
@@ -177,18 +183,18 @@ export default async function DivisionsPage({
                 <table className="w-full text-sm">
                   <thead>
                     <tr className="text-left text-neutral-600">
-                      <th className="p-1">
+                      <th>
                         <SelectAll form="allocate" label="Select every student waiting" />
                       </th>
-                      <th className="p-1">Adm. no.</th>
-                      <th className="p-1">Student</th>
-                      <th className="p-1">Type</th>
+                      <th>Adm. no.</th>
+                      <th>Student</th>
+                      <th>Type</th>
                     </tr>
                   </thead>
                   <tbody>
                     {s.queue.map((q) => (
                       <tr key={q.id} className="border-t">
-                        <td className="p-1">
+                        <td>
                           <input
                             type="checkbox"
                             form="allocate"
@@ -196,9 +202,9 @@ export default async function DivisionsPage({
                             aria-label={`Select ${q.name}`}
                           />
                         </td>
-                        <td className="p-1">{q.admissionNo}</td>
-                        <td className="p-1">{q.name}</td>
-                        <td className="p-1">
+                        <td>{q.admissionNo}</td>
+                        <td>{q.name}</td>
+                        <td>
                           <span className="rounded bg-neutral-100 px-2 py-0.5 text-xs">
                             {q.admissionType === "re_registration" ? "Re-reg" : "New"}
                           </span>
@@ -284,21 +290,21 @@ export default async function DivisionsPage({
                     <table className="w-full text-sm">
                       <thead>
                         <tr className="text-left text-neutral-600">
-                          <th className="p-1">Roll</th>
-                          <th className="p-1">Student</th>
-                          <th className="p-1">Cards</th>
+                          <th>Roll</th>
+                          <th>Student</th>
+                          <th>Cards</th>
                         </tr>
                       </thead>
                       <tbody>
                         {s.roll.map((r) => (
                           <tr key={r.enrolmentId} className="border-t">
-                            <td className="p-1 tabular-nums">{r.roll}</td>
-                            <td className="p-1">
+                            <td className="tabular-nums">{r.roll}</td>
+                            <td>
                               <Link href={`/students?open=${r.enrolmentId}#student`} className="underline">
                                 {r.name}
                               </Link>
                             </td>
-                            <td className="p-1">
+                            <td>
                               {r.cards === "photo_pending"
                                 ? tag("y", "Photo pending")
                                 : r.cards === "generated"
@@ -321,9 +327,12 @@ export default async function DivisionsPage({
                     <PrintButton
                       href={`/print/divisions/${d.id}`}
                       label="Print class list"
-                      className="rounded border px-3 py-1 text-sm"
+                      className="rounded-lg border border-input bg-card px-3 py-1.5 font-medium hover:bg-muted text-sm"
                     />
-                    <Link href={`/divisions/${d.id}/cards`} className="rounded border px-3 py-1 text-sm">
+                    <Link
+                      href={`/divisions/${d.id}/cards`}
+                      className="rounded-lg border border-input bg-card px-3 py-1.5 font-medium hover:bg-muted text-sm"
+                    >
                       Print cards
                     </Link>
                   </div>

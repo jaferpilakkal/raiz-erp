@@ -85,17 +85,17 @@
   "font": "Poppins, \"Poppins Fallback\", ui-sans-serif, system-ui, sans-serif",
   "bodyPx": "15px",
   "sizes": {
-   "13": 259,
-   "14": 807,
+   "13": 350,
+   "14": 1447,
    "15": 15,
    "20": 11,
-   "24": 4
+   "24": 7
   },
-  "smallShare": 24,
+  "smallShare": 19,
   "lowContrast": [
    "1.00 14px \"Dashboard\""
   ],
-  "height": 900,
+  "height": 1532,
   "width": 1440,
   "axe": []
  },
@@ -108,16 +108,16 @@
   "font": "Poppins, \"Poppins Fallback\", ui-sans-serif, system-ui, sans-serif",
   "bodyPx": "15px",
   "sizes": {
-   "13": 707,
-   "14": 2239,
+   "13": 1858,
+   "14": 6517,
    "15": 15,
    "20": 11
   },
-  "smallShare": 24,
+  "smallShare": 22,
   "lowContrast": [
    "1.00 14px \"Submissions\""
   ],
-  "height": 2071,
+  "height": 5959,
   "width": 1440,
   "axe": []
  },
@@ -222,15 +222,15 @@
   "sizes": {
    "10": 112,
    "11": 630,
-   "13": 301,
-   "14": 485,
+   "13": 276,
+   "14": 742,
    "15": 15,
    "16": 20,
    "20": 26
   },
-  "smallShare": 66,
+  "smallShare": 56,
   "lowContrast": [],
-  "height": 1183,
+  "height": 1164,
   "width": 1440,
   "axe": []
  },
@@ -244,13 +244,13 @@
   "bodyPx": "15px",
   "sizes": {
    "13": 54,
-   "14": 570,
+   "14": 1164,
    "15": 15,
    "20": 26
   },
-  "smallShare": 8,
+  "smallShare": 4,
   "lowContrast": [],
-  "height": 900,
+  "height": 1168,
   "width": 1440,
   "axe": []
  },
@@ -327,16 +327,16 @@
   "font": "Poppins, \"Poppins Fallback\", ui-sans-serif, system-ui, sans-serif",
   "bodyPx": "15px",
   "sizes": {
-   "13": 453,
-   "14": 1675,
+   "13": 1083,
+   "14": 3920,
    "15": 15,
    "20": 17
   },
-  "smallShare": 21,
+  "smallShare": 22,
   "lowContrast": [
    "1.00 14px \"Students\""
   ],
-  "height": 1448,
+  "height": 4082,
   "width": 1440,
   "axe": []
  },
@@ -465,12 +465,12 @@
   "bodyPx": "15px",
   "sizes": {
    "13": 13,
-   "14": 222,
+   "14": 302,
    "15": 15,
    "16": 63,
    "20": 7
   },
-  "smallShare": 4,
+  "smallShare": 3,
   "lowContrast": [
    "1.00 14px \"Masters\""
   ],
@@ -590,15 +590,15 @@
   "font": "Poppins, \"Poppins Fallback\", ui-sans-serif, system-ui, sans-serif",
   "bodyPx": "15px",
   "sizes": {
-   "13": 246,
-   "14": 739,
+   "13": 337,
+   "14": 1379,
    "15": 15,
    "20": 11,
-   "24": 4
+   "24": 7
   },
-  "smallShare": 24,
+  "smallShare": 19,
   "lowContrast": [],
-  "height": 1663,
+  "height": 1682,
   "width": 375,
   "axe": null
  },
@@ -611,14 +611,14 @@
   "font": "Poppins, \"Poppins Fallback\", ui-sans-serif, system-ui, sans-serif",
   "bodyPx": "15px",
   "sizes": {
-   "13": 694,
-   "14": 2171,
+   "13": 1845,
+   "14": 6449,
    "15": 15,
    "20": 11
   },
-  "smallShare": 24,
+  "smallShare": 22,
   "lowContrast": [],
-  "height": 3389,
+  "height": 4802,
   "width": 375,
   "axe": null
  },
@@ -705,7 +705,7 @@
   },
   "smallShare": 35,
   "lowContrast": [],
-  "height": 2026,
+  "height": 1930,
   "width": 375,
   "axe": null
  },
@@ -720,15 +720,15 @@
   "sizes": {
    "10": 112,
    "11": 630,
-   "13": 288,
-   "14": 417,
+   "13": 263,
+   "14": 674,
    "15": 15,
    "16": 20,
    "20": 26
   },
-  "smallShare": 68,
+  "smallShare": 58,
   "lowContrast": [],
-  "height": 2198,
+  "height": 2503,
   "width": 375,
   "axe": null
  },
@@ -742,13 +742,13 @@
   "bodyPx": "15px",
   "sizes": {
    "13": 41,
-   "14": 502,
+   "14": 1096,
    "15": 15,
    "20": 26
   },
-  "smallShare": 7,
+  "smallShare": 3,
   "lowContrast": [],
-  "height": 950,
+  "height": 1852,
   "width": 375,
   "axe": null
  },
@@ -821,14 +821,14 @@
   "font": "Poppins, \"Poppins Fallback\", ui-sans-serif, system-ui, sans-serif",
   "bodyPx": "15px",
   "sizes": {
-   "13": 440,
-   "14": 1607,
+   "13": 1070,
+   "14": 3852,
    "15": 15,
    "20": 17
   },
-  "smallShare": 21,
+  "smallShare": 22,
   "lowContrast": [],
-  "height": 2256,
+  "height": 2622,
   "width": 375,
   "axe": null
  },
@@ -945,7 +945,7 @@
   "font": "Poppins, \"Poppins Fallback\", ui-sans-serif, system-ui, sans-serif",
   "bodyPx": "15px",
   "sizes": {
-   "14": 154,
+   "14": 234,
    "15": 15,
    "16": 63,
    "20": 7
@@ -973,7 +973,7 @@
   },
   "smallShare": 12,
   "lowContrast": [],
-  "height": 2141,
+  "height": 2121,
   "width": 375,
   "axe": null
  }

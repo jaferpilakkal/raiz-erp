@@ -1,6 +1,6 @@
 # Status
 
-_Last updated: 18 Nov 2026 (UI audit). Keep this file short; it is read at the start of every session._
+_Last updated: 19 Nov 2026 (UI audit, ADR-018). Keep this file short; it is read at the start of every session._
 
 ## Phase
 Phase 1 (Admission Portal). **M0–M8, M9a, M9b part A and the remote-work setup (#7) merged; M9b part B (go-live) and a UI and design pass before UAT in progress.**
@@ -111,13 +111,13 @@ Phase 1 (Admission Portal). **M0–M8, M9a, M9b part A and the remote-work setup
 ## In progress
 - **UI and design before UAT** (owner, 18 Nov 2026: the UI is greyscale, unbranded, small-type and sparse; make it
   production-ready across the ERP before the full UAT in `docs/runbooks/uat.md`). The outline: brand inputs from
-  Raiz → **audit** → one direction, recorded as an ADR (the wireframe governs screens and fields; the look comes from
-  the design system) → tokens, components and `docs/design-system.md` → app shell → screen groups (parent form, login,
-  dashboard and submissions, review and fees, divisions and cards, students, masters) → the PDFs → guardrails so later
-  portals follow it → UAT. Step 1 done on branch `claude/ui-audit`: `docs/ui-audit.md` (23 screens at desktop and
+  Raiz → **audit** → one direction → tokens, components and `docs/design-system.md` → app shell → screen groups
+  (parent form, login, dashboard and submissions, review and fees, divisions and cards, students, masters) → the PDFs
+  → guardrails so later portals follow it → UAT. Step 1 done on branch `claude/ui-audit`: `docs/ui-audit.md` (23 screens at desktop and
   375 px; every screen renders in Times New Roman because `--font-sans` refers to itself; no colour system; the
-  shadcn Button unused; 93% of the text at 14 px or smaller). Waiting on: the logo, colours and fonts from Raiz, and the
-  owner's yes to the ADR.
+  shadcn Button unused; 93% of the text at 14 px or smaller). ADR-018 recorded on 19 Nov at the owner's word: the
+  wireframe decides what is on a screen, the design system how it looks (CLAUDE.md's rule amended). Waiting on: the
+  logo, colours and fonts from Raiz.
 - **M9b Go-live, part B** (`docs/runbooks/go-live.md`): part A (PR #14), the `--yes` fix (PR #15), the key rename
   (PR #17) and the B10 script (PR #20) are merged. B3: only `SUPABASE_DB_URL` is set so far. B4: applied on 18 Nov
   (run 44297230424, all 19 migrations, masters included; the next run said "up to date"); the advisors are still to

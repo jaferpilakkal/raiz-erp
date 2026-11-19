@@ -45,6 +45,12 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   Third time that day (see the B10 entry), always the first case of the file, never alone (the file takes 3.7 s): the
   first real PDF render loads react-pdf's layout engine, which under the full parallel run with coverage passes 5 s.
   Fixed in the second commit: the three card-sheet cases get 20 s. Test-only change; 335 of 335 then passed.
+- **PR**: [jaferpilakkal/raiz-erp#22](https://github.com/jaferpilakkal/raiz-erp/pull/22), opened 18 Nov 2026, 19:33
+  UTC. **CI** on `eb2864c`: `check` and `e2e` green; `main-guard` skipped. **Review** (Codex) round 1 on `eb2864c`:
+  clean.
+- **ADR-018** (19 Nov 2026): the owner answered the audit's question "Yes, record it". `docs/decisions.md` gains
+  ADR-018 (the wireframe decides what is on a screen; the design system decides how it looks); CLAUDE.md's "UI source
+  of truth" rule says so; the audit and status no longer call it pending. Docs only; Codex reviews the new head.
 
 ### First staff accounts without email (go-live B10): branch `claude/m9b-first-staff`
 

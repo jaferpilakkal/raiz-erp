@@ -63,8 +63,8 @@ them once lifts every screen, including the portals still to come.
    masters stop at 1152 px (`max-w-6xl`). Short pages leave half the screen empty below the content.
 6. **The wireframe's sketch style was built literally.** Wireframe v1.0 is drawn in greys at 10–13 px, as a wireframe
    should be, and the build copied that look. CLAUDE.md makes the wireframe the UI source of truth but does not say
-   whether that covers visual style. A recorded decision is needed: the wireframe governs screens, fields, actions and
-   their order; the look comes from the design system.
+   whether that covers visual style. Decided on 19 Nov 2026 as ADR-018: the wireframe governs screens, fields,
+   actions and their order; the look comes from the design system.
 
 ## Accessibility (WCAG 2.2 AA)
 
@@ -115,6 +115,5 @@ the web styles, so they need their own pass with the same brand colours and font
 
 - From Raiz: the logo (SVG if possible), brand colours, any fonts, and one existing printed item (prospectus, letter,
   website), and whether Raiz Buds and Raiz Junior Scholar have their own look.
-- From the owner: the decision in root cause 6, to be recorded as an ADR.
 - Then: two or three directions mocked on Login, the parent form, Submissions and Review; one is chosen and becomes
   the design system (tokens, components, `docs/design-system.md`).

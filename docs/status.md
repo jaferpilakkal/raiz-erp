@@ -1,9 +1,9 @@
 # Status
 
-_Last updated: 18 Nov 2026. Keep this file short; it is read at the start of every session._
+_Last updated: 19 Nov 2026 (UI audit, ADR-018). Keep this file short; it is read at the start of every session._
 
 ## Phase
-Phase 1 (Admission Portal). **M0–M8, M9a, M9b part A and the remote-work setup (#7) merged; M9b part B (go-live) in progress.**
+Phase 1 (Admission Portal). **M0–M8, M9a, M9b part A and the remote-work setup (#7) merged; M9b part B (go-live) and a UI and design pass before UAT in progress.**
 
 ## Done
 - **Production fix** (18 Nov 2026): Vercel Framework Preset set to Next.js (was empty, caused 404 on every URL); env
@@ -104,9 +104,28 @@ Phase 1 (Admission Portal). **M0–M8, M9a, M9b part A and the remote-work setup
   out of the web app. Verified: 335 unit, 205 integration; Codex clean in round 2. Merged as
   [jaferpilakkal/raiz-erp#20](https://github.com/jaferpilakkal/raiz-erp/pull/20) (merge commit `976265d`). Run on
   production the same day: three fictional test accounts (`superadmin@`, `officer@`, `coordinator@raiz.test`), all
-  three signed in with the right menus. Details in the journal.
+  three signed in with the right menus. The records (journal, status, the live address) merged as
+  [jaferpilakkal/raiz-erp#21](https://github.com/jaferpilakkal/raiz-erp/pull/21) (`7157c47`); CI on `main` green.
+  Details in the journal.
 
 ## In progress
+- **UI and design before UAT** (owner, 18 Nov 2026: the UI is greyscale, unbranded, small-type and sparse; make it
+  production-ready across the ERP before the full UAT in `docs/runbooks/uat.md`). The outline: brand inputs from
+  Raiz → **audit** → one direction → tokens, components and `docs/design-system.md` → app shell → screen groups
+  (parent form, login, dashboard and submissions, review and fees, divisions and cards, students, masters) → the PDFs
+  → guardrails so later portals follow it → UAT. Step 1 done on branch `claude/ui-audit`: `docs/ui-audit.md` (23 screens at desktop and
+  375 px; every screen renders in Times New Roman because `--font-sans` refers to itself; no colour system; the
+  shadcn Button unused; 93% of the text at 14 px or smaller). ADR-018 recorded on 19 Nov at the owner's word: the
+  wireframe decides what is on a screen, the design system how it looks (CLAUDE.md's rule amended). Brand inputs in
+  hand (19 Nov): the designer's Drive folder "Raiz Works" (brand book, logo as vector and PNG, letterhead, the Buds and
+  Junior Scholar brochures; one Raiz identity for both). Purple #6E4099 and green #47A87E (measured from the logo),
+  plus a yellow and a deep purple to confirm with the designer. Typeface: **Poppins** (free; the owner's choice on
+  19 Nov over a paid Cocogoose Pro web licence; Raiz's print material already uses it). Direction chosen
+  19 Nov: **A, Roots** (owner's pick of three mocked in `docs/design/directions/index.html`): a deep-purple sidebar
+  with the white logo, a light work area, purple primary actions, the yellow-and-green ribbon once on login, one
+  meaning per status colour, 16 px inputs, a yellow focus ring, a drawn lock icon.
+  To ask Raiz (not blocking): the brochures say Buds is KG-1 and KG-2 and Junior Scholar Grade 1–8, the app has PRE-KG
+  and Grade 9 too; no material mentions "Raiz Global".
 - **M9b Go-live, part B** (`docs/runbooks/go-live.md`): part A (PR #14), the `--yes` fix (PR #15), the key rename
   (PR #17) and the B10 script (PR #20) are merged. B3: only `SUPABASE_DB_URL` is set so far. B4: applied on 18 Nov
   (run 44297230424, all 19 migrations, masters included; the next run said "up to date"); the advisors are still to
@@ -116,8 +135,10 @@ Phase 1 (Admission Portal). **M0–M8, M9a, M9b part A and the remote-work setup
   address, logo, letterhead).
 
 ## Next
-1. M9b part B (B1–B12) with the owner.
-2. Fee collection (the next portal), after go-live.
+1. UI and design: the design system from direction A (tokens in `app/globals.css`, Poppins via `next/font`, the font
+   bug, shadcn components, the sidebar shell, `docs/design-system.md`), then the screen groups.
+2. M9b part B (B1–B12) with the owner; UAT after the redesign.
+3. Fee collection (the next portal), after go-live.
 
 ## Decisions pending from the user
 1. **Supabase housekeeping (dashboard only).** Delete the paused Sydney project `rnnndjssawuvvqotqgte` ("Raiz ERP

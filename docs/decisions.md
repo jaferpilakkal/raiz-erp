@@ -420,3 +420,38 @@ treats a re-registration whose number belongs to a student who does not look lik
 **Alternatives.** Creating the plan when the Fees tab is first opened (a write on a page read); materialising only the
 effective lines at approval (a second row shape and save path for frozen plans); refusing "Not this child?" (no way
 to correct a carried-over typo before M9); one transaction for a whole bulk approval (one bad row would undo all).
+
+---
+
+## ADR-018 — The wireframe decides what is on a screen; the design system decides how it looks
+**Status:** Accepted · **Date:** 19 Nov 2026 (the owner's "Yes, record it", after the UI audit)
+
+**Context.** CLAUDE.md makes wireframe v1.0 the UI source of truth: "Build what is drawn". The wireframe is drawn as a
+wireframe should be: greys, 10–13 px monospace, no brand. The build followed it literally, and the UI audit
+(`docs/ui-audit.md`, 18 Nov 2026) found the result unfit for production: no colour, no brand, small type, no shared
+components. The owner wants a production-grade look across the whole ERP before UAT. The rule never said whether the
+drawing's visual style binds.
+
+**Decision.**
+- **The wireframe decides content and behaviour:** which screens exist; their fields, options, columns and actions;
+  their order and grouping on the screen; the flows between screens; and the decision log on screen 13. "Do not add
+  features, fields or options the wireframe lacks" stands unchanged.
+- **The design system decides the look:** typeface, type scale, colour, spacing, density, borders, radius, icons, how
+  each component is drawn (buttons, inputs, tables, badges, cards, empty states, the lock switch's icon) and the app
+  shell (logo, navigation frame, page width). Its rules go in `docs/design-system.md`, its tokens in
+  `app/globals.css` and its components in `components/ui/`, all written at the direction step. A screen may arrange
+  its parts differently on a phone where the design system's responsive rules require it.
+- **The product rules hold as written.** The lock switch stays small and unlabelled (the design system draws its lock),
+  the word "edit" stays out, documents still come from completing a step, money stays in whole dirhams.
+- **The brand comes from Raiz**: logo, colours and fonts. Where Raiz has none, the design system proposes and the owner
+  approves.
+- **One design system for the whole ERP.** The PDFs (letter, cards) take its typeface, colours and logo within their
+  own templates; later portals use its components and add to them rather than styling by hand.
+
+**Consequences.** A screen with the wireframe's fields and actions that looks unlike the drawing is correct. A
+review compares a screen with the wireframe for content and with `docs/design-system.md` for looks. CLAUDE.md's rule
+says so.
+
+**Alternatives.** Keep the wireframe's look (what was built; the owner judged it unfit). Redraw the wireframe in
+high fidelity first and keep "build what is drawn" literal (a second artefact to keep in step with the code, while the
+client has already agreed v1.0's content).

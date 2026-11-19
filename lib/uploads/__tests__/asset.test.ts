@@ -25,7 +25,8 @@ describe("processAsset: logo and letterhead (standards §1.5)", () => {
     expect(jpeg.length).toBeLessThanOrEqual(MAX_PHOTO_BYTES);
     const r = await processAsset(jpeg);
     expect(r.ok && r.png.length).toBeLessThanOrEqual(MAX_PHOTO_BYTES);
-  }, 30_000);
+    // about 15 s alone on the owner's PC; twice that when the machine is busy
+  }, 60_000);
 
   it("strips metadata", async () => {
     const withExif = await img(80, 80)

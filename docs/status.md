@@ -120,7 +120,10 @@ Phase 1 (Admission Portal). **M0–M8, M9a, M9b part A and the remote-work setup
   hand (19 Nov): the designer's Drive folder "Raiz Works" (brand book, logo as vector and PNG, letterhead, the Buds and
   Junior Scholar brochures; one Raiz identity for both). Purple #6E4099 and green #47A87E (measured from the logo),
   plus a yellow and a deep purple to confirm with the designer. Typeface: **Poppins** (free; the owner's choice on
-  19 Nov over a paid Cocogoose Pro web licence; Raiz's print material already uses it). Next: the direction mock-ups.
+  19 Nov over a paid Cocogoose Pro web licence; Raiz's print material already uses it). Direction chosen
+  19 Nov: **A, Roots** (owner's pick of three mocked in `docs/design/directions/index.html`): a deep-purple sidebar
+  with the white logo, a light work area, purple primary actions, the yellow-and-green ribbon once on login, one
+  meaning per status colour, 16 px inputs, a yellow focus ring, a drawn lock icon.
   To ask Raiz (not blocking): the brochures say Buds is KG-1 and KG-2 and Junior Scholar Grade 1–8, the app has PRE-KG
   and Grade 9 too; no material mentions "Raiz Global".
 - **M9b Go-live, part B** (`docs/runbooks/go-live.md`): part A (PR #14), the `--yes` fix (PR #15), the key rename
@@ -132,8 +135,8 @@ Phase 1 (Admission Portal). **M0–M8, M9a, M9b part A and the remote-work setup
   address, logo, letterhead).
 
 ## Next
-1. UI and design: the direction (mock-ups of two or three directions on Login, the parent form, Submissions and
-   Review), once Raiz's brand inputs arrive.
+1. UI and design: the design system from direction A (tokens in `app/globals.css`, Poppins via `next/font`, the font
+   bug, shadcn components, the sidebar shell, `docs/design-system.md`), then the screen groups.
 2. M9b part B (B1–B12) with the owner; UAT after the redesign.
 3. Fee collection (the next portal), after go-live.
 

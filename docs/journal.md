@@ -55,6 +55,15 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   owner's "do it" ten files (brand book, logo PDF, AI and four PNGs, letterhead, two brochures) were downloaded to
   `C:\Users\jafer\Client Projects\raiz-brand\`, outside the repo, and read. The owner chose Poppins (free) over a
   Cocogoose Pro web licence. Recorded in status; no app change yet.
+- **Direction** (19 Nov 2026): on the owner's "Start the mock-ups", three directions (A Roots, B Brochure, C Ledger)
+  were built as one static page with the same wireframe content (`docs/design/directions/index.html`, logos cropped
+  from the brand files into `assets/`), screenshotted at 1440 and 375 px and fixed until none scrolled sideways (the
+  cause, an absolutely positioned screen-reader label escaping the table's scroll box, is likely the live app's phone
+  overflow too). The session recommended C for staff and B for parents; the owner chose **A, Roots**.
+- **Pre-commit, again**: committing that was refused four times (19 Nov, the PC at 60–80% CPU from other programs):
+  `asset.test.ts` "a photographic image just under 2 MB…" timed out at its 30 s limit (it takes about 15 s alone) and
+  `db-push-preflight.test.ts` cases, which each start bash, passed the 5 s default. Both pass alone. Their limits are
+  now 60 s and 20 s, in the same commit; test-only changes.
 
 ### First staff accounts without email (go-live B10): branch `claude/m9b-first-staff`
 

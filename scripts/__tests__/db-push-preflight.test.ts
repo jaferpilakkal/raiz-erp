@@ -37,7 +37,8 @@ const run = (over: Record<string, string>) => {
   return { code: r.status, out: r.stdout + r.stderr };
 };
 
-describe("db-push preflight", () => {
+// each case starts bash, which on Windows under a full parallel run can take longer than the 5 s default
+describe("db-push preflight", { timeout: 20_000 }, () => {
   it("passes on main with the typed ref, the project's URL and a migrated database", () => {
     expect(run({})).toMatchObject({ code: 0 });
   });

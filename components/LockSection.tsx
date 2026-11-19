@@ -1,6 +1,6 @@
 "use client";
 
-import { Lock, LockOpen } from "lucide-react";
+import { LoaderCircle, Lock, LockOpen } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { ActionResult } from "@/lib/actions/auth";
 
@@ -20,6 +20,9 @@ type Props = {
 };
 
 type Failure = Extract<ActionResult, { ok: false }>["error"];
+
+// the request itself failed (connection lost, a server error, a new deployment): say so, and let Save be pressed again
+const NOT_SAVED: Failure = { code: "not_saved", message: "Not saved. Try again; if this repeats, reload the page." };
 
 /** Every saved section is a read-only record behind a small unlabelled lock switch. Relocks on save, cancel or leaving. */
 export function LockSection({
@@ -75,7 +78,10 @@ export function LockSection({
   async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setSaving(true);
-    const result = await onSave(new FormData(e.currentTarget));
+    const result = await onSave(new FormData(e.currentTarget)).catch((): ActionResult => ({
+      ok: false,
+      error: NOT_SAVED,
+    }));
     setSaving(false);
     if (result.ok) relock();
     else setError(result.error);
@@ -124,8 +130,9 @@ export function LockSection({
           <div className="flex gap-2">
             <button
               disabled={saving}
-              className="rounded-lg bg-primary px-3 py-1.5 font-medium hover:bg-primary/90 text-white disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-3 py-1.5 font-medium hover:bg-primary/90 text-white disabled:opacity-50"
             >
+              {saving && <LoaderCircle aria-hidden="true" className="size-4 animate-spin" />}
               Save
             </button>
             <button

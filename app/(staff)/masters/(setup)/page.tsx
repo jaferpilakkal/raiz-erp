@@ -2,6 +2,7 @@ import { asc } from "drizzle-orm";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Field, inputClass } from "@/components/Field";
+import { LinkPending } from "@/components/LinkPending";
 import { LockSection } from "@/components/LockSection";
 import { saveInstitutionAction } from "@/lib/actions/masters";
 import { DEFAULT_ADMISSION_NO_FORMAT } from "@/lib/applications/admission-no";
@@ -57,8 +58,9 @@ export default async function InstitutionsPage({ searchParams }: { searchParams:
               {insts.map((i) => (
                 <tr key={i.id} className={i.id === sel?.id ? "bg-neutral-100" : undefined}>
                   <td>
-                    <Link href={`?id=${i.id}`} className="font-medium">
+                    <Link prefetch={false} href={`?id=${i.id}`} className="font-medium">
                       {i.name}
+                      <LinkPending />
                     </Link>
                     {i.isMain && <span className="ml-2 text-xs text-neutral-500">main</span>}
                   </td>
@@ -72,10 +74,12 @@ export default async function InstitutionsPage({ searchParams }: { searchParams:
             </tbody>
           </table>
           <Link
+            prefetch={false}
             href="?id=new"
             className="mt-3 inline-block rounded-lg border border-input bg-card px-3 py-1.5 font-medium hover:bg-muted text-sm"
           >
             + Institution
+            <LinkPending />
           </Link>
         </section>
 

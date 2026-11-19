@@ -5,6 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState, type ReactNode } from "react";
+import { LinkPending } from "@/components/LinkPending";
 
 /**
  * The staff frame's sidebar (docs/design-system.md → App shell): deep purple, the white logo, the links the role may
@@ -31,8 +32,9 @@ export function StaffNav({
   return (
     <aside className="bg-sidebar text-sidebar-foreground [--ring:var(--sidebar-ring)] lg:sticky lg:top-0 lg:flex lg:h-screen lg:flex-col lg:gap-8 lg:px-4 lg:py-6">
       <div className="flex items-center justify-between gap-3 px-4 py-3 lg:px-2 lg:py-0">
-        <Link href="/dashboard" className="rounded-md">
+        <Link prefetch={false} href="/dashboard" className="rounded-md">
           <Image src="/brand/logo-white.png" alt="Raiz Learning Centre" width={120} height={40} priority />
+          <LinkPending />
         </Link>
         <button
           type="button"
@@ -52,6 +54,7 @@ export function StaffNav({
         <nav aria-label="Main" className="flex flex-col gap-1">
           {links.map((l) => (
             <Link
+              prefetch={false}
               key={l.href}
               href={l.href}
               onClick={() => setOpen(false)}
@@ -59,6 +62,7 @@ export function StaffNav({
               className="rounded-lg px-3 py-2.5 text-sm font-medium text-sidebar-foreground hover:bg-sidebar-accent aria-[current=page]:bg-sidebar-accent aria-[current=page]:text-sidebar-accent-foreground aria-[current=page]:shadow-[inset_3px_0_0_var(--color-brand-yellow)]"
             >
               {l.label}
+              <LinkPending />
             </Link>
           ))}
         </nav>

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ActionForm } from "@/components/ActionForm";
 import { FlagTags } from "@/components/FlagTags";
+import { LinkPending } from "@/components/LinkPending";
 import { SelectAll } from "@/components/SelectAll";
 import { bulkApproveAction } from "@/lib/actions/review";
 import { parseFilters } from "@/lib/applications/filters";
@@ -67,10 +68,12 @@ export default async function SubmissionsPage({
             Export
           </a>
           <Link
+            prefetch={false}
             href="/submissions/new"
             className="rounded-lg bg-primary px-3 py-1.5 font-medium hover:bg-primary/90 text-white"
           >
             + Manual entry
+            <LinkPending />
           </Link>
         </div>
       </div>
@@ -82,12 +85,14 @@ export default async function SubmissionsPage({
       <nav className="flex flex-wrap gap-1 border-b text-sm">
         {STATUS_TABS.map((t) => (
           <Link
+            prefetch={false}
             key={t}
             href={`/submissions?${qs({ status: t === "all" ? undefined : t })}`}
             aria-current={(f.status ?? "all") === t ? "page" : undefined}
             className="-mb-px border-b-2 border-transparent px-3 py-2 aria-[current=page]:border-primary aria-[current=page]:font-medium"
           >
             {TAB_LABEL[t]} <span className="rounded bg-neutral-100 px-1.5 text-xs">{counts[t]}</span>
+            <LinkPending />
           </Link>
         ))}
       </nav>
@@ -179,6 +184,7 @@ export default async function SubmissionsPage({
                 <td className="text-right">
                   {/* the wireframe: Review for a form waiting on the officer, Open for the rest */}
                   <Link
+                    prefetch={false}
                     href={`/applications/${r.id}`}
                     aria-label={`${r.status === "submitted" ? "Review" : "Open"} ${r.studentName}`}
                     className={
@@ -188,6 +194,7 @@ export default async function SubmissionsPage({
                     }
                   >
                     {r.status === "submitted" ? "Review" : "Open"}
+                    <LinkPending />
                   </Link>
                 </td>
               </tr>

@@ -18,6 +18,69 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### Click latency (ADR-020): branch `claude/nifty-dirac-u0xr61`
+
+- **Asked** (19 Nov 2026, a cloud session): the web app feels slow or unresponsive when clicking buttons; find the
+  actual causes across the whole request, measure before assuming, report, then fix what is confirmed and safe.
+- **Branch**: `claude/nifty-dirac-u0xr61` (the cloud session's branch), from `main` at `fb3e87a`; `main` merged in at
+  `0256727` (#27) before the PR.
+- **Measured**:
+  - Production: the live site answers `x-vercel-id: iad1::iad1::…`, so functions run in Washington, D.C. (Vercel's
+    default), while Supabase is in Mumbai. Warm `/apply` took 1.7–2.0 s; cold, 4.2 s.
+  - Locally: a production build on the local stack, driven by a Playwright script that clicks real buttons, behind a
+    TCP proxy that adds delay to the database and Supabase Auth and counts their round trips (scripts kept out of
+    the repo).
+  - With no delay, every click took 0.09–0.4 s, so rendering and the queries themselves are fast.
+  - With 190 ms per round trip (Washington ↔ Mumbai), pages took 1.8–4.3 s; Save, Request info and Info received
+    about 6 s; Continue to fees 7.6 s; sign-in 5.3 s.
+  - Navigation showed nothing until the page arrived (first change = done).
+  - A click made 10–39 database and 2–21 Auth round trips. Each staff page view fired 10–23 link prefetches, each an
+    Auth call in `proxy.ts`, and no click got faster for them.
+  - With 2 ms (same region), the same code took 0.05–0.19 s.
+- **Change**:
+  - `vercel.json` `regions: ["bom1"]`, with a guard test.
+  - `getUser` wrapped in React `cache()` (one Auth check per request), and `loadAuthUser` in one round trip.
+  - `LinkPending` (Next's `useLinkStatus`): a bar at the top of the window while a link's page loads. It is a portal,
+    so the phone menu closing does not hide it; yellow over the frame, purple over the work area.
+  - `prefetch={false}` on staff links.
+  - A spinner on `ActionForm` and on the lock switch's Save; Save no longer stays disabled after a failed request.
+  - Not `loading.tsx`: a streamed page answers 200, and five e2e tests hold screens to a plain 404.
+  - ADR-020; architecture, design system and CLAUDE.md's map updated.
+- **After** (same harness and data, local build):
+  - At 190 ms per round trip, before → after:
+    - Pages: Submissions 2.18 → 1.85 s, Students 1.76 → 1.60 s, Divisions 2.38 → 1.98 s, Masters 3.50 → 3.31 s,
+      Dashboard 4.26 → 3.88 s, opening a form 3.54 → 3.16 s.
+    - Buttons: Save 6.20 → 5.44 s, Request info 6.02 → 5.25 s, Continue to fees 7.56 → 6.83 s, sign-in 5.26 → 4.53 s.
+    - The parent's Submit 3.15 → 3.42 s (code not touched; run-to-run noise).
+    - Auth round trips per click 2–21 → 2–5; first visible change on navigation 1.8–4.3 s → the bar, from 100 ms.
+    - Prefetches per page view 16 / 23 / 10 → 0.
+  - The region is the rest: at 2 ms per round trip every click takes 0.07–0.19 s. Measure it on production once
+    deployed: `curl -sI https://raiz-erp-six.vercel.app/apply | grep x-vercel-id` should read `…::bom1::…`.
+- **Verified** (local stack): typecheck, lint, unit 355, integration 206, e2e 35 of 35 on a reset database. The
+  cloud container has only its preinstalled Chromium, not the headless shell Playwright 1.65 expects; the first
+  e2e run failed at browser launch in 21 tests, and the passing run pointed a local copy of the config at
+  `/opt/pw-browsers/chromium` (the repo's config unchanged). Seen in a browser at 1280 and 375 px: the bar fades
+  in after 100 ms (opacity 0 at 20 ms, 1 at 300 ms), shows on a phone once the menu closes, and Save shows its
+  spinner while disabled.
+- **Approved** 19 Nov 2026 ("merge and deploy", after the report and the answer that the projected speed is normal
+  for such an app); label `approved` added with the PR.
+- **PR**: [jaferpilakkal/raiz-erp#28](https://github.com/jaferpilakkal/raiz-erp/pull/28), opened 19 Nov 2026 on
+  `9ef70d0`. The preview built with `regions: ["bom1"]` (the plan accepts it); it sits behind Vercel's sign-in, so the
+  region shows only on production.
+- **Review** (Codex) round 1 on `9ef70d0`: one P1. Nothing tested the new failed-Save path in `LockSection`. Fixed: an
+  e2e test in `review.spec.ts` aborts the Save request and checks the message, the re-enabled Save, the section still
+  unlocked with what was typed, then a Save that goes through and relocks.
+- **Review** (Codex) round 2 on `be9824a`: two P1s, both missing tests.
+  - (1) Nothing tested that `getUser` is cached per request. React memoizes `cache()` only inside its server
+    renderer, through an internal dispatcher, and Next bundles its own copy, so a behaviour test would test React by
+    faking its internals. Fixed in proportion: a guard test pins `getUser` to React's `cache()` (not a module-level
+    memo, which would carry one staff member's session into the next request). It fails without the wrapper. The
+    measured effect is above (Auth round trips per click 2–21 → 2–5).
+  - (2) Nothing tested `LinkPending`. Fixed: an e2e test on a phone holds the Submissions page's answer, checks that
+    the menu folds, the bar shows and has faded in, then releases the page and checks the bar is gone. It fails
+    without the portal (the bar hides with the menu).
+  - Login and review specs: 12 of 12.
+
 ### The smoke test's trigger: branch `claude/smoke-trigger`
 
 - **Asked** (19 Nov 2026): after #26's deploy the session noticed that `Production smoke test` (from #19) had never

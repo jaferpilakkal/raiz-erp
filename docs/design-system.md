@@ -86,6 +86,11 @@ semibold; body 15 px; tables 14 px; labels and hints 13 px (`text-xs` is 13 px h
   Page-level lists sit in a card (`rounded-xl border bg-card`). Below 640 px the rows of a scrollable table stay on
   one line and the table scrolls inside its card.
 - **Focus.** A 3 px purple outline 2 px off the element; yellow inside the sidebar.
+- **Waiting.** A link whose page is loading runs a 4 px bar along the top of the window (`LinkPending` inside the
+  `Link`; yellow over the deep-purple frame, purple over the work area; it fades in after 100 ms so a fast page does
+  not flash it). A button whose action is running is disabled and shows a spinning `LoaderCircle` before its label
+  (`ActionForm`, the lock switch's Save). Staff links take `prefetch={false}`: their pages are rendered per request,
+  so a prefetch cost a call to Supabase Auth and made no click faster (ADR-020).
 - **Layout safety.** `fieldset` and every grid child have `min-width: 0` (base styles), so a long label or a table
   never pushes a phone page sideways.
 

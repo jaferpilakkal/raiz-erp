@@ -18,6 +18,28 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### The smoke test's trigger: branch `claude/smoke-trigger`
+
+- **Asked** (19 Nov 2026): after #26's deploy the session noticed that `Production smoke test` (from #19) had never
+  run; the owner said "Fix the smoke test".
+- **Cause**: the workflow listened for `deployment_status`, but Vercel reports deploys to this repository as a commit
+  status named "Vercel" ("Deployment has completed"), not as a GitHub deployment (the deployments API lists none).
+  Previews post the same status on PR commits.
+- **Change**: `.github/workflows/smoke.yml` runs on `status` when the context is "Vercel", the state `success` and the
+  commit is on `main` (Auto-merge's merge commit is what goes to production); `workflow_dispatch` stays.
+- **Verified**: the YAML parses (js-yaml); a manual run on `main` (44574235105) passed, `/apply` and `/login` 200.
+  The `status` trigger can only be seen working after merge (GitHub reads that workflow from `main`): this PR's own
+  merge deploys to production and should start it.
+- **PR**: [jaferpilakkal/raiz-erp#27](https://github.com/jaferpilakkal/raiz-erp/pull/27), opened 19 Nov 2026. CI
+  `check` and `e2e` green on `11669a0`. **Approved** 19 Nov 2026 ("Approve #27"; label `approved`).
+- **Review** (Codex) round 1 on `11669a0`: two P2s. (1) No test for the new filter, and the manual run bypasses it.
+  Fixed: the decision moved to `scripts/smoke-trigger.ts` (`isProductionDeploy`, run by `node` like the Codex gate);
+  the workflow keeps a cheap prefilter (Vercel + success) so other statuses start no runner, asks the script, and
+  checks the site only on its `true`; a broken gate fails the step instead of skipping it. Unit tests cover
+  production, a preview, pending, failure, error, another service's status, no branches, the script as the workflow
+  runs it (and with a missing event file) and the workflow's wiring. (2) A `.github/` change needs the owner's
+  review: answered on the thread with the owner's approval.
+
 ### Admission numbers per institution (ADR-019): branch `claude/admission-number-format`
 
 - **Asked** (19 Nov 2026): the owner's answer to requirements §6 Q3, then "Start now". Clarified the same day: "Not
@@ -45,6 +67,13 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   `nextAdmissionNo` returns null when the next number would break the rule; screen 5 says the format has no numbers
   left (type a number, or set a longer format) and screen 10 says the same; a unit test covers it; ADR-019 says so.
   #25's Playwright env fix merged in.
+- **Review** round 2 on `0309498`: clean. CI `check` and `e2e` green. **Approved** 19 Nov 2026 ("Approve both"; label
+  `approved`). **Merged** by Auto-merge on 19 Nov, 14:15 UTC, as `fb3e87a`; Vercel deployed it at 14:17.
+- **After merge** (the owner's "Run it now"): `db-push` dry run 44567717919 listed exactly the two migrations
+  (`20261119125653_raiz_global_transport`, `20261119132120_admission_number_format`); apply run 44572949856 applied
+  both. Vercel showed no runtime errors in the six hours around it (the deploy had gone out about 2.5 hours before the
+  migration, so screens reading the new columns would have failed meanwhile; none was opened). Lesson: push a PR's
+  migration to production right after it merges.
 
 ### The owner's answers (19 Nov 2026): branch `claude/owner-answers`
 
@@ -73,6 +102,8 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 - **Review** (Codex) round 1 on `7815c8d`: one P1. The burst test reads `DATABASE_URL`, but only `passwords.spec.ts`
   loaded `.env.local`; the test passed because that file is collected first. Fixed: `playwright.config.ts` loads
   `.env.local` once for every spec (the line in `passwords.spec.ts` removed).
+- **Review** round 2 on `04b275a`: clean. CI `check` and `e2e` green. **Approved** 19 Nov 2026 ("Approve both").
+  **Merged** by Auto-merge on 19 Nov, 14:15 UTC, as `29f9899`. Its migration reached production with #26's (below).
 
 ### Development workflow speed-ups, branch `claude/dev-workflow-speedups`
 

@@ -1,7 +1,7 @@
 "use client";
 
-import { LoaderCircle } from "lucide-react";
 import { useActionState, useEffect, useRef, type ReactNode } from "react";
+import { Button } from "@/components/ui/button";
 import type { ActionResult } from "@/lib/actions/auth";
 
 /** A form for an ordinary workflow button (not behind the lock switch) that shows the action's result. */
@@ -25,19 +25,19 @@ export function ActionForm({
   return (
     <form id={id} action={run} className="flex flex-wrap items-center gap-2 text-sm">
       {children}
-      <button
-        disabled={pending}
-        className={`inline-flex items-center gap-1.5 rounded px-3 py-1 disabled:opacity-50 ${primary ? "bg-primary text-white" : "border"}`}
-      >
-        {pending && <LoaderCircle aria-hidden="true" className="size-4 animate-spin" />}
+      <Button variant={primary ? "default" : "outline"} pending={pending}>
         {submit}
-      </button>
+      </Button>
       {state?.ok === false && (
-        <p ref={alert} tabIndex={-1} role="alert" className="text-red-700">
+        <p ref={alert} tabIndex={-1} role="alert" className="font-medium text-destructive">
           {state.error.message}
         </p>
       )}
-      {state?.ok && <p role="status">{state.message ?? "Done."}</p>}
+      {state?.ok && (
+        <p role="status" className="font-medium text-status-ok">
+          {state.message ?? "Done."}
+        </p>
+      )}
     </form>
   );
 }

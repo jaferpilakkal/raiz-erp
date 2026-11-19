@@ -1,7 +1,7 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 
 // `pending` is how every form shows that its action is running (docs/design-system.md → Waiting).
 describe("Button", () => {
@@ -20,5 +20,13 @@ describe("Button", () => {
       createElement(Button, { asChild: true }, createElement("a", { href: "/x" }, "Go")),
     );
     expect(link).toMatch(/^<a [^>]*href="\/x"[^>]*>Go<\/a>$/);
+  });
+
+  it("buttonVariants() alone (on a Link, no class merge) gives each variant one border colour", () => {
+    for (const variant of ["default", "outline", "secondary", "ghost", "destructive", "link"] as const) {
+      const colours =
+        buttonVariants({ variant }).match(/(?<![\w:-])border-(?!l-|r-|t-|b-|x-|y-|\d)[a-z]+[\w/-]*/g) ?? [];
+      expect(colours, variant).toHaveLength(1);
+    }
   });
 });

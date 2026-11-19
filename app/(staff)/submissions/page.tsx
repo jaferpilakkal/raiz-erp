@@ -2,6 +2,8 @@ import Link from "next/link";
 import { ActionForm } from "@/components/ActionForm";
 import { FlagTags } from "@/components/FlagTags";
 import { LinkPending } from "@/components/LinkPending";
+import { TAB, TAB_ROW } from "@/components/NavTabs";
+import { buttonVariants } from "@/components/ui/button";
 import { SelectAll } from "@/components/SelectAll";
 import { bulkApproveAction } from "@/lib/actions/review";
 import { parseFilters } from "@/lib/applications/filters";
@@ -22,7 +24,7 @@ const TAB_LABEL = {
   enrolled: "Enrolled",
   rejected: "Rejected",
 };
-const sel = "rounded border border-input bg-white px-2 py-1";
+const sel = "rounded-lg border px-3 py-1.5";
 /** Bulk approve takes only forms with a confirmed number and no open flags (requirements §6 Q2); the server re-checks. */
 const bulkReady = (r: ApplicationRow) => OPEN_STATUSES.includes(r.status) && r.admissionNo !== null && !r.flags.length;
 
@@ -56,47 +58,46 @@ export default async function SubmissionsPage({
   };
   const added = isReference(sp.added) ? sp.added : null;
   return (
-    <section className="grid gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h1 className="text-xl font-semibold">Submissions</h1>
-        <div className="flex gap-2 text-sm">
+    <section className="grid gap-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-2xl font-semibold sm:text-[1.625rem]">Submissions</h1>
+        <div className="flex gap-2">
           <a
             href={`/api/submissions/export?${qs({})}`}
-            className="rounded-lg border border-input bg-card px-3 py-1.5 font-medium hover:bg-muted"
+            className={buttonVariants({ variant: "outline" })}
             data-testid="export"
           >
             Export
           </a>
-          <Link
-            prefetch={false}
-            href="/submissions/new"
-            className="rounded-lg bg-primary px-3 py-1.5 font-medium hover:bg-primary/90 text-white"
-          >
+          <Link prefetch={false} href="/submissions/new" className={buttonVariants()}>
             + Manual entry
             <LinkPending />
           </Link>
         </div>
       </div>
       {added && (
-        <p role="status" className="rounded border border-green-300 bg-green-50 p-2 text-sm">
+        <p role="status" className="rounded-lg bg-status-ok-soft px-4 py-3 text-sm text-status-ok">
           Form saved. Reference <strong>{added}</strong>.
         </p>
       )}
-      <nav className="flex flex-wrap gap-1 border-b text-sm">
+      <nav aria-label="Status" className={TAB_ROW}>
         {STATUS_TABS.map((t) => (
           <Link
             prefetch={false}
             key={t}
             href={`/submissions?${qs({ status: t === "all" ? undefined : t })}`}
             aria-current={(f.status ?? "all") === t ? "page" : undefined}
-            className="-mb-px border-b-2 border-transparent px-3 py-2 aria-[current=page]:border-primary aria-[current=page]:font-medium"
+            className={TAB}
           >
-            {TAB_LABEL[t]} <span className="rounded bg-neutral-100 px-1.5 text-xs">{counts[t]}</span>
+            {TAB_LABEL[t]}{" "}
+            <span className="tnum min-w-6 rounded-full bg-muted px-1.5 text-center text-xs text-foreground">
+              {counts[t]}
+            </span>
             <LinkPending />
           </Link>
         ))}
       </nav>
-      <form className="flex flex-wrap gap-2 text-sm" role="search">
+      <form className="flex flex-wrap gap-2" role="search">
         {f.status && <input type="hidden" name="status" value={f.status} />}
         {multi && (
           <select name="institution" defaultValue={f.institutionId ?? ""} aria-label="Institution" className={sel}>
@@ -125,107 +126,106 @@ export default async function SubmissionsPage({
           defaultValue={f.q ?? ""}
           placeholder="Name, admission no., mobile"
           aria-label="Search"
-          className={`${sel} min-w-56`}
+          className={`${sel} min-w-0 flex-[1_1_14rem]`}
         />
-        <button className="rounded-lg border border-input bg-card px-3 py-1.5 font-medium hover:bg-muted">
-          Search
-        </button>
+        <button className={buttonVariants({ variant: "outline" })}>Search</button>
       </form>
-      <div className="overflow-x-auto rounded-xl border bg-card">
-        <table className="w-full text-sm" data-testid="submissions">
-          <thead>
-            <tr className="text-left text-neutral-600">
-              {canApprove && (
-                <th>
-                  <SelectAll form="bulk-approve" label="Select every form that can be approved" />
-                </th>
-              )}
-              <th>Adm. no.</th>
-              <th>Student</th>
-              {multi && <th>Institution</th>}
-              <th>Type</th>
-              <th>Grade</th>
-              <th>Sibling</th>
-              <th>Transport</th>
-              <th>Status</th>
-              <th>Flags</th>
-              <th>
-                <span className="sr-only">Open</span>
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((r) => (
-              <tr key={r.id} className="border-t">
+      <div className="overflow-hidden rounded-xl border bg-card">
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm" data-testid="submissions">
+            <thead>
+              <tr>
                 {canApprove && (
-                  <td>
-                    <input
-                      type="checkbox"
-                      form="bulk-approve"
-                      name={`approve.${r.id}`}
-                      disabled={!bulkReady(r)}
-                      aria-label={`Select ${r.studentName}`}
-                    />
-                  </td>
+                  <th>
+                    <SelectAll form="bulk-approve" label="Select every form that can be approved" />
+                  </th>
                 )}
-                <td>{r.admissionNo ?? r.claimedAdmissionNo ?? "—"}</td>
-                <td className="font-medium">{r.studentName}</td>
-                {multi && <td>{r.institutionName}</td>}
-                <td>{r.admissionType === "new" ? "New" : "Re-reg"}</td>
-                <td>{r.gradeName}</td>
-                <td>{siblingLabel(r)}</td>
-                <td>{transportLabel(r)}</td>
-                <td>
-                  <StatusBadge status={r.listStatus} />
-                </td>
-                <td>
-                  <FlagTags flags={r.flags} />
-                </td>
-                <td className="text-right">
-                  {/* the wireframe: Review for a form waiting on the officer, Open for the rest */}
-                  <Link
-                    prefetch={false}
-                    href={`/applications/${r.id}`}
-                    aria-label={`${r.status === "submitted" ? "Review" : "Open"} ${r.studentName}`}
-                    className={
-                      r.status === "submitted"
-                        ? "rounded bg-primary px-2 py-0.5 text-white"
-                        : "rounded-lg border border-input bg-card px-2.5 py-1 font-medium hover:bg-muted"
-                    }
-                  >
-                    {r.status === "submitted" ? "Review" : "Open"}
-                    <LinkPending />
-                  </Link>
-                </td>
+                <th>Adm. no.</th>
+                <th>Student</th>
+                {multi && <th>Institution</th>}
+                <th>Type</th>
+                <th>Grade</th>
+                <th>Sibling</th>
+                <th>Transport</th>
+                <th>Status</th>
+                <th>Flags</th>
+                <th>
+                  <span className="sr-only">Open</span>
+                </th>
               </tr>
-            ))}
-            {!rows.length && (
-              <tr>
-                <td colSpan={11} className="p-3 text-neutral-500">
-                  No forms match.
-                </td>
-              </tr>
-            )}
-            {rows.length === LIST_CAP && (
-              <tr>
-                <td colSpan={11} className="p-3 text-neutral-500">
-                  Showing the newest {LIST_CAP} forms. Narrow the filters, or export to get every row.
-                </td>
-              </tr>
-            )}
-          </tbody>
-        </table>
-      </div>
-      {canApprove && (
-        <div className="flex flex-wrap items-center gap-2 border-t pt-3 text-sm">
-          <span className="text-neutral-600">With selected:</span>
-          <ActionForm id="bulk-approve" action={bulkApproveAction} submit="Approve" />
-          <span className="text-xs text-neutral-500">
-            enabled only for rows with a confirmed admission number and no open flags, such as an unverified sibling or
-            expired ID
-          </span>
+            </thead>
+            <tbody>
+              {rows.map((r) => (
+                <tr key={r.id} className="border-t">
+                  {canApprove && (
+                    <td>
+                      <input
+                        type="checkbox"
+                        form="bulk-approve"
+                        name={`approve.${r.id}`}
+                        disabled={!bulkReady(r)}
+                        aria-label={`Select ${r.studentName}`}
+                      />
+                    </td>
+                  )}
+                  <td>{r.admissionNo ?? r.claimedAdmissionNo ?? "—"}</td>
+                  <td className="font-medium whitespace-nowrap">{r.studentName}</td>
+                  {multi && <td>{r.institutionName}</td>}
+                  <td>{r.admissionType === "new" ? "New" : "Re-reg"}</td>
+                  <td className="whitespace-nowrap">{r.gradeName}</td>
+                  <td>{siblingLabel(r)}</td>
+                  <td>{transportLabel(r)}</td>
+                  <td>
+                    <StatusBadge status={r.listStatus} />
+                  </td>
+                  <td>
+                    <FlagTags flags={r.flags} />
+                  </td>
+                  <td className="text-right">
+                    {/* the wireframe: Review for a form waiting on the officer, Open for the rest */}
+                    <Link
+                      prefetch={false}
+                      href={`/applications/${r.id}`}
+                      aria-label={`${r.status === "submitted" ? "Review" : "Open"} ${r.studentName}`}
+                      className={buttonVariants({
+                        variant: r.status === "submitted" ? "default" : "outline",
+                        size: "sm",
+                      })}
+                    >
+                      {r.status === "submitted" ? "Review" : "Open"}
+                      <LinkPending />
+                    </Link>
+                  </td>
+                </tr>
+              ))}
+              {!rows.length && (
+                <tr>
+                  <td colSpan={11} className="py-8 text-center text-muted-foreground">
+                    No forms match.
+                  </td>
+                </tr>
+              )}
+              {rows.length === LIST_CAP && (
+                <tr>
+                  <td colSpan={11} className="text-muted-foreground">
+                    Showing the newest {LIST_CAP} forms. Narrow the filters, or export to get every row.
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
         </div>
-      )}
+        {canApprove && (
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-t bg-muted/40 px-4 py-3 text-sm">
+            <span className="font-medium text-muted-foreground">With selected:</span>
+            <ActionForm id="bulk-approve" action={bulkApproveAction} submit="Approve" />
+            <span className="text-xs text-muted-foreground">
+              enabled only for rows with a confirmed admission number and no open flags, such as an unverified sibling
+              or expired ID
+            </span>
+          </div>
+        )}
+      </div>
     </section>
   );
 }

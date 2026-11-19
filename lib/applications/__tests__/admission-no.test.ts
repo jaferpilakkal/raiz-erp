@@ -32,6 +32,12 @@ describe("next free admission number in an institution's format (ADR-019)", () =
     const rg = "RG/{YY}/{NNNN}";
     expect(nextAdmissionNo(rg, 2027, 1, ["RZ-2027-031", "RG/27/0007", "RG/26/0900"])).toBe("RG/27/0008");
   });
+  it("a full format suggests nothing rather than a number confirmation would refuse (Codex, PR #26)", () => {
+    const full = `${"A".repeat(34)}{N}`; // 40 characters at 999999, 41 at 1000000
+    expect(admissionNoFormat.safeParse(full).success).toBe(true);
+    expect(nextAdmissionNo(full, 2027, 999999, [])).toBe(`${"A".repeat(34)}999999`);
+    expect(nextAdmissionNo(full, 2027, 999999, [`${"A".repeat(34)}999999`])).toBeNull();
+  });
   it("a format without a year counts on across years", () => {
     expect(nextAdmissionNo("RLC{NNNNN}", 2028, 1, ["RLC00041", "RLC00007"])).toBe("RLC00042");
   });

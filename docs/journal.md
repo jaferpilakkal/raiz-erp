@@ -37,6 +37,14 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   `RG/27/0050` while Raiz Learning Centre's next number is unchanged; `pnpm db:reset` replays every migration; e2e
   Masters and Review 8 of 8 on the clean database (on the old one the dashboard's 20-form queue no longer showed the
   test's new form, after a day of local test data).
+- **PR**: [jaferpilakkal/raiz-erp#26](https://github.com/jaferpilakkal/raiz-erp/pull/26), opened 19 Nov 2026, stacked
+  on #25. CI `check` and `e2e` green on `0137e3a`. The full local e2e on the clean database: 33 passed; the long cards
+  and divisions tests timed out again (busy PC).
+- **Review** (Codex) round 1 on `0137e3a`: one P1. A format at the 40-character limit (34 letters and `{N}`, first
+  number 999999) passed the check, and next free then grew to a 41-character number confirmation refuses. Fixed:
+  `nextAdmissionNo` returns null when the next number would break the rule; screen 5 says the format has no numbers
+  left (type a number, or set a longer format) and screen 10 says the same; a unit test covers it; ADR-019 says so.
+  #25's Playwright env fix merged in.
 
 ### The owner's answers (19 Nov 2026): branch `claude/owner-answers`
 

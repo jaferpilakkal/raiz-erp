@@ -63,10 +63,17 @@ export const likePattern = (format: string, startYear: number) => withCounter(fo
 /**
  * "Next free" for an institution and year (requirements §5, ADR-019): the highest counter already used in this
  * format, plus one, never below the institution's starting number. Numbers in any other format are not counted, so
- * institutions with different formats count separately and two with the same format share one sequence.
+ * institutions with different formats count separately and two with the same format share one sequence. Null when the
+ * format has no valid number left (its counter outgrew the 40-character limit): set a longer format on screen 10.
  */
-export function nextAdmissionNo(format: string, startYear: number, start: number, taken: readonly string[]): string {
+export function nextAdmissionNo(
+  format: string,
+  startYear: number,
+  start: number,
+  taken: readonly string[],
+): string | null {
   const re = new RegExp(`^${withCounter(format, startYear, "(\\d+)")}$`);
   const max = Math.max(start - 1, ...taken.map((t) => Number(re.exec(t)?.[1] ?? 0)));
-  return render(format, startYear, max + 1);
+  const next = render(format, startYear, max + 1);
+  return admissionNo.safeParse(next).success ? next : null;
 }

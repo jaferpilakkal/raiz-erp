@@ -94,7 +94,11 @@ export function activeAreas() {
 
 /** "Next free" for an institution and year, in that institution's format (ADR-019): over students and forms of any
  *  status, since one number belongs to one child across both institutions (ADR-015). */
-export async function suggestAdmissionNo(yearId: string, institutionId: string, exec: Exec = db()): Promise<string> {
+export async function suggestAdmissionNo(
+  yearId: string,
+  institutionId: string,
+  exec: Exec = db(),
+): Promise<string | null> {
   const [y] = await exec
     .select({ start: academicYear.startDate })
     .from(academicYear)

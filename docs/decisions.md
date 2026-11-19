@@ -472,8 +472,9 @@ institutions, and free text (ADR-015).
 **Decision.**
 - `institution.admission_no_format` and `admission_no_start`, set on screen 10 behind the switch. A format is letters,
   digits, `-` and `/`, at most one year token (`{YYYY}` or `{YY}`, the academic year's start year) and exactly one
-  counter, `{N}`…`{NNNNNN}`, whose length is the minimum digits. Every number it can make must pass the admission-number
-  rule (40 characters, starts with a letter or digit).
+  counter, `{N}`…`{NNNNNN}`, whose length is the minimum digits. Its numbers up to 999999 must pass the
+  admission-number rule (40 characters, starts with a letter or digit). A counter that later outgrows the limit makes
+  "next free" suggest nothing ("no numbers left in this format", on screens 5 and 10), never an invalid number.
 - "Next free" (`suggestAdmissionNo(year, institution)`) is the highest counter among numbers that fit the
   institution's format for that year, held by any student or form, plus one, and never below the first number. A
   format with a year counts per year; one without counts on.

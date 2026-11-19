@@ -49,7 +49,7 @@ export default async function ReviewPage({ params }: { params: Promise<{ id: str
     admissionType: r.admissionType,
     admissionNo:
       r.admissionNo ??
-      (r.admissionType === "re_registration" ? (r.claimedAdmissionNo ?? "").trim().toUpperCase() : suggestion),
+      (r.admissionType === "re_registration" ? (r.claimedAdmissionNo ?? "").trim().toUpperCase() : (suggestion ?? "")),
     admissionDate: r.admissionDate ?? today(),
     suggestion,
   };

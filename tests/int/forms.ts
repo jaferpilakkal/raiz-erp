@@ -86,7 +86,7 @@ export function fixtures(tag: string) {
   /** Officer confirms (screen 5) with the next free number unless one is given. Returns the number. */
   async function confirm(id: string, admissionNo?: string) {
     const a = await row(id);
-    const no = admissionNo ?? (await suggestAdmissionNo(YEAR, RLC));
+    const no = admissionNo ?? (await suggestAdmissionNo(YEAR, RLC))!;
     const r = await confirmApplication(
       OFFICER,
       id,

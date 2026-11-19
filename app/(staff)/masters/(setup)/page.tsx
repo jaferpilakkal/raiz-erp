@@ -93,7 +93,11 @@ export default async function InstitutionsPage({ searchParams }: { searchParams:
                 <Field label="Admission numbers">
                   <span>
                     {sel.admissionNoFormat}, first number {sel.admissionNoStart}
-                    {nextNo && <span className="block text-muted-foreground">Next free: {nextNo}</span>}
+                    {year && (
+                      <span className="block text-muted-foreground">
+                        {nextNo ? `Next free: ${nextNo}` : "No numbers left in this format: set a longer one."}
+                      </span>
+                    )}
                   </span>
                 </Field>
                 <Field label="Logo">

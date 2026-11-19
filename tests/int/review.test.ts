@@ -102,7 +102,7 @@ afterAll(async () => {
 describe("admission number: the one hard stop (roadmap M4)", () => {
   it("two open forms cannot hold the same number; the refusal carries a fresh suggestion", async () => {
     const [a, b] = [await submit(), await submit()];
-    const no = await suggestAdmissionNo(YEAR, RLC);
+    const no = (await suggestAdmissionNo(YEAR, RLC))!;
     expect(no).toMatch(/^RZ-2027-\d{3,}$/);
     expect(code(await confirm(a, no))).toBe("ok");
     const second = await confirm(b, no);
@@ -115,14 +115,14 @@ describe("admission number: the one hard stop (roadmap M4)", () => {
 
   it("concurrent confirmations of one number: exactly one wins", async () => {
     const [c, d] = [await submit(), await submit()];
-    const no = await suggestAdmissionNo(YEAR, RLC);
+    const no = (await suggestAdmissionNo(YEAR, RLC))!;
     const results = await Promise.all([confirm(c, no), confirm(d, no)]);
     expect(results.map(code).sort()).toEqual(["number_taken", "ok"]);
   });
 
   it("a rejected form gives its number back (the index covers open forms only)", async () => {
     const [e, f] = [await submit(), await submit()];
-    const no = await suggestAdmissionNo(YEAR, RLC);
+    const no = (await suggestAdmissionNo(YEAR, RLC))!;
     expect(code(await confirm(e, no))).toBe("ok");
     expect(code(await rejectApplication(OFFICER, e, { reason: "Duplicate form" }))).toBe("ok");
     expect(code(await confirm(f, no))).toBe("ok");
@@ -164,7 +164,7 @@ describe("admission number: the one hard stop (roadmap M4)", () => {
   });
 
   it("next free skips every number held by a form or a student", async () => {
-    const no = await suggestAdmissionNo(YEAR, RLC);
+    const no = (await suggestAdmissionNo(YEAR, RLC))!;
     const n = Number(no.split("-")[2]);
     const [s] = await db()
       .insert(student)
@@ -181,7 +181,7 @@ describe("admission number: the one hard stop (roadmap M4)", () => {
 
   it("each institution counts in its own format from its own starting number (ADR-019)", async () => {
     const RZG = "11111111-1111-4111-8111-111111111111";
-    const rlcBefore = await suggestAdmissionNo(YEAR, RLC);
+    const rlcBefore = (await suggestAdmissionNo(YEAR, RLC))!;
     await db()
       .update(institution)
       .set({ admissionNoFormat: "RG/{YY}/{NNNN}", admissionNoStart: 50 })
@@ -200,7 +200,7 @@ describe("admission number: the one hard stop (roadmap M4)", () => {
   it("a grade the institution does not run is refused with a typed error", async () => {
     const j = await submit();
     const [kg1] = await db().select().from(grade).where(eq(grade.name, "KG-1"));
-    expect(await confirm(j, await suggestAdmissionNo(YEAR, RLC), { gradeId: kg1.id })).toMatchObject({
+    expect(await confirm(j, (await suggestAdmissionNo(YEAR, RLC))!, { gradeId: kg1.id })).toMatchObject({
       ok: false,
       error: { code: "invalid", fields: { gradeId: expect.any(String) } },
     });
@@ -220,7 +220,7 @@ describe("every other check warns but allows Continue", () => {
     };
     const k = await submit(over);
     await submit({ ...over, siblingClaimed: "no" }); // same name + DOB
-    expect(code(await confirm(k, await suggestAdmissionNo(YEAR, RLC)))).toBe("ok");
+    expect(code(await confirm(k, (await suggestAdmissionNo(YEAR, RLC))!))).toBe("ok");
     const r = (await getReview(k))!;
     expect(r.status).toBe("submitted");
     expect(r.admissionDate).toBe("2026-11-14");
@@ -280,7 +280,7 @@ describe("lock-switch saves", () => {
     expect(code(await saveApplicationSection(OFFICER, o, { version: (await row(o)).version, motherName: "X" }))).toBe(
       "closed",
     );
-    expect(code(await confirm(o, await suggestAdmissionNo(YEAR, RLC)))).toBe("closed");
+    expect(code(await confirm(o, (await suggestAdmissionNo(YEAR, RLC))!))).toBe("closed");
     expect(code(await saveApplicationSection(OFFICER, crypto.randomUUID(), { version: 1, motherName: "X" }))).toBe(
       "not_found",
     );
@@ -409,7 +409,7 @@ describe("M4 review fixes", () => {
     const [g8] = await db().select().from(grade).where(eq(grade.name, "GRADE-8"));
     await db().update(grade).set({ isActive: false }).where(eq(grade.id, g8.id));
     try {
-      expect(await confirm(x, await suggestAdmissionNo(YEAR, RLC), { gradeId: g8.id })).toMatchObject({
+      expect(await confirm(x, (await suggestAdmissionNo(YEAR, RLC))!, { gradeId: g8.id })).toMatchObject({
         ok: false,
         error: { code: "invalid", fields: { gradeId: expect.any(String) } },
       });

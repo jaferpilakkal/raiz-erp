@@ -77,7 +77,7 @@ export async function confirmApplication(
     const refuse = async (c: NumberConflict) =>
       fail(c.code, c.message, {
         fields: { admissionNo: c.message },
-        suggestion: await suggestAdmissionNo(a.academicYearId, a.institutionId, tx),
+        suggestion: (await suggestAdmissionNo(a.academicYearId, a.institutionId, tx)) ?? undefined,
       });
     const conflict = await numberConflict(tx, {
       no: input.admissionNo,

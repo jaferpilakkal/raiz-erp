@@ -40,6 +40,11 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   the login change (the local super admin's dashboard is very long after a day of test data).
 - **Pre-commit**: the first commit was refused: `new-branch.test.ts` (from #19) timed out in its `beforeAll` at
   vitest's 10 s hook default while the PC was busy. `vitest.config.ts` now gives hooks the same 60 s as tests.
+- **PR**: [jaferpilakkal/raiz-erp#25](https://github.com/jaferpilakkal/raiz-erp/pull/25), opened 19 Nov 2026. CI
+  `check` and `e2e` green on `7815c8d`.
+- **Review** (Codex) round 1 on `7815c8d`: one P1. The burst test reads `DATABASE_URL`, but only `passwords.spec.ts`
+  loaded `.env.local`; the test passed because that file is collected first. Fixed: `playwright.config.ts` loads
+  `.env.local` once for every spec (the line in `passwords.spec.ts` removed).
 
 ### Development workflow speed-ups, branch `claude/dev-workflow-speedups`
 

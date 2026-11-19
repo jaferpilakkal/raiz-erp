@@ -25,7 +25,7 @@ export default async function ReviewPage({ params }: { params: Promise<{ id: str
   const [activeGrades, activeAreaList, suggestion] = await Promise.all([
     gradeChoices(r.institutionId),
     activeAreas(),
-    suggestAdmissionNo(r.academicYearId),
+    suggestAdmissionNo(r.academicYearId, r.institutionId),
   ]);
   const conflict =
     open && r.admissionNo
@@ -49,7 +49,7 @@ export default async function ReviewPage({ params }: { params: Promise<{ id: str
     admissionType: r.admissionType,
     admissionNo:
       r.admissionNo ??
-      (r.admissionType === "re_registration" ? (r.claimedAdmissionNo ?? "").trim().toUpperCase() : suggestion),
+      (r.admissionType === "re_registration" ? (r.claimedAdmissionNo ?? "").trim().toUpperCase() : (suggestion ?? "")),
     admissionDate: r.admissionDate ?? today(),
     suggestion,
   };

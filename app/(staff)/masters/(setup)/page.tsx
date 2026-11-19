@@ -4,9 +4,12 @@ import { notFound } from "next/navigation";
 import { Field, inputClass } from "@/components/Field";
 import { LockSection } from "@/components/LockSection";
 import { saveInstitutionAction } from "@/lib/actions/masters";
+import { DEFAULT_ADMISSION_NO_FORMAT } from "@/lib/applications/admission-no";
 import { requireUser } from "@/lib/auth";
 import { authorize } from "@/lib/authz";
+import { currentYear } from "@/lib/db/applications";
 import { db } from "@/lib/db/client";
+import { suggestAdmissionNo } from "@/lib/db/review";
 import { institution, institutionProgram, program } from "@/lib/db/schema";
 import { signedUrl } from "@/lib/documents/read";
 import { ProgramCatalogue } from "./program-catalogue";
@@ -31,9 +34,11 @@ export default async function InstitutionsPage({ searchParams }: { searchParams:
   const runs = (i: string) => programs.filter((p) => links.some((l) => l.institutionId === i && l.programId === p.id));
   const sel = id === "new" ? undefined : (insts.find((i) => i.id === id) ?? insts[0]);
   const ran = sel ? runs(sel.id) : [];
-  const [logoUrl, letterheadUrl] = await Promise.all([
+  const year = await currentYear();
+  const [logoUrl, letterheadUrl, nextNo] = await Promise.all([
     signedUrl("institution-assets", sel?.logoPath ?? null),
     signedUrl("institution-assets", sel?.letterheadPath ?? null),
+    sel && year ? suggestAdmissionNo(year.id, sel.id) : null,
   ]);
 
   return (
@@ -85,6 +90,16 @@ export default async function InstitutionsPage({ searchParams }: { searchParams:
                 <Field label="Trade licence no.">{sel.tradeLicenceNo ?? "—"}</Field>
                 <Field label="Address">{sel.address ?? "—"}</Field>
                 <Field label="Programs run here">{ran.map((p) => p.name).join(", ") || "—"}</Field>
+                <Field label="Admission numbers">
+                  <span>
+                    {sel.admissionNoFormat}, first number {sel.admissionNoStart}
+                    {year && (
+                      <span className="block text-muted-foreground">
+                        {nextNo ? `Next free: ${nextNo}` : "No numbers left in this format: set a longer one."}
+                      </span>
+                    )}
+                  </span>
+                </Field>
                 <Field label="Logo">
                   <Asset url={logoUrl} alt={`${sel.name} logo`} />
                 </Field>
@@ -109,6 +124,26 @@ export default async function InstitutionsPage({ searchParams }: { searchParams:
               </Field>
               <Field label="Address">
                 <input name="address" defaultValue={sel?.address ?? ""} className={inputClass} />
+              </Field>
+              <Field label="Admission number format ({YYYY} or {YY} for the year, {NNN} for the counter)">
+                <input
+                  name="admissionNoFormat"
+                  defaultValue={sel?.admissionNoFormat ?? DEFAULT_ADMISSION_NO_FORMAT}
+                  required
+                  spellCheck={false}
+                  className={inputClass}
+                />
+              </Field>
+              <Field label="First number (the counter starts here; numbers already given never change)">
+                <input
+                  name="admissionNoStart"
+                  type="number"
+                  min={1}
+                  max={999999}
+                  defaultValue={sel?.admissionNoStart ?? 1}
+                  required
+                  className={inputClass}
+                />
               </Field>
               <Field label="Logo (JPEG, PNG or WebP, up to 2 MB)">
                 <input type="file" name="logo" accept="image/png,image/jpeg,image/webp" className="text-sm" />

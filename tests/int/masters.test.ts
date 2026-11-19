@@ -1,4 +1,5 @@
 import "./setup";
+import { DEFAULT_ADMISSION_NO_FORMAT } from "@/lib/applications/admission-no";
 import { and, eq, gt, max } from "drizzle-orm";
 import { afterAll, describe, expect, it } from "vitest";
 import { loadAuthUser, visibleInstitutions } from "@/lib/auth/profile";
@@ -295,7 +296,15 @@ describe("institutions, programs, grades and years", () => {
   it("each save writes change_log rows with the actor and reason 'unlock'", async () => {
     const stamp = Date.now() % 100000;
     const before = await lastLogId();
-    expect(await saveInstitution(ADMIN, { name: "Test School", shortCode: "TSCH", programs: [] })).toEqual({
+    expect(
+      await saveInstitution(ADMIN, {
+        name: "Test School",
+        shortCode: "TSCH",
+        admissionNoFormat: DEFAULT_ADMISSION_NO_FORMAT,
+        admissionNoStart: 1,
+        programs: [],
+      }),
+    ).toEqual({
       ok: true,
     });
     const [inst] = await db().select().from(institution).where(eq(institution.shortCode, "TSCH"));
@@ -339,7 +348,14 @@ describe("institutions, programs, grades and years", () => {
 
   it("unlinking a program that still has fees is refused by the database", async () => {
     await expect(
-      saveInstitution(ADMIN, { id: RLC, name: "Raiz Learning Centre", shortCode: "RLC", programs: [] }),
+      saveInstitution(ADMIN, {
+        id: RLC,
+        name: "Raiz Learning Centre",
+        shortCode: "RLC",
+        admissionNoFormat: DEFAULT_ADMISSION_NO_FORMAT,
+        admissionNoStart: 1,
+        programs: [],
+      }),
     ).rejects.toMatchObject({
       cause: { code: "23503" },
     });

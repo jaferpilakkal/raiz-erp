@@ -11,7 +11,7 @@ export function ConfirmFields(p: {
   admissionType: "new" | "re_registration";
   admissionNo: string;
   admissionDate: string;
-  suggestion: string;
+  suggestion: string | null;
   /** Whose number this is, for a re-registration (rendered by the page). */
   numberNote?: ReactNode;
   errors?: Record<string, string>;
@@ -63,7 +63,14 @@ export function ConfirmFields(p: {
       </Field>
       {p.numberNote && <p className="-mt-2">{p.numberNote}</p>}
       <p className="-mt-2 text-xs text-neutral-500">
-        Re-registration keeps the existing number. For a new admission, next free: <b>{p.suggestion}</b>.
+        Re-registration keeps the existing number. For a new admission,{" "}
+        {p.suggestion ? (
+          <>
+            next free: <b>{p.suggestion}</b>.
+          </>
+        ) : (
+          "this institution's number format has no numbers left: set a longer one in Masters, or type a number."
+        )}
       </p>
       <Field label="Admission date">
         <input

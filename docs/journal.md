@@ -18,6 +18,34 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### Admission numbers per institution (ADR-019): branch `claude/admission-number-format`
+
+- **Asked** (19 Nov 2026): the owner's answer to requirements §6 Q3, then "Start now". Clarified the same day: "Not
+  shared. Make the format editable, and the start editable", so a later institution can use a completely different
+  system; "I don't know how to implement it properly", so the design is the lead's.
+- **Branch**: `claude/admission-number-format`, cut from `claude/owner-answers` at `7815c8d` (PR #25 open), so the
+  two PRs' docs cannot conflict.
+- **Change**: `institution.admission_no_format` (default `RZ-{YYYY}-{NNN}`) and `admission_no_start` (default 1, CHECK
+  ≥ 1) by migration `20261119132120_admission_number_format`; `lib/applications/admission-no.ts`: `admissionNoFormat`
+  (letters, digits, - and /, one optional year token, exactly one counter of 1–6 digits, every number it makes a valid
+  admission number), `likePattern`, and `nextAdmissionNo(format, year, start, taken)`; `suggestAdmissionNo` takes
+  the institution; screen 10 shows the format, the first number and the next free one, and sets both behind the
+  switch. ADR-019; requirements, data model and status updated.
+- **Verified** (local stack): typecheck, lint; unit tests for the format, the LIKE pattern and next free (separate
+  formats count separately, a first number above or below the numbers used, a year-less format, padding growth) and
+  for the form's checks; integration 206 of 206, including Raiz Global on `RG/{YY}/{NNNN}` from 50 suggesting
+  `RG/27/0050` while Raiz Learning Centre's next number is unchanged; `pnpm db:reset` replays every migration; e2e
+  Masters and Review 8 of 8 on the clean database (on the old one the dashboard's 20-form queue no longer showed the
+  test's new form, after a day of local test data).
+- **PR**: [jaferpilakkal/raiz-erp#26](https://github.com/jaferpilakkal/raiz-erp/pull/26), opened 19 Nov 2026, stacked
+  on #25. CI `check` and `e2e` green on `0137e3a`. The full local e2e on the clean database: 33 passed; the long cards
+  and divisions tests timed out again (busy PC).
+- **Review** (Codex) round 1 on `0137e3a`: one P1. A format at the 40-character limit (34 letters and `{N}`, first
+  number 999999) passed the check, and next free then grew to a 41-character number confirmation refuses. Fixed:
+  `nextAdmissionNo` returns null when the next number would break the rule; screen 5 says the format has no numbers
+  left (type a number, or set a longer format) and screen 10 says the same; a unit test covers it; ADR-019 says so.
+  #25's Playwright env fix merged in.
+
 ### The owner's answers (19 Nov 2026): branch `claude/owner-answers`
 
 - **Asked** (19 Nov 2026): the owner wanted to test production now and answered every open question at once ("don't

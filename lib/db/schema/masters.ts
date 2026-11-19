@@ -31,17 +31,24 @@ export const academicYear = pgTable(
   ],
 );
 
-export const institution = pgTable("institution", {
-  id: uuid("id").primaryKey().defaultRandom(),
-  name: text("name").notNull(),
-  shortCode: text("short_code").notNull().unique(),
-  tradeLicenceNo: text("trade_licence_no"),
-  address: text("address"),
-  logoPath: text("logo_path"),
-  letterheadPath: text("letterhead_path"),
-  isMain: boolean("is_main").notNull().default(false),
-  isActive: boolean("is_active").notNull().default(true),
-});
+export const institution = pgTable(
+  "institution",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    name: text("name").notNull(),
+    shortCode: text("short_code").notNull().unique(),
+    tradeLicenceNo: text("trade_licence_no"),
+    address: text("address"),
+    logoPath: text("logo_path"),
+    letterheadPath: text("letterhead_path"),
+    // ADR-019: each institution's own admission-number format and starting number (screen 10)
+    admissionNoFormat: text("admission_no_format").notNull().default("RZ-{YYYY}-{NNN}"),
+    admissionNoStart: integer("admission_no_start").notNull().default(1),
+    isMain: boolean("is_main").notNull().default(false),
+    isActive: boolean("is_active").notNull().default(true),
+  },
+  (t) => [check("institution_admission_no_start_positive", sql`${t.admissionNoStart} >= 1`)],
+);
 
 // ---- M2: programs, grades, fee structure, zones, staff members, divisions (docs/data-model.md §3) ----
 

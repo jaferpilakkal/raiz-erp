@@ -81,8 +81,31 @@ describe("checkbox groups and codes", () => {
     );
     expect(data.institutions).toEqual([A, B]);
   });
+  const numbers = { admissionNoFormat: "RZ-{YYYY}-{NNN}", admissionNoStart: "1" };
   it("short code is upper-cased and letters only", () => {
-    expect(institutionInput.parse({ name: "X", shortCode: " rzg " }).shortCode).toBe("RZG");
-    expect(institutionInput.safeParse({ name: "X", shortCode: "R1" }).success).toBe(false);
+    expect(institutionInput.parse({ name: "X", shortCode: " rzg ", ...numbers }).shortCode).toBe("RZG");
+    expect(institutionInput.safeParse({ name: "X", shortCode: "R1", ...numbers }).success).toBe(false);
+  });
+  it("admission numbers from the form: the format is checked, the first number is a whole number from 1 (ADR-019)", () => {
+    const fields = (format: string, start: string) =>
+      formToObject(
+        form([
+          ["name", "X"],
+          ["shortCode", "RG"],
+          ["admissionNoFormat", format],
+          ["admissionNoStart", start],
+        ]),
+      );
+    expect(institutionInput.parse(fields(" rg/{yy}/{nnnn} ", "45"))).toMatchObject({
+      admissionNoFormat: "RG/{YY}/{NNNN}",
+      admissionNoStart: 45,
+    });
+    for (const [format, start] of [
+      ["RG-{YYYY}", "1"],
+      ["RG-{YYYY}-{NNN}", "0"],
+      ["RG-{YYYY}-{NNN}", "1.5"],
+      ["RG-{YYYY}-{NNN}", ""],
+    ])
+      expect(institutionInput.safeParse(fields(format, start)).success, `${format} / ${start}`).toBe(false);
   });
 });

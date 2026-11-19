@@ -79,7 +79,8 @@ to the villa). Note shown to the parent: "Fees are calculated by the admission o
 - Submitted form shown as a locked record (student, father, mother, previous school · medical · residence).
 - Officer confirms program · grade and admission type (from the form).
 - **Admission number is manual.** Re-registration keeps its existing number; a new admission is offered the next free
-  one (RZ-2027-NNN). **Duplicates are blocked — the one hard stop in Phase 1.** Everything else warns.
+  one in its institution's format (RZ-2027-NNN today; each institution sets its own, ADR-019). **Duplicates are
+  blocked — the one hard stop in Phase 1.** Everything else warns.
 - Admission date (defaults to today).
 - **Sibling verification**: parent's claim shown; officer searches all institutions; result rows show admission no.,
   grade, institution, Active; officer chooses "Verified: apply 10%" or "Not eligible". Applies only when the sibling is
@@ -185,8 +186,9 @@ From screen 13:
 - Status changes stay a normal action, not behind the switch.
 
 Added by engineering (12 Nov 2026):
-- Admission numbers are unique across **all** institutions (one RZ series for the group); stored as text so legacy
-  numbers in any format work; the "next free" suggestion parses `RZ-<year>-<n>` and pads to three digits.
+- Admission numbers are unique across **all** institutions; stored as text so legacy numbers in any format work.
+  Changed 19 Nov 2026 (the owner, §6 Q3; ADR-019): each institution has its own format (`RZ-{YYYY}-{NNN}` to start)
+  and first number on screen 10, and "next free" counts only numbers in that format, from that first number.
 - A Student record is created **at approval**, never at submission; a rejected or spam submission never becomes a student.
 - "Needs info" is resolved by the office: the officer records what the parent supplies (phone/WhatsApp) behind the
   switch and moves the form back to Submitted. No parent-facing resume link in Phase 1.
@@ -272,7 +274,7 @@ For the client (ask at the v1.0 review; defaults in brackets are what we build u
    999 new admissions (then NNNN)?
    **Answered (19 Nov 2026):** **Changed.** Each institution gets its own editable admission-number format and
    starting number in its settings; counters are not shared, and a later institution may use a completely different
-   system. Numbers already given never change. (Built in its own PR.)
+   system. Numbers already given never change. (ADR-019.)
 4. Class teacher: a staff name list without logins is enough for Phase 1 [default]?
    **Answered (19 Nov 2026):** Yes for Phase 1; a teachers' portal later (`docs/deferred-items.md`).
 5. Slice 8 carry-over: students whose letters were already issued from the sheet — the system still generates its own

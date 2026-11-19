@@ -374,7 +374,7 @@ describe("the form and number locks (ADR-015, M4 hand-over)", () => {
 
   it("confirm waits for the number's lock too", async () => {
     const id = await f.submit();
-    const no = await suggestAdmissionNo(YEAR);
+    const no = await suggestAdmissionNo(YEAR, RLC);
     let confirmation!: Promise<string>;
     await db().transaction(async (tx) => {
       await lockAdmissionNo(tx, no); // as an approval of the same number would

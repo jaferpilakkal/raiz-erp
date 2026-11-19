@@ -1,4 +1,5 @@
 import "./setup";
+import { DEFAULT_ADMISSION_NO_FORMAT } from "@/lib/applications/admission-no";
 import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import sharp from "sharp";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
@@ -221,6 +222,8 @@ describe("masters changes reach the letters that print them, and only those (the
         shortCode: rlc.shortCode,
         tradeLicenceNo: rlc.tradeLicenceNo,
         address: rlc.address,
+        admissionNoFormat: rlc.admissionNoFormat,
+        admissionNoStart: rlc.admissionNoStart,
         programs: [JUNIOR],
         ...over,
       });
@@ -320,6 +323,8 @@ describe("logo and letterhead on the institution record (screen 10, moved here f
       shortCode: rlc.shortCode,
       tradeLicenceNo: rlc.tradeLicenceNo,
       address: rlc.address,
+      admissionNoFormat: rlc.admissionNoFormat,
+      admissionNoStart: rlc.admissionNoStart,
       programs: [JUNIOR],
     };
     const [lc, global] = [
@@ -422,7 +427,18 @@ describe("review fixes (code review, 17 Nov)", () => {
     const before = storage.size;
     const ghost = crypto.randomUUID();
     expect(
-      await saveInstitution(ADMIN, { id: ghost, name: "Ghost", shortCode: "GHST", programs: [] }, { logo: png }),
+      await saveInstitution(
+        ADMIN,
+        {
+          id: ghost,
+          name: "Ghost",
+          shortCode: "GHST",
+          admissionNoFormat: DEFAULT_ADMISSION_NO_FORMAT,
+          admissionNoStart: 1,
+          programs: [],
+        },
+        { logo: png },
+      ),
     ).toEqual({
       ok: false,
       error: { code: "not_found", message: "That institution no longer exists. Reload the page." },

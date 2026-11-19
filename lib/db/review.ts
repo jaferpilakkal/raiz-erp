@@ -1,5 +1,5 @@
 import { and, asc, desc, eq, getTableColumns, ilike, inArray, like, ne, or, sql } from "drizzle-orm";
-import { nextAdmissionNo } from "@/lib/applications/admission-no";
+import { likePattern, nextAdmissionNo } from "@/lib/applications/admission-no";
 import { STATUS_LABEL } from "@/lib/applications/labels";
 import { formatAed, formatDate } from "@/lib/format";
 import { OPEN_STATUSES } from "@/lib/workflows/transitions";
@@ -92,24 +92,31 @@ export function activeAreas() {
     .orderBy(asc(area.name));
 }
 
-/** "Next free" RZ-<start year>-NNN for a year: over students and forms of any status (ADR-015). */
-export async function suggestAdmissionNo(yearId: string, exec: Exec = db()): Promise<string> {
+/** "Next free" for an institution and year, in that institution's format (ADR-019): over students and forms of any
+ *  status, since one number belongs to one child across both institutions (ADR-015). */
+export async function suggestAdmissionNo(yearId: string, institutionId: string, exec: Exec = db()): Promise<string> {
   const [y] = await exec
     .select({ start: academicYear.startDate })
     .from(academicYear)
     .where(eq(academicYear.id, yearId));
+  const [inst] = await exec
+    .select({ format: institution.admissionNoFormat, from: institution.admissionNoStart })
+    .from(institution)
+    .where(eq(institution.id, institutionId));
   const year = Number(y.start.slice(0, 4));
-  const prefix = `RZ-${year}-%`;
+  const pattern = likePattern(inst.format, year);
   const onStudents = await exec
     .select({ n: student.admissionNo })
     .from(student)
-    .where(like(student.admissionNo, prefix));
+    .where(like(student.admissionNo, pattern));
   const onForms = await exec
     .select({ n: application.admissionNo })
     .from(application)
-    .where(like(application.admissionNo, prefix));
+    .where(like(application.admissionNo, pattern));
   return nextAdmissionNo(
+    inst.format,
     year,
+    inst.from,
     [...onStudents, ...onForms].map((r) => r.n ?? ""),
   );
 }

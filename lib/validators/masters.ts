@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { admissionNoFormat } from "@/lib/applications/admission-no";
 
 /**
  * FormData → nested object: field "amount.<feeTypeId>.<gradeId>" becomes { amount: { [feeTypeId]: { [gradeId]: v } } }.
@@ -80,6 +81,12 @@ export const institutionInput = z.object({
     .regex(/^[A-Z]{2,6}$/, "Short code: 2–6 letters"),
   tradeLicenceNo: optText,
   address: optText,
+  admissionNoFormat,
+  admissionNoStart: z.coerce
+    .number({ error: "Enter the first number" })
+    .int("The first number is a whole number")
+    .min(1, "The first number is at least 1")
+    .max(999999, "The first number is at most 999999"),
   programs: ids,
 });
 export type InstitutionInput = z.input<typeof institutionInput>;

@@ -457,3 +457,33 @@ says so.
 **Alternatives.** Keep the wireframe's look (what was built; the owner judged it unfit). Redraw the wireframe in
 high fidelity first and keep "build what is drawn" literal (a second artefact to keep in step with the code, while the
 client has already agreed v1.0's content).
+
+---
+
+## ADR-019 — Admission numbers: each institution's own format and first number
+**Status:** Accepted · **Date:** 19 Nov 2026 (the owner's answer to requirements §6 Q3: "Not shared. Make the format
+editable, and the start editable"; the implementation is the lead's call)
+
+**Context.** One `RZ-<year>-NNN` series served both institutions, with "next free" hard-coded. The owner wants each
+institution to number its own admissions, the format and the starting number changeable later, and room for an
+institution added later with a completely different system. Numbers stay one per child for life, unique across all
+institutions, and free text (ADR-015).
+
+**Decision.**
+- `institution.admission_no_format` and `admission_no_start`, set on screen 10 behind the switch. A format is letters,
+  digits, `-` and `/`, at most one year token (`{YYYY}` or `{YY}`, the academic year's start year) and exactly one
+  counter, `{N}`…`{NNNNNN}`, whose length is the minimum digits. Every number it can make must pass the admission-number
+  rule (40 characters, starts with a letter or digit).
+- "Next free" (`suggestAdmissionNo(year, institution)`) is the highest counter among numbers that fit the
+  institution's format for that year, held by any student or form, plus one, and never below the first number. A
+  format with a year counts per year; one without counts on.
+- Different formats count separately. Two institutions with the identical format share one sequence: they never
+  collide, because the count reads every number in that format whoever holds it.
+- Both institutions start on `RZ-{YYYY}-{NNN}` from 1 (today's behaviour). The owner sets each institution's real
+  prefix on screen 10; separate counters follow from different formats.
+- A changed format or first number affects suggestions only. Numbers already given never change; the officer can still
+  type any valid number, and duplicates stay the one hard stop.
+
+**Alternatives.** A counter column per institution (a second source of truth that drifts from the numbers actually
+issued, and breaks when an officer types a number by hand); refusing identical formats (would block today's data,
+where both share `RZ-`); per-institution uniqueness (two children could hold the same number, against ADR-015).

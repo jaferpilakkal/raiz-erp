@@ -5,12 +5,12 @@ import { institution, staffAccess, userProfile } from "@/lib/db/schema";
 
 /** The staff member's role and institution scope, or null when there is no active profile. */
 export async function loadAuthUser(userId: string): Promise<(AuthUser & { fullName: string }) | null> {
-  const [profile] = await db().select().from(userProfile).where(eq(userProfile.userId, userId));
+  // both at once: this runs on every staff request, and each round trip to the database counts
+  const [[profile], rows] = await Promise.all([
+    db().select().from(userProfile).where(eq(userProfile.userId, userId)),
+    db().select({ id: staffAccess.institutionId }).from(staffAccess).where(eq(staffAccess.userId, userId)),
+  ]);
   if (!profile || !profile.isActive) return null;
-  const rows = await db()
-    .select({ id: staffAccess.institutionId })
-    .from(staffAccess)
-    .where(eq(staffAccess.userId, userId));
   return {
     id: profile.userId,
     role: profile.role,

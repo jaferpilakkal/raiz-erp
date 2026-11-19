@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { ActionForm } from "@/components/ActionForm";
+import { LinkPending } from "@/components/LinkPending";
 import { NavTabs } from "@/components/NavTabs";
 import { ReasonAction } from "@/components/ReasonAction";
 import { infoReceivedAction, rejectAction, requestInfoAction } from "@/lib/actions/review";
@@ -59,10 +60,12 @@ export function ReviewHeader({
               {/* once confirmed; before that, Continue on the Details tab is the way on */}
               {open && !showContinue && r.admissionNo && (
                 <Link
+                  prefetch={false}
                   href={`/applications/${r.id}/fees`}
                   className="rounded-lg bg-primary px-3 py-1.5 font-medium hover:bg-primary/90 text-sm text-white"
                 >
                   Continue to fees →
+                  <LinkPending />
                 </Link>
               )}
             </>

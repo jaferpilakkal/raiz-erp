@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { ActionForm } from "@/components/ActionForm";
 import { Field, inputClass } from "@/components/Field";
+import { LinkPending } from "@/components/LinkPending";
 import { LockSection } from "@/components/LockSection";
 import { approveAction, saveDiscountAction, saveFeesAction } from "@/lib/actions/review";
 import { sameChild } from "@/lib/applications/admission-no";
@@ -64,10 +65,12 @@ export default async function FeesPage({ params }: { params: Promise<{ id: strin
   const actions = (
     <>
       <Link
+        prefetch={false}
         href={`/applications/${r.id}`}
         className="rounded-lg border border-input bg-card px-3 py-1.5 font-medium hover:bg-muted text-sm"
       >
         ← Details
+        <LinkPending />
       </Link>
       {canApprove && r.admissionNo && res && (
         <ActionForm action={approveAction.bind(null, r.id)} submit="Approve" primary>
@@ -386,7 +389,12 @@ export default async function FeesPage({ params }: { params: Promise<{ id: strin
             r.status === "approved" && (
               <p className="rounded-xl border bg-card p-4 text-sm">
                 Approved. The fee list no longer follows the fee structure; it changes only when someone unlocks it, and
-                the <Link href={`/applications/${r.id}/letter`}>admission letter</Link> then regenerates.
+                the{" "}
+                <Link prefetch={false} href={`/applications/${r.id}/letter`}>
+                  admission letter
+                  <LinkPending />
+                </Link>{" "}
+                then regenerates.
               </p>
             )
           )}

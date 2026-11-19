@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { FlagTags } from "@/components/FlagTags";
+import { LinkPending } from "@/components/LinkPending";
 import { requireUser } from "@/lib/auth";
 import { visibleInstitutions } from "@/lib/auth/profile";
 import { can, ROLE_LABEL } from "@/lib/authz";
@@ -77,11 +78,13 @@ export default async function DashboardPage() {
                           </td>
                           <td className="text-right">
                             <Link
+                              prefetch={false}
                               href={`/applications/${r.id}`}
                               aria-label={`Open ${r.studentName}`}
                               className="rounded-lg border border-input bg-card px-2.5 py-1 font-medium hover:bg-muted"
                             >
                               Open
+                              <LinkPending />
                             </Link>
                           </td>
                         </tr>

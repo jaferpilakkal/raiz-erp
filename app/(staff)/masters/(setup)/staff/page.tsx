@@ -2,6 +2,7 @@ import { asc } from "drizzle-orm";
 import Link from "next/link";
 import { ActionForm } from "@/components/ActionForm";
 import { Field, inputClass } from "@/components/Field";
+import { LinkPending } from "@/components/LinkPending";
 import { LockSection } from "@/components/LockSection";
 import { inviteStaffAction } from "@/lib/actions/auth";
 import { saveStaffAccessAction } from "@/lib/actions/masters";
@@ -48,8 +49,9 @@ export default async function StaffAccessPage({ searchParams }: { searchParams: 
               {staff.map((s) => (
                 <tr key={s.userId} className={s.userId === sel?.userId ? "bg-neutral-100" : undefined}>
                   <td>
-                    <Link href={`?user=${s.userId}`} className="font-medium">
+                    <Link prefetch={false} href={`?user=${s.userId}`} className="font-medium">
                       {s.fullName}
+                      <LinkPending />
                     </Link>
                   </td>
                   <td>{ROLE_LABEL[s.role]}</td>

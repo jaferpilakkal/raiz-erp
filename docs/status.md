@@ -1,6 +1,6 @@
 # Status
 
-_Last updated: 19 Nov 2026 (smoke trigger #27 merged; the test data wipe script). Keep this file short; it is read at the start of every session._
+_Last updated: 19 Nov 2026 (click latency, ADR-020, #28; smoke trigger #27; the test data wipe script). Keep this file short; it is read at the start of every session._
 
 ## Phase
 Phase 1 (Admission Portal). **M0–M8, M9a, M9b part A and the remote-work setup (#7) merged; M9b part B (go-live) and a UI and design pass before UAT in progress.**
@@ -113,6 +113,10 @@ Phase 1 (Admission Portal). **M0–M8, M9a, M9b part A and the remote-work setup
   Details in the journal.
 
 ## In progress
+- **Click latency** (branch `claude/nifty-dirac-u0xr61`, ADR-020, journal "Click latency"): functions pinned to `bom1`
+  (Mumbai, beside Supabase; they ran in Washington, about 190 ms per round trip, 2–7.6 s per click), one Auth check per
+  request, a loading bar on links and spinners on buttons, no staff-link prefetches. Approved by the owner ("merge and
+  deploy"); merges when CI and Codex are green. After it deploys, check `x-vercel-id` on the live site reads `bom1`.
 - **UI and design before UAT** (owner, 18 Nov 2026: the UI is greyscale, unbranded, small-type and sparse; make it
   production-ready across the ERP before the full UAT in `docs/runbooks/uat.md`). The outline: brand inputs from
   Raiz → **audit** → one direction → tokens, components and `docs/design-system.md` → app shell → screen groups

@@ -2,6 +2,7 @@ import { and, asc, eq, inArray } from "drizzle-orm";
 import Link from "next/link";
 import { ActionForm } from "@/components/ActionForm";
 import { Field, inputClass } from "@/components/Field";
+import { LinkPending } from "@/components/LinkPending";
 import { LockSection } from "@/components/LockSection";
 import { addFeeTypeAction, copyFeesAction, saveFeeTableAction, saveTransportAction } from "@/lib/actions/masters";
 import { db } from "@/lib/db/client";
@@ -108,12 +109,14 @@ export default async function FeesPage({ searchParams }: { searchParams: Promise
         <h1 className="text-xl font-semibold">Fees</h1>
         {years.map((y) => (
           <Link
+            prefetch={false}
             key={y.id}
             href={href(inst.id, y.id)}
             aria-current={y.id === year.id ? "page" : undefined}
             className="rounded-full border px-3 py-1 text-sm aria-[current=page]:bg-primary aria-[current=page]:text-white"
           >
             AY {y.label}
+            <LinkPending />
           </Link>
         ))}
         {insts.length > 1 && (
@@ -136,12 +139,14 @@ export default async function FeesPage({ searchParams }: { searchParams: Promise
       <nav className="flex gap-1 border-b text-sm">
         {insts.map((i) => (
           <Link
+            prefetch={false}
             key={i.id}
             href={href(i.id, year.id)}
             aria-current={i.id === inst.id ? "page" : undefined}
             className="-mb-px border-b-2 border-transparent px-3 py-2 aria-[current=page]:border-primary aria-[current=page]:font-medium"
           >
             {i.name}
+            <LinkPending />
           </Link>
         ))}
       </nav>

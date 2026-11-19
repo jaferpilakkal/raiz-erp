@@ -51,6 +51,10 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 - **ADR-018** (19 Nov 2026): the owner answered the audit's question "Yes, record it". `docs/decisions.md` gains
   ADR-018 (the wireframe decides what is on a screen; the design system decides how it looks); CLAUDE.md's "UI source
   of truth" rule says so; the audit and status no longer call it pending. Docs only; Codex reviews the new head.
+- **Brand inputs and the typeface** (19 Nov 2026): the owner shared the designer's Drive folder "Raiz Works"; on the
+  owner's "do it" ten files (brand book, logo PDF, AI and four PNGs, letterhead, two brochures) were downloaded to
+  `C:\Users\jafer\Client Projects\raiz-brand\`, outside the repo, and read. The owner chose Poppins (free) over a
+  Cocogoose Pro web licence. Recorded in status; no app change yet.
 
 ### First staff accounts without email (go-live B10): branch `claude/m9b-first-staff`
 

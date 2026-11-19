@@ -116,8 +116,13 @@ Phase 1 (Admission Portal). **M0–M8, M9a, M9b part A and the remote-work setup
   → guardrails so later portals follow it → UAT. Step 1 done on branch `claude/ui-audit`: `docs/ui-audit.md` (23 screens at desktop and
   375 px; every screen renders in Times New Roman because `--font-sans` refers to itself; no colour system; the
   shadcn Button unused; 93% of the text at 14 px or smaller). ADR-018 recorded on 19 Nov at the owner's word: the
-  wireframe decides what is on a screen, the design system how it looks (CLAUDE.md's rule amended). Waiting on: the
-  logo, colours and fonts from Raiz.
+  wireframe decides what is on a screen, the design system how it looks (CLAUDE.md's rule amended). Brand inputs in
+  hand (19 Nov): the designer's Drive folder "Raiz Works" (brand book, logo as vector and PNG, letterhead, the Buds and
+  Junior Scholar brochures; one Raiz identity for both). Purple #6E4099 and green #47A87E (measured from the logo),
+  plus a yellow and a deep purple to confirm with the designer. Typeface: **Poppins** (free; the owner's choice on
+  19 Nov over a paid Cocogoose Pro web licence; Raiz's print material already uses it). Next: the direction mock-ups.
+  To ask Raiz (not blocking): the brochures say Buds is KG-1 and KG-2 and Junior Scholar Grade 1–8, the app has PRE-KG
+  and Grade 9 too; no material mentions "Raiz Global".
 - **M9b Go-live, part B** (`docs/runbooks/go-live.md`): part A (PR #14), the `--yes` fix (PR #15), the key rename
   (PR #17) and the B10 script (PR #20) are merged. B3: only `SUPABASE_DB_URL` is set so far. B4: applied on 18 Nov
   (run 44297230424, all 19 migrations, masters included; the next run said "up to date"); the advisors are still to

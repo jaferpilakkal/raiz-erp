@@ -1,0 +1,72 @@
+{
+  "01-login-desktop": {
+    "width": 1280,
+    "minFont": 14,
+    "violations": []
+  },
+  "01b-login-refused-desktop": {
+    "width": 1280,
+    "minFont": 14,
+    "violations": []
+  },
+  "02-forgot-password-desktop": {
+    "width": 1280,
+    "minFont": 14,
+    "violations": []
+  },
+  "04-apply-desktop": {
+    "width": 1280,
+    "minFont": 14,
+    "violations": []
+  },
+  "04b-apply-refused-desktop": {
+    "width": 1280,
+    "minFont": 14,
+    "violations": []
+  },
+  "05-apply-done-desktop": {
+    "width": 1280,
+    "minFont": 15,
+    "violations": []
+  },
+  "01-login-mobile": {
+    "width": 375,
+    "minFont": 14,
+    "violations": []
+  },
+  "01b-login-refused-mobile": {
+    "width": 375,
+    "minFont": 14,
+    "violations": []
+  },
+  "02-forgot-password-mobile": {
+    "width": 375,
+    "minFont": 14,
+    "violations": []
+  },
+  "04-apply-mobile": {
+    "width": 375,
+    "minFont": 14,
+    "violations": []
+  },
+  "04b-apply-refused-mobile": {
+    "width": 375,
+    "minFont": 14,
+    "violations": []
+  },
+  "05-apply-done-mobile": {
+    "width": 375,
+    "minFont": 15,
+    "violations": []
+  },
+  "03-set-password-desktop": {
+    "width": 1280,
+    "minFont": 14,
+    "violations": []
+  },
+  "03-set-password-mobile": {
+    "width": 375,
+    "minFont": 14,
+    "violations": []
+  }
+}

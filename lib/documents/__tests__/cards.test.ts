@@ -1,7 +1,7 @@
 import jsQR from "jsqr";
 import sharp from "sharp";
 import { describe, expect, it } from "vitest";
-import { buildIdCard, buildOtCard, qrPng, type CardFacts } from "../cards";
+import { buildIdCard, buildOtCard, CARD_TEMPLATE, qrPng, type CardFacts } from "../cards";
 import { renderCardsPdf } from "../pdf/cards";
 
 // Wireframe screen 9 (fictional): Aisha, GRADE-7 · 7-A at Raiz Learning Centre.
@@ -90,6 +90,7 @@ describe("the print sheet: A4, 8 cards per page (requirements §4.9)", () => {
         snap: buildIdCard(facts({ studentName: `Pupil ${i + 1}`, photoPath: null })),
         photo: null,
         qr,
+        template: CARD_TEMPLATE,
       }));
       const pdf = await renderCardsPdf(cards, "ID cards 7-A");
       expect(pdf.subarray(0, 5).toString()).toBe("%PDF-");
@@ -98,4 +99,29 @@ describe("the print sheet: A4, 8 cards per page (requirements §4.9)", () => {
     // the first real PDF render loads react-pdf's layout engine: in full parallel runs it took over 5 s
     20_000,
   );
+});
+
+// The brand pass (20 Nov 2026) is card-2; a card made before it keeps printing as card-1 (ADR-008).
+describe("card templates", () => {
+  const one = async (template: string) =>
+    (
+      await renderCardsPdf(
+        [{ snap: buildIdCard(facts({ photoPath: null })), photo: null, qr: await qrPng("RZ-2024-118"), template }],
+        "x",
+      )
+    ).toString("latin1");
+  const images = (pdf: string) => pdf.match(/\/Subtype\s*\/Image/g)?.length ?? 0;
+
+  it("card-2 prints in Poppins with the root mark beside the QR; card-1 stays Helvetica with the QR only", async () => {
+    const [brand, first] = [await one("card-2"), await one("card-1")];
+    expect(CARD_TEMPLATE).toBe("card-2");
+    expect(brand).toMatch(/\/BaseFont\s*\/[A-Z]{6}\+Poppins-SemiBold/);
+    expect(images(brand)).toBeGreaterThan(images(first)); // the mark (a PNG with alpha also adds its mask)
+    expect(first).toMatch(/\/BaseFont\s*\/Helvetica-Bold/);
+    expect(first).not.toMatch(/Poppins/);
+  }, 20_000);
+
+  it("refuses a template it has no renderer for", async () => {
+    await expect(one("card-0")).rejects.toThrow("No renderer for template card-0");
+  });
 });

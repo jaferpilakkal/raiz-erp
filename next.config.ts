@@ -11,6 +11,13 @@ const nextConfig: NextConfig = {
   // the largest action posts two images of up to 2 MB each (an institution's logo and letterhead, M6) with its fields;
   // the admission form posts one photo. The default action limit is 1 MB. Each file is still refused above 2 MB.
   experimental: { serverActions: { bodySizeLimit: "5mb" } },
+  // the PDF renderers read Poppins and the root mark from disk (lib/documents/pdf/brand.ts), which tracing cannot see
+  outputFileTracingIncludes: Object.fromEntries(
+    ["/api/documents/[id]", "/api/divisions/[id]/cards/[kind]"].map((r) => [
+      r,
+      ["./lib/documents/pdf/fonts/*.ttf", "./app/icon.png"],
+    ]),
+  ),
   turbopack: {
     rules: {
       "*.css": {

@@ -123,8 +123,13 @@ semibold; body 15 px; tables 14 px; labels and hints 13 px (`text-xs` is 13 px h
 
 ## Documents (PDFs)
 
-The letter and the cards are drawn by `@react-pdf/renderer`, which does not read these styles. Their pass (Poppins,
-the same purple, the logo on the cards too) is a step of its own.
+The letter and the cards are drawn by `@react-pdf/renderer`, which does not read these styles, so
+`lib/documents/pdf/brand.ts` registers Poppins from the TTFs in `lib/documents/pdf/fonts/` (SIL OFL) and holds the
+brand colours and the root mark (`app/icon.png`). The current templates are `letter-2` and `card-2`: Poppins, purple
+headings, a yellow-and-green rule, and on the cards the mark on a deep-purple band (the mark, not a wordmark, because
+one card design serves both institutions). Old versions keep their template (ADR-008): `letter-1` and `card-1` still
+render in the earlier grey Helvetica look, and an unknown template is refused before rendering. The on-screen previews
+(`LetterView`, `CardView`) mirror the print and are exempt from the 13 px floor.
 
 ## Checking a change
 

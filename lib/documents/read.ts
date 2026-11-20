@@ -3,10 +3,10 @@ import { z } from "zod";
 import { supabaseAdmin } from "@/lib/auth/supabase";
 import { authorize, type AuthUser } from "@/lib/authz";
 import { divisionCards, documentWithScope } from "@/lib/db/documents";
-import { CARD_TEMPLATE, qrPng, type CardSnapshot } from "./cards";
+import { qrPng, type CardSnapshot } from "./cards";
 import { LETTER_TEMPLATE, type LetterSnapshot } from "./letter";
-import { renderCardsPdf } from "./pdf/cards";
-import { renderLetterPdf } from "./pdf/letter";
+import { CARD_TEMPLATES, renderCardsPdf } from "./pdf/cards";
+import { LETTER_TEMPLATES, renderLetterPdf } from "./pdf/letter";
 
 /** The document if this user may read it (`document.read` in its enrolment's institution); null for any refusal. */
 export async function readDocument(user: AuthUser, id: string) {
@@ -38,25 +38,26 @@ export async function signedUrl(bucket: "photos" | "institution-assets", path: s
 }
 
 export async function letterPdf(snap: LetterSnapshot, templateVersion = LETTER_TEMPLATE) {
-  // a layout change keeps the old template for old versions (ADR-008); until one exists, refuse to guess
-  if (templateVersion !== LETTER_TEMPLATE) throw new Error(`No renderer for template ${templateVersion}`);
+  // a layout change keeps the old template for old versions (ADR-008); an unknown one is refused, never guessed
+  if (!LETTER_TEMPLATES.includes(templateVersion)) throw new Error(`No renderer for template ${templateVersion}`);
   const [letterhead, logo, photo] = await Promise.all([
     image("institution-assets", snap.institution.letterhead),
     image("institution-assets", snap.institution.logo),
     image("photos", snap.photo),
   ]);
-  return renderLetterPdf(snap, { letterhead, logo, photo });
+  return renderLetterPdf(snap, { letterhead, logo, photo }, templateVersion);
 }
 
 /** A sheet of cards (screen 9's Print ID cards / Print OT cards), each with its photo and the QR of its admission number. */
 export async function cardsPdf(cards: { snapshot: CardSnapshot; templateVersion: string }[], title: string) {
-  const unknown = cards.find((c) => c.templateVersion !== CARD_TEMPLATE);
+  const unknown = cards.find((c) => !CARD_TEMPLATES.includes(c.templateVersion));
   if (unknown) throw new Error(`No renderer for template ${unknown.templateVersion}`);
   const printed = await Promise.all(
-    cards.map(async ({ snapshot }) => ({
+    cards.map(async ({ snapshot, templateVersion }) => ({
       snap: snapshot,
       photo: await image("photos", snapshot.photo ?? null),
       qr: await qrPng(snapshot.qr),
+      template: templateVersion,
     })),
   );
   return renderCardsPdf(printed, title);

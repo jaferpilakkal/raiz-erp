@@ -18,6 +18,37 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### The PDFs in the brand: branch `claude/ui-pdfs`
+
+- **Asked**: the last step of the UI and design pass (journal "UI screen group 1"): the admission letter and the ID
+  and OT cards in the Raiz brand. Built ahead as `a5c4a8b` on `claude/ui-group-2-wip` (a backup, never a PR) and
+  verified there on top of group 6; applied here on `main` after #36 merged.
+- **Branch**: `claude/ui-pdfs` from `main` at `d1261f6` (#36); `a5c4a8b` cherry-picked cleanly.
+- **Change**:
+  - `lib/documents/pdf/brand.ts`: Poppins Regular and SemiBold registered from `lib/documents/pdf/fonts/` (SIL OFL,
+    `OFL.txt` beside them), the brand colours, the root mark (`app/icon.png`).
+  - Letter: Poppins, purple headings, a yellow-and-green rule, one page. Cards: the mark on a deep-purple band, the
+    same rule; the mark rather than the "Raiz Learning Centre" wordmark, because Raiz Global's cards must not print
+    another institution's name. Every printed field kept.
+  - ADR-008: `LETTER_TEMPLATE` is `letter-2` and `CARD_TEMPLATE` `card-2`; the renderers keep `letter-1` and
+    `card-1` (grey Helvetica) as a second theme so older versions print as issued; an unknown template is refused
+    before rendering (`lib/documents/read.ts`).
+  - `next.config.ts` `outputFileTracingIncludes`: the fonts and the mark go into `/api/documents/[id]` and
+    `/api/divisions/[id]/cards/[kind]` only.
+  - Previews: `LetterView` and `CardView` mirror the print (CardView no longer lets long values run under the band).
+  - Tests: `lib/documents/__tests__/{letter,cards}.test.ts` check Poppins vs Helvetica per template, one page for
+    `letter-2`, the mark, the refusal; `tests/int/{documents,cards}.test.ts` expect the current template constant.
+  - Docs: design-system "Documents (PDFs)", ADR-008's consequence, CLAUDE.md's map.
+- **Verified** (local stack, production build): typecheck, lint, unit 372, integration 210 of 210, e2e on a reset database still running at the first push;
+  the result follows; the build's nft traces (to check) carry `Poppins-*.ttf` and `app/icon.png` in exactly the two PDF routes. An
+  old `letter-1` still downloads in Helvetica, new letters and card sheets in Poppins (checked on the backup branch,
+  same code). Renders: `pr-assets`, folder `ui-pdf/` (`29-letter-pdf-letter-{1,2}.png`, `30-cards-pdf-card-{1,2}.png`,
+  fictional Aisha); the Letter tab and cards page after: `ui-pdf/16-letter-*`, `ui-pdf/19-cards-*`; before:
+  `ui-audit/`.
+- **Found on the way**: react-pdf reads no web CSS and Next's file tracing does not see files opened with
+  `readFileSync(join(process.cwd(), …))`, so the TTFs and the mark must be listed in `outputFileTracingIncludes`, or
+  production renders fail while local ones pass. Production PDFs are proved only by a real download after merge.
+
 ### UI screen group 6, masters: branch `claude/ui-group-6`
 
 - **Asked**: group 6, the last screen group (journal "UI screen group 1"): screens 10 and 11, the masters
@@ -39,6 +70,12 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   masters screens at 1280 and 375 px: none wider than the window (Staff access was 4 px too wide on a phone until the
   invite inputs could shrink), no text under 13 px, axe-core no violation (the audit's 12 px label at 4.35:1 and
   the three small targets are gone). Screenshots: `pr-assets`, folder `ui-g6/`; before: `ui-audit/`.
+
+- **PR**: [jaferpilakkal/raiz-erp#36](https://github.com/jaferpilakkal/raiz-erp/pull/36), opened 20 Nov 2026 on
+  `b7d4119`. **CI**: `check` and `e2e` green. **Review** (Codex) round 1: no findings.
+- **Approved** 20 Nov 2026 ("approved, proceed with the next in new session"; label `approved`). **Merged** by
+  Auto-merge on 20 Nov, 08:12 UTC, as `d1261f6`. On `main` after #35: CI green on `5d73b5c`, the production smoke
+  test passed. On `main` after #36: CI `check` and `e2e` green on `d1261f6`, the production smoke test passed.
 
 ### UI screen group 5, students: branch `claude/ui-group-5`
 

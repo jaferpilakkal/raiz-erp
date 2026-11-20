@@ -3,7 +3,7 @@
 /* eslint-disable jsx-a11y/alt-text -- react-pdf's <Image> is a PDF image, not an HTML img; it has no alt */
 import { Document, Image, Page, renderToBuffer, StyleSheet, Text, View } from "@react-pdf/renderer";
 import type { CardSnapshot } from "../cards";
-import { BRAND, MARK, POPPINS, POPPINS_BOLD } from "./brand";
+import { BRAND, markPng, POPPINS, POPPINS_BOLD } from "./brand";
 
 /** `template`: the layout the card was made with (ADR-008). */
 export type PrintedCard = { snap: CardSnapshot; photo: Buffer | null; qr: Buffer; template: string };
@@ -106,7 +106,7 @@ function Card({ c, at }: { c: PrintedCard; at: number }) {
   return (
     <View style={[s.card, place]}>
       <View style={s.top}>
-        {t.brand && <Image src={MARK} style={s.mark} />}
+        {t.brand && <Image src={markPng()} style={s.mark} />}
         <Text style={s.header}>{c.snap.header}</Text>
       </View>
       {t.brand && (

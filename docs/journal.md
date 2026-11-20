@@ -48,6 +48,10 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 - **Found on the way**: react-pdf reads no web CSS and Next's file tracing does not see files opened with
   `readFileSync(join(process.cwd(), …))`, so the TTFs and the mark must be listed in `outputFileTracingIncludes`, or
   production renders fail while local ones pass. Production PDFs are proved only by a real download after merge.
+- **PR**: [jaferpilakkal/raiz-erp#37](https://github.com/jaferpilakkal/raiz-erp/pull/37), opened 20 Nov 2026 on
+  `66b5a69`. **Review** (Codex) round 1, one finding (P1): `brand.ts` read the mark at import, and four staff pages
+  import it through `lib/documents/read.ts` (`signedUrl`) without rendering a PDF. Their build traces did carry
+  `app/icon.png`, so no page failed, but the read is now lazy (`markPng()`, on first render).
 
 ### UI screen group 6, masters: branch `claude/ui-group-6`
 

@@ -14,8 +14,10 @@ Font.register({
   ],
 });
 
-/** The green root mark, as PNG bytes. */
-export const MARK = readFileSync(join(process.cwd(), "app/icon.png"));
+let mark: Buffer | undefined;
+/** The green root mark, as PNG bytes. Read on first render, not on import: staff pages import this module (via
+ * `lib/documents/read.ts`) without ever rendering a PDF. */
+export const markPng = () => (mark ??= readFileSync(join(process.cwd(), "app/icon.png")));
 
 export const BRAND = {
   purple: "#6e4099",

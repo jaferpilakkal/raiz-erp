@@ -3,7 +3,8 @@ import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 import { z } from "zod";
 import { ActionForm } from "@/components/ActionForm";
-import { Field, inputClass } from "@/components/Field";
+import { Card, cardTable } from "@/components/Card";
+import { Field, fileClass, inputClass } from "@/components/Field";
 import { LinkPending } from "@/components/LinkPending";
 import { LockSection } from "@/components/LockSection";
 import { RecordSections, type Section } from "@/components/RecordSections";
@@ -18,17 +19,11 @@ import { academicYears, classChoices, enrolmentScope, studentRecord, studentsLis
 import { signedUrl } from "@/lib/documents/read";
 import { parseStudentFilters } from "@/lib/validators/students";
 import { statusChoices } from "@/lib/workflows/transitions";
-import { StatusBadge } from "@/components/StatusBadge";
+import { chip, StatusBadge } from "@/components/StatusBadge";
+import { Button, buttonVariants } from "@/components/ui/button";
 
-const sel = "rounded border border-input bg-white px-2 py-1";
-const TAG = {
-  g: "bg-green-100 text-green-900",
-  y: "bg-yellow-100 text-yellow-900",
-  k: "bg-neutral-200 text-neutral-900",
-};
-const tag = (tone: keyof typeof TAG, text: string) => (
-  <span className={`rounded px-2 py-0.5 text-xs ${TAG[tone]}`}>{text}</span>
-);
+const sel = "rounded-lg border px-3 py-1.5";
+const tag = (text: string) => <span className={chip("parent")}>{text}</span>;
 const enrolmentTag = (s: keyof typeof STATUS_LABEL) => <StatusBadge status={s} />;
 const studentTag = (s: keyof typeof STUDENT_STATUS_LABEL) => <StatusBadge status={s} />;
 const Box = ({
@@ -42,20 +37,24 @@ const Box = ({
   children: ReactNode;
   testId?: string;
 }) => (
-  <section className="min-w-0 rounded-xl border bg-card p-4" data-testid={testId}>
-    <h2 className="mb-3 flex flex-wrap justify-between gap-2 font-medium">
-      {title} {right && <span className="text-sm font-normal text-neutral-600">{right}</span>}
-    </h2>
+  <Card
+    testId={testId}
+    title={
+      <span className="flex flex-wrap justify-between gap-2">
+        {title} {right && <span className="text-sm font-normal text-muted-foreground">{right}</span>}
+      </span>
+    }
+  >
     {children}
-  </section>
+  </Card>
 );
 const Moves = ({ rows }: { rows: [string, string][] }) => (
-  <table className="w-full text-sm">
+  <table className={`${cardTable} [&_tr:hover]:bg-transparent`}>
     <tbody>
       {rows.map(([from, to]) => (
         <tr key={from} className="border-t first:border-t-0">
-          <td className="py-1 pr-2 text-neutral-600">{from}</td>
-          <td className="py-1">→ {to}</td>
+          <td className="py-2 whitespace-nowrap text-muted-foreground">{from}</td>
+          <td className="py-2">→ {to}</td>
         </tr>
       ))}
     </tbody>
@@ -102,10 +101,10 @@ export default async function StudentsPage({
   };
 
   return (
-    <section className="grid gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h1 className="text-xl font-semibold">Students &amp; status</h1>
-        <div className="flex flex-wrap gap-2 text-sm">
+    <section className="grid gap-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-2xl font-semibold sm:text-[1.625rem]">Students &amp; status</h1>
+        <div className="flex flex-wrap gap-2">
           <select name="year" form="student-filters" defaultValue={yearId} aria-label="Academic year" className={sel}>
             {years.map((y) => (
               <option key={y.id} value={y.id}>
@@ -115,14 +114,14 @@ export default async function StudentsPage({
           </select>
           <a
             href={`/api/students/export?${qs({})}`}
-            className="rounded-lg border border-input bg-card px-3 py-1.5 font-medium hover:bg-muted"
+            className={buttonVariants({ variant: "outline" })}
             data-testid="export"
           >
             Export
           </a>
         </div>
       </div>
-      <form id="student-filters" className="flex flex-wrap gap-2 text-sm" role="search">
+      <form id="student-filters" className="flex flex-wrap gap-2" role="search">
         {multi && (
           <select name="institution" defaultValue={f.institutionId ?? ""} aria-label="Institution" className={sel}>
             <option value="">Institution · all mine</option>
@@ -154,18 +153,16 @@ export default async function StudentsPage({
           defaultValue={f.q ?? ""}
           placeholder="Name or admission no."
           aria-label="Search"
-          className={`${sel} min-w-56`}
+          className={`${sel} min-w-0 flex-[1_1_14rem]`}
         />
-        <button className="rounded-lg border border-input bg-card px-3 py-1.5 font-medium hover:bg-muted">
-          Search
-        </button>
+        <Button variant="outline">Search</Button>
       </form>
 
       {/* min-w-0: a grid item grows to its table unless told it may shrink, so the table could not scroll (M7) */}
       <div className="relative min-w-0 overflow-x-auto rounded-xl border bg-card">
-        <table className="w-full text-sm" data-testid="students">
+        <table className="w-full text-sm [&_td]:px-2.5 [&_th]:px-2.5" data-testid="students">
           <thead>
-            <tr className="text-left text-neutral-600">
+            <tr>
               <th>Adm. no.</th>
               <th>Student</th>
               {multi && <th>Institution</th>}
@@ -181,17 +178,21 @@ export default async function StudentsPage({
           </thead>
           <tbody>
             {rows.map((r) => (
-              <tr key={r.id} className="border-t" aria-current={r.id === opened?.enrolment.id ? "true" : undefined}>
+              <tr
+                key={r.id}
+                className="border-t aria-[current=true]:bg-status-office-soft/60"
+                aria-current={r.id === opened?.enrolment.id ? "true" : undefined}
+              >
                 <td className="whitespace-nowrap">{r.admissionNo}</td>
                 <td className="font-medium">{r.studentName}</td>
                 {multi && <td>{r.institutionName}</td>}
                 <td>
-                  {r.gradeName} · {r.divisionName ?? tag("y", "none")}
+                  {r.gradeName} · {r.divisionName ?? tag("none")}
                 </td>
                 <td>{r.admissionType === "new" ? "New" : r.admissionType === "re_registration" ? "Re-reg" : "—"}</td>
-                <td className="text-right tabular-nums">
+                <td className="text-right">
                   {r.fee === null ? "—" : r.fee.toLocaleString("en-US")}
-                  {r.feeHint && <span className="block text-xs text-neutral-500">{r.feeHint}</span>}
+                  {r.feeHint && <span className="block text-xs text-muted-foreground">{r.feeHint}</span>}
                 </td>
                 <td>{enrolmentTag(r.enrolmentStatus)}</td>
                 <td>{studentTag(r.studentStatus)}</td>
@@ -199,7 +200,7 @@ export default async function StudentsPage({
                   <Link
                     prefetch={false}
                     href={`/students?${qs({ open: r.id })}#student`}
-                    className="rounded-lg border border-input bg-card px-2.5 py-1 font-medium hover:bg-muted"
+                    className={buttonVariants({ variant: "outline", size: "sm" })}
                     aria-label={`Open ${r.studentName}`}
                   >
                     Open
@@ -210,7 +211,7 @@ export default async function StudentsPage({
             ))}
             {!rows.length && (
               <tr>
-                <td colSpan={9} className="p-2 text-neutral-600">
+                <td colSpan={9} className="py-8 text-center text-muted-foreground">
                   No students match.
                 </td>
               </tr>
@@ -218,7 +219,7 @@ export default async function StudentsPage({
           </tbody>
         </table>
         {rows.length === LIST_CAP && (
-          <p className="mt-2 text-xs text-neutral-600">
+          <p className="border-t px-4 py-3 text-xs text-muted-foreground">
             Showing the first {LIST_CAP}. Narrow the filters, or Export for every row.
           </p>
         )}
@@ -249,17 +250,17 @@ async function Opened({
   const save = (section: Section) => saveRecordAction.bind(null, id, section);
   const who = `${o.record.studentName} · AY ${o.yearLabel}`;
   return (
-    <div id="student" className="grid gap-4" data-testid="opened">
-      <div className="grid gap-4 md:grid-cols-2">
+    <div id="student" className="grid scroll-mt-4 gap-5" data-testid="opened">
+      <div className="grid gap-5 md:grid-cols-2">
         {canChange && (
           <Box title="Change status" right={who} testId="change-status">
             {choices.length ? (
               <ActionForm action={changeStatusAction} submit="Update status" primary>
                 <input type="hidden" name="id" value={id} />
                 <input type="hidden" name="version" value={o.enrolment.version} />
-                <div className="grid w-full gap-3">
+                <div className="grid w-full gap-4">
                   <Field label="Current">
-                    <span className="py-1">{STATUS_LABEL[o.enrolment.status]}</span>
+                    <span className="py-1 font-normal">{STATUS_LABEL[o.enrolment.status]}</span>
                   </Field>
                   <Field label="New status">
                     <select name="status" className={inputClass}>
@@ -281,13 +282,13 @@ async function Opened({
             ) : (
               <p className="text-sm">{STATUS_LABEL[o.enrolment.status]}: no further status change for this year.</p>
             )}
-            <p className="mt-2 text-xs text-neutral-500">
+            <p className="mt-4 text-xs text-muted-foreground">
               Status changes are a normal action (the client&apos;s &ldquo;update student status&rdquo;), so they
               aren&apos;t behind the switch.
             </p>
           </Box>
         )}
-        <div className="grid content-start gap-4">
+        <div className="grid content-start gap-5">
           <Box title="Enrolment status" right="per year">
             <Moves
               rows={[
@@ -305,7 +306,7 @@ async function Opened({
                 ["Withdrawn", "Active (rejoins)"],
               ]}
             />
-            <p className="mt-2 text-xs text-neutral-500">
+            <p className="mt-3 text-xs text-muted-foreground">
               <b>Active</b> is what the sibling check looks for: an elder sibling must be an active student for the 10%
               to apply.
             </p>
@@ -313,9 +314,9 @@ async function Opened({
         </div>
       </div>
 
-      <h2 className="text-lg font-semibold" data-testid="record-title">
+      <h2 className="mt-2 text-xl font-semibold" data-testid="record-title">
         {o.record.studentName}{" "}
-        <span className="text-sm font-normal text-neutral-600">
+        <span className="text-sm font-normal text-muted-foreground">
           {o.student.admissionNo} · {o.institutionName} · {o.klass} · {enrolmentTag(o.enrolment.status)}{" "}
           {studentTag(o.student.status)}
         </span>
@@ -326,14 +327,14 @@ async function Opened({
         view={
           photo ? (
             // eslint-disable-next-line @next/next/no-img-element -- a 5-minute signed URL; next/image would cache it
-            <img src={photo} alt={`Photo of ${o.record.studentName}`} className="h-32 w-auto rounded border" />
+            <img src={photo} alt={`Photo of ${o.record.studentName}`} className="h-32 w-auto rounded-lg border" />
           ) : (
-            <p className="text-sm">{tag("y", "Photo pending")}</p>
+            <p className="text-sm">{tag("Photo pending")}</p>
           )
         }
         fields={
           <Field label="Photo (JPEG, PNG or WebP, up to 2 MB)">
-            <input type="file" name="photo" accept="image/jpeg,image/png,image/webp" required className={inputClass} />
+            <input type="file" name="photo" accept="image/jpeg,image/png,image/webp" required className={fileClass} />
           </Field>
         }
       />

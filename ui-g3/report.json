@@ -1,0 +1,72 @@
+{
+  "13-review-submitted-desktop": {
+    "width": 1280,
+    "minFont": 13,
+    "violations": []
+  },
+  "13b-review-confirmed-desktop": {
+    "width": 1280,
+    "minFont": 13,
+    "violations": []
+  },
+  "14-review-rejected-desktop": {
+    "width": 1280,
+    "minFont": 13,
+    "violations": []
+  },
+  "15-fees-desktop": {
+    "width": 1280,
+    "minFont": 13,
+    "violations": []
+  },
+  "15b-fees-approved-desktop": {
+    "width": 1280,
+    "minFont": 13,
+    "violations": []
+  },
+  "16-letter-desktop": {
+    "width": 1280,
+    "minFont": 10,
+    "violations": []
+  },
+  "17-activity-desktop": {
+    "width": 1280,
+    "minFont": 13,
+    "violations": []
+  },
+  "13-review-submitted-mobile": {
+    "width": 375,
+    "minFont": 13,
+    "violations": []
+  },
+  "13b-review-confirmed-mobile": {
+    "width": 375,
+    "minFont": 13,
+    "violations": []
+  },
+  "14-review-rejected-mobile": {
+    "width": 375,
+    "minFont": 13,
+    "violations": []
+  },
+  "15-fees-mobile": {
+    "width": 375,
+    "minFont": 13,
+    "violations": []
+  },
+  "15b-fees-approved-mobile": {
+    "width": 375,
+    "minFont": 13,
+    "violations": []
+  },
+  "16-letter-mobile": {
+    "width": 375,
+    "minFont": 10,
+    "violations": []
+  },
+  "17-activity-mobile": {
+    "width": 375,
+    "minFont": 13,
+    "violations": []
+  }
+}

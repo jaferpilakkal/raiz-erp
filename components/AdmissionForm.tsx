@@ -1,10 +1,11 @@
 "use client";
 
 import { createContext, useActionState, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { Button } from "@/components/ui/button";
 import type { SubmitState } from "@/lib/actions/applications";
 import type { AdmissionOptions } from "@/lib/db/admission-options";
 
-const control = "w-full rounded border border-input bg-white px-3 py-2 text-base";
+const control = "w-full rounded-lg border bg-card px-3 py-2.5 text-base aria-invalid:border-destructive";
 
 const Errors = createContext<Record<string, string>>({});
 const SPAN = { 2: "sm:col-span-2", 3: "sm:col-span-3", 4: "sm:col-span-4", 6: "sm:col-span-6" };
@@ -27,10 +28,10 @@ function F({
   return (
     <label className={`flex flex-col gap-1 text-sm ${SPAN[span]}`}>
       <span className="font-medium">
-        {label} {hint && <span className="font-normal text-neutral-600">{hint}</span>}
+        {label} {hint && <span className="font-normal text-muted-foreground">{hint}</span>}
       </span>
       {children}
-      {error && <span className="text-red-700">{error}</span>}
+      {error && <span className="text-destructive">{error}</span>}
     </label>
   );
 }
@@ -42,15 +43,16 @@ function G({ name, label, children }: { name: string; label: string; children: R
     <fieldset className="flex min-w-0 flex-col gap-1 text-sm sm:col-span-3">
       <legend className="mb-1 font-medium">{label}</legend>
       {children}
-      {error && <span className="text-red-700">{error}</span>}
+      {error && <span className="text-destructive">{error}</span>}
     </fieldset>
   );
 }
 
 function Box({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <fieldset className="grid gap-4 rounded-xl border bg-card p-5 sm:grid-cols-6 sm:p-6">
-      <legend className="flex items-center gap-2 px-2 text-base font-semibold text-brand-deep">
+    <fieldset className="grid gap-4 rounded-xl border bg-card p-4 sm:grid-cols-6 sm:p-6">
+      {/* floated, so the title sits inside the card as its first row rather than on its edge */}
+      <legend className="float-left flex w-full items-center gap-2.5 text-lg font-semibold text-brand-deep sm:col-span-6">
         <span aria-hidden="true" className="size-2.5 rounded-sm bg-brand-green" />
         {title}
       </legend>
@@ -98,9 +100,9 @@ export function AdmissionForm({
     <input name={name} defaultValue={v[name] ?? ""} aria-invalid={bad(name)} className={control} {...props} />
   );
   const yesNo = (name: string, value: string, set: (s: string) => void) => (
-    <div className="flex gap-6 py-2">
+    <div className="flex gap-8">
       {(["no", "yes"] as const).map((o) => (
-        <label key={o} className="flex items-center gap-2 text-base">
+        <label key={o} className="flex min-h-10 items-center gap-3 text-base">
           <input type="radio" name={name} value={o} checked={value === o} onChange={() => set(o)} className="size-5" />
           {o === "yes" ? "Yes" : "No"}
         </label>
@@ -117,7 +119,7 @@ export function AdmissionForm({
             tabIndex={-1}
             role="alert"
             data-testid="form-error"
-            className="rounded border border-red-300 bg-red-50 p-3 text-sm text-red-800"
+            className="rounded-lg border border-destructive/30 bg-status-closed-soft px-4 py-3 text-sm text-status-closed"
           >
             {state.message}
           </p>
@@ -182,8 +184,8 @@ export function AdmissionForm({
             </select>
           </F>
           <G name="admissionType" label="Admission type">
-            <div className="flex flex-col gap-2 py-1 text-base">
-              <label className="flex items-center gap-2">
+            <div className="flex flex-col text-base">
+              <label className="flex items-start gap-3 py-2">
                 <input
                   type="radio"
                   name="admissionType"
@@ -191,18 +193,18 @@ export function AdmissionForm({
                   required
                   checked={type === "new"}
                   onChange={() => setType("new")}
-                  className="size-5"
+                  className="mt-0.5 size-5"
                 />
                 New admission
               </label>
-              <label className="flex items-center gap-2">
+              <label className="flex items-start gap-3 py-2">
                 <input
                   type="radio"
                   name="admissionType"
                   value="re_registration"
                   checked={type === "re_registration"}
                   onChange={() => setType("re_registration")}
-                  className="size-5"
+                  className="mt-0.5 size-5"
                 />
                 Re-registration (already studying at Raiz)
               </label>
@@ -224,7 +226,7 @@ export function AdmissionForm({
               {text("siblingClaimText", { required: true })}
             </F>
           )}
-          <p className="text-sm text-neutral-600 sm:col-span-6">
+          <p className="text-sm text-muted-foreground sm:col-span-6">
             Fees are calculated by the admission office and confirmed on approval.
           </p>
         </Box>
@@ -278,12 +280,12 @@ export function AdmissionForm({
               placeholder="+971 50 000 0000"
               className={control}
             />
-            <label className="flex items-center gap-2 py-1">
+            <label className="flex items-center gap-2.5 py-1.5">
               <input type="checkbox" name="whatsappSame" defaultChecked={v.whatsappSame === "on"} className="size-5" />{" "}
               Same as mobile
             </label>
             {err.whatsapp && (
-              <span id="whatsapp-error" className="text-red-700">
+              <span id="whatsapp-error" className="text-destructive">
                 {err.whatsapp}
               </span>
             )}
@@ -294,7 +296,7 @@ export function AdmissionForm({
               type="file"
               accept="image/jpeg,image/png,image/webp"
               aria-invalid={bad("photo")}
-              className="text-base"
+              className="text-base text-muted-foreground file:mr-3 file:min-h-10 file:cursor-pointer file:rounded-lg file:border file:border-input file:bg-card file:px-4 file:font-medium file:text-foreground hover:file:border-primary hover:file:text-primary"
             />
           </F>
         </Box>
@@ -371,19 +373,16 @@ export function AdmissionForm({
               {text("pickupPoint")}
             </F>
           )}
-          <p className="text-sm text-neutral-600 sm:col-span-6">
+          <p className="text-sm text-muted-foreground sm:col-span-6">
             Transport is optional. If chosen, its fee is added to the fee particulars and the admission officer
             finalises it.
           </p>
         </Box>
 
         <div>
-          <button
-            disabled={pending}
-            className="w-full rounded bg-primary px-5 py-3 text-base font-medium text-white disabled:opacity-50 sm:w-auto"
-          >
+          <Button size="lg" pending={pending} className="w-full sm:w-auto">
             {pending ? "Submitting…" : submitLabel}
-          </button>
+          </Button>
         </div>
       </form>
     </Errors.Provider>

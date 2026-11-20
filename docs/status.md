@@ -1,6 +1,6 @@
 # Status
 
-_Last updated: 19 Nov 2026 (click latency, ADR-020, #28; smoke trigger #27; the test data wipe script). Keep this file short; it is read at the start of every session._
+_Last updated: 20 Nov 2026 (screen group 1 built and verified on `claude/ui-screen-groups-aba013`, a cloud session). Keep this file short; it is read at the start of every session._
 
 ## Phase
 Phase 1 (Admission Portal). **M0–M8, M9a, M9b part A and the remote-work setup (#7) merged; M9b part B (go-live) and a UI and design pass before UAT in progress.**
@@ -112,11 +112,14 @@ Phase 1 (Admission Portal). **M0–M8, M9a, M9b part A and the remote-work setup
   [jaferpilakkal/raiz-erp#21](https://github.com/jaferpilakkal/raiz-erp/pull/21) (`7157c47`); CI on `main` green.
   Details in the journal.
 
+- **Click latency** (19 Nov 2026, ADR-020, a cloud session): functions pinned to `bom1` (Mumbai, beside Supabase),
+  one Auth check per request, a loading bar on links and spinners on buttons, no staff-link prefetches. Merged as
+  [jaferpilakkal/raiz-erp#28](https://github.com/jaferpilakkal/raiz-erp/pull/28) (`2c29cd9`); the live site answers
+  from `bom1`. **Test data wipe script** (`scripts/ops/wipe-test-data.ts`, runbook B9, B11): merged as
+  [jaferpilakkal/raiz-erp#29](https://github.com/jaferpilakkal/raiz-erp/pull/29) (`881e76c`); CI on `main` green.
+  Not run on production: only at B9 and B11, with the owner's OK at the time.
+
 ## In progress
-- **Click latency** (branch `claude/nifty-dirac-u0xr61`, ADR-020, journal "Click latency"): functions pinned to `bom1`
-  (Mumbai, beside Supabase; they ran in Washington, about 190 ms per round trip, 2–7.6 s per click), one Auth check per
-  request, a loading bar on links and spinners on buttons, no staff-link prefetches. Approved by the owner ("merge and
-  deploy"); merges when CI and Codex are green. After it deploys, check `x-vercel-id` on the live site reads `bom1`.
 - **UI and design before UAT** (owner, 18 Nov 2026: the UI is greyscale, unbranded, small-type and sparse; make it
   production-ready across the ERP before the full UAT in `docs/runbooks/uat.md`). The outline: brand inputs from
   Raiz → **audit** → one direction → tokens, components and `docs/design-system.md` → app shell → screen groups
@@ -136,7 +139,10 @@ Phase 1 (Admission Portal). **M0–M8, M9a, M9b part A and the remote-work setup
   `app/globals.css` (Raiz colours, Poppins, the font bug fixed, 13 px floor, input and focus base styles, the phone
   overflow fixed), the purple sidebar (`StaffNav`), the sign-in frame (`AuthShell`), the parent pages' brand bar,
   `StatusBadge`, the drawn lock. Measured after: Poppins on all 23 screens, none wider than a 375 px phone, no axe
-  violation. Next: the screen groups (tables, buttons and spacing screen by screen), then the PDFs.
+  violation. **Screen groups** (20 Nov, a cloud session): one PR per group. Group 1 (parent form and sign-in) is
+  built and verified on `claude/ui-screen-groups-aba013` (the house `Button` with a `pending` spinner; the form's
+  controls, sections and errors); its PR is next, then group 2 from the updated `main`. Journal "UI screen group 1".
+  Then the PDFs.
   To ask Raiz (not blocking): the brochures say Buds is KG-1 and KG-2 and Junior Scholar Grade 1–8, the app has PRE-KG
   and Grade 9 too; no material mentions "Raiz Global".
 - **M9b Go-live, part B** (`docs/runbooks/go-live.md`): part A (PR #14), the `--yes` fix (PR #15), the key rename
@@ -146,19 +152,17 @@ Phase 1 (Admission Portal). **M0–M8, M9a, M9b part A and the remote-work setup
   only, which the app cannot use (no profile; the login now says so). Decided: only the super admin is made by
   `create-staff` (a helper in the owner's Terminal tab); the super admin creates everyone else (invites need SMTP,
   B2). **Test data entered on production is wiped before go-live** (a reviewed script, the owner's OK at the time:
-  `scripts/ops/wipe-test-data.ts`, branch `claude/test-data-wipe`; runbook B9). Next: B2 (Auth settings, then Workspace SMTP when the
+  `scripts/ops/wipe-test-data.ts`, merged #29; runbook B9, B11). Next: B2 (Auth settings, then Workspace SMTP when the
   client has it), B5 (the client's domain; today's address works), B6 Sentry, B7 backups, B8 masters entered (licence,
   address, logo, letterhead).
 
 ## Next
-1. The owner's answers are merged (#25, #26) and their two migrations are on production (19 Nov). The owner sets
-   each institution's own admission-number format on screen 10. The smoke test now starts on every production deploy (#27,
-   merged; first automatic run passed). The test data wipe script: branch `claude/test-data-wipe` (run only at B9 and
-   B11, with the owner's OK at the time).
-2. UI and design: the screen groups (parent form and sign-in, dashboard and submissions, review and fees, divisions
-   and cards, students, masters), then the PDFs.
-3. M9b part B (B1–B12) with the owner; UAT after the redesign.
-4. Fee collection (the next portal), after go-live.
+1. UI and design, the screen groups in order, one PR each: (1) parent form and sign-in, on
+   `claude/ui-screen-groups-aba013`; (2) dashboard and submissions; (3) review and fees; (4) divisions and cards;
+   (5) students; (6) masters. Then the PDFs (letter and cards in Poppins, purple and green, the logo).
+2. M9b part B (B1–B12) with the owner; UAT after the redesign. The owner sets each institution's admission-number
+   format on screen 10. The wipe script runs only at B9 and B11, with the owner's OK at the time.
+3. Fee collection (the next portal), after go-live.
 
 ## Decisions pending from the user
 1. **Google Workspace for SMTP** (client): B2 and the super admin's invites wait on it. Production plans are decided

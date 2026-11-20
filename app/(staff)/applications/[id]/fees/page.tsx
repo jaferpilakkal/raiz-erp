@@ -228,7 +228,7 @@ export default async function FeesPage({ params }: { params: Promise<{ id: strin
                         inputMode="numeric"
                         required
                         aria-label={`${l.label} amount`}
-                        className={`${inputClass} w-28 text-right`}
+                        className={`${inputClass} w-28! text-right`}
                       />
                       {l.kind === "tuition" ? (
                         <span className="w-10" />

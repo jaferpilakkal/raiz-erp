@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { Field, inputClass } from "@/components/Field";
 import { LockSection } from "@/components/LockSection";
+import { chip } from "@/components/StatusBadge";
 import type { ActionResult } from "@/lib/actions/auth";
 import { today } from "@/lib/db/applications";
 import type { Parent, RecordData } from "@/lib/db/students";
@@ -8,8 +9,7 @@ import type { Section } from "@/lib/validators/review";
 import { formatDate } from "@/lib/format";
 
 /** A small chip: green for a good answer, red for one to act on (docs/design-system.md → Status). */
-export const tag = (ok: boolean) =>
-  `rounded-md px-2 py-0.5 text-xs font-medium whitespace-nowrap ${ok ? "bg-status-ok-soft text-status-ok" : "bg-status-closed-soft text-status-closed"}`;
+export const tag = (ok: boolean) => chip(ok ? "ok" : "closed");
 
 const empty = (v: ReactNode) => v === null || v === undefined || v === "";
 

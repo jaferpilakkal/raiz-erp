@@ -18,6 +18,28 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### UI screen group 4, divisions and cards: branch `claude/ui-group-4`
+
+- **Asked**: group 4 of the screen groups (journal "UI screen group 1"): screen 8 (Divisions), screen 9 (ID and OT
+  cards), the printed class list. Built ahead as `3df0a67` on `claude/ui-group-2-wip`; applied here on `main` after
+  #32 merged.
+- **Branch**: `claude/ui-group-4` from `main` at `affa210` (#32).
+- **Change**:
+  - Divisions: the title at 26 px beside the pickers and an outline Show; the year as a pill; "+ New division" as a
+    purple summary that opens a ruled form; the divisions, queue and roll as `Card`s with `cardTable`; the open
+    division's row tinted; Open, Print class list and Print cards as outline buttons; "Not assigned", "Photo pending"
+    and "Generated" as chips; "⚙ On Allocate" as the dashed purple note; empty lists centred and muted; the division
+    record's values as in the other records; the roll's names as purple links.
+  - Cards page: the title and context line; the two previews and the counts as `Card`s; Print ID cards (purple) and
+    Print OT cards (outline). The card previews themselves change with the PDF step.
+  - Class list (print): the institution in deep purple, a purple rule under the header.
+  - `chip(tone)` in `components/StatusBadge.tsx`: a small chip in a status colour for facts that are not statuses
+    (checks, counts, "Not assigned"); `RecordSections`' `tag` uses it.
+- **Verified** (local stack, production build): typecheck, lint, unit 368; e2e 37 of 37 on a reset database.
+  Divisions (a division open, with its queue and roll), Cards and the class list at 1280 and 375 px: none wider than
+  the window, no text under 13 px outside the card previews (they mimic print), axe-core no violation. Screenshots:
+  `pr-assets`, folder `ui-g4/`; before: `ui-audit/`.
+
 ### UI screen group 3, review and fees: branch `claude/ui-group-3`
 
 - **Asked**: group 3 of the screen groups (journal "UI screen group 1"): screen 5 (Details), screen 6 (Fees), the
@@ -45,6 +67,11 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   approved), Letter and Activity log at 1280 and 375 px: none wider than the window, no text under 13 px outside the
   letter preview (it mimics print, 10–11 px), axe-core no violation at either width. Screenshots: `pr-assets`,
   folder `ui-g3/`; before: `ui-audit/`.
+
+- **PR**: [jaferpilakkal/raiz-erp#32](https://github.com/jaferpilakkal/raiz-erp/pull/32), opened 20 Nov 2026 on
+  `f243fbe`. **CI**: `check` and `e2e` green. **Review** (Codex) round 1: no findings.
+- **Approved** 20 Nov 2026 ("approved"; label `approved`). **Merged** by Auto-merge on 20 Nov, 07:18 UTC, as
+  `affa210`. On `main` after #31: CI green on `7b773a0`, the production smoke test passed.
 
 ### UI screen group 2, dashboard and submissions: branch `claude/ui-group-2`
 

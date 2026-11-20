@@ -18,7 +18,7 @@ import {
 } from "@/lib/db/schema";
 import { refreshDocuments } from "@/lib/documents/refresh";
 import type { Role } from "@/lib/authz";
-import { splitFees, type LetterSnapshot } from "@/lib/documents/letter";
+import { LETTER_TEMPLATE, splitFees, type LetterSnapshot } from "@/lib/documents/letter";
 import { letterFileName, letterPdf, readDocument } from "@/lib/documents/read";
 import { feesInput } from "@/lib/validators/fees";
 import { approveApplication } from "@/lib/workflows/approve";
@@ -143,7 +143,7 @@ describe("approval writes letter v1 in the same transaction (roadmap M6)", () =>
 
     const [v1, ...more] = await letters(id);
     expect(more).toEqual([]);
-    expect(v1).toMatchObject({ version: 1, reason: "approval", template: "letter-1" });
+    expect(v1).toMatchObject({ version: 1, reason: "approval", template: LETTER_TEMPLATE });
     expect(snap(v1).fees).toEqual(shown);
     expect(snap(v1).fees).toEqual((await view(id)).result!.letter);
     // the wireframe's two discount lines, one per discount given

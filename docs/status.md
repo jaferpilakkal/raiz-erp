@@ -1,6 +1,6 @@
 # Status
 
-_Last updated: 20 Nov 2026 (#35, screen group 5, merged; group 6 on `claude/ui-group-6`). Keep this file short; it is read at the start of every session._
+_Last updated: 20 Nov 2026 (all six screen groups merged, #36 last; the PDFs on `claude/ui-pdfs`). Keep this file short; it is read at the start of every session._
 
 ## Phase
 Phase 1 (Admission Portal). **M0–M8, M9a, M9b part A and the remote-work setup (#7) merged; M9b part B (go-live) and a UI and design pass before UAT in progress.**
@@ -145,10 +145,10 @@ Phase 1 (Admission Portal). **M0–M8, M9a, M9b part A and the remote-work setup
   (review and fees) as [jaferpilakkal/raiz-erp#32](https://github.com/jaferpilakkal/raiz-erp/pull/32) (`affa210`);
   group 4 (divisions and cards) as [jaferpilakkal/raiz-erp#33](https://github.com/jaferpilakkal/raiz-erp/pull/33)
   (`a0618e1`); group 5 (students) as [jaferpilakkal/raiz-erp#35](https://github.com/jaferpilakkal/raiz-erp/pull/35)
-  (`5d73b5c`). Group 6 (masters) on `claude/ui-group-6`, its PR next. Then the PDFs, built ahead and verified on top
-  of group 6 (e2e 37 of 37, integration 210): `a5c4a8b` on `claude/ui-group-2-wip` (a backup, never a PR; letter-2
-  and card-2, old versions print as letter-1 and card-1, ADR-008). After the merge: cut the branch from `main`
-  (`pnpm branch`), cherry-pick, add the journal entry with group 6's post-merge facts, verify, open the PR.
+  (`5d73b5c`); group 6 (masters) as [jaferpilakkal/raiz-erp#36](https://github.com/jaferpilakkal/raiz-erp/pull/36)
+  (`d1261f6`). **The PDFs**, the last step, on `claude/ui-pdfs` (from `a5c4a8b`, built ahead): the letter and the
+  cards in Poppins, purple and green, the root mark on the cards; templates `letter-2` and `card-2`, old versions
+  print as `letter-1` and `card-1` (ADR-008). Its PR is open; after its merge the design pass is done.
   To ask Raiz (not blocking): the brochures say Buds is KG-1 and KG-2 and Junior Scholar Grade 1–8, the app has PRE-KG
   and Grade 9 too; no material mentions "Raiz Global".
 - **M9b Go-live, part B** (`docs/runbooks/go-live.md`): part A (PR #14), the `--yes` fix (PR #15), the key rename
@@ -163,9 +163,8 @@ Phase 1 (Admission Portal). **M0–M8, M9a, M9b part A and the remote-work setup
   address, logo, letterhead).
 
 ## Next
-1. UI and design, the screen groups in order, one PR each: (1) parent form and sign-in, on
-   `claude/ui-screen-groups-aba013`; (2) dashboard and submissions; (3) review and fees; (4) divisions and cards;
-   (5) students; (6) masters. Then the PDFs (letter and cards in Poppins, purple and green, the logo).
+1. The PDFs PR (`claude/ui-pdfs`): Codex, CI, the owner's approval; then a real download of one new letter and one
+   card sheet from production (needs a staff login). With it the UI and design pass is done.
 2. M9b part B (B1–B12) with the owner; UAT after the redesign. The owner sets each institution's admission-number
    format on screen 10. The wipe script runs only at B9 and B11, with the owner's OK at the time.
 3. Fee collection (the next portal), after go-live.

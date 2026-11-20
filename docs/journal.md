@@ -39,8 +39,8 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   - Tests: `lib/documents/__tests__/{letter,cards}.test.ts` check Poppins vs Helvetica per template, one page for
     `letter-2`, the mark, the refusal; `tests/int/{documents,cards}.test.ts` expect the current template constant.
   - Docs: design-system "Documents (PDFs)", ADR-008's consequence, CLAUDE.md's map.
-- **Verified** (local stack, production build): typecheck, lint, unit 372, integration 210 of 210, e2e on a reset database still running at the first push;
-  the result follows; the build's nft traces (to check) carry `Poppins-*.ttf` and `app/icon.png` in exactly the two PDF routes. An
+- **Verified** (local stack, production build): typecheck, lint, unit 372, integration 210 of 210, e2e 37 of 37 on a
+  reset database; the build's nft traces carry `Poppins-*.ttf` and `app/icon.png` in exactly the two PDF routes. An
   old `letter-1` still downloads in Helvetica, new letters and card sheets in Poppins (checked on the backup branch,
   same code). Renders: `pr-assets`, folder `ui-pdf/` (`29-letter-pdf-letter-{1,2}.png`, `30-cards-pdf-card-{1,2}.png`,
   fictional Aisha); the Letter tab and cards page after: `ui-pdf/16-letter-*`, `ui-pdf/19-cards-*`; before:

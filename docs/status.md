@@ -1,6 +1,6 @@
 # Status
 
-_Last updated: 20 Nov 2026 (screen group 1 built and verified on `claude/ui-screen-groups-aba013`, a cloud session). Keep this file short; it is read at the start of every session._
+_Last updated: 20 Nov 2026 (#30 open and green; groups 2–6 and the PDFs ready on `claude/ui-group-2-wip`). Keep this file short; it is read at the start of every session._
 
 ## Phase
 Phase 1 (Admission Portal). **M0–M8, M9a, M9b part A and the remote-work setup (#7) merged; M9b part B (go-live) and a UI and design pass before UAT in progress.**
@@ -140,9 +140,13 @@ Phase 1 (Admission Portal). **M0–M8, M9a, M9b part A and the remote-work setup
   overflow fixed), the purple sidebar (`StaffNav`), the sign-in frame (`AuthShell`), the parent pages' brand bar,
   `StatusBadge`, the drawn lock. Measured after: Poppins on all 23 screens, none wider than a 375 px phone, no axe
   violation. **Screen groups** (20 Nov, a cloud session): one PR per group. Group 1 (parent form and sign-in) is
-  built and verified on `claude/ui-screen-groups-aba013` (the house `Button` with a `pending` spinner; the form's
-  controls, sections and errors); its PR is next, then group 2 from the updated `main`. Journal "UI screen group 1".
-  Then the PDFs.
+  [jaferpilakkal/raiz-erp#30](https://github.com/jaferpilakkal/raiz-erp/pull/30) on `claude/ui-screen-groups-aba013`:
+  CI `check` and `e2e` green, Codex clean on `8e545fd`; waiting for the owner's "Approve #30". Groups 2–6 and the
+  PDFs are built and checked ahead, as WIP commits on `claude/ui-group-2-wip` (a backup, never a PR): `51c90a1`
+  group 2; `f53c7f6`, `4e8d039`, `9caff48` group 3; `3df0a67` group 4; `9e5e4de` group 5; `442d728` group 6;
+  `a5c4a8b` PDFs (letter-2 and card-2; old versions print as letter-1 and card-1, ADR-008). After each merge: cut the
+  next group's branch from `main`, cherry-pick its commits, add the journal entry and the post-merge facts, verify,
+  open the PR.
   To ask Raiz (not blocking): the brochures say Buds is KG-1 and KG-2 and Junior Scholar Grade 1–8, the app has PRE-KG
   and Grade 9 too; no material mentions "Raiz Global".
 - **M9b Go-live, part B** (`docs/runbooks/go-live.md`): part A (PR #14), the `--yes` fix (PR #15), the key rename

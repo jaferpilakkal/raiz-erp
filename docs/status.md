@@ -1,6 +1,6 @@
 # Status
 
-_Last updated: 20 Nov 2026 (screen group 1 built and verified on `claude/ui-screen-groups-aba013`, a cloud session). Keep this file short; it is read at the start of every session._
+_Last updated: 20 Nov 2026 (#30, screen group 1, merged; group 2 on `claude/ui-group-2`). Keep this file short; it is read at the start of every session._
 
 ## Phase
 Phase 1 (Admission Portal). **M0–M8, M9a, M9b part A and the remote-work setup (#7) merged; M9b part B (go-live) and a UI and design pass before UAT in progress.**
@@ -139,10 +139,13 @@ Phase 1 (Admission Portal). **M0–M8, M9a, M9b part A and the remote-work setup
   `app/globals.css` (Raiz colours, Poppins, the font bug fixed, 13 px floor, input and focus base styles, the phone
   overflow fixed), the purple sidebar (`StaffNav`), the sign-in frame (`AuthShell`), the parent pages' brand bar,
   `StatusBadge`, the drawn lock. Measured after: Poppins on all 23 screens, none wider than a 375 px phone, no axe
-  violation. **Screen groups** (20 Nov, a cloud session): one PR per group. Group 1 (parent form and sign-in) is
-  built and verified on `claude/ui-screen-groups-aba013` (the house `Button` with a `pending` spinner; the form's
-  controls, sections and errors); its PR is next, then group 2 from the updated `main`. Journal "UI screen group 1".
-  Then the PDFs.
+  violation. **Screen groups** (20 Nov, a cloud session): one PR per group. Group 1 (parent form and sign-in)
+  merged as [jaferpilakkal/raiz-erp#30](https://github.com/jaferpilakkal/raiz-erp/pull/30) (`f8d944b`). Group 2
+  (dashboard and submissions) on `claude/ui-group-2`, its PR next. Groups 3–6 and the PDFs are built and checked
+  ahead as WIP commits on `claude/ui-group-2-wip` (a backup, never a PR): `f53c7f6`, `4e8d039`, `9caff48` group 3;
+  `3df0a67` group 4; `9e5e4de` group 5; `442d728` group 6; `a5c4a8b` PDFs (letter-2 and card-2; old versions print
+  as letter-1 and card-1, ADR-008). After each merge: cut the next branch from `main` (`pnpm branch`), cherry-pick
+  its commits, add its journal entry with the previous PR's post-merge facts, verify, open the PR.
   To ask Raiz (not blocking): the brochures say Buds is KG-1 and KG-2 and Junior Scholar Grade 1–8, the app has PRE-KG
   and Grade 9 too; no material mentions "Raiz Global".
 - **M9b Go-live, part B** (`docs/runbooks/go-live.md`): part A (PR #14), the `--yes` fix (PR #15), the key rename
@@ -153,7 +156,7 @@ Phase 1 (Admission Portal). **M0–M8, M9a, M9b part A and the remote-work setup
   `create-staff` (a helper in the owner's Terminal tab); the super admin creates everyone else (invites need SMTP,
   B2). **Test data entered on production is wiped before go-live** (a reviewed script, the owner's OK at the time:
   `scripts/ops/wipe-test-data.ts`, merged #29; runbook B9, B11). Next: B2 (Auth settings, then Workspace SMTP when the
-  client has it), B5 (the client's domain; today's address works), B6 Sentry, B7 backups, B8 masters entered (licence,
+  client has it), B5 (the client's domain; today's address works), B6 Sentry, B7 backups (the nightly `backup` run fails until then: no public key in `ops/`, no R2 secrets), B8 masters entered (licence,
   address, logo, letterhead).
 
 ## Next

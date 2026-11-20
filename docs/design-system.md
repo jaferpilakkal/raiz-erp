@@ -61,7 +61,7 @@ use `text-neutral-500` match. New code uses the semantic tokens above, not raw p
 | closed | Rejected, Withdrawn | red |
 | done | Completed, Alumni | grey |
 
-Flags (`FlagTags`) keep their own two tones: amber to look at, red to act on.
+Flags (`FlagTags`) use two of them: amber (`parent`) to look at, red (`closed`) to act on.
 
 ## Type
 
@@ -77,8 +77,14 @@ semibold; body 15 px; tables 14 px; labels and hints 13 px (`text-xs` is 13 px h
 - **Buttons.** `<Button>` from `components/ui/button.tsx` (shadcn's, resized): `default` is the main action (purple,
   white text), `outline` the others (white, `input`-coloured edge, purple on hover), `destructive` a refusal (red text
   on white), `link` a text link. Sizes: `default` 40 px, `sm` 32 px (table rows), `lg` 44 px (a form's submit). All
-  `rounded-lg`, `font-medium`, the global focus outline. One main action per area. Workflow actions are ordinary
-  buttons; changing a saved record goes through the lock switch.
+  `rounded-lg`, `font-medium`, the global focus outline. A link that acts as a button takes
+  `className={buttonVariants({ variant, size })}`. One main action per area. Workflow actions are ordinary buttons;
+  changing a saved record goes through the lock switch.
+- **Tabs.** `TAB_ROW` on the row, `TAB` on each link (`components/NavTabs.tsx`): 14 px medium, muted, the current one
+  in ink with a 3 px purple underline (`aria-current="page"`); the row scrolls sideways on a phone. A count sits in a
+  small round `muted` pill.
+- **Counters.** A white card with a 4 px left edge in the status colour of what it counts, a 13–14 px label, the
+  number at 30 px pushed to the bottom (so a row of counters lines up), a 13 px note.
 - **Cards.** `rounded-xl border bg-card p-4`/`p-5`; a card title is `text-base font-semibold`.
 - **Lock switch.** A small square button with a drawn lock (`lucide` `Lock` / `LockOpen`), no text, `role="switch"`
   with `aria-label="Unlock …"`. The product rule (CLAUDE.md) is unchanged: no "edit" anywhere.

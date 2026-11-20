@@ -18,6 +18,33 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### UI screen group 2, dashboard and submissions: branch `claude/ui-group-2`
+
+- **Asked**: group 2 of the screen groups (journal "UI screen group 1"). Built ahead while #30 waited, as commit
+  `51c90a1` on the backup branch `claude/ui-group-2-wip`; applied here on `main` after #30 merged.
+- **Branch**: `claude/ui-group-2` from `main` at `f8d944b` (#30).
+- **Change**:
+  - Dashboard: the role title at 26 px; the four counters with their status colour on the left edge (Submitted
+    purple, Needs info amber, Approved green, Enrolled blue) and the number at the bottom, so numbers line up when a
+    label takes two lines; the queue and the two count lists as cards with a title row; Open as an outline button.
+  - Submissions: Export and + Manual entry as buttons; the status tabs with count pills; filters 40 px; the table in
+    a card with Review (purple) and Open (outline) as small buttons; admission numbers and grades on one line and
+    cells 8 px apart, so all 11 columns fit at 1280 px even with long carry-over numbers; "With selected" as the
+    card's footer; the full content width (the `max-w-6xl` limit went, as the audit asked). Manual entry: the
+    title and the form at the form's width.
+  - Shared: `ActionForm` uses `<Button pending>`, its refusal in `destructive` and its success in green;
+    `FlagTags` in the status tones (amber to look at, red to act on); `TAB` and `TAB_ROW` in `NavTabs` for every row
+    of tabs. `buttonVariants()` gives a Link the button look; each variant now sets its own border colour, so it
+    needs no class merge there (a test checks it).
+  - `tests/e2e/divisions.spec.ts` read a counter by its class (`.text-2xl`); it now reads `[data-value]`.
+- **Verified** (local stack, production build): typecheck, lint, unit 368; e2e 37 of 37 on a reset database (the
+  whole suite: `ActionForm` and the tabs are on every workflow screen). Dashboard, Submissions and Manual entry at
+  1280 and 375 px with the suite's data: none wider than the window, both tables inside their card at 1280 px, no
+  text under 13 px, axe-core no violation at either width. Screenshots: `pr-assets`, folder `ui-g2/`; before:
+  `ui-audit/`.
+- **Found on the way**: the cloud container was recycled twice (Docker and the local stack stopped); restarted with
+  `dockerd` and `supabase start` as the SessionStart hook does.
+
 ### UI screen group 1, parent form and sign-in: branch `claude/ui-screen-groups-aba013`
 
 - **Asked** (20 Nov 2026, from the lead session): apply the Roots design system to every staff and public screen, one
@@ -47,6 +74,12 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   in, forgot, set password, the form, the form refused, received) at 1280 and 375 px: none wider than the window, no
   text under 14 px, axe-core 4.14 (WCAG 2.0–2.2 A/AA and best practice) no violation at either width. Screenshots:
   `pr-assets`, folder `ui-g1/`; before: `ui-audit/`.
+- **PR**: [jaferpilakkal/raiz-erp#30](https://github.com/jaferpilakkal/raiz-erp/pull/30), opened 19 Nov 2026 on
+  `8e545fd`; screenshots on `pr-assets`, folder `ui-g1/`.
+- **CI**: `check` and `e2e` green on `8e545fd`.
+- **Review** (Codex) round 1 on `8e545fd` (on opening and on `@codex review`): no findings.
+- **Approved** 20 Nov 2026 ("approved"; label `approved`). **Merged** by Auto-merge on 20 Nov, 06:01 UTC, as
+  `f8d944b`. **After merge**: the production smoke test passed on `f8d944b`.
 
 ### The test data wipe before go-live: branch `claude/test-data-wipe`
 

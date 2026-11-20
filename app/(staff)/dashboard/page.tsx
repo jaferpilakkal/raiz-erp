@@ -1,16 +1,54 @@
 import Link from "next/link";
 import { FlagTags } from "@/components/FlagTags";
 import { LinkPending } from "@/components/LinkPending";
+import type { Tone } from "@/components/StatusBadge";
+import { buttonVariants } from "@/components/ui/button";
 import { requireUser } from "@/lib/auth";
 import { visibleInstitutions } from "@/lib/auth/profile";
 import { can, ROLE_LABEL } from "@/lib/authz";
 import { dashboardData, listApplications } from "@/lib/db/applications";
 
-const Kpi = ({ label, value, note, testId }: { label: string; value: number; note: string; testId?: string }) => (
-  <div className="rounded-xl border bg-card p-3" data-testid={testId}>
-    <div className="text-xs text-neutral-600">{label}</div>
-    <div className="text-2xl font-semibold">{value}</div>
-    <div className="text-xs text-neutral-500">{note}</div>
+// each counter's edge is its status colour (docs/design-system.md → Status)
+const EDGE: Record<Tone, string> = {
+  office: "border-l-status-office",
+  parent: "border-l-status-parent",
+  ok: "border-l-status-ok",
+  enrolled: "border-l-status-enrolled",
+  closed: "border-l-status-closed",
+  done: "border-l-status-done",
+};
+
+const Kpi = ({
+  label,
+  value,
+  note,
+  tone,
+  testId,
+}: {
+  label: string;
+  value: number;
+  note: string;
+  tone: Tone;
+  testId?: string;
+}) => (
+  <div className={`flex flex-col rounded-xl border border-l-4 bg-card px-4 py-3.5 ${EDGE[tone]}`} data-testid={testId}>
+    <div className="text-sm font-medium text-muted-foreground">{label}</div>
+    {/* pushed down, so the numbers line up when a label takes two lines */}
+    <div data-value className="tnum mt-auto pt-1 text-3xl font-semibold">
+      {value}
+    </div>
+    <div className="text-xs text-muted-foreground">{note}</div>
+  </div>
+);
+
+const card = "rounded-xl border bg-card";
+const cardTitle = "px-5 pt-4 pb-3 text-base font-semibold";
+// a list of counts: a line between rows, the number right-aligned
+const facts = "divide-y border-t px-5 text-sm";
+const Fact = ({ label, n }: { label: string; n: number }) => (
+  <div className="flex justify-between gap-4 py-2.5">
+    <dt>{label}</dt>
+    <dd className="tnum font-semibold">{n}</dd>
   </div>
 );
 
@@ -23,39 +61,49 @@ export default async function DashboardPage() {
     ? await listApplications(user, { status: "submitted" }, { oldestFirst: true, limit: 20 })
     : [];
   return (
-    <section data-testid="dashboard-shell" data-role={user.role} className="grid gap-4">
+    <section data-testid="dashboard-shell" data-role={user.role} className="grid gap-5">
       <div>
-        <h1 className="text-xl font-semibold">{ROLE_LABEL[user.role]}</h1>
-        <p className="text-sm text-neutral-600" data-testid="dashboard-institutions">
+        <h1 className="text-2xl font-semibold sm:text-[1.625rem]">{ROLE_LABEL[user.role]}</h1>
+        <p className="text-muted-foreground" data-testid="dashboard-institutions">
           {institutions.map((i) => i.name).join(" · ") || "No institution assigned yet"}
         </p>
       </div>
       {data && (
         <>
-          <p className="text-sm text-neutral-600">Admissions · AY {data.year.replace("-", "–")}</p>
+          <h2 className="-mb-2 text-sm font-semibold text-muted-foreground">
+            Admissions · AY {data.year.replace("-", "–")}
+          </h2>
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
             <Kpi
               label="Submitted · awaiting approval"
               value={data.counts.submitted}
               note={data.oldestDays === null ? "none waiting" : `oldest ${data.oldestDays} days`}
+              tone="office"
             />
-            <Kpi label="Needs info" value={data.counts.needs_info} note="waiting on parent" />
+            <Kpi label="Needs info" value={data.counts.needs_info} note="waiting on parent" tone="parent" />
             <Kpi
               label="Approved · awaiting division"
               value={data.counts.approved}
               note="step 3 queue"
+              tone="ok"
               testId="kpi-approved"
             />
-            <Kpi label="Enrolled" value={data.counts.enrolled} note="cards generated" testId="kpi-enrolled" />
+            <Kpi
+              label="Enrolled"
+              value={data.counts.enrolled}
+              note="cards generated"
+              tone="enrolled"
+              testId="kpi-enrolled"
+            />
           </div>
-          <div className="grid gap-4 lg:grid-cols-3">
+          <div className="grid gap-5 lg:grid-cols-3">
             {canReview && (
-              <div className="rounded-xl border bg-card p-3 lg:col-span-2">
-                <h2 className="mb-2 text-sm font-semibold">Awaiting approval · oldest first</h2>
-                <div className="overflow-x-auto">
-                  <table className="w-full text-sm" data-testid="awaiting">
+              <div className={`${card} overflow-hidden lg:col-span-2`}>
+                <h2 className={cardTitle}>Awaiting approval · oldest first</h2>
+                <div className="overflow-x-auto border-t">
+                  <table className="w-full text-sm [&_td]:px-2.5 [&_th]:px-2.5" data-testid="awaiting">
                     <thead>
-                      <tr className="text-left text-neutral-600">
+                      <tr>
                         <th>Student</th>
                         {multi && <th>Institution</th>}
                         <th>Type</th>
@@ -69,10 +117,10 @@ export default async function DashboardPage() {
                     <tbody>
                       {queue.map((r) => (
                         <tr key={r.id} className="border-t">
-                          <td>{r.studentName}</td>
+                          <td className="font-medium">{r.studentName}</td>
                           {multi && <td>{r.institutionName}</td>}
                           <td>{r.admissionType === "new" ? "New" : "Re-reg"}</td>
-                          <td>{r.gradeName}</td>
+                          <td className="whitespace-nowrap">{r.gradeName}</td>
                           <td>
                             <FlagTags flags={r.flags} />
                           </td>
@@ -81,7 +129,7 @@ export default async function DashboardPage() {
                               prefetch={false}
                               href={`/applications/${r.id}`}
                               aria-label={`Open ${r.studentName}`}
-                              className="rounded-lg border border-input bg-card px-2.5 py-1 font-medium hover:bg-muted"
+                              className={buttonVariants({ variant: "outline", size: "sm" })}
                             >
                               Open
                               <LinkPending />
@@ -91,7 +139,7 @@ export default async function DashboardPage() {
                       ))}
                       {!queue.length && (
                         <tr>
-                          <td colSpan={6} className="p-2 text-neutral-500">
+                          <td colSpan={6} className="py-6 text-center text-muted-foreground">
                             Nothing is waiting for approval.
                           </td>
                         </tr>
@@ -102,27 +150,20 @@ export default async function DashboardPage() {
               </div>
             )}
             <div className="grid content-start gap-4">
-              <div className="rounded-xl border bg-card p-3">
-                <h2 className="mb-2 text-sm font-semibold">This intake</h2>
-                <dl className="grid grid-cols-[1fr_auto] gap-1 text-sm">
-                  <dt>New admissions</dt>
-                  <dd>{data.intake.newCount}</dd>
-                  <dt>Re-registrations</dt>
-                  <dd>{data.intake.rereg}</dd>
-                  <dt>Sibling claims to verify</dt>
-                  <dd>{data.intake.siblingClaims}</dd>
-                  <dt>Transport opted in</dt>
-                  <dd>{data.intake.transport}</dd>
+              <div className={card}>
+                <h2 className={cardTitle}>This intake</h2>
+                <dl className={facts}>
+                  <Fact label="New admissions" n={data.intake.newCount} />
+                  <Fact label="Re-registrations" n={data.intake.rereg} />
+                  <Fact label="Sibling claims to verify" n={data.intake.siblingClaims} />
+                  <Fact label="Transport opted in" n={data.intake.transport} />
                 </dl>
               </div>
-              <div className="rounded-xl border bg-card p-3">
-                <h2 className="mb-2 text-sm font-semibold">Your institutions</h2>
-                <dl className="grid grid-cols-[1fr_auto] gap-1 text-sm" data-testid="per-institution">
+              <div className={card}>
+                <h2 className={cardTitle}>Your institutions</h2>
+                <dl className={facts} data-testid="per-institution">
                   {data.perInstitution.map((i) => (
-                    <div key={i.id} className="contents">
-                      <dt>{i.name}</dt>
-                      <dd>{i.n}</dd>
-                    </div>
+                    <Fact key={i.id} label={i.name} n={i.n} />
                   ))}
                 </dl>
               </div>

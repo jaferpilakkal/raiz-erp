@@ -30,13 +30,13 @@ export function ConfirmFields(p: {
         </select>
       </Field>
       <fieldset className="flex flex-col gap-1 text-sm" aria-invalid={bad("admissionType")}>
-        <legend className="text-neutral-500">Admission type</legend>
-        <div className="flex flex-wrap gap-4">
-          <label className="flex items-center gap-2">
+        <legend className="mb-1 font-medium">Admission type</legend>
+        <div className="flex flex-wrap gap-x-6">
+          <label className="flex min-h-10 items-center gap-2.5">
             <input type="radio" name="admissionType" value="new" defaultChecked={p.admissionType === "new"} />
             New admission
           </label>
-          <label className="flex items-center gap-2">
+          <label className="flex min-h-10 items-center gap-2.5">
             <input
               type="radio"
               name="admissionType"
@@ -46,7 +46,7 @@ export function ConfirmFields(p: {
             Re-registration
           </label>
         </div>
-        <span className="text-xs text-neutral-500">
+        <span className="text-xs text-muted-foreground">
           From the form. Re-registration waives the registration fee and uses the re-registration tuition rate.
         </span>
       </fieldset>
@@ -62,7 +62,7 @@ export function ConfirmFields(p: {
         />
       </Field>
       {p.numberNote && <p className="-mt-2">{p.numberNote}</p>}
-      <p className="-mt-2 text-xs text-neutral-500">
+      <p className="-mt-2 text-xs text-muted-foreground">
         Re-registration keeps the existing number. For a new admission,{" "}
         {p.suggestion ? (
           <>

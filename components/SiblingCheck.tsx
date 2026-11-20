@@ -4,9 +4,10 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import type { ActionResult } from "@/lib/actions/auth";
 import { searchSiblingsAction, siblingVerdictAction } from "@/lib/actions/review";
 import type { SiblingHit } from "@/lib/db/review";
+import { Button } from "@/components/ui/button";
 import { inputClass } from "./Field";
 
-const tag = "rounded px-2 py-0.5 text-xs";
+const tag = "rounded-md px-2 py-0.5 text-xs font-medium whitespace-nowrap";
 
 /**
  * Sibling verification (screen 5): the parent's claim, a search across every institution (five fields per row) and the
@@ -35,10 +36,15 @@ export function SiblingCheck({
   const show = (r: ActionResult) => setProblem(r.ok ? null : { message: r.error.message, at: Date.now() });
 
   return (
-    <div className="flex flex-col gap-2 text-sm">
-      <p>Parent says: {claimText ? <b>{claimText}</b> : <span className="text-neutral-500">no elder sibling.</span>}</p>
+    <div className="flex flex-col gap-3 text-sm">
+      <p>
+        Parent says: {claimText ? <b>{claimText}</b> : <span className="text-muted-foreground">no elder sibling.</span>}
+      </p>
       {verdict && (
-        <p data-testid="sibling-verdict">
+        <p
+          data-testid="sibling-verdict"
+          className={`rounded-lg px-3 py-2 font-medium ${verdict === "verified" ? "bg-status-ok-soft text-status-ok" : "bg-status-done-soft text-status-done"}`}
+        >
           {verdict === "verified" ? "Verified" : "Not eligible"}
           {sibling && `: ${sibling.fullName} (${sibling.admissionNo})`}
         </p>
@@ -65,12 +71,9 @@ export function SiblingCheck({
               placeholder="🔍 Search all institutions"
               className={`${inputClass} min-w-0 flex-1`}
             />
-            <button
-              disabled={pending}
-              className="rounded-lg border border-input bg-card px-3 py-1.5 font-medium hover:bg-muted disabled:opacity-50"
-            >
+            <Button variant="outline" disabled={pending}>
               Search
-            </button>
+            </Button>
           </form>
           <form
             className="flex flex-col gap-2"
@@ -85,51 +88,43 @@ export function SiblingCheck({
                 <fieldset className="flex flex-col" data-testid="sibling-hits">
                   <legend className="sr-only">Choose the sibling</legend>
                   {hits.map((h) => (
-                    <label key={h.admissionNo} className="flex items-center justify-between gap-2 border-t py-1">
-                      <span className="flex items-center gap-2">
+                    <label key={h.admissionNo} className="flex items-center justify-between gap-2 border-t py-2">
+                      <span className="flex items-center gap-2.5">
                         <input type="radio" name="siblingAdmissionNo" value={h.admissionNo} />
                         <span>
                           {h.fullName}
                           <br />
-                          <span className="text-xs text-neutral-500">
+                          <span className="text-xs text-muted-foreground">
                             {h.admissionNo} · {h.gradeName ?? "—"} · {h.institutionName ?? "—"}
                           </span>
                         </span>
                       </span>
-                      <span className={`${tag} ${h.active ? "bg-green-100 text-green-900" : "bg-neutral-100"}`}>
+                      <span
+                        className={`${tag} ${h.active ? "bg-status-ok-soft text-status-ok" : "bg-status-done-soft text-status-done"}`}
+                      >
                         {h.active ? "Active" : "Not active"}
                       </span>
                     </label>
                   ))}
                 </fieldset>
               ) : (
-                <p className="text-neutral-500">No student matches.</p>
+                <p className="text-muted-foreground">No student matches.</p>
               ))}
             <div className="flex flex-wrap gap-2">
-              <button
-                name="verdict"
-                value="verified"
-                disabled={pending}
-                className="rounded-lg border border-input bg-card px-3 py-1.5 font-medium hover:bg-muted disabled:opacity-50"
-              >
+              <Button variant="outline" name="verdict" value="verified" disabled={pending}>
                 Verified: apply 10%
-              </button>
-              <button
-                name="verdict"
-                value="not_eligible"
-                disabled={pending}
-                className="rounded-lg border border-input bg-card px-3 py-1.5 font-medium hover:bg-muted disabled:opacity-50"
-              >
+              </Button>
+              <Button variant="outline" name="verdict" value="not_eligible" disabled={pending}>
                 Not eligible
-              </button>
+              </Button>
             </div>
           </form>
           {problem && (
-            <p ref={alert} key={problem.at} tabIndex={-1} role="alert" className="text-red-700">
+            <p ref={alert} key={problem.at} tabIndex={-1} role="alert" className="font-medium text-destructive">
               {problem.message}
             </p>
           )}
-          <p className="text-xs text-neutral-500">
+          <p className="text-xs text-muted-foreground">
             Applies only when the sibling is <b>older</b> and <b>active</b>. Checked by hand at approval.
           </p>
         </>

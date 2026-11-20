@@ -6,10 +6,11 @@ import { NavTabs } from "@/components/NavTabs";
 import { ReasonAction } from "@/components/ReasonAction";
 import { infoReceivedAction, rejectAction, requestInfoAction } from "@/lib/actions/review";
 import { StatusBadge } from "@/components/StatusBadge";
+import { Button, buttonVariants } from "@/components/ui/button";
 import type { Review } from "@/lib/db/review";
 import { OPEN_STATUSES } from "@/lib/workflows/transitions";
 
-const pill = "rounded bg-neutral-100 px-2 py-0.5 text-xs";
+const pill = "rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium whitespace-nowrap text-muted-foreground";
 
 /**
  * Screens 5 and 6's top bar and tabs: who, where, status, and the workflow buttons (ordinary buttons, not behind the
@@ -27,12 +28,12 @@ export function ReviewHeader({
   const open = OPEN_STATUSES.includes(r.status);
   return (
     <>
-      <div className="flex flex-wrap items-center gap-2" data-testid="review-top">
-        <h1 className="text-xl font-semibold">{r.studentName}</h1>
+      <div className="flex flex-wrap items-center gap-2.5" data-testid="review-top">
+        <h1 className="mr-1 text-2xl font-semibold sm:text-[1.625rem]">{r.studentName}</h1>
         <span className={pill}>{r.institutionName}</span>
         <span className={pill}>{r.admissionType === "new" ? "New admission" : "Re-registration"}</span>
         <StatusBadge status={r.listStatus} testId="review-status" />
-        <div className="flex flex-1 flex-wrap justify-end gap-2">
+        <div className="ml-auto flex flex-wrap justify-end gap-2">
           {actions ?? (
             <>
               {r.status === "submitted" && (
@@ -49,21 +50,10 @@ export function ReviewHeader({
               {open && (
                 <ReasonAction label="Reject" prompt="Reason" name="reason" action={rejectAction.bind(null, r.id)} />
               )}
-              {open && showContinue && (
-                <button
-                  form="officer-confirm"
-                  className="rounded-lg bg-primary px-3 py-1.5 font-medium hover:bg-primary/90 text-sm text-white"
-                >
-                  Continue to fees →
-                </button>
-              )}
+              {open && showContinue && <Button form="officer-confirm">Continue to fees →</Button>}
               {/* once confirmed; before that, Continue on the Details tab is the way on */}
               {open && !showContinue && r.admissionNo && (
-                <Link
-                  prefetch={false}
-                  href={`/applications/${r.id}/fees`}
-                  className="rounded-lg bg-primary px-3 py-1.5 font-medium hover:bg-primary/90 text-sm text-white"
-                >
+                <Link prefetch={false} href={`/applications/${r.id}/fees`} className={buttonVariants()}>
                   Continue to fees →
                   <LinkPending />
                 </Link>
@@ -73,10 +63,14 @@ export function ReviewHeader({
         </div>
       </div>
       {r.status === "needs_info" && r.needsInfoNote && (
-        <p className="rounded border border-yellow-300 bg-yellow-50 p-2 text-sm">Info requested: {r.needsInfoNote}</p>
+        <p className="rounded-lg bg-status-parent-soft px-4 py-3 text-sm text-status-parent">
+          Info requested: {r.needsInfoNote}
+        </p>
       )}
       {r.status === "rejected" && r.rejectionReason && (
-        <p className="rounded border border-red-300 bg-red-50 p-2 text-sm">Rejected: {r.rejectionReason}</p>
+        <p className="rounded-lg bg-status-closed-soft px-4 py-3 text-sm text-status-closed">
+          Rejected: {r.rejectionReason}
+        </p>
       )}
       <NavTabs
         tabs={[

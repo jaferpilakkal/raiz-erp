@@ -1,7 +1,8 @@
 "use client";
 
-import { LoaderCircle, Lock, LockOpen } from "lucide-react";
+import { Lock, LockOpen } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { Button } from "@/components/ui/button";
 import type { ActionResult } from "@/lib/actions/auth";
 
 type Props = {
@@ -89,8 +90,11 @@ export function LockSection({
 
   const details = error ? Object.values(error.fields ?? {}).filter((m) => m !== error.message) : [];
   return (
-    <section className="rounded-xl border bg-card p-4" data-unlocked={unlocked}>
-      <div className="mb-3 flex items-center justify-between gap-2">
+    <section
+      className="rounded-xl border bg-card p-5 data-[unlocked=true]:border-primary/60 data-[unlocked=true]:shadow-[0_0_0_3px_var(--color-status-office-soft)]"
+      data-unlocked={unlocked}
+    >
+      <div className="mb-4 flex min-h-9 items-center justify-between gap-2">
         <h2 className="text-base font-semibold">{title}</h2>
         {!closed && (
           <button
@@ -110,10 +114,15 @@ export function LockSection({
         )}
       </div>
       {open ? (
-        <form ref={form} onSubmit={submit} className="flex flex-col gap-3">
+        <form ref={form} onSubmit={submit} className="flex flex-col gap-4">
           {fields}
           {error && (
-            <div ref={alert} tabIndex={-1} role="alert" className="text-sm text-red-700">
+            <div
+              ref={alert}
+              tabIndex={-1}
+              role="alert"
+              className="rounded-lg bg-status-closed-soft px-4 py-3 text-sm text-status-closed"
+            >
               <p>
                 {error.message}
                 {error.suggestion && ` Next free now: ${error.suggestion}.`}
@@ -128,20 +137,10 @@ export function LockSection({
             </div>
           )}
           <div className="flex gap-2">
-            <button
-              disabled={saving}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-3 py-1.5 font-medium hover:bg-primary/90 text-white disabled:opacity-50"
-            >
-              {saving && <LoaderCircle aria-hidden="true" className="size-4 animate-spin" />}
-              Save
-            </button>
-            <button
-              type="button"
-              onClick={relock}
-              className="rounded-lg border border-input bg-card px-3 py-1.5 font-medium hover:bg-muted"
-            >
+            <Button pending={saving}>Save</Button>
+            <Button type="button" variant="outline" onClick={relock}>
               Cancel
-            </button>
+            </Button>
           </div>
         </form>
       ) : (

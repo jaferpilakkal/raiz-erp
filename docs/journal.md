@@ -18,6 +18,24 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### UI screen group 5, students: branch `claude/ui-group-5`
+
+- **Asked**: group 5 of the screen groups (journal "UI screen group 1"): screen 12, Students & status, with the
+  opened student's record. Built ahead as `9e5e4de` on `claude/ui-group-2-wip`; applied here on `main` after #33
+  merged.
+- **Branch**: `claude/ui-group-5` from `main` at `a0618e1` (#33).
+- **Change**:
+  - The title at 26 px with the year picker and Export (an outline button); filters 40 px and an outline Search.
+  - The list in its card: cells 10 px apart so all nine columns fit at 1280 px; the opened student's row tinted;
+    Open as a small outline button; "none" (no division) as an amber chip; the fee hint muted; the cap note as the
+    card's footer; "No students match" centred.
+  - The opened student: Change status, Enrolment status and Student status as `Card`s (the two status maps in
+    `cardTable`); the record's title at 20 px with its badges; the photo with rounded corners and "Photo pending" as a
+    chip; the photo input drawn like the parent form's (`fileClass`, new in `components/Field.tsx`).
+- **Verified** (local stack, production build): typecheck, lint, unit 368; e2e 37 of 37 on a reset database. The
+  list and an opened student at 1280 and 375 px: none wider than the window, the table inside its card at 1280 px,
+  no text under 13 px, axe-core no violation. Screenshots: `pr-assets`, folder `ui-g5/`; before: `ui-audit/`.
+
 ### UI screen group 4, divisions and cards: branch `claude/ui-group-4`
 
 - **Asked**: group 4 of the screen groups (journal "UI screen group 1"): screen 8 (Divisions), screen 9 (ID and OT
@@ -39,6 +57,11 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   Divisions (a division open, with its queue and roll), Cards and the class list at 1280 and 375 px: none wider than
   the window, no text under 13 px outside the card previews (they mimic print), axe-core no violation. Screenshots:
   `pr-assets`, folder `ui-g4/`; before: `ui-audit/`.
+
+- **PR**: [jaferpilakkal/raiz-erp#33](https://github.com/jaferpilakkal/raiz-erp/pull/33), opened 20 Nov 2026 on
+  `d376525`. **CI**: `check` and `e2e` green. **Review** (Codex) round 1: no findings.
+- **Approved** 20 Nov 2026 ("approved"; label `approved`). **Merged** by Auto-merge on 20 Nov, 07:44 UTC, as
+  `a0618e1`. On `main` after #32: CI green on `affa210`, the production smoke test passed.
 
 ### UI screen group 3, review and fees: branch `claude/ui-group-3`
 

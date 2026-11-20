@@ -1,0 +1,32 @@
+{
+  "10-dashboard-desktop": {
+    "width": 1280,
+    "minFont": 13,
+    "violations": []
+  },
+  "11-submissions-desktop": {
+    "width": 1280,
+    "minFont": 13,
+    "violations": []
+  },
+  "12-submissions-new-desktop": {
+    "width": 1280,
+    "minFont": 13,
+    "violations": []
+  },
+  "10-dashboard-mobile": {
+    "width": 375,
+    "minFont": 13,
+    "violations": []
+  },
+  "11-submissions-mobile": {
+    "width": 375,
+    "minFont": 13,
+    "violations": []
+  },
+  "12-submissions-new-mobile": {
+    "width": 375,
+    "minFont": 14,
+    "violations": []
+  }
+}

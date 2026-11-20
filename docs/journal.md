@@ -41,6 +41,16 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   both `RZ-{YYYY}-{NNN}` from 1) and drops the closed Q12. Restore runbook: the deleted Sydney project's note gone,
   Windows prerequisites added. M9 plan: B3 unticked (1 of 7 secrets), B4 21 migrations (run 44572949856), B9 the wipe
   script, B10's test accounts deleted on 19 Nov. Roadmap § M9b: free plans, Vercel Hobby, the daily backup.
+- **UAT script** (26 → 46 steps), with the labels read from the pages on `main`: the lock switch's question, Cancel
+  and leaving; a zone rate changed and back; the new-fee-type form; copy from another centre (refused while both
+  centres have fees); class teachers; submissions Export; the duplicate number refusal; a re-registration
+  (`OLD-0042` kept, registration 0, GRADE-7 tuition 6,300); the letter's Download PDF and Print; bulk approve greyed
+  for flagged rows; the division record and capacity; Approved → Withdrawn (reason required) and Enrolled →
+  Completed; giving and removing an institution; the officer's and coordinator's limits; SMTP marked on the invite
+  and Forgot password steps. Found while checking the audit's list: a full division is not refused, it warns
+  (requirements §5), so the step says so; masters, divisions and class teachers outlive the wipe (a fee type cannot
+  be removed, a new area name stays on the parent form), so those steps make only real or undone changes. Step 5's
+  flag is "Photo missing", not "photo pending".
 
 ### Production smoke test: branch `claude/prod-smoke-test`
 

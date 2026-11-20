@@ -51,6 +51,11 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   (requirements §5), so the step says so; masters, divisions and class teachers outlive the wipe (a fee type cannot
   be removed, a new area name stays on the parent form), so those steps make only real or undone changes. Step 5's
   flag is "Photo missing", not "photo pending".
+- **PR**: [jaferpilakkal/raiz-erp#40](https://github.com/jaferpilakkal/raiz-erp/pull/40), opened 20 Nov 2026 on
+  `b8a1233` with `gh`.
+- **Review** (Codex) round 1 on `b8a1233`, one finding (P2): the two workflow changes under `.github/` need the
+  owner's reading (AGENTS.md). Pointed out in the PR description and on the thread; no code change. The thread stays
+  open until the owner has read them.
 
 ### Production smoke test: branch `claude/prod-smoke-test`
 

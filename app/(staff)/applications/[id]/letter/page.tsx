@@ -1,3 +1,4 @@
+import { Card } from "@/components/Card";
 import { LetterView } from "@/components/LetterView";
 import { PrintButton } from "@/components/PrintButton";
 import { tag } from "@/components/RecordSections";
@@ -45,8 +46,7 @@ export default async function LetterPage({ params }: { params: Promise<{ id: str
         <LetterView snap={snap} urls={{ letterhead, logo, photo }} />
 
         <div className="grid gap-5">
-          <section className={panel} data-testid="letter-box">
-            <h2 className="mb-4 text-base font-semibold">Letter</h2>
+          <Card title="Letter" testId="letter-box" className="text-sm">
             <dl className="grid grid-cols-[6rem_1fr] gap-y-2.5">
               <dt className="text-muted-foreground">Status</dt>
               <dd>
@@ -75,10 +75,9 @@ export default async function LetterPage({ params }: { params: Promise<{ id: str
               </a>
               <PrintButton href={pdf(cur)} className={btn} />
             </div>
-          </section>
+          </Card>
 
-          <section className={panel}>
-            <h2 className="mb-3 text-base font-semibold">Versions</h2>
+          <Card title="Versions" className="text-sm">
             <table
               className="w-full text-left [&_td:first-child]:pl-0 [&_td:last-child]:pr-0"
               data-testid="letter-versions"
@@ -103,7 +102,7 @@ export default async function LetterPage({ params }: { params: Promise<{ id: str
                 ))}
               </tbody>
             </table>
-          </section>
+          </Card>
 
           <p className="rounded-xl border border-dashed border-primary/40 bg-status-office-soft/50 p-5 text-sm">
             <b>⚙ Regenerates itself.</b> If any printed detail or fee changes after approval, the letter is generated

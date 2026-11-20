@@ -1,3 +1,4 @@
+import { Card } from "@/components/Card";
 import { ConfirmFields } from "@/components/ConfirmFields";
 import { LockSection } from "@/components/LockSection";
 import { OfficerConfirmForm } from "@/components/OfficerConfirmForm";
@@ -13,9 +14,6 @@ import { formatDate } from "@/lib/format";
 import { OPEN_STATUSES } from "@/lib/workflows/transitions";
 import { ReviewHeader } from "./header";
 import { loadReview } from "./load";
-
-const panel = "rounded-xl border bg-card p-5";
-const panelTitle = "mb-4 text-base font-semibold";
 
 export default async function ReviewPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -107,14 +105,12 @@ export default async function ReviewPage({ params }: { params: Promise<{ id: str
               fields={<ConfirmFields {...confirmFields} numberNote={ownerNote} />}
             />
           ) : (
-            <section className={panel}>
-              <h2 className={panelTitle}>Officer confirms</h2>
+            <Card title="Officer confirms">
               <OfficerConfirmForm action={confirmAction.bind(null, r.id)} {...confirmFields} numberNote={ownerNote} />
-            </section>
+            </Card>
           )}
 
-          <section className={panel}>
-            <h2 className={panelTitle}>Sibling verification</h2>
+          <Card title="Sibling verification">
             <SiblingCheck
               formId={r.id}
               claimText={r.siblingClaimed ? r.siblingClaimText : null}
@@ -122,10 +118,9 @@ export default async function ReviewPage({ params }: { params: Promise<{ id: str
               sibling={r.sibling}
               closed={!open}
             />
-          </section>
+          </Card>
 
-          <section className={panel}>
-            <h2 className={panelTitle}>Checks</h2>
+          <Card title="Checks">
             <table className="w-full text-sm [&_tr:hover]:bg-transparent" data-testid="checks">
               <tbody>
                 {checks.map((c) => (
@@ -149,7 +144,7 @@ export default async function ReviewPage({ params }: { params: Promise<{ id: str
             <p className="mt-3 text-xs text-muted-foreground">
               These warn rather than block, except a duplicate admission number.
             </p>
-          </section>
+          </Card>
         </div>
       </div>
     </div>

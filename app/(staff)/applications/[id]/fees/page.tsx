@@ -1,6 +1,6 @@
 import Link from "next/link";
-import type { ReactNode } from "react";
 import { ActionForm } from "@/components/ActionForm";
+import { Card, cardTable } from "@/components/Card";
 import { Field, inputClass } from "@/components/Field";
 import { LinkPending } from "@/components/LinkPending";
 import { LockSection } from "@/components/LockSection";
@@ -22,15 +22,6 @@ const BASIS = { one_time: "One-time", monthly: "Monthly × 10", termly: "3 terms
 const note = "block text-xs text-muted-foreground";
 const num = "text-right whitespace-nowrap";
 const parentTint = "rounded-lg bg-status-parent-soft px-4 py-3 text-sm text-status-parent";
-// tables inside a card: the card's padding is their edge
-const inCard =
-  "w-full text-sm [&_td:first-child]:pl-0 [&_td:last-child]:pr-0 [&_th:first-child]:pl-0 [&_th:last-child]:pr-0 [&_th]:bg-transparent";
-const Box = ({ title, children, testId }: { title: string; children: ReactNode; testId?: string }) => (
-  <section className="rounded-xl border bg-card p-5" data-testid={testId}>
-    <h2 className="mb-3 text-base font-semibold">{title}</h2>
-    {children}
-  </section>
-);
 const off = (d: { percent: number; flatAmount: number }) =>
   [d.percent > 0 && `${d.percent}%`, d.flatAmount > 0 && `AED ${aed(d.flatAmount)}`].filter(Boolean).join(" + ") || "—";
 
@@ -169,7 +160,7 @@ export default async function FeesPage({ params }: { params: Promise<{ id: strin
             onSave={saveFeesAction.bind(null, r.id)}
             view={
               <div className="overflow-x-auto">
-                <table className={inCard} data-testid="fee-lines">
+                <table className={cardTable} data-testid="fee-lines">
                   <thead>
                     <tr>
                       <th>Particular</th>
@@ -287,8 +278,8 @@ export default async function FeesPage({ params }: { params: Promise<{ id: strin
             }
           />
 
-          <Box title="Tuition worked out" testId="tuition">
-            <table className={inCard}>
+          <Card title="Tuition worked out" testId="tuition">
+            <table className={cardTable}>
               <tbody>
                 <tr>
                   <td>
@@ -328,12 +319,12 @@ export default async function FeesPage({ params }: { params: Promise<{ id: strin
                 </tr>
               </tbody>
             </table>
-          </Box>
+          </Card>
         </div>
 
         <div className="grid content-start gap-5">
-          <Box title="Yearly fee details" testId="yearly">
-            <table className={`${inCard} [&_td]:px-1.5 [&_th]:px-1.5`}>
+          <Card title="Yearly fee details" testId="yearly">
+            <table className={`${cardTable} [&_td]:px-1.5 [&_th]:px-1.5`}>
               <thead>
                 <tr>
                   <th>When</th>
@@ -362,7 +353,7 @@ export default async function FeesPage({ params }: { params: Promise<{ id: strin
                 Monthly fees = {monthly.map((l) => `${l.label} ${aed(l.amount)}`).join(" + ")}, per month.
               </p>
             )}
-          </Box>
+          </Card>
 
           {open ? (
             <section
@@ -402,7 +393,7 @@ export default async function FeesPage({ params }: { params: Promise<{ id: strin
             )
           )}
 
-          <Box title={`Changing ${first}'s fees changes ${first} only`}>
+          <Card title={`Changing ${first}'s fees changes ${first} only`}>
             <p className="text-sm">
               The list is {first}&apos;s own copy, made from the fee structure. No other student reads from it.
             </p>
@@ -415,7 +406,7 @@ export default async function FeesPage({ params }: { params: Promise<{ id: strin
                 After approval the list only changes if someone deliberately unlocks it; the letter then regenerates.
               </li>
             </ul>
-          </Box>
+          </Card>
         </div>
       </div>
     </div>

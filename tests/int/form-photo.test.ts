@@ -27,6 +27,7 @@ vi.mock("@/lib/auth/supabase", async (real) => ({
   }),
 }));
 const { savePhotoAction } = await import("@/lib/actions/review");
+const { dropUnnamedPhoto } = await import("@/lib/workflows/review");
 
 const TAG = `m4photo-${Date.now()}`;
 const as = (role: SessionUser["role"], id: string, ...institutionIds: string[]): SessionUser => ({
@@ -38,11 +39,13 @@ const as = (role: SessionUser["role"], id: string, ...institutionIds: string[]):
   email: null,
 });
 const officer = as("admission_officer", OFFICER, RLC);
-const photo = async (background = "#4a7") => {
+/** The section's form: a photo and the version the page showed (the current one unless given). */
+const photo = async (id: string, background = "#4a7", version?: number) => {
   const png = await sharp({ create: { width: 40, height: 50, channels: 3, background } })
     .png()
     .toBuffer();
   const form = new FormData();
+  form.set("version", String(version ?? (await row(id)).version));
   form.set("photo", new File([new Uint8Array(png)], "child.png", { type: "image/png" }));
   return form;
 };
@@ -59,7 +62,7 @@ describe("savePhotoAction: validate → authorize → saveApplicationPhoto", () 
     expect(await flags(id)).toContain("photo_missing");
     const before = await row(id);
     session.user = officer;
-    expect(await savePhotoAction(id, await photo())).toEqual({ ok: true });
+    expect(await savePhotoAction(id, await photo(id))).toEqual({ ok: true });
     const after = await row(id);
     expect(after.photoPath).toMatch(new RegExp(`^applications/${id}/photo-[0-9a-f]{12}\\.jpg$`));
     expect(after.version).toBe(before.version + 1);
@@ -76,13 +79,13 @@ describe("savePhotoAction: validate → authorize → saveApplicationPhoto", () 
   it("a new photo replaces the old one and removes its object; the same photo again changes nothing", async () => {
     const id = await f.submit();
     session.user = officer;
-    expect(await savePhotoAction(id, await photo("#4a7"))).toEqual({ ok: true });
+    expect(await savePhotoAction(id, await photo(id, "#4a7"))).toEqual({ ok: true });
     const first = (await row(id)).photoPath!;
-    expect(await savePhotoAction(id, await photo("#a47"))).toEqual({ ok: true });
+    expect(await savePhotoAction(id, await photo(id, "#a47"))).toEqual({ ok: true });
     const second = await row(id);
     expect(second.photoPath).not.toBe(first);
     expect([...storage.keys()]).toEqual([`photos/${second.photoPath}`]);
-    expect(await savePhotoAction(id, await photo("#a47"))).toEqual({ ok: true });
+    expect(await savePhotoAction(id, await photo(id, "#a47"))).toEqual({ ok: true });
     expect(await row(id)).toEqual(second); // no new version, and the object it names is still there
     expect([...storage.keys()]).toEqual([`photos/${second.photoPath}`]);
   });
@@ -95,7 +98,7 @@ describe("savePhotoAction: validate → authorize → saveApplicationPhoto", () 
       as("academic_coordinator", "cccccccc-cccc-4ccc-8ccc-cccccccccccc", RLC),
     ]) {
       session.user = user;
-      expect(await savePhotoAction(id, await photo()), user.role).toMatchObject({
+      expect(await savePhotoAction(id, await photo(id)), user.role).toMatchObject({
         ok: false,
         error: { code: "not_found" },
       });
@@ -109,21 +112,39 @@ describe("savePhotoAction: validate → authorize → saveApplicationPhoto", () 
     const before = await row(id);
     session.user = officer;
     const pdf = new FormData();
+    pdf.set("version", String(before.version));
     pdf.set("photo", new File([new TextEncoder().encode("%PDF-1.7 not an image")], "child.png", { type: "image/png" }));
     expect(await savePhotoAction(id, pdf)).toMatchObject({
       ok: false,
       error: { code: "not_an_image", fields: { photo: "The photo must be a JPEG, PNG or WebP image." } },
     });
-    expect(await savePhotoAction(id, new FormData())).toMatchObject({
+    const none = new FormData();
+    none.set("version", String(before.version));
+    expect(await savePhotoAction(id, none)).toMatchObject({
       ok: false,
       error: { code: "invalid", fields: { photo: "Choose a photo" } },
     });
-    expect(await savePhotoAction("not-a-uuid", await photo())).toMatchObject({
+    expect(await savePhotoAction("not-a-uuid", await photo(id))).toMatchObject({
       ok: false,
       error: { code: "not_found" },
     });
     expect(storage.size).toBe(0);
     expect(await row(id)).toEqual(before);
+  });
+
+  it("refuses a stale page and stores nothing: another officer saved the form since it was opened", async () => {
+    const id = await f.submit();
+    const opened = (await row(id)).version;
+    session.user = officer;
+    expect(await savePhotoAction(id, await photo(id, "#4a7"))).toEqual({ ok: true }); // the other officer
+    const before = await row(id);
+    const objects = [...storage.keys()];
+    expect(await savePhotoAction(id, await photo(id, "#a47", opened))).toMatchObject({
+      ok: false,
+      error: { code: "stale" },
+    });
+    expect(await row(id)).toEqual(before);
+    expect([...storage.keys()]).toEqual(objects);
   });
 
   it("a decided form stays closed: its photo belongs to the student record (screen 12)", async () => {
@@ -133,8 +154,22 @@ describe("savePhotoAction: validate → authorize → saveApplicationPhoto", () 
     if (!approved.ok) throw new Error(approved.error.message);
     const before = await row(id);
     session.user = officer;
-    expect(await savePhotoAction(id, await photo())).toMatchObject({ ok: false, error: { code: "closed" } });
+    expect(await savePhotoAction(id, await photo(id))).toMatchObject({ ok: false, error: { code: "closed" } });
     expect(storage.size).toBe(0);
     expect(await row(id)).toEqual(before);
+  });
+});
+
+describe("dropUnnamedPhoto: the clean-up after a replacement", () => {
+  it("keeps an object the form names again (the same picture saved back meanwhile), removes one it does not", async () => {
+    const id = await f.submit();
+    session.user = officer;
+    expect(await savePhotoAction(id, await photo(id))).toEqual({ ok: true });
+    const named = (await row(id)).photoPath!;
+    const replaced = `applications/${id}/photo-000000000000.jpg`;
+    storage.set(`photos/${replaced}`, Buffer.from("an earlier photo"));
+    await dropUnnamedPhoto(OFFICER, id, named);
+    await dropUnnamedPhoto(OFFICER, id, replaced);
+    expect([...storage.keys()]).toEqual([`photos/${named}`]);
   });
 });

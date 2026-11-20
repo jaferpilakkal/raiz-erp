@@ -98,9 +98,9 @@ export async function saveSectionAction(id: string, section: Section, form: Form
 
 /** The form's photo behind its lock switch (screen 5): authorized before a byte is read or stored. */
 export async function savePhotoAction(id: string, form: FormData) {
-  const input = { photo: form instanceof FormData ? form.get("photo") : null };
-  return guarded("application.unlock.details", id, photoInput, input, async (actorId, formId, { photo }) =>
-    saveApplicationPhoto(actorId, formId, Buffer.from(await photo.arrayBuffer())),
+  const input = form instanceof FormData ? { version: form.get("version"), photo: form.get("photo") } : {};
+  return guarded("application.unlock.details", id, photoInput, input, async (actorId, formId, { version, photo }) =>
+    saveApplicationPhoto(actorId, formId, version, Buffer.from(await photo.arrayBuffer())),
   );
 }
 

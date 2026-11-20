@@ -26,9 +26,18 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   `authorize("application.unlock.details")` → `saveApplicationPhoto`); the workflow re-encodes (`processPhoto`), stores
   under the form's lock with reason `unlock`, removes the old object after the commit; decided forms are refused
   (`closed`). One way of storing: `photoPathFor(id, jpeg)` gives `applications/<id>/photo-<12 hex>.jpg` for the public
-  form and screen 5. Tests: `tests/int/form-photo.test.ts` (5), e2e in `tests/e2e/fees.spec.ts` (1).
-- **Verified so far**: typecheck, lint, unit 373 (two image/PDF files timed out under load and passed alone).
-  Not yet run: integration, e2e, the hand mutation (drop `authorize`).
+  form and screen 5. Tests: `tests/int/form-photo.test.ts` (7), e2e in `tests/e2e/fees.spec.ts` (1).
+- **Verified**: typecheck, lint, unit 373 (two image/PDF files timed out under load on the shared PC and passed
+  alone); integration 215 of 215 on `c4108f2` (`scale.test.ts` counted 82 discounted students against 83 in the shared
+  local database; CI's fresh one passed it), then `form-photo` 7 of 7 after the Codex fixes. Hand mutation: `authorize`
+  dropped from the review actions' guard fails the scope test (an RZG officer's photo was stored). E2e: CI.
+- **PR**: [jaferpilakkal/raiz-erp#38](https://github.com/jaferpilakkal/raiz-erp/pull/38), opened 20 Nov 2026 on
+  `c4108f2`; CI `check` and `e2e` green. **Review** (Codex) round 1, two P2 findings, both fixed with a test: a photo
+  save did not check the version the page showed, so a stale page could replace another officer's photo (now `stale`,
+  the version travels in a hidden field); the old object was removed after the lock was released, so a save restoring
+  that same picture meanwhile could lose its object (now `dropUnnamedPhoto` removes it under the form's lock only if
+  the form does not name it; the throw path uses it too).
+
 ### Production smoke test: branch `claude/prod-smoke-test`
 
 - **Asked** (20 Nov 2026): test the live site by submitting sample student information, then (the owner's word) a

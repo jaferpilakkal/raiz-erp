@@ -190,14 +190,19 @@ export async function saveApplicationSection(actorId: string, id: string, input:
 /**
  * The form's photo behind the switch (screen 5; requirements slice 3, Q16), only while the form is open: re-encoded and
  * named as the public form does it, the row updated with reason "unlock" under the form's lock (so approval waits),
- * then the old object removed. A decided form's photo is the student's (screen 12, saveStudentPhoto).
+ * then the old object removed. Only at the version the officer opened, like every section of screen 5. A decided
+ * form's photo is the student's (screen 12, saveStudentPhoto).
  * shortcut: a failed removal of the old object leaves an unused file; harmless, sweep it if storage ever matters.
  */
-export async function saveApplicationPhoto(actorId: string, id: string, bytes: Buffer): Promise<ReviewResult> {
+export async function saveApplicationPhoto(
+  actorId: string,
+  id: string,
+  version: number,
+  bytes: Buffer,
+): Promise<ReviewResult> {
   const r = await processPhoto(bytes); // decode before opening a transaction
   if (!r.ok) return fail(r.reason, PHOTO_ERROR[r.reason], { fields: { photo: PHOTO_ERROR[r.reason] } });
   const path = photoPathFor(id, r.jpeg);
-  const photos = () => supabaseAdmin().storage.from("photos");
   let old = null as string | null;
   let uploaded = false;
   let result: ReviewResult;
@@ -206,8 +211,11 @@ export async function saveApplicationPhoto(actorId: string, id: string, bytes: B
       const a = await lockForm(tx, id);
       if (!a) return fail("not_found");
       if (!isOpen(a.status)) return fail("closed");
+      if (a.version !== version) return fail("stale");
       if (a.photoPath === path) return OK; // the same picture again
-      const { error } = await photos().upload(path, r.jpeg, { contentType: "image/jpeg", upsert: true });
+      const { error } = await supabaseAdmin()
+        .storage.from("photos")
+        .upload(path, r.jpeg, { contentType: "image/jpeg", upsert: true });
       if (error) return fail("photo_not_stored", "We could not store the photo. Please try again.");
       uploaded = true;
       old = a.photoPath;
@@ -218,11 +226,18 @@ export async function saveApplicationPhoto(actorId: string, id: string, bytes: B
       return OK;
     });
   } catch (e) {
-    if (uploaded) await photos().remove([path]);
+    if (uploaded) await dropUnnamedPhoto(actorId, id, path);
     throw e;
   }
-  if (result.ok && old) await photos().remove([old]); // only after the commit: a failed save keeps the old photo
+  if (result.ok && old) await dropUnnamedPhoto(actorId, id, old); // after the commit: a failed save keeps the old photo
   return result;
+}
+
+/** Removes a form's photo object under the form's lock, unless a save since has named it again (same picture back). */
+export async function dropUnnamedPhoto(actorId: string, id: string, path: string) {
+  await withActor(actorId, "unlock", async (tx) => {
+    if ((await lockForm(tx, id))?.photoPath !== path) await supabaseAdmin().storage.from("photos").remove([path]);
+  });
 }
 
 /** A status move as one UPDATE … WHERE status IN (states that may move there): a double click cannot apply twice. */

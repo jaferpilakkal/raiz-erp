@@ -98,6 +98,7 @@ export default async function ReviewPage({ params }: { params: Promise<{ id: str
                   required
                   className={fileClass}
                 />
+                <input type="hidden" name="version" value={r.version} />
               </Field>
             }
           />

@@ -1,9 +1,11 @@
 import { asc } from "drizzle-orm";
 import Link from "next/link";
 import { ActionForm } from "@/components/ActionForm";
-import { Field, inputClass } from "@/components/Field";
+import { Card, cardTable } from "@/components/Card";
+import { choiceClass, Field, inputClass, legendClass } from "@/components/Field";
 import { LinkPending } from "@/components/LinkPending";
 import { LockSection } from "@/components/LockSection";
+import { recordGrid, Val } from "@/components/RecordSections";
 import { inviteStaffAction } from "@/lib/actions/auth";
 import { saveStaffAccessAction } from "@/lib/actions/masters";
 import { ROLE_LABEL } from "@/lib/authz";
@@ -27,17 +29,16 @@ export default async function StaffAccessPage({ searchParams }: { searchParams: 
   const sel = staff.find((s) => s.userId === user) ?? staff[0];
   const institutionBoxes = (box: (id: string) => { name: string; value: string; defaultChecked: boolean }) =>
     insts.map((i) => (
-      <label key={i.id} className="mr-4">
+      <label key={i.id} className={choiceClass}>
         <input type="checkbox" {...box(i.id)} /> {i.name}
       </label>
     ));
 
   return (
     <>
-      <div className="grid gap-4 md:grid-cols-2">
-        <section className="rounded-xl border bg-card p-4">
-          <h2 className="mb-3 font-medium">Staff access</h2>
-          <table className="w-full text-left text-sm">
+      <div className="grid items-start gap-5 md:grid-cols-2">
+        <Card title="Staff access">
+          <table className={cardTable}>
             <thead>
               <tr>
                 <th>Staff</th>
@@ -47,9 +48,13 @@ export default async function StaffAccessPage({ searchParams }: { searchParams: 
             </thead>
             <tbody>
               {staff.map((s) => (
-                <tr key={s.userId} className={s.userId === sel?.userId ? "bg-neutral-100" : undefined}>
+                <tr key={s.userId} className={`border-t ${s.userId === sel?.userId ? "bg-status-office-soft/60" : ""}`}>
                   <td>
-                    <Link prefetch={false} href={`?user=${s.userId}`} className="font-medium">
+                    <Link
+                      prefetch={false}
+                      href={`?user=${s.userId}`}
+                      className="font-medium text-primary underline-offset-4 hover:underline"
+                    >
                       {s.fullName}
                       <LinkPending />
                     </Link>
@@ -66,7 +71,7 @@ export default async function StaffAccessPage({ searchParams }: { searchParams: 
               ))}
             </tbody>
           </table>
-        </section>
+        </Card>
 
         {sel && (
           <LockSection
@@ -74,19 +79,19 @@ export default async function StaffAccessPage({ searchParams }: { searchParams: 
             title={sel.fullName}
             onSave={saveStaffAccessAction.bind(null, sel.userId)}
             view={
-              <div className="grid gap-3">
-                <Field label="Role">{ROLE_LABEL[sel.role]}</Field>
-                <Field label="Institutions">
+              <dl className={recordGrid}>
+                <Val label="Role">{ROLE_LABEL[sel.role]}</Val>
+                <Val label="Institutions">
                   {sel.role === "super_admin"
                     ? "All"
                     : worksIn(sel)
                         .map((i) => i.name)
-                        .join(", ") || "—"}
-                </Field>
-              </div>
+                        .join(", ")}
+                </Val>
+              </dl>
             }
             fields={
-              <div className="grid gap-3">
+              <div className="grid gap-4">
                 <Field label="Role">
                   <select name="role" defaultValue={sel.role} className={inputClass}>
                     {ROLES.map(([value, label]) => (
@@ -97,7 +102,7 @@ export default async function StaffAccessPage({ searchParams }: { searchParams: 
                   </select>
                 </Field>
                 <fieldset className="text-sm">
-                  <legend className="text-neutral-500">Institutions (a super admin works in all)</legend>
+                  <legend className={legendClass}>Institutions (a super admin works in all)</legend>
                   {institutionBoxes((id) => ({
                     name: `institutions.${id}`,
                     value: "on",
@@ -110,12 +115,24 @@ export default async function StaffAccessPage({ searchParams }: { searchParams: 
         )}
       </div>
 
-      <section className="rounded-xl border bg-card p-4">
-        <h2 className="mb-3 font-medium">Invite staff</h2>
+      <Card title="Invite staff">
         <ActionForm action={inviteStaffAction} submit="Send invite">
-          <input name="email" type="email" placeholder="Email" aria-label="Email" required className={inputClass} />
-          <input name="fullName" placeholder="Full name" aria-label="Full name" required className={inputClass} />
-          <select name="role" aria-label="Role" className={inputClass}>
+          <input
+            name="email"
+            type="email"
+            placeholder="Email"
+            aria-label="Email"
+            required
+            className={`${inputClass} min-w-0 flex-[1_1_14rem]`}
+          />
+          <input
+            name="fullName"
+            placeholder="Full name"
+            aria-label="Full name"
+            required
+            className={`${inputClass} min-w-0 flex-[1_1_14rem]`}
+          />
+          <select name="role" aria-label="Role" className={`${inputClass} w-auto!`}>
             {ROLES.map(([value, label]) => (
               <option key={value} value={value}>
                 {label}
@@ -124,7 +141,7 @@ export default async function StaffAccessPage({ searchParams }: { searchParams: 
           </select>
           {institutionBoxes((id) => ({ name: "institutionIds", value: id, defaultChecked: false }))}
         </ActionForm>
-      </section>
+      </Card>
     </>
   );
 }

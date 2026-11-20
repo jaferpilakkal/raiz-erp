@@ -1,4 +1,5 @@
 import { asc } from "drizzle-orm";
+import { cardTable } from "@/components/Card";
 import { inputClass } from "@/components/Field";
 import { LockSection } from "@/components/LockSection";
 import { saveGradesAction } from "@/lib/actions/masters";
@@ -18,9 +19,21 @@ export default async function GradesPage() {
         key={p.id}
         title={`${p.name} · grades`}
         onSave={saveGradesAction.bind(null, p.id)}
-        view={<p className="text-sm">{own.map((g) => g.name).join(", ") || "No grades yet"}</p>}
+        view={
+          own.length ? (
+            <p className="flex flex-wrap gap-2">
+              {own.map((g) => (
+                <span key={g.id} className="rounded-full bg-muted px-3 py-1 text-sm font-medium">
+                  {g.name}
+                </span>
+              ))}
+            </p>
+          ) : (
+            <p className="text-sm text-muted-foreground">No grades yet</p>
+          )
+        }
         fields={
-          <table className="text-left text-sm">
+          <table className={`${cardTable} [&_tr:hover]:bg-transparent`}>
             <thead>
               <tr>
                 <th>Grade</th>

@@ -1,9 +1,11 @@
 import { and, asc, eq, inArray } from "drizzle-orm";
 import Link from "next/link";
 import { ActionForm } from "@/components/ActionForm";
-import { Field, inputClass } from "@/components/Field";
+import { Card, cardTable } from "@/components/Card";
+import { choiceClass, Field, inputClass, legendClass } from "@/components/Field";
 import { LinkPending } from "@/components/LinkPending";
 import { LockSection } from "@/components/LockSection";
+import { TAB, TAB_ROW } from "@/components/NavTabs";
 import { addFeeTypeAction, copyFeesAction, saveFeeTableAction, saveTransportAction } from "@/lib/actions/masters";
 import { db } from "@/lib/db/client";
 import {
@@ -26,7 +28,11 @@ const APPLIES = {
   all_in_grade: "All students in the grade",
   selected: "Selected students",
 } as const;
-const cell = "px-2 py-1 text-right";
+const cell = "text-right";
+const sub = "text-xs font-normal text-muted-foreground";
+const hint = "mt-3 text-xs text-muted-foreground";
+// the fee table has many columns: a little less room per cell, and the grade column stays on one line
+const wide = `${cardTable} [&_td]:px-2 [&_th]:px-2 [&_td:first-child]:whitespace-nowrap [&_td:first-child]:font-medium`;
 const amountInput = `${inputClass} w-20! text-right`;
 
 /** Screen 11: every fee belongs to one institution and one academic year. */
@@ -38,7 +44,7 @@ export default async function FeesPage({ searchParams }: { searchParams: Promise
   ]);
   const year = years.find((y) => y.id === params.year) ?? years.find((y) => y.isCurrent) ?? years[0];
   const inst = insts.find((i) => i.id === params.inst) ?? insts[0];
-  if (!year || !inst) return <p>Add an institution and an academic year first.</p>;
+  if (!year || !inst) return <p className="text-muted-foreground">Add an institution and an academic year first.</p>;
   const scope = (t: typeof feeType | typeof tuitionRate | typeof transportRate) =>
     and(eq(t.institutionId, inst.id), eq(t.academicYearId, year.id));
 
@@ -84,7 +90,7 @@ export default async function FeesPage({ searchParams }: { searchParams: Promise
         <th key={t.id} className={cell}>
           {t.name}
           <br />
-          <span className="text-xs font-normal text-neutral-500">
+          <span className={sub}>
             {t.appliesTo === "new_admissions" ? "new only" : CHARGED[t.chargeBasis].toLowerCase()}
             {t.appliesTo === "selected" && " · selected"}
           </span>
@@ -93,27 +99,27 @@ export default async function FeesPage({ searchParams }: { searchParams: Promise
       <th className={cell}>
         Tuition
         <br />
-        <span className="text-xs font-normal text-neutral-500">new</span>
+        <span className={sub}>new</span>
       </th>
       <th className={cell}>
         Tuition
         <br />
-        <span className="text-xs font-normal text-neutral-500">re-registration</span>
+        <span className={sub}>re-registration</span>
       </th>
     </tr>
   );
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-5">
       <div className="flex flex-wrap items-center gap-3">
-        <h1 className="text-xl font-semibold">Fees</h1>
+        <h1 className="mr-1 text-2xl font-semibold sm:text-[1.625rem]">Fees</h1>
         {years.map((y) => (
           <Link
             prefetch={false}
             key={y.id}
             href={href(inst.id, y.id)}
             aria-current={y.id === year.id ? "page" : undefined}
-            className="rounded-full border px-3 py-1 text-sm aria-[current=page]:bg-primary aria-[current=page]:text-white"
+            className="rounded-full border border-input bg-card px-3 py-1 text-sm font-medium hover:border-primary aria-[current=page]:border-primary aria-[current=page]:bg-primary aria-[current=page]:text-white"
           >
             AY {y.label}
             <LinkPending />
@@ -122,7 +128,7 @@ export default async function FeesPage({ searchParams }: { searchParams: Promise
         {insts.length > 1 && (
           <div className="ml-auto">
             <ActionForm action={copyFeesAction.bind(null, inst.id, year.id)} submit="Copy from another centre">
-              <select name="fromInstitutionId" aria-label="Copy from" className={inputClass}>
+              <select name="fromInstitutionId" aria-label="Copy from" className={`${inputClass} w-auto!`}>
                 {insts
                   .filter((i) => i.id !== inst.id)
                   .map((i) => (
@@ -136,14 +142,14 @@ export default async function FeesPage({ searchParams }: { searchParams: Promise
         )}
       </div>
 
-      <nav className="flex gap-1 border-b text-sm">
+      <nav aria-label="Institution" className={TAB_ROW}>
         {insts.map((i) => (
           <Link
             prefetch={false}
             key={i.id}
             href={href(i.id, year.id)}
             aria-current={i.id === inst.id ? "page" : undefined}
-            className="-mb-px border-b-2 border-transparent px-3 py-2 aria-[current=page]:border-primary aria-[current=page]:font-medium"
+            className={TAB}
           >
             {i.name}
             <LinkPending />
@@ -157,13 +163,13 @@ export default async function FeesPage({ searchParams }: { searchParams: Promise
         onSave={saveFeeTableAction.bind(null, inst.id, year.id)}
         view={
           <div className="overflow-x-auto">
-            <table className="w-full text-sm" data-testid="fee-table">
+            <table className={wide} data-testid="fee-table">
               <thead>{header}</thead>
               <tbody>
                 {grades.map((g) => {
                   const t = tuitionOf(g.id);
                   return (
-                    <tr key={g.id}>
+                    <tr key={g.id} className="border-t">
                       <td>{g.name}</td>
                       {types.map((ft) => {
                         const a = amountOf(ft.id, g.id);
@@ -180,12 +186,12 @@ export default async function FeesPage({ searchParams }: { searchParams: Promise
                 })}
               </tbody>
             </table>
-            <p className="mt-2 text-xs text-neutral-500">“—” means the fee type doesn&apos;t apply to that grade.</p>
+            <p className={hint}>“—” means the fee type doesn&apos;t apply to that grade.</p>
           </div>
         }
         fields={
           <div className="overflow-x-auto">
-            <table className="w-full text-sm">
+            <table className={`${wide} [&_tr:hover]:bg-transparent`}>
               <thead>{header}</thead>
               <tbody>
                 {grades.map((g) => (
@@ -217,18 +223,18 @@ export default async function FeesPage({ searchParams }: { searchParams: Promise
                 ))}
               </tbody>
             </table>
-            <p className="mt-2 text-xs text-neutral-500">Whole dirhams. Leave a box empty for “—”.</p>
+            <p className={hint}>Whole dirhams. Leave a box empty for “—”.</p>
           </div>
         }
       />
 
-      <div className="grid gap-4 md:grid-cols-2">
+      <div className="grid items-start gap-5 md:grid-cols-2">
         <LockSection
           key={`types-${inst.id}-${year.id}`}
           title={`Fee types · ${inst.name}`}
           onSave={addFeeTypeAction.bind(null, inst.id, year.id)}
           view={
-            <table className="w-full text-left text-sm">
+            <table className={cardTable}>
               <thead>
                 <tr>
                   <th>Fee type</th>
@@ -238,18 +244,18 @@ export default async function FeesPage({ searchParams }: { searchParams: Promise
               </thead>
               <tbody>
                 {types.map((t) => (
-                  <tr key={t.id}>
-                    <td>{t.name}</td>
+                  <tr key={t.id} className="border-t">
+                    <td className="font-medium">{t.name}</td>
                     <td>{CHARGED[t.chargeBasis]}</td>
                     <td>{APPLIES[t.appliesTo]}</td>
                   </tr>
                 ))}
-                <tr>
+                <tr className="border-t">
                   <td className="font-medium">Tuition</td>
                   <td>3 terms</td>
                   <td>All · the only fee discounts touch</td>
                 </tr>
-                <tr>
+                <tr className="border-t">
                   <td className="font-medium">Transportation</td>
                   <td>Monthly × 10</td>
                   <td>Students who opt in</td>
@@ -258,40 +264,39 @@ export default async function FeesPage({ searchParams }: { searchParams: Promise
             </table>
           }
           fields={
-            <div className="grid gap-3">
-              <h3 className="font-medium">+ New fee type</h3>
+            <div className="grid gap-4">
+              <h3 className="font-semibold text-primary">+ New fee type</h3>
               <Field label="Name">
                 <input name="name" placeholder="e.g. Lab fee" required className={inputClass} />
               </Field>
               <fieldset className="text-sm">
-                <legend className="text-neutral-500">Charged</legend>
-                <label className="mr-4">
+                <legend className={legendClass}>Charged</legend>
+                <label className={choiceClass}>
                   <input type="radio" name="chargeBasis" value="one_time" defaultChecked /> One-time
                 </label>
-                <label>
+                <label className={choiceClass}>
                   <input type="radio" name="chargeBasis" value="monthly" /> Monthly (× 10)
                 </label>
               </fieldset>
               <fieldset className="text-sm">
-                <legend className="text-neutral-500">Applies to</legend>
-                <label className="mr-4">
+                <legend className={legendClass}>Applies to</legend>
+                <label className={choiceClass}>
                   <input type="radio" name="appliesTo" value="all_in_grade" defaultChecked /> All students in the grade
                 </label>
-                <label>
+                <label className={choiceClass}>
                   <input type="radio" name="appliesTo" value="selected" /> Selected students only (officer adds it to a
                   student&apos;s fees)
                 </label>
               </fieldset>
-              <p className="text-xs text-neutral-500">
+              <p className="text-xs text-muted-foreground">
                 It appears as a new column above; enter an amount for each grade it applies to.
               </p>
             </div>
           }
         />
 
-        <section className="rounded-xl border bg-card p-4">
-          <h2 className="mb-3 font-medium">Fee rules</h2>
-          <table className="text-left text-sm">
+        <Card title="Fee rules">
+          <table className={`${cardTable} [&_tr:hover]:bg-transparent`}>
             <tbody>
               {[
                 ["Year", "10 billable months: Term 1 = 3, Term 2 = 4, Term 3 = 3"],
@@ -313,14 +318,14 @@ export default async function FeesPage({ searchParams }: { searchParams: Promise
                   "Apply to forms not yet approved, except lines an officer has changed for that student. Approved students keep their fee and letter",
                 ],
               ].map(([k, v]) => (
-                <tr key={k}>
-                  <td className="pr-3 align-top font-medium">{k}</td>
+                <tr key={k} className="border-t first:border-t-0">
+                  <td className="pr-4 align-top font-medium whitespace-nowrap">{k}</td>
                   <td>{v}</td>
                 </tr>
               ))}
             </tbody>
           </table>
-        </section>
+        </Card>
       </div>
 
       <LockSection
@@ -329,7 +334,7 @@ export default async function FeesPage({ searchParams }: { searchParams: Promise
         onSave={saveTransportAction.bind(null, inst.id, year.id)}
         view={
           priced.length ? (
-            <table className="text-sm">
+            <table className={cardTable}>
               <thead>
                 <tr>
                   <th className="text-left">Area</th>
@@ -339,7 +344,7 @@ export default async function FeesPage({ searchParams }: { searchParams: Promise
               </thead>
               <tbody>
                 {priced.map((a) => (
-                  <tr key={a.id}>
+                  <tr key={a.id} className="border-t">
                     <td>{a.name}</td>
                     <td className={cell}>{n(rateOf(a.id)!)}</td>
                     <td className={cell}>{n(rateOf(a.id)! * 10)}</td>
@@ -348,11 +353,11 @@ export default async function FeesPage({ searchParams }: { searchParams: Promise
               </tbody>
             </table>
           ) : (
-            <p className="text-sm text-neutral-500">No transport zones for this centre and year.</p>
+            <p className="text-sm text-muted-foreground">No transport zones for this centre and year.</p>
           )
         }
         fields={
-          <table className="text-sm">
+          <table className={`${cardTable} [&_tr:hover]:bg-transparent`}>
             <thead>
               <tr>
                 <th className="text-left">Area</th>

@@ -3,7 +3,7 @@ import { NavTabs } from "@/components/NavTabs";
 export default function SetupLayout({ children }: { children: React.ReactNode }) {
   return (
     <>
-      <h1 className="mb-2 text-xl font-semibold">Masters</h1>
+      <h1 className="mb-3 text-2xl font-semibold sm:text-[1.625rem]">Masters</h1>
       <NavTabs
         tabs={[
           ["/masters", "Institutions"],
@@ -14,7 +14,7 @@ export default function SetupLayout({ children }: { children: React.ReactNode })
           ["/masters/staff-members", "Staff members"],
         ]}
       />
-      <div className="flex flex-col gap-4">{children}</div>
+      <div className="flex flex-col gap-5">{children}</div>
     </>
   );
 }

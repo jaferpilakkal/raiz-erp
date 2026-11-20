@@ -1,6 +1,6 @@
 # Status
 
-_Last updated: 20 Nov 2026 (#33, screen group 4, merged; group 5 on `claude/ui-group-5`). Keep this file short; it is read at the start of every session._
+_Last updated: 20 Nov 2026 (#35, screen group 5, merged; group 6 on `claude/ui-group-6`). Keep this file short; it is read at the start of every session._
 
 ## Phase
 Phase 1 (Admission Portal). **M0–M8, M9a, M9b part A and the remote-work setup (#7) merged; M9b part B (go-live) and a UI and design pass before UAT in progress.**
@@ -144,11 +144,11 @@ Phase 1 (Admission Portal). **M0–M8, M9a, M9b part A and the remote-work setup
   submissions) as [jaferpilakkal/raiz-erp#31](https://github.com/jaferpilakkal/raiz-erp/pull/31) (`7b773a0`); group 3
   (review and fees) as [jaferpilakkal/raiz-erp#32](https://github.com/jaferpilakkal/raiz-erp/pull/32) (`affa210`);
   group 4 (divisions and cards) as [jaferpilakkal/raiz-erp#33](https://github.com/jaferpilakkal/raiz-erp/pull/33)
-  (`a0618e1`). Group 5 (students) on `claude/ui-group-5`, its PR next. Built ahead and verified in order on top of it
-  (e2e 37 of 37 each), on `claude/ui-group-2-wip` (a backup, never a PR): `442d728` group 6; `a5c4a8b` PDFs (letter-2
-  and card-2; old versions print as letter-1 and card-1, ADR-008). After each merge: cut the next branch from `main`
-  (`pnpm branch`), cherry-pick its commit, add its journal entry with the previous PR's post-merge facts, verify,
-  open the PR.
+  (`a0618e1`); group 5 (students) as [jaferpilakkal/raiz-erp#35](https://github.com/jaferpilakkal/raiz-erp/pull/35)
+  (`5d73b5c`). Group 6 (masters) on `claude/ui-group-6`, its PR next. Then the PDFs, built ahead and verified on top
+  of group 6 (e2e 37 of 37, integration 210): `a5c4a8b` on `claude/ui-group-2-wip` (a backup, never a PR; letter-2
+  and card-2, old versions print as letter-1 and card-1, ADR-008). After the merge: cut the branch from `main`
+  (`pnpm branch`), cherry-pick, add the journal entry with group 6's post-merge facts, verify, open the PR.
   To ask Raiz (not blocking): the brochures say Buds is KG-1 and KG-2 and Junior Scholar Grade 1–8, the app has PRE-KG
   and Grade 9 too; no material mentions "Raiz Global".
 - **M9b Go-live, part B** (`docs/runbooks/go-live.md`): part A (PR #14), the `--yes` fix (PR #15), the key rename

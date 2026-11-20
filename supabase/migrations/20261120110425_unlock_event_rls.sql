@@ -1,5 +1,7 @@
--- ADR-021: unlock_event records every lock switch turned on (screen 13). It is an audit record itself, so it has no
--- change_log trigger; like change_log it is append-only. RLS on, zero policies (ADR-002).
+-- ADR-021: unlock_event records every lock switch turned on (screen 13). Audited like export_log (every public table
+-- has the trigger) and append-only like change_log. RLS on, zero policies (ADR-002).
+CREATE TRIGGER audit_unlock_event AFTER INSERT OR UPDATE OR DELETE ON public.unlock_event FOR EACH ROW EXECUTE FUNCTION public.audit_row();
+--> statement-breakpoint
 CREATE OR REPLACE FUNCTION public.unlock_event_immutable() RETURNS trigger LANGUAGE plpgsql SET search_path = public, pg_temp AS $$
 BEGIN RAISE EXCEPTION 'unlock_event is append-only'; END $$;
 --> statement-breakpoint

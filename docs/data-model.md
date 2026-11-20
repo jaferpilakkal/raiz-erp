@@ -178,7 +178,7 @@ within a grade and year ("7-a" is "7-A").
   `division`, `masters`), `record_id` uuid (required unless masters; for masters the institution, program or staff
   member, null for the program and year lists), `academic_year_id` → academic_year (masters fee table, fee types,
   transport), `section`. One row per lock switch turned on, written before the section opens. Append-only (trigger),
-  RLS on, not audited; index (record, record_id, at). No family data: retention and the wipe keep it.
+  RLS on, audited like export_log; index (record, record_id, at). No family data: retention and the wipe keep it.
 - **rate_limit** (M3): `key` PK (scope + SHA-256 of the caller), `window_start`, `hits`. Fixed-window counters for
   the public form; RLS on, not audited (request counters, no personal data). Rows older than a day are deleted on write.
 - **document**: `id`, `enrolment_id`, `kind` enum (`admission_letter`, `id_card`, `ot_card`), `version` int,

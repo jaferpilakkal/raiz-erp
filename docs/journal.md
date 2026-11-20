@@ -26,8 +26,9 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   `lib/actions/unlock.ts`, `LockSection.onUnlock` required and awaited, every caller wired, `activityLog` merges the
   form's unlocks. Tests: `tests/int/unlock-actions.test.ts`, a new review e2e (refused unlock stays locked; unlock →
   Cancel → Activity log).
-- **Commits**: the first commit holds the whole change; typecheck and lint green. Not yet run: `pnpm test:int` and
-  `pnpm e2e` (the shared DB lock was held by another session), the hand mutation. No PR yet.
+- **Commits**: `0bca10b` the whole change (typecheck, lint, unit 373/373 green). Then `pnpm test:int`: 215/216, the
+  schema guard "every public table has the audit trigger" failed for `unlock_event`; the next commit adds
+  `audit_unlock_event` (audited like `export_log`) instead of widening the guard's exceptions.
 
 ### Production smoke test: branch `claude/prod-smoke-test`
 

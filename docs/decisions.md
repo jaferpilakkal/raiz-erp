@@ -531,7 +531,7 @@ wireframe audit: screen 13 and requirements §4 say switching on "records who un
 
 **Decision.** A table `unlock_event` (id, at, actor, record `application | enrolment | division | masters`,
 record_id, academic_year_id for the masters fee sections, section), append-only by trigger, RLS on with no policies,
-not itself audited (it is the audit record). `LockSection.onUnlock` is required: after the confirm it calls
+audited like `export_log`. `LockSection.onUnlock` is required: after the confirm it calls
 `unlockAction` (zod → `authorize()` with the permission and institution scope of that section's own Save, kept in one
 table in `lib/actions/unlock.ts` → `recordUnlock` through `withActor`); the section opens only when the row is
 written, otherwise it stays locked and shows why. Screen 5's Activity log lists the form's unlocks beside its saved

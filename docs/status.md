@@ -158,6 +158,11 @@ Phase 1 (Admission Portal). **M0–M8, M9a, M9b part A and the remote-work setup
   `scripts/ops/wipe-test-data.ts`, merged #29; runbook B9, B11). Next: B2 (Auth settings, then Workspace SMTP when the
   client has it), B5 (the client's domain; today's address works), B6 Sentry, B7 backups (the nightly `backup` run fails until then: no public key in `ops/`, no R2 secrets), B8 masters entered (licence,
   address, logo, letterhead).
+  **Production smoke test** (20 Nov, the owner's OK; journal "Production smoke test"): one fictional application
+  went form → confirm → fees → approve → allocate → Enrolled on the live site; every step passed. Left on production:
+  the application "Smoke Test Zara Example" (ref JX5U-F8V2, RZ-2027-001, letter v1, ID and OT cards), which the wipe
+  removes, and **division 3-A** (Raiz Learning Centre, GRADE-3, capacity 25, no class teacher), which the wipe does
+  **not** remove: the owner keeps it as the real GRADE-3 division or renames it. Not tested: the photo upload.
 
 ## Next
 1. UI and design, the screen groups in order, one PR each: (1) parent form and sign-in, on

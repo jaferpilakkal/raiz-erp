@@ -18,6 +18,29 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### Production smoke test: branch `claude/prod-smoke-test`
+
+- **Asked** (20 Nov 2026): test the live site by submitting sample student information, then (the owner's word) a
+  production smoke test through every Phase 1 step. Test data on production is allowed; the wipe removes it (B9, B11).
+- **Run** in the built-in browser on `https://raiz-erp-six.vercel.app`, fictional data only; the owner signed in
+  as super admin, the session never typed a password:
+  - `/apply`: Raiz Learning Centre, Junior Scholar, GRADE-3, new admission, no sibling, no transport, no photo
+    (the built-in browser cannot attach files). POST 200, "Form received", reference JX5U-F8V2.
+  - Dashboard: in "awaiting approval" with the flag "Photo missing". Details: every field as entered; checks right.
+  - Officer confirms: GRADE-3, new, RZ-2027-001 (the next free), 20 Nov 2026; saved, went to Fees.
+  - Fees: 200 + 500 + 350 + tuition 6,500 = 7,550; terms 1,950 · 2,600 · 1,950. Matches the GRADE-3 row of the
+    quotation (`docs/requirements.md`, masters migration).
+  - Approve: Approved; letter v1 "on approval" with the same figures; its PDF 200, `application/pdf`, 4.9 KB.
+  - Divisions: production had none; created **3-A** (RLC, GRADE-3, capacity 25, no class teacher; the owner's OK).
+    Allocate: roll 1; ID and OT card PDFs 200, `application/pdf`; Students: RZ-2027-001 · GRADE-3 · 3-A · 7,550 ·
+    Enrolled · Active.
+  - No console error on any page.
+- **Seen, not bugs**: the letter's pick/drop point is empty when transport is No; no letterhead yet (B8), so the
+  letter prints the institution's name; the cards show "Photo pending".
+- **Left on production**: the application and what it made (the wipe removes them) and division 3-A (the wipe keeps
+  divisions; `scripts/ops/wipe-test-data.ts`). Not checked: the photo upload and cards with a photo, the PDFs' look,
+  the Vercel logs and Sentry.
+
 ### UI screen group 3, review and fees: branch `claude/ui-group-3`
 
 - **Asked**: group 3 of the screen groups (journal "UI screen group 1"): screen 5 (Details), screen 6 (Fees), the

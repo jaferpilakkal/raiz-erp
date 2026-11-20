@@ -5,7 +5,7 @@ import { confirmFromList, RUN, signIn, signOut, submitForm } from "./helpers";
 test.describe.configure({ mode: "serial" });
 
 const overflow = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
-const kpi = async (page: Page, id: string) => Number(await page.getByTestId(id).locator(".text-2xl").textContent());
+const kpi = async (page: Page, id: string) => Number(await page.getByTestId(id).locator("[data-value]").textContent());
 
 test("a coordinator creates a division, allocates two of three; the roll and the dashboard show them", async ({
   page,

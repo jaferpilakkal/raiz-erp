@@ -40,6 +40,127 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 - **Left on production**: the application and what it made (the wipe removes them) and division 3-A (the wipe keeps
   divisions; `scripts/ops/wipe-test-data.ts`). Not checked: the photo upload and cards with a photo, the PDFs' look,
   the Vercel logs and Sentry.
+- **PR**: [jaferpilakkal/raiz-erp#34](https://github.com/jaferpilakkal/raiz-erp/pull/34) on `0e0a198`. It went stale
+  while #35–#37 merged (conflict in this file); on the owner's word ("resolve the conflict and finish") `main` was
+  merged in at `eed29d2` (#37) and this branch also carries #37's post-merge facts and the end of the design pass.
+
+### The PDFs in the brand: branch `claude/ui-pdfs`
+
+- **Asked**: the last step of the UI and design pass (journal "UI screen group 1"): the admission letter and the ID
+  and OT cards in the Raiz brand. Built ahead as `a5c4a8b` on `claude/ui-group-2-wip` (a backup, never a PR) and
+  verified there on top of group 6; applied here on `main` after #36 merged.
+- **Branch**: `claude/ui-pdfs` from `main` at `d1261f6` (#36); `a5c4a8b` cherry-picked cleanly.
+- **Change**:
+  - `lib/documents/pdf/brand.ts`: Poppins Regular and SemiBold registered from `lib/documents/pdf/fonts/` (SIL OFL,
+    `OFL.txt` beside them), the brand colours, the root mark (`app/icon.png`).
+  - Letter: Poppins, purple headings, a yellow-and-green rule, one page. Cards: the mark on a deep-purple band, the
+    same rule; the mark rather than the "Raiz Learning Centre" wordmark, because Raiz Global's cards must not print
+    another institution's name. Every printed field kept.
+  - ADR-008: `LETTER_TEMPLATE` is `letter-2` and `CARD_TEMPLATE` `card-2`; the renderers keep `letter-1` and
+    `card-1` (grey Helvetica) as a second theme so older versions print as issued; an unknown template is refused
+    before rendering (`lib/documents/read.ts`).
+  - `next.config.ts` `outputFileTracingIncludes`: the fonts and the mark go into `/api/documents/[id]` and
+    `/api/divisions/[id]/cards/[kind]` only.
+  - Previews: `LetterView` and `CardView` mirror the print (CardView no longer lets long values run under the band).
+  - Tests: `lib/documents/__tests__/{letter,cards}.test.ts` check Poppins vs Helvetica per template, one page for
+    `letter-2`, the mark, the refusal; `tests/int/{documents,cards}.test.ts` expect the current template constant.
+  - Docs: design-system "Documents (PDFs)", ADR-008's consequence, CLAUDE.md's map.
+- **Verified** (local stack, production build): typecheck, lint, unit 372, integration 210 of 210, e2e 37 of 37 on a
+  reset database; the build's nft traces carry `Poppins-*.ttf` and `app/icon.png` in exactly the two PDF routes. An
+  old `letter-1` still downloads in Helvetica, new letters and card sheets in Poppins (checked on the backup branch,
+  same code). Renders: `pr-assets`, folder `ui-pdf/` (`29-letter-pdf-letter-{1,2}.png`, `30-cards-pdf-card-{1,2}.png`,
+  fictional Aisha); the Letter tab and cards page after: `ui-pdf/16-letter-*`, `ui-pdf/19-cards-*`; before:
+  `ui-audit/`.
+- **Found on the way**: react-pdf reads no web CSS and Next's file tracing does not see files opened with
+  `readFileSync(join(process.cwd(), …))`, so the TTFs and the mark must be listed in `outputFileTracingIncludes`, or
+  production renders fail while local ones pass. Production PDFs are proved only by a real download after merge.
+- **PR**: [jaferpilakkal/raiz-erp#37](https://github.com/jaferpilakkal/raiz-erp/pull/37), opened 20 Nov 2026 on
+  `66b5a69`. **Review** (Codex) round 1, one finding (P1): `brand.ts` read the mark at import, and four staff pages
+  import it through `lib/documents/read.ts` (`signedUrl`) without rendering a PDF. Their build traces did carry
+  `app/icon.png`, so no page failed, but the read is now lazy (`markPng()`, on first render).
+  Round 2 on `4eb4a9e`: no findings. **CI**: `check` and `e2e` green on `4eb4a9e`.
+- **Approved** 20 Nov 2026 ("Approve"; label `approved`). **Merged** by Auto-merge on 20 Nov, 09:47 UTC, as
+  `eed29d2`. With it the UI and design pass is done. Not yet checked: a real download of a new letter and a card
+  sheet from production (needs a staff login; the owner's call).
+
+### UI screen group 6, masters: branch `claude/ui-group-6`
+
+- **Asked**: group 6, the last screen group (journal "UI screen group 1"): screens 10 and 11, the masters
+  (Institutions, Programs, Grades, Academic years, Staff access, Staff members, Fees). Built ahead as `442d728` on
+  `claude/ui-group-2-wip`; applied here on `main` after #35 merged.
+- **Branch**: `claude/ui-group-6` from `main` at `5d73b5c` (#35).
+- **Change**:
+  - Frame: "Masters" at 26 px over the shared tabs; the full content width (the `max-w-6xl` limit went, as on
+    Submissions).
+  - Institutions and Staff access: the lists as `Card`s with `cardTable`, the selected row tinted, names as purple
+    links, "+ Institution" an outline button; the locked records as `Val`s (they were labels around plain text);
+    logo and letterhead pickers drawn like the parent form's; the program and institution ticks as 40 px rows.
+  - Programs, Grades, Years, Staff members: tables inside their records; grades as pills; the current year as a
+    green chip; inactive staff muted; the invite form's inputs share a row and shrink on a phone.
+  - Fees: the year pills, the institution tabs (`TAB`), the fee table with sub-labels and a nowrap grade column, the
+    fee types, Fee rules as a card of ruled rows, transport zones; the radio questions with 14 px legends.
+  - `components/Field.tsx`: `choiceClass` (an inline checkbox or radio row, 40 px) and `legendClass`.
+- **Verified** (local stack, production build): typecheck, lint, unit 368; e2e 37 of 37 on a reset database. The seven
+  masters screens at 1280 and 375 px: none wider than the window (Staff access was 4 px too wide on a phone until the
+  invite inputs could shrink), no text under 13 px, axe-core no violation (the audit's 12 px label at 4.35:1 and
+  the three small targets are gone). Screenshots: `pr-assets`, folder `ui-g6/`; before: `ui-audit/`.
+
+- **PR**: [jaferpilakkal/raiz-erp#36](https://github.com/jaferpilakkal/raiz-erp/pull/36), opened 20 Nov 2026 on
+  `b7d4119`. **CI**: `check` and `e2e` green. **Review** (Codex) round 1: no findings.
+- **Approved** 20 Nov 2026 ("approved, proceed with the next in new session"; label `approved`). **Merged** by
+  Auto-merge on 20 Nov, 08:12 UTC, as `d1261f6`. On `main` after #35: CI green on `5d73b5c`, the production smoke
+  test passed. On `main` after #36: CI `check` and `e2e` green on `d1261f6`, the production smoke test passed.
+
+### UI screen group 5, students: branch `claude/ui-group-5`
+
+- **Asked**: group 5 of the screen groups (journal "UI screen group 1"): screen 12, Students & status, with the
+  opened student's record. Built ahead as `9e5e4de` on `claude/ui-group-2-wip`; applied here on `main` after #33
+  merged.
+- **Branch**: `claude/ui-group-5` from `main` at `a0618e1` (#33).
+- **Change**:
+  - The title at 26 px with the year picker and Export (an outline button); filters 40 px and an outline Search.
+  - The list in its card: cells 10 px apart so all nine columns fit at 1280 px; the opened student's row tinted;
+    Open as a small outline button; "none" (no division) as an amber chip; the fee hint muted; the cap note as the
+    card's footer; "No students match" centred.
+  - The opened student: Change status, Enrolment status and Student status as `Card`s (the two status maps in
+    `cardTable`); the record's title at 20 px with its badges; the photo with rounded corners and "Photo pending" as a
+    chip; the photo input drawn like the parent form's (`fileClass`, new in `components/Field.tsx`).
+- **Verified** (local stack, production build): typecheck, lint, unit 368; e2e 37 of 37 on a reset database. The
+  list and an opened student at 1280 and 375 px: none wider than the window, the table inside its card at 1280 px,
+  no text under 13 px, axe-core no violation. Screenshots: `pr-assets`, folder `ui-g5/`; before: `ui-audit/`.
+
+- **PR**: [jaferpilakkal/raiz-erp#35](https://github.com/jaferpilakkal/raiz-erp/pull/35), opened 20 Nov 2026 on
+  `3954d8f`. **CI**: `check` and `e2e` green. **Review** (Codex) round 1: no findings.
+- **Approved** 20 Nov 2026 ("approved once green"; label `approved` added when CI was green). **Merged** by
+  Auto-merge on 20 Nov, 07:53 UTC, as `5d73b5c`. On `main` after #33: CI green on `a0618e1`, the production smoke
+  test passed.
+
+### UI screen group 4, divisions and cards: branch `claude/ui-group-4`
+
+- **Asked**: group 4 of the screen groups (journal "UI screen group 1"): screen 8 (Divisions), screen 9 (ID and OT
+  cards), the printed class list. Built ahead as `3df0a67` on `claude/ui-group-2-wip`; applied here on `main` after
+  #32 merged.
+- **Branch**: `claude/ui-group-4` from `main` at `affa210` (#32).
+- **Change**:
+  - Divisions: the title at 26 px beside the pickers and an outline Show; the year as a pill; "+ New division" as a
+    purple summary that opens a ruled form; the divisions, queue and roll as `Card`s with `cardTable`; the open
+    division's row tinted; Open, Print class list and Print cards as outline buttons; "Not assigned", "Photo pending"
+    and "Generated" as chips; "⚙ On Allocate" as the dashed purple note; empty lists centred and muted; the division
+    record's values as in the other records; the roll's names as purple links.
+  - Cards page: the title and context line; the two previews and the counts as `Card`s; Print ID cards (purple) and
+    Print OT cards (outline). The card previews themselves change with the PDF step.
+  - Class list (print): the institution in deep purple, a purple rule under the header.
+  - `chip(tone)` in `components/StatusBadge.tsx`: a small chip in a status colour for facts that are not statuses
+    (checks, counts, "Not assigned"); `RecordSections`' `tag` uses it.
+- **Verified** (local stack, production build): typecheck, lint, unit 368; e2e 37 of 37 on a reset database.
+  Divisions (a division open, with its queue and roll), Cards and the class list at 1280 and 375 px: none wider than
+  the window, no text under 13 px outside the card previews (they mimic print), axe-core no violation. Screenshots:
+  `pr-assets`, folder `ui-g4/`; before: `ui-audit/`.
+
+- **PR**: [jaferpilakkal/raiz-erp#33](https://github.com/jaferpilakkal/raiz-erp/pull/33), opened 20 Nov 2026 on
+  `d376525`. **CI**: `check` and `e2e` green. **Review** (Codex) round 1: no findings.
+- **Approved** 20 Nov 2026 ("approved"; label `approved`). **Merged** by Auto-merge on 20 Nov, 07:44 UTC, as
+  `a0618e1`. On `main` after #32: CI green on `affa210`, the production smoke test passed.
 
 ### UI screen group 3, review and fees: branch `claude/ui-group-3`
 
@@ -68,6 +189,11 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   approved), Letter and Activity log at 1280 and 375 px: none wider than the window, no text under 13 px outside the
   letter preview (it mimics print, 10–11 px), axe-core no violation at either width. Screenshots: `pr-assets`,
   folder `ui-g3/`; before: `ui-audit/`.
+
+- **PR**: [jaferpilakkal/raiz-erp#32](https://github.com/jaferpilakkal/raiz-erp/pull/32), opened 20 Nov 2026 on
+  `f243fbe`. **CI**: `check` and `e2e` green. **Review** (Codex) round 1: no findings.
+- **Approved** 20 Nov 2026 ("approved"; label `approved`). **Merged** by Auto-merge on 20 Nov, 07:18 UTC, as
+  `affa210`. On `main` after #31: CI green on `7b773a0`, the production smoke test passed.
 
 ### UI screen group 2, dashboard and submissions: branch `claude/ui-group-2`
 

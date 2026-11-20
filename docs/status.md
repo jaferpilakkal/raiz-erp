@@ -1,9 +1,9 @@
 # Status
 
-_Last updated: 20 Nov 2026 (#31, screen group 2, merged; group 3 on `claude/ui-group-3`). Keep this file short; it is read at the start of every session._
+_Last updated: 20 Nov 2026 (the UI and design pass done: the PDFs merged as #37; the production smoke test recorded). Keep this file short; it is read at the start of every session._
 
 ## Phase
-Phase 1 (Admission Portal). **M0–M8, M9a, M9b part A and the remote-work setup (#7) merged; M9b part B (go-live) and a UI and design pass before UAT in progress.**
+Phase 1 (Admission Portal). **M0–M8, M9a, M9b part A and the remote-work setup (#7) merged; M9b part B (go-live) in progress; the UI and design pass done (20 Nov), UAT after go-live part B.**
 
 ## Done
 - **Workflow speed-ups** (18–19 Nov 2026, PR #19, branch `claude/dev-workflow-speedups`): smoke test after deploy,
@@ -119,8 +119,7 @@ Phase 1 (Admission Portal). **M0–M8, M9a, M9b part A and the remote-work setup
   [jaferpilakkal/raiz-erp#29](https://github.com/jaferpilakkal/raiz-erp/pull/29) (`881e76c`); CI on `main` green.
   Not run on production: only at B9 and B11, with the owner's OK at the time.
 
-## In progress
-- **UI and design before UAT** (owner, 18 Nov 2026: the UI is greyscale, unbranded, small-type and sparse; make it
+- **UI and design pass, done 20 Nov 2026** (owner, 18 Nov 2026: the UI is greyscale, unbranded, small-type and sparse; make it
   production-ready across the ERP before the full UAT in `docs/runbooks/uat.md`). The outline: brand inputs from
   Raiz → **audit** → one direction → tokens, components and `docs/design-system.md` → app shell → screen groups
   (parent form, login, dashboard and submissions, review and fees, divisions and cards, students, masters) → the PDFs
@@ -141,13 +140,19 @@ Phase 1 (Admission Portal). **M0–M8, M9a, M9b part A and the remote-work setup
   `StatusBadge`, the drawn lock. Measured after: Poppins on all 23 screens, none wider than a 375 px phone, no axe
   violation. **Screen groups** (20 Nov, a cloud session): one PR per group. Merged: group 1 (parent form and sign-in)
   as [jaferpilakkal/raiz-erp#30](https://github.com/jaferpilakkal/raiz-erp/pull/30) (`f8d944b`); group 2 (dashboard and
-  submissions) as [jaferpilakkal/raiz-erp#31](https://github.com/jaferpilakkal/raiz-erp/pull/31) (`7b773a0`). Group 3
-  (review and fees) on `claude/ui-group-3`, its PR next. Built ahead on `claude/ui-group-2-wip` (a backup, never a
-  PR): `3df0a67` group 4; `9e5e4de` group 5; `442d728` group 6; `a5c4a8b` PDFs (letter-2 and card-2; old versions
-  print as letter-1 and card-1, ADR-008). After each merge: cut the next branch from `main` (`pnpm branch`),
-  cherry-pick its commits, add its journal entry with the previous PR's post-merge facts, verify, open the PR.
+  submissions) as [jaferpilakkal/raiz-erp#31](https://github.com/jaferpilakkal/raiz-erp/pull/31) (`7b773a0`); group 3
+  (review and fees) as [jaferpilakkal/raiz-erp#32](https://github.com/jaferpilakkal/raiz-erp/pull/32) (`affa210`);
+  group 4 (divisions and cards) as [jaferpilakkal/raiz-erp#33](https://github.com/jaferpilakkal/raiz-erp/pull/33)
+  (`a0618e1`); group 5 (students) as [jaferpilakkal/raiz-erp#35](https://github.com/jaferpilakkal/raiz-erp/pull/35)
+  (`5d73b5c`); group 6 (masters) as [jaferpilakkal/raiz-erp#36](https://github.com/jaferpilakkal/raiz-erp/pull/36)
+  (`d1261f6`). **The PDFs**, the last step, as [jaferpilakkal/raiz-erp#37](https://github.com/jaferpilakkal/raiz-erp/pull/37)
+  (`eed29d2`): the letter and the cards in Poppins, purple and green, the root mark on the cards; templates
+  `letter-2` and `card-2`, old versions print as `letter-1` and `card-1` (ADR-008). **The design pass is done.** Left:
+  one real download of a new letter and a card sheet from production (needs a staff login; the owner's call).
   To ask Raiz (not blocking): the brochures say Buds is KG-1 and KG-2 and Junior Scholar Grade 1–8, the app has PRE-KG
   and Grade 9 too; no material mentions "Raiz Global".
+
+## In progress
 - **M9b Go-live, part B** (`docs/runbooks/go-live.md`): part A (PR #14), the `--yes` fix (PR #15), the key rename
   (PR #17) and the B10 script (PR #20) are merged. B3: only `SUPABASE_DB_URL` is set so far. B4: applied on 18 Nov
   (run 44297230424, all 19 migrations, masters included; the next run said "up to date"); the advisors are still to
@@ -165,10 +170,8 @@ Phase 1 (Admission Portal). **M0–M8, M9a, M9b part A and the remote-work setup
   **not** remove: the owner keeps it as the real GRADE-3 division or renames it. Not tested: the photo upload.
 
 ## Next
-1. UI and design, the screen groups in order, one PR each: (1) parent form and sign-in, on
-   `claude/ui-screen-groups-aba013`; (2) dashboard and submissions; (3) review and fees; (4) divisions and cards;
-   (5) students; (6) masters. Then the PDFs (letter and cards in Poppins, purple and green, the logo).
-2. M9b part B (B1–B12) with the owner; UAT after the redesign. The owner sets each institution's admission-number
+1. Optional: download one new letter and one card sheet from production to see the new PDFs live.
+2. M9b part B (B1–B12) with the owner, then UAT (`docs/runbooks/uat.md`). The owner sets each institution's admission-number
    format on screen 10. The wipe script runs only at B9 and B11, with the owner's OK at the time.
 3. Fee collection (the next portal), after go-live.
 

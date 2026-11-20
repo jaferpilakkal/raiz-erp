@@ -1,9 +1,12 @@
 import { asc } from "drizzle-orm";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Field, inputClass } from "@/components/Field";
+import { Card, cardTable } from "@/components/Card";
+import { choiceClass, Field, fileClass, inputClass, legendClass } from "@/components/Field";
 import { LinkPending } from "@/components/LinkPending";
 import { LockSection } from "@/components/LockSection";
+import { recordGrid, Val } from "@/components/RecordSections";
+import { buttonVariants } from "@/components/ui/button";
 import { saveInstitutionAction } from "@/lib/actions/masters";
 import { DEFAULT_ADMISSION_NO_FORMAT } from "@/lib/applications/admission-no";
 import { requireUser } from "@/lib/auth";
@@ -18,9 +21,9 @@ import { ProgramCatalogue } from "./program-catalogue";
 const Asset = ({ url, alt }: { url: string | null; alt: string }) =>
   url ? (
     // eslint-disable-next-line @next/next/no-img-element -- a private image through a 5-minute signed URL
-    <img src={url} alt={alt} className="max-h-12 max-w-full border object-contain" />
+    <img src={url} alt={alt} className="max-h-12 max-w-full rounded-md border object-contain" />
   ) : (
-    <>Not uploaded yet</>
+    <span className="font-normal text-muted-foreground">Not uploaded yet</span>
   );
 
 export default async function InstitutionsPage({ searchParams }: { searchParams: Promise<{ id?: string }> }) {
@@ -44,10 +47,9 @@ export default async function InstitutionsPage({ searchParams }: { searchParams:
 
   return (
     <>
-      <div className="grid gap-4 md:grid-cols-2">
-        <section className="rounded-xl border bg-card p-4">
-          <h2 className="mb-3 font-medium">Institutions</h2>
-          <table className="w-full text-left text-sm">
+      <div className="grid items-start gap-5 md:grid-cols-2">
+        <Card title="Institutions">
+          <table className={cardTable}>
             <thead>
               <tr>
                 <th>Name</th>
@@ -56,13 +58,17 @@ export default async function InstitutionsPage({ searchParams }: { searchParams:
             </thead>
             <tbody>
               {insts.map((i) => (
-                <tr key={i.id} className={i.id === sel?.id ? "bg-neutral-100" : undefined}>
+                <tr key={i.id} className={`border-t ${i.id === sel?.id ? "bg-status-office-soft/60" : ""}`}>
                   <td>
-                    <Link prefetch={false} href={`?id=${i.id}`} className="font-medium">
+                    <Link
+                      prefetch={false}
+                      href={`?id=${i.id}`}
+                      className="font-medium text-primary underline-offset-4 hover:underline"
+                    >
                       {i.name}
                       <LinkPending />
                     </Link>
-                    {i.isMain && <span className="ml-2 text-xs text-neutral-500">main</span>}
+                    {i.isMain && <span className="ml-2 text-xs text-muted-foreground">main</span>}
                   </td>
                   <td>
                     {runs(i.id)
@@ -73,15 +79,11 @@ export default async function InstitutionsPage({ searchParams }: { searchParams:
               ))}
             </tbody>
           </table>
-          <Link
-            prefetch={false}
-            href="?id=new"
-            className="mt-3 inline-block rounded-lg border border-input bg-card px-3 py-1.5 font-medium hover:bg-muted text-sm"
-          >
+          <Link prefetch={false} href="?id=new" className={`mt-4 ${buttonVariants({ variant: "outline" })}`}>
             + Institution
             <LinkPending />
           </Link>
-        </section>
+        </Card>
 
         <LockSection
           key={sel?.id ?? "new"}
@@ -89,34 +91,34 @@ export default async function InstitutionsPage({ searchParams }: { searchParams:
           onSave={saveInstitutionAction.bind(null, sel?.id)}
           view={
             sel ? (
-              <div className="grid grid-cols-2 gap-3">
-                <Field label="Short code">{sel.shortCode}</Field>
-                <Field label="Trade licence no.">{sel.tradeLicenceNo ?? "—"}</Field>
-                <Field label="Address">{sel.address ?? "—"}</Field>
-                <Field label="Programs run here">{ran.map((p) => p.name).join(", ") || "—"}</Field>
-                <Field label="Admission numbers">
+              <dl className={`${recordGrid} grid-cols-2`}>
+                <Val label="Short code">{sel.shortCode}</Val>
+                <Val label="Trade licence no.">{sel.tradeLicenceNo}</Val>
+                <Val label="Address">{sel.address}</Val>
+                <Val label="Programs run here">{ran.map((p) => p.name).join(", ")}</Val>
+                <Val label="Admission numbers">
                   <span>
                     {sel.admissionNoFormat}, first number {sel.admissionNoStart}
                     {year && (
-                      <span className="block text-muted-foreground">
+                      <span className="block font-normal text-muted-foreground">
                         {nextNo ? `Next free: ${nextNo}` : "No numbers left in this format: set a longer one."}
                       </span>
                     )}
                   </span>
-                </Field>
-                <Field label="Logo">
+                </Val>
+                <Val label="Logo">
                   <Asset url={logoUrl} alt={`${sel.name} logo`} />
-                </Field>
-                <Field label="Letterhead">
+                </Val>
+                <Val label="Letterhead">
                   <Asset url={letterheadUrl} alt={`${sel.name} letterhead`} />
-                </Field>
-              </div>
+                </Val>
+              </dl>
             ) : (
-              <p className="text-sm text-neutral-500">Switch on to add the new institution.</p>
+              <p className="text-sm text-muted-foreground">Switch on to add the new institution.</p>
             )
           }
           fields={
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-2 gap-4">
               <Field label="Name">
                 <input name="name" defaultValue={sel?.name} required className={inputClass} />
               </Field>
@@ -150,15 +152,15 @@ export default async function InstitutionsPage({ searchParams }: { searchParams:
                 />
               </Field>
               <Field label="Logo (JPEG, PNG or WebP, up to 2 MB)">
-                <input type="file" name="logo" accept="image/png,image/jpeg,image/webp" className="text-sm" />
+                <input type="file" name="logo" accept="image/png,image/jpeg,image/webp" className={fileClass} />
               </Field>
               <Field label="Letterhead (printed at the top of the admission letter)">
-                <input type="file" name="letterhead" accept="image/png,image/jpeg,image/webp" className="text-sm" />
+                <input type="file" name="letterhead" accept="image/png,image/jpeg,image/webp" className={fileClass} />
               </Field>
               <fieldset className="col-span-2 text-sm">
-                <legend className="text-neutral-500">Programs run here</legend>
+                <legend className={legendClass}>Programs run here</legend>
                 {programs.map((p) => (
-                  <label key={p.id} className="mr-4">
+                  <label key={p.id} className={choiceClass}>
                     <input type="checkbox" name={`programs.${p.id}`} defaultChecked={ran.includes(p)} /> {p.name}
                   </label>
                 ))}

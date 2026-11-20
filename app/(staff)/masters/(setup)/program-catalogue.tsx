@@ -1,5 +1,6 @@
 import { asc } from "drizzle-orm";
-import { inputClass } from "@/components/Field";
+import { cardTable } from "@/components/Card";
+import { choiceClass, inputClass } from "@/components/Field";
 import { LockSection } from "@/components/LockSection";
 import { saveProgramsAction } from "@/lib/actions/masters";
 import { db } from "@/lib/db/client";
@@ -16,7 +17,7 @@ export async function ProgramCatalogue() {
   const runs = (p: string, i: string) => links.some((l) => l.programId === p && l.institutionId === i);
   const runBy = (prefix: string, programId?: string) =>
     insts.map((i) => (
-      <label key={i.id} className="mr-3 whitespace-nowrap">
+      <label key={i.id} className={`${choiceClass} whitespace-nowrap`}>
         <input type="checkbox" name={`${prefix}.${i.id}`} defaultChecked={!!programId && runs(programId, i.id)} />{" "}
         {i.name}
       </label>
@@ -26,7 +27,7 @@ export async function ProgramCatalogue() {
       title="Program catalogue"
       onSave={saveProgramsAction}
       view={
-        <table className="w-full text-left text-sm">
+        <table className={cardTable}>
           <thead>
             <tr>
               <th>Program</th>
@@ -36,7 +37,7 @@ export async function ProgramCatalogue() {
           </thead>
           <tbody>
             {programs.map((p) => (
-              <tr key={p.id}>
+              <tr key={p.id} className="border-t">
                 <td className="font-medium">{p.name}</td>
                 <td>
                   {grades
@@ -56,7 +57,7 @@ export async function ProgramCatalogue() {
         </table>
       }
       fields={
-        <table className="w-full text-left text-sm">
+        <table className={`${cardTable} [&_tr:hover]:bg-transparent`}>
           <tbody>
             {programs.map((p) => (
               <tr key={p.id}>

@@ -182,6 +182,8 @@ become fuzzy).
 M6 (17 Nov 2026): no PDF cache after all (render per download; `pdf_path` and the `documents` bucket dropped), so
 document rows are immutable (a trigger refuses UPDATE and DELETE); images are stored under content-derived names so
 each version keeps printing the logo, letterhead and photo it was made with.
+20 Nov 2026 (the PDFs in the brand): both `letter-1`/`card-1` (grey Helvetica) and `letter-2`/`card-2` (Poppins,
+purple and green) render, so older versions print as issued; an unknown template is refused.
 
 ---
 

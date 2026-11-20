@@ -61,7 +61,8 @@ use `text-neutral-500` match. New code uses the semantic tokens above, not raw p
 | closed | Rejected, Withdrawn | red |
 | done | Completed, Alumni | grey |
 
-Flags (`FlagTags`) use two of them: amber (`parent`) to look at, red (`closed`) to act on.
+Flags (`FlagTags`) use two of them: amber (`parent`) to look at, red (`closed`) to act on. A fact that is not a status (a check, a
+count, "Not assigned", "Photo pending") is a small square-cornered `chip(tone)` in the same colours, never a badge.
 
 ## Type
 
@@ -102,6 +103,8 @@ semibold; body 15 px; tables 14 px; labels and hints 13 px (`text-xs` is 13 px h
   `rounded-lg`; base styles give every input the edge, height and size. Labels sit above, 14 px medium; hints beside
   or below in `muted-foreground`; a field's error below in `destructive`, and its edge turns red (`aria-invalid`).
   A form's refusal is one `role="alert"` box (`status-closed` on its soft tint) that takes focus.
+- **Choices.** A checkbox or radio with its label is a 40 px inline row (`choiceClass`); the question above a group
+  is a 14 px medium legend (`legendClass`).
 - **Form sections.** A `fieldset` card whose `legend` is floated, so the title (18 px semibold, deep purple, a green
   dot) sits inside the card as its first row; radio answers are rows at least 40 px tall. The file picker's button is
   drawn like an outline button (`file:` classes).
@@ -120,8 +123,13 @@ semibold; body 15 px; tables 14 px; labels and hints 13 px (`text-xs` is 13 px h
 
 ## Documents (PDFs)
 
-The letter and the cards are drawn by `@react-pdf/renderer`, which does not read these styles. Their pass (Poppins,
-the same purple, the logo on the cards too) is a step of its own.
+The letter and the cards are drawn by `@react-pdf/renderer`, which does not read these styles, so
+`lib/documents/pdf/brand.ts` registers Poppins from the TTFs in `lib/documents/pdf/fonts/` (SIL OFL) and holds the
+brand colours and the root mark (`app/icon.png`). The current templates are `letter-2` and `card-2`: Poppins, purple
+headings, a yellow-and-green rule, and on the cards the mark on a deep-purple band (the mark, not a wordmark, because
+one card design serves both institutions). Old versions keep their template (ADR-008): `letter-1` and `card-1` still
+render in the earlier grey Helvetica look, and an unknown template is refused before rendering. The on-screen previews
+(`LetterView`, `CardView`) mirror the print and are exempt from the 13 px floor.
 
 ## Checking a change
 

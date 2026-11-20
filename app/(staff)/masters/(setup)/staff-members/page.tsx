@@ -1,5 +1,6 @@
 import { asc } from "drizzle-orm";
 import { notFound } from "next/navigation";
+import { cardTable } from "@/components/Card";
 import { inputClass } from "@/components/Field";
 import { LockSection } from "@/components/LockSection";
 import { saveStaffMembersAction } from "@/lib/actions/masters";
@@ -24,18 +25,18 @@ export default async function StaffMembersPage() {
         title={`${i.name} · staff members`}
         onSave={saveStaffMembersAction.bind(null, i.id)}
         view={
-          <ul className="text-sm" data-testid={`staff-members-${i.shortCode}`}>
+          <ul className="divide-y text-sm" data-testid={`staff-members-${i.shortCode}`}>
             {own.map((m) => (
-              <li key={m.id} className={m.isActive ? undefined : "text-neutral-500"}>
+              <li key={m.id} className={`py-2 ${m.isActive ? "font-medium" : "text-muted-foreground"}`}>
                 {m.fullName}
                 {!m.isActive && " · inactive"}
               </li>
             ))}
-            {!own.length && <li className="text-neutral-500">No staff members yet</li>}
+            {!own.length && <li className="py-2 text-muted-foreground">No staff members yet</li>}
           </ul>
         }
         fields={
-          <table className="text-left text-sm">
+          <table className={`${cardTable} [&_tr:hover]:bg-transparent`}>
             <thead>
               <tr>
                 <th>Name</th>

@@ -1,9 +1,9 @@
 # Status
 
-_Last updated: 20 Nov 2026 (all six screen groups merged, #36 last; the PDFs on `claude/ui-pdfs`). Keep this file short; it is read at the start of every session._
+_Last updated: 20 Nov 2026 (the UI and design pass done: the PDFs merged as #37; the production smoke test recorded). Keep this file short; it is read at the start of every session._
 
 ## Phase
-Phase 1 (Admission Portal). **M0–M8, M9a, M9b part A and the remote-work setup (#7) merged; M9b part B (go-live) and a UI and design pass before UAT in progress.**
+Phase 1 (Admission Portal). **M0–M8, M9a, M9b part A and the remote-work setup (#7) merged; M9b part B (go-live) in progress; the UI and design pass done (20 Nov), UAT after go-live part B.**
 
 ## Done
 - **Workflow speed-ups** (18–19 Nov 2026, PR #19, branch `claude/dev-workflow-speedups`): smoke test after deploy,
@@ -119,8 +119,7 @@ Phase 1 (Admission Portal). **M0–M8, M9a, M9b part A and the remote-work setup
   [jaferpilakkal/raiz-erp#29](https://github.com/jaferpilakkal/raiz-erp/pull/29) (`881e76c`); CI on `main` green.
   Not run on production: only at B9 and B11, with the owner's OK at the time.
 
-## In progress
-- **UI and design before UAT** (owner, 18 Nov 2026: the UI is greyscale, unbranded, small-type and sparse; make it
+- **UI and design pass, done 20 Nov 2026** (owner, 18 Nov 2026: the UI is greyscale, unbranded, small-type and sparse; make it
   production-ready across the ERP before the full UAT in `docs/runbooks/uat.md`). The outline: brand inputs from
   Raiz → **audit** → one direction → tokens, components and `docs/design-system.md` → app shell → screen groups
   (parent form, login, dashboard and submissions, review and fees, divisions and cards, students, masters) → the PDFs
@@ -146,11 +145,14 @@ Phase 1 (Admission Portal). **M0–M8, M9a, M9b part A and the remote-work setup
   group 4 (divisions and cards) as [jaferpilakkal/raiz-erp#33](https://github.com/jaferpilakkal/raiz-erp/pull/33)
   (`a0618e1`); group 5 (students) as [jaferpilakkal/raiz-erp#35](https://github.com/jaferpilakkal/raiz-erp/pull/35)
   (`5d73b5c`); group 6 (masters) as [jaferpilakkal/raiz-erp#36](https://github.com/jaferpilakkal/raiz-erp/pull/36)
-  (`d1261f6`). **The PDFs**, the last step, on `claude/ui-pdfs` (from `a5c4a8b`, built ahead): the letter and the
-  cards in Poppins, purple and green, the root mark on the cards; templates `letter-2` and `card-2`, old versions
-  print as `letter-1` and `card-1` (ADR-008). Its PR is open; after its merge the design pass is done.
+  (`d1261f6`). **The PDFs**, the last step, as [jaferpilakkal/raiz-erp#37](https://github.com/jaferpilakkal/raiz-erp/pull/37)
+  (`eed29d2`): the letter and the cards in Poppins, purple and green, the root mark on the cards; templates
+  `letter-2` and `card-2`, old versions print as `letter-1` and `card-1` (ADR-008). **The design pass is done.** Left:
+  one real download of a new letter and a card sheet from production (needs a staff login; the owner's call).
   To ask Raiz (not blocking): the brochures say Buds is KG-1 and KG-2 and Junior Scholar Grade 1–8, the app has PRE-KG
   and Grade 9 too; no material mentions "Raiz Global".
+
+## In progress
 - **M9b Go-live, part B** (`docs/runbooks/go-live.md`): part A (PR #14), the `--yes` fix (PR #15), the key rename
   (PR #17) and the B10 script (PR #20) are merged. B3: only `SUPABASE_DB_URL` is set so far. B4: applied on 18 Nov
   (run 44297230424, all 19 migrations, masters included; the next run said "up to date"); the advisors are still to
@@ -161,11 +163,15 @@ Phase 1 (Admission Portal). **M0–M8, M9a, M9b part A and the remote-work setup
   `scripts/ops/wipe-test-data.ts`, merged #29; runbook B9, B11). Next: B2 (Auth settings, then Workspace SMTP when the
   client has it), B5 (the client's domain; today's address works), B6 Sentry, B7 backups (the nightly `backup` run fails until then: no public key in `ops/`, no R2 secrets), B8 masters entered (licence,
   address, logo, letterhead).
+  **Production smoke test** (20 Nov, the owner's OK; journal "Production smoke test"): one fictional application
+  went form → confirm → fees → approve → allocate → Enrolled on the live site; every step passed. Left on production:
+  the application "Smoke Test Zara Example" (ref JX5U-F8V2, RZ-2027-001, letter v1, ID and OT cards), which the wipe
+  removes, and **division 3-A** (Raiz Learning Centre, GRADE-3, capacity 25, no class teacher), which the wipe does
+  **not** remove: the owner keeps it as the real GRADE-3 division or renames it. Not tested: the photo upload.
 
 ## Next
-1. The PDFs PR (`claude/ui-pdfs`): Codex, CI, the owner's approval; then a real download of one new letter and one
-   card sheet from production (needs a staff login). With it the UI and design pass is done.
-2. M9b part B (B1–B12) with the owner; UAT after the redesign. The owner sets each institution's admission-number
+1. Optional: download one new letter and one card sheet from production to see the new PDFs live.
+2. M9b part B (B1–B12) with the owner, then UAT (`docs/runbooks/uat.md`). The owner sets each institution's admission-number
    format on screen 10. The wipe script runs only at B9 and B11, with the owner's OK at the time.
 3. Fee collection (the next portal), after go-live.
 

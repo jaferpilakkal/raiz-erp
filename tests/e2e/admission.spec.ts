@@ -107,6 +107,23 @@ test("the submission appears for exactly the right staff", async ({ browser }) =
       await expect(table.getByRole("row", { name: new RegExp(lc) })).toContainText("Photo missing");
     await staff.goto("/dashboard");
     await expect(staff.getByTestId("awaiting")).toBeVisible();
+    // screen 2: the institution filter, like the column, is only for someone with more than one institution
+    const filter = staff.getByTestId("institution-filter");
+    await expect(filter).toHaveCount(institutionColumn ? 1 : 0);
+    if (institutionColumn) {
+      await filter.getByRole("link", { name: "Raiz Learning Centre", exact: true }).click();
+      await expect(filter.getByRole("link", { name: "Raiz Learning Centre", exact: true })).toHaveAttribute(
+        "aria-current",
+        "page",
+      );
+      const cells = staff.getByTestId("awaiting").locator("tbody td:nth-child(2)");
+      for (const c of await cells.all()) await expect(c).toHaveText("Raiz Learning Centre");
+      await expect(staff.getByTestId("per-institution")).not.toContainText("Raiz Global");
+    } else {
+      // a one-institution officer asking for another institution still sees only their own
+      await staff.goto(`/dashboard?institution=${RLC}`);
+      await expect(staff.getByTestId("awaiting")).not.toContainText(email === "officer@raiz.test" ? lc : phone);
+    }
     await signOut(staff);
   }
   await staff.close();

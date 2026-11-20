@@ -153,11 +153,11 @@ export async function statusCounts(user: AuthUser, f: Filters = {}) {
   return out;
 }
 
-/** Counters for screen 2. Everything goes through the same scope as the lists. */
-export async function dashboardData(user: AuthUser) {
+/** Counters for screen 2. Everything goes through the same scope as the lists; the institution filter narrows it. */
+export async function dashboardData(user: AuthUser, f: Pick<Filters, "institutionId"> = {}) {
   const year = await currentYear();
   if (!year) return null;
-  const w = where(user, year.id, {});
+  const w = where(user, year.id, f);
   const [oldest] = await db()
     .select({ at: min(application.submittedAt) })
     .from(application)
@@ -178,9 +178,14 @@ export async function dashboardData(user: AuthUser) {
     .select({ id: institution.id, name: institution.name, n: count(application.id) })
     .from(institution)
     .leftJoin(application, and(eq(application.institutionId, institution.id), w, open))
-    .where(institutionsFor(user) === null ? undefined : inArray(institution.id, [...(institutionsFor(user) ?? [])]))
+    .where(
+      and(
+        institutionsFor(user) === null ? undefined : inArray(institution.id, [...(institutionsFor(user) ?? [])]),
+        f.institutionId ? eq(institution.id, f.institutionId) : undefined,
+      ),
+    )
     .groupBy(institution.id, institution.name)
     .orderBy(asc(institution.name));
   const oldestDays = oldest?.at ? Math.floor((Date.now() - oldest.at.getTime()) / 86_400_000) : null;
-  return { year: year.label, counts: await statusCounts(user), oldestDays, intake, perInstitution };
+  return { year: year.label, counts: await statusCounts(user, f), oldestDays, intake, perInstitution };
 }

@@ -218,7 +218,7 @@ export default async function FeesPage({ params }: { params: Promise<{ id: strin
                 <ul className="grid gap-2.5">
                   {v.lines.map((l) => (
                     <li key={l.key} className="flex flex-wrap items-center gap-2 text-sm">
-                      <span className={`min-w-40 flex-1 ${l.removed ? "text-neutral-400 line-through" : ""}`}>
+                      <span className={`min-w-40 flex-1 ${l.removed ? "text-muted-foreground line-through" : ""}`}>
                         {l.label} <span className="text-xs text-muted-foreground">{BASIS[l.basis]}</span>
                       </span>
                       <input type="hidden" name={`shown.${l.key}`} value={l.amount} />

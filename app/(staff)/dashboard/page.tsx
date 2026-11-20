@@ -3,6 +3,7 @@ import { FlagTags } from "@/components/FlagTags";
 import { LinkPending } from "@/components/LinkPending";
 import type { Tone } from "@/components/StatusBadge";
 import { buttonVariants } from "@/components/ui/button";
+import { parseFilters } from "@/lib/applications/filters";
 import { requireUser } from "@/lib/auth";
 import { visibleInstitutions } from "@/lib/auth/profile";
 import { can, ROLE_LABEL } from "@/lib/authz";
@@ -52,14 +53,31 @@ const Fact = ({ label, n }: { label: string; n: number }) => (
   </div>
 );
 
-export default async function DashboardPage() {
+const QUEUE = 20; // the awaiting list shows this many, oldest first, and says so when there are more
+const pillLink =
+  "rounded-full border border-input bg-card px-3 py-1 text-sm font-medium hover:border-primary aria-[current=page]:border-primary aria-[current=page]:bg-primary aria-[current=page]:text-primary-foreground";
+
+export default async function DashboardPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
   const user = await requireUser();
-  const [institutions, data] = await Promise.all([visibleInstitutions(user), dashboardData(user)]);
+  const institutions = await visibleInstitutions(user);
   const multi = institutions.length > 1;
+  // the drawn institution filter is only for someone with more than one institution; an unknown id means all of them
+  const wanted = parseFilters(await searchParams).institutionId;
+  const institutionId = multi && institutions.some((i) => i.id === wanted) ? wanted : undefined;
+  const f = { institutionId };
   const canReview = can[user.role].has("application.review");
-  const queue = canReview
-    ? await listApplications(user, { status: "submitted" }, { oldestFirst: true, limit: 20 })
-    : [];
+  const [data, queue] = await Promise.all([
+    dashboardData(user, f),
+    canReview ? listApplications(user, { ...f, status: "submitted" }, { oldestFirst: true, limit: QUEUE }) : [],
+  ]);
+  const choices: [id: string | undefined, label: string][] = [
+    [undefined, institutions.map((i) => i.name).join(" + ")],
+    ...institutions.map((i): [string, string] => [i.id, i.name]),
+  ];
   return (
     <section data-testid="dashboard-shell" data-role={user.role} className="grid gap-5">
       <div>
@@ -70,9 +88,27 @@ export default async function DashboardPage() {
       </div>
       {data && (
         <>
-          <h2 className="-mb-2 text-sm font-semibold text-muted-foreground">
-            Admissions · AY {data.year.replace("-", "–")}
-          </h2>
+          <div className="-mb-2 flex flex-wrap items-center gap-2">
+            <h2 className="mr-1 text-sm font-semibold text-muted-foreground">
+              Admissions · AY {data.year.replace("-", "–")}
+            </h2>
+            {multi && (
+              <nav aria-label="Institution" className="flex flex-wrap gap-2" data-testid="institution-filter">
+                {choices.map(([id, label]) => (
+                  <Link
+                    prefetch={false}
+                    key={id ?? "all"}
+                    href={id ? `/dashboard?institution=${id}` : "/dashboard"}
+                    aria-current={id === institutionId ? "page" : undefined}
+                    className={pillLink}
+                  >
+                    {label}
+                    <LinkPending />
+                  </Link>
+                ))}
+              </nav>
+            )}
+          </div>
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
             <Kpi
               label="Submitted · awaiting approval"
@@ -147,6 +183,19 @@ export default async function DashboardPage() {
                     </tbody>
                   </table>
                 </div>
+                {data.counts.submitted > queue.length && (
+                  <p className="border-t px-5 py-3 text-sm text-muted-foreground" data-testid="awaiting-more">
+                    {queue.length} of {data.counts.submitted} shown ·{" "}
+                    <Link
+                      prefetch={false}
+                      href={`/submissions?status=submitted${institutionId ? `&institution=${institutionId}` : ""}`}
+                      className="font-medium text-primary underline-offset-4 hover:underline"
+                    >
+                      All forms awaiting approval
+                      <LinkPending />
+                    </Link>
+                  </p>
+                )}
               </div>
             )}
             <div className="grid content-start gap-4">

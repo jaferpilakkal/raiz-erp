@@ -33,8 +33,18 @@ export function Ribbon({ className = "" }: { className?: string }) {
       aria-hidden="true"
       className={`block h-16 w-full md:h-24 ${className}`}
     >
-      <path d="M0 70 C120 30 220 110 340 70 S520 20 600 50" fill="none" stroke="#fcd535" strokeWidth="18" />
-      <path d="M0 98 C140 62 240 128 360 92 S520 52 600 78" fill="none" stroke="#47a87e" strokeWidth="18" />
+      <path
+        d="M0 70 C120 30 220 110 340 70 S520 20 600 50"
+        fill="none"
+        className="stroke-brand-yellow"
+        strokeWidth="18"
+      />
+      <path
+        d="M0 98 C140 62 240 128 360 92 S520 52 600 78"
+        fill="none"
+        className="stroke-brand-green"
+        strokeWidth="18"
+      />
     </svg>
   );
 }

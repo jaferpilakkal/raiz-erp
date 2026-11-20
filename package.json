@@ -6,7 +6,7 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint . && node scripts/no-edit-wording.mjs",
+    "lint": "eslint . && node scripts/no-edit-wording.mjs && node scripts/design-colours.mjs",
     "typecheck": "tsc --noEmit",
     "test": "vitest run --coverage",
     "fees:demo": "tsx scripts/fees-demo.ts",

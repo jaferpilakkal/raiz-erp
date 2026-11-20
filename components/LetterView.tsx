@@ -53,7 +53,7 @@ export function LetterView({ snap, urls }: { snap: LetterSnapshot; urls: LetterU
         {urls.photo ? (
           <img src={urls.photo} alt="Photo of student" className="h-24 w-20 shrink-0 border object-cover" />
         ) : (
-          <div className="grid h-24 w-20 shrink-0 place-items-center border border-dashed text-center text-[10px] text-neutral-400">
+          <div className="grid h-24 w-20 shrink-0 place-items-center border border-dashed text-center text-[10px] text-muted-foreground">
             Photo of student
           </div>
         )}

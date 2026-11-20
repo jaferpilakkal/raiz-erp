@@ -28,6 +28,7 @@ folder "Raiz Works" (brand book, logo, letterhead, brochures); `docs/ui-audit.md
 | Lock switch | `components/LockSection.tsx` |
 | Logos, favicon | `public/brand/logo-white.png`, `public/brand/logo-colour.png`, `app/icon.png` |
 | Guard test (font wiring, input edge, brand purple) | `lib/__tests__/design-tokens.test.ts` |
+| Colour guard, run by `pnpm lint`: tokens only in `app/` and `components/` | `scripts/design-colours.mjs` |
 
 ## Colour
 
@@ -46,7 +47,11 @@ folder "Raiz Works" (brand book, logo, letterhead, brochures); `docs/ui-audit.md
 | `destructive` | `#b42318` | refusals and destructive actions |
 
 The raw Tailwind `neutral-*` scale is retinted to Raiz's purple-grey at the same lightness, so older screens that still
-use `text-neutral-500` match. New code uses the semantic tokens above, not raw palette values.
+use `text-neutral-500` match. New code uses the semantic tokens above, not raw palette values. `pnpm lint` refuses
+anything else (`scripts/design-colours.mjs`): a raw hex value, an arbitrary colour (`bg-[#…]`), a palette class the
+theme does not define (`text-red-500`, `neutral-950`), and text lighter than `neutral-500` (under 4.5:1 on white). A
+line that must break the rule carries `design-colours: allow` and why: today the browser's `themeColor` (a literal)
+and the tab of a step not open yet (an inactive control, which WCAG 1.4.3 exempts).
 
 ## Status
 
@@ -93,7 +98,7 @@ semibold; body 15 px; tables 14 px; labels and hints 13 px (`text-xs` is 13 px h
   `min-w-0` so a table inside can scroll in a grid column. A table inside a card takes `cardTable`: the card's padding
   is its edge and its header has no fill.
 - **Records.** A locked record is a `dl` of `Val`s (`components/RecordSections.tsx`, grid `recordGrid`): a 13 px
-  muted label above a 15 px medium value; an empty value is a faint dash, so a sparse card reads quietly. Unlocked,
+  muted label above a 15 px medium value; an empty value is a muted dash, so a sparse card reads quietly. Unlocked,
   the card takes a purple edge and a soft purple ring; Save is `<Button pending>`, Cancel an outline button; a refused
   save shows one `status-closed` box. Labels above inputs are 14 px medium (`Field`); inputs are `inputClass`
   (full width, `rounded-lg`, red edge when refused).
@@ -120,6 +125,21 @@ semibold; body 15 px; tables 14 px; labels and hints 13 px (`text-xs` is 13 px h
   so a prefetch cost a call to Supabase Auth and made no click faster (ADR-020).
 - **Layout safety.** `fieldset` and every grid child have `min-width: 0` (base styles), so a long label or a table
   never pushes a phone page sideways.
+
+## New portal checklist
+
+Each of the eight portals after admissions starts from this list, so it looks like the rest of RAIZ ERP.
+
+1. Wireframe first (ADR-018): build what is drawn; this file decides how it looks.
+2. Pages sit inside the staff frame (`app/(staff)/layout.tsx`, `StaffNav`); add the portal's links to the sidebar,
+   not a second navigation.
+3. Colours from the tokens above only; `pnpm lint` refuses the rest. A status is a `<StatusBadge>`, a fact a
+   `chip(tone)`, a note in its tint (Notes).
+4. Build from the house parts: `Card` and `cardTable`, `LockSection` and `Val` for saved records (no "edit" anywhere),
+   `Field` and `inputClass` for inputs, `<Button>` for actions, `NavTabs` for tabs, `LinkPending` in every link.
+5. Type from the scale: page title 26 px, card title 16 px, body 15 px, nothing under 13 px.
+6. Every table in `overflow-x-auto`; every list in a card.
+7. Check each screen at 1440 and 375 px (Checking a change): no sideways scrolling, nothing too faint to read.
 
 ## Documents (PDFs)
 

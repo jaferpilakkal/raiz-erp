@@ -14,7 +14,8 @@ export const metadata: Metadata = {
   description: "Raiz Learning Centre: admissions and students",
 };
 
-export const viewport: Viewport = { themeColor: "#2e1a47" };
+// the browser bar takes a literal colour, not a CSS variable: brand-deep
+export const viewport: Viewport = { themeColor: "#2e1a47" }; // design-colours: allow
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (

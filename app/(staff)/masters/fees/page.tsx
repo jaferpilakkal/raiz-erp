@@ -20,6 +20,7 @@ import {
   transportRate,
   tuitionRate,
 } from "@/lib/db/schema";
+import { SIBLING_DISCOUNT, tuitionBreakdown } from "@/lib/fees";
 
 const n = (v: number) => v.toLocaleString("en-US");
 const CHARGED = { one_time: "One-time", monthly: "Monthly × 10" } as const;
@@ -34,6 +35,22 @@ const hint = "mt-3 text-xs text-muted-foreground";
 // the fee table has many columns: a little less room per cell, and the grade column stays on one line
 const wide = `${cardTable} [&_td]:px-2 [&_th]:px-2 [&_td:first-child]:whitespace-nowrap [&_td:first-child]:font-medium`;
 const amountInput = `${inputClass} w-20! text-right`;
+// screen 11's worked example from the client's FEE QUOTATIONS sheet; the fee engine works out the terms (its goldens)
+const SIBLING_EXAMPLE = [
+  ["Grades 1–6, new", 6500],
+  ["Grades 7–9, new", 6800],
+  ["Grades 7–9, re-registration", 6300],
+] as const;
+const Terms = ({ annual, sibling }: { annual: number; sibling?: boolean }) => {
+  const t = tuitionBreakdown(annual, sibling ? [SIBLING_DISCOUNT] : []);
+  return (
+    <>
+      {t.terms.map(n).join(" · ")}
+      <br />
+      <b>{n(t.net)}</b>
+    </>
+  );
+};
 
 /** Screen 11: every fee belongs to one institution and one academic year. */
 export default async function FeesPage({ searchParams }: { searchParams: Promise<{ inst?: string; year?: string }> }) {
@@ -328,74 +345,111 @@ export default async function FeesPage({ searchParams }: { searchParams: Promise
         </Card>
       </div>
 
-      <LockSection
-        key={`zones-${inst.id}-${year.id}`}
-        title={`Transport zones · ${inst.name}`}
-        onSave={saveTransportAction.bind(null, inst.id, year.id)}
-        view={
-          priced.length ? (
-            <table className={cardTable}>
+      <div className="grid items-start gap-5 md:grid-cols-2">
+        <LockSection
+          key={`zones-${inst.id}-${year.id}`}
+          title={`Transport zones · ${inst.name}`}
+          onSave={saveTransportAction.bind(null, inst.id, year.id)}
+          view={
+            priced.length ? (
+              <table className={cardTable}>
+                <thead>
+                  <tr>
+                    <th className="text-left">Area</th>
+                    <th className={cell}>Per month</th>
+                    <th className={cell}>Per year (×10)</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {priced.map((a) => (
+                    <tr key={a.id} className="border-t">
+                      <td>{a.name}</td>
+                      <td className={cell}>{n(rateOf(a.id)!)}</td>
+                      <td className={cell}>{n(rateOf(a.id)! * 10)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            ) : (
+              <p className="text-sm text-muted-foreground">No transport zones for this centre and year.</p>
+            )
+          }
+          fields={
+            <table className={`${cardTable} [&_tr:hover]:bg-transparent`}>
               <thead>
                 <tr>
                   <th className="text-left">Area</th>
                   <th className={cell}>Per month</th>
-                  <th className={cell}>Per year (×10)</th>
                 </tr>
               </thead>
               <tbody>
-                {priced.map((a) => (
-                  <tr key={a.id} className="border-t">
+                {areas.map((a) => (
+                  <tr key={a.id}>
                     <td>{a.name}</td>
-                    <td className={cell}>{n(rateOf(a.id)!)}</td>
-                    <td className={cell}>{n(rateOf(a.id)! * 10)}</td>
+                    <td className={cell}>
+                      <input
+                        name={`monthly.${a.id}`}
+                        defaultValue={rateOf(a.id) ?? ""}
+                        aria-label={`${a.name} per month`}
+                        inputMode="numeric"
+                        className={amountInput}
+                      />
+                    </td>
                   </tr>
                 ))}
-              </tbody>
-            </table>
-          ) : (
-            <p className="text-sm text-muted-foreground">No transport zones for this centre and year.</p>
-          )
-        }
-        fields={
-          <table className={`${cardTable} [&_tr:hover]:bg-transparent`}>
-            <thead>
-              <tr>
-                <th className="text-left">Area</th>
-                <th className={cell}>Per month</th>
-              </tr>
-            </thead>
-            <tbody>
-              {areas.map((a) => (
-                <tr key={a.id}>
-                  <td>{a.name}</td>
+                <tr>
+                  <td>
+                    <input name="newArea.name" placeholder="+ Area" aria-label="New area" className={inputClass} />
+                  </td>
                   <td className={cell}>
                     <input
-                      name={`monthly.${a.id}`}
-                      defaultValue={rateOf(a.id) ?? ""}
-                      aria-label={`${a.name} per month`}
+                      name="newArea.monthly"
+                      aria-label="New area per month"
                       inputMode="numeric"
                       className={amountInput}
                     />
                   </td>
                 </tr>
-              ))}
-              <tr>
-                <td>
-                  <input name="newArea.name" placeholder="+ Area" aria-label="New area" className={inputClass} />
-                </td>
-                <td className={cell}>
-                  <input
-                    name="newArea.monthly"
-                    aria-label="New area per month"
-                    inputMode="numeric"
-                    className={amountInput}
-                  />
-                </td>
-              </tr>
-            </tbody>
-          </table>
-        }
-      />
+              </tbody>
+            </table>
+          }
+        />
+        <section
+          className="min-w-0 rounded-xl border border-status-ok/30 bg-status-ok-soft p-5"
+          data-testid="sibling-example"
+        >
+          <h2 className="mb-4 text-base font-semibold">How the sibling discount works in your sheet</h2>
+          <div className="overflow-x-auto rounded-lg border">
+            <table className="w-full text-sm">
+              <thead>
+                <tr>
+                  <th>Tuition</th>
+                  <th className={cell}>Standard</th>
+                  <th className={cell}>With sibling</th>
+                </tr>
+              </thead>
+              <tbody>
+                {SIBLING_EXAMPLE.map(([label, annual]) => (
+                  <tr key={label} className="border-t">
+                    <td>{label}</td>
+                    <td className={cell}>
+                      <Terms annual={annual} />
+                    </td>
+                    <td className={cell}>
+                      <Terms annual={annual} sibling />
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <p className="mt-3 text-sm">
+            {SIBLING_DISCOUNT.percent}% off each tuition term, applied after the re-registration rate. Books and uniform
+            are unchanged (600 and 350 on your GRADE quote sheet). The officer discount uses exactly the same
+            calculation.
+          </p>
+        </section>
+      </div>
     </div>
   );
 }

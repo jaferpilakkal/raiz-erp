@@ -164,12 +164,21 @@ export default async function InstitutionsPage({ searchParams }: { searchParams:
                     <input type="checkbox" name={`programs.${p.id}`} defaultChecked={ran.includes(p)} /> {p.name}
                   </label>
                 ))}
+                <p className="mt-1 text-xs text-muted-foreground">
+                  Or create a new program in the{" "}
+                  <a href="#program-catalogue" className="font-medium text-primary underline-offset-4 hover:underline">
+                    program catalogue
+                  </a>{" "}
+                  below: switch it on, fill + Program and tick this institution.
+                </p>
               </fieldset>
             </div>
           }
         />
       </div>
-      <ProgramCatalogue />
+      <div id="program-catalogue" className="scroll-mt-4">
+        <ProgramCatalogue />
+      </div>
     </>
   );
 }

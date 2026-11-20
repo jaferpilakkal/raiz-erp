@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { computeFeePlan } from "@/lib/fees";
 import { aisha, daniel } from "../../../tests/factories";
-import { buildLetterSnapshot, contentHash, layoutRows, splitFees, type LetterFacts } from "../letter";
+import { buildLetterSnapshot, contentHash, LETTER_TEMPLATE, layoutRows, splitFees, type LetterFacts } from "../letter";
+import { renderLetterPdf } from "../pdf/letter";
 
 // Wireframe screen 7 (fictional): Aisha, GRADE-7 re-registration at Raiz Learning Centre.
 const facts = (over: Partial<LetterFacts> = {}): LetterFacts => ({
@@ -213,5 +214,27 @@ describe("contentHash: a new version only when a printed detail changes", () => 
     // the yearly table is on the Fees tab, not the letter: same letter lines, same hash
     const fees = { ...computeFeePlan(aisha), yearly: [] };
     expect(contentHash(buildLetterSnapshot(facts({ fees })))).toBe(h);
+  });
+});
+
+// The brand pass (20 Nov 2026) is letter-2; a letter made before it keeps printing as letter-1 (ADR-008).
+describe("letter templates", () => {
+  const pdf = async (template: string) =>
+    (
+      await renderLetterPdf(buildLetterSnapshot(facts()), { letterhead: null, logo: null, photo: null }, template)
+    ).toString("latin1");
+
+  it("letter-2 prints in Poppins on one page; letter-1 stays Helvetica", async () => {
+    const [brand, first] = [await pdf("letter-2"), await pdf("letter-1")];
+    expect(LETTER_TEMPLATE).toBe("letter-2");
+    expect(brand).toMatch(/\/BaseFont\s*\/[A-Z]{6}\+Poppins-Regular/);
+    expect(brand).toMatch(/\/BaseFont\s*\/[A-Z]{6}\+Poppins-SemiBold/);
+    expect(brand.match(/\/Type\s*\/Page\b/g)).toHaveLength(1);
+    expect(first).toMatch(/\/BaseFont\s*\/Helvetica\b/);
+    expect(first).not.toMatch(/Poppins/);
+  }, 20_000);
+
+  it("refuses a template it has no renderer for", async () => {
+    await expect(pdf("letter-0")).rejects.toThrow("No renderer for template letter-0");
   });
 });

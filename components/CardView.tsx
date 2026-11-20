@@ -18,30 +18,38 @@ export function CardView({
 }) {
   return (
     <div
-      className="flex aspect-[85.6/54] w-full max-w-sm flex-col rounded border border-dashed border-input bg-white text-xs"
+      className="flex aspect-[85.6/54] w-full max-w-sm flex-col rounded-lg border border-dashed border-input bg-white text-xs"
       data-testid={testId}
     >
-      <div className="rounded-t bg-neutral-100 px-2 py-1 font-semibold">{snap.header}</div>
-      <div className="flex min-h-0 flex-1 items-center gap-2 px-2">
+      {/* as card-2 prints it: the deep-purple band with the root mark, then the yellow and green rule */}
+      <div className="flex items-center gap-1.5 rounded-t-lg bg-brand-deep px-2 py-1 font-semibold text-white">
+        <img src="/icon.png" alt="" className="size-4" />
+        {snap.header}
+      </div>
+      <div aria-hidden="true" className="grid h-0.5 grid-cols-2">
+        <span className="bg-brand-yellow" />
+        <span className="bg-brand-green" />
+      </div>
+      <div className="flex flex-1 items-center gap-2 px-2 py-1">
         {"photo" in snap &&
           (photo ? (
             <img src={photo} alt="Photo of student" className="aspect-[22/27] w-1/4 object-cover" />
           ) : (
-            <div className="flex aspect-[22/27] w-1/4 items-center justify-center border border-dashed text-neutral-500">
+            <div className="flex aspect-[22/27] w-1/4 items-center justify-center border border-dashed text-muted-foreground">
               Photo
             </div>
           ))}
         <dl className="min-w-0 flex-1">
           {snap.rows.map((r) => (
             <div key={r.label}>
-              <dt className="text-[10px] text-neutral-500">{r.label}</dt>
-              <dd className="font-semibold break-words">{r.value}</dd>
+              <dt className="text-[10px] text-muted-foreground">{r.label}</dt>
+              <dd className="font-semibold break-words text-brand-deep">{r.value}</dd>
             </div>
           ))}
         </dl>
         <img src={qr} alt={`QR code: ${snap.qr}`} className="w-1/4" />
       </div>
-      <div className="border-t py-0.5 text-center text-[10px] text-neutral-500">{snap.footer}</div>
+      <div className="border-t py-0.5 text-center text-[10px] text-muted-foreground">{snap.footer}</div>
     </div>
   );
 }

@@ -6,7 +6,7 @@ import { db } from "@/lib/db/client";
 import { withActor } from "@/lib/db/with-actor";
 import { division, document, enrolment, grade, student } from "@/lib/db/schema";
 import type { Role } from "@/lib/authz";
-import type { CardSnapshot } from "@/lib/documents/cards";
+import { CARD_TEMPLATE, type CardSnapshot } from "@/lib/documents/cards";
 import { cardsPdf, readDivisionCards } from "@/lib/documents/read";
 import { refreshDocuments } from "@/lib/documents/refresh";
 import { approveApplication } from "@/lib/workflows/approve";
@@ -95,8 +95,8 @@ describe("cards are generated on allocation (roadmap M8)", () => {
         await versions(e.id, "ot_card"),
         await versions(e.id, "admission_letter"),
       ];
-      expect(id.map((x) => [x.version, x.reason, x.templateVersion])).toEqual([[1, "allocation", "card-1"]]);
-      expect(ot.map((x) => [x.version, x.reason, x.templateVersion])).toEqual([[1, "allocation", "card-1"]]);
+      expect(id.map((x) => [x.version, x.reason, x.templateVersion])).toEqual([[1, "allocation", CARD_TEMPLATE]]);
+      expect(ot.map((x) => [x.version, x.reason, x.templateVersion])).toEqual([[1, "allocation", CARD_TEMPLATE]]);
       expect(card(id[0])).toMatchObject({ header: "Raiz Learning Centre · 2027–2028", photo: null, qr: e.no });
       expect(value(id[0], "Admission no.")).toBe(e.no);
       expect(value(id[0], "Grade · division")).toBe(`GRADE-7 · ${d.name}`);

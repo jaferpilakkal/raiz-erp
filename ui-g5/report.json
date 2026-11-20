@@ -1,0 +1,22 @@
+{
+  "21-students-desktop": {
+    "width": 1280,
+    "minFont": 13,
+    "violations": []
+  },
+  "21b-students-open-desktop": {
+    "width": 1280,
+    "minFont": 13,
+    "violations": []
+  },
+  "21-students-mobile": {
+    "width": 375,
+    "minFont": 13,
+    "violations": []
+  },
+  "21b-students-open-mobile": {
+    "width": 375,
+    "minFont": 13,
+    "violations": []
+  }
+}

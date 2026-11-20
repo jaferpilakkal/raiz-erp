@@ -1,0 +1,32 @@
+{
+  "18-divisions-desktop": {
+    "width": 1280,
+    "minFont": 13,
+    "violations": []
+  },
+  "19-cards-desktop": {
+    "width": 1280,
+    "minFont": 10,
+    "violations": []
+  },
+  "20-class-list-print-desktop": {
+    "width": 1280,
+    "minFont": 13,
+    "violations": []
+  },
+  "18-divisions-mobile": {
+    "width": 375,
+    "minFont": 13,
+    "violations": []
+  },
+  "19-cards-mobile": {
+    "width": 375,
+    "minFont": 10,
+    "violations": []
+  },
+  "20-class-list-print-mobile": {
+    "width": 375,
+    "minFont": 13,
+    "violations": []
+  }
+}

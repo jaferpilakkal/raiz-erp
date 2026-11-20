@@ -1,0 +1,72 @@
+{
+  "22-masters-desktop": {
+    "width": 1280,
+    "minFont": 13,
+    "violations": []
+  },
+  "23-masters-programs-desktop": {
+    "width": 1280,
+    "minFont": 13,
+    "violations": []
+  },
+  "24-masters-grades-desktop": {
+    "width": 1280,
+    "minFont": 13,
+    "violations": []
+  },
+  "25-masters-years-desktop": {
+    "width": 1280,
+    "minFont": 13,
+    "violations": []
+  },
+  "26-masters-staff-desktop": {
+    "width": 1280,
+    "minFont": 13,
+    "violations": []
+  },
+  "27-masters-staff-members-desktop": {
+    "width": 1280,
+    "minFont": 13,
+    "violations": []
+  },
+  "28-masters-fees-desktop": {
+    "width": 1280,
+    "minFont": 13,
+    "violations": []
+  },
+  "22-masters-mobile": {
+    "width": 375,
+    "minFont": 13,
+    "violations": []
+  },
+  "23-masters-programs-mobile": {
+    "width": 375,
+    "minFont": 13,
+    "violations": []
+  },
+  "24-masters-grades-mobile": {
+    "width": 375,
+    "minFont": 14,
+    "violations": []
+  },
+  "25-masters-years-mobile": {
+    "width": 375,
+    "minFont": 13,
+    "violations": []
+  },
+  "26-masters-staff-mobile": {
+    "width": 375,
+    "minFont": 13,
+    "violations": []
+  },
+  "27-masters-staff-members-mobile": {
+    "width": 375,
+    "minFont": 14,
+    "violations": []
+  },
+  "28-masters-fees-mobile": {
+    "width": 375,
+    "minFont": 13,
+    "violations": []
+  }
+}

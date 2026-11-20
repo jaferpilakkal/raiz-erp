@@ -5,6 +5,7 @@ import { OfficerConfirmForm } from "@/components/OfficerConfirmForm";
 import { RecordSections, recordGrid, tag, Val, type Section } from "@/components/RecordSections";
 import { SiblingCheck } from "@/components/SiblingCheck";
 import { confirmAction, saveConfirmAction, saveSectionAction } from "@/lib/actions/review";
+import { unlockAction } from "@/lib/actions/unlock";
 import { sameChild } from "@/lib/applications/admission-no";
 import { computeChecks } from "@/lib/applications/checks";
 import { today } from "@/lib/db/applications";
@@ -40,6 +41,7 @@ export default async function ReviewPage({ params }: { params: Promise<{ id: str
     : [{ id: r.gradeId, programName: r.programName, gradeName: r.gradeName }, ...activeGrades];
   const checks = computeChecks(r);
   const save = (section: Section) => saveSectionAction.bind(null, r.id, section);
+  const unlock = (section: Section) => unlockAction.bind(null, "application", section, r.id);
   const confirmFields = {
     version: r.version,
     grades,
@@ -70,7 +72,7 @@ export default async function ReviewPage({ params }: { params: Promise<{ id: str
       <ReviewHeader review={r} showContinue={!confirmed} />
       <div className="grid gap-5 lg:grid-cols-3">
         <div className="grid content-start gap-5 lg:col-span-2">
-          <RecordSections r={r} areas={activeAreaList} save={save} closed={!open} transport="asked" />
+          <RecordSections r={r} areas={activeAreaList} save={save} unlock={unlock} closed={!open} transport="asked" />
         </div>
 
         <div className="grid content-start gap-5">
@@ -78,6 +80,7 @@ export default async function ReviewPage({ params }: { params: Promise<{ id: str
             <LockSection
               title="Officer confirms"
               closed={!open}
+              onUnlock={unlockAction.bind(null, "application", "confirm", r.id)}
               onSave={saveConfirmAction.bind(null, r.id)}
               view={
                 <dl className={`${recordGrid} sm:grid-cols-2`} data-testid="officer-confirms">

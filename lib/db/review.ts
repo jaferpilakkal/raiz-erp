@@ -16,6 +16,7 @@ import {
   institutionProgram,
   program,
   student,
+  unlockEvent,
   userProfile,
 } from "./schema";
 
@@ -272,6 +273,17 @@ export const REASON_LABEL: Record<string, string> = {
   approve: "Approved",
 };
 
+/** The form's lock switches (the unlock action's application sections), as an unlock entry names them. */
+const SECTION_LABEL: Record<string, string> = {
+  student: "Student",
+  father: "Father",
+  mother: "Mother",
+  school: "Previous school · medical · residence",
+  confirm: "Officer confirms",
+  fees: "Fees",
+  discount: "Discounts",
+};
+
 const ENUM_LABEL: Record<string, Record<string, string>> = {
   status: STATUS_LABEL,
   admission_type: { new: "New admission", re_registration: "Re-registration" },
@@ -303,7 +315,8 @@ function feeChange(table: string, o: Json | null, n: Json | null) {
 
 /**
  * The form's audit trail, oldest first: the form's own changes with ids turned into names, its fee and discount
- * changes behind the switch, and every letter version (ADR-004: read from change_log, each update as old → new).
+ * changes behind the switch, and every letter version (ADR-004: read from change_log, each update as old → new),
+ * with every lock switch turned on, saved or not (unlock_event, ADR-021).
  */
 export async function activityLog(id: string) {
   const [form] = await db().select({ planId: application.feePlanId }).from(application).where(eq(application.id, id));
@@ -365,7 +378,8 @@ export async function activityLog(id: string) {
     return /^\d{4}-\d{2}-\d{2}$/.test(s) ? formatDate(s) : s;
   };
 
-  type Entry = Pick<(typeof rows)[number], "at" | "action" | "reason" | "actorName"> & {
+  type Entry = Pick<(typeof rows)[number], "at" | "reason" | "actorName"> & {
+    action: (typeof rows)[number]["action"] | null;
     title?: string;
     changes: { label: string; from: string; to: string }[];
   };
@@ -394,5 +408,19 @@ export async function activityLog(id: string) {
       if (r.action !== "update" || changes.length) out.push({ ...base, changes });
     }
   }
-  return out;
+  const unlocks = await db()
+    .select({ at: unlockEvent.at, section: unlockEvent.section, actorName: userProfile.fullName })
+    .from(unlockEvent)
+    .leftJoin(userProfile, eq(userProfile.userId, unlockEvent.actorUserId))
+    .where(and(eq(unlockEvent.record, "application"), eq(unlockEvent.recordId, id)));
+  for (const u of unlocks)
+    out.push({
+      at: u.at,
+      action: null,
+      reason: null,
+      actorName: u.actorName,
+      title: `${SECTION_LABEL[u.section] ?? u.section} unlocked`,
+      changes: [],
+    });
+  return out.sort((a, b) => +a.at - +b.at); // stable: change_log's own order stays within one moment
 }

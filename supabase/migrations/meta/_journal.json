@@ -148,6 +148,20 @@
       "when": 1795094480264,
       "tag": "20261119132120_admission_number_format",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1795172608542,
+      "tag": "20261120110328_unlock_event",
+      "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1795172665890,
+      "tag": "20261120110425_unlock_event_rls",
+      "breakpoints": true
     }
   ]
 }

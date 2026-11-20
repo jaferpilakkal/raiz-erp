@@ -18,6 +18,17 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### Record who unlocked: branch `claude/record-unlocks-1b840e`
+
+- **Asked** (20 Nov 2026, the lead's audit session): the lock switch must record who unlocked (screen 13, requirements
+  §4), shown in screen 5's Activity log; remove the M0 `/lock-demo` page and move its e2e onto a real section.
+- **Plan**: ADR-021. `unlock_event` table (migrations `unlock_event`, `unlock_event_rls`), `lib/workflows/unlock.ts`,
+  `lib/actions/unlock.ts`, `LockSection.onUnlock` required and awaited, every caller wired, `activityLog` merges the
+  form's unlocks. Tests: `tests/int/unlock-actions.test.ts`, a new review e2e (refused unlock stays locked; unlock →
+  Cancel → Activity log).
+- **Commits**: the first commit holds the whole change; typecheck and lint green. Not yet run: `pnpm test:int` and
+  `pnpm e2e` (the shared DB lock was held by another session), the hand mutation. No PR yet.
+
 ### Production smoke test: branch `claude/prod-smoke-test`
 
 - **Asked** (20 Nov 2026): test the live site by submitting sample student information, then (the owner's word) a

@@ -4,6 +4,7 @@ import { cardTable } from "@/components/Card";
 import { inputClass } from "@/components/Field";
 import { LockSection } from "@/components/LockSection";
 import { saveStaffMembersAction } from "@/lib/actions/masters";
+import { unlockAction } from "@/lib/actions/unlock";
 import { requireUser } from "@/lib/auth";
 import { authorize } from "@/lib/authz";
 import { db } from "@/lib/db/client";
@@ -23,6 +24,7 @@ export default async function StaffMembersPage() {
       <LockSection
         key={i.id}
         title={`${i.name} · staff members`}
+        onUnlock={unlockAction.bind(null, "masters", "staff_members", i.id)}
         onSave={saveStaffMembersAction.bind(null, i.id)}
         view={
           <ul className="divide-y text-sm" data-testid={`staff-members-${i.shortCode}`}>

@@ -174,6 +174,11 @@ within a grade and year ("7-a" is "7-A").
   Written **only** by the trigger below. Index (table_name, row_id, at). Never updated or deleted by the application.
 - **export_log** (M3): `id`, `at`, `actor_user_id` → user_profile, `what` (`submissions_csv`), `filters` jsonb,
   `row_count`. One row per staff export (standards §1.6), written through `withActor`, so it is audited as well.
+- **unlock_event** (ADR-021): `id`, `at`, `actor_user_id` → user_profile, `record` enum (`application`, `enrolment`,
+  `division`, `masters`), `record_id` uuid (required unless masters; for masters the institution, program or staff
+  member, null for the program and year lists), `academic_year_id` → academic_year (masters fee table, fee types,
+  transport), `section`. One row per lock switch turned on, written before the section opens. Append-only (trigger),
+  RLS on, not audited; index (record, record_id, at). No family data: retention and the wipe keep it.
 - **rate_limit** (M3): `key` PK (scope + SHA-256 of the caller), `window_start`, `hits`. Fixed-window counters for
   the public form; RLS on, not audited (request counters, no personal data). Rows older than a day are deleted on write.
 - **document**: `id`, `enrolment_id`, `kind` enum (`admission_letter`, `id_card`, `ot_card`), `version` int,

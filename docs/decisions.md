@@ -521,3 +521,22 @@ faster (every staff page is rendered per request).
 instead of `getUser()` (fewer Auth calls, but a weaker check: needs the owner's decision); parallelising the remaining
 sequential queries in page loaders (under 40 ms in total once in the same region, so left as they are); a VPS in the
 UAE (ADR-010's alternative; more operations work).
+
+## ADR-021 — The lock switch records who unlocked, before the section opens
+**Status:** Proposed (the owner approves it by approving the PR) · **Date:** 20 Nov 2026 (gap found by the lead's
+wireframe audit: screen 13 and requirements §4 say switching on "records who unlocked")
+
+**Context.** Only a saved change was audited (`change_log`, reason `unlock`); an unlock ended by Cancel left no trace.
+`change_log` is written only by its trigger, so it cannot hold an event that changes no row.
+
+**Decision.** A table `unlock_event` (id, at, actor, record `application | enrolment | division | masters`,
+record_id, academic_year_id for the masters fee sections, section), append-only by trigger, RLS on with no policies,
+not itself audited (it is the audit record). `LockSection.onUnlock` is required: after the confirm it calls
+`unlockAction` (zod → `authorize()` with the permission and institution scope of that section's own Save, kept in one
+table in `lib/actions/unlock.ts` → `recordUnlock` through `withActor`); the section opens only when the row is
+written, otherwise it stays locked and shows why. Screen 5's Activity log lists the form's unlocks beside its saved
+changes. Unlock events hold no family data, so retention and the go-live wipe leave them.
+
+**Alternatives.** Writing unlocks into `change_log` (breaks its trigger-only rule); recording after opening, fire and
+forget (an unrecorded unlock would still open); one unlock action per action file (the same checks, scattered).
+

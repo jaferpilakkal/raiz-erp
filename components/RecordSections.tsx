@@ -45,12 +45,14 @@ export function RecordSections({
   r,
   areas,
   save,
+  unlock,
   closed = false,
   transport,
 }: {
   r: RecordData;
   areas: { id: string; name: string }[];
   save: (section: Section) => (data: FormData) => Promise<ActionResult>;
+  unlock: (section: Section) => () => Promise<ActionResult>;
   closed?: boolean;
   transport: "asked" | "shown";
 }) {
@@ -67,6 +69,7 @@ export function RecordSections({
       <LockSection
         title={title}
         closed={closed}
+        onUnlock={unlock(who)}
         onSave={save(who)}
         view={
           <dl className={`${recordGrid} sm:grid-cols-2`}>
@@ -98,6 +101,7 @@ export function RecordSections({
       <LockSection
         title="Student"
         closed={closed}
+        onUnlock={unlock("student")}
         onSave={save("student")}
         view={
           <Grid>
@@ -151,6 +155,7 @@ export function RecordSections({
       <LockSection
         title="Previous school · medical · residence"
         closed={closed}
+        onUnlock={unlock("school")}
         onSave={save("school")}
         view={
           <Grid>

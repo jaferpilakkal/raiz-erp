@@ -18,6 +18,34 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### UI screen group 3, review and fees: branch `claude/ui-group-3`
+
+- **Asked**: group 3 of the screen groups (journal "UI screen group 1"): screen 5 (Details), screen 6 (Fees), the
+  Letter and Activity log tabs. Built ahead as `f53c7f6`, `4e8d039` and `9caff48` on `claude/ui-group-2-wip`; applied
+  here on `main` after #31 merged.
+- **Branch**: `claude/ui-group-3` from `main` at `7b773a0` (#31).
+- **Change**:
+  - Header: the student's name at 26 px; institution and type as quiet pills beside the status badge; the workflow
+    buttons kept together on the right (they wrap as one group); Reject as the destructive button; the
+    needs-info note in the amber tint, the rejection reason in the red tint.
+  - Records (`RecordSections`, `LockSection`, `Field`, `Val`): 13 px muted labels over 15 px medium values; an empty
+    value a faint dash (the audit's "column of —"); the unlocked card with a purple edge and ring; Save and Cancel as
+    house buttons; a refused save in one red box; inputs full width, 40 px, `rounded-lg`, red when refused.
+  - Side panels: `Card` (`components/Card.tsx`, new) for Officer confirms, Sibling verification and Checks; check
+    and sibling chips in the status tones; the verdict in a green or grey box.
+  - Fees: the tables inside their cards (`cardTable`); "Charged" in muted text; totals in semibold with a heavier
+    rule; "⚙ On Approve" in a dashed purple note; the approved note in green; + Add fee as a link-coloured summary.
+    The wireframe's headers have no "AED", so none was added (ADR-018).
+  - Letter tab: the side panel as cards, Download and Print as outline buttons, the version links in purple. The
+    letter preview itself waits for the PDF step (it mirrors the printed letter).
+  - Activity log: each entry a card, its changes under a line.
+  - `inputClass` is now full width, so the three inputs with a set width (fee amounts, grade order) take `w-…!`.
+- **Verified** (local stack, production build): typecheck, lint, unit 368; e2e 37 of 37 (the whole suite; the
+  record components are on Students and Divisions too). Details (new, confirmed, unlocked, rejected), Fees (open and
+  approved), Letter and Activity log at 1280 and 375 px: none wider than the window, no text under 13 px outside the
+  letter preview (it mimics print, 10–11 px), axe-core no violation at either width. Screenshots: `pr-assets`,
+  folder `ui-g3/`; before: `ui-audit/`.
+
 ### UI screen group 2, dashboard and submissions: branch `claude/ui-group-2`
 
 - **Asked**: group 2 of the screen groups (journal "UI screen group 1"). Built ahead while #30 waited, as commit
@@ -44,6 +72,11 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   `ui-audit/`.
 - **Found on the way**: the cloud container was recycled twice (Docker and the local stack stopped); restarted with
   `dockerd` and `supabase start` as the SessionStart hook does.
+
+- **PR**: [jaferpilakkal/raiz-erp#31](https://github.com/jaferpilakkal/raiz-erp/pull/31), opened 20 Nov 2026 on
+  `a14b4d2`. **CI**: `check` and `e2e` green. **Review** (Codex) round 1: no findings.
+- **Approved** 20 Nov 2026 (the owner added `approved` on GitHub). **Merged** by Auto-merge on 20 Nov, 06:54 UTC,
+  as `7b773a0`. On `main` after #30: CI green on `f8d944b`.
 
 ### UI screen group 1, parent form and sign-in: branch `claude/ui-screen-groups-aba013`
 

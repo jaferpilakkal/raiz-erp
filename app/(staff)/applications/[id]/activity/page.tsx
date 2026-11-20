@@ -11,24 +11,24 @@ export default async function ActivityPage({ params }: { params: Promise<{ id: s
   return (
     <div className="grid gap-4">
       <ReviewHeader review={review} showContinue={false} />
-      <ol className="grid gap-2 text-sm" data-testid="activity">
+      <ol className="grid gap-3 text-sm" data-testid="activity">
         {entries.map((e, i) => (
-          <li key={i} className="rounded-xl border bg-card p-3">
+          <li key={i} className="rounded-xl border bg-card px-5 py-4">
             <div className="flex flex-wrap justify-between gap-2">
               <span className="font-medium">
                 {e.title ?? REASON_LABEL[e.reason ?? ""] ?? (e.action === "insert" ? "Created" : "Changed")}
               </span>
-              <span className="text-neutral-500">
+              <span className="text-muted-foreground">
                 {e.actorName ?? (e.reason === "public_form" ? "Parent (public form)" : "System")} ·{" "}
                 {formatDateTime(e.at)}
               </span>
             </div>
             {e.changes.length > 0 && (
-              <ul className="mt-2 grid gap-1">
+              <ul className="mt-2.5 grid gap-1 border-t pt-2.5">
                 {e.changes.map((c) => (
                   <li key={c.label}>
-                    <span className="text-neutral-500">{c.label}:</span> <s className="text-neutral-500">{c.from}</s> →{" "}
-                    {c.to}
+                    <span className="text-muted-foreground">{c.label}:</span>{" "}
+                    <s className="text-muted-foreground">{c.from}</s> → {c.to}
                   </li>
                 ))}
               </ul>

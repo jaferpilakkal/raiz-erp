@@ -27,7 +27,7 @@ export function OfficerConfirmForm({
   return (
     <form
       id="officer-confirm"
-      className="flex flex-col gap-3"
+      className="flex flex-col gap-4"
       onSubmit={(e) => {
         e.preventDefault();
         if (pending) return; // a second click while saving would only be refused as stale
@@ -37,7 +37,13 @@ export function OfficerConfirmForm({
     >
       <ConfirmFields {...fields} errors={err?.fields} />
       {err && (
-        <p ref={alert} tabIndex={-1} role="alert" data-testid="confirm-error" className="text-sm text-red-700">
+        <p
+          ref={alert}
+          tabIndex={-1}
+          role="alert"
+          data-testid="confirm-error"
+          className="text-sm font-medium text-destructive"
+        >
           {err.message}
           {err.suggestion && ` Next free now: ${err.suggestion}.`}
         </p>

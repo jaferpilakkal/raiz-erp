@@ -7,19 +7,24 @@ import type { Parent, RecordData } from "@/lib/db/students";
 import type { Section } from "@/lib/validators/review";
 import { formatDate } from "@/lib/format";
 
-const tag = (ok: boolean) =>
-  `rounded px-2 py-0.5 text-xs ${ok ? "bg-green-100 text-green-900" : "bg-red-100 text-red-900"}`;
+/** A small chip: green for a good answer, red for one to act on (docs/design-system.md → Status). */
+export const tag = (ok: boolean) =>
+  `rounded-md px-2 py-0.5 text-xs font-medium whitespace-nowrap ${ok ? "bg-status-ok-soft text-status-ok" : "bg-status-closed-soft text-status-closed"}`;
 
-/** A labelled value of a locked record. */
+const empty = (v: ReactNode) => v === null || v === undefined || v === "";
+
+/** A labelled value of a locked record; an empty one is a faint dash, so a sparse card reads quietly. */
 export const Val = ({ label, children, wide }: { label: string; children: ReactNode; wide?: boolean }) => (
   <div className={wide ? "sm:col-span-full" : undefined}>
-    <dt className="text-xs text-neutral-500">{label}</dt>
-    <dd className="break-words">{children === null || children === "" ? "—" : children}</dd>
+    <dt className="text-xs text-muted-foreground">{label}</dt>
+    <dd className={`mt-0.5 break-words ${empty(children) ? "text-neutral-400" : "font-medium"}`}>
+      {empty(children) ? "—" : children}
+    </dd>
   </div>
 );
-const Grid = ({ children }: { children: ReactNode }) => (
-  <dl className="grid grid-cols-1 gap-3 text-sm sm:grid-cols-3">{children}</dl>
-);
+/** The grid of a locked record's values. */
+export const recordGrid = "grid grid-cols-1 gap-x-6 gap-y-4 text-[0.9375rem]";
+const Grid = ({ children }: { children: ReactNode }) => <dl className={`${recordGrid} sm:grid-cols-3`}>{children}</dl>;
 const Input = (p: React.InputHTMLAttributes<HTMLInputElement> & { label: string; name: string }) => {
   const { label, ...rest } = p;
   return (
@@ -64,7 +69,7 @@ export function RecordSections({
         closed={closed}
         onSave={save(who)}
         view={
-          <dl className="grid grid-cols-1 gap-3 text-sm sm:grid-cols-2">
+          <dl className={`${recordGrid} sm:grid-cols-2`}>
             <Val label="Name" wide>
               {v("Name")}
             </Val>
@@ -115,7 +120,7 @@ export function RecordSections({
           </Grid>
         }
         fields={
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
             {version}
             <Input label="Name" name="studentName" defaultValue={r.studentName} required />
             <Input label="Date of birth" name="dob" type="date" defaultValue={r.dob} required />
@@ -139,7 +144,7 @@ export function RecordSections({
           </div>
         }
       />
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid gap-5 sm:grid-cols-2">
         {parent("father", "Father")}
         {parent("mother", "Mother")}
       </div>
@@ -163,7 +168,7 @@ export function RecordSections({
           </Grid>
         }
         fields={
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
             {version}
             <Input label="Previous school" name="previousSchool" defaultValue={r.previousSchool ?? ""} />
             <Input label="Completed class" name="completedClass" defaultValue={r.completedClass ?? ""} />
@@ -181,19 +186,19 @@ export function RecordSections({
             </Field>
             <Input label="Villa details" name="villaDetails" defaultValue={r.villaDetails ?? ""} required />
             {transport === "asked" ? (
-              <fieldset className="flex flex-col gap-1 text-sm">
-                <legend className="text-neutral-500">Transport</legend>
-                <div className="flex gap-4">
-                  <label className="flex items-center gap-2">
+              <fieldset className="flex flex-col gap-1.5 text-sm">
+                <legend className="mb-1.5 font-medium">Transport</legend>
+                <div className="flex gap-6">
+                  <label className="flex min-h-10 items-center gap-2.5">
                     <input type="radio" name="transportOptIn" value="yes" defaultChecked={r.transportOptIn} /> Yes
                   </label>
-                  <label className="flex items-center gap-2">
+                  <label className="flex min-h-10 items-center gap-2.5">
                     <input type="radio" name="transportOptIn" value="no" defaultChecked={!r.transportOptIn} /> No
                   </label>
                 </div>
               </fieldset>
             ) : (
-              <dl className="text-sm">
+              <dl className={recordGrid}>
                 <Val label="Transport">{yesNo(r.transportOptIn)}</Val>
               </dl>
             )}

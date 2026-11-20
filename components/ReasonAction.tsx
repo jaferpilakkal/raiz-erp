@@ -1,6 +1,7 @@
 "use client";
 
 import type { ActionResult } from "@/lib/actions/auth";
+import { buttonVariants } from "@/components/ui/button";
 import { ActionForm } from "./ActionForm";
 import { inputClass } from "./Field";
 
@@ -18,13 +19,15 @@ export function ReasonAction({
 }) {
   return (
     <details className="relative">
-      <summary className="cursor-pointer list-none rounded-lg border border-input bg-card px-3 py-1.5 font-medium hover:bg-muted text-sm [&::-webkit-details-marker]:hidden">
+      <summary
+        className={`${buttonVariants({ variant: name === "reason" ? "destructive" : "outline" })} list-none [&::-webkit-details-marker]:hidden`}
+      >
         {label}
       </summary>
-      <div className="mt-2 rounded border bg-white p-3 shadow-sm sm:absolute sm:right-0 sm:z-10 sm:w-80">
+      <div className="mt-2 rounded-xl border bg-card p-4 shadow-lg sm:absolute sm:right-0 sm:z-10 sm:w-80">
         <ActionForm action={action} submit={label}>
-          <label className="flex w-full flex-col gap-1">
-            <span>{prompt}</span>
+          <label className="flex w-full flex-col gap-1.5">
+            <span className="font-medium">{prompt}</span>
             <textarea name={name} required maxLength={1000} rows={3} className={inputClass} />
           </label>
         </ActionForm>

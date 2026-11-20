@@ -74,6 +74,9 @@ semibold; body 15 px; tables 14 px; labels and hints 13 px (`text-xs` is 13 px h
 - **App shell.** Desktop: a 248 px deep-purple sidebar (white logo, links, signed-in user, Sign out) beside the page;
   the current link has a lighter fill and a yellow left edge. Below 1024 px the sidebar folds into a top bar with a
   Menu button. Content sits in a `max-w-7xl` column with a skip link to it.
+- **Notes.** What a step will do ("⚙ On Approve", "⚙ Regenerates itself") sits in a dashed purple box on a soft
+  purple fill; a warning to the officer in the `parent` (amber) tint; a decision already made (Approved) in the `ok`
+  tint. Reject, a destructive workflow action, is the `destructive` button.
 - **Buttons.** `<Button>` from `components/ui/button.tsx` (shadcn's, resized): `default` is the main action (purple,
   white text), `outline` the others (white, `input`-coloured edge, purple on hover), `destructive` a refusal (red text
   on white), `link` a text link. Sizes: `default` 40 px, `sm` 32 px (table rows), `lg` 44 px (a form's submit). All
@@ -85,7 +88,14 @@ semibold; body 15 px; tables 14 px; labels and hints 13 px (`text-xs` is 13 px h
   small round `muted` pill.
 - **Counters.** A white card with a 4 px left edge in the status colour of what it counts, a 13–14 px label, the
   number at 30 px pushed to the bottom (so a row of counters lines up), a 13 px note.
-- **Cards.** `rounded-xl border bg-card p-4`/`p-5`; a card title is `text-base font-semibold`.
+- **Cards.** `<Card title>` (`components/Card.tsx`): `rounded-xl border bg-card p-5`, a 16 px semibold title, and
+  `min-w-0` so a table inside can scroll in a grid column. A table inside a card takes `cardTable`: the card's padding
+  is its edge and its header has no fill.
+- **Records.** A locked record is a `dl` of `Val`s (`components/RecordSections.tsx`, grid `recordGrid`): a 13 px
+  muted label above a 15 px medium value; an empty value is a faint dash, so a sparse card reads quietly. Unlocked,
+  the card takes a purple edge and a soft purple ring; Save is `<Button pending>`, Cancel an outline button; a refused
+  save shows one `status-closed` box. Labels above inputs are 14 px medium (`Field`); inputs are `inputClass`
+  (full width, `rounded-lg`, red edge when refused).
 - **Lock switch.** A small square button with a drawn lock (`lucide` `Lock` / `LockOpen`), no text, `role="switch"`
   with `aria-label="Unlock …"`. The product rule (CLAUDE.md) is unchanged: no "edit" anywhere.
 - **Inputs.** 40 px tall at least (44 px on the sign-in pages and the parent form), 16 px text, `input` edge,

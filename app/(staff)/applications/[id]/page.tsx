@@ -1,7 +1,8 @@
+import { Card } from "@/components/Card";
 import { ConfirmFields } from "@/components/ConfirmFields";
 import { LockSection } from "@/components/LockSection";
 import { OfficerConfirmForm } from "@/components/OfficerConfirmForm";
-import { RecordSections, Val, type Section } from "@/components/RecordSections";
+import { RecordSections, recordGrid, tag, Val, type Section } from "@/components/RecordSections";
 import { SiblingCheck } from "@/components/SiblingCheck";
 import { confirmAction, saveConfirmAction, saveSectionAction } from "@/lib/actions/review";
 import { sameChild } from "@/lib/applications/admission-no";
@@ -13,9 +14,6 @@ import { formatDate } from "@/lib/format";
 import { OPEN_STATUSES } from "@/lib/workflows/transitions";
 import { ReviewHeader } from "./header";
 import { loadReview } from "./load";
-
-const tag = (ok: boolean) =>
-  `rounded px-2 py-0.5 text-xs ${ok ? "bg-green-100 text-green-900" : "bg-red-100 text-red-900"}`;
 
 export default async function ReviewPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -60,7 +58,9 @@ export default async function ReviewPage({ params }: { params: Promise<{ id: str
     <span className="text-xs" data-testid="number-owner">
       On student: {owner.fullName}{" "}
       {!sameChild(owner, { fullName: r.studentName, dob: r.dob }) && (
-        <span className="rounded bg-yellow-100 px-2 py-0.5 text-yellow-900">Not this child?</span>
+        <span className="rounded-md bg-status-parent-soft px-2 py-0.5 font-medium text-status-parent">
+          Not this child?
+        </span>
       )}
     </span>
   );
@@ -68,19 +68,19 @@ export default async function ReviewPage({ params }: { params: Promise<{ id: str
   return (
     <div className="grid gap-4">
       <ReviewHeader review={r} showContinue={!confirmed} />
-      <div className="grid gap-4 lg:grid-cols-3">
-        <div className="grid content-start gap-4 lg:col-span-2">
+      <div className="grid gap-5 lg:grid-cols-3">
+        <div className="grid content-start gap-5 lg:col-span-2">
           <RecordSections r={r} areas={activeAreaList} save={save} closed={!open} transport="asked" />
         </div>
 
-        <div className="grid content-start gap-4">
+        <div className="grid content-start gap-5">
           {confirmed || !open ? (
             <LockSection
               title="Officer confirms"
               closed={!open}
               onSave={saveConfirmAction.bind(null, r.id)}
               view={
-                <dl className="grid grid-cols-1 gap-3 text-sm sm:grid-cols-2" data-testid="officer-confirms">
+                <dl className={`${recordGrid} sm:grid-cols-2`} data-testid="officer-confirms">
                   <Val label="Program · grade">
                     {r.programName} · {r.gradeName}
                   </Val>
@@ -105,14 +105,12 @@ export default async function ReviewPage({ params }: { params: Promise<{ id: str
               fields={<ConfirmFields {...confirmFields} numberNote={ownerNote} />}
             />
           ) : (
-            <section className="rounded-xl border bg-card p-4">
-              <h2 className="mb-3 font-medium">Officer confirms</h2>
+            <Card title="Officer confirms">
               <OfficerConfirmForm action={confirmAction.bind(null, r.id)} {...confirmFields} numberNote={ownerNote} />
-            </section>
+            </Card>
           )}
 
-          <section className="rounded-xl border bg-card p-4">
-            <h2 className="mb-3 font-medium">Sibling verification</h2>
+          <Card title="Sibling verification">
             <SiblingCheck
               formId={r.id}
               claimText={r.siblingClaimed ? r.siblingClaimText : null}
@@ -120,17 +118,22 @@ export default async function ReviewPage({ params }: { params: Promise<{ id: str
               sibling={r.sibling}
               closed={!open}
             />
-          </section>
+          </Card>
 
-          <section className="rounded-xl border bg-card p-4">
-            <h2 className="mb-3 font-medium">Checks</h2>
-            <table className="w-full text-sm" data-testid="checks">
+          <Card title="Checks">
+            <table className="w-full text-sm [&_tr:hover]:bg-transparent" data-testid="checks">
               <tbody>
                 {checks.map((c) => (
                   <tr key={c.key} className="border-t first:border-t-0">
-                    <td className="py-1">{c.label}</td>
-                    <td className="py-1 text-right">
-                      <span className={c.ok ? tag(true) : "rounded bg-yellow-100 px-2 py-0.5 text-xs text-yellow-900"}>
+                    <td className="px-0 py-2">{c.label}</td>
+                    <td className="px-0 py-2 text-right">
+                      <span
+                        className={
+                          c.ok
+                            ? tag(true)
+                            : "rounded-md bg-status-parent-soft px-2 py-0.5 text-xs font-medium whitespace-nowrap text-status-parent"
+                        }
+                      >
                         {c.value}
                       </span>
                     </td>
@@ -138,10 +141,10 @@ export default async function ReviewPage({ params }: { params: Promise<{ id: str
                 ))}
               </tbody>
             </table>
-            <p className="mt-2 text-xs text-neutral-500">
+            <p className="mt-3 text-xs text-muted-foreground">
               These warn rather than block, except a duplicate admission number.
             </p>
-          </section>
+          </Card>
         </div>
       </div>
     </div>

@@ -1,23 +1,20 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { z } from "zod";
+import { Card, cardTable } from "@/components/Card";
 import { CardView } from "@/components/CardView";
 import { LinkPending } from "@/components/LinkPending";
 import { PrintButton } from "@/components/PrintButton";
+import { chip } from "@/components/StatusBadge";
+import { buttonVariants } from "@/components/ui/button";
 import { requireUser } from "@/lib/auth";
 import { authorize } from "@/lib/authz";
 import { cardsScreen } from "@/lib/db/divisions";
 import { qrPng, type CardSnapshot } from "@/lib/documents/cards";
 import { signedUrl } from "@/lib/documents/read";
 
-const btn = "rounded-lg border border-input bg-card px-3 py-1.5 font-medium hover:bg-muted text-sm";
-const tag = (tone: "g" | "y", text: string) => (
-  <span
-    className={`rounded px-2 py-0.5 text-xs ${tone === "g" ? "bg-green-100 text-green-900" : "bg-yellow-100 text-yellow-900"}`}
-  >
-    {text}
-  </span>
-);
+const tag = (tone: "g" | "y", text: string) => <span className={chip(tone === "g" ? "ok" : "parent")}>{text}</span>;
+const none = <p className="text-sm text-muted-foreground">No students allocated yet.</p>;
 const qrUrl = async (snap: CardSnapshot) => `data:image/png;base64,${(await qrPng(snap.qr)).toString("base64")}`;
 
 /**
@@ -40,73 +37,78 @@ export default async function CardsPage({ params }: { params: Promise<{ id: stri
   const back = `/divisions?${new URLSearchParams({ institution: s.institutionId, grade: s.gradeId, division: s.id })}`;
 
   return (
-    <section className="grid gap-4">
+    <section className="grid gap-5">
       <div>
-        <h1 className="text-xl font-semibold">ID card &amp; OT card</h1>
-        <p className="text-sm text-neutral-600">
+        <h1 className="text-2xl font-semibold sm:text-[1.625rem]">ID card &amp; OT card</h1>
+        <p className="text-muted-foreground">
           {s.institution} · AY {s.year.replace("-", "–")} · {s.grade} ·{" "}
-          <Link prefetch={false} href={back} className="underline">
+          <Link
+            prefetch={false}
+            href={back}
+            className="font-medium text-primary underline underline-offset-4 hover:no-underline"
+          >
             Division {s.name}
             <LinkPending />
           </Link>
         </p>
       </div>
 
-      <div className="grid items-start gap-4 lg:grid-cols-3">
-        <section className="min-w-0 rounded-xl border bg-card p-4">
-          <h2 className="mb-3 flex justify-between font-medium">
-            ID card <span className="text-sm font-normal text-neutral-500">student</span>
-          </h2>
-          {idCard && idQr ? (
-            <CardView snap={idCard} photo={photo} qr={idQr} testId="id-card" />
-          ) : (
-            <p className="text-sm text-neutral-600">No students allocated yet.</p>
-          )}
-        </section>
-        <section className="min-w-0 rounded-xl border bg-card p-4">
-          <h2 className="mb-3 flex justify-between font-medium">
-            OT card <span className="text-sm font-normal text-neutral-500">parent</span>
-          </h2>
-          {ot && otQr ? (
-            <CardView snap={ot} photo={null} qr={otQr} testId="ot-card" />
-          ) : (
-            <p className="text-sm text-neutral-600">No students allocated yet.</p>
-          )}
-        </section>
+      <div className="grid items-start gap-5 lg:grid-cols-3">
+        <Card
+          title={
+            <span className="flex justify-between">
+              ID card <span className="text-sm font-normal text-muted-foreground">student</span>
+            </span>
+          }
+        >
+          {idCard && idQr ? <CardView snap={idCard} photo={photo} qr={idQr} testId="id-card" /> : none}
+        </Card>
+        <Card
+          title={
+            <span className="flex justify-between">
+              OT card <span className="text-sm font-normal text-muted-foreground">parent</span>
+            </span>
+          }
+        >
+          {ot && otQr ? <CardView snap={ot} photo={null} qr={otQr} testId="ot-card" /> : none}
+        </Card>
 
-        <div className="grid min-w-0 gap-4">
-          <section className="rounded-xl border bg-card p-4 text-sm" data-testid="card-counts">
-            <h2 className="mb-3 font-medium">Division {s.name}</h2>
-            <table className="w-full">
+        <div className="grid min-w-0 gap-5">
+          <Card title={`Division ${s.name}`} testId="card-counts" className="text-sm">
+            <table className={`${cardTable} [&_tr:hover]:bg-transparent`}>
               <tbody>
-                <tr>
+                <tr className="border-t first:border-t-0">
                   <td>ID cards</td>
-                  <td>{tag("g", `${s.generated.id} generated`)}</td>
+                  <td className="text-right">{tag("g", `${s.generated.id} generated`)}</td>
                 </tr>
-                <tr>
+                <tr className="border-t">
                   <td>OT cards</td>
-                  <td>{tag("g", `${s.generated.ot} generated`)}</td>
+                  <td className="text-right">{tag("g", `${s.generated.ot} generated`)}</td>
                 </tr>
-                <tr>
+                <tr className="border-t">
                   <td>Photo pending</td>
-                  <td>{tag("y", String(s.photoPending))}</td>
+                  <td className="text-right">{tag("y", String(s.photoPending))}</td>
                 </tr>
               </tbody>
             </table>
-            <p className="mt-3 text-xs text-neutral-500">Print layout</p>
-            <p>A4 · 8 per sheet</p>
+            <p className="mt-4 text-xs text-muted-foreground">Print layout</p>
+            <p className="font-medium">A4 · 8 per sheet</p>
             {s.roll.length > 0 && (
-              <div className="mt-3 flex flex-wrap gap-2">
+              <div className="mt-4 flex flex-wrap gap-2 border-t pt-4">
                 <PrintButton
                   href={`/api/divisions/${s.id}/cards/id`}
                   label="Print ID cards"
-                  className="rounded-lg bg-primary px-3 py-1.5 font-medium hover:bg-primary/90 text-sm text-white"
+                  className={buttonVariants()}
                 />
-                <PrintButton href={`/api/divisions/${s.id}/cards/ot`} label="Print OT cards" className={btn} />
+                <PrintButton
+                  href={`/api/divisions/${s.id}/cards/ot`}
+                  label="Print OT cards"
+                  className={buttonVariants({ variant: "outline" })}
+                />
               </div>
             )}
-          </section>
-          <p className="rounded bg-neutral-50 p-2 text-xs text-neutral-700">
+          </Card>
+          <p className="rounded-xl border border-dashed border-primary/40 bg-status-office-soft/50 p-4 text-xs text-status-office">
             <b>⚙ Kept current automatically.</b> A card generated without a photo shows a placeholder and regenerates
             when the photo is uploaded. Changing a printed detail (name, division, parent, area) regenerates the card
             too.

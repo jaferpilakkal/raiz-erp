@@ -24,6 +24,9 @@ const TONE_CLASS: Record<Tone, string> = {
   done: "bg-status-done-soft text-status-done",
 };
 
+/** A small chip in a status colour, for a fact that is not a status (a check, a count, "Not assigned"). */
+export const chip = (tone: Tone) => `rounded-md px-2 py-0.5 text-xs font-medium whitespace-nowrap ${TONE_CLASS[tone]}`;
+
 const LABEL: Record<keyof typeof STATUS_TONE, string> = { ...STATUS_LABEL, ...STUDENT_STATUS_LABEL };
 
 export function StatusBadge({ status, testId }: { status: keyof typeof STATUS_TONE; testId?: string }) {

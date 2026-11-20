@@ -61,7 +61,8 @@ use `text-neutral-500` match. New code uses the semantic tokens above, not raw p
 | closed | Rejected, Withdrawn | red |
 | done | Completed, Alumni | grey |
 
-Flags (`FlagTags`) use two of them: amber (`parent`) to look at, red (`closed`) to act on.
+Flags (`FlagTags`) use two of them: amber (`parent`) to look at, red (`closed`) to act on. A fact that is not a status (a check, a
+count, "Not assigned", "Photo pending") is a small square-cornered `chip(tone)` in the same colours, never a badge.
 
 ## Type
 

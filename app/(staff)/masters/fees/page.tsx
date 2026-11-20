@@ -27,7 +27,7 @@ const APPLIES = {
   selected: "Selected students",
 } as const;
 const cell = "px-2 py-1 text-right";
-const amountInput = `${inputClass} w-20 text-right`;
+const amountInput = `${inputClass} w-20! text-right`;
 
 /** Screen 11: every fee belongs to one institution and one academic year. */
 export default async function FeesPage({ searchParams }: { searchParams: Promise<{ inst?: string; year?: string }> }) {

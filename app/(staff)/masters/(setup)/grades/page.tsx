@@ -46,7 +46,7 @@ export default async function GradesPage() {
                       aria-label="Order"
                       type="number"
                       min={1}
-                      className={`${inputClass} w-20`}
+                      className={`${inputClass} w-20!`}
                     />
                   </td>
                 </tr>
@@ -61,7 +61,7 @@ export default async function GradesPage() {
                     aria-label="New grade order"
                     type="number"
                     min={1}
-                    className={`${inputClass} w-20`}
+                    className={`${inputClass} w-20!`}
                   />
                 </td>
               </tr>

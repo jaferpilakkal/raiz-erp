@@ -103,6 +103,8 @@ semibold; body 15 px; tables 14 px; labels and hints 13 px (`text-xs` is 13 px h
   `rounded-lg`; base styles give every input the edge, height and size. Labels sit above, 14 px medium; hints beside
   or below in `muted-foreground`; a field's error below in `destructive`, and its edge turns red (`aria-invalid`).
   A form's refusal is one `role="alert"` box (`status-closed` on its soft tint) that takes focus.
+- **Choices.** A checkbox or radio with its label is a 40 px inline row (`choiceClass`); the question above a group
+  is a 14 px medium legend (`legendClass`).
 - **Form sections.** A `fieldset` card whose `legend` is floated, so the title (18 px semibold, deep purple, a green
   dot) sits inside the card as its first row; radio answers are rows at least 40 px tall. The file picker's button is
   drawn like an outline button (`file:` classes).

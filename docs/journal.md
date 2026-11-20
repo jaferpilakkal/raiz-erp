@@ -18,6 +18,28 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### UI screen group 6, masters: branch `claude/ui-group-6`
+
+- **Asked**: group 6, the last screen group (journal "UI screen group 1"): screens 10 and 11, the masters
+  (Institutions, Programs, Grades, Academic years, Staff access, Staff members, Fees). Built ahead as `442d728` on
+  `claude/ui-group-2-wip`; applied here on `main` after #35 merged.
+- **Branch**: `claude/ui-group-6` from `main` at `5d73b5c` (#35).
+- **Change**:
+  - Frame: "Masters" at 26 px over the shared tabs; the full content width (the `max-w-6xl` limit went, as on
+    Submissions).
+  - Institutions and Staff access: the lists as `Card`s with `cardTable`, the selected row tinted, names as purple
+    links, "+ Institution" an outline button; the locked records as `Val`s (they were labels around plain text);
+    logo and letterhead pickers drawn like the parent form's; the program and institution ticks as 40 px rows.
+  - Programs, Grades, Years, Staff members: tables inside their records; grades as pills; the current year as a
+    green chip; inactive staff muted; the invite form's inputs share a row and shrink on a phone.
+  - Fees: the year pills, the institution tabs (`TAB`), the fee table with sub-labels and a nowrap grade column, the
+    fee types, Fee rules as a card of ruled rows, transport zones; the radio questions with 14 px legends.
+  - `components/Field.tsx`: `choiceClass` (an inline checkbox or radio row, 40 px) and `legendClass`.
+- **Verified** (local stack, production build): typecheck, lint, unit 368; e2e 37 of 37 on a reset database. The seven
+  masters screens at 1280 and 375 px: none wider than the window (Staff access was 4 px too wide on a phone until the
+  invite inputs could shrink), no text under 13 px, axe-core no violation (the audit's 12 px label at 4.35:1 and
+  the three small targets are gone). Screenshots: `pr-assets`, folder `ui-g6/`; before: `ui-audit/`.
+
 ### UI screen group 5, students: branch `claude/ui-group-5`
 
 - **Asked**: group 5 of the screen groups (journal "UI screen group 1"): screen 12, Students & status, with the
@@ -35,6 +57,12 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 - **Verified** (local stack, production build): typecheck, lint, unit 368; e2e 37 of 37 on a reset database. The
   list and an opened student at 1280 and 375 px: none wider than the window, the table inside its card at 1280 px,
   no text under 13 px, axe-core no violation. Screenshots: `pr-assets`, folder `ui-g5/`; before: `ui-audit/`.
+
+- **PR**: [jaferpilakkal/raiz-erp#35](https://github.com/jaferpilakkal/raiz-erp/pull/35), opened 20 Nov 2026 on
+  `3954d8f`. **CI**: `check` and `e2e` green. **Review** (Codex) round 1: no findings.
+- **Approved** 20 Nov 2026 ("approved once green"; label `approved` added when CI was green). **Merged** by
+  Auto-merge on 20 Nov, 07:53 UTC, as `5d73b5c`. On `main` after #33: CI green on `a0618e1`, the production smoke
+  test passed.
 
 ### UI screen group 4, divisions and cards: branch `claude/ui-group-4`
 

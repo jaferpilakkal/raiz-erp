@@ -1,4 +1,5 @@
 import { expect, test, type Browser, type Page } from "@playwright/test";
+import sharp from "sharp";
 import { confirmFromList, RUN, signIn, signOut, submitForm } from "./helpers";
 
 // Screen 6 and bulk approve (M5). Forms come through the public form, so every run starts from fresh, fictional data.
@@ -99,6 +100,40 @@ test("bulk approve takes only confirmed forms without open flags", async ({ page
   const table = page.getByTestId("submissions");
   for (const n of ready) await expect(table.getByRole("row", { name: new RegExp(n) })).toContainText("Approved");
   await expect(table.getByRole("row", { name: new RegExp(noPhoto) })).toContainText("Submitted");
+  await signOut(page);
+});
+
+test("a photo added on screen 5 clears Photo missing, so bulk approve takes the form", async ({ page, browser }) => {
+  const name = await parentSubmits(browser, "Photo");
+  page.on("dialog", (d) => d.accept()); // "Unlock this section?"
+  await signIn(page, "officer.lc@raiz.test");
+  const form = (await confirmFromList(page, name)).replace(/\/fees$/, "");
+  const list = `/submissions?q=${encodeURIComponent(name)}`;
+  const row = page.getByTestId("submissions").getByRole("row", { name: new RegExp(name) });
+  await page.goto(list);
+  await expect(row).toContainText("Photo missing");
+  await expect(page.getByLabel(`Select ${name}`)).toBeDisabled();
+
+  await page.goto(form);
+  const photo = section(page, "Photo");
+  await expect(photo).toContainText("Photo missing");
+  await photo.getByRole("switch").click();
+  const png = await sharp({ create: { width: 300, height: 360, channels: 3, background: "#654" } })
+    .png()
+    .toBuffer();
+  await photo.locator('input[name="photo"]').setInputFiles({ name: "child.png", mimeType: "image/png", buffer: png });
+  await photo.getByRole("button", { name: "Save" }).click();
+  await expect(photo.getByRole("switch")).toHaveAttribute("aria-checked", "false");
+  const img = photo.getByRole("img", { name: `Photo of ${name}` });
+  await expect.poll(() => img.evaluate((i: HTMLImageElement) => i.naturalWidth)).toBeGreaterThan(0); // the private bucket served it
+  await expect(page.getByTestId("checks").getByRole("row", { name: /Photo uploaded/ })).toContainText("Yes");
+
+  await page.goto(list);
+  await expect(row).not.toContainText("Photo missing");
+  await page.getByLabel(`Select ${name}`).check();
+  await page.getByRole("button", { name: "Approve", exact: true }).click();
+  await expect(page.getByRole("status").filter({ hasText: "Approved 1 of 1." })).toBeVisible();
+  await expect(row).toContainText("Approved");
   await signOut(page);
 });
 

@@ -18,6 +18,17 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### Screen 5 photo behind the switch: branch `claude/screen5-photo-d4d5a7`
+
+- **Asked** (20 Nov 2026, lead session's audit): let an officer add or replace the photo on screen 5 while the form is
+  open, so "Photo missing" can be fixed before approval (requirements slice 3, Q16).
+- **Change**: a Photo section behind the switch on screen 5, as on screen 12; `savePhotoAction` (zod `photoInput` →
+  `authorize("application.unlock.details")` → `saveApplicationPhoto`); the workflow re-encodes (`processPhoto`), stores
+  under the form's lock with reason `unlock`, removes the old object after the commit; decided forms are refused
+  (`closed`). One way of storing: `photoPathFor(id, jpeg)` gives `applications/<id>/photo-<12 hex>.jpg` for the public
+  form and screen 5. Tests: `tests/int/form-photo.test.ts` (5), e2e in `tests/e2e/fees.spec.ts` (1).
+- **Verified so far**: typecheck, lint, unit 373 (two image/PDF files timed out under load and passed alone).
+  Not yet run: integration, e2e, the hand mutation (drop `authorize`).
 ### Production smoke test: branch `claude/prod-smoke-test`
 
 - **Asked** (20 Nov 2026): test the live site by submitting sample student information, then (the owner's word) a

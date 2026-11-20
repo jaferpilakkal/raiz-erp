@@ -1,5 +1,7 @@
 import { asc } from "drizzle-orm";
-import { inputClass } from "@/components/Field";
+import { cardTable } from "@/components/Card";
+import { choiceClass, inputClass } from "@/components/Field";
+import { chip } from "@/components/StatusBadge";
 import { LockSection } from "@/components/LockSection";
 import { saveYearsAction } from "@/lib/actions/masters";
 import { db } from "@/lib/db/client";
@@ -12,7 +14,7 @@ export default async function YearsPage() {
       title="Academic years"
       onSave={saveYearsAction}
       view={
-        <table className="w-full text-left text-sm">
+        <table className={cardTable}>
           <thead>
             <tr>
               <th>Year</th>
@@ -23,18 +25,18 @@ export default async function YearsPage() {
           </thead>
           <tbody>
             {years.map((y) => (
-              <tr key={y.id}>
+              <tr key={y.id} className="border-t">
                 <td className="font-medium">{y.label}</td>
                 <td>{y.startDate}</td>
                 <td>{y.endDate}</td>
-                <td>{y.isCurrent ? "Current" : ""}</td>
+                <td>{y.isCurrent && <span className={chip("ok")}>Current</span>}</td>
               </tr>
             ))}
           </tbody>
         </table>
       }
       fields={
-        <table className="w-full text-left text-sm">
+        <table className={`${cardTable} [&_tr:hover]:bg-transparent`}>
           <tbody>
             {years.map((y) => (
               <tr key={y.id}>
@@ -66,7 +68,7 @@ export default async function YearsPage() {
                   />
                 </td>
                 <td>
-                  <label>
+                  <label className={choiceClass}>
                     <input type="radio" name="current" value={y.id} defaultChecked={y.isCurrent} /> Current
                   </label>
                 </td>

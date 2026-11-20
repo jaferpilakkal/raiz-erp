@@ -33,6 +33,14 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   a good URL prints one line, a bad one exits 2 without the password. `smoke.yml` reads `PROD_URL` from the
   repository variable `vars.PROD_URL`, falling back to `https://raiz-erp-six.vercel.app`; go-live B5 says to set it.
   Both parse as YAML; `actionlint` is not installed here. Neither can run before merge.
+- **Records** (one commit): go-live B3 names the key as the secret key `sb_secret_…` (the GitHub secret keeps the name
+  `SUPABASE_SERVICE_ROLE_KEY`; the workflow hands it to the scripts as `SUPABASE_SECRET_KEY`, which
+  `storage-mirror.ts` and `purge-rejected.ts` read) and says retention needs `SUPABASE_URL` (it removes photos); B6
+  says a test error cannot be raised from production without code (Sentry is server-only and every page answers bad
+  input with a 404 or a refusal) and what is missing; B8 adds each institution's admission number format (ADR-019,
+  both `RZ-{YYYY}-{NNN}` from 1) and drops the closed Q12. Restore runbook: the deleted Sydney project's note gone,
+  Windows prerequisites added. M9 plan: B3 unticked (1 of 7 secrets), B4 21 migrations (run 44572949856), B9 the wipe
+  script, B10's test accounts deleted on 19 Nov. Roadmap § M9b: free plans, Vercel Hobby, the daily backup.
 
 ### Production smoke test: branch `claude/prod-smoke-test`
 

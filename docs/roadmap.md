@@ -187,11 +187,13 @@ entry for carry-over; e2e screen 12.
 
 ### M9b — Go-live
 **Objective.** The portal is ready for the AY 2027–2028 intake on the client's own accounts.
-**Prerequisites.** M9a. User decisions on plans (ADR-010), asked again at M9b (owner, 18 Nov 2026).
+**Prerequisites.** M9a. User decisions on plans (ADR-010), decided at M9b (owner, 18 Nov 2026: free tiers on the
+client's accounts, risk accepted; `docs/plans/M9.md` § M9b).
 **Scope.** Production Supabase project "Raiz ERP Production"
-(org "Raiz ERP", `ap-south-1`, already created: upgrade to Pro), RLS/Data API settings, custom SMTP, Vercel Pro,
-environment variables, migration workflow, Sentry project, weekly backup job +
-restore drill, retention job for rejected applications, security review pass (`/security-review`), UAT script walked
+(org "Raiz ERP", `ap-south-1`, already created, free plan), RLS/Data API settings, custom SMTP, Vercel Hobby,
+environment variables, migration workflow, Sentry project, daily encrypted backup job to the client's R2 (which also
+keeps the free project awake) + restore drill, retention job for rejected applications, security review pass
+(`/security-review`), UAT script walked
 with the client on production before real data, super admin created, staff invited, go-live checklist signed.
 **Done means.** All e2e green against production configuration (fictional data, then wiped); restore drill
 documented and timed; advisors clean on production; the client's super admin signs in and completes one fictional

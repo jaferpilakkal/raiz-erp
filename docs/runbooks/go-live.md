@@ -32,12 +32,14 @@ terms forbid commercial use, pushes to `main` are reported, not blocked.
 ## B3. GitHub secrets — owner, repo Settings → Secrets and variables → Actions
 | Secret | Value | Used by |
 |---|---|---|
-| `SUPABASE_DB_URL` | session pooler URL, port 5432, with the database password | db-push, backup, retention |
-| `SUPABASE_URL` | `https://ajuktuguejaucjmuqvfw.supabase.co` | backup (storage) |
-| `SUPABASE_SERVICE_ROLE_KEY` | the service role key | backup (storage), retention |
+| `SUPABASE_DB_URL` | session pooler URL, port 5432, with the database password | db-push, backup and its keep-awake step, retention |
+| `SUPABASE_URL` | `https://ajuktuguejaucjmuqvfw.supabase.co` | backup (storage), retention (removes photos) |
+| `SUPABASE_SERVICE_ROLE_KEY` | the secret key (`sb_secret_…`), the same value as `SUPABASE_SECRET_KEY` in B5 | backup (storage), retention (removes photos) |
 | `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` | an R2 API token limited to the backup bucket | backup |
 | `R2_ENDPOINT` | `https://<account id>.r2.cloudflarestorage.com` | backup |
 | `R2_BUCKET` | the bucket's name | backup |
+
+The secret keeps its old name; the workflow hands it to the scripts as `SUPABASE_SECRET_KEY`, the name the code reads.
 
 ## B4. First push — owner runs, session reads
 - [ ] Actions → db-push → Run workflow on `main`, `confirm` = `ajuktuguejaucjmuqvfw`, apply unticked. The log lists
@@ -68,7 +70,12 @@ Previews must never reach production: set these for the Production environment o
 
 ## B6. Sentry — owner
 - [ ] A project for the app; its DSN into Vercel (B5).
-- [ ] One test error from production; the event holds no form data (`lib/sentry.ts` `beforeSend`).
+- [ ] One test error from production; the event holds no form data (`lib/sentry.ts` `beforeSend`). **Not possible
+      yet without code:** Sentry runs on the server only (`instrumentation.ts`), and every page and route answers a
+      bad link or bad input with a 404 or a refusal rather than an error, so nothing a person can do on the site
+      sends an event on purpose. Missing: a way for a super admin to raise one test error (to be decided; not built).
+      Until then, after the redeploy the project's Issues page stays empty until the first real server error, and
+      `beforeSend` is covered by its unit test (`lib/__tests__/sentry.test.ts`).
 
 ## B7. Backups — owner and client
 - [ ] The client creates an R2 bucket (private, no public access) and an API token for it alone (B3).
@@ -80,7 +87,10 @@ Previews must never reach production: set these for the Production environment o
 
 ## B8. Masters checked — client
 - [ ] Screen 10: each institution's trade licence number, address, logo and letterhead entered.
-- [ ] Screen 11: every fee figure checked against the FEE QUOTATIONS sheet (open: Q12, KG re-registration 6,000).
+- [ ] Screen 10: each institution's admission number format and first number (ADR-019), behind the institution's 🔒:
+      "Admission number format" and "First number". Both start as `RZ-{YYYY}-{NNN}` from 1 (migration
+      `20261119132120`), so they share one series until one is changed. The record then shows "Next free: …".
+- [ ] Screen 11: every fee figure checked against the FEE QUOTATIONS sheet (KG re-registration tuition is 6,000).
 
 ## B9. E2e on the production configuration — owner and session
 - [ ] A fictional staff account; the e2e journey against the production address with fictional data only.

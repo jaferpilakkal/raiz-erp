@@ -18,6 +18,22 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### Go-live repo fixes: branch `claude/golive-repo-fixes-42673c`
+
+- **Asked** (20 Nov 2026): a lead session's audit of the app against the wireframe and the go-live runbooks split the
+  remaining repo work into four sessions; this one fixes the repo side of go-live, no app code: the backup's
+  keep-awake, the smoke test's address, the runbook and plan corrections, the UAT script's missing flows.
+- **Branch**: `claude/golive-repo-fixes-42673c`, a worktree from `main` at `87acfca` (#34).
+- **Checked before changing**: the nightly `backup` runs 44447875988 and 44663592844 both stop at
+  `scripts/ops/backup.sh:10` ("no public key"), before the database is touched, so the claim that the daily backup
+  keeps the free project awake was false.
+- **Workflows**: `backup.yml` gets a first step, "Keep the free project awake" (`psql "$DB_URL" -c 'select 1'` with
+  the runner's own `psql` and `SUPABASE_DB_URL`, the one secret set), before checkout, so no later failure skips it;
+  the backup step still fails, as visibly as before (the lead's decision). Checked in the local database container:
+  a good URL prints one line, a bad one exits 2 without the password. `smoke.yml` reads `PROD_URL` from the
+  repository variable `vars.PROD_URL`, falling back to `https://raiz-erp-six.vercel.app`; go-live B5 says to set it.
+  Both parse as YAML; `actionlint` is not installed here. Neither can run before merge.
+
 ### Production smoke test: branch `claude/prod-smoke-test`
 
 - **Asked** (20 Nov 2026): test the live site by submitting sample student information, then (the owner's word) a

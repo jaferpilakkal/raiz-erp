@@ -7,8 +7,9 @@ decisions: `docs/plans/M9.md` § M9b. Production project: **"Raiz ERP Production
 `ap-south-1`. Never touch the other two Supabase projects (CLAUDE.md).
 
 **Plans (decision 1):** Supabase free, Vercel Hobby, GitHub free, risk accepted by the owner: no Supabase backups (the
-daily R2 backup is the only one), the project pauses after about a week idle (the daily backup keeps it awake),
-Vercel Hobby's terms forbid commercial use, pushes to `main` are reported, not blocked.
+daily R2 backup is the only one), the project pauses after about a week idle (the `backup` workflow's first step
+queries the database every night, which keeps it awake even while the backup itself fails before B7), Vercel Hobby's
+terms forbid commercial use, pushes to `main` are reported, not blocked.
 
 ## B1. Accounts — owner and client
 - [ ] Supabase org "Raiz ERP" belongs to the client; the owner is a member.
@@ -59,6 +60,10 @@ Previews must never reach production: set these for the Production environment o
       is at `https://raiz-erp-six.vercel.app` (the project's own name on `vercel.app`; `raiz-erp.vercel.app` is
       another app, and `raiz-erp-raiz-learning-centre.vercel.app` sits behind a Vercel sign-in). Use the address you
       verified as `--site` in B10: it is where the one-time links will send the person's token.
+- [ ] Once the domain is verified: GitHub repo Settings → Secrets and variables → Actions → **Variables** → New
+      repository variable `PROD_URL` = that address (`https://…`, no trailing slash). The `Production smoke test`
+      workflow checks `/apply` and `/login` there after every deploy; without the variable it checks
+      `https://raiz-erp-six.vercel.app`. Then Actions → Production smoke test → Run workflow: green.
 - [ ] Redeploy `main`; `/login` loads; `/apply` loads without a login.
 
 ## B6. Sentry — owner

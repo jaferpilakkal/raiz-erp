@@ -1,0 +1,22 @@
+{
+  "16-letter-desktop": {
+    "width": 1280,
+    "minFont": 10,
+    "violations": []
+  },
+  "19-cards-desktop": {
+    "width": 1280,
+    "minFont": 10,
+    "violations": []
+  },
+  "16-letter-mobile": {
+    "width": 375,
+    "minFont": 10,
+    "violations": []
+  },
+  "19-cards-mobile": {
+    "width": 375,
+    "minFont": 10,
+    "violations": []
+  }
+}

@@ -45,7 +45,7 @@ const Terms = ({ annual, sibling }: { annual: number; sibling?: boolean }) => {
   const t = tuitionBreakdown(annual, sibling ? [SIBLING_DISCOUNT] : []);
   return (
     <>
-      {t.terms.map(n).join(" · ")}
+      <span className="whitespace-nowrap">{t.terms.map(n).join(" · ")}</span>
       <br />
       <b>{n(t.net)}</b>
     </>

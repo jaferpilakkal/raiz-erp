@@ -50,6 +50,15 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
     `tests/int/applications.test.ts` (the filter narrows every figure, and an officer of one institution asking for
     another gets nothing); `tests/e2e/admission.spec.ts` (the filter shows for the two multi-institution users only
     and filters the awaiting rows and "Your institutions").
+- **PR**: [jaferpilakkal/raiz-erp#39](https://github.com/jaferpilakkal/raiz-erp/pull/39), opened 20 Nov 2026 on
+  `d067849`. Local before it: lint, typecheck, unit 380 of 380. **CI** on `d067849`: `check` and `e2e` green.
+  **Review** (Codex) on `d067849`: no findings.
+- **Second commit**: the screens checked in the built-in browser at desktop and 375 px (22 fictional forms added
+  for the look, removed by a reset): no page wider than the window; "20 of 22 shown" and its link; the filter at
+  Raiz Global gives 10 of 10 and hides the line; screen 11's figures equal the wireframe. Found: the term splits
+  wrapped mid-line, now kept on one line (the table scrolls inside its box on a phone). Added e2e: screen 6's pill
+  and tag after a verified sibling (`review.spec.ts`), screen 10's link once unlocked (`masters.spec.ts`).
+  Local on a reset database: integration 211 of 211, e2e 37 of 37.
 
 ### Production smoke test: branch `claude/prod-smoke-test`
 

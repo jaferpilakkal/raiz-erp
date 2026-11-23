@@ -22,10 +22,11 @@ const SECTIONS: Record<
   UnlockRecord,
   { scope: ((id: string) => Promise<string | null>) | null; sections: Record<string, Action> }
 > = {
-  // screen 5 (saveSectionAction, saveConfirmAction) and its Fees tab (saveFeesAction, saveDiscountAction)
+  // screen 5 (saveSectionAction, savePhotoAction, saveConfirmAction) and its Fees tab (saveFeesAction, saveDiscountAction)
   application: {
     scope: institutionOf,
     sections: {
+      photo: details,
       student: details,
       father: details,
       mother: details,

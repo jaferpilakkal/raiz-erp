@@ -34,7 +34,76 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   guard.
 - **Lead review**: the actor FK to `user_profile` on an append-only table would stop go-live B10 deleting test staff
   accounts. Migration `audit_actor_no_fk` drops it on `unlock_event` and on `export_log` (the same latent problem);
-  integration test: a staff account with an unlock event and an export row deletes, the rows stay.
+  integration test: a staff account with an unlock event and an export row deletes, the rows stay. On `409edfa` CI
+  green, Codex clean.
+- **Approved**: 23 Nov 2026, the owner's word in the lead session ("Approve all four").
+- **`main` merged in after #38** (conflicts in the screen 5 page and this file): #38's new Photo switch on screen 5
+  now passes `onUnlock` (record `application`, section `photo`, asking `application.unlock.details` like its Save);
+  the integration test gains the photo unlock for an officer and its refusal for a coordinator.
+
+### Screen 5 photo behind the switch: branch `claude/screen5-photo-d4d5a7`
+
+- **Asked** (20 Nov 2026, lead session's audit): let an officer add or replace the photo on screen 5 while the form is
+  open, so "Photo missing" can be fixed before approval (requirements slice 3, Q16).
+- **Change**: a Photo section behind the switch on screen 5, as on screen 12; `savePhotoAction` (zod `photoInput` →
+  `authorize("application.unlock.details")` → `saveApplicationPhoto`); the workflow re-encodes (`processPhoto`), stores
+  under the form's lock with reason `unlock`, removes the old object after the commit; decided forms are refused
+  (`closed`). One way of storing: `photoPathFor(id, jpeg)` gives `applications/<id>/photo-<12 hex>.jpg` for the public
+  form and screen 5. Tests: `tests/int/form-photo.test.ts` (7), e2e in `tests/e2e/fees.spec.ts` (1).
+- **Verified**: typecheck, lint, unit 373 (two image/PDF files timed out under load on the shared PC and passed
+  alone); integration 215 of 215 on `c4108f2` (`scale.test.ts` counted 82 discounted students against 83 in the shared
+  local database; CI's fresh one passed it), then `form-photo` 7 of 7 after the Codex fixes. Hand mutation: `authorize`
+  dropped from the review actions' guard fails the scope test (an RZG officer's photo was stored). E2e: CI.
+- **PR**: [jaferpilakkal/raiz-erp#38](https://github.com/jaferpilakkal/raiz-erp/pull/38), opened 20 Nov 2026 on
+  `c4108f2`; CI `check` and `e2e` green. **Review** (Codex) round 1, two P2 findings, both fixed with a test: a photo
+  save did not check the version the page showed, so a stale page could replace another officer's photo (now `stale`,
+  the version travels in a hidden field); the old object was removed after the lock was released, so a save restoring
+  that same picture meanwhile could lose its object (now `dropUnnamedPhoto` removes it under the form's lock only if
+  the form does not name it; the throw path uses it too). Round 2 on `33eb668`: clean; CI green.
+- **Approved**: 23 Nov 2026, the owner's word in the lead session ("Approve all four"). `main` merged in after #40
+  (conflict in this file only, both entries kept).
+- **Merged**: 23 Nov 2026 as `b2d37e3` by Auto-merge.
+
+### Go-live repo fixes: branch `claude/golive-repo-fixes-42673c`
+
+- **Asked** (20 Nov 2026): a lead session's audit of the app against the wireframe and the go-live runbooks split the
+  remaining repo work into four sessions; this one fixes the repo side of go-live, no app code: the backup's
+  keep-awake, the smoke test's address, the runbook and plan corrections, the UAT script's missing flows.
+- **Branch**: `claude/golive-repo-fixes-42673c`, a worktree from `main` at `87acfca` (#34).
+- **Checked before changing**: the nightly `backup` runs 44447875988 and 44663592844 both stop at
+  `scripts/ops/backup.sh:10` ("no public key"), before the database is touched, so the claim that the daily backup
+  keeps the free project awake was false.
+- **Workflows**: `backup.yml` gets a first step, "Keep the free project awake" (`psql "$DB_URL" -c 'select 1'` with
+  the runner's own `psql` and `SUPABASE_DB_URL`, the one secret set), before checkout, so no later failure skips it;
+  the backup step still fails, as visibly as before (the lead's decision). Checked in the local database container:
+  a good URL prints one line, a bad one exits 2 without the password. `smoke.yml` reads `PROD_URL` from the
+  repository variable `vars.PROD_URL`, falling back to `https://raiz-erp-six.vercel.app`; go-live B5 says to set it.
+  Both parse as YAML; `actionlint` is not installed here. Neither can run before merge.
+- **Records** (one commit): go-live B3 names the key as the secret key `sb_secret_…` (the GitHub secret keeps the name
+  `SUPABASE_SERVICE_ROLE_KEY`; the workflow hands it to the scripts as `SUPABASE_SECRET_KEY`, which
+  `storage-mirror.ts` and `purge-rejected.ts` read) and says retention needs `SUPABASE_URL` (it removes photos); B6
+  says a test error cannot be raised from production without code (Sentry is server-only and every page answers bad
+  input with a 404 or a refusal) and what is missing; B8 adds each institution's admission number format (ADR-019,
+  both `RZ-{YYYY}-{NNN}` from 1) and drops the closed Q12. Restore runbook: the deleted Sydney project's note gone,
+  Windows prerequisites added. M9 plan: B3 unticked (1 of 7 secrets), B4 21 migrations (run 44572949856), B9 the wipe
+  script, B10's test accounts deleted on 19 Nov. Roadmap § M9b: free plans, Vercel Hobby, the daily backup.
+- **UAT script** (26 → 46 steps), with the labels read from the pages on `main`: the lock switch's question, Cancel
+  and leaving; a zone rate changed and back; the new-fee-type form; copy from another centre (refused while both
+  centres have fees); class teachers; submissions Export; the duplicate number refusal; a re-registration
+  (`OLD-0042` kept, registration 0, GRADE-7 tuition 6,300); the letter's Download PDF and Print; bulk approve greyed
+  for flagged rows; the division record and capacity; Approved → Withdrawn (reason required) and Enrolled →
+  Completed; giving and removing an institution; the officer's and coordinator's limits; SMTP marked on the invite
+  and Forgot password steps. Found while checking the audit's list: a full division is not refused, it warns
+  (requirements §5), so the step says so; masters, divisions and class teachers outlive the wipe (a fee type cannot
+  be removed, a new area name stays on the parent form), so those steps make only real or undone changes. Step 5's
+  flag is "Photo missing", not "photo pending".
+- **PR**: [jaferpilakkal/raiz-erp#40](https://github.com/jaferpilakkal/raiz-erp/pull/40), opened 20 Nov 2026 on
+  `b8a1233` with `gh`.
+- **Review** (Codex) round 1 on `b8a1233`, one finding (P2): the two workflow changes under `.github/` need the
+  owner's reading (AGENTS.md). Pointed out in the PR description and on the thread; no code change. The thread stays
+  open until the owner has read them. Round 2 on `74f36e4`: clean; CI green.
+- **Approved**: 23 Nov 2026, the owner's word in the lead session ("Approve all four").
+- **Merged**: 23 Nov 2026 as `b6486f2` by Auto-merge.
 
 ### Production smoke test: branch `claude/prod-smoke-test`
 

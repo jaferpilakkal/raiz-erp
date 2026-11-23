@@ -17,7 +17,8 @@ jobs:
     if: github.event_name == 'workflow_dispatch' || (github.event.context == 'Vercel' && github.event.state == 'success')
     runs-on: ubuntu-latest
     env:
-      PROD_URL: https://raiz-erp-six.vercel.app
+      # the repository variable PROD_URL once the client's domain is live (go-live B5), else the project's own address
+      PROD_URL: ${{ vars.PROD_URL || 'https://raiz-erp-six.vercel.app' }}
     steps:
       - uses: actions/checkout@v4
         with:

@@ -108,6 +108,7 @@ describe("turning a lock switch on records who unlocked", () => {
       ["out of scope", () => as(OFFICER, "admission_officer", RZG), () => unlockAction("application", "father", form)],
       // a coordinator cannot change a form, its fees or its discount (requirements §5)
       ["form", () => as(COORD, "academic_coordinator", RLC), () => unlockAction("application", "student", form)],
+      ["form photo", () => as(COORD, "academic_coordinator", RLC), () => unlockAction("application", "photo", form)],
       ["fees", () => as(COORD, "academic_coordinator", RLC), () => unlockAction("application", "fees", form)],
       ["discount", () => as(COORD, "academic_coordinator", RLC), () => unlockAction("application", "discount", form)],
       // an officer cannot manage divisions; nobody but the super admin unlocks masters
@@ -147,6 +148,7 @@ describe("turning a lock switch on records who unlocked", () => {
     expect(await unlockAction("enrolment", "photo", enrolmentId)).toEqual({ ok: true });
     as(OFFICER, "admission_officer", RLC);
     expect(await unlockAction("application", "confirm", form)).toEqual({ ok: true });
+    expect(await unlockAction("application", "photo", form)).toEqual({ ok: true });
     expect(await unlockAction("application", "fees", form)).toEqual({ ok: true });
     as(ADMIN, "super_admin");
     expect(await unlockAction("masters", "fees", RLC, YEAR)).toEqual({ ok: true });

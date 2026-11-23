@@ -14,9 +14,16 @@ client's hands). **Time:** about 2 s for the drill's data locally (18 Nov 2026);
   and, after the restore, the key (`gpg --delete-secret-keys …`) unless you keep it in a safe place by agreement.
 - A target that looks like a fresh Supabase project: a new project in `ap-south-1` (production lost), or the local
   stack after `scripts/ops/local-fresh.sh` (a drill). `restore.sh` refuses a target whose public schema has tables.
-  The free plan limits active projects per owner: the paused Sydney project may have to be deleted first (status,
-  pending decision 1).
 - `psql` and `pg_restore` 17, `gpg`, Node and `pnpm install` in a clone of this repo.
+
+**On Windows** (the owner's PC) the scripts are bash, so:
+- Run every command below in **Git Bash** (from Git for Windows), in the repository folder, not in PowerShell.
+- PostgreSQL 17's command-line tools: the installer from postgresql.org with only "Command Line Tools" ticked, then
+  in Git Bash `export PATH="/c/Program Files/PostgreSQL/17/bin:$PATH"`. `pg_restore --version` must say 17.
+- `gpg`: Git Bash has its own (`gpg --version`). Import the private key with that one: the script uses it, and a key
+  imported into Gpg4win (Kleopatra) is in a different keyring.
+- A drill on the local stack: Docker Desktop running and `pnpm exec supabase start`; `local-fresh.sh` also uses
+  `curl` (in Git Bash) and `python3` (`python3 --version` must print a version, not open the Microsoft Store).
 
 ## Steps
 1. Write down the time you start.

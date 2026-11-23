@@ -1,10 +1,13 @@
 import { and, eq, inArray, sql } from "drizzle-orm";
 import { STATUS_LABEL } from "@/lib/applications/labels";
+import { supabaseAdmin } from "@/lib/auth/supabase";
 import type { Tx } from "@/lib/db/client";
 import { numberConflict, suggestAdmissionNo, type NumberConflict } from "@/lib/db/review";
 import { application, feePlan, grade, institutionProgram, program, student } from "@/lib/db/schema";
 import { withActor } from "@/lib/db/with-actor";
+import { processPhoto } from "@/lib/uploads/photo";
 import type { ConfirmInput } from "@/lib/validators/review";
+import { PHOTO_ERROR, photoPathFor } from "./applications";
 import { syncSiblingDiscount } from "./fees";
 import { lockForm, pgError } from "./form";
 import { APPLICATION_MOVES, fromsOf, OPEN_STATUSES, type ApplicationStatus } from "./transitions";
@@ -19,7 +22,9 @@ type ReviewError = {
     | NumberConflict["code"]
     | "sibling_not_found"
     | "sibling_inactive"
-    | "sibling_not_older";
+    | "sibling_not_older"
+    | keyof typeof PHOTO_ERROR
+    | "photo_not_stored";
   message: string;
   fields?: Record<string, string>;
   suggestion?: string;
@@ -179,6 +184,59 @@ export async function saveApplicationSection(actorId: string, id: string, input:
     }
     const [cur] = await tx.select({ status: application.status }).from(application).where(eq(application.id, id));
     return !cur ? fail("not_found") : !isOpen(cur.status) ? fail("closed") : fail("stale");
+  });
+}
+
+/**
+ * The form's photo behind the switch (screen 5; requirements slice 3, Q16), only while the form is open: re-encoded and
+ * named as the public form does it, the row updated with reason "unlock" under the form's lock (so approval waits),
+ * then the old object removed. Only at the version the officer opened, like every section of screen 5. A decided
+ * form's photo is the student's (screen 12, saveStudentPhoto).
+ * shortcut: a failed removal of the old object leaves an unused file; harmless, sweep it if storage ever matters.
+ */
+export async function saveApplicationPhoto(
+  actorId: string,
+  id: string,
+  version: number,
+  bytes: Buffer,
+): Promise<ReviewResult> {
+  const r = await processPhoto(bytes); // decode before opening a transaction
+  if (!r.ok) return fail(r.reason, PHOTO_ERROR[r.reason], { fields: { photo: PHOTO_ERROR[r.reason] } });
+  const path = photoPathFor(id, r.jpeg);
+  let old = null as string | null;
+  let uploaded = false;
+  let result: ReviewResult;
+  try {
+    result = await withActor(actorId, "unlock", async (tx) => {
+      const a = await lockForm(tx, id);
+      if (!a) return fail("not_found");
+      if (!isOpen(a.status)) return fail("closed");
+      if (a.version !== version) return fail("stale");
+      if (a.photoPath === path) return OK; // the same picture again
+      const { error } = await supabaseAdmin()
+        .storage.from("photos")
+        .upload(path, r.jpeg, { contentType: "image/jpeg", upsert: true });
+      if (error) return fail("photo_not_stored", "We could not store the photo. Please try again.");
+      uploaded = true;
+      old = a.photoPath;
+      await tx
+        .update(application)
+        .set({ photoPath: path, version: sql`${application.version} + 1` })
+        .where(eq(application.id, id));
+      return OK;
+    });
+  } catch (e) {
+    if (uploaded) await dropUnnamedPhoto(actorId, id, path);
+    throw e;
+  }
+  if (result.ok && old) await dropUnnamedPhoto(actorId, id, old); // after the commit: a failed save keeps the old photo
+  return result;
+}
+
+/** Removes a form's photo object under the form's lock, unless a save since has named it again (same picture back). */
+export async function dropUnnamedPhoto(actorId: string, id: string, path: string) {
+  await withActor(actorId, "unlock", async (tx) => {
+    if ((await lockForm(tx, id))?.photoPath !== path) await supabaseAdmin().storage.from("photos").remove([path]);
   });
 }
 

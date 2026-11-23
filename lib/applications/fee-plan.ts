@@ -140,6 +140,50 @@ export function rowTarget(line: CandidateLine, s: LineState, frozen: boolean) {
 }
 
 /**
+ * A grade or type corrected after approval (Option A, ADR-023): the sheet's figures for the corrected grade and type,
+ * with the officer's choices kept: which lines are ✕, which selected fee types the student takes, the one-off lines and
+ * the discounts. An amount set by hand on a grade line goes back to the sheet's. Transport is priced by area, not
+ * grade, so it stays as frozen.
+ */
+export function repriceInput(
+  rows: PlanRow[],
+  discounts: Discount[],
+  structure: FeeStructure,
+  admissionType: AdmissionType,
+): FeeInput {
+  const old = diffOf(rows);
+  const selected = new Map(structure.feeTypes.filter((f) => f.appliesTo === "selected").map((f) => [f.key, f.amount]));
+  const overrides: Record<string, number> = {};
+  for (const r of rows)
+    if (r.kind === "fee_type" && selected.has(r.feeTypeId!)) overrides[r.feeTypeId!] = selected.get(r.feeTypeId!)!;
+  if (Object.hasOwn(old.overrides, "transport")) overrides.transport = old.overrides.transport;
+  return {
+    structure,
+    admissionType,
+    transport: frozenBase(rows).transport,
+    diff: { overrides, removed: old.removed, added: old.added },
+    discounts,
+  };
+}
+
+/** What a re-price changes, for the officer to check before it is saved: the lines that move, and the yearly totals. */
+export function repriceChanges(before: FeePlan, after: FeePlan) {
+  const was = new Map(before.lines.map((l) => [l.key, l]));
+  const now = new Map(after.lines.map((l) => [l.key, l]));
+  const hand = (l: FeeLine | undefined) => !!l && l.standardAmount !== null && l.amount !== l.standardAmount;
+  const lines = [...new Set([...now.keys(), ...was.keys()])].flatMap((key) => {
+    const b = was.get(key);
+    const a = now.get(key);
+    const byHand = hand(b) && !hand(a); // a figure set by hand, now the sheet's
+    if (b?.annual === a?.annual && !byHand) return [];
+    return [{ key, label: (a ?? b)!.label, before: b?.annual ?? null, after: a?.annual ?? null, byHand }];
+  });
+  const yearly = after.yearly.map((y, i) => ({ when: y.when, before: before.yearly[i].total, after: y.total }));
+  return { lines, yearly };
+}
+export type RepriceChanges = ReturnType<typeof repriceChanges>;
+
+/**
  * Everything the letter would print from a plan: its particulars and discount lines, the tuition terms and the yearly
  * totals. Screen 6 posts it with Approve; approval refuses when the plan now gives another one (ADR-017), so a fee
  * moved between lines is caught even when the year total stays the same.

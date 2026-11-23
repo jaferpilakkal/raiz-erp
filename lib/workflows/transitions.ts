@@ -16,7 +16,8 @@ export const APPLICATION_MOVES: Record<ApplicationStatus, readonly ApplicationSt
 };
 export const ENROLMENT_MOVES: Record<EnrolmentStatus, readonly EnrolmentStatus[]> = {
   approved: ["enrolled", "withdrawn"],
-  enrolled: ["completed", "withdrawn"],
+  // back to approved only from a grade correction (correctApplication, ADR-023): its division belongs to the old grade
+  enrolled: ["approved", "completed", "withdrawn"],
   completed: [],
   withdrawn: [],
 };
@@ -37,6 +38,7 @@ export const fromsOf = <S extends string>(moves: Record<S, readonly S[]>, to: S)
 
 /**
  * Change status (screen 12): the enrolment moves a person makes. `enrolled` comes only from allocation and `approved`
- * only from approval (data-model §4); Alumni comes with promotion (owner decision, 18 Nov 2026).
+ * only from approval or a grade correction (data-model §4); Alumni comes with promotion (owner decision, 18 Nov 2026).
  */
-export const statusChoices = (from: EnrolmentStatus) => ENROLMENT_MOVES[from].filter((to) => to !== "enrolled");
+export const statusChoices = (from: EnrolmentStatus) =>
+  ENROLMENT_MOVES[from].filter((to) => to !== "enrolled" && to !== "approved");

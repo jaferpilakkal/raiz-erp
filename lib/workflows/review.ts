@@ -50,6 +50,20 @@ export async function lockAdmissionNo(tx: Tx, no: string) {
   await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`admission_no:${no}`}))`);
 }
 
+/** An active grade of a program the institution runs, with its program; undefined when it is not one. */
+export async function gradeRun(tx: Tx, institutionId: string, gradeId: string) {
+  const [g] = await tx
+    .select({ programId: grade.programId })
+    .from(grade)
+    .innerJoin(program, eq(program.id, grade.programId))
+    .innerJoin(
+      institutionProgram,
+      and(eq(institutionProgram.programId, program.id), eq(institutionProgram.institutionId, institutionId)),
+    )
+    .where(and(eq(grade.id, gradeId), eq(grade.isActive, true), eq(program.isActive, true)));
+  return g;
+}
+
 /**
  * Officer confirms: program · grade, admission type, admission number, admission date (screen 5). The number is the
  * one hard stop (ADR-015); every check of the checks panel only warns, so nothing else is refused here.
@@ -67,15 +81,7 @@ export async function confirmApplication(
     if (!isOpen(a.status)) return fail("closed");
     if (a.version !== input.version) return fail("stale");
 
-    const [g] = await tx
-      .select({ programId: grade.programId })
-      .from(grade)
-      .innerJoin(program, eq(program.id, grade.programId))
-      .innerJoin(
-        institutionProgram,
-        and(eq(institutionProgram.programId, program.id), eq(institutionProgram.institutionId, a.institutionId)),
-      )
-      .where(and(eq(grade.id, input.gradeId), eq(grade.isActive, true), eq(program.isActive, true)));
+    const g = await gradeRun(tx, a.institutionId, input.gradeId);
     if (!g) return invalid("gradeId", "Choose a grade this institution runs.");
 
     await lockAdmissionNo(tx, input.admissionNo);

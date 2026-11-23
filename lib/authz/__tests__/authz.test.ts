@@ -32,8 +32,8 @@ describe("authorize matrix", () => {
       error: { code: "out_of_scope", action: "application.approve" },
     });
   });
-  it("coordinator cannot unlock fees, discounts or masters (ADR-003)", () => {
-    for (const a of ["feePlan.unlock", "discount.unlock", "masters.manage"] as const) {
+  it("coordinator cannot unlock fees, discounts or masters, or correct an approved form (ADR-003, ADR-023)", () => {
+    for (const a of ["feePlan.unlock", "discount.unlock", "masters.manage", "application.correct"] as const) {
       expect(authorize(u("academic_coordinator"), a, { institutionId: A })).toMatchObject({
         ok: false,
         error: { code: "forbidden" },

@@ -3,7 +3,10 @@ import { Field, inputClass } from "./Field";
 
 export type GradeChoice = { id: string; programName: string; gradeName: string };
 
-/** The "Officer confirms" inputs (screen 5): used by Continue and, once confirmed, behind the lock switch. */
+/**
+ * The "Officer confirms" inputs (screen 5): used by Continue and, once confirmed, behind the lock switch; after
+ * approval without the admission number (correctAction).
+ */
 export function ConfirmFields(p: {
   version: number;
   grades: GradeChoice[];
@@ -12,6 +15,8 @@ export function ConfirmFields(p: {
   admissionNo: string;
   admissionDate: string;
   suggestion: string | null;
+  /** Approved: the number is shown, not an input (ADR-023). */
+  numberFixed?: boolean;
   /** Whose number this is, for a re-registration (rendered by the page). */
   numberNote?: ReactNode;
   errors?: Record<string, string>;
@@ -50,28 +55,40 @@ export function ConfirmFields(p: {
           From the form. Re-registration waives the registration fee and uses the re-registration tuition rate.
         </span>
       </fieldset>
-      <Field label="Admission number">
-        <input
-          name="admissionNo"
-          defaultValue={p.admissionNo}
-          autoCapitalize="characters"
-          autoComplete="off"
-          spellCheck={false}
-          aria-invalid={bad("admissionNo")}
-          className={inputClass}
-        />
-      </Field>
-      {p.numberNote && <p className="-mt-2">{p.numberNote}</p>}
-      <p className="-mt-2 text-xs text-muted-foreground">
-        Re-registration keeps the existing number. For a new admission,{" "}
-        {p.suggestion ? (
-          <>
-            next free: <b>{p.suggestion}</b>.
-          </>
-        ) : (
-          "this institution's number format has no numbers left: set a longer one in Masters, or type a number."
-        )}
-      </p>
+      {p.numberFixed ? (
+        // after approval the number is the student's for life (ADR-023): shown, never sent
+        <div className="flex flex-col gap-1.5 text-sm">
+          <span className="font-medium">Admission number</span>
+          <span>
+            {p.admissionNo} <span className="text-xs text-muted-foreground">(for life: it stays as approved)</span>
+          </span>
+        </div>
+      ) : (
+        <>
+          <Field label="Admission number">
+            <input
+              name="admissionNo"
+              defaultValue={p.admissionNo}
+              autoCapitalize="characters"
+              autoComplete="off"
+              spellCheck={false}
+              aria-invalid={bad("admissionNo")}
+              className={inputClass}
+            />
+          </Field>
+          {p.numberNote && <p className="-mt-2">{p.numberNote}</p>}
+          <p className="-mt-2 text-xs text-muted-foreground">
+            Re-registration keeps the existing number. For a new admission,{" "}
+            {p.suggestion ? (
+              <>
+                next free: <b>{p.suggestion}</b>.
+              </>
+            ) : (
+              "this institution's number format has no numbers left: set a longer one in Masters, or type a number."
+            )}
+          </p>
+        </>
+      )}
       <Field label="Admission date">
         <input
           type="date"

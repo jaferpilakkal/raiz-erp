@@ -536,6 +536,9 @@ audited like `export_log`. `LockSection.onUnlock` is required: after the confirm
 table in `lib/actions/unlock.ts` → `recordUnlock` through `withActor`); the section opens only when the row is
 written, otherwise it stays locked and shows why. Screen 5's Activity log lists the form's unlocks beside its saved
 changes. Unlock events hold no family data, so retention and the go-live wipe leave them.
+The actor is a plain uuid with no FK, as in `change_log`: an audit row that refuses deletes must not stop a staff
+account being deleted (go-live B10 deletes every test account, which cascades to `user_profile`). The same migration
+(`audit_actor_no_fk`) drops `export_log`'s actor FK, which had the same latent problem.
 
 **Alternatives.** Writing unlocks into `change_log` (breaks its trigger-only rule); recording after opening, fire and
 forget (an unrecorded unlock would still open); one unlock action per action file (the same checks, scattered).

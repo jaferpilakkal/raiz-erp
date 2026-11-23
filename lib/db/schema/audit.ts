@@ -1,6 +1,5 @@
 import { sql } from "drizzle-orm";
 import { bigserial, check, index, integer, jsonb, pgEnum, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
-import { userProfile } from "./access";
 import { academicYear } from "./masters";
 
 export const auditAction = pgEnum("audit_action", ["insert", "update", "delete"]);
@@ -27,9 +26,8 @@ export const changeLog = pgTable(
 export const exportLog = pgTable("export_log", {
   id: uuid("id").primaryKey().defaultRandom(),
   at: timestamp("at", { withTimezone: true }).notNull().defaultNow(),
-  actorUserId: uuid("actor_user_id")
-    .notNull()
-    .references(() => userProfile.userId),
+  // no FK, as change_log: an audit row must not stop a staff account being deleted (ADR-021)
+  actorUserId: uuid("actor_user_id").notNull(),
   what: text("what").notNull(),
   filters: jsonb("filters").notNull(),
   rowCount: integer("row_count").notNull(),
@@ -46,9 +44,8 @@ export const unlockEvent = pgTable(
   {
     id: uuid("id").primaryKey().defaultRandom(),
     at: timestamp("at", { withTimezone: true }).notNull().defaultNow(),
-    actorUserId: uuid("actor_user_id")
-      .notNull()
-      .references(() => userProfile.userId),
+    // no FK, as change_log: an audit row must not stop a staff account being deleted (ADR-021)
+    actorUserId: uuid("actor_user_id").notNull(),
     record: unlockRecord("record").notNull(),
     /** The application, enrolment or division; for masters the institution, program or staff member, if any. */
     recordId: uuid("record_id"),

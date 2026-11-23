@@ -172,9 +172,9 @@ within a grade and year ("7-a" is "7-A").
   `row_id` uuid, `action` enum (`insert`, `update`, `delete`), `old` jsonb, `new` jsonb, `changed_columns` text[],
   `reason` text (nullable; `unlock` for lock-switch saves, `public_form` / `manual` for submissions, `export`).
   Written **only** by the trigger below. Index (table_name, row_id, at). Never updated or deleted by the application.
-- **export_log** (M3): `id`, `at`, `actor_user_id` → user_profile, `what` (`submissions_csv`), `filters` jsonb,
+- **export_log** (M3): `id`, `at`, `actor_user_id` (no FK, as change_log: ADR-021), `what` (`submissions_csv`), `filters` jsonb,
   `row_count`. One row per staff export (standards §1.6), written through `withActor`, so it is audited as well.
-- **unlock_event** (ADR-021): `id`, `at`, `actor_user_id` → user_profile, `record` enum (`application`, `enrolment`,
+- **unlock_event** (ADR-021): `id`, `at`, `actor_user_id` (no FK, as change_log: a staff account stays deletable), `record` enum (`application`, `enrolment`,
   `division`, `masters`), `record_id` uuid (required unless masters; for masters the institution, program or staff
   member, null for the program and year lists), `academic_year_id` → academic_year (masters fee table, fee types,
   transport), `section`. One row per lock switch turned on, written before the section opens. Append-only (trigger),

@@ -28,7 +28,13 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   Cancel → Activity log).
 - **Commits**: `0bca10b` the whole change (typecheck, lint, unit 373/373 green). Then `pnpm test:int`: 215/216, the
   schema guard "every public table has the audit trigger" failed for `unlock_event`; the next commit adds
-  `audit_unlock_event` (audited like `export_log`) instead of widening the guard's exceptions.
+  `audit_unlock_event` (audited like `export_log`) instead of widening the guard's exceptions (`3223e7b`).
+- **PR**: [jaferpilakkal/raiz-erp#41](https://github.com/jaferpilakkal/raiz-erp/pull/41). On `3223e7b` CI `check` and
+  `e2e` green, Codex no findings; hand mutation (no `authorize` in `unlockAction`) fails the "no unguarded action"
+  guard.
+- **Lead review**: the actor FK to `user_profile` on an append-only table would stop go-live B10 deleting test staff
+  accounts. Migration `audit_actor_no_fk` drops it on `unlock_event` and on `export_log` (the same latent problem);
+  integration test: a staff account with an unlock event and an export row deletes, the rows stay.
 
 ### Production smoke test: branch `claude/prod-smoke-test`
 

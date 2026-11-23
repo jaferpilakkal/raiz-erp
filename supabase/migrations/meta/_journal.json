@@ -162,6 +162,13 @@
       "when": 1795172665890,
       "tag": "20261120110425_unlock_event_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1795422914058,
+      "tag": "20261123083514_audit_actor_no_fk",
+      "breakpoints": true
     }
   ]
 }

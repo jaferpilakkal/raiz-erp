@@ -4,7 +4,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import type { SessionUser } from "@/lib/auth";
 import { db } from "@/lib/db/client";
 import { activityLog } from "@/lib/db/review";
-import { division, enrolment, unlockEvent } from "@/lib/db/schema";
+import { division, enrolment, exportLog, unlockEvent, userProfile } from "@/lib/db/schema";
 import { approveApplication } from "@/lib/workflows/approve";
 import { saveApplicationSection } from "@/lib/workflows/review";
 import { code, fixtures, gradeId, JUNIOR, OFFICER, RLC, RZG, row, YEAR } from "./forms";
@@ -165,5 +165,25 @@ describe("turning a lock switch on records who unlocked", () => {
     await expect(
       db().insert(unlockEvent).values({ actorUserId: OFFICER, record: "application", section: "father" }),
     ).rejects.toThrow();
+  });
+
+  it("a staff account that unlocked and exported can still be deleted, and its rows stay (go-live B10)", async () => {
+    const [{ id }] = await db().execute<{ id: string }>(
+      sql`insert into auth.users (id, email, aud, role)
+          values (gen_random_uuid(), ${`${TAG}@raiz.test`}, 'authenticated', 'authenticated') returning id`,
+    );
+    await db().insert(userProfile).values({ userId: id, fullName: "Temporary Staff", role: "super_admin" });
+    as(id, "super_admin");
+    expect(await unlockAction("masters", "years")).toEqual({ ok: true });
+    const [exported] = await db()
+      .insert(exportLog)
+      .values({ actorUserId: id, what: "submissions_csv", filters: {}, rowCount: 0 })
+      .returning();
+    // what Authentication → Users → Delete does: the profile goes by cascade
+    await db().execute(sql`delete from auth.users where id = ${id}`);
+    expect(await db().select().from(userProfile).where(eq(userProfile.userId, id))).toEqual([]);
+    expect(await db().select().from(unlockEvent).where(eq(unlockEvent.actorUserId, id))).toHaveLength(1);
+    expect(await db().select().from(exportLog).where(eq(exportLog.actorUserId, id))).toHaveLength(1);
+    await db().delete(exportLog).where(eq(exportLog.id, exported.id)); // the unlock event goes in afterAll
   });
 });

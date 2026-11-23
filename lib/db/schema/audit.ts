@@ -1,5 +1,6 @@
-import { bigserial, index, integer, jsonb, pgEnum, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
-import { userProfile } from "./access";
+import { sql } from "drizzle-orm";
+import { bigserial, check, index, integer, jsonb, pgEnum, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import { academicYear } from "./masters";
 
 export const auditAction = pgEnum("audit_action", ["insert", "update", "delete"]);
 
@@ -25,10 +26,35 @@ export const changeLog = pgTable(
 export const exportLog = pgTable("export_log", {
   id: uuid("id").primaryKey().defaultRandom(),
   at: timestamp("at", { withTimezone: true }).notNull().defaultNow(),
-  actorUserId: uuid("actor_user_id")
-    .notNull()
-    .references(() => userProfile.userId),
+  // no FK, as change_log: an audit row must not stop a staff account being deleted (ADR-021)
+  actorUserId: uuid("actor_user_id").notNull(),
   what: text("what").notNull(),
   filters: jsonb("filters").notNull(),
   rowCount: integer("row_count").notNull(),
 });
+
+export const unlockRecord = pgEnum("unlock_record", ["application", "enrolment", "division", "masters"]);
+
+/**
+ * One row per lock switch turned on, written before the section opens (screen 13: "records who unlocked"), so an
+ * unlock that ends in Cancel is on record too. Append-only (custom migration); written through withActor.
+ */
+export const unlockEvent = pgTable(
+  "unlock_event",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    at: timestamp("at", { withTimezone: true }).notNull().defaultNow(),
+    // no FK, as change_log: an audit row must not stop a staff account being deleted (ADR-021)
+    actorUserId: uuid("actor_user_id").notNull(),
+    record: unlockRecord("record").notNull(),
+    /** The application, enrolment or division; for masters the institution, program or staff member, if any. */
+    recordId: uuid("record_id"),
+    /** Masters only: the year of a fee table, fee type or transport section. */
+    academicYearId: uuid("academic_year_id").references(() => academicYear.id),
+    section: text("section").notNull(),
+  },
+  (t) => [
+    index("unlock_event_record_at").on(t.record, t.recordId, t.at),
+    check("unlock_event_record_id", sql`${t.record} = 'masters' or ${t.recordId} is not null`),
+  ],
+);

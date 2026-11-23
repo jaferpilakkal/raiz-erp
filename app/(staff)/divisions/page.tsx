@@ -10,6 +10,7 @@ import { SelectAll } from "@/components/SelectAll";
 import { chip } from "@/components/StatusBadge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { allocateAction, createDivisionAction, saveDivisionAction } from "@/lib/actions/divisions";
+import { unlockAction } from "@/lib/actions/unlock";
 import { requireUser } from "@/lib/auth";
 import { can } from "@/lib/authz";
 import { divisionScreen } from "@/lib/db/divisions";
@@ -246,6 +247,7 @@ export default async function DivisionsPage({
                 <LockSection
                   key={d.id}
                   title={`Division ${d.name}`}
+                  onUnlock={unlockAction.bind(null, "division", "division", d.id)}
                   onSave={saveDivisionAction.bind(null, d.id)}
                   view={
                     <dl className="grid grid-cols-2 gap-x-6 gap-y-4 text-[0.9375rem]">

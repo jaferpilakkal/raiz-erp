@@ -7,6 +7,7 @@ import { RecordSections, recordGrid, tag, Val, type Section } from "@/components
 import { SiblingCheck } from "@/components/SiblingCheck";
 import { chip } from "@/components/StatusBadge";
 import { confirmAction, saveConfirmAction, savePhotoAction, saveSectionAction } from "@/lib/actions/review";
+import { unlockAction } from "@/lib/actions/unlock";
 import { sameChild } from "@/lib/applications/admission-no";
 import { computeChecks } from "@/lib/applications/checks";
 import { today } from "@/lib/db/applications";
@@ -44,6 +45,7 @@ export default async function ReviewPage({ params }: { params: Promise<{ id: str
     : [{ id: r.gradeId, programName: r.programName, gradeName: r.gradeName }, ...activeGrades];
   const checks = computeChecks(r);
   const save = (section: Section) => saveSectionAction.bind(null, r.id, section);
+  const unlock = (section: Section) => unlockAction.bind(null, "application", section, r.id);
   const confirmFields = {
     version: r.version,
     grades,
@@ -79,6 +81,7 @@ export default async function ReviewPage({ params }: { params: Promise<{ id: str
             title="Photo"
             closed={!open}
             onSave={savePhotoAction.bind(null, r.id)}
+            onUnlock={unlockAction.bind(null, "application", "photo", r.id)}
             view={
               photo ? (
                 // eslint-disable-next-line @next/next/no-img-element -- a 5-minute signed URL; next/image would cache it
@@ -102,7 +105,7 @@ export default async function ReviewPage({ params }: { params: Promise<{ id: str
               </Field>
             }
           />
-          <RecordSections r={r} areas={activeAreaList} save={save} closed={!open} transport="asked" />
+          <RecordSections r={r} areas={activeAreaList} save={save} unlock={unlock} closed={!open} transport="asked" />
         </div>
 
         <div className="grid content-start gap-5">
@@ -110,6 +113,7 @@ export default async function ReviewPage({ params }: { params: Promise<{ id: str
             <LockSection
               title="Officer confirms"
               closed={!open}
+              onUnlock={unlockAction.bind(null, "application", "confirm", r.id)}
               onSave={saveConfirmAction.bind(null, r.id)}
               view={
                 <dl className={`${recordGrid} sm:grid-cols-2`} data-testid="officer-confirms">

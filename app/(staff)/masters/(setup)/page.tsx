@@ -8,6 +8,7 @@ import { LockSection } from "@/components/LockSection";
 import { recordGrid, Val } from "@/components/RecordSections";
 import { buttonVariants } from "@/components/ui/button";
 import { saveInstitutionAction } from "@/lib/actions/masters";
+import { unlockAction } from "@/lib/actions/unlock";
 import { DEFAULT_ADMISSION_NO_FORMAT } from "@/lib/applications/admission-no";
 import { requireUser } from "@/lib/auth";
 import { authorize } from "@/lib/authz";
@@ -88,6 +89,7 @@ export default async function InstitutionsPage({ searchParams }: { searchParams:
         <LockSection
           key={sel?.id ?? "new"}
           title={sel?.name ?? "New institution"}
+          onUnlock={unlockAction.bind(null, "masters", "institution", sel?.id)}
           onSave={saveInstitutionAction.bind(null, sel?.id)}
           view={
             sel ? (

@@ -18,6 +18,29 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### Record who unlocked: branch `claude/record-unlocks-1b840e`
+
+- **Asked** (20 Nov 2026, the lead's audit session): the lock switch must record who unlocked (screen 13, requirements
+  §4), shown in screen 5's Activity log; remove the M0 `/lock-demo` page and move its e2e onto a real section.
+- **Plan**: ADR-021. `unlock_event` table (migrations `unlock_event`, `unlock_event_rls`), `lib/workflows/unlock.ts`,
+  `lib/actions/unlock.ts`, `LockSection.onUnlock` required and awaited, every caller wired, `activityLog` merges the
+  form's unlocks. Tests: `tests/int/unlock-actions.test.ts`, a new review e2e (refused unlock stays locked; unlock →
+  Cancel → Activity log).
+- **Commits**: `0bca10b` the whole change (typecheck, lint, unit 373/373 green). Then `pnpm test:int`: 215/216, the
+  schema guard "every public table has the audit trigger" failed for `unlock_event`; the next commit adds
+  `audit_unlock_event` (audited like `export_log`) instead of widening the guard's exceptions (`3223e7b`).
+- **PR**: [jaferpilakkal/raiz-erp#41](https://github.com/jaferpilakkal/raiz-erp/pull/41). On `3223e7b` CI `check` and
+  `e2e` green, Codex no findings; hand mutation (no `authorize` in `unlockAction`) fails the "no unguarded action"
+  guard.
+- **Lead review**: the actor FK to `user_profile` on an append-only table would stop go-live B10 deleting test staff
+  accounts. Migration `audit_actor_no_fk` drops it on `unlock_event` and on `export_log` (the same latent problem);
+  integration test: a staff account with an unlock event and an export row deletes, the rows stay. On `409edfa` CI
+  green, Codex clean.
+- **Approved**: 23 Nov 2026, the owner's word in the lead session ("Approve all four").
+- **`main` merged in after #38** (conflicts in the screen 5 page and this file): #38's new Photo switch on screen 5
+  now passes `onUnlock` (record `application`, section `photo`, asking `application.unlock.details` like its Save);
+  the integration test gains the photo unlock for an officer and its refusal for a coordinator.
+
 ### Screen 5 photo behind the switch: branch `claude/screen5-photo-d4d5a7`
 
 - **Asked** (20 Nov 2026, lead session's audit): let an officer add or replace the photo on screen 5 while the form is
@@ -39,6 +62,7 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   the form does not name it; the throw path uses it too). Round 2 on `33eb668`: clean; CI green.
 - **Approved**: 23 Nov 2026, the owner's word in the lead session ("Approve all four"). `main` merged in after #40
   (conflict in this file only, both entries kept).
+- **Merged**: 23 Nov 2026 as `b2d37e3` by Auto-merge.
 
 ### Go-live repo fixes: branch `claude/golive-repo-fixes-42673c`
 

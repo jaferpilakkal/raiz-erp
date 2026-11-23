@@ -28,20 +28,6 @@ test("wrong password shows an error and stays on login", async ({ page }) => {
   await expect(page.getByRole("alert")).toBeVisible();
 });
 
-test("lock switch asks once, relocks on save", async ({ page }) => {
-  await page.goto("/login");
-  await page.fill('input[name="email"]', "admin@raiz.test");
-  await page.fill('input[name="password"]', PASSWORD);
-  await page.click('button:has-text("Sign in")');
-  await expect(page.getByTestId("dashboard-shell")).toBeVisible(); // session cookie set before navigating
-  await page.goto("/lock-demo");
-  page.once("dialog", (d) => d.accept());
-  await page.getByRole("switch").click();
-  await page.fill('input[name="name"]', "Zainab Example");
-  await page.click('button:has-text("Save")');
-  await expect(page.getByTestId("demo-view")).toHaveText("Zainab Example");
-});
-
 test.describe("on a phone", () => {
   test.use({ viewport: { width: 375, height: 812 } });
 

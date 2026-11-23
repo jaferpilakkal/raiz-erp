@@ -2,9 +2,11 @@ name: backup
 
 # Daily encrypted backup of production to the client's Cloudflare R2 bucket (docs/plans/M9.md § M9b, decision 3):
 # the database and every Storage object, encrypted to ops/backup-public-key.asc (the client keeps the private key
-# offline). 14 daily and 8 Sunday copies are kept. Supabase free has no backups of its own, so this is the only one;
-# the daily run also keeps the free project from pausing. After a successful backup it runs the retention job
-# (rejected applications purged 12 months after rejection). A failed run fails the workflow and GitHub mails the owner.
+# offline). 14 daily and 8 Sunday copies are kept. Supabase free has no backups of its own, so this is the only one.
+# The free project pauses after about a week without activity: the first step queries the database before anything
+# else, so every run keeps it awake even when the backup fails (until go-live B7 it always does: no public key in
+# ops/, no R2 secrets). After a successful backup it runs the retention job (rejected applications purged 12 months
+# after rejection). A failed run fails the workflow and GitHub mails the owner.
 on:
   schedule:
     - cron: "0 22 * * *" # 02:00 in Abu Dhabi
@@ -36,6 +38,11 @@ jobs:
       BACKUP_PUBLIC_KEY: ops/backup-public-key.asc
       PG_DUMP: /usr/lib/postgresql/17/bin/pg_dump
     steps:
+      # first and needing nothing else (the runner's own psql, the one secret set today), so no later failure skips it
+      - name: Keep the free project awake
+        run: |
+          psql "$DB_URL" -X -q -t -c 'select 1' > /dev/null
+          echo "the database answered"
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4

@@ -3,65 +3,132 @@
 The client's walk through the Admission Portal on production, before any real family's data enters it
 (`docs/runbooks/go-live.md`, B11). **Fictional data only**: invented names, `example.com` emails, `+971 50 000 0000`
 style numbers, no real Emirates ID. Each step says what to do and what must be seen; tick it or write what differed.
-At the end the data is wiped. 26 steps, about two hours with an officer and a coordinator.
+At the end the data is wiped. 46 steps, about three hours with an officer and a coordinator.
 
 **Who:** the client's super admin, one admission officer per institution, one academic coordinator, a "parent" on a
 phone. **Where:** the production address, the parent without a login.
 
+**Two cautions.**
+- The wipe removes the forms and everything they made (students, letters, cards, photos), nothing else. Masters,
+  divisions, class teachers and staff accounts stay. So in sections A and E make only the changes the school wants
+  anyway, or undo them before moving on, as each step says.
+- Steps 39 and 40 send email: they need SMTP (go-live B2, Google Workspace). Until it works, write "blocked, no
+  SMTP" against them, not "failed".
+
+**The lock switch.** Every saved section is a read-only record with a small 🔒 beside its title. Clicking it asks
+"Unlock this section? Changes are recorded with your name."; OK opens the fields, with Save and Cancel under them.
+
 ## A. Masters (super admin)
-1. Screen 10: both institutions with licence, address, logo, letterhead; AY 2027–2028 current; grades PRE-KG … KG-2
-   (Raiz Buds) and GRADE-1 … GRADE-9 (Raiz Junior Scholar). — Matches the school.
-2. Screen 11: each grade's registration, books, uniform and tuition, and the transport zones, against the FEE
-   QUOTATIONS sheet. — Every figure matches.
+1. Screen 10 (sidebar Masters): both institutions with licence, address, logo, letterhead (Institutions tab); AY
+   2027–2028 current (Academic years); grades PRE-KG … KG-2 (Raiz Buds) and GRADE-1 … GRADE-9 (Raiz Junior Scholar)
+   (Grades). — Matches the school.
+2. Institutions, each one: "Admission numbers" shows the format and first number agreed at go-live B8, and "Next
+   free: …" in that format. — Matches the school's numbering.
+3. Lock switch, on one institution: click the 🔒 and answer Cancel to the question. — It stays locked. Click it again,
+   OK. — The fields open. Press Cancel under them. — Locked again, nothing changed. Unlock once more, change nothing,
+   open the Programs tab and come back. — Locked.
+4. Screen 11 (sidebar Fees): each grade's registration, books, uniform and tuition (new and re-registration), and the
+   transport zones, against the FEE QUOTATIONS sheet. — Every figure matches.
+5. Fees → "Transport zones · Raiz Learning Centre": unlock, change Baniyas's "Per month" from 330 to 331, Save. — "Per
+   year (×10)" shows 3,310. Set it back to 330 and Save. — 3,300 again. (Add an area with "+ Area" only if the school
+   really serves it: a new area's name stays on the parent form's list for good, even after its rate is cleared.)
+6. Fees → "Fee types · …": unlock. — "+ New fee type" offers Name, Charged (One-time · Monthly (× 10)) and Applies to
+   (All students in the grade · Selected students only). Add one only if the school charges it: a fee type cannot be
+   removed afterwards. Otherwise press Cancel.
+7. Fees, top right: "Copy from another centre" with the other institution chosen. — Refused: "This centre already has
+   fees for this year." Nothing changes (it copies only into a centre with no fees for that year).
+8. Masters → Staff members: unlock one centre's list, type a real class teacher's name in "+ Staff member", Save. —
+   The name is listed. Unlock, untick its Active box, Save. — Listed as "· inactive". Tick it again and Save. (Names
+   are never deleted, only switched off: enter the school's real class teachers, for step 30.)
 
 ## B. The parent's form (phone, no login)
-3. Open `/apply`, fill a Raiz Junior Scholar GRADE-7 form for a fictional child, with a photo, transport Baniyas,
+9. Open `/apply`, fill a Raiz Junior Scholar GRADE-7 form for a fictional child, with a photo, transport Baniyas,
    sibling claimed. Submit. — A reference is shown.
-4. Submit a second form for a Raiz Buds KG-1 child, no photo, no transport. — A reference is shown.
+10. Submit a second form for a Raiz Buds KG-1 child, no photo, no transport. — A reference is shown.
+11. A third form: Raiz Junior Scholar GRADE-7, "Re-registration (already studying at Raiz)", "Existing admission
+    number" `OLD-0042` (invented), no photo, no sibling, no transport. — A reference is shown.
+12. A fourth form: Raiz Junior Scholar GRADE-3, New admission, with a photo, no sibling, no transport. — A reference
+    is shown.
 
 ## C. Review and verify (officer)
-5. Screen 2 shows the new forms; screen 4 lists them with flags (photo pending on the second).
-6. Open the first: screen 5 shows every section as a locked record. Turn one 🔒 on, correct a spelling, save. — The
-   section relocks; the Activity log names the officer.
-7. Confirm grade, type, admission number (the next free one) and admission date.
-8. Sibling search: find a fictional sibling entered earlier (or record "not found"). — The verdict is kept; Verified
-   adds the 10% sibling line on the Fees tab.
-9. Request info on the second form, then mark the info received. — Needs info, then back in the queue.
+13. Screen 2 (Dashboard) shows the new forms; screen 4 (Submissions) lists them with flags: "Sibling to verify" on
+    the first, "Photo missing" on the second.
+14. Submissions → Export (top right). — `submissions.csv` downloads and opens in Excel: one row per form of the tab
+    and filters shown.
+15. Open the first: screen 5 shows every section as a locked record. Turn one 🔒 on, correct a spelling, Save. — The
+    section relocks; the Activity log names the officer.
+16. Confirm grade, type, admission number (the next free one) and admission date; "Continue to fees →".
+17. Open the second form and type the first form's admission number; "Continue to fees →". — Refused: "… is already
+    on another open form. Next free now: …". Nothing is saved. Confirm it with the next free number instead.
+18. Sibling search: find a fictional sibling entered earlier (or record "not found"). — The verdict is kept; Verified
+    adds the 10% sibling line on the Fees tab.
+19. Request info on the second form, then "Info received". — Needs info, then back in the queue.
+20. Open the third form. — Admission type Re-registration, Admission number prefilled `OLD-0042`. Confirm it;
+    "Continue to fees →". — Registration 0 with no discount line; Tuition 6,300 (GRADE-7 re-registration, not the
+    new 6,800); terms 1,890 · 2,520 · 1,890.
+21. Confirm the fourth form (next free number).
 
 ## D. Fees, discount, approve, letter (officer)
-10. Fees tab: the lines equal screen 11's figures; transport 330 × 10. Add a discount (name, percent or flat). — The
-    yearly table adds up; terms 1 and 2 round halves up and term 3 takes the remainder.
-11. Approve. — The admission letter appears on the Letter tab as version 1; its fee lines equal the Fees tab.
-12. Change one fee behind the switch after approval. — The letter gets version 2; version 1 is kept.
-13. Bulk approve on screen 4 for a third, simple form. — Approved with its letter.
+22. Fees tab of the first form: the lines equal screen 11's figures; transport 330 × 10. Add a discount (name,
+    percent or flat). — The yearly table adds up; terms 1 and 2 round halves up and term 3 takes the remainder.
+23. Approve. — The admission letter appears on the Letter tab as version 1; its fee lines equal the Fees tab.
+24. Letter tab: "Download PDF". — `admission-letter-<number>-v1.pdf` downloads and matches the screen. "Print". — The
+    print dialog opens with the letter.
+25. Change one fee behind the switch after approval. — The letter gets version 2; version 1 is kept under Versions.
+26. Approve the third form. — Its letter prints `OLD-0042`, registration 0 and tuition 6,300.
+27. Submissions: the rows with a flag or without a confirmed number have their checkbox greyed out (the second
+    form's, for "Photo missing"). — Only the fourth form's box can be ticked.
+28. Tick the fourth form; under the table, "With selected: Approve". — Approved with its letter.
 
 ## E. Divisions and cards (coordinator)
-14. Screen 8: create a division with a class teacher; allocate the approved students. — Status Enrolled; each gets an
+29. Screen 8 (Divisions): Raiz Learning Centre, GRADE-7, Show. — The two approved GRADE-7 students wait under
+    "Approved, no division yet".
+30. "Create division": the school's real GRADE-7 division (e.g. 7-A), its capacity and class teacher (step 8).
+    Divisions stay after the wipe: create only real ones. — It is listed.
+31. Tick the first student, "Move selected to" that division, Allocate. — "Allocated 1 to 7-A."; status Enrolled; an
     ID card and an OT card (screen 9), the QR reads the admission number.
-15. Print the class list and a card sheet (A4, 8 cards). — Prints cleanly.
+32. Open the division: its record shows Class teacher and "Capacity · allocated". Unlock it, set Capacity to 1, Save.
+    Allocate the second student (`OLD-0042`) into it. — Allowed, with a warning: "7-A now has 2 students for 1
+    place." (A full division warns; it never refuses.) Unlock again, set the real capacity back, Save.
+33. Print the class list and a card sheet ("Print class list", "Print cards"; A4, 8 cards). — Prints cleanly.
 
 ## F. Students and status (officer, coordinator)
-16. Screen 12: filter by year, grade and status; search by name and by admission number; Export. — The CSV opens.
-17. Open a student, change the father's name behind the switch. — The letter and the OT card get a new version.
-18. Add a photo for the student without one. — "Photo pending" disappears; the ID card shows the photo.
-19. Withdraw one student (reason required, effective date). — Enrolment and student say Withdrawn; no new letter.
+34. Screen 12 (Students): filter by year, grade and status; search by name and by admission number; Export. — The CSV
+    opens; the re-registration shows type "Re-reg" and number `OLD-0042`.
+35. Open an enrolled student, change the father's name behind the switch. — The letter and the OT
+    card get a new version.
+36. Add a photo for the `OLD-0042` student, who has none. — "Photo pending" disappears; the ID card shows
+    the photo.
+37. Change status, officer:
+    - The GRADE-3 student (Approved, no division): New status Withdrawn, no reason, "Update status". — Refused:
+      "Write the reason for the withdrawal". With a reason and an effective date. — Enrolment and student say
+      Withdrawn; no new letter.
+    - An Enrolled student: New status Completed, "Update status". — Enrolment Completed; the student stays Active.
 
 ## G. Carry-over (officer)
-20. A pupil already issued a letter before the system: screen 4 → Manual entry with the details; on screen 5 confirm
-    with the **issued** admission number and the **original** admission date; set the fees; approve. — Letter v1
-    prints that number and date. (Each carried-over pupil is entered once, for AY 2027–2028.)
+38. A pupil already issued a letter before the system: screen 4 → "+ Manual entry" with the details; on screen 5
+    confirm with the **issued** admission number and the **original** admission date; set the fees; approve. —
+    Letter v1 prints that number and date. (Each carried-over pupil is entered once, for AY 2027–2028.)
 
-## H. Access (super admin)
-21. Invite a fictional staff member for one institution only. — The email arrives; they set a password and sign in;
-    they see only their institution's forms.
-22. On the sign-in page, "Forgot password?" with that staff member's email. — A reset email arrives; its link sets
-    a new password; the old one no longer works.
-23. An officer of one institution cannot open the other's forms (search a known name). — Nothing is found.
+## H. Access (super admin, officer, coordinator)
+39. **Needs SMTP.** Masters → Staff access → Invite staff: Email, Full name, Role, Send invite, for a fictional
+    officer of one institution. — The email arrives; they set a password and sign in; they see only their
+    institution's forms.
+40. **Needs SMTP.** On the sign-in page, "Forgot password?" with that staff member's email. — A reset email arrives;
+    its link sets a new password; the old one no longer works.
+41. An officer of one institution cannot open the other's forms (search a known name). — Nothing is found.
+42. Staff access: click the officer's name, unlock, tick the other institution under "Institutions (a super admin
+    works in all)", Save. — After a reload the officer sees both institutions' forms. Untick it, Save. — After a
+    reload the officer sees only their own again.
+43. Signed in as an officer: the sidebar shows Dashboard, Submissions, Students, no Masters or Fees. Add `/masters`
+    after the address. — "This page could not be found."
+44. Signed in as the coordinator: the sidebar shows Dashboard, Divisions, Students. Add `/submissions`, then
+    `/masters`, after the address. — "This page could not be found." both times; there is no Approve button anywhere.
 
 ## I. Reject and retention
-24. Reject a form with a reason. — Status Rejected; it leaves "This intake". (Rejected forms are purged with their
+45. Reject a form with a reason. — Status Rejected; it leaves "This intake". (Rejected forms are purged with their
     photo 12 months after rejection by the daily job; not visible in a UAT.)
 
 ## J. Finish
-25. Wipe the UAT data (go-live B11; the method agreed at B9) and confirm screen 2 shows nothing.
-26. Sign the go-live checklist (`docs/runbooks/go-live.md`, B12) if every step passed.
+46. Wipe the UAT data (go-live B11; the script of B9) and confirm screen 2 shows nothing; then sign the go-live
+    checklist (`docs/runbooks/go-live.md`, B12) if every step passed.

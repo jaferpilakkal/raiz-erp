@@ -181,7 +181,8 @@ Phase 1 (Admission Portal). **M0–M8, M9a, M9b part A and the remote-work setup
   **not** remove: the owner keeps it as the real GRADE-3 division or renames it. Not tested: the photo upload.
 
 ## Next
-1. `db-push` for #41's migrations (the owner's OK; two runs as in B4), then the owner's decisions 3 and 4 below.
+1. `db-push` apply for #41's three migrations (the dry run on 23 Nov, run 45159063988, listed exactly those three and
+   nothing else; the apply waits on the owner's OK). Then division rename and same-grade moves (decided below).
 2. M9b part B (B1–B12) with the owner, then UAT (`docs/runbooks/uat.md`). The owner sets each institution's admission-number
    format on screen 10. The wipe script runs only at B9 and B11, with the owner's OK at the time.
 3. Fee collection (the next portal), after go-live.
@@ -192,13 +193,11 @@ Phase 1 (Admission Portal). **M0–M8, M9a, M9b part A and the remote-work setup
 2. **Cloud environment** (from the post-merge check on #7): start cloud sessions with the environment `raiz-erp`
    selected, and set `raiz-erp` to Limited plus the three domains in `docs/workflow.md` §10. Recommended, in the
    claude.ai/code settings.
-3. **Changes after a step is done** (audit, 20 Nov): nothing renames a division, moves an enrolled student to another
-   division, or corrects grade, type or admission date after approval. The wireframe draws none of it, but its rules
-   say "Everything stays changeable" and a division change regenerates the cards. Recommended: the division name
-   behind the division record's switch; a same-grade "Division" choice behind the student record's switch (new card
-   versions); grade and type corrections wait until the owner says how the frozen fee plan follows.
-4. **Login label "Email / staff ID"** (screen 1): staff sign in by email only; no staff IDs exist. Recommended: keep
-   email only and record it in `docs/requirements.md` §5.
+3. **Correcting grade, admission type or admission date after approval**: waits until the owner says how the frozen
+   fee plan follows.
+
+Decided on 23 Nov 2026 (the owner, `docs/requirements.md` §5): a division can be renamed and an enrolled student moved
+to another division of the same grade (the recommendation, being built); staff sign in by email only.
 
 Closed on 19 Nov 2026: every client question in `docs/requirements.md` §6 is answered there; the paused Sydney
 Supabase project is deleted; the old prototype project and the OneDrive folder are the owner's own business.

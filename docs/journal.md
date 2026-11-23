@@ -36,10 +36,13 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   Codex run again on the combined code: #40 `b6486f2`, #38 `b2d37e3`, #41 `9e3d774` (the screen 5 Photo switch wired
   to the unlock record in its merge), #39 `1ae9ae5`.
 - **Production**: #41's three migrations are not on production until the owner runs `db-push` (B4's two runs);
-  until then the live site's lock switches refuse to open ("the unlock could not be recorded").
-- **Open for the owner**: renaming a division, moving an enrolled student between divisions, and correcting grade,
-  type or admission date after approval (the wireframe draws none; `docs/status.md` pending decision 3); the login
-  label "Email / staff ID" (decision 4).
+  until then the live site's lock switches refuse to open ("the unlock could not be recorded"). Dry run on the
+  owner's word (23 Nov, run 45159063988 on `1ae9ae5`): preflight ok, exactly those three pending; nothing applied.
+- **Decided by the owner** (23 Nov, `docs/requirements.md` §5): renaming a division and moving an enrolled student to
+  another division of the same grade, as recommended (the wireframe draws neither; its rules say "Everything stays
+  changeable"); staff sign in by email only. Correcting grade, type or admission date after approval stays open
+  (`docs/status.md` pending decision 3).
+- **Approved**: 23 Nov 2026, the owner's word in the lead session ("all for approved").
 
 ### Drawn-but-missing UI pieces and a colour guard: branch `claude/ui-wireframe-gaps-98dbab`
 

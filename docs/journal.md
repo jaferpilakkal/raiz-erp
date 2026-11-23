@@ -86,6 +86,11 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   allocation from one list, and the sibling rule; whichever merges second takes `main` in and is checked.
 - **Approved**: 23 Nov 2026, the owner's word in the lead session ("Approve #44"). This records commit (status, and
   #43's merge in its entry) was added on the lead's side before the label.
+- **`main` merged in after #45** (`67135e1`, by this branch's session): the docs conflicts resolved and the e2e
+  adjusted for #45's grade picker. The lead checked the two overlaps on the result: screen 8 still holds the
+  "Approved, no division yet" queue, so the "allocate them again (Divisions)" message stays right (#45 added
+  `/allocate` beside it); CI and Codex passed on the combined code.
+- **Merged**: 23 Nov 2026 as `7fdc07f` by Auto-merge; CI on `main` green.
 
 ### Owner's list of 23 Nov 2026 (sibling, divisions, allocation, phone): branch `claude/owner-feedback-23nov`
 
@@ -132,6 +137,8 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   `pnpm build` passed its 5-minute start limit on this PC, so the build ran first and Playwright reused the server.
   Built-in browser: `/apply` at 375 px (no overflow, the code picker beside each number, the label naming only the
   number), the coordinator's Submissions list and screen 8's new-division form.
+- **PR**: [jaferpilakkal/raiz-erp#45](https://github.com/jaferpilakkal/raiz-erp/pull/45) on `a9797d0`. **Approved**
+  by the owner (label, 23 Nov 19:13 UTC). **Merged**: 23 Nov 2026 as `87e4e0e` by Auto-merge, before #44.
 ### Rename a division, move a student to another division: branch `claude/division-rename-move-26480c`
 
 - **Asked** (23 Nov 2026, by the lead session, building the owner's decision of 23 Nov 2026 recorded in requirements

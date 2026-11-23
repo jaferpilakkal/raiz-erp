@@ -1,6 +1,6 @@
 # Status
 
-_Last updated: 23 Nov 2026 (#43 merged as `301ecaa`; #44, corrections after approval with a re-price, approved; the owner's second list of 23 Nov on branch `claude/owner-feedback-23nov`). Keep this file short; it is read at the start of every session._
+_Last updated: 23 Nov 2026 (#44 and #45 merged; CI on `main` green at `7fdc07f`). Keep this file short; it is read at the start of every session._
 
 ## Phase
 Phase 1 (Admission Portal). **M0–M8, M9a, M9b part A and the remote-work setup (#7) merged; M9b part B (go-live) in progress; the UI and design pass done (20 Nov), UAT after go-live part B.**
@@ -167,14 +167,13 @@ Phase 1 (Admission Portal). **M0–M8, M9a, M9b part A and the remote-work setup
   no migration; merged as `301ecaa`. [#44](https://github.com/jaferpilakkal/raiz-erp/pull/44): grade, admission type or date
   corrected after approval (the owner's "Option A", ADR-023): a grade or type change re-prices the standard lines from
   the sheet once the officer has checked the new fees, discounts and one-off lines kept; a grade change sends an
-  Enrolled student back to Approved, no division yet; the letter gets a new version; no migration.
+  Enrolled student back to Approved, no division yet; the letter gets a new version; no migration; merged as
+  `7fdc07f`. [#45](https://github.com/jaferpilakkal/raiz-erp/pull/45), the owner's second list of 23 Nov: sibling
+  verified by hand at any age, screen 8's grade picker follows the institution, the coordinator's "Submissions"
+  (`/allocate`) to allocate every waiting student from one list, divisions named "A" under their grade, a UAE +971
+  phone code picker; no migration; merged as `87e4e0e`. CI on `main` green at `7fdc07f`.
 
 ## In progress
-- **The owner's second list of 23 Nov 2026** (branch `claude/owner-feedback-23nov`, journal entry of that name;
-  requirements §5 "second list"): sibling verified by hand and no age check; screen 8's grade picker follows the
-  institution; the coordinator's "Submissions" (`/allocate`) to allocate every waiting student from one list;
-  divisions created under their grade and named "A"; phone numbers typed without the code beside a UAE +971 picker.
-  No migration. Next: open the PR, CI and Codex, then the owner's approval.
 - **M9b Go-live, part B** (`docs/runbooks/go-live.md`): part A (PR #14), the `--yes` fix (PR #15), the key rename
   (PR #17) and the B10 script (PR #20) are merged. B3: only `SUPABASE_DB_URL` is set so far. B4: all 24
   migrations on production (runs 44297230424, 44572949856 and, on 23 Nov, 45160607066; the dry run after it says up to
@@ -206,7 +205,7 @@ Phase 1 (Admission Portal). **M0–M8, M9a, M9b part A and the remote-work setup
 Decided on 23 Nov 2026 (the owner, `docs/requirements.md` §5): a division can be renamed and an enrolled student moved
 to another division of the same grade (built in #43); staff sign in by email only; grade, type or date corrected after
 approval with a re-price ("Option A", built in #44); the second list (sibling by hand and at any age, allocation from
-one list, divisions named "A", phone code picker; on `claude/owner-feedback-23nov`).
+one list, divisions named "A", phone code picker; built in #45).
 
 Closed on 19 Nov 2026: every client question in `docs/requirements.md` §6 is answered there; the paused Sydney
 Supabase project is deleted; the old prototype project and the OneDrive folder are the owner's own business.

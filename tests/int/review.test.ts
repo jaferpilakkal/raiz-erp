@@ -346,7 +346,7 @@ describe("sibling search across all institutions, minimal fields (data-model §8
     expect(await searchSiblings("o")).toEqual([]);
   });
 
-  it("verified needs an older, active sibling; it records who and when", async () => {
+  it("verified needs an active sibling when one is chosen, at any age; it records who and when", async () => {
     const s = await submit({ dob: "2019-01-01", siblingClaimed: "yes", siblingClaimText: "Omar, GRADE-9" });
     expect(code(await setSiblingVerdict(OFFICER, s, { verdict: "verified", siblingAdmissionNo: LEO }))).toBe(
       "sibling_inactive",
@@ -360,10 +360,20 @@ describe("sibling search across all institutions, minimal fields (data-model §8
     expect(r.siblingVerifiedAt).not.toBeNull();
     expect((await getReview(s))!.sibling).toEqual({ fullName: "Omar Rahman", admissionNo: OMAR });
 
+    // owner, 23 Nov 2026: enrolled earlier is enough, the officer judges it; no date-of-birth check
     const older = await submit({ dob: "2010-01-01" });
-    expect(code(await setSiblingVerdict(OFFICER, older, { verdict: "verified", siblingAdmissionNo: OMAR }))).toBe(
-      "sibling_not_older",
-    );
+    expect(code(await setSiblingVerdict(OFFICER, older, { verdict: "verified", siblingAdmissionNo: OMAR }))).toBe("ok");
+  });
+
+  it("verified by hand: a sibling not in the system needs no student chosen (owner, 23 Nov 2026)", async () => {
+    const h = await submit({ siblingClaimed: "yes", siblingClaimText: "Sara, GRADE-4, joined before the ERP" });
+    expect(code(await setSiblingVerdict(OFFICER, h, { verdict: "verified", siblingAdmissionNo: null }))).toBe("ok");
+    expect(await row(h)).toMatchObject({
+      siblingVerdict: "verified",
+      siblingStudentId: null,
+      siblingVerifiedBy: OFFICER,
+    });
+    expect((await getReview(h))!.sibling).toBeNull();
   });
 
   it("not eligible needs no sibling", async () => {

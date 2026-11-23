@@ -80,18 +80,13 @@ export async function approveApplication(
     });
     if (conflict) return fail(conflict.code, conflict.message);
 
-    // the sibling must still be active and older (data-model §6; Q21 keeps M4's refusal)
-    if (a.siblingVerdict === "verified") {
-      const [sib] = a.siblingStudentId
-        ? await tx
-            .select({ status: student.status, dob: student.dob })
-            .from(student)
-            .where(eq(student.id, a.siblingStudentId))
-        : [];
-      if (!sib || sib.status !== "active" || !(sib.dob < a.dob))
+    // a sibling chosen from the search must still be active; one verified by hand has none (owner, 23 Nov 2026)
+    if (a.siblingVerdict === "verified" && a.siblingStudentId) {
+      const [sib] = await tx.select({ status: student.status }).from(student).where(eq(student.id, a.siblingStudentId));
+      if (sib?.status !== "active")
         return fail(
           "sibling_changed",
-          "The verified sibling is no longer an active, older student. Record the sibling verdict again.",
+          "The verified sibling is no longer an active student. Record the sibling verdict again.",
         );
     }
 

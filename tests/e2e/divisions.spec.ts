@@ -46,7 +46,7 @@ test("a coordinator creates a division, allocates two of three; the roll and the
   const [approvedBefore, enrolledBefore] = [await kpi(page, "kpi-approved"), await kpi(page, "kpi-enrolled")];
   await page.getByRole("link", { name: "Divisions", exact: true }).click();
   await page.getByLabel("Grade").selectOption({ label: "GRADE-3" });
-  await page.getByRole("button", { name: "Show" }).click();
+  await page.waitForURL(/grade=/); // a picker reloads the page on change
   await expect(page.getByTestId("divisions")).toContainText("GRADE-3 divisions");
 
   const form = page.getByTestId("new-division");

@@ -1,6 +1,6 @@
 # Status
 
-_Last updated: 23 Nov 2026 (#41's migrations applied to production; #43, division rename and same-grade moves, approved). Keep this file short; it is read at the start of every session._
+_Last updated: 23 Nov 2026 (#43 merged as `301ecaa`; the owner's second list of 23 Nov on branch `claude/owner-feedback-23nov`). Keep this file short; it is read at the start of every session._
 
 ## Phase
 Phase 1 (Admission Portal). **M0–M8, M9a, M9b part A and the remote-work setup (#7) merged; M9b part B (go-live) in progress; the UI and design pass done (20 Nov), UAT after go-live part B.**
@@ -164,9 +164,14 @@ Phase 1 (Admission Portal). **M0–M8, M9a, M9b part A and the remote-work setup
   [#42](https://github.com/jaferpilakkal/raiz-erp/pull/42) (`017a6e7`); #41's migrations applied to production the
   same day. [#43](https://github.com/jaferpilakkal/raiz-erp/pull/43): a division renamed behind its switch, an
   Enrolled student moved to another division of the same grade behind the record's switch (ADR-022), cards versioned;
-  no migration.
+  no migration; merged as `301ecaa`.
 
 ## In progress
+- **The owner's second list of 23 Nov 2026** (branch `claude/owner-feedback-23nov`, journal entry of that name;
+  requirements §5 "second list"): sibling verified by hand and no age check; screen 8's grade picker follows the
+  institution; the coordinator's "Submissions" (`/allocate`) to allocate every waiting student from one list;
+  divisions created under their grade and named "A"; phone numbers typed without the code beside a UAE +971 picker.
+  No migration. Next: open the PR, CI and Codex, then the owner's approval.
 - **M9b Go-live, part B** (`docs/runbooks/go-live.md`): part A (PR #14), the `--yes` fix (PR #15), the key rename
   (PR #17) and the B10 script (PR #20) are merged. B3: only `SUPABASE_DB_URL` is set so far. B4: all 24
   migrations on production (runs 44297230424, 44572949856 and, on 23 Nov, 45160607066; the dry run after it says up to
@@ -199,7 +204,8 @@ Phase 1 (Admission Portal). **M0–M8, M9a, M9b part A and the remote-work setup
    fee plan follows.
 
 Decided on 23 Nov 2026 (the owner, `docs/requirements.md` §5): a division can be renamed and an enrolled student moved
-to another division of the same grade (built in #43); staff sign in by email only.
+to another division of the same grade (built in #43); staff sign in by email only; the second list (sibling by hand
+and at any age, allocation from one list, divisions named "A", phone code picker; on `claude/owner-feedback-23nov`).
 
 Closed on 19 Nov 2026: every client question in `docs/requirements.md` §6 is answered there; the paused Sydney
 Supabase project is deleted; the old prototype project and the OneDrive folder are the owner's own business.

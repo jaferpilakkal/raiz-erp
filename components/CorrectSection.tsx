@@ -47,7 +47,8 @@ export function CorrectSection({
           }}
         >
           {fields}
-          {preview && <FeeCheck p={preview} />}
+          {/* keyed by the fees shown: other fees are a new check, so a tick given for the old ones goes (Codex, #44) */}
+          {preview && <FeeCheck key={preview.fees} p={preview} />}
         </div>
       }
     />

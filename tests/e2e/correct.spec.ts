@@ -63,7 +63,26 @@ test("an officer corrects an Enrolled student's grade: checks the new fees, and 
   expect(await overflow(page)).toBeLessThanOrEqual(0);
   await page.setViewportSize({ width: 1280, height: 800 });
 
-  await check.getByLabel("I have checked the new fees").check();
+  // ticked, but the fees move before the Save (a one-off fee added on the Fees tab): a fresh preview, unticked
+  const tick = check.getByLabel("I have checked the new fees");
+  await tick.check();
+  const fees = await page.context().newPage();
+  fees.on("dialog", (d) => d.accept());
+  await fees.goto(`${review}/fees`);
+  const list = fees.locator("section").filter({ has: fees.getByRole("heading", { name: /'s fees$/ }) });
+  await list.getByRole("switch").click();
+  await list.getByText("+ Add fee").click();
+  await list.locator('select[name="addType"]').selectOption("one_off");
+  await list.getByLabel("Name of a one-off fee").fill("School trip");
+  await list.getByLabel(/^Amount/).fill("150");
+  await list.getByRole("button", { name: "Save" }).click();
+  await expect(list.getByRole("switch")).toHaveAttribute("aria-checked", "false");
+  await fees.close();
+  await confirm.getByRole("button", { name: "Save" }).click();
+  await expect(confirm.getByRole("alert")).toContainText("changed since you saw them");
+  await expect(tick).not.toBeChecked();
+
+  await tick.check();
   await confirm.getByRole("button", { name: "Save" }).click();
   await expect(confirm.getByRole("status")).toContainText("back in Approved, no division yet");
   await expect(confirm.getByTestId("officer-confirms")).toContainText("GRADE-7");

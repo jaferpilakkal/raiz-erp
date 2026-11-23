@@ -65,6 +65,15 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   fee check's tables made the page wider than the window; now compact cells, a shorter header ("Per year") and a
   scroll wrapper, and it fits at 1024 px and 375 px (the figures read 6,800 → 6,500 for GRADE-7 → GRADE-5, terms
   2,040 · 2,720 · 2,040 → 1,950 · 2,600 · 1,950, the goldens).
+- **PR**: [jaferpilakkal/raiz-erp#44](https://github.com/jaferpilakkal/raiz-erp/pull/44), opened 23 Nov 2026 on
+  `1640816`. Integration, full run on the branch: 238 of 238 (22 files). Auto-fix could not be switched on from this
+  session (refused by the permission check); the review was read once by hand.
+- **Review** (Codex) round 1 on `1640816`, one P2, fixed with a test that fails without the fix: a box ticked for
+  one preview stayed ticked when the save answered with a fresh one (the fees moved in between), so the next Save
+  committed figures not checked. The fee check is now keyed by the fingerprint of the fees shown, so new fees
+  remount it unticked. `tests/e2e/correct.spec.ts` ticks, adds a one-off fee from a second tab, saves: a fresh
+  preview, unticked (failed before: "unexpected value checked"). One e2e run in between failed in the shared
+  `confirmFromList` (the suggested number taken by another writer on the shared local database), passed on rerun.
 
 ### Rename a division, move a student to another division: branch `claude/division-rename-move-26480c`
 

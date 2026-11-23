@@ -250,6 +250,10 @@ test("a Raiz Global officer finds a Raiz Learning Centre sibling; other staff ca
   await page.getByRole("button", { name: "Verified: apply 10%" }).click();
   await expect(page.getByTestId("sibling-verdict")).toHaveText("Verified: Omar Rahman (RZ-2023-044)");
   await expect(page.getByTestId("checks").getByRole("row", { name: /Sibling claim/ })).toContainText("Verified");
+  // screen 6's header: the "admission no · institution · grade" pill (no number until confirmed) and the tag
+  await page.goto(`${url}/fees`);
+  await expect(page.getByTestId("review-pill")).toHaveText("Raiz Global · KG-1");
+  await expect(page.getByTestId("review-top")).toContainText("Sibling verified");
   await signOut(page);
 
   // out of scope or not an officer: the same 404 as an unknown id

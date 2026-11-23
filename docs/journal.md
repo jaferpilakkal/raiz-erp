@@ -18,6 +18,56 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### Drawn-but-missing UI pieces and a colour guard: branch `claude/ui-wireframe-gaps-98dbab`
+
+- **Asked** (20 Nov 2026, by the lead session that audited the app against the wireframe): build the pieces the
+  wireframe draws that the app lacks (screens 2, 3, 6, 10, 11), and the design outline's last step, a guard that keeps
+  later portals inside the design system. One of four parallel sessions, each in its own worktree and PR.
+- **Plan**: each item checked against the wireframe first; build only what is drawn.
+  - Screen 2: the institution pill ("Raiz Learning Centre + Raiz Global ▾") for someone with more than one
+    institution, narrowing every figure on the dashboard; the awaiting list says when it shows 20 of more.
+  - Screen 3: the transport note's drawn sentence "One price per area: no separate pickup-only or drop-only rate."
+  - Screen 6: the pill "admission no · institution · grade" and the green "Sibling verified" tag on the Fees tab.
+  - Screen 10: the drawing has only a note ("pick from the catalogue or create a new program here"), no inline form,
+    so the unlocked institution links to the program catalogue's + Program row on the same page.
+  - Screen 11: the box "How the sibling discount works in your sheet", its figures worked out by the fee engine
+    (`tuitionBreakdown`, whose goldens already pin 5,850, 6,120 and 5,670), beside the transport zones as drawn.
+  - Guard: `scripts/design-colours.mjs` in `pnpm lint`; fix what it finds; a "New portal checklist".
+- **Branch**: `claude/ui-wireframe-gaps-98dbab` from `main` at `87acfca` (#34).
+- **Change**:
+  - `dashboardData(user, { institutionId })` (`lib/db/applications.ts`): the filter goes through the same `where()` as
+    the lists, after the caller's scope, so it can narrow but never widen; "Your institutions" lists the chosen one.
+    The page ignores the filter for a one-institution user and an id that is not theirs. The drawn "▾" pill is
+    pill links, as the Fees page's year pill already is.
+  - Guard: the allowed colours are the `--color-*` names in `app/globals.css`, read by the script, so the list cannot
+    drift; `neutral-50…900` are tokens there (retinted), `neutral-950` is not. Text lighter than `neutral-500` is
+    refused (about 2.6:1 on white). A line that must break the rule says `design-colours: allow` and why.
+  - Found and fixed: `text-neutral-400` text on white in the Fees tab's removed line, the record's empty dash
+    (`Val`), and the letter preview's photo placeholder, now `text-muted-foreground`; the sign-in ribbon's hex
+    strokes, now `stroke-brand-yellow` / `stroke-brand-green`. Kept with the marker: the browser's `themeColor`
+    (a literal) and `NavTabs`' tab of a step not open yet (an inactive control, which WCAG 1.4.3 exempts).
+  - Tests: `scripts/__tests__/design-colours.test.ts` (8, the real script on a planted tree);
+    `tests/int/applications.test.ts` (the filter narrows every figure, and an officer of one institution asking for
+    another gets nothing); `tests/e2e/admission.spec.ts` (the filter shows for the two multi-institution users only
+    and filters the awaiting rows and "Your institutions").
+- **PR**: [jaferpilakkal/raiz-erp#39](https://github.com/jaferpilakkal/raiz-erp/pull/39), opened 20 Nov 2026 on
+  `d067849`. Local before it: lint, typecheck, unit 380 of 380. **CI** on `d067849`: `check` and `e2e` green.
+  **Review** (Codex) on `d067849`: no findings.
+- **Second commit**: the screens checked in the built-in browser at desktop and 375 px (22 fictional forms added
+  for the look, removed by a reset): no page wider than the window; "20 of 22 shown" and its link; the filter at
+  Raiz Global gives 10 of 10 and hides the line; screen 11's figures equal the wireframe. Found: the term splits
+  wrapped mid-line, now kept on one line (the table scrolls inside its box on a phone). Added e2e: screen 6's pill
+  and tag after a verified sibling (`review.spec.ts`), screen 10's link once unlocked (`masters.spec.ts`).
+  Local on a reset database: integration 211 of 211, e2e 37 of 37.
+- **Review** (Codex) on `3249983`, one finding (P1): no test reached the cut awaiting list. Added an e2e
+  (`admission.spec.ts`): one real Raiz Learning Centre form copied 20 times in SQL (fictional, deleted after), then
+  "20 of N shown" with N ≥ 21 and 20 rows; narrowed to Raiz Global (20 or fewer waiting) the line goes; its link
+  opens Submissions on the Submitted tab with the institution still chosen. It passes on the branch and fails with
+  `main`'s dashboard page (`awaiting-more` not found). Round 3 on `fdd31ec`: clean; CI green.
+- **Approved**: 23 Nov 2026, the owner's word in the lead session ("Approve all four").
+- **`main` merged in after #41** (conflicts in the screen 11 page and this file): this branch's version of the page
+  kept, with #41's `unlockAction` import and the `onUnlock` of its three switches (fees, fee types, transport zones).
+
 ### Record who unlocked: branch `claude/record-unlocks-1b840e`
 
 - **Asked** (20 Nov 2026, the lead's audit session): the lock switch must record who unlocked (screen 13, requirements
@@ -39,7 +89,10 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 - **Approved**: 23 Nov 2026, the owner's word in the lead session ("Approve all four").
 - **`main` merged in after #38** (conflicts in the screen 5 page and this file): #38's new Photo switch on screen 5
   now passes `onUnlock` (record `application`, section `photo`, asking `application.unlock.details` like its Save);
-  the integration test gains the photo unlock for an officer and its refusal for a coordinator.
+  the integration test gains the photo unlock for an officer and its refusal for a coordinator (14/14 locally after a
+  reset; the local e2e web server did not start within 5 minutes, so e2e ran in CI only). Then CI green and Codex
+  clean on `0bda667`.
+- **Merged**: 23 Nov 2026 as `9e3d774` by Auto-merge.
 
 ### Screen 5 photo behind the switch: branch `claude/screen5-photo-d4d5a7`
 

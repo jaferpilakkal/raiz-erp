@@ -5,7 +5,7 @@ import { LinkPending } from "@/components/LinkPending";
 import { NavTabs } from "@/components/NavTabs";
 import { ReasonAction } from "@/components/ReasonAction";
 import { infoReceivedAction, rejectAction, requestInfoAction } from "@/lib/actions/review";
-import { StatusBadge } from "@/components/StatusBadge";
+import { chip, StatusBadge } from "@/components/StatusBadge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import type { Review } from "@/lib/db/review";
 import { OPEN_STATUSES } from "@/lib/workflows/transitions";
@@ -14,7 +14,8 @@ const pill = "rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium whitespace
 
 /**
  * Screens 5 and 6's top bar and tabs: who, where, status, and the workflow buttons (ordinary buttons, not behind the
- * switch). `actions` replaces the Details tab's buttons, as screen 6 draws "← Details" and "Approve" instead.
+ * switch). `actions` replaces the Details tab's buttons, as screen 6 draws "← Details" and "Approve" instead; screen 6
+ * also draws the pill "admission no · institution · grade" and a "Sibling verified" tag.
  */
 export function ReviewHeader({
   review: r,
@@ -30,8 +31,11 @@ export function ReviewHeader({
     <>
       <div className="flex flex-wrap items-center gap-2.5" data-testid="review-top">
         <h1 className="mr-1 text-2xl font-semibold sm:text-[1.625rem]">{r.studentName}</h1>
-        <span className={pill}>{r.institutionName}</span>
+        <span className={pill} data-testid="review-pill">
+          {actions ? [r.admissionNo, r.institutionName, r.gradeName].filter(Boolean).join(" · ") : r.institutionName}
+        </span>
         <span className={pill}>{r.admissionType === "new" ? "New admission" : "Re-registration"}</span>
+        {actions && r.siblingVerdict === "verified" && <span className={chip("ok")}>Sibling verified</span>}
         <StatusBadge status={r.listStatus} testId="review-status" />
         <div className="ml-auto flex flex-wrap justify-end gap-2">
           {actions ?? (

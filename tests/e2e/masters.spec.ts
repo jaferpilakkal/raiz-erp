@@ -70,6 +70,8 @@ test("super admin sets a logo and letterhead behind the switch; an SVG is refuse
   expect(png.length).toBeGreaterThan(1.8 * 1024 * 1024);
 
   await inst.getByRole("switch").click();
+  // screen 10: "or create a new program here" leads to the catalogue's + Program row on the same page
+  await expect(inst.getByRole("link", { name: "program catalogue" })).toHaveAttribute("href", "#program-catalogue");
   await inst.locator('input[name="letterhead"]').setInputFiles({
     name: "letterhead.svg",
     mimeType: "image/svg+xml",

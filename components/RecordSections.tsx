@@ -17,7 +17,7 @@ const empty = (v: ReactNode) => v === null || v === undefined || v === "";
 export const Val = ({ label, children, wide }: { label: string; children: ReactNode; wide?: boolean }) => (
   <div className={wide ? "sm:col-span-full" : undefined}>
     <dt className="text-xs text-muted-foreground">{label}</dt>
-    <dd className={`mt-0.5 break-words ${empty(children) ? "text-neutral-400" : "font-medium"}`}>
+    <dd className={`mt-0.5 break-words ${empty(children) ? "text-muted-foreground" : "font-medium"}`}>
       {empty(children) ? "—" : children}
     </dd>
   </div>

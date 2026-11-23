@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import postgres from "postgres";
 import sharp from "sharp";
 import { PUBLIC_FORM_LIMIT } from "../../lib/applications/form-limit";
-import { fillForm, signIn, signOut } from "./helpers";
+import { fillForm, signIn, signOut, submitForm } from "./helpers";
 
 // Fictional local seed users (supabase/seed.sql), helpers in ./helpers. Run after `pnpm db:reset`.
 const RUN = Date.now().toString(36); // names are unique per run so reruns never collide
@@ -107,9 +107,61 @@ test("the submission appears for exactly the right staff", async ({ browser }) =
       await expect(table.getByRole("row", { name: new RegExp(lc) })).toContainText("Photo missing");
     await staff.goto("/dashboard");
     await expect(staff.getByTestId("awaiting")).toBeVisible();
+    // screen 2: the institution filter, like the column, is only for someone with more than one institution
+    const filter = staff.getByTestId("institution-filter");
+    await expect(filter).toHaveCount(institutionColumn ? 1 : 0);
+    if (institutionColumn) {
+      await filter.getByRole("link", { name: "Raiz Learning Centre", exact: true }).click();
+      await expect(filter.getByRole("link", { name: "Raiz Learning Centre", exact: true })).toHaveAttribute(
+        "aria-current",
+        "page",
+      );
+      const cells = staff.getByTestId("awaiting").locator("tbody td:nth-child(2)");
+      for (const c of await cells.all()) await expect(c).toHaveText("Raiz Learning Centre");
+      await expect(staff.getByTestId("per-institution")).not.toContainText("Raiz Global");
+    } else {
+      // a one-institution officer asking for another institution still sees only their own
+      await staff.goto(`/dashboard?institution=${RLC}`);
+      await expect(staff.getByTestId("awaiting")).not.toContainText(email === "officer@raiz.test" ? lc : phone);
+    }
     await signOut(staff);
   }
   await staff.close();
+});
+
+test("screen 2: a cut awaiting list says so, and its link keeps the chosen institution", async ({ browser, page }) => {
+  // one real Raiz Learning Centre form, copied 20 times (fictional, new references), so that institution alone
+  // has more forms waiting than the list's 20
+  const name = await submitForm(browser, "admission", "Queue");
+  const sql = postgres(process.env.DATABASE_URL!);
+  try {
+    await sql`insert into application select (jsonb_populate_record(null::application, to_jsonb(a) || jsonb_build_object(
+        'id', gen_random_uuid(),
+        'reference', upper(substr(md5(random()::text), 1, 4) || '-' || substr(md5(random()::text), 1, 4)),
+        'student_name', a.student_name || ' copy ' || n))).*
+      from application a, generate_series(1, 20) n where a.student_name = ${name}`;
+    await signIn(page, "officer.both@raiz.test");
+    await page.goto(`/dashboard?institution=${RLC}`);
+    const more = page.getByTestId("awaiting-more");
+    await expect(more).toContainText(/^20 of \d+ shown/);
+    expect(Number((await more.textContent())!.match(/of (\d+)/)![1])).toBeGreaterThanOrEqual(21);
+    await expect(page.getByTestId("awaiting").locator("tbody tr")).toHaveCount(20);
+    // narrowed to an institution with 20 or fewer waiting (Raiz Global has only a few e2e forms), the notice goes
+    await page.goto("/dashboard?institution=11111111-1111-4111-8111-111111111111");
+    expect(Number(await page.locator("[data-value]").first().textContent())).toBeLessThanOrEqual(20);
+    await expect(more).toHaveCount(0);
+    await page.goto(`/dashboard?institution=${RLC}`);
+    await more.getByRole("link", { name: "All forms awaiting approval" }).click();
+    await expect(page).toHaveURL(
+      (u) => u.pathname === "/submissions" && u.search === `?status=submitted&institution=${RLC}`,
+    );
+    await expect(page.getByRole("combobox", { name: "Institution" })).toHaveValue(RLC);
+    await expect(page.getByRole("link", { name: /^Submitted/ })).toHaveAttribute("aria-current", "page");
+    await signOut(page);
+  } finally {
+    await sql`delete from application where student_name like ${`${name} copy %`}`;
+    await sql.end();
+  }
 });
 
 test("the export holds only the caller's institutions", async ({ page }) => {

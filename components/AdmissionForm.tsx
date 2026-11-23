@@ -375,7 +375,7 @@ export function AdmissionForm({
           )}
           <p className="text-sm text-muted-foreground sm:col-span-6">
             Transport is optional. If chosen, its fee is added to the fee particulars and the admission officer
-            finalises it.
+            finalises it. One price per area: no separate pickup-only or drop-only rate.
           </p>
         </Box>
 

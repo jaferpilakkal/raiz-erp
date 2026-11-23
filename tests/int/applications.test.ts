@@ -118,6 +118,22 @@ describe("scope: every list is filtered through the caller's institutions", () =
     expect((await statusCounts(officer(), mine)).all).toBe(0);
     expect((await dashboardData(officer()))!.perInstitution).toEqual([]);
   });
+  it("the dashboard's institution filter narrows every figure and cannot widen the scope", async () => {
+    const both = officer(RZG, RLC);
+    const [all, lc, rg] = await Promise.all([
+      dashboardData(both),
+      dashboardData(both, { institutionId: RLC }),
+      dashboardData(both, { institutionId: RZG }),
+    ]);
+    expect(lc!.perInstitution.map((i) => i.name)).toEqual(["Raiz Learning Centre"]);
+    expect(rg!.perInstitution.map((i) => i.name)).toEqual(["Raiz Global"]);
+    expect(lc!.counts.all + rg!.counts.all).toBe(all!.counts.all);
+    expect(lc!.counts.submitted).toBeGreaterThan(0); // this file's Learning Child at least
+    expect(lc!.intake.transport + rg!.intake.transport).toBe(all!.intake.transport);
+    const other = (await dashboardData(officer(RLC), { institutionId: RZG }))!;
+    expect(other.counts.all).toBe(0);
+    expect(other.perInstitution).toEqual([]);
+  });
   it("the export contains only the caller's institutions and no contact details", async () => {
     const { csv, count } = await applicationsCsv(officer(RZG), mine);
     expect(csv).toContain("Global Child");

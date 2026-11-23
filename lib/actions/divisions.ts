@@ -48,6 +48,7 @@ async function guarded<S extends z.ZodType>(
   }
   if (result.ok) {
     revalidatePath("/divisions");
+    revalidatePath("/allocate");
     revalidatePath("/dashboard");
     revalidatePath("/submissions");
   }

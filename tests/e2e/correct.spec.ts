@@ -25,7 +25,7 @@ test("an officer corrects an Enrolled student's grade: checks the new fees, and 
   const show = async (grade: string) => {
     await page.goto("/divisions");
     await page.getByLabel("Grade").selectOption({ label: grade });
-    await page.getByRole("button", { name: "Show" }).click();
+    await page.waitForURL(/grade=/); // a picker reloads the page on change
     await expect(page.getByTestId("divisions")).toContainText(`${grade} divisions`);
   };
   await show("GRADE-3");

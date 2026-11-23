@@ -196,7 +196,7 @@ test("a duplicate admission number is the one hard stop; a refused save keeps th
   await mother.getByRole("switch").click();
   await mother.getByLabel("Mobile").fill("050 000");
   await mother.getByRole("button", { name: "Save" }).click();
-  await expect(mother.getByRole("alert")).toContainText("country code");
+  await expect(mother.getByRole("alert")).toContainText("UAE mobile");
   await expect(mother.getByRole("alert")).toBeFocused();
   await expect(mother.getByLabel("Mobile")).toHaveAttribute("aria-invalid", "true");
   await expect(mother.getByRole("switch")).toHaveAttribute("aria-checked", "true");

@@ -29,7 +29,7 @@ test("a coordinator renames a division (screen 9 prints the new name) and moves 
   const showGrade3 = async () => {
     await page.goto("/divisions");
     await page.getByLabel("Grade").selectOption({ label: "GRADE-3" });
-    await page.getByRole("button", { name: "Show" }).click();
+    await page.waitForURL(/grade=/); // a picker reloads the page on change
     await expect(page.getByTestId("divisions")).toContainText("GRADE-3 divisions");
   };
   await showGrade3();

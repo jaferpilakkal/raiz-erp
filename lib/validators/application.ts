@@ -19,12 +19,23 @@ const yesNo = z
   .default("no")
   .transform((v) => v === "yes");
 
-/** +, then 8–15 digits. Spaces, dashes and brackets typed by the parent are stripped. */
-const phoneText = "Enter the number with its country code, like +971 50 000 0000";
+/**
+ * A UAE mobile typed without its country code, which the form offers in a picker (owner, 23 Nov 2026): 9 digits from
+ * 5, after spaces, dashes, brackets, a leading 0 or a pasted +971 are dropped. Stored with the code: "+971500000000".
+ * shortcut: +971 is the only code, so the picker is not submitted and this adds it; read the picker here once a
+ * second country is offered.
+ */
+const phoneText = "Enter the UAE mobile number, like 50 000 0000";
 const phone = z
   .string()
-  .transform((v) => v.replace(/[\s\-().]/g, ""))
-  .pipe(z.string().regex(/^\+[1-9]\d{7,14}$/, phoneText));
+  .transform((v) =>
+    v
+      .replace(/[\s\-().]/g, "")
+      .replace(/^(?:\+|00)971/, "")
+      .replace(/^0/, ""),
+  )
+  .pipe(z.string().regex(/^5\d{8}$/, phoneText))
+  .transform((d) => `+971${d}`);
 const optPhone = z.preprocess(blank, phone.optional()).transform((v) => v ?? null);
 
 /** A calendar date Postgres can store: z.iso.date alone accepts year 0000, which the database refuses. */

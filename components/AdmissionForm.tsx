@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useActionState, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { PhoneInput } from "@/components/Field";
 import { Button } from "@/components/ui/button";
 import type { SubmitState } from "@/lib/actions/applications";
 import type { AdmissionOptions } from "@/lib/db/admission-options";
@@ -16,17 +17,20 @@ function F({
   label,
   span = 2,
   hint,
+  htmlFor,
   children,
 }: {
   name: string;
   label: string;
   span?: 2 | 3 | 4 | 6;
   hint?: string;
+  /** The control's id, when the label wraps more than one (a phone's code picker and number). */
+  htmlFor?: string;
   children: ReactNode;
 }) {
   const error = useContext(Errors)[name];
   return (
-    <label className={`flex flex-col gap-1 text-sm ${SPAN[span]}`}>
+    <label htmlFor={htmlFor} className={`flex flex-col gap-1 text-sm ${SPAN[span]}`}>
       <span className="font-medium">
         {label} {hint && <span className="font-normal text-muted-foreground">{hint}</span>}
       </span>
@@ -98,6 +102,16 @@ export function AdmissionForm({
 
   const text = (name: string, props: Record<string, string | boolean> = {}) => (
     <input name={name} defaultValue={v[name] ?? ""} aria-invalid={bad(name)} className={control} {...props} />
+  );
+  const phone = (name: string, props: Record<string, string | boolean> = {}) => (
+    <PhoneInput
+      id={name}
+      name={name}
+      defaultValue={v[name] ?? ""}
+      aria-invalid={bad(name)}
+      className={control}
+      {...props}
+    />
   );
   const yesNo = (name: string, value: string, set: (s: string) => void) => (
     <div className="flex gap-8">
@@ -263,23 +277,14 @@ export function AdmissionForm({
           <F name="email" label="Email ID">
             {text("email", { type: "email", required: true, autoComplete: "email" })}
           </F>
-          <F name="mobile" label="Mobile number">
-            {text("mobile", { type: "tel", required: true, placeholder: "+971 50 000 0000", autoComplete: "tel" })}
+          <F name="mobile" label="Mobile number" htmlFor="mobile">
+            {phone("mobile", { required: true, autoComplete: "tel-national" })}
           </F>
           <div className="flex flex-col gap-1 text-sm sm:col-span-2">
             <label htmlFor="whatsapp" className="font-medium">
               WhatsApp number
             </label>
-            <input
-              id="whatsapp"
-              name="whatsapp"
-              type="tel"
-              defaultValue={v.whatsapp ?? ""}
-              aria-invalid={bad("whatsapp")}
-              aria-describedby={err.whatsapp ? "whatsapp-error" : undefined}
-              placeholder="+971 50 000 0000"
-              className={control}
-            />
+            {phone("whatsapp", err.whatsapp ? { "aria-describedby": "whatsapp-error" } : {})}
             <label className="flex items-center gap-2.5 py-1.5">
               <input type="checkbox" name="whatsappSame" defaultChecked={v.whatsappSame === "on"} className="size-5" />{" "}
               Same as mobile
@@ -309,11 +314,11 @@ export function AdmissionForm({
             <F name={`${who}Profession`} label="Profession" span={3}>
               {text(`${who}Profession`)}
             </F>
-            <F name={`${who}Mobile`} label="Mobile" span={3}>
-              {text(`${who}Mobile`, { type: "tel", placeholder: "+971 50 000 0000" })}
+            <F name={`${who}Mobile`} label="Mobile" span={3} htmlFor={`${who}Mobile`}>
+              {phone(`${who}Mobile`)}
             </F>
-            <F name={`${who}Whatsapp`} label="WhatsApp" span={3}>
-              {text(`${who}Whatsapp`, { type: "tel", placeholder: "+971 50 000 0000" })}
+            <F name={`${who}Whatsapp`} label="WhatsApp" span={3} htmlFor={`${who}Whatsapp`}>
+              {phone(`${who}Whatsapp`)}
             </F>
             <F name={`${who}Email`} label="Email ID" span={6}>
               {text(`${who}Email`, { type: "email" })}

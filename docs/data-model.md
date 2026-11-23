@@ -237,7 +237,7 @@ transaction (one enrolment per year, so nothing else can keep the student active
   application to approved.
   Built in M5 (`lib/workflows/approve.ts`, ADR-017; the letter arrives with M6). Every check runs before the first
   write, so a refusal writes nothing: open status, confirmed number and date, then `lockAdmissionNo` and the number
-  rule again (`numberConflict`), then the sibling verdict again (still active and older), then the number's holder:
+  rule again (`numberConflict`), then the sibling verdict again (a chosen sibling still active), then the number's holder:
   one whose name or date of birth differs from the form ("Not this child?") is linked only when the officer ticks
   "Same child" (`confirmLink`), never in bulk; an alumnus cannot be re-registered; then a fee structure must exist. A
   linked student's person columns are refreshed from the form and its guardians upserted. Bulk approve
@@ -306,8 +306,9 @@ transaction (one enrolment per year, so nothing else can keep the student active
   forbids a division of another grade); the cards stay as printed until the next allocation writes their next
   versions. Audited with reason `unlock`.
 - Fee structure edits never touch any `fee_plan` row (frozen plans are materialised; unfrozen plans recompute on read).
-- Sibling verification requires the sibling to be `active` and older (DOB earlier) at verification time; it stores the
-  verified student id, who verified and when. The 10% discount row is inserted/removed with the verdict (M5:
+- Sibling verification (owner, 23 Nov 2026): a sibling chosen from the search must be `active`, at any age; Verified
+  with none chosen is a check by hand (`sibling_student_id` null). It stores the chosen student id, who verified and
+  when. The 10% discount row is inserted/removed with the verdict (M5:
   `syncSiblingDiscount`, called by the verdict and again by approval).
 - Admission number (M4, ADR-015): `confirmApplication` locks the form, takes `pg_advisory_xact_lock(hashtext('admission_no:'
   || no))`, refuses a number on any student for a new admission and, for a re-registration, a student who already has an

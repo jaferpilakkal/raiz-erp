@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Field, inputClass } from "@/components/Field";
+import { Field, inputClass, localPhone, PhoneInput } from "@/components/Field";
 import { LockSection } from "@/components/LockSection";
 import { chip } from "@/components/StatusBadge";
 import type { ActionResult } from "@/lib/actions/auth";
@@ -33,6 +33,22 @@ const Input = (p: React.InputHTMLAttributes<HTMLInputElement> & { label: string;
     </Field>
   );
 };
+/** A phone behind the switch: typed without its code, like the parent form (owner, 23 Nov 2026). */
+const Phone = ({
+  label,
+  name,
+  value,
+  required,
+}: {
+  label: string;
+  name: string;
+  value: string | null;
+  required?: boolean;
+}) => (
+  <Field label={label} htmlFor={`phone-${name}`}>
+    <PhoneInput id={`phone-${name}`} name={name} defaultValue={localPhone(value)} required={required} />
+  </Field>
+);
 const yesNo = (v: boolean) => (v ? "Yes" : "No");
 
 export type { Section };
@@ -87,8 +103,8 @@ export function RecordSections({
             {version}
             <Input label="Name" name={k("Name")} defaultValue={v("Name") ?? ""} />
             <Input label="Profession" name={k("Profession")} defaultValue={v("Profession") ?? ""} />
-            <Input label="Mobile" name={k("Mobile")} type="tel" defaultValue={v("Mobile") ?? ""} />
-            <Input label="WhatsApp" name={k("Whatsapp")} type="tel" defaultValue={v("Whatsapp") ?? ""} />
+            <Phone label="Mobile" name={k("Mobile")} value={v("Mobile")} />
+            <Phone label="WhatsApp" name={k("Whatsapp")} value={v("Whatsapp")} />
             <Input label="Email" name={k("Email")} type="email" defaultValue={v("Email") ?? ""} />
           </>
         }
@@ -142,8 +158,8 @@ export function RecordSections({
             />
             <Input label="Emirates ID" name="emiratesId" inputMode="numeric" defaultValue={r.emiratesId ?? ""} />
             <Input label="Valid to" name="emiratesIdValidTo" type="date" defaultValue={r.emiratesIdValidTo ?? ""} />
-            <Input label="Mobile" name="mobile" type="tel" defaultValue={r.mobile ?? ""} required />
-            <Input label="WhatsApp" name="whatsapp" type="tel" defaultValue={r.whatsapp ?? ""} />
+            <Phone label="Mobile" name="mobile" value={r.mobile} required />
+            <Phone label="WhatsApp" name="whatsapp" value={r.whatsapp} />
             <Input label="Email" name="email" type="email" defaultValue={r.email ?? ""} required />
           </div>
         }

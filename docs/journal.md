@@ -74,6 +74,10 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   remount it unticked. `tests/e2e/correct.spec.ts` ticks, adds a one-off fee from a second tab, saves: a fresh
   preview, unticked (failed before: "unexpected value checked"). One e2e run in between failed in the shared
   `confirmFromList` (the suggested number taken by another writer on the shared local database), passed on rerun.
+- Round 2 on `b2c1a19`: clean; the lead's records commit `429de09` (approved): clean. CI did not run on `429de09`:
+  `main` had moved (#45 merged as `87e4e0e`) and the PR conflicted. Merged `origin/main`: conflicts only in
+  CLAUDE.md, status and this journal (both sides kept); screen 8 lost its "Show" button in #45 (pickers reload on
+  change), so `correct.spec.ts` waits for the reload as #45's specs do. No migration on either side.
 - Round 2 on `b2c1a19`: clean; CI `check` and `e2e` green. **Lead review**: `correctApplication` (the form's lock and
   version, an Approved or Enrolled enrolment only, a grade the institution runs, the year unchanged, the fee
   fingerprint the officer saw, the division given up only on a grade change), the new `application.correct`
@@ -83,6 +87,51 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 - **Approved**: 23 Nov 2026, the owner's word in the lead session ("Approve #44"). This records commit (status, and
   #43's merge in its entry) was added on the lead's side before the label.
 
+### Owner's list of 23 Nov 2026 (sibling, divisions, allocation, phone): branch `claude/owner-feedback-23nov`
+
+- **Asked** (23 Nov 2026, the owner, six points): 1. sibling verification must not depend on the search, since the
+  sibling may not be in the system yet: keep the search and add the officer's own verification; 2. the sibling need
+  not be older, only enrolled earlier: trust the officer, no date-of-birth check; 3. on Divisions, changing the
+  institution does not change the grade list (a bug); 4. make allocation easier for the coordinator: every new
+  student in a "Submissions" tab, allocated from there; 5. create divisions clearly under a grade and name them "A",
+  not "7-A"; 6. phone numbers without the country code, the code picked beside them, UAE only for now. Recorded in
+  requirements §5 ("second list"); Q21's answer superseded.
+- **Plan**: change the two sibling checks (verdict and approval) test-first; a client picker form that reloads on
+  change and drops the old grade; one cross-grade query and page reusing `allocateAction`; the new-division form
+  inside the grade's card; one phone schema that adds +971 and a shared `PhoneInput`; stored values unchanged, no
+  migration.
+- **Branch**: `claude/owner-feedback-23nov` from `main` at `301ecaa` (#43).
+- **Change**:
+  - Sibling: `setSiblingVerdict` no longer compares dates of birth; Verified with no student chosen is allowed (by
+    hand, `sibling_student_id` null); a chosen sibling must be active. `approveApplication` re-checks only a chosen
+    sibling, and only that it is active. Screen 5 shows "Verified: checked by hand, not in the system" and the new
+    rule under the buttons.
+  - Divisions: `PickerForm` (client) reloads on every pick; a new institution drops the grade, so the server lists that
+    institution's grades. The Show button is gone. "+ New division in GRADE-7" sits in the grade's card, the name field
+    asks for "A" (a "GRADE-7 ·" prefix inside its label was tried and dropped: it made the field answer to "Grade").
+  - Allocation: `allocationQueue` (`lib/db/divisions.ts`) and `app/(staff)/allocate`: every approved student without
+    a division in the user's institutions this year, by program, grade and name, each row with its grade's divisions
+    ("A · 12/25", "full") and its own Allocate (`allocateAction`, unchanged); a grade without a division links to
+    screen 8 for it. Sidebar: "Submissions" for the coordinator, "To allocate" for the super admin.
+  - Found on the way: `seated` (the allocated count) printed a bare "id" in a query without joins, so its subquery
+    compared each enrolment with itself and counted 0; the table is named now (screen 8 had a join, so it never
+    showed).
+  - Phone: the schema takes a 9-digit UAE mobile from 5 (a leading 0, spaces, dashes, brackets or a pasted +971 /
+    00971 dropped) and stores "+971…" as before; `PhoneInput` (UAE +971 picker, not submitted: a marked shortcut)
+    on the parent form and in the Student, Father and Mother records behind the switch, which show the number without
+    its code.
+  - Tests: integration (sibling at any age, by hand, approval of both; `allocationQueue` scope and counts); unit (phone
+    forms accepted and refused); e2e `allocate.spec.ts` (allocate from Submissions after creating a division under
+    GRADE-3, 375 px; the admin's grade list follows the institution); the specs that clicked Show now wait for the
+    reload; the admission and review specs type the number without its code. The "Create a GRADE-3 division" link of
+    a grade with none is not in e2e: the local database keeps earlier runs' divisions, so no grade is reliably empty.
+  - Docs: requirements §4.2, §4.4, §4.6, §4.8, §5, Q21; data-model §6; UAT steps 9, 18, 29–33, 38; CLAUDE.md map.
+- **Local before the PR**: lint, typecheck, unit 384 of 384, integration 235 of 235 (21 files); e2e, the seven specs
+  this touches (allocate, admission, review, divisions, cards, division-moves, students): 23 of 23 after two fixes
+  (the "Create a … division" assumption and the label prefix, above); the full suite runs in CI. Playwright's own
+  `pnpm build` passed its 5-minute start limit on this PC, so the build ran first and Playwright reused the server.
+  Built-in browser: `/apply` at 375 px (no overflow, the code picker beside each number, the label naming only the
+  number), the coordinator's Submissions list and screen 8's new-division form.
 ### Rename a division, move a student to another division: branch `claude/division-rename-move-26480c`
 
 - **Asked** (23 Nov 2026, by the lead session, building the owner's decision of 23 Nov 2026 recorded in requirements

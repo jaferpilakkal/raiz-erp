@@ -43,7 +43,8 @@ phone. **Where:** the production address, the parent without a login.
 
 ## B. The parent's form (phone, no login)
 9. Open `/apply`, fill a Raiz Junior Scholar GRADE-7 form for a fictional child, with a photo, transport Baniyas,
-   sibling claimed. Submit. — A reference is shown.
+   sibling claimed; type the mobile without its code (the picker beside it shows UAE +971). Submit. — A reference is
+   shown.
 10. Submit a second form for a Raiz Buds KG-1 child, no photo, no transport. — A reference is shown.
 11. A third form: Raiz Junior Scholar GRADE-7, "Re-registration (already studying at Raiz)", "Existing admission
     number" `OLD-0042` (invented), no photo, no sibling, no transport. — A reference is shown.
@@ -60,8 +61,9 @@ phone. **Where:** the production address, the parent without a login.
 16. Confirm grade, type, admission number (the next free one) and admission date; "Continue to fees →".
 17. Open the second form and type the first form's admission number; "Continue to fees →". — Refused: "… is already
     on another open form. Next free now: …". Nothing is saved. Confirm it with the next free number instead.
-18. Sibling search: find a fictional sibling entered earlier (or record "not found"). — The verdict is kept; Verified
-    adds the 10% sibling line on the Fees tab.
+18. Sibling search: find a fictional sibling entered earlier; or, for one not in the system, choose "Verified: apply
+    10%" without picking anyone. — The verdict is kept ("Verified: checked by hand, not in the system" for the second);
+    Verified adds the 10% sibling line on the Fees tab. Age is not checked.
 19. Request info on the second form, then "Info received". — Needs info, then back in the queue.
 20. Open the third form. — Admission type Re-registration, Admission number prefilled `OLD-0042`. Confirm it;
     "Continue to fees →". — Registration 0 with no discount line; Tuition 6,300 (GRADE-7 re-registration, not the
@@ -81,17 +83,18 @@ phone. **Where:** the production address, the parent without a login.
 28. Tick the fourth form; under the table, "With selected: Approve". — Approved with its letter.
 
 ## E. Divisions and cards (coordinator)
-29. Screen 8 (Divisions): Raiz Learning Centre, GRADE-7, Show. — The two approved GRADE-7 students wait under
-    "Approved, no division yet".
-30. "Create division": the school's real GRADE-7 division (e.g. 7-A), its capacity and class teacher (step 8).
-    Divisions stay after the wipe: create only real ones. — It is listed.
-31. Tick the first student, "Move selected to" that division, Allocate. — "Allocated 1 to 7-A."; status Enrolled; an
-    ID card and an OT card (screen 9), the QR reads the admission number.
+29. Screen 8 (Divisions): pick Raiz Learning Centre, then GRADE-7 (each pick reloads; the grades are that
+    institution's). — The two approved GRADE-7 students wait under "Approved, no division yet".
+30. "+ New division in GRADE-7": the school's real division named without the grade (e.g. A), its capacity and class
+    teacher (step 8). Divisions stay after the wipe: create only real ones. — It is listed.
+31. "Submissions" (the coordinator's list of students waiting for a division, every grade): in the first student's
+    row pick that division, Allocate. — The row leaves the list; status Enrolled; an ID card and an OT card (screen 9)
+    print "GRADE-7 · A", the QR reads the admission number.
 32. Open the division: its record shows Class teacher and "Capacity · allocated". Unlock it, set Capacity to 1, Save.
-    Allocate the second student (`OLD-0042`) into it. — Allowed, with a warning: "7-A now has 2 students for 1
+    Allocate the second student (`OLD-0042`) into it here on screen 8. — Allowed, with a warning: "A now has 2 students for 1
     place." (A full division warns; it never refuses.) Unlock again, set the real capacity back, Save.
-33. Rename it: unlock the division's record, change Division to a test name (e.g. 7-Z), Save. — The divisions
-    list and the record's title say 7-Z; on screen 9 ("Print cards") both cards print "GRADE-7 · 7-Z", a new version
+33. Rename it: unlock the division's record, change Division to a test name (e.g. Z), Save. — The divisions
+    list and the record's title say Z; on screen 9 ("Print cards") both cards print "GRADE-7 · Z", a new version
     (the earlier ones are kept). Unlock again, set the real name back, Save: divisions stay after the wipe.
 34. Print the class list and a card sheet ("Print class list", "Print cards"; A4, 8 cards). — Prints cleanly.
 
@@ -104,8 +107,8 @@ phone. **Where:** the production address, the parent without a login.
     the photo.
 38. As the coordinator, with the school's second real GRADE-7 division created as in step 30 (skip this step if
     there is only one): open a GRADE-7 student from the division's roll, unlock Division, choose the other
-    division, Save. — The record says "GRADE-7 · 7-B"; the student is on 7-B's roll and no longer on 7-A's; screen 9's
-    cards print 7-B (a new version). Signed in as an officer, the same student shows no Division section.
+    division, Save. — The record says "GRADE-7 · B"; the student is on B's roll and no longer on A's; screen 9's
+    cards print B (a new version). Signed in as an officer, the same student shows no Division section.
 39. Change status, officer:
     - The GRADE-3 student (Approved, no division): New status Withdrawn, no reason, "Update status". — Refused:
       "Write the reason for the withdrawal". With a reason and an effective date. — Enrolment and student say

@@ -22,7 +22,6 @@ type ReviewError = {
     | NumberConflict["code"]
     | "sibling_not_found"
     | "sibling_inactive"
-    | "sibling_not_older"
     | keyof typeof PHOTO_ERROR
     | "photo_not_stored";
   message: string;
@@ -283,8 +282,9 @@ export const rejectApplication = (actorId: string, id: string, input: { reason: 
   });
 
 /**
- * Sibling verdict (requirements §4.4). "Verified" needs a sibling who is active and older (data-model §6); the 10%
- * discount row follows the verdict. The sibling is named by admission number, because the search hands out no ids.
+ * Sibling verdict (requirements §4.4). The officer judges it (owner, 23 Nov 2026): a sibling chosen from the search
+ * must be active, at any age; "Verified" with none chosen is a check by hand, for a sibling not yet in the system.
+ * The 10% discount row follows the verdict. The sibling is named by admission number: the search hands out no ids.
  */
 export async function setSiblingVerdict(
   actorId: string,
@@ -297,17 +297,11 @@ export async function setSiblingVerdict(
     if (!isOpen(a.status)) return fail("closed");
     const no = input.siblingAdmissionNo;
     const [sib] = no
-      ? await tx
-          .select({ id: student.id, status: student.status, dob: student.dob })
-          .from(student)
-          .where(eq(student.admissionNo, no))
+      ? await tx.select({ id: student.id, status: student.status }).from(student).where(eq(student.admissionNo, no))
       : [];
     if (no && !sib) return fail("sibling_not_found", `No student has the admission number ${no}.`);
-    if (input.verdict === "verified") {
-      if (!sib) return fail("sibling_not_found", "Search for the sibling and choose them first.");
-      if (sib.status !== "active") return fail("sibling_inactive", "The sibling must be an active student.");
-      if (!(sib.dob < a.dob)) return fail("sibling_not_older", "The sibling must be older than this child.");
-    }
+    if (input.verdict === "verified" && sib && sib.status !== "active")
+      return fail("sibling_inactive", "The sibling must be an active student.");
     await tx
       .update(application)
       .set({

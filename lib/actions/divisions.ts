@@ -41,9 +41,10 @@ async function guarded<S extends z.ZodType>(
   try {
     result = await workflow(user.id, parsed.data);
   } catch (e) {
-    // two people creating the same division at once: the unique index answers the second
+    // two people naming two divisions alike at once: the unique index answers the second, at its name field
     if (pgError(e).code !== "23505") throw e;
-    result = { ok: false, error: { code: "duplicate", message: "That division already exists. Reload the page." } };
+    const message = "That division already exists. Reload the page.";
+    result = { ok: false, error: { code: "duplicate", message, fields: { name: message } } };
   }
   if (result.ok) {
     revalidatePath("/divisions");

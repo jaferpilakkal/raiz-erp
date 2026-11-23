@@ -8,20 +8,21 @@ const capacity = z.coerce
   .int("Capacity: a whole number")
   .min(1, "Capacity: at least 1")
   .max(999, "Capacity: at most 999");
+const name = z.string().trim().min(1, "Enter the division's name").max(40, "Division name: at most 40 characters");
 
 /** "+ New division" (screen 8): the centre, year and grade come from the pickers, the rest from the form. */
 export const newDivisionInput = z.object({
   institutionId: id,
   academicYearId: id,
   gradeId: id,
-  name: z.string().trim().min(1, "Enter the division's name").max(40, "Division name: at most 40 characters"),
+  name,
   capacity,
   classTeacherId: teacher,
 });
 export type NewDivisionInput = z.input<typeof newDivisionInput>;
 
-/** The division record behind the switch: class teacher and capacity. */
-export const divisionInput = z.object({ id, capacity, classTeacherId: teacher });
+/** The division record behind the switch: name, class teacher and capacity (a rename: owner decision, 23 Nov 2026). */
+export const divisionInput = z.object({ id, name, capacity, classTeacherId: teacher });
 export type DivisionInput = z.input<typeof divisionInput>;
 
 /** "Move selected to … Allocate": the ticked rows ({ [enrolmentId]: "on" } from the form, or ids from code). */

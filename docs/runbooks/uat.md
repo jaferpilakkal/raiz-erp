@@ -3,7 +3,7 @@
 The client's walk through the Admission Portal on production, before any real family's data enters it
 (`docs/runbooks/go-live.md`, B11). **Fictional data only**: invented names, `example.com` emails, `+971 50 000 0000`
 style numbers, no real Emirates ID. Each step says what to do and what must be seen; tick it or write what differed.
-At the end the data is wiped. 46 steps, about three hours with an officer and a coordinator.
+At the end the data is wiped. 48 steps, about three hours with an officer and a coordinator.
 
 **Who:** the client's super admin, one admission officer per institution, one academic coordinator, a "parent" on a
 phone. **Where:** the production address, the parent without a login.
@@ -12,7 +12,7 @@ phone. **Where:** the production address, the parent without a login.
 - The wipe removes the forms and everything they made (students, letters, cards, photos), nothing else. Masters,
   divisions, class teachers and staff accounts stay. So in sections A and E make only the changes the school wants
   anyway, or undo them before moving on, as each step says.
-- Steps 39 and 40 send email: they need SMTP (go-live B2, Google Workspace). Until it works, write "blocked, no
+- Steps 41 and 42 send email: they need SMTP (go-live B2, Google Workspace). Until it works, write "blocked, no
   SMTP" against them, not "failed".
 
 **The lock switch.** Every saved section is a read-only record with a small 🔒 beside its title. Clicking it asks
@@ -90,45 +90,52 @@ phone. **Where:** the production address, the parent without a login.
 32. Open the division: its record shows Class teacher and "Capacity · allocated". Unlock it, set Capacity to 1, Save.
     Allocate the second student (`OLD-0042`) into it. — Allowed, with a warning: "7-A now has 2 students for 1
     place." (A full division warns; it never refuses.) Unlock again, set the real capacity back, Save.
-33. Print the class list and a card sheet ("Print class list", "Print cards"; A4, 8 cards). — Prints cleanly.
+33. Rename it: unlock the division's record, change Division to a test name (e.g. 7-Z), Save. — The divisions
+    list and the record's title say 7-Z; on screen 9 ("Print cards") both cards print "GRADE-7 · 7-Z", a new version
+    (the earlier ones are kept). Unlock again, set the real name back, Save: divisions stay after the wipe.
+34. Print the class list and a card sheet ("Print class list", "Print cards"; A4, 8 cards). — Prints cleanly.
 
 ## F. Students and status (officer, coordinator)
-34. Screen 12 (Students): filter by year, grade and status; search by name and by admission number; Export. — The CSV
+35. Screen 12 (Students): filter by year, grade and status; search by name and by admission number; Export. — The CSV
     opens; the re-registration shows type "Re-reg" and number `OLD-0042`.
-35. Open an enrolled student, change the father's name behind the switch. — The letter and the OT
+36. Open an enrolled student, change the father's name behind the switch. — The letter and the OT
     card get a new version.
-36. Add a photo for the `OLD-0042` student, who has none. — "Photo pending" disappears; the ID card shows
+37. Add a photo for the `OLD-0042` student, who has none. — "Photo pending" disappears; the ID card shows
     the photo.
-37. Change status, officer:
+38. As the coordinator, with the school's second real GRADE-7 division created as in step 30 (skip this step if
+    there is only one): open a GRADE-7 student from the division's roll, unlock Division, choose the other
+    division, Save. — The record says "GRADE-7 · 7-B"; the student is on 7-B's roll and no longer on 7-A's; screen 9's
+    cards print 7-B (a new version). Signed in as an officer, the same student shows no Division section.
+39. Change status, officer:
     - The GRADE-3 student (Approved, no division): New status Withdrawn, no reason, "Update status". — Refused:
       "Write the reason for the withdrawal". With a reason and an effective date. — Enrolment and student say
       Withdrawn; no new letter.
     - An Enrolled student: New status Completed, "Update status". — Enrolment Completed; the student stays Active.
 
 ## G. Carry-over (officer)
-38. A pupil already issued a letter before the system: screen 4 → "+ Manual entry" with the details; on screen 5
+40. A pupil already issued a letter before the system: screen 4 → "+ Manual entry" with the details; on screen 5
     confirm with the **issued** admission number and the **original** admission date; set the fees; approve. —
     Letter v1 prints that number and date. (Each carried-over pupil is entered once, for AY 2027–2028.)
 
 ## H. Access (super admin, officer, coordinator)
-39. **Needs SMTP.** Masters → Staff access → Invite staff: Email, Full name, Role, Send invite, for a fictional
+41. **Needs SMTP.** Masters → Staff access → Invite staff: Email, Full name, Role, Send invite, for a fictional
     officer of one institution. — The email arrives; they set a password and sign in; they see only their
     institution's forms.
-40. **Needs SMTP.** On the sign-in page, "Forgot password?" with that staff member's email. — A reset email arrives;
+42. **Needs SMTP.** On the sign-in page, "Forgot password?" with that staff member's email. — A reset email arrives;
     its link sets a new password; the old one no longer works.
-41. An officer of one institution cannot open the other's forms (search a known name). — Nothing is found.
-42. Staff access: click the officer's name, unlock, tick the other institution under "Institutions (a super admin
+43. An officer of one institution cannot open the other's forms (search a known name). — Nothing is found.
+44. Staff access: click the officer's name, unlock, tick the other institution under "Institutions (a super admin
     works in all)", Save. — After a reload the officer sees both institutions' forms. Untick it, Save. — After a
     reload the officer sees only their own again.
-43. Signed in as an officer: the sidebar shows Dashboard, Submissions, Students, no Masters or Fees. Add `/masters`
+45. Signed in as an officer: the sidebar shows Dashboard, Submissions, Students, no Masters or Fees. Add `/masters`
     after the address. — "This page could not be found."
-44. Signed in as the coordinator: the sidebar shows Dashboard, Divisions, Students. Add `/submissions`, then
+46. Signed in as the coordinator: the sidebar shows Dashboard, Divisions, Students. Add `/submissions`, then
     `/masters`, after the address. — "This page could not be found." both times; there is no Approve button anywhere.
 
 ## I. Reject and retention
-45. Reject a form with a reason. — Status Rejected; it leaves "This intake". (Rejected forms are purged with their
+47. Reject a form with a reason. — Status Rejected; it leaves "This intake". (Rejected forms are purged with their
     photo 12 months after rejection by the daily job; not visible in a UAT.)
 
 ## J. Finish
-46. Wipe the UAT data (go-live B11; the script of B9) and confirm screen 2 shows nothing; then sign the go-live
+48. Wipe the UAT data (go-live B11; the script of B9) and confirm screen 2 shows nothing; then sign the go-live
     checklist (`docs/runbooks/go-live.md`, B12) if every step passed.

@@ -279,6 +279,18 @@ transaction (one enrolment per year, so nothing else can keep the student active
   the audit reason is `unlock`, then `refreshDocumentsIn(tx, inScope.student(id), "change")`. A parent may be removed
   only while the other is on record. Its actions authorize `student.unlock.details` against the enrolment's
   institution before anything is read or stored, the photo included (`savePhotoAction` → `saveStudentPhoto`).
+- Division moves (owner decision 23 Nov 2026, ADR-022, `lib/workflows/divisions.ts`):
+  - `saveDivision` (screen 8, behind the switch, `division.manage`) also renames. A name another division of the
+    institution, grade and year already has, in any letter case, is refused at the name field. The division row is
+    locked before its name is read, and naming in one grade and year is serialised (`lockDivisionNames`, an advisory
+    lock, also taken by `createDivision`), since the unique key compares names as typed. A changed name runs `refreshDocumentsIn(tx, inScope.division(id), "change")` in
+    the same transaction: the cards get a new version; the letter prints no division and keeps its version.
+  - `moveStudent` (screen 12's Division section, `moveDivisionAction`, `enrolment.allocate` against the enrolment's
+    institution): locks the target division, then the enrolment; requires a division of the enrolment's institution,
+    year and grade (the composite FK of §5.4 backs it), the expected `version` and status Enrolled; sets the division
+    and version + 1, audited with reason `unlock`; `refreshDocuments(enrolment, "change")` gives both cards a new
+    version. Over capacity warns, as in `allocateDivision`. `allocated_by` / `allocated_at` keep the first
+    allocation. The roll is computed on read, so both divisions' rolls follow.
 - Fee structure edits never touch any `fee_plan` row (frozen plans are materialised; unfrozen plans recompute on read).
 - Sibling verification requires the sibling to be `active` and older (DOB earlier) at verification time; it stores the
   verified student id, who verified and when. The 10% discount row is inserted/removed with the verdict (M5:

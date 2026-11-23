@@ -18,6 +18,62 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### Rename a division, move a student to another division: branch `claude/division-rename-move-26480c`
+
+- **Asked** (23 Nov 2026, by the lead session, building the owner's decision of 23 Nov 2026 recorded in requirements
+  §5 on PR #42's branch): a division can be renamed behind its record's switch (screen 8), and an Enrolled student can
+  move to another division of the same grade and year behind the student record's switch (screen 12); the cards get a
+  new version. Correcting grade, admission type or admission date after approval is not part of it.
+- **Plan**: the rename inside `saveDivision` with the "+ New division" name rules; a move workflow beside
+  `allocateDivision` with its locking order; decide the move's permission in an ADR (ADR-022); tests for each refusal;
+  hand mutations of `authorize` and of both refreshes.
+- **Branch**: `claude/division-rename-move-26480c` from `main` at `1ae9ae5` (#39).
+- **Change**:
+  - Rename: `divisionInput` takes `name`; `saveDivision` refuses a name another division of the grade and year has,
+    in any letter case, at the name field (`nameTaken`, shared with `createDivision`); the unique key's error in the
+    action now names the field too. A changed name refreshes every document of the division
+    (`inScope.division`, reason `change`): new card versions; the letter prints no division and keeps its version
+    (checked: `letterFacts` has no division). Screen 8's record has a Division field.
+  - Move: `moveStudent` (`lib/workflows/divisions.ts`) and `moveDivisionAction` (`lib/actions/students.ts`),
+    `enrolment.allocate` against the enrolment's institution (ADR-022); `unlockAction` section `division` of record
+    `enrolment`. Screen 12 shows a Division section (house `LockSection`, `Field`, `Val`) to those who may place
+    students, for an Enrolled enrolment only. The over-capacity warning is shared with allocation (`overCapacity`);
+    `LockSection` now shows a save's message (amber note, `role="status"`) after relocking; no other save returns one.
+  - No migration: the composite FK of data-model §5.4 already holds a student to their grade and year.
+  - Tests: `tests/int/division-moves.test.ts` (5): a rename gives the cards a new version printing the name, the
+    letter keeps v1, and a save keeping the name writes nothing; a duplicate name (other letter case) is refused at
+    the field and an officer is refused, nothing written; a move changes the division, writes card v2 with reason
+    `change`, is audited `unlock` by the coordinator, both rolls renumber, a full division warns; nine refusals write
+    nothing (another grade, year, centre's division, unknown division, Approved, stale version, crafted version,
+    another centre's coordinator, an officer); the Division switch's unlock is recorded for the coordinator and
+    refused for an officer and another centre. `tests/e2e/division-moves.spec.ts`: a coordinator renames a division
+    and screen 9's preview prints the new name, moves a student from screen 12, both rolls follow, 375 px fits, and an
+    officer sees no Division section. Existing division tests pass the name.
+  - Hand mutations, each caught by a failing test, then restored: no `authorize` in the students actions' guard; no
+    refresh in `moveStudent`; no refresh on a rename.
+  - Docs: ADR-022, data-model §6, UAT steps 33 (rename) and 38 (move), steps after them renumbered (48 in all).
+- **Local before the PR**: lint, typecheck, unit 383 of 383, integration 230 of 230 (21 files) on a reset database,
+  e2e 39 of 40 in the full run: the new spec's move half missed its select (Playwright's exact `getByLabel` compares
+  a wrapping label's whole text, options included), now `getByRole("combobox")`, and passed alone. Screens 8 and 12
+  checked in the built-in browser at desktop and 375 px: no page wider than the window; the record's Division field
+  was `w-28` and clipped a longer name, now it fills its column; a move into a full division shows the amber warning
+  under the Division title and relocks.
+- **PR**: [jaferpilakkal/raiz-erp#43](https://github.com/jaferpilakkal/raiz-erp/pull/43), opened 23 Nov 2026 on
+  `8a57118` (the work `89ad18e` plus a merge of `main` at `017a6e7`, #42; the journal clashed, both entries kept;
+  requirements §5 got a "Built" line). Auto-fix on.
+- **Review** (Codex) round 1 on `8a57118`, two P2, both fixed with a test that fails without the fix:
+  - A save overlapping a rename read the old name unlocked, so a stale save could put it back without refreshing
+    the cards: `saveDivision` now locks the division row before reading it.
+  - The case-insensitive name rule was a pre-check only (the unique key compares names as typed), so two divisions
+    renamed at once to "7-A" and "7-a" could both pass: `lockDivisionNames` (advisory lock per institution, grade
+    and year) in `createDivision` and a rename. No migration.
+  - Tests (`tests/int/divisions.test.ts`, `whileHeld` takes a lock condition): division tests 24 of 24.
+- Round 2 on `05e9ace`: clean; CI `check` and `e2e` green. **Lead review**: the move (same institution, grade and
+  year; Enrolled only; version check; rows locked; cards refreshed), its permission (`enrolment.allocate`, as
+  allocation) and its unlock section; no migration, so production needs no `db-push`.
+- **Approved**: 23 Nov 2026, the owner's word in the lead session ("Approve #43"). This records commit (status and
+  this journal: #42's merge and the production apply) was added on the lead's side before the label.
+
 ### Audit follow-ups, records: branch `claude/records-audit-followups`
 
 - **Asked** (20 Nov 2026, the owner): check the project, list what is left to complete the admission portal, then
@@ -43,6 +99,9 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   changeable"); staff sign in by email only. Correcting grade, type or admission date after approval stays open
   (`docs/status.md` pending decision 3).
 - **Approved**: 23 Nov 2026, the owner's word in the lead session ("all for approved").
+- **Merged**: 23 Nov 2026 as `017a6e7` by Auto-merge.
+- **After merge**: the apply on the owner's word ("Apply them"): run 45160607066 on `1ae9ae5` applied the three
+  migrations; a dry run after it (run 45160905888) said "Remote database is up to date" (24 migrations).
 
 ### Drawn-but-missing UI pieces and a colour guard: branch `claude/ui-wireframe-gaps-98dbab`
 

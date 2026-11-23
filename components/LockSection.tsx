@@ -46,6 +46,7 @@ export function LockSection({
   const [saving, setSaving] = useState(false);
   const [unlocking, setUnlocking] = useState(false);
   const [error, setError] = useState<Failure | null>(null);
+  const [notice, setNotice] = useState<string | null>(null); // a save's warning (a move over capacity), once saved
   const form = useRef<HTMLFormElement>(null);
   const alert = useRef<HTMLDivElement>(null);
 
@@ -80,6 +81,7 @@ export function LockSection({
     if (unlocked) return relock();
     if (!window.confirm(confirmText)) return;
     setError(null);
+    setNotice(null);
     setUnlocking(true);
     const result = await onUnlock().catch((): ActionResult => ({ ok: false, error: NOT_UNLOCKED }));
     setUnlocking(false);
@@ -95,8 +97,9 @@ export function LockSection({
       error: NOT_SAVED,
     }));
     setSaving(false);
-    if (result.ok) relock();
-    else setError(result.error);
+    if (!result.ok) return setError(result.error);
+    relock();
+    setNotice(result.message ?? null);
   }
 
   const details = error ? Object.values(error.fields ?? {}).filter((m) => m !== error.message) : [];
@@ -160,6 +163,11 @@ export function LockSection({
       ) : (
         <>
           {alertBox && <div className="mb-4">{alertBox}</div>}
+          {notice && (
+            <p role="status" className="mb-4 rounded-lg bg-status-parent-soft px-4 py-3 text-sm text-status-parent">
+              {notice}
+            </p>
+          )}
           {view}
         </>
       )}

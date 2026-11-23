@@ -543,3 +543,45 @@ account being deleted (go-live B10 deletes every test account, which cascades to
 **Alternatives.** Writing unlocks into `change_log` (breaks its trigger-only rule); recording after opening, fire and
 forget (an unrecorded unlock would still open); one unlock action per action file (the same checks, scattered).
 
+
+---
+
+## ADR-022 — A division is renamed behind its switch; moving a student to another division is the coordinator's
+**Status:** Proposed (the owner approves it by approving the PR) · **Date:** 23 Nov 2026 (the owner's decision of 23
+Nov 2026, requirements §5; the implementation is the lead's call)
+
+**Context.** The owner decided that a division can be renamed and that an Enrolled student can move to another division
+of the same grade and year, each behind a record's switch, and that the cards follow with a new version (screen 0:
+"Everything stays changeable"; screen 9: a changed division regenerates the cards). The wireframe draws neither.
+Correcting grade, admission type or admission date after approval is not part of it: it waits for the owner.
+
+**Decision.**
+- **Rename.** The division record on screen 8 also takes its name, with the rules of "+ New division" (1–40
+  characters, trimmed). A name used by another division of the same institution, grade and year, in any letter case,
+  is refused at the name field. The unique key `division_inst_year_grade_name` compares names as typed, so naming is
+  serialised per institution, grade and year (`lockDivisionNames`, a transaction advisory lock as for admission
+  numbers, ADR-015) in "+ New division" and in a rename; no migration. The save locks the division row before it
+  reads the name, so a save from a page opened before a rename sees the new name and any change it makes refreshes.
+  A changed name refreshes the documents of every enrolment in the division (`refreshDocumentsIn`,
+  `inScope.division`, reason `change`) in the same transaction: the ID and OT cards print "grade · division" and get a
+  new version; the letter does not print the division, so its hash does not move and it keeps its version. Permission
+  and scope stay those of the division save (`division.manage`, the division's institution); its switch stays section
+  `division`.
+- **Move.** A "Division" section on the student record (screen 12), behind its own switch, lists the divisions of the
+  enrolment's institution, grade and year; it shows only for an Enrolled enrolment and a user who may place students.
+  Permission: `enrolment.allocate` against the enrolment's institution, the permission that already writes an
+  enrolment's division (screen 8's Allocate). Today it is held by the same roles as `division.manage` (academic
+  coordinator, super admin); if the two are ever split, a move follows placement, not the division record. An officer
+  cannot move a student. The switch is section `division` of record `enrolment` in `unlockAction`.
+- `moveStudent` (`lib/workflows/divisions.ts`) locks the target division, then the enrolment (allocation's order, so
+  the two cannot deadlock), refuses a division of another institution, grade or year (one answer for all, and for an
+  unknown id), a stale page (the enrolment's `version`) and an enrolment that is not Enrolled, then sets the division
+  and version + 1 through `withActor` with reason `unlock`, and refreshes the enrolment's documents with reason
+  `change` (new card versions, old ones kept). `allocated_by` / `allocated_at` keep the first allocation; the audit
+  log holds the move. A full division warns, as allocation does, never refuses; the lock switch shows the warning
+  after saving. The roll is computed on read (alphabetical), so both rolls follow with no write.
+
+**Alternatives.** A move under `division.manage` (the same roles today, but it guards the division's own record, not
+where a student sits); a move as a button on screen 8 (the owner placed it behind the student record's switch);
+refreshing the letter on a rename (it prints no division: a version identical to the last would be noise, and the hash
+rule already prevents it).

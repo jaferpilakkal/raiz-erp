@@ -1,6 +1,6 @@
 # Status
 
-_Last updated: 23 Nov 2026 (the audit follow-ups #38–#41 merged; production needs `db-push` for #41's migrations). Keep this file short; it is read at the start of every session._
+_Last updated: 23 Nov 2026 (#41's migrations applied to production; #43, division rename and same-grade moves, approved). Keep this file short; it is read at the start of every session._
 
 ## Phase
 Phase 1 (Admission Portal). **M0–M8, M9a, M9b part A and the remote-work setup (#7) merged; M9b part B (go-live) in progress; the UI and design pass done (20 Nov), UAT after go-live part B.**
@@ -160,14 +160,17 @@ Phase 1 (Admission Portal). **M0–M8, M9a, M9b part A and the remote-work setup
   `b2d37e3`; [#41](https://github.com/jaferpilakkal/raiz-erp/pull/41) every lock switch records who unlocked
   (`unlock_event`, ADR-021; audit actors without a foreign key so test staff stay deletable), `/lock-demo` removed,
   `9e3d774`; [#39](https://github.com/jaferpilakkal/raiz-erp/pull/39) the drawn pieces of screens 2, 3, 6, 10 and 11
-  and the design-colour guard in `pnpm lint`, `1ae9ae5`.
+  and the design-colour guard in `pnpm lint`, `1ae9ae5`. The owner's decisions recorded as
+  [#42](https://github.com/jaferpilakkal/raiz-erp/pull/42) (`017a6e7`); #41's migrations applied to production the
+  same day. [#43](https://github.com/jaferpilakkal/raiz-erp/pull/43): a division renamed behind its switch, an
+  Enrolled student moved to another division of the same grade behind the record's switch (ADR-022), cards versioned;
+  no migration.
 
 ## In progress
 - **M9b Go-live, part B** (`docs/runbooks/go-live.md`): part A (PR #14), the `--yes` fix (PR #15), the key rename
-  (PR #17) and the B10 script (PR #20) are merged. B3: only `SUPABASE_DB_URL` is set so far. B4: 21 migrations on
-  production (runs 44297230424 and 44572949856); **#41's three migrations (`unlock_event`, its RLS, `audit_actor_no_fk`)
-  are not yet: until `db-push` runs (dry run, then apply) the live site's lock switches refuse to open**; the advisors
-  are still to read. B10: the owner deleted the three test accounts (19 Nov) and made users on Supabase's Authentication page
+  (PR #17) and the B10 script (PR #20) are merged. B3: only `SUPABASE_DB_URL` is set so far. B4: all 24
+  migrations on production (runs 44297230424, 44572949856 and, on 23 Nov, 45160607066; the dry run after it says up to
+  date); the advisors are still to read. B10: the owner deleted the three test accounts (19 Nov) and made users on Supabase's Authentication page
   only, which the app cannot use (no profile; the login now says so). Decided: only the super admin is made by
   `create-staff` (a helper in the owner's Terminal tab); the super admin creates everyone else (invites need SMTP,
   B2). **Test data entered on production is wiped before go-live** (a reviewed script, the owner's OK at the time:
@@ -181,8 +184,7 @@ Phase 1 (Admission Portal). **M0–M8, M9a, M9b part A and the remote-work setup
   **not** remove: the owner keeps it as the real GRADE-3 division or renames it. Not tested: the photo upload.
 
 ## Next
-1. `db-push` apply for #41's three migrations (the dry run on 23 Nov, run 45159063988, listed exactly those three and
-   nothing else; the apply waits on the owner's OK). Then division rename and same-grade moves (decided below).
+1. The owner tries one lock switch on the live site (the first since #41's migrations).
 2. M9b part B (B1–B12) with the owner, then UAT (`docs/runbooks/uat.md`). The owner sets each institution's admission-number
    format on screen 10. The wipe script runs only at B9 and B11, with the owner's OK at the time.
 3. Fee collection (the next portal), after go-live.
@@ -197,7 +199,7 @@ Phase 1 (Admission Portal). **M0–M8, M9a, M9b part A and the remote-work setup
    fee plan follows.
 
 Decided on 23 Nov 2026 (the owner, `docs/requirements.md` §5): a division can be renamed and an enrolled student moved
-to another division of the same grade (the recommendation, being built); staff sign in by email only.
+to another division of the same grade (built in #43); staff sign in by email only.
 
 Closed on 19 Nov 2026: every client question in `docs/requirements.md` §6 is answered there; the paused Sydney
 Supabase project is deleted; the old prototype project and the OneDrive folder are the owner's own business.

@@ -265,6 +265,9 @@ export default async function DivisionsPage({
                   }
                   fields={
                     <div className="grid grid-cols-2 gap-4">
+                      <Field label="Division">
+                        <input name="name" required maxLength={40} defaultValue={d.name} className={inputClass} />
+                      </Field>
                       <Field label="Class teacher">
                         <select name="classTeacherId" defaultValue={d.classTeacherId ?? ""} className={sel}>
                           {teacherOptions(recordTeachers)}

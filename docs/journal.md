@@ -59,6 +59,11 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   wrapped mid-line, now kept on one line (the table scrolls inside its box on a phone). Added e2e: screen 6's pill
   and tag after a verified sibling (`review.spec.ts`), screen 10's link once unlocked (`masters.spec.ts`).
   Local on a reset database: integration 211 of 211, e2e 37 of 37.
+- **Review** (Codex) on `3249983`, one finding (P1): no test reached the cut awaiting list. Added an e2e
+  (`admission.spec.ts`): one real Raiz Learning Centre form copied 20 times in SQL (fictional, deleted after), then
+  "20 of N shown" with N ≥ 21 and 20 rows; narrowed to Raiz Global (20 or fewer waiting) the line goes; its link
+  opens Submissions on the Submitted tab with the institution still chosen. It passes on the branch and fails with
+  `main`'s dashboard page (`awaiting-more` not found).
 
 ### Production smoke test: branch `claude/prod-smoke-test`
 

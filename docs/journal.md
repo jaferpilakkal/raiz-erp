@@ -74,6 +74,14 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   remount it unticked. `tests/e2e/correct.spec.ts` ticks, adds a one-off fee from a second tab, saves: a fresh
   preview, unticked (failed before: "unexpected value checked"). One e2e run in between failed in the shared
   `confirmFromList` (the suggested number taken by another writer on the shared local database), passed on rerun.
+- Round 2 on `b2c1a19`: clean; CI `check` and `e2e` green. **Lead review**: `correctApplication` (the form's lock and
+  version, an Approved or Enrolled enrolment only, a grade the institution runs, the year unchanged, the fee
+  fingerprint the officer saw, the division given up only on a grade change), the new `application.correct`
+  (officers and the super admin) checked before the workflow, Enrolled → Approved kept out of `statusChoices`; no
+  migration, so production needs no `db-push`. Open PR #45 (the owner's list of 23 Nov, another session) overlaps:
+  allocation from one list, and the sibling rule; whichever merges second takes `main` in and is checked.
+- **Approved**: 23 Nov 2026, the owner's word in the lead session ("Approve #44"). This records commit (status, and
+  #43's merge in its entry) was added on the lead's side before the label.
 
 ### Rename a division, move a student to another division: branch `claude/division-rename-move-26480c`
 
@@ -130,6 +138,7 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   allocation) and its unlock section; no migration, so production needs no `db-push`.
 - **Approved**: 23 Nov 2026, the owner's word in the lead session ("Approve #43"). This records commit (status and
   this journal: #42's merge and the production apply) was added on the lead's side before the label.
+- **Merged**: 23 Nov 2026 as `301ecaa` by Auto-merge; CI on `main` green.
 
 ### Audit follow-ups, records: branch `claude/records-audit-followups`
 

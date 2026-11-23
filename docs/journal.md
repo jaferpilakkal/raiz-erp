@@ -18,6 +18,29 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### Audit follow-ups, records: branch `claude/records-audit-followups`
+
+- **Asked** (20 Nov 2026, the owner): check the project, list what is left to complete the admission portal, then
+  finish it with subagents and sessions as architect and lead engineer.
+- **Audit** (two Opus subagents, read-only; the lead checked each claim in the code): every milestone merged, `main`
+  green locally (lint, typecheck, unit, integration 210). Wireframe gaps found: screen 13's "records who unlocked" not
+  built; screen 5 had no photo; small drawn pieces on screens 2, 3, 6, 10, 11; `/lock-demo` reachable in production.
+  Go-live repo gaps: the backup did not keep the project awake, the smoke URL was hard-coded, stale runbook lines,
+  about a dozen flows missing from the UAT script, no design-system guard.
+- **Four sessions**, each in its own worktree and PR (`ui-gaps` #39, `unlock-record` #41, `screen5-photo` #38,
+  `golive-fixes` #40); all four stopped on 20 Nov at the account's usage limit and were resumed after it reset.
+- **Lead review** found two things the PRs' own reviews did not: #41's actor foreign key on an append-only table
+  would have stopped go-live B10 deleting test staff (fixed in #41, `export_log` too); and #41 made `onUnlock`
+  required while #38 added a new lock switch, so the two would have broken `main` merged side by side.
+- **Merged one at a time** on the owner's "Approve all four" (23 Nov), each later PR with `main` merged in and CI and
+  Codex run again on the combined code: #40 `b6486f2`, #38 `b2d37e3`, #41 `9e3d774` (the screen 5 Photo switch wired
+  to the unlock record in its merge), #39 `1ae9ae5`.
+- **Production**: #41's three migrations are not on production until the owner runs `db-push` (B4's two runs);
+  until then the live site's lock switches refuse to open ("the unlock could not be recorded").
+- **Open for the owner**: renaming a division, moving an enrolled student between divisions, and correcting grade,
+  type or admission date after approval (the wireframe draws none; `docs/status.md` pending decision 3); the login
+  label "Email / staff ID" (decision 4).
+
 ### Drawn-but-missing UI pieces and a colour guard: branch `claude/ui-wireframe-gaps-98dbab`
 
 - **Asked** (20 Nov 2026, by the lead session that audited the app against the wireframe): build the pieces the
@@ -67,6 +90,10 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 - **Approved**: 23 Nov 2026, the owner's word in the lead session ("Approve all four").
 - **`main` merged in after #41** (conflicts in the screen 11 page and this file): this branch's version of the page
   kept, with #41's `unlockAction` import and the `onUnlock` of its three switches (fees, fee types, transport zones).
+  Local on the merge: typecheck (after clearing `.next` route types that still named `/lock-demo`), lint with the
+  colour guard over #38's and #41's code, unit 382, integration 225 of 225 on a reset database. Then CI green and
+  Codex clean on `8384b29`.
+- **Merged**: 23 Nov 2026 as `1ae9ae5` by Auto-merge.
 
 ### Record who unlocked: branch `claude/record-unlocks-1b840e`
 

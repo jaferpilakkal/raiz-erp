@@ -6,7 +6,8 @@ import { requireUser } from "@/lib/auth";
 import { authorize, type Action } from "@/lib/authz";
 import { enrolmentScope } from "@/lib/db/students";
 import { formToObject } from "@/lib/validators/masters";
-import { changeStatusInput, recordInputs, type RecordSection } from "@/lib/validators/students";
+import { changeStatusInput, moveDivisionInput, recordInputs, type RecordSection } from "@/lib/validators/students";
+import { moveStudent } from "@/lib/workflows/divisions";
 import { changeStatus, saveStudentPhoto, saveStudentSection } from "@/lib/workflows/students";
 import type { ActionResult } from "./auth";
 
@@ -63,6 +64,20 @@ export async function saveRecordAction(enrolmentId: string, section: RecordSecti
     recordInputs[section],
     formToObject(form),
     (actorId, id, data) => saveStudentSection(actorId, id, section, data),
+  );
+}
+
+/** The Division section of the record: placing a student is the coordinator's step, as allocation is (ADR-022). */
+export async function moveDivisionAction(enrolmentId: string, form: FormData): Promise<ActionResult> {
+  return guarded(
+    "enrolment.allocate",
+    enrolmentId,
+    moveDivisionInput,
+    formToObject(form),
+    async (actorId, id, data) => {
+      const r = await moveStudent(actorId, id, data);
+      return r.ok ? { ok: true, message: r.warning } : r;
+    },
   );
 }
 

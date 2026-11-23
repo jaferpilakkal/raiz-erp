@@ -47,6 +47,10 @@ export const recordInputs = {
 export type RecordSection = keyof typeof recordInputs;
 export type RecordSave = { [K in RecordSection]: z.output<(typeof recordInputs)[K]> };
 
+/** The Division section of the record (ADR-022): the division picked and the enrolment's version. */
+export const moveDivisionInput = z.strictObject({ divisionId: z.uuid("Choose a division"), version });
+export type MoveDivisionInput = z.output<typeof moveDivisionInput>;
+
 const filterSchema = z.object({
   year: z.uuid().optional().catch(undefined),
   institution: z.uuid().optional().catch(undefined),

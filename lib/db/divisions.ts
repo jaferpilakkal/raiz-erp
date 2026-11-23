@@ -22,6 +22,20 @@ import {
 export const divisionInstitution = async (id: string) =>
   (await db().select({ i: division.institutionId }).from(division).where(eq(division.id, id)))[0]?.i ?? null;
 
+/** The divisions of one institution's grade and year, by name: where a student may move (screen 12, ADR-022). */
+export const gradeDivisions = (p: { institutionId: string; academicYearId: string; gradeId: string }) =>
+  db()
+    .select({ id: division.id, name: division.name })
+    .from(division)
+    .where(
+      and(
+        eq(division.institutionId, p.institutionId),
+        eq(division.academicYearId, p.academicYearId),
+        eq(division.gradeId, p.gradeId),
+      ),
+    )
+    .orderBy(asc(division.name));
+
 /** Students in a division: Enrolled (a withdrawn student leaves the roll and frees the place). */
 const seated = sql<number>`(select count(*)::int from enrolment e where e.division_id = ${division.id} and e.status = 'enrolled')`;
 

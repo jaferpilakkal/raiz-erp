@@ -169,7 +169,9 @@ describe("createDivision and the division record (screen 8)", () => {
     expect(d).toMatchObject({ institutionId: RLC, academicYearId: YEAR, gradeId: g7, capacity: 25 });
     expect(d.classTeacherId).toBe(fathima.id);
 
-    expect(await saveDivision(COORD, { id: d.id, capacity: "30", classTeacherId: "" })).toEqual({ ok: true });
+    expect(await saveDivision(COORD, { id: d.id, name: d.name, capacity: "30", classTeacherId: "" })).toEqual({
+      ok: true,
+    });
     expect(await divisionNamed(`${TAG}-A`)).toMatchObject({ capacity: 30, classTeacherId: null });
     const logs = await logsAfter(before, "division");
     expect(logs.map((l) => l.action)).toEqual(["insert", "update"]);
@@ -204,11 +206,13 @@ describe("createDivision and the division record (screen 8)", () => {
     const d = await newDivision();
     expect(code(await createDivision(COORD, { ...base, name: d.name }))).toBe("duplicate");
     expect(code(await createDivision(COORD, { ...base, name: d.name.toUpperCase() }))).toBe("duplicate");
-    expect(code(await saveDivision(COORD, { id: d.id, capacity: "25", classTeacherId: sara.id }))).toBe("teacher");
-    expect(code(await saveDivision(COORD, { id: crypto.randomUUID(), capacity: "25", classTeacherId: "" }))).toBe(
-      "not_found",
+    expect(code(await saveDivision(COORD, { id: d.id, name: d.name, capacity: "25", classTeacherId: sara.id }))).toBe(
+      "teacher",
     );
-    await expect(saveDivision(COORD, { id: d.id, capacity: "0", classTeacherId: "" })).rejects.toThrow();
+    expect(
+      code(await saveDivision(COORD, { id: crypto.randomUUID(), name: "X", capacity: "25", classTeacherId: "" })),
+    ).toBe("not_found");
+    await expect(saveDivision(COORD, { id: d.id, name: d.name, capacity: "0", classTeacherId: "" })).rejects.toThrow();
   });
 
   it("keeps a class teacher who was switched off later when the record is saved again", async () => {
@@ -218,9 +222,13 @@ describe("createDivision and the division record (screen 8)", () => {
       .values({ institutionId: RLC, fullName: `${TAG} Leaving` })
       .returning();
     staff.push(t.id);
-    expect(await saveDivision(COORD, { id: d.id, capacity: "25", classTeacherId: t.id })).toEqual({ ok: true });
+    expect(await saveDivision(COORD, { id: d.id, name: d.name, capacity: "25", classTeacherId: t.id })).toEqual({
+      ok: true,
+    });
     await db().update(staffMember).set({ isActive: false }).where(eq(staffMember.id, t.id));
-    expect(await saveDivision(COORD, { id: d.id, capacity: "20", classTeacherId: t.id })).toEqual({ ok: true });
+    expect(await saveDivision(COORD, { id: d.id, name: d.name, capacity: "20", classTeacherId: t.id })).toEqual({
+      ok: true,
+    });
     expect(await divisionNamed(d.name)).toMatchObject({ capacity: 20, classTeacherId: t.id });
   });
 });

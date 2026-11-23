@@ -7,14 +7,15 @@ import { Card, cardTable } from "@/components/Card";
 import { Field, fileClass, inputClass } from "@/components/Field";
 import { LinkPending } from "@/components/LinkPending";
 import { LockSection } from "@/components/LockSection";
-import { RecordSections, type Section } from "@/components/RecordSections";
-import { changeStatusAction, savePhotoAction, saveRecordAction } from "@/lib/actions/students";
+import { RecordSections, recordGrid, Val, type Section } from "@/components/RecordSections";
+import { changeStatusAction, moveDivisionAction, savePhotoAction, saveRecordAction } from "@/lib/actions/students";
 import { unlockAction } from "@/lib/actions/unlock";
 import { STATUS_LABEL, STUDENT_STATUS_LABEL } from "@/lib/applications/labels";
 import { requireUser } from "@/lib/auth";
 import { visibleInstitutions } from "@/lib/auth/profile";
 import { authorize, can } from "@/lib/authz";
 import { LIST_CAP, today } from "@/lib/db/applications";
+import { gradeDivisions } from "@/lib/db/divisions";
 import { activeAreas } from "@/lib/db/review";
 import { academicYears, classChoices, enrolmentScope, studentRecord, studentsList } from "@/lib/db/students";
 import { signedUrl } from "@/lib/documents/read";
@@ -232,6 +233,7 @@ export default async function StudentsPage({
           key={opened.enrolment.id}
           o={opened}
           canChange={authorize(user, "enrolment.changeStatus", opened.enrolment).ok}
+          canMove={authorize(user, "enrolment.allocate", opened.enrolment).ok && opened.enrolment.status === "enrolled"}
         />
       )}
     </section>
@@ -241,12 +243,19 @@ export default async function StudentsPage({
 async function Opened({
   o,
   canChange,
+  canMove,
 }: {
   o: NonNullable<Awaited<ReturnType<typeof studentRecord>>>;
   canChange: boolean;
+  /** An Enrolled student, and a user who places students (ADR-022): the Division section shows. */
+  canMove: boolean;
 }) {
   const id = o.enrolment.id;
-  const [areas, photo] = await Promise.all([activeAreas(), signedUrl("photos", o.student.photoPath)]);
+  const [areas, photo, divisions] = await Promise.all([
+    activeAreas(),
+    signedUrl("photos", o.student.photoPath),
+    canMove ? gradeDivisions(o.enrolment) : [],
+  ]);
   const choices = statusChoices(o.enrolment.status);
   const save = (section: Section) => saveRecordAction.bind(null, id, section);
   const unlock = (section: Section) => unlockAction.bind(null, "enrolment", section, id);
@@ -341,6 +350,30 @@ async function Opened({
           </Field>
         }
       />
+      {canMove && (
+        <LockSection
+          title="Division"
+          onUnlock={unlockAction.bind(null, "enrolment", "division", id)}
+          onSave={moveDivisionAction.bind(null, id)}
+          view={
+            <dl className={recordGrid}>
+              <Val label="Grade · division">{o.klass}</Val>
+            </dl>
+          }
+          fields={
+            <Field label="Division">
+              <input type="hidden" name="version" value={o.enrolment.version} />
+              <select name="divisionId" defaultValue={o.enrolment.divisionId ?? ""} className={`${inputClass} w-fit`}>
+                {divisions.map((d) => (
+                  <option key={d.id} value={d.id}>
+                    {d.name}
+                  </option>
+                ))}
+              </select>
+            </Field>
+          }
+        />
+      )}
       <RecordSections r={o.record} areas={areas} save={save} unlock={unlock} transport="shown" />
     </div>
   );

@@ -36,10 +36,17 @@ const SECTIONS: Record<
       discount: "discount.unlock",
     },
   },
-  // screen 12 (saveRecordAction, savePhotoAction)
+  // screen 12 (saveRecordAction, savePhotoAction, moveDivisionAction)
   enrolment: {
     scope: async (id) => (await enrolmentScope(id))?.institutionId ?? null,
-    sections: { photo: student, student, father: student, mother: student, school: student },
+    sections: {
+      photo: student,
+      student,
+      father: student,
+      mother: student,
+      school: student,
+      division: "enrolment.allocate",
+    },
   },
   // screen 8 (saveDivisionAction)
   division: { scope: divisionInstitution, sections: { division: "division.manage" } },

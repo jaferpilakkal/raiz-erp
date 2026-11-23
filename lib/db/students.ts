@@ -264,7 +264,15 @@ export async function studentRecord(enrolmentId: string) {
   } as RecordData;
   return {
     record,
-    enrolment: { id: e.id, version: e.version, status: e.status, institutionId: e.institutionId },
+    enrolment: {
+      id: e.id,
+      version: e.version,
+      status: e.status,
+      institutionId: e.institutionId,
+      academicYearId: e.academicYearId,
+      gradeId: e.gradeId,
+      divisionId: e.divisionId,
+    },
     student: { admissionNo: s.admissionNo, status: s.status, photoPath: s.photoPath },
     yearLabel: r.yearLabel,
     institutionName: r.institutionName,

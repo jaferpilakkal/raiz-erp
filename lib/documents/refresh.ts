@@ -93,6 +93,7 @@ export async function refreshDocumentsIn(tx: Tx, scope: SQL, reason: RefreshReas
 
 export const inScope = {
   student: (id: string) => eq(enrolment.studentId, id),
+  division: (id: string) => eq(enrolment.divisionId, id),
   institution: (id: string) => eq(enrolment.institutionId, id),
   programs: (ids: string[]) => inArray(enrolment.programId, ids),
   grades: (ids: string[]) => inArray(enrolment.gradeId, ids),

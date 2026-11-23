@@ -18,6 +18,47 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### Rename a division, move a student to another division: branch `claude/division-rename-move-26480c`
+
+- **Asked** (23 Nov 2026, by the lead session, building the owner's decision of 23 Nov 2026 recorded in requirements
+  §5 on PR #42's branch): a division can be renamed behind its record's switch (screen 8), and an Enrolled student can
+  move to another division of the same grade and year behind the student record's switch (screen 12); the cards get a
+  new version. Correcting grade, admission type or admission date after approval is not part of it.
+- **Plan**: the rename inside `saveDivision` with the "+ New division" name rules; a move workflow beside
+  `allocateDivision` with its locking order; decide the move's permission in an ADR (ADR-022); tests for each refusal;
+  hand mutations of `authorize` and of both refreshes.
+- **Branch**: `claude/division-rename-move-26480c` from `main` at `1ae9ae5` (#39).
+- **Change**:
+  - Rename: `divisionInput` takes `name`; `saveDivision` refuses a name another division of the grade and year has,
+    in any letter case, at the name field (`nameTaken`, shared with `createDivision`); the unique key's error in the
+    action now names the field too. A changed name refreshes every document of the division
+    (`inScope.division`, reason `change`): new card versions; the letter prints no division and keeps its version
+    (checked: `letterFacts` has no division). Screen 8's record has a Division field.
+  - Move: `moveStudent` (`lib/workflows/divisions.ts`) and `moveDivisionAction` (`lib/actions/students.ts`),
+    `enrolment.allocate` against the enrolment's institution (ADR-022); `unlockAction` section `division` of record
+    `enrolment`. Screen 12 shows a Division section (house `LockSection`, `Field`, `Val`) to those who may place
+    students, for an Enrolled enrolment only. The over-capacity warning is shared with allocation (`overCapacity`);
+    `LockSection` now shows a save's message (amber note, `role="status"`) after relocking; no other save returns one.
+  - No migration: the composite FK of data-model §5.4 already holds a student to their grade and year.
+  - Tests: `tests/int/division-moves.test.ts` (5): a rename gives the cards a new version printing the name, the
+    letter keeps v1, and a save keeping the name writes nothing; a duplicate name (other letter case) is refused at
+    the field and an officer is refused, nothing written; a move changes the division, writes card v2 with reason
+    `change`, is audited `unlock` by the coordinator, both rolls renumber, a full division warns; nine refusals write
+    nothing (another grade, year, centre's division, unknown division, Approved, stale version, crafted version,
+    another centre's coordinator, an officer); the Division switch's unlock is recorded for the coordinator and
+    refused for an officer and another centre. `tests/e2e/division-moves.spec.ts`: a coordinator renames a division
+    and screen 9's preview prints the new name, moves a student from screen 12, both rolls follow, 375 px fits, and an
+    officer sees no Division section. Existing division tests pass the name.
+  - Hand mutations, each caught by a failing test, then restored: no `authorize` in the students actions' guard; no
+    refresh in `moveStudent`; no refresh on a rename.
+  - Docs: ADR-022, data-model §6, UAT steps 33 (rename) and 38 (move), steps after them renumbered (48 in all).
+- **Local before the PR**: lint, typecheck, unit 383 of 383, integration 230 of 230 (21 files) on a reset database,
+  e2e 39 of 40 in the full run: the new spec's move half missed its select (Playwright's exact `getByLabel` compares
+  a wrapping label's whole text, options included), now `getByRole("combobox")`, and passed alone. Screens 8 and 12
+  checked in the built-in browser at desktop and 375 px: no page wider than the window; the record's Division field
+  was `w-28` and clipped a longer name, now it fills its column; a move into a full division shows the amber warning
+  under the Division title and relocks.
+
 ### Drawn-but-missing UI pieces and a colour guard: branch `claude/ui-wireframe-gaps-98dbab`
 
 - **Asked** (20 Nov 2026, by the lead session that audited the app against the wireframe): build the pieces the

@@ -74,7 +74,7 @@ describe("divisions are managed only within the coordinator's own institutions",
     created.push(d.id);
 
     session.user = as("academic_coordinator", RZG);
-    const save = fd({ capacity: "5", classTeacherId: "" });
+    const save = fd({ name: d.name, capacity: "5", classTeacherId: "" });
     expect(await actions.saveDivisionAction(d.id, save)).toMatchObject({ ok: false, error: { code: "not_found" } });
     expect(await actions.saveDivisionAction("not-a-uuid", save)).toMatchObject({ ok: false });
     expect((await named(`${TAG}-X`)).capacity).toBe(25);

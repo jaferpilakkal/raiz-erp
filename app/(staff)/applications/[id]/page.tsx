@@ -1,15 +1,18 @@
 import { Card } from "@/components/Card";
 import { ConfirmFields } from "@/components/ConfirmFields";
+import { Field, fileClass } from "@/components/Field";
 import { LockSection } from "@/components/LockSection";
 import { OfficerConfirmForm } from "@/components/OfficerConfirmForm";
 import { RecordSections, recordGrid, tag, Val, type Section } from "@/components/RecordSections";
 import { SiblingCheck } from "@/components/SiblingCheck";
-import { confirmAction, saveConfirmAction, saveSectionAction } from "@/lib/actions/review";
+import { chip } from "@/components/StatusBadge";
+import { confirmAction, saveConfirmAction, savePhotoAction, saveSectionAction } from "@/lib/actions/review";
 import { sameChild } from "@/lib/applications/admission-no";
 import { computeChecks } from "@/lib/applications/checks";
 import { today } from "@/lib/db/applications";
 import { db } from "@/lib/db/client";
 import { activeAreas, gradeChoices, numberConflict, numberOwner, suggestAdmissionNo } from "@/lib/db/review";
+import { signedUrl } from "@/lib/documents/read";
 import { formatDate } from "@/lib/format";
 import { OPEN_STATUSES } from "@/lib/workflows/transitions";
 import { ReviewHeader } from "./header";
@@ -20,10 +23,11 @@ export default async function ReviewPage({ params }: { params: Promise<{ id: str
   const { review: r } = await loadReview(id);
   const open = OPEN_STATUSES.includes(r.status);
   const confirmed = r.admissionNo !== null;
-  const [activeGrades, activeAreaList, suggestion] = await Promise.all([
+  const [activeGrades, activeAreaList, suggestion, photo] = await Promise.all([
     gradeChoices(r.institutionId),
     activeAreas(),
     suggestAdmissionNo(r.academicYearId, r.institutionId),
+    signedUrl("photos", r.photoPath),
   ]);
   const conflict =
     open && r.admissionNo
@@ -70,6 +74,34 @@ export default async function ReviewPage({ params }: { params: Promise<{ id: str
       <ReviewHeader review={r} showContinue={!confirmed} />
       <div className="grid gap-5 lg:grid-cols-3">
         <div className="grid content-start gap-5 lg:col-span-2">
+          {/* the form's photo (Q16), as on screen 12; a decided form's photo is the student's */}
+          <LockSection
+            title="Photo"
+            closed={!open}
+            onSave={savePhotoAction.bind(null, r.id)}
+            view={
+              photo ? (
+                // eslint-disable-next-line @next/next/no-img-element -- a 5-minute signed URL; next/image would cache it
+                <img src={photo} alt={`Photo of ${r.studentName}`} className="h-32 w-auto rounded-lg border" />
+              ) : (
+                <p className="text-sm">
+                  <span className={chip("parent")}>Photo missing</span>
+                </p>
+              )
+            }
+            fields={
+              <Field label="Photo (JPEG, PNG or WebP, up to 2 MB)">
+                <input
+                  type="file"
+                  name="photo"
+                  accept="image/jpeg,image/png,image/webp"
+                  required
+                  className={fileClass}
+                />
+                <input type="hidden" name="version" value={r.version} />
+              </Field>
+            }
+          />
           <RecordSections r={r} areas={activeAreaList} save={save} closed={!open} transport="asked" />
         </div>
 

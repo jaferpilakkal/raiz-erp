@@ -17,6 +17,12 @@ export const confirmInput = z.strictObject({
 });
 export type ConfirmInput = z.output<typeof confirmInput>;
 
+/** The form's photo behind the switch (screen 5): a chosen file; processPhoto checks its bytes after authorize. */
+export const photoInput = z.strictObject({
+  version,
+  photo: z.instanceof(File, { error: "Choose a photo" }).refine((f) => f.size > 0, "Choose a photo"),
+});
+
 /** The four locked sections of the form; each saves only its own fields, with the rules the parent's form used. */
 export const sectionInputs = {
   student: f

@@ -18,6 +18,28 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### Screen 5 photo behind the switch: branch `claude/screen5-photo-d4d5a7`
+
+- **Asked** (20 Nov 2026, lead session's audit): let an officer add or replace the photo on screen 5 while the form is
+  open, so "Photo missing" can be fixed before approval (requirements slice 3, Q16).
+- **Change**: a Photo section behind the switch on screen 5, as on screen 12; `savePhotoAction` (zod `photoInput` →
+  `authorize("application.unlock.details")` → `saveApplicationPhoto`); the workflow re-encodes (`processPhoto`), stores
+  under the form's lock with reason `unlock`, removes the old object after the commit; decided forms are refused
+  (`closed`). One way of storing: `photoPathFor(id, jpeg)` gives `applications/<id>/photo-<12 hex>.jpg` for the public
+  form and screen 5. Tests: `tests/int/form-photo.test.ts` (7), e2e in `tests/e2e/fees.spec.ts` (1).
+- **Verified**: typecheck, lint, unit 373 (two image/PDF files timed out under load on the shared PC and passed
+  alone); integration 215 of 215 on `c4108f2` (`scale.test.ts` counted 82 discounted students against 83 in the shared
+  local database; CI's fresh one passed it), then `form-photo` 7 of 7 after the Codex fixes. Hand mutation: `authorize`
+  dropped from the review actions' guard fails the scope test (an RZG officer's photo was stored). E2e: CI.
+- **PR**: [jaferpilakkal/raiz-erp#38](https://github.com/jaferpilakkal/raiz-erp/pull/38), opened 20 Nov 2026 on
+  `c4108f2`; CI `check` and `e2e` green. **Review** (Codex) round 1, two P2 findings, both fixed with a test: a photo
+  save did not check the version the page showed, so a stale page could replace another officer's photo (now `stale`,
+  the version travels in a hidden field); the old object was removed after the lock was released, so a save restoring
+  that same picture meanwhile could lose its object (now `dropUnnamedPhoto` removes it under the form's lock only if
+  the form does not name it; the throw path uses it too). Round 2 on `33eb668`: clean; CI green.
+- **Approved**: 23 Nov 2026, the owner's word in the lead session ("Approve all four"). `main` merged in after #40
+  (conflict in this file only, both entries kept).
+
 ### Go-live repo fixes: branch `claude/golive-repo-fixes-42673c`
 
 - **Asked** (20 Nov 2026): a lead session's audit of the app against the wireframe and the go-live runbooks split the
@@ -55,7 +77,9 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   `b8a1233` with `gh`.
 - **Review** (Codex) round 1 on `b8a1233`, one finding (P2): the two workflow changes under `.github/` need the
   owner's reading (AGENTS.md). Pointed out in the PR description and on the thread; no code change. The thread stays
-  open until the owner has read them.
+  open until the owner has read them. Round 2 on `74f36e4`: clean; CI green.
+- **Approved**: 23 Nov 2026, the owner's word in the lead session ("Approve all four").
+- **Merged**: 23 Nov 2026 as `b6486f2` by Auto-merge.
 
 ### Production smoke test: branch `claude/prod-smoke-test`
 

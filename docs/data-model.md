@@ -205,10 +205,11 @@ application:  submitted ─► needs_info ─► submitted        (info received
               submitted | needs_info ─► approved | rejected
 enrolment:    approved ─► enrolled (allocation only) | withdrawn
               enrolled ─► completed | withdrawn
+              enrolled ─► approved (a grade correction only, ADR-023)
 student:      active ─► withdrawn | alumni ;  withdrawn ─► active (rejoins)
 ```
-Rules: `approved` and `enrolled` are reached only through `approveApplication` and `allocateDivision`; the generic
-"Change status" action can never set them. Withdrawing an enrolment sets `student.status = withdrawn` in the same
+Rules: `approved` and `enrolled` are reached only through `approveApplication` (or, from `enrolled`, a grade
+correction: `correctApplication`) and `allocateDivision`; the generic "Change status" action can never set them. Withdrawing an enrolment sets `student.status = withdrawn` in the same
 transaction (one enrolment per year, so nothing else can keep the student active). Reason is mandatory for
 `rejected` and `withdrawn`.
 
@@ -291,6 +292,19 @@ transaction (one enrolment per year, so nothing else can keep the student active
     and version + 1, audited with reason `unlock`; `refreshDocuments(enrolment, "change")` gives both cards a new
     version. Over capacity warns, as in `allocateDivision`. `allocated_by` / `allocated_at` keep the first
     allocation. The roll is computed on read, so both divisions' rolls follow.
+- Corrections after approval (owner decision 23 Nov 2026, "Option A", ADR-023, `lib/workflows/correct.ts`):
+  `correctApplication` (screen 5's "Officer confirms" behind its switch, `correctAction`, `application.correct`
+  against the form's institution) takes grade, type and date of an approved form whose enrolment is Approved or
+  Enrolled; never the admission number, the institution or the year. Under the form's lock and at its `version`:
+  a grade or type change re-prices the frozen plan (`repriceInput`: the corrected grade and type's tuition and fee
+  types from the sheet; ✕ lines, selected fee types, one-off lines, discounts and the frozen transport line kept;
+  amounts set by hand on grade lines go back to the sheet) and is written by `freezePlan` only when the request
+  carries "checked" and the fingerprint of the plan the officer was shown; otherwise it answers `check_fees` with
+  the changed lines and yearly totals and writes nothing. Then the form's and the enrolment's grade, program, type
+  and date, and `refreshDocuments(enrolment, "change")` (one new letter version). A grade change of an Enrolled
+  student also clears `division_id`, `allocated_by`, `allocated_at` and sets status `approved` (the composite FK
+  forbids a division of another grade); the cards stay as printed until the next allocation writes their next
+  versions. Audited with reason `unlock`.
 - Fee structure edits never touch any `fee_plan` row (frozen plans are materialised; unfrozen plans recompute on read).
 - Sibling verification requires the sibling to be `active` and older (DOB earlier) at verification time; it stores the
   verified student id, who verified and when. The 10% discount row is inserted/removed with the verdict (M5:

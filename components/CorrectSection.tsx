@@ -8,6 +8,8 @@ import { cardTable } from "./Card";
 import { LockSection } from "./LockSection";
 
 const num = "text-right whitespace-nowrap";
+// the right column is narrow at lg: compact cells, and a table that still does not fit scrolls inside the card
+const table = `${cardTable} [&_td]:px-1.5 [&_th]:px-1.5`;
 const amount = (n: number | null) => (n === null ? "—" : aed(n));
 
 /**
@@ -54,55 +56,59 @@ export function CorrectSection({
 
 function FeeCheck({ p }: { p: CorrectPreview }) {
   return (
-    <div className="flex flex-col gap-3 rounded-lg border p-3 text-sm" data-testid="fee-check">
+    <div className="flex flex-col gap-3 border-t pt-3 text-sm" data-testid="fee-check">
       <p className="font-medium">The new fees</p>
       {p.lines.length > 0 ? (
-        <table className={cardTable}>
+        <div className="overflow-x-auto">
+          <table className={table}>
+            <thead>
+              <tr>
+                <th>Per year</th>
+                <th className="text-right">Now</th>
+                <th className="text-right">New</th>
+              </tr>
+            </thead>
+            <tbody>
+              {p.lines.map((l) => (
+                <tr key={l.key}>
+                  <td>
+                    {l.label}
+                    {l.byHand && (
+                      <span className="block text-xs text-muted-foreground">
+                        Set by hand; the sheet&apos;s figure now
+                      </span>
+                    )}
+                  </td>
+                  <td className={num}>{amount(l.before)}</td>
+                  <td className={num}>{amount(l.after)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ) : (
+        <p className="text-muted-foreground">No fee line changes.</p>
+      )}
+      <div className="overflow-x-auto">
+        <table className={table} data-testid="fee-check-totals">
           <thead>
             <tr>
-              <th>Particular, per year</th>
+              <th>Total</th>
               <th className="text-right">Now</th>
               <th className="text-right">New</th>
             </tr>
           </thead>
           <tbody>
-            {p.lines.map((l) => (
-              <tr key={l.key}>
-                <td>
-                  {l.label}
-                  {l.byHand && (
-                    <span className="block text-xs text-muted-foreground">
-                      Set by hand; the sheet&apos;s figure now
-                    </span>
-                  )}
-                </td>
-                <td className={num}>{amount(l.before)}</td>
-                <td className={num}>{amount(l.after)}</td>
+            {p.yearly.map((y) => (
+              <tr key={y.when} className={y.when === "Year" ? "font-semibold" : undefined}>
+                <td>{y.when}</td>
+                <td className={num}>{aed(y.before)}</td>
+                <td className={num}>{aed(y.after)}</td>
               </tr>
             ))}
           </tbody>
         </table>
-      ) : (
-        <p className="text-muted-foreground">No fee line changes.</p>
-      )}
-      <table className={cardTable} data-testid="fee-check-totals">
-        <thead>
-          <tr>
-            <th>Total</th>
-            <th className="text-right">Now</th>
-            <th className="text-right">New</th>
-          </tr>
-        </thead>
-        <tbody>
-          {p.yearly.map((y) => (
-            <tr key={y.when} className={y.when === "Year" ? "font-semibold" : undefined}>
-              <td>{y.when}</td>
-              <td className={num}>{aed(y.before)}</td>
-              <td className={num}>{aed(y.after)}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      </div>
       {p.division && (
         <p className="rounded-lg bg-status-parent-soft px-3 py-2 text-status-parent">
           {p.division} is a division of the old grade: the student goes back to Approved, no division yet, and is

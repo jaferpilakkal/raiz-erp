@@ -264,11 +264,16 @@ Decided by the owner (23 Nov 2026, after the audit):
 - Staff sign in by email only. Screen 1's label "Email / staff ID" reads "Email": no staff IDs exist in Phase 1.
 - A division can be renamed behind the division record's switch, and an enrolled student can move to another division
   of the same grade and year behind the student record's switch; the cards get a new version (screen 0: "Everything
-  stays changeable"; screen 9: a changed division regenerates the cards). Correcting grade, admission type or
-  admission date after approval waits until the owner says how the frozen fee plan follows.
+  stays changeable"; screen 9: a changed division regenerates the cards).
   Built (ADR-022): the rename on screen 8's division record; the move as a "Division" section on screen 12, shown to
   the coordinator and the super admin for an Enrolled student, listing that grade's divisions of the year. A full
   division warns, as allocation does; the letter prints no division, so only the cards get a new version.
+- "Option A" (23 Nov 2026): after approval an officer or the super admin corrects grade (same institution and year),
+  admission type and admission date behind "Officer confirms"' switch on screen 5; the admission number stays. A
+  grade or type correction re-prices the standard fees from the sheet, keeps the officer's discounts and one-off
+  lines, shows the old and new totals before saving and gives the letter a new version; a student with a division
+  goes back to "Approved, no division yet" and is allocated again (new card versions). A date correction only gives
+  the letter a new version. Built: ADR-023.
 
 ## 6. Questions and answers
 Every question below is answered (the owner, 18 and 19 Nov 2026); each answer sits under its question. None is open.

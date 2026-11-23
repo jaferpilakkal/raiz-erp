@@ -18,6 +18,54 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### Correct grade, admission type or date after approval (Option A): branch `claude/correct-after-approval-29f77a`
+
+- **Asked** (23 Nov 2026, by the lead session, building the owner's "Option A" of 23 Nov 2026): after approval,
+  "Officer confirms" on screen 5 opens behind its switch for grade, admission type and admission date (never the
+  admission number); a grade or type change re-prices the standard fees from the sheet, keeps the officer's discounts
+  and one-off lines, shows the old and new totals before saving and gives the letter a new version; an Enrolled
+  student whose grade changes goes back to "Approved, no division yet"; a date change only re-versions the letter.
+- **Plan**: a pure re-price (`repriceInput`) and preview (`repriceChanges`) beside the plan mapping, unit-tested on
+  the golden figures; one workflow under the form's lock reusing `freezePlan` and `refreshDocuments`; a permission of
+  its own in an ADR (ADR-023); `enrolled → approved` for the correction only; tests for every refusal; hand mutations
+  of `authorize`, the re-price and the division reset.
+- **Branch**: `claude/correct-after-approval-29f77a` from `main` at `301ecaa` (#43).
+- **Change**:
+  - `repriceInput` / `repriceChanges` (`lib/applications/fee-plan.ts`): the corrected grade and type's tuition and
+    fee types from the sheet; ✕ lines, selected fee types (at the sheet's figure), one-off lines, discounts and the
+    frozen transport line kept; an amount set by hand on a grade line goes back to the sheet's and is marked in the
+    preview; the preview lists each line whose yearly figure moves and the yearly totals, old and new.
+  - `correctApplication` (`lib/workflows/correct.ts`) and `correctAction` (`lib/actions/review.ts`, permission
+    `application.correct`, officers and super admin; `guarded` now passes a workflow's own result type through).
+    A grade or type change answers `check_fees` with the preview until the save carries "I have checked the new fees"
+    and the fingerprint of the fees shown (`feeFingerprint`). Then, in one `withActor` (reason `unlock`): the form,
+    the plan (`freezePlan`), the enrolment (and, for an Enrolled student's grade change, no division and status
+    Approved), `refreshDocuments(enrolment, "change")`. `gradeRun` is shared with the first confirmation.
+  - `ENROLMENT_MOVES` gains `enrolled → approved`; `statusChoices` filters it out. `unlockAction` section `correct`.
+  - Screen 5: after approval the record is a `CorrectSection` (house `LockSection` plus the fee check under the
+    fields: two tables and the tick); `ConfirmFields` shows the number without an input (`numberFixed`).
+  - No migration (the unlock section is text; the composite FK already ties a division to its grade).
+  - Tests: unit `fee-plan.test.ts` +5 (G1–6 new + sibling 5,850 in 1,755 · 2,340 · 1,755; G7 re-reg + sibling +
+    Staff child 5% + AED 100 5,255; kept choices; the preview; no change), `transitions.test.ts` and
+    `authz.test.ts` updated. Integration `tests/int/correct.test.ts` (6): a grade correction re-prices to GRADE-6's
+    figures and keeps the sibling discount and the one-off line, letter v2 prints GRADE-6; new → re-registration
+    sets registration 0; a date-only change writes no fee line and letter v2; an Enrolled student's type change keeps
+    the division, a grade change returns them to Approved with no division and screen 8's queue, the old grade's
+    division refuses them and the new one's allocation writes card v2 (v1 kept); refused with nothing written: a
+    coordinator (action and unlock), another institution's officer, another institution's grade, a stale version, an
+    admission number in the request, no tick, a tick without or with other fees, a rejected form, a withdrawn
+    enrolment. E2e `tests/e2e/correct.spec.ts`: an officer corrects an Enrolled GRADE-3 student to GRADE-7, sees the
+    lines and totals, ticks, saves; 375 px fits; the coordinator finds them in GRADE-7's queue.
+  - Hand mutations, each caught by a failing test, then restored: `application.correct` → `document.read` in the
+    action (the coordinator refusal fails); no `freezePlan` (both re-price tests fail); no division reset (the
+    Enrolled test fails).
+  - Docs: ADR-023, data-model §4 and §6, requirements §5 ("Option A"), UAT step 40 (steps after it renumbered, 49).
+- **Local before the PR**: lint, typecheck, unit 392 of 392, integration `correct.test.ts` 6 of 6, e2e
+  `correct.spec.ts` 1 of 1. Screen 5 checked in the built-in browser: at 1024 px the right column is 177 px and the
+  fee check's tables made the page wider than the window; now compact cells, a shorter header ("Per year") and a
+  scroll wrapper, and it fits at 1024 px and 375 px (the figures read 6,800 → 6,500 for GRADE-7 → GRADE-5, terms
+  2,040 · 2,720 · 2,040 → 1,950 · 2,600 · 1,950, the goldens).
+
 ### Rename a division, move a student to another division: branch `claude/division-rename-move-26480c`
 
 - **Asked** (23 Nov 2026, by the lead session, building the owner's decision of 23 Nov 2026 recorded in requirements

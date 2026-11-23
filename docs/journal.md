@@ -68,6 +68,11 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
     renamed at once to "7-A" and "7-a" could both pass: `lockDivisionNames` (advisory lock per institution, grade
     and year) in `createDivision` and a rename. No migration.
   - Tests (`tests/int/divisions.test.ts`, `whileHeld` takes a lock condition): division tests 24 of 24.
+- Round 2 on `05e9ace`: clean; CI `check` and `e2e` green. **Lead review**: the move (same institution, grade and
+  year; Enrolled only; version check; rows locked; cards refreshed), its permission (`enrolment.allocate`, as
+  allocation) and its unlock section; no migration, so production needs no `db-push`.
+- **Approved**: 23 Nov 2026, the owner's word in the lead session ("Approve #43"). This records commit (status and
+  this journal: #42's merge and the production apply) was added on the lead's side before the label.
 
 ### Audit follow-ups, records: branch `claude/records-audit-followups`
 
@@ -94,6 +99,9 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   changeable"); staff sign in by email only. Correcting grade, type or admission date after approval stays open
   (`docs/status.md` pending decision 3).
 - **Approved**: 23 Nov 2026, the owner's word in the lead session ("all for approved").
+- **Merged**: 23 Nov 2026 as `017a6e7` by Auto-merge.
+- **After merge**: the apply on the owner's word ("Apply them"): run 45160607066 on `1ae9ae5` applied the three
+  migrations; a dry run after it (run 45160905888) said "Remote database is up to date" (24 migrations).
 
 ### Drawn-but-missing UI pieces and a colour guard: branch `claude/ui-wireframe-gaps-98dbab`
 

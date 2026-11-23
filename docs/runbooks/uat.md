@@ -3,7 +3,7 @@
 The client's walk through the Admission Portal on production, before any real family's data enters it
 (`docs/runbooks/go-live.md`, B11). **Fictional data only**: invented names, `example.com` emails, `+971 50 000 0000`
 style numbers, no real Emirates ID. Each step says what to do and what must be seen; tick it or write what differed.
-At the end the data is wiped. 48 steps, about three hours with an officer and a coordinator.
+At the end the data is wiped. 49 steps, about three hours with an officer and a coordinator.
 
 **Who:** the client's super admin, one admission officer per institution, one academic coordinator, a "parent" on a
 phone. **Where:** the production address, the parent without a login.
@@ -114,31 +114,40 @@ phone. **Where:** the production address, the parent without a login.
       "Write the reason for the withdrawal". With a reason and an effective date. — Enrolment and student say
       Withdrawn; no new letter.
     - An Enrolled student: New status Completed, "Update status". — Enrolment Completed; the student stays Active.
+40. Grade correction after approval, officer: open an Enrolled GRADE-7 student's form (screen 4, its name), unlock
+    "Officer confirms", choose GRADE-8, Save. — Not saved yet: "Check the new fees below…" and a table of the lines
+    that move (the uniform, 350 on GRADE-7's sheet, 400 on GRADE-8's; a figure set by hand is marked) and the totals
+    On admission, Terms 1–3 and Year, now and new; it says the division is given up. The admission number is shown,
+    not offered. Tick "I have checked the new fees", Save. — "Saved. The student is back in Approved, no division
+    yet"; the Fees tab shows GRADE-8's figures, the Letter tab a new version printing GRADE-8 (the old one kept). As
+    the coordinator: screen 8, GRADE-8. — The student waits under "Approved, no division yet". If the school has a
+    GRADE-8 division, allocate them to it. — The ID and OT cards print GRADE-8 (new versions; the GRADE-7 ones kept).
+    Then, as the officer, correct the grade back to GRADE-7 the same way and allocate them to their division again.
 
 ## G. Carry-over (officer)
-40. A pupil already issued a letter before the system: screen 4 → "+ Manual entry" with the details; on screen 5
+41. A pupil already issued a letter before the system: screen 4 → "+ Manual entry" with the details; on screen 5
     confirm with the **issued** admission number and the **original** admission date; set the fees; approve. —
     Letter v1 prints that number and date. (Each carried-over pupil is entered once, for AY 2027–2028.)
 
 ## H. Access (super admin, officer, coordinator)
-41. **Needs SMTP.** Masters → Staff access → Invite staff: Email, Full name, Role, Send invite, for a fictional
+42. **Needs SMTP.** Masters → Staff access → Invite staff: Email, Full name, Role, Send invite, for a fictional
     officer of one institution. — The email arrives; they set a password and sign in; they see only their
     institution's forms.
-42. **Needs SMTP.** On the sign-in page, "Forgot password?" with that staff member's email. — A reset email arrives;
+43. **Needs SMTP.** On the sign-in page, "Forgot password?" with that staff member's email. — A reset email arrives;
     its link sets a new password; the old one no longer works.
-43. An officer of one institution cannot open the other's forms (search a known name). — Nothing is found.
-44. Staff access: click the officer's name, unlock, tick the other institution under "Institutions (a super admin
+44. An officer of one institution cannot open the other's forms (search a known name). — Nothing is found.
+45. Staff access: click the officer's name, unlock, tick the other institution under "Institutions (a super admin
     works in all)", Save. — After a reload the officer sees both institutions' forms. Untick it, Save. — After a
     reload the officer sees only their own again.
-45. Signed in as an officer: the sidebar shows Dashboard, Submissions, Students, no Masters or Fees. Add `/masters`
+46. Signed in as an officer: the sidebar shows Dashboard, Submissions, Students, no Masters or Fees. Add `/masters`
     after the address. — "This page could not be found."
-46. Signed in as the coordinator: the sidebar shows Dashboard, Divisions, Students. Add `/submissions`, then
+47. Signed in as the coordinator: the sidebar shows Dashboard, Divisions, Students. Add `/submissions`, then
     `/masters`, after the address. — "This page could not be found." both times; there is no Approve button anywhere.
 
 ## I. Reject and retention
-47. Reject a form with a reason. — Status Rejected; it leaves "This intake". (Rejected forms are purged with their
+48. Reject a form with a reason. — Status Rejected; it leaves "This intake". (Rejected forms are purged with their
     photo 12 months after rejection by the daily job; not visible in a UAT.)
 
 ## J. Finish
-48. Wipe the UAT data (go-live B11; the script of B9) and confirm screen 2 shows nothing; then sign the go-live
+49. Wipe the UAT data (go-live B11; the script of B9) and confirm screen 2 shows nothing; then sign the go-live
     checklist (`docs/runbooks/go-live.md`, B12) if every step passed.

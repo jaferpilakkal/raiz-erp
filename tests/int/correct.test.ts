@@ -1,0 +1,290 @@
+import "./setup";
+import { and, asc, eq, inArray, notInArray, sql } from "drizzle-orm";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import type { SessionUser } from "@/lib/auth";
+import { db } from "@/lib/db/client";
+import { divisionScreen } from "@/lib/db/divisions";
+import { discount, division, document, enrolment, feePlan, feePlanLine, grade, unlockEvent } from "@/lib/db/schema";
+import type { CardSnapshot } from "@/lib/documents/cards";
+import type { LetterSnapshot } from "@/lib/documents/letter";
+import { feesInput } from "@/lib/validators/fees";
+import { approveApplication } from "@/lib/workflows/approve";
+import type { CorrectPreview } from "@/lib/workflows/correct";
+import { allocateDivision } from "@/lib/workflows/divisions";
+import { saveFees, saveOfficerDiscount } from "@/lib/workflows/fees";
+import { rejectApplication, setSiblingVerdict } from "@/lib/workflows/review";
+import { changeStatus } from "@/lib/workflows/students";
+import { code, fixtures, gradeId, OFFICER, OMAR, RLC, row, RZG, view, YEAR } from "./forms";
+
+// Owner decision, 23 Nov 2026 ("Option A", ADR-023): grade, admission type and date corrected after approval behind
+// "Officer confirms"' switch on screen 5. The real server actions, with only the session and Next's cache stubbed.
+const session = vi.hoisted(() => ({ user: null as unknown }));
+vi.mock("@/lib/auth", () => ({ requireUser: async () => session.user }));
+vi.mock("next/cache", () => ({ revalidatePath: () => undefined }));
+const { correctAction } = await import("@/lib/actions/review");
+const { unlockAction } = await import("@/lib/actions/unlock");
+
+const TAG = `correct-${Date.now()}`;
+const COORD = "cccccccc-cccc-4ccc-8ccc-cccccccccccc"; // Raiz Learning Centre coordinator
+const as = (id: string, role: SessionUser["role"], ...institutionIds: string[]) => {
+  session.user = { id, role, isActive: true, institutionIds, fullName: "Test", email: null } satisfies SessionUser;
+};
+const officer = () => as(OFFICER, "admission_officer", RLC);
+const fd = (o: Record<string, string | number>) => {
+  const f = new FormData();
+  for (const [k, v] of Object.entries(o)) f.set(k, String(v));
+  return f;
+};
+
+const f = fixtures(TAG);
+const divisions: string[] = [];
+let earlierUnlocks: string[] = [];
+let G6: string, G7: string, G8: string, KG1: string;
+beforeAll(async () => {
+  [G6, G7, G8, KG1] = await Promise.all(["GRADE-6", "GRADE-7", "GRADE-8", "KG-1"].map(gradeId));
+  earlierUnlocks = (await db().select({ id: unlockEvent.id }).from(unlockEvent)).map((e) => e.id);
+});
+afterAll(async () => {
+  // unlock events are append-only (a trigger refuses deletes); this file's own fictional ones go, with triggers off
+  await db().transaction(async (tx) => {
+    await tx.execute(sql`set local session_replication_role = replica`);
+    await tx.delete(unlockEvent).where(notInArray(unlockEvent.id, earlierUnlocks));
+  });
+  await f.cleanup();
+  if (divisions.length) await db().delete(division).where(inArray(division.id, divisions));
+});
+
+async function newDivision(g: string) {
+  const [{ programId }] = await db().select({ programId: grade.programId }).from(grade).where(eq(grade.id, g));
+  const [d] = await db()
+    .insert(division)
+    .values({
+      institutionId: RLC,
+      academicYearId: YEAR,
+      programId,
+      gradeId: g,
+      name: `${TAG}-${divisions.length}`,
+      capacity: 25,
+    })
+    .returning();
+  divisions.push(d.id);
+  return d;
+}
+
+/** A GRADE-7 Raiz Learning Centre new admission, confirmed, `prep`ared on screens 5 and 6, then approved. */
+async function approved(prep?: (id: string) => Promise<void>) {
+  const id = await f.submit();
+  await f.confirm(id);
+  await prep?.(id);
+  const r = await approveApplication(OFFICER, id);
+  if (!r.ok) throw new Error(r.error.message);
+  return id;
+}
+const enrolmentOf = async (id: string) =>
+  (await db().select().from(enrolment).where(eq(enrolment.applicationId, id)))[0];
+const versions = async (enrolmentId: string, kind: "admission_letter" | "id_card") =>
+  db()
+    .select()
+    .from(document)
+    .where(and(eq(document.enrolmentId, enrolmentId), eq(document.kind, kind)))
+    .orderBy(asc(document.version));
+const printed = (d: { snapshot: unknown }, label: string) =>
+  (d.snapshot as LetterSnapshot).sections.flatMap((s) => s.rows).find((r) => r.label === label)?.value;
+const fees = async (id: string) => (await view(id)).result!;
+const line = async (id: string, label: string) => (await fees(id)).lines.find((l) => l.label === label);
+
+/** Screen 5's form after approval: the record as it stands, with `over` typed in. */
+const form = async (id: string, over: Record<string, string> = {}) => {
+  const a = await row(id);
+  return {
+    version: a.version,
+    gradeId: a.gradeId,
+    admissionType: a.admissionType,
+    admissionDate: a.admissionDate!,
+    ...over,
+  };
+};
+/** Save, read the new fees it answers with, tick "I have checked the new fees" and save again. */
+async function correct(id: string, over: Record<string, string>) {
+  officer();
+  const first = await correctAction(id, fd(await form(id, over)));
+  expect(code(first)).toBe("check_fees");
+  const preview = (first as { error: { preview: CorrectPreview } }).error.preview;
+  const second = await correctAction(id, fd({ ...(await form(id, over)), checked: "on", fees: preview.fees }));
+  return { preview, second };
+}
+
+/** Everything a refused correction must leave as it was. */
+async function state(id: string) {
+  const e = await enrolmentOf(id);
+  const a = await row(id);
+  const [p] = await db().select().from(feePlan).where(eq(feePlan.id, e.feePlanId));
+  const lines = await db().select().from(feePlanLine).where(eq(feePlanLine.feePlanId, e.feePlanId));
+  const docs = await db().select({ id: document.id }).from(document).where(eq(document.enrolmentId, e.id));
+  return { a, e, p, lines: lines.map((l) => l.amount).sort(), docs: docs.length };
+}
+
+describe("a grade corrected after approval (Option A)", () => {
+  it("re-prices to the sheet's figures for the new grade, keeps the discounts and one-off lines; letter v2", async () => {
+    const id = await approved(async (id) => {
+      expect(code(await setSiblingVerdict(OFFICER, id, { verdict: "verified", siblingAdmissionNo: OMAR }))).toBe("ok");
+      const v = await view(id);
+      const shown = Object.fromEntries(v.lines.map((l) => [l.key, String(l.amount)]));
+      const version = String(v.plan?.version ?? 0);
+      // tuition set by hand, and a one-off line
+      const amount = { ...shown, tuition: "6000" };
+      expect(code(await saveFees(OFFICER, id, feesInput.parse({ version, amount, shown })))).toBe("ok");
+      const after = String((await view(id)).plan!.version);
+      const add = { version: after, addType: "one_off", addLabel: "School trip", addAmount: "150" };
+      expect(code(await saveFees(OFFICER, id, feesInput.parse(add)))).toBe("ok");
+    });
+    const e = await enrolmentOf(id);
+    const before = await state(id);
+    const oldYear = (await fees(id)).totals.year;
+
+    const { preview, second } = await correct(id, { gradeId: G6 });
+    // the preview: the sheet's tuition replaces the one set by hand; the totals before and after
+    expect(preview.lines.find((l) => l.key === "tuition")).toMatchObject({ before: 5400, after: 5850, byHand: true });
+    expect(preview.yearly.at(-1)).toMatchObject({ when: "Year", before: oldYear });
+    expect(preview.division).toBeNull();
+    expect(second).toEqual({ ok: true });
+
+    // G1–6 new + sibling (data-model §7): 5,850 in 1,755 · 2,340 · 1,755
+    const plan = await fees(id);
+    expect(plan.tuition).toMatchObject({ annual: 6500, net: 5850, terms: [1755, 2340, 1755] });
+    expect((await line(id, "Books & activity fee"))?.amount).toBe(550);
+    expect((await line(id, "Registration fee"))?.amount).toBe(200);
+    expect((await line(id, "School trip"))?.amount).toBe(150);
+    const kept = await db().select().from(discount).where(eq(discount.feePlanId, e.feePlanId));
+    expect(kept.map((d) => d.kind)).toEqual(["sibling"]);
+    expect(preview.yearly.at(-1)!.after).toBe(plan.totals.year);
+
+    const [g6] = await db().select().from(grade).where(eq(grade.id, G6));
+    expect(await row(id)).toMatchObject({ gradeId: G6, programId: g6.programId });
+    expect(await enrolmentOf(id)).toMatchObject({ gradeId: G6, programId: g6.programId, status: "approved" });
+    const [p] = await db().select().from(feePlan).where(eq(feePlan.id, e.feePlanId));
+    expect(p).toMatchObject({ gradeId: G6, version: before.p.version + 1 });
+    const letters = await versions(e.id, "admission_letter");
+    expect(letters.map((d) => [d.version, d.reason])).toEqual([
+      [1, "approval"],
+      [2, "change"],
+    ]);
+    expect(printed(letters[1], "Admitted class")).toBe("GRADE-6");
+  });
+
+  it("new admission → re-registration waives registration: G7 re-reg + sibling + Staff child 5% + AED 100 is 5,255", async () => {
+    const id = await approved(async (id) => {
+      expect(code(await setSiblingVerdict(OFFICER, id, { verdict: "verified", siblingAdmissionNo: OMAR }))).toBe("ok");
+      const version = (await view(id)).plan?.version ?? 0;
+      const staff = { version, name: "Staff child", percent: 5, flat: 100 };
+      expect(code(await saveOfficerDiscount(OFFICER, id, staff))).toBe("ok");
+    });
+    const { preview, second } = await correct(id, { admissionType: "re_registration" });
+    expect(preview.lines.find((l) => l.key !== "tuition")).toMatchObject({ label: "Registration fee", after: 0 });
+    expect(second).toEqual({ ok: true });
+    expect(await line(id, "Registration fee")).toMatchObject({ amount: 0, standardAmount: 0 });
+    expect((await fees(id)).tuition).toMatchObject({ annual: 6300, net: 5255, terms: [1577, 2102, 1576] });
+    const e = await enrolmentOf(id);
+    expect(e.admissionType).toBe("re_registration");
+    expect((await db().select().from(discount).where(eq(discount.feePlanId, e.feePlanId))).length).toBe(2);
+    expect((await versions(e.id, "admission_letter")).map((d) => d.version)).toEqual([1, 2]);
+  });
+
+  it("the admission date alone changes no fee line and needs no tick; the letter gets one new version", async () => {
+    const id = await approved();
+    const before = await state(id);
+    officer();
+    expect(await correctAction(id, fd(await form(id, { admissionDate: "2026-12-01" })))).toEqual({ ok: true });
+    const after = await state(id);
+    expect(after.p.version).toBe(before.p.version);
+    expect(after.lines).toEqual(before.lines);
+    expect(after.a.admissionDate).toBe("2026-12-01");
+    expect(after.e.admissionDate).toBe("2026-12-01");
+    const letters = await versions(before.e.id, "admission_letter");
+    expect(letters.map((d) => d.version)).toEqual([1, 2]);
+    expect(printed(letters[1], "Date of admission")).toBe("01-12-2026");
+    // saving the same record again changes nothing
+    expect(await correctAction(id, fd(await form(id)))).toEqual({ ok: true });
+    expect((await versions(before.e.id, "admission_letter")).length).toBe(2);
+  });
+
+  it("an Enrolled student's grade correction gives up the division; re-allocation gives new card versions", async () => {
+    const d7 = await newDivision(G7);
+    const d8 = await newDivision(G8);
+    const id = await approved();
+    const e = await enrolmentOf(id);
+    expect(code(await allocateDivision(COORD, { divisionId: d7.id, enrolment: [e.id] }))).toBe("ok");
+    const coord = { id: COORD, role: "academic_coordinator" as const, isActive: true, institutionIds: [RLC] };
+
+    // a type-only correction keeps the division
+    expect(code((await correct(id, { admissionType: "re_registration" })).second)).toBe("ok");
+    expect(await enrolmentOf(id)).toMatchObject({ status: "enrolled", divisionId: d7.id });
+
+    const { preview, second } = await correct(id, { gradeId: G8 });
+    expect(preview.division).toBe(d7.name);
+    expect(second).toMatchObject({ ok: true, message: expect.stringContaining("no division yet") });
+    expect(await enrolmentOf(id)).toMatchObject({
+      status: "approved",
+      divisionId: null,
+      allocatedAt: null,
+      gradeId: G8,
+    });
+    expect((await versions(e.id, "id_card")).map((v) => v.version)).toEqual([1]); // kept as printed
+    const queue = (await divisionScreen(coord, { institutionId: RLC, gradeId: G8 })).queue.map((q) => q.id);
+    expect(queue).toContain(e.id);
+
+    // the old grade's division refuses them; the new grade's takes them, with the cards' next versions
+    expect(code(await allocateDivision(COORD, { divisionId: d7.id, enrolment: [e.id] }))).toBe("wrong_grade");
+    expect(code(await allocateDivision(COORD, { divisionId: d8.id, enrolment: [e.id] }))).toBe("ok");
+    const cards = await versions(e.id, "id_card");
+    expect(cards.map((v) => v.version)).toEqual([1, 2]);
+    const row8 = (c: (typeof cards)[number]) =>
+      (c.snapshot as CardSnapshot).rows.find((r) => r.label === "Grade · division")?.value;
+    expect(row8(cards[0])).toBe(`GRADE-7 · ${d7.name}`);
+    expect(row8(cards[1])).toBe(`GRADE-8 · ${d8.name}`);
+  });
+});
+
+describe("refused, writing nothing", () => {
+  it("a coordinator, another institution's officer, another institution's grade, a stale version, the number", async () => {
+    const id = await approved();
+    const before = await state(id);
+    const g6 = await form(id, { gradeId: G6 });
+
+    as(COORD, "academic_coordinator", RLC);
+    expect(code(await correctAction(id, fd(g6)))).toBe("not_found");
+    expect(code(await unlockAction("application", "correct", id))).toBe("not_found");
+    as(OFFICER, "admission_officer", RZG);
+    expect(code(await correctAction(id, fd(g6)))).toBe("not_found");
+    officer();
+    expect(code(await correctAction(id, fd(await form(id, { gradeId: KG1 }))))).toBe("invalid");
+    expect(code(await correctAction(id, fd({ ...g6, version: before.a.version - 1 })))).toBe("stale");
+    expect(code(await correctAction(id, fd({ ...(await form(id)), admissionNo: "RLC-0001" })))).toBe("invalid");
+    // without the tick, or ticked without the fees shown, or ticked for other fees
+    expect(code(await correctAction(id, fd(g6)))).toBe("check_fees");
+    expect(code(await correctAction(id, fd({ ...g6, checked: "on" })))).toBe("check_fees");
+    expect(code(await correctAction(id, fd({ ...g6, checked: "on", fees: "[]" })))).toBe("check_fees");
+    expect(await state(id)).toEqual(before);
+
+    // the officer's own switch is recorded as the section "correct"
+    expect(await unlockAction("application", "correct", id)).toEqual({ ok: true });
+  });
+
+  it("a rejected form and a withdrawn enrolment stay closed", async () => {
+    const rejected = await f.submit();
+    await f.confirm(rejected);
+    expect(code(await rejectApplication(OFFICER, rejected, { reason: "Fictional reason" }))).toBe("ok");
+    officer();
+    const r0 = await row(rejected);
+    expect(code(await correctAction(rejected, fd(await form(rejected, { gradeId: G6 }))))).toBe("closed");
+    expect(await row(rejected)).toEqual(r0);
+
+    const id = await approved();
+    const e = await enrolmentOf(id);
+    const withdraw = { id: e.id, version: e.version, status: "withdrawn" as const, effectiveDate: "2026-12-01" };
+    expect(code(await changeStatus(OFFICER, { ...withdraw, reason: "Fictional move" }))).toBe("ok");
+    const before = await state(id);
+    expect(code(await correctAction(id, fd(await form(id, { admissionDate: "2026-12-02" }))))).toBe("closed");
+    expect(await state(id)).toEqual(before);
+  });
+});

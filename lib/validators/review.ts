@@ -17,6 +17,22 @@ export const confirmInput = z.strictObject({
 });
 export type ConfirmInput = z.output<typeof confirmInput>;
 
+/**
+ * The same record after approval (ADR-023): grade, type and date; the admission number is for life, so it is not here.
+ * A grade or type change saves only with "I have checked the new fees" ticked and `fees`, the plan the officer was shown.
+ */
+export const correctInput = z
+  .strictObject({
+    version,
+    gradeId: z.uuid("Choose a grade"),
+    admissionType: z.enum(["new", "re_registration"], { error: "Choose the admission type" }),
+    admissionDate: day,
+    checked: z.literal("on").optional(),
+    fees: z.string().min(1).max(8000).optional(),
+  })
+  .transform(({ checked, fees, ...d }) => ({ ...d, seen: checked === "on" && fees ? fees : null }));
+export type CorrectInput = z.output<typeof correctInput>;
+
 /** The form's photo behind the switch (screen 5): a chosen file; processPhoto checks its bytes after authorize. */
 export const photoInput = z.strictObject({
   version,

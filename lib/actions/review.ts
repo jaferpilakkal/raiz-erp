@@ -10,6 +10,7 @@ import { approveInput, bulkApproveInput, discountInput, feesInput } from "@/lib/
 import { formToObject } from "@/lib/validators/masters";
 import {
   confirmInput,
+  correctInput,
   noInput,
   noteInput,
   photoInput,
@@ -29,6 +30,7 @@ import {
   setSiblingVerdict,
 } from "@/lib/workflows/review";
 import { approveApplication, approveMany } from "@/lib/workflows/approve";
+import { correctApplication } from "@/lib/workflows/correct";
 import { saveFees, saveOfficerDiscount } from "@/lib/workflows/fees";
 import type { ActionResult } from "./auth";
 
@@ -46,13 +48,13 @@ function invalid(error: z.ZodError): ActionResult {
 }
 
 /** validate → authorize against the form's own institution → one workflow → typed result (ADR-003). */
-async function guarded<S extends z.ZodType>(
+async function guarded<S extends z.ZodType, R extends ActionResult = ActionResult>(
   action: Action,
   id: unknown,
   schema: S,
   input: unknown,
-  workflow: (actorId: string, id: string, data: z.output<S>) => Promise<ActionResult>,
-): Promise<ActionResult> {
+  workflow: (actorId: string, id: string, data: z.output<S>) => Promise<R>,
+): Promise<R | ActionResult> {
   const formId = z.uuid().safeParse(id);
   if (!formId.success) return NOT_FOUND;
   const parsed = schema.safeParse(input);
@@ -87,6 +89,16 @@ export async function saveConfirmAction(id: string, form: FormData) {
   return guarded("application.review", id, confirmInput, formToObject(form), (a, i, d) =>
     confirmApplication(a, i, d, "unlock"),
   );
+}
+
+/**
+ * The same record after approval (ADR-023): grade, type and date. A grade or type change answers first with the new
+ * fees to check (error "check_fees" with a preview); a grade change may send the student back to screen 8's queue.
+ */
+export async function correctAction(id: string, form: FormData) {
+  const result = await guarded("application.correct", id, correctInput, formToObject(form), correctApplication);
+  if (result.ok) for (const p of ["/divisions", "/students"]) revalidatePath(p);
+  return result;
 }
 
 /** One of the four locked sections of the form (student, father, mother, previous school · medical · residence). */

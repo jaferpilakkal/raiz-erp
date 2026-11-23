@@ -1,0 +1,125 @@
+"use client";
+
+import { useState, type ComponentProps } from "react";
+import type { ActionResult } from "@/lib/actions/auth";
+import { formatAed as aed } from "@/lib/format";
+import type { CorrectPreview, CorrectResult } from "@/lib/workflows/correct";
+import { cardTable } from "./Card";
+import { LockSection } from "./LockSection";
+
+const num = "text-right whitespace-nowrap";
+// the right column is narrow at lg: compact cells, and a table that still does not fit scrolls inside the card
+const table = `${cardTable} [&_td]:px-1.5 [&_th]:px-1.5`;
+const amount = (n: number | null) => (n === null ? "—" : aed(n));
+
+/**
+ * "Officer confirms" after approval (ADR-023): the record behind its switch. A grade or type change answers with the
+ * new fees, shown here under the fields with the "I have checked the new fees" tick; saving again commits them.
+ */
+export function CorrectSection({
+  onSave,
+  onUnlock,
+  fields,
+  ...rest
+}: Omit<ComponentProps<typeof LockSection>, "onSave"> & {
+  onSave: (data: FormData) => Promise<ActionResult | CorrectResult>;
+}) {
+  const [preview, setPreview] = useState<CorrectPreview | null>(null);
+  return (
+    <LockSection
+      {...rest}
+      onUnlock={() => {
+        setPreview(null);
+        return onUnlock();
+      }}
+      onSave={async (data) => {
+        const result = await onSave(data);
+        setPreview(!result.ok && "preview" in result.error ? (result.error.preview ?? null) : null);
+        return result;
+      }}
+      fields={
+        <div
+          className="flex flex-col gap-4"
+          // another grade or type makes other fees: the shown ones no longer apply
+          onChange={(e) => {
+            const name = (e.target as HTMLInputElement).name;
+            if (name === "gradeId" || name === "admissionType") setPreview(null);
+          }}
+        >
+          {fields}
+          {/* keyed by the fees shown: other fees are a new check, so a tick given for the old ones goes (Codex, #44) */}
+          {preview && <FeeCheck key={preview.fees} p={preview} />}
+        </div>
+      }
+    />
+  );
+}
+
+function FeeCheck({ p }: { p: CorrectPreview }) {
+  return (
+    <div className="flex flex-col gap-3 border-t pt-3 text-sm" data-testid="fee-check">
+      <p className="font-medium">The new fees</p>
+      {p.lines.length > 0 ? (
+        <div className="overflow-x-auto">
+          <table className={table}>
+            <thead>
+              <tr>
+                <th>Per year</th>
+                <th className="text-right">Now</th>
+                <th className="text-right">New</th>
+              </tr>
+            </thead>
+            <tbody>
+              {p.lines.map((l) => (
+                <tr key={l.key}>
+                  <td>
+                    {l.label}
+                    {l.byHand && (
+                      <span className="block text-xs text-muted-foreground">
+                        Set by hand; the sheet&apos;s figure now
+                      </span>
+                    )}
+                  </td>
+                  <td className={num}>{amount(l.before)}</td>
+                  <td className={num}>{amount(l.after)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ) : (
+        <p className="text-muted-foreground">No fee line changes.</p>
+      )}
+      <div className="overflow-x-auto">
+        <table className={table} data-testid="fee-check-totals">
+          <thead>
+            <tr>
+              <th>Total</th>
+              <th className="text-right">Now</th>
+              <th className="text-right">New</th>
+            </tr>
+          </thead>
+          <tbody>
+            {p.yearly.map((y) => (
+              <tr key={y.when} className={y.when === "Year" ? "font-semibold" : undefined}>
+                <td>{y.when}</td>
+                <td className={num}>{aed(y.before)}</td>
+                <td className={num}>{aed(y.after)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      {p.division && (
+        <p className="rounded-lg bg-status-parent-soft px-3 py-2 text-status-parent">
+          {p.division} is a division of the old grade: the student goes back to Approved, no division yet, and is
+          allocated again. The ID and OT cards printed so far are kept as old versions.
+        </p>
+      )}
+      <input type="hidden" name="fees" value={p.fees} />
+      <label className="flex min-h-10 items-center gap-2.5 font-medium">
+        <input type="checkbox" name="checked" />I have checked the new fees
+      </label>
+    </div>
+  );
+}

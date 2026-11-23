@@ -12,6 +12,7 @@ export const ACTIONS = [
   "application.review",
   "application.approve",
   "application.unlock.details",
+  "application.correct",
   "feePlan.unlock",
   "discount.unlock",
   "division.manage",
@@ -32,6 +33,7 @@ const officer: Action[] = [
   "application.review",
   "application.approve",
   "application.unlock.details",
+  "application.correct", // grade, type or date after approval: re-prices the plan, may undo an allocation (ADR-023)
   "feePlan.unlock",
   "discount.unlock",
   "enrolment.changeStatus", // assumption: officers own status changes (requirements §5)

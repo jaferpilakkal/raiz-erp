@@ -585,3 +585,56 @@ Correcting grade, admission type or admission date after approval is not part of
 where a student sits); a move as a button on screen 8 (the owner placed it behind the student record's switch);
 refreshing the letter on a rename (it prints no division: a version identical to the last would be noise, and the hash
 rule already prevents it).
+
+## ADR-023 — Grade, admission type and date are corrected after approval behind "Officer confirms"; a grade change re-prices and may undo the allocation
+**Status:** Proposed (the owner approves it by approving the PR) · **Date:** 23 Nov 2026 (the owner's decision of 23
+Nov 2026, "Option A", requirements §5; the implementation is the lead's call)
+
+**Context.** "Officer confirms" on screen 5 (grade, admission type, admission number, admission date) closed once a
+form was decided, so a wrong grade, type or date could not be corrected after approval. The plan is frozen at
+approval (ADR-017) and a division belongs to one grade (`enrolment_division_fk`, data-model §5.4). The owner chose
+Option A: a grade or type correction re-prices the standard fees from the sheet, keeps the officer's discounts and
+one-off lines, shows the old and new totals before saving and gives the letter a new version; a student with a
+division goes back to "Approved, no division yet" and is allocated again; a date correction only gives the letter a
+new version.
+
+**Decision.**
+- **Where.** After approval the "Officer confirms" record opens behind its switch while the enrolment is Approved or
+  Enrolled. It takes grade, type and date; the admission number is shown, not sent (a number is for life; the strict
+  schema refuses one). Grades are the active grades of the programs the form's institution runs (`gradeRun`, shared
+  with the first confirmation); the institution and the academic year never change. A rejected form, and a Completed
+  or Withdrawn enrolment, stay closed.
+- **Who.** A new action `application.correct` (officers and the super admin, institution-scoped; never coordinators).
+  Neither existing action fits alone: `application.review` guards the open form's officer fields, `feePlan.unlock`
+  only the fee lines, and a correction rewrites both, the enrolment and possibly its division. The switch is section
+  `correct` of record `application` in `unlockAction`, mapped to the same action as its Save (`correctAction`).
+- **Re-price** (`repriceInput`, pure, `lib/applications/fee-plan.ts`): the tuition and fee types of the corrected
+  grade and type from the sheet (`loadFeeStructure` for the form's institution and year; registration is 0 for a
+  re-registration and tuition takes the re-registration rate, as at approval). Kept: the officer's choices of *which*
+  lines apply (✕ lines stay removed, selected fee types stay taken), the one-off lines, the discounts (the sibling row
+  stays as `syncSiblingDiscount` left it: the verdict does not change) and the transport line as frozen (it is priced
+  by area, not grade, so a hand-set transport amount stays). An amount set by hand on a tuition or fee-type line is
+  replaced by the sheet's figure for the new grade. The plan is written by `freezePlan` (every line again, plan
+  `grade_id`, `admission_type`, `version` + 1; `frozen_at` becomes the correction's time).
+- **Check before saving.** A grade or type change answers first with error `check_fees` and a preview
+  (`repriceChanges`: each line whose yearly figure moves, a hand-set figure marked, and the yearly totals On
+  admission · Terms 1–3 · Year, old and new; and the division given up, if any). It saves only with "I have checked
+  the new fees" ticked and `fees`, the fingerprint of the plan shown (`feeFingerprint`, as Approve uses, ADR-017): a
+  plan or masters change in between answers with a fresh preview. A date-only change needs no tick.
+- **One transaction** (`correctApplication`, `lib/workflows/correct.ts`, `withActor` reason `unlock`): the form's row
+  lock, the form's `version` (a stale page is refused), the enrolment row locked; the form's grade, program, type and
+  date; the plan (when re-priced); the enrolment's grade, program, type and date; `refreshDocuments(enrolment,
+  "change")`, so the letter gets one new version and old ones are kept.
+- **Division.** A grade change of an Enrolled student clears the division and `allocated_by` / `allocated_at` and
+  moves the enrolment back to Approved (`enrolled → approved` added to `ENROLMENT_MOVES` for this correction only;
+  `statusChoices` never offers it and the Change status schema accepts only Completed and Withdrawn). The student
+  waits in screen 8's "Approved, no division yet" under the new grade. The cards printed so far stay as old versions
+  (`cardFacts` is null without a division, so no card is written); the next allocation writes their next versions
+  (reason `change`, as `refreshDocuments` does once a card exists). A type-only or date-only change keeps the division.
+
+**Alternatives.** Reusing `application.review` (it would let anyone who reviews forms re-price a frozen plan) or
+`feePlan.unlock` (a fee permission deciding a grade and a division); keeping hand-set amounts on grade lines (they were
+set against the old grade's figures); re-reading transport from the masters (the grade does not price it, and a
+masters change since approval would move it silently); a new status choice "back to Approved" on screen 12 (the owner
+tied it to the grade correction only); a separate confirm page for the preview (the second save with a tick is the
+smallest flow that shows the figures first).

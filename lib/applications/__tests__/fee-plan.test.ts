@@ -5,6 +5,8 @@ import {
   feeFingerprint,
   feeInput,
   freezeRows,
+  repriceChanges,
+  repriceInput,
   rowTarget,
   withRemoved,
   type PlanRow,
@@ -224,5 +226,70 @@ describe("what Approve compares with the page (feeFingerprint)", () => {
     expect(moved.totals.year).toBe(shown.totals.year);
     expect(feeFingerprint(priced(lcGrade7))).toBe(feeFingerprint(shown));
     expect(feeFingerprint(moved)).not.toBe(feeFingerprint(shown));
+  });
+});
+
+describe("a grade or type corrected after approval (repriceInput, ADR-023)", () => {
+  // GRADE-6 on the sheet: tuition 6,500 / 6,000, books 550, uniform 350 (robotics is the made-up selected fee type)
+  const lcGrade6 = {
+    tuition: { annualNew: 6500, annualRereg: 6000 },
+    feeTypes: lcGrade7.feeTypes.map((t) => ({ ...t, amount: { books: 550, uniform: 350 }[t.key] ?? t.amount })),
+  };
+  // GRADE-7 new, frozen at approval: tuition set by hand to 6,000, uniform ✕, robotics taken at 60 by hand, a one-off
+  // trip, Baniyas set by hand to 300, sibling verified
+  const frozen: PlanRow[] = freezeRows(
+    withRemoved({
+      structure: lcGrade7,
+      admissionType: "new",
+      transport: baniyas,
+      diff: {
+        overrides: { tuition: 6000, robotics: 60, transport: 300 },
+        removed: ["uniform"],
+        added: [{ key: "trip", label: "School trip", basis: "one_time", amount: 150 }],
+      },
+      discounts: [sibling],
+    }),
+  ).map((r, i) => ({ ...r, id: r.kind === "adhoc" ? "trip" : `r${i}` }));
+  const before = computeFeePlan(
+    feeInput({ frozen: true, admissionType: "new", rows: frozen, discounts: [sibling] }, null),
+  );
+  const after = computeFeePlan(repriceInput(frozen, [sibling], lcGrade6, "new"));
+  const line = (key: string) => after.lines.find((l) => l.key === key);
+
+  it("prices the corrected grade from the sheet: G1–6 new + sibling is 5,850 in 1,755 · 2,340 · 1,755", () => {
+    expect(after.tuition).toMatchObject({ annual: 6500, net: 5850, terms: [1755, 2340, 1755] });
+    expect(line("tuition")).toMatchObject({ amount: 6500, overridden: false });
+    expect(line("books")?.amount).toBe(550);
+    expect(line("registration")?.amount).toBe(200);
+  });
+
+  it("keeps the officer's choices: ✕ lines, selected fee types (at the sheet's figure), one-off lines, transport", () => {
+    expect(line("uniform")).toBeUndefined();
+    expect(line("robotics")).toMatchObject({ amount: 50, standardAmount: 50 });
+    expect(line("trip")).toMatchObject({ amount: 150, kind: "adhoc" });
+    expect(line("transport")).toMatchObject({ amount: 300, standardAmount: 330, overridden: true });
+    expect(after.tuition.totalPercent).toBe(10);
+  });
+
+  it("re-registration waives registration: G7 re-reg + sibling + Staff child 5% + AED 100 is 5,255", () => {
+    const rereg = computeFeePlan(repriceInput(frozen, [sibling, staff], lcGrade7, "re_registration"));
+    expect(rereg.lines.find((l) => l.key === "registration")).toMatchObject({ amount: 0, standardAmount: 0 });
+    expect(rereg.tuition).toMatchObject({ annual: 6300, net: 5255, terms: [1577, 2102, 1576] });
+  });
+
+  it("the preview lists the lines that move, a figure set by hand marked, and every yearly total", () => {
+    const { lines, yearly } = repriceChanges(before, after);
+    expect(lines).toEqual([
+      { key: "books", label: "Books & activity fee", before: 600, after: 550, byHand: false },
+      { key: "robotics", label: "Robotics club fee", before: 600, after: 500, byHand: true },
+      { key: "tuition", label: "Tuition fee", before: 5400, after: 5850, byHand: true },
+    ]);
+    expect(yearly.map((y) => y.when)).toEqual(["On admission", "Term 1", "Term 2", "Term 3", "Year"]);
+    expect(yearly.at(-1)).toEqual({ when: "Year", before: before.totals.year, after: after.totals.year });
+    expect(after.totals.year).toBe(200 + 550 + 150 + (50 + 300) * 10 + 5850);
+  });
+
+  it("nothing moves when the grade's figures are the same", () => {
+    expect(repriceChanges(before, before).lines).toEqual([]);
   });
 });

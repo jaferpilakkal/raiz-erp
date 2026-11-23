@@ -19,7 +19,13 @@ const ALLOWED = {
     "needs_info>approved",
     "needs_info>rejected",
   ],
-  enrolment: ["approved>enrolled", "approved>withdrawn", "enrolled>completed", "enrolled>withdrawn"],
+  enrolment: [
+    "approved>enrolled",
+    "approved>withdrawn",
+    "enrolled>approved", // a grade correction only (ADR-023), never a status choice
+    "enrolled>completed",
+    "enrolled>withdrawn",
+  ],
   student: ["active>withdrawn", "active>alumni", "withdrawn>active"],
 };
 const MACHINES = { application: APPLICATION_MOVES, enrolment: ENROLMENT_MOVES, student: STUDENT_MOVES };
@@ -47,6 +53,7 @@ describe("state machines (data-model §4), every pair", () => {
     expect(fromsOf(APPLICATION_MOVES, "submitted")).toEqual(["needs_info"]);
     expect(fromsOf(APPLICATION_MOVES, "rejected").sort()).toEqual(["needs_info", "submitted"]);
     expect(fromsOf(ENROLMENT_MOVES, "enrolled")).toEqual(["approved"]);
+    expect(fromsOf(ENROLMENT_MOVES, "approved")).toEqual(["enrolled"]);
   });
 
   it("open forms are the ones that can still be decided", () => {

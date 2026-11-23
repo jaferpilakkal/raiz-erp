@@ -1,12 +1,19 @@
 import { Card } from "@/components/Card";
 import { ConfirmFields } from "@/components/ConfirmFields";
+import { CorrectSection } from "@/components/CorrectSection";
 import { Field, fileClass } from "@/components/Field";
 import { LockSection } from "@/components/LockSection";
 import { OfficerConfirmForm } from "@/components/OfficerConfirmForm";
 import { RecordSections, recordGrid, tag, Val, type Section } from "@/components/RecordSections";
 import { SiblingCheck } from "@/components/SiblingCheck";
 import { chip } from "@/components/StatusBadge";
-import { confirmAction, saveConfirmAction, savePhotoAction, saveSectionAction } from "@/lib/actions/review";
+import {
+  confirmAction,
+  correctAction,
+  saveConfirmAction,
+  savePhotoAction,
+  saveSectionAction,
+} from "@/lib/actions/review";
 import { unlockAction } from "@/lib/actions/unlock";
 import { sameChild } from "@/lib/applications/admission-no";
 import { computeChecks } from "@/lib/applications/checks";
@@ -71,6 +78,32 @@ export default async function ReviewPage({ params }: { params: Promise<{ id: str
     </span>
   );
 
+  const confirmView = (
+    <dl className={`${recordGrid} sm:grid-cols-2`} data-testid="officer-confirms">
+      <Val label="Program · grade">
+        {r.programName} · {r.gradeName}
+      </Val>
+      <Val label="Admission type">{r.admissionType === "new" ? "New admission" : "Re-registration"}</Val>
+      <Val label="Admission number">
+        {r.admissionNo && (
+          <>
+            {r.admissionNo}{" "}
+            {open && (
+              <span className={tag(!conflict)} title={conflict?.message}>
+                {conflict ? "Taken" : "Unique"}
+              </span>
+            )}
+            {ownerNote && <br />}
+            {ownerNote}
+          </>
+        )}
+      </Val>
+      <Val label="Admission date">{r.admissionDate && formatDate(r.admissionDate)}</Val>
+    </dl>
+  );
+  // an approved form is corrected while its enrolment is still Approved or Enrolled; a rejected one stays closed
+  const correctable = r.status === "approved" && (r.listStatus === "approved" || r.listStatus === "enrolled");
+
   return (
     <div className="grid gap-4">
       <ReviewHeader review={r} showContinue={!confirmed} />
@@ -109,36 +142,23 @@ export default async function ReviewPage({ params }: { params: Promise<{ id: str
         </div>
 
         <div className="grid content-start gap-5">
-          {confirmed || !open ? (
+          {open && confirmed ? (
             <LockSection
               title="Officer confirms"
-              closed={!open}
               onUnlock={unlockAction.bind(null, "application", "confirm", r.id)}
               onSave={saveConfirmAction.bind(null, r.id)}
-              view={
-                <dl className={`${recordGrid} sm:grid-cols-2`} data-testid="officer-confirms">
-                  <Val label="Program · grade">
-                    {r.programName} · {r.gradeName}
-                  </Val>
-                  <Val label="Admission type">{r.admissionType === "new" ? "New admission" : "Re-registration"}</Val>
-                  <Val label="Admission number">
-                    {r.admissionNo && (
-                      <>
-                        {r.admissionNo}{" "}
-                        {open && (
-                          <span className={tag(!conflict)} title={conflict?.message}>
-                            {conflict ? "Taken" : "Unique"}
-                          </span>
-                        )}
-                        {ownerNote && <br />}
-                        {ownerNote}
-                      </>
-                    )}
-                  </Val>
-                  <Val label="Admission date">{r.admissionDate && formatDate(r.admissionDate)}</Val>
-                </dl>
-              }
+              view={confirmView}
               fields={<ConfirmFields {...confirmFields} numberNote={ownerNote} />}
+            />
+          ) : !open ? (
+            // after approval: grade, type and date, while the enrolment is Approved or Enrolled (ADR-023)
+            <CorrectSection
+              title="Officer confirms"
+              closed={!correctable}
+              onUnlock={unlockAction.bind(null, "application", "correct", r.id)}
+              onSave={correctAction.bind(null, r.id)}
+              view={confirmView}
+              fields={<ConfirmFields {...confirmFields} numberFixed />}
             />
           ) : (
             <Card title="Officer confirms">

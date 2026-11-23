@@ -1,6 +1,6 @@
 # Status
 
-_Last updated: 23 Nov 2026 (#43 merged as `301ecaa`; the owner's second list of 23 Nov on branch `claude/owner-feedback-23nov`). Keep this file short; it is read at the start of every session._
+_Last updated: 23 Nov 2026 (#43 merged as `301ecaa`; #44, corrections after approval with a re-price, approved; the owner's second list of 23 Nov on branch `claude/owner-feedback-23nov`). Keep this file short; it is read at the start of every session._
 
 ## Phase
 Phase 1 (Admission Portal). **M0–M8, M9a, M9b part A and the remote-work setup (#7) merged; M9b part B (go-live) in progress; the UI and design pass done (20 Nov), UAT after go-live part B.**
@@ -164,7 +164,10 @@ Phase 1 (Admission Portal). **M0–M8, M9a, M9b part A and the remote-work setup
   [#42](https://github.com/jaferpilakkal/raiz-erp/pull/42) (`017a6e7`); #41's migrations applied to production the
   same day. [#43](https://github.com/jaferpilakkal/raiz-erp/pull/43): a division renamed behind its switch, an
   Enrolled student moved to another division of the same grade behind the record's switch (ADR-022), cards versioned;
-  no migration; merged as `301ecaa`.
+  no migration; merged as `301ecaa`. [#44](https://github.com/jaferpilakkal/raiz-erp/pull/44): grade, admission type or date
+  corrected after approval (the owner's "Option A", ADR-023): a grade or type change re-prices the standard lines from
+  the sheet once the officer has checked the new fees, discounts and one-off lines kept; a grade change sends an
+  Enrolled student back to Approved, no division yet; the letter gets a new version; no migration.
 
 ## In progress
 - **The owner's second list of 23 Nov 2026** (branch `claude/owner-feedback-23nov`, journal entry of that name;
@@ -200,12 +203,10 @@ Phase 1 (Admission Portal). **M0–M8, M9a, M9b part A and the remote-work setup
 2. **Cloud environment** (from the post-merge check on #7): start cloud sessions with the environment `raiz-erp`
    selected, and set `raiz-erp` to Limited plus the three domains in `docs/workflow.md` §10. Recommended, in the
    claude.ai/code settings.
-3. **Correcting grade, admission type or admission date after approval**: waits until the owner says how the frozen
-   fee plan follows.
-
 Decided on 23 Nov 2026 (the owner, `docs/requirements.md` §5): a division can be renamed and an enrolled student moved
-to another division of the same grade (built in #43); staff sign in by email only; the second list (sibling by hand
-and at any age, allocation from one list, divisions named "A", phone code picker; on `claude/owner-feedback-23nov`).
+to another division of the same grade (built in #43); staff sign in by email only; grade, type or date corrected after
+approval with a re-price ("Option A", built in #44); the second list (sibling by hand and at any age, allocation from
+one list, divisions named "A", phone code picker; on `claude/owner-feedback-23nov`).
 
 Closed on 19 Nov 2026: every client question in `docs/requirements.md` §6 is answered there; the paused Sydney
 Supabase project is deleted; the old prototype project and the OneDrive folder are the owner's own business.

@@ -260,6 +260,16 @@ Added by engineering (12 Nov 2026):
   approved; Print opens the browser's print dialog for the PDF. Coordinators can download a letter (`document.read`)
   but do not open the review screens. Logo and letterhead: JPEG, PNG or WebP up to 2 MB, stored as PNG up to 2000 px.
 
+Decided by the owner (23 Nov 2026, after the audit):
+- Staff sign in by email only. Screen 1's label "Email / staff ID" reads "Email": no staff IDs exist in Phase 1.
+- A division can be renamed behind the division record's switch, and an enrolled student can move to another division
+  of the same grade and year behind the student record's switch; the cards get a new version (screen 0: "Everything
+  stays changeable"; screen 9: a changed division regenerates the cards). Correcting grade, admission type or
+  admission date after approval waits until the owner says how the frozen fee plan follows.
+  Built (ADR-022): the rename on screen 8's division record; the move as a "Division" section on screen 12, shown to
+  the coordinator and the super admin for an Enrolled student, listing that grade's divisions of the year. A full
+  division warns, as allocation does; the letter prints no division, so only the cards get a new version.
+
 ## 6. Questions and answers
 Every question below is answered (the owner, 18 and 19 Nov 2026); each answer sits under its question. None is open.
 

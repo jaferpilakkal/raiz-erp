@@ -55,7 +55,7 @@ Enrolled → Completed · Withdrawn. Student (lifelong): Active → Withdrawn ·
 ### 4.2 Admission form (step 1, screen 3)
 Same fields as the current Google Form, same order, with three additions: admission type, elder-sibling question,
 student photo. Area is a dropdown of the priced zones and is asked of everyone (printed on the OT card). Phone
-numbers are typed fields with a country code.
+numbers are typed without the country code, which is picked beside them (UAE +971 only for now; owner, 23 Nov 2026).
 
 Sections and fields: **Admission** — institution, program, grade, admission type (New admission / Re-registration),
 existing admission number (re-registration only, if known), elder sibling currently studying at any Raiz institution
@@ -83,8 +83,9 @@ to the villa). Note shown to the parent: "Fees are calculated by the admission o
   blocked — the one hard stop in Phase 1.** Everything else warns.
 - Admission date (defaults to today).
 - **Sibling verification**: parent's claim shown; officer searches all institutions; result rows show admission no.,
-  grade, institution, Active; officer chooses "Verified: apply 10%" or "Not eligible". Applies only when the sibling is
-  older and active; checked by hand.
+  grade, institution, Active; officer chooses "Verified: apply 10%" or "Not eligible". Applies when the sibling
+  joined Raiz earlier and is active; the officer judges it, age is not checked. A sibling not yet in the system is
+  verified by hand: Verified with no one chosen (owner, 23 Nov 2026).
 - Checks panel: Emirates ID valid past AY end, duplicate (name + DOB), photo uploaded, sibling claim. Warn, not block.
 - Actions: Request info, Reject, Continue to fees. Tabs: Details, Fees, Letter, Activity log.
 
@@ -124,7 +125,8 @@ Shawamekh 380, Shamkha 480, Al Falah 480, Riyad City 480, MBZ / Shabiya 480, Sam
 
 ### 4.6 Discounts (Confirmed)
 - Discounts reduce **tuition only**. Every other fee is always the standard amount.
-- **Sibling 10%** when an elder sibling is an active student at any Raiz institution; parent declares, officer verifies;
+- **Sibling 10%** when a sibling who joined earlier is an active student at any Raiz institution (not necessarily
+  older; owner, 23 Nov 2026); parent declares, officer verifies;
   applied automatically on verification.
 - **Officer discount**: typed reason/name (required), percent and/or flat amount. **Percents add** (sibling 10% +
   officer 5% = 15%, "for now"); the flat amount then comes off tuition. No cap, no second approval.
@@ -144,7 +146,8 @@ Shawamekh 380, Shamkha 480, Al Falah 480, Riyad City 480, MBZ / Shabiya 480, Sam
 - Signature lines: parent, admission office.
 
 ### 4.8 Division allocation (step 3, screen 8)
-- Coordinator picks institution, grade, academic year; creates divisions (7-A, 7-B) with capacity and class teacher.
+- Coordinator picks institution, grade, academic year; creates divisions under the grade, named A, B (printed
+  "GRADE-7 · A"; owner, 23 Nov 2026), with capacity and class teacher.
 - Queue "Approved, no division yet" by grade; select students → Move to division → **Allocate** → status Enrolled,
   ID + OT cards generated for each. One action can enrol a cohort.
 - Division record (locked): class teacher, capacity · allocated, roll list with card status (Generated / Photo pending).
@@ -270,6 +273,20 @@ Decided by the owner (23 Nov 2026, after the audit):
   the coordinator and the super admin for an Enrolled student, listing that grade's divisions of the year. A full
   division warns, as allocation does; the letter prints no division, so only the cards get a new version.
 
+Decided by the owner (23 Nov 2026, second list):
+- **Sibling, verified by hand**: the sibling may not be in the system yet, so the officer can record Verified without
+  choosing anyone from the search; the search stays. Shown as "Verified: checked by hand, not in the system".
+- **Sibling, no age check**: the sibling must have joined earlier, not be older; the officer judges it. A sibling
+  chosen from the search must still be active (at the verdict and again at approval). Supersedes Q21's answer.
+- **Grade picker follows the institution** on screen 8 (a bug: the grade list kept the old institution's grades).
+- **Allocate from one list**: the coordinator's "Submissions" (`/allocate`; "To allocate" for the super admin, whose
+  Submissions is the officers' list) lists every approved student waiting for a division, across grades, each with
+  its grade's divisions (allocated / capacity) and its own Allocate; a grade without a division links to screen 8.
+- **Divisions under their grade**: "+ New division in GRADE-7" sits in the grade's card and asks for "A", not "7-A".
+  Existing names are kept (rename one behind its switch).
+- **Phone numbers without the country code**: a code picker (UAE +971, the only one for now) beside a 9-digit UAE
+  mobile starting 5; a leading 0 or a pasted +971 is accepted. Stored as before, "+971500000000".
+
 ## 6. Questions and answers
 Every question below is answered (the owner, 18 and 19 Nov 2026); each answer sits under its question. None is open.
 
@@ -340,6 +357,8 @@ Raised at M4 (14 Nov 2026):
     the child [default, data-model §6]. The wireframe says "checked by hand at approval": should the office be able
     to record Verified anyway (a warning instead of a refusal)?
    **Answered (19 Nov 2026):** As built: refused unless the sibling is older and active.
+   **Superseded (23 Nov 2026, the owner):** no age check; a chosen sibling must be active; Verified with no one chosen
+   is a check by hand (§5, second list).
 
 For the user (engineering): see `docs/status.md` → Decisions pending.
 

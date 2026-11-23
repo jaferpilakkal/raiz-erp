@@ -10,6 +10,11 @@ export default async function StaffLayout({ children }: { children: React.ReactN
   const links = [
     { href: "/dashboard", label: "Dashboard" },
     may.has("application.review") && { href: "/submissions", label: "Submissions" },
+    // the coordinator's "Submissions" (owner, 23 Nov 2026); the officers' Submissions keep that name for the admin
+    may.has("enrolment.allocate") && {
+      href: "/allocate",
+      label: may.has("application.review") ? "To allocate" : "Submissions",
+    },
     may.has("division.manage") && { href: "/divisions", label: "Divisions" },
     may.has("student.unlock.details") && { href: "/students", label: "Students" },
     may.has("masters.manage") && { href: "/masters", label: "Masters" },

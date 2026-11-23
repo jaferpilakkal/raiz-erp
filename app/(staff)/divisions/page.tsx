@@ -5,10 +5,11 @@ import { Card, cardTable } from "@/components/Card";
 import { Field, inputClass } from "@/components/Field";
 import { LinkPending } from "@/components/LinkPending";
 import { LockSection } from "@/components/LockSection";
+import { PickerForm } from "@/components/PickerForm";
 import { PrintButton } from "@/components/PrintButton";
 import { SelectAll } from "@/components/SelectAll";
 import { chip } from "@/components/StatusBadge";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button";
 import { allocateAction, createDivisionAction, saveDivisionAction } from "@/lib/actions/divisions";
 import { unlockAction } from "@/lib/actions/unlock";
 import { requireUser } from "@/lib/auth";
@@ -61,7 +62,7 @@ export default async function DivisionsPage({
     <section className="grid gap-5">
       <div className="flex flex-wrap items-center gap-3">
         <h1 className="mr-2 text-2xl font-semibold sm:text-[1.625rem]">Divisions</h1>
-        <form className="flex flex-wrap items-center gap-2" data-testid="pickers">
+        <PickerForm className="flex flex-wrap items-center gap-2" data-testid="pickers">
           {s.institutions.length > 1 && (
             <select name="institution" defaultValue={inst?.id} aria-label="Institution" className={sel}>
               {s.institutions.map((i) => (
@@ -81,8 +82,7 @@ export default async function DivisionsPage({
               ))}
             </select>
           )}
-          <Button variant="outline">Show</Button>
-        </form>
+        </PickerForm>
         {s.year && (
           <span className="rounded-full bg-muted px-3 py-1 text-sm font-medium text-muted-foreground">
             AY {s.year.label.replace("-", "–")}
@@ -100,27 +100,6 @@ export default async function DivisionsPage({
         </p>
       ) : (
         <>
-          <details className="group rounded-xl border bg-card px-5 py-3 text-sm" data-testid="new-division">
-            <summary className="w-fit list-none rounded-md py-1 font-medium text-primary [&::-webkit-details-marker]:hidden">
-              + New division
-            </summary>
-            <div className="mt-3 border-t pt-4">
-              <ActionForm action={createDivisionAction.bind(null, inst.id, grade.id)} submit="Create division" primary>
-                <Field label="Division">
-                  <input name="name" required placeholder="7-A" className={`${inputClass} w-28!`} />
-                </Field>
-                <Field label="Capacity">
-                  <input name="capacity" type="number" min={1} max={999} required className={`${inputClass} w-24!`} />
-                </Field>
-                <Field label="Class teacher">
-                  <select name="classTeacherId" defaultValue="" className={sel}>
-                    {teacherOptions(active)}
-                  </select>
-                </Field>
-              </ActionForm>
-            </div>
-          </details>
-
           <Card title={`${grade.name} divisions`} testId="divisions">
             <div className="overflow-x-auto">
               <table className={cardTable}>
@@ -165,6 +144,31 @@ export default async function DivisionsPage({
                 </tbody>
               </table>
             </div>
+            {/* a division belongs to its grade: it is named "A", and prints as "GRADE-7 · A" (owner, 23 Nov 2026) */}
+            <details className="mt-4 border-t pt-3 text-sm" data-testid="new-division">
+              <summary className="w-fit list-none rounded-md py-1 font-medium text-primary [&::-webkit-details-marker]:hidden">
+                + New division in {grade.name}
+              </summary>
+              <div className="mt-3">
+                <ActionForm
+                  action={createDivisionAction.bind(null, inst.id, grade.id)}
+                  submit="Create division"
+                  primary
+                >
+                  <Field label="Division">
+                    <input name="name" required maxLength={40} placeholder="A" className={`${inputClass} w-20!`} />
+                  </Field>
+                  <Field label="Capacity">
+                    <input name="capacity" type="number" min={1} max={999} required className={`${inputClass} w-24!`} />
+                  </Field>
+                  <Field label="Class teacher">
+                    <select name="classTeacherId" defaultValue="" className={sel}>
+                      {teacherOptions(active)}
+                    </select>
+                  </Field>
+                </ActionForm>
+              </div>
+            </details>
           </Card>
 
           <div className="grid items-start gap-5 lg:grid-cols-2">

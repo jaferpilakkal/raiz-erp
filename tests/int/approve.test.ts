@@ -159,7 +159,7 @@ describe("approveApplication (data-model §6)", () => {
     expect((await row(id)).feePlanId).toBeNull();
   });
 
-  it("re-checks the sibling: withdrawn, or no longer older, since the verdict is refused", async () => {
+  it("re-checks a chosen sibling: withdrawn since the verdict is refused; age is not checked", async () => {
     const sib = await existingPupil({ dob: "2012-06-01", status: "active" });
     const id = await f.submit({ siblingClaimed: "yes" });
     await f.confirm(id);
@@ -169,10 +169,16 @@ describe("approveApplication (data-model §6)", () => {
     await db().update(student).set({ status: "withdrawn" }).where(eq(student.id, sib.id));
     expect(code(await approveApplication(OFFICER, id))).toBe("sibling_changed");
     await db().update(student).set({ status: "active" }).where(eq(student.id, sib.id));
-    await db().update(application).set({ dob: "2011-01-01" }).where(eq(application.id, id)); // child now older
-    expect(code(await approveApplication(OFFICER, id))).toBe("sibling_changed");
-    await db().update(application).set({ dob: "2015-03-04" }).where(eq(application.id, id));
+    await db().update(application).set({ dob: "2011-01-01" }).where(eq(application.id, id)); // child older: still fine
     expect(code(await approveApplication(OFFICER, id))).toBe("ok");
+  });
+
+  it("a sibling verified by hand (no student chosen) is approved with the 10% discount", async () => {
+    const id = await f.submit({ siblingClaimed: "yes" });
+    await f.confirm(id);
+    expect(code(await setSiblingVerdict(OFFICER, id, { verdict: "verified", siblingAdmissionNo: null }))).toBe("ok");
+    expect(code(await approveApplication(OFFICER, id))).toBe("ok");
+    expect((await view(id)).discounts.map((d) => d.kind)).toContain("sibling");
   });
 
   it("a re-registration links the pupil who holds the number: no second student, details from the form", async () => {

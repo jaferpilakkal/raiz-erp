@@ -36,8 +36,11 @@ export const gradeDivisions = (p: { institutionId: string; academicYearId: strin
     )
     .orderBy(asc(division.name));
 
-/** Students in a division: Enrolled (a withdrawn student leaves the roll and frees the place). */
-const seated = sql<number>`(select count(*)::int from enrolment e where e.division_id = ${division.id} and e.status = 'enrolled')`;
+/**
+ * Students in a division: Enrolled (a withdrawn student leaves the roll and frees the place). The table is named, since
+ * Drizzle prints a bare "id" in a query without joins, which the subquery would read as its own enrolment's id.
+ */
+const seated = sql<number>`(select count(*)::int from enrolment e where e.division_id = ${division}.id and e.status = 'enrolled')`;
 
 /**
  * The roll, alphabetical (roll number = place in that order, computed on read). Cards: "photo_pending" without a
@@ -148,6 +151,61 @@ export async function divisionScreen(
     teachers,
     division: sel,
     roll: sel ? await rollOf(sel.id) : [],
+  };
+}
+
+/**
+ * Every approved student of the user's institutions still waiting for a division this year, across all grades, each
+ * with the divisions of their own grade and year (owner, 23 Nov 2026: allocate from one list, not grade by grade).
+ */
+export async function allocationQueue(user: AuthUser) {
+  const [institutions, year] = await Promise.all([visibleInstitutions(user), currentYear()]);
+  const ids = institutions.map((i) => i.id);
+  if (!year || !ids.length) return { institutions, year, rows: [] };
+  const [rows, divisions] = await Promise.all([
+    db()
+      .select({
+        id: enrolment.id,
+        admissionNo: student.admissionNo,
+        name: student.fullName,
+        admissionType: enrolment.admissionType,
+        institutionId: enrolment.institutionId,
+        gradeId: enrolment.gradeId,
+        grade: grade.name,
+      })
+      .from(enrolment)
+      .innerJoin(student, eq(student.id, enrolment.studentId))
+      .innerJoin(grade, eq(grade.id, enrolment.gradeId))
+      .innerJoin(program, eq(program.id, grade.programId))
+      .where(
+        and(
+          inArray(enrolment.institutionId, ids),
+          eq(enrolment.academicYearId, year.id),
+          eq(enrolment.status, "approved"),
+          isNull(enrolment.divisionId),
+        ),
+      )
+      .orderBy(asc(program.name), asc(grade.sequence), asc(student.fullName)),
+    db()
+      .select({
+        id: division.id,
+        name: division.name,
+        capacity: division.capacity,
+        allocated: seated,
+        institutionId: division.institutionId,
+        gradeId: division.gradeId,
+      })
+      .from(division)
+      .where(and(inArray(division.institutionId, ids), eq(division.academicYearId, year.id)))
+      .orderBy(asc(division.name)),
+  ]);
+  return {
+    institutions,
+    year,
+    rows: rows.map((r) => ({
+      ...r,
+      divisions: divisions.filter((d) => d.institutionId === r.institutionId && d.gradeId === r.gradeId),
+    })),
   };
 }
 

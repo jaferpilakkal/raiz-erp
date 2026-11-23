@@ -68,7 +68,7 @@ test("a coordinator opens a student from the roll, renames them and adds a photo
   await signIn(page, "coordinator@raiz.test");
   await page.goto("/divisions");
   await page.getByLabel("Grade").selectOption({ label: "GRADE-3" });
-  await page.getByRole("button", { name: "Show" }).click();
+  await page.waitForURL(/grade=/); // a picker reloads the page on change
   const form = page.getByTestId("new-division");
   await form.getByText("+ New division").click();
   await form.getByLabel("Division").fill(division);

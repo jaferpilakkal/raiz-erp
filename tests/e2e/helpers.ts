@@ -29,7 +29,7 @@ export async function fillForm(page: Page, name: string, institution: "Raiz Glob
   await page.getByLabel("Gender").selectOption("girl");
   await page.getByLabel("Nationality & state").fill("Indian, Kerala");
   await page.getByLabel("Email ID").first().fill("parent@example.com");
-  await page.getByLabel("Mobile number").fill("+971 50 000 0000");
+  await page.getByLabel("Mobile number").fill("50 000 0000"); // the code is in its own picker
   await page.getByLabel("Name of the father").fill("Fictional Father");
   await page.locator('select[name="areaId"]').selectOption({ label: "Baniyas" });
   await page.getByLabel("Villa details").fill("Villa 1, Street 2");

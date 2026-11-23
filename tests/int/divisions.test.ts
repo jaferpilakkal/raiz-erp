@@ -3,7 +3,7 @@ import { and, desc, eq, gt, inArray, max, sql, type SQL } from "drizzle-orm";
 import { afterAll, describe, expect, it } from "vitest";
 import { db, type Tx } from "@/lib/db/client";
 import { dashboardData, listApplications, statusCounts } from "@/lib/db/applications";
-import { divisionScreen } from "@/lib/db/divisions";
+import { allocationQueue, divisionScreen } from "@/lib/db/divisions";
 import { getReview } from "@/lib/db/review";
 import { changeLog, division, document, enrolment, grade, staffMember } from "@/lib/db/schema";
 import type { CardSnapshot } from "@/lib/documents/cards";
@@ -394,6 +394,34 @@ describe("divisionScreen (screen 8): scoped to the user's institutions", () => {
       [2, `${TAG} Zara`, "photo_pending"],
     ]);
     expect(s.teachers.map((t) => t.fullName)).toContain("Ms. Fathima Noor");
+  });
+});
+
+describe("allocationQueue (owner, 23 Nov 2026): every grade's waiting students on one list", () => {
+  const coordinatorOf = (...institutionIds: string[]) => ({
+    id: COORD,
+    role: "academic_coordinator" as const,
+    isActive: true,
+    institutionIds,
+  });
+
+  it("lists approved students without a division, each with its own grade's divisions; scoped to the user", async () => {
+    const waiting = await approvedEnrolment({ studentName: `${TAG} Queue Waits` });
+    const placed = await approvedEnrolment({ studentName: `${TAG} Queue Placed` });
+    const d = await newDivision({ capacity: 3 });
+    await allocateDivision(COORD, { divisionId: d.id, enrolment: [placed.id] });
+
+    const q = await allocationQueue(coordinatorOf(RLC));
+    expect(q.year?.id).toBe(YEAR);
+    const ids = q.rows.map((r) => r.id);
+    expect(ids).toContain(waiting.id);
+    expect(ids).not.toContain(placed.id); // Enrolled now
+    const row = q.rows.find((r) => r.id === waiting.id)!;
+    expect(row).toMatchObject({ name: `${TAG} Queue Waits`, institutionId: RLC });
+    expect(row.divisions.find((x) => x.id === d.id)).toMatchObject({ allocated: 1, capacity: 3 });
+    expect(row.divisions.every((x) => x.gradeId === row.gradeId && x.institutionId === RLC)).toBe(true);
+
+    expect((await allocationQueue(coordinatorOf(RZG))).rows.map((r) => r.id)).not.toContain(waiting.id);
   });
 });
 

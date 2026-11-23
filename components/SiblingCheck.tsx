@@ -11,7 +11,8 @@ const tag = "rounded-md px-2 py-0.5 text-xs font-medium whitespace-nowrap";
 
 /**
  * Sibling verification (screen 5): the parent's claim, a search across every institution (five fields per row) and the
- * officer's verdict. The verdict names the chosen sibling by admission number.
+ * officer's verdict. The verdict names the chosen sibling by admission number, or none: checked by hand, for a sibling
+ * not yet in the system (owner, 23 Nov 2026).
  */
 export function SiblingCheck({
   formId,
@@ -46,7 +47,9 @@ export function SiblingCheck({
           className={`rounded-lg px-3 py-2 font-medium ${verdict === "verified" ? "bg-status-ok-soft text-status-ok" : "bg-status-done-soft text-status-done"}`}
         >
           {verdict === "verified" ? "Verified" : "Not eligible"}
-          {sibling && `: ${sibling.fullName} (${sibling.admissionNo})`}
+          {sibling
+            ? `: ${sibling.fullName} (${sibling.admissionNo})`
+            : verdict === "verified" && ": checked by hand, not in the system"}
         </p>
       )}
       {!closed && (
@@ -125,7 +128,8 @@ export function SiblingCheck({
             </p>
           )}
           <p className="text-xs text-muted-foreground">
-            Applies only when the sibling is <b>older</b> and <b>active</b>. Checked by hand at approval.
+            Applies when the sibling joined Raiz <b>earlier</b> and is <b>active</b>; age is not checked. Not in the
+            search? Choose <b>Verified</b> without picking anyone: it is recorded as checked by hand.
           </p>
         </>
       )}

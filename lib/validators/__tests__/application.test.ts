@@ -50,9 +50,19 @@ describe("applicationInput", () => {
     expect(r.success && r.data.whatsapp).toBe("+971500000000");
   });
 
-  it("refuses phone numbers without a country code", () => {
-    expect(message({ mobile: "050 000 0000" })).toMatch(/country code/);
-    expect(message({ mobile: "569,678,607,055,511,000" })).toMatch(/country code/);
+  it("takes a UAE mobile without its code (the form's picker shows +971) and stores it with the code", () => {
+    for (const typed of ["50 000 0000", "050-000-0000", "(050) 000 0000", "+971 50 000 0000", "00971500000000"]) {
+      const r = parse({ mobile: typed });
+      expect(r.success && r.data.mobile).toBe("+971500000000");
+    }
+  });
+
+  it("refuses a number that is not a UAE mobile", () => {
+    expect(message({ mobile: "50 000 000" })).toMatch(/UAE mobile/); // 8 digits
+    expect(message({ mobile: "2 123 4567" })).toMatch(/UAE mobile/); // a landline
+    expect(message({ mobile: "+44 7700 900000" })).toMatch(/UAE mobile/); // another country
+    expect(message({ mobile: "569,678,607,055,511,000" })).toMatch(/UAE mobile/);
+    expect(message({ fatherMobile: "12345" })).toMatch(/UAE mobile/);
   });
 
   it("checks the Emirates ID format and requires its expiry date", () => {

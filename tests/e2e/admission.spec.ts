@@ -42,12 +42,13 @@ test.describe("parent form on a phone", () => {
     await transport.getByLabel("No").check();
 
     // a refusal is shown where the parent is looking: the message takes focus and scrolls into view
-    await page.getByLabel("Mobile number").fill("050 000 0000");
+    await page.getByLabel("Mobile number").fill("50 000 000"); // a digit short
     await page.getByRole("button", { name: "Submit admission form" }).click();
     await expect(page.getByTestId("form-error")).toBeFocused();
     await expect(page.getByTestId("form-error")).toBeInViewport();
     await expect(page.getByLabel("Mobile number")).toHaveAttribute("aria-invalid", "true");
-    await page.getByLabel("Mobile number").fill("+971 50 000 0000");
+    await expect(page.getByRole("combobox", { name: "Country code" }).first()).toHaveValue("+971");
+    await page.getByLabel("Mobile number").fill("50 000 0000");
 
     await page.setInputFiles('input[name="photo"]', {
       name: "x.png",

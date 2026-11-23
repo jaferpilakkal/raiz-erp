@@ -1,0 +1,71 @@
+import { expect, test, type Page } from "@playwright/test";
+import { confirmFromList, RUN, signIn, signOut, submitForm } from "./helpers";
+
+// Owner, 23 Nov 2026: the coordinator allocates every new student from one list ("Submissions"), divisions are named
+// under their grade ("A"), and the grade picker on screen 8 follows the institution picked.
+test.describe.configure({ mode: "serial" });
+
+const overflow = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+
+test("a coordinator allocates a new student from Submissions; the row leaves the list", async ({ page, browser }) => {
+  const name = await submitForm(browser, "Allocate", "A");
+  const division = `Al${RUN}`;
+
+  await signIn(page, "officer.lc@raiz.test");
+  await confirmFromList(page, name);
+  await page.getByRole("button", { name: "Approve" }).click();
+  await expect(page.getByTestId("review-status")).toHaveText("Approved");
+  await signOut(page);
+
+  await signIn(page, "coordinator@raiz.test");
+  await page.getByRole("link", { name: "Submissions" }).click();
+  const list = page.getByTestId("allocate");
+  const row = list.getByRole("row", { name: new RegExp(name) });
+  await expect(row).toContainText("GRADE-3");
+
+  // the division is made under its grade, named without the grade
+  await page.goto("/divisions");
+  await page.getByLabel("Grade").selectOption({ label: "GRADE-3" });
+  await page.waitForURL(/grade=/);
+  await expect(page.getByTestId("divisions")).toContainText("GRADE-3 divisions");
+  const form = page.getByTestId("new-division");
+  await form.getByText("+ New division in GRADE-3").click();
+  await expect(form.getByLabel("Division")).toHaveAttribute("placeholder", "A");
+  await form.getByLabel("Division").fill(division);
+  await form.getByLabel("Capacity").fill("25");
+  await form.getByRole("button", { name: "Create division" }).click();
+  await expect(form).toContainText(`Division ${division} created.`);
+
+  await page.getByRole("link", { name: "Submissions" }).click();
+  await row.getByLabel(`Division for ${name}`).selectOption({ label: `${division} · 0/25` });
+  await page.setViewportSize({ width: 375, height: 800 });
+  expect(await overflow(page)).toBeLessThanOrEqual(0);
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await row.getByRole("button", { name: "Allocate" }).click();
+  await expect(list).not.toContainText(name);
+
+  await page.goto("/divisions");
+  await page.getByLabel("Grade").selectOption({ label: "GRADE-3" });
+  await page.waitForURL(/grade=/);
+  await page.getByRole("link", { name: `Open ${division}` }).click();
+  await expect(page.getByTestId("roll")).toContainText(name);
+  await signOut(page);
+});
+
+test("the grade picker lists the grades of the institution picked; the admin's link is To allocate", async ({
+  page,
+}) => {
+  await signIn(page, "admin@raiz.test");
+  await expect(page.getByRole("link", { name: "To allocate" })).toBeVisible();
+  await page.goto("/divisions");
+
+  await page.getByLabel("Institution").selectOption({ label: "Raiz Global" });
+  await page.waitForURL(/institution=/);
+  await expect(page.getByLabel("Grade")).toContainText("KG-1");
+  await expect(page.getByLabel("Grade")).not.toContainText("GRADE-3");
+
+  await page.getByLabel("Institution").selectOption({ label: "Raiz Learning Centre" });
+  await expect(page.getByLabel("Grade")).toContainText("GRADE-3");
+  await expect(page.getByLabel("Grade")).not.toContainText("KG-1");
+  await signOut(page);
+});

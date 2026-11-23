@@ -58,6 +58,16 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   checked in the built-in browser at desktop and 375 px: no page wider than the window; the record's Division field
   was `w-28` and clipped a longer name, now it fills its column; a move into a full division shows the amber warning
   under the Division title and relocks.
+- **PR**: [jaferpilakkal/raiz-erp#43](https://github.com/jaferpilakkal/raiz-erp/pull/43), opened 23 Nov 2026 on
+  `8a57118` (the work `89ad18e` plus a merge of `main` at `017a6e7`, #42; the journal clashed, both entries kept;
+  requirements §5 got a "Built" line). Auto-fix on.
+- **Review** (Codex) round 1 on `8a57118`, two P2, both fixed with a test that fails without the fix:
+  - A save overlapping a rename read the old name unlocked, so a stale save could put it back without refreshing
+    the cards: `saveDivision` now locks the division row before reading it.
+  - The case-insensitive name rule was a pre-check only (the unique key compares names as typed), so two divisions
+    renamed at once to "7-A" and "7-a" could both pass: `lockDivisionNames` (advisory lock per institution, grade
+    and year) in `createDivision` and a rename. No migration.
+  - Tests (`tests/int/divisions.test.ts`, `whileHeld` takes a lock condition): division tests 24 of 24.
 
 ### Audit follow-ups, records: branch `claude/records-audit-followups`
 

@@ -34,6 +34,14 @@ async function teacherOfCentre(tx: Tx, institutionId: string, teacherId: string)
 }
 
 type Place = { institutionId: string; academicYearId: string; gradeId: string };
+/**
+ * Serialises naming within one institution, grade and year (ADR-022): the unique key compares names as typed, so
+ * "7-A" and "7-a" saved at once would both pass `nameTaken` without it. Take it before `nameTaken`.
+ */
+export async function lockDivisionNames(tx: Tx, p: Place) {
+  const key = `division_name:${p.institutionId}:${p.academicYearId}:${p.gradeId}`;
+  await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${key}))`);
+}
 /** A name in use by another division of the grade and year: "7-a" is the same division as "7-A". */
 async function nameTaken(tx: Tx, p: Place, name: string, except?: string) {
   const [hit] = await tx
@@ -81,6 +89,7 @@ export async function createDivision(actorId: string, input: NewDivisionInput): 
     if (!g) return fail("grade_not_run", "This centre does not run that grade.");
     if (d.classTeacherId && !(await teacherOfCentre(tx, d.institutionId, d.classTeacherId)))
       return fail("teacher", TEACHER);
+    await lockDivisionNames(tx, d);
     if (await nameTaken(tx, d, d.name)) return taken(d.name);
     await tx.insert(division).values({ ...d, programId: g.programId });
     return { ok: true, message: `Division ${d.name} created.` };
@@ -95,7 +104,8 @@ export async function createDivision(actorId: string, input: NewDivisionInput): 
 export async function saveDivision(actorId: string, input: DivisionInput): Promise<DivisionResult> {
   const { id, name, capacity, classTeacherId } = divisionInput.parse(input);
   return withActor(actorId, "unlock", async (tx) => {
-    const [d] = await tx.select().from(division).where(eq(division.id, id));
+    // locked before its name is read: a save that overlaps a rename then sees the new name, so any change refreshes
+    const [d] = await tx.select().from(division).where(eq(division.id, id)).for("update");
     if (!d) return fail("not_found", "This division is not available to you.");
     if (
       classTeacherId &&
@@ -104,6 +114,7 @@ export async function saveDivision(actorId: string, input: DivisionInput): Promi
     )
       return fail("teacher", TEACHER);
     const renamed = name !== d.name;
+    if (renamed) await lockDivisionNames(tx, d);
     if (renamed && (await nameTaken(tx, d, name, id))) return taken(name);
     await tx.update(division).set({ name, capacity, classTeacherId }).where(eq(division.id, id));
     if (renamed) await refreshDocumentsIn(tx, inScope.division(id), "change");

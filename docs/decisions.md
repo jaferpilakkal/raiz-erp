@@ -558,8 +558,11 @@ Correcting grade, admission type or admission date after approval is not part of
 **Decision.**
 - **Rename.** The division record on screen 8 also takes its name, with the rules of "+ New division" (1–40
   characters, trimmed). A name used by another division of the same institution, grade and year, in any letter case,
-  is refused at the name field; the unique key `division_inst_year_grade_name` answers a simultaneous save the same
-  way. A changed name refreshes the documents of every enrolment in the division (`refreshDocumentsIn`,
+  is refused at the name field. The unique key `division_inst_year_grade_name` compares names as typed, so naming is
+  serialised per institution, grade and year (`lockDivisionNames`, a transaction advisory lock as for admission
+  numbers, ADR-015) in "+ New division" and in a rename; no migration. The save locks the division row before it
+  reads the name, so a save from a page opened before a rename sees the new name and any change it makes refreshes.
+  A changed name refreshes the documents of every enrolment in the division (`refreshDocumentsIn`,
   `inScope.division`, reason `change`) in the same transaction: the ID and OT cards print "grade · division" and get a
   new version; the letter does not print the division, so its hash does not move and it keeps its version. Permission
   and scope stay those of the division save (`division.manage`, the division's institution); its switch stays section

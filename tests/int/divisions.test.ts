@@ -1,13 +1,15 @@
 import "./setup";
-import { and, eq, gt, inArray, max, sql } from "drizzle-orm";
+import { and, desc, eq, gt, inArray, max, sql, type SQL } from "drizzle-orm";
 import { afterAll, describe, expect, it } from "vitest";
 import { db, type Tx } from "@/lib/db/client";
 import { dashboardData, listApplications, statusCounts } from "@/lib/db/applications";
 import { divisionScreen } from "@/lib/db/divisions";
 import { getReview } from "@/lib/db/review";
-import { changeLog, division, enrolment, grade, staffMember } from "@/lib/db/schema";
+import { changeLog, division, document, enrolment, grade, staffMember } from "@/lib/db/schema";
+import type { CardSnapshot } from "@/lib/documents/cards";
+import { inScope, refreshDocumentsIn } from "@/lib/documents/refresh";
 import { approveApplication } from "@/lib/workflows/approve";
-import { allocateDivision, createDivision, saveDivision } from "@/lib/workflows/divisions";
+import { allocateDivision, createDivision, lockDivisionNames, saveDivision } from "@/lib/workflows/divisions";
 import { saveStaffMembers } from "@/lib/workflows/masters";
 import { broken, fixtures, gradeId, OFFICER, RLC, RZG, waiterFor, YEAR } from "./forms";
 
@@ -50,6 +52,7 @@ async function whileHeld<T>(
   first: (tx: Tx) => Promise<unknown>,
   during: () => Promise<T>,
   then: (tx: Tx) => Promise<unknown>,
+  lock: SQL = sql`locktype = 'transactionid'`, // a row lock is waited for on its holder's xid
 ) {
   let release!: () => void;
   const released = new Promise<void>((r) => (release = r));
@@ -63,7 +66,7 @@ async function whileHeld<T>(
   });
   await holding;
   const result = during();
-  const waited = await waiterFor(sql`locktype = 'transactionid'`); // a row lock is waited for on its holder's xid
+  const waited = await waiterFor(lock);
   release();
   await holder;
   return { waited, result: await result };
@@ -304,6 +307,56 @@ describe("allocateDivision (data-model §6): one action enrols a cohort", () => 
     );
     expect(waited).not.toBeNull();
     expect(result.ok && result.warning).toBe(`${d.name} now has 2 students for 1 place.`);
+  });
+});
+
+describe("renames that overlap (Codex, PR #43)", () => {
+  it("a save from a page opened before a rename waits for it, and the cards follow the name that wins", async () => {
+    const d = await newDivision();
+    const e = await approvedEnrolment();
+    await allocateDivision(COORD, { divisionId: d.id, enrolment: [e.id] });
+    const { waited, result } = await whileHeld(
+      async (tx) => {
+        // a rename committing meanwhile, with its cards
+        await tx
+          .update(division)
+          .set({ name: `${TAG}-renamed` })
+          .where(eq(division.id, d.id));
+        await refreshDocumentsIn(tx, inScope.division(d.id), "change");
+      },
+      () => saveDivision(COORD, { id: d.id, name: d.name, capacity: "25", classTeacherId: "" }),
+      async () => undefined,
+    );
+    expect(waited).not.toBeNull();
+    expect(result).toEqual({ ok: true });
+    expect((await divisionNamed(d.name)).id).toBe(d.id); // the later save's name wins
+    const [card] = await db()
+      .select()
+      .from(document)
+      .where(and(eq(document.enrolmentId, e.id), eq(document.kind, "id_card")))
+      .orderBy(desc(document.version))
+      .limit(1);
+    const printed = (card.snapshot as CardSnapshot).rows.find((r) => r.label === "Grade · division")?.value;
+    expect(printed).toBe(`GRADE-7 · ${d.name}`);
+  });
+
+  it("two divisions renamed at once to one name in other letter cases: the second waits and is refused", async () => {
+    const a = await newDivision();
+    const b = await newDivision();
+    const name = `${TAG}-Same`;
+    const key = `division_name:${RLC}:${YEAR}:${a.gradeId}`; // lockDivisionNames' key; its low 32 bits are the objid
+    const { waited, result } = await whileHeld(
+      async (tx) => {
+        await lockDivisionNames(tx, a); // as a rename of the grade's other division would
+        await tx.update(division).set({ name }).where(eq(division.id, a.id));
+      },
+      () => saveDivision(COORD, { id: b.id, name: name.toLowerCase(), capacity: "25", classTeacherId: "" }),
+      async () => undefined,
+      sql`locktype = 'advisory' and objid::bigint = (hashtext(${key})::bigint & 4294967295)`,
+    );
+    expect(waited).not.toBeNull();
+    expect(code(result)).toBe("duplicate");
+    expect((await db().select().from(division).where(eq(division.id, b.id)))[0].name).toBe(b.name);
   });
 });
 

@@ -281,8 +281,9 @@ transaction (one enrolment per year, so nothing else can keep the student active
   institution before anything is read or stored, the photo included (`savePhotoAction` → `saveStudentPhoto`).
 - Division moves (owner decision 23 Nov 2026, ADR-022, `lib/workflows/divisions.ts`):
   - `saveDivision` (screen 8, behind the switch, `division.manage`) also renames. A name another division of the
-    institution, grade and year already has, in any letter case, is refused at the name field (the unique key answers
-    a simultaneous save the same way). A changed name runs `refreshDocumentsIn(tx, inScope.division(id), "change")` in
+    institution, grade and year already has, in any letter case, is refused at the name field. The division row is
+    locked before its name is read, and naming in one grade and year is serialised (`lockDivisionNames`, an advisory
+    lock, also taken by `createDivision`), since the unique key compares names as typed. A changed name runs `refreshDocumentsIn(tx, inScope.division(id), "change")` in
     the same transaction: the cards get a new version; the letter prints no division and keeps its version.
   - `moveStudent` (screen 12's Division section, `moveDivisionAction`, `enrolment.allocate` against the enrolment's
     institution): locks the target division, then the enrolment; requires a division of the enrolment's institution,

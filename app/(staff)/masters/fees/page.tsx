@@ -7,6 +7,7 @@ import { LinkPending } from "@/components/LinkPending";
 import { LockSection } from "@/components/LockSection";
 import { TAB, TAB_ROW } from "@/components/NavTabs";
 import { addFeeTypeAction, copyFeesAction, saveFeeTableAction, saveTransportAction } from "@/lib/actions/masters";
+import { unlockAction } from "@/lib/actions/unlock";
 import { db } from "@/lib/db/client";
 import {
   academicYear,
@@ -177,6 +178,7 @@ export default async function FeesPage({ searchParams }: { searchParams: Promise
       <LockSection
         key={`fees-${inst.id}-${year.id}`}
         title={`${inst.name} · AY ${year.label} · AED per grade`}
+        onUnlock={unlockAction.bind(null, "masters", "fees", inst.id, year.id)}
         onSave={saveFeeTableAction.bind(null, inst.id, year.id)}
         view={
           <div className="overflow-x-auto">
@@ -249,6 +251,7 @@ export default async function FeesPage({ searchParams }: { searchParams: Promise
         <LockSection
           key={`types-${inst.id}-${year.id}`}
           title={`Fee types · ${inst.name}`}
+          onUnlock={unlockAction.bind(null, "masters", "fee_type", inst.id, year.id)}
           onSave={addFeeTypeAction.bind(null, inst.id, year.id)}
           view={
             <table className={cardTable}>
@@ -349,6 +352,7 @@ export default async function FeesPage({ searchParams }: { searchParams: Promise
         <LockSection
           key={`zones-${inst.id}-${year.id}`}
           title={`Transport zones · ${inst.name}`}
+          onUnlock={unlockAction.bind(null, "masters", "transport", inst.id, year.id)}
           onSave={saveTransportAction.bind(null, inst.id, year.id)}
           view={
             priced.length ? (

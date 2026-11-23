@@ -4,6 +4,7 @@ import { choiceClass, inputClass } from "@/components/Field";
 import { chip } from "@/components/StatusBadge";
 import { LockSection } from "@/components/LockSection";
 import { saveYearsAction } from "@/lib/actions/masters";
+import { unlockAction } from "@/lib/actions/unlock";
 import { db } from "@/lib/db/client";
 import { academicYear } from "@/lib/db/schema";
 
@@ -12,6 +13,7 @@ export default async function YearsPage() {
   return (
     <LockSection
       title="Academic years"
+      onUnlock={unlockAction.bind(null, "masters", "years")}
       onSave={saveYearsAction}
       view={
         <table className={cardTable}>

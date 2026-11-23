@@ -172,8 +172,13 @@ within a grade and year ("7-a" is "7-A").
   `row_id` uuid, `action` enum (`insert`, `update`, `delete`), `old` jsonb, `new` jsonb, `changed_columns` text[],
   `reason` text (nullable; `unlock` for lock-switch saves, `public_form` / `manual` for submissions, `export`).
   Written **only** by the trigger below. Index (table_name, row_id, at). Never updated or deleted by the application.
-- **export_log** (M3): `id`, `at`, `actor_user_id` → user_profile, `what` (`submissions_csv`), `filters` jsonb,
+- **export_log** (M3): `id`, `at`, `actor_user_id` (no FK, as change_log: ADR-021), `what` (`submissions_csv`), `filters` jsonb,
   `row_count`. One row per staff export (standards §1.6), written through `withActor`, so it is audited as well.
+- **unlock_event** (ADR-021): `id`, `at`, `actor_user_id` (no FK, as change_log: a staff account stays deletable), `record` enum (`application`, `enrolment`,
+  `division`, `masters`), `record_id` uuid (required unless masters; for masters the institution, program or staff
+  member, null for the program and year lists), `academic_year_id` → academic_year (masters fee table, fee types,
+  transport), `section`. One row per lock switch turned on, written before the section opens. Append-only (trigger),
+  RLS on, audited like export_log; index (record, record_id, at). No family data: retention and the wipe keep it.
 - **rate_limit** (M3): `key` PK (scope + SHA-256 of the caller), `window_start`, `hits`. Fixed-window counters for
   the public form; RLS on, not audited (request counters, no personal data). Rows older than a day are deleted on write.
 - **document**: `id`, `enrolment_id`, `kind` enum (`admission_letter`, `id_card`, `ot_card`), `version` int,
@@ -237,6 +242,11 @@ transaction (one enrolment per year, so nothing else can keep the student active
   linked student's person columns are refreshed from the form and its guardians upserted. Bulk approve
   (`approveMany`) runs one transaction per form in admission-number order and also refuses forms with open flags
   (sibling to verify, Emirates ID expired, photo missing, possible duplicate).
+  Built 20 Nov 2026: "Photo missing" can be fixed before approval, because the form's photo is a field behind the
+  switch on screen 5 (`saveApplicationPhoto`, `lib/workflows/review.ts`), for open forms only. It is re-encoded and
+  stored as the public form stores it, the row updated under the form's lock (so approval waits) with reason
+  `unlock`, then the old object removed; a refused or failed save keeps the old photo. A decided form's photo is the
+  student's (screen 12, `saveStudentPhoto`).
 - `allocateDivision` (one or many enrolments): require status approved; set division; status enrolled; ID + OT card
   snapshots → document v1 each. Capacity exceeded = warning returned, not an error.
   Built in M7 (`lib/workflows/divisions.ts`; the cards arrive with M8): all or nothing. It locks the division row first
@@ -322,7 +332,9 @@ total fee, then one line per discount given; warnings are `percent_over_100` and
 - Photos live in a private Storage bucket under `applications/<id>/` then `students/<id>/`; served by short-lived
   signed URLs from the server. Built in M8: a photo saved after submission is stored as
   `students/<id>/photo-<12 hex of sha256>.jpg`, a new name per image, so earlier versions keep their photo; a form's
-  photo stays at `applications/<id>/photo.jpg` (nothing needs it moved).
+  photo stays at `applications/<id>/…` (nothing needs it moved). Since 20 Nov 2026 the form's photo is named the same
+  way, `applications/<id>/photo-<12 hex>.jpg` (`photoPathFor`, the public form and screen 5 alike), so a replacement
+  is a new object and the audit shows the change; forms from before keep `photo.jpg`.
 - The sibling search endpoint returns only name, grade, institution, admission number and active flag.
 - The "Possible duplicate" flag (M3) compares name + date of birth against every form this year in **any**
   institution, so an officer can learn that a same-name, same-birthday form exists somewhere they cannot open. This

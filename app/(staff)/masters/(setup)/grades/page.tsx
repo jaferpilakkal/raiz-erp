@@ -3,6 +3,7 @@ import { cardTable } from "@/components/Card";
 import { inputClass } from "@/components/Field";
 import { LockSection } from "@/components/LockSection";
 import { saveGradesAction } from "@/lib/actions/masters";
+import { unlockAction } from "@/lib/actions/unlock";
 import { db } from "@/lib/db/client";
 import { grade, program } from "@/lib/db/schema";
 
@@ -18,6 +19,7 @@ export default async function GradesPage() {
       <LockSection
         key={p.id}
         title={`${p.name} · grades`}
+        onUnlock={unlockAction.bind(null, "masters", "grades", p.id)}
         onSave={saveGradesAction.bind(null, p.id)}
         view={
           own.length ? (

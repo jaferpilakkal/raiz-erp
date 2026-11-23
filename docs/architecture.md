@@ -98,8 +98,8 @@ the students list fee column. Never called from the client.
 
 ## 8. Documents and files
 ADR-008. Snapshots in `document.snapshot`; render in `app/api/documents/[id]`; card sheets at
-`app/api/documents/division/[id]/{id-cards,ot-cards}`. Storage buckets: `photos` (private; `applications/<id>/photo.jpg`
-then copied to `students/<id>/photo.jpg` at approval), `institution-assets` (logo, letterhead, stored by content:
+`app/api/documents/division/[id]/{id-cards,ot-cards}`. Storage buckets: `photos` (private; the form's
+`applications/<id>/photo-<hash>.jpg`, kept by the student at approval; a later one `students/<id>/photo-<hash>.jpg`), `institution-assets` (logo, letterhead, stored by content:
 `institutions/<id>/<kind>-<hash>.png`). No PDF cache: each download renders the stored snapshot (M6). The PDF route
 reads images server-side; pages show them through server-created signed URLs with a 5-minute TTL; nothing public.
 

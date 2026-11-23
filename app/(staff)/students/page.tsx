@@ -9,6 +9,7 @@ import { LinkPending } from "@/components/LinkPending";
 import { LockSection } from "@/components/LockSection";
 import { RecordSections, type Section } from "@/components/RecordSections";
 import { changeStatusAction, savePhotoAction, saveRecordAction } from "@/lib/actions/students";
+import { unlockAction } from "@/lib/actions/unlock";
 import { STATUS_LABEL, STUDENT_STATUS_LABEL } from "@/lib/applications/labels";
 import { requireUser } from "@/lib/auth";
 import { visibleInstitutions } from "@/lib/auth/profile";
@@ -248,6 +249,7 @@ async function Opened({
   const [areas, photo] = await Promise.all([activeAreas(), signedUrl("photos", o.student.photoPath)]);
   const choices = statusChoices(o.enrolment.status);
   const save = (section: Section) => saveRecordAction.bind(null, id, section);
+  const unlock = (section: Section) => unlockAction.bind(null, "enrolment", section, id);
   const who = `${o.record.studentName} · AY ${o.yearLabel}`;
   return (
     <div id="student" className="grid scroll-mt-4 gap-5" data-testid="opened">
@@ -323,6 +325,7 @@ async function Opened({
       </h2>
       <LockSection
         title="Photo"
+        onUnlock={unlockAction.bind(null, "enrolment", "photo", id)}
         onSave={savePhotoAction.bind(null, id)}
         view={
           photo ? (
@@ -338,7 +341,7 @@ async function Opened({
           </Field>
         }
       />
-      <RecordSections r={o.record} areas={areas} save={save} transport="shown" />
+      <RecordSections r={o.record} areas={areas} save={save} unlock={unlock} transport="shown" />
     </div>
   );
 }

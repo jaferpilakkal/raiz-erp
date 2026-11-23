@@ -8,6 +8,7 @@ import { LockSection } from "@/components/LockSection";
 import { recordGrid, Val } from "@/components/RecordSections";
 import { inviteStaffAction } from "@/lib/actions/auth";
 import { saveStaffAccessAction } from "@/lib/actions/masters";
+import { unlockAction } from "@/lib/actions/unlock";
 import { ROLE_LABEL } from "@/lib/authz";
 import { db } from "@/lib/db/client";
 import { institution, staffAccess, userProfile } from "@/lib/db/schema";
@@ -77,6 +78,7 @@ export default async function StaffAccessPage({ searchParams }: { searchParams: 
           <LockSection
             key={sel.userId}
             title={sel.fullName}
+            onUnlock={unlockAction.bind(null, "masters", "staff_access", sel.userId)}
             onSave={saveStaffAccessAction.bind(null, sel.userId)}
             view={
               <dl className={recordGrid}>

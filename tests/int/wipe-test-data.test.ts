@@ -40,6 +40,7 @@ const KEPT = [
   "user_profile",
   "staff_access",
   "export_log",
+  "unlock_event",
 ];
 const rows = async (exec: Db | Tx, table: string) =>
   (await exec.execute<{ n: number }>(sql`select count(*)::int as n from ${sql.identifier(table)}`))[0].n;

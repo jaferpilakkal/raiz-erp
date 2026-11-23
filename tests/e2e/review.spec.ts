@@ -89,6 +89,46 @@ test("the officer opens a form from the queue, confirms it, and a correction beh
   await signOut(page);
 });
 
+test("the lock switch asks once and records who unlocked: a Cancel relocks and the Activity log keeps the unlock", async ({
+  page,
+  browser,
+}) => {
+  const name = await parentSubmits(browser, "Raiz Learning Centre", "Unlock");
+  await signIn(page, "officer.lc@raiz.test");
+  const url = await openFromList(page, name);
+  const father = section(page, "Father");
+
+  // an unlock that cannot be recorded is not granted: the section stays locked and says why
+  await page.route(url, (r) => (r.request().method() === "POST" ? r.abort() : r.fallback()));
+  page.once("dialog", (d) => d.accept());
+  await father.getByRole("switch").click();
+  await expect(father.getByRole("alert")).toContainText("Not unlocked: the unlock could not be recorded.");
+  await expect(father.getByRole("switch")).toHaveAttribute("aria-checked", "false");
+  await expect(father.getByRole("textbox")).toHaveCount(0);
+  await page.unroute(url);
+
+  // asks once, in the agreed words; opens once the server has recorded it; Cancel relocks
+  const asked: string[] = [];
+  page.once("dialog", (d) => {
+    asked.push(d.message());
+    void d.accept();
+  });
+  await father.getByRole("switch").click();
+  await expect(father.getByRole("switch")).toHaveAttribute("aria-checked", "true");
+  await expect(father.getByLabel("Name")).toBeFocused();
+  expect(asked).toEqual(["Unlock this section? Changes are recorded with your name."]);
+  await father.getByRole("button", { name: "Cancel" }).click();
+  await expect(father.getByRole("switch")).toHaveAttribute("aria-checked", "false");
+  await expect(father.getByRole("textbox")).toHaveCount(0);
+
+  // the unlock is on record with who, though nothing was saved; the one that was refused is not
+  await page.getByRole("link", { name: "Activity log" }).click();
+  const entry = page.getByTestId("activity").getByRole("listitem").filter({ hasText: "Father unlocked" });
+  await expect(entry).toHaveCount(1);
+  await expect(entry).toContainText("Demo Officer (Learning Centre)");
+  await signOut(page);
+});
+
 test("a Save whose request fails says so, keeps what was typed and the section open, and the next Save goes through", async ({
   page,
   browser,

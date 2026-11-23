@@ -7,6 +7,7 @@ import { LockSection } from "@/components/LockSection";
 import { recordGrid, Val } from "@/components/RecordSections";
 import { buttonVariants } from "@/components/ui/button";
 import { approveAction, saveDiscountAction, saveFeesAction } from "@/lib/actions/review";
+import { unlockAction } from "@/lib/actions/unlock";
 import { sameChild } from "@/lib/applications/admission-no";
 import { feeFingerprint } from "@/lib/applications/fee-plan";
 import { authorize } from "@/lib/authz";
@@ -111,6 +112,7 @@ export default async function FeesPage({ params }: { params: Promise<{ id: strin
           <LockSection
             title="Discounts"
             closed={discountClosed}
+            onUnlock={unlockAction.bind(null, "application", "discount", r.id)}
             onSave={saveDiscountAction.bind(null, r.id)}
             view={
               <>
@@ -157,6 +159,7 @@ export default async function FeesPage({ params }: { params: Promise<{ id: strin
           <LockSection
             title={`${first}'s fees`}
             closed={feesClosed}
+            onUnlock={unlockAction.bind(null, "application", "fees", r.id)}
             onSave={saveFeesAction.bind(null, r.id)}
             view={
               <div className="overflow-x-auto">

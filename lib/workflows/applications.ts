@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { and, eq } from "drizzle-orm";
 import { applicationsCsv } from "@/lib/applications/export";
 import { newReference } from "@/lib/applications/reference";
@@ -25,7 +26,9 @@ type SubmitError = {
 };
 export type SubmitResult = { ok: true; id: string; reference: string } | { ok: false; error: SubmitError };
 
-export const photoPathFor = (id: string) => `applications/${id}/photo.jpg`;
+/** Where a form's photo lives (public form and screen 5): named from its content, so a replacement is a new object. */
+export const photoPathFor = (id: string, jpeg: Buffer) =>
+  `applications/${id}/photo-${createHash("sha256").update(jpeg).digest("hex").slice(0, 12)}.jpg`;
 
 export const PHOTO_ERROR = {
   too_large: "The photo is larger than 2 MB. Choose a smaller one.",
@@ -52,7 +55,7 @@ export async function submitApplication(
   const id = crypto.randomUUID();
   const jpeg = photo ? await processPhoto(photo) : null; // decode before opening a transaction
   if (jpeg && !jpeg.ok) return fail(jpeg.reason, PHOTO_ERROR[jpeg.reason], "photo");
-  const photoPath = jpeg ? photoPathFor(id) : null;
+  const photoPath = jpeg?.ok ? photoPathFor(id, jpeg.jpeg) : null;
   let uploaded = false;
   const removePhoto = async () => {
     if (uploaded && photoPath) await supabaseAdmin().storage.from("photos").remove([photoPath]);

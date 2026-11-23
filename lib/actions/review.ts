@@ -12,6 +12,7 @@ import {
   confirmInput,
   noInput,
   noteInput,
+  photoInput,
   reasonInput,
   sectionInputs,
   siblingQuery,
@@ -23,6 +24,7 @@ import {
   infoReceived,
   rejectApplication,
   requestInfo,
+  saveApplicationPhoto,
   saveApplicationSection,
   setSiblingVerdict,
 } from "@/lib/workflows/review";
@@ -92,6 +94,14 @@ export async function saveSectionAction(id: string, section: Section, form: Form
   const schema = Object.hasOwn(sectionInputs, section) ? sectionInputs[section] : null; // a bound arg is client data
   if (!schema) return { ok: false, error: { code: "invalid", message: "Unknown section." } } satisfies ActionResult;
   return guarded("application.unlock.details", id, schema, formToObject(form), saveApplicationSection);
+}
+
+/** The form's photo behind its lock switch (screen 5): authorized before a byte is read or stored. */
+export async function savePhotoAction(id: string, form: FormData) {
+  const input = form instanceof FormData ? { version: form.get("version"), photo: form.get("photo") } : {};
+  return guarded("application.unlock.details", id, photoInput, input, async (actorId, formId, { version, photo }) =>
+    saveApplicationPhoto(actorId, formId, version, Buffer.from(await photo.arrayBuffer())),
+  );
 }
 
 export async function requestInfoAction(id: string, _prev: ActionResult | undefined, form: FormData) {

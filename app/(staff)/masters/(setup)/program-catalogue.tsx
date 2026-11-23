@@ -3,6 +3,7 @@ import { cardTable } from "@/components/Card";
 import { choiceClass, inputClass } from "@/components/Field";
 import { LockSection } from "@/components/LockSection";
 import { saveProgramsAction } from "@/lib/actions/masters";
+import { unlockAction } from "@/lib/actions/unlock";
 import { db } from "@/lib/db/client";
 import { grade, institution, institutionProgram, program } from "@/lib/db/schema";
 
@@ -25,6 +26,7 @@ export async function ProgramCatalogue() {
   return (
     <LockSection
       title="Program catalogue"
+      onUnlock={unlockAction.bind(null, "masters", "programs")}
       onSave={saveProgramsAction}
       view={
         <table className={cardTable}>

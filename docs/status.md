@@ -1,6 +1,6 @@
 # Status
 
-_Last updated: 24 Nov 2026 (fee collection wireframe v0.2 on branch `claude/fee-portal-wireframe`; #48 merged, CI on `main` green at `f83f450`). Keep this file short; it is read at the start of every session._
+_Last updated: 24 Nov 2026 (fee collection wireframe v0.3 on branch `claude/fee-portal-wireframe`; #48 merged, CI on `main` green at `f83f450`). Keep this file short; it is read at the start of every session._
 
 ## Phase
 Phase 1 (Admission Portal). **M0–M8, M9a, M9b part A and the remote-work setup (#7) merged; M9b part B (go-live) in progress; the UI and design pass done (20 Nov), UAT after go-live part B.**
@@ -179,7 +179,7 @@ Phase 1 (Admission Portal). **M0–M8, M9a, M9b part A and the remote-work setup
 
 ## In progress
 - **Fee collection portal (Portal 2), design** (24 Nov 2026; branch `claude/fee-portal-wireframe`, journal): built in
-  the ERP, not bought (ADR-024). Wireframe v0.2 `docs/wireframes/raiz-fee-wireframe.html` (F0–F9) from the owner's
+  the ERP, not bought (ADR-024). Wireframe v0.3 `docs/wireframes/raiz-fee-wireframe.html` (F0–F9) from the owner's
   description and answers of 24 Nov; its assumptions confirmed by the owner, the research recommendations in
   (PR [#49](https://github.com/jaferpilakkal/raiz-erp/pull/49)). Next: the client agrees it; only then a requirements
   section, a data-model change and a milestone plan.
@@ -205,8 +205,8 @@ Phase 1 (Admission Portal). **M0–M8, M9a, M9b part A and the remote-work setup
    verified by hand.
 2. M9b part B (B1–B12) with the owner, then UAT (`docs/runbooks/uat.md`). The owner sets each institution's admission-number
    format on screen 10. The wipe script runs only at B9 and B11, with the owner's OK at the time.
-3. Fee collection: the client agrees wireframe v0.2 (PR #49). Go-live part B continues alongside; its B2 (the
-   school's email account) now also carries the receipts emailed to parents.
+3. Fee collection: the client agrees wireframe v0.3 (PR #49). Go-live part B continues alongside; its B2 (the
+   school's email account) now also carries the receipts and admission letters emailed to parents.
 
 ## Decisions pending from the user
 1. **Google Workspace for SMTP** (client): B2 and the super admin's invites wait on it. Production plans are decided

@@ -50,7 +50,11 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   receipts emailed to the parents once the school's email account works (B2), nothing by WhatsApp. The lead's own:
   issue and received dates on the receipt, COPY on reprints, receipts never deleted. A check of v0.1 against the
   conversation found the agreed transport area change undrawn and a term picker on + Add fee the owner had not
-  asked for: both fixed. Checked again at 1280 px and 375 px, nothing wider than the window.
+  asked for: both fixed. Checked again at 1280 px and 375 px, nothing wider than the window. Pushed as `6cba27b`.
+- **v0.3** (24 Nov 2026): Phase 1 sends nothing to parents (requirements §6 Q6), so the owner was asked whether the
+  admission letter should be emailed too: yes. F8 and F9 gain the letter by email (on approval; Send to parents on the
+  Letter tab for a later version), a slice 6 for email to parents (after B2); requirements Q6 and deferred-items
+  updated, WhatsApp still deferred.
 
 ### "Allocated" dialog with Print ID card and Print OT card: branch `claude/allocate-print-dialog`
 

@@ -192,7 +192,7 @@ ul.tight li{margin-bottom:3px}
 
 <nav class="side">
   <h1>RAIZ ERP</h1>
-  <div class="sub">Fee collection wireframe — Portal 2<br><b style="color:#fff">v0.2 · draft for review</b> · 24 Nov 2026 · AY 2027–2028</div>
+  <div class="sub">Fee collection wireframe — Portal 2<br><b style="color:#fff">v0.3 · draft for review</b> · 24 Nov 2026 · AY 2027–2028</div>
 
   <div class="grp">Overview</div>
   <a data-s="scope" class="on">F0 · Scope, terms &amp; months</a>
@@ -290,6 +290,7 @@ ul.tight li{margin-bottom:3px}
         <li>Collect fee: amount and mode → receipt with 5% VAT, emailed to the parents</li>
         <li>Overpaid: carry to the next term, or refund with a refund letter</li>
         <li>Cancel a wrong receipt (never delete it)</li>
+        <li>Email to parents: receipts, and the admission letter when it is issued (F8)</li>
         <li>Printable term statement; pending list and payments log with CSV</li>
         <li>Receipt number format, TRN and bank details per institution</li>
       </ul></div>
@@ -612,7 +613,8 @@ ul.tight li{margin-bottom:3px}
           <li>Amount in words, mode and reference.</li>
           <li>Dated the day it is issued; "Received" is the day the money came in (the date of supply), when earlier.</li>
           <li>Emailed as a PDF to the father's and mother's email on file when the payment is saved. Needs the school's
-          email account (go-live step B2); until then it is printed or downloaded. Nothing goes by WhatsApp.</li>
+          email account (go-live step B2); until then it is printed or downloaded. With no parent email on file nothing
+          is sent and the payment row says so. Nothing goes by WhatsApp.</li>
           <li>The first print or download is the original; every one after it is marked <b>COPY</b>.</li>
           <li>Once issued it never changes. A cancelled receipt prints <span class="doc" style="padding:0;border:0"><span class="stamp">CANCELLED</span></span> with its credit note number.</li>
         </ul></div>
@@ -843,7 +845,9 @@ ul.tight li{margin-bottom:3px}
     <div class="box"><h4>Screen 7 · Admission letter</h4>
       <p class="small" style="margin:0">Stays as issued. Unticking months or adding fees in Fee collection does not
       make a new version; the letter is the offer made at admission. A grade, type or date correction still makes one
-      (ADR-023).</p></div>
+      (ADR-023).<br><b>Emailed:</b> when the letter is issued at approval it goes as a PDF to the father's and mother's
+      email on file, once the school's email account works (B2). A later version is not sent by itself:
+      <span class="btn sm">Send to parents</span> on the Letter tab sends the current version.</p></div>
     <div class="box"><h4>Screen 5 · correction after approval</h4>
       <p class="small" style="margin:0">A grade or type correction re-prices the standard lines as it does today.
       Payments already made stay; the new totals show the difference as pending or overpaid.</p></div>
@@ -861,7 +865,7 @@ ul.tight li{margin-bottom:3px}
 <section class="screen" id="decisions">
   <div class="crumb">Build</div>
   <h2 class="shead">Decisions, assumptions &amp; slices</h2>
-  <p class="sdesc"><b>v0.2, draft.</b> The owner's answers of 24 Nov 2026, the assumptions the owner confirmed, and
+  <p class="sdesc"><b>v0.3, draft.</b> The owner's answers of 24 Nov 2026, the assumptions the owner confirmed, and
   the recommendations from a look at standard fee software and UAE rules that the owner accepted. For the client to
   agree next.</p>
 
@@ -885,6 +889,7 @@ ul.tight li{margin-bottom:3px}
       <tr><td><b>Collect fee</b></td><td>Amount and mode: POS, Cash, Nomod, Account transfer, Other. No cheques. Pays the oldest unpaid term first. Saving creates the receipt.</td></tr>
       <tr><td><b>Receipt</b></td><td>Today's tax invoice and term invoice in one: student, the term's fee lines and total, the term's payments, this payment, total paid, pending, VAT, mode, amount in words, bank details. Dated the day it is issued, with the received date when earlier; reprints marked COPY.</td></tr>
       <tr><td><b>Receipt by email</b></td><td>Emailed as a PDF to the parents' addresses on file when the payment is saved, once the school's email account works (go-live B2); Send again on the payment. Nothing by WhatsApp.</td></tr>
+      <tr><td><b>Letter by email</b></td><td>The admission letter is emailed to the parents when it is issued at approval; Send to parents on the Letter tab sends the current version. Same email account; WhatsApp stays deferred.</td></tr>
       <tr><td><b>VAT</b></td><td>5% on every fee, tuition included, no exception (the owner). Inside the price: the receipt splits the payment into amount before VAT and VAT, to the fils; everything else whole dirhams.</td></tr>
       <tr><td><b>Licence</b></td><td>Raiz holds a learning centre licence, not ADEK's: ADEK fee and refund rules don't apply. No written refund policy yet; one can be added to the refund letter later.</td></tr>
       <tr><td><b>Kept for good</b></td><td>Receipts, credit notes and refund letters are never deleted; the test-data wipe never runs after go-live.</td></tr>
@@ -923,9 +928,10 @@ ul.tight li{margin-bottom:3px}
         <tr><th>#</th><th>Slice</th><th>Done means</th></tr>
         <tr><td><b>1</b></td><td>Accountant role, receipt settings per institution (format, TRN, bank)</td><td class="small">Next number shown for both institutions; only the super admin changes them</td></tr>
         <tr><td><b>2</b></td><td>Months and terms on the fee plan (mid-year joiners too); find, filters, the student's fee page, pending CSV</td><td class="small">With nothing unticked, every term equals the letter's yearly table for the golden students</td></tr>
-        <tr><td><b>3</b></td><td>Collect fee, receipt ⚙ (emailed once B2 is done), payments log and CSV</td><td class="small">Oldest-first allocation and VAT split tested to the fils; numbers gap-free under two collectors at once</td></tr>
+        <tr><td><b>3</b></td><td>Collect fee, receipt ⚙, payments log and CSV</td><td class="small">Oldest-first allocation and VAT split tested to the fils; numbers gap-free under two collectors at once</td></tr>
         <tr><td><b>4</b></td><td>Changes behind the switch with a reason: untick, add a fee, area change; the admission side after the first payment; withdrawal</td><td class="small">Pending and overpaid follow every change; the letter keeps its version</td></tr>
         <tr><td><b>5</b></td><td>Carry, refund + refund letter ⚙, cancel + credit note ⚙, term statement</td><td class="small">Money in equals receipts minus refunds, for every student, after every action</td></tr>
+        <tr><td><b>6</b></td><td>Email to parents: receipts and the admission letter (after go-live B2)</td><td class="small">Each document sent once to the emails on file; a failed send shows and can be sent again</td></tr>
       </table></div>
   </div>
 

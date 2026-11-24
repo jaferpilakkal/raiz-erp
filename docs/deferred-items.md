@@ -49,8 +49,8 @@ Phase 1 already prepares for this by keeping **Student** (the person, admission 
 
 - **Teachers' portal.** Class teachers sign in (Phase 1 keeps them as a name list without logins; owner, 19 Nov 2026,
   requirements §6 Q4).
-- **The admission letter sent to parents** by email or WhatsApp. The owner wants it, to be decided later; Phase 1 sends
-  nothing (19 Nov 2026, Q6).
+- **The admission letter sent to parents** by WhatsApp. Phase 1 sends nothing (19 Nov 2026, Q6). By email: decided
+  24 Nov 2026 (the owner), built with the fee collection portal's email to parents (its wireframe, F8 and slice 6).
 - **An "on vacation" student status** (the March 2026 prototype had one). Not now (19 Nov 2026, Q8).
 
 Teacher, transportation coordination, bus/van, parent, store, accounts and HR portals are listed in the

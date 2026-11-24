@@ -374,3 +374,86 @@ total fee, then one line per discount given; warnings are `percent_over_100` and
 - Whether `application` keeps the form as columns (current design, needed for list filters) or additionally stores
   the raw submission JSON for forensic completeness. Default: columns only; the audit log already records changes.
 - Promotion (AY 2028–29, deferred) will add `enrolment.promoted_from_enrolment_id`; nothing in Phase 1 needs it.
+
+## 10. Phase 2 — Fee collection (designed 24 Nov 2026; built from M10, requirements Part 2)
+Designed before any migration, as §5 of `docs/workflow.md` asks. Money stays whole dirhams except the VAT split
+(ADR-025). Every new table has RLS on, no policies and the audit trigger (the schema guards in `tests/int/audit.test.ts`
+fail otherwise). Money records are append-only (ADR-026).
+
+```
+enrolment ──> fee_plan ──< fee_plan_line (+ month_mask, term)
+    │
+    ├──< payment (receipt_no; cancelled_* once) ──< term_entry >── refund
+    ├──< refund (credit_note_no)                        (signed, per term; Σ = money held)
+    ├──< fee_change_note
+    └──< document (+ receipt, credit_note, refund_letter; payment_id / refund_id) ──< email_send
+institution (+ TRN, bank, receipt and credit-note formats) ──< number_counter (institution, kind, year)
+```
+
+### Changes to existing tables
+- **user_role** gains `accountant` (one role per person, ADR-028 for its permissions).
+- **institution** gains `trn`, `bank_name`, `bank_account_name`, `bank_account_no`, `iban` (text, nullable; a
+  receipt is refused while TRN is empty), `receipt_no_format`, `receipt_no_start`, `credit_note_format`,
+  `credit_note_start` (ADR-019's rules plus a `{T}` token; a format is refused if another institution already uses
+  it, because receipt and credit-note numbers are unique across institutions). The migration sets
+  `<SHORT_CODE>-T{T}-{YYYY}-{NNNN}` and `<SHORT_CODE>-CN-{YYYY}-{NNNN}`, first number 1.
+- **fee_plan_line** gains `month_mask` smallint NOT NULL DEFAULT 1023 (bit 0 = April … bit 9 = March; CHECK 0–1023),
+  used by monthly and tuition lines, and `term` smallint (1–3), present exactly for one-time lines (backfilled 1).
+  The partial unique "one transport line per plan" becomes one per (plan, area), so an area change adds the new area
+  as a second transport line; tuition stays one per plan.
+- **document** gains kinds `receipt`, `credit_note`, `refund_letter`, reasons `payment`, `refund`, `cancellation`,
+  nullable `payment_id` and `refund_id`, and `first_printed_at` (later prints say COPY). The unique (enrolment, kind,
+  version) becomes partial to the versioned kinds (letter, cards); a receipt or credit note is unique per payment and
+  kind, a refund letter or credit note per refund. A money document is version 1 and never superseded.
+
+### New tables
+- **payment**: `id`, `enrolment_id`, `institution_id`, `academic_year_id` (composite FK to the enrolment's), `amount`
+  int > 0, `received_on` date (not after the day it is saved), `mode` enum (`pos`, `cash`, `nomod`,
+  `account_transfer`, `other`), `reference` (required unless cash), `note` (required for other), `receipt_no` UNIQUE,
+  `before_vat_fils`, `vat_fils` (CHECK sum = amount × 100), `created_by`, `created_at`; `cancelled_at`,
+  `cancelled_by`, `cancel_reason`, `credit_note_no` UNIQUE, all null or all set. A trigger refuses deletes and any
+  update except setting the cancellation columns once.
+- **term_entry**: the money held against each term. `id`, `enrolment_id`, `term` 1–3, `amount` int ≠ 0 (signed),
+  `kind` enum (`payment`, `cancellation`, `carry_out`, `carry_in`, `refund`), `payment_id` / `refund_id` /
+  `carry_id` (the one matching the kind), `created_by`, `created_at`. Insert-only (trigger). **Paid for a term = the
+  sum of its entries.**
+- **refund**: `id`, `enrolment_id`, `term`, `amount` int > 0, `refunded_on`, `mode`, `reference`, `reason` NOT NULL,
+  `credit_note_no` UNIQUE, `before_vat_fils`, `vat_fils`, `created_by`, `created_at`. Insert-only.
+- **number_counter**: PK (`institution_id`, `kind` enum (`receipt`, `credit_note`), `academic_year_id`), `last` int.
+  Taken with `update … set last = last + 1 returning` inside the transaction that writes the payment, so numbers are
+  gap-free and two collectors queue (ADR-027).
+- **fee_change_note**: `id`, `enrolment_id`, `note` NOT NULL, `created_by`, `created_at`; written in the same
+  transaction as a fee-line save once payments have started; the activity log shows it beside that save's changes.
+- **email_send** (M15): `id`, `document_id`, `to_address`, `status` enum (`sent`, `failed`), `error`, `sent_by`,
+  `sent_at`. One row per attempt; "Send again" adds one.
+
+### Invariants the application enforces (with tests)
+- **Money adds up:** for every enrolment, Σ `term_entry` = Σ non-cancelled payments − Σ refunds, after every action.
+- **Oldest first:** a payment's entries fill terms 1 → 2 → 3, each up to what that term still owes (total − paid,
+  never below 0); the payment is refused above the year's balance.
+- **Cancel** writes, for each of the payment's entries, the same amount negated (`cancellation`), sets the payment's
+  cancellation columns and takes a credit-note number, in one transaction; never twice.
+- **Carry** moves at most a term's overpaid amount to the next term (`carry_out` −x on one, `carry_in` +x on the
+  next, one `carry_id`); not from Term 3.
+- **Refund** takes at most a term's overpaid amount (`refund` −x) and a credit-note number.
+- **Admission side frozen:** once an enrolment has a non-cancelled payment, screen 6's fee and discount saves are
+  refused; the fee-lines save in fee collection needs a `fee_change_note`.
+- **Officer scope:** fee actions by an admission officer only while the enrolment is `approved` with no division.
+- **Mid-year joiner:** at approval, monthly and tuition lines get the months before the admission month unticked,
+  and one-time lines the term of the admission month (July and August count as Term 2).
+- **Withdrawal:** at the status change, every month after the effective date's month is unticked on every monthly
+  and tuition line, in the same transaction.
+- **Letter unchanged:** a fee-collection save writes no letter version; a grade, type or date correction (ADR-023)
+  still does.
+
+### Collection maths contract (pure, beside the fee engine in `lib/fees`, golden tests)
+- `monthSplit(termAmount, months)`: whole dirhams, the first months one more when it does not divide (1,577 over 3 →
+  526 · 526 · 525; 2,102 over 4 → 526 · 526 · 525 · 525).
+- `termTotals(plan)`: each term's total from the lines, their month masks and terms, discounts applied to tuition as
+  today. With every month ticked it equals the letter's yearly table (Aisha 3,317 · 3,622 · 2,716 = 9,655, the 600
+  one-time fees in Term 1).
+- `allocate(amount, owed[3])`, `vatSplit(amount)` (ADR-025), `termOf(date, academicYear)` (to 31 August 1, September–
+  December 2, from 1 January 3), `isDue(term, today)`.
+- Goldens: Aisha with December transport unticked 3,317 · 3,292 · 2,716 = 9,325; Daniel (KG-1 new, Al Wathba) with
+  November–December transport unticked 3,840 · 3,160 · 2,940, Term 2 overpaid 760 after paying 3,920; VAT 960 →
+  914.29 + 45.71, 1,292 → 1,230.48 + 61.52, 760 → 723.81 + 36.19.

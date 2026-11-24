@@ -18,6 +18,29 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### Phase 2 alignment: branch `claude/phase2-alignment`
+
+- **Asked** (24 Nov 2026, the owner): make sure the whole project is aligned, interlinked and built step by step
+  under the same rules before planning fee collection; the owner speaks for the client and agrees wireframe v0.3.
+- **Plan**: the documents still written for Phase 1 only get their Phase 2 part, in one docs-only PR, before any
+  milestone plan: requirements, data model, ADRs, roadmap, definition of done, CLAUDE.md. M10's own plan
+  (`docs/plans/M10.md`) is written when M10 starts, after Phase 1's UAT.
+- **Branch**: `claude/phase2-alignment` from `main` at `17a4844` (#49).
+- **Change**: requirements Part 2 (P2.1–P2.10, the written form of wireframe v0.3); data-model §10 (changes to
+  `user_role`, `institution`, `fee_plan_line`, `document`; new `payment`, `term_entry`, `refund`, `number_counter`,
+  `fee_change_note`, `email_send`; invariants; the collection maths contract and its goldens); ADR-026 (money records
+  insert-only, a per-term ledger, oldest term first), ADR-027 (gap-free receipt and credit-note numbers per
+  institution), ADR-028 (the Accountant and the fee permissions), ADR-029 (email through the school's Workspace with
+  nodemailer: needs the owner), ADR-030 (a staging Supabase project: needs the owner), ADR-031 (`FEE_COLLECTION` off
+  on production); roadmap M10–M16 with done means and tests; standards §5 items 8–9 (money checks, Phase 1 green with
+  the switch off, tried on staging); architecture §13 (nodemailer proposed) and §14 (the write boundary, Phase 2's
+  folders: `lib/workflows/fees` is taken by Phase 1, so Phase 2 is `lib/workflows/collection`); CLAUDE.md (the fee
+  wireframe as Phase 2's screen reference, "money records never change", the switch, deferred per phase); the
+  wireframe, the blueprint and deferred-items marked agreed.
+- **Recorded from #49** (after its last push): Codex round 2 on `3e7691f` clean ("Didn't find any major issues");
+  the two round-1 threads answered and resolved; merged on 24 Nov 2026 13:00 UTC as `17a4844`; CI and the production
+  smoke test on `main` green at `17a4844`.
+
 ### Fee collection wireframe and system blueprint (Phase 2): branch `claude/fee-portal-wireframe`
 
 - **Asked** (24 Nov 2026, the owner): move to the fee collection portal. Build or buy was settled first: the
@@ -71,7 +94,7 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   April: 1", which numbered January–March payments as Term 1 — now the term of the payment date within the academic
   year it pays (up to 31 August 1, September–December 2, from 1 January 3), on F7 and F9. CLAUDE.md's rule changed:
   the owner reads it in this PR.
-- **Approved**: the owner, 24 Nov 2026 ("Approve #49").
+- **Approved**: the owner, 24 Nov 2026 ("Approve #49"). **Merged** as `17a4844` (details in the next entry).
 
 ### "Allocated" dialog with Print ID card and Print OT card: branch `claude/allocate-print-dialog`
 

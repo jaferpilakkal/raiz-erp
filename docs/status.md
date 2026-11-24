@@ -1,6 +1,6 @@
 # Status
 
-_Last updated: 24 Nov 2026 (system blueprint and fee collection wireframe v0.3 on branch `claude/fee-portal-wireframe`; #48 merged, CI on `main` green at `f83f450`). Keep this file short; it is read at the start of every session._
+_Last updated: 24 Nov 2026 (Phase 2 alignment on branch `claude/phase2-alignment`; #49 merged, CI on `main` green at `17a4844`). Keep this file short; it is read at the start of every session._
 
 ## Phase
 Phase 1 (Admission Portal). **M0–M8, M9a, M9b part A and the remote-work setup (#7) merged; M9b part B (go-live) in progress; the UI and design pass done (20 Nov), UAT after go-live part B.**
@@ -176,15 +176,18 @@ Phase 1 (Admission Portal). **M0–M8, M9a, M9b part A and the remote-work setup
 - **"Allocated" dialog** (the owner, 24 Nov 2026): Allocate on the coordinator's Submissions opens a dialog with the
   student, their division and Print ID card / Print OT card; merged as
   [#48](https://github.com/jaferpilakkal/raiz-erp/pull/48) (`f83f450`); CI on `main` green at `f83f450`.
+- **Phase 2 design and the system blueprint** (24 Nov 2026): fee collection built in the ERP (ADR-024), VAT in fils
+  only on receipts (ADR-025), wireframe v0.3 `docs/wireframes/raiz-fee-wireframe.html` (F0–F9), `docs/blueprint.md`
+  for all nine portals; merged as [#49](https://github.com/jaferpilakkal/raiz-erp/pull/49) (`17a4844`); CI and the
+  smoke test on `main` green at `17a4844`.
 
 ## In progress
-- **Phase 2 — Fee collection, design** (24 Nov 2026; branch `claude/fee-portal-wireframe`, journal): built in
-  the ERP, not bought (ADR-024). Wireframe v0.3 `docs/wireframes/raiz-fee-wireframe.html` (F0–F9) from the owner's
-  description and answers of 24 Nov; its assumptions confirmed by the owner, the research recommendations in
-  (PR [#49](https://github.com/jaferpilakkal/raiz-erp/pull/49)). **System blueprint** `docs/blueprint.md` (same PR):
-  how all nine portals fit together, a proposed build order and nine decisions to settle. Phase 2 is built only after
-  Phase 1 is live and accepted; then an alignment PR (CLAUDE.md, requirements, data model, ADRs, roadmap M10–M15) and
-  M10's plan.
+- **Phase 2 alignment** (24 Nov 2026; branch `claude/phase2-alignment`, journal): the owner, speaking for the client,
+  agreed wireframe v0.3. Requirements Part 2, data-model §10, ADR-026 to ADR-031 (money records insert-only, gap-free
+  numbering, the Accountant's permissions, email by nodemailer, a staging project, `FEE_COLLECTION` off on
+  production), roadmap M10–M16, definition of done items 8–9, CLAUDE.md's rules. Docs only. ADR-029 (a new
+  dependency) and ADR-030 (a second Supabase project) need the owner's yes. Building starts with M10 only after
+  Phase 1 is live and accepted.
 - **M9b Go-live, part B** (`docs/runbooks/go-live.md`): part A (PR #14), the `--yes` fix (PR #15), the key rename
   (PR #17) and the B10 script (PR #20) are merged. B3: only `SUPABASE_DB_URL` is set so far. B4: all 24
   migrations on production (runs 44297230424, 44572949856 and, on 23 Nov, 45160607066; the dry run after it says up to
@@ -207,9 +210,10 @@ Phase 1 (Admission Portal). **M0–M8, M9a, M9b part A and the remote-work setup
    verified by hand.
 2. M9b part B (B1–B12) with the owner, then UAT (`docs/runbooks/uat.md`). The owner sets each institution's admission-number
    format on screen 10. The wipe script runs only at B9 and B11, with the owner's OK at the time.
-3. Phase 2: the client agrees the fee wireframe v0.3 and answers the blueprint's questions (§9: portal order,
-   books and VAT software, HR, teachers, transport, parents, store). B2 (the school's email account) now also carries
-   the receipts and admission letters emailed to parents.
+3. Phase 2: the owner approves the alignment PR (with ADR-029 and ADR-030); the client answers the blueprint's
+   questions (§9: portal order, books and VAT software, HR, teachers, transport, parents, store). M10 starts after
+   Phase 1's UAT, with the staging project made first. B2 (the school's email account) also carries the receipts and
+   admission letters emailed to parents (M15).
 
 ## Decisions pending from the user
 1. **Google Workspace for SMTP** (client): B2 and the super admin's invites wait on it. Production plans are decided

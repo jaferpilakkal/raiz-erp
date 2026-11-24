@@ -19,7 +19,9 @@ fit together (shared data and its owner, cross-portal flows, build order) is `do
 - **UI source of truth** is `docs/wireframes/raiz-admission-wireframe.html` v1.0 (15 screens) for what is on each
   screen: its fields, options, actions, their order and the flows. Screen 13 is the client-agreed decision log. Build
   what is drawn. Do not add features, fields or options the wireframe lacks. How it looks (type, colour, spacing,
-  components, app shell) comes from the design system, not from the drawing's grey sketch style (ADR-018).
+  components, app shell) comes from the design system, not from the drawing's grey sketch style (ADR-018). For
+  Phase 2 the same holds for `docs/wireframes/raiz-fee-wireframe.html` v0.3 (screens F0–F9, decision log on F9),
+  agreed by the owner for the client on 24 Nov 2026; `docs/requirements.md` Part 2 is its written form.
 - **Whole dirhams everywhere.** Money is an integer count of AED; never floats, never fils. Halves round up;
   tuition term 3 takes the remainder so the three terms always add up. The one exception (the owner, 24 Nov 2026,
   ADR-025): the VAT split on a receipt, credit note or refund letter is in fils, worked out and stored as integer
@@ -33,8 +35,11 @@ fit together (shared data and its owner, cross-portal flows, build order) is `do
 - **Student ≠ Enrolment.** A student is a person with one admission number for life. Grade, division, fee plan and
   status belong to one academic year (the enrolment). Each enrolment has its **own fee plan**; changing one student's
   fees never touches another student.
-- **Deferred work stays deferred.** Anything agreed as later goes to `docs/deferred-items.md`, never into Phase 1
-  code, schema or UI (at most a one-line pointer).
+- **Deferred work stays deferred.** Anything agreed as later goes to `docs/deferred-items.md`, never into the current
+  phase's code, schema or UI (at most a one-line pointer).
+- **Money records never change** (Phase 2, ADR-026): payments, refunds and term entries are insert-only; corrections
+  are new rows (cancel, carry, refund). Receipt and credit-note numbers are gap-free per institution (ADR-027).
+- **Fee collection stays off on production** until its go-live (`FEE_COLLECTION`, ADR-031).
 - **Fee figures match the client's FEE QUOTATIONS sheet exactly.** The fee engine's golden tests are the contract.
 - **Fictional example data only** in code, tests, seeds, docs and screenshots. Never copy real parent data from the
   admission-form response sheet.
@@ -96,7 +101,7 @@ Playwright · GitHub Actions · Vercel. Region: Supabase `ap-south-1` (Mumbai), 
 | How every screen looks: colours, type, components, app shell | `docs/design-system.md` |
 | What the UI looked like before the design system, measured | `docs/ui-audit.md` |
 | How all nine portals fit together: shared data and owners, cross-portal flows, build order, open decisions | `docs/blueprint.md` |
-| Phase 2 — Fee collection: the draft wireframe, not yet agreed by the client | `docs/wireframes/raiz-fee-wireframe.html` |
+| Phase 2 — Fee collection: the wireframe v0.3, agreed by the owner for the client on 24 Nov 2026 | `docs/wireframes/raiz-fee-wireframe.html` |
 | Out of Phase 1 | `docs/deferred-items.md` |
 | Design-phase record (historical, do not update) | `docs/handoff.md` |
 

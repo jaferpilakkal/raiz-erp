@@ -157,10 +157,18 @@ by `shadcn init -b radix` at M0), `lucide-react`, `@tanstack/react-table`, `@rea
 `pino`, `@sentry/nextjs`. Dev: `typescript`, `eslint`, `eslint-config-next`, `prettier`, `vitest`,
 `@playwright/test`, `drizzle-kit`, `supabase` (CLI), `tsx`, `@vitest/coverage-v8` (M1: enforces 100% line coverage
 of `lib/fees` in `pnpm test`), `jsqr` (M8, owner-approved: tests decode the cards' QR image back to the admission
-number; never shipped). Anything else needs a line here and a reason.
+number; never shipped). Proposed for Phase 2, added only once the owner accepts ADR-029: `nodemailer` (runtime, M15:
+email to parents through the school's Google Workspace SMTP). Anything else needs a line here and a reason.
 
 ## 14. How later portals fit
 Each portal is a route group under `app/(staff)/` with its own `lib/workflows/<portal>` folder, sharing `lib/db`,
 `lib/authz` (new actions and roles), the audit trigger and the document pipeline. Fee collection attaches to
 `enrolment.fee_plan_id` (frozen plan = the invoice basis). Parent portal introduces guardian logins (Supabase Auth
 phone OTP) and the first client-side readers, which is when ADR-002 gets revisited for that surface only.
+
+How all nine portals share data, and the order they come in: `docs/blueprint.md`. Two rules from it shape the code:
+a portal's workflows write only the tables that portal owns (blueprint §3), and a change that must reach another
+portal calls that portal's workflow function, inside the same `withActor` transaction when both must happen together
+(for example a withdrawal unticking fee months). A guard test enforces the first from M10. Phase 2 lives in
+`app/(staff)/fee-collection` and `lib/workflows/collection` (`lib/workflows/fees` is Phase 1's fee and discount saves), its maths beside the fee engine in `lib/fees`, behind `FEE_COLLECTION`
+(ADR-031).

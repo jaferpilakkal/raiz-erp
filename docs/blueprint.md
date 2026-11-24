@@ -22,7 +22,7 @@ client. Details live elsewhere: tables in `docs/data-model.md`, code structure i
 | Portal (client no.) | Who uses it | What it does (client's list) | State |
 |---|---|---|---|
 | Admission (1) | Super admin, admission officer, academic coordinator; parents fill the form with no login | Admission form, review, fees, letter, divisions, class teacher, ID and OT cards, student status | Phase 1: built, go-live in progress |
-| Fee collection (2) | Accountant (new role), admission officer at admission, super admin | Collect fee, receipt (tax invoice), refunds, refund letter | Phase 2: wireframe v0.3 in review |
+| Fee collection (2) | Accountant (new role), admission officer at admission, super admin | Collect fee, receipt (tax invoice), refunds, refund letter | Phase 2: wireframe v0.3 agreed; milestones M10–M16 |
 | Accounts (8) | Accountant, super admin | Income from the fee register by mode, expenses by category, monthly report and cash balance, yearly records, monthly VAT register | Later |
 | HR (9) | HR / office, super admin | Employees, salary sheet, leave approval, appraisals and warnings, offer letters, employee documents | Later |
 | Teacher (3) | Teachers (their own login) | Class students, attendance, mark lists, mentoring record, timetable, lesson updates, leave requests | Later |

@@ -688,3 +688,113 @@ to the fils (960.00 = 914.29 + 45.71). VAT rounded to whole dirhams would missta
 **Alternatives.** VAT added on top of the fees (every figure on the client's fee sheet and the letter would change);
 VAT in whole dirhams (wrong tax on most receipts); decimals or floats for money (rounding drift, the reason for
 ADR-005).
+
+---
+
+## ADR-026 — Money records never change; a per-term ledger; payments fill the oldest term first
+**Status:** Proposed (the owner approves it by approving the PR) · **Date:** 24 Nov 2026 (requirements Part 2)
+
+**Context.** Phase 2 takes real money. A receipt, once handed to a parent and counted for VAT, must never change, and
+the fees it paid can still change afterwards (unticked months, a withdrawal, a correction), so a term can end up
+overpaid. The owner chose: pay the oldest unpaid term first; overpaid money is carried to the next term or refunded.
+
+**Decision.**
+- `payment`, `refund` and `term_entry` are insert-only; the only update ever allowed is a payment's cancellation
+  columns, set once (database triggers, not only the app). Corrections are new rows: a cancellation, a carry, a refund.
+- What a term holds is a ledger: signed `term_entry` rows per enrolment and term (payment, cancellation, carry out and
+  in, refund). Paid = their sum. Pending and overpaid are worked out on read against the term's current total, so a fee
+  change never rewrites a past payment.
+- A payment is split across terms **when it is saved**, oldest unpaid term first, and the split is stored. Re-splitting
+  history after a fee change would move money between terms behind the parent's receipt.
+- Every action is one `withActor` transaction; a test asserts that money held equals receipts minus refunds for every
+  enrolment after every workflow.
+
+**Alternatives.** Editable payments (no audit-proof record, VAT corrections impossible); a running balance column
+(drifts, cannot say which term a dirham belongs to); allocating on read (a fee change would silently re-assign old
+payments); a general double-entry ledger (the accounting software's job, ADR-024).
+
+---
+
+## ADR-027 — Receipt and credit-note numbers: each institution's format, gap-free counters
+**Status:** Proposed (the owner approves it by approving the PR) · **Date:** 24 Nov 2026 (requirements P2.7)
+
+**Context.** A tax invoice needs a unique, sequential number. The owner wants the format and first number set per
+institution, as admission numbers are (ADR-019). Unlike admission numbers, these are never typed: the system issues
+them, and two people may collect at the same moment.
+
+**Decision.** The format rules of ADR-019 plus `{T}` (the term of the payment date within the academic year it pays).
+Each (institution, kind, academic year) has a `number_counter` row; the payment's transaction takes the next number
+with `update … set last = last + 1 returning`, which locks the row until commit, so concurrent collections queue and a
+rolled-back payment gives its number back: no gaps, no repeats. The counter starts at the configured first number and
+restarts each academic year; a format already used by another institution is refused, because numbers are unique
+across institutions. A changed format affects the next number only. Tested with two collectors at once.
+
+**Alternatives.** A Postgres sequence (gaps on rollback); "highest existing + 1" as ADR-019 does for suggestions (two
+collectors could take the same number); one shared series (the owner wants one per institution).
+
+---
+
+## ADR-028 — The Accountant role and the fee permissions
+**Status:** Proposed (the owner approves it by approving the PR) · **Date:** 24 Nov 2026 (the owner: a new role, set
+up and given institutions like the others; the officer collects and adjusts at admission; the super admin can do
+anything)
+
+**Decision.** `accountant` joins `user_role` (one role per person, institution-scoped through `staff_access`, made on
+screen 10 like any staff). New actions in `lib/authz`: `fee.read`, `fee.collect`, `fee.adjust` (month ticks, amounts,
+added fees), `fee.carry`, `fee.refund`, `receipt.cancel`, `payment.log` (the log and its CSV); receipt settings use
+`masters.manage`. Accountant: read, collect, adjust, carry, log. Admission officer: read, collect, adjust, and the
+workflow refuses them once the enrolment has a division. Super admin: everything. Coordinator: none. Refund and
+cancel stay with the super admin, so the person who takes cash never makes it disappear.
+
+**Alternatives.** Giving officers the whole portal (no separation between taking money and adjusting it later);
+several roles per person now (blueprint D3: decided with the Teacher or HR portal).
+
+---
+
+## ADR-029 — Email to parents through the school's Google Workspace, with nodemailer
+**Status:** Proposed — needs the owner (a new dependency, architecture §13) · **Date:** 24 Nov 2026 (the owner:
+receipts and the admission letter by email once the school's email works)
+
+**Context.** Phase 1 sends no mail to parents. Phase 2 sends receipts and the admission letter as PDFs. Raiz will have
+Google Workspace (go-live B2), which offers authenticated SMTP.
+
+**Decision.** `nodemailer` (MIT, no other services) sends through the school's Workspace SMTP with credentials in the
+hosting environment only (never in the repository). A send happens after the transaction that made the document has
+committed, so a mail failure never undoes a payment; each attempt is an `email_send` row, and a failure shows on the
+payment or the Letter tab with Send again. PDFs are attached, never linked, so nothing about a family sits behind a
+public address. Mail bodies carry no more than the student's name and the document's title. Built in M15, after B2.
+
+**Alternatives.** A mail service such as Resend or SendGrid (a third party holding parents' addresses and documents,
+paid beyond a free tier); Supabase Auth's mailer (for sign-in mail only).
+
+---
+
+## ADR-030 — A staging project before Phase 2 is built
+**Status:** Proposed — needs the owner (a second Supabase project on the client's account) · **Date:** 24 Nov 2026
+(ADR-010: "a second small project becomes staging when the fee portal starts")
+
+**Decision.** A second free Supabase project, **"Raiz ERP Staging"**, in the org "Raiz ERP", region `ap-south-1`,
+holding fictional data only. Vercel preview deployments point at it, so every Phase 2 PR can be tried by the owner
+before it reaches production. Migrations reach staging through the same `db-push` workflow (its own project ref and
+secret) before production. The free plan pauses a project after a week unused; it is woken before a trial. CLAUDE.md's
+"One Supabase project" rule becomes "two: production and staging" when this is accepted.
+
+**Alternatives.** No staging (money features tried first on the live site with real families); a Supabase branch (a
+paid feature).
+
+---
+
+## ADR-031 — Fee collection stays off on production until its own go-live
+**Status:** Proposed (the owner approves it by approving the PR) · **Date:** 24 Nov 2026 (blueprint §8)
+
+**Context.** Every merge to `main` deploys to the live site, and Phase 1 holds real families' data from its go-live.
+A half-built Phase 2 there could issue real receipt numbers.
+
+**Decision.** One environment setting, `FEE_COLLECTION=on`, turns the portal on: its sidebar group, routes, actions
+and the Phase 1 changes it brings (screen 6's lock after payments, Open fees, mid-year joiners, withdrawal unticks).
+Absent, everything behaves exactly as Phase 1 and fee routes answer 404. It is on locally, in CI and on staging, off
+on production until Phase 2's go-live step turns it on. Additive migrations still reach production with each merge;
+they change nothing visible while it is off. A test runs the Phase 1 suites with it off.
+
+**Alternatives.** A long-lived Phase 2 branch (huge merges, conflicts with Phase 1 fixes); merging only at the end
+(one unreviewable PR).

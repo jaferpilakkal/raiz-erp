@@ -1,6 +1,6 @@
-# Requirements — Phase 1, Admission Portal
+# Requirements — Phase 1 Admission, Phase 2 Fee collection
 
-The written form of wireframe v1.0 (11 Nov 2026) and its decision log (screen 13), plus the client brief
+Part 1 (sections 1–7) is the written form of wireframe v1.0 (11 Nov 2026) and its decision log (screen 13), plus the client brief
 (`initial client doc.pdf`, interface 1). Every item carries one label:
 
 - **Confirmed** — agreed with the client or stated in the brief.
@@ -385,3 +385,123 @@ For the user (engineering): see `docs/status.md` → Decisions pending.
   (form fields, letter template); Google Doc "Raiz ERP Start" (journey, hierarchy). Read through the Drive/Sheets
   connectors; never copy real family data out of them.
 - `docs/handoff.md` — design-phase record (historical).
+
+---
+
+# Part 2 — Phase 2, Fee collection
+
+The written form of `docs/wireframes/raiz-fee-wireframe.html` v0.3 (screens F0–F9, decision log on F9), agreed by
+the owner for the client on 24 Nov 2026, plus the client brief (interface 2: collect fee, invoice, refund, refund
+letter) and the items parked for it in `docs/deferred-items.md`. How it fits the other portals:
+`docs/blueprint.md`. Labels as in Part 1; everything below is **Confirmed** (the owner, 24 Nov 2026) unless marked.
+Built only after Phase 1 is live and accepted.
+
+## P2.1 Who and what
+- Every student from **approval** onwards is in fee collection; withdrawn students stay, for refunds. AY 2027–2028
+  onwards; 2026–2027 is finished in the client's sheet, nothing imported (F0).
+- **Accountant**, a new role, one per person, limited to the institutions the super admin assigns, like the other
+  roles. The **admission officer** collects and adjusts fees from approval until the student is placed in a division.
+  The **super admin** can do everything. The academic coordinator does not see fee collection (F7).
+
+| Action | Super admin | Accountant | Admission officer | Coordinator |
+|---|---|---|---|---|
+| Find students, see fees | ✓ | ✓ | until a division | — |
+| Collect fee | ✓ | ✓ | until a division | — |
+| Untick months, add a fee, change an amount | ✓ | ✓ | until a division | — |
+| Carry overpaid to the next term | ✓ | ✓ | — | — |
+| Refund, cancel a receipt | ✓ | — | — | — |
+| Payments log and its CSV | ✓ | ✓ | — | — |
+| Receipt settings | ✓ | — | — | — |
+
+## P2.2 Find and list (F1)
+- One box finds a student by name or admission number as you type, narrowing with each letter. It matches the start of
+  any word in the name, and an admission number from its start or by its last digits; case ignored. Each suggestion
+  shows name, admission number, grade and division, and pending.
+- Filters: academic year, grade, division, payment (all · pending · fully paid · overpaid), term; institution for
+  staff with more than one.
+- Term states: Not due · Unpaid · Part paid · Paid · Overpaid; "—" for a term with nothing to pay.
+- **Export CSV** of the filtered list for follow-up calls: student, admission number, grade and division, parents'
+  phone numbers, each term's total, paid and pending; logged in `export_log` like the Phase 1 exports.
+
+## P2.3 Months, terms and the student's fees (F0, F2)
+- Ten billable months: **Term 1** April–June, **Term 2** September–December, **Term 3** January–March. A term is
+  **due** from its first day: 1 April, 1 September, 1 January. **Pending** = what is due so far and unpaid.
+- Every monthly line, **tuition included**, has ten month ticks, all ticked at first. Unticking a month removes its
+  amount from its term; term, year and pending follow. Whole months only (no part months).
+- Tuition stays 30 / 40 / 30 (Part 1 §4.5). Each term's tuition is shared across its months in whole dirhams; when it
+  does not divide evenly the first months take one dirham more (5,255 → 526 · 526 · 525 | 526 · 526 · 525 · 525 |
+  526 · 525 · 525). With nothing unticked every term equals the admission letter's yearly table.
+- One-time fees in the plan at approval belong to Term 1. A one-time fee added later belongs to the term it is added
+  in, with no choice of term.
+- **Joining mid-year:** when the confirmed admission date is after 1 April of the academic year, the months before
+  the admission month start unticked on every monthly line, and the plan's one-time fees go to the term of the
+  admission month. The letter prints what the family pays.
+- The student page shows each term's total, paid and pending, the year, the fee lines with their months, every
+  payment, and an activity log (who, when, why).
+
+## P2.4 Changes behind the switch (F2, F8)
+- Month ticks, amounts and added fees sit behind the 🔒 switch, as every saved record does. Unlocked: tick or untick
+  months, set a one-time line's amount or remove it (tuition is never removed, only its months unticked), **+ Add
+  fee** (own particular, one-time or monthly; a monthly one starts ticked from the current month to March).
+- **Transport area change:** untick the old area's remaining months, then add Transportation fee for the new area at
+  its zone rate, ticked from the month of the move.
+- Once payments have started, saving a fee change needs a **reason**, kept in the activity log.
+- **After the first payment** fees change only in fee collection; screen 6 shows them without its switch and links
+  to the student's fee page. Changes made in fee collection do **not** give the admission letter a new version; a
+  grade, type or date correction (ADR-023) still does, and its new totals show the difference as pending or overpaid.
+- **Withdrawal** (screen 12): every month after the effective date's month is unticked on every monthly line; what was
+  paid beyond what is owed shows as Overpaid.
+
+## P2.5 Collect fee and the receipt (F3, F4)
+- Amount (whole dirhams, never more than the year's balance), **mode** POS · Cash · Nomod · Account transfer · Other
+  (no cheques), **reference** (needed except for Cash), note (needed for Other), **received on** (today by default;
+  earlier allowed, never later).
+- A payment pays the **oldest unpaid term first**; anything more flows into the next term, even before it is due.
+- Saving the payment creates the **receipt** ⚙ with the next number. A payment and its receipt never change; a wrong
+  one is cancelled (P2.6).
+- The receipt prints as **TAX INVOICE**, as today: logo, address, TRN, number, date of issue and the received date
+  when earlier; student, admission number, parent, grade and division, academic year; the fee lines of each term the
+  payment went to and the term total; the term's payments and this one; total paid and pending; the VAT split; amount
+  in words, mode and reference; bank details; signature. Discounts are named under tuition, worded as on the letter.
+- **VAT** is 5% on every fee, tuition included, and inside the price. The receipt splits the payment into amount
+  before VAT and VAT, to the fils (ADR-025); everything else stays in whole dirhams.
+- The first print or download is the original; every later one is marked **COPY**.
+- A printable **term statement** (no number, no VAT) from the student page, for any term, any time.
+
+## P2.6 Overpaid, refunds and cancelling (F5)
+- A term paid beyond its total shows **Overpaid**. The accountant or super admin **carries** it to the next term (a
+  move between terms, no receipt, shown in both terms' payments) or the super admin **refunds** it. In Term 3, refund
+  only; nothing is carried into the next year (promotion is deferred).
+- A **refund** records amount (up to the overpaid), date, mode, reference and reason, and generates the **refund
+  letter** ⚙ with a **credit note** for its VAT. Raiz holds a learning centre licence, not ADEK's: ADEK's refund rules
+  do not apply; no refund policy is quoted (one can be added if Raiz writes one).
+- **Cancelling a receipt:** super admin only, with a reason. The receipt keeps its number and prints CANCELLED; a
+  credit note reverses its VAT; its amount leaves the term's payments. Receipts, credit notes and refund letters are
+  never deleted.
+
+## P2.7 Payments log and settings (F6, F7)
+- Every receipt, refund and cancellation, newest first; filter by dates, mode and who took it; totals by mode; CSV
+  with VAT and amount before VAT. Accountants and the super admin, each for their institutions.
+- Per institution, behind the switch (screen 10): TRN, bank name, account name, account number, IBAN; **receipt
+  number format** and first number; **credit note format** and first number, set as admission numbers are (ADR-019).
+  `{T}` in a format is the term of the payment date within the academic year it pays (to 31 August 1, September–
+  December 2, from 1 January 3); `{YYYY}` the academic year; the counter restarts each academic year and a number is
+  never reused. A changed format affects the next number only.
+
+## P2.8 Email to parents (F4, F8)
+- Each receipt is emailed as a PDF to the father's and mother's email on file when the payment is saved; **Send
+  again** on the payment. The admission letter is emailed when it is issued at approval; **Send to parents** on the
+  Letter tab sends the current version. With no email on file nothing is sent and the screen says so.
+- Needs the school's email account (go-live step B2); until then documents are printed or downloaded. Nothing goes by
+  WhatsApp (deferred).
+
+## P2.9 Assumptions (confirmed by the owner, 24 Nov 2026)
+"At admission" for the officer = from approval until a division; due dates as in P2.3; the monthly tuition split as in
+P2.3; a monthly fee added mid-year starts ticked from the current month; the month of a withdrawal's effective date is
+still charged; a payment is at most the year's balance; carrying makes no receipt and no VAT entry; cancelling is the
+super admin's, with credit notes from each institution's own series; afternoon ("AN") students are ordinary
+divisions; `{T}` as in P2.7.
+
+## P2.10 Not in Phase 2
+Online payment by parents, anything by WhatsApp, carrying money into the next year, cheques, expenses, reports and the
+VAT register (Accounts), and paying a one-time fee monthly (add it as a monthly fee instead).

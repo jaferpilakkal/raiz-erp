@@ -1,9 +1,9 @@
 # Status
 
-_Last updated: 24 Nov 2026 (Phase 2 alignment on branch `claude/phase2-alignment`; #49 merged, CI on `main` green at `17a4844`). Keep this file short; it is read at the start of every session._
+_Last updated: 24 Nov 2026 (M10 plan on branch `claude/m10-plan`; #50 merged, CI and the smoke test on `main` green at `54615a3`). Keep this file short; it is read at the start of every session._
 
 ## Phase
-**Release 1 = Phase 1 Admission (built) + Phase 2 Fee collection (designed; M10–M16 next), one go-live.** M0–M8,
+**Release 1 = Phase 1 Admission (built) + Phase 2 Fee collection (designed; M10 planned, M10–M16 next), one go-live.** M0–M8,
 M9a, M9b part A and the remote-work setup (#7) merged; the UI and design pass done (20 Nov); go-live steps B1–B8 in
 progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
 
@@ -182,15 +182,16 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
   only on receipts (ADR-025), wireframe v0.3 `docs/wireframes/raiz-fee-wireframe.html` (F0–F9), `docs/blueprint.md`
   for all nine portals; merged as [#49](https://github.com/jaferpilakkal/raiz-erp/pull/49) (`17a4844`); CI and the
   smoke test on `main` green at `17a4844`.
+- **Phase 2 alignment** (24 Nov 2026): the owner, speaking for the client, agreed the fee wireframe (v0.4) and made
+  **Release 1 = admission + fee collection, one go-live** (other portals next year). Requirements Part 2, data-model
+  §10, ADR-026 to ADR-031 (ADR-029's nodemailer still needs the owner's yes; staging and a production switch "Not
+  now"), roadmap M10–M16, definition of done items 8–9, CLAUDE.md's rules; docs only. Merged as
+  [#50](https://github.com/jaferpilakkal/raiz-erp/pull/50) (`54615a3`); CI and the smoke test on `main` green.
 
 ## In progress
-- **Phase 2 alignment** (24 Nov 2026; branch `claude/phase2-alignment`, PR
-  [#50](https://github.com/jaferpilakkal/raiz-erp/pull/50), journal): the owner, speaking for the client, agreed
-  wireframe v0.3 and made **Release 1 = admission + fee collection, one go-live** (other portals next year).
-  Requirements Part 2, data-model §10, ADR-026 to ADR-029 (money records insert-only, gap-free numbering, the
-  Accountant's permissions, email by nodemailer: the dependency still needs the owner's yes), ADR-030 and ADR-031
-  (staging and a production switch: not now, production holds test data until Release 1), roadmap M10–M16,
-  definition of done items 8–9, CLAUDE.md's rules. Docs only; the plan-ready review's findings applied (journal).
+- **M10 plan** (24 Nov 2026; branch `claude/m10-plan`, journal): `docs/plans/M10.md`, the Accountant role and receipt
+  settings in tasks 0–13 with five migrations. Waits for the owner's approval (it changes the schema). Nothing
+  built yet.
 - **M9b Go-live, part B** (`docs/runbooks/go-live.md`): part A (PR #14), the `--yes` fix (PR #15), the key rename
   (PR #17) and the B10 script (PR #20) are merged. B3: only `SUPABASE_DB_URL` is set so far. B4: all 24
   migrations on production (runs 44297230424, 44572949856 and, on 23 Nov, 45160607066; the dry run after it says up to
@@ -214,11 +215,10 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
 2. Go-live steps B1–B8 with the owner now (client items: B2 the school's email account, B5 domain, B6 Sentry, B7
    backups, B8 masters). The owner sets each institution's admission-number format on screen 10. B9–B12 (the e2e run
    and the wipe, people, one UAT of both portals, sign-off) wait for Phase 2's M16: Release 1 goes live once.
-3. **Phase 2, in a new session**, once PR #50 merges: write `docs/plans/M10.md` from roadmap M10 (read requirements
-   Part 2 P2.1, P2.7 and P2.11; data-model §10 with its "Decided after the plan-ready review"; ADR-027 and ADR-028;
-   wireframe F7; `lib/authz`, `lib/validators`, screen 10's masters code; the academic-year row in
-   `supabase/migrations/20261118082659_m9b_masters.sql`), then build M10 → M14 one PR each; M15 after B2; M16 is the joint go-live. The client answers the blueprint's
-   questions (§9) for next year's portals.
+3. **Phase 2**: the owner approves the M10 plan PR; then, in a new session, build M10 from `docs/plans/M10.md`
+   task 1 on a new branch (`pnpm branch`), and push its five migrations to production right after it merges (the
+   owner's OK). Then M11 → M14 one PR each, each plan written in a fresh session; M15 after B2; M16 is the joint
+   go-live. The client answers the blueprint's questions (§9) for next year's portals.
 
 ## Decisions pending from the user
 1. **Google Workspace for SMTP** (client): B2 and the super admin's invites wait on it, and now also M15 (receipts and

@@ -157,7 +157,7 @@ Admission ──> Fee collection ──> Accounts (income, VAT register)
    `lib/workflows/<portal>`, its own sidebar group.
 4. **The same rules and guardrails everywhere.** Everything in `CLAUDE.md`, `docs/standards.md` and
    `docs/workflow.md` applies to every portal unchanged: permission checks, the change log, row-level security, the
-   lock switch and no "edit" wording, whole dirhams, documents from steps, made-up example data, tests first for money
+   lock switch and no "edit" wording, whole dirhams (the VAT split in fils, ADR-025), documents from steps, made-up example data, tests first for money
    and permissions, CI, Codex and the owner's approval before merge.
 5. **Deferred stays deferred,** per portal, in `docs/deferred-items.md`.
 6. **Unfinished work stays off on production.** Every merge deploys to the live site, so a portal stays switched off

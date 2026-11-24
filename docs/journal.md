@@ -61,7 +61,17 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   to settle (one family record, one staff record, roles, transport ownership, accounts scope, promotion, outside
   logins, appraisals and complaints, one or both institutions), a proposed build order, the rules that keep portals
   connected, questions for the client. Linked from CLAUDE.md, the roadmap and workflow §8. The owner also agreed that
-  Phase 1 goes live and is accepted before Phase 2 is built.
+  Phase 1 goes live and is accepted before Phase 2 is built. Pushed as `7fabf0c`; PR retitled "Design: system
+  blueprint and the Phase 2 fee collection wireframe v0.3, ADR-024".
+- **Review** (Codex) round 1 on `ea54312` (v0.1), two findings, both fixed: **P1** the receipt's VAT split in fils
+  contradicted "whole dirhams everywhere" (CLAUDE.md, AGENTS.md) — the owner's answer of 24 Nov (fils on the VAT
+  split) is now recorded as the rule's one exception in both files and as ADR-025 with its rounding
+  (`floor((amount × 200 + 21) / 42)` fils; 960 → 914.29 + 45.71, 1,292 → 1,230.48 + 61.52, 760 → 723.81 + 36.19,
+  checked by a script for every amount up to 200,000: no exact halves); **P2** the receipt number's `{T}` said "before
+  April: 1", which numbered January–March payments as Term 1 — now the term of the payment date within the academic
+  year it pays (up to 31 August 1, September–December 2, from 1 January 3), on F7 and F9. CLAUDE.md's rule changed:
+  the owner reads it in this PR.
+- **Approved**: the owner, 24 Nov 2026 ("Approve #49").
 
 ### "Allocated" dialog with Print ID card and Print OT card: branch `claude/allocate-print-dialog`
 

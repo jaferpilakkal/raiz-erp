@@ -791,8 +791,9 @@ ul.tight li{margin-bottom:3px}
         <div class="fld"><label>First number</label><div class="val">1</div></div>
       </div>
       <p class="small" style="margin:-3px 0 9px">Next: <b>RLC-T2-2027-1343</b>. <code>{T}</code> is the term of the
-      payment date (before April: 1); <code>{YYYY}</code> the academic year; <code>{N…}</code> the counter, which
-      restarts each academic year and is never reused.</p>
+      payment date within the academic year it pays: up to 31 August <b>1</b> (payments before the year starts
+      included), September–December <b>2</b>, from 1 January <b>3</b>; <code>{YYYY}</code> the academic year;
+      <code>{N…}</code> the counter, which restarts each academic year and is never reused.</p>
       <div class="row r2">
         <div class="fld"><label>Credit note format</label><div class="val">RLC-CN-{YYYY}-{NNNN}</div></div>
         <div class="fld"><label>First number</label><div class="val">1</div></div>
@@ -890,7 +891,7 @@ ul.tight li{margin-bottom:3px}
       <tr><td><b>Receipt</b></td><td>Today's tax invoice and term invoice in one: student, the term's fee lines and total, the term's payments, this payment, total paid, pending, VAT, mode, amount in words, bank details. Dated the day it is issued, with the received date when earlier; reprints marked COPY.</td></tr>
       <tr><td><b>Receipt by email</b></td><td>Emailed as a PDF to the parents' addresses on file when the payment is saved, once the school's email account works (go-live B2); Send again on the payment. Nothing by WhatsApp.</td></tr>
       <tr><td><b>Letter by email</b></td><td>The admission letter is emailed to the parents when it is issued at approval; Send to parents on the Letter tab sends the current version. Same email account; WhatsApp stays deferred.</td></tr>
-      <tr><td><b>VAT</b></td><td>5% on every fee, tuition included, no exception (the owner). Inside the price: the receipt splits the payment into amount before VAT and VAT, to the fils; everything else whole dirhams.</td></tr>
+      <tr><td><b>VAT</b></td><td>5% on every fee, tuition included, no exception (the owner). Inside the price: the receipt splits the payment into amount before VAT and VAT, to the fils, worked out and stored as integer fils (ADR-025: VAT = amount × 5 ÷ 105, to the nearest fils); everything else whole dirhams. The one exception to the whole-dirham rule, recorded in CLAUDE.md.</td></tr>
       <tr><td><b>Licence</b></td><td>Raiz holds a learning centre licence, not ADEK's: ADEK fee and refund rules don't apply. No written refund policy yet; one can be added to the refund letter later.</td></tr>
       <tr><td><b>Kept for good</b></td><td>Receipts, credit notes and refund letters are never deleted; the test-data wipe never runs after go-live.</td></tr>
       <tr><td><b>Discounts on receipts</b></td><td>Named under tuition, worded as on the letter.</td></tr>
@@ -920,7 +921,9 @@ ul.tight li{margin-bottom:3px}
         own series.</li>
         <li><b>VAT on tuition:</b> 5% on every line, as today (now a decision above).</li>
         <li><b>Afternoon ("AN") students</b> are divisions like any other; nothing different in fees.</li>
-        <li><b>Receipt number token {T}</b> is the term of the payment date; payments before April count as Term 1.</li>
+        <li><b>Receipt number token {T}</b> is the term of the payment date within the academic year it pays: up to
+        31 August 1 (payments before the year starts included), September–December 2, from 1 January 3. A payment
+        on 15 Feb 2028 for 2027–2028 is <code>RLC-T3-2027-…</code>.</li>
       </ul></div>
 
     <div class="box"><h4>Slices</h4>

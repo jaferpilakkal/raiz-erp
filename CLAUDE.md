@@ -21,7 +21,9 @@ fit together (shared data and its owner, cross-portal flows, build order) is `do
   what is drawn. Do not add features, fields or options the wireframe lacks. How it looks (type, colour, spacing,
   components, app shell) comes from the design system, not from the drawing's grey sketch style (ADR-018).
 - **Whole dirhams everywhere.** Money is an integer count of AED; never floats, never fils. Halves round up;
-  tuition term 3 takes the remainder so the three terms always add up.
+  tuition term 3 takes the remainder so the three terms always add up. The one exception (the owner, 24 Nov 2026,
+  ADR-025): the VAT split on a receipt, credit note or refund letter is in fils, worked out and stored as integer
+  fils, never floats.
 - **Lock switch, no "edit".** Every saved section is a read-only record behind a small unlabelled 🔒 switch.
   Switching on asks once, records who unlocked, relocks on save, cancel or leaving. The word "edit" (Edit, editable,
   edit mode) never appears in UI text, labels, routes or component names. Workflow actions (approve, request info,

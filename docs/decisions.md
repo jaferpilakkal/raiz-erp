@@ -119,7 +119,7 @@ Golden tests (data-model §7) are the acceptance test for slices 1 and 4 and run
 A pure module can be built and proven before any schema or UI exists (it is milestone M1).
 
 **Consequences.** The fee collection portal (VAT 5% on receipts) may need fils later; that will be a receipts-side
-decision with its own column types, not a change to Phase 1 plans.
+decision with its own column types, not a change to Phase 1 plans. (Decided: ADR-025.)
 
 ---
 
@@ -661,3 +661,30 @@ projects such as ERPNext.
 copied and kept in step, screens that do not follow Raiz's flow); a commercial school product (a monthly licence,
 admissions done twice or synced, the vendor's workflow); building the books here too (double entry, VAT returns and
 e-invoicing are what accounting software already does, and an error there costs Raiz money).
+
+---
+
+## ADR-025 — VAT on receipts: inside the amount paid, split to the fils
+**Status:** Accepted · **Date:** 24 Nov 2026 (the owner's answers of 24 Nov 2026: VAT is included in every fee, 5% on
+every fee with no exception for tuition, and the receipt shows the VAT split with fils; fee wireframe F4 and F9)
+
+**Context.** ADR-005 keeps all money in whole dirhams. Raiz's tax invoices today show the VAT inside the amount paid,
+to the fils (960.00 = 914.29 + 45.71). VAT rounded to whole dirhams would misstate the tax on almost every receipt.
+
+**Decision.**
+- Fees, fee plans, terms, months, payments, refunds and balances stay in whole dirhams (ADR-005). A payment is a
+  whole number of dirhams.
+- The only figures in fils are the VAT split printed on a receipt, a credit note or a refund letter, stored with that
+  document as integers: `vat_fils = floor((amount × 200 + 21) / 42)` for an amount in dirhams, which is
+  amount × 5 ÷ 105 rounded to the nearest fils (at 5% an exact half cannot occur); `before_vat_fils = amount × 100 −
+  vat_fils`. No floats anywhere.
+- A credit note reverses its receipt's stored figures exactly; the accounts portal's VAT register adds up the stored
+  fils and never works them out again.
+- The rate is 5% on every fee. A different rate, or a fee at another rate, is a new ADR (the receipt would then need
+  VAT per line).
+- Golden tests, beside the fee engine's: 960 → 914.29 + 45.71 (today's template), 1,292 → 1,230.48 + 61.52, 760 →
+  723.81 + 36.19.
+
+**Alternatives.** VAT added on top of the fees (every figure on the client's fee sheet and the letter would change);
+VAT in whole dirhams (wrong tax on most receipts); decimals or floats for money (rounding drift, the reason for
+ADR-005).

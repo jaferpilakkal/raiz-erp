@@ -27,8 +27,10 @@ as settled, unless the new commits reopen it.
 
 ### Money, records and wording
 
-- Money is a whole number of AED: no floats, no fils, halves round up, tuition term 3 takes the remainder. A change to
-  the expected figures in the fee golden tests is a finding unless the PR says the client's fee sheet changed.
+- Money is a whole number of AED: no floats, no fils, halves round up, tuition term 3 takes the remainder. The one
+  exception is the VAT split on a receipt, credit note or refund letter (ADR-025): integer fils, never floats. A
+  change to the expected figures in the fee golden tests is a finding unless the PR says the client's fee sheet
+  changed.
 - Saved sections are read-only records behind the 🔒 switch; the word "edit" (Edit, editable, edit mode) must not
   appear in UI text, labels, routes or component names. Documents come from completing a step, never from a "generate"
   button. Grade, division, fee plan and status belong to the enrolment (one academic year), not to the student.

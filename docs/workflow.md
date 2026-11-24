@@ -133,9 +133,11 @@ M0: the Supabase agent skill (`npx skills add supabase/agent-skills`) for CLI an
   `docs/decisions.md` when a decision is made or superseded. `docs/data-model.md` when the schema design changes
   (before the migration). `docs/architecture.md` when a component, dependency or flow changes. `docs/roadmap.md` when
   a milestone's scope or acceptance changes, and a short "notes" line when it completes. `CLAUDE.md` only for rules
-  and maps.
+  and maps. `docs/blueprint.md` first, at the start of every phase: what the new portal reads and writes, the flows
+  it adds, the decisions it needs (its §8).
 - Do not duplicate: link to the section instead of restating it. Do not create new top-level docs without removing or
-  merging an old one, unless the owner asks for one (as for `docs/journal.md` and `docs/development-guide.md`).
+  merging an old one, unless the owner asks for one (as for `docs/journal.md`, `docs/development-guide.md` and
+  `docs/blueprint.md`).
 
 ## 9. Handover between sessions
 A session ends with `docs/status.md` updated and committed. If work is mid-flight, status names the branch, the

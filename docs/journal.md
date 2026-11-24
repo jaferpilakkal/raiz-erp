@@ -18,6 +18,61 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### Fee collection wireframe and system blueprint (Phase 2): branch `claude/fee-portal-wireframe`
+
+- **Asked** (24 Nov 2026, the owner): move to the fee collection portal. Build or buy was settled first: the
+  owner chose to build it in the ERP (ADR-024). The owner described the flow (find by name or admission number as
+  you type; filters; each student's fees by term; ten months ticked by default and untickable, tuition included;
+  fees per student; collect by amount and mode; a receipt with the term's breakup, payments, paid and pending, 5%
+  VAT; receipt number format in settings; overpaid carried to the next term or refunded) and shared the client's
+  fee register sheet (read for its layout only; it holds real family data, none copied). Sixteen questions answered
+  the same day (F9 of the wireframe; Q16, the afternoon batch, unanswered and assumed).
+- **Plan**: a wireframe in the Phase 1 wireframe's own style, screens F0–F9 with a decision log, assumptions and
+  slices, for the owner and then the client to agree before any build plan. No code, schema or dependency.
+- **Branch**: `claude/fee-portal-wireframe` from `main` at `f83f450` (#48).
+- **Change**: `docs/wireframes/raiz-fee-wireframe.html` (v0.1, draft): scope, terms and months (F0); students with
+  search and filters (F1); a student's fees with month ticks behind the switch and + Add fee (F2); Collect fee,
+  oldest term first (F3); the receipt as a TAX INVOICE with the VAT split to the fils, and the term statement (F4);
+  overpaid → carry or refund with the refund letter, cancel a receipt with a credit note (F5); payments log (F6);
+  receipt settings and the role table with the new Accountant (F7); what changes in the admission portal (F8);
+  decisions, assumptions, slices and traceability (F9). The Phase 1 examples (Aisha Rahman 9,655, Daniel Joseph
+  10,700) carry over; every name and number is made up. ADR-024; CLAUDE.md map; deferred-items pointer.
+- **Local before the PR**: every screen opened in the built-in browser at 1280 px and at 375 px, none wider than the
+  window (one fix: long values and tables stretched the grid on a phone). No "edit" wording; figures checked by hand
+  against the fee engine's goldens (terms 1,577 · 2,102 · 1,576; VAT 1,292 = 1,230.48 + 61.52).
+- **PR**: [jaferpilakkal/raiz-erp#49](https://github.com/jaferpilakkal/raiz-erp/pull/49), opened 24 Nov 2026 on
+  `ea54312`.
+- **v0.2** (24 Nov 2026): the owner confirmed the eleven assumptions; the Accountant is added and given institutions
+  like any role. A look at standard fee software (ERPNext, OpenEduCat, school ERPs) and UAE rules (FTA invoices,
+  ADEK fees) raised nine points; the owner's answers: VAT 5% on every fee with no exception for tuition; Raiz holds a
+  learning centre licence, not ADEK's, and has no refund policy yet; no cheques; months before a mid-year joiner's
+  admission month start unticked; a reason on fee changes once payments start; the pending list exports to CSV;
+  receipts emailed to the parents once the school's email account works (B2), nothing by WhatsApp. The lead's own:
+  issue and received dates on the receipt, COPY on reprints, receipts never deleted. A check of v0.1 against the
+  conversation found the agreed transport area change undrawn and a term picker on + Add fee the owner had not
+  asked for: both fixed. Checked again at 1280 px and 375 px, nothing wider than the window. Pushed as `6cba27b`.
+- **v0.3** (24 Nov 2026): Phase 1 sends nothing to parents (requirements §6 Q6), so the owner was asked whether the
+  admission letter should be emailed too: yes. F8 and F9 gain the letter by email (on approval; Send to parents on the
+  Letter tab for a later version), a slice 6 for email to parents (after B2); requirements Q6 and deferred-items
+  updated, WhatsApp still deferred. Pushed as `65992c1`.
+- **System blueprint** (24 Nov 2026, the owner asked for one before any Phase 2 planning, worried that portals built
+  one by one would not fit together): `docs/blueprint.md` — names (phases vs portals; "Portal 2" renamed "Phase 2"
+  everywhere), the nine portals, shared data and its one owner, building blocks, cross-portal flows, nine decisions
+  to settle (one family record, one staff record, roles, transport ownership, accounts scope, promotion, outside
+  logins, appraisals and complaints, one or both institutions), a proposed build order, the rules that keep portals
+  connected, questions for the client. Linked from CLAUDE.md, the roadmap and workflow §8. The owner also agreed that
+  Phase 1 goes live and is accepted before Phase 2 is built. Pushed as `7fabf0c`; PR retitled "Design: system
+  blueprint and the Phase 2 fee collection wireframe v0.3, ADR-024".
+- **Review** (Codex) round 1 on `ea54312` (v0.1), two findings, both fixed: **P1** the receipt's VAT split in fils
+  contradicted "whole dirhams everywhere" (CLAUDE.md, AGENTS.md) — the owner's answer of 24 Nov (fils on the VAT
+  split) is now recorded as the rule's one exception in both files and as ADR-025 with its rounding
+  (`floor((amount × 200 + 21) / 42)` fils; 960 → 914.29 + 45.71, 1,292 → 1,230.48 + 61.52, 760 → 723.81 + 36.19,
+  checked by a script for every amount up to 200,000: no exact halves); **P2** the receipt number's `{T}` said "before
+  April: 1", which numbered January–March payments as Term 1 — now the term of the payment date within the academic
+  year it pays (up to 31 August 1, September–December 2, from 1 January 3), on F7 and F9. CLAUDE.md's rule changed:
+  the owner reads it in this PR.
+- **Approved**: the owner, 24 Nov 2026 ("Approve #49").
+
 ### "Allocated" dialog with Print ID card and Print OT card: branch `claude/allocate-print-dialog`
 
 - **Asked** (24 Nov 2026, the owner): in the coordinator portal, when a student is allocated, show a confirmation
@@ -55,6 +110,9 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   limit was too short on this PC). Built-in browser as the coordinator, a fictional student allocated on `/allocate`:
   the dialog at desktop and 375 px (fits; the admission number then kept on one line), Done back on `/allocate`, no
   console errors. The Print buttons were not clicked there (a native print dialog); e2e loads both PDFs.
+- **Merged**: [jaferpilakkal/raiz-erp#48](https://github.com/jaferpilakkal/raiz-erp/pull/48) on 24 Nov 2026 09:20
+  UTC as `f83f450` (head `35a57b5`). **After merge**: CI and the production smoke test on `main` green at `f83f450`
+  (recorded on the next branch).
 
 ### Correct grade, admission type or date after approval (Option A): branch `claude/correct-after-approval-29f77a`
 

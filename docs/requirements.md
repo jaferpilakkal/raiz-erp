@@ -322,6 +322,9 @@ For the client (ask at the v1.0 review; defaults in brackets are what we build u
 6. Parent communication: confirm nothing is emailed or messaged to parents in Phase 1 [default: nothing].
    **Answered (19 Nov 2026):** Nothing is sent by the system in Phase 1. Later the admission letter should reach
    parents by email or WhatsApp; decided later (`docs/deferred-items.md`).
+   **Decided (24 Nov 2026, the owner):** the letter is emailed to the parents when it is issued, built with the fee
+   collection portal's email (receipts too), once the school's email account works (go-live B2). WhatsApp stays
+   deferred.
 7. Transport at Raiz Global: same zones and prices as Raiz Learning Centre, or none?
    **Answered (19 Nov 2026):** The same zones and monthly fees as Raiz Learning Centre (migration
    `20261119125653_raiz_global_transport`).

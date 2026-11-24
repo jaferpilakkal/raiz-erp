@@ -137,8 +137,15 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   `pnpm build` passed its 5-minute start limit on this PC, so the build ran first and Playwright reused the server.
   Built-in browser: `/apply` at 375 px (no overflow, the code picker beside each number, the label naming only the
   number), the coordinator's Submissions list and screen 8's new-division form.
-- **PR**: [jaferpilakkal/raiz-erp#45](https://github.com/jaferpilakkal/raiz-erp/pull/45) on `a9797d0`. **Approved**
-  by the owner (label, 23 Nov 19:13 UTC). **Merged**: 23 Nov 2026 as `87e4e0e` by Auto-merge, before #44.
+- **PR**: [jaferpilakkal/raiz-erp#45](https://github.com/jaferpilakkal/raiz-erp/pull/45), opened 23 Nov 2026 on
+  `a9797d0`. Auto-fix on.
+- **CI**: `check` and `e2e` green on `a9797d0` (run 45240026260; e2e 42 of 42, the full suite).
+- **Review** (Codex) on `a9797d0`: no findings in round 1.
+- **Approved**: by the owner in chat, 23 Nov 2026; the `approved` label added.
+- **Merged**: by Auto-merge (run 45246720519) as `87e4e0e`, 23 Nov 2026 (19:13 UTC), before #44.
+- **After merge**: CI on `main` green on `87e4e0e`; the production smoke test passed on the new deploy. Not yet tried
+  on the live site with a staff login.
+
 ### Rename a division, move a student to another division: branch `claude/division-rename-move-26480c`
 
 - **Asked** (23 Nov 2026, by the lead session, building the owner's decision of 23 Nov 2026 recorded in requirements

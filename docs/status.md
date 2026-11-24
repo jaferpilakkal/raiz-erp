@@ -191,7 +191,8 @@ Phase 1 (Admission Portal). **M0–M8, M9a, M9b part A and the remote-work setup
   **not** remove: the owner keeps it as the real GRADE-3 division or renames it. Not tested: the photo upload.
 
 ## Next
-1. The owner tries one lock switch on the live site (the first since #41's migrations).
+1. The owner tries one lock switch on the live site (the first since #41's migrations), and #45's screens: the
+   coordinator's Submissions, the phone fields on `/apply`, a sibling verified by hand.
 2. M9b part B (B1–B12) with the owner, then UAT (`docs/runbooks/uat.md`). The owner sets each institution's admission-number
    format on screen 10. The wipe script runs only at B9 and B11, with the owner's OK at the time.
 3. Fee collection (the next portal), after go-live.

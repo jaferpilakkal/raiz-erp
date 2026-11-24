@@ -123,6 +123,12 @@ semibold; body 15 px; tables 14 px; labels and hints 13 px (`text-xs` is 13 px h
   not flash it). A button whose action is running is disabled and shows a spinning `LoaderCircle` before its label
   (`<Button pending>`, `ActionForm`, the lock switch's Save). Staff links take `prefetch={false}`: their pages are rendered per request,
   so a prefetch cost a call to Supabase Auth and made no click faster (ADR-020).
+- **Dialogs.** `<Dialog title closeHref>` (`components/Dialog.tsx`): a native modal `<dialog>` (focus stays inside,
+  Esc closes) in a `rounded-xl border bg-card p-5` card on a 40 % ink backdrop, at most 28 rem wide and 1 rem off a
+  phone's edges; an 18 px semibold title; Done (outline) at the foot. The page shows it from its URL (e.g.
+  `/allocate?allocated=…`), so closing goes to `closeHref` and a reload never loses it. Use one to confirm a step that
+  just finished and offer its next action (the "Allocated" dialog's Print buttons), never to ask a question a page
+  can show.
 - **Layout safety.** `fieldset` and every grid child have `min-width: 0` (base styles), so a long label or a table
   never pushes a phone page sideways.
 

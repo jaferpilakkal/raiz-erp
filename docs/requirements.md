@@ -292,6 +292,13 @@ Decided by the owner (23 Nov 2026, second list):
 - **Phone numbers without the country code**: a code picker (UAE +971, the only one for now) beside a 9-digit UAE
   mobile starting 5; a leading 0 or a pasted +971 is accepted. Stored as before, "+971500000000".
 
+Decided by the owner (24 Nov 2026):
+- **Allocated dialog**: Allocate on the coordinator's "Submissions" (`/allocate`) opens a dialog: the student, "GRADE ·
+  Division · allocated/capacity" (an over-capacity note when over), and Print ID card / Print OT card, which print
+  that student's current cards (one card on its A4 sheet); Done closes it. Not a generate button: the cards were made
+  by the allocation (CLAUDE.md). Screen 8's bulk "Move selected to … Allocate" is unchanged (its message stays in
+  place; the whole division prints from screen 9).
+
 ## 6. Questions and answers
 Every question below is answered (the owner, 18 and 19 Nov 2026); each answer sits under its question. None is open.
 

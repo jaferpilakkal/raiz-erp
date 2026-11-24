@@ -18,6 +18,44 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### "Allocated" dialog with Print ID card and Print OT card: branch `claude/allocate-print-dialog`
+
+- **Asked** (24 Nov 2026, the owner): in the coordinator portal, when a student is allocated, show a confirmation
+  (a dialog) with a button or link to print the ID card and the OT card. Recorded in requirements §5 (24 Nov 2026).
+- **Plan**: on `/allocate` the row leaves the list on success, so the row's own message was never seen; a success
+  goes to `/allocate?allocated=<enrolment>` and the page shows a native modal from the URL (survives the list's
+  refresh and a reload). The dialog's Print buttons reuse `PrintButton` on `GET /api/documents/[id]`, which learns
+  to print one card. Screen 8's bulk allocation unchanged. No migration, no new permission, no dependency.
+- **Branch**: `claude/allocate-print-dialog` from `main` at `cad4e63` (#47).
+- **Change**:
+  - `allocateOneAction` (`lib/actions/divisions.ts`): the file's `guarded` (validate → authorize → `allocateDivision`),
+    then on success `redirect` to the dialog; a refusal stays in the row. (A first cut called the exported
+    `allocateAction`; the ADR-003 guard test refused it, since only a local helper's `authorize` counts.)
+  - `allocatedStudent(user, enrolmentId)` (`lib/db/divisions.ts`): name, admission number, grade, division,
+    allocated / capacity and the current ID and OT card ids; null when malformed, unknown, not Enrolled in a division
+    or outside the user's `enrolment.allocate` scope (the page then shows nothing).
+  - `components/Dialog.tsx`: a native `<dialog>` opened with `showModal()`; Done or Esc `router.replace`s to
+    `closeHref`. design-system "Dialogs".
+  - `/allocate`: the "Allocated" dialog: the student · admission number, "GRADE · Division · n/capacity", an amber
+    note when over capacity, Print ID card (main) and Print OT card.
+  - `GET /api/documents/[id]`: a card version prints as one card on its A4 sheet (`cardsPdf`), file
+    "ID-card-<adm. no.>-v<n>.pdf"; letters as before; scope unchanged (`document.read`).
+  - Tests: integration `division-actions.test.ts` +1 (`allocateOneAction` refuses another centre's coordinator in
+    place and redirects the centre's own to `/allocate?allocated=<id>`; `allocatedStudent` gives the division,
+    1/1 and the v1 card ids, null before allocation, for another centre's coordinator, an officer and a malformed id).
+    E2e `allocate.spec.ts`: after Allocate the dialog shows the student and "GRADE-3 · Division … · 1/25", both Print
+    buttons load a PDF of a different document, it fits at 375 px, Done closes it on `/allocate`; a Raiz Global
+    officer gets 404 for that card.
+  - Hand mutation, caught by a failing test, then restored: `allocatedStudent` without its `authorize` check (the
+    other centre's coordinator got the dialog).
+  - Docs: requirements §5, design-system "Dialogs", architecture §3 and §8 (the division card route's real path),
+    UAT step 31, CLAUDE.md map.
+- **Local before the PR**: lint, typecheck, unit 394 of 394, integration (division-actions, documents, cards) 29 of
+  29, e2e (allocate, cards, divisions, letter) 6 of 6 on a production build (built first: Playwright's 5-minute start
+  limit was too short on this PC). Built-in browser as the coordinator, a fictional student allocated on `/allocate`:
+  the dialog at desktop and 375 px (fits; the admission number then kept on one line), Done back on `/allocate`, no
+  console errors. The Print buttons were not clicked there (a native print dialog); e2e loads both PDFs.
+
 ### Correct grade, admission type or date after approval (Option A): branch `claude/correct-after-approval-29f77a`
 
 - **Asked** (23 Nov 2026, by the lead session, building the owner's "Option A" of 23 Nov 2026): after approval,

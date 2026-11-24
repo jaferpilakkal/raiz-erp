@@ -1,6 +1,7 @@
 import { and, asc, countDistinct, eq, inArray, isNull, sql } from "drizzle-orm";
+import { z } from "zod";
 import { visibleInstitutions } from "@/lib/auth/profile";
-import type { AuthUser } from "@/lib/authz";
+import { authorize, type AuthUser } from "@/lib/authz";
 import type { CardSnapshot } from "@/lib/documents/cards";
 import { currentYear } from "./applications";
 import { db } from "./client";
@@ -207,6 +208,36 @@ export async function allocationQueue(user: AuthUser) {
       divisions: divisions.filter((d) => d.institutionId === r.institutionId && d.gradeId === r.gradeId),
     })),
   };
+}
+
+/**
+ * The "Allocated" dialog on /allocate (owner, 24 Nov 2026): the student just allocated, their division (allocated /
+ * capacity, so over capacity shows) and their current ID and OT cards. Null when malformed, unknown, not Enrolled in a
+ * division, or outside the user's `enrolment.allocate` scope: the page then shows no dialog.
+ */
+export async function allocatedStudent(user: AuthUser, enrolmentId: string) {
+  if (!z.uuid().safeParse(enrolmentId).success) return null;
+  const [e] = await db()
+    .select({
+      institutionId: enrolment.institutionId,
+      name: student.fullName,
+      admissionNo: student.admissionNo,
+      grade: grade.name,
+      division: division.name,
+      allocated: seated,
+      capacity: division.capacity,
+    })
+    .from(enrolment)
+    .innerJoin(student, eq(student.id, enrolment.studentId))
+    .innerJoin(grade, eq(grade.id, enrolment.gradeId))
+    .innerJoin(division, eq(division.id, enrolment.divisionId))
+    .where(and(eq(enrolment.id, enrolmentId), eq(enrolment.status, "enrolled")));
+  if (!e || !authorize(user, "enrolment.allocate", { institutionId: e.institutionId }).ok) return null;
+  const [idCard, otCard] = await Promise.all([
+    latestDocument(db(), enrolmentId, "id_card"),
+    latestDocument(db(), enrolmentId, "ot_card"),
+  ]);
+  return idCard && otCard ? { ...e, idCard: idCard.id, otCard: otCard.id } : null;
 }
 
 /** The print view of a class list: the division with its centre, year, grade and teacher. Null when unknown. */

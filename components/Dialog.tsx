@@ -1,0 +1,36 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useEffect, useId, useRef, type ReactNode } from "react";
+import { Button } from "@/components/ui/button";
+
+/**
+ * A modal the page shows from its URL (docs/design-system.md → Dialogs): it opens when rendered, and Done or Esc goes
+ * to `closeHref`, the URL without it. The native <dialog> keeps focus inside and the page behind inert.
+ */
+export function Dialog({ title, closeHref, children }: { title: string; closeHref: string; children: ReactNode }) {
+  const ref = useRef<HTMLDialogElement>(null);
+  const router = useRouter();
+  const titleId = useId();
+  useEffect(() => {
+    if (!ref.current?.open) ref.current?.showModal(); // the guard: React's dev mode runs effects twice
+  }, []);
+  return (
+    <dialog
+      ref={ref}
+      aria-labelledby={titleId}
+      onClose={() => router.replace(closeHref, { scroll: false })}
+      className="m-auto w-[min(28rem,calc(100%-2rem))] rounded-xl border bg-card p-5 text-foreground shadow-xl backdrop:bg-foreground/40"
+    >
+      <h2 id={titleId} className="mb-3 text-lg font-semibold">
+        {title}
+      </h2>
+      {children}
+      <div className="mt-5 flex justify-end border-t pt-4">
+        <Button variant="outline" onClick={() => ref.current?.close()}>
+          Done
+        </Button>
+      </div>
+    </dialog>
+  );
+}

@@ -3,7 +3,8 @@ import { eq, inArray } from "drizzle-orm";
 import { afterAll, describe, expect, it, vi } from "vitest";
 import type { SessionUser } from "@/lib/auth";
 import { db } from "@/lib/db/client";
-import { division, enrolment, grade, staffMember } from "@/lib/db/schema";
+import { allocatedStudent } from "@/lib/db/divisions";
+import { division, document, enrolment, grade, staffMember } from "@/lib/db/schema";
 import { approveApplication } from "@/lib/workflows/approve";
 import { fixtures } from "./forms";
 
@@ -105,5 +106,46 @@ describe("allocation is scoped to the division's institution", () => {
     });
     expect(await actions.allocateAction(undefined, form)).toEqual({ ok: true, message: `Allocated 1 to ${d.name}.` });
     expect((await db().select().from(enrolment).where(eq(enrolment.id, e.id)))[0].status).toBe("enrolled");
+  });
+
+  // Owner, 24 Nov 2026: allocating from /allocate opens a dialog with the student's own ID and OT cards to print.
+  it("Allocate on /allocate opens the Allocated dialog: the student, the division and their cards, in scope only", async () => {
+    const id = await f.submit();
+    await f.confirm(id);
+    const approved = await approveApplication("dddddddd-dddd-4ddd-8ddd-dddddddddddd", id);
+    if (!approved.ok) throw new Error(approved.error.message);
+    const [e] = await db().select().from(enrolment).where(eq(enrolment.applicationId, id));
+    session.user = as("academic_coordinator", RLC);
+    await actions.createDivisionAction(RLC, e.gradeId, undefined, fd({ name: `${TAG}-Z`, capacity: "1" }));
+    const d = await named(`${TAG}-Z`);
+    created.push(d.id);
+    const coordinator = as("academic_coordinator", RLC);
+
+    expect(await allocatedStudent(coordinator, e.id)).toBeNull(); // approved, no division yet: nothing to print
+
+    // a refusal answers in place; success leaves for the dialog
+    session.user = as("academic_coordinator", RZG);
+    const form = fd({ divisionId: d.id, [`enrolment.${e.id}`]: "on" });
+    expect(await actions.allocateOneAction(undefined, form)).toMatchObject({ ok: false, error: { code: "not_found" } });
+    session.user = coordinator;
+    await expect(actions.allocateOneAction(undefined, form)).rejects.toMatchObject({
+      digest: expect.stringContaining(`/allocate?allocated=${e.id}`),
+    });
+
+    const cards = await db().select().from(document).where(eq(document.enrolmentId, e.id));
+    const card = (kind: string) => cards.find((c) => c.kind === kind)!.id;
+    expect(await allocatedStudent(coordinator, e.id)).toMatchObject({
+      grade: "GRADE-7",
+      division: d.name,
+      allocated: 1,
+      capacity: 1,
+      idCard: card("id_card"),
+      otCard: card("ot_card"),
+    });
+    expect(await allocatedStudent(as("super_admin"), e.id)).not.toBeNull();
+    // another centre's coordinator, an officer, and a malformed id: no dialog
+    expect(await allocatedStudent(as("academic_coordinator", RZG), e.id)).toBeNull();
+    expect(await allocatedStudent(as("admission_officer", RLC), e.id)).toBeNull();
+    expect(await allocatedStudent(coordinator, "not-a-uuid")).toBeNull();
   });
 });

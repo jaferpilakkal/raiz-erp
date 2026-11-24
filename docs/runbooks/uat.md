@@ -88,8 +88,10 @@ phone. **Where:** the production address, the parent without a login.
 30. "+ New division in GRADE-7": the school's real division named without the grade (e.g. A), its capacity and class
     teacher (step 8). Divisions stay after the wipe: create only real ones. — It is listed.
 31. "Submissions" (the coordinator's list of students waiting for a division, every grade): in the first student's
-    row pick that division, Allocate. — The row leaves the list; status Enrolled; an ID card and an OT card (screen 9)
-    print "GRADE-7 · A", the QR reads the admission number.
+    row pick that division, Allocate. — The row leaves the list and the "Allocated" dialog shows the student and
+    "GRADE-7 · Division A · 1/…"; Print ID card and Print OT card each print this student's card; Done closes it.
+    Status Enrolled; the ID card and the OT card (also on screen 9) print "GRADE-7 · A", the QR reads the admission
+    number.
 32. Open the division: its record shows Class teacher and "Capacity · allocated". Unlock it, set Capacity to 1, Save.
     Allocate the second student (`OLD-0042`) into it here on screen 8. — Allowed, with a warning: "A now has 2 students for 1
     place." (A full division warns; it never refuses.) Unlock again, set the real capacity back, Save.

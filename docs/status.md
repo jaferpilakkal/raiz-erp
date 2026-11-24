@@ -1,6 +1,6 @@
 # Status
 
-_Last updated: 23 Nov 2026 (#44 and #45 merged; CI on `main` green at `7fdc07f`). Keep this file short; it is read at the start of every session._
+_Last updated: 24 Nov 2026 (the "Allocated" dialog on branch `claude/allocate-print-dialog`; CI on `main` green at `7fdc07f`). Keep this file short; it is read at the start of every session._
 
 ## Phase
 Phase 1 (Admission Portal). **M0–M8, M9a, M9b part A and the remote-work setup (#7) merged; M9b part B (go-live) in progress; the UI and design pass done (20 Nov), UAT after go-live part B.**
@@ -174,6 +174,11 @@ Phase 1 (Admission Portal). **M0–M8, M9a, M9b part A and the remote-work setup
   phone code picker; no migration; merged as `87e4e0e`. CI on `main` green at `7fdc07f`.
 
 ## In progress
+- **"Allocated" dialog** (the owner, 24 Nov 2026; branch `claude/allocate-print-dialog`, journal): Allocate on the
+  coordinator's Submissions (`/allocate`) opens a dialog with the student, their division and Print ID card / Print
+  OT card (that student's own cards); `GET /api/documents/[id]` now prints one card too. No migration. Local: unit
+  394, integration (division-actions, documents, cards) 29, e2e (allocate, cards, divisions, letter) 6; the full
+  suites run in CI.
 - **M9b Go-live, part B** (`docs/runbooks/go-live.md`): part A (PR #14), the `--yes` fix (PR #15), the key rename
   (PR #17) and the B10 script (PR #20) are merged. B3: only `SUPABASE_DB_URL` is set so far. B4: all 24
   migrations on production (runs 44297230424, 44572949856 and, on 23 Nov, 45160607066; the dry run after it says up to
@@ -192,7 +197,8 @@ Phase 1 (Admission Portal). **M0–M8, M9a, M9b part A and the remote-work setup
 
 ## Next
 1. The owner tries one lock switch on the live site (the first since #41's migrations), and #45's screens: the
-   coordinator's Submissions, the phone fields on `/apply`, a sibling verified by hand.
+   coordinator's Submissions (with the "Allocated" dialog once merged), the phone fields on `/apply`, a sibling
+   verified by hand.
 2. M9b part B (B1–B12) with the owner, then UAT (`docs/runbooks/uat.md`). The owner sets each institution's admission-number
    format on screen 10. The wipe script runs only at B9 and B11, with the owner's OK at the time.
 3. Fee collection (the next portal), after go-live.

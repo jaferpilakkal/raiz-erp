@@ -59,7 +59,8 @@ the transaction in data-model §6 → returns `{ enrolmentId, warnings }` → `r
 Letter tab.
 
 **Document download.** `GET /api/documents/[id]` → `requireUser` → `authorize(…, 'document.read', scope of the
-enrolment)` → load snapshot → render PDF → stream with `Content-Disposition`. Optional cache to Storage.
+enrolment)` → load snapshot → render PDF (a letter, or one ID or OT card on its A4 sheet) → stream with
+`Content-Disposition`.
 
 **Lock-switch save.** `LockSection` toggles local state, confirms once, renders inputs; Save calls `saveUnlocked`
 with the record's `version`; on version mismatch the UI shows "Someone changed this section; reload". After commit,
@@ -97,8 +98,8 @@ Called by: the Fees tab (unfrozen plan on read), `approveApplication` (materiali
 the students list fee column. Never called from the client.
 
 ## 8. Documents and files
-ADR-008. Snapshots in `document.snapshot`; render in `app/api/documents/[id]`; card sheets at
-`app/api/documents/division/[id]/{id-cards,ot-cards}`. Storage buckets: `photos` (private; the form's
+ADR-008. Snapshots in `document.snapshot`; render in `app/api/documents/[id]`; a division's card sheets at
+`app/api/divisions/[id]/cards/{id,ot}`. Storage buckets: `photos` (private; the form's
 `applications/<id>/photo-<hash>.jpg`, kept by the student at approval; a later one `students/<id>/photo-<hash>.jpg`), `institution-assets` (logo, letterhead, stored by content:
 `institutions/<id>/<kind>-<hash>.png`). No PDF cache: each download renders the stored snapshot (M6). The PDF route
 reads images server-side; pages show them through server-created signed URLs with a 5-minute TTL; nothing public.

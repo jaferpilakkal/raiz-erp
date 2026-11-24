@@ -2,22 +2,30 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ActionForm } from "@/components/ActionForm";
 import { Card, cardTable } from "@/components/Card";
+import { Dialog } from "@/components/Dialog";
 import { LinkPending } from "@/components/LinkPending";
-import { allocateAction } from "@/lib/actions/divisions";
+import { PrintButton } from "@/components/PrintButton";
+import { buttonVariants } from "@/components/ui/button";
+import { allocateOneAction } from "@/lib/actions/divisions";
 import { requireUser } from "@/lib/auth";
 import { can } from "@/lib/authz";
-import { allocationQueue } from "@/lib/db/divisions";
+import { allocatedStudent, allocationQueue } from "@/lib/db/divisions";
 
 const sel = "rounded-lg border px-3 py-1.5";
 
 /**
  * Every approved student waiting for a division, across grades, each allocated from its own row (owner, 23 Nov 2026).
- * Allocating is screen 8's Allocate for one student: Enrolled, ID and OT cards; the row then leaves the list.
+ * Allocating is screen 8's Allocate for one student: Enrolled, ID and OT cards; the row then leaves the list, and the
+ * "Allocated" dialog (`?allocated=<enrolment>`, owner 24 Nov 2026) confirms it with that student's cards to print.
  */
-export default async function AllocatePage() {
+export default async function AllocatePage({ searchParams }: { searchParams: Promise<{ allocated?: string }> }) {
   const user = await requireUser();
   if (!can[user.role].has("enrolment.allocate")) notFound();
-  const { institutions, year, rows } = await allocationQueue(user);
+  const { allocated } = await searchParams;
+  const [{ institutions, year, rows }, done] = await Promise.all([
+    allocationQueue(user),
+    typeof allocated === "string" ? allocatedStudent(user, allocated) : null,
+  ]);
   const multi = institutions.length > 1;
   const centre = (id: string) => institutions.find((i) => i.id === id)?.name;
 
@@ -58,7 +66,7 @@ export default async function AllocatePage() {
                   </td>
                   <td>
                     {r.divisions.length ? (
-                      <ActionForm action={allocateAction} submit="Allocate" primary>
+                      <ActionForm action={allocateOneAction} submit="Allocate" primary>
                         <input type="hidden" name={`enrolment.${r.id}`} value="on" />
                         <select name="divisionId" aria-label={`Division for ${r.name}`} className={sel}>
                           {r.divisions.map((d) => (
@@ -96,6 +104,32 @@ export default async function AllocatePage() {
           <b>⚙ On Allocate:</b> status → Enrolled · ID card and OT card generated · the student leaves this list.
         </p>
       </Card>
+      {done && (
+        <Dialog title="Allocated" closeHref="/allocate">
+          <p className="font-medium">
+            {done.name}{" "}
+            <span className="font-normal whitespace-nowrap text-muted-foreground">· {done.admissionNo}</span>
+          </p>
+          <p className="text-sm">
+            {done.grade} · Division {done.division} · {done.allocated}/{done.capacity}
+          </p>
+          {done.allocated > done.capacity && (
+            <p className="mt-3 rounded-lg bg-status-parent-soft px-3 py-2 text-sm text-status-parent">
+              Division {done.division} now has {done.allocated} students for {done.capacity} place
+              {done.capacity === 1 ? "" : "s"}.
+            </p>
+          )}
+          <p className="mt-3 text-sm text-muted-foreground">Enrolled. The ID card and OT card are ready to print.</p>
+          <div className="mt-4 flex flex-wrap gap-2">
+            <PrintButton href={`/api/documents/${done.idCard}`} label="Print ID card" className={buttonVariants()} />
+            <PrintButton
+              href={`/api/documents/${done.otCard}`}
+              label="Print OT card"
+              className={buttonVariants({ variant: "outline" })}
+            />
+          </div>
+        </Dialog>
+      )}
     </section>
   );
 }

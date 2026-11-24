@@ -42,6 +42,32 @@ test("a coordinator allocates a new student from Submissions; the row leaves the
   expect(await overflow(page)).toBeLessThanOrEqual(0);
   await page.setViewportSize({ width: 1280, height: 800 });
   await row.getByRole("button", { name: "Allocate" }).click();
+
+  // Owner, 24 Nov 2026: a dialog confirms the allocation and prints this student's own ID and OT cards
+  const dialog = page.getByRole("dialog", { name: "Allocated" });
+  await expect(dialog).toContainText(name);
+  await expect(dialog).toContainText(`GRADE-3 · Division ${division} · 1/25`);
+  const cards: string[] = [];
+  for (const button of ["Print ID card", "Print OT card"]) {
+    await dialog.getByRole("button", { name: button }).click();
+    const frame = page.locator("iframe#print-frame");
+    await expect(frame).toHaveAttribute("src", /^\/api\/documents\/[0-9a-f-]{36}$/);
+    const src = (await frame.getAttribute("src"))!;
+    const pdf = await page.request.get(src);
+    expect(pdf.status()).toBe(200);
+    expect(pdf.headers()["content-type"]).toBe("application/pdf");
+    expect((await pdf.body()).subarray(0, 5).toString()).toBe("%PDF-");
+    cards.push(src);
+  }
+  expect(cards[0]).not.toBe(cards[1]);
+  await page.setViewportSize({ width: 375, height: 800 });
+  const box = (await dialog.boundingBox())!;
+  expect(box.x).toBeGreaterThanOrEqual(0);
+  expect(box.x + box.width).toBeLessThanOrEqual(375);
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await dialog.getByRole("button", { name: "Done" }).click();
+  await expect(dialog).toBeHidden();
+  await expect(page).toHaveURL(/\/allocate$/);
   await expect(list).not.toContainText(name);
 
   await page.goto("/divisions");
@@ -49,6 +75,11 @@ test("a coordinator allocates a new student from Submissions; the row leaves the
   await page.waitForURL(/grade=/);
   await page.getByRole("link", { name: `Open ${division}` }).click();
   await expect(page.getByTestId("roll")).toContainText(name);
+  await signOut(page);
+
+  // a Raiz Global officer: another centre's student's card is the same 404 as an unknown one
+  await signIn(page, "officer@raiz.test");
+  expect((await page.request.get(cards[0])).status()).toBe(404);
   await signOut(page);
 });
 

@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth";
 import { authorize, type Action } from "@/lib/authz";
@@ -95,4 +96,25 @@ export async function allocateAction(_prev: ActionResult | undefined, form: Form
       return r.ok ? { ok: true, message: [r.message, r.warning].filter(Boolean).join(" ") } : r;
     },
   );
+}
+
+/**
+ * Allocate on the coordinator's list (/allocate), one student a row (owner, 24 Nov 2026): the row leaves the list, so
+ * success opens the page's "Allocated" dialog for that student, with their ID and OT cards to print. A refusal stays
+ * in the row.
+ */
+export async function allocateOneAction(_prev: ActionResult | undefined, form: FormData): Promise<ActionResult> {
+  let enrolmentId = "";
+  const result = await guarded(
+    "enrolment.allocate",
+    allocateInput,
+    formToObject(form),
+    (d) => divisionInstitution(d.divisionId),
+    (actorId, data) => {
+      [enrolmentId] = data.enrolment;
+      return allocateDivision(actorId, data);
+    },
+  );
+  if (!result.ok) return result;
+  redirect(`/allocate?${new URLSearchParams({ allocated: enrolmentId })}`);
 }

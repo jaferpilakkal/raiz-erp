@@ -127,7 +127,7 @@ secret fails fast. A production build on Vercel validates them at build time (`n
 variable fails the build and the previous deployment keeps serving; `vercel.json` pins the Next.js framework preset
 and the functions' region, `bom1` (Mumbai, beside the database; ADR-020);
 the `Production smoke test` workflow checks the live pages after each deploy. Environments: `local` (CLI stack), `production` (Supabase project "Raiz ERP Production", ref
-`ajuktuguejaucjmuqvfw`, org "Raiz ERP", `ap-south-1` + Vercel). Staging is added when the fee portal starts (ADR-010).
+`ajuktuguejaucjmuqvfw`, org "Raiz ERP", `ap-south-1` + Vercel). No staging before Release 1 (admission and fee collection go live together, ADR-030); it is revisited when a portal is built while production holds real data.
 Where each production secret lives (M9b): Vercel's Production environment only (never previews) for the app's
 variables; GitHub Actions secrets `SUPABASE_DB_URL`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` and the four `R2_*`
 for the workflows; the backup's private key offline with the client. Rotation: change the value at its source
@@ -157,10 +157,18 @@ by `shadcn init -b radix` at M0), `lucide-react`, `@tanstack/react-table`, `@rea
 `pino`, `@sentry/nextjs`. Dev: `typescript`, `eslint`, `eslint-config-next`, `prettier`, `vitest`,
 `@playwright/test`, `drizzle-kit`, `supabase` (CLI), `tsx`, `@vitest/coverage-v8` (M1: enforces 100% line coverage
 of `lib/fees` in `pnpm test`), `jsqr` (M8, owner-approved: tests decode the cards' QR image back to the admission
-number; never shipped). Anything else needs a line here and a reason.
+number; never shipped). Proposed for Phase 2, added only once the owner accepts ADR-029: `nodemailer` (runtime, M15:
+email to parents through the school's Google Workspace SMTP). Anything else needs a line here and a reason.
 
 ## 14. How later portals fit
 Each portal is a route group under `app/(staff)/` with its own `lib/workflows/<portal>` folder, sharing `lib/db`,
 `lib/authz` (new actions and roles), the audit trigger and the document pipeline. Fee collection attaches to
 `enrolment.fee_plan_id` (frozen plan = the invoice basis). Parent portal introduces guardian logins (Supabase Auth
 phone OTP) and the first client-side readers, which is when ADR-002 gets revisited for that surface only.
+
+How all nine portals share data, and the order they come in: `docs/blueprint.md`. Two rules from it shape the code:
+a portal's workflows write only the tables that portal owns (blueprint §3), and a change that must reach another
+portal calls that portal's workflow function, inside the same `withActor` transaction when both must happen together
+(for example a withdrawal unticking fee months). A guard test enforces the first from M10. Phase 2 lives in
+`app/(staff)/fee-collection` and `lib/workflows/collection` (`lib/workflows/fees` is Phase 1's fee and discount saves), its maths beside the fee engine in `lib/fees`. Admission and fee collection go live together (Release 1), so
+Phase 2 needs no staging project or production switch before then (ADR-030, ADR-031).

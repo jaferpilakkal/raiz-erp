@@ -1,6 +1,7 @@
-# Roadmap — Phase 1 Admission Portal
+# Roadmap — Phase 1 Admission, Phase 2 Fee collection
 
-Later phases and their order: `docs/blueprint.md` §7. Each phase gets its milestones here when it starts.
+Phase 2 (Fee collection) has its milestones M10–M16 near the end of this file. Later phases and their order:
+`docs/blueprint.md` §7; each gets its milestones here when it starts.
 
 Dependency-aware order. Each milestone is small enough to verify on its own and maps to the slices on wireframe
 screen 13. "Done means" is the acceptance test; nothing is done without it. Every milestone also meets the
@@ -215,6 +216,110 @@ Start with **M1 (fee engine)** in the same breath as **M0 (skeleton)**:
   auth and audit rails) before any feature depends on them.
 - Both are prerequisites of M2; nothing else can usefully start before them. They touch disjoint files, so they can
   run in parallel sessions.
+
+---
+
+# Phase 2 — Fee collection
+
+Starts now. Admission and fee collection go live together as **Release 1** (the owner, 24 Nov 2026), so until then
+production holds test data only and is where the owner tries each milestone (no staging project or production
+switch: ADR-030, ADR-031). Source: requirements Part 2, fee wireframe v0.4 (slices on F9), data-model §10, ADR-024 to
+ADR-029, `docs/blueprint.md`. Each milestone meets
+`docs/standards.md` §5, its money checks included, and ships as one PR.
+
+```
+M10 Role & settings ─► M11 Months & terms, find, student page ─► M12 Collect & receipt ─► M13 Changes ─► M14 Carry, refund, cancel ─► M16 Release 1 go-live
+                                                                                     └──────────────► M15 Email (after B2) ──────────────────────┘
+```
+
+## M10 — Accountant role and receipt settings  (slice 1)
+**Objective.** The ground every later milestone stands on.
+**Prerequisites.** Phase 1's code (merged); this alignment PR.
+**Scope.** Migrations: `user_role` + `accountant` (its own migration: a new enum value is usable only after
+commit); institution TRN, bank, receipt and credit-note formats; `number_counter`; academic year 2027–2028 to
+1 April 2027 – 31 March 2028 (requirements P2.11). The role in `lib/validators/auth.ts` and `masters.ts`. TRN 15
+digits, IBAN `AE` + 21 digits; the format rules of P2.11 and ADR-027. The accountant lands on Fee collection ›
+Students, an empty page until M11. The wipe script resets `number_counter`. Screen 10: the Receipts box behind the switch and Accountant in Staff access. `lib/authz` actions of
+ADR-028. The empty Fee collection sidebar group. A guard test that each portal's workflows write only their own
+tables (blueprint §8).
+**Done means.** The super admin makes an accountant for one institution, who sees the empty Fee collection group and
+nothing else of the other institution; both institutions show their next receipt number; a format another institution
+uses is refused; the 2027–2028 year runs 1 April – 31 March and Phase 1's Emirates-ID check follows it; every
+Phase 1 test still passes.
+**Tests.** authz table for the four roles; format validation with `{T}`; guard test; e2e making an
+accountant.
+
+## M11 — Months and terms, find, the student's fee page  (slice 2)
+**Objective.** Every student's fees by term and month, read-only, matching the letter.
+**Prerequisites.** M10.
+**Scope.** Migration: `fee_plan_line.month_mask`, `term`; transport unique per area. The collection maths of
+data-model §10 (`monthSplit`, `termTotals`, `termOf`, `isDue`). Mid-year joiners at approval: `saveFees` and
+`freezePlan` set `term` and the ticks; `letterFacts` prints the ticked months. F1 (find as you type, filters,
+term states, pending CSV logged) and F2 read-only (term boxes, lines with months, payments empty, activity).
+**Done means.** With nothing unticked the terms equal the letter's yearly table (Term 1 with its "on admission"
+column) for Aisha, Daniel and Hannah; a
+student approved with an admission date in October starts with April–September unticked and the one-time fees in
+Term 2, and the letter prints the same; "muha" then "muham" narrows the list; Pending lists only due terms; 1,000
+students list in under a second.
+**Tests.** goldens for the split and term totals (100% coverage like `lib/fees`); approval of a mid-year joiner;
+search and filters; CSV logged; e2e at desktop and 375 px.
+
+## M12 — Collect fee, the receipt, the payments log  (slice 3)
+**Objective.** Taking money and handing over a correct tax invoice.
+**Prerequisites.** M11.
+**Scope.** Migration: `payment` (with `imported`), `term_entry` (insert-only triggers), document kinds and
+`payment_id`, `document_print`. Money documents read under `fee.read`; the wipe learns the new tables. `collectPayment` (oldest first, ≤ year balance, next number, receipt snapshot, one transaction);
+F3; the receipt PDF (F4, COPY on later prints); F6 with totals by mode and CSV.
+**Done means.** With her full plan (Term 1 paid 3,317, Term 2 paid 2,000), Aisha pays 1,622 by POS: receipt
+`…-T2-2027-…`, 1,544.76 + VAT 77.24, Term 2 Paid; 3,000 against the same 1,622 owed puts 1,378 into Term 3; more than the balance is refused; two collectors at once get consecutive numbers, none lost;
+money held = receipts − refunds; the officer can collect until a division and not after.
+**Tests.** allocation and VAT goldens; insert-only triggers refuse updates and deletes; concurrency of numbering;
+authz per role; receipt snapshot and PDF; e2e collect → receipt at desktop and 375 px.
+
+## M13 — Changes behind the switch  (slice 4)
+**Objective.** Fees follow what the family really uses, after payments too.
+**Prerequisites.** M12.
+**Scope.** F2 unlocked: month ticks, amounts, + Add fee (the term of the day; monthly from the current month),
+the discounts box, transport area change (transport keyed by area in `frozenBase`, `lineKey`, `computeFeePlan`), the
+reason once payments started (`fee_change_note`). Screen 6 without its switch after approval, with Open fees; the
+letter re-issued until the first payment and keeping its fees after it (`letterFacts`); withdrawal unticks later
+months; a grade correction keeps ticks and terms (`correct.ts`, `freezePlan`) and shows its new totals.
+**Done means.** Unticking December transport takes Aisha's Term 2 from 3,622 to 3,292 and her letter keeps its
+version; a save after payments without a reason is refused; Daniel's November–December untick shows Term 2 Overpaid
+760; withdrawing a student unticks the months after the effective month; screen 6 refuses fee saves once paid.
+**Tests.** term totals after each change; reason rule; officer scope; withdrawal in one transaction; letter version
+unchanged; e2e.
+
+## M14 — Carry, refund, cancel, term statement  (slice 5)
+**Objective.** Every way money moves back or between terms, provably balanced.
+**Prerequisites.** M13.
+**Scope.** Migration: `refund`. `carryOver`, `refundOverpaid` (super admin, refund letter and credit note),
+`cancelReceipt` (super admin, CANCELLED, credit note, entries reversed); credit-note numbering; the term statement.
+**Done means.** Daniel's 760 carried shows in Terms 2 and 3 with no receipt; refunded, it makes the refund letter
+and credit note 723.81 + 36.19; a cancelled receipt keeps its number, prints CANCELLED and its money leaves the term;
+nothing can be carried from Term 3; money held = receipts − refunds after every action.
+**Tests.** each workflow's refusals (a cancel that would leave a term below zero); the money invariant across a
+random sequence of actions; documents; the wipe reaches refunds; e2e.
+
+## M15 — Email to parents  (slice 6; after go-live B2)
+**Objective.** Receipts and the admission letter reach parents without the office attaching them by hand.
+**Prerequisites.** M12; the school's email account (B2); ADR-029 accepted (nodemailer).
+**Scope.** Migration: `email_send`. Send after commit; Send again on a payment; Send to parents on the Letter tab;
+the letter sent at approval.
+**Done means.** A saved payment emails its receipt PDF to the father's and mother's addresses on file; a failure
+shows and Send again works; no email on file says so; a mail failure never undoes a payment.
+**Tests.** with a local mail catcher; failure path; the wipe reaches `email_send`; e2e.
+
+## M16 — Release 1 go-live: admission and fee collection together, with the carry-over
+**Objective.** Both portals live, with every 2027–28 application and payment taken outside the system in them.
+**Prerequisites.** M14 (and M15 once B2 is done); the go-live steps B1–B8 (`docs/runbooks/go-live.md`).
+**Scope.** Phase 2 steps in `docs/runbooks/uat.md`; one UAT of both portals on production with test data; the wipe
+(B9, B11); go-live; then the carry-over: applications by Phase 1's manual entry, and the 2027–28 payments recorded
+outside the system, recorded as imported payments under their original numbers with no new receipt (P2.11); each
+institution's first receipt number set to continue after the sheet's last.
+**Done means.** The UAT of both portals passed; every carried-over payment appears with its original receipt number;
+term totals match the client's sheet for every student; the smoke test covers fee collection.
+**Tests.** carry-over script dry run and its report; smoke test.
 
 ## Milestone notes (append one line when a milestone completes)
 - **M0** (12 Nov 2026, branch `m0-skeleton`): done means met locally (each role reaches its shell; typed `out_of_scope` / `forbidden` errors; `withActor` write logs the actor; a write without an actor is still logged with a null actor and the guard test forbids `db()` writes in actions/workflows; RLS on, zero policies, anon Data API 401; no-"edit" lint). ADR-009 verified: the Supabase CLI ignores drizzle's `meta/` folder inside `supabase/migrations`. Deviations: local stack on ports 443xx (54321–54327 used by another local project; 553xx falls in a Windows Hyper-V excluded range); Next 16 scaffold defaults `cacheComponents`/`partialPrefetching` turned off and `agentRules: false` (keeps one agent instruction file); e2e runs against `next build && next start`; shadcn init with `-b radix` (CLI now defaults to Base UI). Officer owns `enrolment.changeStatus` (assumption added to requirements §5).

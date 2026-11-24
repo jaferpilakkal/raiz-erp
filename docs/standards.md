@@ -124,6 +124,13 @@ full set. "Must" is a gate; "should" is the default unless a documented reason e
 6. `docs/status.md` updated; `docs/decisions.md` has an ADR if a decision was made; `CLAUDE.md` map updated if a
    folder was added.
 7. Nothing claimed as working that was not run.
+8. Money (Phase 2 on): the invariant "money held = receipts − refunds" holds for every enrolment after every new
+   workflow (a test); the collection goldens and the VAT goldens (ADR-025) stay green; money tables refuse updates and
+   deletes (a test against the trigger); a new receipt or credit-note path is tested with two writers at once
+   (ADR-027).
+9. Phase 2 work keeps every Phase 1 test green. The owner tries each milestone on production (test data only until
+   Release 1 goes live) once it has merged; a problem found is fixed by a follow-up PR before the next milestone
+   merges.
 
 ## 6. CI gates (GitHub Actions)
 `lint` → `typecheck` → `unit` → `build` → `integration` (Supabase CLI stack) → `advisors` → `audit` on every push;

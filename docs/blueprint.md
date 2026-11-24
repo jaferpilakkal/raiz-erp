@@ -21,8 +21,8 @@ client. Details live elsewhere: tables in `docs/data-model.md`, code structure i
 ## 2. The portals
 | Portal (client no.) | Who uses it | What it does (client's list) | State |
 |---|---|---|---|
-| Admission (1) | Super admin, admission officer, academic coordinator; parents fill the form with no login | Admission form, review, fees, letter, divisions, class teacher, ID and OT cards, student status | Phase 1: built, go-live in progress |
-| Fee collection (2) | Accountant (new role), admission officer at admission, super admin | Collect fee, receipt (tax invoice), refunds, refund letter | Phase 2: wireframe v0.3 in review |
+| Admission (1) | Super admin, admission officer, academic coordinator; parents fill the form with no login | Admission form, review, fees, letter, divisions, class teacher, ID and OT cards, student status | Phase 1: built; goes live with Fee collection (Release 1) |
+| Fee collection (2) | Accountant (new role), admission officer at admission, super admin | Collect fee, receipt (tax invoice), refunds, refund letter | Phase 2: wireframe v0.4 agreed; milestones M10–M16 |
 | Accounts (8) | Accountant, super admin | Income from the fee register by mode, expenses by category, monthly report and cash balance, yearly records, monthly VAT register | Later |
 | HR (9) | HR / office, super admin | Employees, salary sheet, leave approval, appraisals and warnings, offer letters, employee documents | Later |
 | Teacher (3) | Teachers (their own login) | Class students, attendance, mark lists, mentoring record, timetable, lesson updates, leave requests | Later |
@@ -135,9 +135,10 @@ Admission ──> Fee collection ──> Accounts (income, VAT register)
      └──> Store (reads fees paid)                  └──> Parents (reads almost everything)
 ```
 **Proposed order, for the client to confirm by priority:**
-1. **Phase 1 — Admission.** Go-live and the client's acceptance test first.
-2. **Phase 2 — Fee collection.** Starts after Phase 1 is accepted; carries over the 2027–28 payments taken in the
-   sheet before it goes live.
+1. **Release 1 = Phase 1 — Admission and Phase 2 — Fee collection, one go-live** (the owner, 24 Nov 2026: what Raiz
+   needs now). Phase 2 is built now; one acceptance test covers both; the test data is wiped; both go live together,
+   and the 2027–28 applications and payments taken outside the system are carried over.
+2. Everything below waits until next year.
 3. **Accounts.** Receipts carry VAT from Phase 2, so a monthly VAT register is needed soon after.
 4. **HR.** Brings the one staff record (D2) that Teacher and Bus need.
 5. **Teacher.**
@@ -160,8 +161,9 @@ Admission ──> Fee collection ──> Accounts (income, VAT register)
    lock switch and no "edit" wording, whole dirhams (the VAT split in fils, ADR-025), documents from steps, made-up example data, tests first for money
    and permissions, CI, Codex and the owner's approval before merge.
 5. **Deferred stays deferred,** per portal, in `docs/deferred-items.md`.
-6. **Unfinished work stays off on production.** Every merge deploys to the live site, so a portal stays switched off
-   there until the owner has tried it on staging; switching it on is that portal's go-live step.
+6. **Unfinished work never reaches real families.** Until Release 1 goes live, production holds test data only and
+   is where the owner tries each milestone. After it, a portal built while production is live gets a staging project
+   and a switch that keeps it off on production until its own go-live (ADR-030 and ADR-031, taken up again then).
 
 ## 9. Questions for the client (high level, all portals)
 1. In which order do you need the remaining portals (§7)?

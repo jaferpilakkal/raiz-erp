@@ -394,7 +394,7 @@ institution (+ TRN, bank, receipt and credit-note formats) ──< number_counte
 - **user_role** gains `accountant` (one role per person, ADR-028 for its permissions).
 - **institution** gains `trn`, `bank_name`, `bank_account_name`, `bank_account_no`, `iban` (text, nullable; a
   receipt is refused while TRN is empty), `receipt_no_format`, `receipt_no_start`, `credit_note_format`,
-  `credit_note_start` (ADR-019's rules plus a `{T}` token; a format is refused if another institution already uses
+  `credit_note_start` (ADR-019's rules plus a `{T}` token and a required year token; a format is refused if another institution already uses
   it, because receipt and credit-note numbers are unique across institutions). The migration sets
   `<SHORT_CODE>-T{T}-{YYYY}-{NNNN}` and `<SHORT_CODE>-CN-{YYYY}-{NNNN}`, first number 1.
 - **fee_plan_line** gains `month_mask` smallint NOT NULL DEFAULT 1023 (bit 0 = April … bit 9 = March; CHECK 0–1023),

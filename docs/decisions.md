@@ -727,7 +727,9 @@ payments); a general double-entry ledger (the accounting software's job, ADR-024
 institution, as admission numbers are (ADR-019). Unlike admission numbers, these are never typed: the system issues
 them, and two people may collect at the same moment.
 
-**Decision.** The format rules of ADR-019 plus `{T}` (the term of the payment date within the academic year it pays).
+**Decision.** The format rules of ADR-019 plus `{T}` (the term of the payment date), with one difference: a **year
+token (`{YYYY}` or `{YY}`) is required**, because the counter restarts each academic year and a yearless format would
+repeat last year's numbers.
 Each (institution, kind, academic year) has a `number_counter` row; the payment's transaction takes the next number
 with `update … set last = last + 1 returning`, which locks the row until commit, so concurrent collections queue and a
 rolled-back payment gives its number back: no gaps, no repeats. The counter starts at the configured first number and

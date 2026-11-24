@@ -68,6 +68,12 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   numbers. Recorded as requirements P2.11, data-model §10 "Decided after the plan-ready review", ADR-023, 024, 026,
   027 and 028 amended, wireframe v0.4 (F2 discounts, F7 and F9 term rule, F8, F9 rows, RZG- numbers), roadmap
   M10–M16, CLAUDE.md's documents rule. Wireframe checked at 1280 px and 375 px.
+  Pushed as `40bd77d`; PR retitled and described for Release 1.
+- **Review** (Codex) on `de9a83f` and `40bd77d`, two P2 findings: a yearless receipt format would repeat numbers
+  once the counter restarts each year (ADR-019 allows yearless formats) — fixed: ADR-027 and data-model §10 now
+  require a year token in receipt and credit-note formats (requirements P2.7 and P2.11 and wireframe F7 already did);
+  CLAUDE.md's rules changed, so the owner should review them — the PR description lists them and the owner approved.
+- **Approved**: the owner, 24 Nov 2026 ("Approve #50").
 
 ### Fee collection wireframe and system blueprint (Phase 2): branch `claude/fee-portal-wireframe`
 

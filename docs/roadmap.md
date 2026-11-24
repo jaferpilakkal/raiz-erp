@@ -241,19 +241,20 @@ commit); institution TRN, bank, receipt and credit-note formats; `number_counter
 digits, IBAN `AE` + 21 digits; the format rules of P2.11 and ADR-027. The accountant lands on Fee collection ›
 Students, an empty page until M11. The wipe script resets `number_counter`. Screen 10: the Receipts box behind the switch and Accountant in Staff access. `lib/authz` actions of
 ADR-028. The empty Fee collection sidebar group. A guard test that each portal's workflows write only their own
-tables (blueprint §8).
+tables (blueprint §8). Brought in by the plan (`docs/plans/M10.md`): `termOf`, which `{T}` needs, and the counter's
+`takeNumber`, which M12's `collectPayment` calls.
 **Done means.** The super admin makes an accountant for one institution, who sees the empty Fee collection group and
 nothing else of the other institution; both institutions show their next receipt number; a format another institution
 uses is refused; the 2027–2028 year runs 1 April – 31 March and Phase 1's Emirates-ID check follows it; every
 Phase 1 test still passes.
-**Tests.** authz table for the four roles; format validation with `{T}`; guard test; e2e making an
-accountant.
+**Tests.** authz table for the four roles; format validation with `{T}`; the counter with two writers at once;
+guard test; e2e making an accountant.
 
 ## M11 — Months and terms, find, the student's fee page  (slice 2)
 **Objective.** Every student's fees by term and month, read-only, matching the letter.
 **Prerequisites.** M10.
 **Scope.** Migration: `fee_plan_line.month_mask`, `term`; transport unique per area. The collection maths of
-data-model §10 (`monthSplit`, `termTotals`, `termOf`, `isDue`). Mid-year joiners at approval: `saveFees` and
+data-model §10 (`monthSplit`, `termTotals`, `isDue`; `termOf` came with M10). Mid-year joiners at approval: `saveFees` and
 `freezePlan` set `term` and the ticks; `letterFacts` prints the ticked months. F1 (find as you type, filters,
 term states, pending CSV logged) and F2 read-only (term boxes, lines with months, payments empty, activity).
 **Done means.** With nothing unticked the terms equal the letter's yearly table (Term 1 with its "on admission"

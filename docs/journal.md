@@ -18,6 +18,23 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### M10 plan (Accountant role and receipt settings): branch `claude/m10-plan`
+
+- **Asked** (24 Nov 2026, the session that ran #50, for the owner): write `docs/plans/M10.md` in a fresh session, build
+  nothing; the owner approves the plan because it changes the schema, then M10 is built.
+- **Plan**: read the inputs status "Next" names (roadmap M10; requirements P2.1, P2.7, P2.11; data-model §10 and its
+  "Decided after the plan-ready review"; ADR-019, 027, 028; wireframe F7; `lib/authz`, `lib/validators`, screen 10's
+  masters code, `lib/applications/admission-no.ts`, the `m9b_masters` year row, `lib/db/review.ts`'s year end, the
+  wipe script, `lib/__tests__/guards.test.ts`) and write one checkbox per task in the shape of M6–M9.
+- **Branch**: `claude/m10-plan` from `main` at `54615a3` (#50), cut with `pnpm branch`.
+- **Change**: `docs/plans/M10.md` (tasks 0–13, five migrations named, the done means mapped to the tasks that prove
+  them, eleven technical decisions recorded for the owner to overrule); roadmap M10 and M11 (the term rule and the
+  number counter's writer move into M10); status.
+- **Recorded from #50** (after its last push): Codex round 2 on `a96a3e6` clean ("Didn't find any major issues",
+  16:11 UTC); merged on 24 Nov 2026 at 16:11 UTC as `54615a3`; CI on `main` green at `54615a3` (run 45434171714) and
+  the production smoke test green (run 45434302210).
+- **PR**: opened after this commit; its number and what follows are recorded at the start of M10's build branch.
+
 ### Phase 2 alignment: branch `claude/phase2-alignment`
 
 - **Asked** (24 Nov 2026, the owner): make sure the whole project is aligned, interlinked and built step by step
@@ -73,7 +90,9 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   once the counter restarts each year (ADR-019 allows yearless formats) — fixed: ADR-027 and data-model §10 now
   require a year token in receipt and credit-note formats (requirements P2.7 and P2.11 and wireframe F7 already did);
   CLAUDE.md's rules changed, so the owner should review them — the PR description lists them and the owner approved.
-- **Approved**: the owner, 24 Nov 2026 ("Approve #50").
+  Round 2 on `a96a3e6`: clean.
+- **Approved**: the owner, 24 Nov 2026 ("Approve #50"). **Merged** by Auto-merge on 24 Nov 2026 at 16:11 UTC as
+  `54615a3`; CI on `main` and the production smoke test green (details in the next entry).
 
 ### Fee collection wireframe and system blueprint (Phase 2): branch `claude/fee-portal-wireframe`
 

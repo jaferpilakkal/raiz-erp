@@ -128,8 +128,9 @@ full set. "Must" is a gate; "should" is the default unless a documented reason e
    workflow (a test); the collection goldens and the VAT goldens (ADR-025) stay green; money tables refuse updates and
    deletes (a test against the trigger); a new receipt or credit-note path is tested with two writers at once
    (ADR-027).
-9. Phase 2 work keeps every Phase 1 test green with `FEE_COLLECTION` off (ADR-031), and is tried on staging
-   (ADR-030) before its PR is approved.
+9. Phase 2 work keeps every Phase 1 test green. The owner tries each milestone on production (test data only until
+   Release 1 goes live) once it has merged; a problem found is fixed by a follow-up PR before the next milestone
+   merges.
 
 ## 6. CI gates (GitHub Actions)
 `lint` → `typecheck` → `unit` → `build` → `integration` (Supabase CLI stack) → `advisors` → `audit` on every push;

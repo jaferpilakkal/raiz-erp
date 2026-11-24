@@ -127,7 +127,7 @@ secret fails fast. A production build on Vercel validates them at build time (`n
 variable fails the build and the previous deployment keeps serving; `vercel.json` pins the Next.js framework preset
 and the functions' region, `bom1` (Mumbai, beside the database; ADR-020);
 the `Production smoke test` workflow checks the live pages after each deploy. Environments: `local` (CLI stack), `production` (Supabase project "Raiz ERP Production", ref
-`ajuktuguejaucjmuqvfw`, org "Raiz ERP", `ap-south-1` + Vercel). Staging is added when the fee portal starts (ADR-010).
+`ajuktuguejaucjmuqvfw`, org "Raiz ERP", `ap-south-1` + Vercel). No staging before Release 1 (admission and fee collection go live together, ADR-030); it is revisited when a portal is built while production holds real data.
 Where each production secret lives (M9b): Vercel's Production environment only (never previews) for the app's
 variables; GitHub Actions secrets `SUPABASE_DB_URL`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` and the four `R2_*`
 for the workflows; the backup's private key offline with the client. Rotation: change the value at its source
@@ -170,5 +170,5 @@ How all nine portals share data, and the order they come in: `docs/blueprint.md`
 a portal's workflows write only the tables that portal owns (blueprint §3), and a change that must reach another
 portal calls that portal's workflow function, inside the same `withActor` transaction when both must happen together
 (for example a withdrawal unticking fee months). A guard test enforces the first from M10. Phase 2 lives in
-`app/(staff)/fee-collection` and `lib/workflows/collection` (`lib/workflows/fees` is Phase 1's fee and discount saves), its maths beside the fee engine in `lib/fees`, behind `FEE_COLLECTION`
-(ADR-031).
+`app/(staff)/fee-collection` and `lib/workflows/collection` (`lib/workflows/fees` is Phase 1's fee and discount saves), its maths beside the fee engine in `lib/fees`. Admission and fee collection go live together (Release 1), so
+Phase 2 needs no staging project or production switch before then (ADR-030, ADR-031).

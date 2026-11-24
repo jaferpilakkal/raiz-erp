@@ -192,7 +192,7 @@ ul.tight li{margin-bottom:3px}
 
 <nav class="side">
   <h1>RAIZ ERP</h1>
-  <div class="sub">Fee collection wireframe — Phase 2<br><b style="color:#fff">v0.3 · agreed 24 Nov 2026</b> · 24 Nov 2026 · AY 2027–2028</div>
+  <div class="sub">Fee collection wireframe — Phase 2<br><b style="color:#fff">v0.4 · agreed 24 Nov 2026</b> · 24 Nov 2026 · AY 2027–2028</div>
 
   <div class="grp">Overview</div>
   <a data-s="scope" class="on">F0 · Scope, terms &amp; months</a>
@@ -269,7 +269,7 @@ ul.tight li{margin-bottom:3px}
 
     <div class="box"><h4>Same figures as the letter</h4>
       <p class="small" style="margin:0 0 7px">Tuition stays 30 / 40 / 30 over 3 + 4 + 3 months, so with nothing
-      unticked each term is exactly what the admission letter's yearly table printed. Each term's tuition is shared
+      unticked each term is what the admission letter's yearly table printed (Term 1 with its "on admission" fees). Each term's tuition is shared
       across its months in whole dirhams; when it does not divide evenly, the first months take one dirham more.</p>
       <table>
         <tr><th>Aisha's tuition 5,255</th><th class="n">Term</th><th class="n">Months</th></tr>
@@ -442,6 +442,11 @@ ul.tight li{margin-bottom:3px}
         3,622 to 3,292 and the year from 9,655 (the letter) to 9,325. The letter stays as issued. A changed amount shows
         its standard figure in grey, staff only.</p>
       </div>
+
+      <div class="box" style="margin-bottom:15px"><h4>Discounts <span class="lock">🔒<span class="sw"></span></span></h4>
+        <p style="margin:0">Sibling discount: 10% on tuition fee <span class="tag g">Verified</span> · Staff child discount: 5% + AED 100 on tuition fee</p>
+        <p class="small" style="margin:6px 0 0">The same box as screen 6, here once the student is approved. A change re-prices
+        tuition across its months; after the first payment it needs a reason, like any fee change.</p></div>
 
       <div class="cols c21">
         <div class="box"><h4>Payments</h4>
@@ -692,7 +697,7 @@ ul.tight li{margin-bottom:3px}
     </div>
 
     <div class="doc">
-      <div class="lh"><span class="logo">logo</span><div><b>Raiz Global</b><br><span class="small">16 Nov 2027 · Credit note RG-CN-2027-0004</span></div></div>
+      <div class="lh"><span class="logo">logo</span><div><b>Raiz Global</b><br><span class="small">16 Nov 2027 · Credit note RZG-CN-2027-0004</span></div></div>
       <div class="dh">REFUND LETTER</div>
       <p style="margin:0 0 8px">Dear Mr Thomas Joseph,</p>
       <p style="margin:0 0 8px">We have refunded <b>AED 760</b> (seven hundred sixty dirhams) for
@@ -764,7 +769,7 @@ ul.tight li{margin-bottom:3px}
         <tr class="x"><td>15 Nov</td><td>RLC-T2-2027-1340</td><td>Aisha Rahman</td><td>RZ-2024-118</td><td>GRADE-7 · A</td><td>Term 2</td><td>POS</td><td>004511</td><td class="n">1,922</td><td>Accountant</td></tr>
         <tr><td>15 Nov</td><td>RLC-CN-2027-0011</td><td colspan="5"><span class="tag r">Cancelled</span> RLC-T2-2027-1340 · Wrong amount typed</td><td></td><td class="n"></td><td>Super admin</td></tr>
         <tr><td>14 Nov</td><td>RLC-T2-2027-1339</td><td>Layla Muhanna</td><td>RZ-2025-131</td><td>GRADE-6 · A</td><td>Term 1</td><td>Account transfer</td><td>TRF 77120</td><td class="n">2,000</td><td>Accountant</td></tr>
-        <tr><td>14 Nov</td><td>RG-T2-2027-0418</td><td>Maryam Saeed</td><td>RZ-2027-101</td><td>KG-2 · A</td><td>Term 2</td><td>Nomod</td><td>05-2210</td><td class="n">3,120</td><td>Accountant</td></tr>
+        <tr><td>14 Nov</td><td>RZG-T2-2027-0418</td><td>Maryam Saeed</td><td>RZ-2027-101</td><td>KG-2 · A</td><td>Term 2</td><td>Nomod</td><td>05-2210</td><td class="n">3,120</td><td>Accountant</td></tr>
       </table></div>
       <p class="small" style="margin:8px 0 0">Cancelled receipts stay listed, struck through, and count nowhere. The
       CSV has every column plus VAT and amount before VAT. Accountants and the super admin see it, each for their
@@ -791,8 +796,8 @@ ul.tight li{margin-bottom:3px}
         <div class="fld"><label>First number</label><div class="val">1</div></div>
       </div>
       <p class="small" style="margin:-3px 0 9px">Next: <b>RLC-T2-2027-1343</b>. <code>{T}</code> is the term of the
-      payment date within the academic year it pays: up to 31 August <b>1</b> (payments before the year starts
-      included), September–December <b>2</b>, from 1 January <b>3</b>; <code>{YYYY}</code> the academic year;
+      payment date: up to 30 June <b>1</b> (payments before the year starts included), July–December <b>2</b>,
+      from 1 January <b>3</b>; a year token is required; <code>{YYYY}</code> the academic year;
       <code>{N…}</code> the counter, which restarts each academic year and is never reused.</p>
       <div class="row r2">
         <div class="fld"><label>Credit note format</label><div class="val">RLC-CN-{YYYY}-{NNNN}</div></div>
@@ -802,8 +807,8 @@ ul.tight li{margin-bottom:3px}
         <div class="fld"><label>Bank · account name</label><div class="val">Example Bank · Raiz Learning Centre</div></div>
         <div class="fld"><label>Account no. · IBAN</label><div class="val">0000000000 · AE00 0000 0000 0000 0000 000</div></div>
       </div>
-      <p class="small" style="margin:0">Raiz Global has its own: <code>RG-T{T}-{YYYY}-{NNNN}</code>,
-      <code>RG-CN-{YYYY}-{NNNN}</code>. A changed format affects the next number only; issued numbers never change.</p></div>
+      <p class="small" style="margin:0">Raiz Global has its own: <code>RZG-T{T}-{YYYY}-{NNNN}</code>,
+      <code>RZG-CN-{YYYY}-{NNNN}</code>. A changed format affects the next number only; issued numbers never change.</p></div>
 
     <div class="box"><h4>Who can do what</h4>
       <div class="scroll">
@@ -832,9 +837,9 @@ ul.tight li{margin-bottom:3px}
 
   <div class="cols c2">
     <div class="box"><h4>Screen 6 · Fees &amp; approve</h4>
-      <p class="small" style="margin:0 0 7px">Before any payment: as today. After the first payment the fee list shows
-      without its switch:</p>
-      <div class="note" style="margin:0">Payments have started for this student. Fees are kept in Fee collection.
+      <p class="small" style="margin:0 0 7px">Before approval: as today. After approval the fee list and discounts show
+      without their switch:</p>
+      <div class="note" style="margin:0">This student is approved. Fees and discounts are kept in Fee collection.
       <span class="btn sm" style="margin-left:6px">Open fees</span></div></div>
     <div class="box"><h4>Screen 6 · approving a student who joins mid-year</h4>
       <p class="small" style="margin:0">When the confirmed admission date is after 1 April of the academic year, the
@@ -844,9 +849,9 @@ ul.tight li{margin-bottom:3px}
       <p class="small" style="margin:0">An <b>Open fees</b> button takes the officer to the student's fee page (F2) to
       collect at admission and adjust the plan there, until the student is placed in a division.</p></div>
     <div class="box"><h4>Screen 7 · Admission letter</h4>
-      <p class="small" style="margin:0">Stays as issued. Unticking months or adding fees in Fee collection does not
-      make a new version; the letter is the offer made at admission. A grade, type or date correction still makes one
-      (ADR-023).<br><b>Emailed:</b> when the letter is issued at approval it goes as a PDF to the father's and mother's
+      <p class="small" style="margin:0">Until the first payment, a fee or discount change in Fee collection gives the
+      letter a new version, as screen 6 did. After it the letter keeps its fees: a new version for another reason prints
+      the same fee section, and only a grade, type or date correction re-prices it (ADR-023).<br><b>Emailed:</b> when the letter is issued at approval it goes as a PDF to the father's and mother's
       email on file, once the school's email account works (B2). A later version is not sent by itself:
       <span class="btn sm">Send to parents</span> on the Letter tab sends the current version.</p></div>
     <div class="box"><h4>Screen 5 · correction after approval</h4>
@@ -866,7 +871,7 @@ ul.tight li{margin-bottom:3px}
 <section class="screen" id="decisions">
   <div class="crumb">Build</div>
   <h2 class="shead">Decisions, assumptions &amp; slices</h2>
-  <p class="sdesc"><b>v0.3, agreed by the owner for the client on 24 Nov 2026.</b> The owner's answers of 24 Nov 2026, the assumptions the owner confirmed, and
+  <p class="sdesc"><b>v0.4, agreed by the owner for the client on 24 Nov 2026.</b> The owner's answers of 24 Nov 2026, the assumptions the owner confirmed, and
   the recommendations from a look at standard fee software and UAE rules that the owner accepted. For the client to
   agree next.</p>
 
@@ -900,7 +905,9 @@ ul.tight li{margin-bottom:3px}
       <tr><td><b>Overpaid</b></td><td>Shown on the term; carried to the next term or refunded. In Term 3, refund only.</td></tr>
       <tr><td><b>Refunds</b></td><td>Super admin only; mode and reference recorded; refund letter generated.</td></tr>
       <tr><td><b>Roles</b></td><td>New Accountant role. Super admin can do anything. The admission officer collects and adjusts fees at admission.</td></tr>
-      <tr><td><b>After the first payment</b></td><td>Fees change only in Fee collection. The admission letter stays as issued.</td></tr>
+      <tr><td><b>After approval</b></td><td>Fees and discounts change only in Fee collection. Until the first payment a change re-issues the letter; after it the letter keeps its fees (only a correction re-prices it).</td></tr>
+      <tr><td><b>Term of a date</b></td><td>Up to 30 June Term 1 (dates before the year starts included), July–December Term 2, from 1 January Term 3: for fees added later, monthly ticks, mid-year joiners and the receipt's {T}. The academic year runs 1 April – 31 March.</td></tr>
+      <tr><td><b>Carry-over</b></td><td>2027–28 payments taken in the sheet keep their original invoice numbers, with no new receipt; each institution's numbering continues after the sheet's last.</td></tr>
       <tr><td><b>Withdrawal</b></td><td>Months after the effective date are unticked automatically.</td></tr>
       <tr><td><b>Start</b></td><td>AY 2027–2028; 2026–2027 is finished in today's sheet, nothing imported.</td></tr>
     </table></div>
@@ -921,8 +928,8 @@ ul.tight li{margin-bottom:3px}
         own series.</li>
         <li><b>VAT on tuition:</b> 5% on every line, as today (now a decision above).</li>
         <li><b>Afternoon ("AN") students</b> are divisions like any other; nothing different in fees.</li>
-        <li><b>Receipt number token {T}</b> is the term of the payment date within the academic year it pays: up to
-        31 August 1 (payments before the year starts included), September–December 2, from 1 January 3. A payment
+        <li><b>Receipt number token {T}</b> is the term of the payment date: up to 30 June 1 (payments before the year
+        starts included), July–December 2, from 1 January 3. A payment
         on 15 Feb 2028 for 2027–2028 is <code>RLC-T3-2027-…</code>.</li>
       </ul></div>
 

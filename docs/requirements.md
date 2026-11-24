@@ -103,6 +103,7 @@ to the villa). Note shown to the parent: "Fees are calculated by the admission o
   its standard amount in grey, staff only; the letter prints plain figures.
 - **Fee structure changes apply to forms not yet approved, except lines an officer changed for that student.**
   After approval the plan is frozen; it changes only if someone deliberately unlocks it, and the letter regenerates.
+  (Phase 2 moves this to fee collection and keeps the letter's fees after the first payment: Part 2, P2.4.)
 - Yearly fee details table: on admission (one-time fees), term 1 (3 months), term 2 (4 months), term 3 (3 months),
   year; columns tuition, monthly fees, total.
 - **Whole dirhams everywhere, no fils.**
@@ -390,11 +391,12 @@ For the user (engineering): see `docs/status.md` → Decisions pending.
 
 # Part 2 — Phase 2, Fee collection
 
-The written form of `docs/wireframes/raiz-fee-wireframe.html` v0.3 (screens F0–F9, decision log on F9), agreed by
+The written form of `docs/wireframes/raiz-fee-wireframe.html` v0.4 (screens F0–F9, decision log on F9), agreed by
 the owner for the client on 24 Nov 2026, plus the client brief (interface 2: collect fee, invoice, refund, refund
 letter) and the items parked for it in `docs/deferred-items.md`. How it fits the other portals:
 `docs/blueprint.md`. Labels as in Part 1; everything below is **Confirmed** (the owner, 24 Nov 2026) unless marked.
-Built only after Phase 1 is live and accepted.
+Built now: Phase 1 and Phase 2 go live together as Release 1 (the owner, 24 Nov 2026), after one acceptance test
+covering both.
 
 ## P2.1 Who and what
 - Every student from **approval** onwards is in fee collection; withdrawn students stay, for refunds. AY 2027–2028
@@ -430,12 +432,14 @@ Built only after Phase 1 is live and accepted.
   amount from its term; term, year and pending follow. Whole months only (no part months).
 - Tuition stays 30 / 40 / 30 (Part 1 §4.5). Each term's tuition is shared across its months in whole dirhams; when it
   does not divide evenly the first months take one dirham more (5,255 → 526 · 526 · 525 | 526 · 526 · 525 · 525 |
-  526 · 525 · 525). With nothing unticked every term equals the admission letter's yearly table.
-- One-time fees in the plan at approval belong to Term 1. A one-time fee added later belongs to the term it is added
-  in, with no choice of term.
+  526 · 525 · 525). With nothing unticked the terms equal the admission letter's yearly table, Term 1 including its
+  "on admission" column (Aisha: 600 + 2,717 = 3,317).
+- One-time fees in the plan at approval belong to Term 1. A one-time fee added later belongs to the term of the day
+  it is added (P2.11), with no choice of term.
 - **Joining mid-year:** when the confirmed admission date is after 1 April of the academic year, the months before
   the admission month start unticked on every monthly line, and the plan's one-time fees go to the term of the
-  admission month. The letter prints what the family pays.
+  admission date (P2.11). The letter prints what the family pays: each term and the year count only the ticked
+  months, and "Transportation fee / year" is the ticked months × the rate.
 - The student page shows each term's total, paid and pending, the year, the fee lines with their months, every
   payment, and an activity log (who, when, why).
 
@@ -446,9 +450,10 @@ Built only after Phase 1 is live and accepted.
 - **Transport area change:** untick the old area's remaining months, then add Transportation fee for the new area at
   its zone rate, ticked from the month of the move.
 - Once payments have started, saving a fee change needs a **reason**, kept in the activity log.
-- **After the first payment** fees change only in fee collection; screen 6 shows them without its switch and links
-  to the student's fee page. Changes made in fee collection do **not** give the admission letter a new version; a
-  grade, type or date correction (ADR-023) still does, and its new totals show the difference as pending or overpaid.
+- **After approval** fees and discounts change only in fee collection (F2 has screen 6's discounts box); screen 6
+  shows them without its switch, with Open fees. Until the first payment a change re-issues the admission letter;
+  after it the letter keeps its fees, and only a grade, type or date correction (ADR-023) re-prices it, its new totals
+  showing the difference as pending or overpaid (P2.11).
 - **Withdrawal** (screen 12): every month after the effective date's month is unticked on every monthly line; what was
   paid beyond what is owed shows as Overpaid.
 
@@ -465,7 +470,7 @@ Built only after Phase 1 is live and accepted.
   in words, mode and reference; bank details; signature. Discounts are named under tuition, worded as on the letter.
 - **VAT** is 5% on every fee, tuition included, and inside the price. The receipt splits the payment into amount
   before VAT and VAT, to the fils (ADR-025); everything else stays in whole dirhams.
-- The first print or download is the original; every later one is marked **COPY**.
+- The first print, download or email is the original; every later one is marked **COPY** (P2.11).
 - A printable **term statement** (no number, no VAT) from the student page, for any term, any time.
 
 ## P2.6 Overpaid, refunds and cancelling (F5)
@@ -477,15 +482,14 @@ Built only after Phase 1 is live and accepted.
   do not apply; no refund policy is quoted (one can be added if Raiz writes one).
 - **Cancelling a receipt:** super admin only, with a reason. The receipt keeps its number and prints CANCELLED; a
   credit note reverses its VAT; its amount leaves the term's payments. Receipts, credit notes and refund letters are
-  never deleted.
+  never deleted. A cancellation that would leave a term with less than nothing paid is refused (P2.11).
 
 ## P2.7 Payments log and settings (F6, F7)
 - Every receipt, refund and cancellation, newest first; filter by dates, mode and who took it; totals by mode; CSV
   with VAT and amount before VAT. Accountants and the super admin, each for their institutions.
 - Per institution, behind the switch (screen 10): TRN, bank name, account name, account number, IBAN; **receipt
   number format** and first number; **credit note format** and first number, set as admission numbers are (ADR-019).
-  `{T}` in a format is the term of the payment date within the academic year it pays (to 31 August 1, September–
-  December 2, from 1 January 3); `{YYYY}` the academic year; the counter restarts each academic year and a number is
+  `{T}` in a format is the term of the payment date (P2.11); `{YYYY}` the academic year (a year token is required); the counter restarts each academic year and a number is
   never reused. A changed format affects the next number only.
 
 ## P2.8 Email to parents (F4, F8)
@@ -505,3 +509,29 @@ divisions; `{T}` as in P2.7.
 ## P2.10 Not in Phase 2
 Online payment by parents, anything by WhatsApp, carrying money into the next year, cheques, expenses, reports and the
 VAT register (Accounts), and paying a one-time fee monthly (add it as a monthly fee instead).
+
+## P2.11 Decided after the plan-ready review (24 Nov 2026)
+The owner's three answers, and the lead's decisions on the points an independent review found before planning:
+- **Academic year 1 April – 31 March.** The billing months need it; production's 2027–2028 row still says 1 September
+  – 30 June (M9b masters) and is corrected by a migration in M10. Phase 1's Emirates-ID check reads the year's end,
+  which moves to 31 March.
+- **The term of a date**, one rule everywhere (a fee added later, where a monthly fee's ticks start, the mid-year
+  joiner, the receipt's `{T}`): up to 30 June → Term 1 (dates before the year starts included), 1 July – 31 December
+  → Term 2, from 1 January → Term 3.
+- **Fees and discounts after approval change only in fee collection** (the owner): F2 has the discounts box screen 6
+  has (sibling, the officer's discount with its reason), behind the switch; screen 6 shows fees and discounts without
+  its switch, with Open fees.
+- **The letter** (the owner): until the first payment, a fee or discount change re-issues it, as in Phase 1. After the
+  first payment it keeps its fees: a new version for another reason (a name, a photo) prints the previous version's
+  fee section, and only a grade, type or date correction (ADR-023) re-prices it.
+- **Carry-over at go-live** (the owner): payments taken in the sheet keep their original tax-invoice numbers, recorded
+  as paid with no new receipt; each institution's first receipt number is set to continue after the sheet's last.
+- **The original** of a receipt is its first print, download or email; every later one says COPY. COPY and CANCELLED
+  are drawn on the PDF, never stored.
+- **Cancelling** is refused if it would leave a term with less than nothing paid (its money was carried or refunded
+  since); carry the money back first.
+- **Year balance** = the three terms' totals as they stand − what is paid.
+- **Receipt formats** need a year token; two formats that differ only in counter width count as the same; an
+  institution's receipt and credit-note formats differ; the database refuses a repeated number.
+- **Who reads money documents:** receipts, credit notes and refund letters under the fee permissions (ADR-028), not the
+  coordinator's `document.read`.

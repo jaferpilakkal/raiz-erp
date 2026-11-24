@@ -1,5 +1,8 @@
 # Runbook: go-live (M9b part B)
 
+**Release 1 (the owner, 24 Nov 2026): admission and fee collection go live together.** B1–B8 go ahead now; B9
+(the e2e run and the wipe), B10, B11 (one UAT of both portals) and B12 wait for Phase 2's M16 (`docs/roadmap.md`).
+
 The steps on the client's accounts, in order, after the M9b PR has merged. Each step is asked of the owner first and
 done one at a time; the session records each in `docs/journal.md` (what changed, where, by whom). The owner or the
 client types every secret into the provider's settings: never into chat, a commit or a log. The plan and the owner's

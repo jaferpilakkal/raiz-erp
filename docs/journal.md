@@ -40,6 +40,17 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 - **Local before the PR**: every screen opened in the built-in browser at 1280 px and at 375 px, none wider than the
   window (one fix: long values and tables stretched the grid on a phone). No "edit" wording; figures checked by hand
   against the fee engine's goldens (terms 1,577 · 2,102 · 1,576; VAT 1,292 = 1,230.48 + 61.52).
+- **PR**: [jaferpilakkal/raiz-erp#49](https://github.com/jaferpilakkal/raiz-erp/pull/49), opened 24 Nov 2026 on
+  `ea54312`.
+- **v0.2** (24 Nov 2026): the owner confirmed the eleven assumptions; the Accountant is added and given institutions
+  like any role. A look at standard fee software (ERPNext, OpenEduCat, school ERPs) and UAE rules (FTA invoices,
+  ADEK fees) raised nine points; the owner's answers: VAT 5% on every fee with no exception for tuition; Raiz holds a
+  learning centre licence, not ADEK's, and has no refund policy yet; no cheques; months before a mid-year joiner's
+  admission month start unticked; a reason on fee changes once payments start; the pending list exports to CSV;
+  receipts emailed to the parents once the school's email account works (B2), nothing by WhatsApp. The lead's own:
+  issue and received dates on the receipt, COPY on reprints, receipts never deleted. A check of v0.1 against the
+  conversation found the agreed transport area change undrawn and a term picker on + Add fee the owner had not
+  asked for: both fixed. Checked again at 1280 px and 375 px, nothing wider than the window.
 
 ### "Allocated" dialog with Print ID card and Print OT card: branch `claude/allocate-print-dialog`
 

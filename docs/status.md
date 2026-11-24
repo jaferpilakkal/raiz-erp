@@ -1,6 +1,6 @@
 # Status
 
-_Last updated: 24 Nov 2026 (fee collection wireframe v0.1 on branch `claude/fee-portal-wireframe`; #48 merged, CI on `main` green at `f83f450`). Keep this file short; it is read at the start of every session._
+_Last updated: 24 Nov 2026 (fee collection wireframe v0.2 on branch `claude/fee-portal-wireframe`; #48 merged, CI on `main` green at `f83f450`). Keep this file short; it is read at the start of every session._
 
 ## Phase
 Phase 1 (Admission Portal). **M0–M8, M9a, M9b part A and the remote-work setup (#7) merged; M9b part B (go-live) in progress; the UI and design pass done (20 Nov), UAT after go-live part B.**
@@ -179,9 +179,10 @@ Phase 1 (Admission Portal). **M0–M8, M9a, M9b part A and the remote-work setup
 
 ## In progress
 - **Fee collection portal (Portal 2), design** (24 Nov 2026; branch `claude/fee-portal-wireframe`, journal): built in
-  the ERP, not bought (ADR-024). Wireframe v0.1 `docs/wireframes/raiz-fee-wireframe.html` (F0–F9) from the owner's
-  description and answers of 24 Nov; F9 lists eleven assumptions for the owner to confirm. Next: the owner reviews
-  it, then the client agrees it; only then a requirements section, a data-model change and a milestone plan.
+  the ERP, not bought (ADR-024). Wireframe v0.2 `docs/wireframes/raiz-fee-wireframe.html` (F0–F9) from the owner's
+  description and answers of 24 Nov; its assumptions confirmed by the owner, the research recommendations in
+  (PR [#49](https://github.com/jaferpilakkal/raiz-erp/pull/49)). Next: the client agrees it; only then a requirements
+  section, a data-model change and a milestone plan.
 - **M9b Go-live, part B** (`docs/runbooks/go-live.md`): part A (PR #14), the `--yes` fix (PR #15), the key rename
   (PR #17) and the B10 script (PR #20) are merged. B3: only `SUPABASE_DB_URL` is set so far. B4: all 24
   migrations on production (runs 44297230424, 44572949856 and, on 23 Nov, 45160607066; the dry run after it says up to
@@ -204,8 +205,8 @@ Phase 1 (Admission Portal). **M0–M8, M9a, M9b part A and the remote-work setup
    verified by hand.
 2. M9b part B (B1–B12) with the owner, then UAT (`docs/runbooks/uat.md`). The owner sets each institution's admission-number
    format on screen 10. The wipe script runs only at B9 and B11, with the owner's OK at the time.
-3. Fee collection: the owner reviews wireframe v0.1 and its F9 assumptions; Raiz's tax adviser confirms VAT on
-   tuition and the accountant the credit notes (F9). Go-live part B continues alongside.
+3. Fee collection: the client agrees wireframe v0.2 (PR #49). Go-live part B continues alongside; its B2 (the
+   school's email account) now also carries the receipts emailed to parents.
 
 ## Decisions pending from the user
 1. **Google Workspace for SMTP** (client): B2 and the super admin's invites wait on it. Production plans are decided

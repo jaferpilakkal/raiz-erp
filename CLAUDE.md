@@ -92,7 +92,7 @@ Playwright · GitHub Actions · Vercel. Region: Supabase `ap-south-1` (Mumbai), 
 | The development process explained for a beginner, with every term | `docs/development-guide.md` |
 | How every screen looks: colours, type, components, app shell | `docs/design-system.md` |
 | What the UI looked like before the design system, measured | `docs/ui-audit.md` |
-| Fee collection portal (Portal 2): the draft wireframe v0.1, not yet agreed | `docs/wireframes/raiz-fee-wireframe.html` |
+| Fee collection portal (Portal 2): the draft wireframe, not yet agreed by the client | `docs/wireframes/raiz-fee-wireframe.html` |
 | Out of Phase 1 | `docs/deferred-items.md` |
 | Design-phase record (historical, do not update) | `docs/handoff.md` |
 

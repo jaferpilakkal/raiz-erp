@@ -192,7 +192,7 @@ ul.tight li{margin-bottom:3px}
 
 <nav class="side">
   <h1>RAIZ ERP</h1>
-  <div class="sub">Fee collection wireframe — Portal 2<br><b style="color:#fff">v0.1 · draft for review</b> · 24 Nov 2026 · AY 2027–2028</div>
+  <div class="sub">Fee collection wireframe — Portal 2<br><b style="color:#fff">v0.2 · draft for review</b> · 24 Nov 2026 · AY 2027–2028</div>
 
   <div class="grp">Overview</div>
   <a data-s="scope" class="on">F0 · Scope, terms &amp; months</a>
@@ -258,13 +258,14 @@ ul.tight li{margin-bottom:3px}
     <div class="box"><h4>Ten months, three terms</h4>
       <table>
         <tr><th>Term</th><th>Months</th><th>Due from</th><th>Also holds</th></tr>
-        <tr><td><b>Term 1</b></td><td>April · May · June</td><td>1 April</td><td class="small">Every one-time fee in the plan at approval</td></tr>
+        <tr><td><b>Term 1</b></td><td>April · May · June</td><td>1 April</td><td class="small">Every one-time fee in the plan at approval (for a student who joins mid-year: the term they join in)</td></tr>
         <tr><td><b>Term 2</b></td><td>September · October · November · December</td><td>1 September</td><td class="small">—</td></tr>
         <tr><td><b>Term 3</b></td><td>January · February · March</td><td>1 January</td><td class="small">—</td></tr>
       </table>
       <p class="small" style="margin:9px 0 0">Every monthly fee, tuition included, has a tick for each of the ten months,
-      all ticked to start with. Unticking a month takes that month's amount out of its term. A one-time fee added later
-      goes to the term it is added in. Fees are collected by term: a parent pays towards a term, never month by month.</p></div>
+      all ticked to start with; for a student who joins mid-year, the months before their admission month start
+      unticked. Unticking a month takes that month's amount out of its term. A one-time fee added later goes to the
+      term it is added in. Fees are collected by term: a parent pays towards a term, never month by month.</p></div>
 
     <div class="box"><h4>Same figures as the letter</h4>
       <p class="small" style="margin:0 0 7px">Tuition stays 30 / 40 / 30 over 3 + 4 + 3 months, so with nothing
@@ -286,16 +287,17 @@ ul.tight li{margin-bottom:3px}
         <li>Student list by year, grade, division, payment state</li>
         <li>Each student's fees by term: total, paid, pending</li>
         <li>Untick months of any monthly fee; add a fee for one student</li>
-        <li>Collect fee: amount and mode → receipt with 5% VAT</li>
+        <li>Collect fee: amount and mode → receipt with 5% VAT, emailed to the parents</li>
         <li>Overpaid: carry to the next term, or refund with a refund letter</li>
         <li>Cancel a wrong receipt (never delete it)</li>
-        <li>Printable term statement; payments log with CSV</li>
+        <li>Printable term statement; pending list and payments log with CSV</li>
         <li>Receipt number format, TRN and bank details per institution</li>
       </ul></div>
     <div class="box"><h4>Not in this portal</h4>
       <ul class="tight">
         <li>Online payment by parents (the parents' portal)</li>
-        <li>Sending receipts or statements to parents by email or WhatsApp</li>
+        <li>Anything sent by WhatsApp</li>
+        <li>Cheques: Raiz does not take them</li>
         <li>Carrying money into next year (with promotion, AY 2028–29)</li>
         <li>Expenses, monthly reports, VAT register (the accounts portal)</li>
         <li>AY 2026–2027: finished in today's sheet, nothing imported</li>
@@ -340,6 +342,7 @@ ul.tight li{margin-bottom:3px}
           for staff with more than one.</p></div>
       </div>
 
+      <div class="btns" style="justify-content:flex-end;margin-bottom:8px"><span class="small">The list as filtered, for follow-up calls:</span><span class="btn sm">Export CSV</span></div>
       <div class="tabs" style="border:1px solid var(--line2);border-bottom:0;border-radius:3px 3px 0 0">
         <span class="tab on">Pending · 214</span><span class="tab">Fully paid · 402</span><span class="tab">Overpaid · 3</span><span class="tab">All · 619</span></div>
       <div class="scroll" style="border:1px solid var(--line2);border-radius:0 0 3px 3px">
@@ -360,7 +363,8 @@ ul.tight li{margin-bottom:3px}
       </table></div>
       <p class="small" style="margin:8px 0 0">Pending counts only terms already due (today, 15 Nov 2027: Terms 1 and
       2). Term 3 shows <span class="tag">Not due</span> until 1 January. Withdrawn students keep their row; the months
-      after they left are unticked (F8).</p>
+      after they left are unticked (F8). The CSV has the student, admission number, grade and division, parents' phone
+      numbers, each term's total, paid and pending; its export is logged like the Phase 1 exports.</p>
     </div>
   </div>
 
@@ -449,11 +453,13 @@ ul.tight li{margin-bottom:3px}
             <tr class="tot"><td colspan="5">Paid this year</td><td class="n">5,317</td><td></td></tr>
           </table></div>
           <p class="small" style="margin:8px 0 0">The first payment was taken by the admission officer at admission.
-          Each row opens its receipt. The super admin also sees <b>Cancel</b> on each row (F5).</p></div>
+          Each row opens its receipt. Each receipt was emailed to the parents when it was saved; <b>Send again</b> on a
+          row emails it once more. The super admin also sees <b>Cancel</b> on each row (F5).</p></div>
 
         <div class="box"><h4>Activity</h4>
           <ul class="tight small">
-            <li>15 Nov · Accountant unlocked fee lines · unticked December transport (330) · Term 2 3,622 → 3,292</li>
+            <li>15 Nov · Accountant unlocked fee lines · unticked December transport (330) · reason: family away in
+            December · Term 2 3,622 → 3,292</li>
             <li>7 Sep · Accountant collected 2,000 · Nomod · RLC-T2-2027-0861</li>
             <li>3 Apr · Accountant collected 2,717 · Account transfer · RLC-T1-2027-0219</li>
             <li>28 Mar · Admission officer collected 600 · Cash · RLC-T1-2027-0006</li>
@@ -483,13 +489,17 @@ ul.tight li{margin-bottom:3px}
           <div class="fld"><label>Charged</label><div class="radio"><span class="on">One-time</span><span>Monthly</span></div></div>
           <div class="row r2">
             <div class="fld"><label>Amount</label><div class="inp">120</div></div>
-            <div class="fld"><label>Term</label><div class="inp sel">Term 2 (current)</div></div>
+            <div class="fld"><label>Term</label><div class="val">Term 2, the current term</div></div>
           </div>
           <p class="small" style="margin:0">Monthly: an amount per month, with months ticked from the current month to
-          March; earlier months start unticked.</p></div>
+          March; earlier months start unticked.<br><b>Moving to another area:</b> untick the old area's remaining
+          months, then add <b>Transportation fee</b> for the new area: its monthly rate comes from the zones, ticked
+          from the month of the move.</p></div>
       </div>
-      <div class="btns" style="margin-top:12px"><span class="btn p">Save</span><span class="btn">Cancel</span>
-        <span class="small">Save or Cancel relocks. Every change is in the activity log with who and when.</span></div>
+      <div class="fld" style="margin:12px 0 0;max-width:420px"><label>Reason (needed once payments have started)</label>
+        <div class="inp">Family away in December</div></div>
+      <div class="btns" style="margin-top:10px"><span class="btn p">Save</span><span class="btn">Cancel</span>
+        <span class="small">Save or Cancel relocks. Every change is in the activity log with who, when and why.</span></div>
     </div>
   </div>
 </section>
@@ -507,7 +517,7 @@ ul.tight li{margin-bottom:3px}
       <div class="db">
         <div class="row r2">
           <div class="fld"><label>Amount (AED)</label><div class="inp">1,292</div></div>
-          <div class="fld"><label>Date</label><div class="inp">15 Nov 2027</div></div>
+          <div class="fld"><label>Received on</label><div class="inp">15 Nov 2027</div></div>
         </div>
         <div class="fld"><label>Mode</label>
           <div class="radio"><span class="on">POS</span><span>Cash</span><span>Nomod</span><span>Account transfer</span><span>Other</span></div></div>
@@ -533,13 +543,14 @@ ul.tight li{margin-bottom:3px}
           <li><b>Oldest first.</b> 3,000 from a parent owing 1,292 in Term 2 pays Term 2 in full and 1,708 into Term 3,
           before it is due. The receipt shows both terms.</li>
           <li><b>Part payments</b> are normal: the term stays Part paid.</li>
-          <li><b>Date</b> is today; it can be set earlier (a transfer that arrived yesterday), never later.</li>
-          <li><b>Modes:</b> POS · Cash · Nomod · Account transfer · Other.</li>
+          <li><b>Received on</b> is today; it can be set earlier (a transfer that arrived yesterday), never later. The
+          receipt is dated the day it is issued and also prints the received date when it is earlier.</li>
+          <li><b>Modes:</b> POS · Cash · Nomod · Account transfer · Other. No cheques.</li>
           <li><b>Who:</b> the accountant and the super admin; the admission officer until the student has a division.</li>
         </ul></div>
       <div class="auto-b">⚙ Saving the payment creates the receipt with the next number from the institution's
-      format (F7) and opens it to print or download (F4). The payment can't be changed afterwards; a wrong one is
-      cancelled by the super admin (F5).</div>
+      format (F7), opens it to print or download (F4) and emails it to the parents' addresses on file. The payment
+      can't be changed afterwards; a wrong one is cancelled by the super admin (F5).</div>
     </div>
   </div>
 </section>
@@ -549,8 +560,8 @@ ul.tight li{margin-bottom:3px}
   <div class="crumb">Fee collection › Documents</div>
   <h2 class="shead">Receipt (tax invoice) ⚙ and term statement</h2>
   <p class="sdesc">Today's TAX INVOICE and the term invoice in one page: who paid, this term's fees, the term's payments,
-  this payment with its VAT, what is paid and what is pending. Printed or downloaded as a PDF; nothing is sent to
-  parents.</p>
+  this payment with its VAT, what is paid and what is pending. Emailed to the parents as a PDF when the payment is
+  saved, and printed or downloaded from the payment row.</p>
 
   <div class="cols c2">
     <div class="doc">
@@ -559,7 +570,7 @@ ul.tight li{margin-bottom:3px}
       <div class="dr"><span class="k">Invoice no.</span><span class="v">RLC-T2-2027-1342</span><span class="k">Date</span><span class="v">15 Nov 2027</span></div>
       <div class="dr"><span class="k">Student</span><span class="v">Aisha Rahman</span><span class="k">Adm. no.</span><span class="v">RZ-2024-118</span></div>
       <div class="dr"><span class="k">Parent</span><span class="v">Khalid Rahman</span><span class="k">Grade</span><span class="v">GRADE-7 · A</span></div>
-      <div class="dr"><span class="k">Academic year</span><span class="v">2027–2028</span><span class="k"></span><span></span></div>
+      <div class="dr"><span class="k">Academic year</span><span class="v">2027–2028</span><span class="k">Received</span><span class="v">15 Nov 2027</span></div>
 
       <div class="sec">Term 2 fee · September – December</div>
       <table>
@@ -599,6 +610,10 @@ ul.tight li{margin-bottom:3px}
           <li>Discounts named under tuition, worded as on the admission letter.</li>
           <li>VAT is inside the price: the payment is split into amount before VAT and VAT 5% to the fils. Every other figure stays in whole dirhams.</li>
           <li>Amount in words, mode and reference.</li>
+          <li>Dated the day it is issued; "Received" is the day the money came in (the date of supply), when earlier.</li>
+          <li>Emailed as a PDF to the father's and mother's email on file when the payment is saved. Needs the school's
+          email account (go-live step B2); until then it is printed or downloaded. Nothing goes by WhatsApp.</li>
+          <li>The first print or download is the original; every one after it is marked <b>COPY</b>.</li>
           <li>Once issued it never changes. A cancelled receipt prints <span class="doc" style="padding:0;border:0"><span class="stamp">CANCELLED</span></span> with its credit note number.</li>
         </ul></div>
 
@@ -710,6 +725,8 @@ ul.tight li{margin-bottom:3px}
         <li>Refunds and cancellations each get a credit note number from the institution's own series (F7).</li>
         <li>Carrying is a move between terms of the same year; nothing is carried into the next year yet.</li>
         <li>A withdrawn student's paid-ahead months show as Overpaid the same way, then go back by Refund.</li>
+        <li>Raiz holds a learning centre licence, not an ADEK one, so ADEK's refund rules don't apply: a refund is
+        the overpaid amount. The letter quotes no refund policy; one can be added if Raiz writes one.</li>
       </ul></div>
   </div>
 </section>
@@ -765,7 +782,7 @@ ul.tight li{margin-bottom:3px}
     <div class="box"><h4>Raiz Learning Centre · Receipts <span class="lock">🔒<span class="sw"></span></span></h4>
       <div class="row r2">
         <div class="fld"><label>TRN</label><div class="val">100000000000003 <span class="small">(example)</span></div></div>
-        <div class="fld"><label>VAT</label><div class="val">5%, included in every fee</div></div>
+        <div class="fld"><label>VAT</label><div class="val">5%, included in every fee, tuition too</div></div>
       </div>
       <div class="row r2">
         <div class="fld"><label>Receipt number format</label><div class="val">RLC-T{T}-{YYYY}-{NNNN}</div></div>
@@ -816,6 +833,10 @@ ul.tight li{margin-bottom:3px}
       without its switch:</p>
       <div class="note" style="margin:0">Payments have started for this student. Fees are kept in Fee collection.
       <span class="btn sm" style="margin-left:6px">Open fees</span></div></div>
+    <div class="box"><h4>Screen 6 · approving a student who joins mid-year</h4>
+      <p class="small" style="margin:0">When the confirmed admission date is after 1 April of the academic year, the
+      plan starts with the months before the admission month unticked on every monthly line, tuition included, and
+      its one-time fees in the term of the admission month. The letter prints what the family pays.</p></div>
     <div class="box"><h4>Screens 5 and 6 · after approval</h4>
       <p class="small" style="margin:0">An <b>Open fees</b> button takes the officer to the student's fee page (F2) to
       collect at admission and adjust the plan there, until the student is placed in a division.</p></div>
@@ -840,8 +861,9 @@ ul.tight li{margin-bottom:3px}
 <section class="screen" id="decisions">
   <div class="crumb">Build</div>
   <h2 class="shead">Decisions, assumptions &amp; slices</h2>
-  <p class="sdesc"><b>v0.1, draft.</b> The owner's answers of 24 Nov 2026 and what the lead decided around them. The
-  assumptions are open until the owner confirms them.</p>
+  <p class="sdesc"><b>v0.2, draft.</b> The owner's answers of 24 Nov 2026, the assumptions the owner confirmed, and
+  the recommendations from a look at standard fee software and UAE rules that the owner accepted. For the client to
+  agree next.</p>
 
   <div class="box ok" style="margin-bottom:16px"><h4>Decision log</h4>
     <div class="scroll">
@@ -852,13 +874,20 @@ ul.tight li{margin-bottom:3px}
       <tr><td><b>Find</b></td><td>One box: name or admission number, suggestions as you type, narrowing with each letter.</td></tr>
       <tr><td><b>Filters</b></td><td>Academic year, grade, division, payment (pending · fully paid · overpaid), term; institution for staff with more than one.</td></tr>
       <tr><td><b>Months and terms</b></td><td>Ten months: Term 1 Apr–Jun, Term 2 Sep–Dec, Term 3 Jan–Mar. Fees are collected by term.</td></tr>
-      <tr><td><b>One-time fees</b></td><td>Those in the plan at approval go to Term 1; one added later goes to the term it is added in.</td></tr>
+      <tr><td><b>One-time fees</b></td><td>Those in the plan at approval go to Term 1; one added later goes to the term it is added in, with no choice of term.</td></tr>
       <tr><td><b>Ticking months</b></td><td>Every monthly fee, tuition included, has ten month ticks, all ticked at first. Unticking lowers the term, the year and pending. Whole months only, behind the switch.</td></tr>
+      <tr><td><b>Joining mid-year</b></td><td>Months before the admission month start unticked; one-time fees go to the term of the admission month.</td></tr>
       <tr><td><b>Add a fee</b></td><td>Per student: own particular, one-time or monthly; monthly ones get month ticks.</td></tr>
+      <tr><td><b>Transport area change</b></td><td>Untick the old area's remaining months; add Transportation fee for the new area at its zone rate from the month of the move.</td></tr>
+      <tr><td><b>Reason</b></td><td>Once payments have started, saving a fee change needs a reason, kept in the activity log.</td></tr>
+      <tr><td><b>Pending list</b></td><td>The student list exports to CSV as filtered, for follow-up calls; the export is logged.</td></tr>
       <tr><td><b>Pending</b></td><td>What is due so far, by term, and unpaid. A term is due from its first day.</td></tr>
-      <tr><td><b>Collect fee</b></td><td>Amount and mode: POS, Cash, Nomod, Account transfer, Other. Pays the oldest unpaid term first. Saving creates the receipt.</td></tr>
-      <tr><td><b>Receipt</b></td><td>Today's tax invoice and term invoice in one: student, the term's fee lines and total, the term's payments, this payment, total paid, pending, VAT, mode, amount in words, bank details.</td></tr>
-      <tr><td><b>VAT</b></td><td>5%, inside every fee. The receipt splits the payment into amount before VAT and VAT, to the fils; everything else whole dirhams.</td></tr>
+      <tr><td><b>Collect fee</b></td><td>Amount and mode: POS, Cash, Nomod, Account transfer, Other. No cheques. Pays the oldest unpaid term first. Saving creates the receipt.</td></tr>
+      <tr><td><b>Receipt</b></td><td>Today's tax invoice and term invoice in one: student, the term's fee lines and total, the term's payments, this payment, total paid, pending, VAT, mode, amount in words, bank details. Dated the day it is issued, with the received date when earlier; reprints marked COPY.</td></tr>
+      <tr><td><b>Receipt by email</b></td><td>Emailed as a PDF to the parents' addresses on file when the payment is saved, once the school's email account works (go-live B2); Send again on the payment. Nothing by WhatsApp.</td></tr>
+      <tr><td><b>VAT</b></td><td>5% on every fee, tuition included, no exception (the owner). Inside the price: the receipt splits the payment into amount before VAT and VAT, to the fils; everything else whole dirhams.</td></tr>
+      <tr><td><b>Licence</b></td><td>Raiz holds a learning centre licence, not ADEK's: ADEK fee and refund rules don't apply. No written refund policy yet; one can be added to the refund letter later.</td></tr>
+      <tr><td><b>Kept for good</b></td><td>Receipts, credit notes and refund letters are never deleted; the test-data wipe never runs after go-live.</td></tr>
       <tr><td><b>Discounts on receipts</b></td><td>Named under tuition, worded as on the letter.</td></tr>
       <tr><td><b>Invoice before payment</b></td><td>No numbered invoice: a printable term statement from the student's page, any time.</td></tr>
       <tr><td><b>Receipt numbers</b></td><td>Each institution's own format and first number in settings, like admission numbers.</td></tr>
@@ -872,7 +901,7 @@ ul.tight li{margin-bottom:3px}
   </div>
 
   <div class="cols c2" style="margin-bottom:16px">
-    <div class="note"><b>Assumptions in this version: please confirm</b>
+    <div class="note"><b>Assumptions, confirmed by the owner on 24 Nov 2026</b>
       <ul>
         <li><b>"At admission"</b> for the officer means from approval until the student is placed in a division.</li>
         <li><b>Due dates:</b> 1 April, 1 September, 1 January.</li>
@@ -883,9 +912,8 @@ ul.tight li{margin-bottom:3px}
         <li><b>A payment</b> can't be more than the year's balance; a date can be earlier than today, never later.</li>
         <li><b>Carrying</b> to the next term is a move, not a payment: no receipt, no VAT entry.</li>
         <li><b>Cancelling a receipt:</b> super admin only, like refunds; each gets a credit note from the institution's
-        own series. The accountant should confirm credit notes.</li>
-        <li><b>VAT on tuition:</b> kept at 5% on every line as today. The FTA's June 2026 education guide allows 0% on
-        tuition at qualifying schools; Raiz's tax adviser should confirm.</li>
+        own series.</li>
+        <li><b>VAT on tuition:</b> 5% on every line, as today (now a decision above).</li>
         <li><b>Afternoon ("AN") students</b> are divisions like any other; nothing different in fees.</li>
         <li><b>Receipt number token {T}</b> is the term of the payment date; payments before April count as Term 1.</li>
       </ul></div>
@@ -894,9 +922,9 @@ ul.tight li{margin-bottom:3px}
       <table>
         <tr><th>#</th><th>Slice</th><th>Done means</th></tr>
         <tr><td><b>1</b></td><td>Accountant role, receipt settings per institution (format, TRN, bank)</td><td class="small">Next number shown for both institutions; only the super admin changes them</td></tr>
-        <tr><td><b>2</b></td><td>Months and terms on the fee plan; find, filters, the student's fee page</td><td class="small">With nothing unticked, every term equals the letter's yearly table for the golden students</td></tr>
-        <tr><td><b>3</b></td><td>Collect fee, receipt ⚙, payments log and CSV</td><td class="small">Oldest-first allocation and VAT split tested to the fils; numbers gap-free under two collectors at once</td></tr>
-        <tr><td><b>4</b></td><td>Changes behind the switch: untick, add a fee; the admission side after the first payment; withdrawal</td><td class="small">Pending and overpaid follow every change; the letter keeps its version</td></tr>
+        <tr><td><b>2</b></td><td>Months and terms on the fee plan (mid-year joiners too); find, filters, the student's fee page, pending CSV</td><td class="small">With nothing unticked, every term equals the letter's yearly table for the golden students</td></tr>
+        <tr><td><b>3</b></td><td>Collect fee, receipt ⚙ (emailed once B2 is done), payments log and CSV</td><td class="small">Oldest-first allocation and VAT split tested to the fils; numbers gap-free under two collectors at once</td></tr>
+        <tr><td><b>4</b></td><td>Changes behind the switch with a reason: untick, add a fee, area change; the admission side after the first payment; withdrawal</td><td class="small">Pending and overpaid follow every change; the letter keeps its version</td></tr>
         <tr><td><b>5</b></td><td>Carry, refund + refund letter ⚙, cancel + credit note ⚙, term statement</td><td class="small">Money in equals receipts minus refunds, for every student, after every action</td></tr>
       </table></div>
   </div>

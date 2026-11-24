@@ -9,6 +9,8 @@ Last updated: 19 Nov 2026 (teachers' portal, letter to parents, on-vacation stat
 
 ## Fee collection portal (client interface 2)
 
+Designed in `docs/wireframes/raiz-fee-wireframe.html` (v0.1, draft of 24 Nov 2026; its F9 maps each item below).
+
 - **5% VAT on every receipt.**
 - **Fee collection at admission.** The admission officer collects the fee and issues a receipt, and the payment
   appears in the fee collection portal. The payment collection hooks into the admission portal; the collection itself

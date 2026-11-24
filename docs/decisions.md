@@ -638,3 +638,26 @@ set against the old grade's figures); re-reading transport from the masters (the
 masters change since approval would move it silently); a new status choice "back to Approved" on screen 12 (the owner
 tied it to the grade correction only); a separate confirm page for the preview (the second save with a tick is the
 smallest flow that shows the figures first).
+
+---
+
+## ADR-024 — Fee collection is built in the ERP; the statutory books stay in accounting software
+**Status:** Accepted · **Date:** 24 Nov 2026 (the owner: "let us build the fee plan ourselves")
+
+**Context.** Portal 2 (collect fees, invoices, refunds, refund letters) and later the accounts portal could be built
+here, run beside the ERP as an open-source ERP (ERPNext with its Education app, Odoo with OpenEduCat), or bought.
+The fee portal starts from data only this ERP holds: each student's own fee plan frozen at approval (ADR-017), the
+30/40/30 terms, the named discounts and the admission letter. Proper books (double entry, bank reconciliation, the
+VAT return, financial statements, UAE e-invoicing for B2B from 2027) are a different job.
+
+**Decision.** Fee collection is built in the ERP on the existing fee plan, to the owner's flow
+(`docs/wireframes/raiz-fee-wireframe.html`). The ERP does not grow a general ledger: when the accounts portal comes,
+the statutory books live in accounting software chosen with Raiz's accountant, fed from the payments log (an export
+first). So every receipt line records its fee type, mode, VAT rate and amount, who took it and the institution.
+Libraries with permissive licences may be used as before (architecture §13); code is not copied from GPL or AGPL
+projects such as ERPNext.
+
+**Alternatives.** An open-source ERP beside this one (a second stack in Python and MariaDB to host, the fee plan
+copied and kept in step, screens that do not follow Raiz's flow); a commercial school product (a monthly licence,
+admissions done twice or synced, the vendor's workflow); building the books here too (double entry, VAT returns and
+e-invoicing are what accounting software already does, and an error there costs Raiz money).

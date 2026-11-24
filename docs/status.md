@@ -1,6 +1,6 @@
 # Status
 
-_Last updated: 24 Nov 2026 (the "Allocated" dialog on branch `claude/allocate-print-dialog`; CI on `main` green at `7fdc07f`). Keep this file short; it is read at the start of every session._
+_Last updated: 24 Nov 2026 (fee collection wireframe v0.1 on branch `claude/fee-portal-wireframe`; #48 merged, CI on `main` green at `f83f450`). Keep this file short; it is read at the start of every session._
 
 ## Phase
 Phase 1 (Admission Portal). **M0–M8, M9a, M9b part A and the remote-work setup (#7) merged; M9b part B (go-live) in progress; the UI and design pass done (20 Nov), UAT after go-live part B.**
@@ -173,12 +173,15 @@ Phase 1 (Admission Portal). **M0–M8, M9a, M9b part A and the remote-work setup
   (`/allocate`) to allocate every waiting student from one list, divisions named "A" under their grade, a UAE +971
   phone code picker; no migration; merged as `87e4e0e`. CI on `main` green at `7fdc07f`.
 
+- **"Allocated" dialog** (the owner, 24 Nov 2026): Allocate on the coordinator's Submissions opens a dialog with the
+  student, their division and Print ID card / Print OT card; merged as
+  [#48](https://github.com/jaferpilakkal/raiz-erp/pull/48) (`f83f450`); CI on `main` green at `f83f450`.
+
 ## In progress
-- **"Allocated" dialog** (the owner, 24 Nov 2026; branch `claude/allocate-print-dialog`, journal): Allocate on the
-  coordinator's Submissions (`/allocate`) opens a dialog with the student, their division and Print ID card / Print
-  OT card (that student's own cards); `GET /api/documents/[id]` now prints one card too. No migration. Local: unit
-  394, integration (division-actions, documents, cards) 29, e2e (allocate, cards, divisions, letter) 6; the full
-  suites run in CI.
+- **Fee collection portal (Portal 2), design** (24 Nov 2026; branch `claude/fee-portal-wireframe`, journal): built in
+  the ERP, not bought (ADR-024). Wireframe v0.1 `docs/wireframes/raiz-fee-wireframe.html` (F0–F9) from the owner's
+  description and answers of 24 Nov; F9 lists eleven assumptions for the owner to confirm. Next: the owner reviews
+  it, then the client agrees it; only then a requirements section, a data-model change and a milestone plan.
 - **M9b Go-live, part B** (`docs/runbooks/go-live.md`): part A (PR #14), the `--yes` fix (PR #15), the key rename
   (PR #17) and the B10 script (PR #20) are merged. B3: only `SUPABASE_DB_URL` is set so far. B4: all 24
   migrations on production (runs 44297230424, 44572949856 and, on 23 Nov, 45160607066; the dry run after it says up to
@@ -201,7 +204,8 @@ Phase 1 (Admission Portal). **M0–M8, M9a, M9b part A and the remote-work setup
    verified by hand.
 2. M9b part B (B1–B12) with the owner, then UAT (`docs/runbooks/uat.md`). The owner sets each institution's admission-number
    format on screen 10. The wipe script runs only at B9 and B11, with the owner's OK at the time.
-3. Fee collection (the next portal), after go-live.
+3. Fee collection: the owner reviews wireframe v0.1 and its F9 assumptions; Raiz's tax adviser confirms VAT on
+   tuition and the accountant the credit notes (F9). Go-live part B continues alongside.
 
 ## Decisions pending from the user
 1. **Google Workspace for SMTP** (client): B2 and the super admin's invites wait on it. Production plans are decided

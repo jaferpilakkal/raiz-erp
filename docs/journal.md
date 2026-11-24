@@ -18,6 +18,29 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### Fee collection wireframe v0.1 (Portal 2): branch `claude/fee-portal-wireframe`
+
+- **Asked** (24 Nov 2026, the owner): move to the fee collection portal. Build or buy was settled first: the
+  owner chose to build it in the ERP (ADR-024). The owner described the flow (find by name or admission number as
+  you type; filters; each student's fees by term; ten months ticked by default and untickable, tuition included;
+  fees per student; collect by amount and mode; a receipt with the term's breakup, payments, paid and pending, 5%
+  VAT; receipt number format in settings; overpaid carried to the next term or refunded) and shared the client's
+  fee register sheet (read for its layout only; it holds real family data, none copied). Sixteen questions answered
+  the same day (F9 of the wireframe; Q16, the afternoon batch, unanswered and assumed).
+- **Plan**: a wireframe in the Phase 1 wireframe's own style, screens F0–F9 with a decision log, assumptions and
+  slices, for the owner and then the client to agree before any build plan. No code, schema or dependency.
+- **Branch**: `claude/fee-portal-wireframe` from `main` at `f83f450` (#48).
+- **Change**: `docs/wireframes/raiz-fee-wireframe.html` (v0.1, draft): scope, terms and months (F0); students with
+  search and filters (F1); a student's fees with month ticks behind the switch and + Add fee (F2); Collect fee,
+  oldest term first (F3); the receipt as a TAX INVOICE with the VAT split to the fils, and the term statement (F4);
+  overpaid → carry or refund with the refund letter, cancel a receipt with a credit note (F5); payments log (F6);
+  receipt settings and the role table with the new Accountant (F7); what changes in the admission portal (F8);
+  decisions, assumptions, slices and traceability (F9). The Phase 1 examples (Aisha Rahman 9,655, Daniel Joseph
+  10,700) carry over; every name and number is made up. ADR-024; CLAUDE.md map; deferred-items pointer.
+- **Local before the PR**: every screen opened in the built-in browser at 1280 px and at 375 px, none wider than the
+  window (one fix: long values and tables stretched the grid on a phone). No "edit" wording; figures checked by hand
+  against the fee engine's goldens (terms 1,577 · 2,102 · 1,576; VAT 1,292 = 1,230.48 + 61.52).
+
 ### "Allocated" dialog with Print ID card and Print OT card: branch `claude/allocate-print-dialog`
 
 - **Asked** (24 Nov 2026, the owner): in the coordinator portal, when a student is allocated, show a confirmation
@@ -55,6 +78,9 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   limit was too short on this PC). Built-in browser as the coordinator, a fictional student allocated on `/allocate`:
   the dialog at desktop and 375 px (fits; the admission number then kept on one line), Done back on `/allocate`, no
   console errors. The Print buttons were not clicked there (a native print dialog); e2e loads both PDFs.
+- **Merged**: [jaferpilakkal/raiz-erp#48](https://github.com/jaferpilakkal/raiz-erp/pull/48) on 24 Nov 2026 09:20
+  UTC as `f83f450` (head `35a57b5`). **After merge**: CI and the production smoke test on `main` green at `f83f450`
+  (recorded on the next branch).
 
 ### Correct grade, admission type or date after approval (Option A): branch `claude/correct-after-approval-29f77a`
 

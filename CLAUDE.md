@@ -4,7 +4,8 @@ School ERP for the client Raiz (Abu Dhabi, UAE; all money in AED). Two instituti
 *Raiz Buds* (PRE-KG, KG-1, KG-2) and **Raiz Learning Centre** runs *Raiz Junior Scholar* (GRADE-1 … GRADE-9).
 **Phase 1 = the Admission Portal**: parent submits the admission form → admission officer reviews, verifies the
 sibling, prices and approves (admission letter generated) → academic coordinator allocates a division (ID card +
-OT card generated) → student is Enrolled. Eight more portals follow; fee collection is next.
+OT card generated) → student is Enrolled. Eight more portals follow, **Phase 2 = Fee collection** next; how all nine
+fit together (shared data and its owner, cross-portal flows, build order) is `docs/blueprint.md`.
 
 ## Start here, every session
 1. `docs/status.md` — what is done, in progress, next, and which decisions are still pending — and the newest entry
@@ -92,7 +93,8 @@ Playwright · GitHub Actions · Vercel. Region: Supabase `ap-south-1` (Mumbai), 
 | The development process explained for a beginner, with every term | `docs/development-guide.md` |
 | How every screen looks: colours, type, components, app shell | `docs/design-system.md` |
 | What the UI looked like before the design system, measured | `docs/ui-audit.md` |
-| Fee collection portal (Portal 2): the draft wireframe, not yet agreed by the client | `docs/wireframes/raiz-fee-wireframe.html` |
+| How all nine portals fit together: shared data and owners, cross-portal flows, build order, open decisions | `docs/blueprint.md` |
+| Phase 2 — Fee collection: the draft wireframe, not yet agreed by the client | `docs/wireframes/raiz-fee-wireframe.html` |
 | Out of Phase 1 | `docs/deferred-items.md` |
 | Design-phase record (historical, do not update) | `docs/handoff.md` |
 

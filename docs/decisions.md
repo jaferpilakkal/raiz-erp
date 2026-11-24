@@ -644,7 +644,7 @@ smallest flow that shows the figures first).
 ## ADR-024 — Fee collection is built in the ERP; the statutory books stay in accounting software
 **Status:** Accepted · **Date:** 24 Nov 2026 (the owner: "let us build the fee plan ourselves")
 
-**Context.** Portal 2 (collect fees, invoices, refunds, refund letters) and later the accounts portal could be built
+**Context.** Phase 2, fee collection (collect fees, invoices, refunds, refund letters) and later the accounts portal could be built
 here, run beside the ERP as an open-source ERP (ERPNext with its Education app, Odoo with OpenEduCat), or bought.
 The fee portal starts from data only this ERP holds: each student's own fee plan frozen at approval (ADR-017), the
 30/40/30 terms, the named discounts and the admission letter. Proper books (double entry, bank reconciliation, the

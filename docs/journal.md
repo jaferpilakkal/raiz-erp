@@ -18,7 +18,7 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
-### Fee collection wireframe v0.1 (Portal 2): branch `claude/fee-portal-wireframe`
+### Fee collection wireframe and system blueprint (Phase 2): branch `claude/fee-portal-wireframe`
 
 - **Asked** (24 Nov 2026, the owner): move to the fee collection portal. Build or buy was settled first: the
   owner chose to build it in the ERP (ADR-024). The owner described the flow (find by name or admission number as
@@ -54,7 +54,14 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 - **v0.3** (24 Nov 2026): Phase 1 sends nothing to parents (requirements §6 Q6), so the owner was asked whether the
   admission letter should be emailed too: yes. F8 and F9 gain the letter by email (on approval; Send to parents on the
   Letter tab for a later version), a slice 6 for email to parents (after B2); requirements Q6 and deferred-items
-  updated, WhatsApp still deferred.
+  updated, WhatsApp still deferred. Pushed as `65992c1`.
+- **System blueprint** (24 Nov 2026, the owner asked for one before any Phase 2 planning, worried that portals built
+  one by one would not fit together): `docs/blueprint.md` — names (phases vs portals; "Portal 2" renamed "Phase 2"
+  everywhere), the nine portals, shared data and its one owner, building blocks, cross-portal flows, nine decisions
+  to settle (one family record, one staff record, roles, transport ownership, accounts scope, promotion, outside
+  logins, appraisals and complaints, one or both institutions), a proposed build order, the rules that keep portals
+  connected, questions for the client. Linked from CLAUDE.md, the roadmap and workflow §8. The owner also agreed that
+  Phase 1 goes live and is accepted before Phase 2 is built.
 
 ### "Allocated" dialog with Print ID card and Print OT card: branch `claude/allocate-print-dialog`
 

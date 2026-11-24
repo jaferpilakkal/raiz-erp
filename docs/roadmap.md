@@ -1,5 +1,7 @@
 # Roadmap — Phase 1 Admission Portal
 
+Later phases and their order: `docs/blueprint.md` §7. Each phase gets its milestones here when it starts.
+
 Dependency-aware order. Each milestone is small enough to verify on its own and maps to the slices on wireframe
 screen 13. "Done means" is the acceptance test; nothing is done without it. Every milestone also meets the
 Definition of done in `docs/standards.md` §5 (typecheck, lint, unit, integration, e2e for user-visible steps, browser

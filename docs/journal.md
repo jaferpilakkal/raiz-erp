@@ -18,6 +18,15 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### M10 Accountant role and receipt settings: branch `claude/m10-accountant-settings`
+
+- **Asked** (24 Nov 2026, the owner): build M10 from `docs/plans/M10.md` (approved as #51), task by task from task 1,
+  its "Decided here" list settled; tests first for authz, the number formats, `termOf` and the counter; schema only
+  through the plan's five migrations; no remote database; one PR, the owner approves.
+- **Branch**: `claude/m10-accountant-settings` from `main` at `04539c0` (#51), cut with `pnpm branch` in a fresh
+  worktree.
+- **Commits**: (1) #51's post-merge records and status.
+
 ### M10 plan (Accountant role and receipt settings): branch `claude/m10-plan`
 
 - **Asked** (24 Nov 2026, the session that ran #50, for the owner): write `docs/plans/M10.md` in a fresh session, build
@@ -33,7 +42,15 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 - **Recorded from #50** (after its last push): Codex round 2 on `a96a3e6` clean ("Didn't find any major issues",
   16:11 UTC); merged on 24 Nov 2026 at 16:11 UTC as `54615a3`; CI on `main` green at `54615a3` (run 45434171714) and
   the production smoke test green (run 45434302210).
-- **PR**: opened after this commit; its number and what follows are recorded at the start of M10's build branch.
+- **PR**: [jaferpilakkal/raiz-erp#51](https://github.com/jaferpilakkal/raiz-erp/pull/51), opened 24 Nov 2026 on
+  `c7c0166`.
+- **Review** (Codex) on `c7c0166`: no findings.
+- **CI**: `check` failed first on an infrastructure error (port 44322 already in use on the runner), then passed on a
+  re-run; `e2e` green.
+- **Approved**: the owner, 24 Nov 2026 ("Approve #51"). **Merged** by Auto-merge on 24 Nov 2026 at 18:36 UTC as
+  `04539c0`.
+- **After merge**: CI on `main` green at `04539c0` (run 45461371958) and the production smoke test green (run
+  45461492756). Recorded at the start of M10's build branch.
 
 ### Phase 2 alignment: branch `claude/phase2-alignment`
 

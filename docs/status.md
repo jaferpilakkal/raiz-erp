@@ -1,6 +1,6 @@
 # Status
 
-_Last updated: 24 Nov 2026 (M10 plan on branch `claude/m10-plan`; #50 merged, CI and the smoke test on `main` green at `54615a3`). Keep this file short; it is read at the start of every session._
+_Last updated: 24 Nov 2026 (M10 build on branch `claude/m10-accountant-settings`; #51 merged, CI and the smoke test on `main` green at `04539c0`). Keep this file short; it is read at the start of every session._
 
 ## Phase
 **Release 1 = Phase 1 Admission (built) + Phase 2 Fee collection (designed; M10 planned, M10–M16 next), one go-live.** M0–M8,
@@ -187,11 +187,13 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
   §10, ADR-026 to ADR-031 (ADR-029's nodemailer still needs the owner's yes; staging and a production switch "Not
   now"), roadmap M10–M16, definition of done items 8–9, CLAUDE.md's rules; docs only. Merged as
   [#50](https://github.com/jaferpilakkal/raiz-erp/pull/50) (`54615a3`); CI and the smoke test on `main` green.
+- **M10 plan** (24 Nov 2026): `docs/plans/M10.md`, tasks 0–13, five migrations, eleven technical decisions; Codex
+  clean; the owner approved; merged as [#51](https://github.com/jaferpilakkal/raiz-erp/pull/51) (`04539c0`); CI and
+  the smoke test on `main` green at `04539c0`.
 
 ## In progress
-- **M10 plan** (24 Nov 2026; branch `claude/m10-plan`, journal): `docs/plans/M10.md`, the Accountant role and receipt
-  settings in tasks 0–13 with five migrations. Waits for the owner's approval (it changes the schema). Nothing
-  built yet.
+- **M10 build** (24 Nov 2026; branch `claude/m10-accountant-settings`, journal): `docs/plans/M10.md`, approved and
+  merged as #51 (`04539c0`). Next: task 1, the Accountant role and permissions.
 - **M9b Go-live, part B** (`docs/runbooks/go-live.md`): part A (PR #14), the `--yes` fix (PR #15), the key rename
   (PR #17) and the B10 script (PR #20) are merged. B3: only `SUPABASE_DB_URL` is set so far. B4: all 24
   migrations on production (runs 44297230424, 44572949856 and, on 23 Nov, 45160607066; the dry run after it says up to
@@ -215,9 +217,8 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
 2. Go-live steps B1–B8 with the owner now (client items: B2 the school's email account, B5 domain, B6 Sentry, B7
    backups, B8 masters). The owner sets each institution's admission-number format on screen 10. B9–B12 (the e2e run
    and the wipe, people, one UAT of both portals, sign-off) wait for Phase 2's M16: Release 1 goes live once.
-3. **Phase 2**: the owner approves the M10 plan PR; then, in a new session, build M10 from `docs/plans/M10.md`
-   task 1 on a new branch (`pnpm branch`), and push its five migrations to production right after it merges (the
-   owner's OK). Then M11 → M14 one PR each, each plan written in a fresh session; M15 after B2; M16 is the joint
+3. **Phase 2**: M10 is built on `claude/m10-accountant-settings` and shipped as one PR; its five migrations go to
+   production right after it merges (the owner's OK). Then M11 → M14 one PR each, each plan written in a fresh session; M15 after B2; M16 is the joint
    go-live. The client answers the blueprint's questions (§9) for next year's portals.
 
 ## Decisions pending from the user

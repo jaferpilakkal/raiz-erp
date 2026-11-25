@@ -66,6 +66,7 @@ export function StaffNav({
                 prefetch={false}
                 href={l.href}
                 onClick={() => setOpen(false)}
+                aria-label={l.group ? `${l.group}: ${l.label}` : undefined} // two links may share a label
                 aria-current={l.href === current ? "page" : undefined}
                 className="rounded-lg px-3 py-2.5 text-sm font-medium text-sidebar-foreground hover:bg-sidebar-accent aria-[current=page]:bg-sidebar-accent aria-[current=page]:text-sidebar-accent-foreground aria-[current=page]:shadow-[inset_3px_0_0_var(--color-brand-yellow)]"
               >

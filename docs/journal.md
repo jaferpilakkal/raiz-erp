@@ -34,6 +34,20 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   Emirates-ID year check on the database before migration 5 (an ID valid to 15 Apr 2028 still warned). Verified:
   `pnpm db:reset` applies the five migrations, `pnpm db:generate` reports no change, integration 24 files / 263 tests
   green, the guard refuses its four planted sources.
+  (3) Tasks 8–10: the Fee collection sidebar group (`group` on a `StaffNav` link), `/fee-collection` behind
+  `fee.read`, `/dashboard` sending the accountant there, `/submissions` and `/submissions/new` behind
+  `application.review`; e2e `accountant.spec.ts` (invite on Staff access, set the password, land on Fee collection ›
+  Students with nothing else in the sidebar, 404 on eight admission pages and the letter, 403 on both exports, at
+  1440 and 375 px; the officer's and coordinator's sidebars) and the Receipts box and Staff access tests in
+  `masters.spec.ts`. Reviews: `/code-review high` four nits, two fixed (two sidebar links named "Students": the
+  group's link is now "Fee collection: Students" to a screen reader; the guard missed `schema.table` targets), one
+  noted in the code (a refused new institution leaves its uploaded images unused), one left to plan decision 4
+  (overlaps only M12's UNIQUE on issued numbers sees); `/security-review` nothing. Records: data model §10, ADR-027 and
+  ADR-028 amended, the CLAUDE.md map, the design system's sidebar-group line.
+- **Local e2e**: the full suite timed out on this PC (24 min; 17 of 48 failed on 5 s and 30 s waits, old specs as
+  much as new; the PC at 100% CPU with 0.8 GB free). The owner chose CI for the full suite; locally the new and changed
+  specs ran with longer waits (a scratchpad config, not committed): `accountant.spec.ts` and `masters.spec.ts`, 9 of
+  9 green. Screen 10's Receipts box and Fee collection checked in the browser at 375 px: no sideways scroll.
 
 ### M10 plan (Accountant role and receipt settings): branch `claude/m10-plan`
 

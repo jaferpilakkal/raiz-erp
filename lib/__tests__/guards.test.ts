@@ -108,7 +108,7 @@ describe("portal write boundary (blueprint §8, data-model §10 'Ownership for t
       .map(([k, v]) => [k, getTableName(v as PgTable)]),
   );
   const NAMES = new Set(TABLES.values());
-  const DRIZZLE = /\.\s*(?:insert|update|delete)\(\s*([A-Za-z_$][\w$]*)\s*\)/g;
+  const DRIZZLE = /\.\s*(?:insert|update|delete)\(\s*(?:[A-Za-z_$][\w$]*\.)*([A-Za-z_$][\w$]*)\s*\)/g; // schema.payment too
   const RAW = /\b(?:insert\s+into|delete\s+from)\s+([^\s(]+)|\bupdate\s+([^\s(]+)\s+set\b/gi;
 
   /** The tables a source file writes; a target it cannot resolve to a table is returned as `?name`. */
@@ -160,6 +160,11 @@ describe("portal write boundary (blueprint §8, data-model §10 'Ownership for t
       "await tx.execute(sql`insert into payment (id) values (1)`);",
     ],
     ["a target that is not a table", "lib/workflows/review.ts", "await tx.delete(notATable).where(w);"],
+    [
+      "a table reached through the schema namespace",
+      "lib/workflows/fees.ts",
+      "await tx.insert(s.numberCounter).values(v);",
+    ],
   ])("refuses %s", (_, path, src) => {
     expect(violations(path, src)).toHaveLength(1);
   });

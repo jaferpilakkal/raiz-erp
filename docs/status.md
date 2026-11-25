@@ -193,9 +193,9 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
 
 ## In progress
 - **M10 build** (24 Nov 2026; branch `claude/m10-accountant-settings`, journal): `docs/plans/M10.md`, approved and
-  merged as #51 (`04539c0`). Tasks 1–7 done (the role, the April year, the formats and
-  `termOf`, receipt settings, the counter, the write-boundary guard, screen 10's Receipts box); task 8's code is in.
-  Next: tasks 8–9, the e2e specs.
+  merged as #51 (`04539c0`). Tasks 1–10 done (the role, the April year, the formats and
+  `termOf`, receipt settings, the counter, the write-boundary guard, screen 10's Receipts box, the Fee collection
+  group and start page, the accountant e2e, both reviews). Next: task 11, a clean reset and all suites, the records.
 - **M9b Go-live, part B** (`docs/runbooks/go-live.md`): part A (PR #14), the `--yes` fix (PR #15), the key rename
   (PR #17) and the B10 script (PR #20) are merged. B3: only `SUPABASE_DB_URL` is set so far. B4: all 24
   migrations on production (runs 44297230424, 44572949856 and, on 23 Nov, 45160607066; the dry run after it says up to

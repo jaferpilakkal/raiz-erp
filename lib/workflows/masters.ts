@@ -244,6 +244,8 @@ export async function saveInstitution(
         receiptNoFormat: `${fields.shortCode}-T{T}-{YYYY}-{NNNN}`,
         creditNoteFormat: `${fields.shortCode}-CN-{YYYY}-{NNNN}`,
       };
+      // shortcut: a refusal here leaves this save's uploaded logo or letterhead unused in storage; rare (a default
+      // format clashes only if another institution chose it), so not worth a pre-check before the upload
       const clash = await formatClash(tx, institutionId, formats);
       if (clash) return clash;
       await tx.insert(institution).values({ id: institutionId, ...next, ...formats });

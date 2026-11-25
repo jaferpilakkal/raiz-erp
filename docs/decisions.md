@@ -739,6 +739,15 @@ Added after the plan-ready review (24 Nov 2026, requirements P2.11): a format ne
 only in counter width count as the same; an institution's receipt and credit-note formats differ; the counter row is
 made on first use and never goes below the first number; carried-over payments keep their sheet numbers, and the
 first number continues after the sheet's last.
+Added when M10 was built (25 Nov 2026, `docs/plans/M10.md` decisions 3–5): `{T}` is allowed only in the receipt
+format, at most once; a credit note comes from a cancellation or a refund and nothing defines its term, so its format
+refuses `{T}` until the owner asks for one, as admission formats do. Clashes are checked in the save: all four money
+formats (two kinds, both institutions) compared with `{N…}` reduced to `{N}`, every institution row locked first and
+read again after, so two saves at once cannot both pass; the UNIQUE on issued numbers (M12) is the backstop for
+overlaps the comparison cannot see (a literal `T1` against `{T}`, a format given up earlier in the year). A new
+institution gets `<SHORT_CODE>-T{T}-{YYYY}-{NNNN}` and `<SHORT_CODE>-CN-{YYYY}-{NNNN}` and is refused if they clash.
+TRN and IBAN (15 digits; `AE` + 21 digits passing the ISO 13616 mod-97 check) are typed with spaces and stored
+without; the bank fields are optional; a receipt is refused while the TRN is empty (M12).
 
 **Alternatives.** A Postgres sequence (gaps on rollback); "highest existing + 1" as ADR-019 does for suggestions (two
 collectors could take the same number); one shared series (the owner wants one per institution).
@@ -758,6 +767,11 @@ workflow refuses them once the enrolment has a division. Super admin: everything
 cancel stay with the super admin, so the person who takes cash never makes it disappear. Money documents (receipts,
 credit notes, refund letters) are read under `fee.read`, not `document.read` (which the coordinator holds); the letter
 and cards keep `document.read`. Discounts after approval are `fee.adjust` (requirements P2.11).
+Added when M10 was built (25 Nov 2026, `docs/plans/M10.md` decision 8): the accountant reaches only fee collection.
+No Dashboard link; `/dashboard` (and so the sign-in and `/`) sends a role holding neither `application.review` nor
+`enrolment.allocate` to `/fee-collection`. `/submissions` and `/submissions/new` now need `application.review`
+(until M10 they listed the forms in scope for any signed-in user). `ROLES` in `lib/authz` is the one role list
+(`Role`, the invite and Staff access validators, `create-staff`), kept equal to `user_role` by a unit test.
 
 **Alternatives.** Giving officers the whole portal (no separation between taking money and adjusting it later);
 several roles per person now (blueprint D3: decided with the Teacher or HR portal).

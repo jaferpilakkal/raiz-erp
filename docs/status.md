@@ -230,9 +230,8 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
 3. **Cloud environment** (from the post-merge check on #7): start cloud sessions with the environment `raiz-erp`
    selected, and set `raiz-erp` to Limited plus the three domains in `docs/workflow.md` §10. Recommended, in the
    claude.ai/code settings.
-4. **Autopilot's WhatsApp** (owner): the number that receives the questions (it goes into the runners' prompts, not
-   the repo); the Wuubiz template `raiz_question` (Meta approves it); wallet credit, or a message to the business
-   number once a day to keep WhatsApp's free 24-hour window open; Wuubiz's AI auto-reply off for that chat.
+4. **Autopilot's WhatsApp** (owner, 25 Nov 2026): the number is in both runners' prompts (not the repo); the owner
+   writes to the business number daily so WhatsApp's 24-hour window stays open (no template, no wallet credit).
 Decided on 23 Nov 2026 (the owner, `docs/requirements.md` §5): a division can be renamed and an enrolled student moved
 to another division of the same grade (built in #43); staff sign in by email only; grade, type or date corrected after
 approval with a re-price ("Option A", built in #44); the second list (sibling by hand and at any age, allocation from

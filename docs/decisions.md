@@ -850,4 +850,4 @@ dies with the PC); a git branch as the lease (every push builds a Vercel preview
 
 **Risks.** Mistakes made with nobody watching build on each other: CI, the golden tests, Codex, the stops (three
 review rounds, a task failed in three runs) and the owner's try of each milestone are the guard. The runners use the
-owner's whole Claude plan. WhatsApp messages the business starts need an approved template and Wuubiz wallet credit.
+owner's whole Claude plan. WhatsApp delivers only within 24 hours of the owner's last message; the owner writes daily.

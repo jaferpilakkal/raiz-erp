@@ -258,9 +258,12 @@ itself.
 **Questions.** Ask only what §3 reserves for the owner, always with a recommendation. Number them Q1, Q2, … (never
 reused), write each in status "Decisions pending from the user" with the date, commit, push, then send it on WhatsApp
 through the Wuubiz connector to the owner's number (in the runner's prompt, never in the repo):
-`RAIZ ERP Q7: <question> A) … B) … I recommend A. Reply "Q7 A" or "Q7 B", or write your answer.` Outside WhatsApp's
-24-hour window send the approved template `raiz_question` instead. Carry on with work the question does not block; when
-nothing is left, end the run. Each run reads the owner's messages sent after the question; a reply that starts `Q<k>` is
+`RAIZ ERP Q7: <question> A) … B) … I recommend A. Reply "Q7 A" or "Q7 B", or write your answer.` WhatsApp delivers only
+within 24 hours of the owner's last message to the business number, which the owner keeps open by writing to it daily
+(no template, no wallet credit): if a send fails because the window has closed, the question waits in status and the
+next run sends it. Carry on with work the question does not block; when nothing is left, end the run. Each run reads
+the owner's own messages (the customer side of the chat, never the business side or Wuubiz's AI) sent after the
+question; a reply that starts `Q<k>` is
 recorded word for word (status, then requirements §5, the ADR or the journal) and closes it. One reminder after 24
 hours, none after that.
 - A WhatsApp reply **settles** a choice among the options offered, or a yes or no on a plan or a PR.

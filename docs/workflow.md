@@ -249,12 +249,14 @@ itself.
    cloud with `gh api repos/jaferpilakkal/raiz-erp/pulls`) and run the review loop (§10) until CI and Codex are green.
 4. Approve (ADR-032): add `approved` yourself when CI `check` and `e2e` are green, Codex passed the latest commit, the
    PR stays inside what the owner approved (its plan; no schema, ADR, dependency, security, printed-document or
-   wireframe change beyond it), and the previous milestone has the owner's "OK" (standards §5 item 9). Otherwise ask.
-   Auto-merge then merges.
-5. After the merge: CI on `main` and the smoke test must be green (red: stop). Record (journal, status), then tell the
-   owner on WhatsApp what merged and what is theirs: `db-push` (dry run, then apply) when the milestone has
-   migrations, and trying it on the live site ("Reply M<n> OK, or the problem"). End the run: the next plan is written
-   in a fresh one.
+   wireframe change beyond it), and the previous milestone's acceptance question (step 5) is answered OK (standards §5
+   item 9). Otherwise ask. Auto-merge then merges.
+5. After the merge: CI on `main` and the smoke test must be green (red: stop). Record (journal, status), then ask the
+   acceptance as a numbered question (below): what merged and what is the owner's, namely `db-push` (dry run, then
+   apply) when the milestone has migrations, and trying it on the live site:
+   `RAIZ ERP Q8: M10 is merged. Push its migrations with db-push, then try it on the live site. Reply "Q8 OK", or
+   "Q8" and the problem.` A problem becomes a follow-up PR (step 6). End the run: the next plan is written in a fresh
+   one.
 6. Next milestone (roadmap order, status "Next"): write `docs/plans/M<n>.md` (§2 Plan) on `pnpm branch claude/m<n>-plan`
    and ask the owner to approve it when it changes scope, schema or security; its PR follows steps 3–4. Then build it
    on a new branch (`pnpm branch claude/m<n>-…`). A problem the owner reports on a merged milestone is fixed by a

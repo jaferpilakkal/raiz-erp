@@ -42,6 +42,10 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   only by `scripts/lease.mjs` with `--force-with-lease` (a compare-and-set on origin), and issue #52 became the on/off
   switch. Test `scripts/__tests__/lease.test.ts` (5 cases on a temporary origin; the race case fails without the
   compare-and-set).
+- **Review round 3** (Codex on `9bad827`): **P2** "Reply M<n> OK" after a merge fitted no numbered question, so the
+  owner's acceptance could not be recorded and the next milestone's approval would wait forever; fixed: the acceptance
+  is asked as a numbered question (§11 loop step 5) and step 4 waits for it to be answered OK. Third round with
+  findings: put to the owner (§10) before a fourth review.
 - **WhatsApp** (25 Nov 2026, the owner): the number went into both runners' prompts; the owner writes to the business
   number daily, so no template or wallet credit is used (§11 and ADR-032 say so now); Wuubiz's AI auto-reply off for
   the owner's chat only, and one test message sent (the owner's yes).

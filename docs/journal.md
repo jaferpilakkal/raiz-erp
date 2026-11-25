@@ -57,6 +57,9 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   `--force`, and a renewal before each task and test run.
 - **Review round 6** (Codex on `00d420f`): **P1** `git push origin HEAD:<branch>` from a detached HEAD fails for a
   branch that does not exist yet (git cannot infer the namespace); fixed: `HEAD:refs/heads/<branch>`.
+- **Review round 7** (Codex on `6577ea2`): **P2** a stopped run's worktree can be clean yet hold a commit it never
+  pushed, and `git worktree remove` would lose it; fixed: an old worktree is removed only when its HEAD is on origin
+  (`branch -r --contains HEAD`), otherwise kept and noted for recovery.
 - **WhatsApp** (25 Nov 2026, the owner): the number went into both runners' prompts; the owner writes to the business
   number daily, so no template or wallet credit is used (§11 and ADR-032 say so now); Wuubiz's AI auto-reply off for
   the owner's chat only, and one test message sent (the owner's yes).

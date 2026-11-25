@@ -236,9 +236,10 @@ detached HEAD gives git no branch to infer it from; a new branch is a new name i
 So a run that was suspended (a sleeping PC) and wakes after its lease expired cannot
 touch another run's files or branch refs. PC: a new worktree per run, `.claude/worktrees/autopilot-<run id>`
 (`git worktree add --detach <path> origin/main` from the main checkout), `pnpm install` in it, Docker Desktop and
-`pnpm exec supabase start` before integration tests. At the start remove older `autopilot-*` worktrees with
-`git worktree remove` (never `--force`: one with uncommitted changes stays and is noted in status); at the end remove
-your own once everything is pushed. Cloud: the fresh clone, with Docker started by the SessionStart hook and
+`pnpm exec supabase start` before integration tests. At the start, after `git fetch origin`, remove an older
+`autopilot-*` worktree with `git worktree remove` (never `--force`) only when its HEAD is already on origin
+(`git -C <path> branch -r --contains HEAD` names a branch); one with uncommitted changes or unpushed commits stays and
+is noted in status for recovery. At the end remove your own once everything is pushed. Cloud: the fresh clone, with Docker started by the SessionStart hook and
 `.env.local` written as §10 says. Both: the session ritual (§1) on the lease's branch; renew the lease also before each
 task and each test run, and once a renewal fails run nothing more. If another worktree has that branch with uncommitted
 changes, an owner session may still be at work: ask (below) and stop.

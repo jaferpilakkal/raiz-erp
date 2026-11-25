@@ -190,8 +190,9 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
 
 ## In progress
 - **Autopilot** (25 Nov 2026; branch `claude/autopilot`, journal; ADR-032, `docs/workflow.md` §11): scheduled runners
-  on the PC and in the cloud, one lease issue, the agent approves within the plan, questions by WhatsApp. The lease
-  starts as `owner` while the owner's M10 session works; the runners take over when it is released.
+  on the PC and in the cloud, one lease (`pnpm -s lease`; issue #52 is the switch), the agent approves within the
+  plan, questions by WhatsApp. The lease starts as `owner` while the owner's M10 session works; the runners take over
+  when it is released.
 - **M10 build** (25 Nov 2026; branch `claude/m10-accountant-settings`, an owner session at work): tasks 1–7 pushed
   (`1beede5`); its status and journal on that branch are the current ones.
 - **M9b Go-live, part B** (`docs/runbooks/go-live.md`): part A (PR #14), the `--yes` fix (PR #15), the key rename

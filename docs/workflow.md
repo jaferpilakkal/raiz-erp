@@ -208,28 +208,33 @@ PC that is off or overloaded. A run knows only what GitHub holds (status, journa
 owner's WhatsApp replies. A usage limit, a crash or a sleeping PC simply ends a run: every step is pushed (§10), and
 the first run after the reset carries on.
 
-**Lease: one runner at a time.** The issue "Autopilot lease" (label `autopilot`; its number is in each runner's
-prompt) holds one line: `holder=<pc|cloud|owner>-<run id> until=<UTC time> branch=<branch>`. The run id is the
-run's own start time (`20261125T0913Z`), so two runs of the same runner never share a holder. Read it with
-`gh api repos/jaferpilakkal/raiz-erp/issues/<n>`; write it with `gh api -X PATCH … -f body='…'`.
-1. Issue closed: the autopilot is off; stop at once.
-2. Any other holder (another run id, even of your own runner) whose `until` is still ahead: stop at once.
-3. Otherwise take it (your holder and run id, `until` = now + 90 min, the branch), wait 15 seconds and read it back;
-   if it is not exactly yours, stop.
-4. Renew it (now + 90 min) at every push and at least every 45 minutes. Read it before every push: if it is no longer
-   yours, do not push; stop.
-5. When the run ends (nothing left that is not blocked, a stop below, or CI and Codex silent for over an hour), set
-   `until` to now.
+**On and off.** The issue "Autopilot lease" (#52, label `autopilot`) is the switch: closed means off, and a run that
+finds it closed stops at once. Reopen it to switch on.
 
-The owner's own sessions (in the app, on the PC or the phone) hold the lease as `owner` the same way while they work
-on the project and set `until` to now when they stop; the runners stay off meanwhile.
+**Lease: one runner at a time.** The lease is one line, `holder=<pc|cloud|owner>-<run id> until=<UTC time>
+branch=<branch>`, kept on origin by `pnpm -s lease` (`scripts/lease.mjs`, tested): every write is a compare-and-set
+on the tag `autopilot-lease`, so of two runs that read the same lease only one can take it. The run id is the run's
+own start time (`20261125T0913Z`), so two runs of one runner never share a holder.
+1. `pnpm -s lease take <holder>` in your work folder on a fresh `origin/main`: exit 0 means it is yours for 90
+   minutes. Anything else (another holder whose `until` is ahead, even a run of your own runner, or a run that wrote
+   first) means stop at once.
+2. `pnpm -s lease renew <holder> [branch]` before every push, at least every 45 minutes, and with the branch when you
+   start a new one. If it fails, do not push; stop.
+3. When the run ends (nothing left that is not blocked, a stop below, or CI and Codex silent for over an hour):
+   `pnpm -s lease release <holder>`.
+
+The owner's own sessions (in the app, on the PC or the phone) hold it the same way while they work on the project
+(`pnpm -s lease take owner-<run id> <branch> <minutes>`) and release it when they stop; the runners stay off
+meanwhile. `pnpm -s lease read` shows who holds it.
 
 **Where a run works.** PC: the worktree `.claude/worktrees/autopilot` of the main checkout (the first run creates it
-with `git worktree add --detach .claude/worktrees/autopilot origin/main`); `pnpm install` whenever `pnpm-lock.yaml`
-changed; Docker Desktop and `pnpm exec supabase start` before integration tests. Cloud: the fresh clone, with Docker
-started by the SessionStart hook and `.env.local` written as §10 says. Both: the session ritual (§1), on the lease's
-branch (`git checkout --ignore-other-worktrees -B <branch> origin/<branch>`). If another worktree has that branch with
-uncommitted changes, an owner session may still be at work: ask (below) and stop.
+with `git worktree add --detach .claude/worktrees/autopilot origin/main`; later runs `git fetch origin` and
+`git checkout --detach origin/main` there before taking the lease); `pnpm install` whenever `pnpm-lock.yaml` changed;
+Docker Desktop and `pnpm exec supabase start` before integration tests. Cloud: the fresh clone, with Docker started by
+the SessionStart hook and `.env.local` written as §10 says. Both, once the lease is yours: the session ritual (§1), on
+the lease's branch (`git checkout --ignore-other-worktrees -B <branch> origin/<branch>`); a branch cut before
+`scripts/lease.mjs` existed merges `origin/main` first. If another worktree has that branch with uncommitted changes,
+an owner session may still be at work: ask (below) and stop.
 
 **The loop.** The run's main session is the architect: it plans, hands out, checks and records, and writes little code
 itself.
@@ -279,6 +284,6 @@ step is the owner's alone (the go-live runbook's B-steps, UAT, sign-off) and no 
 **Never**, besides §3's list: push to `main`, merge by hand, change the lease of a live holder, run anything against
 production, or weaken a test, CI, a hook or this section to get past a stop.
 
-**On and off.** Off: close the lease issue (the GitHub app does it from the phone); on: reopen it. The schedules: the
-desktop app's Scheduled list and claude.ai/code/routines. The runners share the owner's Claude plan; a weekly limit
-pauses them until it resets.
+**Schedules and limits.** Off and on: close or reopen issue #52 (the GitHub app does it from the phone). The
+schedules: the desktop app's Scheduled list and claude.ai/code/routines. The runners share the owner's Claude plan; a
+weekly limit pauses them until it resets.

@@ -37,6 +37,11 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   holder carries the run's id (its start time) and any other holder with a live `until`, even of the same runner,
   stops a run. **P1** owner-review notice for CLAUDE.md's new start-here rule (AGENTS.md): the owner read it and
   accepted it in chat (25 Nov 2026, "Read, accept it").
+- **Review round 2** (Codex on `99be64a`): **P1** two runs that read an expired lease before either wrote it could
+  both win, since a read-back after a pause is not atomic; fixed: the lease moved to the tag `autopilot-lease`, written
+  only by `scripts/lease.mjs` with `--force-with-lease` (a compare-and-set on origin), and issue #52 became the on/off
+  switch. Test `scripts/__tests__/lease.test.ts` (5 cases on a temporary origin; the race case fails without the
+  compare-and-set).
 - **WhatsApp** (25 Nov 2026, the owner): the number went into both runners' prompts; the owner writes to the business
   number daily, so no template or wallet credit is used (§11 and ADR-032 say so now); Wuubiz's AI auto-reply off for
   the owner's chat only, and one test message sent (the owner's yes).

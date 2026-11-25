@@ -819,3 +819,35 @@ they change nothing visible while it is off. A test runs the Phase 1 suites with
 
 **Outcome (24 Nov 2026).** Not needed while production holds test data only: admission and fee collection go live
 together, so nothing of Phase 2 needs hiding before that day. Taken up again with ADR-030.
+
+---
+
+## ADR-032 — Autopilot: scheduled runners, one lease, the agent approves within the plan, questions by WhatsApp
+**Status:** Accepted (the owner, 25 Nov 2026) · **Date:** 25 Nov 2026 · amends ADR-014
+
+**Context.** The owner wants the project to run end to end without them at the keyboard, one milestone after another,
+and to be stopped only for questions they must answer, on their phone. The PC is the main machine but is sometimes
+off or overloaded, and Claude's usage limits stop any session until they reset.
+
+**Decision.**
+- Two runners start fresh sessions on a schedule: the PC (a scheduled task in the desktop app, hourly) and the cloud
+  (a claude.ai routine in the environment `raiz-erp`, every two hours). Nothing detects a limit or a crash: the next
+  scheduled run carries on from GitHub, since every step is pushed (`docs/workflow.md` §10).
+- A lease in one GitHub issue keeps the work to one runner, or the owner, at a time; closing the issue turns the
+  autopilot off.
+- The agent adds `approved` itself when CI and Codex are green, the PR stays inside what the owner approved and the
+  previous milestone has the owner's OK (the owner, 25 Nov 2026). ADR-014's label stays the merge gate; only who adds
+  it changes.
+- Questions go to the owner's WhatsApp through the Wuubiz connector, numbered and with options. A reply chooses an
+  option or says yes or no; it never authorizes production, secrets, deleting data or weaker security, which wait for
+  the owner in a Claude app session.
+- A run's main session is the architect; its worker subagents use a cheaper model (`sonnet`) so the plan lasts.
+Procedure: `docs/workflow.md` §11.
+
+**Alternatives.** A script that loops `claude -p` and parses the limit message (breaks when the message changes,
+needs a terminal left open and bypassed permissions); one long `/loop` session (its context grows without end and it
+dies with the PC); a git branch as the lease (every push builds a Vercel preview).
+
+**Risks.** Mistakes made with nobody watching build on each other: CI, the golden tests, Codex, the stops (three
+review rounds, a task failed in three runs) and the owner's try of each milestone are the guard. The runners use the
+owner's whole Claude plan. WhatsApp messages the business starts need an approved template and Wuubiz wallet credit.

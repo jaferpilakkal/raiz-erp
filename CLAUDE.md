@@ -10,7 +10,8 @@ fit together (shared data and its owner, cross-portal flows, build order) is `do
 ## Start here, every session
 1. `docs/status.md` — what is done, in progress, next, and which decisions are still pending — and the newest entry
    of `docs/journal.md` (how the current change got here). If status names a branch in progress, switch to it first.
-   Update both before you stop, then commit and push.
+   Update both before you stop, then commit and push. Mind the autopilot lease (`docs/workflow.md` §11): while a
+   runner holds it, stay off its branch; while you work on the project, hold it as `owner`.
 2. The doc for the area you touch (map at the bottom). `docs/requirements.md` is the written form of the wireframe;
    open the wireframe HTML only when a screen's layout matters.
 3. `docs/workflow.md` — how work is done here: inspect → plan → tests → implement → verify → record.

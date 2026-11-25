@@ -18,6 +18,21 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### Autopilot: branch `claude/autopilot`
+
+- **Asked** (25 Nov 2026, the owner): run the project end to end on the PC or in the cloud until it finishes; a main
+  agent as architect with subagents; wait out usage limits and start again by itself; stop only for the owner's
+  questions, sent to their WhatsApp through Wuubiz; each plan worked until pushed, merged and approved, then the next.
+  The owner's answers: the agent may add `approved`; the PC first, the cloud when the PC is off or overloaded.
+- **Plan**: read workflow §1–§4 and §10, ADR-014 and ADR-016, `auto-merge.yml`, `db-push.yml`, standards §5; checked
+  that Wuubiz is connected (wallet at 0, no template for questions), that the desktop app's scheduled tasks and
+  claude.ai routines (environment `raiz-erp`, at least one hour apart) can start runs, and that the owner's M10
+  session is at work on `claude/m10-accountant-settings`, so the lease starts as `owner`.
+- **Branch**: `claude/autopilot` from `main` at `04539c0` (#51), in its own worktree.
+- **Change**: `docs/workflow.md` §11 (lease, where a run works, the loop, questions, stops, on and off) and §2's
+  approval line; ADR-032 (amends ADR-014); CLAUDE.md's start-here line on the lease; status. Docs only.
+- **PR**: opened after this commit; what follows is recorded at the start of the next branch.
+
 ### M10 plan (Accountant role and receipt settings): branch `claude/m10-plan`
 
 - **Asked** (24 Nov 2026, the session that ran #50, for the owner): write `docs/plans/M10.md` in a fresh session, build

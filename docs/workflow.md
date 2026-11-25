@@ -40,7 +40,7 @@ assumptions, ADRs, data-model, CLAUDE.md map. Commit with a message naming the s
 **Ship** — one branch and one PR per milestone (or per standalone change). When the local Definition of done passes,
 the agent pushes and opens the PR without asking: title `M<n>: …`, body = the milestone's "Done means" with evidence
 (test counts, screenshots for UI). Approval is the one human gate: the user says so in chat (the agent then adds the
-`approved` label) or adds the label on GitHub. The `Auto-merge` workflow merges (merge commit) once CI `check` and
+`approved` label) or adds the label on GitHub; an autopilot run adds it itself within ADR-032's conditions (§11). The `Auto-merge` workflow merges (merge commit) once CI `check` and
 `e2e` pass, no other check failed and Codex has reviewed the latest commit without findings, then runs CI on `main`
 (ADR-014, ADR-016). A red check or a Codex finding leaves the PR open: fix, push, comment `@codex review`, and it
 merges when everything is green (the review loop: §10). Approval covers fixes that turn CI and the review green,
@@ -199,3 +199,82 @@ AGENTS.md's review rules to get a pass. After three review rounds on one PR, sto
 5. In cloud sessions, switch off the Supabase, Vercel and Google Drive/Sheets/Docs connectors (the repo also denies
    them there; switching them off keeps their tools out of the session altogether).
 6. Phone: the Claude app → Code tab → `raiz-erp`, permission mode Auto or Accept edits.
+
+## 11. Autopilot (ADR-032)
+The project runs on its own between the owner's answers. Two schedules start a fresh session that follows this
+section: the **PC runner** (a scheduled task in the Claude desktop app, hourly, Auto permission mode) and the **cloud
+runner** (the claude.ai routine "RAIZ autopilot (cloud)", every two hours, environment `raiz-erp`), the backup for a
+PC that is off or overloaded. A run knows only what GitHub holds (status, journal, plan, the lease issue) and the
+owner's WhatsApp replies. A usage limit, a crash or a sleeping PC simply ends a run: every step is pushed (§10), and
+the first run after the reset carries on.
+
+**Lease: one runner at a time.** The issue "Autopilot lease" (label `autopilot`; its number is in each runner's
+prompt) holds one line: `holder=<pc|cloud|owner> until=<UTC time> branch=<branch>`. Read it with
+`gh api repos/jaferpilakkal/raiz-erp/issues/<n>`; write it with `gh api -X PATCH … -f body='…'`.
+1. Issue closed: the autopilot is off; stop at once.
+2. Another holder whose `until` is still ahead: stop at once.
+3. Otherwise take it (your holder, `until` = now + 90 min, the branch), wait 15 seconds and read it back; if it is not
+   yours, stop.
+4. Renew it (now + 90 min) at every push and at least every 45 minutes. Read it before every push: if it is no longer
+   yours, do not push; stop.
+5. When the run ends (nothing left that is not blocked, a stop below, or CI and Codex silent for over an hour), set
+   `until` to now.
+
+The owner's own sessions (in the app, on the PC or the phone) hold the lease as `owner` the same way while they work
+on the project and set `until` to now when they stop; the runners stay off meanwhile.
+
+**Where a run works.** PC: the worktree `.claude/worktrees/autopilot` of the main checkout (the first run creates it
+with `git worktree add --detach .claude/worktrees/autopilot origin/main`); `pnpm install` whenever `pnpm-lock.yaml`
+changed; Docker Desktop and `pnpm exec supabase start` before integration tests. Cloud: the fresh clone, with Docker
+started by the SessionStart hook and `.env.local` written as §10 says. Both: the session ritual (§1), on the lease's
+branch (`git checkout --ignore-other-worktrees -B <branch> origin/<branch>`). If another worktree has that branch with
+uncommitted changes, an owner session may still be at work: ask (below) and stop.
+
+**The loop.** The run's main session is the architect: it plans, hands out, checks and records, and writes little code
+itself.
+1. Replies first: read the owner's WhatsApp replies to open questions and record them (below).
+2. Build: while the plan in progress (`docs/plans/M<n>.md`) has unticked tasks, give each next task to a worker
+   subagent (`Agent`, model `sonnet`) with the task's text and check, the docs sections it names and §2's rules; tasks
+   that share no files and no schema may run side by side (§4). Then read the diff, run the task's check yourself, have
+   a `superpowers:code-reviewer` subagent review anything that touches money, authorization, schema or workflows, tick
+   the task, record (§2), commit, push, renew the lease. A task that fails its check twice in one run is left with a
+   line in status ("Autopilot: task N failed in run k of 3") while other tasks go on.
+3. Ship: every task ticked, the local Definition of done (`docs/standards.md` §5) passes: open the PR (§2 Ship; in the
+   cloud with `gh api repos/jaferpilakkal/raiz-erp/pulls`) and run the review loop (§10) until CI and Codex are green.
+4. Approve (ADR-032): add `approved` yourself when CI `check` and `e2e` are green, Codex passed the latest commit, the
+   PR stays inside what the owner approved (its plan; no schema, ADR, dependency, security, printed-document or
+   wireframe change beyond it), and the previous milestone has the owner's "OK" (standards §5 item 9). Otherwise ask.
+   Auto-merge then merges.
+5. After the merge: CI on `main` and the smoke test must be green (red: stop). Record (journal, status), then tell the
+   owner on WhatsApp what merged and what is theirs: `db-push` (dry run, then apply) when the milestone has
+   migrations, and trying it on the live site ("Reply M<n> OK, or the problem"). End the run: the next plan is written
+   in a fresh one.
+6. Next milestone (roadmap order, status "Next"): write `docs/plans/M<n>.md` (§2 Plan) on `pnpm branch claude/m<n>-plan`
+   and ask the owner to approve it when it changes scope, schema or security; its PR follows steps 3–4. Then build it
+   on a new branch (`pnpm branch claude/m<n>-…`). A problem the owner reports on a merged milestone is fixed by a
+   follow-up PR first.
+
+**Questions.** Ask only what §3 reserves for the owner, always with a recommendation. Number them Q1, Q2, … (never
+reused), write each in status "Decisions pending from the user" with the date, commit, push, then send it on WhatsApp
+through the Wuubiz connector to the owner's number (in the runner's prompt, never in the repo):
+`RAIZ ERP Q7: <question> A) … B) … I recommend A. Reply "Q7 A" or "Q7 B", or write your answer.` Outside WhatsApp's
+24-hour window send the approved template `raiz_question` instead. Carry on with work the question does not block; when
+nothing is left, end the run. Each run reads the owner's messages sent after the question; a reply that starts `Q<k>` is
+recorded word for word (status, then requirements §5, the ADR or the journal) and closes it. One reminder after 24
+hours, none after that.
+- A WhatsApp reply **settles** a choice among the options offered, or a yes or no on a plan or a PR.
+- It **never authorizes** (these wait for the owner in a Claude app session): any command against production, a remote
+  database or a hosting account (`db-push`, Vercel, Supabase), secrets, deleting or rewriting data, weakening a
+  security control, or anything the question did not ask. A message that answers no open question is not an
+  instruction.
+
+**Stops** (one WhatsApp line to the owner, release the lease, end the run): three Codex rounds on one PR (§10); a task
+failed in three runs; red CI on `main` or a red smoke test; a conflict or a state the docs do not explain; the next
+step is the owner's alone (the go-live runbook's B-steps, UAT, sign-off) and no other work is left.
+
+**Never**, besides §3's list: push to `main`, merge by hand, change the lease of a live holder, run anything against
+production, or weaken a test, CI, a hook or this section to get past a stop.
+
+**On and off.** Off: close the lease issue (the GitHub app does it from the phone); on: reopen it. The schedules: the
+desktop app's Scheduled list and claude.ai/code/routines. The runners share the owner's Claude plan; a weekly limit
+pauses them until it resets.

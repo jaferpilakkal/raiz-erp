@@ -1,6 +1,6 @@
 # Status
 
-_Last updated: 24 Nov 2026 (M10 plan on branch `claude/m10-plan`; #50 merged, CI and the smoke test on `main` green at `54615a3`). Keep this file short; it is read at the start of every session._
+_Last updated: 25 Nov 2026 (the autopilot on branch `claude/autopilot`; M10 being built on `claude/m10-accountant-settings`). Keep this file short; it is read at the start of every session._
 
 ## Phase
 **Release 1 = Phase 1 Admission (built) + Phase 2 Fee collection (designed; M10 planned, M10–M16 next), one go-live.** M0–M8,
@@ -189,9 +189,11 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
   [#50](https://github.com/jaferpilakkal/raiz-erp/pull/50) (`54615a3`); CI and the smoke test on `main` green.
 
 ## In progress
-- **M10 plan** (24 Nov 2026; branch `claude/m10-plan`, journal): `docs/plans/M10.md`, the Accountant role and receipt
-  settings in tasks 0–13 with five migrations. Waits for the owner's approval (it changes the schema). Nothing
-  built yet.
+- **Autopilot** (25 Nov 2026; branch `claude/autopilot`, journal; ADR-032, `docs/workflow.md` §11): scheduled runners
+  on the PC and in the cloud, one lease issue, the agent approves within the plan, questions by WhatsApp. The lease
+  starts as `owner` while the owner's M10 session works; the runners take over when it is released.
+- **M10 build** (25 Nov 2026; branch `claude/m10-accountant-settings`, an owner session at work): tasks 1–7 pushed
+  (`1beede5`); its status and journal on that branch are the current ones.
 - **M9b Go-live, part B** (`docs/runbooks/go-live.md`): part A (PR #14), the `--yes` fix (PR #15), the key rename
   (PR #17) and the B10 script (PR #20) are merged. B3: only `SUPABASE_DB_URL` is set so far. B4: all 24
   migrations on production (runs 44297230424, 44572949856 and, on 23 Nov, 45160607066; the dry run after it says up to
@@ -228,6 +230,9 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
 3. **Cloud environment** (from the post-merge check on #7): start cloud sessions with the environment `raiz-erp`
    selected, and set `raiz-erp` to Limited plus the three domains in `docs/workflow.md` §10. Recommended, in the
    claude.ai/code settings.
+4. **Autopilot's WhatsApp** (owner): the number that receives the questions (it goes into the runners' prompts, not
+   the repo); the Wuubiz template `raiz_question` (Meta approves it); wallet credit, or a message to the business
+   number once a day to keep WhatsApp's free 24-hour window open; Wuubiz's AI auto-reply off for that chat.
 Decided on 23 Nov 2026 (the owner, `docs/requirements.md` §5): a division can be renamed and an enrolled student moved
 to another division of the same grade (built in #43); staff sign in by email only; grade, type or date corrected after
 approval with a re-price ("Option A", built in #44); the second list (sibling by hand and at any age, allocation from

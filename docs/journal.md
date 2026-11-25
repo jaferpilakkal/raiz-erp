@@ -51,6 +51,10 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   fixed: a run takes the lease with a copy of `scripts/lease.mjs` from `origin/main`, run from the main checkout (only
   `git fetch` there), and touches its work folder only once the lease is its own. The copy also serves branches cut
   before the script existed.
+- **Review round 5** (Codex on `4efe785`, the owner's "Yes, until clean"): **P1** a PC run suspended past its lease
+  could wake and write into the worktree a newer run had taken; fixed: a worktree per run (`autopilot-<run id>`), work
+  on a detached HEAD pushed as `HEAD:<branch>` (no shared local branch refs), older clean worktrees removed without
+  `--force`, and a renewal before each task and test run.
 - **WhatsApp** (25 Nov 2026, the owner): the number went into both runners' prompts; the owner writes to the business
   number daily, so no template or wallet credit is used (§11 and ADR-032 say so now); Wuubiz's AI auto-reply off for
   the owner's chat only, and one test message sent (the owner's yes).

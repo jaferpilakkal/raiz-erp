@@ -230,13 +230,17 @@ The owner's own sessions (in the app, on the PC or the phone) hold it the same w
 (`take owner-<run id> <branch> <minutes>`, or `pnpm -s lease …` in a checkout that has the script) and release it when
 they stop; the runners stay off meanwhile. `read` shows who holds it.
 
-**Where a run works**, once the lease is its own. PC: the worktree `.claude/worktrees/autopilot` of the main checkout
-(the first run creates it with `git worktree add --detach .claude/worktrees/autopilot origin/main`); `pnpm install`
-whenever `pnpm-lock.yaml` changed; Docker Desktop and `pnpm exec supabase start` before integration tests. Cloud: the
-fresh clone, with Docker started by the SessionStart hook and `.env.local` written as §10 says. Both: the session
-ritual (§1), on the lease's branch (`git fetch origin`, then
-`git checkout --ignore-other-worktrees -B <branch> origin/<branch>`). If another worktree has that branch with
-uncommitted changes, an owner session may still be at work: ask (below) and stop.
+**Where a run works**, once the lease is its own: in a folder no other run uses, on a detached HEAD
+(`git checkout --detach origin/<branch>`), pushing with `git push origin HEAD:<branch>` (a new branch is a new name in
+that push, cut from `origin/main`). So a run that was suspended (a sleeping PC) and wakes after its lease expired cannot
+touch another run's files or branch refs. PC: a new worktree per run, `.claude/worktrees/autopilot-<run id>`
+(`git worktree add --detach <path> origin/main` from the main checkout), `pnpm install` in it, Docker Desktop and
+`pnpm exec supabase start` before integration tests. At the start remove older `autopilot-*` worktrees with
+`git worktree remove` (never `--force`: one with uncommitted changes stays and is noted in status); at the end remove
+your own once everything is pushed. Cloud: the fresh clone, with Docker started by the SessionStart hook and
+`.env.local` written as §10 says. Both: the session ritual (§1) on the lease's branch; renew the lease also before each
+task and each test run, and once a renewal fails run nothing more. If another worktree has that branch with uncommitted
+changes, an owner session may still be at work: ask (below) and stop.
 
 **The loop.** The run's main session is the architect: it plans, hands out, checks and records, and writes little code
 itself.
@@ -259,9 +263,9 @@ itself.
    `RAIZ ERP Q8: M10 is merged. Push its migrations with db-push, then try it on the live site. Reply "Q8 OK", or
    "Q8" and the problem.` A problem becomes a follow-up PR (step 6). End the run: the next plan is written in a fresh
    one.
-6. Next milestone (roadmap order, status "Next"): write `docs/plans/M<n>.md` (§2 Plan) on `pnpm branch claude/m<n>-plan`
+6. Next milestone (roadmap order, status "Next"): write `docs/plans/M<n>.md` (§2 Plan) on a new branch `claude/m<n>-plan`
    and ask the owner to approve it when it changes scope, schema or security; its PR follows steps 3–4. Then build it
-   on a new branch (`pnpm branch claude/m<n>-…`). A problem the owner reports on a merged milestone is fixed by a
+   on a new branch `claude/m<n>-…`. A problem the owner reports on a merged milestone is fixed by a
    follow-up PR first.
 
 **Questions.** Ask only what §3 reserves for the owner, always with a recommendation. Number them Q1, Q2, … (never

@@ -46,6 +46,11 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   owner's acceptance could not be recorded and the next milestone's approval would wait forever; fixed: the acceptance
   is asked as a numbered question (§11 loop step 5) and step 4 waits for it to be answered OK. Third round with
   findings: put to the owner (§10) before a fourth review.
+- **Review round 4** (Codex on `5212cc8`, the owner's "Yes, review again"): **P1** a new PC run switched the shared
+  worktree to `origin/main` before taking the lease, which would pull committed files from under a run still at work;
+  fixed: a run takes the lease with a copy of `scripts/lease.mjs` from `origin/main`, run from the main checkout (only
+  `git fetch` there), and touches its work folder only once the lease is its own. The copy also serves branches cut
+  before the script existed.
 - **WhatsApp** (25 Nov 2026, the owner): the number went into both runners' prompts; the owner writes to the business
   number daily, so no template or wallet credit is used (§11 and ADR-032 say so now); Wuubiz's AI auto-reply off for
   the owner's chat only, and one test message sent (the owner's yes).

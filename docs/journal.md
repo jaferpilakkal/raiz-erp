@@ -55,6 +55,8 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   could wake and write into the worktree a newer run had taken; fixed: a worktree per run (`autopilot-<run id>`), work
   on a detached HEAD pushed as `HEAD:<branch>` (no shared local branch refs), older clean worktrees removed without
   `--force`, and a renewal before each task and test run.
+- **Review round 6** (Codex on `00d420f`): **P1** `git push origin HEAD:<branch>` from a detached HEAD fails for a
+  branch that does not exist yet (git cannot infer the namespace); fixed: `HEAD:refs/heads/<branch>`.
 - **WhatsApp** (25 Nov 2026, the owner): the number went into both runners' prompts; the owner writes to the business
   number daily, so no template or wallet credit is used (§11 and ADR-032 say so now); Wuubiz's AI auto-reply off for
   the owner's chat only, and one test message sent (the owner's yes).

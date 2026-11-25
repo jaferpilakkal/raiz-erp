@@ -231,8 +231,9 @@ The owner's own sessions (in the app, on the PC or the phone) hold it the same w
 they stop; the runners stay off meanwhile. `read` shows who holds it.
 
 **Where a run works**, once the lease is its own: in a folder no other run uses, on a detached HEAD
-(`git checkout --detach origin/<branch>`), pushing with `git push origin HEAD:<branch>` (a new branch is a new name in
-that push, cut from `origin/main`). So a run that was suspended (a sleeping PC) and wakes after its lease expired cannot
+(`git checkout --detach origin/<branch>`), pushing with `git push origin HEAD:refs/heads/<branch>` (the full name: a
+detached HEAD gives git no branch to infer it from; a new branch is a new name in that push, cut from `origin/main`).
+So a run that was suspended (a sleeping PC) and wakes after its lease expired cannot
 touch another run's files or branch refs. PC: a new worktree per run, `.claude/worktrees/autopilot-<run id>`
 (`git worktree add --detach <path> origin/main` from the main checkout), `pnpm install` in it, Docker Desktop and
 `pnpm exec supabase start` before integration tests. At the start remove older `autopilot-*` worktrees with

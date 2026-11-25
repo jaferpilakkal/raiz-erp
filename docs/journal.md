@@ -48,6 +48,12 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   much as new; the PC at 100% CPU with 0.8 GB free). The owner chose CI for the full suite; locally the new and changed
   specs ran with longer waits (a scratchpad config, not committed): `accountant.spec.ts` and `masters.spec.ts`, 9 of
   9 green. Screen 10's Receipts box and Fee collection checked in the browser at 375 px: no sideways scroll.
+- **Task 11**: `pnpm db:reset` from clean applies the five migrations; `pnpm db:generate` reports no change;
+  integration 21 of 24 files green, three timed out under load (a 10 s setup hook in `documents`, 30 s tests in
+  `divisions` and `students`, no assertion failed) and passed on a re-run (49 tests); unit 479. (4) Task 11's
+  records: the roadmap M10 note, status, this entry.
+- **PR**: "M10: Accountant role and receipt settings", opened after this commit; its number and what follows (CI,
+  Codex, the approval, the merge, `db-push`) are recorded as the review loop goes and at the start of M11's branch.
 
 ### M10 plan (Accountant role and receipt settings): branch `claude/m10-plan`
 

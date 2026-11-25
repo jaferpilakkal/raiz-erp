@@ -209,12 +209,13 @@ owner's WhatsApp replies. A usage limit, a crash or a sleeping PC simply ends a 
 the first run after the reset carries on.
 
 **Lease: one runner at a time.** The issue "Autopilot lease" (label `autopilot`; its number is in each runner's
-prompt) holds one line: `holder=<pc|cloud|owner> until=<UTC time> branch=<branch>`. Read it with
+prompt) holds one line: `holder=<pc|cloud|owner>-<run id> until=<UTC time> branch=<branch>`. The run id is the
+run's own start time (`20261125T0913Z`), so two runs of the same runner never share a holder. Read it with
 `gh api repos/jaferpilakkal/raiz-erp/issues/<n>`; write it with `gh api -X PATCH … -f body='…'`.
 1. Issue closed: the autopilot is off; stop at once.
-2. Another holder whose `until` is still ahead: stop at once.
-3. Otherwise take it (your holder, `until` = now + 90 min, the branch), wait 15 seconds and read it back; if it is not
-   yours, stop.
+2. Any other holder (another run id, even of your own runner) whose `until` is still ahead: stop at once.
+3. Otherwise take it (your holder and run id, `until` = now + 90 min, the branch), wait 15 seconds and read it back;
+   if it is not exactly yours, stop.
 4. Renew it (now + 90 min) at every push and at least every 45 minutes. Read it before every push: if it is no longer
    yours, do not push; stop.
 5. When the run ends (nothing left that is not blocked, a stop below, or CI and Codex silent for over an hour), set

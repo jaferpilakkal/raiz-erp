@@ -31,7 +31,11 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 - **Branch**: `claude/autopilot` from `main` at `04539c0` (#51), in its own worktree.
 - **Change**: `docs/workflow.md` §11 (lease, where a run works, the loop, questions, stops, on and off) and §2's
   approval line; ADR-032 (amends ADR-014); CLAUDE.md's start-here line on the lease; status. Docs only.
-- **PR**: opened after this commit; what follows is recorded at the start of the next branch.
+- **PR**: [#53](https://github.com/jaferpilakkal/raiz-erp/pull/53), label `approved` added by the agent (the owner's
+  answer above).
+- **Review round 1** (Codex on `1f95844`): **P1** two PC runs could both read `holder=pc` as their own; fixed: the
+  holder carries the run's id (its start time) and any other holder with a live `until`, even of the same runner,
+  stops a run. **P1** owner-review notice for CLAUDE.md's new start-here rule (AGENTS.md): put to the owner in chat.
 
 ### M10 plan (Accountant role and receipt settings): branch `claude/m10-plan`
 

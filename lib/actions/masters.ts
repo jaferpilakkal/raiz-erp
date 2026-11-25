@@ -12,6 +12,7 @@ import {
   institutionInput,
   newFeeTypeInput,
   programsInput,
+  receiptSettingsInput,
   staffAccessInput,
   staffMembersInput,
   transportInput,
@@ -25,6 +26,7 @@ import {
   saveGrades,
   saveInstitution,
   savePrograms,
+  saveReceiptSettings,
   saveStaffAccess,
   saveStaffMembers,
   saveTransport,
@@ -110,6 +112,10 @@ export async function saveInstitutionAction(id: string | undefined, form: FormDa
   return guarded("masters.manage", institutionInput, { ...formToObject(form), id }, async (actorId, data) =>
     saveInstitution(actorId, data, { logo: await bytes(logo), letterhead: await bytes(letterhead) }),
   );
+}
+
+export async function saveReceiptSettingsAction(institutionId: string, form: FormData) {
+  return guarded("masters.manage", receiptSettingsInput, { ...formToObject(form), institutionId }, saveReceiptSettings);
 }
 
 export async function saveProgramsAction(form: FormData) {

@@ -8,7 +8,7 @@ import { pathToFileURL } from "node:url";
 import { sql } from "drizzle-orm";
 import { supabaseAdmin } from "@/lib/auth/supabase";
 import { db, type Db, type Tx } from "@/lib/db/client";
-import { application, document, enrolment, feePlan, student } from "@/lib/db/schema";
+import { application, document, enrolment, feePlan, numberCounter, student } from "@/lib/db/schema";
 import { withActor } from "@/lib/db/with-actor";
 import { checkTarget } from "./create-staff";
 
@@ -22,9 +22,13 @@ export type Counts = {
   feePlans: number;
   documents: number;
   photos: number;
+  counters: number;
 };
 
-/** Everything a form and its processing made. Masters, divisions, staff, exports and the audit log are not counted. */
+/**
+ * Everything a form and its processing made, and the receipt and credit-note counters. Masters, divisions, staff,
+ * exports and the audit log are not counted.
+ */
 export async function countTestData(exec: Db | Tx): Promise<Counts> {
   const [c] = await exec.execute<Counts>(sql`select
     (select count(*) from application)::int as applications,
@@ -33,7 +37,8 @@ export async function countTestData(exec: Db | Tx): Promise<Counts> {
     (select count(*) from enrolment)::int as enrolments,
     (select count(*) from fee_plan)::int as "feePlans",
     (select count(*) from document)::int as documents,
-    (select count(*) from storage.objects where bucket_id = 'photos')::int as photos`);
+    (select count(*) from storage.objects where bucket_id = 'photos')::int as photos,
+    (select count(*) from number_counter)::int as counters`);
   return c;
 }
 
@@ -60,6 +65,7 @@ export async function wipeIn(tx: Tx, expected: number): Promise<Counts> {
   // (NO ACTION) are checked at the statement's end, when both are gone. Guardians cascade.
   await tx.execute(sql`with forms as (delete from ${application}) delete from ${student}`);
   await tx.delete(feePlan).where(sql`true`); // lines and discounts cascade
+  await tx.delete(numberCounter).where(sql`true`); // numbering restarts at each institution's first number (M10)
   return before;
 }
 
@@ -83,7 +89,7 @@ export async function removePhotos(exec: Db | Tx): Promise<number> {
 
 const show = (c: Counts) =>
   `${c.applications} applications, ${c.students} students, ${c.guardians} guardians, ${c.enrolments} enrolments, ` +
-  `${c.feePlans} fee plans, ${c.documents} documents, ${c.photos} photos`;
+  `${c.feePlans} fee plans, ${c.documents} documents, ${c.photos} photos, ${c.counters} number counters`;
 
 /** The whole run. Exported so the tests can drive it. */
 export async function main(argv: string[]): Promise<void> {

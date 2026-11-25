@@ -259,7 +259,12 @@ describe("copy from another centre", () => {
     const [inst] = await withActor(ADMIN, "test", (tx) =>
       tx
         .insert(institution)
-        .values({ name: "Test Centre", shortCode: `TC${Date.now() % 10000}` })
+        .values({
+          name: "Test Centre",
+          shortCode: `TC${Date.now() % 10000}`,
+          receiptNoFormat: "TEST-{YYYY}-{N}",
+          creditNoteFormat: "TEST-CN-{YYYY}-{N}",
+        })
         .returning(),
     );
     await withActor(ADMIN, "test", (tx) =>

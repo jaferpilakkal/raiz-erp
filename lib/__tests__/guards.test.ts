@@ -1,6 +1,9 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { getTableName, is } from "drizzle-orm";
+import { PgTable } from "drizzle-orm/pg-core";
 import { describe, expect, it } from "vitest";
+import * as schema from "@/lib/db/schema";
 
 const read = (dir: string) =>
   readdirSync(dir)
@@ -84,5 +87,80 @@ describe("the app runs next to its database (ADR-020)", () => {
     const src = readFileSync("lib/auth/index.ts", "utf8");
     expect(src).toMatch(/^import \{ cache \} from "react";$/m);
     expect(src).toMatch(/^export const getUser = cache\(async \(\)/m);
+  });
+});
+
+describe("portal write boundary (blueprint §8, data-model §10 'Ownership for the guard test')", () => {
+  // Fee collection's own tables; collection may also write the Phase 1 tables it shares (money documents, plans).
+  const MONEY = [
+    "payment",
+    "term_entry",
+    "refund",
+    "number_counter",
+    "fee_change_note",
+    "document_print",
+    "email_send",
+  ];
+  const COLLECTION_MAY = new Set([...MONEY, "document", "fee_plan_line", "discount", "fee_plan"]);
+  const TABLES = new Map(
+    Object.entries(schema)
+      .filter(([, v]) => is(v, PgTable))
+      .map(([k, v]) => [k, getTableName(v as PgTable)]),
+  );
+  const NAMES = new Set(TABLES.values());
+  const DRIZZLE = /\.\s*(?:insert|update|delete)\(\s*([A-Za-z_$][\w$]*)\s*\)/g;
+  const RAW = /\b(?:insert\s+into|delete\s+from)\s+([^\s(]+)|\bupdate\s+([^\s(]+)\s+set\b/gi;
+
+  /** The tables a source file writes; a target it cannot resolve to a table is returned as `?name`. */
+  const writes = (src: string) => {
+    const code = src.replace(/createHash\([^)]*\)\s*\.update\(/g, "createHash().hash("); // a hash, not a write
+    const out = [...code.matchAll(DRIZZLE)].map((m) => TABLES.get(m[1]) ?? `?${m[1]}`);
+    for (const [, body] of code.matchAll(/\bsql`([^`]*)`/g))
+      for (const m of body.matchAll(RAW)) {
+        const raw = (m[1] ?? m[2]).replace(/^public\./, "").replaceAll('"', "");
+        const ref = /^\$\{(\w+)\}$/.exec(raw)?.[1];
+        out.push(ref ? (TABLES.get(ref) ?? `?${ref}`) : NAMES.has(raw) ? raw : `?${raw}`);
+      }
+    return out;
+  };
+  /** What a file at `path` may not write. */
+  const violations = (path: string, src: string) =>
+    writes(src).flatMap((t) =>
+      t.startsWith("?")
+        ? [`${path}: cannot resolve the write target ${t.slice(1)}`]
+        : path.startsWith("lib/workflows/collection/")
+          ? COLLECTION_MAY.has(t)
+            ? []
+            : [`${path}: fee collection writes ${t}, a table it does not own`]
+          : MONEY.includes(t)
+            ? [`${path}: writes ${t}, a fee collection table`]
+            : [],
+    );
+  const tree = ["lib", "app"].flatMap((dir) =>
+    readdirSync(dir, { recursive: true, encoding: "utf8" })
+      .map((f) => `${dir}/${f.replaceAll("\\", "/")}`)
+      .filter((path) => /\.tsx?$/.test(path) && !path.includes("/__tests__/"))
+      .map((path) => ({ path, src: readFileSync(path, "utf8") })),
+  );
+
+  it("the real tree keeps to it, with takeNumber writing number_counter from collection/", () => {
+    expect(tree.flatMap(({ path, src }) => violations(path, src))).toEqual([]);
+    const numbers = tree.find((t) => t.path === "lib/workflows/collection/numbers.ts")!;
+    expect(writes(numbers.src)).toEqual(["number_counter"]);
+    // the scanner sees both kinds of write elsewhere too: drizzle calls and raw SQL
+    expect(writes(tree.find((t) => t.path === "lib/db/rate-limit.ts")!.src)).toContain("rate_limit");
+    expect(writes(tree.find((t) => t.path === "lib/workflows/masters.ts")!.src)).toContain("institution");
+  });
+  it.each([
+    ["a Phase 1 path writing the counter", "lib/workflows/fees.ts", "await tx.insert(numberCounter).values(v);"],
+    ["collection writing a Phase 1 table", "lib/workflows/collection/pay.ts", "await tx.update(student).set(s);"],
+    [
+      "raw SQL inserting a payment from Phase 1",
+      "lib/workflows/approve.ts",
+      "await tx.execute(sql`insert into payment (id) values (1)`);",
+    ],
+    ["a target that is not a table", "lib/workflows/review.ts", "await tx.delete(notATable).where(w);"],
+  ])("refuses %s", (_, path, src) => {
+    expect(violations(path, src)).toHaveLength(1);
   });
 });

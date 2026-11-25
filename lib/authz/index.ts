@@ -1,9 +1,12 @@
-export type Role = "super_admin" | "admission_officer" | "academic_coordinator";
+/** Every staff role, the same list as the database enum `user_role` (a unit test keeps them equal). */
+export const ROLES = ["super_admin", "admission_officer", "academic_coordinator", "accountant"] as const;
+export type Role = (typeof ROLES)[number];
 
 export const ROLE_LABEL: Record<Role, string> = {
   super_admin: "Super Admin",
   admission_officer: "Admission Officer",
   academic_coordinator: "Academic Coordinator",
+  accountant: "Accountant",
 };
 
 export type AuthUser = { id: string; role: Role; isActive: boolean; institutionIds: readonly string[] };
@@ -23,6 +26,14 @@ export const ACTIONS = [
   "sibling.search",
   "student.unlock.details",
   "document.read",
+  // Phase 2, fee collection (requirements P2.1, ADR-028)
+  "fee.read",
+  "fee.collect",
+  "fee.adjust",
+  "fee.carry",
+  "fee.refund",
+  "receipt.cancel",
+  "payment.log",
 ] as const;
 export type Action = (typeof ACTIONS)[number];
 
@@ -40,13 +51,19 @@ const officer: Action[] = [
   "sibling.search",
   "student.unlock.details",
   "document.read",
+  // until the student has a division: the collection workflows check that (P2.1)
+  "fee.read",
+  "fee.collect",
+  "fee.adjust",
 ];
 const coordinator: Action[] = ["division.manage", "enrolment.allocate", "student.unlock.details", "document.read"];
+const accountant: Action[] = ["fee.read", "fee.collect", "fee.adjust", "fee.carry", "payment.log"];
 
 export const can: Record<Role, ReadonlySet<Action>> = {
   super_admin: new Set(ACTIONS),
   admission_officer: new Set(officer),
   academic_coordinator: new Set(coordinator),
+  accountant: new Set(accountant),
 };
 
 export type AuthzError = { code: "inactive" | "forbidden" | "out_of_scope"; action: Action };

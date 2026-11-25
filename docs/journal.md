@@ -25,7 +25,15 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   through the plan's five migrations; no remote database; one PR, the owner approves.
 - **Branch**: `claude/m10-accountant-settings` from `main` at `04539c0` (#51), cut with `pnpm branch` in a fresh
   worktree.
-- **Commits**: (1) #51's post-merge records and status.
+- **Commits**: (1) #51's post-merge records and status (`aebeb88`). (2) Tasks 1–7 in one commit (their files
+  overlap: the validators, the migrations journal, the masters tests): `ROLES` and the accountant with the seven fee
+  actions; the year moved to April–March; `receiptNoFormat`, `creditNoteFormat`, `sameFormat`, `renderNumber` and
+  `termOf`; `receiptSettingsInput` and `saveReceiptSettings` with the clash check; `number_counter`, `takeNumber`,
+  `nextNumber` and the wipe; the write-boundary guard; screen 10's Receipts box; task 8's pages. Tests seen failing
+  first: authz and the validators (`ROLES` missing), the formats and `termOf` (no code), the counter (no module), the
+  Emirates-ID year check on the database before migration 5 (an ID valid to 15 Apr 2028 still warned). Verified:
+  `pnpm db:reset` applies the five migrations, `pnpm db:generate` reports no change, integration 24 files / 263 tests
+  green, the guard refuses its four planted sources.
 
 ### M10 plan (Accountant role and receipt settings): branch `claude/m10-plan`
 

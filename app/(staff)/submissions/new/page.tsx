@@ -1,11 +1,13 @@
+import { notFound } from "next/navigation";
 import { AdmissionForm } from "@/components/AdmissionForm";
 import { submitManualApplicationAction } from "@/lib/actions/applications";
 import { requireUser } from "@/lib/auth";
-import { institutionsFor } from "@/lib/authz";
+import { can, institutionsFor } from "@/lib/authz";
 import { admissionOptions } from "@/lib/db/admission-options";
 
 export default async function ManualEntryPage() {
   const user = await requireUser();
+  if (!can[user.role].has("application.review")) notFound();
   const options = await admissionOptions(institutionsFor(user));
   return (
     <section className="grid max-w-4xl gap-4">

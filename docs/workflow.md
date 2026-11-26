@@ -182,6 +182,17 @@ Back on the PC: stop the old local session before it carries on (a PC that was o
 worktree for uncommitted leftovers, compare them with what the cloud session did, and re-apply or discard them. Git
 refuses a push from an out-of-date copy, so nothing is overwritten silently.
 
+**Where CI runs (ADR-032).** GitHub Free gives this private repo 2,000 Actions minutes a month; they ran out on 25 Nov
+2026. Since 26 Nov, CI's `check` and `e2e` and the production smoke test run on Avrea's runners
+(`runs-on: avrea-ubuntu-latest`, the same image as GitHub's, Docker included; Avrea's Repository App is installed on
+`raiz-erp`; US$12 of free credit a month, billed per second, none of GitHub's minutes). Jobs whose token writes or that
+hold production secrets stay on GitHub's own runners (`ubuntu-latest`): Auto-merge, `main-guard`, `db-push`, `backup`.
+Keep it that way when adding a workflow: a read-only job may go to Avrea, a job with a write token or a production
+secret may not. A job GitHub refuses with "recent account payments have failed or your spending limit needs to be
+increased" is GitHub's billing (the month's minutes or the budget), not the code: tell the owner, push nothing, and
+`gh run rerun <id>` once they have fixed it. A job that sits queued for an Avrea runner means Avrea's app or credit:
+the owner checks console.avrea.com. Full local e2e runs time out when the PC is busy; CI on Avrea is the full run.
+
 **Review loop.** Codex reviews when a PR opens. Then, on its findings or a red check (turn on Auto-fix for the PR so
 these arrive by themselves): fix the root cause, push, and comment `@codex review` (Codex does not re-review pushes
 by itself): `gh api repos/jaferpilakkal/raiz-erp/issues/<n>/comments -f body='@codex review'`. A finding you judge

@@ -18,6 +18,21 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### Avrea in the docs every session reads: branch `claude/avrea-docs`
+
+- **Asked** (26 Nov 2026, the owner, with "github issue fixed"): make sure the Avrea change is in the docs, so every
+  other session has the context.
+- **Branch**: `claude/avrea-docs` from `main` at `28142a0` (#55).
+- **Change**: CLAUDE.md's stack and repository map name the runners; `docs/workflow.md` §10 "Where CI runs" (which
+  jobs go where, the rule for new workflows, what a billing refusal or a queued Avrea job means); the development
+  guide's glossary and step 9; status (CI on Avrea under Done); #55's post-merge records above.
+- **PR**: [jaferpilakkal/raiz-erp#56](https://github.com/jaferpilakkal/raiz-erp/pull/56), opened 26 Nov 2026 on
+  `36f6c24`. **Merged `main`** (26 Nov): #53 (the Autopilot, ADR-033) landed meanwhile; conflicts only in status and
+  this file, both sides kept. The owner session holds the Autopilot lease (`owner-20261126T1404Z`) while it works.
+  Codex on `095c8fe`: no findings. **Approved**: the owner, 26 Nov 2026 ("Approve both", with #54); the label was
+  added after #54 merged, so M10 went first. **Merged `main`** again (#54, `482af61`): a status conflict, resolved
+  (CI on Avrea under Done here; M10's line now says merged, `db-push` next).
+
 ### CI on Avrea's runners: branch `claude/ci-avrea`
 
 - **Asked** (26 Nov 2026, the owner): CI on #54 never started ("recent account payments have failed or your
@@ -39,7 +54,11 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   theirs, before approval. Pushed as `f1e7359`.
 - **The owner** (26 Nov 2026): Avrea's Repository App installed on `raiz-erp`; a US$1 GitHub budget set, so the jobs
   on GitHub's runners run until the reset. First Avrea run: `check` green in 1 min 49 s on `4e18319`.
-- **Merged** (26 Nov 2026) as `28142a0`; recorded on `claude/autopilot`, the next branch to merge `main`.
+- **Review** (Codex) round 2 on `f1e7359` and round 3 on `299abf1`: no findings. CI on Avrea green on `299abf1`
+  (`check` 1 min 37 s, `e2e` 2 min 8 s).
+- **Approved**: the owner, 26 Nov 2026 ("Approve #55"). Auto-merge's first run was refused for billing again (the
+  budget not yet in effect); after the owner fixed it, a re-run merged the PR on 26 Nov 2026 as `28142a0`. Recorded
+  at the start of `claude/avrea-docs`.
 
 ### Autopilot: branch `claude/autopilot`
 

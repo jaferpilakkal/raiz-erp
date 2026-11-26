@@ -77,7 +77,7 @@ fit together (shared data and its owner, cross-portal flows, build order) is `do
 ## Stack (decided — see `docs/decisions.md` for why)
 Next.js (App Router, TypeScript strict, server actions) · Supabase (Postgres 17, Auth, Storage; local stack via the
 Supabase CLI) · Drizzle ORM + postgres.js · zod · Tailwind CSS + shadcn/ui · @react-pdf/renderer + qrcode · Vitest ·
-Playwright · GitHub Actions · Vercel. Region: Supabase `ap-south-1` (Mumbai), the nearest region to the UAE.
+Playwright · GitHub Actions (CI's `check` and `e2e` on Avrea's runners, ADR-032) · Vercel. Region: Supabase `ap-south-1` (Mumbai), the nearest region to the UAE.
 
 ## Repository map (created at milestone M0 — keep current)
 - `app/(public)/apply` parent admission form, no login · `app/(staff)/…` authenticated portal (dashboard, submissions,
@@ -88,7 +88,7 @@ Playwright · GitHub Actions · Vercel. Region: Supabase `ap-south-1` (Mumbai), 
   (confirm, lock-switch saves, request info / reject, sibling verdict), `fees` (fee and discount saves, sibling row, freeze), `approve` (`approveApplication`, `approveMany`), `correct` (`correctApplication`: grade, type or date after approval, ADR-023), `form` (`lockForm`), `divisions` (`allocateDivision`, `moveStudent`, the division record and its rename), `students` (`changeStatus`, `saveStudentSection`, `saveStudentPhoto`, `exportStudents`), `collection/` (Phase 2, fee collection's own workflows: `numbers` `takeNumber`; the guard test lets it write only its tables) · `lib/documents` `letter` (snapshot builder, hash, layout), `refresh` (`refreshDocuments`, `refreshLetters`), `read` (scope check, PDF, signed URLs), `pdf/letter.tsx` and `pdf/cards.tsx` (react-pdf), `pdf/brand.ts` (Poppins, colours, the mark) with `pdf/fonts/`
 - `lib/applications` flags and checks (computed on read), admission number, CSV export, labels, `fee-plan` (plan rows ↔ fee engine), `to-student` (approved form → student, guardians, enrolment) · `lib/format` dates · `lib/sentry` (`beforeSend`: no form data in events) · `lib/uploads` photo, logo and letterhead hardening (sharp) · `lib/validators` zod schemas shared by form and server · `lib/actions` thin server actions
 - `components/` UI incl. `StaffNav` (sidebar shell), `AuthShell` (sign-in frame), `StatusBadge`, `LockSection`, `RecordSections` (the form's sections, screens 5 and 12), `CorrectSection` ("Officer confirms" after approval, with the fee check), `ActionForm` (workflow buttons), `LinkPending` (the loading bar a link shows), `Field` (+ `PhoneInput`: UAE code picker and number), `PickerForm` (pickers that reload on change), `Dialog` (a modal shown from the URL), `NavTabs`, `LetterView`, `CardView`, `PrintButton` · `supabase/` config, migrations, seed · `tests/` integration + e2e · `docs/`
-- `.github/workflows` CI (+ `main-guard`), Auto-merge (label + CI + Codex gate, `scripts/codex-gate.ts`) · `.githooks/` pre-commit, pre-push (no pushes to `main`) · `.claude/` cloud-session hook and skill copies, `.mcp.json` (ADR-016; remote work: `docs/workflow.md` §10)
+- `.github/workflows` CI (+ `main-guard`), Auto-merge (label + CI + Codex gate, `scripts/codex-gate.ts`); runners: read-only jobs on Avrea (`avrea-ubuntu-latest`), jobs that write or hold production secrets on GitHub's (`ubuntu-latest`), ADR-032 · `.githooks/` pre-commit, pre-push (no pushes to `main`) · `.claude/` cloud-session hook and skill copies, `.mcp.json` (ADR-016; remote work: `docs/workflow.md` §10)
 
 ## Documentation map
 | Question | File |

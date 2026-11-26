@@ -21,8 +21,9 @@ existing pattern (a workflow, a LockSection, a schema module) and copy it rather
 list of verifiable steps with the acceptance criterion from `docs/roadmap.md`. A milestone's plan lives in the repo
 as `docs/plans/M<n>.md` (not the skill's default path): one checkbox per task, each with its check; commit it before
 the work starts and tick each task in the commit that completes it, so a cloud session can carry on from GitHub alone. A plan that touches the schema names
-the tables and constraints. The user approves plans that change scope, schema or security; ordinary implementation
-plans do not need approval.
+the tables and constraints. A plan needs the user only for what §3 reserves for them (a scope change, a schema change
+the agreed wireframes and requirements do not call for, security); other plans, schema that implements the agreed
+screens included, go ahead without approval.
 
 **Tests first** — for fee logic, authorization, transitions and workflows the failing test comes before the code
 (`superpowers:test-driven-development`). UI work gets its e2e step when the screen completes a journey step.
@@ -100,7 +101,8 @@ long verification run (e2e) while the main session continues. Give a subagent th
 `docs/roadmap.md`, the relevant `docs/*` section and the files, not the whole docs folder.
 
 ## 5. Schema change procedure
-1. Design is already in `docs/data-model.md`? If not, update it first and get a yes.
+1. Design is already in `docs/data-model.md`? If not, update it first; get the user's yes only when §3 reserves the
+   change for them (one the agreed wireframes and requirements do not call for).
 2. Edit `lib/db/schema/*.ts`; run `pnpm db:generate -- --name <what>`; read the SQL it produced.
 3. Constraints Drizzle cannot express (composite FKs across non-PK columns, partial unique indexes, triggers, RLS
    enable): `pnpm db:generate -- --custom --name <what>` and write the SQL by hand in that file.

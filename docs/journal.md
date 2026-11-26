@@ -33,7 +33,10 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 - **PR**: [jaferpilakkal/raiz-erp#59](https://github.com/jaferpilakkal/raiz-erp/pull/59). This PR itself waits for
   the owner's `approved` label: it changes who approves, and the app's auto-mode check refused the agent's own label
   on it (27 Nov 2026).
-- **Commits**: (2) this PR line.
+- **Commits**: (2) this PR line. (3) Codex round 1.
+- **Review**: Codex round 1 on `f844ce8` (P2): §2 Plan still had the user approve plans that change the schema, and §5
+  step 1 still asked for a yes on every new design, so ordinary schema work would still stop. Settled in (3): both now
+  defer to §3 (the user only for schema the agreed wireframes and requirements do not call for). Codex passed `5bd643e`.
 
 ### Autopilot replies and UAE time: branch `claude/autopilot-replies`
 

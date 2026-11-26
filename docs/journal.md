@@ -25,7 +25,11 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 - **Branch**: `claude/m11-months-terms` from `main` at `bca6045` (#57), by the PC run `pc-20261126T1719Z`.
 - **Commits**: (1) #57's records (below) and status. (2) Tasks 2 (`lib/fees/terms.ts`: `MONTHS_OF_TERM`,
   `monthSplit`, `joinTicks`, `isDue`, `termState`; `lib/fees` at 100%) and 6 (`matchesStudent` in
-  `lib/applications/find.ts`), by worker subagents; a code-reviewer pass on both: no defects. 511 unit tests.
+  `lib/applications/find.ts`), by worker subagents; a code-reviewer pass on both: no defects. 511 unit tests. (3) Task 3: the engine learns ticks
+  (`PlanDiff.months`/`terms`, `FeeLine.months`/`term`, `FeePlan.terms`); every golden unchanged, terms Aisha
+  3,317 · 3,622 · 2,716, Daniel 3,840 · 3,920 · 2,940, Hannah 2,840 · 2,520 · 1,890; the October joiner 0 · 3,316 ·
+  2,716. Review: no logic defects; three characters saved as Windows-1252, re-encoded. 516 unit tests. Integration
+  tests not run in this run (Docker Desktop would not start on the PC).
 
 ### M11 plan: branch `claude/m11-plan`
 

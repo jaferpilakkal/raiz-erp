@@ -241,3 +241,66 @@ describe("structure and the student's own changes", () => {
     expect(() => computeFeePlan(input)).toThrow(RangeError);
   });
 });
+
+describe("terms and ticked months (plan M11, decisions 6 and 7)", () => {
+  const withDiff = (input: FeeInput, diff: NonNullable<FeeInput["diff"]>): FeeInput => ({
+    ...input,
+    diff: { ...input.diff, ...diff },
+  });
+  const OCT = 0b1111110000; // April–September unticked
+
+  it("with every month ticked and every one-time fee in Term 1, terms are on admission + Term 1, Term 2, Term 3", () => {
+    expect(computeFeePlan(aisha).terms).toEqual([3317, 3622, 2716]);
+    expect(computeFeePlan(daniel).terms).toEqual([3840, 3920, 2940]);
+    expect(computeFeePlan(hannah).terms).toEqual([2840, 2520, 1890]);
+  });
+
+  it("Aisha with December transport unticked: 3,317 · 3,292 · 2,716 = 9,325", () => {
+    const plan = computeFeePlan(withDiff(aisha, { months: { transport: 1023 & ~(1 << 6) } }));
+    expect(plan.terms).toEqual([3317, 3292, 2716]);
+    expect(plan.totals.year).toBe(9325);
+    expect(plan.lines.find((l) => l.key === "transport")).toMatchObject({ annual: 2970, months: 1023 & ~(1 << 6) });
+    expect(plan.yearly[2]).toMatchObject({ monthly: 1190, total: 3292 });
+  });
+
+  it("Daniel with November and December transport unticked: 3,840 · 3,160 · 2,940", () => {
+    const plan = computeFeePlan(withDiff(daniel, { months: { transport: 1023 & ~(1 << 5) & ~(1 << 6) } }));
+    expect(plan.terms).toEqual([3840, 3160, 2940]);
+  });
+
+  it("an October joiner: Term 1 is 0, one-time fees fall in Term 2, ticked tuition and transport only", () => {
+    const monthly = { transport: OCT, robotics: OCT, tuition: OCT };
+    const plan = computeFeePlan(withDiff(aisha, { months: monthly, terms: { registration: 2, books: 2, uniform: 2 } }));
+    expect(plan.terms).toEqual([0, 3316, 2716]);
+    expect(plan.lines.find((l) => l.key === "transport")?.annual).toBe(6 * 330);
+    expect(plan.lines.find((l) => l.key === "robotics")?.annual).toBe(300);
+    expect(plan.lines.find((l) => l.key === "books")).toMatchObject({ term: 2, months: 1023 });
+    expect(plan.lines.find((l) => l.key === "tuition")).toMatchObject({ annual: 3152, months: OCT });
+    expect(plan.totals).toEqual({
+      oneTime: 600,
+      monthlyPerMonth: 380,
+      monthlyPerYear: 2280,
+      tuition: 3152,
+      year: 6032,
+    });
+    expect(plan.yearly).toEqual([
+      { when: "On admission", months: null, tuition: null, monthly: null, total: 600 },
+      { when: "Term 1", months: 0, tuition: 0, monthly: 0, total: 0 },
+      { when: "Term 2", months: 3, tuition: 1576, monthly: 1140, total: 2716 },
+      { when: "Term 3", months: 3, tuition: 1576, monthly: 1140, total: 2716 },
+      { when: "Year", months: 6, tuition: 3152, monthly: 2280, total: 6032 },
+    ]);
+    const l = letter(withDiff(aisha, { months: monthly, terms: { books: 2 } }));
+    expect(l).toContain("Transportation fee / year: 1,980");
+    expect(l).toContain("Term 1 fee: 0");
+    expect(l).toContain("Term 2 fee: 1,576");
+    expect(l).toContain("Total tuition fee: 3,152");
+    expect(l).toContain("Total fee: 6,032");
+  });
+
+  it("a term with every month unticked is 0", () => {
+    const plan = computeFeePlan(withDiff(hannah, { months: { tuition: 0b1110000111 } }));
+    expect(plan.terms[1]).toBe(0);
+    expect(plan.yearly[2]).toMatchObject({ months: 0, tuition: 0, total: 0 });
+  });
+});

@@ -38,7 +38,7 @@ export const lineKey = (r: Pick<PlanRow, "id" | "kind" | "feeTypeId">) =>
 const bySort = (a: PlanRow, b: PlanRow) => a.sortOrder - b.sortOrder;
 
 /** The officer's changes as the engine takes them. */
-export function diffOf(rows: PlanRow[]): Required<PlanDiff> {
+export function diffOf(rows: PlanRow[]): Required<Omit<PlanDiff, "months" | "terms">> {
   return {
     overrides: Object.fromEntries(
       rows.filter((r) => r.isOverridden && r.kind !== "adhoc").map((r) => [lineKey(r), r.amount]),

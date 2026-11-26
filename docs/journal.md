@@ -18,6 +18,13 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### M11 build: branch `claude/m11-months-terms`
+
+- **Asked** (26 Nov 2026, the Autopilot, `docs/workflow.md` §11 step 6): build M11 from `docs/plans/M11.md` once its
+  plan merged.
+- **Branch**: `claude/m11-months-terms` from `main` at `bca6045` (#57), by the PC run `pc-20261126T1719Z`.
+- **Commits**: (1) #57's records (below) and status.
+
 ### M11 plan: branch `claude/m11-plan`
 
 - **Asked** (26 Nov 2026, the Autopilot, `docs/workflow.md` §11 step 5): after M10 merged, record it and ask the
@@ -32,6 +39,11 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 - **Review**: Codex round 1 on `d1be3ff`, one P2: `saveFees` inserts one-time rows before approval, which the new
   `term` check would refuse. Fixed in the plan (decision 3: pre-approval writers store a placeholder `term = 1`, ignored
   on read until the freeze; every writer and fixture named; a screen 6 regression test in task 5).
+  Round 2 on `99edf27`: "Didn't find any major issues". CI `check` and `e2e` green on `99edf27`.
+- **Approved**: the owner on WhatsApp, 26 Nov 2026 17:19 UTC, "Q2 A" (17:16: "Approved"); the Autopilot (run
+  `pc-20261126T1719Z`) added `approved` (ADR-033: CI green, Codex clean, Q1 OK).
+- **Merged**: by Auto-merge as `bca6045`, 26 Nov 2026.
+- **After merge**: CI (45867045953) and the smoke test (45867135909) on `main` green.
 
 ### Avrea in the docs every session reads: branch `claude/avrea-docs`
 

@@ -18,6 +18,21 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### Autopilot replies and UAE time: branch `claude/autopilot-replies`
+
+- **Asked** (26 Nov 2026, the owner, in an app session): times the owner reads in UAE time, not UTC ("this is
+  confusing"); a WhatsApp reply should count whenever it arrives, as long as its question's action is not yet taken.
+  What led to it: the owner answered Q2 "Approved" (21:16 UAE), which §11 would not count because it does not start
+  with "Q2"; "Q2 A" followed at 21:19 UAE, and #57 merged at 21:21 UAE.
+- **Plan**: `docs/workflow.md` §11 only; ADR-033 ("a reply chooses an option or says yes or no") already covers it.
+  Runs read replies again before a step that waits and before they end; a reply without its number counts while only
+  one question is open, and with several open the run asks back; times for the owner in UAE time, the lease line
+  stays UTC.
+- **Branch**: `claude/autopilot-replies` from `main` at `bca6045` (#57). The PC run `pc-20261126T1719Z` held the
+  lease (on M11), so this owner session stays off its branch and does not take the lease.
+- **Commits**: (1) §11's reply and time rules, status's Autopilot line, this entry.
+- **PR**: opened from commit (1); its link, CI and review are written at the start of the next branch.
+
 ### M11 plan: branch `claude/m11-plan`
 
 - **Asked** (26 Nov 2026, the Autopilot, `docs/workflow.md` §11 step 5): after M10 merged, record it and ask the

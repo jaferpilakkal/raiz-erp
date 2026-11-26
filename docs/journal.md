@@ -78,6 +78,13 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   `3d80635`; Auto-fix on. **Review** (Codex) on `3d80635`: no findings. **CI**: never started, GitHub refused every
   job (the month's 2,000 minutes used up; see "CI on Avrea's runners" above). After #55 moved CI to Avrea, `main` at
   `28142a0` was merged in (26 Nov) so CI runs there; conflicts only in status and this file.
+  Codex round 2 on `2e4077a`: no findings. **CI on Avrea** on `2e4077a`: `check` green (1 min 46 s, the whole unit
+  and integration suites); `e2e` 42 passed, 2 failed, 4 skipped after them: (1) the accountant spec's invite showed
+  no confirmation, because CI's Supabase ran without its mail server (`-x … mailpit`) and the invite email failed
+  (locally the mail server runs); fixed: the `e2e` job keeps mailpit (a `.github/` change for the owner to read);
+  (2) `students.spec.ts` clicked the link named "Students", which now also matches "Fee collection: Students";
+  fixed with `exact: true`, the one change to an existing spec (plan task 8 expected none; officers have both
+  links by design, F8).
 
 ### M10 plan (Accountant role and receipt settings): branch `claude/m10-plan`
 

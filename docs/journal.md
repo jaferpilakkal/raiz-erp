@@ -23,7 +23,9 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 - **Asked** (26 Nov 2026, the Autopilot, `docs/workflow.md` §11 step 6): build M11 from `docs/plans/M11.md` once its
   plan merged.
 - **Branch**: `claude/m11-months-terms` from `main` at `bca6045` (#57), by the PC run `pc-20261126T1719Z`.
-- **Commits**: (1) #57's records (below) and status.
+- **Commits**: (1) #57's records (below) and status. (2) Tasks 2 (`lib/fees/terms.ts`: `MONTHS_OF_TERM`,
+  `monthSplit`, `joinTicks`, `isDue`, `termState`; `lib/fees` at 100%) and 6 (`matchesStudent` in
+  `lib/applications/find.ts`), by worker subagents; a code-reviewer pass on both: no defects. 511 unit tests.
 
 ### M11 plan: branch `claude/m11-plan`
 

@@ -136,6 +136,9 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   links by design, F8).
   Pushed as `1c46070`. Then `main` merged in again (#53, the Autopilot, ADR-033; a conflict in status only). This
   owner session took the Autopilot lease (`owner-20261126T1404Z`) so the runners stay off M10 while it works.
+  Codex round 3 on `7454eee`: **P1** the owner had not yet read the `.github/workflows/ci.yml` change (AGENTS.md's
+  gate-change rule). The owner read it and accepted it in chat (26 Nov 2026, "Read, accept it"), which also put the
+  fourth review round to them (§10).
 
 ### M10 plan (Accountant role and receipt settings): branch `claude/m10-plan`
 

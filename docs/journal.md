@@ -18,6 +18,22 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### CI on Avrea's runners: branch `claude/ci-avrea`
+
+- **Asked** (26 Nov 2026, the owner): CI on #54 never started ("recent account payments have failed or your
+  spending limit needs to be increased"). The cause: GitHub's 2,000 included minutes for the month were used up. The
+  owner asked for a way without a monthly payment, then chose Avrea (avrea.com) over a self-hosted runner on a free
+  Oracle server: "Yes, use Avrea".
+- **Measured**: 1,107 workflow runs since 1 Nov. Sampled job times: CI `check` about 4.1 and `e2e` about 5.1 billed
+  minutes per run (190 runs, about 1,700 minutes); Auto-merge 687 runs at about 0.6; the smoke test 212 at about 0.5;
+  backup and `db-push` about 20 in all.
+- **Plan**: `runs-on: avrea-ubuntu-latest` for CI's three jobs, Auto-merge and the smoke test; `db-push` and the backup
+  keep GitHub's runners (production secrets; about 20 minutes a month). ADR-032; architecture §11; standards §6.
+- **Branch**: `claude/ci-avrea` from `main` at `04539c0`, cut with `pnpm branch` in a fresh worktree.
+- **PR**: opened after this commit. Its own CI runs on Avrea once the app is installed; Auto-merge runs from `main`,
+  still on GitHub's exhausted minutes, so the owner merges this one by hand; `main-guard` will then open a "direct
+  push" issue for that merge, expected, to be closed with a pointer here.
+
 ### M10 plan (Accountant role and receipt settings): branch `claude/m10-plan`
 
 - **Asked** (24 Nov 2026, the session that ran #50, for the owner): write `docs/plans/M10.md` in a fresh session, build

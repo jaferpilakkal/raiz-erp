@@ -21,7 +21,7 @@ concurrency:
 
 jobs:
   backup:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-latest # GitHub's own runner: it holds production secrets (ADR-032)
     env:
       DB_URL: ${{ secrets.SUPABASE_DB_URL }}
       DATABASE_URL: ${{ secrets.SUPABASE_DB_URL }}

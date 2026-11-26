@@ -819,3 +819,36 @@ they change nothing visible while it is off. A test runs the Phase 1 suites with
 
 **Outcome (24 Nov 2026).** Not needed while production holds test data only: admission and fee collection go live
 together, so nothing of Phase 2 needs hiding before that day. Taken up again with ADR-030.
+
+---
+
+## ADR-032 — CI runs on Avrea's runners; production jobs stay on GitHub's
+**Status:** Accepted (the owner, 26 Nov 2026: "Yes, use Avrea") · **Date:** 26 Nov 2026
+
+**Context.** The repository is private on GitHub Free: 2,000 Linux minutes a month. Started mid-November, it used them
+up by 25 Nov (1,107 workflow runs), and GitHub then refused every job, so M10's PR (#54) could neither be checked
+nor merged. About 80% was CI (`check` about 4 and `e2e` about 5 billed minutes per push, 190 runs); the rest small
+Auto-merge and smoke-test jobs, each billed as at least a whole minute. At this pace the project needs about 4,000 or
+more minutes a month. The owner asked for a way without a monthly bill.
+
+**Decision.** CI (`check`, `e2e`, `main-guard`), Auto-merge and the production smoke test run on Avrea's runners
+(`runs-on: avrea-ubuntu-latest`), installed as Avrea's Repository App on `raiz-erp` only. The image is the same as
+GitHub's `ubuntu-latest`, Docker included, 2 vCPU and 8 GB. Avrea bills by the second at US$0.004 a minute and gives
+US$12 of credit a month (3,000 minutes), expected to cover this project; GitHub counts its runners as self-hosted, so
+they use none of GitHub's minutes (GitHub's announced self-hosted charge was postponed and has never applied).
+`db-push` and the nightly `backup` stay on GitHub's own runners: they hold production secrets (`SUPABASE_DB_URL`, the
+service key, the R2 keys), and they use about 20 minutes a month, inside the free 2,000. No CI job holds a
+production secret: CI's database is the throwaway local Supabase it starts itself.
+
+**Consequences.** Avrea's GitHub App can read the repository and, on a personal account, register runners on it
+(Administration permission); the code runs on Avrea's machines, as it did on GitHub's. If Avrea is down or leaves,
+the same one-line `runs-on` change moves the jobs back. When the monthly credit runs out Avrea bills the overage at
+its rate; the owner watches the console. The PR that makes this change cannot merge itself (Auto-merge runs from
+`main`, still on GitHub's exhausted minutes), so the owner merges it by hand once; CI's `main-guard` then opens its
+"direct push" issue for that merge, which is expected and closed.
+
+**Alternatives.** Paying GitHub for extra minutes (US$0.006 each, about US$12–15 a month at this pace); a
+self-hosted runner on a free Oracle server (free, but a server to keep up); this PC as the runner (overloaded, must
+stay on); moving the repository to the client's organization (another 2,000 minutes, still too few); making the
+repository public (publishes the client's code).
+

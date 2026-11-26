@@ -8,9 +8,11 @@ on:
   pull_request:
   workflow_dispatch: # Auto-merge runs CI on main after it merges
 
+# Every job runs on Avrea's runners (ADR-032): GitHub's included minutes for this private repo ran out in two weeks.
+# Same image as GitHub's ubuntu-latest (Docker included), billed to Avrea's monthly credit, not to GitHub's minutes.
 jobs:
   check:
-    runs-on: ubuntu-latest
+    runs-on: avrea-ubuntu-latest
     env:
       DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:44322/postgres
       SUPABASE_URL: http://127.0.0.1:44321
@@ -37,7 +39,7 @@ jobs:
     # Every PR (it gates the merge) and main; plain branch pushes skip it, the PR run covers them.
     if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
     needs: check
-    runs-on: ubuntu-latest
+    runs-on: avrea-ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -64,7 +66,7 @@ jobs:
     # Auto-merge merges with GITHUB_TOKEN, which fires no push event, so a push event on main means a person or an
     # agent went around the PR flow. GitHub Free cannot block that for a private repo; this raises the alarm (ADR-016).
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
+    runs-on: avrea-ubuntu-latest
     permissions:
       issues: write
     env:

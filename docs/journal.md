@@ -27,6 +27,11 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   acceptance: `db-push`, then the live site). (2) The PC run `pc-20261126T1614Z`: Q1 answered "Q1 OK" on WhatsApp
   (26 Nov 15:40 UTC; `db-push` runs 45840675682 and 45840826883 at 14:36–14:37), `docs/plans/M11.md` (13 decisions,
   tasks 0–13), the data-model line on `saveFees` (decision 3), status with Q2 (approve the plan).
+- **PR**: [jaferpilakkal/raiz-erp#57](https://github.com/jaferpilakkal/raiz-erp/pull/57), "M11 plan: months and
+  terms, find, the student's fee page". CI `check` and `e2e` green on `d1be3ff`.
+- **Review**: Codex round 1 on `d1be3ff`, one P2: `saveFees` inserts one-time rows before approval, which the new
+  `term` check would refuse. Fixed in the plan (decision 3: pre-approval writers store a placeholder `term = 1`, ignored
+  on read until the freeze; every writer and fixture named; a screen 6 regression test in task 5).
 
 ### Avrea in the docs every session reads: branch `claude/avrea-docs`
 

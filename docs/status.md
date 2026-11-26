@@ -1,6 +1,6 @@
 # Status
 
-_Last updated: 26 Nov 2026 (#54 M10 merged as `482af61`, `db-push` next; #55 CI on Avrea and #53 the autopilot merged). Keep this file short; it is read at the start of every session._
+_Last updated: 26 Nov 2026 (the Autopilot's PC run `pc-20261126T1614Z`: Q1 answered "Q1 OK", M10 accepted; the M11 plan written on `claude/m11-plan` and its PR opened; Q2 asks the owner to approve it). Keep this file short; it is read at the start of every session._
 
 ## Phase
 **Release 1 = Phase 1 Admission (built) + Phase 2 Fee collection (designed; M10 planned, M10–M16 next), one go-live.** M0–M8,
@@ -198,10 +198,12 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
   [#55](https://github.com/jaferpilakkal/raiz-erp/pull/55) (`28142a0`); the docs as this branch's PR.
 
 ## In progress
-- **M10 build** (24–26 Nov 2026; PR [#54](https://github.com/jaferpilakkal/raiz-erp/pull/54), journal): merged on
-  26 Nov 2026 as `482af61` after CI on Avrea (48 e2e, 484 unit, 263 integration) and Codex round 4 clean. Next: task
-  13, `db-push` of the five migrations with the owner's OK (production fails on pages that read an institution until
-  then), the smoke test, and the owner trying M10 on the live site.
+- **M10** (PR [#54](https://github.com/jaferpilakkal/raiz-erp/pull/54)): merged 26 Nov 2026 as `482af61`; its five
+  migrations pushed to production by the owner's `db-push` (runs 45840675682 dry, 45840826883 apply, 26 Nov); the
+  owner answered Q1 "Q1 OK" (26 Nov 15:40 UTC). Done.
+- **M11 plan** (branch `claude/m11-plan`, `docs/plans/M11.md`, journal): written 26 Nov 2026 by the Autopilot; it
+  changes the schema (`fee_plan_line.month_mask`, `term`, transport unique per area), so the owner approves its PR
+  (Q2). First unticked task once approved: 1, on a new branch `claude/m11-months-terms`.
 - **Autopilot** (25 Nov 2026; branch `claude/autopilot`, journal; ADR-033, `docs/workflow.md` §11): scheduled runners
   on the PC and in the cloud, one lease (`pnpm -s lease`; issue #52 is the switch), the agent approves within the
   plan, questions by WhatsApp. The lease starts as `owner` while the owner's M10 session works; the runners take over
@@ -229,8 +231,8 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
 2. Go-live steps B1–B8 with the owner now (client items: B2 the school's email account, B5 domain, B6 Sentry, B7
    backups, B8 masters). The owner sets each institution's admission-number format on screen 10. B9–B12 (the e2e run
    and the wipe, people, one UAT of both portals, sign-off) wait for Phase 2's M16: Release 1 goes live once.
-3. **Phase 2**: M10 is built on `claude/m10-accountant-settings` and shipped as one PR; its five migrations go to
-   production right after it merges (the owner's OK). Then M11 → M14 one PR each, each plan written in a fresh session; M15 after B2; M16 is the joint
+3. **Phase 2**: M10 merged and accepted (Q1). M11's plan waits for the owner's approval (Q2), then it is built on
+   `claude/m11-months-terms`. M12 → M14 follow, one PR each, each plan written in a fresh session; M15 after B2; M16 is the joint
    go-live. The client answers the blueprint's questions (§9) for next year's portals.
 
 ## Decisions pending from the user
@@ -243,6 +245,12 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
    claude.ai/code settings.
 4. **Autopilot's WhatsApp** (owner, 25 Nov 2026): the number is in both runners' prompts (not the repo); the owner
    writes to the business number daily so WhatsApp's 24-hour window stays open (no template, no wallet credit).
+5. **Q2, M11 plan** (the Autopilot, 26 Nov 2026; sent on WhatsApp): approve the M11 plan (`docs/plans/M11.md`, its
+   PR "M11 plan: …"): two new `fee_plan_line` columns (month ticks, the term of a one-time fee) and transport unique
+   per area; a mid-year joiner's letter prints only the ticked months; the find box filters in the page. A) approve
+   B) change something. Recommended: A.
+Answered: **Q1** (M10 acceptance), the owner on WhatsApp, 26 Nov 2026 15:40 UTC, word for word: "Q1 OK" (preceded at
+15:30 by "I have not checked on live site yey"). M10 is accepted; `db-push` had run at 14:36–14:37 UTC.
 Decided on 23 Nov 2026 (the owner, `docs/requirements.md` §5): a division can be renamed and an enrolled student moved
 to another division of the same grade (built in #43); staff sign in by email only; grade, type or date corrected after
 approval with a re-price ("Option A", built in #44); the second list (sibling by hand and at any age, allocation from

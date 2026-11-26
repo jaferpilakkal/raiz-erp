@@ -458,7 +458,8 @@ institution (+ TRN, bank, receipt and credit-note formats) ──< number_counte
 - **Discounts after approval** are written by fee collection's workflows (`fee.adjust`).
 - **Phase 1 code that must change** (named so no milestone misses it): `freezePlan` deletes and re-inserts every line
   (`lib/workflows/fees.ts`), so the re-price of a correction (`correct.ts`) must keep each line's month ticks and
-  term by line key (M13); `saveFees` must set `term` and the mid-year ticks (M11); `frozenBase` / `lineKey`
+  term by line key (M13); the mid-year ticks and `term` follow the confirmed admission date on read before approval and are written by
+  `freezePlan` (M11, plan decision 3); `frozenBase` / `lineKey`
   (`lib/applications/fee-plan.ts`) and `computeFeePlan` assume one transport line and must key transport by area
   (M13); `letterFacts` (`lib/db/documents.ts`) reads the plan as it is now and must follow the letter rule of P2.11
   (M11 for mid-year joiners, M13 for the rest); the test-data wipe (`scripts/ops/wipe-test-data.ts`) learns each new

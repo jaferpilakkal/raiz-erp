@@ -18,6 +18,21 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### M11 plan: branch `claude/m11-plan`
+
+- **Asked** (26 Nov 2026, the Autopilot, `docs/workflow.md` §11 step 5): after M10 merged, record it and ask the
+  owner's acceptance; the M11 plan is written by a later run (§11: the next plan in a fresh one).
+- **Branch**: `claude/m11-plan` from `main` at `9b9ee0e` (#56), by the PC run `pc-20261126T1515Z` in its own worktree.
+- **Commits**: (1) #54's and #56's post-merge records (above), M10 plan task 12 ticked, status with Q1 (M10's
+  acceptance: `db-push`, then the live site). (2) The PC run `pc-20261126T1614Z`: Q1 answered "Q1 OK" on WhatsApp
+  (26 Nov 15:40 UTC; `db-push` runs 45840675682 and 45840826883 at 14:36–14:37), `docs/plans/M11.md` (13 decisions,
+  tasks 0–13), the data-model line on `saveFees` (decision 3), status with Q2 (approve the plan).
+- **PR**: [jaferpilakkal/raiz-erp#57](https://github.com/jaferpilakkal/raiz-erp/pull/57), "M11 plan: months and
+  terms, find, the student's fee page". CI `check` and `e2e` green on `d1be3ff`.
+- **Review**: Codex round 1 on `d1be3ff`, one P2: `saveFees` inserts one-time rows before approval, which the new
+  `term` check would refuse. Fixed in the plan (decision 3: pre-approval writers store a placeholder `term = 1`, ignored
+  on read until the freeze; every writer and fixture named; a screen 6 regression test in task 5).
+
 ### Avrea in the docs every session reads: branch `claude/avrea-docs`
 
 - **Asked** (26 Nov 2026, the owner, with "github issue fixed"): make sure the Avrea change is in the docs, so every
@@ -32,6 +47,8 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   Codex on `095c8fe`: no findings. **Approved**: the owner, 26 Nov 2026 ("Approve both", with #54); the label was
   added after #54 merged, so M10 went first. **Merged `main`** again (#54, `482af61`): a status conflict, resolved
   (CI on Avrea under Done here; M10's line now says merged, `db-push` next).
+- **Merged** by Auto-merge on 26 Nov 2026 as `9b9ee0e`; CI on `main` green (run 45842027058), the smoke test green
+  (run 45842129668).
 
 ### CI on Avrea's runners: branch `claude/ci-avrea`
 
@@ -158,6 +175,12 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   Codex round 3 on `7454eee`: **P1** the owner had not yet read the `.github/workflows/ci.yml` change (AGENTS.md's
   gate-change rule). The owner read it and accepted it in chat (26 Nov 2026, "Read, accept it"), which also put the
   fourth review round to them (§10).
+  Codex round 4 on `9232e66`: no findings. **Approved**: the owner, 26 Nov 2026 ("Approve both", with #56).
+  **Merged** by Auto-merge on 26 Nov 2026 as `482af61`.
+- **After merge** (recorded by the Autopilot's PC run `pc-20261126T1515Z`): CI on `main` green on `482af61` (run
+  45839956759) and on `9b9ee0e` (#56, run 45842027058); the production smoke test green on both (runs 45841350863,
+  45842129668); no "Direct push to main" issue. Left for the owner (task 13): `db-push` of the five migrations (dry
+  run, then apply) and trying M10 on the live site; asked as Q1.
 
 ### M10 plan (Accountant role and receipt settings): branch `claude/m10-plan`
 

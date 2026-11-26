@@ -49,6 +49,13 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   2,040 · 2,720 · 2,040, total 7,950, as an undated form; both `saveFees` inserts save before approval; a date changed
   after screen 6 is refused as `stale`; grade and date-only corrections keep the ticks. A code-reviewer pass: no
   defects, five coverage gaps, all closed by those tests. 520 unit, 271 integration tests.
+  (8) Task 7, by a worker subagent: `lib/db/collection.ts` (`collectionScope`, `collectionList`: three queries for the
+  whole list, the engine per frozen plan, `isDue`/`termState`, pending over due terms, tab counts before the payment
+  filter); `tests/int/collection.test.ts`, 10 tests (scope by role, due terms on 2027-11-15 and 2027-08-20, filters
+  and counts, 1,000 enrolments under a second in exactly 3 queries). Decided in the run (the plan names the filter
+  without defining it): the **term** filter judges the payment filter by that term alone (e.g. who has not paid Term
+  2); with no due term, Fully paid holds (decision 12 read literally). A code-reviewer pass: no defects; its one gap
+  (the query count was unproven) closed with a `select` spy. 281 integration tests.
 
 ### M11 plan: branch `claude/m11-plan`
 

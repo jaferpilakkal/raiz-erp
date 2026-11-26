@@ -111,7 +111,7 @@ export async function saveFees(actorId: string, id: string, input: FeesInput): P
         chargeBasis: basis,
         amount: amount!,
         standardAmount: null,
-        term: basis === "one_time" ? 1 : null, // M11 task 4 replaces this with the join's ticks
+        term: basis === "one_time" ? 1 : null, // placeholder: an unfrozen read takes the ticks from the date (M11 decision 3); freezePlan writes the real ones
       };
     } else if (input.add) {
       const t = p.live?.structure.feeTypes.find((f) => f.key === input.add!.type && f.appliesTo === "selected");
@@ -123,7 +123,7 @@ export async function saveFees(actorId: string, id: string, input: FeesInput): P
         feeTypeId: t.key,
         label: t.label,
         chargeBasis: t.basis,
-        term: t.basis === "one_time" ? 1 : null, // M11 task 4 replaces this with the join's ticks
+        term: t.basis === "one_time" ? 1 : null, // placeholder: an unfrozen read takes the ticks from the date (M11 decision 3); freezePlan writes the real ones
         amount,
         standardAmount: t.amount,
         isOverridden: !frozen || amount !== t.amount, // before approval a selected fee type is in the plan only as a row
@@ -155,7 +155,7 @@ export async function saveFees(actorId: string, id: string, input: FeesInput): P
           areaId: line.kind === "transport" ? a.areaId : null,
           label: line.label,
           chargeBasis: line.basis,
-          term: line.basis === "one_time" ? 1 : null, // M11 task 4 replaces this with the join's ticks
+          term: line.basis === "one_time" ? 1 : null, // placeholder: an unfrozen read takes the ticks from the date (M11 decision 3); freezePlan writes the real ones
           standardAmount: line.standardAmount,
           ...target,
         });

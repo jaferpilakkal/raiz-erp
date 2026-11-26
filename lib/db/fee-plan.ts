@@ -1,6 +1,7 @@
 import { asc, eq, getTableColumns } from "drizzle-orm";
 import { feeInput, withRemoved, type Live, type PlanRow } from "@/lib/applications/fee-plan";
 import { computeFeePlan } from "@/lib/fees";
+import { joinTicks } from "@/lib/fees/terms";
 import { db, type Db, type Tx } from "./client";
 import { loadFeeStructure, loadTransport, NoTuitionRate } from "./fee-structure";
 import { area, discount, feePlan, feePlanLine } from "./schema";
@@ -24,6 +25,9 @@ export type PlanFacts = {
   admissionType: "new" | "re_registration";
   transportOptIn: boolean;
   areaId: string;
+  /** The confirmed admission date and the year's start: an unfrozen plan's ticks follow them (plan M11 decision 3). */
+  admissionDate?: string | null;
+  yearStart?: string | null;
 };
 
 /** The structure a form is priced from; null when its grade has no tuition rate this year (masters not set up). */
@@ -69,6 +73,7 @@ export async function loadPlan(exec: Exec, f: PlanFacts, opts: { structure?: boo
             discounts: discounts.map(engineDiscount),
           },
           live,
+          !frozen && f.admissionDate && f.yearStart ? joinTicks(f.admissionDate, f.yearStart) : undefined,
         )
       : null;
   return { plan: plan ?? null, rows, discounts, live, input };

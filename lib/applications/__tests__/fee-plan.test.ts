@@ -12,6 +12,7 @@ import {
   type PlanRow,
 } from "@/lib/applications/fee-plan";
 import { computeFeePlan } from "@/lib/fees";
+import { joinTicks } from "@/lib/fees/terms";
 import { lcGrade7, sibling } from "../../../tests/factories";
 
 const staff = { kind: "officer", name: "Staff child", percent: 5, flat: 100 } as const;
@@ -28,6 +29,8 @@ const row = (over: Partial<PlanRow>): PlanRow => ({
   isRemoved: false,
   sortOrder: 0,
   areaName: null,
+  monthMask: 1023,
+  term: null,
   ...over,
 });
 
@@ -271,6 +274,24 @@ describe("a grade or type corrected after approval (repriceInput, ADR-023)", () 
     expect(after.tuition.totalPercent).toBe(10);
   });
 
+  it("with the join date every line is ticked from it, a fee type the corrected grade adds included (M11 decision 4)", () => {
+    const lab = {
+      key: "lab",
+      label: "Lab kit",
+      basis: "one_time" as const,
+      amount: 120,
+      appliesTo: "all_in_grade" as const,
+    };
+    const club = { ...lab, key: "club", label: "Club fee", basis: "monthly" as const, amount: 10 };
+    const extra = { ...lcGrade6, feeTypes: [...lcGrade6.feeTypes, lab, club] };
+    const october = { mask: 0b1111000000, term: 2 as const };
+    const out = computeFeePlan(repriceInput(frozen, [sibling], extra, "new", october));
+    expect(out.lines.find((l) => l.key === "lab")).toMatchObject({ months: 1023, term: 2 });
+    expect(out.lines.find((l) => l.key === "club")).toMatchObject({ months: october.mask, annual: 40 });
+    expect(out.lines.find((l) => l.key === "trip")?.term).toBe(2);
+    expect(out.lines.find((l) => l.key === "tuition")?.months).toBe(october.mask);
+  });
+
   it("re-registration waives registration: G7 re-reg + sibling + Staff child 5% + AED 100 is 5,255", () => {
     const rereg = computeFeePlan(repriceInput(frozen, [sibling, staff], lcGrade7, "re_registration"));
     expect(rereg.lines.find((l) => l.key === "registration")).toMatchObject({ amount: 0, standardAmount: 0 });
@@ -291,5 +312,43 @@ describe("a grade or type corrected after approval (repriceInput, ADR-023)", () 
 
   it("nothing moves when the grade's figures are the same", () => {
     expect(repriceChanges(before, before).lines).toEqual([]);
+  });
+});
+
+describe("plan rows carry the ticks (M11 task 4)", () => {
+  const live = { structure: lcGrade7, transport: baniyas };
+  const october = joinTicks("2027-10-05", "2027-04-01"); // April–September unticked, one-time term 2
+  const lineOf = (p: ReturnType<typeof computeFeePlan>, key: string) => p.lines.find((l) => l.key === key)!;
+
+  it("an unfrozen plan takes the join's ticks, whatever its rows store", () => {
+    const stale = aishaRows.map((r) => ({ ...r, monthMask: 5, term: r.chargeBasis === "one_time" ? 3 : null }));
+    const plan = computeFeePlan(feeInput({ ...aisha, rows: stale }, live, october));
+    expect(october).toEqual({ mask: 1008, term: 2 });
+    expect(lineOf(plan, "tuition").months).toBe(october.mask);
+    expect(lineOf(plan, "transport").months).toBe(october.mask);
+    expect(lineOf(plan, "robotics").months).toBe(october.mask);
+    expect(lineOf(plan, "uniform")).toMatchObject({ term: 2 });
+    expect(lineOf(plan, "books")).toMatchObject({ term: 2 });
+    expect(plan.yearly[1].total).toBe(0); // Term 1 (April–June) is all unticked
+  });
+
+  it("without a join the plan is as before: all ticked, Term 1", () => {
+    const plan = computeFeePlan(feeInput(aisha, live));
+    expect(lineOf(plan, "tuition").months).toBe(1023);
+    expect(lineOf(plan, "uniform").term).toBe(1);
+  });
+
+  it("freezeRows writes the join's ticks and a frozen plan reads them, not the date", () => {
+    const rows = freezeRows(withRemoved(feeInput(aisha, live, october)));
+    expect(rows.find((r) => r.kind === "tuition")?.monthMask).toBe(october.mask);
+    expect(rows.find((r) => r.feeTypeId === "uniform")).toMatchObject({ monthMask: 1023, term: 2 });
+    expect(rows.find((r) => r.feeTypeId === "robotics")).toMatchObject({ monthMask: october.mask, term: null });
+    const frozen = { ...aisha, frozen: true, rows: rows.map((r, i) => ({ ...r, id: `f${i}` })) };
+    const other = joinTicks("2027-04-01", "2027-04-01"); // a different date changes nothing once frozen
+    expect(computeFeePlan(feeInput(frozen, null, other))).toEqual(computeFeePlan(feeInput(frozen, null)));
+    const priced = computeFeePlan(feeInput(frozen, null));
+    const unfrozen = computeFeePlan(feeInput(aisha, live, october));
+    expect(priced.totals).toEqual(unfrozen.totals);
+    expect(priced.yearly).toEqual(unfrozen.yearly);
   });
 });

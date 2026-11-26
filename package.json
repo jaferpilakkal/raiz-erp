@@ -14,6 +14,7 @@
     "e2e": "playwright test",
     "format": "prettier --write .",
     "branch": "node scripts/new-branch.mjs",
+    "lease": "node scripts/lease.mjs",
     "db:generate": "drizzle-kit generate",
     "db:reset": "supabase db reset",
     "db:push": "supabase db push",

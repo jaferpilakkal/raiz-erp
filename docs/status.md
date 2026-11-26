@@ -1,6 +1,6 @@
 # Status
 
-_Last updated: 24 Nov 2026 (M10 build on branch `claude/m10-accountant-settings`; #51 merged, CI and the smoke test on `main` green at `04539c0`). Keep this file short; it is read at the start of every session._
+_Last updated: 26 Nov 2026 (M10 build on branch `claude/m10-accountant-settings`, PR #54, its CI on Avrea; #55 (CI on Avrea) and #53 (the autopilot) merged). Keep this file short; it is read at the start of every session._
 
 ## Phase
 **Release 1 = Phase 1 Admission (built) + Phase 2 Fee collection (designed; M10 planned, M10–M16 next), one go-live.** M0–M8,
@@ -194,9 +194,14 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
 ## In progress
 - **M10 build** (24–26 Nov 2026; branch `claude/m10-accountant-settings`, PR
   [#54](https://github.com/jaferpilakkal/raiz-erp/pull/54), journal): tasks 1–11 done and recorded. Codex clean on
-  `3d80635`; its CI never ran (GitHub's minutes), so `main` (CI on Avrea, #55) is merged in and CI runs there. Next:
-  CI green, the owner's approval, then right after the merge, with the owner's OK, `db-push` of the five migrations.
-- **CI on Avrea** (26 Nov 2026; branch `claude/ci-avrea`, journal, ADR-032): GitHub's 2,000 free minutes ran out on
+  `3d80635` and `2e4077a`; its CI never ran on GitHub's runners (minutes used up), so `main` (#55, #53) is merged in
+  and CI runs on Avrea: `check` green, two e2e failures fixed in `1c46070` (journal). Next: CI green and Codex clean,
+  the owner's approval, then right after the merge, with the owner's OK, `db-push` of the five migrations.
+- **Autopilot** (25 Nov 2026; branch `claude/autopilot`, journal; ADR-033, `docs/workflow.md` §11): scheduled runners
+  on the PC and in the cloud, one lease (`pnpm -s lease`; issue #52 is the switch), the agent approves within the
+  plan, questions by WhatsApp. The lease starts as `owner` while the owner's M10 session works; the runners take over
+  when it is released.
+- **CI on Avrea** (26 Nov 2026; merged as #55, `28142a0`; journal, ADR-032): GitHub's 2,000 free minutes ran out on
   25 Nov, so no workflow could run. CI's `check` and `e2e` and the smoke test move to Avrea's runners;
   Auto-merge, `main-guard`, `db-push` and the backup stay on GitHub's (a write token or production secrets); a US$1
   GitHub budget (the owner, 26 Nov) covers them until the monthly reset. Avrea's Repository App is installed on
@@ -237,6 +242,8 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
 3. **Cloud environment** (from the post-merge check on #7): start cloud sessions with the environment `raiz-erp`
    selected, and set `raiz-erp` to Limited plus the three domains in `docs/workflow.md` §10. Recommended, in the
    claude.ai/code settings.
+4. **Autopilot's WhatsApp** (owner, 25 Nov 2026): the number is in both runners' prompts (not the repo); the owner
+   writes to the business number daily so WhatsApp's 24-hour window stays open (no template, no wallet credit).
 Decided on 23 Nov 2026 (the owner, `docs/requirements.md` §5): a division can be renamed and an enrolled student moved
 to another division of the same grade (built in #43); staff sign in by email only; grade, type or date corrected after
 approval with a re-price ("Option A", built in #44); the second list (sibling by hand and at any age, allocation from

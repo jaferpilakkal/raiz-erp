@@ -39,6 +39,55 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   theirs, before approval. Pushed as `f1e7359`.
 - **The owner** (26 Nov 2026): Avrea's Repository App installed on `raiz-erp`; a US$1 GitHub budget set, so the jobs
   on GitHub's runners run until the reset. First Avrea run: `check` green in 1 min 49 s on `4e18319`.
+- **Merged** (26 Nov 2026) as `28142a0`; recorded on `claude/autopilot`, the next branch to merge `main`.
+
+### Autopilot: branch `claude/autopilot`
+
+- **Asked** (25 Nov 2026, the owner): run the project end to end on the PC or in the cloud until it finishes; a main
+  agent as architect with subagents; wait out usage limits and start again by itself; stop only for the owner's
+  questions, sent to their WhatsApp through Wuubiz; each plan worked until pushed, merged and approved, then the next.
+  The owner's answers: the agent may add `approved`; the PC first, the cloud when the PC is off or overloaded.
+- **Plan**: read workflow §1–§4 and §10, ADR-014 and ADR-016, `auto-merge.yml`, `db-push.yml`, standards §5; checked
+  that Wuubiz is connected (wallet at 0, no template for questions), that the desktop app's scheduled tasks and
+  claude.ai routines (environment `raiz-erp`, at least one hour apart) can start runs, and that the owner's M10
+  session is at work on `claude/m10-accountant-settings`, so the lease starts as `owner`.
+- **Branch**: `claude/autopilot` from `main` at `04539c0` (#51), in its own worktree.
+- **Change**: `docs/workflow.md` §11 (lease, where a run works, the loop, questions, stops, on and off) and §2's
+  approval line; ADR-033 (amends ADR-014); CLAUDE.md's start-here line on the lease; status. Docs only.
+- **PR**: [#53](https://github.com/jaferpilakkal/raiz-erp/pull/53), label `approved` added by the agent (the owner's
+  answer above).
+- **Review round 1** (Codex on `1f95844`): **P1** two PC runs could both read `holder=pc` as their own; fixed: the
+  holder carries the run's id (its start time) and any other holder with a live `until`, even of the same runner,
+  stops a run. **P1** owner-review notice for CLAUDE.md's new start-here rule (AGENTS.md): the owner read it and
+  accepted it in chat (25 Nov 2026, "Read, accept it").
+- **Review round 2** (Codex on `99be64a`): **P1** two runs that read an expired lease before either wrote it could
+  both win, since a read-back after a pause is not atomic; fixed: the lease moved to the tag `autopilot-lease`, written
+  only by `scripts/lease.mjs` with `--force-with-lease` (a compare-and-set on origin), and issue #52 became the on/off
+  switch. Test `scripts/__tests__/lease.test.ts` (5 cases on a temporary origin; the race case fails without the
+  compare-and-set).
+- **Review round 3** (Codex on `9bad827`): **P2** "Reply M<n> OK" after a merge fitted no numbered question, so the
+  owner's acceptance could not be recorded and the next milestone's approval would wait forever; fixed: the acceptance
+  is asked as a numbered question (§11 loop step 5) and step 4 waits for it to be answered OK. Third round with
+  findings: put to the owner (§10) before a fourth review.
+- **Review round 4** (Codex on `5212cc8`, the owner's "Yes, review again"): **P1** a new PC run switched the shared
+  worktree to `origin/main` before taking the lease, which would pull committed files from under a run still at work;
+  fixed: a run takes the lease with a copy of `scripts/lease.mjs` from `origin/main`, run from the main checkout (only
+  `git fetch` there), and touches its work folder only once the lease is its own. The copy also serves branches cut
+  before the script existed.
+- **Review round 5** (Codex on `4efe785`, the owner's "Yes, until clean"): **P1** a PC run suspended past its lease
+  could wake and write into the worktree a newer run had taken; fixed: a worktree per run (`autopilot-<run id>`), work
+  on a detached HEAD pushed as `HEAD:<branch>` (no shared local branch refs), older clean worktrees removed without
+  `--force`, and a renewal before each task and test run.
+- **Review round 6** (Codex on `00d420f`): **P1** `git push origin HEAD:<branch>` from a detached HEAD fails for a
+  branch that does not exist yet (git cannot infer the namespace); fixed: `HEAD:refs/heads/<branch>`.
+- **Review round 7** (Codex on `6577ea2`): **P2** a stopped run's worktree can be clean yet hold a commit it never
+  pushed, and `git worktree remove` would lose it; fixed: an old worktree is removed only when its HEAD is on origin
+  (`branch -r --contains HEAD`), otherwise kept and noted for recovery.
+- **Merged `main`** (26 Nov 2026): Codex round 8 on `c3eab4e` was clean, but CI was refused for GitHub billing;
+  #55 moved CI to Avrea and took the number ADR-032, so the autopilot's decision is now ADR-033.
+- **WhatsApp** (25 Nov 2026, the owner): the number went into both runners' prompts; the owner writes to the business
+  number daily, so no template or wallet credit is used (§11 and ADR-033 say so now); Wuubiz's AI auto-reply off for
+  the owner's chat only, and one test message sent (the owner's yes).
 
 ### M10 Accountant role and receipt settings: branch `claude/m10-accountant-settings`
 
@@ -85,6 +134,8 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   (2) `students.spec.ts` clicked the link named "Students", which now also matches "Fee collection: Students";
   fixed with `exact: true`, the one change to an existing spec (plan task 8 expected none; officers have both
   links by design, F8).
+  Pushed as `1c46070`. Then `main` merged in again (#53, the Autopilot, ADR-033; a conflict in status only). This
+  owner session took the Autopilot lease (`owner-20261126T1404Z`) so the runners stay off M10 while it works.
 
 ### M10 plan (Accountant role and receipt settings): branch `claude/m10-plan`
 

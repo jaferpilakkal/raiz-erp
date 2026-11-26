@@ -15,7 +15,7 @@ jobs:
   smoke:
     # Cheap prefilter so other statuses start no runner; the full decision is scripts/smoke-trigger.ts (tested).
     if: github.event_name == 'workflow_dispatch' || (github.event.context == 'Vercel' && github.event.state == 'success')
-    runs-on: ubuntu-latest
+    runs-on: avrea-ubuntu-latest # ADR-032
     env:
       # the repository variable PROD_URL once the client's domain is live (go-live B5), else the project's own address
       PROD_URL: ${{ vars.PROD_URL || 'https://raiz-erp-six.vercel.app' }}

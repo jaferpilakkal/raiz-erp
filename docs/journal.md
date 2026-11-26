@@ -18,6 +18,28 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### CI on Avrea's runners: branch `claude/ci-avrea`
+
+- **Asked** (26 Nov 2026, the owner): CI on #54 never started ("recent account payments have failed or your
+  spending limit needs to be increased"). The cause: GitHub's 2,000 included minutes for the month were used up. The
+  owner asked for a way without a monthly payment, then chose Avrea (avrea.com) over a self-hosted runner on a free
+  Oracle server: "Yes, use Avrea".
+- **Measured**: 1,107 workflow runs since 1 Nov. Sampled job times: CI `check` about 4.1 and `e2e` about 5.1 billed
+  minutes per run (190 runs, about 1,700 minutes); Auto-merge 687 runs at about 0.6; the smoke test 212 at about 0.5;
+  backup and `db-push` about 20 in all.
+- **Plan**: `runs-on: avrea-ubuntu-latest` for CI's three jobs, Auto-merge and the smoke test; `db-push` and the backup
+  keep GitHub's runners (production secrets; about 20 minutes a month). ADR-032; architecture §11; standards §6.
+- **Branch**: `claude/ci-avrea` from `main` at `04539c0`, cut with `pnpm branch` in a fresh worktree.
+- **PR**: [jaferpilakkal/raiz-erp#55](https://github.com/jaferpilakkal/raiz-erp/pull/55), opened 26 Nov 2026 on
+  `4e18319`. Its `check` job queued (not refused) for an Avrea runner.
+- **Review** (Codex) round 1 on `4e18319`, one finding, **P1**: Auto-merge would run its write-capable token
+  (contents, pull requests, actions) on Avrea's machines, and AGENTS.md asks for the owner to read `.github/`
+  changes. Fixed: Auto-merge and `main-guard` (issues: write) go back to GitHub's runners; CI gets an explicit
+  `permissions: contents: read`; only read-only jobs run on Avrea. The owner's reading of the workflow changes is
+  theirs, before approval. Pushed as `f1e7359`.
+- **The owner** (26 Nov 2026): Avrea's Repository App installed on `raiz-erp`; a US$1 GitHub budget set, so the jobs
+  on GitHub's runners run until the reset. First Avrea run: `check` green in 1 min 49 s on `4e18319`.
+
 ### M10 Accountant role and receipt settings: branch `claude/m10-accountant-settings`
 
 - **Asked** (24 Nov 2026, the owner): build M10 from `docs/plans/M10.md` (approved as #51), task by task from task 1,
@@ -52,8 +74,10 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   integration 21 of 24 files green, three timed out under load (a 10 s setup hook in `documents`, 30 s tests in
   `divisions` and `students`, no assertion failed) and passed on a re-run (49 tests); unit 479. (4) Task 11's
   records: the roadmap M10 note, status, this entry.
-- **PR**: "M10: Accountant role and receipt settings", opened after this commit; its number and what follows (CI,
-  Codex, the approval, the merge, `db-push`) are recorded as the review loop goes and at the start of M11's branch.
+- **PR**: [jaferpilakkal/raiz-erp#54](https://github.com/jaferpilakkal/raiz-erp/pull/54), opened 25 Nov 2026 on
+  `3d80635`; Auto-fix on. **Review** (Codex) on `3d80635`: no findings. **CI**: never started, GitHub refused every
+  job (the month's 2,000 minutes used up; see "CI on Avrea's runners" above). After #55 moved CI to Avrea, `main` at
+  `28142a0` was merged in (26 Nov) so CI runs there; conflicts only in status and this file.
 
 ### M10 plan (Accountant role and receipt settings): branch `claude/m10-plan`
 

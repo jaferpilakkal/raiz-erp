@@ -24,7 +24,7 @@ concurrency:
 
 jobs:
   push:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-latest # GitHub's own runner: it holds production secrets (ADR-032)
     env:
       PROJECT_REF: ajuktuguejaucjmuqvfw # "Raiz ERP Production"; never another project
       CONFIRM: ${{ inputs.confirm }}

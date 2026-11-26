@@ -192,10 +192,16 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
   the smoke test on `main` green at `04539c0`.
 
 ## In progress
-- **M10 build** (24 Nov 2026; branch `claude/m10-accountant-settings`, journal): `docs/plans/M10.md`, approved and
-  merged as #51 (`04539c0`). Tasks 1–11 done and recorded (roadmap M10 note). Next: task
-  12, the PR "M10: Accountant role and receipt settings" and the Codex loop; then task 13, the owner's approval, the
-  merge and, with the owner's OK, `db-push` of the five migrations.
+- **M10 build** (24–26 Nov 2026; branch `claude/m10-accountant-settings`, PR
+  [#54](https://github.com/jaferpilakkal/raiz-erp/pull/54), journal): tasks 1–11 done and recorded. Codex clean on
+  `3d80635`; its CI never ran (GitHub's minutes), so `main` (CI on Avrea, #55) is merged in and CI runs there. Next:
+  CI green, the owner's approval, then right after the merge, with the owner's OK, `db-push` of the five migrations.
+- **CI on Avrea** (26 Nov 2026; branch `claude/ci-avrea`, journal, ADR-032): GitHub's 2,000 free minutes ran out on
+  25 Nov, so no workflow could run. CI's `check` and `e2e` and the smoke test move to Avrea's runners;
+  Auto-merge, `main-guard`, `db-push` and the backup stay on GitHub's (a write token or production secrets); a US$1
+  GitHub budget (the owner, 26 Nov) covers them until the monthly reset. Avrea's Repository App is installed on
+  `raiz-erp`. The owner reads the workflow changes and approves. Then M10's PR #54 is brought up to date with `main`
+  so its CI runs on Avrea.
 - **M9b Go-live, part B** (`docs/runbooks/go-live.md`): part A (PR #14), the `--yes` fix (PR #15), the key rename
   (PR #17) and the B10 script (PR #20) are merged. B3: only `SUPABASE_DB_URL` is set so far. B4: all 24
   migrations on production (runs 44297230424, 44572949856 and, on 23 Nov, 45160607066; the dry run after it says up to

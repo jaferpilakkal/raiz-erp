@@ -353,7 +353,7 @@ describe("fee plan constraints (data-model §5)", () => {
       await expect(
         db()
           .insert(feePlanLine)
-          .values({ ...line, kind: "fee_type", chargeBasis: "one_time" }),
+          .values({ ...line, kind: "fee_type", chargeBasis: "one_time", term: 1 }),
       ).rejects.toSatisfy(constraint("fee_plan_line_fee_type"));
       await expect(
         db()

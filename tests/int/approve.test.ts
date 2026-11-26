@@ -518,7 +518,7 @@ describe("plan integrity in the database (data-model, ADR-017)", () => {
       await broken(
         db()
           .insert(feePlanLine)
-          .values({ ...line, kind: "adhoc", chargeBasis: "one_time", standardAmount: 10 }),
+          .values({ ...line, kind: "adhoc", chargeBasis: "one_time", term: 1, standardAmount: 10 }),
       ),
     ).toBe("fee_plan_line_standard");
 

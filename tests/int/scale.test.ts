@@ -36,9 +36,9 @@ beforeAll(async () => {
       select n, gen_random_uuid() app, gen_random_uuid() stu, gen_random_uuid() plan from generate_series(1, ${N}) n`);
     await tx.execute(sql`insert into fee_plan (id, institution_id, academic_year_id, grade_id, admission_type, frozen_at)
       select plan, ${RLC}, ${YEAR}, ${g7}, 'new', now() from scale`);
-    await tx.execute(sql`insert into fee_plan_line (fee_plan_id, kind, label, charge_basis, amount, standard_amount, sort_order)
-      select plan, 'tuition'::fee_line_kind, 'Tuition fee', 'termly'::line_basis, 6800, 6800, 0 from scale
-      union all select plan, 'adhoc', 'Trip', 'one_time', 150, null, 1 from scale where n % 3 = 0`);
+    await tx.execute(sql`insert into fee_plan_line (fee_plan_id, kind, label, charge_basis, term, amount, standard_amount, sort_order)
+      select plan, 'tuition'::fee_line_kind, 'Tuition fee', 'termly'::line_basis, null::smallint, 6800, 6800, 0 from scale
+      union all select plan, 'adhoc', 'Trip', 'one_time', 1, 150, null, 1 from scale where n % 3 = 0`);
     await tx.execute(sql`insert into discount (fee_plan_id, kind, name, percent, flat_amount, created_by)
       select plan, 'officer', 'Staff child', 5, 0, ${ADMIN.id} from scale where n % 4 = 0`);
     await tx.execute(sql`insert into application (id, reference, academic_year_id, institution_id, program_id, grade_id,

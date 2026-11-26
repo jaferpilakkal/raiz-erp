@@ -97,6 +97,7 @@ export function freezeRows(lines: CandidateLine[]) {
     areaName: l.area ?? null,
     label: l.label,
     chargeBasis: l.basis,
+    term: l.basis === "one_time" ? 1 : null, // M11 task 4 replaces this with the join's ticks
     amount: l.amount,
     standardAmount: l.standardAmount,
     // after the freeze "overridden" means amount ≠ standard (a selected fee type at its own amount is not)

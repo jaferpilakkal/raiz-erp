@@ -105,7 +105,14 @@ export async function saveFees(actorId: string, id: string, input: FeesInput): P
     let add: Omit<typeof feePlanLine.$inferInsert, "feePlanId"> | null = null;
     if (input.add?.type === "one_off") {
       const { label, basis, amount } = input.add;
-      add = { kind: "adhoc", label, chargeBasis: basis, amount: amount!, standardAmount: null };
+      add = {
+        kind: "adhoc",
+        label,
+        chargeBasis: basis,
+        amount: amount!,
+        standardAmount: null,
+        term: basis === "one_time" ? 1 : null, // M11 task 4 replaces this with the join's ticks
+      };
     } else if (input.add) {
       const t = p.live?.structure.feeTypes.find((f) => f.key === input.add!.type && f.appliesTo === "selected");
       if (!t || lines.some((l) => l.key === t.key))
@@ -116,6 +123,7 @@ export async function saveFees(actorId: string, id: string, input: FeesInput): P
         feeTypeId: t.key,
         label: t.label,
         chargeBasis: t.basis,
+        term: t.basis === "one_time" ? 1 : null, // M11 task 4 replaces this with the join's ticks
         amount,
         standardAmount: t.amount,
         isOverridden: !frozen || amount !== t.amount, // before approval a selected fee type is in the plan only as a row
@@ -147,6 +155,7 @@ export async function saveFees(actorId: string, id: string, input: FeesInput): P
           areaId: line.kind === "transport" ? a.areaId : null,
           label: line.label,
           chargeBasis: line.basis,
+          term: line.basis === "one_time" ? 1 : null, // M11 task 4 replaces this with the join's ticks
           standardAmount: line.standardAmount,
           ...target,
         });

@@ -1,6 +1,6 @@
 # Status
 
-_Last updated: 27 Nov 2026 (the Autopilot's PC run `pc-20261126T2235Z`: M11 tasks 1, 5 and 7 done; Docker answers again). Keep this file short; it is read at the start of every session._
+_Last updated: 27 Nov 2026 (the Autopilot's PC run `pc-20261126T2235Z`: M11 tasks 1, 5, 7 and 8 done; Docker answers again). Keep this file short; it is read at the start of every session._
 
 ## Phase
 **Release 1 = Phase 1 Admission (built) + Phase 2 Fee collection (designed; M10 planned, M10–M16 next), one go-live.** M0–M8,
@@ -204,8 +204,8 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
 - **M11 plan**: merged 26 Nov 2026 as [#57](https://github.com/jaferpilakkal/raiz-erp/pull/57) (`bca6045`) after
   the owner's "Q2 A"; CI and the smoke test on `main` green.
 - **M11 build** (branch `claude/m11-months-terms`, `docs/plans/M11.md`): started 26 Nov 2026 by the Autopilot. Tasks
-  0–7 ticked (281 integration tests green, 27 Nov run `pc-20261126T2235Z`; Docker on the PC answers again). First
-  unticked task: 8 (the pending CSV). Leftover folders `.claude/worktrees/autopilot-20261126T1614Z`,
+  0–8 ticked (283 integration tests green, 27 Nov run `pc-20261126T2235Z`; Docker on the PC answers again). First
+  unticked task: 9 (the F1 and F2 screens). Leftover folders `.claude/worktrees/autopilot-20261126T1614Z`,
   `autopilot-20261126T1719Z`, `autopilot-20261126T1914Z` and `autopilot-setup` (no longer worktrees; locked
   `node_modules`) can be deleted.
 - **Autopilot** (25 Nov 2026; branch `claude/autopilot`, journal; ADR-033, `docs/workflow.md` §11): scheduled runners

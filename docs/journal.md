@@ -56,6 +56,11 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   without defining it): the **term** filter judges the payment filter by that term alone (e.g. who has not paid Term
   2); with no due term, Fully paid holds (decision 12 read literally). A code-reviewer pass: no defects; its one gap
   (the query count was unproven) closed with a `select` spy. 281 integration tests.
+  (9) Task 8, by a worker subagent: `exportPending` in `lib/workflows/collection/export.ts` (decision 11's columns,
+  `toCsv` escaping, one `export_log` row `fee_pending_csv` in `withActor`; `export_log.what` is plain text, so no
+  migration), `GET /api/fee-collection/export` (zod filters, `fee.read`, scope applied by `collectionList`, as
+  `/api/students/export` does), `export_log` in the guard's collection list; 2 integration tests (columns for the
+  filtered rows, a leading `=` escaped, one log row; a coordinator 403 and no log row). 283 integration tests.
 
 ### M11 plan: branch `claude/m11-plan`
 

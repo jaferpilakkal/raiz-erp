@@ -1,9 +1,11 @@
 import "./setup";
 import { eq, sql } from "drizzle-orm";
+import { NextRequest } from "next/server";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import type { AuthUser } from "@/lib/authz";
 import { collectionList, collectionScope, type CollectionFilters } from "@/lib/db/collection";
 import { db } from "@/lib/db/client";
+import { exportPending } from "@/lib/workflows/collection/export";
 import { division, guardian, student } from "@/lib/db/schema";
 import { BUDS, gradeId, JUNIOR, RLC, RZG, YEAR } from "./forms";
 
@@ -245,5 +247,50 @@ describe("1,000 enrolments", () => {
     console.log(`M11 fee collection list at 1,000 enrolments: ${ms} ms`);
     expect(rows.filter((r) => r.studentName.startsWith(BIG)).length).toBe(1000);
     expect(ms).toBeLessThan(1000);
+  });
+});
+
+describe("Pending CSV (plan M11 decision 11)", () => {
+  const logs = (id: string) =>
+    db().execute<{ what: string; filters: unknown; row_count: number }>(
+      sql`select what, filters, row_count from export_log where actor_user_id = ${id}`,
+    );
+  // the seeded super admin, since export_log's actor is a real staff account (supabase/seed.sql)
+  const SEED_ADMIN = user("super_admin", []);
+  SEED_ADMIN.id = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+
+  it("has decision 11's columns for the filtered rows only, escapes a leading =, and logs once", async () => {
+    const before = (await logs(SEED_ADMIN.id)).length;
+    await db().execute(sql`update student set full_name = '=cmd' where admission_no = ${`${TAG.toUpperCase()}-B-1`}`);
+    try {
+      const filters = { yearId: YEAR, divisionId };
+      const csv = await exportPending(SEED_ADMIN, filters, "2027-11-15");
+      const lines = csv.trim().split("\r\n");
+      expect(lines[0]).toBe(
+        "Student,Admission number,Institution,Grade · Division,Father's phone,Mother's phone," +
+          "Term 1 total,Term 1 paid,Term 1 pending,Term 2 total,Term 2 paid,Term 2 pending," +
+          "Term 3 total,Term 3 paid,Term 3 pending,Pending",
+      );
+      expect(lines).toHaveLength(4); // B 1, B 2, C 1 only
+      expect(lines.some((l) => l.startsWith(`'=cmd,${TAG.toUpperCase()}-B-1,`))).toBe(true);
+      expect(lines[1]).toMatch(/,GRADE-7 · .+,,,2040,0,2040,2720,0,2720,2040,0,0,4760$/);
+      const log = await logs(SEED_ADMIN.id);
+      expect(log).toHaveLength(before + 1);
+      expect(log.at(-1)).toMatchObject({ what: "fee_pending_csv", filters, row_count: 3 });
+    } finally {
+      await db().execute(
+        sql`delete from export_log where actor_user_id = ${SEED_ADMIN.id} and what = 'fee_pending_csv'`,
+      );
+    }
+  });
+
+  it("the route refuses a coordinator with 403 and writes no log row", async () => {
+    vi.resetModules();
+    vi.doMock("@/lib/auth", () => ({ getUser: async () => COORD }));
+    const { GET } = await import("@/app/api/fee-collection/export/route");
+    const res = await GET(new NextRequest("http://localhost/api/fee-collection/export"));
+    expect(res.status).toBe(403);
+    expect(await logs(COORD.id)).toHaveLength(0);
+    vi.doUnmock("@/lib/auth");
   });
 });

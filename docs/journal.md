@@ -18,6 +18,29 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### CI on Avrea's runners: branch `claude/ci-avrea`
+
+- **Asked** (26 Nov 2026, the owner): CI on #54 never started ("recent account payments have failed or your
+  spending limit needs to be increased"). The cause: GitHub's 2,000 included minutes for the month were used up. The
+  owner asked for a way without a monthly payment, then chose Avrea (avrea.com) over a self-hosted runner on a free
+  Oracle server: "Yes, use Avrea".
+- **Measured**: 1,107 workflow runs since 1 Nov. Sampled job times: CI `check` about 4.1 and `e2e` about 5.1 billed
+  minutes per run (190 runs, about 1,700 minutes); Auto-merge 687 runs at about 0.6; the smoke test 212 at about 0.5;
+  backup and `db-push` about 20 in all.
+- **Plan**: `runs-on: avrea-ubuntu-latest` for CI's three jobs, Auto-merge and the smoke test; `db-push` and the backup
+  keep GitHub's runners (production secrets; about 20 minutes a month). ADR-032; architecture §11; standards §6.
+- **Branch**: `claude/ci-avrea` from `main` at `04539c0`, cut with `pnpm branch` in a fresh worktree.
+- **PR**: [jaferpilakkal/raiz-erp#55](https://github.com/jaferpilakkal/raiz-erp/pull/55), opened 26 Nov 2026 on
+  `4e18319`. Its `check` job queued (not refused) for an Avrea runner.
+- **Review** (Codex) round 1 on `4e18319`, one finding, **P1**: Auto-merge would run its write-capable token
+  (contents, pull requests, actions) on Avrea's machines, and AGENTS.md asks for the owner to read `.github/`
+  changes. Fixed: Auto-merge and `main-guard` (issues: write) go back to GitHub's runners; CI gets an explicit
+  `permissions: contents: read`; only read-only jobs run on Avrea. The owner's reading of the workflow changes is
+  theirs, before approval. Pushed as `f1e7359`.
+- **The owner** (26 Nov 2026): Avrea's Repository App installed on `raiz-erp`; a US$1 GitHub budget set, so the jobs
+  on GitHub's runners run until the reset. First Avrea run: `check` green in 1 min 49 s on `4e18319`.
+- **Merged** (26 Nov 2026) as `28142a0`; recorded on `claude/autopilot`, the next branch to merge `main`.
+
 ### Autopilot: branch `claude/autopilot`
 
 - **Asked** (25 Nov 2026, the owner): run the project end to end on the PC or in the cloud until it finishes; a main
@@ -30,7 +53,7 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   session is at work on `claude/m10-accountant-settings`, so the lease starts as `owner`.
 - **Branch**: `claude/autopilot` from `main` at `04539c0` (#51), in its own worktree.
 - **Change**: `docs/workflow.md` §11 (lease, where a run works, the loop, questions, stops, on and off) and §2's
-  approval line; ADR-032 (amends ADR-014); CLAUDE.md's start-here line on the lease; status. Docs only.
+  approval line; ADR-033 (amends ADR-014); CLAUDE.md's start-here line on the lease; status. Docs only.
 - **PR**: [#53](https://github.com/jaferpilakkal/raiz-erp/pull/53), label `approved` added by the agent (the owner's
   answer above).
 - **Review round 1** (Codex on `1f95844`): **P1** two PC runs could both read `holder=pc` as their own; fixed: the
@@ -60,8 +83,10 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 - **Review round 7** (Codex on `6577ea2`): **P2** a stopped run's worktree can be clean yet hold a commit it never
   pushed, and `git worktree remove` would lose it; fixed: an old worktree is removed only when its HEAD is on origin
   (`branch -r --contains HEAD`), otherwise kept and noted for recovery.
+- **Merged `main`** (26 Nov 2026): Codex round 8 on `c3eab4e` was clean, but CI was refused for GitHub billing;
+  #55 moved CI to Avrea and took the number ADR-032, so the autopilot's decision is now ADR-033.
 - **WhatsApp** (25 Nov 2026, the owner): the number went into both runners' prompts; the owner writes to the business
-  number daily, so no template or wallet credit is used (§11 and ADR-032 say so now); Wuubiz's AI auto-reply off for
+  number daily, so no template or wallet credit is used (§11 and ADR-033 say so now); Wuubiz's AI auto-reply off for
   the owner's chat only, and one test message sent (the owner's yes).
 
 ### M10 plan (Accountant role and receipt settings): branch `claude/m10-plan`

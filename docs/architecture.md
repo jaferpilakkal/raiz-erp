@@ -136,7 +136,9 @@ for the workflows; the backup's private key offline with the client. Rotation: c
 
 ## 11. Deployment
 GitHub Actions: on every push — install, lint, typecheck, unit tests, integration tests against `supabase start`, build;
-on `main` — Playwright e2e. Vercel builds previews per PR and production from `main`. Database migrations are applied
+on `main` — Playwright e2e. CI's `check` and `e2e` and the smoke test, whose token only reads, run on Avrea's runners
+(`avrea-ubuntu-latest`, the same image as GitHub's); Auto-merge, `main-guard`, `db-push` and the backup, which write
+or hold production secrets, on GitHub's own (ADR-032). Vercel builds previews per PR and production from `main`. Database migrations are applied
 by the manual `db-push` workflow (M9b: run on `main` with the project ref typed, a dry run first, then again with
 `apply`; one secret, `SUPABASE_DB_URL`) **before** the matching app deploy; the app never auto-migrates at boot. Rollback = revert the app deploy; schema
 rollbacks are forward-only migrations.

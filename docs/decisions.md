@@ -822,7 +822,42 @@ together, so nothing of Phase 2 needs hiding before that day. Taken up again wit
 
 ---
 
-## ADR-032 — Autopilot: scheduled runners, one lease, the agent approves within the plan, questions by WhatsApp
+## ADR-032 — CI runs on Avrea's runners; production jobs stay on GitHub's
+**Status:** Accepted (the owner, 26 Nov 2026: "Yes, use Avrea") · **Date:** 26 Nov 2026
+
+**Context.** The repository is private on GitHub Free: 2,000 Linux minutes a month. Started mid-November, it used them
+up by 25 Nov (1,107 workflow runs), and GitHub then refused every job, so M10's PR (#54) could neither be checked
+nor merged. About 80% was CI (`check` about 4 and `e2e` about 5 billed minutes per push, 190 runs); the rest small
+Auto-merge and smoke-test jobs, each billed as at least a whole minute. At this pace the project needs about 4,000 or
+more minutes a month. The owner asked for a way without a monthly bill.
+
+**Decision.** Jobs whose token can only read run on Avrea's runners (`runs-on: avrea-ubuntu-latest`), installed as
+Avrea's Repository App on `raiz-erp` only: CI's `check` and `e2e` (`permissions: contents: read`; the repository's
+default is read-only too) and the production smoke test. The image is the same as
+GitHub's `ubuntu-latest`, Docker included, 2 vCPU and 8 GB. Avrea bills by the second at US$0.004 a minute and gives
+US$12 of credit a month (3,000 minutes), expected to cover this project; GitHub counts its runners as self-hosted, so
+they use none of GitHub's minutes (GitHub's announced self-hosted charge was postponed and has never applied).
+Every job that can write, or holds a production secret, stays on GitHub's own runners: Auto-merge (its token
+merges, labels and dispatches CI), CI's `main-guard` (opens an issue; runs only on a direct push to `main`), `db-push`
+and the nightly `backup` (`SUPABASE_DB_URL`, the service key, the R2 keys). Together they use well under GitHub's free
+2,000 minutes (Auto-merge about 0.6 a run). No job on Avrea holds a production secret: CI's database is the throwaway
+local Supabase it starts itself. (Codex, round 1 on #55: Auto-merge's write token should not run on a third party's
+machines.)
+
+**Consequences.** Avrea's GitHub App can read the repository and, on a personal account, register runners on it
+(Administration permission); the code runs on Avrea's machines, as it did on GitHub's. If Avrea is down or leaves,
+the same one-line `runs-on` change moves the jobs back. When the monthly credit runs out Avrea bills the overage at
+its rate; the owner watches the console. For the days left before GitHub's minutes reset, the owner set a US$1
+GitHub budget (26 Nov 2026), so the jobs on GitHub's runners (Auto-merge, `db-push`) run meanwhile.
+
+**Alternatives.** Paying GitHub for extra minutes (US$0.006 each, about US$12–15 a month at this pace); a
+self-hosted runner on a free Oracle server (free, but a server to keep up); this PC as the runner (overloaded, must
+stay on); moving the repository to the client's organization (another 2,000 minutes, still too few); making the
+repository public (publishes the client's code).
+
+---
+
+## ADR-033 — Autopilot: scheduled runners, one lease, the agent approves within the plan, questions by WhatsApp
 **Status:** Accepted (the owner, 25 Nov 2026) · **Date:** 25 Nov 2026 · amends ADR-014
 
 **Context.** The owner wants the project to run end to end without them at the keyboard, one milestone after another,

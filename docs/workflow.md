@@ -40,7 +40,7 @@ assumptions, ADRs, data-model, CLAUDE.md map. Commit with a message naming the s
 **Ship** — one branch and one PR per milestone (or per standalone change). When the local Definition of done passes,
 the agent pushes and opens the PR without asking: title `M<n>: …`, body = the milestone's "Done means" with evidence
 (test counts, screenshots for UI). Approval is the one human gate: the user says so in chat (the agent then adds the
-`approved` label) or adds the label on GitHub; an autopilot run adds it itself within ADR-032's conditions (§11). The `Auto-merge` workflow merges (merge commit) once CI `check` and
+`approved` label) or adds the label on GitHub; an autopilot run adds it itself within ADR-033's conditions (§11). The `Auto-merge` workflow merges (merge commit) once CI `check` and
 `e2e` pass, no other check failed and Codex has reviewed the latest commit without findings, then runs CI on `main`
 (ADR-014, ADR-016). A red check or a Codex finding leaves the PR open: fix, push, comment `@codex review`, and it
 merges when everything is green (the review loop: §10). Approval covers fixes that turn CI and the review green,
@@ -200,7 +200,7 @@ AGENTS.md's review rules to get a pass. After three review rounds on one PR, sto
    them there; switching them off keeps their tools out of the session altogether).
 6. Phone: the Claude app → Code tab → `raiz-erp`, permission mode Auto or Accept edits.
 
-## 11. Autopilot (ADR-032)
+## 11. Autopilot (ADR-033)
 The project runs on its own between the owner's answers. Two schedules start a fresh session that follows this
 section: the **PC runner** (a scheduled task in the Claude desktop app, hourly, Auto permission mode) and the **cloud
 runner** (the claude.ai routine "RAIZ autopilot (cloud)", every two hours, environment `raiz-erp`), the backup for a
@@ -255,7 +255,7 @@ itself.
    line in status ("Autopilot: task N failed in run k of 3") while other tasks go on.
 3. Ship: every task ticked, the local Definition of done (`docs/standards.md` §5) passes: open the PR (§2 Ship; in the
    cloud with `gh api repos/jaferpilakkal/raiz-erp/pulls`) and run the review loop (§10) until CI and Codex are green.
-4. Approve (ADR-032): add `approved` yourself when CI `check` and `e2e` are green, Codex passed the latest commit, the
+4. Approve (ADR-033): add `approved` yourself when CI `check` and `e2e` are green, Codex passed the latest commit, the
    PR stays inside what the owner approved (its plan; no schema, ADR, dependency, security, printed-document or
    wireframe change beyond it), and the previous milestone's acceptance question (step 5) is answered OK (standards §5
    item 9). Otherwise ask. Auto-merge then merges.

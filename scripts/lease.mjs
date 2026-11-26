@@ -1,4 +1,4 @@
-// The autopilot's lease (docs/workflow.md §11, ADR-032): one line in the commit message of the tag `autopilot-lease` on
+// The autopilot's lease (docs/workflow.md §11, ADR-033): one line in the commit message of the tag `autopilot-lease` on
 // origin. Every write pushes with --force-with-lease, which the server applies only while the tag still points at the
 // commit this run read: two runs that read the same lease cannot both take it (an atomic compare-and-set).
 // Usage: pnpm -s lease read | take <holder> [branch] [minutes] | renew <holder> [branch] | release <holder>

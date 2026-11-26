@@ -1,6 +1,6 @@
 # Status
 
-_Last updated: 25 Nov 2026 (the autopilot on branch `claude/autopilot`; M10 being built on `claude/m10-accountant-settings`). Keep this file short; it is read at the start of every session._
+_Last updated: 26 Nov 2026 (the autopilot on branch `claude/autopilot`, `main` merged in; #55 merged: CI on Avrea; M10 on PR #54). Keep this file short; it is read at the start of every session._
 
 ## Phase
 **Release 1 = Phase 1 Admission (built) + Phase 2 Fee collection (designed; M10 planned, M10–M16 next), one go-live.** M0–M8,
@@ -189,12 +189,18 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
   [#50](https://github.com/jaferpilakkal/raiz-erp/pull/50) (`54615a3`); CI and the smoke test on `main` green.
 
 ## In progress
-- **Autopilot** (25 Nov 2026; branch `claude/autopilot`, journal; ADR-032, `docs/workflow.md` §11): scheduled runners
+- **Autopilot** (25 Nov 2026; branch `claude/autopilot`, journal; ADR-033, `docs/workflow.md` §11): scheduled runners
   on the PC and in the cloud, one lease (`pnpm -s lease`; issue #52 is the switch), the agent approves within the
   plan, questions by WhatsApp. The lease starts as `owner` while the owner's M10 session works; the runners take over
   when it is released.
-- **M10 build** (25 Nov 2026; branch `claude/m10-accountant-settings`, an owner session at work): tasks 1–7 pushed
-  (`1beede5`); its status and journal on that branch are the current ones.
+- **CI on Avrea** (26 Nov 2026; merged as #55, `28142a0`; journal, ADR-032): GitHub's 2,000 free minutes ran out on
+  25 Nov, so no workflow could run. CI's `check` and `e2e` and the smoke test move to Avrea's runners;
+  Auto-merge, `main-guard`, `db-push` and the backup stay on GitHub's (a write token or production secrets); a US$1
+  GitHub budget (the owner, 26 Nov) covers them until the monthly reset. Avrea's Repository App is installed on
+  `raiz-erp`. The owner reads the workflow changes and approves. Then M10's PR #54 is brought up to date with `main`
+  so its CI runs on Avrea.
+- **M10 build** (25 Nov 2026; branch `claude/m10-accountant-settings`, PR #54, an owner session at work): its status
+  and journal on that branch are the current ones.
 - **M9b Go-live, part B** (`docs/runbooks/go-live.md`): part A (PR #14), the `--yes` fix (PR #15), the key rename
   (PR #17) and the B10 script (PR #20) are merged. B3: only `SUPABASE_DB_URL` is set so far. B4: all 24
   migrations on production (runs 44297230424, 44572949856 and, on 23 Nov, 45160607066; the dry run after it says up to

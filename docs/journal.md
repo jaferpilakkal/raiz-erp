@@ -24,7 +24,9 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   owner's acceptance; the M11 plan is written by a later run (§11: the next plan in a fresh one).
 - **Branch**: `claude/m11-plan` from `main` at `9b9ee0e` (#56), by the PC run `pc-20261126T1515Z` in its own worktree.
 - **Commits**: (1) #54's and #56's post-merge records (above), M10 plan task 12 ticked, status with Q1 (M10's
-  acceptance: `db-push`, then the live site).
+  acceptance: `db-push`, then the live site). (2) The PC run `pc-20261126T1614Z`: Q1 answered "Q1 OK" on WhatsApp
+  (26 Nov 15:40 UTC; `db-push` runs 45840675682 and 45840826883 at 14:36–14:37), `docs/plans/M11.md` (13 decisions,
+  tasks 0–13), the data-model line on `saveFees` (decision 3), status with Q2 (approve the plan).
 
 ### Avrea in the docs every session reads: branch `claude/avrea-docs`
 

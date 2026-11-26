@@ -18,6 +18,26 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### Autopilot asks less: branch `claude/autopilot-ask-less`
+
+- **Asked** (27 Nov 2026, the owner, in an app session): approvals only delay the build; the owner does not review
+  PRs. Ask only for business decisions, recommended changes, scenarios that are unclear, and new technical decisions;
+  on WhatsApp when the autopilot runs. What led to it: this session asked the owner to approve #58, a change the owner
+  had asked for.
+- **Plan**: `docs/workflow.md` §2 Ship (the agent adds `approved` when nothing needs the owner), §3 (what needs the
+  owner; everything else is decided, recorded and reported), §11 steps 4–6 (no owner approval of plans; a milestone
+  ends with a WhatsApp note, not an acceptance question); `docs/standards.md` §5 item 9; ADR-033 amended. `db-push`
+  stays the owner's: it is a command against production.
+- **Branch**: `claude/autopilot-ask-less` from `main` at `981218d` (#58); the lease held as `owner-20261126T2002Z`.
+- **Commits**: (1) the rules above, status's Autopilot line, #58's records, this entry.
+- **PR**: [jaferpilakkal/raiz-erp#59](https://github.com/jaferpilakkal/raiz-erp/pull/59). This PR itself waits for
+  the owner's `approved` label: it changes who approves, and the app's auto-mode check refused the agent's own label
+  on it (27 Nov 2026).
+- **Commits**: (2) this PR line. (3) Codex round 1.
+- **Review**: Codex round 1 on `f844ce8` (P2): §2 Plan still had the user approve plans that change the schema, and §5
+  step 1 still asked for a yes on every new design, so ordinary schema work would still stop. Settled in (3): both now
+  defer to §3 (the user only for schema the agreed wireframes and requirements do not call for). Codex passed `5bd643e`.
+
 ### Autopilot replies and UAE time: branch `claude/autopilot-replies`
 
 - **Asked** (26 Nov 2026, the owner, in an app session): times the owner reads in UAE time, not UTC ("this is
@@ -31,7 +51,11 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 - **Branch**: `claude/autopilot-replies` from `main` at `bca6045` (#57). The PC run `pc-20261126T1719Z` held the
   lease (on M11), so this owner session stays off its branch and does not take the lease.
 - **Commits**: (1) §11's reply and time rules, status's Autopilot line, this entry.
-- **PR**: opened from commit (1); its link, CI and review are written at the start of the next branch.
+- **PR**: [jaferpilakkal/raiz-erp#58](https://github.com/jaferpilakkal/raiz-erp/pull/58), "Autopilot: a reply
+  counts while its question is open; times in UAE time".
+- **CI / Review**: CI green on `b56217f`; Codex reviewed `b56217f` with no findings.
+- **Approved**: the owner said so in the app session (26 Nov 2026); the agent added `approved`.
+- **Merged**: `981218d`, 26 Nov 2026 23:59 UAE.
 
 ### M11 plan: branch `claude/m11-plan`
 

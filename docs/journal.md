@@ -30,6 +30,16 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   3,317 · 3,622 · 2,716, Daniel 3,840 · 3,920 · 2,940, Hannah 2,840 · 2,520 · 1,890; the October joiner 0 · 3,316 ·
   2,716. Review: no logic defects; three characters saved as Windows-1252, re-encoded. 516 unit tests. Integration
   tests not run in this run (Docker Desktop would not start on the PC).
+- **PC run `pc-20261126T1914Z`** (Docker still not answering): (4) task 1's code, not ticked: `month_mask` (default
+  1023, 0–1023) and `term` (1–3, one-time only) on `fee_plan_line`, `fee_plan_line_one_per_kind` tuition only, new
+  `fee_plan_line_transport_area`; migration `20261126192015_m11_months_terms` (backfills `term = 1` before the checks;
+  `db:generate` then reports no change); placeholder `term = 1` in `saveFees`; fixtures in `tests/int/approve`,
+  `fees`, `scale`; `tests/int/m11-schema.test.ts` written, never run. (5) Task 4 ticked: `PlanRow` ticks, `diffOf`
+  for frozen plans, `feeInput(…, join)`, `freezeRows`, `loadPlan`'s `admissionDate`/`yearStart`. A code-reviewer
+  pass found one defect, fixed with a test: `repriceInput` kept only the frozen rows' ticks, so a fee type the
+  corrected grade adds would bill an October joiner all months / Term 1; it now takes `join` and re-derives every
+  line (decision 4). 520 unit tests. For task 5: pass the join to screen 6, `approveApplication` and `correct.ts`
+  together (the fingerprints must agree); none passes it yet, so behaviour is unchanged.
 
 ### M11 plan: branch `claude/m11-plan`
 

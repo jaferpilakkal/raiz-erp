@@ -206,8 +206,9 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
   (Q2). First unticked task once approved: 1, on a new branch `claude/m11-months-terms`.
 - **Autopilot** (25 Nov 2026; branch `claude/autopilot`, journal; ADR-033, `docs/workflow.md` §11): scheduled runners
   on the PC and in the cloud, one lease (`pnpm -s lease`; issue #52 is the switch), the agent approves within the
-  plan, questions by WhatsApp. The lease starts as `owner` while the owner's M10 session works; the runners take over
-  when it is released.
+  plan, questions by WhatsApp. 26 Nov (the owner; branch `claude/autopilot-replies`): a reply counts whenever it
+  arrives while its question is open, without its number when only one is open; runs read WhatsApp again before they
+  end; times for the owner are UAE time.
 - **M9b Go-live, part B** (`docs/runbooks/go-live.md`): part A (PR #14), the `--yes` fix (PR #15), the key rename
   (PR #17) and the B10 script (PR #20) are merged. B3: only `SUPABASE_DB_URL` is set so far. B4: all 24
   migrations on production (runs 44297230424, 44572949856 and, on 23 Nov, 45160607066; the dry run after it says up to

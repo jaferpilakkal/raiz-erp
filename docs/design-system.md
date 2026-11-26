@@ -138,7 +138,7 @@ Each of the eight portals after admissions starts from this list, so it looks li
 
 1. Wireframe first (ADR-018): build what is drawn; this file decides how it looks.
 2. Pages sit inside the staff frame (`app/(staff)/layout.tsx`, `StaffNav`); add the portal's links to the sidebar,
-   not a second navigation.
+   not a second navigation, under the portal's heading (`group` on each link, as Fee collection does).
 3. Colours from the tokens above only; `pnpm lint` refuses the rest. A status is a `<StatusBadge>`, a fact a
    `chip(tone)`, a note in its tint (Notes).
 4. Build from the house parts: `Card` and `cardTable`, `LockSection` and `Val` for saved records (no "edit" anywhere),

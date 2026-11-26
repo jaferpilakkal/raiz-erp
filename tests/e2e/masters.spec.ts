@@ -90,3 +90,37 @@ test("super admin sets a logo and letterhead behind the switch; an SVG is refuse
   await expect(inst.getByRole("img", { name: "Raiz Global letterhead" })).toBeVisible();
   await expect(inst.getByRole("img", { name: "Raiz Global logo" })).toBeVisible();
 });
+
+test("the Receipts box: RLC's TRN and IBAN behind the switch, each institution's Next, a format in use refused", async ({
+  page,
+}) => {
+  page.on("dialog", (d) => d.accept());
+  await signIn(page, "admin@raiz.test");
+  await page.goto(`/masters?id=${RZG}`);
+  await expect(section(page, /^Raiz Global · Receipts$/)).toContainText(/Next: RZG-T[1-3]-2027-0001/);
+
+  await page.goto(`/masters?id=${RLC}`);
+  const box = section(page, /^Raiz Learning Centre · Receipts$/);
+  await expect(box).toContainText(/Next: RLC-T[1-3]-2027-0001/);
+  await box.getByRole("switch").click();
+  const format = box.getByLabel(/^Receipt number format/);
+  await format.fill("RZG-T{T}-{YYYY}-{NNN}");
+  await box.getByRole("button", { name: "Save" }).click();
+  await expect(box.getByRole("alert")).toContainText("Raiz Global already numbers with RZG-T{T}-{YYYY}-{NNNN}");
+  await expect(box.getByRole("switch")).toHaveAttribute("aria-checked", "true");
+
+  await format.fill("RLC-T{T}-{YYYY}-{NNNN}");
+  await box.getByLabel("TRN (15 digits)").fill("100 2345 6789 0003"); // fictional, as F7's example
+  await box.getByLabel("IBAN").fill("AE07 0331 2345 6789 0123 456"); // the standard example IBAN
+  await box.getByRole("button", { name: "Save" }).click();
+  await expect(box.getByRole("switch")).toHaveAttribute("aria-checked", "false");
+  await expect(box).toContainText("100234567890003");
+  await expect(box).toContainText("AE07 0331 2345 6789 0123 456");
+  await expect(box).toContainText(/Next: RLC-T[1-3]-2027-0001/);
+});
+
+test("Staff access offers the Accountant role", async ({ page }) => {
+  await signIn(page, "admin@raiz.test");
+  await page.goto("/masters/staff");
+  await expect(page.getByLabel("Role", { exact: true }).locator("option", { hasText: "Accountant" })).toHaveCount(1);
+});

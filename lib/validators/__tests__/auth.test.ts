@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { confirmLinkInput, setPasswordInput } from "../auth";
+import { ROLES } from "@/lib/authz";
+import { confirmLinkInput, inviteInput, setPasswordInput } from "../auth";
 
 describe("setPasswordInput", () => {
   const ok = "a-long-enough-pass";
@@ -27,4 +28,12 @@ describe("confirmLinkInput", () => {
     ["another link type", { token_hash: "abc", type: "signup" }],
     ["an email change", { token_hash: "abc", type: "email_change" }],
   ])("refuses %s", (_, link) => expect(confirmLinkInput.safeParse(link).success).toBe(false));
+});
+
+describe("inviteInput", () => {
+  it("takes every role of ROLES, the accountant included, and no other", () => {
+    const invite = (role: string) => inviteInput.safeParse({ email: "sam@raiz.test", fullName: "Sam Example", role });
+    for (const role of ROLES) expect(invite(role).success).toBe(true);
+    expect(invite("teacher").success).toBe(false);
+  });
 });

@@ -29,6 +29,9 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 - **PR**: [jaferpilakkal/raiz-erp#56](https://github.com/jaferpilakkal/raiz-erp/pull/56), opened 26 Nov 2026 on
   `36f6c24`. **Merged `main`** (26 Nov): #53 (the Autopilot, ADR-033) landed meanwhile; conflicts only in status and
   this file, both sides kept. The owner session holds the Autopilot lease (`owner-20261126T1404Z`) while it works.
+  Codex on `095c8fe`: no findings. **Approved**: the owner, 26 Nov 2026 ("Approve both", with #54); the label was
+  added after #54 merged, so M10 went first. **Merged `main`** again (#54, `482af61`): a status conflict, resolved
+  (CI on Avrea under Done here; M10's line now says merged, `db-push` next).
 
 ### CI on Avrea's runners: branch `claude/ci-avrea`
 
@@ -105,6 +108,57 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   number daily, so no template or wallet credit is used (§11 and ADR-033 say so now); Wuubiz's AI auto-reply off for
   the owner's chat only, and one test message sent (the owner's yes).
 
+### M10 Accountant role and receipt settings: branch `claude/m10-accountant-settings`
+
+- **Asked** (24 Nov 2026, the owner): build M10 from `docs/plans/M10.md` (approved as #51), task by task from task 1,
+  its "Decided here" list settled; tests first for authz, the number formats, `termOf` and the counter; schema only
+  through the plan's five migrations; no remote database; one PR, the owner approves.
+- **Branch**: `claude/m10-accountant-settings` from `main` at `04539c0` (#51), cut with `pnpm branch` in a fresh
+  worktree.
+- **Commits**: (1) #51's post-merge records and status (`aebeb88`). (2) Tasks 1–7 in one commit (their files
+  overlap: the validators, the migrations journal, the masters tests): `ROLES` and the accountant with the seven fee
+  actions; the year moved to April–March; `receiptNoFormat`, `creditNoteFormat`, `sameFormat`, `renderNumber` and
+  `termOf`; `receiptSettingsInput` and `saveReceiptSettings` with the clash check; `number_counter`, `takeNumber`,
+  `nextNumber` and the wipe; the write-boundary guard; screen 10's Receipts box; task 8's pages. Tests seen failing
+  first: authz and the validators (`ROLES` missing), the formats and `termOf` (no code), the counter (no module), the
+  Emirates-ID year check on the database before migration 5 (an ID valid to 15 Apr 2028 still warned). Verified:
+  `pnpm db:reset` applies the five migrations, `pnpm db:generate` reports no change, integration 24 files / 263 tests
+  green, the guard refuses its four planted sources.
+  (3) Tasks 8–10: the Fee collection sidebar group (`group` on a `StaffNav` link), `/fee-collection` behind
+  `fee.read`, `/dashboard` sending the accountant there, `/submissions` and `/submissions/new` behind
+  `application.review`; e2e `accountant.spec.ts` (invite on Staff access, set the password, land on Fee collection ›
+  Students with nothing else in the sidebar, 404 on eight admission pages and the letter, 403 on both exports, at
+  1440 and 375 px; the officer's and coordinator's sidebars) and the Receipts box and Staff access tests in
+  `masters.spec.ts`. Reviews: `/code-review high` four nits, two fixed (two sidebar links named "Students": the
+  group's link is now "Fee collection: Students" to a screen reader; the guard missed `schema.table` targets), one
+  noted in the code (a refused new institution leaves its uploaded images unused), one left to plan decision 4
+  (overlaps only M12's UNIQUE on issued numbers sees); `/security-review` nothing. Records: data model §10, ADR-027 and
+  ADR-028 amended, the CLAUDE.md map, the design system's sidebar-group line.
+- **Local e2e**: the full suite timed out on this PC (24 min; 17 of 48 failed on 5 s and 30 s waits, old specs as
+  much as new; the PC at 100% CPU with 0.8 GB free). The owner chose CI for the full suite; locally the new and changed
+  specs ran with longer waits (a scratchpad config, not committed): `accountant.spec.ts` and `masters.spec.ts`, 9 of
+  9 green. Screen 10's Receipts box and Fee collection checked in the browser at 375 px: no sideways scroll.
+- **Task 11**: `pnpm db:reset` from clean applies the five migrations; `pnpm db:generate` reports no change;
+  integration 21 of 24 files green, three timed out under load (a 10 s setup hook in `documents`, 30 s tests in
+  `divisions` and `students`, no assertion failed) and passed on a re-run (49 tests); unit 479. (4) Task 11's
+  records: the roadmap M10 note, status, this entry.
+- **PR**: [jaferpilakkal/raiz-erp#54](https://github.com/jaferpilakkal/raiz-erp/pull/54), opened 25 Nov 2026 on
+  `3d80635`; Auto-fix on. **Review** (Codex) on `3d80635`: no findings. **CI**: never started, GitHub refused every
+  job (the month's 2,000 minutes used up; see "CI on Avrea's runners" above). After #55 moved CI to Avrea, `main` at
+  `28142a0` was merged in (26 Nov) so CI runs there; conflicts only in status and this file.
+  Codex round 2 on `2e4077a`: no findings. **CI on Avrea** on `2e4077a`: `check` green (1 min 46 s, the whole unit
+  and integration suites); `e2e` 42 passed, 2 failed, 4 skipped after them: (1) the accountant spec's invite showed
+  no confirmation, because CI's Supabase ran without its mail server (`-x … mailpit`) and the invite email failed
+  (locally the mail server runs); fixed: the `e2e` job keeps mailpit (a `.github/` change for the owner to read);
+  (2) `students.spec.ts` clicked the link named "Students", which now also matches "Fee collection: Students";
+  fixed with `exact: true`, the one change to an existing spec (plan task 8 expected none; officers have both
+  links by design, F8).
+  Pushed as `1c46070`. Then `main` merged in again (#53, the Autopilot, ADR-033; a conflict in status only). This
+  owner session took the Autopilot lease (`owner-20261126T1404Z`) so the runners stay off M10 while it works.
+  Codex round 3 on `7454eee`: **P1** the owner had not yet read the `.github/workflows/ci.yml` change (AGENTS.md's
+  gate-change rule). The owner read it and accepted it in chat (26 Nov 2026, "Read, accept it"), which also put the
+  fourth review round to them (§10).
+
 ### M10 plan (Accountant role and receipt settings): branch `claude/m10-plan`
 
 - **Asked** (24 Nov 2026, the session that ran #50, for the owner): write `docs/plans/M10.md` in a fresh session, build
@@ -120,7 +174,15 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 - **Recorded from #50** (after its last push): Codex round 2 on `a96a3e6` clean ("Didn't find any major issues",
   16:11 UTC); merged on 24 Nov 2026 at 16:11 UTC as `54615a3`; CI on `main` green at `54615a3` (run 45434171714) and
   the production smoke test green (run 45434302210).
-- **PR**: opened after this commit; its number and what follows are recorded at the start of M10's build branch.
+- **PR**: [jaferpilakkal/raiz-erp#51](https://github.com/jaferpilakkal/raiz-erp/pull/51), opened 24 Nov 2026 on
+  `c7c0166`.
+- **Review** (Codex) on `c7c0166`: no findings.
+- **CI**: `check` failed first on an infrastructure error (port 44322 already in use on the runner), then passed on a
+  re-run; `e2e` green.
+- **Approved**: the owner, 24 Nov 2026 ("Approve #51"). **Merged** by Auto-merge on 24 Nov 2026 at 18:36 UTC as
+  `04539c0`.
+- **After merge**: CI on `main` green at `04539c0` (run 45461371958) and the production smoke test green (run
+  45461492756). Recorded at the start of M10's build branch.
 
 ### Phase 2 alignment: branch `claude/phase2-alignment`
 

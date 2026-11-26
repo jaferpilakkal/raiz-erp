@@ -46,8 +46,22 @@ export const institution = pgTable(
     admissionNoStart: integer("admission_no_start").notNull().default(1),
     isMain: boolean("is_main").notNull().default(false),
     isActive: boolean("is_active").notNull().default(true),
+    // M10, screen 10's Receipts box (F7, ADR-027): printed on every receipt; the formats feed the number counter
+    trn: text("trn"),
+    bankName: text("bank_name"),
+    bankAccountName: text("bank_account_name"),
+    bankAccountNo: text("bank_account_no"),
+    iban: text("iban"),
+    receiptNoFormat: text("receipt_no_format").notNull(),
+    creditNoteFormat: text("credit_note_format").notNull(),
+    receiptNoStart: integer("receipt_no_start").notNull().default(1),
+    creditNoteStart: integer("credit_note_start").notNull().default(1),
   },
-  (t) => [check("institution_admission_no_start_positive", sql`${t.admissionNoStart} >= 1`)],
+  (t) => [
+    check("institution_admission_no_start_positive", sql`${t.admissionNoStart} >= 1`),
+    check("institution_receipt_no_start_range", sql`${t.receiptNoStart} between 1 and 999999`),
+    check("institution_credit_note_start_range", sql`${t.creditNoteStart} between 1 and 999999`),
+  ],
 );
 
 // ---- M2: programs, grades, fee structure, zones, staff members, divisions (docs/data-model.md §3) ----

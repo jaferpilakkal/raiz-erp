@@ -3,7 +3,7 @@ import { computeChecks, type CheckInput } from "@/lib/applications/checks";
 
 const clean: CheckInput = {
   emiratesIdValidTo: "2029-08-20",
-  yearEnd: "2028-06-30",
+  yearEnd: "2028-03-31", // the year runs 1 April – 31 March (M10)
   duplicate: false,
   photoPath: "applications/x/photo.jpg",
   siblingClaimed: false,
@@ -24,8 +24,8 @@ describe("checks panel (requirements §4.4): computed on read, they warn and nev
     ]);
   });
   it("Emirates ID must be valid past the end of the academic year, not just today", () => {
-    expect(warnings({ ...clean, emiratesIdValidTo: "2028-06-30" })).toEqual(["emirates_id"]);
-    expect(warnings({ ...clean, emiratesIdValidTo: "2028-07-01" })).toEqual([]);
+    expect(warnings({ ...clean, emiratesIdValidTo: "2028-03-31" })).toEqual(["emirates_id"]);
+    expect(warnings({ ...clean, emiratesIdValidTo: "2028-04-01" })).toEqual([]);
     const missing = computeChecks({ ...clean, emiratesIdValidTo: null })[0];
     expect([missing.ok, missing.value]).toEqual([false, "Not given"]);
     expect(computeChecks({ ...clean, emiratesIdValidTo: "2027-12-01" })[0].value).toBe("Expires 1 Dec 2027");

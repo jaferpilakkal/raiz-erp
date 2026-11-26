@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
-import { and, eq, inArray, max, ne } from "drizzle-orm";
+import { and, asc, eq, inArray, max, ne } from "drizzle-orm";
+import { sameFormat } from "@/lib/applications/admission-no";
 import { supabaseAdmin } from "@/lib/auth/supabase";
 import { db, type Tx } from "@/lib/db/client";
 import {
@@ -27,6 +28,7 @@ import {
   institutionInput,
   newFeeTypeInput,
   programsInput,
+  receiptSettingsInput,
   staffAccessInput,
   staffMembersInput,
   transportInput,
@@ -37,6 +39,7 @@ import {
   type InstitutionInput,
   type NewFeeTypeInput,
   type ProgramsInput,
+  type ReceiptSettingsInput,
   type StaffAccessInput,
   type StaffMembersInput,
   type TransportInput,
@@ -235,9 +238,57 @@ export async function saveInstitution(
       const [before] = await tx.select().from(institution).where(eq(institution.id, id));
       await tx.update(institution).set(next).where(eq(institution.id, id));
       if (before && changed(before, next)) await refreshDocumentsIn(tx, inScope.institution(id));
-    } else await tx.insert(institution).values({ id: institutionId, ...next });
+    } else {
+      // a new institution numbers its receipts and credit notes like the first two (plan M10, decision 7)
+      const formats = {
+        receiptNoFormat: `${fields.shortCode}-T{T}-{YYYY}-{NNNN}`,
+        creditNoteFormat: `${fields.shortCode}-CN-{YYYY}-{NNNN}`,
+      };
+      // shortcut: a refusal here leaves this save's uploaded logo or letterhead unused in storage; rare (a default
+      // format clashes only if another institution chose it), so not worth a pre-check before the upload
+      const clash = await formatClash(tx, institutionId, formats);
+      if (clash) return clash;
+      await tx.insert(institution).values({ id: institutionId, ...next, ...formats });
+    }
     await setLinks(tx, "institutionId", institutionId, programs);
     return ok;
+  });
+}
+
+/**
+ * Whether an institution's receipt and credit-note formats clash with each other or with any other institution's
+ * (plan M10, decision 4): compared with the counter width ignored, so two institutions never print the same number.
+ * Every institution row is locked first, in one order, and read again after: two saves at once cannot both pass.
+ */
+async function formatClash(
+  tx: Tx,
+  institutionId: string,
+  mine: { receiptNoFormat: string; creditNoteFormat: string },
+): Promise<MasterResult | null> {
+  await tx.select({ id: institution.id }).from(institution).orderBy(asc(institution.id)).for("update");
+  if (sameFormat(mine.receiptNoFormat, mine.creditNoteFormat))
+    return fail("same_format", "Receipts and credit notes need different formats.");
+  const others = await tx.select().from(institution).where(ne(institution.id, institutionId));
+  for (const o of others)
+    for (const theirs of [o.receiptNoFormat, o.creditNoteFormat])
+      for (const f of [mine.receiptNoFormat, mine.creditNoteFormat])
+        if (sameFormat(f, theirs))
+          return fail("format_taken", `${o.name} already numbers with ${theirs}. Use another format.`);
+  return null;
+}
+
+/** Screen 10's Receipts box (F7): TRN, bank details and the money number formats. The next number follows them. */
+export async function saveReceiptSettings(actorId: string, input: ReceiptSettingsInput): Promise<MasterResult> {
+  const { institutionId, ...fields } = receiptSettingsInput.parse(input);
+  return withActor(actorId, "unlock", async (tx) => {
+    const clash = await formatClash(tx, institutionId, fields);
+    if (clash) return clash;
+    const saved = await tx
+      .update(institution)
+      .set(fields)
+      .where(eq(institution.id, institutionId))
+      .returning({ id: institution.id });
+    return saved.length ? ok : fail("not_found", "That institution no longer exists. Reload the page.");
   });
 }
 

@@ -1,5 +1,5 @@
 import { LogOut } from "lucide-react";
-import { StaffNav } from "@/components/StaffNav";
+import { StaffNav, type NavLink } from "@/components/StaffNav";
 import { logoutAction } from "@/lib/actions/auth";
 import { requireUser } from "@/lib/auth";
 import { can, ROLE_LABEL } from "@/lib/authz";
@@ -8,7 +8,7 @@ export default async function StaffLayout({ children }: { children: React.ReactN
   const user = await requireUser();
   const may = can[user.role];
   const links = [
-    { href: "/dashboard", label: "Dashboard" },
+    (may.has("application.review") || may.has("enrolment.allocate")) && { href: "/dashboard", label: "Dashboard" },
     may.has("application.review") && { href: "/submissions", label: "Submissions" },
     // the coordinator's "Submissions" (owner, 23 Nov 2026); the officers' Submissions keep that name for the admin
     may.has("enrolment.allocate") && {
@@ -19,7 +19,9 @@ export default async function StaffLayout({ children }: { children: React.ReactN
     may.has("student.unlock.details") && { href: "/students", label: "Students" },
     may.has("masters.manage") && { href: "/masters", label: "Masters" },
     may.has("masters.manage") && { href: "/masters/fees", label: "Fees" },
-  ].filter((l): l is { href: string; label: string } => Boolean(l));
+    // Phase 2 (F8): Payments log joins the group with its page (M12)
+    may.has("fee.read") && { href: "/fee-collection", label: "Students", group: "Fee collection" },
+  ].filter((l): l is NavLink => Boolean(l));
 
   return (
     <div className="min-h-screen lg:grid lg:grid-cols-[15.5rem_minmax(0,1fr)]">

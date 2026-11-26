@@ -1,7 +1,8 @@
 import { boolean, pgEnum, pgSchema, pgTable, primaryKey, text, uuid } from "drizzle-orm/pg-core";
 import { institution } from "./masters";
 
-export const userRole = pgEnum("user_role", ["super_admin", "admission_officer", "academic_coordinator"]);
+// the same list as ROLES in lib/authz (a unit test keeps them equal)
+export const userRole = pgEnum("user_role", ["super_admin", "admission_officer", "academic_coordinator", "accountant"]);
 
 const auth = pgSchema("auth");
 const authUsers = auth.table("users", { id: uuid("id").primaryKey() });

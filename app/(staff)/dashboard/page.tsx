@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { FlagTags } from "@/components/FlagTags";
 import { LinkPending } from "@/components/LinkPending";
 import type { Tone } from "@/components/StatusBadge";
@@ -63,6 +64,9 @@ export default async function DashboardPage({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const user = await requireUser();
+  // a role with no admission work (the accountant) starts in fee collection; login and / come through here
+  if (!can[user.role].has("application.review") && !can[user.role].has("enrolment.allocate"))
+    redirect("/fee-collection");
   const institutions = await visibleInstitutions(user);
   const multi = institutions.length > 1;
   // the drawn institution filter is only for someone with more than one institution; an unknown id means all of them

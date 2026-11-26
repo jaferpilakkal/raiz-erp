@@ -1,3 +1,4 @@
+import { notFound } from "next/navigation";
 import Link from "next/link";
 import { ActionForm } from "@/components/ActionForm";
 import { FlagTags } from "@/components/FlagTags";
@@ -35,6 +36,7 @@ export default async function SubmissionsPage({
 }) {
   const sp = await searchParams;
   const user = await requireUser();
+  if (!can[user.role].has("application.review")) notFound();
   const f = parseFilters(sp);
   const [institutions, rows, counts] = await Promise.all([
     visibleInstitutions(user),

@@ -1,6 +1,6 @@
 # Status
 
-_Last updated: 26 Nov 2026 (#54 M10 merged as `482af61`, `db-push` next; #55 CI on Avrea and #53 the autopilot merged). Keep this file short; it is read at the start of every session._
+_Last updated: 26 Nov 2026 (the Autopilot's PC run recorded #54 M10 and #56 as merged, CI on `main` and the smoke test green; Q1 asks the owner for M10's `db-push` and a try on the live site). Keep this file short; it is read at the start of every session._
 
 ## Phase
 **Release 1 = Phase 1 Admission (built) + Phase 2 Fee collection (designed; M10 planned, M10–M16 next), one go-live.** M0–M8,
@@ -199,9 +199,10 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
 
 ## In progress
 - **M10 build** (24–26 Nov 2026; PR [#54](https://github.com/jaferpilakkal/raiz-erp/pull/54), journal): merged on
-  26 Nov 2026 as `482af61` after CI on Avrea (48 e2e, 484 unit, 263 integration) and Codex round 4 clean. Next: task
-  13, `db-push` of the five migrations with the owner's OK (production fails on pages that read an institution until
-  then), the smoke test, and the owner trying M10 on the live site.
+  26 Nov 2026 as `482af61`; CI on `main` and the production smoke test green after it (and after #56, `9b9ee0e`).
+  Left: task 13, the owner's `db-push` of the five migrations (production fails on pages that read an institution
+  until then) and the owner trying M10 on the live site (Q1). Branch `claude/m11-plan` holds these records; the M11
+  plan is written there by a later run.
 - **Autopilot** (25 Nov 2026; branch `claude/autopilot`, journal; ADR-033, `docs/workflow.md` §11): scheduled runners
   on the PC and in the cloud, one lease (`pnpm -s lease`; issue #52 is the switch), the agent approves within the
   plan, questions by WhatsApp. The lease starts as `owner` while the owner's M10 session works; the runners take over
@@ -243,6 +244,10 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
    claude.ai/code settings.
 4. **Autopilot's WhatsApp** (owner, 25 Nov 2026): the number is in both runners' prompts (not the repo); the owner
    writes to the business number daily so WhatsApp's 24-hour window stays open (no template, no wallet credit).
+5. **Q1, M10 acceptance** (the Autopilot, 26 Nov 2026; sent on WhatsApp): M10 is merged. Push its five migrations
+   with `db-push` (dry run, then apply), then try it on the live site (give a test account the Accountant role, set
+   the receipt settings, see both Next numbers). Reply "Q1 OK", or "Q1" and the problem. Until it is answered OK, M11
+   is not approved to merge (standards §5 item 9).
 Decided on 23 Nov 2026 (the owner, `docs/requirements.md` §5): a division can be renamed and an enrolled student moved
 to another division of the same grade (built in #43); staff sign in by email only; grade, type or date corrected after
 approval with a re-price ("Option A", built in #44); the second list (sibling by hand and at any age, allocation from

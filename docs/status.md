@@ -188,16 +188,16 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
   now"), roadmap M10–M16, definition of done items 8–9, CLAUDE.md's rules; docs only. Merged as
   [#50](https://github.com/jaferpilakkal/raiz-erp/pull/50) (`54615a3`); CI and the smoke test on `main` green.
 
+- **CI on Avrea** (26 Nov 2026, ADR-032): GitHub's 2,000 free Actions minutes ran out on 25 Nov. CI's `check` and
+  `e2e` and the smoke test run on Avrea's runners (`check` about 1 min 40 s, `e2e` about 2 min, against about 4 and 5
+  on GitHub's); Auto-merge, `main-guard`, `db-push` and the backup stay on GitHub's (a write token or production
+  secrets), with a small GitHub budget until the monthly reset. Merged as
+  [#55](https://github.com/jaferpilakkal/raiz-erp/pull/55) (`28142a0`); the docs as this branch's PR.
+
 ## In progress
-- **CI on Avrea** (26 Nov 2026; branch `claude/ci-avrea`, journal, ADR-032): GitHub's 2,000 free minutes ran out on
-  25 Nov, so no workflow could run. CI's `check` and `e2e` and the smoke test move to Avrea's runners;
-  Auto-merge, `main-guard`, `db-push` and the backup stay on GitHub's (a write token or production secrets); a US$1
-  GitHub budget (the owner, 26 Nov) covers them until the monthly reset. Avrea's Repository App is installed on
-  `raiz-erp`. The owner reads the workflow changes and approves. Then M10's PR #54 is brought up to date with `main`
-  so its CI runs on Avrea.
-- **M10 plan** (24 Nov 2026; branch `claude/m10-plan`, journal): `docs/plans/M10.md`, the Accountant role and receipt
-  settings in tasks 0–13 with five migrations. Waits for the owner's approval (it changes the schema). Nothing
-  built yet.
+- **M10 build** (branch `claude/m10-accountant-settings`, PR [#54](https://github.com/jaferpilakkal/raiz-erp/pull/54)):
+  tasks 1–11 done; its CI never ran (GitHub's minutes). Next: bring it up to date with `main` so CI runs on Avrea,
+  then the owner's approval and, right after the merge, `db-push` of its five migrations with the owner's OK.
 - **M9b Go-live, part B** (`docs/runbooks/go-live.md`): part A (PR #14), the `--yes` fix (PR #15), the key rename
   (PR #17) and the B10 script (PR #20) are merged. B3: only `SUPABASE_DB_URL` is set so far. B4: all 24
   migrations on production (runs 44297230424, 44572949856 and, on 23 Nov, 45160607066; the dry run after it says up to

@@ -55,7 +55,7 @@ jobs:
       - run: pnpm exec playwright install --with-deps chromium
       - name: Start local Supabase and export its keys
         run: |
-          pnpm exec supabase start -x studio,imgproxy,edge-runtime,logflare,vector,mailpit
+          pnpm exec supabase start -x studio,imgproxy,edge-runtime,logflare,vector # mailpit stays: the staff invite sends a mail
           pnpm exec supabase status -o env | sed 's/^/export /' > /tmp/sb.env
           . /tmp/sb.env
           {

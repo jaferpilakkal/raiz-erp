@@ -169,6 +169,41 @@
       "when": 1795422914058,
       "tag": "20261123083514_audit_actor_no_fk",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1795550501519,
+      "tag": "20261124200141_m10_accountant_role",
+      "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1795551107883,
+      "tag": "20261124201147_m10_academic_year_april",
+      "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1795551768414,
+      "tag": "20261124202248_m10_institution_receipts",
+      "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "7",
+      "when": 1795552262809,
+      "tag": "20261124203102_m10_number_counter",
+      "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "7",
+      "when": 1795552297323,
+      "tag": "20261124203137_m10_number_counter_audit_rls",
+      "breakpoints": true
     }
   ]
 }

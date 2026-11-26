@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { feeTableInput, formToObject, institutionInput, staffAccessInput } from "../masters";
+import { ROLES } from "@/lib/authz";
+import { feeTableInput, formToObject, institutionInput, receiptSettingsInput, staffAccessInput } from "../masters";
 
 const A = "11111111-1111-4111-8111-111111111111";
 const B = "22222222-2222-4222-8222-222222222222";
@@ -81,6 +82,10 @@ describe("checkbox groups and codes", () => {
     );
     expect(data.institutions).toEqual([A, B]);
   });
+  it("every role of ROLES can be given, the accountant included, and no other", () => {
+    for (const role of ROLES) expect(staffAccessInput.safeParse({ userId: A, role }).success).toBe(true);
+    expect(staffAccessInput.safeParse({ userId: A, role: "teacher" }).success).toBe(false);
+  });
   const numbers = { admissionNoFormat: "RZ-{YYYY}-{NNN}", admissionNoStart: "1" };
   it("short code is upper-cased and letters only", () => {
     expect(institutionInput.parse({ name: "X", shortCode: " rzg ", ...numbers }).shortCode).toBe("RZG");
@@ -107,5 +112,47 @@ describe("checkbox groups and codes", () => {
       ["RG-{YYYY}-{NNN}", ""],
     ])
       expect(institutionInput.safeParse(fields(format, start)).success, `${format} / ${start}`).toBe(false);
+  });
+});
+
+// Fictional values only: AE07 0331 2345 6789 0123 456 is the standard example IBAN for the UAE.
+describe("receipt settings (F7, plan M10 decision 5)", () => {
+  const base = {
+    institutionId: A,
+    receiptNoFormat: "RLC-T{T}-{YYYY}-{NNNN}",
+    receiptNoStart: "1",
+    creditNoteFormat: "RLC-CN-{YYYY}-{NNNN}",
+    creditNoteStart: "1",
+  };
+  const parse = (over: Record<string, string>) => receiptSettingsInput.safeParse({ ...base, ...over });
+  it("bank fields and the TRN are optional; blank is stored as nothing", () => {
+    expect(receiptSettingsInput.parse({ ...base, trn: "", iban: "", bankName: "" })).toMatchObject({
+      trn: null,
+      iban: null,
+      bankName: null,
+      bankAccountName: null,
+      bankAccountNo: null,
+      receiptNoStart: 1,
+    });
+  });
+  it("TRN: 15 digits, typed with spaces, stored without", () => {
+    expect(parse({ trn: "100 2345 6789 0003" }).data?.trn).toBe("100234567890003");
+    expect(parse({ trn: "10023456789000" }).success).toBe(false); // 14
+    expect(parse({ trn: "1002345678900031" }).success).toBe(false); // 16
+    expect(parse({ trn: "10023456789000A" }).success).toBe(false);
+  });
+  it("IBAN: AE and 21 digits with valid check digits, typed with spaces, stored compact", () => {
+    expect(parse({ iban: "ae07 0331 2345 6789 0123 456" }).data?.iban).toBe("AE070331234567890123456");
+    expect(parse({ iban: "AE08 0331 2345 6789 0123 456" }).success).toBe(false); // wrong check digit
+    expect(parse({ iban: "GB82 WEST 1234 5698 7654 32" }).success).toBe(false); // another country
+    expect(parse({ iban: "AE07 0331 2345 6789 0123 45" }).success).toBe(false); // 20 digits
+    expect(parse({ iban: "AE07 0331 2345 6789 0123 4567" }).success).toBe(false); // 22 digits
+  });
+  it("formats follow the number-format rules; first numbers run 1 to 999999", () => {
+    expect(parse({ receiptNoFormat: "RLC-{NNNN}" }).success).toBe(false); // no year
+    expect(parse({ creditNoteFormat: "RLC-CN{T}-{YYYY}-{NNNN}" }).success).toBe(false);
+    expect(parse({ receiptNoStart: "0" }).success).toBe(false);
+    expect(parse({ creditNoteStart: "1000000" }).success).toBe(false);
+    expect(parse({ receiptNoStart: "250" }).data?.receiptNoStart).toBe(250);
   });
 });

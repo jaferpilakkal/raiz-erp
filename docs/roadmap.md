@@ -466,3 +466,16 @@ term totals match the client's sheet for every student; the smoke test covers fe
   Runbooks: go-live (B1–B12), UAT (26 steps), restore. Totals: 311 unit, 199 integration, 33 e2e. Reviews: code review
   eight of nine fixed, security review nothing at confidence 8 or more. For part B: every step on the client's
   accounts is asked first; B2 waits on the client's Google Workspace.
+- **M10** (24–25 Nov 2026, branch `claude/m10-accountant-settings`, on the PC; plan `docs/plans/M10.md`): done means
+  met. An accountant made on Staff access for Raiz Learning Centre lands on Fee collection › Students with nothing else
+  in the sidebar and gets 404 on the admission pages of both institutions and on documents, 403 on both exports (e2e
+  at 1440 and 375 px). Both institutions show their next receipt number on screen 10; a format another institution
+  uses, or the institution's own other format, is refused (also with two saves at once). 2027–2028 runs 1 April –
+  31 March and the Emirates-ID check follows it (failing before the migration). Five migrations; `ROLES`, seven fee
+  actions; `receiptNoFormat` / `creditNoteFormat` / `sameFormat` / `renderNumber`; `termOf` under the fee engine's
+  100% coverage; `number_counter` with `takeNumber` (eight takers at once: consecutive, none lost) and `nextNumber`;
+  the write-boundary guard; the wipe resets the counters. Totals: 479 unit, 263 integration, 48 e2e. On this PC the
+  full e2e and parts of the integration run timed out under load (CPU at 100%): the three integration files passed
+  on a re-run, the new and changed e2e specs passed with longer local waits, the full e2e suite is CI's (the owner's
+  choice). Reviews: code review four nits, two fixed; security review nothing. Deviation: `/submissions` and
+  `/submissions/new` now need `application.review` (they listed forms to any signed-in user).

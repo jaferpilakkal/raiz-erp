@@ -18,7 +18,12 @@ describe("audit trigger", () => {
     const [row] = await withActor(ACTOR, "test", (tx) =>
       tx
         .insert(institution)
-        .values({ name: "Test School", shortCode: `T${Date.now() % 100000}` })
+        .values({
+          name: "Test School",
+          shortCode: `T${Date.now() % 100000}`,
+          receiptNoFormat: "TEST-{YYYY}-{N}",
+          creditNoteFormat: "TEST-CN-{YYYY}-{N}",
+        })
         .returning({ id: institution.id }),
     );
     created.push(row.id);
@@ -30,7 +35,12 @@ describe("audit trigger", () => {
     const [row] = await withActor(ACTOR, "test", (tx) =>
       tx
         .insert(institution)
-        .values({ name: "Test School 2", shortCode: `U${Date.now() % 100000}` })
+        .values({
+          name: "Test School 2",
+          shortCode: `U${Date.now() % 100000}`,
+          receiptNoFormat: "TEST-{YYYY}-{N}",
+          creditNoteFormat: "TEST-CN-{YYYY}-{N}",
+        })
         .returning({ id: institution.id }),
     );
     created.push(row.id);
@@ -46,7 +56,12 @@ describe("audit trigger", () => {
   it("a write without an actor is recorded with a null actor, never silently unlogged", async () => {
     const [row] = await db()
       .insert(institution)
-      .values({ name: "No Actor", shortCode: `N${Date.now() % 100000}` })
+      .values({
+        name: "No Actor",
+        shortCode: `N${Date.now() % 100000}`,
+        receiptNoFormat: "TEST-{YYYY}-{N}",
+        creditNoteFormat: "TEST-CN-{YYYY}-{N}",
+      })
       .returning({ id: institution.id });
     created.push(row.id);
     const [log] = await db().select().from(changeLog).where(eq(changeLog.rowId, row.id));

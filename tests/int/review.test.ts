@@ -214,7 +214,7 @@ describe("every other check warns but allows Continue", () => {
       studentName: name,
       dob: "2016-06-06",
       emiratesId: "784-2016-1234567-1",
-      emiratesIdValidTo: "2027-12-31", // valid today, expires before the AY ends (30 Jun 2028)
+      emiratesIdValidTo: "2027-12-31", // valid today, expires before the AY ends (31 Mar 2028)
       siblingClaimed: "yes",
       siblingClaimText: "Elder brother, GRADE-9, Raiz LC",
     };
@@ -229,6 +229,14 @@ describe("every other check warns but allows Continue", () => {
         .filter((c) => !c.ok)
         .map((c) => c.key),
     ).toEqual(["emirates_id", "duplicate", "photo", "sibling"]);
+  });
+  it("the Emirates ID check follows the year's end, 31 March 2028 since M10 (it was 30 June)", async () => {
+    const idCheck = async (validTo: string) => {
+      const k = await submit({ emiratesId: "784-2019-7654321-2", emiratesIdValidTo: validTo });
+      return computeChecks((await getReview(k))!).find((c) => c.key === "emirates_id")!.ok;
+    };
+    expect(await idCheck("2028-04-15")).toBe(true);
+    expect(await idCheck("2028-03-31")).toBe(false);
   });
 });
 

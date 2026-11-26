@@ -397,6 +397,13 @@ institution (+ TRN, bank, receipt and credit-note formats) ──< number_counte
   `credit_note_start` (ADR-019's rules plus a `{T}` token and a required year token; a format is refused if another institution already uses
   it, because receipt and credit-note numbers are unique across institutions). The migration sets
   `<SHORT_CODE>-T{T}-{YYYY}-{NNNN}` and `<SHORT_CODE>-CN-{YYYY}-{NNNN}`, first number 1.
+  Built in M10: `user_role` gained `accountant` in a migration of its own (`m10_accountant_role`); the institution
+  columns came with `m10_institution_receipts` (formats added nullable, set from `short_code`, then NOT NULL; first
+  numbers CHECK 1–999999). TRN 15 digits and IBAN `AE` + 21 digits with ISO 13616 check digits, both stored without
+  spaces (`receiptSettingsInput`). `{T}` only in the receipt format; a credit note's format refuses it. Clashes are
+  checked in `saveReceiptSettings` (and for a new institution's defaults in `saveInstitution`) with every institution
+  row locked first: the two formats of one institution differ, and neither equals another institution's format with
+  the counter width ignored (`sameFormat`). A changed format or first number affects the next number only.
 - **fee_plan_line** gains `month_mask` smallint NOT NULL DEFAULT 1023 (bit 0 = April … bit 9 = March; CHECK 0–1023),
   used by monthly and tuition lines, and `term` smallint (1–3), present exactly for one-time lines (backfilled 1).
   The partial unique "one transport line per plan" becomes one per (plan, area), so an area change adds the new area
@@ -423,13 +430,21 @@ institution (+ TRN, bank, receipt and credit-note formats) ──< number_counte
 - **number_counter**: PK (`institution_id`, `kind` enum (`receipt`, `credit_note`), `academic_year_id`), `last` int.
   Taken with `update … set last = last + 1 returning` inside the transaction that writes the payment, so numbers are
   gap-free and two collectors queue (ADR-027).
+  Built in M10 (`lib/db/schema/collection.ts`; migrations `m10_number_counter` and `m10_number_counter_audit_rls`):
+  `last` CHECK ≥ 1, FKs to `institution` and `academic_year`, the audit trigger, RLS on with no policies, no grants
+  to `anon` or `authenticated`. `takeNumber` (`lib/workflows/collection/numbers.ts`) is one statement, `insert …
+  on conflict do update set last = greatest(number_counter.last + 1, start) returning`, with the start read from the
+  institution in it, and renders the number with `termOf` of the payment date; a number past the 40-character rule
+  throws `NoNumbersLeft` (`no_numbers_left`) and the caller's transaction rolls back. `nextNumber` (`lib/db/numbers.ts`)
+  reads the same without writing for screen 10's "Next". The test-data wipe deletes the rows.
 - **fee_change_note**: `id`, `enrolment_id`, `note` NOT NULL, `created_by`, `created_at`; written in the same
   transaction as a fee-line save once payments have started; the activity log shows it beside that save's changes.
 - **email_send** (M15): `id`, `document_id`, `to_address`, `status` enum (`sent`, `failed`), `error`, `sent_by`,
   `sent_at`. One row per attempt; "Send again" adds one.
 
 ### Decided after the plan-ready review (24 Nov 2026; requirements P2.11)
-- **academic_year**: 2027–2028 becomes 1 April 2027 – 31 March 2028 by migration (M10). `termOf(date, year)` is worked
+- **academic_year**: 2027–2028 becomes 1 April 2027 – 31 March 2028 by migration (M10; built as
+  `m10_academic_year_april`, the seed's fictional 2026–2027 likewise; no letter or card prints the year's dates). `termOf(date, year)` is worked
   out from the year's start: up to 30 June 1 (earlier dates included), July–December 2, from 1 January 3.
 - **document_print** (new, insert-only): `document_id`, `via` (`print`, `download`, `email`), `by`, `at`. The
   first row is the original; a later render says COPY. `document` itself stays unchangeable (M6's trigger).

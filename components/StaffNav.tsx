@@ -4,8 +4,11 @@ import { Menu, X } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState, type ReactNode } from "react";
+import { Fragment, useState, type ReactNode } from "react";
 import { LinkPending } from "@/components/LinkPending";
+
+/** A sidebar link; links of one `group` sit together under its heading (a portal's pages, e.g. Fee collection). */
+export type NavLink = { href: string; label: string; group?: string };
 
 /**
  * The staff frame's sidebar (docs/design-system.md → App shell): deep purple, the white logo, the links the role may
@@ -17,7 +20,7 @@ export function StaffNav({
   role,
   signOut,
 }: {
-  links: { href: string; label: string }[];
+  links: NavLink[];
   name: string;
   role: string;
   signOut: ReactNode;
@@ -52,18 +55,25 @@ export function StaffNav({
         className={`${open ? "flex" : "hidden"} flex-col gap-6 px-4 pb-4 lg:flex lg:flex-1 lg:px-0 lg:pb-0`}
       >
         <nav aria-label="Main" className="flex flex-col gap-1">
-          {links.map((l) => (
-            <Link
-              prefetch={false}
-              key={l.href}
-              href={l.href}
-              onClick={() => setOpen(false)}
-              aria-current={l.href === current ? "page" : undefined}
-              className="rounded-lg px-3 py-2.5 text-sm font-medium text-sidebar-foreground hover:bg-sidebar-accent aria-[current=page]:bg-sidebar-accent aria-[current=page]:text-sidebar-accent-foreground aria-[current=page]:shadow-[inset_3px_0_0_var(--color-brand-yellow)]"
-            >
-              {l.label}
-              <LinkPending />
-            </Link>
+          {links.map((l, i) => (
+            <Fragment key={l.href}>
+              {l.group && l.group !== links[i - 1]?.group && (
+                <p className="mt-4 px-3 pb-1 text-xs first:mt-0 font-semibold tracking-wide text-sidebar-foreground uppercase">
+                  {l.group}
+                </p>
+              )}
+              <Link
+                prefetch={false}
+                href={l.href}
+                onClick={() => setOpen(false)}
+                aria-label={l.group ? `${l.group}: ${l.label}` : undefined} // two links may share a label
+                aria-current={l.href === current ? "page" : undefined}
+                className="rounded-lg px-3 py-2.5 text-sm font-medium text-sidebar-foreground hover:bg-sidebar-accent aria-[current=page]:bg-sidebar-accent aria-[current=page]:text-sidebar-accent-foreground aria-[current=page]:shadow-[inset_3px_0_0_var(--color-brand-yellow)]"
+              >
+                {l.label}
+                <LinkPending />
+              </Link>
+            </Fragment>
           ))}
         </nav>
         <div className="mt-auto flex flex-col gap-3 border-t border-sidebar-border pt-4 text-sm">

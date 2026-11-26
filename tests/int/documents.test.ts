@@ -241,6 +241,21 @@ describe("masters changes reach the letters that print them, and only those (the
     expect(await count(lcLetter)).toBe(lc + 2); // the address back is printed again
   });
 
+  it("the year runs 1 April – 31 March (M10), and its dates print nowhere: moving them writes no version", async () => {
+    const [y] = await db().select().from(academicYear).where(eq(academicYear.id, YEAR));
+    expect([y.label, y.startDate, y.endDate]).toEqual(["2027-2028", "2027-04-01", "2028-03-31"]);
+    const dates = (start: string, end: string) =>
+      saveAcademicYears(ADMIN, { label: { [YEAR]: y.label }, startDate: { [YEAR]: start }, endDate: { [YEAR]: end } });
+    const before = [await count(lcLetter), await count(globalLetter)];
+    try {
+      expect(await dates("2027-09-01", "2028-06-30")).toEqual({ ok: true }); // the dates before M10's migration
+      expect([await count(lcLetter), await count(globalLetter)]).toEqual(before);
+    } finally {
+      await dates(y.startDate, y.endDate);
+    }
+    expect([await count(lcLetter), await count(globalLetter)]).toEqual(before);
+  });
+
   it("renaming a grade, a program or the year is a new version for the letters that print it", async () => {
     const g7 = await gradeId("GRADE-7");
     const [{ sequence }] = await db().select().from(grade).where(eq(grade.id, g7));

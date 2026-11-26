@@ -1,7 +1,7 @@
 // A staff account with no email and no signed-in super admin (docs/runbooks/go-live.md B10). Run by the owner, once
 // per account, from their own terminal; it prints a one-time link for the person to set their password with.
 // Env: DATABASE_URL, SUPABASE_URL, SUPABASE_SECRET_KEY (the target project's; set in the shell, never in a file).
-// Flags: --email --name --role (super_admin | admission_officer | academic_coordinator) --site (the app's address)
+// Flags: --email --name --role (one of ROLES in lib/authz, e.g. accountant) --site (the app's address)
 //        [--institutions RZG,RLC (short codes; required for every role but super_admin)] [--confirm <project ref>]
 import { parseArgs } from "node:util";
 import { pathToFileURL } from "node:url";

@@ -49,7 +49,7 @@ insert into public.staff_access (user_id, institution_id) values
 -- M4 (ADR-015): fictional pupils already at Raiz (the carry-over of slice 8), so the sibling search and the admission
 -- number rule have students to find. Names are the wireframe's fictional families. Enrolled in AY 2026–2027.
 insert into public.academic_year (id, label, start_date, end_date, is_current) values
-  ('33333333-3333-4333-8333-333333333332', '2026-2027', '2026-09-01', '2027-06-30', false);
+  ('33333333-3333-4333-8333-333333333332', '2026-2027', '2026-04-01', '2027-03-31', false); -- April to March (M10)
 
 insert into public.student (id, admission_no, full_name, dob, gender, status) values
   ('66666666-6666-4666-8666-666666666601', 'RZ-2023-044', 'Omar Rahman', '2012-02-10', 'boy', 'active'),

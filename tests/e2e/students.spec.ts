@@ -24,7 +24,7 @@ test("an officer withdraws an approved student: reason required, both statuses f
   await signIn(page, "officer.lc@raiz.test");
   const formId = await approve(page, name);
 
-  await page.getByRole("link", { name: "Students" }).click();
+  await page.getByRole("link", { name: "Students", exact: true }).click(); // not "Fee collection: Students" (M10)
   await page.getByLabel("Search").fill(name);
   await page.getByRole("button", { name: "Search" }).click();
   await expect(row(page, name)).toContainText("Approved");

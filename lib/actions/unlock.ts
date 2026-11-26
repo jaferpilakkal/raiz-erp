@@ -57,6 +57,7 @@ const SECTIONS: Record<
     scope: null,
     sections: {
       institution: "masters.manage",
+      receipts: "masters.manage", // screen 10's Receipts box (saveReceiptSettingsAction)
       programs: "masters.manage",
       grades: "masters.manage",
       years: "masters.manage",

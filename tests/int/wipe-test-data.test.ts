@@ -2,11 +2,12 @@ import "./setup";
 import { and, eq, sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { db, type Db, type Tx } from "@/lib/db/client";
-import { changeLog } from "@/lib/db/schema";
+import { changeLog, numberCounter } from "@/lib/db/schema";
 import { withActor } from "@/lib/db/with-actor";
 import { approveApplication } from "@/lib/workflows/approve";
+import { takeNumber } from "@/lib/workflows/collection/numbers";
 import { countTestData, main, REASON, removePhotos, wipeIn } from "@/scripts/ops/wipe-test-data";
-import { code, fixtures, OFFICER } from "./forms";
+import { code, fixtures, OFFICER, RLC, YEAR } from "./forms";
 
 // The pre-go-live wipe (docs/runbooks/go-live.md B9, B11): every form and what it made goes; masters, staff, divisions
 // and the audit log stay. The wipe itself runs in a transaction that is rolled back, so other tests keep their data.
@@ -52,14 +53,22 @@ const earlierAudit = (exec: Db | Tx) =>
 class Rollback extends Error {}
 const f = fixtures("Wipe");
 let approved: string;
+const receipt = (tx: Tx) =>
+  takeNumber(tx, { institutionId: RLC, kind: "receipt", academicYearId: YEAR, on: "2027-05-01" });
 
 beforeAll(async () => {
   approved = await f.submit();
   await f.confirm(approved);
   expect(code(await approveApplication(OFFICER, approved))).toBe("ok"); // a student, an enrolment, a plan, a letter
   await f.submit();
+  await withActor(OFFICER, "test", receipt); // a counter row, as a payment would leave
 }, 30_000);
-afterAll(() => f.cleanup());
+afterAll(async () => {
+  await f.cleanup();
+  await withActor(null, "cleanup", (tx) =>
+    tx.delete(numberCounter).where(and(eq(numberCounter.institutionId, RLC), eq(numberCounter.academicYearId, YEAR))),
+  );
+});
 
 describe("wiping the test data before go-live", () => {
   it("a dry run only counts", async () => {
@@ -80,10 +89,11 @@ describe("wiping the test data before go-live", () => {
     expect(removed).toEqual([]);
   });
 
-  it("removes every form, student, enrolment, fee plan and document; keeps masters, staff and the audit log", async () => {
+  it("removes every form, student, enrolment, fee plan, document and number counter; keeps masters, staff and the audit log", async () => {
     const before = await countTestData(db());
     const kept = await keptCounts(db());
     expect(before.applications).toBeGreaterThanOrEqual(2);
+    expect(before.counters).toBeGreaterThanOrEqual(1);
     expect(before.documents).toBeGreaterThanOrEqual(1);
     const [{ n: audit }] = await earlierAudit(db());
 
@@ -98,7 +108,9 @@ describe("wiping the test data before go-live", () => {
           enrolments: 0,
           feePlans: 0,
           documents: 0,
+          counters: 0,
         });
+        expect(await receipt(tx)).toBe("RLC-T1-2027-0001"); // numbering restarts at the first number
         expect(await keptCounts(tx)).toEqual(kept);
         for (const t of ["fee_plan_line", "discount"]) expect(await rows(tx, t)).toBe(0);
         // the audit log keeps every earlier row and records each delete as the wipe's

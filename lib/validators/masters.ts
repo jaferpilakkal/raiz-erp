@@ -1,5 +1,6 @@
 import { z } from "zod";
-import { admissionNoFormat } from "@/lib/applications/admission-no";
+import { ROLES } from "@/lib/authz";
+import { admissionNoFormat, creditNoteFormat, receiptNoFormat } from "@/lib/applications/admission-no";
 
 /**
  * FormData → nested object: field "amount.<feeTypeId>.<gradeId>" becomes { amount: { [feeTypeId]: { [gradeId]: v } } }.
@@ -71,6 +72,12 @@ export const transportInput = z.object({
 });
 export type TransportInput = z.input<typeof transportInput>;
 
+const firstNumber = z.coerce
+  .number({ error: "Enter the first number" })
+  .int("The first number is a whole number")
+  .min(1, "The first number is at least 1")
+  .max(999999, "The first number is at most 999999");
+
 export const institutionInput = z.object({
   id: id.optional(),
   name,
@@ -82,14 +89,48 @@ export const institutionInput = z.object({
   tradeLicenceNo: optText,
   address: optText,
   admissionNoFormat,
-  admissionNoStart: z.coerce
-    .number({ error: "Enter the first number" })
-    .int("The first number is a whole number")
-    .min(1, "The first number is at least 1")
-    .max(999999, "The first number is at most 999999"),
+  admissionNoStart: firstNumber,
   programs: ids,
 });
 export type InstitutionInput = z.input<typeof institutionInput>;
+
+/** ISO 13616 check digits: the first four characters moved to the end, letters as 10…35, the whole mod 97 is 1. */
+const ibanChecks = (iban: string) =>
+  [...(iban.slice(4) + iban.slice(0, 4))].reduce((r, c) => Number(`${r}${parseInt(c, 36)}`) % 97, 0) === 1;
+/** Typed with spaces, stored without; blank is nothing. */
+const compact = (v: unknown) => (typeof v === "string" ? v.replace(/\s+/g, "").toUpperCase() || null : (v ?? null));
+
+/** Screen 10's Receipts box (F7, plan M10 decision 5). Clashes with other formats are checked in the save. */
+export const receiptSettingsInput = z.object({
+  institutionId: id,
+  trn: z
+    .preprocess(
+      compact,
+      z
+        .string()
+        .regex(/^\d{15}$/, "The TRN is 15 digits")
+        .nullable(),
+    )
+    .default(null),
+  receiptNoFormat,
+  receiptNoStart: firstNumber,
+  creditNoteFormat,
+  creditNoteStart: firstNumber,
+  bankName: optText,
+  bankAccountName: optText,
+  bankAccountNo: optText,
+  iban: z
+    .preprocess(
+      compact,
+      z
+        .string()
+        .regex(/^AE\d{21}$/, "The IBAN is AE and 21 digits")
+        .refine(ibanChecks, "The IBAN's check digits do not match: look for a mistyped digit")
+        .nullable(),
+    )
+    .default(null),
+});
+export type ReceiptSettingsInput = z.input<typeof receiptSettingsInput>;
 
 export const programsInput = z.object({
   name: z.record(id, name).default({}),
@@ -131,7 +172,7 @@ export type YearsInput = z.input<typeof yearsInput>;
 
 export const staffAccessInput = z.object({
   userId: id,
-  role: z.enum(["super_admin", "admission_officer", "academic_coordinator"]),
+  role: z.enum(ROLES),
   institutions: ids,
 });
 export type StaffAccessInput = z.input<typeof staffAccessInput>;

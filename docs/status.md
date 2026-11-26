@@ -1,6 +1,6 @@
 # Status
 
-_Last updated: 26 Nov 2026 (the autopilot on branch `claude/autopilot`, `main` merged in; #55 merged: CI on Avrea; M10 on PR #54). Keep this file short; it is read at the start of every session._
+_Last updated: 26 Nov 2026 (M10 build on branch `claude/m10-accountant-settings`, PR #54, its CI on Avrea; #55 (CI on Avrea) and #53 (the autopilot) merged). Keep this file short; it is read at the start of every session._
 
 ## Phase
 **Release 1 = Phase 1 Admission (built) + Phase 2 Fee collection (designed; M10 planned, M10–M16 next), one go-live.** M0–M8,
@@ -187,8 +187,16 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
   §10, ADR-026 to ADR-031 (ADR-029's nodemailer still needs the owner's yes; staging and a production switch "Not
   now"), roadmap M10–M16, definition of done items 8–9, CLAUDE.md's rules; docs only. Merged as
   [#50](https://github.com/jaferpilakkal/raiz-erp/pull/50) (`54615a3`); CI and the smoke test on `main` green.
+- **M10 plan** (24 Nov 2026): `docs/plans/M10.md`, tasks 0–13, five migrations, eleven technical decisions; Codex
+  clean; the owner approved; merged as [#51](https://github.com/jaferpilakkal/raiz-erp/pull/51) (`04539c0`); CI and
+  the smoke test on `main` green at `04539c0`.
 
 ## In progress
+- **M10 build** (24–26 Nov 2026; branch `claude/m10-accountant-settings`, PR
+  [#54](https://github.com/jaferpilakkal/raiz-erp/pull/54), journal): tasks 1–11 done and recorded. Codex clean on
+  `3d80635` and `2e4077a`; its CI never ran on GitHub's runners (minutes used up), so `main` (#55, #53) is merged in
+  and CI runs on Avrea: `check` green, two e2e failures fixed in `1c46070` (journal). Next: CI green and Codex clean,
+  the owner's approval, then right after the merge, with the owner's OK, `db-push` of the five migrations.
 - **Autopilot** (25 Nov 2026; branch `claude/autopilot`, journal; ADR-033, `docs/workflow.md` §11): scheduled runners
   on the PC and in the cloud, one lease (`pnpm -s lease`; issue #52 is the switch), the agent approves within the
   plan, questions by WhatsApp. The lease starts as `owner` while the owner's M10 session works; the runners take over
@@ -199,8 +207,6 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
   GitHub budget (the owner, 26 Nov) covers them until the monthly reset. Avrea's Repository App is installed on
   `raiz-erp`. The owner reads the workflow changes and approves. Then M10's PR #54 is brought up to date with `main`
   so its CI runs on Avrea.
-- **M10 build** (25 Nov 2026; branch `claude/m10-accountant-settings`, PR #54, an owner session at work): its status
-  and journal on that branch are the current ones.
 - **M9b Go-live, part B** (`docs/runbooks/go-live.md`): part A (PR #14), the `--yes` fix (PR #15), the key rename
   (PR #17) and the B10 script (PR #20) are merged. B3: only `SUPABASE_DB_URL` is set so far. B4: all 24
   migrations on production (runs 44297230424, 44572949856 and, on 23 Nov, 45160607066; the dry run after it says up to
@@ -224,9 +230,8 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
 2. Go-live steps B1–B8 with the owner now (client items: B2 the school's email account, B5 domain, B6 Sentry, B7
    backups, B8 masters). The owner sets each institution's admission-number format on screen 10. B9–B12 (the e2e run
    and the wipe, people, one UAT of both portals, sign-off) wait for Phase 2's M16: Release 1 goes live once.
-3. **Phase 2**: the owner approves the M10 plan PR; then, in a new session, build M10 from `docs/plans/M10.md`
-   task 1 on a new branch (`pnpm branch`), and push its five migrations to production right after it merges (the
-   owner's OK). Then M11 → M14 one PR each, each plan written in a fresh session; M15 after B2; M16 is the joint
+3. **Phase 2**: M10 is built on `claude/m10-accountant-settings` and shipped as one PR; its five migrations go to
+   production right after it merges (the owner's OK). Then M11 → M14 one PR each, each plan written in a fresh session; M15 after B2; M16 is the joint
    go-live. The client answers the blueprint's questions (§9) for next year's portals.
 
 ## Decisions pending from the user

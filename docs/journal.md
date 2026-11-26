@@ -36,7 +36,9 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   (contents, pull requests, actions) on Avrea's machines, and AGENTS.md asks for the owner to read `.github/`
   changes. Fixed: Auto-merge and `main-guard` (issues: write) go back to GitHub's runners; CI gets an explicit
   `permissions: contents: read`; only read-only jobs run on Avrea. The owner's reading of the workflow changes is
-  theirs, before the hand-merge.
+  theirs, before approval. Pushed as `f1e7359`.
+- **The owner** (26 Nov 2026): Avrea's Repository App installed on `raiz-erp`; a US$1 GitHub budget set, so the jobs
+  on GitHub's runners run until the reset. First Avrea run: `check` green in 1 min 49 s on `4e18319`.
 
 ### M10 plan (Accountant role and receipt settings): branch `claude/m10-plan`
 

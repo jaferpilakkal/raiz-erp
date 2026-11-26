@@ -191,10 +191,10 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
 ## In progress
 - **CI on Avrea** (26 Nov 2026; branch `claude/ci-avrea`, journal, ADR-032): GitHub's 2,000 free minutes ran out on
   25 Nov, so no workflow could run. CI's `check` and `e2e` and the smoke test move to Avrea's runners;
-  Auto-merge, `main-guard`, `db-push` and the backup stay on GitHub's (a write token or production secrets) and run
-  again when GitHub's minutes reset. The owner installs Avrea's Repository App on `raiz-erp`, reads the workflow
-  changes and merges this PR by hand. Then M10's PR #54 is brought up to date with `main` so its CI runs on Avrea; it
-  merges after the reset, when Auto-merge and `db-push` can run.
+  Auto-merge, `main-guard`, `db-push` and the backup stay on GitHub's (a write token or production secrets); a US$1
+  GitHub budget (the owner, 26 Nov) covers them until the monthly reset. Avrea's Repository App is installed on
+  `raiz-erp`. The owner reads the workflow changes and approves. Then M10's PR #54 is brought up to date with `main`
+  so its CI runs on Avrea.
 - **M10 plan** (24 Nov 2026; branch `claude/m10-plan`, journal): `docs/plans/M10.md`, the Accountant role and receipt
   settings in tasks 0–13 with five migrations. Waits for the owner's approval (it changes the schema). Nothing
   built yet.

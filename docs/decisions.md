@@ -847,9 +847,8 @@ machines.)
 **Consequences.** Avrea's GitHub App can read the repository and, on a personal account, register runners on it
 (Administration permission); the code runs on Avrea's machines, as it did on GitHub's. If Avrea is down or leaves,
 the same one-line `runs-on` change moves the jobs back. When the monthly credit runs out Avrea bills the overage at
-its rate; the owner watches the console. Until GitHub's minutes reset, Auto-merge cannot run, so merges are by hand
-(this PR first); `main-guard` also needs GitHub's runner, so it raises no "direct push" issue for those merges until
-then.
+its rate; the owner watches the console. For the days left before GitHub's minutes reset, the owner set a US$1
+GitHub budget (26 Nov 2026), so the jobs on GitHub's runners (Auto-merge, `db-push`) run meanwhile.
 
 **Alternatives.** Paying GitHub for extra minutes (US$0.006 each, about US$12–15 a month at this pace); a
 self-hosted runner on a free Oracle server (free, but a server to keep up); this PC as the runner (overloaded, must

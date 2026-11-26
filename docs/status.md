@@ -1,6 +1,6 @@
 # Status
 
-_Last updated: 26 Nov 2026 (the Autopilot's PC run `pc-20261126T1719Z`: Q2 answered "Q2 A", the M11 plan merged as #57; M11's build started on `claude/m11-months-terms`). Keep this file short; it is read at the start of every session._
+_Last updated: 26 Nov 2026 (the Autopilot's PC run `pc-20261126T1719Z`: Q2 answered "Q2 A", the M11 plan merged as #57; M11's build started on `claude/m11-months-terms`, tasks 0, 2, 3, 6 done; Docker down on the PC). Keep this file short; it is read at the start of every session._
 
 ## Phase
 **Release 1 = Phase 1 Admission (built) + Phase 2 Fee collection (designed; M10 planned, M10–M16 next), one go-live.** M0–M8,
@@ -203,8 +203,13 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
   owner answered Q1 "Q1 OK" (26 Nov 15:40 UTC). Done.
 - **M11 plan**: merged 26 Nov 2026 as [#57](https://github.com/jaferpilakkal/raiz-erp/pull/57) (`bca6045`) after
   the owner's "Q2 A"; CI and the smoke test on `main` green.
-- **M11 build** (branch `claude/m11-months-terms`, `docs/plans/M11.md`): started 26 Nov 2026 by the Autopilot. First
-  unticked task: 1 (migration).
+- **M11 build** (branch `claude/m11-months-terms`, `docs/plans/M11.md`): started 26 Nov 2026 by the Autopilot. Tasks
+  0, 2, 3 and 6 ticked (pure, unit-tested; no integration run yet). First unticked task: 1 (migration); every task
+  left needs the local database. On the PC, Docker Desktop 4.74 would not start on 26 Nov (stale AF_UNIX socket files
+  `Docker/run/dockerInference` and `docker-secrets-engine/engine.sock` under local app data, which it cannot remove; the run moved
+  both folders aside as `*.stale-20261126`, and Docker recreated the first and failed again): the owner's to fix
+  (quit Docker, a reboot, or Docker's "Reset to factory defaults"); until then the cloud runner builds. A leftover
+  folder `.claude/worktrees/autopilot-20261126T1614Z` (no longer a worktree; locked `node_modules`) can be deleted.
 - **Autopilot** (25 Nov 2026; branch `claude/autopilot`, journal; ADR-033, `docs/workflow.md` §11): scheduled runners
   on the PC and in the cloud, one lease (`pnpm -s lease`; issue #52 is the switch), the agent approves within the
   plan, questions by WhatsApp. The lease starts as `owner` while the owner's M10 session works; the runners take over

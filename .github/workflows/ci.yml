@@ -8,8 +8,12 @@ on:
   pull_request:
   workflow_dispatch: # Auto-merge runs CI on main after it merges
 
-# Every job runs on Avrea's runners (ADR-032): GitHub's included minutes for this private repo ran out in two weeks.
+# check and e2e run on Avrea's runners (ADR-032): GitHub's included minutes for this private repo ran out in two weeks.
 # Same image as GitHub's ubuntu-latest (Docker included), billed to Avrea's monthly credit, not to GitHub's minutes.
+# Their token can only read; the one job that writes (main-guard opens an issue) stays on GitHub's own runner.
+permissions:
+  contents: read
+
 jobs:
   check:
     runs-on: avrea-ubuntu-latest
@@ -66,7 +70,7 @@ jobs:
     # Auto-merge merges with GITHUB_TOKEN, which fires no push event, so a push event on main means a person or an
     # agent went around the PR flow. GitHub Free cannot block that for a private repo; this raises the alarm (ADR-016).
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    runs-on: avrea-ubuntu-latest
+    runs-on: ubuntu-latest # GitHub's own runner: it writes issues; it runs only on a direct push to main
     permissions:
       issues: write
     env:

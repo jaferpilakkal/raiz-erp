@@ -30,9 +30,13 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 - **Plan**: `runs-on: avrea-ubuntu-latest` for CI's three jobs, Auto-merge and the smoke test; `db-push` and the backup
   keep GitHub's runners (production secrets; about 20 minutes a month). ADR-032; architecture §11; standards §6.
 - **Branch**: `claude/ci-avrea` from `main` at `04539c0`, cut with `pnpm branch` in a fresh worktree.
-- **PR**: opened after this commit. Its own CI runs on Avrea once the app is installed; Auto-merge runs from `main`,
-  still on GitHub's exhausted minutes, so the owner merges this one by hand; `main-guard` will then open a "direct
-  push" issue for that merge, expected, to be closed with a pointer here.
+- **PR**: [jaferpilakkal/raiz-erp#55](https://github.com/jaferpilakkal/raiz-erp/pull/55), opened 26 Nov 2026 on
+  `4e18319`. Its `check` job queued (not refused) for an Avrea runner.
+- **Review** (Codex) round 1 on `4e18319`, one finding, **P1**: Auto-merge would run its write-capable token
+  (contents, pull requests, actions) on Avrea's machines, and AGENTS.md asks for the owner to read `.github/`
+  changes. Fixed: Auto-merge and `main-guard` (issues: write) go back to GitHub's runners; CI gets an explicit
+  `permissions: contents: read`; only read-only jobs run on Avrea. The owner's reading of the workflow changes is
+  theirs, before the hand-merge.
 
 ### M10 plan (Accountant role and receipt settings): branch `claude/m10-plan`
 

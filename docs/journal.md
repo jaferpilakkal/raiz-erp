@@ -30,7 +30,10 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   stays the owner's: it is a command against production.
 - **Branch**: `claude/autopilot-ask-less` from `main` at `981218d` (#58); the lease held as `owner-20261126T2002Z`.
 - **Commits**: (1) the rules above, status's Autopilot line, #58's records, this entry.
-- **PR**: opened from commit (1); approved by the agent under the new rule.
+- **PR**: [jaferpilakkal/raiz-erp#59](https://github.com/jaferpilakkal/raiz-erp/pull/59). This PR itself waits for
+  the owner's `approved` label: it changes who approves, and the app's auto-mode check refused the agent's own label
+  on it (27 Nov 2026).
+- **Commits**: (2) this PR line.
 
 ### Autopilot replies and UAE time: branch `claude/autopilot-replies`
 

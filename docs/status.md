@@ -1,6 +1,6 @@
 # Status
 
-_Last updated: 26 Nov 2026 (the Autopilot's PC run `pc-20261126T1914Z`: M11 task 4 done, task 1's migration written but unchecked; Docker still down on the PC). Keep this file short; it is read at the start of every session._
+_Last updated: 27 Nov 2026 (the Autopilot's PC run `pc-20261126T2235Z`: M11 tasks 1 and 5 done; Docker answers again). Keep this file short; it is read at the start of every session._
 
 ## Phase
 **Release 1 = Phase 1 Admission (built) + Phase 2 Fee collection (designed; M10 planned, M10–M16 next), one go-live.** M0–M8,
@@ -204,15 +204,10 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
 - **M11 plan**: merged 26 Nov 2026 as [#57](https://github.com/jaferpilakkal/raiz-erp/pull/57) (`bca6045`) after
   the owner's "Q2 A"; CI and the smoke test on `main` green.
 - **M11 build** (branch `claude/m11-months-terms`, `docs/plans/M11.md`): started 26 Nov 2026 by the Autopilot. Tasks
-  0, 2, 3, 4 and 6 ticked (unit-tested; no integration run yet). Task 1's schema and migration are written and
-  pushed but unticked: its check (`pnpm db:reset`, `tests/int/m11-schema.test.ts`) waits for a database. First
-  unticked task: 1; every task left needs the local database (task 5 must pass the join to screen 6, approval and
-  `correct.ts` together; journal). On the PC, Docker Desktop 4.74 would not start on 26 Nov (stale AF_UNIX socket files
-  `Docker/run/dockerInference` and `docker-secrets-engine/engine.sock` under local app data, which it cannot remove; the run moved
-  both folders aside as `*.stale-20261126`, and Docker recreated the first and failed again): the owner's to fix
-  (quit Docker, a reboot, or Docker's "Reset to factory defaults"); still not answering at 19:14 UTC (run
-  `pc-20261126T1914Z`); until then the cloud runner builds. Leftover folders `.claude/worktrees/autopilot-20261126T1614Z`
-  and `.claude/worktrees/autopilot-setup` (no longer worktrees; locked `node_modules`) can be deleted.
+  0–6 ticked (271 integration tests green, 27 Nov run `pc-20261126T2235Z`; Docker on the PC answers again). First
+  unticked task: 7 (the fee collection list). Leftover folders `.claude/worktrees/autopilot-20261126T1614Z`,
+  `autopilot-20261126T1719Z`, `autopilot-20261126T1914Z` and `autopilot-setup` (no longer worktrees; locked
+  `node_modules`) can be deleted.
 - **Autopilot** (25 Nov 2026; branch `claude/autopilot`, journal; ADR-033, `docs/workflow.md` §11): scheduled runners
   on the PC and in the cloud, one lease (`pnpm -s lease`; issue #52 is the switch), the agent approves within the
   plan, questions by WhatsApp. The lease starts as `owner` while the owner's M10 session works; the runners take over

@@ -40,6 +40,15 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   corrected grade adds would bill an October joiner all months / Term 1; it now takes `join` and re-derives every
   line (decision 4). 520 unit tests. For task 5: pass the join to screen 6, `approveApplication` and `correct.ts`
   together (the fingerprints must agree); none passes it yet, so behaviour is unchanged.
+- **PC run `pc-20261126T2235Z`** (Docker answering again): (6) task 1 ticked: `pnpm db:reset` clean, `db:generate`
+  no change, 264 integration tests green. (7) Task 5, by a worker subagent: `joinFor` in `lib/db/fee-plan.ts` (the
+  year's start read with the date; `PlanFacts.yearStart` dropped, no caller passed it) used by `loadPlan` for every
+  unfrozen plan, so screen 6, approval and `saveFees` agree; `correct.ts` passes the corrected date's join to
+  `repriceInput`. `tests/int/join-approval.test.ts`, 7 tests: an October joiner stored with mask 1008 and one-time
+  term 2, letter v1 Term 1 0 · Term 2 2,040 · Term 3 2,040, total 5,230 (GRADE-7 new); 2027-04-01 prints
+  2,040 · 2,720 · 2,040, total 7,950, as an undated form; both `saveFees` inserts save before approval; a date changed
+  after screen 6 is refused as `stale`; grade and date-only corrections keep the ticks. A code-reviewer pass: no
+  defects, five coverage gaps, all closed by those tests. 520 unit, 271 integration tests.
 
 ### M11 plan: branch `claude/m11-plan`
 

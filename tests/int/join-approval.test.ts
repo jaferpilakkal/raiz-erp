@@ -1,0 +1,234 @@
+import "./setup";
+import { and, asc, eq, inArray } from "drizzle-orm";
+import { afterAll, describe, expect, it } from "vitest";
+import { feeFingerprint } from "@/lib/applications/fee-plan";
+import { db } from "@/lib/db/client";
+import { suggestAdmissionNo } from "@/lib/db/review";
+import { document, enrolment, feePlanLine, feeType, feeTypeAmount } from "@/lib/db/schema";
+import { withActor } from "@/lib/db/with-actor";
+import type { LetterSnapshot } from "@/lib/documents/letter";
+import { feesInput } from "@/lib/validators/fees";
+import { approveApplication } from "@/lib/workflows/approve";
+import { correctApplication } from "@/lib/workflows/correct";
+import { saveFees } from "@/lib/workflows/fees";
+import { confirmApplication } from "@/lib/workflows/review";
+import { code, fixtures, gradeId, OFFICER, RLC, row, view, YEAR } from "./forms";
+
+// M11 task 5: a form's admission date moves its ticks and one-time term; screen 6, approval, the letter and a
+// correction after approval all agree (plan M11 decisions 3, 4 and 7). The year starts on 2027-04-01.
+const f = fixtures(`m11join-${Date.now()}`);
+const testFeeTypes: string[] = [];
+afterAll(async () => {
+  await f.cleanup();
+  if (testFeeTypes.length) {
+    await db().delete(feeTypeAmount).where(inArray(feeTypeAmount.feeTypeId, testFeeTypes));
+    await db().delete(feeType).where(inArray(feeType.id, testFeeTypes));
+  }
+});
+
+const OCTOBER = "2027-10-05"; // joins in October: April, May, June and September unticked, one-time fees in Term 2
+
+/** A GRADE-7 form confirmed with `date` as its admission date. */
+async function confirmedOn(date: string) {
+  const id = await f.submit();
+  const a = await row(id);
+  const r = await confirmApplication(
+    OFFICER,
+    id,
+    {
+      version: a.version,
+      gradeId: a.gradeId,
+      admissionType: a.admissionType,
+      admissionNo: (await suggestAdmissionNo(YEAR, RLC))!,
+      admissionDate: date,
+    },
+    "confirm",
+  );
+  if (!r.ok) throw new Error(r.error.message);
+  return id;
+}
+/** Approve the way screen 6's button does: posting the page's version and fingerprint. */
+async function approveAsPosted(id: string) {
+  const v = await view(id);
+  return approveApplication(OFFICER, id, { seen: { version: v.plan?.version ?? 0, fees: feeFingerprint(v.result!) } });
+}
+const storedLines = async (id: string) => {
+  const [e] = await db().select().from(enrolment).where(eq(enrolment.applicationId, id));
+  return db()
+    .select()
+    .from(feePlanLine)
+    .where(eq(feePlanLine.feePlanId, e.feePlanId))
+    .orderBy(asc(feePlanLine.sortOrder));
+};
+const letter = async (id: string) => {
+  const [e] = await db().select().from(enrolment).where(eq(enrolment.applicationId, id));
+  const docs = await db()
+    .select()
+    .from(document)
+    .where(and(eq(document.enrolmentId, e.id), eq(document.kind, "admission_letter")))
+    .orderBy(asc(document.version));
+  return docs.map((d) => (d.snapshot as LetterSnapshot).fees);
+};
+
+describe("approval of a mid-year joiner (M11 task 5)", () => {
+  it("an October joiner is stored with its months unticked and its one-time fees in Term 2; letter v1 prints them", async () => {
+    const id = await confirmedOn(OCTOBER);
+    const seen = (await view(id)).result!;
+    expect(code(await approveAsPosted(id))).toBe("ok"); // approval accepts the fingerprint its own page computed
+
+    const lines = await storedLines(id);
+    for (const l of lines) {
+      if (l.chargeBasis === "one_time") expect([l.term, l.monthMask]).toEqual([2, 1023]);
+      else expect([l.term, l.monthMask]).toEqual([null, 1008]);
+    }
+    expect(lines.some((l) => l.chargeBasis === "one_time")).toBe(true);
+
+    const [v1] = await letter(id);
+    const printed = Object.fromEntries(v1.map((l) => [l.label, l.value]));
+    expect(printed["Term 1 fee"]).toBe("0");
+    expect(v1).toEqual(seen.letter); // the letter prints what screen 6 showed
+    // GRADE-7 new: tuition 6,800 = 2,040 � 2,720 � 2,040; Term 2 is 680 a month, Oct�Dec ticked = 2,040, Term 3 = 2,040,
+    // tuition 4,080; one-time 200 + 600 + 350 = 1,150; year 5,230
+    expect(printed).toMatchObject({
+      "Term 1 fee": "0",
+      "Term 2 fee": "2,040",
+      "Term 3 fee": "2,040",
+      "Total tuition fee": "4,080",
+      "Total fee": "5,230",
+    });
+    const full = (await view(await f.submit())).result!; // no date yet: the whole year
+    expect(seen.totals.year).toBeLessThan(full.totals.year);
+  });
+
+  it("a form dated on the first day of the year approves as before: all ticked, one-time fees in Term 1", async () => {
+    const id = await confirmedOn("2027-04-01");
+    expect(code(await approveAsPosted(id))).toBe("ok");
+    for (const l of await storedLines(id))
+      expect([l.term, l.monthMask]).toEqual(l.chargeBasis === "one_time" ? [1, 1023] : [null, 1023]);
+    const [v1] = await letter(id);
+    // GRADE-7 new, no discount: tuition 6,800 in 30/40/30 = 2,040 � 2,720 � 2,040; one-time 200 + 600 + 350 = 1,150; year 7,950
+    const printed = Object.fromEntries(v1.map((l) => [l.label, l.value]));
+    expect(printed).toMatchObject({
+      "Term 1 fee": "2,040",
+      "Term 2 fee": "2,720",
+      "Term 3 fee": "2,040",
+      "Total tuition fee": "6,800",
+      "Total fee": "7,950",
+    });
+    // and the same lines as a form with no date yet, which is priced the way it was before M11
+    expect(v1).toEqual((await view(await f.submit())).result!.letter);
+  });
+
+  it("a one-time fee added, and a standard one-time fee's amount changed, both save before approval; Term 2 shows", async () => {
+    const id = await confirmedOn(OCTOBER);
+    let v = await view(id);
+    const registration = v.lines.find((l) => l.label === "Registration fee")!;
+    const shown = Object.fromEntries(v.lines.map((l) => [l.key, String(l.amount)]));
+    const amount = { ...shown, [registration.key]: "300" };
+    const version = String(v.plan?.version ?? 0);
+    expect(code(await saveFees(OFFICER, id, feesInput.parse({ version, amount, shown })))).toBe("ok");
+    v = await view(id);
+    const add = { version: String(v.plan!.version), addType: "one_off", addLabel: "School trip", addAmount: "150" };
+    expect(code(await saveFees(OFFICER, id, feesInput.parse(add)))).toBe("ok");
+
+    v = await view(id);
+    const byLabel = (label: string) => v.result!.lines.find((l) => l.label === label)!;
+    expect(byLabel("Registration fee")).toMatchObject({ amount: 300, term: 2 });
+    expect(byLabel("School trip")).toMatchObject({ amount: 150, term: 2 });
+    expect(code(await approveAsPosted(id))).toBe("ok");
+    const lines = await storedLines(id);
+    expect(lines.filter((l) => l.chargeBasis === "one_time").every((l) => l.term === 2)).toBe(true);
+  });
+
+  it("a grade corrected after approval keeps the October ticks", async () => {
+    const id = await confirmedOn(OCTOBER);
+    expect(code(await approveAsPosted(id))).toBe("ok");
+    const a = await row(id);
+    const input = {
+      version: a.version,
+      gradeId: await gradeId("GRADE-6"),
+      admissionType: a.admissionType,
+      admissionDate: OCTOBER,
+    };
+    const first = await correctApplication(OFFICER, id, { ...input, seen: null });
+    expect(code(first)).toBe("check_fees");
+    const fees = (first as { error: { preview: { fees: string } } }).error.preview.fees;
+    expect(code(await correctApplication(OFFICER, id, { ...input, seen: fees }))).toBe("ok");
+    const lines = await storedLines(id);
+    for (const l of lines)
+      expect([l.term, l.monthMask]).toEqual(l.chargeBasis === "one_time" ? [2, 1023] : [null, 1008]);
+    expect((await row(id)).gradeId).toBe(input.gradeId);
+  });
+
+  it("a selected one-time fee type added before approval saves, and is stored in Term 2 for an October joiner", async () => {
+    const g7 = await gradeId("GRADE-7");
+    const [trip] = await withActor(OFFICER, "test", (tx) =>
+      tx
+        .insert(feeType)
+        .values({
+          institutionId: RLC,
+          academicYearId: YEAR,
+          name: `Trip ${f.forms.length}-${Date.now()}`,
+          chargeBasis: "one_time",
+          appliesTo: "selected",
+          sortOrder: 9,
+        })
+        .returning(),
+    );
+    testFeeTypes.push(trip.id);
+    await withActor(OFFICER, "test", (tx) =>
+      tx.insert(feeTypeAmount).values({ feeTypeId: trip.id, gradeId: g7, amount: 120 }),
+    );
+    const id = await confirmedOn(OCTOBER);
+    let v = await view(id);
+    expect(v.addable.map((t) => t.key)).toEqual([trip.id]);
+    const add = { version: String(v.plan?.version ?? 0), addType: trip.id };
+    expect(code(await saveFees(OFFICER, id, feesInput.parse(add)))).toBe("ok");
+    v = await view(id);
+    expect(v.result!.lines.find((l) => l.key === trip.id)).toMatchObject({ amount: 120, term: 2 });
+    expect(code(await approveAsPosted(id))).toBe("ok");
+    const stored = (await storedLines(id)).find((l) => l.feeTypeId === trip.id)!;
+    expect([stored.term, stored.monthMask]).toEqual([2, 1023]);
+  });
+
+  it("a date changed after screen 6 was shown makes approval with the old fingerprint stale", async () => {
+    const id = await confirmedOn(OCTOBER);
+    const v = await view(id);
+    const seen = { version: v.plan?.version ?? 0, fees: feeFingerprint(v.result!) };
+    const a = await row(id);
+    const moved = await confirmApplication(
+      OFFICER,
+      id,
+      {
+        version: a.version,
+        gradeId: a.gradeId,
+        admissionType: a.admissionType,
+        admissionNo: a.admissionNo!,
+        admissionDate: "2028-01-12",
+      },
+      "unlock",
+    );
+    expect(code(moved)).toBe("ok");
+    expect(code(await approveApplication(OFFICER, id, { seen }))).toBe("stale");
+    expect((await row(id)).status).not.toBe("approved");
+    expect(code(await approveAsPosted(id))).toBe("ok"); // the reloaded page's fingerprint is accepted
+  });
+
+  it("a date-only correction after approval leaves the stored ticks and terms as they were", async () => {
+    const id = await confirmedOn(OCTOBER);
+    expect(code(await approveAsPosted(id))).toBe("ok");
+    const ticks = async () => (await storedLines(id)).map((l) => [l.id, l.monthMask, l.term]);
+    const before = await ticks();
+    const a = await row(id);
+    const r = await correctApplication(OFFICER, id, {
+      version: a.version,
+      gradeId: a.gradeId,
+      admissionType: a.admissionType,
+      admissionDate: "2027-12-01",
+      seen: null,
+    });
+    expect(code(r)).toBe("ok");
+    expect((await row(id)).admissionDate).toBe("2027-12-01");
+    expect(await ticks()).toEqual(before);
+  });
+});

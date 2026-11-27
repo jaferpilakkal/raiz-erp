@@ -1,15 +1,18 @@
 import "./setup";
 import { and, asc, eq, inArray } from "drizzle-orm";
 import { afterAll, describe, expect, it } from "vitest";
+import type { AuthUser } from "@/lib/authz";
 import { feeFingerprint } from "@/lib/applications/fee-plan";
 import { db } from "@/lib/db/client";
 import { suggestAdmissionNo } from "@/lib/db/review";
-import { document, enrolment, feePlanLine, feeType, feeTypeAmount } from "@/lib/db/schema";
+import { document, enrolment, feePlan, feePlanLine, feeType, feeTypeAmount } from "@/lib/db/schema";
 import { withActor } from "@/lib/db/with-actor";
 import type { LetterSnapshot } from "@/lib/documents/letter";
+import { feeLinesInput } from "@/lib/validators/collection";
 import { feesInput } from "@/lib/validators/fees";
 import { approveApplication } from "@/lib/workflows/approve";
 import { correctApplication } from "@/lib/workflows/correct";
+import { saveFeeLines } from "@/lib/workflows/collection/fees";
 import { saveFees } from "@/lib/workflows/fees";
 import { confirmApplication } from "@/lib/workflows/review";
 import { code, fixtures, gradeId, OFFICER, RLC, row, view, YEAR } from "./forms";
@@ -26,6 +29,12 @@ afterAll(async () => {
   }
 });
 
+const ACCOUNTANT: AuthUser = {
+  id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+  role: "accountant",
+  isActive: true,
+  institutionIds: [RLC],
+};
 const OCTOBER = "2027-10-05"; // joins in October: April, May, June and September unticked, one-time fees in Term 2
 
 /** A GRADE-7 form confirmed with `date` as its admission date. */
@@ -140,17 +149,22 @@ describe("approval of a mid-year joiner (M11 task 5)", () => {
     expect(lines.filter((l) => l.chargeBasis === "one_time").every((l) => l.term === 2)).toBe(true);
   });
 
-  // skipped: fee saves after approval now belong to Fee collection (M13 decision 9); re-pointed at the F2 save in tasks 4 and 6
-  it.skip("a fee added behind the switch after approval takes the October ticks and term, not the placeholder", async () => {
+  it("a fee added behind the switch after approval takes the October ticks and term, not the placeholder", async () => {
     const id = await confirmedOn(OCTOBER);
     expect(code(await approveAsPosted(id))).toBe("ok");
     for (const [addLabel, addBasis] of [
       ["Late trip", "one_time"],
       ["Clubs", "monthly"],
     ] as const) {
-      const v = await view(id);
-      const add = { version: String(v.plan!.version), addType: "one_off", addLabel, addBasis, addAmount: "100" };
-      expect(code(await saveFees(OFFICER, id, feesInput.parse(add)))).toBe("ok");
+      const e = (await db().select().from(enrolment).where(eq(enrolment.applicationId, id)))[0];
+      const [{ version }] = await db()
+        .select({ version: feePlan.version })
+        .from(feePlan)
+        .where(eq(feePlan.id, e.feePlanId));
+      const add = { type: "particular", label: addLabel, basis: addBasis, amount: 100 };
+      // F2's add takes the term and ticks from the day it is saved: an October day here
+      const saved = await saveFeeLines(ACCOUNTANT, feeLinesInput.parse({ enrolmentId: e.id, version, add }), OCTOBER);
+      expect(saved).toMatchObject({ ok: true });
     }
     const lines = await storedLines(id);
     expect(lines.find((l) => l.label === "Late trip")).toMatchObject({ term: 2, monthMask: 1023 });

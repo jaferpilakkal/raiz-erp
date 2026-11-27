@@ -1,6 +1,7 @@
 import "./setup";
 import { and, asc, eq, inArray, notInArray, sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import type { AuthUser } from "@/lib/authz";
 import type { SessionUser } from "@/lib/auth";
 import { db } from "@/lib/db/client";
 import { divisionScreen } from "@/lib/db/divisions";
@@ -8,11 +9,14 @@ import { discount, division, document, enrolment, feePlan, feePlanLine, grade, u
 import type { CardSnapshot } from "@/lib/documents/cards";
 import type { LetterSnapshot } from "@/lib/documents/letter";
 import { withActor } from "@/lib/db/with-actor";
+import { discountInput } from "@/lib/validators/collection";
 import { feesInput } from "@/lib/validators/fees";
 import { approveApplication } from "@/lib/workflows/approve";
 import type { CorrectPreview } from "@/lib/workflows/correct";
 import { allocateDivision } from "@/lib/workflows/divisions";
-import { saveFees, saveOfficerDiscount } from "@/lib/workflows/fees";
+import { saveOfficerDiscount } from "@/lib/workflows/fees";
+import { saveDiscount } from "@/lib/workflows/collection/fees";
+import { saveFees } from "@/lib/workflows/fees";
 import { rejectApplication, setSiblingVerdict } from "@/lib/workflows/review";
 import { changeStatus } from "@/lib/workflows/students";
 import { code, fixtures, gradeId, OFFICER, OMAR, RLC, row, RZG, view, waiterFor, YEAR } from "./forms";
@@ -26,6 +30,7 @@ const { correctAction } = await import("@/lib/actions/review");
 const { unlockAction } = await import("@/lib/actions/unlock");
 
 const TAG = `correct-${Date.now()}`;
+const ACCOUNTANT: AuthUser = { id: OFFICER, role: "accountant", isActive: true, institutionIds: [RLC] };
 const COORD = "cccccccc-cccc-4ccc-8ccc-cccccccccccc"; // Raiz Learning Centre coordinator
 const as = (id: string, role: SessionUser["role"], ...institutionIds: string[]) => {
   session.user = { id, role, isActive: true, institutionIds, fullName: "Test", email: null } satisfies SessionUser;
@@ -291,11 +296,13 @@ describe("refused, writing nothing", () => {
 });
 
 describe("lock order with a payment (Codex on #63)", () => {
-  // skipped: screen 6 refuses after approval before locking anything (M13 decision 9); F2 saves take over the lock-order check in task 4
-  it.skip("a screen 6 save waits on the enrolment before it touches the plan, so it cannot deadlock with collect", async () => {
+  it("an F2 save waits on the enrolment before it touches the plan, so it cannot deadlock with collect", async () => {
     const id = await approved();
     const e = await enrolmentOf(id);
-    const version = (await view(id)).plan?.version ?? 0;
+    const [{ version }] = await db()
+      .select({ version: feePlan.version })
+      .from(feePlan)
+      .where(eq(feePlan.id, e.feePlanId));
     let release!: () => void;
     const gate = new Promise<void>((r) => (release = r));
     let held!: () => void;
@@ -308,7 +315,10 @@ describe("lock order with a payment (Codex on #63)", () => {
       await tx.execute(sql`select id from fee_plan where id = ${e.feePlanId} for update`);
     });
     await holding;
-    const saving = saveOfficerDiscount(OFFICER, id, { version, name: "Staff child", percent: 5, flat: 0 });
+    const saving = saveDiscount(
+      ACCOUNTANT,
+      discountInput.parse({ enrolmentId: e.id, version, name: "Staff child", percent: 5, flat: 0 }),
+    );
     try {
       expect(await waiterFor(sql`locktype = 'transactionid'`)).not.toBeNull();
       // waiting on the enrolment, the save holds no lock on the plan yet
@@ -318,6 +328,6 @@ describe("lock order with a payment (Codex on #63)", () => {
       release();
     }
     await payment;
-    expect(code(await saving)).toBe("ok");
+    expect(await saving).toMatchObject({ ok: true });
   });
 });

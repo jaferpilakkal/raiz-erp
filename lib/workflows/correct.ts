@@ -118,7 +118,7 @@ export async function correctApplication(actorId: string, id: string, input: Cor
       )
       .returning({ id: enrolment.id });
     if (!moved.length) throw new Error("correctApplication: the locked enrolment changed status");
-    await refreshDocuments(tx, e.id, "change"); // the letter's next version; the old cards stay as printed
+    await refreshDocuments(tx, e.id, "correction"); // the letter's next version, re-priced; the old cards stay as printed
     return unallocate
       ? {
           ok: true,

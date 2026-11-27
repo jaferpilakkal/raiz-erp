@@ -220,8 +220,8 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
   screen 10 first": correct, the institution's TRN is a client master (B8), so the save, the receipt PDF and the log
   row wait for the TRN; the check finishes then.
 - **M13** (plan merged as [#65](https://github.com/jaferpilakkal/raiz-erp/pull/65), `e9d9a50`; build on
-  `claude/m13-changes`): tasks 1–5 done (1–2 recovered from run `pc-20261127T1217Z`'s worktree, which ended with them
-  uncommitted; checked again by run `pc-20261127T1516Z`); next is task 6, which also re-points the seven tests task 5 skipped. Deviation from decision 1: the engine
+  `claude/m13-changes`): tasks 1–6 done (1–2 recovered from run `pc-20261127T1217Z`'s worktree, which ended with them
+  uncommitted; checked again by run `pc-20261127T1516Z`); next is task 7. Deviation from decision 1: the engine
   keeps `transport` for the first area and takes later ones as `moreTransport`, which reads every saved plan as
   before. The worktree `.claude/worktrees/autopilot-20261127T1217Z` holds only that work, now on this branch: it can
   be removed with `--force`. The worktree `.claude/worktrees/autopilot-20261127T0914Z` holds only the M12 merge records, now on this branch: it can be removed with `--force`. Leftover folders `.claude/worktrees/autopilot-20261126T1614Z`, `…1719Z`,

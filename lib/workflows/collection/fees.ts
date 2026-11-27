@@ -87,7 +87,7 @@ async function finish(tx: Tx, actor: AuthUser, o: Opened, before: Plan["result"]
     note: reason || null,
     createdBy: actor.id,
   });
-  await refreshDocuments(tx, o.e.id); // task 6 (decision 8): after the first payment this keeps the letter's fees
+  await refreshDocuments(tx, o.e.id); // decision 8: before the first payment this re-prices the letter, after it the letter keeps its fees
   return { ok: true, version, changed: true } as const;
 }
 type Plan = Awaited<ReturnType<Opened["read"]>>;

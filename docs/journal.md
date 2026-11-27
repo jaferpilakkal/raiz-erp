@@ -33,6 +33,8 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   change; a correction keeps ticks and terms by line key.
 - **Branch**: `claude/m13-plan` from `main` at `2e25bb9` (#64).
 - **Commits**: (1) M12's merge records, this plan, status, this entry.
+  (2) Codex round 1 on `3ff2a54` (one P2): task 7's forced-failure check now requires the original masks, status
+  and notes after the rollback (the plan had it backwards: "leaves the plan unticked").
 
 ### Autopilot never idle: branch `claude/autopilot-watchdog`
 

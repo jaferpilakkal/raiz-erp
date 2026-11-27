@@ -18,6 +18,92 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### M12 build: branch `claude/m12-collect-receipt`
+
+- **Asked**: §11 step 6, the plan `docs/plans/M12.md` (#61). Run `pc-20261127T0314Z`.
+- **Branch**: `claude/m12-collect-receipt` from `main` at `ccd4e55`.
+- **Commits**: (1) tasks 1–3, by two worker subagents side by side: migrations `m12_document_kinds` and
+  `m12_payments` (`payment`, `term_entry`, `document_print`; `payment_guard` lets only a first cancellation through;
+  `money_row_immutable` on entries and prints; audit, RLS, no grants), `tests/int/payments-schema.test.ts` (7);
+  `allocate`, `vatSplit` (`lib/fees/terms.ts`), `formatFils`, `dirhamsInWords` (`lib/format.ts`). 558 unit, 294
+  integration; `pnpm db:generate` reports no change. Left for the review (task 10): a term entry's enrolment is not
+  tied to its payment's by a key; carry and refund entries get their links with M14.
+  (2) Task 4, by a worker subagent: `collectInput` (`lib/validators/collection.ts`), `collectPayment`
+  (`lib/workflows/collection/collect.ts`: scope, the enrolment locked `for update`, received date, TRN, plan terms,
+  paid from the ledger, balance, `allocate`, `takeNumber`, payment and entries; every refusal before the number),
+  `collectAction`, `assertMoneyHeld` (`tests/int/money.ts`), `tests/int/collect.test.ts`; migration
+  `m12_entry_payment_key` (an entry's payment must be its own enrolment's: UNIQUE (id, enrolment_id) on `payment`, the
+  composite FK `term_entry_payment_fk`). Decided: `collectPayment` takes an optional `now` for the row's
+  `created_at` so tests can run on 2027 dates (the action never passes it). 301 integration.
+  (3) Tasks 5 and 6, by two worker subagents side by side. Task 5: `paidByTerm` in `lib/db/collection.ts` (one
+  grouped read for the list, F2's boxes and year line), `tests/int/collection-paid.test.ts`. Task 6: the receipt
+  (`buildReceiptSnapshot` in `lib/documents/receipt.ts`, the loader `receiptFacts` beside `letterFacts` in
+  `lib/db/documents.ts`, `pdf/receipt.tsx` with COPY, the receipt row in `collectPayment`'s transaction,
+  `recordPrint` with a per-document advisory lock so two first requests make one original, money kinds read under
+  `fee.read` and `collectionScope`, the route's `via`); a month range prints "(Sep–Nov)", a gap as a list
+  "(Sep, Nov, Dec)". 565 unit, 309 integration after a clean reset.
+  A `superpowers:code-reviewer` pass on tasks 1–4 (before tasks 5 and 6 were in): nothing critical; two important
+  findings (a screen 6 fee save on an approved plan can race a payment; a receipt's enrolment not keyed to its
+  payment's) and minor ones, fixed in (4).
+  (4) The review's fixes, by a worker subagent, each with a test that failed first where it could: `collectPayment`
+  locks the plan row `for update` after the enrolment (every screen 6 save ends in `bump` on that row, so a save and
+  a payment now queue; tested with a save held open) and returns `over_balance` on an unfrozen plan before loading
+  it; migration `m12_receipt_payment_key` (a receipt's payment must be its own enrolment's, `document_payment_fk`;
+  TRUNCATE refused on the three money tables; a payment never inserted already cancelled); the amount validator
+  takes whole dirhams by `lib/validators/fees.ts`'s rule; the officer refused after a real `allocateDivision`;
+  `no_numbers_left` leaves no payment and the counter as it was; a UAE-date boundary; a numeric sort in the
+  concurrency test; `paidByTerm` as an ordinary select, so the 1,000-student test counts 4 queries (constant).
+  Kept for later: M14's cancel and refund take the enrolment, then the counter, in that order (no deadlock);
+  `formatFils` is for positive amounts only. 566 unit, 315 integration.
+  (5) Tasks 7 and 8, by two worker subagents side by side. Task 7: F3 (`collect/page.tsx`, `components/CollectForm.tsx`:
+  the "This payment" preview with the server's own `allocate`), `collectAction` redirects to F2 with the receipt
+  dialog; F2's Collect fee (while the balance is above 0), Payments table with plain PDF links, "Paid this year",
+  payment lines in Activity; `studentPayments`, `owedFor` (over `studentFees`). Task 8: F6
+  (`fee-collection/payments`, `lib/db/payments.ts` in 3 queries, `lib/validators/payments.ts`), `exportPayments`
+  (`payments_csv`; VAT figures without thousands commas for spreadsheets; blank for imported payments) and its route,
+  the "Payments log" link (`app/(staff)/layout.tsx`, `payment.log`). Cancelled payments are not listed until M14.
+  324 integration after a clean reset.
+  The owner on WhatsApp, 27 Nov 2026 05:54 UTC (09:54 UAE), word for word: "You have access to admin account in browser
+  pane, test yourselves". It answers no open question, and §11 keeps runs off production, so the run did not sign in
+  to the live site; it replied (06:16 UTC) that testing the live site is for an app session and needs the owner's
+  `db-push` of `m11_months_terms` first.
+  (6) Task 9, by a worker subagent: the wipe deletes prints, documents, term entries and payments (their row triggers
+  off inside its one transaction, back on after, tested) and counts them in the dry run; guard cases for the money
+  tables; `tests/e2e/collect.spec.ts` (accountant collects a term's total at desktop and 375 px, receipt dialog, the
+  PDF answers 200 `application/pdf`, F2, F1, the payments log; the officer collects for a student without a
+  division); `accountant.spec.ts` expects the new "Payments log" link. No screen bugs found. 324 integration, 58 e2e
+  after a clean reset.
+  (7) Task 10, `/code-review high` on the branch: one important finding, fixed: after a refused save F3's Received on,
+  Reference and Note reset (React resets a form's uncontrolled fields after its action), so a back-dated payment
+  could be saved as today's; they are controlled now. Fixed nits: the print is recorded and rendered in one
+  transaction (a failed render no longer uses up the original; tested); every field message shows at once; one map
+  of mode labels. Fixed, from M11: U+FFFD characters in F2's term months and grade label (`lib/db/collection.ts`).
+  Kept: the log's dates and totals follow the received date (the date of supply, as `{T}` and the VAT do), not the
+  day a payment was saved. 325 integration; the fee e2e green.
+  (8) Run `pc-20261127T0914Z`: main (#62, ADR-034) merged into the branch; task 10's other passes, by two subagents:
+  a `superpowers:code-reviewer` on the money workflow, triggers and document read, and a security review: no
+  important finding, no exploitable issue. Fixed: a HEAD request to a receipt answers 405, so a link checker cannot
+  use up the original print (Next answers HEAD with GET). Kept: an unfrozen plan's refusal reads as over the balance
+  (approval freezes the plan, so F3 never meets one); `created_at` taken before the row lock (the log sorts by receipt
+  number last); no lower bound on Received on (plan); no CHECK on a payment entry's sign (the workflow ensures it);
+  collect's balance sums every entry kind while the receipt counts payments only, recorded for M13–M14 in
+  data-model §10. Task 11: 574 unit, 325 integration, 58 e2e after a clean `pnpm db:reset`; records in data-model §10,
+  the roadmap, CLAUDE.md's map and status. **Live check of M11** (§2), 13:25 UAE, after the owner's `db-push` of
+  `m11_months_terms` (runs 45967057925 dry, 45967168104 apply, 08:37 UTC): F1 (filters, Fully paid · 2, find "Zayan"
+  at 375 px), F2 for RZ-2027-001 (terms 3,000 · 2,600 · 1,950 = 7,550), screen 6, the dashboard, submissions and
+  students load with no console error. One problem: U+FFFD in F2's term months and grade label, already fixed on this
+  branch (7), so it reaches the live site with M12. No data written.
+- **PR**: [#63](https://github.com/jaferpilakkal/raiz-erp/pull/63), opened 27 Nov 2026 from `62e7307`.
+- **Review**: Codex round 1 on `62e7307`, one P2: a screen 6 save (fee plan, then the enrolment in
+  `refreshDocuments`) and a payment (enrolment, then plan) could deadlock. Confirmed by a test that failed first with
+  Postgres's "deadlock detected" (`tests/int/correct.test.ts`, "lock order with a payment"); fixed at the root:
+  `openPlan` (`lib/workflows/fees.ts`) locks the form's enrolment before it reads or writes the plan, the order
+  `collectPayment` and `correctApplication` already take. 326 integration.
+  Codex round 2 on `706c554`, one P2: F2's "Still to come" summed the not-yet-due terms' full totals, so a payment
+  into Term 3 ahead of time was counted twice (9,655 total, 7,317 paid, still 2,716 to come instead of 2,338). Test
+  first (`collection-payments.test.ts` asserts the year line), fixed in `studentFees` (`lib/db/collection.ts`): each
+  future term counts what is left of it. 326 integration.
+
 ### Live check after every merge: branch `claude/live-check`
 
 - **Asked**: the owner, 27 Nov 2026 (12:15 UAE), in an app session: "check the live site after each build whether the
@@ -41,6 +127,10 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   schema is data-model §10's).
 - **Branch**: `claude/m12-plan` from `main` at `ba11461` (#60); the lease held as `pc-20261127T0314Z`.
 - **Commits**: (1) M11's merge records (journal, status), the plan, this entry.
+- **PR**: [jaferpilakkal/raiz-erp#61](https://github.com/jaferpilakkal/raiz-erp/pull/61). CI `check` and `e2e`
+  green on `3764889`; Codex reviewed it on opening with no findings.
+- **Approved**: by the Autopilot (ADR-033), 27 Nov 2026 03:30 UTC (07:30 UAE). **Merged** by Auto-merge as `ccd4e55`; CI on
+  `main` and the smoke test green.
 
 ### Autopilot asks less: branch `claude/autopilot-ask-less`
 

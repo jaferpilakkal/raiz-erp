@@ -1,0 +1,151 @@
+// Collect fee (plan M12 decisions 3-8): one payment, split over the terms, inside one transaction (ADR-026, ADR-027).
+import { and, eq, sql } from "drizzle-orm";
+import { authorize, type AuthUser } from "@/lib/authz";
+import { collectionScope } from "@/lib/db/collection";
+import { receiptFacts } from "@/lib/db/documents";
+import { loadPlan } from "@/lib/db/fee-plan";
+import { document, enrolment, feePlan, institution, payment, termEntry } from "@/lib/db/schema";
+import { withActor } from "@/lib/db/with-actor";
+import { buildReceiptSnapshot, RECEIPT_TEMPLATE } from "@/lib/documents/receipt";
+import { contentHash } from "@/lib/documents/letter";
+import { computeFeePlan } from "@/lib/fees";
+import { allocate, vatSplit } from "@/lib/fees/terms";
+import type { CollectInput } from "@/lib/validators/collection";
+import { NoNumbersLeft, takeNumber } from "./numbers";
+
+export type CollectCode = "out_of_scope" | "invalid" | "no_trn" | "over_balance" | "no_numbers_left";
+export type CollectResult =
+  | { ok: true; paymentId: string; documentId: string; receiptNo: string; split: [number, number, number] }
+  | { ok: false; code: CollectCode };
+const refuse = (code: CollectCode): CollectResult => ({ ok: false, code });
+
+/**
+ * `today` (UAE date) bounds Received on; `now` is the instant the row is made at, which the database checks that date
+ * against, so a test can run on a date other than the machine's. Every refusal comes before the number is taken.
+ */
+export async function collectPayment(
+  actor: AuthUser,
+  input: CollectInput,
+  today: string,
+  now = new Date(),
+): Promise<CollectResult> {
+  const scope = collectionScope(actor);
+  if (!scope) return refuse("out_of_scope");
+  try {
+    return await withActor(actor.id, "collect", async (tx) => {
+      // the row lock queues two payments for one student, so the second sees what the first paid (decision 3)
+      const [e] = await tx
+        .select({
+          id: enrolment.id,
+          institutionId: enrolment.institutionId,
+          academicYearId: enrolment.academicYearId,
+          gradeId: enrolment.gradeId,
+          feePlanId: enrolment.feePlanId,
+        })
+        .from(enrolment)
+        .where(and(scope, eq(enrolment.id, input.enrolmentId)))
+        .for("update");
+      if (!e || !authorize(actor, "fee.collect", { institutionId: e.institutionId }).ok) return refuse("out_of_scope");
+      if (input.receivedOn > today) return refuse("invalid");
+      const [inst] = await tx
+        .select({ trn: institution.trn })
+        .from(institution)
+        .where(eq(institution.id, e.institutionId));
+      if (!inst?.trn?.trim()) return refuse("no_trn");
+
+      // a screen 6 save commits only after it has updated this row, so holding it here keeps the plan's lines and
+      // discounts from changing between the reads below; an unfrozen plan has nothing to collect
+      const [fp] = await tx
+        .select({ frozenAt: feePlan.frozenAt })
+        .from(feePlan)
+        .where(eq(feePlan.id, e.feePlanId))
+        .for("update");
+      if (!fp?.frozenAt) return refuse("over_balance");
+
+      const { rows, input: feeIn } = await loadPlan(
+        tx,
+        {
+          feePlanId: e.feePlanId,
+          institutionId: e.institutionId,
+          academicYearId: e.academicYearId,
+          gradeId: e.gradeId,
+          admissionType: "new",
+          transportOptIn: false,
+          areaId: "",
+        },
+        { structure: false },
+      );
+      // a plan with no tuition has nothing to collect (as studentFees)
+      const totals = feeIn && rows.some((r) => r.kind === "tuition") ? computeFeePlan(feeIn).terms : [0, 0, 0];
+      const paidRows = await tx
+        .select({ term: termEntry.term, sum: sql<number>`sum(${termEntry.amount})::int` })
+        .from(termEntry)
+        .where(eq(termEntry.enrolmentId, e.id))
+        .groupBy(termEntry.term);
+      const paid = [1, 2, 3].map((t) => paidRows.find((r) => r.term === t)?.sum ?? 0);
+      const owed = totals.map((t, i) => Math.max(0, t - paid[i]!)) as [number, number, number];
+      const balance = totals.reduce((a, t) => a + t, 0) - paid.reduce((a, p) => a + p, 0);
+      if (input.amount > balance) return refuse("over_balance");
+      const split = allocate(input.amount, owed);
+
+      const receiptNo = await takeNumber(tx, {
+        institutionId: e.institutionId,
+        kind: "receipt",
+        academicYearId: e.academicYearId,
+        on: input.receivedOn,
+      });
+      const [p] = await tx
+        .insert(payment)
+        .values({
+          enrolmentId: e.id,
+          institutionId: e.institutionId,
+          academicYearId: e.academicYearId,
+          amount: input.amount,
+          receivedOn: input.receivedOn,
+          mode: input.mode,
+          reference: input.reference || null,
+          note: input.note || null,
+          receiptNo,
+          ...vatSplit(input.amount),
+          createdBy: actor.id,
+          createdAt: now,
+        })
+        .returning({ id: payment.id });
+      await tx.insert(termEntry).values(
+        split.flatMap((amount, i) =>
+          amount > 0
+            ? [
+                {
+                  enrolmentId: e.id,
+                  term: i + 1,
+                  amount,
+                  kind: "payment" as const,
+                  paymentId: p!.id,
+                  createdBy: actor.id,
+                },
+              ]
+            : [],
+        ),
+      );
+      // the receipt: a snapshot of this moment, never versioned (ADR-026)
+      const snapshot = buildReceiptSnapshot(await receiptFacts(tx, p!.id));
+      const [d] = await tx
+        .insert(document)
+        .values({
+          enrolmentId: e.id,
+          kind: "receipt",
+          version: 1,
+          snapshot,
+          contentHash: contentHash(snapshot),
+          templateVersion: RECEIPT_TEMPLATE,
+          reason: "payment",
+          paymentId: p!.id,
+        })
+        .returning({ id: document.id });
+      return { ok: true, paymentId: p!.id, documentId: d!.id, receiptNo, split };
+    });
+  } catch (err) {
+    if (err instanceof NoNumbersLeft) return refuse("no_numbers_left"); // the transaction rolled back
+    throw err;
+  }
+}

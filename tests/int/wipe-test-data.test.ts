@@ -2,11 +2,15 @@ import "./setup";
 import { and, eq, sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { db, type Db, type Tx } from "@/lib/db/client";
-import { changeLog, numberCounter } from "@/lib/db/schema";
+import { changeLog, institution, numberCounter } from "@/lib/db/schema";
 import { withActor } from "@/lib/db/with-actor";
+import { collectInput } from "@/lib/validators/collection";
+import { collectPayment } from "@/lib/workflows/collection/collect";
+import { recordPrint } from "@/lib/workflows/collection/print";
 import { approveApplication } from "@/lib/workflows/approve";
 import { takeNumber } from "@/lib/workflows/collection/numbers";
 import { countTestData, main, REASON, removePhotos, wipeIn } from "@/scripts/ops/wipe-test-data";
+import type { AuthUser } from "@/lib/authz";
 import { code, fixtures, OFFICER, RLC, YEAR } from "./forms";
 
 // The pre-go-live wipe (docs/runbooks/go-live.md B9, B11): every form and what it made goes; masters, staff, divisions
@@ -56,15 +60,45 @@ let approved: string;
 const receipt = (tx: Tx) =>
   takeNumber(tx, { institutionId: RLC, kind: "receipt", academicYearId: YEAR, on: "2027-05-01" });
 
+const ACCOUNTANT: AuthUser = { id: OFFICER, role: "accountant", isActive: true, institutionIds: [RLC] };
+let trn: string | null;
+let enrolmentId: string;
+const setTrn = (v: string | null) =>
+  withActor(OFFICER, "test", (tx) => tx.update(institution).set({ trn: v }).where(eq(institution.id, RLC)));
+
 beforeAll(async () => {
   approved = await f.submit();
   await f.confirm(approved);
   expect(code(await approveApplication(OFFICER, approved))).toBe("ok"); // a student, an enrolment, a plan, a letter
+  // and a payment with its entries, its receipt and a print of it
+  [{ trn }] = await db().select({ trn: institution.trn }).from(institution).where(eq(institution.id, RLC));
+  await setTrn("100000000000003"); // fictional
+  [{ id: enrolmentId }] = await db().execute<{ id: string }>(
+    sql`select id from enrolment where application_id = ${approved}`,
+  );
+  const paid = await collectPayment(
+    ACCOUNTANT,
+    collectInput.parse({ enrolmentId, amount: 500, mode: "pos", reference: "WIPE-1", receivedOn: "2027-05-01" }),
+    "2027-05-01",
+    new Date("2027-05-01T10:00:00+04:00"),
+  );
+  if (!paid.ok) throw new Error(paid.code);
+  await recordPrint(ACCOUNTANT, paid.documentId, "print", async () => null);
   await f.submit();
   await withActor(OFFICER, "test", receipt); // a counter row, as a payment would leave
 }, 30_000);
 afterAll(async () => {
+  await db().transaction(async (tx) => {
+    await tx.execute(sql`set local session_replication_role = replica`); // money rows are insert-only by trigger
+    await tx.execute(
+      sql`delete from document_print where document_id in (select id from document where enrolment_id = ${enrolmentId})`,
+    );
+    await tx.execute(sql`delete from term_entry where enrolment_id = ${enrolmentId}`);
+    await tx.execute(sql`delete from document where enrolment_id = ${enrolmentId}`);
+    await tx.execute(sql`delete from payment where enrolment_id = ${enrolmentId}`);
+  });
   await f.cleanup();
+  await setTrn(trn);
   await withActor(null, "cleanup", (tx) =>
     tx.delete(numberCounter).where(and(eq(numberCounter.institutionId, RLC), eq(numberCounter.academicYearId, YEAR))),
   );
@@ -95,6 +129,9 @@ describe("wiping the test data before go-live", () => {
     expect(before.applications).toBeGreaterThanOrEqual(2);
     expect(before.counters).toBeGreaterThanOrEqual(1);
     expect(before.documents).toBeGreaterThanOrEqual(1);
+    expect(before.payments).toBeGreaterThanOrEqual(1);
+    expect(before.termEntries).toBeGreaterThanOrEqual(1);
+    expect(before.prints).toBeGreaterThanOrEqual(1);
     const [{ n: audit }] = await earlierAudit(db());
 
     await expect(
@@ -108,6 +145,9 @@ describe("wiping the test data before go-live", () => {
           enrolments: 0,
           feePlans: 0,
           documents: 0,
+          payments: 0,
+          termEntries: 0,
+          prints: 0,
           counters: 0,
         });
         expect(await receipt(tx)).toBe("RLC-T1-2027-0001"); // numbering restarts at the first number
@@ -131,6 +171,11 @@ describe("wiping the test data before go-live", () => {
           sql`select tgenabled as on from pg_trigger where tgname = 'document_no_change'`,
         );
         expect(on).toBe("O");
+        // every money guard is back on: a later change to a payment is refused
+        const guards = await tx.execute<{ on: string }>(
+          sql`select tgenabled as on from pg_trigger where tgname in ('document_print_no_change', 'term_entry_no_change', 'payment_guard')`,
+        );
+        expect(guards.map((g) => g.on)).toEqual(["O", "O", "O"]);
         throw new Rollback();
       }),
     ).rejects.toThrow(Rollback);

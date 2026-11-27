@@ -1,6 +1,6 @@
 # Status
 
-_Last updated: 27 Nov 2026 (the owner's session on `claude/live-check`: the live check, ADR-034; before it the Autopilot's PC run `pc-20261127T0314Z`: M11 merged, the M12 plan). Keep this file short; it is read at the start of every session._
+_Last updated: 27 Nov 2026 (the Autopilot's PC run `pc-20261127T0914Z`: M11's live check passed, M12 tasks 10–11, its PR). Keep this file short; it is read at the start of every session._
 
 ## Phase
 **Release 1 = Phase 1 Admission (built) + Phase 2 Fee collection (designed; M10 planned, M10–M16 next), one go-live.** M0–M8,
@@ -204,10 +204,13 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
 - **M11 plan**: merged 26 Nov 2026 as [#57](https://github.com/jaferpilakkal/raiz-erp/pull/57) (`bca6045`) after
   the owner's "Q2 A"; CI and the smoke test on `main` green.
 - **M11 build**: merged 27 Nov 2026 as [#60](https://github.com/jaferpilakkal/raiz-erp/pull/60) (`ba11461`,
-  06:17 UAE); CI and the smoke test on `main` green; the owner was sent the milestone note. **Yours: `db-push` of
-  `m11_months_terms`** (dry run, then apply): until it runs, the fee pages and screen 6 on the live site fail.
-- **M12 plan** (branch `claude/m12-plan`, `docs/plans/M12.md`): written; task 0 in its PR, then the build on
-  `claude/m12-collect-receipt` from task 1. Leftover folders `.claude/worktrees/autopilot-20261126T1614Z`, `…1719Z`,
+  06:17 UAE); CI and the smoke test on `main` green; the owner was sent the milestone note. The owner's `db-push` of
+  `m11_months_terms` ran at 08:37 UTC (runs 45967057925 dry, 45967168104 apply). **Live check, 13:25 UAE: passed**
+  (F1, F2, screen 6 and the quick round, desktop and 375 px; one problem, U+FFFD characters on F2, fixed on the M12
+  branch and live with M12).
+- **M12** (plan merged as #61; build on `claude/m12-collect-receipt`): tasks 0–11 done (574 unit, 325 integration,
+  58 e2e after a clean reset; reviews closed); task 12, the PR and the Codex loop, in progress. Its four migrations
+  need the owner's `db-push` after the merge. Leftover folders `.claude/worktrees/autopilot-20261126T1614Z`, `…1719Z`,
   `…1914Z`, `…2235Z` and `autopilot-setup` (no longer worktrees; locked `node_modules`) can be deleted.
 - **Autopilot** (25 Nov 2026; branch `claude/autopilot`, journal; ADR-033, `docs/workflow.md` §11): scheduled runners
   on the PC and in the cloud, one lease (`pnpm -s lease`; issue #52 is the switch), questions by WhatsApp. 26 Nov
@@ -216,8 +219,8 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
   business decisions, recommended changes, unclear scenarios and weighty technical decisions; a milestone ends with a
   WhatsApp note, not a question. 27 Nov (the owner; branch `claude/live-check`, ADR-034, `docs/workflow.md` §2 "Live
   check"): after every merge that changes the app the agent tries it on the live site in the app's built-in browser,
-  signed in as the owner's super admin (checked signed in on 27 Nov, 12:20 UAE), scheduled PC runs included. **Live
-  check pending: M11** (#60), until the owner's `db-push` of `m11_months_terms`.
+  signed in as the owner's super admin (checked signed in on 27 Nov, 12:20 UAE), scheduled PC runs included. No live
+  check pending.
 - **M9b Go-live, part B** (`docs/runbooks/go-live.md`): part A (PR #14), the `--yes` fix (PR #15), the key rename
   (PR #17) and the B10 script (PR #20) are merged. B3: only `SUPABASE_DB_URL` is set so far. B4: all 24
   migrations on production (runs 44297230424, 44572949856 and, on 23 Nov, 45160607066; the dry run after it says up to

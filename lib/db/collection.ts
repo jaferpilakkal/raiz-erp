@@ -1,9 +1,11 @@
 // Fee collection reads (Phase 2, M11): who may see whom, and the Students list with each term's state (plan M11 §Design).
-import { and, asc, eq, inArray, sql, type SQL } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNull, sql, type SQL } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { feeInput, type PlanRow } from "@/lib/applications/fee-plan";
 import { can, institutionsFor, type AuthUser } from "@/lib/authz";
 import { computeFeePlan } from "@/lib/fees";
+import { MODE } from "@/lib/documents/receipt";
+import { formatAed } from "@/lib/format";
 import { isDue, monthFigures, termState, type Term, type TermState } from "@/lib/fees/terms";
 import { db } from "./client";
 import { engineDiscount, planLineColumns } from "./fee-plan";
@@ -13,13 +15,17 @@ import {
   area,
   discount,
   division,
+  document,
   enrolment,
   feePlan,
   feePlanLine,
   grade,
   guardian,
   institution,
+  payment,
   student,
+  termEntry,
+  userProfile,
 } from "./schema";
 
 /**
@@ -53,12 +59,29 @@ export type CollectionFilters = {
 
 export type TermCell = { total: number; paid: number; due: boolean; state: TermState };
 
+/** Paid per term (1-3) for each enrolment: Σ term_entry, ONE grouped query for any number of enrolments (plan M12 decision 14). */
+async function paidByTerm(enrolmentIds: string[]) {
+  const paid = new Map<string, [number, number, number]>();
+  if (!enrolmentIds.length) return paid;
+  const rows = await db()
+    .select({ id: termEntry.enrolmentId, term: termEntry.term, paid: sql<number>`sum(${termEntry.amount})::int` })
+    .from(termEntry)
+    .where(inArray(termEntry.enrolmentId, enrolmentIds))
+    .groupBy(termEntry.enrolmentId, termEntry.term);
+  for (const r of rows) {
+    const p = paid.get(r.id) ?? [0, 0, 0];
+    p[r.term - 1] = r.paid;
+    paid.set(r.id, p);
+  }
+  return paid;
+}
+
 const father = alias(guardian, "father");
 const mother = alias(guardian, "mother");
 
 /**
  * The Students list (F1): one query for the enrolments in scope, one each for all their plan lines and discounts (three
- * for the whole list, never one per student), then the pure fee engine per plan. Paid is 0 until payments exist (M12).
+ * for the whole list, never one per student), then the pure fee engine per plan. Paid per term is Σ term_entry, one more grouped query (M12).
  * `today` is an ISO date. Rows by name; `counts` per payment filter under every other filter.
  */
 export async function collectionList(user: AuthUser, f: CollectionFilters, today: string) {
@@ -101,7 +124,7 @@ export async function collectionList(user: AuthUser, f: CollectionFilters, today
     .orderBy(asc(student.fullName), asc(student.admissionNo));
 
   const planIds = enrolments.map((e) => e.feePlanId);
-  const [lines, discounts] = planIds.length
+  const [lines, discounts, paidOf] = planIds.length
     ? await Promise.all([
         db()
           .select(planLineColumns)
@@ -110,8 +133,9 @@ export async function collectionList(user: AuthUser, f: CollectionFilters, today
           .where(inArray(feePlanLine.feePlanId, planIds))
           .orderBy(asc(feePlanLine.sortOrder)),
         db().select().from(discount).where(inArray(discount.feePlanId, planIds)),
+        paidByTerm(enrolments.map((e) => e.id)),
       ])
-    : [[], []];
+    : [[], [], new Map<string, [number, number, number]>()];
   const linesOf = new Map<string, PlanRow[]>();
   for (const l of lines) linesOf.set(l.feePlanId, [...(linesOf.get(l.feePlanId) ?? []), l]);
   const discountsOf = new Map<string, ReturnType<typeof engineDiscount>[]>();
@@ -129,7 +153,8 @@ export async function collectionList(user: AuthUser, f: CollectionFilters, today
       frozen && plan.rows.some((r) => r.kind === "tuition") ? computeFeePlan(feeInput(plan, null)).terms : [0, 0, 0];
     const terms = totals.map((total, i): TermCell => {
       const due = isDue((i + 1) as Term, today, yearStart);
-      return { total, paid: 0, due, state: termState(total, 0, due) };
+      const paid = paidOf.get(e.id)?.[i] ?? 0;
+      return { total, paid, due, state: termState(total, paid, due) };
     });
     return { ...e, terms, pending: pendingOf(terms) };
   });
@@ -157,7 +182,7 @@ const pendingOf = (terms: TermCell[]) => terms.reduce((sum, t) => sum + (t.due ?
 /**
  * F2: one pupil's money for the year (plan M11 decision 13): header facts, the term boxes, every fee line with its ten
  * months (the engine's own figures), discounts, and the plan's audited changes plus the approval, newest first. Null
- * outside `collectionScope`. Paid is 0 until M12.
+ * outside `collectionScope`. Paid per term is Σ term_entry (M12).
  */
 export async function studentFees(user: AuthUser, enrolmentId: string, today: string) {
   const scope = collectionScope(user);
@@ -165,6 +190,7 @@ export async function studentFees(user: AuthUser, enrolmentId: string, today: st
   const [e] = await db()
     .select({
       id: enrolment.id,
+      institutionId: enrolment.institutionId,
       applicationId: enrolment.applicationId,
       studentName: student.fullName,
       admissionNo: student.admissionNo,
@@ -190,7 +216,7 @@ export async function studentFees(user: AuthUser, enrolmentId: string, today: st
     .leftJoin(father, and(eq(father.studentId, student.id), eq(father.relation, "father")))
     .where(and(scope, eq(enrolment.id, enrolmentId)));
   if (!e) return null;
-  const [rows, discounts, log] = await Promise.all([
+  const [rows, discounts, log, paidOf, payments] = await Promise.all([
     db()
       .select(planLineColumns)
       .from(feePlanLine)
@@ -199,6 +225,8 @@ export async function studentFees(user: AuthUser, enrolmentId: string, today: st
       .orderBy(asc(feePlanLine.sortOrder)),
     db().select().from(discount).where(eq(discount.feePlanId, e.feePlanId)),
     e.applicationId ? activityLog(e.applicationId) : [],
+    paidByTerm([e.id]),
+    studentPayments(e.id),
   ]);
   const plan =
     e.frozen && rows.some((r) => r.kind === "tuition")
@@ -213,23 +241,25 @@ export async function studentFees(user: AuthUser, enrolmentId: string, today: st
   const terms = ([1, 2, 3] as const).map((n) => {
     const total = plan?.terms[n - 1] ?? 0;
     const due = isDue(n, today, e.yearStart);
+    const paid = paidOf.get(e.id)?.[n - 1] ?? 0;
     return {
       n,
-      months: ["Apr�Jun", "Sep�Dec", "Jan�Mar"][n - 1]!,
+      months: ["Apr–Jun", "Sep–Dec", "Jan–Mar"][n - 1]!,
       dueFrom: [`${y}-04-01`, `${y}-09-01`, `${y + 1}-01-01`][n - 1]!,
       total,
-      paid: 0,
+      paid,
       due,
-      state: termState(total, 0, due),
+      state: termState(total, paid, due),
     };
   });
   const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0);
   return {
     header: {
+      institutionId: e.institutionId,
       studentName: e.studentName,
       admissionNo: e.admissionNo,
       institutionName: e.institutionName,
-      grade: e.divisionName ? `${e.gradeName} � ${e.divisionName}` : e.gradeName,
+      grade: e.divisionName ? `${e.gradeName} · ${e.divisionName}` : e.gradeName,
       yearLabel: e.yearLabel,
       status: e.status,
       fatherName: e.fatherName,
@@ -240,12 +270,79 @@ export async function studentFees(user: AuthUser, enrolmentId: string, today: st
     terms,
     year: {
       total: sum(terms.map((t) => t.total)),
-      paid: 0,
+      paid: sum(terms.map((t) => t.paid)),
       dueNow: pendingOf(terms),
-      toCome: sum(terms.filter((t) => !t.due).map((t) => t.total)),
+      toCome: sum(terms.filter((t) => !t.due).map((t) => Math.max(0, t.total - t.paid))), // less any paid ahead
     },
     lines: (plan?.lines ?? []).map((l) => ({ ...l, figures: monthFigures(l, plan!.tuition.terms) })),
     discounts: discounts.filter((d) => d.percent > 0 || d.flatAmount > 0).map(engineDiscount),
-    activity: log.filter((a) => a.title === "Fees changed" || a.reason === "approve").reverse(),
+    payments,
+    paidThisYear: sum(payments.map((p) => p.amount)),
+    // the plan's changes and the payments, newest first
+    activity: [
+      ...log.filter((a) => a.title === "Fees changed" || a.reason === "approve"),
+      ...payments.map((p) => ({
+        at: p.createdAt,
+        actorName: p.takenBy,
+        title: `collected ${formatAed(p.amount)} · ${MODE[p.mode]} · ${p.receiptNo}`,
+        reason: null,
+        changes: [],
+      })),
+    ].sort((a, b) => +b.at - +a.at),
+  };
+}
+
+/**
+ * One pupil's payments, newest first: what each paid to which terms, who took it, and its receipt document. The caller
+ * has already checked `collectionScope`. A cancelled payment is left out until M14 shows it.
+ */
+export async function studentPayments(enrolmentId: string) {
+  const rows = await db()
+    .select({
+      id: payment.id,
+      receivedOn: payment.receivedOn,
+      createdAt: payment.createdAt,
+      receiptNo: payment.receiptNo,
+      mode: payment.mode,
+      reference: payment.reference,
+      amount: payment.amount,
+      documentId: document.id,
+      takenBy: userProfile.fullName,
+    })
+    .from(payment)
+    .leftJoin(document, and(eq(document.paymentId, payment.id), eq(document.kind, "receipt")))
+    .leftJoin(userProfile, eq(userProfile.userId, payment.createdBy))
+    .where(and(eq(payment.enrolmentId, enrolmentId), isNull(payment.cancelledAt)))
+    .orderBy(desc(payment.receivedOn), desc(payment.createdAt));
+  const entries = rows.length
+    ? await db()
+        .select({ paymentId: termEntry.paymentId, term: termEntry.term, amount: termEntry.amount })
+        .from(termEntry)
+        .where(and(eq(termEntry.enrolmentId, enrolmentId), eq(termEntry.kind, "payment")))
+        .orderBy(asc(termEntry.term))
+    : [];
+  return rows.map((r) => ({
+    ...r,
+    terms: entries.filter((x) => x.paymentId === r.id).map((x) => ({ term: x.term, amount: x.amount })),
+  }));
+}
+
+/** F3's figures: what each term still owes (never below 0) with its due date, and the year balance. Null outside scope. */
+export async function owedFor(user: AuthUser, enrolmentId: string, today: string) {
+  const f = await studentFees(user, enrolmentId, today);
+  if (!f) return null;
+  return {
+    institutionId: f.header.institutionId,
+    studentName: f.header.studentName,
+    admissionNo: f.header.admissionNo,
+    terms: f.terms.map((t) => ({
+      n: t.n,
+      total: t.total,
+      due: t.due,
+      dueFrom: t.dueFrom,
+      owed: Math.max(t.total - t.paid, 0),
+    })),
+    balance: f.year.total - f.year.paid,
+    dueNow: f.year.dueNow,
   };
 }

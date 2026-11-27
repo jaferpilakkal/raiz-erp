@@ -242,7 +242,7 @@ describe("1,000 enrolments", () => {
     const start = performance.now();
     const { rows } = await read();
     const ms = Math.round(performance.now() - start);
-    expect(queries).toHaveBeenCalledTimes(3); // enrolments, plan lines, discounts: never one per student
+    expect(queries).toHaveBeenCalledTimes(4); // enrolments, plan lines, discounts, paid per term: never one per student
     queries.mockRestore();
     console.log(`M11 fee collection list at 1,000 enrolments: ${ms} ms`);
     expect(rows.filter((r) => r.studentName.startsWith(BIG)).length).toBe(1000);

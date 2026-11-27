@@ -1,5 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { MONTHS_OF_TERM, isDue, joinTicks, monthFigures, monthSplit, termOf, termState } from "../terms";
+import {
+  MONTHS_OF_TERM,
+  allocate,
+  vatSplit,
+  isDue,
+  joinTicks,
+  monthFigures,
+  monthSplit,
+  termOf,
+  termState,
+} from "../terms";
 
 // requirements P2.3, F0: Term 1 April–June, Term 2 September–December, Term 3 January–March. A date belongs to the
 // term it falls in, July and August to Term 2, dates before the year starts to Term 1 (plan M10, "termOf").
@@ -104,5 +114,58 @@ describe("monthFigures", () => {
       330,
     ]);
     expect(monthFigures({ basis: "one_time", months: 1023, amount: 600 }, terms).every((m) => m === null)).toBe(true);
+  });
+});
+
+describe("allocate: a payment fills Term 1, then 2, then 3, each up to what it owes (plan M12, decision 4)", () => {
+  it.each([
+    [1622, [0, 1622, 2716], [0, 1622, 0]],
+    [3000, [0, 1622, 2716], [0, 1622, 1378]],
+    [500, [1000, 1000, 1000], [500, 0, 0]],
+    [4338, [0, 1622, 2716], [0, 1622, 2716]],
+  ] as const)("%i against %j", (amount, owed, want) => {
+    expect(allocate(amount, [...owed] as [number, number, number])).toEqual(want);
+  });
+
+  it("never gives a term more than it owes and always adds up to the amount", () => {
+    for (let a = 1; a <= 60; a += 7) {
+      for (const owed of [
+        [10, 20, 30],
+        [0, 5, 100],
+        [25, 0, 40],
+      ] as [number, number, number][]) {
+        if (a > owed[0] + owed[1] + owed[2]) continue;
+        const got = allocate(a, owed);
+        expect(got.reduce((x, y) => x + y, 0)).toBe(a);
+        got.forEach((g, i) => expect(g).toBeLessThanOrEqual(owed[i]!));
+      }
+    }
+  });
+
+  it("refuses more than all three terms owe", () => {
+    expect(() => allocate(4339, [0, 1622, 2716])).toThrow();
+  });
+});
+
+describe("vatSplit: 5% VAT inside a VAT-inclusive amount, in integer fils (ADR-025)", () => {
+  it.each([
+    [960, 91429, 4571],
+    [1292, 123048, 6152],
+    [760, 72381, 3619],
+    [1622, 154476, 7724],
+    [1, 95, 5],
+  ])("%i", (amount, beforeVatFils, vatFils) => {
+    expect(vatSplit(amount)).toEqual({ beforeVatFils, vatFils });
+  });
+
+  it("always adds up to the amount in fils", () => {
+    for (let a = 1; a <= 3000; a++) {
+      const { beforeVatFils, vatFils } = vatSplit(a);
+      expect(beforeVatFils + vatFils).toBe(a * 100);
+    }
+  });
+
+  it.each([0, -5, 1.5, NaN])("refuses %s", (a) => {
+    expect(() => vatSplit(a)).toThrow();
   });
 });

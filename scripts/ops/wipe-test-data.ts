@@ -8,7 +8,17 @@ import { pathToFileURL } from "node:url";
 import { sql } from "drizzle-orm";
 import { supabaseAdmin } from "@/lib/auth/supabase";
 import { db, type Db, type Tx } from "@/lib/db/client";
-import { application, document, enrolment, feePlan, numberCounter, student } from "@/lib/db/schema";
+import {
+  application,
+  document,
+  documentPrint,
+  enrolment,
+  feePlan,
+  numberCounter,
+  payment,
+  student,
+  termEntry,
+} from "@/lib/db/schema";
 import { withActor } from "@/lib/db/with-actor";
 import { checkTarget } from "./create-staff";
 
@@ -21,6 +31,9 @@ export type Counts = {
   enrolments: number;
   feePlans: number;
   documents: number;
+  payments: number;
+  termEntries: number;
+  prints: number;
   photos: number;
   counters: number;
 };
@@ -37,6 +50,9 @@ export async function countTestData(exec: Db | Tx): Promise<Counts> {
     (select count(*) from enrolment)::int as enrolments,
     (select count(*) from fee_plan)::int as "feePlans",
     (select count(*) from document)::int as documents,
+    (select count(*) from payment)::int as payments,
+    (select count(*) from term_entry)::int as "termEntries",
+    (select count(*) from document_print)::int as prints,
     (select count(*) from storage.objects where bucket_id = 'photos')::int as photos,
     (select count(*) from number_counter)::int as counters`);
   return c;
@@ -55,11 +71,24 @@ export async function wipeIn(tx: Tx, expected: number): Promise<Counts> {
       `The dry run showed ${expected} applications, there are ${before.applications} now: nothing was wiped. ` +
         `Count again and check no real form has arrived.`,
     );
-  // Document versions are never deleted (trigger document_no_change); this is the one exception, audited like the
-  // rest. The guard is off only inside this transaction: a failure rolls the switch back with everything else.
-  await tx.execute(sql`alter table document disable trigger document_no_change`);
+  // Document versions and money rows are never deleted (triggers document_no_change, document_print_no_change,
+  // term_entry_no_change, payment_guard); this is the one exception, audited like the rest. The guards are off only
+  // inside this transaction: a failure rolls the switch back with everything else. Order: a print names its document,
+  // a document its payment, an entry its payment.
+  const guards = [
+    ["document", "document_no_change"],
+    ["document_print", "document_print_no_change"],
+    ["term_entry", "term_entry_no_change"],
+    ["payment", "payment_guard"],
+  ] as const;
+  for (const [t, g] of guards)
+    await tx.execute(sql`alter table ${sql.identifier(t)} disable trigger ${sql.identifier(g)}`);
+  await tx.delete(documentPrint).where(sql`true`);
   await tx.delete(document).where(sql`true`);
-  await tx.execute(sql`alter table document enable trigger document_no_change`);
+  await tx.delete(termEntry).where(sql`true`);
+  await tx.delete(payment).where(sql`true`);
+  for (const [t, g] of guards)
+    await tx.execute(sql`alter table ${sql.identifier(t)} enable trigger ${sql.identifier(g)}`);
   await tx.delete(enrolment).where(sql`true`);
   // One statement: a student names the form that made it and a form its sibling student, and these foreign keys
   // (NO ACTION) are checked at the statement's end, when both are gone. Guardians cascade.
@@ -89,7 +118,7 @@ export async function removePhotos(exec: Db | Tx): Promise<number> {
 
 const show = (c: Counts) =>
   `${c.applications} applications, ${c.students} students, ${c.guardians} guardians, ${c.enrolments} enrolments, ` +
-  `${c.feePlans} fee plans, ${c.documents} documents, ${c.photos} photos, ${c.counters} number counters`;
+  `${c.feePlans} fee plans, ${c.documents} documents, ${c.payments} payments, ${c.termEntries} term entries, ${c.prints} prints, ${c.photos} photos, ${c.counters} number counters`;
 
 /** The whole run. Exported so the tests can drive it. */
 export async function main(argv: string[]): Promise<void> {

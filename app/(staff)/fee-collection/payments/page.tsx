@@ -1,0 +1,125 @@
+import { notFound } from "next/navigation";
+import { PickerForm } from "@/components/PickerForm";
+import { buttonVariants } from "@/components/ui/button";
+import { requireUser } from "@/lib/auth";
+import { can } from "@/lib/authz";
+import { today } from "@/lib/db/applications";
+import { MODE_LABEL, PAYMENT_MODES, paymentsLog, termsLabel } from "@/lib/db/payments";
+import { formatAed, formatDate } from "@/lib/format";
+import { parsePaymentsFilters } from "@/lib/validators/payments";
+
+const sel = "rounded-lg border px-3 py-1.5";
+
+/** Fee collection › Payments log (F6): From, To, Mode, Taken by as URL parameters, totals by mode, the table, Export CSV. */
+export default async function PaymentsLogPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const user = await requireUser();
+  if (!can[user.role].has("payment.log")) notFound();
+  const f = parsePaymentsFilters(await searchParams, today());
+  const { rows, totals, takers } = await paymentsLog(user, f);
+  const qs = new URLSearchParams({ from: f.from, to: f.to });
+  if (f.mode) qs.set("mode", f.mode);
+  if (f.takenBy) qs.set("by", f.takenBy);
+
+  return (
+    <section className="grid gap-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <p className="text-sm font-medium text-muted-foreground">Fee collection</p>
+          <h1 className="text-2xl font-semibold sm:text-[1.625rem]">Payments log</h1>
+        </div>
+        <a
+          href={`/api/fee-collection/payments/export?${qs}`}
+          className={buttonVariants({ variant: "outline" })}
+          data-testid="export"
+        >
+          Export CSV
+        </a>
+      </div>
+      <PickerForm className="flex flex-wrap items-center gap-2" role="search">
+        <label className="flex items-center gap-2 text-sm">
+          From
+          <input type="date" name="from" defaultValue={f.from} max={f.to} className={sel} />
+        </label>
+        <label className="flex items-center gap-2 text-sm">
+          To
+          <input type="date" name="to" defaultValue={f.to} min={f.from} className={sel} />
+        </label>
+        <select name="mode" defaultValue={f.mode ?? ""} aria-label="Mode" className={sel}>
+          <option value="">Mode · all</option>
+          {PAYMENT_MODES.map((m) => (
+            <option key={m} value={m}>
+              {MODE_LABEL[m]}
+            </option>
+          ))}
+        </select>
+        <select name="by" defaultValue={f.takenBy ?? ""} aria-label="Taken by" className={sel}>
+          <option value="">Taken by · all</option>
+          {takers.map((t) => (
+            <option key={t.id} value={t.id}>
+              {t.name}
+            </option>
+          ))}
+        </select>
+      </PickerForm>
+
+      <dl className="flex flex-wrap gap-3" data-testid="payments-totals">
+        {PAYMENT_MODES.map((m) => (
+          <div key={m} className="min-w-28 rounded-xl border bg-card px-4 py-2">
+            <dt className="text-xs text-muted-foreground">{MODE_LABEL[m]}</dt>
+            <dd className="font-semibold">{formatAed(totals.byMode[m])}</dd>
+          </div>
+        ))}
+        <div className="min-w-28 rounded-xl border bg-card px-4 py-2">
+          <dt className="text-xs text-muted-foreground">Total in</dt>
+          <dd className="font-semibold">{formatAed(totals.total)}</dd>
+        </div>
+      </dl>
+
+      <div className="relative min-w-0 overflow-x-auto rounded-xl border bg-card">
+        <table className="w-full text-sm [&_td]:px-2.5 [&_th]:px-2.5" data-testid="payments-log">
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>No.</th>
+              <th>Student</th>
+              <th>Adm. no.</th>
+              <th>Grade · div.</th>
+              <th>For</th>
+              <th>Mode</th>
+              <th>Reference</th>
+              <th className="text-right">Amount</th>
+              <th>Taken by</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((r) => (
+              <tr key={r.id} className="border-t">
+                <td className="whitespace-nowrap">{formatDate(r.receivedOn)}</td>
+                <td className="whitespace-nowrap">{r.receiptNo}</td>
+                <td className="font-medium">{r.studentName}</td>
+                <td className="whitespace-nowrap">{r.admissionNo}</td>
+                <td className="whitespace-nowrap">{r.grade}</td>
+                <td className="whitespace-nowrap">{r.terms.length ? termsLabel(r.terms) : "—"}</td>
+                <td className="whitespace-nowrap">{MODE_LABEL[r.mode]}</td>
+                <td>{r.reference || "—"}</td>
+                <td className="text-right font-medium">{formatAed(r.amount)}</td>
+                <td>{r.takenBy}</td>
+              </tr>
+            ))}
+            {!rows.length && (
+              <tr>
+                <td colSpan={10} className="py-8 text-center text-muted-foreground">
+                  No payments in this period.
+                </td>
+              </tr>
+            )}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  );
+}

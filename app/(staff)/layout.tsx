@@ -19,8 +19,8 @@ export default async function StaffLayout({ children }: { children: React.ReactN
     may.has("student.unlock.details") && { href: "/students", label: "Students" },
     may.has("masters.manage") && { href: "/masters", label: "Masters" },
     may.has("masters.manage") && { href: "/masters/fees", label: "Fees" },
-    // Phase 2 (F8): Payments log joins the group with its page (M12)
     may.has("fee.read") && { href: "/fee-collection", label: "Students", group: "Fee collection" },
+    may.has("payment.log") && { href: "/fee-collection/payments", label: "Payments log", group: "Fee collection" },
   ].filter((l): l is NavLink => Boolean(l));
 
   return (

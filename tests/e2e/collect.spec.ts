@@ -1,0 +1,181 @@
+import { createClient } from "@supabase/supabase-js";
+import { expect, test, type Browser, type Page } from "@playwright/test";
+import postgres from "postgres";
+import { fillForm, PASSWORD, RUN, signIn, signOut } from "./helpers";
+
+// M12 task 9: Collect fee (F3), the receipt, F2's Payments, F1's states and the payments log (F6). Fictional students
+// submitted through the public form and approved by the officer; the accountant is made straight in the database, and
+// so is the institution's TRN (screen 10's field) for this run.
+test.describe.configure({ mode: "serial" });
+
+const admin = createClient(process.env.SUPABASE_URL!, process.env.SUPABASE_SECRET_KEY!, {
+  auth: { persistSession: false, autoRefreshToken: false },
+});
+const sql = postgres(process.env.DATABASE_URL!);
+const EMAIL = `collect-accountant-${RUN}@example.com`;
+const names = { acc: `Collect Amna ${RUN}`, off: `Collect Bilal ${RUN}` };
+let userId = "";
+let trn: string | null = null;
+let rlc = "";
+
+const overflow = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+const num = (s: string | null) => Number((s ?? "").replace(/[^\d]/g, ""));
+const aed = (n: number) => n.toLocaleString("en-US");
+
+async function signInAccountant(page: Page) {
+  await page.goto("/login");
+  await page.fill('input[name="email"]', EMAIL);
+  await page.fill('input[name="password"]', PASSWORD);
+  await page.click('button:has-text("Sign in")');
+  await expect(page).toHaveURL(/\/fee-collection$/);
+}
+
+async function submitNamed(browser: Browser, name: string) {
+  const ctx = await browser.newContext({ extraHTTPHeaders: { "x-forwarded-for": `e2e-collect-${RUN}-${name}` } });
+  const page = await ctx.newPage();
+  await page.goto("/apply");
+  await fillForm(page, name, "Raiz Learning Centre");
+  await page.getByRole("button", { name: "Submit admission form" }).click();
+  await expect(page.getByTestId("reference")).toBeVisible();
+  await ctx.close();
+}
+
+async function approve(page: Page, name: string) {
+  await page.goto(`/submissions?q=${encodeURIComponent(name)}`);
+  await page.getByRole("link", { name: `Review ${name}` }).click();
+  await page.getByRole("button", { name: "Continue to fees →" }).click();
+  await expect(page).toHaveURL(/\/applications\/[0-9a-f-]+\/fees$/);
+  await page.getByRole("button", { name: "Approve" }).click();
+  await expect(page.getByTestId("review-status")).toHaveText("Approved");
+}
+
+const enrolmentOf = async (name: string) =>
+  (
+    await sql<{ id: string }[]>`select e.id from enrolment e join application a on a.id = e.application_id
+      where a.student_name = ${name}`
+  )[0]!.id;
+
+test.beforeAll(async ({ browser }) => {
+  test.setTimeout(300_000);
+  for (const n of Object.values(names)) await submitNamed(browser, n);
+  const lc = await browser.newPage();
+  await signIn(lc, "officer.lc@raiz.test");
+  for (const n of Object.values(names)) await approve(lc, n);
+  await lc.close();
+
+  [{ trn, id: rlc }] = await sql<
+    { trn: string | null; id: string }[]
+  >`select trn, id from institution where short_code = 'RLC'`;
+  await sql`update institution set trn = '100000000000003' where id = ${rlc}`; // fictional
+
+  const { data, error } = await admin.auth.admin.createUser({ email: EMAIL, password: PASSWORD, email_confirm: true });
+  expect(error).toBeNull();
+  userId = data.user!.id;
+  await sql`insert into user_profile (user_id, full_name, role) values (${userId}, 'Example Collect Accountant', 'accountant')`;
+  await sql`insert into staff_access (user_id, institution_id) values (${userId}, ${rlc})`;
+});
+
+test.afterAll(async () => {
+  // money rows are insert-only by trigger: this run's own go with triggers off (this run's students only)
+  await sql.begin(async (tx) => {
+    await tx`set local session_replication_role = replica`;
+    const ids = (
+      await tx`select e.id from enrolment e join application a on a.id = e.application_id
+      where a.student_name in ${tx(Object.values(names))}`
+    ).map((r) => r.id as string);
+    if (ids.length) {
+      const pays = tx`select id from payment where enrolment_id in ${tx(ids)}`;
+      await tx`delete from document_print where document_id in (select id from document where payment_id in (${pays}))`;
+      await tx`delete from document where payment_id in (${pays})`;
+      await tx`delete from term_entry where enrolment_id in ${tx(ids)}`;
+      await tx`delete from payment where enrolment_id in ${tx(ids)}`;
+    }
+  });
+  if (userId) {
+    await sql`delete from staff_access where user_id = ${userId}`;
+    await sql`delete from user_profile where user_id = ${userId}`;
+    await admin.auth.admin.deleteUser(userId);
+  }
+  if (rlc) {
+    await sql`delete from number_counter where institution_id = ${rlc}`; // masters.spec expects the first number next
+    await sql`update institution set trn = ${trn} where id = ${rlc}`;
+  }
+  await sql.end();
+});
+
+for (const [size, viewport, who] of [
+  ["desktop", { width: 1440, height: 900 }, names.acc],
+  ["375 px", { width: 375, height: 812 }, names.off],
+] as const) {
+  // a different student per size: each pays its own Term 1
+  test(`the accountant collects Term 1 by POS: split, receipt, F2, F1 and the log (${size})`, async ({ browser }) => {
+    const ctx = await browser.newContext({ viewport });
+    const page = await ctx.newPage();
+    await signInAccountant(page);
+    await page.getByLabel("Find a student").fill(RUN); // matches the start of a name word: this run's students
+    await page.getByTestId("suggestions").getByRole("link").filter({ hasText: who }).click();
+    await expect(page.getByRole("heading", { name: who, level: 1 })).toBeVisible();
+
+    const term1 = page.getByTestId("term-1");
+    const total = num(await term1.locator("p").nth(1).textContent());
+    expect(total).toBeGreaterThan(0);
+    await page.getByTestId("collect-fee").click();
+    await expect(page.getByRole("heading", { name: "Collect fee", level: 1 })).toBeVisible();
+    await page.getByLabel("Amount (AED)").fill(String(total));
+    await page.getByRole("radio", { name: "POS" }).check();
+    await page.getByLabel("Reference").fill(`POS-${RUN}`);
+    await expect(page.getByTestId("share-1")).toHaveText(aed(total));
+    await expect(page.getByTestId("share-2")).toHaveText("0");
+    await expect(page.getByTestId("this-payment")).toContainText("clears it");
+    expect(await overflow(page)).toBeLessThanOrEqual(0);
+    await page.getByRole("button", { name: "Save payment" }).click();
+
+    // the dialog shows the receipt
+    await expect(page).toHaveURL(/\?receipt=/);
+    const no = (await page.getByTestId("receipt-no").textContent())!.trim();
+    expect(no).toMatch(/^RLC-T1-\d{4}-\d{4}$/);
+    expect(await overflow(page)).toBeLessThanOrEqual(0);
+    const href = await page.getByRole("link", { name: "Download" }).getAttribute("href");
+    const pdf = await page.request.get(href!);
+    expect(pdf.status()).toBe(200);
+    expect(pdf.headers()["content-type"]).toContain("application/pdf");
+    await page.getByRole("button", { name: "Done" }).click();
+    await expect(page).toHaveURL(/\/fee-collection\/[0-9a-f-]{36}$/);
+
+    // F2: Term 1 paid, the payment row, the activity
+    await expect(term1.locator("dd").first()).toHaveText(aed(total));
+    await expect(term1).not.toContainText("Unpaid");
+    await expect(page.getByTestId("payment")).toContainText(no);
+    await expect(page.getByTestId("payment")).toContainText(`POS-${RUN}`);
+    await expect(page.getByTestId("payments")).toContainText("Paid this year");
+    await expect(page.getByTestId("activity")).toContainText(no);
+    expect(await overflow(page)).toBeLessThanOrEqual(0);
+
+    // F1: Term 1 is paid on the student's row ("Not due" when the year has not reached it)
+    await page.goto(`/fee-collection?q=${encodeURIComponent(who)}`);
+    const row = page.getByTestId("fee-students").locator("tr", { hasText: who });
+    await expect(row).toContainText(/Paid|Not due/);
+    expect(await overflow(page)).toBeLessThanOrEqual(0);
+
+    await page.goto("/fee-collection/payments");
+    await expect(page.getByTestId("payments-log")).toContainText(no);
+    await expect(page.getByTestId("payments-log")).toContainText(who);
+    await expect(page.getByTestId("payments-totals")).toContainText("POS");
+    expect(await overflow(page)).toBeLessThanOrEqual(0);
+    await ctx.close();
+  });
+}
+
+test("the officer collects for a student without a division", async ({ page }) => {
+  const id = await enrolmentOf(names.acc);
+  await signIn(page, "officer.lc@raiz.test");
+  expect((await page.goto(`/fee-collection/${id}`))?.status()).toBe(200);
+  await page.getByTestId("collect-fee").click();
+  await page.getByLabel("Amount (AED)").fill("100");
+  await page.getByRole("radio", { name: "Cash" }).check();
+  await page.getByRole("button", { name: "Save payment" }).click();
+  await expect(page.getByTestId("receipt-no")).toContainText(/^RLC-T\d-\d{4}-\d{4}$/);
+  await page.getByRole("button", { name: "Done" }).click();
+  await expect(page.getByTestId("payment")).toHaveCount(2);
+  await signOut(page);
+});

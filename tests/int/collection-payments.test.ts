@@ -174,6 +174,8 @@ describe("studentPayments and owedFor (plan M12 task 7)", () => {
     const f = (await studentFees(ACCOUNTANT, id, TODAY))!;
     expect(f.payments).toHaveLength(2);
     expect(f.paidThisYear).toBe(7317);
+    // 378 paid ahead into Term 3, not yet due, leaves 2,338 still to come (Codex on #63)
+    expect(f.year).toEqual({ total: 9655, paid: 7317, dueNow: 0, toCome: 2338 });
     const lines = f.activity.map((a) => a.title);
     expect(lines).toContain(`collected 4,000 · Cash · ${second.receiptNo}`);
     expect(lines.indexOf(`collected 4,000 · Cash · ${second.receiptNo}`)).toBeLessThan(

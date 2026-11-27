@@ -99,6 +99,10 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   Postgres's "deadlock detected" (`tests/int/correct.test.ts`, "lock order with a payment"); fixed at the root:
   `openPlan` (`lib/workflows/fees.ts`) locks the form's enrolment before it reads or writes the plan, the order
   `collectPayment` and `correctApplication` already take. 326 integration.
+  Codex round 2 on `706c554`, one P2: F2's "Still to come" summed the not-yet-due terms' full totals, so a payment
+  into Term 3 ahead of time was counted twice (9,655 total, 7,317 paid, still 2,716 to come instead of 2,338). Test
+  first (`collection-payments.test.ts` asserts the year line), fixed in `studentFees` (`lib/db/collection.ts`): each
+  future term counts what is left of it. 326 integration.
 
 ### Live check after every merge: branch `claude/live-check`
 

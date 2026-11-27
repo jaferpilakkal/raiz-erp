@@ -272,7 +272,7 @@ export async function studentFees(user: AuthUser, enrolmentId: string, today: st
       total: sum(terms.map((t) => t.total)),
       paid: sum(terms.map((t) => t.paid)),
       dueNow: pendingOf(terms),
-      toCome: sum(terms.filter((t) => !t.due).map((t) => t.total)),
+      toCome: sum(terms.filter((t) => !t.due).map((t) => Math.max(0, t.total - t.paid))), // less any paid ahead
     },
     lines: (plan?.lines ?? []).map((l) => ({ ...l, figures: monthFigures(l, plan!.tuition.terms) })),
     discounts: discounts.filter((d) => d.percent > 0 || d.flatAmount > 0).map(engineDiscount),

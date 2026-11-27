@@ -29,6 +29,7 @@ const row = (over: Partial<PlanRow>): PlanRow => ({
   isRemoved: false,
   sortOrder: 0,
   areaName: null,
+  areaId: null,
   monthMask: 1023,
   term: null,
   ...over,
@@ -350,5 +351,71 @@ describe("plan rows carry the ticks (M11 task 4)", () => {
     const unfrozen = computeFeePlan(feeInput(aisha, live, october));
     expect(priced.totals).toEqual(unfrozen.totals);
     expect(priced.yearly).toEqual(unfrozen.yearly);
+  });
+});
+
+describe("transport by area in a frozen plan (plan M13 decision 1)", () => {
+  const tr = (id: string, sortOrder: number, areaId: string, areaName: string, amount: number, monthMask: number) =>
+    row({
+      id,
+      kind: "transport",
+      feeTypeId: null,
+      label: "Transportation fee",
+      chargeBasis: "monthly",
+      amount,
+      standardAmount: amount,
+      isOverridden: false,
+      sortOrder,
+      areaId,
+      areaName,
+      monthMask,
+    });
+  const rows = [
+    row({
+      id: "t",
+      kind: "tuition",
+      feeTypeId: null,
+      label: "Tuition fee",
+      chargeBasis: "termly",
+      amount: 6500,
+      standardAmount: 6500,
+      isOverridden: false,
+      sortOrder: 0,
+    }),
+    tr("b", 1, "baniyas", "Baniyas", 330, 0b0000111000),
+    tr("w", 2, "wathba", "Al Wathba", 380, 0b1111000000),
+  ];
+  const frozen = { frozen: true, admissionType: "new" as const, rows, discounts: [] };
+
+  it("keys the first area 'transport' and the next by its area, and reads both back", () => {
+    const input = feeInput(frozen, null);
+    expect(input.moreTransport).toEqual([{ areaId: "wathba", area: "Al Wathba", monthly: 380 }]);
+    expect(input.diff?.months).toMatchObject({ transport: 0b0000111000, "transport:wathba": 0b1111000000 });
+    const lines = computeFeePlan(input).lines.filter((l) => l.kind === "transport");
+    expect(lines.map((l) => [l.key, l.annual])).toEqual([
+      ["transport", 990],
+      ["transport:wathba", 1520],
+    ]);
+  });
+
+  it("freezeRows keeps each area's own id, the first included; a hand amount on a later area keeps its key", () => {
+    const input = feeInput(
+      { ...frozen, rows: [rows[0], rows[1], { ...rows[2], amount: 400, isOverridden: true }] },
+      null,
+    );
+    const out = freezeRows(withRemoved(input)).filter((r) => r.kind === "transport");
+    expect(out.map((r) => [r.areaName, r.areaId, r.amount, r.monthMask])).toEqual([
+      ["Baniyas", "baniyas", 330, 0b0000111000],
+      ["Al Wathba", "wathba", 400, 0b1111000000],
+    ]);
+  });
+
+  it("a re-price keeps every area's ticks and amounts", () => {
+    const g6 = { tuition: { annualNew: 6500, annualRereg: 6000 }, feeTypes: [] };
+    const out = computeFeePlan(repriceInput(rows, [], g6, "new"));
+    expect(out.lines.filter((l) => l.kind === "transport").map((l) => [l.key, l.annual])).toEqual([
+      ["transport", 990],
+      ["transport:wathba", 1520],
+    ]);
   });
 });

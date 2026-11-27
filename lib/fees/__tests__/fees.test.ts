@@ -304,3 +304,42 @@ describe("terms and ticked months (plan M11, decisions 6 and 7)", () => {
     expect(plan.yearly[2]).toMatchObject({ months: 0, tuition: 0, total: 0 });
   });
 });
+
+describe("transport by area (plan M13 decision 1)", () => {
+  // Baniyas (330) Sep–Nov, then Al Wathba (380) Dec–Mar: the first area keeps the key "transport"
+  const moved: FeeInput = {
+    ...aisha,
+    moreTransport: [{ areaId: "wathba", area: "Al Wathba", monthly: 380 }],
+    diff: { ...aisha.diff, months: { transport: 0b0000111000, "transport:wathba": 0b1111000000 } },
+  };
+  const plan = computeFeePlan(moved);
+
+  it("gives one transport line per area, each at its own rate over its own months", () => {
+    const t = plan.lines.filter((l) => l.kind === "transport");
+    expect(t.map((l) => [l.key, l.area, l.amount, l.annual])).toEqual([
+      ["transport", "Baniyas", 330, 990],
+      ["transport:wathba", "Al Wathba", 380, 1520],
+    ]);
+    expect(t[1].areaId).toBe("wathba");
+    expect(plan.terms).toEqual([2327, 3672, 2866]);
+    expect(plan.totals.year).toBe(8865);
+  });
+
+  it("prints the letter's transport per year as the sum of the lines", () => {
+    const l = plan.letter.filter((x) => x.label.startsWith("Transportation"));
+    expect(l).toEqual([{ label: "Transportation fee / year", value: "2,510" }]);
+  });
+
+  it("prices a later area by its own override, and refuses a negative rate", () => {
+    const set = computeFeePlan({ ...moved, diff: { ...moved.diff, overrides: { "transport:wathba": 400 } } });
+    expect(set.lines.find((l) => l.key === "transport:wathba")).toMatchObject({ amount: 400, overridden: true });
+    expect(() => computeFeePlan({ ...moved, moreTransport: [{ areaId: "x", area: "X", monthly: -1 }] })).toThrow(
+      RangeError,
+    );
+  });
+
+  it("works when the student's own area is not in the plan", () => {
+    const only = computeFeePlan({ ...moved, transport: null });
+    expect(only.lines.filter((l) => l.kind === "transport").map((l) => l.key)).toEqual(["transport:wathba"]);
+  });
+});

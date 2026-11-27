@@ -39,7 +39,14 @@ export function tuitionBreakdown(annual: Aed, discounts: Discount[] = []): Tuiti
   return { annual, totalPercent, percentAmount, flatAmount, net, terms: [t1, t2, net - t1 - t2] };
 }
 
-export function computeFeePlan({ structure, admissionType, transport, diff = {}, discounts = [] }: FeeInput): FeePlan {
+export function computeFeePlan({
+  structure,
+  admissionType,
+  transport,
+  moreTransport = [],
+  diff = {},
+  discounts = [],
+}: FeeInput): FeePlan {
   const overrides = diff.overrides ?? {};
   const removed = new Set(diff.removed ?? []);
   const added = diff.added ?? [];
@@ -50,6 +57,7 @@ export function computeFeePlan({ structure, admissionType, transport, diff = {},
     ...Object.values(overrides),
     ...added.map((a) => a.amount),
     transport?.monthly ?? 0,
+    ...moreTransport.map((t) => t.monthly),
     ...discounts.flatMap((d) => [d.percent, d.flat]),
   ];
   if (!amounts.every((n) => Number.isSafeInteger(n) && n >= 0)) throw new RangeError("Fees are whole dirhams ≥ 0");
@@ -80,18 +88,20 @@ export function computeFeePlan({ structure, admissionType, transport, diff = {},
     push({ key: f.key, kind: "fee_type", label: f.label, basis: f.basis, ...std(f.key, standard), added: selected });
   }
   for (const a of added) push({ ...a, kind: "adhoc", standardAmount: null, overridden: false, added: true });
-  if (transport) {
-    const t = std("transport", transport.monthly);
+  const areas = [
+    ...(transport ? [{ key: "transport", ...transport }] : []),
+    ...moreTransport.map((m) => ({ key: `transport:${m.areaId}`, areaId: m.areaId, area: m.area, monthly: m.monthly })),
+  ];
+  for (const { key, monthly, ...rest } of areas)
     push({
-      key: "transport",
+      key,
       kind: "transport",
       label: "Transportation fee",
       basis: "monthly",
-      ...t,
+      ...std(key, monthly),
       added: false,
-      area: transport.area,
+      ...rest,
     });
-  }
   const t = std("tuition", isNew ? structure.tuition.annualNew : structure.tuition.annualRereg);
   const tuition = tuitionBreakdown(t.amount, discounts);
   const tuitionMask = diff.months?.tuition ?? ALL;
@@ -139,11 +149,21 @@ export function computeFeePlan({ structure, admissionType, transport, diff = {},
 
   // Letter order (wireframe screen 7): one-time fees, transport / year, other monthly fees / year, terms, totals.
   const group = (l: FeeLine) => (l.basis === "one_time" ? 0 : l.kind === "transport" ? 1 : 2);
+  const particulars = lines
+    .filter((l) => l.kind !== "tuition")
+    .sort((a, b) => group(a) - group(b))
+    .map((l) => ({ label: l.basis === "monthly" ? `${l.label} / year` : l.label, annual: l.annual, kind: l.kind }));
   const letter: LetterLine[] = [
-    ...lines
-      .filter((l) => l.kind !== "tuition")
-      .sort((a, b) => group(a) - group(b))
-      .map((l) => ({ label: l.basis === "monthly" ? `${l.label} / year` : l.label, value: aed.format(l.annual) })),
+    ...particulars // the areas' transport lines print as one line: their sum
+      .filter((l, i) => l.kind !== "transport" || i === particulars.findIndex((x) => x.kind === "transport"))
+      .map((l) => ({
+        label: l.label,
+        value: aed.format(
+          l.kind === "transport"
+            ? sum(particulars.filter((x) => x.kind === "transport").map((x) => x.annual))
+            : l.annual,
+        ),
+      })),
     ...tuitionTerms.map((x, i) => ({ label: `Term ${i + 1} fee`, value: aed.format(x) })),
     { label: "Total tuition fee", value: aed.format(tuitionNet) },
     { label: "Total fee", value: aed.format(year) },

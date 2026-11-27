@@ -24,7 +24,7 @@ export type FeeStructure = {
 
 /** The student's own changes before approval: the overridden, removed and added fee_plan_line rows. */
 export type PlanDiff = {
-  /** Amount set for this student by line key ("tuition", "transport" or a fee type key). Setting a `selected` fee type adds it. */
+  /** Amount set for this student by line key ("tuition", "transport", "transport:<areaId>" or a fee type key). Setting a `selected` fee type adds it. */
   overrides?: Record<string, Aed>;
   /** Line keys removed for this student. Tuition cannot be removed. */
   removed?: string[];
@@ -42,7 +42,9 @@ export type FeeInput = {
   structure: FeeStructure;
   admissionType: AdmissionType;
   /** The chosen area's monthly rate; null when the student does not take transport. */
-  transport: { area: string; monthly: Aed } | null;
+  transport: { area: string; monthly: Aed; areaId?: string } | null;
+  /** Later areas of the same plan, in sort order; each is its own line keyed `transport:<areaId>` (plan M13 decision 1). */
+  moreTransport?: { areaId: string; area: string; monthly: Aed }[];
   diff?: PlanDiff;
   discounts?: Discount[];
 };
@@ -58,6 +60,7 @@ export type FeeLine = {
   overridden: boolean;
   added: boolean;
   area?: string; // transport only
+  areaId?: string; // a transport line's own area; absent on the first when the plan predates M13 (freezePlan uses the form's)
   months: number; // ticked-months mask; 1023 for one-time lines
   term?: Term; // one-time lines only
 };

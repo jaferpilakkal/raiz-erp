@@ -25,6 +25,7 @@ export type PlanRow = {
   isRemoved: boolean;
   sortOrder: number;
   areaName: string | null;
+  areaId: string | null;
   /** Ticked months (bit 0 = April … bit 9 = March); read only from a frozen plan. */
   monthMask: number;
   /** The term of a one-time line; read only from a frozen plan. */
@@ -36,30 +37,39 @@ export type Live = { structure: FeeStructure; transport: { area: string; monthly
 /** A line of the plan, removed ones included, so the ✕ can be taken back. */
 export type CandidateLine = FeeLine & { removed: boolean };
 
-/** The engine's key for a row: "tuition", "transport", the fee type's id, or the one-off row's own id. */
-export const lineKey = (r: Pick<PlanRow, "id" | "kind" | "feeTypeId">) =>
-  r.kind === "fee_type" ? r.feeTypeId! : r.kind === "adhoc" ? r.id : r.kind;
-
 const bySort = (a: PlanRow, b: PlanRow) => a.sortOrder - b.sortOrder;
+
+/**
+ * The engine's key for a row: "tuition", the fee type's id, the one-off row's own id, "transport" for the plan's first
+ * transport row and "transport:<areaId>" for each later area (plan M13 decision 1).
+ */
+export const lineKey = (r: Pick<PlanRow, "id" | "kind" | "feeTypeId" | "areaId" | "sortOrder">, rows: PlanRow[]) =>
+  r.kind === "fee_type"
+    ? r.feeTypeId!
+    : r.kind === "adhoc"
+      ? r.id
+      : r.kind === "transport" && r.id !== rows.filter((x) => x.kind === "transport").sort(bySort)[0].id
+        ? `transport:${r.areaId}`
+        : r.kind;
 
 /** The officer's changes as the engine takes them; a frozen plan's rows also carry their ticks and terms. */
 export function diffOf(rows: PlanRow[], frozen = false): PlanDiff & Required<Omit<PlanDiff, "months" | "terms">> {
   const ticks = frozen
     ? {
         months: Object.fromEntries(
-          rows.filter((r) => r.chargeBasis !== "one_time").map((r) => [lineKey(r), r.monthMask]),
+          rows.filter((r) => r.chargeBasis !== "one_time").map((r) => [lineKey(r, rows), r.monthMask]),
         ),
         terms: Object.fromEntries(
-          rows.filter((r) => r.chargeBasis === "one_time" && r.term).map((r) => [lineKey(r), r.term as Term]),
+          rows.filter((r) => r.chargeBasis === "one_time" && r.term).map((r) => [lineKey(r, rows), r.term as Term]),
         ),
       }
     : {};
   return {
     ...ticks,
     overrides: Object.fromEntries(
-      rows.filter((r) => r.isOverridden && r.kind !== "adhoc").map((r) => [lineKey(r), r.amount]),
+      rows.filter((r) => r.isOverridden && r.kind !== "adhoc").map((r) => [lineKey(r, rows), r.amount]),
     ),
-    removed: rows.filter((r) => r.isRemoved).map(lineKey),
+    removed: rows.filter((r) => r.isRemoved).map((r) => lineKey(r, rows)),
     added: rows
       .filter((r) => r.kind === "adhoc" && !r.isRemoved)
       .sort(bySort)
@@ -68,10 +78,10 @@ export function diffOf(rows: PlanRow[], frozen = false): PlanDiff & Required<Omi
 }
 
 /** A frozen plan's own structure: the standard amounts written at approval. It never reads the masters again. */
-function frozenBase(rows: PlanRow[]): Live {
+function frozenBase(rows: PlanRow[]): Live & Pick<FeeInput, "moreTransport"> {
   const std = (r: PlanRow | undefined) => (r ? (r.standardAmount ?? r.amount) : 0);
   const tuition = std(rows.find((r) => r.kind === "tuition"));
-  const transport = rows.find((r) => r.kind === "transport");
+  const [transport, ...later] = rows.filter((r) => r.kind === "transport").sort(bySort);
   return {
     structure: {
       tuition: { annualNew: tuition, annualRereg: tuition },
@@ -86,7 +96,14 @@ function frozenBase(rows: PlanRow[]): Live {
           amount: std(r),
         })),
     },
-    transport: transport ? { area: transport.areaName ?? "", monthly: std(transport) } : null,
+    transport: transport
+      ? {
+          area: transport.areaName ?? "",
+          monthly: std(transport),
+          ...(transport.areaId && { areaId: transport.areaId }),
+        }
+      : null,
+    moreTransport: later.map((r) => ({ areaId: r.areaId!, area: r.areaName ?? "", monthly: std(r) })),
   };
 }
 
@@ -126,6 +143,7 @@ export function freezeRows(lines: CandidateLine[]) {
     kind: l.kind,
     feeTypeId: l.kind === "fee_type" ? l.key : null,
     areaName: l.area ?? null,
+    areaId: l.areaId ?? null,
     label: l.label,
     chargeBasis: l.basis,
     monthMask: l.months,
@@ -176,7 +194,7 @@ export function rowTarget(line: CandidateLine, s: LineState, frozen: boolean) {
  * A grade or type corrected after approval (Option A, ADR-023): the sheet's figures for the corrected grade and type,
  * with the officer's choices kept: which lines are ✕, which selected fee types the student takes, the one-off lines and
  * the discounts. An amount set by hand on a grade line goes back to the sheet's. Transport is priced by area, not
- * grade, so it stays as frozen. With `join` every line's ticks come from the admission date again (plan M11
+ * grade, so every area stays as frozen. With `join` every line's ticks come from the admission date again (plan M11
  * decision 4); without it the frozen rows' ticks are kept.
  */
 export function repriceInput(
@@ -191,11 +209,13 @@ export function repriceInput(
   const overrides: Record<string, number> = {};
   for (const r of rows)
     if (r.kind === "fee_type" && selected.has(r.feeTypeId!)) overrides[r.feeTypeId!] = selected.get(r.feeTypeId!)!;
-  if (Object.hasOwn(old.overrides, "transport")) overrides.transport = old.overrides.transport;
+  for (const [k, v] of Object.entries(old.overrides)) if (k.startsWith("transport")) overrides[k] = v;
+  const base = frozenBase(rows);
   const input: FeeInput = {
     structure,
     admissionType,
-    transport: frozenBase(rows).transport,
+    transport: base.transport,
+    moreTransport: base.moreTransport,
     diff: { overrides, removed: old.removed, added: old.added, months: old.months, terms: old.terms },
     discounts,
   };

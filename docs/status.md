@@ -213,11 +213,18 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
   smoke test on `main` green; the owner was sent the milestone note. Its four migrations (`m12_document_kinds`,
   `m12_payments`, `m12_entry_payment_key`, `m12_receipt_payment_key`) are on production: `db-push` by the agent in an
   app session, 27 Nov 17:28–17:34 UAE (runs 46007348131 dry, listing exactly those four; 46007930033 apply;
-  46008301398 "up to date"). **Live check pending: M12**, for the next PC run.
-- **M13 plan** (`docs/plans/M13.md`, branch `claude/m13-plan`, run `pc-20261127T1217Z`): written, 13 decisions, no
-  owner question; its PR and the Codex loop in progress. Then the build on `claude/m13-changes`. The owner asked on
-  WhatsApp (11:09 UTC) "How should i dry run?"; the run replied with the steps (Actions › db-push, the ref, Apply
-  unticked, then ticked) at 12:30 UTC. The worktree `.claude/worktrees/autopilot-20261127T0914Z` holds only the M12 merge records, now on this branch: it can be removed with `--force`. Leftover folders `.claude/worktrees/autopilot-20261126T1614Z`, `…1719Z`,
+  46008301398 "up to date"). **Live check, 19:35 UAE (run `pc-20261127T1516Z`): passed, one step blocked.** F1, F2,
+  F3 (typed, previewed), the payments log and the short round load with no console error, desktop and 375 px with no
+  sideways scroll; F2's months print cleanly. A fictional "Livecheck Amal Example" (ref 5SBX-WNWW, RZ-2027-003,
+  GRADE-3, no division, letter v1) was entered and approved for it. Saving a payment is refused "Set the TRN on
+  screen 10 first": correct, the institution's TRN is a client master (B8), so the save, the receipt PDF and the log
+  row wait for the TRN; the check finishes then.
+- **M13** (plan merged as [#65](https://github.com/jaferpilakkal/raiz-erp/pull/65), `e9d9a50`; build on
+  `claude/m13-changes`): tasks 1–2 done (recovered from run `pc-20261127T1217Z`'s worktree, which ended with them
+  uncommitted; checked again by run `pc-20261127T1516Z`); next is task 3. Deviation from decision 1: the engine
+  keeps `transport` for the first area and takes later ones as `moreTransport`, which reads every saved plan as
+  before. The worktree `.claude/worktrees/autopilot-20261127T1217Z` holds only that work, now on this branch: it can
+  be removed with `--force`. The worktree `.claude/worktrees/autopilot-20261127T0914Z` holds only the M12 merge records, now on this branch: it can be removed with `--force`. Leftover folders `.claude/worktrees/autopilot-20261126T1614Z`, `…1719Z`,
   `…1914Z`, `…2235Z` and `autopilot-setup` (no longer worktrees; locked `node_modules`) can be deleted.
 - **Autopilot** (25 Nov 2026; branch `claude/autopilot`, journal; ADR-033, `docs/workflow.md` §11): scheduled runners
   on the PC and in the cloud, one lease (`pnpm -s lease`; issue #52 is the switch), questions by WhatsApp. 26 Nov

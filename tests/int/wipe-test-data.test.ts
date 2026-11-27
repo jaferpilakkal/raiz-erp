@@ -2,7 +2,7 @@ import "./setup";
 import { and, eq, sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { db, type Db, type Tx } from "@/lib/db/client";
-import { changeLog, institution, numberCounter } from "@/lib/db/schema";
+import { changeLog, feeChangeNote, institution, numberCounter } from "@/lib/db/schema";
 import { withActor } from "@/lib/db/with-actor";
 import { collectInput } from "@/lib/validators/collection";
 import { collectPayment } from "@/lib/workflows/collection/collect";
@@ -85,6 +85,9 @@ beforeAll(async () => {
   if (!paid.ok) throw new Error(paid.code);
   await recordPrint(ACCOUNTANT, paid.documentId, "print", async () => null);
   await f.submit();
+  await withActor(OFFICER, "test", (tx) =>
+    tx.insert(feeChangeNote).values({ enrolmentId, feePlanVersion: 2, summary: "WIPE note", createdBy: OFFICER }),
+  );
   await withActor(OFFICER, "test", receipt); // a counter row, as a payment would leave
 }, 30_000);
 afterAll(async () => {
@@ -94,6 +97,7 @@ afterAll(async () => {
       sql`delete from document_print where document_id in (select id from document where enrolment_id = ${enrolmentId})`,
     );
     await tx.execute(sql`delete from term_entry where enrolment_id = ${enrolmentId}`);
+    await tx.execute(sql`delete from fee_change_note where enrolment_id = ${enrolmentId}`);
     await tx.execute(sql`delete from document where enrolment_id = ${enrolmentId}`);
     await tx.execute(sql`delete from payment where enrolment_id = ${enrolmentId}`);
   });
@@ -132,6 +136,7 @@ describe("wiping the test data before go-live", () => {
     expect(before.payments).toBeGreaterThanOrEqual(1);
     expect(before.termEntries).toBeGreaterThanOrEqual(1);
     expect(before.prints).toBeGreaterThanOrEqual(1);
+    expect(before.feeNotes).toBeGreaterThanOrEqual(1);
     const [{ n: audit }] = await earlierAudit(db());
 
     await expect(
@@ -147,6 +152,7 @@ describe("wiping the test data before go-live", () => {
           documents: 0,
           payments: 0,
           termEntries: 0,
+          feeNotes: 0,
           prints: 0,
           counters: 0,
         });
@@ -173,9 +179,9 @@ describe("wiping the test data before go-live", () => {
         expect(on).toBe("O");
         // every money guard is back on: a later change to a payment is refused
         const guards = await tx.execute<{ on: string }>(
-          sql`select tgenabled as on from pg_trigger where tgname in ('document_print_no_change', 'term_entry_no_change', 'payment_guard')`,
+          sql`select tgenabled as on from pg_trigger where tgname in ('document_print_no_change', 'term_entry_no_change', 'fee_change_note_no_change', 'payment_guard')`,
         );
-        expect(guards.map((g) => g.on)).toEqual(["O", "O", "O"]);
+        expect(guards.map((g) => g.on)).toEqual(["O", "O", "O", "O"]);
         throw new Rollback();
       }),
     ).rejects.toThrow(Rollback);

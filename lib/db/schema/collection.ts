@@ -151,3 +151,25 @@ export const documentPrint = pgTable("document_print", {
     .references(() => userProfile.userId),
   printedAt: timestamp("printed_at", { withTimezone: true }).notNull().defaultNow(),
 });
+
+/**
+ * One row per save of a student's fee lines or discounts (M13): `summary` says what changed; `note` is the reason,
+ * required by the workflow once payments started. `fee_plan_version` is the version the save produced. Insert-only.
+ */
+export const feeChangeNote = pgTable(
+  "fee_change_note",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    enrolmentId: uuid("enrolment_id")
+      .notNull()
+      .references(() => enrolment.id),
+    feePlanVersion: integer("fee_plan_version").notNull(),
+    summary: text("summary").notNull(),
+    note: text("note"),
+    createdBy: uuid("created_by")
+      .notNull()
+      .references(() => userProfile.userId),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("fee_change_note_enrolment_created").on(t.enrolmentId, t.createdAt)],
+);

@@ -437,8 +437,11 @@ institution (+ TRN, bank, receipt and credit-note formats) ──< number_counte
   institution in it, and renders the number with `termOf` of the payment date; a number past the 40-character rule
   throws `NoNumbersLeft` (`no_numbers_left`) and the caller's transaction rolls back. `nextNumber` (`lib/db/numbers.ts`)
   reads the same without writing for screen 10's "Next". The test-data wipe deletes the rows.
-- **fee_change_note**: `id`, `enrolment_id`, `note` NOT NULL, `created_by`, `created_at`; written in the same
-  transaction as a fee-line save once payments have started; the activity log shows it beside that save's changes.
+- **fee_change_note** (M13): one row per F2 save of fee lines or discounts: `id`, `enrolment_id`, `fee_plan_version`
+  (the version the save produced), `summary` NOT NULL (what changed, worded by the workflow), `note` (the reason;
+  required once payments started, enforced by the workflow, NULL before), `created_by`, `created_at`; index on
+  (`enrolment_id`, `created_at`). Insert-only (trigger, as the money rows), audited; written in the same transaction
+  as the save; F2's Activity lists it beside the payments.
 - **email_send** (M15): `id`, `document_id`, `to_address`, `status` enum (`sent`, `failed`), `error`, `sent_by`,
   `sent_at`. One row per attempt; "Send again" adds one.
 

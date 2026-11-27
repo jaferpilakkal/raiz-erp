@@ -239,6 +239,13 @@
       "when": 1795755823960,
       "tag": "20261127050343_m12_receipt_payment_key",
       "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1795784295111,
+      "tag": "20261127125815_m13_fee_change_note",
+      "breakpoints": true
     }
   ]
 }

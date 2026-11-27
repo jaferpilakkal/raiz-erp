@@ -139,7 +139,7 @@ export async function saveFees(actorId: string, id: string, input: FeesInput): P
     if (!changes.length && !add) return OK;
 
     const planId = await ensurePlan(tx, a);
-    const rowOf = new Map(p.rows.map((r) => [lineKey(r), r]));
+    const rowOf = new Map(p.rows.map((r) => [lineKey(r, p.rows), r]));
     for (const c of changes) {
       const line = lines.find((l) => l.key === c.key)!;
       const row = rowOf.get(c.key);
@@ -212,7 +212,7 @@ export async function freezePlan(tx: Tx, a: Form, input: FeeInput) {
     ...r,
     areaName: undefined, // the row stores the area's id
     feePlanId: planId,
-    areaId: r.kind === "transport" ? a.areaId : null,
+    areaId: r.kind === "transport" ? (r.areaId ?? a.areaId) : null, // the first area is the form's, later ones their own
   }));
   if (rows.length) await tx.insert(feePlanLine).values(rows);
   await tx

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  changeSummary,
   changedLines,
   diffOf,
   feeFingerprint,
@@ -13,7 +14,7 @@ import {
 } from "@/lib/applications/fee-plan";
 import { computeFeePlan } from "@/lib/fees";
 import { joinTicks } from "@/lib/fees/terms";
-import { lcGrade7, sibling } from "../../../tests/factories";
+import { aisha as aishaInput, lcGrade7, sibling } from "../../../tests/factories";
 
 const staff = { kind: "officer", name: "Staff child", percent: 5, flat: 100 } as const;
 const baniyas = { area: "Baniyas", monthly: 330 };
@@ -418,4 +419,28 @@ describe("transport by area in a frozen plan (plan M13 decision 1)", () => {
       ["transport:wathba", 1520],
     ]);
   });
+});
+
+describe("changeSummary: the wording of a fee change (plan M13, decision 13)", () => {
+  const withMonths = (months: number) =>
+    computeFeePlan({ ...aishaInput, diff: { ...aishaInput.diff, months: { transport: months } } });
+  const all = withMonths(1023);
+  const noDec = withMonths(1023 & ~(1 << 6));
+  it("Aisha's December transport untick", () => {
+    expect(changeSummary(all, noDec)).toBe("unticked December transport (330) · Term 2 3,622 → 3,292");
+  });
+  it("the reverse ticks it again", () => {
+    expect(changeSummary(noDec, all)).toBe("ticked December transport (330) · Term 2 3,292 → 3,622");
+  });
+  it("an amount set and several months", () => {
+    const after = computeFeePlan({
+      ...aishaInput,
+      transport: { area: "Baniyas", monthly: 400 },
+      diff: { ...aishaInput.diff, months: { transport: 1023 & ~(3 << 5) } },
+    });
+    expect(changeSummary(all, after)).toBe(
+      "unticked November, December transport (660) · transport set to 400 · Term 1 3,317 → 3,527 · Term 2 3,622 → 3,102 · Term 3 2,716 → 2,926",
+    );
+  });
+  it("nothing changed", () => expect(changeSummary(all, all)).toBe(""));
 });

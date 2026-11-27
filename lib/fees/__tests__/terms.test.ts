@@ -1,12 +1,14 @@
 import { describe, expect, it } from "vitest";
 import {
   MONTHS_OF_TERM,
+  afterMonth,
   allocate,
   vatSplit,
   isDue,
   joinTicks,
   monthFigures,
   monthSplit,
+  moveJoin,
   termOf,
   termState,
 } from "../terms";
@@ -167,5 +169,33 @@ describe("vatSplit: 5% VAT inside a VAT-inclusive amount, in integer fils (ADR-0
 
   it.each([0, -5, 1.5, NaN])("refuses %s", (a) => {
     expect(() => vatSplit(a)).toThrow();
+  });
+});
+
+describe("afterMonth: the months after a month cleared (plan M13, decision 13)", () => {
+  it.each([
+    [1023, 5, 63], // effective in November: Apr–Nov kept, Dec–Mar cleared
+    [1023, -1, 0], // before April: all cleared
+    [1023, 9, 1023], // March: unchanged
+    [0b1111101111, 5, 0b0000101111], // a hand untick before the month stays
+  ] as const)("mask %i after index %i → %i", (mask, i, out) => {
+    expect(afterMonth(mask, i)).toBe(out);
+  });
+});
+
+describe("moveJoin: ticks follow a moved join month (plan M13, decision 11)", () => {
+  it("later: months before the new join are unticked", () => {
+    expect(moveJoin(1023, 0, 3)).toBe(0b1111111000);
+  });
+  it("earlier: months only unticked by the old join are ticked", () => {
+    expect(moveJoin(0b1111111000, 3, 0)).toBe(1023);
+  });
+  it("kept: nothing moves", () => {
+    expect(moveJoin(0b1111101000, 3, 3)).toBe(0b1111101000);
+  });
+  it("a hand untick after the join month is kept, moving earlier or later", () => {
+    const december = 1023 & ~(1 << 6);
+    expect(moveJoin(december, 0, 3)).toBe(0b1110111000);
+    expect(moveJoin(december & 0b1111111000, 3, 0)).toBe(december);
   });
 });

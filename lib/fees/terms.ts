@@ -44,6 +44,19 @@ export function joinTicks(admissionDate: string, yearStart: string): { mask: num
   return { mask: (1023 >> first) << first, term };
 }
 
+/** `mask` with every month after `monthIndex` (bit 0 = April … 9 = March) cleared; -1 (before April) clears all. */
+export const afterMonth = (mask: number, monthIndex: number): number => mask & ((1 << (monthIndex + 1)) - 1);
+
+/**
+ * `mask` when the join month moves from `oldJoin` to `newJoin` (month indexes, the first ticked bit of `joinTicks`;
+ * plan M13, decision 11): months before the new join are unticked, months only unticked by the old join are ticked,
+ * every other tick stays (a hand untick elsewhere is kept).
+ */
+export function moveJoin(mask: number, oldJoin: number, newJoin: number): number {
+  const from = (join: number) => (1023 >> join) << join;
+  return (mask & from(newJoin)) | (from(newJoin) & ~from(oldJoin));
+}
+
 /** A term is due from its first day: 1 April, 1 September, 1 January. */
 export function isDue(term: Term, today: string, yearStart: string): boolean {
   const y = Number(yearStart.slice(0, 4));

@@ -10,7 +10,8 @@ import {
   type FeeStructure,
   type PlanDiff,
 } from "@/lib/fees";
-import type { Term } from "@/lib/fees/terms";
+import { monthFigures, type Term } from "@/lib/fees/terms";
+import { formatAed } from "@/lib/format";
 
 /** A fee_plan_line row as the plan reads it (transport rows carry their area's name). */
 export type PlanRow = {
@@ -246,3 +247,47 @@ export type RepriceChanges = ReturnType<typeof repriceChanges>;
  */
 export const feeFingerprint = (p: FeePlan) =>
   JSON.stringify([p.letter.map((l) => [l.label, l.value]), p.tuition.terms, p.yearly.map((y) => y.total)]);
+
+const MONTH_NAMES = [
+  "April",
+  "May",
+  "June",
+  "September",
+  "October",
+  "November",
+  "December",
+  "January",
+  "February",
+  "March",
+];
+
+/**
+ * A fee change in words for the plan's note (plan M13, decision 13): per line the months unticked or ticked (with
+ * their figures added up) and the amount set, then each term whose total moved, joined with " · ".
+ */
+export function changeSummary(before: FeePlan, after: FeePlan): string {
+  const was = new Map(before.lines.map((l) => [l.key, l]));
+  const parts: string[] = [];
+  for (const l of after.lines) {
+    const b = was.get(l.key);
+    if (!b) continue;
+    const name =
+      l.kind === "transport" ? (l.key === "transport" ? "transport" : `${l.area} transport`) : l.label.toLowerCase();
+    const moved = (verb: string, bits: number, plan: FeePlan, line: FeeLine) => {
+      const months = MONTH_NAMES.flatMap((m, i) =>
+        bits & (1 << i) ? [{ m, v: monthFigures(line, plan.tuition.terms)[i] ?? 0 }] : [],
+      );
+      if (months.length)
+        parts.push(
+          `${verb} ${months.map((x) => x.m).join(", ")} ${name} (${formatAed(months.reduce((n, x) => n + x.v, 0))})`,
+        );
+    };
+    moved("unticked", b.months & ~l.months, before, b);
+    moved("ticked", l.months & ~b.months, after, l);
+    if (b.amount !== l.amount && l.basis !== "termly") parts.push(`${name} set to ${formatAed(l.amount)}`);
+  }
+  before.terms.forEach((t, i) => {
+    if (t !== after.terms[i]) parts.push(`Term ${i + 1} ${formatAed(t)} → ${formatAed(after.terms[i])}`);
+  });
+  return parts.join(" · ");
+}

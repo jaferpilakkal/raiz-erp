@@ -382,6 +382,7 @@ describe("saveFeeLines: amounts, removal and refusals", () => {
         { id: robotics.id, mask: 1 },
         { id: robotics.id, mask: 3 },
       ],
+      [{ id: robotics.id }, { id: robotics.id, mask: 3 }], // a repeat after an entry that changes nothing
     ])
       expect(await lines(id, v, { rows })).toEqual({ ok: false, code: "invalid" });
     // tuition's months may be ticked (the plan's rule for monthly and tuition rows)

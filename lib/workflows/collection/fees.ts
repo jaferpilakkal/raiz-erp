@@ -103,9 +103,11 @@ export async function saveFeeLines(actor: AuthUser, input: FeeLinesInput, today:
     const before = await o.read();
     const byId = new Map(before.rows.map((r) => [r.id, r]));
     const updates: { id: string; set: Partial<Line> }[] = [];
+    const seen = new Set<string>();
     for (const r of input.rows) {
       const row = byId.get(r.id);
-      if (!row || updates.some((u) => u.id === r.id)) return refuse("invalid");
+      if (!row || seen.has(r.id)) return refuse("invalid");
+      seen.add(r.id);
       const oneTime = row.chargeBasis === "one_time";
       const set: Partial<Line> = {};
       if (r.mask !== undefined) {
@@ -169,7 +171,7 @@ export async function saveFeeLines(actor: AuthUser, input: FeeLinesInput, today:
 
 /** The officer's discount on F2 (no name and nothing off clears it); the sibling discount stays as frozen (decision 4). */
 export async function saveDiscount(actor: AuthUser, input: DiscountInput): Promise<FeeSaveResult> {
-  return withActor(actor.id, "fee_lines", async (tx) => {
+  return withActor(actor.id, "discounts", async (tx) => {
     const o = await open(tx, actor, input);
     if ("ok" in o) return o;
     const before = await o.read();

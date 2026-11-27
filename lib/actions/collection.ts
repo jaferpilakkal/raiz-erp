@@ -85,9 +85,11 @@ async function feeSave<S extends z.ZodType<{ enrolmentId: string }>>(
 }
 
 /** F2's fee lines behind the switch (plan M13 decision 3). */
-export const feeLinesAction = (input: unknown) =>
-  feeSave(feeLinesInput, input, (user, data) => saveFeeLines(user, data, today()));
+export async function feeLinesAction(input: unknown) {
+  return feeSave(feeLinesInput, input, (user, data) => saveFeeLines(user, data, today()));
+}
 
 /** F2's officer discount behind the switch (decision 4). */
-export const discountAction = (input: unknown) =>
-  feeSave(discountInput, input, (user, data) => saveDiscount(user, data));
+export async function discountAction(input: unknown) {
+  return feeSave(discountInput, input, (user, data) => saveDiscount(user, data));
+}

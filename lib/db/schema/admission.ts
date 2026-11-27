@@ -226,6 +226,7 @@ export const enrolment = pgTable(
   },
   (t) => [
     unique("enrolment_student_year").on(t.studentId, t.academicYearId),
+    unique("enrolment_id_institution_year").on(t.id, t.institutionId, t.academicYearId),
     check("enrolment_withdrawn_reason", sql`${t.status} <> 'withdrawn' or ${t.statusReason} is not null`),
     check(
       "enrolment_status_dated",

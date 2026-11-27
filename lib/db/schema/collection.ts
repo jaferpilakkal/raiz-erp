@@ -1,5 +1,22 @@
 import { sql } from "drizzle-orm";
-import { check, integer, pgEnum, pgTable, primaryKey, uuid } from "drizzle-orm/pg-core";
+import {
+  boolean,
+  check,
+  date,
+  foreignKey,
+  index,
+  integer,
+  pgEnum,
+  pgTable,
+  primaryKey,
+  smallint,
+  text,
+  timestamp,
+  uuid,
+} from "drizzle-orm/pg-core";
+import { userProfile } from "./access";
+import { enrolment } from "./admission";
+import { document } from "./documents";
 import { academicYear, institution } from "./masters";
 
 // ---- Phase 2, fee collection (docs/data-model.md §10) ----
@@ -27,3 +44,102 @@ export const numberCounter = pgTable(
     check("number_counter_last_positive", sql`${t.last} >= 1`),
   ],
 );
+
+export const paymentMode = pgEnum("payment_mode", ["pos", "cash", "nomod", "account_transfer", "other"]);
+export const termEntryKind = pgEnum("term_entry_kind", ["payment", "cancellation", "carry_out", "carry_in", "refund"]);
+export const printVia = pgEnum("print_via", ["print", "download", "email"]);
+
+/**
+ * One payment received for an enrolment (ADR-026): never deleted, and only ever changed by setting the four
+ * cancellation columns once (trigger). Whole dirhams; the VAT split is in fils (ADR-025).
+ */
+export const payment = pgTable(
+  "payment",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    enrolmentId: uuid("enrolment_id").notNull(),
+    institutionId: uuid("institution_id").notNull(),
+    academicYearId: uuid("academic_year_id").notNull(),
+    amount: integer("amount").notNull(),
+    receivedOn: date("received_on").notNull(),
+    mode: paymentMode("mode").notNull(),
+    reference: text("reference"),
+    note: text("note"),
+    receiptNo: text("receipt_no").notNull().unique(),
+    /** A carried-over payment from the sheet: keeps its original number, has no receipt document or VAT split. */
+    imported: boolean("imported").notNull().default(false),
+    beforeVatFils: integer("before_vat_fils"),
+    vatFils: integer("vat_fils"),
+    createdBy: uuid("created_by")
+      .notNull()
+      .references(() => userProfile.userId),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    cancelledAt: timestamp("cancelled_at", { withTimezone: true }),
+    cancelledBy: uuid("cancelled_by").references(() => userProfile.userId),
+    cancelReason: text("cancel_reason"),
+    creditNoteNo: text("credit_note_no").unique(),
+  },
+  (t) => [
+    foreignKey({
+      name: "payment_enrolment_fk",
+      columns: [t.enrolmentId, t.institutionId, t.academicYearId],
+      foreignColumns: [enrolment.id, enrolment.institutionId, enrolment.academicYearId],
+    }),
+    check("payment_amount", sql`${t.amount} > 0 and ${t.amount} <= 9999999`),
+    check("payment_received_on", sql`${t.receivedOn} <= (${t.createdAt} at time zone 'Asia/Dubai')::date`),
+    check(
+      "payment_reference",
+      sql`${t.mode} = 'cash' or ${t.imported} or nullif(trim(${t.reference}), '') is not null`,
+    ),
+    check("payment_note", sql`${t.mode} <> 'other' or nullif(trim(${t.note}), '') is not null`),
+    check(
+      "payment_vat",
+      sql`(${t.imported} and ${t.beforeVatFils} is null and ${t.vatFils} is null)
+        or (not ${t.imported} and ${t.beforeVatFils} is not null and ${t.vatFils} is not null
+          and ${t.beforeVatFils} + ${t.vatFils} = ${t.amount} * 100)`,
+    ),
+    check(
+      "payment_cancelled_together",
+      sql`(${t.cancelledAt} is null and ${t.cancelledBy} is null and ${t.cancelReason} is null and ${t.creditNoteNo} is null)
+        or (${t.cancelledAt} is not null and ${t.cancelledBy} is not null and ${t.cancelReason} is not null and ${t.creditNoteNo} is not null)`,
+    ),
+  ],
+);
+
+/** The money held against each term, signed; the paid amount of a term is the sum of its entries. Insert-only (trigger). */
+export const termEntry = pgTable(
+  "term_entry",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    enrolmentId: uuid("enrolment_id")
+      .notNull()
+      .references(() => enrolment.id),
+    term: smallint("term").notNull(),
+    amount: integer("amount").notNull(),
+    kind: termEntryKind("kind").notNull(),
+    paymentId: uuid("payment_id").references(() => payment.id),
+    createdBy: uuid("created_by")
+      .notNull()
+      .references(() => userProfile.userId),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index("term_entry_enrolment_term").on(t.enrolmentId, t.term),
+    check("term_entry_term", sql`${t.term} between 1 and 3`),
+    check("term_entry_amount", sql`${t.amount} <> 0`),
+    check("term_entry_payment", sql`${t.kind} not in ('payment', 'cancellation') or ${t.paymentId} is not null`),
+  ],
+);
+
+/** Every print, download or email of a document; the first is the original, later ones say COPY. Insert-only. */
+export const documentPrint = pgTable("document_print", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  documentId: uuid("document_id")
+    .notNull()
+    .references(() => document.id),
+  via: printVia("via").notNull(),
+  printedBy: uuid("printed_by")
+    .notNull()
+    .references(() => userProfile.userId),
+  printedAt: timestamp("printed_at", { withTimezone: true }).notNull().defaultNow(),
+});

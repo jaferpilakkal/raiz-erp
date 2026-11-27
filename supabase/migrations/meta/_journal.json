@@ -211,6 +211,20 @@
       "when": 1795720815410,
       "tag": "20261126192015_m11_months_terms",
       "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "7",
+      "when": 1795750596976,
+      "tag": "20261127033636_m12_document_kinds",
+      "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "7",
+      "when": 1795750639991,
+      "tag": "20261127033719_m12_payments",
+      "breakpoints": true
     }
   ]
 }

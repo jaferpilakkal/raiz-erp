@@ -18,6 +18,17 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### M12 build: branch `claude/m12-collect-receipt`
+
+- **Asked**: §11 step 6, the plan `docs/plans/M12.md` (#61). Run `pc-20261127T0314Z`.
+- **Branch**: `claude/m12-collect-receipt` from `main` at `ccd4e55`.
+- **Commits**: (1) tasks 1–3, by two worker subagents side by side: migrations `m12_document_kinds` and
+  `m12_payments` (`payment`, `term_entry`, `document_print`; `payment_guard` lets only a first cancellation through;
+  `money_row_immutable` on entries and prints; audit, RLS, no grants), `tests/int/payments-schema.test.ts` (7);
+  `allocate`, `vatSplit` (`lib/fees/terms.ts`), `formatFils`, `dirhamsInWords` (`lib/format.ts`). 558 unit, 294
+  integration; `pnpm db:generate` reports no change. Left for the review (task 10): a term entry's enrolment is not
+  tied to its payment's by a key; carry and refund entries get their links with M14.
+
 ### M12 plan: branch `claude/m12-plan`
 
 - **Asked**: `docs/workflow.md` §11 step 6 (the roadmap's next milestone after M11's merge), by the Autopilot's PC run
@@ -28,6 +39,10 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   schema is data-model §10's).
 - **Branch**: `claude/m12-plan` from `main` at `ba11461` (#60); the lease held as `pc-20261127T0314Z`.
 - **Commits**: (1) M11's merge records (journal, status), the plan, this entry.
+- **PR**: [jaferpilakkal/raiz-erp#61](https://github.com/jaferpilakkal/raiz-erp/pull/61). CI `check` and `e2e`
+  green on `3764889`; Codex reviewed it on opening with no findings.
+- **Approved**: by the Autopilot (ADR-033), 27 Nov 2026 03:30 UTC (07:30 UAE). **Merged** by Auto-merge as `ccd4e55`; CI on
+  `main` and the smoke test green.
 
 ### Autopilot asks less: branch `claude/autopilot-ask-less`
 

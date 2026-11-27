@@ -1,0 +1,181 @@
+import "./setup";
+import { eq, sql } from "drizzle-orm";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { db } from "@/lib/db/client";
+import { document, documentPrint, enrolment, payment, termEntry } from "@/lib/db/schema";
+import { broken, RLC, YEAR } from "./forms";
+
+// M12 task 2: the payment tables' own guards (ADR-026), written straight at the database with fictional values.
+const ADMIN = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+const TAG = `M12S-${Date.now()}`;
+const OLD_YEAR = "33333333-3333-4333-8333-333333333332";
+const RZG = "11111111-1111-4111-8111-111111111111";
+let enr: typeof enrolment.$inferSelect;
+let n = 0;
+
+const pay = (over: Partial<typeof payment.$inferInsert> = {}) => ({
+  enrolmentId: enr.id,
+  institutionId: enr.institutionId,
+  academicYearId: enr.academicYearId,
+  amount: 1000,
+  receivedOn: "2026-01-01",
+  mode: "pos" as const,
+  reference: "POS-1",
+  receiptNo: `${TAG}-${++n}`,
+  beforeVatFils: 95238,
+  vatFils: 4762,
+  createdBy: ADMIN,
+  ...over,
+});
+const insert = async (over: Partial<typeof payment.$inferInsert> = {}) =>
+  (await db().insert(payment).values(pay(over)).returning())[0];
+/** The message a write is refused with ("" when it succeeds); a trigger's has no constraint name. */
+const refused = async (write: Promise<unknown>) => {
+  try {
+    await write;
+    return "";
+  } catch (e) {
+    return (e as { cause?: { message?: string } }).cause?.message ?? String(e);
+  }
+};
+const cancel = (id: string, credit = `${TAG}-CN-${++n}`) =>
+  db()
+    .update(payment)
+    .set({ cancelledAt: new Date(), cancelledBy: ADMIN, cancelReason: "Paid twice", creditNoteNo: credit })
+    .where(eq(payment.id, id));
+
+beforeAll(async () => {
+  [enr] = await db().select().from(enrolment).orderBy(enrolment.id).limit(1);
+});
+
+afterAll(async () => {
+  // money rows are never deleted (triggers); a test's own fictional ones go, with triggers off
+  const mine = sql`(select id from payment where receipt_no like ${TAG + "%"})`;
+  await db().transaction(async (tx) => {
+    await tx.execute(sql`set local session_replication_role = replica`);
+    await tx.execute(
+      sql`delete from document_print where document_id in (select id from document where payment_id in ${mine})`,
+    );
+    await tx.execute(sql`delete from document where payment_id in ${mine}`);
+    await tx.execute(sql`delete from term_entry where enrolment_id = ${enr.id}`); // the seed has none
+    await tx.execute(sql`delete from payment where receipt_no like ${TAG + "%"}`);
+  });
+});
+
+describe("payment", () => {
+  it("refuses what the checks name", async () => {
+    const ins = (over: Partial<typeof payment.$inferInsert>) => broken(db().insert(payment).values(pay(over)));
+    expect(await ins({ mode: "pos", reference: null })).toBe("payment_reference");
+    expect(await ins({ mode: "pos", reference: "  " })).toBe("payment_reference");
+    expect(await ins({ mode: "other", note: null })).toBe("payment_note");
+    expect(await ins({ amount: 0, beforeVatFils: 0, vatFils: 0 })).toBe("payment_amount");
+    expect(await ins({ amount: 10_000_000, beforeVatFils: 950_000_000, vatFils: 50_000_000 })).toBe("payment_amount");
+    expect(await ins({ receivedOn: "2999-01-01" })).toBe("payment_received_on");
+    expect(await ins({ vatFils: 4761 })).toBe("payment_vat");
+    expect(await ins({ beforeVatFils: null, vatFils: null })).toBe("payment_vat");
+    expect(await ins({ imported: true })).toBe("payment_vat");
+    expect(await ins({ cancelledAt: new Date() })).toBe("payment_cancelled_together");
+  });
+
+  it("accepts cash without a reference, other with a note, and an imported one without fils or reference", async () => {
+    const ins = (over: Partial<typeof payment.$inferInsert>) => broken(db().insert(payment).values(pay(over)));
+    expect(await ins({ mode: "cash", reference: null })).toBe("");
+    expect(await ins({ mode: "other", note: "Cheque 12" })).toBe("");
+    expect(await ins({ imported: true, reference: null, beforeVatFils: null, vatFils: null })).toBe("");
+  });
+
+  it("refuses a repeated receipt or credit note number, and an institution or year other than the enrolment's", async () => {
+    const ins = (over: Partial<typeof payment.$inferInsert>) => broken(db().insert(payment).values(pay(over)));
+    const a = await insert();
+    expect(await ins({ receiptNo: a.receiptNo })).toBe("payment_receipt_no_unique");
+    const b = await insert();
+    await cancel(a.id, `${TAG}-CN-X`);
+    expect(await broken(cancel(b.id, `${TAG}-CN-X`))).toBe("payment_credit_note_no_unique");
+    expect(await ins({ institutionId: enr.institutionId === RLC ? RZG : RLC })).toBe("payment_enrolment_fk");
+    expect(await ins({ academicYearId: enr.academicYearId === YEAR ? OLD_YEAR : YEAR })).toBe("payment_enrolment_fk");
+  });
+
+  it("is never deleted or changed, except one cancellation set once", async () => {
+    const p = await insert();
+    const kept = "payments are kept";
+    expect(await refused(db().delete(payment).where(eq(payment.id, p.id)))).toContain(kept);
+    expect(await refused(db().update(payment).set({ amount: 999 }).where(eq(payment.id, p.id)))).toContain(kept);
+    expect(await refused(db().update(payment).set({ note: "later" }).where(eq(payment.id, p.id)))).toContain(kept);
+    // a cancellation that also changes another column is refused
+    const both = db()
+      .update(payment)
+      .set({ amount: 5, cancelledAt: new Date(), cancelledBy: ADMIN, cancelReason: "x", creditNoteNo: `${TAG}-CN-Y` })
+      .where(eq(payment.id, p.id));
+    expect(await refused(both)).toContain(kept);
+    expect(await refused(cancel(p.id))).toBe("");
+    expect(await refused(cancel(p.id))).toContain(kept);
+    expect(await refused(db().update(payment).set({ cancelReason: "other" }).where(eq(payment.id, p.id)))).toContain(
+      kept,
+    );
+    const [row] = await db().select().from(payment).where(eq(payment.id, p.id));
+    expect(row.cancelReason).toBe("Paid twice");
+  });
+});
+
+describe("term_entry, document and document_print", () => {
+  it("term_entry has its checks and refuses update and delete", async () => {
+    const p = await insert();
+    const e = { enrolmentId: enr.id, createdBy: ADMIN };
+    const ins = (v: Partial<typeof termEntry.$inferInsert>) =>
+      broken(
+        db()
+          .insert(termEntry)
+          .values({ ...e, term: 1, amount: 5, kind: "payment", paymentId: p.id, ...v }),
+      );
+    expect(await ins({ term: 4 })).toBe("term_entry_term");
+    expect(await ins({ amount: 0 })).toBe("term_entry_amount");
+    expect(await ins({ paymentId: null })).toBe("term_entry_payment");
+    expect(await ins({ amount: -5, kind: "carry_out", paymentId: null })).toBe("");
+    const [t] = await db()
+      .insert(termEntry)
+      .values({ ...e, term: 1, amount: 5, kind: "payment", paymentId: p.id })
+      .returning();
+    expect(await refused(db().update(termEntry).set({ amount: 6 }).where(eq(termEntry.id, t.id)))).toContain(
+      "are kept",
+    );
+    expect(await refused(db().delete(termEntry).where(eq(termEntry.id, t.id)))).toContain("are kept");
+  });
+
+  it("a receipt needs its payment and is unique per payment; document_print refuses update and delete", async () => {
+    const p = await insert();
+    const d = {
+      enrolmentId: enr.id,
+      kind: "receipt" as const,
+      version: 1,
+      snapshot: {},
+      contentHash: "h",
+      templateVersion: "receipt-v1",
+      reason: "payment" as const,
+    };
+    expect(await broken(db().insert(document).values(d))).toBe("document_receipt_payment");
+    const [doc] = await db()
+      .insert(document)
+      .values({ ...d, paymentId: p.id })
+      .returning();
+    expect(
+      await broken(
+        db()
+          .insert(document)
+          .values({ ...d, paymentId: p.id }),
+      ),
+    ).toBe("document_payment_kind");
+    const [pr] = await db()
+      .insert(documentPrint)
+      .values({ documentId: doc.id, via: "print", printedBy: ADMIN })
+      .returning();
+    const set = db().update(documentPrint).set({ via: "download" }).where(eq(documentPrint.id, pr.id));
+    expect(await refused(set)).toContain("are kept");
+    expect(await refused(db().delete(documentPrint).where(eq(documentPrint.id, pr.id)))).toContain("are kept");
+  });
+
+  it("the Data API roles hold nothing on the three tables", async () => {
+    const r = await db().execute<{ n: number }>(sql`select count(*)::int n from information_schema.role_table_grants
+      where grantee in ('anon', 'authenticated') and table_name in ('payment', 'term_entry', 'document_print')`);
+    expect(r[0].n).toBe(0);
+  });
+});

@@ -77,3 +77,27 @@ export function monthFigures(line: Pick<FeeLine, "basis" | "months" | "amount">,
   }
   return out;
 }
+
+/**
+ * A payment's split over the terms (plan M12, decision 4): Term 1 first, then 2, then 3, each up to what it owes
+ * (`owed` is never negative). More than they owe in all is the caller's to refuse first.
+ */
+export function allocate(amount: Aed, owed: [Aed, Aed, Aed]): [Aed, Aed, Aed] {
+  if (amount > owed[0] + owed[1] + owed[2]) throw new Error("allocate: more than the terms owe");
+  let left = amount;
+  return owed.map((o) => {
+    const take = Math.min(left, o);
+    left -= take;
+    return take;
+  }) as [Aed, Aed, Aed];
+}
+
+/**
+ * The VAT inside a VAT-inclusive `amount` (5%, ADR-025), in whole fils by integer arithmetic only: the VAT is
+ * amount x 100 x 5/105, rounded half up; the rest is the amount before VAT.
+ */
+export function vatSplit(amount: Aed): { beforeVatFils: number; vatFils: number } {
+  if (!Number.isInteger(amount) || amount <= 0) throw new Error("vatSplit: amount must be a positive whole number");
+  const vatFils = Math.floor((amount * 200 + 21) / 42);
+  return { beforeVatFils: amount * 100 - vatFils, vatFils };
+}

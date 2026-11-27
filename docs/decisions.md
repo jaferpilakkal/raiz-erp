@@ -885,9 +885,8 @@ off or overloaded, and Claude's usage limits stop any session until they reset.
 - A lease keeps the work to one runner, or the owner, at a time: one line on the tag `autopilot-lease`, written only
   by compare-and-set (`scripts/lease.mjs`), so two runs that read it together cannot both take it. Closing issue #52
   turns the autopilot off.
-- The agent adds `approved` itself when CI and Codex are green, the PR stays inside what the owner approved and the
-  previous milestone has the owner's OK (the owner, 25 Nov 2026). ADR-014's label stays the merge gate; only who adds
-  it changes.
+- The agent adds `approved` itself when CI and Codex are green and nothing in the PR needs the owner (the owner,
+  25 Nov 2026; widened 27 Nov, below). ADR-014's label stays the merge gate; only who adds it changes.
 - Questions go to the owner's WhatsApp through the Wuubiz connector, numbered and with options. A reply chooses an
   option or says yes or no; it never authorizes production, secrets, deleting data or weaker security, which wait for
   the owner in a Claude app session.
@@ -902,3 +901,11 @@ read-back after a pause still lets two runs both win, Codex round 2 on #53).
 **Risks.** Mistakes made with nobody watching build on each other: CI, the golden tests, Codex, the stops (three
 review rounds, a task failed in three runs) and the owner's try of each milestone are the guard. The runners use the
 owner's whole Claude plan. WhatsApp delivers only within 24 hours of the owner's last message; the owner writes daily.
+
+**Amended (the owner, 27 Nov 2026).** The owner does not review PRs and wants no approval asked that they would give
+anyway. The agent, in an app session or a run, approves its own PRs and plans when nothing in them needs the owner
+(`docs/workflow.md` §3): the owner is asked only for a business decision, a change the agent recommends to what is
+agreed, a scenario the docs do not settle, or a technical decision of weight (architecture, a dependency, cost,
+security, a command against production). Schema that implements the agreed screens is the agent's to decide. A
+milestone ends with a WhatsApp note, not an acceptance question. The guards above stay; the owner's try of each
+milestone becomes optional, so a problem is found later, when the owner reports it, or at UAT.

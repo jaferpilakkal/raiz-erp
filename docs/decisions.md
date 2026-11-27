@@ -910,6 +910,18 @@ security, a command against production). Schema that implements the agreed scree
 milestone ends with a WhatsApp note, not an acceptance question. The guards above stay; the owner's try of each
 milestone becomes optional, so a problem is found later, when the owner reports it, or at UAT.
 
+**Amended (27 Nov 2026, after two stalls; the owner: "it should never sit there").** Twice on 27 Nov a run ended its
+turn with nothing left to wake it and sat on the lease, so the next runs stood still: the 03:14 UTC run took a
+`/security-review` report as its last word (idle from 10:53 UAE until its lease ran out at 12:21; the 11:14 and 12:14
+runs stopped), and the 09:14 run waited on an `until … jq …` loop that could never end because the PC has no `jq`
+(idle from 14:37 UAE until the owner asked at 14:47). Decision: a **watchdog**, an async Stop hook (`asyncRewake`)
+in `.claude/settings.json`, wakes a run that has been idle 15 minutes while it holds the lease; waits must end by
+themselves on error; a technical problem the run cannot fix goes to the owner on WhatsApp and the run carries on with
+other work (`docs/workflow.md` §11). Proven in the desktop app: a test hook woke an idle session after 20 s.
+Alternatives: a Stop hook that refuses every stop while the lease is held (a run must be able to rest while its
+background agents work); a shorter lease (a long worker task would lose it midway; and a holder that is alive but idle
+would still block until it ran out).
+
 **Amended again (the owner, 27 Nov 2026): ADR-034.** The agent tries every merge on the live site itself.
 
 ## ADR-034 — Live check: the agent tries every merge on the live site as the signed-in super admin

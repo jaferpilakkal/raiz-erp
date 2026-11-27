@@ -3,7 +3,7 @@
 These came up while designing Phase 1 (the Admission Portal) and were agreed to be **out of Phase 1**.
 None of them are in the Phase 1 wireframe. Pick them up with the portal they belong to.
 
-Last updated: 19 Nov 2026 (teachers' portal, letter to parents, on-vacation status)
+Last updated: 27 Nov 2026 (staging first after go-live)
 
 ---
 
@@ -52,6 +52,13 @@ Phase 1 already prepares for this by keeping **Student** (the person, admission 
 - **The admission letter sent to parents** by WhatsApp. Phase 1 sends nothing (19 Nov 2026, Q6). By email: decided
   24 Nov 2026 (the owner), built with the fee collection portal's email to parents (its wireframe, F8 and slice 6).
 - **An "on vacation" student status** (the March 2026 prototype had one). Not now (19 Nov 2026, Q8).
+
+## After go-live
+
+- **Staging first** (the owner, 27 Nov 2026; ADR-030). Once admission and fee collection are handed over and the
+  client works on them, every change goes to a staging environment on Vercel (with its own database) for the live
+  check and all testing; production, on the real domain, gets it only after the build is complete and tested end to
+  end there. Built with M16, the go-live; nothing changes before.
 
 Teacher, transportation coordination, bus/van, parent, store, accounts and HR portals are listed in the
 client document (`initial client doc.pdf`) and follow after Phase 1.

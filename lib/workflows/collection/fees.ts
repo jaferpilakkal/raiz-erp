@@ -72,22 +72,37 @@ async function needsReason(tx: Tx, enrolmentId: string) {
 
 type Opened = Exclude<Awaited<ReturnType<typeof open>>, Refusal>;
 
-/** Version + 1, the note (what changed, and why) and the letter: the end of every F2 save. */
-async function finish(tx: Tx, actor: AuthUser, o: Opened, before: Plan["result"], head: string[], reason: string) {
+/**
+ * Version + 1, the note and the letter: the end of every change to a frozen plan (F2's saves, a withdrawal). The caller
+ * holds the enrolment and then the plan locked (the order collectPayment takes).
+ */
+export async function recordPlanChange(
+  tx: Tx,
+  actorId: string,
+  e: { id: string; feePlanId: string },
+  summary: string,
+  reason: string | null,
+) {
   const [{ version }] = await tx
     .update(feePlan)
     .set({ version: sql`${feePlan.version} + 1` })
-    .where(eq(feePlan.id, o.e.feePlanId))
+    .where(eq(feePlan.id, e.feePlanId))
     .returning({ version: feePlan.version });
-  const summary = [...head, changeSummary(before, (await o.read()).result)].filter(Boolean).join(" · ");
   await tx.insert(feeChangeNote).values({
-    enrolmentId: o.e.id,
+    enrolmentId: e.id,
     feePlanVersion: version,
     summary: summary || "fees changed",
     note: reason || null,
-    createdBy: actor.id,
+    createdBy: actorId,
   });
-  await refreshDocuments(tx, o.e.id); // decision 8: before the first payment this re-prices the letter, after it the letter keeps its fees
+  await refreshDocuments(tx, e.id); // decision 8: before the first payment this re-prices the letter, after it the letter keeps its fees
+  return version;
+}
+
+/** The end of every F2 save: the change in words, then `recordPlanChange`. */
+async function finish(tx: Tx, actor: AuthUser, o: Opened, before: Plan["result"], head: string[], reason: string) {
+  const summary = [...head, changeSummary(before, (await o.read()).result)].filter(Boolean).join(" · ");
+  const version = await recordPlanChange(tx, actor.id, o.e, summary, reason);
   return { ok: true, version, changed: true } as const;
 }
 type Plan = Awaited<ReturnType<Opened["read"]>>;

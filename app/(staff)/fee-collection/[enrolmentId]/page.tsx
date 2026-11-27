@@ -3,10 +3,12 @@ import { notFound } from "next/navigation";
 import { z } from "zod";
 import { Card, cardTable } from "@/components/Card";
 import { Dialog } from "@/components/Dialog";
+import { DiscountForm, FeeLinesForm } from "@/components/FeeLinesForm";
 import { LinkPending } from "@/components/LinkPending";
 import { StatusBadge } from "@/components/StatusBadge";
 import { TermChip } from "@/components/StudentFind";
 import { buttonVariants } from "@/components/ui/button";
+import type { PlanRow } from "@/lib/applications/fee-plan";
 import { requireUser } from "@/lib/auth";
 import { authorize } from "@/lib/authz";
 import { today } from "@/lib/db/applications";
@@ -19,6 +21,23 @@ const MONTHS = ["Apr", "May", "Jun", "Sep", "Oct", "Nov", "Dec", "Jan", "Feb", "
 const SPANS = [3, 4, 3]; // the months of Terms 1, 2 and 3
 const TYPE = { new: "New admission", re_registration: "Re-registration" } as const;
 const pill = "rounded-md bg-muted px-2 py-0.5 text-xs font-medium whitespace-nowrap";
+/** Only what the client form prices with (no dates or audit columns cross to the browser). */
+const forClient = (r: PlanRow): PlanRow => ({
+  id: r.id,
+  kind: r.kind,
+  feeTypeId: r.feeTypeId,
+  label: r.label,
+  chargeBasis: r.chargeBasis,
+  amount: r.amount,
+  standardAmount: r.standardAmount,
+  isOverridden: r.isOverridden,
+  isRemoved: r.isRemoved,
+  sortOrder: r.sortOrder,
+  areaName: r.areaName,
+  areaId: r.areaId,
+  monthMask: r.monthMask,
+  term: r.term,
+});
 const KPI = "grid content-start gap-2 rounded-xl border bg-card p-5";
 
 /**
@@ -38,11 +57,91 @@ export default async function StudentFeesPage({
   const id = z.uuid().safeParse(enrolmentId);
   const fees = id.success ? await studentFees(user, id.data, today()) : null;
   if (!fees) notFound();
-  const { header: h, terms, year, lines, discounts, activity, payments, paidThisYear } = fees;
+  const { header: h, terms, year, lines, discounts, activity, payments, paidThisYear, plan } = fees;
   const canCollect = authorize(user, "fee.collect", { institutionId: h.institutionId }).ok;
+  // the switches: only for who may save (decision 12), and only once the plan is frozen
+  const canAdjust = !!plan && authorize(user, "fee.adjust", { institutionId: h.institutionId }).ok;
+  const paymentsStarted = payments.length > 0;
   const balance = year.total - year.paid;
   // the dialog opens only for a receipt of this student's own payments
   const shown = typeof receipt === "string" ? payments.find((p) => p.documentId === receipt) : undefined;
+
+  const linesView = (
+    <div className="overflow-x-auto">
+      <table className={cardTable}>
+        <thead>
+          <tr>
+            <th className="text-left">Particular</th>
+            <th className="text-left">Charged</th>
+            {MONTHS.map((m) => (
+              <th key={m} className="px-1.5 text-right">
+                {m}
+              </th>
+            ))}
+            <th className="text-right">Year</th>
+          </tr>
+        </thead>
+        <tbody>
+          {lines.map((l) => (
+            <tr key={l.key} className="border-t" data-testid="fee-line">
+              <td className="py-1.5 pr-3">
+                {l.label}
+                {l.overridden && l.standardAmount !== null && (
+                  <span className="ml-1.5 text-xs text-muted-foreground">standard {formatAed(l.standardAmount)}</span>
+                )}
+              </td>
+              <td className="py-1.5 pr-3 text-xs whitespace-nowrap text-muted-foreground">
+                {l.basis === "one_time"
+                  ? `One-time · Term ${l.term}`
+                  : l.kind === "tuition"
+                    ? "Monthly"
+                    : `Monthly · ${formatAed(l.amount)}`}
+              </td>
+              {l.basis === "one_time"
+                ? SPANS.map((span, i) => (
+                    <td key={i} colSpan={span} className="px-1.5 text-center">
+                      {l.term === i + 1 ? formatAed(l.amount) : ""}
+                    </td>
+                  ))
+                : l.figures.map((m, i) => (
+                    <td key={i} className="px-1.5 text-right">
+                      {m === null ? "" : formatAed(m)}
+                    </td>
+                  ))}
+              <td className="py-1.5 pl-3 text-right font-medium">{formatAed(l.annual)}</td>
+            </tr>
+          ))}
+          <tr className="border-t font-medium">
+            <td className="py-1.5">Term total</td>
+            <td />
+            {SPANS.map((span, i) => (
+              <td key={i} colSpan={span} className="px-1.5 text-center">
+                {formatAed(terms[i]!.total)}
+              </td>
+            ))}
+            <td className="py-1.5 pl-3 text-right">{formatAed(year.total)}</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  );
+  const discountsView = (
+    <>
+      {discounts.length ? (
+        <ul className="grid gap-1 text-sm">
+          {discounts.map((d) => (
+            <li key={d.kind}>
+              {d.name} discount:{" "}
+              {[d.percent > 0 && `${d.percent}%`, d.flat > 0 && `AED ${formatAed(d.flat)}`].filter(Boolean).join(" + ")}{" "}
+              on tuition fee
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="text-sm text-muted-foreground">No discounts.</p>
+      )}
+    </>
+  );
 
   return (
     <section className="grid gap-5">
@@ -121,85 +220,45 @@ export default async function StudentFeesPage({
         </div>
       </div>
 
-      <Card title="Fee lines and months" testId="fee-lines">
-        <div className="overflow-x-auto">
-          <table className={cardTable}>
-            <thead>
-              <tr>
-                <th className="text-left">Particular</th>
-                <th className="text-left">Charged</th>
-                {MONTHS.map((m) => (
-                  <th key={m} className="px-1.5 text-right">
-                    {m}
-                  </th>
-                ))}
-                <th className="text-right">Year</th>
-              </tr>
-            </thead>
-            <tbody>
-              {lines.map((l) => (
-                <tr key={l.key} className="border-t" data-testid="fee-line">
-                  <td className="py-1.5 pr-3">
-                    {l.label}
-                    {l.overridden && l.standardAmount !== null && (
-                      <span className="ml-1.5 text-xs text-muted-foreground">
-                        standard {formatAed(l.standardAmount)}
-                      </span>
-                    )}
-                  </td>
-                  <td className="py-1.5 pr-3 text-xs whitespace-nowrap text-muted-foreground">
-                    {l.basis === "one_time"
-                      ? `One-time · Term ${l.term}`
-                      : l.kind === "tuition"
-                        ? "Monthly"
-                        : `Monthly · ${formatAed(l.amount)}`}
-                  </td>
-                  {l.basis === "one_time"
-                    ? SPANS.map((span, i) => (
-                        <td key={i} colSpan={span} className="px-1.5 text-center">
-                          {l.term === i + 1 ? formatAed(l.amount) : ""}
-                        </td>
-                      ))
-                    : l.figures.map((m, i) => (
-                        <td key={i} className="px-1.5 text-right">
-                          {m === null ? "" : formatAed(m)}
-                        </td>
-                      ))}
-                  <td className="py-1.5 pl-3 text-right font-medium">{formatAed(l.annual)}</td>
-                </tr>
-              ))}
-              <tr className="border-t font-medium">
-                <td className="py-1.5">Term total</td>
-                <td />
-                {SPANS.map((span, i) => (
-                  <td key={i} colSpan={span} className="px-1.5 text-center">
-                    {formatAed(terms[i]!.total)}
-                  </td>
-                ))}
-                <td className="py-1.5 pl-3 text-right">{formatAed(year.total)}</td>
-              </tr>
-            </tbody>
-          </table>
+      {canAdjust ? (
+        <div data-testid="fee-lines">
+          <FeeLinesForm
+            enrolmentId={enrolmentId}
+            version={plan.version}
+            admissionType={plan.admissionType}
+            rows={plan.rows.map(forClient)}
+            discounts={plan.discounts}
+            zones={plan.zones}
+            paymentsStarted={paymentsStarted}
+            view={linesView}
+          />
         </div>
-      </Card>
+      ) : (
+        <Card title="Fee lines and months" testId="fee-lines">
+          {linesView}
+        </Card>
+      )}
 
-      <Card title="Discounts" testId="discounts">
-        {discounts.length ? (
-          <ul className="grid gap-1 text-sm">
-            {discounts.map((d) => (
-              <li key={d.kind}>
-                {d.name} discount:{" "}
-                {[d.percent > 0 && `${d.percent}%`, d.flat > 0 && `AED ${formatAed(d.flat)}`]
-                  .filter(Boolean)
-                  .join(" + ")}{" "}
-                on tuition fee
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className="text-sm text-muted-foreground">No discounts.</p>
-        )}
-      </Card>
+      {canAdjust ? (
+        <div data-testid="discounts">
+          <DiscountForm
+            enrolmentId={enrolmentId}
+            version={plan.version}
+            officer={
+              plan.discounts
+                .filter((d) => d.kind === "officer")
+                .map((d) => ({ name: d.name, percent: d.percent, flat: d.flat }))[0] ?? null
+            }
+            sibling={plan.discounts.find((d) => d.kind === "sibling" && (d.percent > 0 || d.flat > 0)) ?? null}
+            paymentsStarted={paymentsStarted}
+            view={discountsView}
+          />
+        </div>
+      ) : (
+        <Card title="Discounts" testId="discounts">
+          {discountsView}
+        </Card>
+      )}
 
       <div className="grid gap-5 lg:grid-cols-2">
         <Card title="Payments" testId="payments">
@@ -260,12 +319,16 @@ export default async function StudentFeesPage({
             <ol className="grid gap-3 text-sm">
               {activity.map((a, i) => (
                 <li key={i}>
-                  <div className="flex flex-wrap justify-between gap-2">
-                    <span className="font-medium">{a.title ?? REASON_LABEL[a.reason ?? ""] ?? "Changed"}</span>
-                    <span className="text-muted-foreground">
-                      {a.actorName ?? "System"} · {formatDateTime(a.at)}
-                    </span>
-                  </div>
+                  {a.text ? (
+                    <p data-testid="fee-note">{a.text}</p>
+                  ) : (
+                    <div className="flex flex-wrap justify-between gap-2">
+                      <span className="font-medium">{a.title ?? REASON_LABEL[a.reason ?? ""] ?? "Changed"}</span>
+                      <span className="text-muted-foreground">
+                        {a.actorName ?? "System"} · {formatDateTime(a.at)}
+                      </span>
+                    </div>
+                  )}
                   {a.changes.map((c) => (
                     <p key={c.label} className="text-muted-foreground">
                       {c.label}: <s>{c.from}</s> → {c.to}

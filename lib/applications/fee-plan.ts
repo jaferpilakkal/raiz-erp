@@ -10,7 +10,7 @@ import {
   type FeeStructure,
   type PlanDiff,
 } from "@/lib/fees";
-import { monthFigures, type Term } from "@/lib/fees/terms";
+import { monthFigures, moveJoin, type Term } from "@/lib/fees/terms";
 import { formatAed } from "@/lib/format";
 
 /** A fee_plan_line row as the plan reads it (transport rows carry their area's name). */
@@ -191,19 +191,38 @@ export function rowTarget(line: CandidateLine, s: LineState, frozen: boolean) {
   return { amount: s.amount, isOverridden, isRemoved: s.removed };
 }
 
+type Join = { mask: number; term: Term };
+
+/**
+ * A frozen plan's month masks and one-time terms after the admission date moved from `from` to `to` (plan M13, decision
+ * 11): masks by `moveJoin`, one-time rows in the old join term go to the new one, every other tick and term stays. Without
+ * `moved` they are the rows' own.
+ */
+export function moveTicks(old: Pick<PlanDiff, "months" | "terms">, moved?: { from: Join; to: Join }) {
+  if (!moved) return { months: old.months, terms: old.terms };
+  const first = (m: number) => 31 - Math.clz32(m & -m); // lowest set bit = the join month
+  const { from, to } = moved;
+  return {
+    months: Object.fromEntries(
+      Object.entries(old.months ?? {}).map(([k, m]) => [k, moveJoin(m, first(from.mask), first(to.mask))]),
+    ),
+    terms: Object.fromEntries(Object.entries(old.terms ?? {}).map(([k, t]) => [k, t === from.term ? to.term : t])),
+  };
+}
+
 /**
  * A grade or type corrected after approval (Option A, ADR-023): the sheet's figures for the corrected grade and type,
  * with the officer's choices kept: which lines are ✕, which selected fee types the student takes, the one-off lines and
  * the discounts. An amount set by hand on a grade line goes back to the sheet's. Transport is priced by area, not
- * grade, so every area stays as frozen. With `join` every line's ticks come from the admission date again (plan M11
- * decision 4); without it the frozen rows' ticks are kept.
+ * grade, so every area stays as frozen. Every row keeps its month mask and term by line key (plan M13, decision 11); with
+ * `moved` (the admission date changed) they follow the new join month (`moveTicks`).
  */
 export function repriceInput(
   rows: PlanRow[],
   discounts: Discount[],
   structure: FeeStructure,
   admissionType: AdmissionType,
-  join?: { mask: number; term: Term },
+  moved?: { from: Join; to: Join },
 ): FeeInput {
   const old = diffOf(rows, true);
   const selected = new Map(structure.feeTypes.filter((f) => f.appliesTo === "selected").map((f) => [f.key, f.amount]));
@@ -212,15 +231,14 @@ export function repriceInput(
     if (r.kind === "fee_type" && selected.has(r.feeTypeId!)) overrides[r.feeTypeId!] = selected.get(r.feeTypeId!)!;
   for (const [k, v] of Object.entries(old.overrides)) if (k.startsWith("transport")) overrides[k] = v;
   const base = frozenBase(rows);
-  const input: FeeInput = {
+  return {
     structure,
     admissionType,
     transport: base.transport,
     moreTransport: base.moreTransport,
-    diff: { overrides, removed: old.removed, added: old.added, months: old.months, terms: old.terms },
+    diff: { overrides, removed: old.removed, added: old.added, ...moveTicks(old, moved) },
     discounts,
   };
-  return join ? withJoin(input, join) : input;
 }
 
 /** What a re-price changes, for the officer to check before it is saved: the lines that move, and the yearly totals. */

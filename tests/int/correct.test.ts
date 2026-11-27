@@ -15,7 +15,8 @@ import { approveApplication } from "@/lib/workflows/approve";
 import type { CorrectPreview } from "@/lib/workflows/correct";
 import { allocateDivision } from "@/lib/workflows/divisions";
 import { saveOfficerDiscount } from "@/lib/workflows/fees";
-import { saveDiscount } from "@/lib/workflows/collection/fees";
+import { saveDiscount, saveFeeLines } from "@/lib/workflows/collection/fees";
+import { feeLinesInput } from "@/lib/validators/collection";
 import { saveFees } from "@/lib/workflows/fees";
 import { rejectApplication, setSiblingVerdict } from "@/lib/workflows/review";
 import { changeStatus } from "@/lib/workflows/students";
@@ -78,8 +79,8 @@ async function newDivision(g: string) {
 }
 
 /** A GRADE-7 Raiz Learning Centre new admission, confirmed, `prep`ared on screens 5 and 6, then approved. */
-async function approved(prep?: (id: string) => Promise<void>) {
-  const id = await f.submit();
+async function approved(prep?: (id: string) => Promise<void>, over: Record<string, unknown> = {}) {
+  const id = await f.submit(over);
   await f.confirm(id);
   await prep?.(id);
   const r = await approveApplication(OFFICER, id);
@@ -248,6 +249,54 @@ describe("a grade corrected after approval (Option A)", () => {
       (c.snapshot as CardSnapshot).rows.find((r) => r.label === "Grade · division")?.value;
     expect(row8(cards[0])).toBe(`GRADE-7 · ${d7.name}`);
     expect(row8(cards[1])).toBe(`GRADE-8 · ${d8.name}`);
+  });
+});
+
+describe("a correction keeps the ticks (plan M13, decision 11)", () => {
+  const DEC = 1 << 6;
+  /** An approved transport pupil whose December transport the accountant unticked by hand. */
+  async function withDecemberOff() {
+    const id = await approved(undefined, { transportOptIn: "yes" });
+    const e = await enrolmentOf(id);
+    const rows = await db().select().from(feePlanLine).where(eq(feePlanLine.feePlanId, e.feePlanId));
+    const t = rows.find((r) => r.kind === "transport")!;
+    const [{ version }] = await db().select().from(feePlan).where(eq(feePlan.id, e.feePlanId));
+    const r = await saveFeeLines(
+      ACCOUNTANT,
+      feeLinesInput.parse({ enrolmentId: e.id, version, rows: [{ id: t.id, mask: 1023 & ~DEC }] }),
+      "2027-04-01",
+    );
+    expect(r).toMatchObject({ ok: true });
+    return { id, e };
+  }
+  const transport = async (feePlanId: string) =>
+    (await db().select().from(feePlanLine).where(eq(feePlanLine.feePlanId, feePlanId))).find(
+      (r) => r.kind === "transport",
+    )!;
+
+  it("a grade correction keeps the hand-unticked December transport, re-pricing the rest", async () => {
+    const { id, e } = await withDecemberOff();
+    expect(code((await correct(id, { gradeId: G6 })).second)).toBe("ok");
+    expect((await transport(e.feePlanId)).monthMask).toBe(1023 & ~DEC);
+    expect((await line(id, "Transportation fee"))?.months).toBe(1023 & ~DEC);
+    expect((await line(id, "Tuition fee"))?.amount).toBe(6500);
+  });
+
+  it("a date correction from 1 April to 1 September unticks Apr-Aug and keeps the December untick", async () => {
+    const { id, e } = await withDecemberOff();
+    const april = "2027-04-01";
+    officer();
+    expect(await correctAction(id, fd(await form(id, { admissionDate: april })))).toEqual({ ok: true });
+    expect((await transport(e.feePlanId)).monthMask).toBe(1023 & ~DEC); // April join: nothing moved
+    const before = (await fees(id)).totals.year;
+    const { preview, second } = await correct(id, { admissionDate: "2027-09-01" });
+    expect(second).toEqual({ ok: true });
+    expect(preview.yearly.at(-1)).toMatchObject({ when: "Year", before });
+    const t = await transport(e.feePlanId);
+    expect(t.monthMask).toBe(0b1110111000); // Apr-Jun off (Jul, Aug are not billed), December off, the rest on
+    expect(t.monthMask & 0b0000000111).toBe(0);
+    expect(preview.yearly.at(-1)!.after).toBe((await fees(id)).totals.year);
+    expect(preview.yearly.at(-1)!.after).toBeLessThan(before);
   });
 });
 

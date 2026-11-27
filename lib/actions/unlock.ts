@@ -38,7 +38,7 @@ const SECTIONS: Record<
       discount: "discount.unlock",
     },
   },
-  // screen 12 (saveRecordAction, savePhotoAction, moveDivisionAction)
+  // screen 12 (saveRecordAction, savePhotoAction, moveDivisionAction) and F2 (feeLinesAction, discountAction)
   enrolment: {
     scope: async (id) => (await enrolmentScope(id))?.institutionId ?? null,
     sections: {
@@ -48,6 +48,8 @@ const SECTIONS: Record<
       mother: student,
       school: student,
       division: "enrolment.allocate",
+      fee_lines: "fee.adjust", // F2 (feeLinesAction)
+      discounts: "fee.adjust", // F2 (discountAction)
     },
   },
   // screen 8 (saveDivisionAction)

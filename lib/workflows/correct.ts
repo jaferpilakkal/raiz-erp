@@ -1,5 +1,11 @@
 import { and, eq, inArray, sql } from "drizzle-orm";
-import { feeFingerprint, repriceChanges, repriceInput, type RepriceChanges } from "@/lib/applications/fee-plan";
+import {
+  feeFingerprint,
+  moveTicks,
+  repriceChanges,
+  repriceInput,
+  type RepriceChanges,
+} from "@/lib/applications/fee-plan";
 import { STATUS_LABEL } from "@/lib/applications/labels";
 import { engineDiscount, joinFor, loadPlan } from "@/lib/db/fee-plan";
 import { loadFeeStructure, NoTuitionRate } from "@/lib/db/fee-structure";
@@ -55,35 +61,51 @@ export async function correctApplication(actorId: string, id: string, input: Cor
     }
 
     let plan: FeeInput | null = null;
-    if (reprice) {
+    const dateMoved = input.admissionDate !== a.admissionDate;
+    if (reprice || dateMoved) {
       const p = await loadPlan(tx, a, { structure: false }); // approved: the frozen plan alone
-      let structure;
-      try {
-        structure = await loadFeeStructure(a.institutionId, a.academicYearId, input.gradeId, tx);
-      } catch (err) {
-        if (!(err instanceof NoTuitionRate)) throw err;
-        return fail(
-          "no_fee_structure",
-          "There are no fees for this grade and year yet. Set them up in Masters → Fees.",
-        );
-      }
-      const join = await joinFor(tx, a.academicYearId, input.admissionDate);
-      plan = repriceInput(p.rows, p.discounts.map(engineDiscount), structure, input.admissionType, join);
-      const after = computeFeePlan(plan);
+      // the ticks follow a moved admission date (plan M13, decision 11); a grade or type alone keeps them
+      const [from, to] = dateMoved
+        ? [
+            await joinFor(tx, a.academicYearId, a.admissionDate),
+            await joinFor(tx, a.academicYearId, input.admissionDate),
+          ]
+        : [];
+      const moved = from && to ? { from, to } : undefined;
+      let next: FeeInput;
+      if (reprice) {
+        let structure;
+        try {
+          structure = await loadFeeStructure(a.institutionId, a.academicYearId, input.gradeId, tx);
+        } catch (err) {
+          if (!(err instanceof NoTuitionRate)) throw err;
+          return fail(
+            "no_fee_structure",
+            "There are no fees for this grade and year yet. Set them up in Masters → Fees.",
+          );
+        }
+        next = repriceInput(p.rows, p.discounts.map(engineDiscount), structure, input.admissionType, moved);
+      } else next = { ...p.input!, diff: { ...p.input!.diff, ...moveTicks(p.input!.diff!, moved) } };
+      const was = computeFeePlan(p.input!);
+      const after = computeFeePlan(next);
       const fees = feeFingerprint(after);
-      if (input.seen !== fees) {
-        const [d] =
-          regrade && e.divisionId
-            ? await tx.select({ name: division.name }).from(division).where(eq(division.id, e.divisionId))
-            : [];
-        const preview = { ...repriceChanges(computeFeePlan(p.input!), after), fees, division: d?.name ?? null };
-        return fail(
-          "check_fees",
-          input.seen
-            ? "The new fees changed since you saw them. Check them again, tick the box and save."
-            : 'Check the new fees below, tick "I have checked the new fees" and save again.',
-          { preview },
-        );
+      // a date that moves no fee needs no check and leaves the plan as it is
+      if (reprice || fees !== feeFingerprint(was)) {
+        if (input.seen !== fees) {
+          const [d] =
+            regrade && e.divisionId
+              ? await tx.select({ name: division.name }).from(division).where(eq(division.id, e.divisionId))
+              : [];
+          const preview = { ...repriceChanges(was, after), fees, division: d?.name ?? null };
+          return fail(
+            "check_fees",
+            input.seen
+              ? "The new fees changed since you saw them. Check them again, tick the box and save."
+              : 'Check the new fees below, tick "I have checked the new fees" and save again.',
+            { preview },
+          );
+        }
+        plan = next;
       }
     }
 

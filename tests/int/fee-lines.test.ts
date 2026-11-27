@@ -1,11 +1,20 @@
 import "./setup";
 import { eq, inArray, sql } from "drizzle-orm";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { aisha, daniel, sibling } from "@/tests/factories";
 import type { AuthUser } from "@/lib/authz";
 import { db } from "@/lib/db/client";
 import { studentFees } from "@/lib/db/collection";
-import { discount, division, enrolment, feeChangeNote, feePlan, feePlanLine, institution } from "@/lib/db/schema";
+import {
+  discount,
+  division,
+  enrolment,
+  feeChangeNote,
+  feePlan,
+  feePlanLine,
+  institution,
+  unlockEvent,
+} from "@/lib/db/schema";
 import { withActor } from "@/lib/db/with-actor";
 import { computeFeePlan, type FeeInput } from "@/lib/fees";
 import { collectInput, discountInput, feeLinesInput } from "@/lib/validators/collection";
@@ -13,6 +22,11 @@ import { collectPayment } from "@/lib/workflows/collection/collect";
 import { saveDiscount, saveFeeLines } from "@/lib/workflows/collection/fees";
 import { areaId, BUDS, gradeId, JUNIOR, RLC, RZG, waiterFor, YEAR } from "./forms";
 import { assertMoneyHeld } from "./money";
+
+// The real unlock action with only the session stubbed (M13 task 8: F2's two switches record who unlocked).
+const session = vi.hoisted(() => ({ user: null as unknown }));
+vi.mock("@/lib/auth", () => ({ requireUser: async () => session.user }));
+const { unlockAction } = await import("@/lib/actions/unlock");
 
 // M13 task 4: saveFeeLines and saveDiscount on fictional pupils (Aisha, Daniel), `today` passed in.
 const ADMIN_ID = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
@@ -185,6 +199,7 @@ afterAll(async () => {
     await tx.execute(sql`delete from document where enrolment_id in (${ids})`);
     await tx.execute(sql`delete from payment where enrolment_id in (${ids})`);
     await tx.execute(sql`delete from fee_change_note where enrolment_id in (${ids})`);
+    await tx.execute(sql`delete from unlock_event where record_id in (${ids})`);
     // the foreign keys do not cascade with the triggers off
     await tx.execute(sql`delete from fee_plan_line where fee_plan_id in ${plans}`);
     await tx.execute(sql`delete from discount where fee_plan_id in ${plans}`);
@@ -536,5 +551,44 @@ describe("a save and a payment queue", () => {
     expect(await second).toEqual({ ok: false, code: "stale" });
     expect((await transport(id)).monthMask).toBe(1023);
     expect(await notes(id)).toEqual([]);
+  });
+});
+
+describe("F2: the activity and the switches (M13 task 8)", () => {
+  it("each save is a line in Activity, newest first, worded like the wireframe, beside the payments", async () => {
+    const id = await aishaPaid("H1");
+    const t = await transport(id);
+    await save(id, { rows: [{ id: t.id, mask: 1023 & ~DEC }], reason: "family away in December" });
+    await setDiscount(id, { name: "Staff child", percent: 5, reason: "staff child" });
+    const f = await totals(id);
+    const text = f.activity.flatMap((a) => (a.text ? [a.text] : []));
+    expect(text).toHaveLength(2);
+    expect(text[0]).toMatch(
+      /^\d{1,2} \w{3} · .+ unlocked discounts · officer discount Staff child 5% · reason: staff child · Term/,
+    );
+    expect(text[1]).toMatch(
+      /^\d{1,2} \w{3} · .+ unlocked fee lines · unticked December transport \(330\) · reason: family away in December · Term 2 3,622 → 3,292$/,
+    );
+    expect(f.activity.filter((a) => a.title?.startsWith("collected"))).toHaveLength(2); // the payments sit in the same list
+    expect(f.plan!.version).toBe(await versionOf(id));
+    expect(f.plan!.zones.length).toBeGreaterThan(0);
+  });
+
+  it("the unlock records the actor, the enrolment and the section; the coordinator and a stranger's institution cannot unlock", async () => {
+    const id = await pupil("H2");
+    session.user = ACCOUNTANT;
+    expect(await unlockAction("enrolment", "fee_lines", id)).toEqual({ ok: true });
+    expect(await unlockAction("enrolment", "discounts", id)).toEqual({ ok: true });
+    const rows = await db().select().from(unlockEvent).where(eq(unlockEvent.recordId, id));
+    expect(rows.map((r) => r.section).sort()).toEqual(["discounts", "fee_lines"]);
+    expect(rows.every((r) => r.record === "enrolment" && r.actorUserId === ADMIN_ID)).toBe(true);
+    for (const who of [as("academic_coordinator", [RLC]), as("accountant", [RZG])]) {
+      session.user = who;
+      expect(await unlockAction("enrolment", "fee_lines", id)).toMatchObject({ ok: false });
+    }
+    expect(await db().select().from(unlockEvent).where(eq(unlockEvent.recordId, id))).toHaveLength(2);
+    // outside scope the page itself is a 404: the read gives nothing
+    expect(await studentFees(as("academic_coordinator", [RLC]), id, TODAY)).toBeNull();
+    expect(await studentFees(as("accountant", [RZG]), id, TODAY)).toBeNull();
   });
 });

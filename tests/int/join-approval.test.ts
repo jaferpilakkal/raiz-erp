@@ -245,21 +245,28 @@ describe("approval of a mid-year joiner (M11 task 5)", () => {
     expect(code(await approveAsPosted(id))).toBe("ok"); // the reloaded page's fingerprint is accepted
   });
 
-  it("a date-only correction after approval leaves the stored ticks and terms as they were", async () => {
+  it("a date-only correction after approval moves the join: October and November unticked, every other tick and term kept (M13 decision 11)", async () => {
     const id = await confirmedOn(OCTOBER);
     expect(code(await approveAsPosted(id))).toBe("ok");
-    const ticks = async () => (await storedLines(id)).map((l) => [l.id, l.monthMask, l.term]);
+    const ticks = async () => (await storedLines(id)).map((l) => [l.chargeBasis, l.monthMask, l.term] as const); // a correction writes new rows
     const before = await ticks();
     const a = await row(id);
-    const r = await correctApplication(OFFICER, id, {
+    const input = {
       version: a.version,
       gradeId: a.gradeId,
       admissionType: a.admissionType,
       admissionDate: "2027-12-01",
-      seen: null,
-    });
-    expect(code(r)).toBe("ok");
+    };
+    const preview = await correctApplication(OFFICER, id, { ...input, seen: null });
+    expect(code(preview)).toBe("check_fees"); // the fees move, so the officer sees the new totals first
+    const seen = (preview as { error: { preview: { fees: string } } }).error.preview.fees;
+    expect(code(await correctApplication(OFFICER, id, { ...input, seen }))).toBe("ok");
     expect((await row(id)).admissionDate).toBe("2027-12-01");
-    expect(await ticks()).toEqual(before);
+    const OCT_NOV = (1 << 4) | (1 << 5); // bit 0 = April
+    expect(await ticks()).toEqual(
+      before.map(([basis, mask, term]) =>
+        basis === "one_time" ? [basis, mask, term] : [basis, mask & ~OCT_NOV, term],
+      ),
+    );
   });
 });

@@ -44,6 +44,18 @@ export function joinTicks(admissionDate: string, yearStart: string): { mask: num
   return { mask: (1023 >> first) << first, term };
 }
 
+/**
+ * The bit index (0 = April … 9 = March) of the last billed month on or before `date`: -1 before the year starts, 9 after
+ * March; July and August have no bit, so they stay at June (2). Plan M13, decision 10 (a withdrawal's effective month).
+ */
+export function monthIndexOf(date: string, yearStart: string): number {
+  const y = Number(yearStart.slice(0, 4));
+  if (date < `${y}-04-01`) return -1;
+  if (date >= `${y + 1}-04-01`) return 9;
+  const m = Number(date.slice(5, 7));
+  return m >= 9 ? m - 6 : m >= 4 ? Math.min(m - 4, 2) : m + 6;
+}
+
 /** `mask` with every month after `monthIndex` (bit 0 = April … 9 = March) cleared; -1 (before April) clears all. */
 export const afterMonth = (mask: number, monthIndex: number): number => mask & ((1 << (monthIndex + 1)) - 1);
 

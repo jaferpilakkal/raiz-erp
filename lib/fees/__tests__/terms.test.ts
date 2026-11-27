@@ -7,6 +7,7 @@ import {
   isDue,
   joinTicks,
   monthFigures,
+  monthIndexOf,
   monthSplit,
   moveJoin,
   termOf,
@@ -197,5 +198,23 @@ describe("moveJoin: ticks follow a moved join month (plan M13, decision 11)", ()
     const december = 1023 & ~(1 << 6);
     expect(moveJoin(december, 0, 3)).toBe(0b1110111000);
     expect(moveJoin(december & 0b1111111000, 3, 0)).toBe(december);
+  });
+});
+
+describe("monthIndexOf: a withdrawal's last charged month (plan M13, decision 10)", () => {
+  it.each([
+    ["2027-03-31", -1], // before the year
+    ["2027-04-01", 0],
+    ["2027-06-30", 2],
+    ["2027-07-15", 2], // July and August are not billed: June stays the last month
+    ["2027-08-31", 2],
+    ["2027-09-01", 3],
+    ["2027-11-15", 5],
+    ["2027-12-31", 6],
+    ["2028-01-10", 7],
+    ["2028-03-31", 9],
+    ["2028-04-01", 9], // after March: none unticked
+  ] as const)("%s → %i", (date, i) => {
+    expect(monthIndexOf(date, "2027-04-01")).toBe(i);
   });
 });

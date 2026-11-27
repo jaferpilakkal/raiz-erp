@@ -276,22 +276,23 @@ describe("a grade or type corrected after approval (repriceInput, ADR-023)", () 
     expect(after.tuition.totalPercent).toBe(10);
   });
 
-  it("with the join date every line is ticked from it, a fee type the corrected grade adds included (M11 decision 4)", () => {
-    const lab = {
-      key: "lab",
-      label: "Lab kit",
-      basis: "one_time" as const,
-      amount: 120,
-      appliesTo: "all_in_grade" as const,
-    };
-    const club = { ...lab, key: "club", label: "Club fee", basis: "monthly" as const, amount: 10 };
-    const extra = { ...lcGrade6, feeTypes: [...lcGrade6.feeTypes, lab, club] };
-    const october = { mask: 0b1111000000, term: 2 as const };
-    const out = computeFeePlan(repriceInput(frozen, [sibling], extra, "new", october));
-    expect(out.lines.find((l) => l.key === "lab")).toMatchObject({ months: 1023, term: 2 });
-    expect(out.lines.find((l) => l.key === "club")).toMatchObject({ months: october.mask, annual: 40 });
-    expect(out.lines.find((l) => l.key === "trip")?.term).toBe(2);
-    expect(out.lines.find((l) => l.key === "tuition")?.months).toBe(october.mask);
+  it("keeps every row's ticks and term by line key; a moved join month moves them, a hand untick stays (M13 decision 11)", () => {
+    const december = 1 << 6;
+    const hand = frozen.map((r) =>
+      r.kind === "transport" ? { ...r, monthMask: 1023 & ~december } : r.id === "trip" ? { ...r, term: 1 } : r,
+    );
+    const same = computeFeePlan(repriceInput(hand, [sibling], lcGrade6, "new"));
+    expect(same.lines.find((l) => l.key === "transport")?.months).toBe(1023 & ~december);
+    expect(same.lines.find((l) => l.key === "trip")?.term).toBe(1);
+    const april = { mask: 1023, term: 1 as const };
+    const september = { mask: 0b1111111000, term: 2 as const };
+    const out = computeFeePlan(repriceInput(hand, [sibling], lcGrade6, "new", { from: april, to: september }));
+    expect(out.lines.find((l) => l.key === "transport")?.months).toBe(0b1110111000); // Apr–Aug off, December still off
+    expect(out.lines.find((l) => l.key === "tuition")?.months).toBe(september.mask);
+    expect(out.lines.find((l) => l.key === "trip")?.term).toBe(2); // it was in the old join term
+    const other = hand.map((r) => (r.id === "trip" ? { ...r, term: 3 as const } : r));
+    const kept = repriceInput(other, [sibling], lcGrade6, "new", { from: april, to: september });
+    expect(computeFeePlan(kept).lines.find((l) => l.key === "trip")?.term).toBe(3); // another term keeps its own
   });
 
   it("re-registration waives registration: G7 re-reg + sibling + Staff child 5% + AED 100 is 5,255", () => {

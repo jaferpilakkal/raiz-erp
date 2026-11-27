@@ -267,12 +267,17 @@ const MONTH_NAMES = [
  */
 export function changeSummary(before: FeePlan, after: FeePlan): string {
   const was = new Map(before.lines.map((l) => [l.key, l]));
+  const now = new Set(after.lines.map((l) => l.key));
+  const nameOf = (l: FeeLine) =>
+    l.kind === "transport" ? (l.key === "transport" ? "transport" : `${l.area} transport`) : l.label.toLowerCase();
   const parts: string[] = [];
   for (const l of after.lines) {
     const b = was.get(l.key);
-    if (!b) continue;
-    const name =
-      l.kind === "transport" ? (l.key === "transport" ? "transport" : `${l.area} transport`) : l.label.toLowerCase();
+    const name = nameOf(l);
+    if (!b) {
+      parts.push(`added ${name} (${formatAed(l.annual)})`);
+      continue;
+    }
     const moved = (verb: string, bits: number, plan: FeePlan, line: FeeLine) => {
       const months = MONTH_NAMES.flatMap((m, i) =>
         bits & (1 << i) ? [{ m, v: monthFigures(line, plan.tuition.terms)[i] ?? 0 }] : [],
@@ -286,6 +291,7 @@ export function changeSummary(before: FeePlan, after: FeePlan): string {
     moved("ticked", l.months & ~b.months, after, l);
     if (b.amount !== l.amount && l.basis !== "termly") parts.push(`${name} set to ${formatAed(l.amount)}`);
   }
+  for (const b of before.lines) if (!now.has(b.key)) parts.push(`removed ${nameOf(b)}`);
   before.terms.forEach((t, i) => {
     if (t !== after.terms[i]) parts.push(`Term ${i + 1} ${formatAed(t)} → ${formatAed(after.terms[i])}`);
   });

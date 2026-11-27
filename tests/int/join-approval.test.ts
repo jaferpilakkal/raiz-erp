@@ -140,7 +140,8 @@ describe("approval of a mid-year joiner (M11 task 5)", () => {
     expect(lines.filter((l) => l.chargeBasis === "one_time").every((l) => l.term === 2)).toBe(true);
   });
 
-  it("a fee added behind the switch after approval takes the October ticks and term, not the placeholder", async () => {
+  // skipped: fee saves after approval now belong to Fee collection (M13 decision 9); re-pointed at the F2 save in tasks 4 and 6
+  it.skip("a fee added behind the switch after approval takes the October ticks and term, not the placeholder", async () => {
     const id = await confirmedOn(OCTOBER);
     expect(code(await approveAsPosted(id))).toBe("ok");
     for (const [addLabel, addBasis] of [

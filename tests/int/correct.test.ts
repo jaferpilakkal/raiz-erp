@@ -291,7 +291,8 @@ describe("refused, writing nothing", () => {
 });
 
 describe("lock order with a payment (Codex on #63)", () => {
-  it("a screen 6 save waits on the enrolment before it touches the plan, so it cannot deadlock with collect", async () => {
+  // skipped: screen 6 refuses after approval before locking anything (M13 decision 9); F2 saves take over the lock-order check in task 4
+  it.skip("a screen 6 save waits on the enrolment before it touches the plan, so it cannot deadlock with collect", async () => {
     const id = await approved();
     const e = await enrolmentOf(id);
     const version = (await view(id)).plan?.version ?? 0;

@@ -443,4 +443,10 @@ describe("changeSummary: the wording of a fee change (plan M13, decision 13)", (
     );
   });
   it("nothing changed", () => expect(changeSummary(all, all)).toBe(""));
+  it("a line added and a line removed", () => {
+    const trip = { key: "x", label: "Field trip", basis: "one_time" as const, amount: 120 };
+    const withTrip = computeFeePlan({ ...aishaInput, diff: { ...aishaInput.diff, added: [trip], terms: { x: 2 } } });
+    expect(changeSummary(all, withTrip)).toBe("added field trip (120) · Term 2 3,622 → 3,742");
+    expect(changeSummary(withTrip, all)).toBe("removed field trip · Term 2 3,742 → 3,622");
+  });
 });

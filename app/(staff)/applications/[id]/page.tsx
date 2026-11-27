@@ -23,12 +23,14 @@ import { activeAreas, gradeChoices, numberConflict, numberOwner, suggestAdmissio
 import { signedUrl } from "@/lib/documents/read";
 import { formatDate } from "@/lib/format";
 import { OPEN_STATUSES } from "@/lib/workflows/transitions";
+import { feesEnrolmentId } from "@/lib/db/collection";
 import { ReviewHeader } from "./header";
 import { loadReview } from "./load";
 
 export default async function ReviewPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const { review: r } = await loadReview(id);
+  const { user, review: r } = await loadReview(id);
+  const enrolmentId = r.status === "approved" ? await feesEnrolmentId(user, r.id) : null;
   const open = OPEN_STATUSES.includes(r.status);
   const confirmed = r.admissionNo !== null;
   const [activeGrades, activeAreaList, suggestion, photo] = await Promise.all([
@@ -106,7 +108,7 @@ export default async function ReviewPage({ params }: { params: Promise<{ id: str
 
   return (
     <div className="grid gap-4">
-      <ReviewHeader review={r} showContinue={!confirmed} />
+      <ReviewHeader review={r} showContinue={!confirmed} feesHref={enrolmentId && `/fee-collection/${enrolmentId}`} />
       <div className="grid gap-5 lg:grid-cols-3">
         <div className="grid content-start gap-5 lg:col-span-2">
           {/* the form's photo (Q16), as on screen 12; a decided form's photo is the student's */}

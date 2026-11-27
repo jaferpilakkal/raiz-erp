@@ -222,17 +222,22 @@ describe("each student has their own fee plan (requirements §4.5)", () => {
     expect((await view(a)).result!.lines.map((l) => l.key)).toContain(books);
   });
 
-  it("after approval the frozen rows change behind the switch, and keep their standard amounts", async () => {
+  it("after approval the fee and discount saves are refused `closed` and change nothing (M13 decision 9)", async () => {
     const a = await f.submit();
     await f.confirm(a);
+    expect(code(await discountOf(a, staffChild))).toBe("ok");
     expect(code(await approveApplication(OFFICER, a))).toBe("ok");
-    expect(code(await setAmounts(a, { [uniform]: 0 }))).toBe("ok");
-    let v = await view(a);
-    expect(v.result!.lines.find((l) => l.key === uniform)).toMatchObject({ amount: 0, standardAmount: 350 });
-    expect(v.rows).toHaveLength(4); // registration, books, uniform, tuition: every line is a row once frozen
-    expect(code(await setAmounts(a, { [uniform]: 350 }))).toBe("ok");
-    v = await view(a);
-    expect(v.rows.find((r) => r.feeTypeId === uniform)).toMatchObject({ amount: 350, isOverridden: false });
+    const before = await view(a);
+    const refused = await setAmounts(a, { [uniform]: 0 });
+    expect(refused).toMatchObject({
+      ok: false,
+      error: { code: "closed", message: "This student is approved. Fees and discounts are kept in Fee collection." },
+    });
+    expect(code(await discountOf(a, { name: null, percent: 0, flat: 0 }))).toBe("closed");
+    const after = await view(a);
+    expect(after.plan?.version).toBe(before.plan?.version);
+    expect(after.rows).toEqual(before.rows);
+    expect(after.discounts).toEqual(before.discounts);
   });
 
   it("+ Add fee takes only this structure's selected fee types", async () => {

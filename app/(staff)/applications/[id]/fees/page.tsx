@@ -11,6 +11,7 @@ import { unlockAction } from "@/lib/actions/unlock";
 import { sameChild } from "@/lib/applications/admission-no";
 import { feeFingerprint } from "@/lib/applications/fee-plan";
 import { authorize } from "@/lib/authz";
+import { feesEnrolmentId } from "@/lib/db/collection";
 import { getFeeView } from "@/lib/db/fee-plan";
 import { numberOwner } from "@/lib/db/review";
 import { SIBLING_DISCOUNT } from "@/lib/fees";
@@ -35,8 +36,10 @@ export default async function FeesPage({ params }: { params: Promise<{ id: strin
   const open = OPEN_STATUSES.includes(r.status);
   const scope = { institutionId: r.institutionId };
   // coordinators cannot change fees or discounts (requirements §5); a rejected form's fees never change
-  const feesClosed = r.status === "rejected" || !authorize(user, "feePlan.unlock", scope).ok;
-  const discountClosed = r.status === "rejected" || !authorize(user, "discount.unlock", scope).ok;
+  const decided = r.status === "rejected" || r.status === "approved"; // approved: kept in Fee collection (M13 decision 9)
+  const feesClosed = decided || !authorize(user, "feePlan.unlock", scope).ok;
+  const discountClosed = decided || !authorize(user, "discount.unlock", scope).ok;
+  const enrolmentId = r.status === "approved" ? await feesEnrolmentId(user, r.id) : null;
   const canApprove = open && authorize(user, "application.approve", scope).ok;
   const first = r.studentName.trim().split(/\s+/)[0];
   const version = <input type="hidden" name="version" value={v.plan?.version ?? 0} />;
@@ -381,17 +384,20 @@ export default async function FeesPage({ params }: { params: Promise<{ id: strin
           ) : (
             r.status === "approved" && (
               <p className="rounded-xl border bg-status-ok-soft p-5 text-sm text-status-ok">
-                Approved. The fee list no longer follows the fee structure; it changes only when someone unlocks it, and
-                the{" "}
-                <Link
-                  prefetch={false}
-                  href={`/applications/${r.id}/letter`}
-                  className="font-medium underline underline-offset-4"
-                >
-                  admission letter
-                  <LinkPending />
-                </Link>{" "}
-                then regenerates.
+                This student is approved. Fees and discounts are kept in Fee collection.
+                {enrolmentId && (
+                  <>
+                    {" "}
+                    <Link
+                      prefetch={false}
+                      href={`/fee-collection/${enrolmentId}`}
+                      className="font-medium underline underline-offset-4"
+                    >
+                      Open fees
+                      <LinkPending />
+                    </Link>
+                  </>
+                )}
               </p>
             )
           )}
@@ -405,9 +411,7 @@ export default async function FeesPage({ params }: { params: Promise<{ id: strin
               <li>
                 Changed and added lines are {first}&apos;s alone; a later fee-structure change never overwrites them.
               </li>
-              <li>
-                After approval the list only changes if someone deliberately unlocks it; the letter then regenerates.
-              </li>
+              <li>After approval the list is kept in Fee collection.</li>
             </ul>
           </Card>
         </div>

@@ -21,10 +21,13 @@ export function ReviewHeader({
   review: r,
   showContinue = false,
   actions,
+  feesHref,
 }: {
   review: Review;
   showContinue?: boolean;
   actions?: ReactNode;
+  /** Fee collection's page for this student, for those who may open it (approved forms only). */
+  feesHref?: string | null;
 }) {
   const open = OPEN_STATUSES.includes(r.status);
   return (
@@ -53,6 +56,12 @@ export function ReviewHeader({
               )}
               {open && (
                 <ReasonAction label="Reject" prompt="Reason" name="reason" action={rejectAction.bind(null, r.id)} />
+              )}
+              {feesHref && (
+                <Link prefetch={false} href={feesHref} className={buttonVariants()}>
+                  Open fees
+                  <LinkPending />
+                </Link>
               )}
               {open && showContinue && <Button form="officer-confirm">Continue to fees →</Button>}
               {/* once confirmed; before that, Continue on the Details tab is the way on */}

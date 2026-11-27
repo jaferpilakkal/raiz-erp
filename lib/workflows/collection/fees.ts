@@ -1,0 +1,193 @@
+// F2 behind the switch (plan M13 decisions 3-7): the fee lines and the officer's discount of a student whose plan is
+// frozen, one transaction each, with a reason once payments have started. Money rows are never touched (ADR-026).
+import { and, eq, isNull, sql } from "drizzle-orm";
+import { changeSummary } from "@/lib/applications/fee-plan";
+import { authorize, type AuthUser } from "@/lib/authz";
+import type { Tx } from "@/lib/db/client";
+import { collectionScope } from "@/lib/db/collection";
+import { loadPlan } from "@/lib/db/fee-plan";
+import { loadTransport } from "@/lib/db/fee-structure";
+import { academicYear, discount, enrolment, feeChangeNote, feePlan, feePlanLine, payment } from "@/lib/db/schema";
+import { withActor } from "@/lib/db/with-actor";
+import { refreshDocuments } from "@/lib/documents/refresh";
+import { computeFeePlan } from "@/lib/fees";
+import { joinTicks, termOf } from "@/lib/fees/terms";
+import { formatAed } from "@/lib/format";
+import type { DiscountInput, FeeLinesInput } from "@/lib/validators/collection";
+
+export type FeeSaveCode = "out_of_scope" | "not_frozen" | "stale" | "invalid" | "reason_needed" | "area_in_plan";
+/** `changed: false` is a save that changed nothing: no version, no note. */
+type Refusal = { ok: false; code: FeeSaveCode };
+export type FeeSaveResult = { ok: true; version: number; changed: boolean } | Refusal;
+const refuse = (code: FeeSaveCode): Refusal => ({ ok: false, code });
+type Line = typeof feePlanLine.$inferInsert;
+
+/** Locks enrolment then fee plan (the order collectPayment takes), so a save queues behind a payment, then checks the version. */
+async function open(tx: Tx, actor: AuthUser, input: { enrolmentId: string; version: number }) {
+  const scope = collectionScope(actor);
+  if (!scope) return refuse("out_of_scope");
+  const [e] = await tx
+    .select({
+      id: enrolment.id,
+      institutionId: enrolment.institutionId,
+      academicYearId: enrolment.academicYearId,
+      gradeId: enrolment.gradeId,
+      feePlanId: enrolment.feePlanId,
+    })
+    .from(enrolment)
+    .where(and(scope, eq(enrolment.id, input.enrolmentId)))
+    .for("update");
+  if (!e || !authorize(actor, "fee.adjust", { institutionId: e.institutionId }).ok) return refuse("out_of_scope");
+  const [fp] = await tx
+    .select({ frozenAt: feePlan.frozenAt, version: feePlan.version })
+    .from(feePlan)
+    .where(eq(feePlan.id, e.feePlanId))
+    .for("update");
+  if (!fp?.frozenAt) return refuse("not_frozen");
+  if (fp.version !== input.version) return refuse("stale");
+  const [y] = await tx
+    .select({ start: academicYear.startDate })
+    .from(academicYear)
+    .where(eq(academicYear.id, e.academicYearId));
+  const read = async () => {
+    const p = await loadPlan(
+      tx,
+      { ...e, admissionType: "new", transportOptIn: false, areaId: "" },
+      { structure: false },
+    );
+    return { ...p, result: computeFeePlan(p.input!) };
+  };
+  return { e, version: fp.version, yearStart: y!.start, read };
+}
+
+/** The reason is needed once the student has a payment that is not cancelled (decision 6). */
+async function needsReason(tx: Tx, enrolmentId: string) {
+  const [p] = await tx
+    .select({ id: payment.id })
+    .from(payment)
+    .where(and(eq(payment.enrolmentId, enrolmentId), isNull(payment.cancelledAt)))
+    .limit(1);
+  return !!p;
+}
+
+type Opened = Exclude<Awaited<ReturnType<typeof open>>, Refusal>;
+
+/** Version + 1, the note (what changed, and why) and the letter: the end of every F2 save. */
+async function finish(tx: Tx, actor: AuthUser, o: Opened, before: Plan["result"], head: string[], reason: string) {
+  const [{ version }] = await tx
+    .update(feePlan)
+    .set({ version: sql`${feePlan.version} + 1` })
+    .where(eq(feePlan.id, o.e.feePlanId))
+    .returning({ version: feePlan.version });
+  const summary = [...head, changeSummary(before, (await o.read()).result)].filter(Boolean).join(" · ");
+  await tx.insert(feeChangeNote).values({
+    enrolmentId: o.e.id,
+    feePlanVersion: version,
+    summary: summary || "fees changed",
+    note: reason || null,
+    createdBy: actor.id,
+  });
+  await refreshDocuments(tx, o.e.id); // task 6 (decision 8): after the first payment this keeps the letter's fees
+  return { ok: true, version, changed: true } as const;
+}
+type Plan = Awaited<ReturnType<Opened["read"]>>;
+
+/**
+ * F2's fee lines behind the switch: per row the months ticked, the amount (not tuition's) and the ✕ (one-time rows),
+ * and at most one added line. `today` (UAE date) decides the term or the months an added line starts in.
+ */
+export async function saveFeeLines(actor: AuthUser, input: FeeLinesInput, today: string): Promise<FeeSaveResult> {
+  return withActor(actor.id, "fee_lines", async (tx) => {
+    const o = await open(tx, actor, input);
+    if ("ok" in o) return o;
+    const before = await o.read();
+    const byId = new Map(before.rows.map((r) => [r.id, r]));
+    const updates: { id: string; set: Partial<Line> }[] = [];
+    for (const r of input.rows) {
+      const row = byId.get(r.id);
+      if (!row || updates.some((u) => u.id === r.id)) return refuse("invalid");
+      const oneTime = row.chargeBasis === "one_time";
+      const set: Partial<Line> = {};
+      if (r.mask !== undefined) {
+        if (oneTime) return refuse("invalid");
+        if (r.mask !== row.monthMask) set.monthMask = r.mask;
+      }
+      if (r.amount !== undefined) {
+        if (row.kind === "tuition") return refuse("invalid"); // tuition moves by discount only
+        if (r.amount !== row.amount) {
+          set.amount = r.amount;
+          set.isOverridden = row.standardAmount !== null && r.amount !== row.standardAmount;
+        }
+      }
+      if (r.removed !== undefined) {
+        if (r.removed && !oneTime) return refuse("invalid"); // a monthly line is emptied by unticking its months
+        if (r.removed !== row.isRemoved) set.isRemoved = r.removed;
+      }
+      if (Object.keys(set).length) updates.push({ id: r.id, set });
+    }
+
+    let add: Line | null = null;
+    const sortOrder = Math.max(-1, ...before.rows.map((r) => r.sortOrder)) + 1;
+    const join = joinTicks(today, o.yearStart);
+    if (input.add?.type === "particular") {
+      const { label, basis, amount } = input.add;
+      add = {
+        feePlanId: o.e.feePlanId,
+        kind: "adhoc",
+        label,
+        chargeBasis: basis,
+        amount,
+        standardAmount: null,
+        sortOrder,
+        ...(basis === "one_time" ? { term: termOf(today, o.yearStart) } : { monthMask: join.mask }),
+      };
+    } else if (input.add) {
+      const { areaId } = input.add;
+      if (before.rows.some((r) => r.kind === "transport" && r.areaId === areaId)) return refuse("area_in_plan");
+      const rate = await loadTransport(o.e.institutionId, o.e.academicYearId, areaId, tx);
+      if (!rate) return refuse("invalid"); // not a zone of this institution
+      add = {
+        feePlanId: o.e.feePlanId,
+        kind: "transport",
+        areaId,
+        label: "Transportation fee",
+        chargeBasis: "monthly",
+        amount: rate.monthly,
+        standardAmount: rate.monthly,
+        monthMask: join.mask,
+        sortOrder,
+      };
+    }
+    if (!updates.length && !add) return { ok: true, version: o.version, changed: false } as const;
+    if (!input.reason && (await needsReason(tx, o.e.id))) return refuse("reason_needed");
+
+    for (const u of updates) await tx.update(feePlanLine).set(u.set).where(eq(feePlanLine.id, u.id));
+    if (add) await tx.insert(feePlanLine).values(add);
+    return finish(tx, actor, o, before.result, [], input.reason);
+  });
+}
+
+/** The officer's discount on F2 (no name and nothing off clears it); the sibling discount stays as frozen (decision 4). */
+export async function saveDiscount(actor: AuthUser, input: DiscountInput): Promise<FeeSaveResult> {
+  return withActor(actor.id, "fee_lines", async (tx) => {
+    const o = await open(tx, actor, input);
+    if ("ok" in o) return o;
+    const before = await o.read();
+    const cur = before.discounts.find((d) => d.kind === "officer");
+    const { name, percent, flat } = input;
+    const same = cur ? cur.name === name && cur.percent === percent && cur.flatAmount === flat : !name;
+    if (same) return { ok: true, version: o.version, changed: false } as const;
+    if (!input.reason && (await needsReason(tx, o.e.id))) return refuse("reason_needed");
+
+    if (!name) await tx.delete(discount).where(eq(discount.id, cur!.id));
+    else if (cur) await tx.update(discount).set({ name, percent, flatAmount: flat }).where(eq(discount.id, cur.id));
+    else
+      await tx
+        .insert(discount)
+        .values({ feePlanId: o.e.feePlanId, kind: "officer", name, percent, flatAmount: flat, createdBy: actor.id });
+    const head = name
+      ? `officer discount ${name} ${percent}%${flat ? ` + ${formatAed(flat)}` : ""}`
+      : "officer discount removed";
+    return finish(tx, actor, o, before.result, [head], input.reason);
+  });
+}

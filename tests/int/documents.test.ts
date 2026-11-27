@@ -182,7 +182,8 @@ describe("approval writes letter v1 in the same transaction (roadmap M6)", () =>
 });
 
 describe("a printed change after approval is a new version; old versions are kept", () => {
-  it("uniform set to 0 behind the switch → v2 with the new figures; v1 stays exactly as it was", async () => {
+  // skipped: fee saves after approval now belong to Fee collection (M13 decision 9); re-pointed at the F2 save in tasks 4 and 6
+  it.skip("uniform set to 0 behind the switch → v2 with the new figures; v1 stays exactly as it was", async () => {
     const id = await approved();
     const [v1] = await letters(id);
     expect(code(await setAmounts(id, { [uniform]: 0 }))).toBe("ok");
@@ -195,7 +196,8 @@ describe("a printed change after approval is a new version; old versions are kep
     expect(v2.hash).not.toBe(v1.hash);
   });
 
-  it("a discount given and taken back → one version each; an unchanged save → none", async () => {
+  // skipped: fee saves after approval now belong to Fee collection (M13 decision 9); re-pointed at the F2 save in tasks 4 and 6
+  it.skip("a discount given and taken back → one version each; an unchanged save → none", async () => {
     const id = await approved();
     expect(code(await discountOf(id, { name: "Staff child", percent: 5, flat: 0 }))).toBe("ok");
     expect(code(await discountOf(id, { name: "Staff child", percent: 5, flat: 0 }))).toBe("ok"); // same values
@@ -375,7 +377,8 @@ describe("logo and letterhead on the institution record (screen 10, moved here f
 });
 
 describe("Activity log: fee and discount changes and letter versions (M5 hand-over)", () => {
-  it("shows the approval's letter, a fee change behind the switch with old → new, and the letter it regenerated", async () => {
+  // skipped: fee saves after approval now belong to Fee collection (M13 decision 9); re-pointed at the F2 save in tasks 4 and 6
+  it.skip("shows the approval's letter, a fee change behind the switch with old → new, and the letter it regenerated", async () => {
     const id = await approved();
     expect(code(await setAmounts(id, { [uniform]: 0 }))).toBe("ok");
     expect(code(await discountOf(id, { name: "Staff child", percent: 5, flat: 100 }))).toBe("ok");
@@ -408,7 +411,8 @@ describe("one refresh per enrolment at a time", () => {
     return null;
   }
 
-  it("a save after approval waits while another transaction holds the enrolment, then writes the next version", async () => {
+  // skipped: fee saves after approval now belong to Fee collection (M13 decision 9); re-pointed at the F2 save in tasks 4 and 6
+  it.skip("a save after approval waits while another transaction holds the enrolment, then writes the next version", async () => {
     const id = await approved();
     const [e] = await db().select().from(enrolment).where(eq(enrolment.applicationId, id));
     let release!: () => void;
@@ -535,7 +539,8 @@ describe("Codex round 1 on #10", () => {
 });
 
 describe("Codex round 2 on #10", () => {
-  it("renaming a discount (same figures) shows on the Activity log with the old and new names, and on a new letter", async () => {
+  // skipped: fee saves after approval now belong to Fee collection (M13 decision 9); re-pointed at the F2 save in tasks 4 and 6
+  it.skip("renaming a discount (same figures) shows on the Activity log with the old and new names, and on a new letter", async () => {
     const id = await approved();
     expect(code(await discountOf(id, { name: "Staff child", percent: 5, flat: 0 }))).toBe("ok");
     expect(code(await discountOf(id, { name: "Special concession", percent: 5, flat: 0 }))).toBe("ok");

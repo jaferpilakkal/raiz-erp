@@ -346,3 +346,14 @@ export async function owedFor(user: AuthUser, enrolmentId: string, today: string
     dueNow: f.year.dueNow,
   };
 }
+
+/** The enrolment of an approved form when this user may open its F2 (same scope as the list), else null. */
+export async function feesEnrolmentId(user: AuthUser, applicationId: string) {
+  const scope = collectionScope(user);
+  if (!scope) return null;
+  const [e] = await db()
+    .select({ id: enrolment.id })
+    .from(enrolment)
+    .where(and(eq(enrolment.applicationId, applicationId), scope));
+  return e?.id ?? null;
+}

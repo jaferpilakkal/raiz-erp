@@ -93,6 +93,12 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   at 375 px), F2 for RZ-2027-001 (terms 3,000 · 2,600 · 1,950 = 7,550), screen 6, the dashboard, submissions and
   students load with no console error. One problem: U+FFFD in F2's term months and grade label, already fixed on this
   branch (7), so it reaches the live site with M12. No data written.
+- **PR**: [#63](https://github.com/jaferpilakkal/raiz-erp/pull/63), opened 27 Nov 2026 from `62e7307`.
+- **Review**: Codex round 1 on `62e7307`, one P2: a screen 6 save (fee plan, then the enrolment in
+  `refreshDocuments`) and a payment (enrolment, then plan) could deadlock. Confirmed by a test that failed first with
+  Postgres's "deadlock detected" (`tests/int/correct.test.ts`, "lock order with a payment"); fixed at the root:
+  `openPlan` (`lib/workflows/fees.ts`) locks the form's enrolment before it reads or writes the plan, the order
+  `collectPayment` and `correctApplication` already take. 326 integration.
 
 ### Live check after every merge: branch `claude/live-check`
 

@@ -7,6 +7,7 @@ import { divisionScreen } from "@/lib/db/divisions";
 import { discount, division, document, enrolment, feePlan, feePlanLine, grade, unlockEvent } from "@/lib/db/schema";
 import type { CardSnapshot } from "@/lib/documents/cards";
 import type { LetterSnapshot } from "@/lib/documents/letter";
+import { withActor } from "@/lib/db/with-actor";
 import { feesInput } from "@/lib/validators/fees";
 import { approveApplication } from "@/lib/workflows/approve";
 import type { CorrectPreview } from "@/lib/workflows/correct";
@@ -14,7 +15,7 @@ import { allocateDivision } from "@/lib/workflows/divisions";
 import { saveFees, saveOfficerDiscount } from "@/lib/workflows/fees";
 import { rejectApplication, setSiblingVerdict } from "@/lib/workflows/review";
 import { changeStatus } from "@/lib/workflows/students";
-import { code, fixtures, gradeId, OFFICER, OMAR, RLC, row, RZG, view, YEAR } from "./forms";
+import { code, fixtures, gradeId, OFFICER, OMAR, RLC, row, RZG, view, waiterFor, YEAR } from "./forms";
 
 // Owner decision, 23 Nov 2026 ("Option A", ADR-023): grade, admission type and date corrected after approval behind
 // "Officer confirms"' switch on screen 5. The real server actions, with only the session and Next's cache stubbed.
@@ -286,5 +287,36 @@ describe("refused, writing nothing", () => {
     const before = await state(id);
     expect(code(await correctAction(id, fd(await form(id, { admissionDate: "2026-12-02" }))))).toBe("closed");
     expect(await state(id)).toEqual(before);
+  });
+});
+
+describe("lock order with a payment (Codex on #63)", () => {
+  it("a screen 6 save waits on the enrolment before it touches the plan, so it cannot deadlock with collect", async () => {
+    const id = await approved();
+    const e = await enrolmentOf(id);
+    const version = (await view(id)).plan?.version ?? 0;
+    let release!: () => void;
+    const gate = new Promise<void>((r) => (release = r));
+    let held!: () => void;
+    const holding = new Promise<void>((r) => (held = r));
+    // collectPayment's order: the enrolment row, then the fee plan row
+    const payment = withActor(OFFICER, "test", async (tx) => {
+      await tx.execute(sql`select id from enrolment where id = ${e.id} for update`);
+      held();
+      await gate;
+      await tx.execute(sql`select id from fee_plan where id = ${e.feePlanId} for update`);
+    });
+    await holding;
+    const saving = saveOfficerDiscount(OFFICER, id, { version, name: "Staff child", percent: 5, flat: 0 });
+    try {
+      expect(await waiterFor(sql`locktype = 'transactionid'`)).not.toBeNull();
+      // waiting on the enrolment, the save holds no lock on the plan yet
+      const free = await db().execute(sql`select id from fee_plan where id = ${e.feePlanId} for update skip locked`);
+      expect(free.length).toBe(1);
+    } finally {
+      release();
+    }
+    await payment;
+    expect(code(await saving)).toBe("ok");
   });
 });

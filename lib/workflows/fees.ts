@@ -83,6 +83,8 @@ async function openPlan(tx: Tx, id: string, version: number) {
   const a = await lockForm(tx, id);
   if (!a) return fail("not_found");
   if (a.status === "rejected") return fail("closed");
+  // form, enrolment, then plan: collectPayment and correctApplication take the same order, so a save queues, never deadlocks
+  await tx.select({ id: enrolment.id }).from(enrolment).where(eq(enrolment.applicationId, id)).for("update");
   const p = await loadPlan(tx, a);
   if ((p.plan?.version ?? 0) !== version) return fail("stale");
   return { ok: true, a, p } as const;

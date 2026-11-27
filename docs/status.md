@@ -1,6 +1,6 @@
 # Status
 
-_Last updated: 27 Nov 2026 (the Autopilot's PC run `pc-20261127T0314Z`: M11 merged; the M12 plan written on `claude/m12-plan`). Keep this file short; it is read at the start of every session._
+_Last updated: 27 Nov 2026 (the owner's session on `claude/live-check`: the live check, ADR-034; before it the Autopilot's PC run `pc-20261127T0314Z`: M11 merged, the M12 plan). Keep this file short; it is read at the start of every session._
 
 ## Phase
 **Release 1 = Phase 1 Admission (built) + Phase 2 Fee collection (designed; M10 planned, M10–M16 next), one go-live.** M0–M8,
@@ -214,7 +214,10 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
   (#58): a reply counts whenever it arrives while its question is open; times for the owner are UAE time. 27 Nov (the
   owner; branch `claude/autopilot-ask-less`): the agent approves its own plans and PRs; the owner is asked only for
   business decisions, recommended changes, unclear scenarios and weighty technical decisions; a milestone ends with a
-  WhatsApp note, not a question.
+  WhatsApp note, not a question. 27 Nov (the owner; branch `claude/live-check`, ADR-034, `docs/workflow.md` §2 "Live
+  check"): after every merge that changes the app the agent tries it on the live site in the app's built-in browser,
+  signed in as the owner's super admin (checked signed in on 27 Nov, 12:20 UAE), scheduled PC runs included. **Live
+  check pending: M11** (#60), until the owner's `db-push` of `m11_months_terms`.
 - **M9b Go-live, part B** (`docs/runbooks/go-live.md`): part A (PR #14), the `--yes` fix (PR #15), the key rename
   (PR #17) and the B10 script (PR #20) are merged. B3: only `SUPABASE_DB_URL` is set so far. B4: all 24
   migrations on production (runs 44297230424, 44572949856 and, on 23 Nov, 45160607066; the dry run after it says up to

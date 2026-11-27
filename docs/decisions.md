@@ -909,3 +909,31 @@ agreed, a scenario the docs do not settle, or a technical decision of weight (ar
 security, a command against production). Schema that implements the agreed screens is the agent's to decide. A
 milestone ends with a WhatsApp note, not an acceptance question. The guards above stay; the owner's try of each
 milestone becomes optional, so a problem is found later, when the owner reports it, or at UAT.
+
+**Amended again (the owner, 27 Nov 2026): ADR-034.** The agent tries every merge on the live site itself.
+
+## ADR-034 — Live check: the agent tries every merge on the live site as the signed-in super admin
+**Status:** Accepted (the owner, 27 Nov 2026) · **Date:** 27 Nov 2026 · amends ADR-033
+
+**Context.** Since ADR-033's amendment the owner's try of each milestone is optional, so a problem the tests miss (a
+difference only production has: its data, its environment, its migrations, the deployed build) would surface only
+when the owner happens to look, or at UAT. The owner is signed in to the live site as super admin in the desktop
+app's built-in browser and asked (27 Nov 2026) that the agent check the live site after each build, the scheduled
+runs included, so nothing waits for the owner's own check.
+
+**Decision.** After every merge that changes the app, once CI on `main`, the smoke test and (with migrations) the
+owner's `db-push` are green, the session that merged it, an app session or the PC runner, walks the merged screens and
+a short round of the older ones in that browser, at desktop width and 375 px. It writes fictional "Livecheck" test
+data only, through the app's own screens, and only kinds the test-data wipe removes. It never signs in, never changes
+masters, settings, staff or divisions, never deletes. The cloud runner, which has no such browser, leaves the check to
+the next PC run. A problem found is fixed by a follow-up PR before the next milestone's PR is approved. Procedure:
+`docs/workflow.md` §2 "Live check" and §11.
+
+**Alternatives.** A Playwright suite against production with a stored staff password (a secret in CI and one more
+account to guard, when the owner's session already exists); a staging project (ADR-030: not before Release 1);
+waiting for the owner's try (the delay this removes).
+
+**Risks.** The runs act as the owner's super admin on production: the limits above are the guard, and production holds
+test data only until go-live, when the wipe clears it (it keeps divisions, so the check creates none). The session can
+expire: the check then waits and the owner is asked to sign in again. The browser pane is shared with the owner's own
+use of it. Not yet proven: that a scheduled run gets the built-in browser; the first PC run that tries records it.

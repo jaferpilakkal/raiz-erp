@@ -1,7 +1,7 @@
 import { and, eq, sql } from "drizzle-orm";
 import { changedLines, freezeRows, lineKey, rowTarget, withRemoved } from "@/lib/applications/fee-plan";
 import type { Tx } from "@/lib/db/client";
-import { loadPlan } from "@/lib/db/fee-plan";
+import { joinFor, loadPlan } from "@/lib/db/fee-plan";
 import { application, discount, enrolment, feePlan, feePlanLine } from "@/lib/db/schema";
 import { withActor } from "@/lib/db/with-actor";
 import { refreshDocuments } from "@/lib/documents/refresh";
@@ -101,6 +101,11 @@ export async function saveFees(actorId: string, id: string, input: FeesInput): P
     const frozen = !!p.plan?.frozenAt;
     const lines = withRemoved(p.input);
     const changes = changedLines(lines, input);
+    // a frozen plan is never frozen again, so a row added to it takes the join date's ticks now; before approval the
+    // read takes them from the date and term 1 is only a placeholder for the check (plan M11 decision 3)
+    const join = frozen ? await joinFor(tx, a.academicYearId, a.admissionDate) : undefined;
+    const ticks = (basis: string) =>
+      basis === "one_time" ? { term: join?.term ?? 1 } : { term: null, monthMask: join?.mask ?? 1023 };
 
     let add: Omit<typeof feePlanLine.$inferInsert, "feePlanId"> | null = null;
     if (input.add?.type === "one_off") {
@@ -111,7 +116,7 @@ export async function saveFees(actorId: string, id: string, input: FeesInput): P
         chargeBasis: basis,
         amount: amount!,
         standardAmount: null,
-        term: basis === "one_time" ? 1 : null, // placeholder: an unfrozen read takes the ticks from the date (M11 decision 3); freezePlan writes the real ones
+        ...ticks(basis),
       };
     } else if (input.add) {
       const t = p.live?.structure.feeTypes.find((f) => f.key === input.add!.type && f.appliesTo === "selected");
@@ -123,7 +128,7 @@ export async function saveFees(actorId: string, id: string, input: FeesInput): P
         feeTypeId: t.key,
         label: t.label,
         chargeBasis: t.basis,
-        term: t.basis === "one_time" ? 1 : null, // placeholder: an unfrozen read takes the ticks from the date (M11 decision 3); freezePlan writes the real ones
+        ...ticks(t.basis),
         amount,
         standardAmount: t.amount,
         isOverridden: !frozen || amount !== t.amount, // before approval a selected fee type is in the plan only as a row
@@ -155,7 +160,7 @@ export async function saveFees(actorId: string, id: string, input: FeesInput): P
           areaId: line.kind === "transport" ? a.areaId : null,
           label: line.label,
           chargeBasis: line.basis,
-          term: line.basis === "one_time" ? 1 : null, // placeholder: an unfrozen read takes the ticks from the date (M11 decision 3); freezePlan writes the real ones
+          ...ticks(line.basis),
           standardAmount: line.standardAmount,
           ...target,
         });

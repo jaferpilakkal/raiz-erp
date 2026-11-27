@@ -140,6 +140,22 @@ describe("approval of a mid-year joiner (M11 task 5)", () => {
     expect(lines.filter((l) => l.chargeBasis === "one_time").every((l) => l.term === 2)).toBe(true);
   });
 
+  it("a fee added behind the switch after approval takes the October ticks and term, not the placeholder", async () => {
+    const id = await confirmedOn(OCTOBER);
+    expect(code(await approveAsPosted(id))).toBe("ok");
+    for (const [addLabel, addBasis] of [
+      ["Late trip", "one_time"],
+      ["Clubs", "monthly"],
+    ] as const) {
+      const v = await view(id);
+      const add = { version: String(v.plan!.version), addType: "one_off", addLabel, addBasis, addAmount: "100" };
+      expect(code(await saveFees(OFFICER, id, feesInput.parse(add)))).toBe("ok");
+    }
+    const lines = await storedLines(id);
+    expect(lines.find((l) => l.label === "Late trip")).toMatchObject({ term: 2, monthMask: 1023 });
+    expect(lines.find((l) => l.label === "Clubs")).toMatchObject({ term: null, monthMask: 1008 });
+  });
+
   it("a grade corrected after approval keeps the October ticks", async () => {
     const id = await confirmedOn(OCTOBER);
     expect(code(await approveAsPosted(id))).toBe("ok");

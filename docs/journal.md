@@ -71,6 +71,12 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   switches on F2's lines and discounts wait for M13 (the plan: read-only); "nothing pending" where the wireframe says
   "paid so far" (paid is 0 until M12); suggestions capped at 100. e2e `tests/e2e/fee-collection.spec.ts` (desktop and
   375 px). 524 unit, 286 integration, 54 e2e.
+  (11) Task 10, `/code-review high` on the branch: one important finding, fixed with a test: `saveFees` on an
+  approved (frozen) plan wrote the placeholder `term = 1` and mask 1023 on a row it adds, which nothing re-freezes, so
+  an October joiner's fee added after approval billed in Term 1 and from April; it now takes `joinFor`'s ticks on a
+  frozen plan. Three nits: two cannot happen from the page (its Export link carries the checked division and the
+  year), one skipped (an admission date after the year ends gives all months but Term 3; confirmation's own date
+  rules are Phase 1's).
 
 ### M11 plan: branch `claude/m11-plan`
 

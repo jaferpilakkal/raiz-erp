@@ -466,6 +466,14 @@ term totals match the client's sheet for every student; the smoke test covers fe
   Runbooks: go-live (B1–B12), UAT (26 steps), restore. Totals: 311 unit, 199 integration, 33 e2e. Reviews: code review
   eight of nine fixed, security review nothing at confidence 8 or more. For part B: every step on the client's
   accounts is asked first; B2 waits on the client's Google Workspace.
+- **M12** (27 Nov 2026, branch `claude/m12-collect-receipt`, by the Autopilot's PC runs; plan `docs/plans/M12.md`):
+  done means met in tests. Aisha's 1,622 by POS fills Term 2 with a gap-free receipt (1,544.76 + VAT 77.24); 3,000
+  against 1,622 owed puts 1,378 into Term 3; more than the balance is refused; two collectors at once get consecutive
+  numbers, none lost; the officer collects until a division and not after; e2e collect → receipt (with COPY on a
+  reprint) → F2 → F1 → payments log at desktop and 375 px. Four migrations. Reviews: three code-review passes and a
+  security review, no open important finding (fixed on the way: a fee save racing a payment, receipt and entry keys
+  to their payment's enrolment, F3's fields reset after a refusal, a HEAD request recording a print). 574 unit, 325
+  integration, 58 e2e after a clean reset.
 - **M11** (26–27 Nov 2026, branch `claude/m11-months-terms`, by the Autopilot's PC runs; plan `docs/plans/M11.md`):
   done means met. With nothing unticked the engine's terms equal the letter's yearly table for Aisha (3,317 · 3,622 ·
   2,716 = 9,655), Daniel and Hannah; an October joiner is stored with April–September unticked (mask 1008) and its

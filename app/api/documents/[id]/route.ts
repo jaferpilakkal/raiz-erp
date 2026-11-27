@@ -14,6 +14,11 @@ import { recordPrint } from "@/lib/workflows/collection/print";
  * A money document (the receipt) is read under fee collection's scope and each serve is recorded: `?via=print|download`
  * (download when absent), the first is the original and every later one draws COPY (requirements P2.11).
  */
+/** Next answers HEAD with GET; a HEAD (a link checker) must not record a receipt's original print. */
+export function HEAD() {
+  return new NextResponse(null, { status: 405, headers: { allow: "GET" } });
+}
+
 export async function GET(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const user = await getUser();
   if (!user) return new NextResponse(null, { status: 401 });

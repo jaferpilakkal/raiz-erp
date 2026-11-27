@@ -80,6 +80,19 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   of mode labels. Fixed, from M11: U+FFFD characters in F2's term months and grade label (`lib/db/collection.ts`).
   Kept: the log's dates and totals follow the received date (the date of supply, as `{T}` and the VAT do), not the
   day a payment was saved. 325 integration; the fee e2e green.
+  (8) Run `pc-20261127T0914Z`: main (#62, ADR-034) merged into the branch; task 10's other passes, by two subagents:
+  a `superpowers:code-reviewer` on the money workflow, triggers and document read, and a security review: no
+  important finding, no exploitable issue. Fixed: a HEAD request to a receipt answers 405, so a link checker cannot
+  use up the original print (Next answers HEAD with GET). Kept: an unfrozen plan's refusal reads as over the balance
+  (approval freezes the plan, so F3 never meets one); `created_at` taken before the row lock (the log sorts by receipt
+  number last); no lower bound on Received on (plan); no CHECK on a payment entry's sign (the workflow ensures it);
+  collect's balance sums every entry kind while the receipt counts payments only, recorded for M13–M14 in
+  data-model §10. Task 11: 574 unit, 325 integration, 58 e2e after a clean `pnpm db:reset`; records in data-model §10,
+  the roadmap, CLAUDE.md's map and status. **Live check of M11** (§2), 13:25 UAE, after the owner's `db-push` of
+  `m11_months_terms` (runs 45967057925 dry, 45967168104 apply, 08:37 UTC): F1 (filters, Fully paid · 2, find "Zayan"
+  at 375 px), F2 for RZ-2027-001 (terms 3,000 · 2,600 · 1,950 = 7,550), screen 6, the dashboard, submissions and
+  students load with no console error. One problem: U+FFFD in F2's term months and grade label, already fixed on this
+  branch (7), so it reaches the live site with M12. No data written.
 
 ### Live check after every merge: branch `claude/live-check`
 

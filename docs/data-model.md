@@ -472,6 +472,16 @@ institution (+ TRN, bank, receipt and credit-note formats) ──< number_counte
   type correction re-derives every line's ticks from the date. `computeFeePlan` gives `terms` (one-time of the term +
   ticked monthly + ticked tuition shares), and the letter prints the ticked figures. Fee collection reads in
   `lib/db/collection.ts`; the pending CSV is logged in `export_log` as `fee_pending_csv`.
+- **Built in M12** (`docs/plans/M12.md`; migrations `m12_document_kinds`, `m12_payments`, `m12_entry_payment_key`,
+  `m12_receipt_payment_key`): `payment`, `term_entry` and `document_print`, insert-only (`payment_guard` lets only a
+  first cancellation through and refuses a payment inserted already cancelled; entries and prints refuse UPDATE and
+  DELETE; TRUNCATE refused on all three), audited, RLS on, no grants. Composite keys tie an entry and a receipt to
+  their payment's own enrolment (`term_entry_payment_fk`, `document_payment_fk`). `collectPayment` locks the
+  enrolment, then the fee plan, then takes the receipt number (`number_counter`, gap-free, rolled back with the
+  payment). VAT in integer fils (`vatSplit`, ADR-025), checked by `payment_vat`. Paid figures come from the ledger
+  (`paidByTerm`); the payments CSV is logged as `payments_csv`. Each serve of a receipt is a `document_print` row: the
+  first is the original, later ones print COPY. For M13–M14: collect's balance sums every entry kind while the
+  receipt's "paid this year" counts `payment` entries only; align them when carry and refund entries arrive.
 - **Ownership for the guard test** (blueprint §8): `lib/workflows/collection/**` may write `payment`, `term_entry`,
   `refund`, `number_counter`, `fee_change_note`, `document_print`, `email_send`, `document` (money kinds),
   `fee_plan_line`, `discount` and `fee_plan` (version); Phase 1's workflows never write the money tables.

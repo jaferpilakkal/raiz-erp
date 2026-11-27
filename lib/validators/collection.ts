@@ -28,3 +28,31 @@ export function parseCollectionFilters(
   };
   return Object.fromEntries(Object.entries(f).filter(([, v]) => v !== undefined));
 }
+
+/** Collect fee (F3): whole dirhams like the fee screens, 1 to 9,999,999 (the payment table's own check). */
+export const collectInput = z
+  .strictObject({
+    enrolmentId: z.uuid(),
+    amount: z
+      .union([z.number(), z.string()])
+      .transform((v) => (typeof v === "string" ? v.trim() : v))
+      .pipe(z.coerce.number({ error: "Enter an amount in whole dirhams" }))
+      .pipe(
+        z.number().int("Whole dirhams only, like 350").min(1, "Enter an amount").max(9_999_999, "That is too large"),
+      ),
+    mode: z.enum(["pos", "cash", "nomod", "account_transfer", "other"]),
+    reference: z.string().trim().max(100, "Keep the reference under 100 characters").default(""),
+    note: z.string().trim().max(300, "Keep the note under 300 characters").default(""),
+    receivedOn: z.iso.date(),
+  })
+  .superRefine((d, ctx) => {
+    if (d.mode !== "cash" && !d.reference)
+      ctx.addIssue({
+        code: "custom",
+        path: ["reference"],
+        message: "Enter the reference (needed for every mode but Cash)",
+      });
+    if (d.mode === "other" && !d.note)
+      ctx.addIssue({ code: "custom", path: ["note"], message: "Say what the other mode is" });
+  });
+export type CollectInput = z.output<typeof collectInput>;

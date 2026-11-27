@@ -28,6 +28,13 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   `allocate`, `vatSplit` (`lib/fees/terms.ts`), `formatFils`, `dirhamsInWords` (`lib/format.ts`). 558 unit, 294
   integration; `pnpm db:generate` reports no change. Left for the review (task 10): a term entry's enrolment is not
   tied to its payment's by a key; carry and refund entries get their links with M14.
+  (2) Task 4, by a worker subagent: `collectInput` (`lib/validators/collection.ts`), `collectPayment`
+  (`lib/workflows/collection/collect.ts`: scope, the enrolment locked `for update`, received date, TRN, plan terms,
+  paid from the ledger, balance, `allocate`, `takeNumber`, payment and entries; every refusal before the number),
+  `collectAction`, `assertMoneyHeld` (`tests/int/money.ts`), `tests/int/collect.test.ts`; migration
+  `m12_entry_payment_key` (an entry's payment must be its own enrolment's: UNIQUE (id, enrolment_id) on `payment`, the
+  composite FK `term_entry_payment_fk`). Decided: `collectPayment` takes an optional `now` for the row's
+  `created_at` so tests can run on 2027 dates (the action never passes it). 301 integration.
 
 ### M12 plan: branch `claude/m12-plan`
 

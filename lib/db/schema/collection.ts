@@ -12,6 +12,7 @@ import {
   smallint,
   text,
   timestamp,
+  unique,
   uuid,
 } from "drizzle-orm/pg-core";
 import { userProfile } from "./access";
@@ -85,6 +86,7 @@ export const payment = pgTable(
       columns: [t.enrolmentId, t.institutionId, t.academicYearId],
       foreignColumns: [enrolment.id, enrolment.institutionId, enrolment.academicYearId],
     }),
+    unique("payment_id_enrolment").on(t.id, t.enrolmentId),
     check("payment_amount", sql`${t.amount} > 0 and ${t.amount} <= 9999999`),
     check("payment_received_on", sql`${t.receivedOn} <= (${t.createdAt} at time zone 'Asia/Dubai')::date`),
     check(
@@ -117,7 +119,7 @@ export const termEntry = pgTable(
     term: smallint("term").notNull(),
     amount: integer("amount").notNull(),
     kind: termEntryKind("kind").notNull(),
-    paymentId: uuid("payment_id").references(() => payment.id),
+    paymentId: uuid("payment_id"),
     createdBy: uuid("created_by")
       .notNull()
       .references(() => userProfile.userId),
@@ -125,6 +127,12 @@ export const termEntry = pgTable(
   },
   (t) => [
     index("term_entry_enrolment_term").on(t.enrolmentId, t.term),
+    // an entry can only belong to its own student's payment
+    foreignKey({
+      name: "term_entry_payment_fk",
+      columns: [t.paymentId, t.enrolmentId],
+      foreignColumns: [payment.id, payment.enrolmentId],
+    }),
     check("term_entry_term", sql`${t.term} between 1 and 3`),
     check("term_entry_amount", sql`${t.amount} <> 0`),
     check("term_entry_payment", sql`${t.kind} not in ('payment', 'cancellation') or ${t.paymentId} is not null`),

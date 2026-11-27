@@ -1,5 +1,5 @@
 import "./setup";
-import { eq, sql } from "drizzle-orm";
+import { eq, ne, sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { db } from "@/lib/db/client";
 import { document, documentPrint, enrolment, payment, termEntry } from "@/lib/db/schema";
@@ -130,6 +130,8 @@ describe("term_entry, document and document_print", () => {
     expect(await ins({ term: 4 })).toBe("term_entry_term");
     expect(await ins({ amount: 0 })).toBe("term_entry_amount");
     expect(await ins({ paymentId: null })).toBe("term_entry_payment");
+    const [other] = await db().select().from(enrolment).where(ne(enrolment.id, enr.id)).limit(1);
+    expect(await ins({ enrolmentId: other.id })).toBe("term_entry_payment_fk"); // another student's payment
     expect(await ins({ amount: -5, kind: "carry_out", paymentId: null })).toBe("");
     const [t] = await db()
       .insert(termEntry)

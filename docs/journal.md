@@ -77,6 +77,9 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   frozen plan. Three nits: two cannot happen from the page (its Export link carries the checked division and the
   year), one skipped (an admission date after the year ends gives all months but Term 3; confirmation's own date
   rules are Phase 1's).
+  `/security-review`: nothing. (12) Task 11: after a clean `pnpm db:reset`, typecheck, lint, 524 unit, 287
+  integration, 54 e2e and the build green; records in data-model §10 ("Built in M11"), the roadmap M11 note and the
+  CLAUDE.md map.
 
 ### M11 plan: branch `claude/m11-plan`
 

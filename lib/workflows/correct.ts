@@ -84,7 +84,14 @@ export async function correctApplication(actorId: string, id: string, input: Cor
             "There are no fees for this grade and year yet. Set them up in Masters → Fees.",
           );
         }
-        next = repriceInput(p.rows, p.discounts.map(engineDiscount), structure, input.admissionType, moved);
+        next = repriceInput(
+          p.rows,
+          p.discounts.map(engineDiscount),
+          structure,
+          input.admissionType,
+          moved?.to ?? (await joinFor(tx, a.academicYearId, a.admissionDate)),
+          moved,
+        );
       } else next = { ...p.input!, diff: { ...p.input!.diff, ...moveTicks(p.input!.diff!, moved) } };
       const was = computeFeePlan(p.input!);
       const after = computeFeePlan(next);

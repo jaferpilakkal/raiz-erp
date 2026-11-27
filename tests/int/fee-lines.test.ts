@@ -481,6 +481,16 @@ describe("who may save", () => {
     expect(await versionOf(placed)).toBe(v + 1);
   });
 
+  it("the officer's unlock follows the saves' scope: refused, and nothing recorded, once there is a division", async () => {
+    const id = await pupil("F8");
+    const placed = await pupil("F9", { withDivision: true });
+    session.user = OFFICER;
+    expect(await unlockAction("enrolment", "fee_lines", id)).toEqual({ ok: true });
+    for (const section of ["fee_lines", "discounts"])
+      expect(await unlockAction("enrolment", section, placed)).toMatchObject({ ok: false });
+    expect(await db().select().from(unlockEvent).where(eq(unlockEvent.recordId, placed))).toHaveLength(0);
+  });
+
   it("the coordinator and another institution's accountant are refused, and nothing changes", async () => {
     const id = await pupil("F3");
     const v = await versionOf(id);

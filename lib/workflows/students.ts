@@ -73,18 +73,21 @@ async function untickAfter(
     .select({ start: academicYear.startDate })
     .from(academicYear)
     .where(eq(academicYear.id, e.academicYearId));
-  const keep = afterMonth(1023, monthIndexOf(date, y!.start));
+  const at = monthIndexOf(date, y!.start);
+  if (at >= 9) return; // after March every month is still charged: nothing to untick, so no version, note or letter
+  const keep = afterMonth(1023, at);
   await tx
     .update(feePlanLine)
     .set({ monthMask: sql`${feePlanLine.monthMask} & ${keep}` })
     .where(and(eq(feePlanLine.feePlanId, e.feePlanId), sql`${feePlanLine.chargeBasis} <> 'one_time'`));
   const month = new Date(`${date}T00:00:00Z`).toLocaleDateString("en-GB", { month: "long", timeZone: "UTC" });
-  await recordPlanChange(tx, actorId, e, `Withdrawn from ${formatDate(date)}: months after ${month} unticked`, reason);
+  const what = at < 0 ? "all months unticked" : `months after ${month} unticked`;
+  await recordPlanChange(tx, actorId, e, `Withdrawn from ${formatDate(date)}: ${what}`, reason);
 }
 
 /**
  * Change status (screen 12, data-model §4): one UPDATE … WHERE version and status allow it, so a double click or a
- * stale page cannot apply twice. Withdrawn takes the student with it; no document prints the status, so none changes.
+ * stale page cannot apply twice. Withdrawn takes the student with it and unticks the plan's months after its date (a withdrawal refreshes the letter).
  */
 export async function changeStatus(actorId: string, input: ChangeStatusInput): Promise<StudentResult> {
   const { id, version, status: to, effectiveDate, reason } = input;

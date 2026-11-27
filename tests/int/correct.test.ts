@@ -5,7 +5,18 @@ import type { AuthUser } from "@/lib/authz";
 import type { SessionUser } from "@/lib/auth";
 import { db } from "@/lib/db/client";
 import { divisionScreen } from "@/lib/db/divisions";
-import { discount, division, document, enrolment, feePlan, feePlanLine, grade, unlockEvent } from "@/lib/db/schema";
+import {
+  discount,
+  division,
+  document,
+  enrolment,
+  feePlan,
+  feePlanLine,
+  feeType,
+  feeTypeAmount,
+  grade,
+  unlockEvent,
+} from "@/lib/db/schema";
 import type { CardSnapshot } from "@/lib/documents/cards";
 import type { LetterSnapshot } from "@/lib/documents/letter";
 import { withActor } from "@/lib/db/with-actor";
@@ -45,6 +56,7 @@ const fd = (o: Record<string, string | number>) => {
 
 const f = fixtures(TAG);
 const divisions: string[] = [];
+const testFeeTypes: string[] = [];
 let earlierUnlocks: string[] = [];
 let G6: string, G7: string, G8: string, KG1: string;
 beforeAll(async () => {
@@ -58,6 +70,10 @@ afterAll(async () => {
     await tx.delete(unlockEvent).where(notInArray(unlockEvent.id, earlierUnlocks));
   });
   await f.cleanup();
+  if (testFeeTypes.length) {
+    await db().delete(feeTypeAmount).where(inArray(feeTypeAmount.feeTypeId, testFeeTypes));
+    await db().delete(feeType).where(inArray(feeType.id, testFeeTypes)); // after the cleanup: no plan line holds them now
+  }
   if (divisions.length) await db().delete(division).where(inArray(division.id, divisions));
 });
 
@@ -297,6 +313,37 @@ describe("a correction keeps the ticks (plan M13, decision 11)", () => {
     expect(t.monthMask & 0b0000000111).toBe(0);
     expect(preview.yearly.at(-1)!.after).toBe((await fees(id)).totals.year);
     expect(preview.yearly.at(-1)!.after).toBeLessThan(before);
+  });
+});
+
+describe("a line only the corrected grade has (plan M13, decision 11)", () => {
+  it("starts from the join: a November admission pays 5 months of a new monthly fee and a new one-time fee in Term 2", async () => {
+    // GRADE-6-only fee types, fictional, created for this test; removed in afterAll once the plans are gone
+    await withActor(OFFICER, "test", async (tx) => {
+      const mk = async (name: string, chargeBasis: "monthly" | "one_time", amount: number) => {
+        const [t] = await tx
+          .insert(feeType)
+          .values({
+            institutionId: RLC,
+            academicYearId: YEAR,
+            name,
+            chargeBasis,
+            appliesTo: "all_in_grade",
+            sortOrder: 90,
+          })
+          .returning();
+        testFeeTypes.push(t.id);
+        await tx.insert(feeTypeAmount).values({ feeTypeId: t.id, gradeId: G6, amount });
+      };
+      await mk(`Club ${TAG}`, "monthly", 100);
+      await mk(`Kit ${TAG}`, "one_time", 80);
+    });
+    const id = await approved();
+    expect(code((await correct(id, { admissionDate: "2027-11-15" })).second)).toBe("ok"); // join Nov, Term 2
+    expect(await line(id, `Club ${TAG} fee`)).toBeUndefined(); // GRADE-7 has neither
+    expect(code((await correct(id, { gradeId: G6 })).second)).toBe("ok");
+    expect(await line(id, `Club ${TAG} fee`)).toMatchObject({ months: 0b1111100000, annual: 500 });
+    expect(await line(id, `Kit ${TAG} fee`)).toMatchObject({ term: 2, annual: 80 });
   });
 });
 

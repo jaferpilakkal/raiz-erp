@@ -179,15 +179,21 @@ describe("a withdrawal unticks the months after its month (decision 10)", () => 
 
   it("before the year's first month all ten are unticked; after March none", async () => {
     const early = await pupil("W2");
+    const ev = await planVersion(early);
     expect(await withdraw(early, "2027-02-01")).toEqual({ ok: true });
+    expect(await planVersion(early)).toBe(ev + 1);
+    expect((await notes(early))[0]!.summary).toBe("Withdrawn from 1 Feb 2027: all months unticked");
     expect((await rowsOf(early)).filter((l) => l.chargeBasis !== "one_time").every((l) => l.monthMask === 0)).toBe(
       true,
     );
 
     const late = await pupil("W3");
-    const was = await masks(late);
+    const was = { masks: await masks(late), v: await planVersion(late) };
     expect(await withdraw(late, "2028-05-01")).toEqual({ ok: true });
-    expect(await masks(late)).toEqual(was);
+    expect(await masks(late)).toEqual(was.masks);
+    expect(await planVersion(late)).toBe(was.v); // nothing changed: no version, no note
+    expect(await notes(late)).toEqual([]);
+    expect((await enrol(late)).status).toBe("withdrawn");
   });
 
   it("a failure forced after the unticks leaves every mask, the status, the version and the notes as they were", async () => {

@@ -222,6 +222,7 @@ export function repriceInput(
   discounts: Discount[],
   structure: FeeStructure,
   admissionType: AdmissionType,
+  join: Join | undefined,
   moved?: { from: Join; to: Join },
 ): FeeInput {
   const old = diffOf(rows, true);
@@ -231,7 +232,7 @@ export function repriceInput(
     if (r.kind === "fee_type" && selected.has(r.feeTypeId!)) overrides[r.feeTypeId!] = selected.get(r.feeTypeId!)!;
   for (const [k, v] of Object.entries(old.overrides)) if (k.startsWith("transport")) overrides[k] = v;
   const base = frozenBase(rows);
-  return {
+  const input: FeeInput = {
     structure,
     admissionType,
     transport: base.transport,
@@ -239,6 +240,14 @@ export function repriceInput(
     diff: { overrides, removed: old.removed, added: old.added, ...moveTicks(old, moved) },
     discounts,
   };
+  if (!join) return input;
+  // a line only the new grade has starts from the (current) join, like a fresh plan's: months from the join month, one-time in its term
+  const months = { ...input.diff!.months };
+  const terms = { ...input.diff!.terms };
+  for (const l of computeFeePlan({ ...input, diff: { ...input.diff, removed: [] } }).lines)
+    if (l.basis === "one_time") terms[l.key] ??= join.term;
+    else months[l.key] ??= join.mask;
+  return { ...input, diff: { ...input.diff, months, terms } };
 }
 
 /** What a re-price changes, for the officer to check before it is saved: the lines that move, and the yearly totals. */

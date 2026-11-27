@@ -1,0 +1,195 @@
+import { readFile } from "node:fs/promises";
+import { createClient } from "@supabase/supabase-js";
+import { expect, test, type Browser, type Page } from "@playwright/test";
+import postgres from "postgres";
+import { fillForm, PASSWORD, RUN, signIn, signOut } from "./helpers";
+
+// M11 task 9: Fee collection › Students (F1) and a student's fees (F2), read-only. Fictional students submitted through
+// the public form and approved by the officers; the accountant is made straight in the database for this run.
+test.describe.configure({ mode: "serial" });
+
+const admin = createClient(process.env.SUPABASE_URL!, process.env.SUPABASE_SECRET_KEY!, {
+  auth: { persistSession: false, autoRefreshToken: false },
+});
+const sql = postgres(process.env.DATABASE_URL!);
+const EMAIL = `fee-accountant-${RUN}@example.com`;
+const names = {
+  imran: `Muhammad Imran ${RUN}`,
+  saleh: `Muhannad Saleh ${RUN}`,
+  layla: `Layla Muhanna ${RUN}`,
+  joiner: `Joiner Hana ${RUN}`,
+  placed: `Placed Noor ${RUN}`,
+  rzg: `Global Zayed ${RUN}`,
+};
+let userId = "";
+let placedEnrolment = "";
+let rzgEnrolment = "";
+
+/** The accountant's start page is Fee collection, not the dashboard `signIn` waits for. */
+async function signInAccountant(page: Page) {
+  await page.goto("/login");
+  await page.fill('input[name="email"]', EMAIL);
+  await page.fill('input[name="password"]', PASSWORD);
+  await page.click('button:has-text("Sign in")');
+  await expect(page).toHaveURL(/\/fee-collection$/);
+}
+
+const overflow = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+
+/** A parent submits a form for `name` (own rate-limit window). */
+async function submitNamed(browser: Browser, name: string, institution: "Raiz Global" | "Raiz Learning Centre") {
+  const ctx = await browser.newContext({ extraHTTPHeaders: { "x-forwarded-for": `e2e-fee-${RUN}-${name}` } });
+  const page = await ctx.newPage();
+  await page.goto("/apply");
+  await fillForm(page, name, institution);
+  await page.getByRole("button", { name: "Submit admission form" }).click();
+  await expect(page.getByTestId("reference")).toBeVisible();
+  await ctx.close();
+}
+
+/** The officer confirms the form (with `date` when given) and approves it. */
+async function approve(page: Page, name: string, date?: string) {
+  await page.goto(`/submissions?q=${encodeURIComponent(name)}`);
+  await page.getByRole("link", { name: `Review ${name}` }).click();
+  if (date) await page.getByLabel("Admission date").fill(date);
+  await page.getByRole("button", { name: "Continue to fees →" }).click();
+  await expect(page).toHaveURL(/\/applications\/[0-9a-f-]+\/fees$/);
+  await page.getByRole("button", { name: "Approve" }).click();
+  await expect(page.getByTestId("review-status")).toHaveText("Approved");
+}
+
+const enrolmentOf = async (name: string) =>
+  (
+    await sql<{ id: string }[]>`select e.id from enrolment e join application a on a.id = e.application_id
+      where a.student_name = ${name}`
+  )[0]!.id;
+
+test.beforeAll(async ({ browser }) => {
+  test.setTimeout(300_000); // six forms and six approvals
+  for (const n of [names.imran, names.saleh, names.layla, names.joiner, names.placed])
+    await submitNamed(browser, n, "Raiz Learning Centre");
+  await submitNamed(browser, names.rzg, "Raiz Global");
+
+  const [{ start }] = await sql<
+    { start: string }[]
+  >`select start_date::text as start from academic_year where is_current`;
+  const lc = await browser.newPage();
+  await signIn(lc, "officer.lc@raiz.test");
+  for (const n of [names.imran, names.saleh, names.layla, names.placed]) await approve(lc, n);
+  await approve(lc, names.joiner, `${start.slice(0, 4)}-10-05`); // joins in October
+  await lc.close();
+  const rz = await browser.newPage();
+  await signIn(rz, "officer@raiz.test");
+  await approve(rz, names.rzg);
+  await rz.close();
+
+  // one student already in a division (the allocation itself is allocate.spec's)
+  placedEnrolment = await enrolmentOf(names.placed);
+  rzgEnrolment = await enrolmentOf(names.rzg);
+  await sql`with d as (
+      insert into division (institution_id, academic_year_id, program_id, grade_id, name, capacity)
+      select institution_id, academic_year_id, program_id, grade_id, ${`F${RUN}`}, 25 from enrolment where id = ${placedEnrolment}
+      returning id)
+    update enrolment set division_id = (select id from d), status = 'enrolled' where id = ${placedEnrolment}`;
+
+  const { data, error } = await admin.auth.admin.createUser({ email: EMAIL, password: PASSWORD, email_confirm: true });
+  expect(error).toBeNull();
+  userId = data.user!.id;
+  await sql`insert into user_profile (user_id, full_name, role) values (${userId}, 'Example Fee Accountant', 'accountant')`;
+  await sql`insert into staff_access (user_id, institution_id) select ${userId}, id from institution where short_code = 'RLC'`;
+});
+
+test.afterAll(async () => {
+  if (userId) {
+    await sql`delete from staff_access where user_id = ${userId}`;
+    await sql`delete from user_profile where user_id = ${userId}`;
+    await admin.auth.admin.deleteUser(userId);
+  }
+  await sql.end();
+});
+
+for (const [size, viewport] of [
+  ["desktop", { width: 1440, height: 900 }],
+  ["375 px", { width: 375, height: 812 }],
+] as const) {
+  test(`the accountant finds a student by typing, and F2 shows the terms, lines and months (${size})`, async ({
+    browser,
+  }) => {
+    const ctx = await browser.newContext({ viewport });
+    const page = await ctx.newPage();
+    await signInAccountant(page);
+    await expect(page).toHaveURL(/\/fee-collection$/);
+    const suggestions = page.getByTestId("suggestions").getByRole("link");
+    await page.getByLabel("Find a student").fill("muha");
+    await expect(suggestions.filter({ hasText: RUN })).toHaveCount(3);
+    await page.getByLabel("Find a student").fill("muham");
+    await expect(suggestions.filter({ hasText: RUN })).toHaveCount(1);
+    await expect(page.getByTestId("fee-students")).toContainText(names.imran);
+    await expect(page.getByTestId("fee-students")).not.toContainText(names.saleh);
+    expect(await overflow(page)).toBeLessThanOrEqual(0);
+    await suggestions.filter({ hasText: RUN }).click();
+
+    await expect(page).toHaveURL(/\/fee-collection\/[0-9a-f-]{36}$/);
+    await expect(page.getByRole("heading", { name: names.imran, level: 1 })).toBeVisible();
+    for (const n of [1, 2, 3]) await expect(page.getByTestId(`term-${n}`)).toContainText(`Term ${n}`);
+    await expect(page.getByTestId("year-box")).toContainText("Still to come");
+    const tuition = page.getByTestId("fee-line").filter({ hasText: "Tuition fee" });
+    await expect(tuition.locator("td")).toHaveCount(13); // particular, charged, ten months, year
+    await expect(tuition.locator("td").nth(2)).not.toHaveText(""); // April is ticked for a student admitted today
+    await expect(page.getByTestId("discounts")).toBeVisible();
+    await expect(page.getByTestId("payments")).toContainText("No payments yet.");
+    await expect(page.getByTestId("activity")).toBeVisible();
+    await expect(page.getByRole("switch")).toHaveCount(0);
+    expect(await page.locator("main, body").first().innerText()).not.toMatch(/\bedit/i);
+    expect(await overflow(page)).toBeLessThanOrEqual(0);
+    await ctx.close(); // no sign-out: at 375 px it sits behind the Menu button
+  });
+}
+
+test("a mid-year joiner's F2: April to September blank on tuition, the one-time fees in Term 2", async ({ page }) => {
+  await signInAccountant(page);
+  await page.getByLabel("Find a student").fill(RUN); // matches the start of a name word: this run's students
+  await page.getByTestId("suggestions").getByRole("link").filter({ hasText: names.joiner }).click();
+  const tuition = page.getByTestId("fee-line").filter({ hasText: "Tuition fee" });
+  const cells = tuition.locator("td");
+  for (const month of [2, 3, 4, 5]) await expect(cells.nth(month)).toHaveText(""); // Apr, May, Jun, Sep
+  await expect(cells.nth(6)).not.toHaveText(""); // October
+  const transport = page.getByTestId("fee-line").filter({ hasText: "Transportation fee" });
+  if (await transport.count())
+    for (const month of [2, 3, 4, 5]) await expect(transport.locator("td").nth(month)).toHaveText("");
+  await expect(page.getByTestId("fee-line").filter({ hasText: "One-time · Term 2" }).first()).toBeVisible();
+  await expect(page.getByTestId("fee-line").filter({ hasText: "One-time · Term 1" })).toHaveCount(0);
+  await expect(page.getByTestId("term-1")).toContainText("—"); // nothing to pay in Term 1
+  await signOut(page);
+});
+
+test("Export CSV downloads the list as filtered", async ({ page }) => {
+  await signInAccountant(page);
+  const [download] = await Promise.all([page.waitForEvent("download"), page.getByTestId("export").click()]);
+  expect(download.suggestedFilename()).toBe("fee-pending.csv");
+  const csv = await readFile((await download.path())!, "utf8");
+  expect(csv).toMatch(/^Student,Admission number,/);
+  expect(csv).toContain(names.imran);
+  expect(csv).not.toContain(names.rzg);
+  await signOut(page);
+});
+
+test("the accountant sees the placed student too, and F2 of another institution's student is 404", async ({ page }) => {
+  await signInAccountant(page);
+  await expect(page.getByTestId("fee-students")).toContainText(names.placed);
+  await expect(page.getByTestId("fee-students")).not.toContainText(names.rzg);
+  expect((await page.goto(`/fee-collection/${rzgEnrolment}`))?.status()).toBe(404);
+  expect((await page.goto(`/fee-collection/${crypto.randomUUID()}`))?.status()).toBe(404);
+  expect((await page.goto("/fee-collection/not-an-id"))?.status()).toBe(404);
+  expect((await page.goto(`/fee-collection/${placedEnrolment}`))?.status()).toBe(200);
+  await signOut(page);
+});
+
+test("an officer sees an approved student with no division, not one placed in a division", async ({ page }) => {
+  await signIn(page, "officer.lc@raiz.test");
+  await page.goto("/fee-collection");
+  await expect(page.getByTestId("fee-students")).toContainText(names.imran);
+  await expect(page.getByTestId("fee-students")).not.toContainText(names.placed);
+  expect((await page.goto(`/fee-collection/${placedEnrolment}`))?.status()).toBe(404);
+  await signOut(page);
+});

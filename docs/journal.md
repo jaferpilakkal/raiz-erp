@@ -61,6 +61,16 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   migration), `GET /api/fee-collection/export` (zod filters, `fee.read`, scope applied by `collectionList`, as
   `/api/students/export` does), `export_log` in the guard's collection list; 2 integration tests (columns for the
   filtered rows, a leading `=` escaped, one log row; a coordinator 403 and no log row). 283 integration tests.
+  A code-reviewer pass on task 8: no defects; blank filter params (an "All" picker) answered 400, fixed in (10).
+  (10) Task 9, by a worker subagent: F1 (`app/(staff)/fee-collection/page.tsx`, `components/StudentFind.tsx`: the find
+  box filters the rendered rows with `matchesStudent`; pickers, payment tabs with counts, Export CSV) and F2
+  (`[enrolmentId]/page.tsx`, read-only; `studentFees` in `lib/db/collection.ts`, null outside scope; activity from
+  screen 5's `activityLog`); pure `monthFigures` in `lib/fees/terms.ts` (100% kept); `parseCollectionFilters` in
+  `lib/validators/collection.ts` for the page and the route (blanks dropped). Decided in the run: payment defaults to
+  All (the wireframe's example shows Pending; before a term is due Pending would open empty); the wireframe's
+  switches on F2's lines and discounts wait for M13 (the plan: read-only); "nothing pending" where the wireframe says
+  "paid so far" (paid is 0 until M12); suggestions capped at 100. e2e `tests/e2e/fee-collection.spec.ts` (desktop and
+  375 px). 524 unit, 286 integration, 54 e2e.
 
 ### M11 plan: branch `claude/m11-plan`
 

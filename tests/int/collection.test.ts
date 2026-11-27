@@ -3,7 +3,7 @@ import { eq, sql } from "drizzle-orm";
 import { NextRequest } from "next/server";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import type { AuthUser } from "@/lib/authz";
-import { collectionList, collectionScope, type CollectionFilters } from "@/lib/db/collection";
+import { collectionList, collectionScope, studentFees, type CollectionFilters } from "@/lib/db/collection";
 import { db } from "@/lib/db/client";
 import { exportPending } from "@/lib/workflows/collection/export";
 import { division, guardian, student } from "@/lib/db/schema";
@@ -287,10 +287,63 @@ describe("Pending CSV (plan M11 decision 11)", () => {
   it("the route refuses a coordinator with 403 and writes no log row", async () => {
     vi.resetModules();
     vi.doMock("@/lib/auth", () => ({ getUser: async () => COORD }));
-    const { GET } = await import("@/app/api/fee-collection/export/route");
-    const res = await GET(new NextRequest("http://localhost/api/fee-collection/export"));
-    expect(res.status).toBe(403);
-    expect(await logs(COORD.id)).toHaveLength(0);
-    vi.doUnmock("@/lib/auth");
+    try {
+      const { GET } = await import("@/app/api/fee-collection/export/route");
+      const res = await GET(new NextRequest("http://localhost/api/fee-collection/export"));
+      expect(res.status).toBe(403);
+      expect(await logs(COORD.id)).toHaveLength(0);
+    } finally {
+      vi.doUnmock("@/lib/auth");
+    }
+  });
+
+  it("the route takes the blank params an All picker sends and returns the CSV", async () => {
+    vi.resetModules();
+    vi.doMock("@/lib/auth", () => ({ getUser: async () => SEED_ADMIN }));
+    try {
+      const { GET } = await import("@/app/api/fee-collection/export/route");
+      const res = await GET(
+        new NextRequest(
+          "http://localhost/api/fee-collection/export?year=&institution=&grade=&division=&term=&payment=all",
+        ),
+      );
+      expect(res.status).toBe(200);
+      expect(res.headers.get("content-type")).toContain("text/csv");
+      expect(await res.text()).toMatch(/^Student,Admission number,/);
+    } finally {
+      vi.doUnmock("@/lib/auth");
+      await db().execute(
+        sql`delete from export_log where actor_user_id = ${SEED_ADMIN.id} and what = 'fee_pending_csv'`,
+      );
+    }
+  });
+});
+
+describe("studentFees (F2)", () => {
+  const idOf = async (label: string) =>
+    (
+      await db().execute<{ id: string }>(
+        sql`select e.id from enrolment e join student s on s.id = e.student_id where s.admission_no = ${`${TAG.toUpperCase()}-${label}`}`,
+      )
+    )[0]!.id;
+
+  it("gives the terms, the year and each line's ten months from the engine", async () => {
+    const f = (await studentFees(ACCOUNTANT, await idOf("A-1"), "2027-11-15"))!;
+    expect(f.terms.map((t) => [t.total, t.state])).toEqual([
+      [2040, "Unpaid"],
+      [2720, "Unpaid"],
+      [2040, "Not due"],
+    ]);
+    expect(f.year).toEqual({ total: 6800, paid: 0, dueNow: 4760, toCome: 2040 });
+    expect(f.lines).toHaveLength(1);
+    expect(f.lines[0]!.figures).toEqual([680, 680, 680, 680, 680, 680, 680, 680, 680, 680]);
+    expect(f.header).toMatchObject({ fatherName: "Fictional Father", fatherPhone: "+971 50 111 1111" });
+  });
+
+  it("is null outside the user's scope", async () => {
+    expect(await studentFees(ACCOUNTANT, await idOf("D-1"), "2027-11-15")).toBeNull(); // another institution
+    expect(await studentFees(OFFICER, await idOf("B-1"), "2027-11-15")).toBeNull(); // in a division
+    expect(await studentFees(COORD, await idOf("A-1"), "2027-11-15")).toBeNull(); // no fee.read
+    expect(await studentFees(OFFICER, await idOf("A-1"), "2027-11-15")).not.toBeNull();
   });
 });

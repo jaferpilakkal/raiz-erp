@@ -1,4 +1,4 @@
-import type { Aed } from "./types";
+import type { Aed, FeeLine } from "./types";
 
 export type Term = 1 | 2 | 3;
 
@@ -58,4 +58,22 @@ export function termState(total: Aed, paid: Aed, due: boolean): TermState {
   if (!due) return "Not due";
   if (paid === 0) return "Unpaid";
   return paid < total ? "Part paid" : paid === total ? "Paid" : "Overpaid";
+}
+
+/**
+ * A line's figure in each of the ten billable months (bit 0 = April), null where the month is unticked; a one-time
+ * line has none. Tuition shows its term's `monthSplit` shares, the same ones the engine adds up (`tuitionTerms` is the
+ * plan's `tuition.terms`).
+ */
+export function monthFigures(line: Pick<FeeLine, "basis" | "months" | "amount">, tuitionTerms: [Aed, Aed, Aed]) {
+  const out: (Aed | null)[] = Array(10).fill(null);
+  if (line.basis === "one_time") return out;
+  for (const t of [1, 2, 3] as const) {
+    const bits = MONTHS_OF_TERM[t];
+    const shares = line.basis === "termly" ? monthSplit(tuitionTerms[t - 1], bits.length) : null;
+    bits.forEach((b, j) => {
+      if (line.months & (1 << b)) out[b] = shares ? shares[j] : line.amount;
+    });
+  }
+  return out;
 }

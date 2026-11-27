@@ -4,9 +4,10 @@ import { alias } from "drizzle-orm/pg-core";
 import { feeInput, type PlanRow } from "@/lib/applications/fee-plan";
 import { can, institutionsFor, type AuthUser } from "@/lib/authz";
 import { computeFeePlan } from "@/lib/fees";
-import { isDue, termState, type Term, type TermState } from "@/lib/fees/terms";
+import { isDue, monthFigures, termState, type Term, type TermState } from "@/lib/fees/terms";
 import { db } from "./client";
 import { engineDiscount, planLineColumns } from "./fee-plan";
+import { activityLog } from "./review";
 import {
   academicYear,
   area,
@@ -152,3 +153,99 @@ export type CollectionRow = Awaited<ReturnType<typeof collectionList>>["rows"][n
 
 /** What is due and unpaid: Σ (total − paid, not below 0) over the due terms. */
 const pendingOf = (terms: TermCell[]) => terms.reduce((sum, t) => sum + (t.due ? Math.max(t.total - t.paid, 0) : 0), 0);
+
+/**
+ * F2: one pupil's money for the year (plan M11 decision 13): header facts, the term boxes, every fee line with its ten
+ * months (the engine's own figures), discounts, and the plan's audited changes plus the approval, newest first. Null
+ * outside `collectionScope`. Paid is 0 until M12.
+ */
+export async function studentFees(user: AuthUser, enrolmentId: string, today: string) {
+  const scope = collectionScope(user);
+  if (!scope) return null;
+  const [e] = await db()
+    .select({
+      id: enrolment.id,
+      applicationId: enrolment.applicationId,
+      studentName: student.fullName,
+      admissionNo: student.admissionNo,
+      institutionName: institution.name,
+      gradeName: grade.name,
+      divisionName: division.name,
+      status: enrolment.status,
+      yearLabel: academicYear.label,
+      yearStart: academicYear.startDate,
+      fatherName: father.fullName,
+      fatherPhone: father.mobile,
+      feePlanId: enrolment.feePlanId,
+      admissionType: feePlan.admissionType,
+      frozen: sql<boolean>`${feePlan.frozenAt} is not null`,
+    })
+    .from(enrolment)
+    .innerJoin(student, eq(student.id, enrolment.studentId))
+    .innerJoin(institution, eq(institution.id, enrolment.institutionId))
+    .innerJoin(grade, eq(grade.id, enrolment.gradeId))
+    .innerJoin(academicYear, eq(academicYear.id, enrolment.academicYearId))
+    .innerJoin(feePlan, eq(feePlan.id, enrolment.feePlanId))
+    .leftJoin(division, eq(division.id, enrolment.divisionId))
+    .leftJoin(father, and(eq(father.studentId, student.id), eq(father.relation, "father")))
+    .where(and(scope, eq(enrolment.id, enrolmentId)));
+  if (!e) return null;
+  const [rows, discounts, log] = await Promise.all([
+    db()
+      .select(planLineColumns)
+      .from(feePlanLine)
+      .leftJoin(area, eq(area.id, feePlanLine.areaId))
+      .where(eq(feePlanLine.feePlanId, e.feePlanId))
+      .orderBy(asc(feePlanLine.sortOrder)),
+    db().select().from(discount).where(eq(discount.feePlanId, e.feePlanId)),
+    e.applicationId ? activityLog(e.applicationId) : [],
+  ]);
+  const plan =
+    e.frozen && rows.some((r) => r.kind === "tuition")
+      ? computeFeePlan(
+          feeInput(
+            { frozen: true, admissionType: e.admissionType, rows, discounts: discounts.map(engineDiscount) },
+            null,
+          ),
+        )
+      : null;
+  const y = Number(e.yearStart.slice(0, 4));
+  const terms = ([1, 2, 3] as const).map((n) => {
+    const total = plan?.terms[n - 1] ?? 0;
+    const due = isDue(n, today, e.yearStart);
+    return {
+      n,
+      months: ["Apr�Jun", "Sep�Dec", "Jan�Mar"][n - 1]!,
+      dueFrom: [`${y}-04-01`, `${y}-09-01`, `${y + 1}-01-01`][n - 1]!,
+      total,
+      paid: 0,
+      due,
+      state: termState(total, 0, due),
+    };
+  });
+  const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0);
+  return {
+    header: {
+      studentName: e.studentName,
+      admissionNo: e.admissionNo,
+      institutionName: e.institutionName,
+      grade: e.divisionName ? `${e.gradeName} � ${e.divisionName}` : e.gradeName,
+      yearLabel: e.yearLabel,
+      status: e.status,
+      fatherName: e.fatherName,
+      fatherPhone: e.fatherPhone,
+      admissionType: e.admissionType,
+      transportArea: plan?.lines.find((l) => l.kind === "transport")?.area ?? null,
+    },
+    terms,
+    year: {
+      total: sum(terms.map((t) => t.total)),
+      paid: 0,
+      dueNow: pendingOf(terms),
+      toCome: sum(terms.filter((t) => !t.due).map((t) => t.total)),
+    },
+    lines: (plan?.lines ?? []).map((l) => ({ ...l, figures: monthFigures(l, plan!.tuition.terms) })),
+    discounts: discounts.filter((d) => d.percent > 0 || d.flatAmount > 0).map(engineDiscount),
+    activity: log.filter((a) => a.title === "Fees changed" || a.reason === "approve").reverse(),
+  };
+}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MONTHS_OF_TERM, isDue, joinTicks, monthSplit, termOf, termState } from "../terms";
+import { MONTHS_OF_TERM, isDue, joinTicks, monthFigures, monthSplit, termOf, termState } from "../terms";
 
 // requirements P2.3, F0: Term 1 April–June, Term 2 September–December, Term 3 January–March. A date belongs to the
 // term it falls in, July and August to Term 2, dates before the year starts to Term 1 (plan M10, "termOf").
@@ -77,5 +77,32 @@ describe("termState (plan M11, decision 12)", () => {
     [100, 120, true, "Overpaid"],
   ] as const)("total %i paid %i due %s → %s", (total, paid, due, state) => {
     expect(termState(total, paid, due)).toBe(state);
+  });
+});
+
+describe("monthFigures", () => {
+  const terms: [number, number, number] = [1577, 2102, 1576];
+  it("tuition shows each term's shares, null for unticked months", () => {
+    const all = monthFigures({ basis: "termly", months: 1023, amount: 5255 }, terms);
+    expect(all).toEqual([526, 526, 525, 526, 526, 525, 525, 526, 525, 525]);
+    // October joiner: April to September unticked
+    const joined = monthFigures({ basis: "termly", months: (1023 >> 4) << 4, amount: 5255 }, terms);
+    expect(joined.slice(0, 4)).toEqual([null, null, null, null]);
+    expect(joined[4]).toBe(526);
+  });
+  it("a monthly line shows its amount in ticked months; a one-time line none", () => {
+    expect(monthFigures({ basis: "monthly", months: 1023 & ~(1 << 6), amount: 330 }, terms)).toEqual([
+      330,
+      330,
+      330,
+      330,
+      330,
+      330,
+      null,
+      330,
+      330,
+      330,
+    ]);
+    expect(monthFigures({ basis: "one_time", months: 1023, amount: 600 }, terms).every((m) => m === null)).toBe(true);
   });
 });

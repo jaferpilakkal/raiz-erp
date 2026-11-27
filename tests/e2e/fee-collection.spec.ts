@@ -193,3 +193,18 @@ test("an officer sees an approved student with no division, not one placed in a 
   expect((await page.goto(`/fee-collection/${placedEnrolment}`))?.status()).toBe(404);
   await signOut(page);
 });
+
+test("switching institution drops the division picked under the old one, so the list is not left empty", async ({
+  page,
+}) => {
+  const [{ divisionId, institutionId }] = await sql<{ divisionId: string; institutionId: string }[]>`
+    select division_id as "divisionId", institution_id as "institutionId" from enrolment where id = ${placedEnrolment}`;
+  await signIn(page, "admin@raiz.test");
+  await page.goto(`/fee-collection?institution=${institutionId}&division=${divisionId}`);
+  await expect(page.getByTestId("fee-students")).toContainText(names.placed);
+  await page.getByLabel("Institution").selectOption({ label: "Raiz Global" });
+  await expect(page).toHaveURL(/institution=/);
+  await expect(page).not.toHaveURL(/division=/);
+  await expect(page.getByTestId("fee-students")).toContainText(names.rzg);
+  await signOut(page);
+});

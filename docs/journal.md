@@ -125,6 +125,10 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 - **Review**: Codex round 1 on `a91054c`, one P2: a division picked under one institution stayed in the URL after
   switching institution, so F1, its counts and the CSV went empty. Fixed in `PickerForm`: an institution change drops
   the division as well as the grade.
+  Round 2 on `e492c4a`, one P2: no test would fail without the fix. Added an e2e: the super admin filters by a
+  division of Raiz Learning Centre, switches to Raiz Global, and the division leaves the URL and Raiz Global's
+  student shows (fails on the old `PickerForm`, passes now). CI `e2e` on `e492c4a` failed before any test (the Avrea
+  runner's port 44322 already in use); re-run.
 
 ### M11 plan: branch `claude/m11-plan`
 

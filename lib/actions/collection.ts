@@ -28,7 +28,9 @@ export async function collectAction(_prev: unknown, form: FormData): Promise<Col
   if (!parsed.success) {
     const fields: Record<string, string> = {};
     for (const i of parsed.error.issues) fields[i.path.join(".")] ??= i.message;
-    return { ok: false, error: { code: "invalid", message: parsed.error.issues[0]!.message, fields } };
+    // every field's message at once, so a second mistake is not found only on the next try
+    const message = [...new Set(Object.values(fields))].join(" ");
+    return { ok: false, error: { code: "invalid", message, fields } };
   }
   const user = await requireUser();
   const scope = await enrolmentScope(parsed.data.enrolmentId);

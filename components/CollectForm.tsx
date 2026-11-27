@@ -31,6 +31,10 @@ export function CollectForm({
 }) {
   const [typed, setTyped] = useState("");
   const [mode, setMode] = useState("pos");
+  // controlled, so a refused save keeps what was typed (React resets a form's uncontrolled fields after its action)
+  const [receivedOn, setReceivedOn] = useState(today);
+  const [reference, setReference] = useState("");
+  const [note, setNote] = useState("");
   const amount = /^\d{1,7}$/.test(typed.trim()) ? Number(typed) : 0;
   const over = amount > balance;
   const split = amount && !over ? allocate(amount, terms.map((t) => t.owed) as [number, number, number]) : [0, 0, 0];
@@ -57,7 +61,8 @@ export function CollectForm({
               name="receivedOn"
               type="date"
               required
-              defaultValue={today}
+              value={receivedOn}
+              onChange={(e) => setReceivedOn(e.target.value)}
               max={today}
               className={inputClass}
             />
@@ -87,6 +92,8 @@ export function CollectForm({
               name="reference"
               autoComplete="off"
               maxLength={100}
+              value={reference}
+              onChange={(e) => setReference(e.target.value)}
               required={mode !== "cash"}
               className={inputClass}
             />
@@ -98,6 +105,8 @@ export function CollectForm({
               name="note"
               autoComplete="off"
               maxLength={300}
+              value={note}
+              onChange={(e) => setNote(e.target.value)}
               required={mode === "other"}
               className={inputClass}
             />

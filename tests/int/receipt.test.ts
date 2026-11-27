@@ -183,8 +183,9 @@ describe("the receipt document (plan M12 decision 9)", () => {
 describe("printing a receipt (decision 11)", () => {
   it("the first serve records one print and is the original; the next is a COPY; the PDF renders both ways", async () => {
     const d = await receiptOf(await pay(await pupil("C"), 500));
-    expect(await recordPrint(ACCOUNTANT, d.id, "print")).toEqual({ copy: false });
-    expect(await recordPrint(ACCOUNTANT, d.id, "download")).toEqual({ copy: true });
+    const copyOf = async (copy: boolean) => ({ copy });
+    expect(await recordPrint(ACCOUNTANT, d.id, "print", copyOf)).toEqual({ copy: false });
+    expect(await recordPrint(ACCOUNTANT, d.id, "download", copyOf)).toEqual({ copy: true });
     const prints = await db().select().from(documentPrint).where(eq(documentPrint.documentId, d.id));
     expect(prints.map((p) => p.via).sort()).toEqual(["download", "print"]);
     for (const copy of [false, true]) {
@@ -198,8 +199,23 @@ describe("printing a receipt (decision 11)", () => {
 
   it("two first requests at once give one original", async () => {
     const d = await receiptOf(await pay(await pupil("D"), 500));
-    const rs = await Promise.all([recordPrint(ACCOUNTANT, d.id, "print"), recordPrint(OFFICER, d.id, "download")]);
-    expect(rs.map((r) => r.copy).sort()).toEqual([false, true]);
+    const copyOf = async (copy: boolean) => copy;
+    const rs = await Promise.all([
+      recordPrint(ACCOUNTANT, d.id, "print", copyOf),
+      recordPrint(OFFICER, d.id, "download", copyOf),
+    ]);
+    expect(rs.sort()).toEqual([false, true]);
+  });
+
+  it("a render that fails records no print, so the next try is still the original", async () => {
+    const d = await receiptOf(await pay(await pupil("P"), 500));
+    await expect(
+      recordPrint(ACCOUNTANT, d.id, "print", async () => {
+        throw new Error("storage down");
+      }),
+    ).rejects.toThrow("storage down");
+    expect(await db().select().from(documentPrint).where(eq(documentPrint.documentId, d.id))).toHaveLength(0);
+    expect(await recordPrint(ACCOUNTANT, d.id, "print", async (copy) => copy)).toBe(false);
   });
 });
 

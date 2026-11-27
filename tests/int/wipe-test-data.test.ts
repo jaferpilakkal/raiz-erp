@@ -83,7 +83,7 @@ beforeAll(async () => {
     new Date("2027-05-01T10:00:00+04:00"),
   );
   if (!paid.ok) throw new Error(paid.code);
-  await recordPrint(ACCOUNTANT, paid.documentId, "print");
+  await recordPrint(ACCOUNTANT, paid.documentId, "print", async () => null);
   await f.submit();
   await withActor(OFFICER, "test", receipt); // a counter row, as a payment would leave
 }, 30_000);

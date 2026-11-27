@@ -29,8 +29,8 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
     if (!via.success) return new NextResponse(null, { status: 400 });
     const snap = doc.snapshot as ReceiptSnapshot;
     attach = via.data === "download";
-    const { copy } = await recordPrint(user, doc.id, via.data);
-    [pdf, name] = [await receiptPdf(snap, doc.templateVersion, copy), receiptFileName(snap)];
+    pdf = await recordPrint(user, doc.id, via.data, (copy) => receiptPdf(snap, doc.templateVersion, copy));
+    name = receiptFileName(snap);
   } else if (doc.kind === "id_card" || doc.kind === "ot_card") {
     const snapshot = doc.snapshot as CardSnapshot;
     const label = `${doc.kind === "id_card" ? "ID" : "OT"} card ${snapshot.qr}`; // the QR is the admission number

@@ -244,7 +244,7 @@ export async function studentFees(user: AuthUser, enrolmentId: string, today: st
     const paid = paidOf.get(e.id)?.[n - 1] ?? 0;
     return {
       n,
-      months: ["Apr�Jun", "Sep�Dec", "Jan�Mar"][n - 1]!,
+      months: ["Apr–Jun", "Sep–Dec", "Jan–Mar"][n - 1]!,
       dueFrom: [`${y}-04-01`, `${y}-09-01`, `${y + 1}-01-01`][n - 1]!,
       total,
       paid,
@@ -259,7 +259,7 @@ export async function studentFees(user: AuthUser, enrolmentId: string, today: st
       studentName: e.studentName,
       admissionNo: e.admissionNo,
       institutionName: e.institutionName,
-      grade: e.divisionName ? `${e.gradeName} � ${e.divisionName}` : e.gradeName,
+      grade: e.divisionName ? `${e.gradeName} · ${e.divisionName}` : e.gradeName,
       yearLabel: e.yearLabel,
       status: e.status,
       fatherName: e.fatherName,

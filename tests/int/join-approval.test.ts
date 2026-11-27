@@ -87,7 +87,7 @@ describe("approval of a mid-year joiner (M11 task 5)", () => {
     const printed = Object.fromEntries(v1.map((l) => [l.label, l.value]));
     expect(printed["Term 1 fee"]).toBe("0");
     expect(v1).toEqual(seen.letter); // the letter prints what screen 6 showed
-    // GRADE-7 new: tuition 6,800 = 2,040 � 2,720 � 2,040; Term 2 is 680 a month, Oct�Dec ticked = 2,040, Term 3 = 2,040,
+    // GRADE-7 new: tuition 6,800 = 2,040 · 2,720 · 2,040; Term 2 is 680 a month, Oct–Dec ticked = 2,040, Term 3 = 2,040,
     // tuition 4,080; one-time 200 + 600 + 350 = 1,150; year 5,230
     expect(printed).toMatchObject({
       "Term 1 fee": "0",
@@ -106,7 +106,7 @@ describe("approval of a mid-year joiner (M11 task 5)", () => {
     for (const l of await storedLines(id))
       expect([l.term, l.monthMask]).toEqual(l.chargeBasis === "one_time" ? [1, 1023] : [null, 1023]);
     const [v1] = await letter(id);
-    // GRADE-7 new, no discount: tuition 6,800 in 30/40/30 = 2,040 � 2,720 � 2,040; one-time 200 + 600 + 350 = 1,150; year 7,950
+    // GRADE-7 new, no discount: tuition 6,800 in 30/40/30 = 2,040 · 2,720 · 2,040; one-time 200 + 600 + 350 = 1,150; year 7,950
     const printed = Object.fromEntries(v1.map((l) => [l.label, l.value]));
     expect(printed).toMatchObject({
       "Term 1 fee": "2,040",

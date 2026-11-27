@@ -6,13 +6,8 @@ import { division, enrolment, grade, payment, student, termEntry, userProfile } 
 
 export type PaymentMode = (typeof payment.$inferSelect)["mode"];
 export const PAYMENT_MODES: readonly PaymentMode[] = ["cash", "pos", "nomod", "account_transfer", "other"];
-export const MODE_LABEL: Record<PaymentMode, string> = {
-  cash: "Cash",
-  pos: "POS",
-  nomod: "Nomod",
-  account_transfer: "Account transfer",
-  other: "Other",
-};
+// the labels are the receipt's own (`MODE`), so the receipt, F2, F6 and the CSV name a mode alike
+export { MODE as MODE_LABEL } from "@/lib/documents/receipt";
 
 /** `from` and `to` are ISO dates (received_on, both included); the caller defaults both to today. */
 export type PaymentsFilters = { from: string; to: string; mode?: PaymentMode; takenBy?: string };

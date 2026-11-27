@@ -7,13 +7,19 @@ import { withActor } from "@/lib/db/with-actor";
 
 export type PrintVia = (typeof documentPrint.via.enumValues)[number];
 
-/** Inserts the print row and says whether an earlier one existed (so this render is a COPY). A lock per document
- * makes two first requests at once give one original, not two. */
-export async function recordPrint(actor: AuthUser, documentId: string, via: PrintVia): Promise<{ copy: boolean }> {
+/** Records the print and renders it in one transaction: whether an earlier print exists decides COPY, and a render that
+ * fails rolls the row back, so a failed first try never uses up the original. A lock per document makes two first
+ * requests at once give one original, not two. */
+export async function recordPrint<T>(
+  actor: AuthUser,
+  documentId: string,
+  via: PrintVia,
+  render: (copy: boolean) => Promise<T>,
+): Promise<T> {
   return withActor(actor.id, "print", async (tx) => {
     await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${documentId}))`);
     const earlier = await tx.$count(documentPrint, eq(documentPrint.documentId, documentId));
     await tx.insert(documentPrint).values({ documentId, via, printedBy: actor.id });
-    return { copy: earlier > 0 };
+    return render(earlier > 0);
   });
 }

@@ -73,6 +73,13 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   PDF answers 200 `application/pdf`, F2, F1, the payments log; the officer collects for a student without a
   division); `accountant.spec.ts` expects the new "Payments log" link. No screen bugs found. 324 integration, 58 e2e
   after a clean reset.
+  (7) Task 10, `/code-review high` on the branch: one important finding, fixed: after a refused save F3's Received on,
+  Reference and Note reset (React resets a form's uncontrolled fields after its action), so a back-dated payment
+  could be saved as today's; they are controlled now. Fixed nits: the print is recorded and rendered in one
+  transaction (a failed render no longer uses up the original; tested); every field message shows at once; one map
+  of mode labels. Fixed, from M11: U+FFFD characters in F2's term months and grade label (`lib/db/collection.ts`).
+  Kept: the log's dates and totals follow the received date (the date of supply, as `{T}` and the VAT do), not the
+  day a payment was saved. 325 integration; the fee e2e green.
 
 ### M12 plan: branch `claude/m12-plan`
 

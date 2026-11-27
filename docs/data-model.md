@@ -464,6 +464,14 @@ institution (+ TRN, bank, receipt and credit-note formats) ──< number_counte
   (M13); `letterFacts` (`lib/db/documents.ts`) reads the plan as it is now and must follow the letter rule of P2.11
   (M11 for mid-year joiners, M13 for the rest); the test-data wipe (`scripts/ops/wipe-test-data.ts`) learns each new
   table in the milestone that adds it, money tables included, and resets `number_counter`.
+- **Built in M11** (`docs/plans/M11.md`; migration `m11_months_terms`): `fee_plan_line.month_mask` (smallint, default
+  1023, 0–1023) and `term` (1–3, set exactly on one-time lines; existing ones backfilled to 1); one tuition line per
+  plan and one transport line per area (`fee_plan_line_transport_area`). Before approval the ticks come from the
+  confirmed admission date on read (`joinFor` → `joinTicks`), pre-approval rows store a placeholder `term = 1`, and
+  `freezePlan` writes the real values; a row added to a frozen plan takes the join date's ticks at once; a grade or
+  type correction re-derives every line's ticks from the date. `computeFeePlan` gives `terms` (one-time of the term +
+  ticked monthly + ticked tuition shares), and the letter prints the ticked figures. Fee collection reads in
+  `lib/db/collection.ts`; the pending CSV is logged in `export_log` as `fee_pending_csv`.
 - **Ownership for the guard test** (blueprint §8): `lib/workflows/collection/**` may write `payment`, `term_entry`,
   `refund`, `number_counter`, `fee_change_note`, `document_print`, `email_send`, `document` (money kinds),
   `fee_plan_line`, `discount` and `fee_plan` (version); Phase 1's workflows never write the money tables.

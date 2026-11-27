@@ -57,6 +57,79 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 - **Approved**: the owner said so in the app session (26 Nov 2026); the agent added `approved`.
 - **Merged**: `981218d`, 26 Nov 2026 23:59 UAE.
 
+### M11 build: branch `claude/m11-months-terms`
+
+- **Asked** (26 Nov 2026, the Autopilot, `docs/workflow.md` §11 step 6): build M11 from `docs/plans/M11.md` once its
+  plan merged.
+- **Branch**: `claude/m11-months-terms` from `main` at `bca6045` (#57), by the PC run `pc-20261126T1719Z`.
+- **Commits**: (1) #57's records (below) and status. (2) Tasks 2 (`lib/fees/terms.ts`: `MONTHS_OF_TERM`,
+  `monthSplit`, `joinTicks`, `isDue`, `termState`; `lib/fees` at 100%) and 6 (`matchesStudent` in
+  `lib/applications/find.ts`), by worker subagents; a code-reviewer pass on both: no defects. 511 unit tests. (3) Task 3: the engine learns ticks
+  (`PlanDiff.months`/`terms`, `FeeLine.months`/`term`, `FeePlan.terms`); every golden unchanged, terms Aisha
+  3,317 · 3,622 · 2,716, Daniel 3,840 · 3,920 · 2,940, Hannah 2,840 · 2,520 · 1,890; the October joiner 0 · 3,316 ·
+  2,716. Review: no logic defects; three characters saved as Windows-1252, re-encoded. 516 unit tests. Integration
+  tests not run in this run (Docker Desktop would not start on the PC).
+- **PC run `pc-20261126T1914Z`** (Docker still not answering): (4) task 1's code, not ticked: `month_mask` (default
+  1023, 0–1023) and `term` (1–3, one-time only) on `fee_plan_line`, `fee_plan_line_one_per_kind` tuition only, new
+  `fee_plan_line_transport_area`; migration `20261126192015_m11_months_terms` (backfills `term = 1` before the checks;
+  `db:generate` then reports no change); placeholder `term = 1` in `saveFees`; fixtures in `tests/int/approve`,
+  `fees`, `scale`; `tests/int/m11-schema.test.ts` written, never run. (5) Task 4 ticked: `PlanRow` ticks, `diffOf`
+  for frozen plans, `feeInput(…, join)`, `freezeRows`, `loadPlan`'s `admissionDate`/`yearStart`. A code-reviewer
+  pass found one defect, fixed with a test: `repriceInput` kept only the frozen rows' ticks, so a fee type the
+  corrected grade adds would bill an October joiner all months / Term 1; it now takes `join` and re-derives every
+  line (decision 4). 520 unit tests. For task 5: pass the join to screen 6, `approveApplication` and `correct.ts`
+  together (the fingerprints must agree); none passes it yet, so behaviour is unchanged.
+- **PC run `pc-20261126T2235Z`** (Docker answering again): (6) task 1 ticked: `pnpm db:reset` clean, `db:generate`
+  no change, 264 integration tests green. (7) Task 5, by a worker subagent: `joinFor` in `lib/db/fee-plan.ts` (the
+  year's start read with the date; `PlanFacts.yearStart` dropped, no caller passed it) used by `loadPlan` for every
+  unfrozen plan, so screen 6, approval and `saveFees` agree; `correct.ts` passes the corrected date's join to
+  `repriceInput`. `tests/int/join-approval.test.ts`, 7 tests: an October joiner stored with mask 1008 and one-time
+  term 2, letter v1 Term 1 0 · Term 2 2,040 · Term 3 2,040, total 5,230 (GRADE-7 new); 2027-04-01 prints
+  2,040 · 2,720 · 2,040, total 7,950, as an undated form; both `saveFees` inserts save before approval; a date changed
+  after screen 6 is refused as `stale`; grade and date-only corrections keep the ticks. A code-reviewer pass: no
+  defects, five coverage gaps, all closed by those tests. 520 unit, 271 integration tests.
+  (8) Task 7, by a worker subagent: `lib/db/collection.ts` (`collectionScope`, `collectionList`: three queries for the
+  whole list, the engine per frozen plan, `isDue`/`termState`, pending over due terms, tab counts before the payment
+  filter); `tests/int/collection.test.ts`, 10 tests (scope by role, due terms on 2027-11-15 and 2027-08-20, filters
+  and counts, 1,000 enrolments under a second in exactly 3 queries). Decided in the run (the plan names the filter
+  without defining it): the **term** filter judges the payment filter by that term alone (e.g. who has not paid Term
+  2); with no due term, Fully paid holds (decision 12 read literally). A code-reviewer pass: no defects; its one gap
+  (the query count was unproven) closed with a `select` spy. 281 integration tests.
+  (9) Task 8, by a worker subagent: `exportPending` in `lib/workflows/collection/export.ts` (decision 11's columns,
+  `toCsv` escaping, one `export_log` row `fee_pending_csv` in `withActor`; `export_log.what` is plain text, so no
+  migration), `GET /api/fee-collection/export` (zod filters, `fee.read`, scope applied by `collectionList`, as
+  `/api/students/export` does), `export_log` in the guard's collection list; 2 integration tests (columns for the
+  filtered rows, a leading `=` escaped, one log row; a coordinator 403 and no log row). 283 integration tests.
+  A code-reviewer pass on task 8: no defects; blank filter params (an "All" picker) answered 400, fixed in (10).
+  (10) Task 9, by a worker subagent: F1 (`app/(staff)/fee-collection/page.tsx`, `components/StudentFind.tsx`: the find
+  box filters the rendered rows with `matchesStudent`; pickers, payment tabs with counts, Export CSV) and F2
+  (`[enrolmentId]/page.tsx`, read-only; `studentFees` in `lib/db/collection.ts`, null outside scope; activity from
+  screen 5's `activityLog`); pure `monthFigures` in `lib/fees/terms.ts` (100% kept); `parseCollectionFilters` in
+  `lib/validators/collection.ts` for the page and the route (blanks dropped). Decided in the run: payment defaults to
+  All (the wireframe's example shows Pending; before a term is due Pending would open empty); the wireframe's
+  switches on F2's lines and discounts wait for M13 (the plan: read-only); "nothing pending" where the wireframe says
+  "paid so far" (paid is 0 until M12); suggestions capped at 100. e2e `tests/e2e/fee-collection.spec.ts` (desktop and
+  375 px). 524 unit, 286 integration, 54 e2e.
+  (11) Task 10, `/code-review high` on the branch: one important finding, fixed with a test: `saveFees` on an
+  approved (frozen) plan wrote the placeholder `term = 1` and mask 1023 on a row it adds, which nothing re-freezes, so
+  an October joiner's fee added after approval billed in Term 1 and from April; it now takes `joinFor`'s ticks on a
+  frozen plan. Three nits: two cannot happen from the page (its Export link carries the checked division and the
+  year), one skipped (an admission date after the year ends gives all months but Term 3; confirmation's own date
+  rules are Phase 1's).
+  `/security-review`: nothing. (12) Task 11: after a clean `pnpm db:reset`, typecheck, lint, 524 unit, 287
+  integration, 54 e2e and the build green; records in data-model §10 ("Built in M11"), the roadmap M11 note and the
+  CLAUDE.md map.
+- **PR**: [jaferpilakkal/raiz-erp#60](https://github.com/jaferpilakkal/raiz-erp/pull/60), "M11: Months and terms,
+  find, the student's fee page", after `main` (#58, #59, docs only) was merged in (`a91054c`; the journal's
+  conflict kept both entries). CI `check` and `e2e` green on `a91054c`.
+- **Review**: Codex round 1 on `a91054c`, one P2: a division picked under one institution stayed in the URL after
+  switching institution, so F1, its counts and the CSV went empty. Fixed in `PickerForm`: an institution change drops
+  the division as well as the grade.
+  Round 2 on `e492c4a`, one P2: no test would fail without the fix. Added an e2e: the super admin filters by a
+  division of Raiz Learning Centre, switches to Raiz Global, and the division leaves the URL and Raiz Global's
+  student shows (fails on the old `PickerForm`, passes now). CI `e2e` on `e492c4a` failed before any test (the Avrea
+  runner's port 44322 already in use); re-run.
+
 ### M11 plan: branch `claude/m11-plan`
 
 - **Asked** (26 Nov 2026, the Autopilot, `docs/workflow.md` §11 step 5): after M10 merged, record it and ask the
@@ -71,6 +144,11 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 - **Review**: Codex round 1 on `d1be3ff`, one P2: `saveFees` inserts one-time rows before approval, which the new
   `term` check would refuse. Fixed in the plan (decision 3: pre-approval writers store a placeholder `term = 1`, ignored
   on read until the freeze; every writer and fixture named; a screen 6 regression test in task 5).
+  Round 2 on `99edf27`: "Didn't find any major issues". CI `check` and `e2e` green on `99edf27`.
+- **Approved**: the owner on WhatsApp, 26 Nov 2026 17:19 UTC, "Q2 A" (17:16: "Approved"); the Autopilot (run
+  `pc-20261126T1719Z`) added `approved` (ADR-033: CI green, Codex clean, Q1 OK).
+- **Merged**: by Auto-merge as `bca6045`, 26 Nov 2026.
+- **After merge**: CI (45867045953) and the smoke test (45867135909) on `main` green.
 
 ### Avrea in the docs every session reads: branch `claude/avrea-docs`
 

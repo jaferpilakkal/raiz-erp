@@ -1,0 +1,30 @@
+import { z } from "zod";
+import type { CollectionFilters } from "@/lib/db/collection";
+
+// a blank or unknown value (an "All" picker sends "") is dropped, never an error: the list and its CSV read alike
+const field = <T extends z.ZodType>(t: T) => t.optional().catch(undefined);
+const filterSchema = z.object({
+  year: field(z.uuid()),
+  institution: field(z.uuid()),
+  grade: field(z.uuid()),
+  division: field(z.uuid()),
+  payment: field(z.enum(["pending", "paid", "overpaid", "all"])),
+  term: field(z.coerce.number().pipe(z.union([z.literal(1), z.literal(2), z.literal(3)]))),
+});
+
+/** F1's query string (the page's and the CSV route's) → filters; the year falls back to the current one at the caller. */
+export function parseCollectionFilters(
+  sp: Record<string, string | string[] | undefined>,
+): Partial<Omit<CollectionFilters, "yearId">> & { year?: string } {
+  const one = (k: string) => (Array.isArray(sp[k]) ? sp[k][0] : sp[k]);
+  const p = filterSchema.parse(Object.fromEntries(Object.keys(filterSchema.shape).map((k) => [k, one(k)])));
+  const f = {
+    year: p.year,
+    institutionId: p.institution,
+    gradeId: p.grade,
+    divisionId: p.division,
+    payment: p.payment,
+    term: p.term,
+  };
+  return Object.fromEntries(Object.entries(f).filter(([, v]) => v !== undefined));
+}

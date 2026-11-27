@@ -10,19 +10,23 @@ import type {
   TuitionBreakdown,
   YearRow,
 } from "./types";
+import { MONTHS_OF_TERM, monthSplit, type Term } from "./terms";
 
 export type * from "./types";
 
 /** Requirements §4.6: 10% off tuition when an elder sibling is an active student, once the officer verifies it. */
 export const SIBLING_DISCOUNT: Discount = { kind: "sibling", name: "Sibling", percent: 10, flat: 0 };
 
-const TERM_MONTHS = [3, 4, 3] as const; // 10 billable months
-const MONTHS = TERM_MONTHS[0] + TERM_MONTHS[1] + TERM_MONTHS[2];
+const TERMS = [1, 2, 3] as const;
+const ALL = 1023; // every month ticked
 const aed = new Intl.NumberFormat("en-US");
 
 /** `pct`% of `x` in whole dirhams, halves rounded up. */
 const pctOf = (x: Aed, pct: number) => Math.floor((x * pct + 50) / 100);
 const sum = (xs: number[]) => xs.reduce((s, x) => s + x, 0);
+/** Ticked months of `mask` that fall in term `t`, as bit indexes. */
+const tickedIn = (mask: number, t: Term) => MONTHS_OF_TERM[t].filter((b) => mask & (1 << b));
+const popcount = (mask: number) => TERMS.reduce((n, t) => n + tickedIn(mask, t).length, 0);
 
 /** Annual tuition → minus total percent → minus flat → 30/40/30, term 3 takes the remainder. Never below 0. */
 export function tuitionBreakdown(annual: Aed, discounts: Discount[] = []): TuitionBreakdown {
@@ -58,9 +62,15 @@ export function computeFeePlan({ structure, admissionType, transport, diff = {},
     key in overrides
       ? { amount: overrides[key], standardAmount: standard, overridden: true }
       : { amount: standard, standardAmount: standard, overridden: false };
-  const push = (line: Omit<FeeLine, "annual">) => {
-    if (!removed.has(line.key))
-      lines.push({ ...line, annual: line.basis === "monthly" ? line.amount * MONTHS : line.amount });
+  const push = (line: Omit<FeeLine, "annual" | "months" | "term">) => {
+    if (removed.has(line.key)) return;
+    const mask = line.basis === "monthly" ? (diff.months?.[line.key] ?? ALL) : ALL;
+    lines.push({
+      ...line,
+      months: mask,
+      ...(line.basis === "one_time" && { term: diff.terms?.[line.key] ?? 1 }),
+      annual: line.basis === "monthly" ? line.amount * popcount(mask) : line.amount,
+    });
   };
 
   for (const f of structure.feeTypes) {
@@ -84,6 +94,13 @@ export function computeFeePlan({ structure, admissionType, transport, diff = {},
   }
   const t = std("tuition", isNew ? structure.tuition.annualNew : structure.tuition.annualRereg);
   const tuition = tuitionBreakdown(t.amount, discounts);
+  const tuitionMask = diff.months?.tuition ?? ALL;
+  // Each term's tuition is shared over its months; only the ticked months' shares are billed.
+  const tuitionTerms = TERMS.map((term, i) => {
+    const shares = monthSplit(tuition.terms[i], MONTHS_OF_TERM[term].length);
+    return sum(MONTHS_OF_TERM[term].flatMap((b, j) => (tuitionMask & (1 << b) ? [shares[j]] : [])));
+  }) as [Aed, Aed, Aed];
+  const tuitionNet = sum(tuitionTerms);
   lines.push({
     key: "tuition",
     kind: "tuition",
@@ -91,24 +108,33 @@ export function computeFeePlan({ structure, admissionType, transport, diff = {},
     basis: "termly",
     ...t,
     added: false,
-    annual: tuition.net,
+    months: tuitionMask,
+    annual: tuitionNet,
   });
   if (new Set(lines.map((l) => l.key)).size !== lines.length) throw new Error("Duplicate fee line key");
 
-  const oneTime = sum(lines.filter((l) => l.basis === "one_time").map((l) => l.amount));
-  const monthly = sum(lines.filter((l) => l.basis === "monthly").map((l) => l.amount));
-  const year = oneTime + monthly * MONTHS + tuition.net;
+  const oneTimeLines = lines.filter((l) => l.basis === "one_time");
+  const monthlyLines = lines.filter((l) => l.basis === "monthly");
+  const oneTime = sum(oneTimeLines.map((l) => l.amount));
+  const monthly = sum(monthlyLines.map((l) => l.amount));
+  const monthlyIn = (t: Term) => sum(monthlyLines.map((l) => l.amount * tickedIn(l.months, t).length));
+  const monthlyYear = sum(TERMS.map(monthlyIn));
+  const year = oneTime + monthlyYear + tuitionNet;
+
+  const terms = TERMS.map(
+    (t, i) => sum(oneTimeLines.filter((l) => l.term === t).map((l) => l.amount)) + monthlyIn(t) + tuitionTerms[i],
+  ) as [Aed, Aed, Aed];
 
   const yearly: YearRow[] = [
     { when: "On admission", months: null, tuition: null, monthly: null, total: oneTime },
-    ...TERM_MONTHS.map((months, i) => ({
-      when: `Term ${i + 1}`,
-      months,
-      tuition: tuition.terms[i],
-      monthly: monthly * months,
-      total: tuition.terms[i] + monthly * months,
+    ...TERMS.map((t, i) => ({
+      when: `Term ${t}`,
+      months: tickedIn(tuitionMask, t).length,
+      tuition: tuitionTerms[i],
+      monthly: monthlyIn(t),
+      total: tuitionTerms[i] + monthlyIn(t),
     })),
-    { when: "Year", months: MONTHS, tuition: tuition.net, monthly: monthly * MONTHS, total: year },
+    { when: "Year", months: popcount(tuitionMask), tuition: tuitionNet, monthly: monthlyYear, total: year },
   ];
 
   // Letter order (wireframe screen 7): one-time fees, transport / year, other monthly fees / year, terms, totals.
@@ -118,8 +144,8 @@ export function computeFeePlan({ structure, admissionType, transport, diff = {},
       .filter((l) => l.kind !== "tuition")
       .sort((a, b) => group(a) - group(b))
       .map((l) => ({ label: l.basis === "monthly" ? `${l.label} / year` : l.label, value: aed.format(l.annual) })),
-    ...tuition.terms.map((x, i) => ({ label: `Term ${i + 1} fee`, value: aed.format(x) })),
-    { label: "Total tuition fee", value: aed.format(tuition.net) },
+    ...tuitionTerms.map((x, i) => ({ label: `Term ${i + 1} fee`, value: aed.format(x) })),
+    { label: "Total tuition fee", value: aed.format(tuitionNet) },
     { label: "Total fee", value: aed.format(year) },
     ...discounts
       .filter((d) => d.percent > 0 || d.flat > 0)
@@ -136,7 +162,8 @@ export function computeFeePlan({ structure, admissionType, transport, diff = {},
   return {
     lines,
     tuition,
-    totals: { oneTime, monthlyPerMonth: monthly, monthlyPerYear: monthly * MONTHS, tuition: tuition.net, year },
+    totals: { oneTime, monthlyPerMonth: monthly, monthlyPerYear: monthlyYear, tuition: tuitionNet, year },
+    terms,
     yearly,
     letter,
     warnings,

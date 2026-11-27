@@ -101,7 +101,7 @@ describe("portal write boundary (blueprint §8, data-model §10 'Ownership for t
     "document_print",
     "email_send",
   ];
-  const COLLECTION_MAY = new Set([...MONEY, "document", "fee_plan_line", "discount", "fee_plan"]);
+  const COLLECTION_MAY = new Set([...MONEY, "export_log", "document", "fee_plan_line", "discount", "fee_plan"]);
   const TABLES = new Map(
     Object.entries(schema)
       .filter(([, v]) => is(v, PgTable))

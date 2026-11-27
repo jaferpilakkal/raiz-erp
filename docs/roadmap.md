@@ -466,6 +466,14 @@ term totals match the client's sheet for every student; the smoke test covers fe
   Runbooks: go-live (B1–B12), UAT (26 steps), restore. Totals: 311 unit, 199 integration, 33 e2e. Reviews: code review
   eight of nine fixed, security review nothing at confidence 8 or more. For part B: every step on the client's
   accounts is asked first; B2 waits on the client's Google Workspace.
+- **M11** (26–27 Nov 2026, branch `claude/m11-months-terms`, by the Autopilot's PC runs; plan `docs/plans/M11.md`):
+  done means met. With nothing unticked the engine's terms equal the letter's yearly table for Aisha (3,317 · 3,622 ·
+  2,716 = 9,655), Daniel and Hannah; an October joiner is stored with April–September unticked (mask 1008) and its
+  one-time fees in Term 2, and letter v1 prints Term 1 0 · Term 2 2,040 · Term 3 2,040 (GRADE-7 new); "muha" gives
+  three suggestions and "muham" one (e2e at desktop and 375 px); Pending counts only due terms; 1,000 students list
+  in under a second in three queries. One migration. Reviews: code review one important finding (a fee added after
+  approval kept the placeholder term), fixed; security review nothing. Decided in the build: the term filter judges
+  the payment filter by that term; payment defaults to All; F2's switches wait for M13.
 - **M10** (24–25 Nov 2026, branch `claude/m10-accountant-settings`, on the PC; plan `docs/plans/M10.md`): done means
   met. An accountant made on Staff access for Raiz Learning Centre lands on Fee collection › Students with nothing else
   in the sidebar and gets 404 on the admission pages of both institutions and on documents, 403 on both exports (e2e

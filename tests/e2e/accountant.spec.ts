@@ -84,7 +84,7 @@ for (const [size, viewport] of [
       // the start page: Fee collection › Students, and a sidebar with nothing else
       await expect(page).toHaveURL(/\/fee-collection$/);
       await expect(page.getByRole("heading", { name: "Students", level: 1 })).toBeVisible();
-      await expect(page.getByText("No students to show yet.")).toBeVisible();
+      await expect(page.getByTestId("fee-students")).toBeVisible(); // the approved form above is in the list
       const nav = await mainNav(page);
       await expect(nav).toContainText("Fee collection");
       await expect(nav.getByRole("link")).toHaveText(["Students"]);

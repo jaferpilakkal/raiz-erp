@@ -1,9 +1,10 @@
 import { asc, eq, getTableColumns } from "drizzle-orm";
 import { feeInput, withRemoved, type Live, type PlanRow } from "@/lib/applications/fee-plan";
 import { computeFeePlan } from "@/lib/fees";
+import { joinTicks } from "@/lib/fees/terms";
 import { db, type Db, type Tx } from "./client";
 import { loadFeeStructure, loadTransport, NoTuitionRate } from "./fee-structure";
-import { area, discount, feePlan, feePlanLine } from "./schema";
+import { academicYear, area, discount, feePlan, feePlanLine } from "./schema";
 
 type Exec = Db | Tx;
 /** A plan line as the engine mapping reads it, and a stored discount as the engine takes it (one definition each). */
@@ -24,7 +25,19 @@ export type PlanFacts = {
   admissionType: "new" | "re_registration";
   transportOptIn: boolean;
   areaId: string;
+  /** The confirmed admission date: an unfrozen plan's ticks follow it and the year's start (plan M11 decision 3). */
+  admissionDate?: string | null;
 };
+
+/** The months and one-time term a date joins in, for the year; undefined while no date is confirmed. */
+export async function joinFor(exec: Exec, academicYearId: string, admissionDate: string | null | undefined) {
+  if (!admissionDate) return undefined;
+  const [y] = await exec
+    .select({ start: academicYear.startDate })
+    .from(academicYear)
+    .where(eq(academicYear.id, academicYearId));
+  return y ? joinTicks(admissionDate, y.start) : undefined;
+}
 
 /** The structure a form is priced from; null when its grade has no tuition rate this year (masters not set up). */
 async function liveFor(exec: Exec, f: PlanFacts): Promise<Live | null> {
@@ -69,6 +82,7 @@ export async function loadPlan(exec: Exec, f: PlanFacts, opts: { structure?: boo
             discounts: discounts.map(engineDiscount),
           },
           live,
+          frozen ? undefined : await joinFor(exec, f.academicYearId, f.admissionDate),
         )
       : null;
   return { plan: plan ?? null, rows, discounts, live, input };

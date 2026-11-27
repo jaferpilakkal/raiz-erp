@@ -8,6 +8,7 @@ import {
   integer,
   pgEnum,
   pgTable,
+  smallint,
   text,
   timestamp,
   unique,
@@ -80,6 +81,10 @@ export const feePlanLine = pgTable(
     isOverridden: boolean("is_overridden").notNull().default(false),
     isRemoved: boolean("is_removed").notNull().default(false),
     sortOrder: integer("sort_order").notNull().default(0),
+    /** Bit i set = month i+1 of the 10-month year is charged (1023 = all ten). */
+    monthMask: smallint("month_mask").notNull().default(1023),
+    /** The term a one-time line falls in; null for every other basis. */
+    term: smallint("term"),
   },
   (t) => [
     uniqueIndex("fee_plan_line_fee_type")
@@ -87,7 +92,13 @@ export const feePlanLine = pgTable(
       .where(sql`${t.feeTypeId} is not null`),
     uniqueIndex("fee_plan_line_one_per_kind")
       .on(t.feePlanId, t.kind)
-      .where(sql`${t.kind} in ('tuition', 'transport')`),
+      .where(sql`${t.kind} = 'tuition'`),
+    uniqueIndex("fee_plan_line_transport_area")
+      .on(t.feePlanId, t.areaId)
+      .where(sql`${t.kind} = 'transport'`),
+    check("fee_plan_line_month_mask", sql`${t.monthMask} between 0 and 1023`),
+    check("fee_plan_line_term", sql`${t.term} between 1 and 3`),
+    check("fee_plan_line_term_basis", sql`(${t.chargeBasis} = 'one_time') = (${t.term} is not null)`),
     check("fee_plan_line_tuition_kept", sql`${t.kind} <> 'tuition' or not ${t.isRemoved}`),
     check("fee_plan_line_amounts", sql`${t.amount} >= 0 and coalesce(${t.standardAmount}, 0) >= 0`),
     check("fee_plan_line_fee_type", sql`(${t.kind} = 'fee_type') = (${t.feeTypeId} is not null)`),

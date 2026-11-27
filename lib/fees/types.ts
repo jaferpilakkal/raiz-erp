@@ -1,4 +1,5 @@
 // Fee engine types. Pure data; mirrors the masters (M2) and fee_plan tables (M5) in docs/data-model.md.
+import type { Term } from "./terms";
 
 /** Whole dirhams (AED): a non-negative integer. Never fils, never floats. */
 export type Aed = number;
@@ -29,6 +30,10 @@ export type PlanDiff = {
   removed?: string[];
   /** One-off lines added for this student. */
   added?: { key: string; label: string; basis: ChargeBasis; amount: Aed }[];
+  /** Ticked months by line key, a 10-bit mask (bit 0 = April … bit 9 = March). Monthly and tuition lines; absent = all ticked. */
+  months?: Record<string, number>;
+  /** The term of each one-time line by key; absent = Term 1. */
+  terms?: Record<string, Term>;
 };
 
 export type Discount = { kind: "sibling" | "officer"; name: string; percent: number; flat: Aed };
@@ -53,6 +58,8 @@ export type FeeLine = {
   overridden: boolean;
   added: boolean;
   area?: string; // transport only
+  months: number; // ticked-months mask; 1023 for one-time lines
+  term?: Term; // one-time lines only
 };
 
 export type TuitionBreakdown = {
@@ -74,6 +81,8 @@ export type FeePlan = {
   lines: FeeLine[];
   tuition: TuitionBreakdown;
   totals: { oneTime: Aed; monthlyPerMonth: Aed; monthlyPerYear: Aed; tuition: Aed; year: Aed };
+  /** What is billed with each term: its one-time fees, ticked monthly fees and ticked tuition. */
+  terms: [Aed, Aed, Aed];
   yearly: YearRow[]; // On admission, Term 1, Term 2, Term 3, Year
   letter: LetterLine[]; // fee particulars, then one line per discount given
   warnings: FeeWarning[];

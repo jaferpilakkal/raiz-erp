@@ -1,7 +1,7 @@
 import { and, eq, inArray, sql } from "drizzle-orm";
 import { feeFingerprint, repriceChanges, repriceInput, type RepriceChanges } from "@/lib/applications/fee-plan";
 import { STATUS_LABEL } from "@/lib/applications/labels";
-import { engineDiscount, loadPlan } from "@/lib/db/fee-plan";
+import { engineDiscount, joinFor, loadPlan } from "@/lib/db/fee-plan";
 import { loadFeeStructure, NoTuitionRate } from "@/lib/db/fee-structure";
 import { application, division, enrolment } from "@/lib/db/schema";
 import { withActor } from "@/lib/db/with-actor";
@@ -67,7 +67,8 @@ export async function correctApplication(actorId: string, id: string, input: Cor
           "There are no fees for this grade and year yet. Set them up in Masters → Fees.",
         );
       }
-      plan = repriceInput(p.rows, p.discounts.map(engineDiscount), structure, input.admissionType);
+      const join = await joinFor(tx, a.academicYearId, input.admissionDate);
+      plan = repriceInput(p.rows, p.discounts.map(engineDiscount), structure, input.admissionType, join);
       const after = computeFeePlan(plan);
       const fees = feeFingerprint(after);
       if (input.seen !== fees) {

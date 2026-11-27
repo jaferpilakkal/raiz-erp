@@ -105,10 +105,18 @@ function Unlocked({
       if (s.removed !== r.isRemoved) row.removed = s.removed;
       return Object.keys(row).length > 1 ? [row] : [];
     }),
-    add: add?.type === "transport" ? add : add && { ...add, basis: add.basis || undefined, amount: Number(add.amount) },
+    // undefined, not null, when nothing is added (the schema's `add` is optional, not nullable)
+    add:
+      add?.type === "transport"
+        ? add
+        : add
+          ? { ...add, basis: add.basis || undefined, amount: Number(add.amount) }
+          : undefined,
     reason,
   };
-  useEffect(() => onChange(payloadNow));
+  useEffect(() => {
+    onChange(payloadNow); // a block: the effect must not return the payload (React would call it as a cleanup)
+  });
 
   return (
     <div className="grid gap-4">

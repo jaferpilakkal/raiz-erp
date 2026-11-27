@@ -2,9 +2,10 @@ import "./setup";
 import { and, eq, sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { db, type Db, type Tx } from "@/lib/db/client";
-import { changeLog, feeChangeNote, institution, numberCounter } from "@/lib/db/schema";
+import { changeLog, institution, numberCounter } from "@/lib/db/schema";
 import { withActor } from "@/lib/db/with-actor";
-import { collectInput } from "@/lib/validators/collection";
+import { collectInput, feeLinesInput } from "@/lib/validators/collection";
+import { saveFeeLines } from "@/lib/workflows/collection/fees";
 import { collectPayment } from "@/lib/workflows/collection/collect";
 import { recordPrint } from "@/lib/workflows/collection/print";
 import { approveApplication } from "@/lib/workflows/approve";
@@ -85,9 +86,21 @@ beforeAll(async () => {
   if (!paid.ok) throw new Error(paid.code);
   await recordPrint(ACCOUNTANT, paid.documentId, "print", async () => null);
   await f.submit();
-  await withActor(OFFICER, "test", (tx) =>
-    tx.insert(feeChangeNote).values({ enrolmentId, feePlanVersion: 2, summary: "WIPE note", createdBy: OFFICER }),
+  // a note from a real F2 save (a one-time fee after a payment, so with its reason)
+  const [{ version }] = await db().execute<{ version: number }>(
+    sql`select p.version from fee_plan p join enrolment e on e.fee_plan_id = p.id where e.id = ${enrolmentId}`,
   );
+  const saved = await saveFeeLines(
+    ACCOUNTANT,
+    feeLinesInput.parse({
+      enrolmentId,
+      version,
+      add: { type: "particular", label: "WIPE fee", basis: "one_time", amount: 10 },
+      reason: "WIPE reason",
+    }),
+    "2027-05-02",
+  );
+  expect(saved).toMatchObject({ ok: true });
   await withActor(OFFICER, "test", receipt); // a counter row, as a payment would leave
 }, 30_000);
 afterAll(async () => {

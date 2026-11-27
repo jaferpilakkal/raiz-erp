@@ -814,6 +814,14 @@ production holds test data only and is where each milestone is tried, as Phase 1
 project now. Taken up again when a portal is built while production holds real families' data (next year), or if
 admission has to go live before fee collection is finished.
 
+**The owner, 27 Nov 2026: staging first after the handover.** Once admission and fee collection are live and the
+client works on them, every change goes first to a staging environment on Vercel, where the live check, the manual
+tests and everything else happen; production, on the real domain, gets a change only after its build is complete and
+tested end to end there. "Right now there is no issue": until go-live nothing changes. Built at go-live (M16): the
+staging project above (its own database, so tests never touch the client's data), a Vercel environment pointing at
+it, `db-push` to staging first, and the autopilot's merge, live check and owner's tries moved to staging
+(`docs/deferred-items.md`).
+
 ---
 
 ## ADR-031 — A production switch for unfinished portals: not before Release 1
@@ -921,6 +929,18 @@ other work (`docs/workflow.md` §11). Proven in the desktop app: a test hook wok
 Alternatives: a Stop hook that refuses every stop while the lease is held (a run must be able to rest while its
 background agents work); a shorter lease (a long worker task would lose it midway; and a holder that is alive but idle
 would still block until it ran out).
+
+**Amended (the owner, 27 Nov 2026, evening): production is the agent's too.** The owner: "I don't need to manually do
+anything because I am asking to do it to you anyway … everything except the business questions, client questions,
+details from client, confusions, gaps, or technical issues should be asked from me … everything else including
+pushing to production, db run, github actions, approval should be taken care by the architect." So, superseding the
+first amendment's "command against production" and "technical decision of weight": the agent runs `db-push` itself
+after a merge with migrations (a dry run that must list exactly the merged migrations, the apply, a dry run that says
+up to date: `docs/workflow.md` §11 step 5), runs GitHub Actions workflows, approves its PRs, and decides the
+architecture and new dependencies, recording them. The owner is still asked for secrets and sign-ins, deleting or
+rewriting data (a migration that would is a stop), weaker security and spending money (§3). First use: M12's four
+migrations, 27 Nov 17:28–17:34 UAE (runs 46007348131 dry, 46007930033 apply, 46008301398 up to date). Until go-live
+production holds test data only; after it, changes go to staging first (ADR-030).
 
 **Amended again (the owner, 27 Nov 2026): ADR-034.** The agent tries every merge on the live site itself.
 

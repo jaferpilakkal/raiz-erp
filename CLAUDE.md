@@ -70,9 +70,12 @@ fit together (shared data and its owner, cross-portal flows, build order) is `do
   the Supabase org **"Raiz ERP"**. Two other projects exist and are off-limits: `rnnndjssawuvvqotqgte` ("Raiz ERP
   Project", Sydney, paused, to be deleted) and `cbtmudxrfhymrbzdzpag` ("raizlearningcentre@gmail.com's Project",
   org "Raiz Learning Centre", an abandoned 2026 prototype). Never read from, write to, migrate or seed either.
-- **Ask the user before**: changing the architecture or a recorded decision, weakening any security control, changing
-  a business rule, deleting or rewriting data, running anything against a remote database, adding a dependency not
-  listed in `docs/architecture.md`.
+- **Ask the user only for** (the owner, 27 Nov 2026; `docs/workflow.md` §3): business decisions and changes to a
+  business rule or to what is agreed, questions for the client and details only the client has, confusions and gaps
+  the docs do not settle, technical problems you cannot fix; and always for secrets, deleting or rewriting data,
+  weakening any security control, anything that costs money. Everything else technical is yours, production
+  included: `db-push` through its workflow, GitHub Actions, approving your own PRs, the live check, the architecture
+  and a new dependency (recorded in `docs/decisions.md` and `docs/architecture.md`).
 
 ## Stack (decided — see `docs/decisions.md` for why)
 Next.js (App Router, TypeScript strict, server actions) · Supabase (Postgres 17, Auth, Storage; local stack via the

@@ -317,7 +317,8 @@ shows and Send again works; no email on file says so; a mail failure never undoe
 **Scope.** Phase 2 steps in `docs/runbooks/uat.md`; one UAT of both portals on production with test data; the wipe
 (B9, B11); go-live; then the carry-over: applications by Phase 1's manual entry, and the 2027–28 payments recorded
 outside the system, recorded as imported payments under their original numbers with no new receipt (P2.11); each
-institution's first receipt number set to continue after the sheet's last.
+institution's first receipt number set to continue after the sheet's last. From go-live every change goes to staging
+first, production only after it is built and tested end to end (the owner, 27 Nov 2026; ADR-030, `docs/deferred-items.md`).
 **Done means.** The UAT of both portals passed; every carried-over payment appears with its original receipt number;
 term totals match the client's sheet for every student; the smoke test covers fee collection.
 **Tests.** carry-over script dry run and its report; smoke test.

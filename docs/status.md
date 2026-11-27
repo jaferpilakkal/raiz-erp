@@ -210,9 +210,10 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
   branch and live with M12).
 - **M12**: merged 27 Nov 2026 as [#63](https://github.com/jaferpilakkal/raiz-erp/pull/63) (`1f478fd`, 14:50 UAE)
   after three Codex rounds (a fee save / payment deadlock and F2's "Still to come", both fixed with tests); CI and the
-  smoke test on `main` green; the owner was sent the milestone note. **Yours: `db-push` of its four migrations**
-  (`m12_document_kinds`, `m12_payments`, `m12_entry_payment_key`, `m12_receipt_payment_key`; dry run, then apply):
-  until it runs, the fee pages on the live site fail. **Live check pending: M12**, until that `db-push`.
+  smoke test on `main` green; the owner was sent the milestone note. Its four migrations (`m12_document_kinds`,
+  `m12_payments`, `m12_entry_payment_key`, `m12_receipt_payment_key`) are on production: `db-push` by the agent in an
+  app session, 27 Nov 17:28–17:34 UAE (runs 46007348131 dry, listing exactly those four; 46007930033 apply;
+  46008301398 "up to date"). **Live check pending: M12**, for the next PC run.
 - **M13 plan** (`docs/plans/M13.md`, branch `claude/m13-plan`, run `pc-20261127T1217Z`): written, 13 decisions, no
   owner question; its PR and the Codex loop in progress. Then the build on `claude/m13-changes`. The owner asked on
   WhatsApp (11:09 UTC) "How should i dry run?"; the run replied with the steps (Actions › db-push, the ref, Apply
@@ -229,7 +230,11 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
   pending: M12 (above). 27 Nov (the owner; branch `claude/autopilot-watchdog`): two runs sat idle on the lease (a skill's
   final reply; a wait loop that could never end, as the PC has no `jq`); the watchdog, an async Stop hook, now wakes a
   run idle 15 minutes while it holds the lease, and a technical problem goes to the owner on WhatsApp while the run
-  carries on (§11, ADR-033 amended).
+  carries on (§11, ADR-033 amended). 27 Nov evening (the owner; branch `claude/agent-runs-production`): the owner is
+  asked only for business and client questions, client details, gaps, technical problems, and secrets, data deletion,
+  weaker security or money; everything else is the agent's, production included: `db-push` after every merge with
+  migrations (§11 step 5), GitHub Actions, approvals (§3, ADR-033 amended again). After go-live, every change goes to
+  staging first (ADR-030, `docs/deferred-items.md`).
 - **M9b Go-live, part B** (`docs/runbooks/go-live.md`): part A (PR #14), the `--yes` fix (PR #15), the key rename
   (PR #17) and the B10 script (PR #20) are merged. B3: only `SUPABASE_DB_URL` is set so far. B4: all 24
   migrations on production (runs 44297230424, 44572949856 and, on 23 Nov, 45160607066; the dry run after it says up to

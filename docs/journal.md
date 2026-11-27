@@ -18,6 +18,30 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### The agent runs production: branch `claude/agent-runs-production`
+
+- **Asked**: the owner, 27 Nov 2026 (17:11 UAE), in an app session: "Currently the whatsapp asks me to run dry db run
+  … I dont need to manually do anything … everything except the business questions, client questions, details from
+  client, confusions, gaps, or technical issues should be asked from me … everything else including pushing to
+  production, db run, github actions, approval should be taken care by the architect." And, for after the handover:
+  "push all the production only to the staging environment in vercel and live tests, manual tests and everything
+  should happen there, we push to real domain only after completeing the build and testing end to end. right now
+  there is no issue."
+- **Done first**, on the owner's words: M12's `db-push`, owed since 14:50 UAE. Dry run 46007348131 listed exactly
+  `m12_document_kinds`, `m12_payments`, `m12_entry_payment_key`, `m12_receipt_payment_key` (read: enum values added,
+  three constraints replaced, no row deleted or changed); apply 46007930033; dry run 46008301398 "Remote database is
+  up to date" (17:28–17:34 UAE).
+- **Plan**: docs only. §3 lists what the owner is asked; everything else is the agent's, production included. §11
+  step 5: the agent's `db-push` (dry run listing exactly the merged migrations, apply, dry run up to date; a
+  destructive migration is a stop) before the live check; step 1 does an owed `db-push` first. ADR-033 amended again;
+  ADR-030 gains the owner's staging-first rule for after go-live, with `docs/deferred-items.md` and a pointer in M16.
+  CLAUDE.md's "ask the user" line. The PC runner's prompt allows `db-push`.
+- **Branch**: `claude/agent-runs-production` from `main` at `e9d9a50` (#65).
+- **Commits**: (1) the rules, the ADRs, the deferred item, #64's merge records, status, this entry.
+  (2) The owner (27 Nov, in the app): a WhatsApp message when a milestone is done and when the next starts, nothing
+  for single steps; every message formatted to review (§11 "WhatsApp messages": kinds, layout, templates). The owner
+  read the rule change Codex flagged (round 1, AGENTS.md) and said "After this is added, merge".
+
 ### M13 plan: branch `claude/m13-plan`
 
 - **Asked**: §11 step 6, the next milestone in roadmap order (M13, changes behind the switch). Run
@@ -55,6 +79,11 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   this app session woke it 20 s after its turn ended (11:44 UTC), so `asyncRewake` works in the desktop app.
 - **Branch**: `claude/autopilot-watchdog` from `main` at `1f478fd` (#63).
 - **Commits**: (1) the watchdog and its test, the hook, §11, ADR-033, CLAUDE.md's map, status, this entry.
+- **PR**: [jaferpilakkal/raiz-erp#64](https://github.com/jaferpilakkal/raiz-erp/pull/64). CI `check` and `e2e`
+  green on `03f5ca7`; Codex passed it on opening (👍, 16:02 UAE), no findings.
+- **Approved**: by the agent in the owner's app session (ADR-033). **Merged** by Auto-merge as `2e25bb9`, 27 Nov
+  2026 16:07 UAE; CI on `main` and the smoke test green. The main checkout fast-forwarded to it; the PC runner's
+  prompt allows that fast-forward; the dead `jq` loop of run `pc-20261127T0914Z` stopped by hand.
 
 ### M12 build: branch `claude/m12-collect-receipt`
 

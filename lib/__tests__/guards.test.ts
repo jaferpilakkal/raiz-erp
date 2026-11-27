@@ -151,6 +151,13 @@ describe("portal write boundary (blueprint §8, data-model §10 'Ownership for t
     expect(writes(tree.find((t) => t.path === "lib/db/rate-limit.ts")!.src)).toContain("rate_limit");
     expect(writes(tree.find((t) => t.path === "lib/workflows/masters.ts")!.src)).toContain("institution");
   });
+  it.each(["payment", "term_entry", "document", "document_print", "export_log"])("lets collection write %s", (t) => {
+    const raw = `await tx.execute(sql\`insert into ${t} (id) values (1)\`);`;
+    expect(violations("lib/workflows/collection/pay.ts", raw)).toEqual([]);
+  });
+  it.each(["payment", "term_entry", "document_print"])("refuses a Phase 1 workflow writing %s", (t) => {
+    expect(violations("lib/workflows/approve.ts", `await tx.execute(sql\`delete from ${t}\`);`)).toHaveLength(1);
+  });
   it.each([
     ["a Phase 1 path writing the counter", "lib/workflows/fees.ts", "await tx.insert(numberCounter).values(v);"],
     ["collection writing a Phase 1 table", "lib/workflows/collection/pay.ts", "await tx.update(student).set(s);"],

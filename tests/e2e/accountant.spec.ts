@@ -87,7 +87,7 @@ for (const [size, viewport] of [
       await expect(page.getByTestId("fee-students")).toBeVisible(); // the approved form above is in the list
       const nav = await mainNav(page);
       await expect(nav).toContainText("Fee collection");
-      await expect(nav.getByRole("link")).toHaveText(["Students"]);
+      await expect(nav.getByRole("link")).toHaveText(["Students", "Payments log"]);
       expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(
         0,
       );

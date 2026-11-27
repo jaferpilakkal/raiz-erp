@@ -63,6 +63,16 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   (`payments_csv`; VAT figures without thousands commas for spreadsheets; blank for imported payments) and its route,
   the "Payments log" link (`app/(staff)/layout.tsx`, `payment.log`). Cancelled payments are not listed until M14.
   324 integration after a clean reset.
+  The owner on WhatsApp, 27 Nov 2026 05:54 UTC (09:54 UAE), word for word: "You have access to admin account in browser
+  pane, test yourselves". It answers no open question, and §11 keeps runs off production, so the run did not sign in
+  to the live site; it replied (06:16 UTC) that testing the live site is for an app session and needs the owner's
+  `db-push` of `m11_months_terms` first.
+  (6) Task 9, by a worker subagent: the wipe deletes prints, documents, term entries and payments (their row triggers
+  off inside its one transaction, back on after, tested) and counts them in the dry run; guard cases for the money
+  tables; `tests/e2e/collect.spec.ts` (accountant collects a term's total at desktop and 375 px, receipt dialog, the
+  PDF answers 200 `application/pdf`, F2, F1, the payments log; the officer collects for a student without a
+  division); `accountant.spec.ts` expects the new "Payments log" link. No screen bugs found. 324 integration, 58 e2e
+  after a clean reset.
 
 ### M12 plan: branch `claude/m12-plan`
 

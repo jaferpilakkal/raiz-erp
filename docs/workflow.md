@@ -317,15 +317,61 @@ itself.
    merged migrations; read them; the same with `apply=true`; then a dry run that says "Remote database is up to date".
    A list with anything else, a failed run, or a migration that deletes or rewrites existing rows (a `DROP` of a table
    or column that holds data, an `UPDATE` or `DELETE` of rows) is a stop. Then the live check (§2), on the PC. Record
-   (journal, status: the three runs' ids), then send the owner a note, not a question: what merged, the decisions it
-   took (a line each), the `db-push` and the live check's result: `RAIZ ERP: M10 is merged (Accountant role, receipt
-   settings). Decided: … Its 5 migrations are on production. Live check: passed. Tell me if anything looks wrong.` No
-   reply is needed. A problem the live check finds or the owner reports becomes a follow-up PR (step 6). End the run:
-   the next plan is written in a fresh one.
+   (journal, status: the three runs' ids), then send the owner the "milestone done" message (WhatsApp messages,
+   below). No reply is needed. A problem the live check finds or the owner reports becomes a follow-up PR (step 6).
+   End the run: the next plan is written in a fresh one.
 6. Next milestone (roadmap order, status "Next"): write `docs/plans/M<n>.md` (§2 Plan) on a new branch
    `claude/m<n>-plan`. Ask the owner only what §3 reserves for them; the plan's other decisions are yours, recorded in
-   the plan and listed in its PR. Its PR follows steps 3–4. Then build it on a new branch `claude/m<n>-…`. A problem
-   the owner reports, or a live check finds, on a merged milestone is fixed by a follow-up PR first.
+   the plan and listed in its PR. Its PR follows steps 3–4. Then build it on a new branch `claude/m<n>-…`, and when the
+   build starts send the owner the "milestone started" message. A problem the owner reports, or a live check finds, on
+   a merged milestone is fixed by a follow-up PR first.
+
+**WhatsApp messages** (the owner, 27 Nov 2026: "I should get a message whenever … milestones are completed … and that
+M13 started, not every single thing"; every message easy to review). Send only these kinds: a milestone done, a
+milestone started, a question, a problem (below), a stop. Never a message for a task, a PR or a review round. Each one:
+a first line `RAIZ ERP · <kind>` with an emoji (✅ done, 🚀 started, ❓ question, ⚠️ problem, 🛑 stop), short lines,
+numbered points, a blank line between blocks, UAE times, no code, no branch names, no jargon; the owner's part last,
+on its own line. Templates:
+
+```
+RAIZ ERP · ✅ M12 done
+Collect fee, receipt, payments log. Live at 17:34 UAE.
+
+Decided:
+1. Payments fill the oldest term first
+2. …
+
+Checks: tests ✓ · database updated ✓ · live check ✓
+Nothing needed from you.
+```
+
+```
+RAIZ ERP · 🚀 M13 started
+Changes behind the switch (fee changes after payment).
+About 6 tasks. Next message when it is done.
+```
+
+```
+RAIZ ERP · ❓ Q7 (1 of 2 open)
+<the question in one or two lines>
+
+A) …
+B) …
+I recommend A, because …
+
+Reply: Q7 A  or  Q7 B  (or write your answer)
+```
+
+```
+RAIZ ERP · ⚠️ Problem
+Docker Desktop will not start on the PC.
+Blocks: the integration tests.
+Please: open Docker Desktop.
+I carry on with the rest meanwhile.
+```
+
+Several open questions go in one message, numbered Q7, Q8, … each with its options, and the reply line names all of
+them (`Q7 A, Q8 B`).
 
 **Never idle with the lease.** A run's turn ends only when the run ends, or while something it started will wake it:
 a background agent, a Monitor (always with a timeout), or a background command that ends by itself on success and on
@@ -339,8 +385,7 @@ directly what you were waiting for and carry on.
 **Problems.** A technical problem is never a reason to sit still. Try once to fix it yourself: start Docker Desktop and
 wait for it, `pnpm install`, restart the local stack (`pnpm exec supabase stop`, then `start`), re-run a step that
 failed once for no clear reason. If it still blocks, send the owner one WhatsApp line: what broke, what it blocks and
-what they should do (`RAIZ ERP: Docker Desktop will not start on the PC, so the integration tests cannot run. Please
-open it; I carry on with what does not need it.`). Write it in status under "In progress", carry on with the work it
+what they should do (the "Problem" template under WhatsApp messages). Write it in status under "In progress", carry on with the work it
 does not block, and when nothing is left release the lease and end the run. The next run checks whether it is fixed and
 goes on; it sends the same problem again only after 24 hours. Examples: Docker, a missing tool, `gh` or git signed out,
 an Avrea job that never starts or GitHub's billing (§10), a full disk.
@@ -348,7 +393,7 @@ an Avrea job that never starts or GitHub's billing (§10), a full disk.
 **Questions.** Ask only what §3 reserves for the owner, always with a recommendation. Number them Q1, Q2, … (never
 reused), write each in status "Decisions pending from the user" with the date, commit, push, then send it on WhatsApp
 through the Wuubiz connector to the owner's number (in the runner's prompt, never in the repo):
-`RAIZ ERP Q7: <question> A) … B) … I recommend A. Reply "Q7 A" or "Q7 B", or write your answer.` WhatsApp delivers only
+the "Question" template under WhatsApp messages. WhatsApp delivers only
 within 24 hours of the owner's last message to the business number, which the owner keeps open by writing to it daily
 (no template, no wallet credit): if a send fails because the window has closed, the question waits in status and the
 next run sends it. Carry on with work the question does not block; when nothing is left, end the run.

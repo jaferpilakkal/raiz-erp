@@ -38,6 +38,9 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   CLAUDE.md's "ask the user" line. The PC runner's prompt allows `db-push`.
 - **Branch**: `claude/agent-runs-production` from `main` at `e9d9a50` (#65).
 - **Commits**: (1) the rules, the ADRs, the deferred item, #64's merge records, status, this entry.
+  (2) The owner (27 Nov, in the app): a WhatsApp message when a milestone is done and when the next starts, nothing
+  for single steps; every message formatted to review (§11 "WhatsApp messages": kinds, layout, templates). The owner
+  read the rule change Codex flagged (round 1, AGENTS.md) and said "After this is added, merge".
 
 ### M13 plan: branch `claude/m13-plan`
 

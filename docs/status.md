@@ -1,6 +1,6 @@
 # Status
 
-_Last updated: 27 Nov 2026 (the Autopilot's PC run `pc-20261127T0914Z`: M11's live check passed, M12 tasks 10–11, its PR). Keep this file short; it is read at the start of every session._
+_Last updated: 27 Nov 2026 (the Autopilot's PC run `pc-20261127T1217Z`: M12's merge recorded, the M13 plan). Keep this file short; it is read at the start of every session._
 
 ## Phase
 **Release 1 = Phase 1 Admission (built) + Phase 2 Fee collection (designed; M10 planned, M10–M16 next), one go-live.** M0–M8,
@@ -208,9 +208,15 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
   `m11_months_terms` ran at 08:37 UTC (runs 45967057925 dry, 45967168104 apply). **Live check, 13:25 UAE: passed**
   (F1, F2, screen 6 and the quick round, desktop and 375 px; one problem, U+FFFD characters on F2, fixed on the M12
   branch and live with M12).
-- **M12** (plan merged as #61; build on `claude/m12-collect-receipt`): tasks 0–11 done (574 unit, 325 integration,
-  58 e2e after a clean reset; reviews closed); task 12, the PR and the Codex loop, in progress. Its four migrations
-  need the owner's `db-push` after the merge. Leftover folders `.claude/worktrees/autopilot-20261126T1614Z`, `…1719Z`,
+- **M12**: merged 27 Nov 2026 as [#63](https://github.com/jaferpilakkal/raiz-erp/pull/63) (`1f478fd`, 14:50 UAE)
+  after three Codex rounds (a fee save / payment deadlock and F2's "Still to come", both fixed with tests); CI and the
+  smoke test on `main` green; the owner was sent the milestone note. **Yours: `db-push` of its four migrations**
+  (`m12_document_kinds`, `m12_payments`, `m12_entry_payment_key`, `m12_receipt_payment_key`; dry run, then apply):
+  until it runs, the fee pages on the live site fail. **Live check pending: M12**, until that `db-push`.
+- **M13 plan** (`docs/plans/M13.md`, branch `claude/m13-plan`, run `pc-20261127T1217Z`): written, 13 decisions, no
+  owner question; its PR and the Codex loop in progress. Then the build on `claude/m13-changes`. The owner asked on
+  WhatsApp (11:09 UTC) "How should i dry run?"; the run replied with the steps (Actions › db-push, the ref, Apply
+  unticked, then ticked) at 12:30 UTC. The worktree `.claude/worktrees/autopilot-20261127T0914Z` holds only the M12 merge records, now on this branch: it can be removed with `--force`. Leftover folders `.claude/worktrees/autopilot-20261126T1614Z`, `…1719Z`,
   `…1914Z`, `…2235Z` and `autopilot-setup` (no longer worktrees; locked `node_modules`) can be deleted.
 - **Autopilot** (25 Nov 2026; branch `claude/autopilot`, journal; ADR-033, `docs/workflow.md` §11): scheduled runners
   on the PC and in the cloud, one lease (`pnpm -s lease`; issue #52 is the switch), questions by WhatsApp. 26 Nov
@@ -219,8 +225,8 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
   business decisions, recommended changes, unclear scenarios and weighty technical decisions; a milestone ends with a
   WhatsApp note, not a question. 27 Nov (the owner; branch `claude/live-check`, ADR-034, `docs/workflow.md` §2 "Live
   check"): after every merge that changes the app the agent tries it on the live site in the app's built-in browser,
-  signed in as the owner's super admin (checked signed in on 27 Nov, 12:20 UAE), scheduled PC runs included. No live
-  check pending. 27 Nov (the owner; branch `claude/autopilot-watchdog`): two runs sat idle on the lease (a skill's
+  signed in as the owner's super admin (checked signed in on 27 Nov, 12:20 UAE), scheduled PC runs included. Live check
+  pending: M12 (above). 27 Nov (the owner; branch `claude/autopilot-watchdog`): two runs sat idle on the lease (a skill's
   final reply; a wait loop that could never end, as the PC has no `jq`); the watchdog, an async Stop hook, now wakes a
   run idle 15 minutes while it holds the lease, and a technical problem goes to the owner on WhatsApp while the run
   carries on (§11, ADR-033 amended).
@@ -247,7 +253,7 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
 2. Go-live steps B1–B8 with the owner now (client items: B2 the school's email account, B5 domain, B6 Sentry, B7
    backups, B8 masters). The owner sets each institution's admission-number format on screen 10. B9–B12 (the e2e run
    and the wipe, people, one UAT of both portals, sign-off) wait for Phase 2's M16: Release 1 goes live once.
-3. **Phase 2**: M10 and M11 merged (#54, #60). M12's plan is on `claude/m12-plan`; M12 → M14 follow, one PR each, each plan written in a fresh session; M15 after B2; M16 is the joint
+3. **Phase 2**: M10, M11 and M12 merged (#54, #60, #63). M13 → M14 follow, one PR each, each plan written in a fresh session; M15 after B2; M16 is the joint
    go-live. The client answers the blueprint's questions (§9) for next year's portals.
 
 ## Decisions pending from the user

@@ -18,6 +18,24 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### M13 plan: branch `claude/m13-plan`
+
+- **Asked**: §11 step 6, the next milestone in roadmap order (M13, changes behind the switch). Run
+  `pc-20261127T1217Z` (16:17 UAE).
+- **Found**: the previous run (`pc-20261127T0914Z`) had staged M12's merge records in its worktree without
+  committing them, and had pushed `claude/m13-plan` at `1f478fd` with no commit of its own. The records were
+  applied here (a three-way merge over #64's status lines) and are part of this branch's first commit.
+- **Plan**: `docs/plans/M13.md`: 13 decisions, none for the owner (the agreed F2 unlocked and F8 on the tables
+  data-model §10 designs). Lead decisions: transport keyed by area, the first area still `"transport"`; an area
+  change is fee lines only; `fee_change_note` gets a row for every F2 save (`summary`; `note` only once payments
+  started), widening data-model §10; screen 6 closed from approval; after the first payment the letter keeps its fee
+  section except on a correction (a new refresh reason); withdrawal unticks after the effective month in the status
+  change; a correction keeps ticks and terms by line key.
+- **Branch**: `claude/m13-plan` from `main` at `2e25bb9` (#64).
+- **Commits**: (1) M12's merge records, this plan, status, this entry.
+  (2) Codex round 1 on `3ff2a54` (one P2): task 7's forced-failure check now requires the original masks, status
+  and notes after the rollback (the plan had it backwards: "leaves the plan unticked").
+
 ### Autopilot never idle: branch `claude/autopilot-watchdog`
 
 - **Asked**: the owner, 27 Nov 2026 (15:03 UAE), in an app session: a run "said it was waiting for e2e and it stuck
@@ -123,6 +141,13 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   into Term 3 ahead of time was counted twice (9,655 total, 7,317 paid, still 2,716 to come instead of 2,338). Test
   first (`collection-payments.test.ts` asserts the year line), fixed in `studentFees` (`lib/db/collection.ts`): each
   future term counts what is left of it. 326 integration.
+  Codex round 3 on `619cead`: passed (👍, 10:34 UTC).
+- **CI**: `check` and `e2e` green on `619cead`.
+- **Approved**: `approved` added by the Autopilot (ADR-033), run `pc-20261127T0914Z`, 14:48 UAE.
+- **Merged**: by Auto-merge as `1f478fd`, 27 Nov 2026 14:50 UAE.
+- **After merge**: CI on `main` and the production smoke test green. Live check of M12 waits for the owner's
+  `db-push` of `m12_document_kinds`, `m12_payments`, `m12_entry_payment_key`, `m12_receipt_payment_key` (the deploy
+  reads the new tables, so the fee pages fail until it runs). The owner was sent the milestone note on WhatsApp.
 
 ### Live check after every merge: branch `claude/live-check`
 

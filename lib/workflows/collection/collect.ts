@@ -2,9 +2,12 @@
 import { and, eq, sql } from "drizzle-orm";
 import { authorize, type AuthUser } from "@/lib/authz";
 import { collectionScope } from "@/lib/db/collection";
+import { receiptFacts } from "@/lib/db/documents";
 import { loadPlan } from "@/lib/db/fee-plan";
-import { enrolment, institution, payment, termEntry } from "@/lib/db/schema";
+import { document, enrolment, institution, payment, termEntry } from "@/lib/db/schema";
 import { withActor } from "@/lib/db/with-actor";
+import { buildReceiptSnapshot, RECEIPT_TEMPLATE } from "@/lib/documents/receipt";
+import { contentHash } from "@/lib/documents/letter";
 import { computeFeePlan } from "@/lib/fees";
 import { allocate, vatSplit } from "@/lib/fees/terms";
 import type { CollectInput } from "@/lib/validators/collection";
@@ -12,7 +15,7 @@ import { NoNumbersLeft, takeNumber } from "./numbers";
 
 export type CollectCode = "out_of_scope" | "invalid" | "no_trn" | "over_balance" | "no_numbers_left";
 export type CollectResult =
-  | { ok: true; paymentId: string; receiptNo: string; split: [number, number, number] }
+  | { ok: true; paymentId: string; documentId: string; receiptNo: string; split: [number, number, number] }
   | { ok: false; code: CollectCode };
 const refuse = (code: CollectCode): CollectResult => ({ ok: false, code });
 
@@ -120,8 +123,22 @@ export async function collectPayment(
             : [],
         ),
       );
-      // task 6: receipt document (receiptFacts + the `document` row) goes here, in this transaction
-      return { ok: true, paymentId: p!.id, receiptNo, split };
+      // the receipt: a snapshot of this moment, never versioned (ADR-026)
+      const snapshot = buildReceiptSnapshot(await receiptFacts(tx, p!.id));
+      const [d] = await tx
+        .insert(document)
+        .values({
+          enrolmentId: e.id,
+          kind: "receipt",
+          version: 1,
+          snapshot,
+          contentHash: contentHash(snapshot),
+          templateVersion: RECEIPT_TEMPLATE,
+          reason: "payment",
+          paymentId: p!.id,
+        })
+        .returning({ id: document.id });
+      return { ok: true, paymentId: p!.id, documentId: d!.id, receiptNo, split };
     });
   } catch (err) {
     if (err instanceof NoNumbersLeft) return refuse("no_numbers_left"); // the transaction rolled back

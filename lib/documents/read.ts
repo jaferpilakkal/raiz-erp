@@ -1,19 +1,41 @@
 // Document delivery (architecture §3 "Document download"): scope check, then the PDF rendered from the stored snapshot.
+import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 import { supabaseAdmin } from "@/lib/auth/supabase";
 import { authorize, type AuthUser } from "@/lib/authz";
+import { collectionScope } from "@/lib/db/collection";
+import { db } from "@/lib/db/client";
 import { divisionCards, documentWithScope } from "@/lib/db/documents";
+import { enrolment } from "@/lib/db/schema";
 import { qrPng, type CardSnapshot } from "./cards";
 import { LETTER_TEMPLATE, type LetterSnapshot } from "./letter";
 import { CARD_TEMPLATES, renderCardsPdf } from "./pdf/cards";
+import { renderReceiptPdf } from "./pdf/receipt";
+import { RECEIPT_TEMPLATE, type ReceiptSnapshot } from "./receipt";
 import { LETTER_TEMPLATES, renderLetterPdf } from "./pdf/letter";
 
-/** The document if this user may read it (`document.read` in its enrolment's institution); null for any refusal. */
+/** Money documents are read under fee collection's rule (ADR-028), never under `document.read`. */
+export const MONEY_KINDS = ["receipt", "credit_note", "refund_letter"];
+
+/**
+ * The document if this user may read it; null for any refusal. A letter or card needs `document.read` in its
+ * enrolment's institution; a money document needs `fee.read` and an enrolment within `collectionScope` (plan M12
+ * decision 12), so the coordinator gets nothing and the officer loses it once a division is set.
+ */
 export async function readDocument(user: AuthUser, id: string) {
   if (!z.uuid().safeParse(id).success) return null;
   const d = await documentWithScope(id);
-  if (!d || !authorize(user, "document.read", { institutionId: d.institutionId }).ok) return null;
-  return d.doc;
+  if (!d) return null;
+  if (MONEY_KINDS.includes(d.doc.kind)) {
+    const scope = collectionScope(user);
+    if (!scope || !authorize(user, "fee.read", { institutionId: d.institutionId }).ok) return null;
+    const [seen] = await db()
+      .select({ id: enrolment.id })
+      .from(enrolment)
+      .where(and(scope, eq(enrolment.id, d.doc.enrolmentId)));
+    return seen ? d.doc : null;
+  }
+  return authorize(user, "document.read", { institutionId: d.institutionId }).ok ? d.doc : null;
 }
 
 /** A division's current cards of one kind if this user may read them (`document.read` in its institution); else null. */
@@ -47,6 +69,15 @@ export async function letterPdf(snap: LetterSnapshot, templateVersion = LETTER_T
   ]);
   return renderLetterPdf(snap, { letterhead, logo, photo }, templateVersion);
 }
+
+export async function receiptPdf(snap: ReceiptSnapshot, templateVersion: string, copy: boolean) {
+  if (templateVersion !== RECEIPT_TEMPLATE) throw new Error(`No renderer for template ${templateVersion}`);
+  return renderReceiptPdf(snap, await image("institution-assets", snap.institution.logo), copy);
+}
+
+/** "receipt-RLC-T2-2027-0861.pdf": the receipt number as printed, kept to safe file-name characters. */
+export const receiptFileName = (snap: ReceiptSnapshot) =>
+  `receipt-${snap.invoiceNo.replace(/[^A-Za-z0-9-]+/g, "-")}.pdf`;
 
 /** A sheet of cards (screen 9's Print ID cards / Print OT cards), each with its photo and the QR of its admission number. */
 export async function cardsPdf(cards: { snapshot: CardSnapshot; templateVersion: string }[], title: string) {

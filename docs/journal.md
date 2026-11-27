@@ -35,6 +35,16 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   `m12_entry_payment_key` (an entry's payment must be its own enrolment's: UNIQUE (id, enrolment_id) on `payment`, the
   composite FK `term_entry_payment_fk`). Decided: `collectPayment` takes an optional `now` for the row's
   `created_at` so tests can run on 2027 dates (the action never passes it). 301 integration.
+  (3) Tasks 5 and 6, by two worker subagents side by side. Task 5: `paidByTerm` in `lib/db/collection.ts` (one
+  grouped read for the list, F2's boxes and year line), `tests/int/collection-paid.test.ts`. Task 6: the receipt
+  (`buildReceiptSnapshot` in `lib/documents/receipt.ts`, the loader `receiptFacts` beside `letterFacts` in
+  `lib/db/documents.ts`, `pdf/receipt.tsx` with COPY, the receipt row in `collectPayment`'s transaction,
+  `recordPrint` with a per-document advisory lock so two first requests make one original, money kinds read under
+  `fee.read` and `collectionScope`, the route's `via`); a month range prints "(Sep–Nov)", a gap as a list
+  "(Sep, Nov, Dec)". 565 unit, 309 integration after a clean reset.
+  A `superpowers:code-reviewer` pass on tasks 1–4 (before tasks 5 and 6 were in): nothing critical; two important
+  findings (a screen 6 fee save on an approved plan can race a payment; a receipt's enrolment not keyed to its
+  payment's) and minor ones, fixed in (4).
 
 ### M12 plan: branch `claude/m12-plan`
 

@@ -1,6 +1,8 @@
 import { and, asc, desc, eq, sql } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
 import type { CardFacts, CardSnapshot } from "@/lib/documents/cards";
 import type { LetterFacts } from "@/lib/documents/letter";
+import type { ReceiptFacts } from "@/lib/documents/receipt";
 import { computeFeePlan } from "@/lib/fees";
 import { db, type Db, type Tx } from "./client";
 import { loadPlan } from "./fee-plan";
@@ -13,8 +15,10 @@ import {
   grade,
   guardian,
   institution,
+  payment,
   program,
   student,
+  termEntry,
 } from "./schema";
 
 /** Everything the letter prints for one enrolment, read from the student world approval created. */
@@ -60,6 +64,81 @@ export async function letterFacts(exec: Db | Tx, enrolmentId: string): Promise<L
     guardians,
     transport: { optIn: e.transportOptIn, areaName: zone?.name ?? null, pickupPoint: e.pickupPoint },
     fees: computeFeePlan(p.input),
+  };
+}
+
+/** Everything the receipt of one payment prints (plan M12 decision 9), read inside the payment's transaction. */
+export async function receiptFacts(exec: Db | Tx, paymentId: string): Promise<ReceiptFacts> {
+  const father = alias(guardian, "father");
+  const [r] = await exec
+    .select({
+      p: payment,
+      i: institution,
+      s: student,
+      e: enrolment,
+      gradeName: grade.name,
+      divisionName: division.name,
+      yearLabel: academicYear.label,
+      yearStart: academicYear.startDate,
+      fatherName: father.fullName,
+    })
+    .from(payment)
+    .innerJoin(enrolment, eq(enrolment.id, payment.enrolmentId))
+    .innerJoin(institution, eq(institution.id, enrolment.institutionId))
+    .innerJoin(student, eq(student.id, enrolment.studentId))
+    .innerJoin(grade, eq(grade.id, enrolment.gradeId))
+    .innerJoin(academicYear, eq(academicYear.id, enrolment.academicYearId))
+    .leftJoin(division, eq(division.id, enrolment.divisionId))
+    .leftJoin(father, and(eq(father.studentId, student.id), eq(father.relation, "father")))
+    .where(eq(payment.id, paymentId));
+  if (!r || r.p.beforeVatFils === null || r.p.vatFils === null)
+    throw new Error("receiptFacts: no such receipt payment");
+  const { p, e, i, s } = r;
+  const plan = await loadPlan(
+    exec,
+    {
+      feePlanId: e.feePlanId,
+      institutionId: e.institutionId,
+      academicYearId: e.academicYearId,
+      gradeId: e.gradeId,
+      admissionType: "new",
+      transportOptIn: false,
+      areaId: "",
+    },
+    { structure: false },
+  );
+  if (!plan.input || !plan.plan?.frozenAt) throw new Error("receiptFacts: the enrolment's plan is not frozen");
+  const entries = await exec
+    .select({
+      receiptNo: payment.receiptNo,
+      receivedOn: payment.receivedOn,
+      mode: payment.mode,
+      reference: payment.reference,
+      term: termEntry.term,
+      amount: termEntry.amount,
+    })
+    .from(termEntry)
+    .innerJoin(payment, eq(payment.id, termEntry.paymentId))
+    .where(and(eq(termEntry.enrolmentId, e.id), eq(termEntry.kind, "payment")))
+    .orderBy(asc(payment.createdAt), asc(payment.receiptNo), asc(termEntry.term));
+  return {
+    institution: i,
+    student: {
+      ...s,
+      fatherName: r.fatherName,
+      gradeName: r.gradeName,
+      divisionName: r.divisionName,
+      yearLabel: r.yearLabel,
+      yearStart: r.yearStart,
+    },
+    payment: {
+      ...p,
+      beforeVatFils: p.beforeVatFils!,
+      vatFils: p.vatFils!,
+      issuedOn: p.createdAt.toLocaleDateString("en-CA", { timeZone: "Asia/Dubai" }), // the day the database's check uses
+    },
+    fees: computeFeePlan(plan.input),
+    entries,
   };
 }
 

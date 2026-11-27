@@ -1,6 +1,6 @@
 # Status
 
-_Last updated: 27 Nov 2026 (the Autopilot's PC run `pc-20261126T2235Z`: M11 tasks 1, 5, 7–11 done, the PR next; Docker answers again). Keep this file short; it is read at the start of every session._
+_Last updated: 27 Nov 2026 (the Autopilot's PC run `pc-20261127T0314Z`: M11 merged; the M12 plan written on `claude/m12-plan`). Keep this file short; it is read at the start of every session._
 
 ## Phase
 **Release 1 = Phase 1 Admission (built) + Phase 2 Fee collection (designed; M10 planned, M10–M16 next), one go-live.** M0–M8,
@@ -203,12 +203,12 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
   owner answered Q1 "Q1 OK" (26 Nov 15:40 UTC). Done.
 - **M11 plan**: merged 26 Nov 2026 as [#57](https://github.com/jaferpilakkal/raiz-erp/pull/57) (`bca6045`) after
   the owner's "Q2 A"; CI and the smoke test on `main` green.
-- **M11 build** (branch `claude/m11-months-terms`, `docs/plans/M11.md`): tasks 0–11 done by the Autopilot (26–27 Nov
-  2026); after a clean reset 524 unit, 287 integration, 54 e2e and the build green; code review (one important
-  finding, fixed) and security review (nothing) done. Next: task 12, the PR and its Codex loop, then 13 (approval,
-  merge; the owner's `db-push` of `m11_months_terms`). Leftover folders `.claude/worktrees/autopilot-20261126T1614Z`,
-  `autopilot-20261126T1719Z`, `autopilot-20261126T1914Z` and `autopilot-setup` (no longer worktrees; locked
-  `node_modules`) can be deleted.
+- **M11 build**: merged 27 Nov 2026 as [#60](https://github.com/jaferpilakkal/raiz-erp/pull/60) (`ba11461`,
+  06:17 UAE); CI and the smoke test on `main` green; the owner was sent the milestone note. **Yours: `db-push` of
+  `m11_months_terms`** (dry run, then apply): until it runs, the fee pages and screen 6 on the live site fail.
+- **M12 plan** (branch `claude/m12-plan`, `docs/plans/M12.md`): written; task 0 in its PR, then the build on
+  `claude/m12-collect-receipt` from task 1. Leftover folders `.claude/worktrees/autopilot-20261126T1614Z`, `…1719Z`,
+  `…1914Z`, `…2235Z` and `autopilot-setup` (no longer worktrees; locked `node_modules`) can be deleted.
 - **Autopilot** (25 Nov 2026; branch `claude/autopilot`, journal; ADR-033, `docs/workflow.md` §11): scheduled runners
   on the PC and in the cloud, one lease (`pnpm -s lease`; issue #52 is the switch), questions by WhatsApp. 26 Nov
   (#58): a reply counts whenever it arrives while its question is open; times for the owner are UAE time. 27 Nov (the
@@ -238,8 +238,7 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
 2. Go-live steps B1–B8 with the owner now (client items: B2 the school's email account, B5 domain, B6 Sentry, B7
    backups, B8 masters). The owner sets each institution's admission-number format on screen 10. B9–B12 (the e2e run
    and the wipe, people, one UAT of both portals, sign-off) wait for Phase 2's M16: Release 1 goes live once.
-3. **Phase 2**: M10 merged and accepted (Q1). M11's plan approved (Q2) and merged (#57); M11 is being built on
-   `claude/m11-months-terms`. M12 → M14 follow, one PR each, each plan written in a fresh session; M15 after B2; M16 is the joint
+3. **Phase 2**: M10 and M11 merged (#54, #60). M12's plan is on `claude/m12-plan`; M12 → M14 follow, one PR each, each plan written in a fresh session; M15 after B2; M16 is the joint
    go-live. The client answers the blueprint's questions (§9) for next year's portals.
 
 ## Decisions pending from the user

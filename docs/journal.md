@@ -18,6 +18,17 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### M12 plan: branch `claude/m12-plan`
+
+- **Asked**: `docs/workflow.md` §11 step 6 (the roadmap's next milestone after M11's merge), by the Autopilot's PC run
+  `pc-20261127T0314Z` (27 Nov 2026, from 07:14 UAE).
+- **Plan**: `docs/plans/M12.md`: two migrations (`m12_document_kinds`, `m12_payments`: `payment`, `term_entry`,
+  `document_print`, the document changes), `allocate` and `vatSplit`, `collectPayment` in one transaction, the receipt
+  snapshot and PDF with COPY, F3, F2's payments, F6 and its CSV; 17 decisions of the lead, none for the owner (the
+  schema is data-model §10's).
+- **Branch**: `claude/m12-plan` from `main` at `ba11461` (#60); the lease held as `pc-20261127T0314Z`.
+- **Commits**: (1) M11's merge records (journal, status), the plan, this entry.
+
 ### Autopilot asks less: branch `claude/autopilot-ask-less`
 
 - **Asked** (27 Nov 2026, the owner, in an app session): approvals only delay the build; the owner does not review
@@ -129,6 +140,14 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   division of Raiz Learning Centre, switches to Raiz Global, and the division leaves the URL and Raiz Global's
   student shows (fails on the old `PickerForm`, passes now). CI `e2e` on `e492c4a` failed before any test (the Avrea
   runner's port 44322 already in use); re-run.
+  Codex passed `3b426e2` (27 Nov 2026 02:02 UTC, "Didn't find any major issues").
+- **Approved**: `approved` added by the Autopilot (run `pc-20261126T2235Z`, 02:16 UTC) under ADR-033: CI green, Codex
+  clean, nothing in the PR needed the owner.
+- **Merged**: 27 Nov 2026 02:17 UTC (06:17 UAE) by Auto-merge as `ba11461`.
+- **After merge**: CI on `main` green (run 45927410978); the production smoke test green (run 45927523393). The
+  owner was sent the milestone note at 02:27 UTC (06:27 UAE), naming the owner's `db-push` of `m11_months_terms`
+  (dry run, then apply): until it runs, the fee pages and screen 6 on the live site fail. Recorded by the next run
+  (`pc-20261127T0314Z`) on `claude/m12-plan`.
 
 ### M11 plan: branch `claude/m11-plan`
 

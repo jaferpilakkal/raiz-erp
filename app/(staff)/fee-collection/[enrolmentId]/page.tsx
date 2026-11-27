@@ -2,12 +2,17 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { z } from "zod";
 import { Card, cardTable } from "@/components/Card";
+import { Dialog } from "@/components/Dialog";
+import { LinkPending } from "@/components/LinkPending";
 import { StatusBadge } from "@/components/StatusBadge";
 import { TermChip } from "@/components/StudentFind";
+import { buttonVariants } from "@/components/ui/button";
 import { requireUser } from "@/lib/auth";
+import { authorize } from "@/lib/authz";
 import { today } from "@/lib/db/applications";
 import { studentFees } from "@/lib/db/collection";
 import { REASON_LABEL } from "@/lib/db/review";
+import { MODE } from "@/lib/documents/receipt";
 import { formatAed, formatDate, formatDateTime } from "@/lib/format";
 
 const MONTHS = ["Apr", "May", "Jun", "Sep", "Oct", "Nov", "Dec", "Jan", "Feb", "Mar"];
@@ -20,13 +25,24 @@ const KPI = "grid content-start gap-2 rounded-xl border bg-card p-5";
  * Fee collection › one student's fees (F2), read-only for now: the terms, the fee lines with their months, discounts,
  * payments and the activity. Collecting, the term statement and changes to the lines come in M12 and M13.
  */
-export default async function StudentFeesPage({ params }: { params: Promise<{ enrolmentId: string }> }) {
+export default async function StudentFeesPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ enrolmentId: string }>;
+  searchParams: Promise<{ receipt?: string | string[] }>;
+}) {
   const { enrolmentId } = await params;
+  const { receipt } = await searchParams;
   const user = await requireUser();
   const id = z.uuid().safeParse(enrolmentId);
   const fees = id.success ? await studentFees(user, id.data, today()) : null;
   if (!fees) notFound();
-  const { header: h, terms, year, lines, discounts, activity } = fees;
+  const { header: h, terms, year, lines, discounts, activity, payments, paidThisYear } = fees;
+  const canCollect = authorize(user, "fee.collect", { institutionId: h.institutionId }).ok;
+  const balance = year.total - year.paid;
+  // the dialog opens only for a receipt of this student's own payments
+  const shown = typeof receipt === "string" ? payments.find((p) => p.documentId === receipt) : undefined;
 
   return (
     <section className="grid gap-5">
@@ -45,6 +61,19 @@ export default async function StudentFeesPage({ params }: { params: Promise<{ en
           <span className={pill}>AY {h.yearLabel}</span>
           <StatusBadge status={h.status} />
         </div>
+        {canCollect &&
+          (balance > 0 ? (
+            <Link
+              href={`/fee-collection/${enrolmentId}/collect`}
+              className={`${buttonVariants()} mt-3`}
+              data-testid="collect-fee"
+            >
+              Collect fee
+              <LinkPending />
+            </Link>
+          ) : (
+            <p className="mt-3 text-sm text-muted-foreground">Nothing left to pay this year.</p>
+          ))}
         <p className="mt-3 text-sm text-muted-foreground">
           {h.fatherName ? `Father ${h.fatherName}${h.fatherPhone ? ` · ${h.fatherPhone}` : ""} · ` : ""}
           {TYPE[h.admissionType]} · Transport: {h.transportArea ?? "none"}
@@ -174,7 +203,57 @@ export default async function StudentFeesPage({ params }: { params: Promise<{ en
 
       <div className="grid gap-5 lg:grid-cols-2">
         <Card title="Payments" testId="payments">
-          <p className="text-sm text-muted-foreground">No payments yet.</p>
+          {payments.length ? (
+            <div className="overflow-x-auto">
+              <table className={cardTable}>
+                <thead>
+                  <tr>
+                    <th className="text-left">Date</th>
+                    <th className="text-left">Receipt no.</th>
+                    <th className="text-left">Mode</th>
+                    <th className="text-left">Reference</th>
+                    <th className="text-left">Paid to</th>
+                    <th className="text-right">Amount</th>
+                    <th />
+                  </tr>
+                </thead>
+                <tbody>
+                  {payments.map((p) => (
+                    <tr key={p.id} className="border-t" data-testid="payment">
+                      <td className="py-1.5 pr-3 whitespace-nowrap">{formatDate(p.receivedOn)}</td>
+                      <td className="py-1.5 pr-3 whitespace-nowrap">{p.receiptNo}</td>
+                      <td className="py-1.5 pr-3 whitespace-nowrap">{MODE[p.mode]}</td>
+                      <td className="py-1.5 pr-3">{p.reference || "—"}</td>
+                      <td className="py-1.5 pr-3 whitespace-nowrap">
+                        {p.terms.map((t) => `Term ${t.term} ${formatAed(t.amount)}`).join(" · ")}
+                      </td>
+                      <td className="py-1.5 pr-3 text-right">{formatAed(p.amount)}</td>
+                      <td className="py-1.5 text-right">
+                        {p.documentId && (
+                          // a plain link: a prefetch would count as a download (each serve is recorded)
+                          <a
+                            href={`/api/documents/${p.documentId}?via=download`}
+                            className="text-primary hover:underline"
+                          >
+                            PDF
+                          </a>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                  <tr className="border-t font-medium">
+                    <td colSpan={5} className="py-1.5">
+                      Paid this year
+                    </td>
+                    <td className="py-1.5 pr-3 text-right">{formatAed(paidThisYear)}</td>
+                    <td />
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          ) : (
+            <p className="text-sm text-muted-foreground">No payments yet.</p>
+          )}
         </Card>
         <Card title="Activity" testId="activity">
           {activity.length ? (
@@ -200,6 +279,35 @@ export default async function StudentFeesPage({ params }: { params: Promise<{ en
           )}
         </Card>
       </div>
+      {shown?.documentId && (
+        <Dialog title="Receipt" closeHref={`/fee-collection/${enrolmentId}`}>
+          <p className="font-medium" data-testid="receipt-no">
+            {shown.receiptNo}
+          </p>
+          <p className="text-sm">
+            {formatAed(shown.amount)} · {MODE[shown.mode]} · {formatDate(shown.receivedOn)}
+          </p>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Paid to {shown.terms.map((t) => `Term ${t.term} ${formatAed(t.amount)}`).join(" · ")}
+          </p>
+          <div className="mt-4 flex flex-wrap gap-2">
+            <a
+              href={`/api/documents/${shown.documentId}?via=print`}
+              target="_blank"
+              rel="noopener"
+              className={buttonVariants()}
+            >
+              Print
+            </a>
+            <a
+              href={`/api/documents/${shown.documentId}?via=download`}
+              className={buttonVariants({ variant: "outline" })}
+            >
+              Download
+            </a>
+          </div>
+        </Dialog>
+      )}
     </section>
   );
 }

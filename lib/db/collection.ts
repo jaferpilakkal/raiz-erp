@@ -1,9 +1,11 @@
 // Fee collection reads (Phase 2, M11): who may see whom, and the Students list with each term's state (plan M11 §Design).
-import { and, asc, eq, inArray, sql, type SQL } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNull, sql, type SQL } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { feeInput, type PlanRow } from "@/lib/applications/fee-plan";
 import { can, institutionsFor, type AuthUser } from "@/lib/authz";
 import { computeFeePlan } from "@/lib/fees";
+import { MODE } from "@/lib/documents/receipt";
+import { formatAed } from "@/lib/format";
 import { isDue, monthFigures, termState, type Term, type TermState } from "@/lib/fees/terms";
 import { db } from "./client";
 import { engineDiscount, planLineColumns } from "./fee-plan";
@@ -13,14 +15,17 @@ import {
   area,
   discount,
   division,
+  document,
   enrolment,
   feePlan,
   feePlanLine,
   grade,
   guardian,
   institution,
+  payment,
   student,
   termEntry,
+  userProfile,
 } from "./schema";
 
 /**
@@ -185,6 +190,7 @@ export async function studentFees(user: AuthUser, enrolmentId: string, today: st
   const [e] = await db()
     .select({
       id: enrolment.id,
+      institutionId: enrolment.institutionId,
       applicationId: enrolment.applicationId,
       studentName: student.fullName,
       admissionNo: student.admissionNo,
@@ -210,7 +216,7 @@ export async function studentFees(user: AuthUser, enrolmentId: string, today: st
     .leftJoin(father, and(eq(father.studentId, student.id), eq(father.relation, "father")))
     .where(and(scope, eq(enrolment.id, enrolmentId)));
   if (!e) return null;
-  const [rows, discounts, log, paidOf] = await Promise.all([
+  const [rows, discounts, log, paidOf, payments] = await Promise.all([
     db()
       .select(planLineColumns)
       .from(feePlanLine)
@@ -220,6 +226,7 @@ export async function studentFees(user: AuthUser, enrolmentId: string, today: st
     db().select().from(discount).where(eq(discount.feePlanId, e.feePlanId)),
     e.applicationId ? activityLog(e.applicationId) : [],
     paidByTerm([e.id]),
+    studentPayments(e.id),
   ]);
   const plan =
     e.frozen && rows.some((r) => r.kind === "tuition")
@@ -248,6 +255,7 @@ export async function studentFees(user: AuthUser, enrolmentId: string, today: st
   const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0);
   return {
     header: {
+      institutionId: e.institutionId,
       studentName: e.studentName,
       admissionNo: e.admissionNo,
       institutionName: e.institutionName,
@@ -268,6 +276,73 @@ export async function studentFees(user: AuthUser, enrolmentId: string, today: st
     },
     lines: (plan?.lines ?? []).map((l) => ({ ...l, figures: monthFigures(l, plan!.tuition.terms) })),
     discounts: discounts.filter((d) => d.percent > 0 || d.flatAmount > 0).map(engineDiscount),
-    activity: log.filter((a) => a.title === "Fees changed" || a.reason === "approve").reverse(),
+    payments,
+    paidThisYear: sum(payments.map((p) => p.amount)),
+    // the plan's changes and the payments, newest first
+    activity: [
+      ...log.filter((a) => a.title === "Fees changed" || a.reason === "approve"),
+      ...payments.map((p) => ({
+        at: p.createdAt,
+        actorName: p.takenBy,
+        title: `collected ${formatAed(p.amount)} · ${MODE[p.mode]} · ${p.receiptNo}`,
+        reason: null,
+        changes: [],
+      })),
+    ].sort((a, b) => +b.at - +a.at),
+  };
+}
+
+/**
+ * One pupil's payments, newest first: what each paid to which terms, who took it, and its receipt document. The caller
+ * has already checked `collectionScope`. A cancelled payment is left out until M14 shows it.
+ */
+export async function studentPayments(enrolmentId: string) {
+  const rows = await db()
+    .select({
+      id: payment.id,
+      receivedOn: payment.receivedOn,
+      createdAt: payment.createdAt,
+      receiptNo: payment.receiptNo,
+      mode: payment.mode,
+      reference: payment.reference,
+      amount: payment.amount,
+      documentId: document.id,
+      takenBy: userProfile.fullName,
+    })
+    .from(payment)
+    .leftJoin(document, and(eq(document.paymentId, payment.id), eq(document.kind, "receipt")))
+    .leftJoin(userProfile, eq(userProfile.userId, payment.createdBy))
+    .where(and(eq(payment.enrolmentId, enrolmentId), isNull(payment.cancelledAt)))
+    .orderBy(desc(payment.receivedOn), desc(payment.createdAt));
+  const entries = rows.length
+    ? await db()
+        .select({ paymentId: termEntry.paymentId, term: termEntry.term, amount: termEntry.amount })
+        .from(termEntry)
+        .where(and(eq(termEntry.enrolmentId, enrolmentId), eq(termEntry.kind, "payment")))
+        .orderBy(asc(termEntry.term))
+    : [];
+  return rows.map((r) => ({
+    ...r,
+    terms: entries.filter((x) => x.paymentId === r.id).map((x) => ({ term: x.term, amount: x.amount })),
+  }));
+}
+
+/** F3's figures: what each term still owes (never below 0) with its due date, and the year balance. Null outside scope. */
+export async function owedFor(user: AuthUser, enrolmentId: string, today: string) {
+  const f = await studentFees(user, enrolmentId, today);
+  if (!f) return null;
+  return {
+    institutionId: f.header.institutionId,
+    studentName: f.header.studentName,
+    admissionNo: f.header.admissionNo,
+    terms: f.terms.map((t) => ({
+      n: t.n,
+      total: t.total,
+      due: t.due,
+      dueFrom: t.dueFrom,
+      owed: Math.max(t.total - t.paid, 0),
+    })),
+    balance: f.year.total - f.year.paid,
+    dueNow: f.year.dueNow,
   };
 }

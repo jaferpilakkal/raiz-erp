@@ -9,7 +9,7 @@ export const RECEIPT_TEMPLATE = "receipt-v1";
 
 type Text = string | null;
 export type PaymentMode = "pos" | "cash" | "nomod" | "account_transfer" | "other";
-const MODE: Record<PaymentMode, string> = {
+export const MODE: Record<PaymentMode, string> = {
   pos: "POS",
   cash: "Cash",
   nomod: "Nomod",

@@ -55,6 +55,14 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   concurrency test; `paidByTerm` as an ordinary select, so the 1,000-student test counts 4 queries (constant).
   Kept for later: M14's cancel and refund take the enrolment, then the counter, in that order (no deadlock);
   `formatFils` is for positive amounts only. 566 unit, 315 integration.
+  (5) Tasks 7 and 8, by two worker subagents side by side. Task 7: F3 (`collect/page.tsx`, `components/CollectForm.tsx`:
+  the "This payment" preview with the server's own `allocate`), `collectAction` redirects to F2 with the receipt
+  dialog; F2's Collect fee (while the balance is above 0), Payments table with plain PDF links, "Paid this year",
+  payment lines in Activity; `studentPayments`, `owedFor` (over `studentFees`). Task 8: F6
+  (`fee-collection/payments`, `lib/db/payments.ts` in 3 queries, `lib/validators/payments.ts`), `exportPayments`
+  (`payments_csv`; VAT figures without thousands commas for spreadsheets; blank for imported payments) and its route,
+  the "Payments log" link (`app/(staff)/layout.tsx`, `payment.log`). Cancelled payments are not listed until M14.
+  324 integration after a clean reset.
 
 ### M12 plan: branch `claude/m12-plan`
 

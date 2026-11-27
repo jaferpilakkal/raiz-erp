@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/auth";
 import { authorize } from "@/lib/authz";
 import { enrolmentScope } from "@/lib/db/students";
@@ -18,8 +19,8 @@ const MESSAGE: Record<CollectCode, string> = {
   no_numbers_left: "The receipt numbers for this year are used up. Set a longer format on screen 10.",
 };
 
-export type CollectActionResult =
-  { ok: true; paymentId: string; receiptNo: string } | Extract<ActionResult, { ok: false }>;
+/** Only a refusal comes back: a saved payment redirects to F2 with its receipt open. */
+export type CollectActionResult = Extract<ActionResult, { ok: false }>;
 
 /** "Save payment" (F3): validate → authorize against the enrolment's institution → one workflow → typed result. */
 export async function collectAction(_prev: unknown, form: FormData): Promise<CollectActionResult> {
@@ -36,5 +37,5 @@ export async function collectAction(_prev: unknown, form: FormData): Promise<Col
   const r = await collectPayment(user, parsed.data, today());
   if (!r.ok) return { ok: false, error: { code: r.code, message: MESSAGE[r.code] } };
   revalidatePath("/fee-collection");
-  return { ok: true, paymentId: r.paymentId, receiptNo: r.receiptNo };
+  redirect(`/fee-collection/${parsed.data.enrolmentId}?receipt=${r.documentId}`);
 }

@@ -262,8 +262,8 @@ branch=<branch>`, kept on origin by `scripts/lease.mjs` (tested): every write is
 time (`20261125T0913Z`), so two runs of one runner never share a holder. A run touches no work folder before the lease
 is its own: it copies the script from `origin/main` once (`git fetch origin main`, then
 `git show origin/main:scripts/lease.mjs > .git/raiz-lease.mjs`) and runs that copy (`node .git/raiz-lease.mjs …`)
-from the repository folder: on the PC the main checkout (only `git fetch`, never a checkout there), in the cloud the
-fresh clone.
+from the repository folder: on the PC the main checkout (only `git fetch` and the fast-forward below, never a checkout
+there), in the cloud the fresh clone.
 1. `take <holder>`: exit 0 means it is yours for 90 minutes. Anything else (another holder whose `until` is ahead,
    even a run of your own runner, or a run that wrote first) means stop at once, with the work folder untouched.
 2. `renew <holder> [branch]` before every push, at least every 45 minutes, and with the branch when you start a new
@@ -284,8 +284,10 @@ touch another run's files or branch refs. PC: a new worktree per run, `.claude/w
 `pnpm exec supabase start` before integration tests. At the start, after `git fetch origin`, remove an older
 `autopilot-*` worktree with `git worktree remove` (never `--force`) only when its HEAD is already on origin
 (`git -C <path> branch -r --contains HEAD` names a branch); one with uncommitted changes or unpushed commits stays and
-is noted in status for recovery. At the end remove your own once everything is pushed. Cloud: the fresh clone, with Docker started by the SessionStart hook and
-`.env.local` written as §10 says. Both: the session ritual (§1) on the lease's branch; renew the lease also before each
+is noted in status for recovery. At the end remove your own once everything is pushed. Also at the start, fast-forward
+the main checkout while it is on `main` (`git -C <main checkout> merge -q --ff-only origin/main`; if git refuses,
+carry on): every PC run uses its `.claude/settings.json` (the watchdog below) and its git hooks. Cloud: the fresh
+clone, with Docker started by the SessionStart hook and `.env.local` written as §10 says. Both: the session ritual (§1) on the lease's branch; renew the lease also before each
 task and each test run, and once a renewal fails run nothing more. If another worktree has that branch with uncommitted
 changes, an owner session may still be at work: ask (below) and stop.
 
@@ -317,6 +319,24 @@ itself.
    `claude/m<n>-plan`. Ask the owner only what §3 reserves for them; the plan's other decisions are yours, recorded in
    the plan and listed in its PR. Its PR follows steps 3–4. Then build it on a new branch `claude/m<n>-…`. A problem
    the owner reports, or a live check finds, on a merged milestone is fixed by a follow-up PR first.
+
+**Never idle with the lease.** A run's turn ends only when the run ends, or while something it started will wake it:
+a background agent, a Monitor (always with a timeout), or a background command that ends by itself on success and on
+error, such as `gh pr checks <n> --watch --interval 60`. Never a hand-written wait loop whose test can fail without
+ending it: the PC's Git Bash has no `jq` (use `gh … --jq` or node), and on 27 Nov an `until … jq …` loop could never
+end, so the run sat with the lease until the owner asked. A skill's "final reply" (`/security-review`) ends that step,
+not the run: carry on with the loop. The **watchdog** (`scripts/autopilot-watchdog.mjs`, an async Stop hook in
+`.claude/settings.json`) wakes a run that has been idle 15 minutes while it holds the lease; when it does, check
+directly what you were waiting for and carry on.
+
+**Problems.** A technical problem is never a reason to sit still. Try once to fix it yourself: start Docker Desktop and
+wait for it, `pnpm install`, restart the local stack (`pnpm exec supabase stop`, then `start`), re-run a step that
+failed once for no clear reason. If it still blocks, send the owner one WhatsApp line: what broke, what it blocks and
+what they should do (`RAIZ ERP: Docker Desktop will not start on the PC, so the integration tests cannot run. Please
+open it; I carry on with what does not need it.`). Write it in status under "In progress", carry on with the work it
+does not block, and when nothing is left release the lease and end the run. The next run checks whether it is fixed and
+goes on; it sends the same problem again only after 24 hours. Examples: Docker, a missing tool, `gh` or git signed out,
+an Avrea job that never starts or GitHub's billing (§10), a full disk.
 
 **Questions.** Ask only what §3 reserves for the owner, always with a recommendation. Number them Q1, Q2, … (never
 reused), write each in status "Decisions pending from the user" with the date, commit, push, then send it on WhatsApp

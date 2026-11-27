@@ -220,7 +220,10 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
   WhatsApp note, not a question. 27 Nov (the owner; branch `claude/live-check`, ADR-034, `docs/workflow.md` §2 "Live
   check"): after every merge that changes the app the agent tries it on the live site in the app's built-in browser,
   signed in as the owner's super admin (checked signed in on 27 Nov, 12:20 UAE), scheduled PC runs included. No live
-  check pending.
+  check pending. 27 Nov (the owner; branch `claude/autopilot-watchdog`): two runs sat idle on the lease (a skill's
+  final reply; a wait loop that could never end, as the PC has no `jq`); the watchdog, an async Stop hook, now wakes a
+  run idle 15 minutes while it holds the lease, and a technical problem goes to the owner on WhatsApp while the run
+  carries on (§11, ADR-033 amended).
 - **M9b Go-live, part B** (`docs/runbooks/go-live.md`): part A (PR #14), the `--yes` fix (PR #15), the key rename
   (PR #17) and the B10 script (PR #20) are merged. B3: only `SUPABASE_DB_URL` is set so far. B4: all 24
   migrations on production (runs 44297230424, 44572949856 and, on 23 Nov, 45160607066; the dry run after it says up to

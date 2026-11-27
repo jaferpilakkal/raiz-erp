@@ -16,6 +16,19 @@
           }
         ]
       }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "shell": "bash",
+            "command": "node \"$CLAUDE_PROJECT_DIR/scripts/autopilot-watchdog.mjs\"",
+            "asyncRewake": true,
+            "timeout": 1200
+          }
+        ]
+      }
     ]
   }
 }

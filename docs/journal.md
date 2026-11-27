@@ -18,6 +18,26 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### Autopilot never idle: branch `claude/autopilot-watchdog`
+
+- **Asked**: the owner, 27 Nov 2026 (15:03 UAE), in an app session: a run "said it was waiting for e2e and it stuck
+  there", the next run "did not do anything because the previous run was still holding", and it went on only when
+  the owner asked "is e2e still pending?". "It should never sit there … if any issues happened like docker not
+  running … that can also be messaged in whatsapp".
+- **Found** (the runs' transcripts): run `pc-20261127T0914Z` started `until gh pr checks 63 … | jq -e …; do sleep 60;
+  done` in the background at 14:37 UAE and ended its turn; the PC's Git Bash has no `jq`, so the test failed every
+  minute and the loop could never end (its output: `jq: command not found`, once a minute). `e2e` passed minutes
+  later; nothing woke the run until the owner's question at 14:47. Earlier, run `pc-20261127T0314Z` ended its turn on
+  `/security-review`'s "final reply" (10:53 UAE) with the PR still to open, and held the lease until 12:21; the 11:14
+  and 12:14 runs found it held and stopped. The PC task's permission mode is Auto (checked).
+- **Plan**: `scripts/autopilot-watchdog.mjs` (tested), an async Stop hook (`asyncRewake`) that wakes a run idle 15
+  minutes while it holds the lease; §11 "Never idle with the lease" (waits that end on error, no `jq`, a skill's final
+  reply is not the run's) and "Problems" (try once, then WhatsApp the owner and carry on); the PC fast-forwards the
+  main checkout (its `.claude/settings.json` feeds every PC run); ADR-033 amended. Before building: a test hook in
+  this app session woke it 20 s after its turn ended (11:44 UTC), so `asyncRewake` works in the desktop app.
+- **Branch**: `claude/autopilot-watchdog` from `main` at `1f478fd` (#63).
+- **Commits**: (1) the watchdog and its test, the hook, §11, ADR-033, CLAUDE.md's map, status, this entry.
+
 ### M12 build: branch `claude/m12-collect-receipt`
 
 - **Asked**: §11 step 6, the plan `docs/plans/M12.md` (#61). Run `pc-20261127T0314Z`.

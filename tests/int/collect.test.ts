@@ -5,16 +5,28 @@ import { aisha } from "@/tests/factories";
 import type { AuthUser } from "@/lib/authz";
 import { db } from "@/lib/db/client";
 import { nextNumber } from "@/lib/db/numbers";
-import { discount, division, feePlan, feePlanLine, institution, payment, termEntry } from "@/lib/db/schema";
+import {
+  discount,
+  division,
+  enrolment,
+  feePlan,
+  feePlanLine,
+  institution,
+  numberCounter,
+  payment,
+  termEntry,
+} from "@/lib/db/schema";
 import { withActor } from "@/lib/db/with-actor";
 import { computeFeePlan } from "@/lib/fees";
 import { collectInput } from "@/lib/validators/collection";
+import { allocateDivision } from "@/lib/workflows/divisions";
 import { collectPayment } from "@/lib/workflows/collection/collect";
-import { gradeId, JUNIOR, RLC, RZG, YEAR } from "./forms";
+import { gradeId, JUNIOR, RLC, RZG, waiterFor, YEAR } from "./forms";
 import { assertMoneyHeld } from "./money";
 
 // M12 task 4: collectPayment on fictional pupils with Aisha's plan (Terms 3,317 · 3,622 · 2,716). `today` and the
 // instant of the write are passed in, so the dates are the school year's, not the machine's.
+const COORD_ID = "cccccccc-cccc-4ccc-8ccc-cccccccccccc"; // the seeded RLC coordinator
 const ADMIN_ID = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 const TAG = `m12col-${Date.now()}`;
 const TODAY = "2027-11-15";
@@ -227,7 +239,7 @@ describe("collectPayment (plan M12 decisions 3-8)", () => {
     const [a, b] = [await pupil("D"), await pupil("E")];
     const first = seqOf((await nextNumber(RLC, "receipt", YEAR, TODAY))!);
     const rs = await Promise.all([pay(ACCOUNTANT, a, 1000), pay(SUPER, b, 1000)]);
-    expect(rs.map((r) => (r.ok ? seqOf(r.receiptNo) : -1)).sort()).toEqual([first, first + 1]);
+    expect(rs.map((r) => (r.ok ? seqOf(r.receiptNo) : -1)).sort((a, b) => a - b)).toEqual([first, first + 1]);
     await assertMoneyHeld(a);
     await assertMoneyHeld(b);
   });
@@ -257,5 +269,92 @@ describe("collectPayment (plan M12 decisions 3-8)", () => {
     expect(await pay(ACCOUNTANT, crypto.randomUUID(), 100)).toEqual(refused);
     await assertMoneyHeld(open);
     await assertMoneyHeld(placed);
+  });
+
+  it("a plan save in flight holds the payment back until it commits: the payment is judged by the new totals", async () => {
+    const id = await pupil("R");
+    const [{ feePlanId }] = await db()
+      .select({ feePlanId: enrolment.feePlanId })
+      .from(enrolment)
+      .where(eq(enrolment.id, id));
+    let release!: () => void;
+    const gate = new Promise<void>((r) => (release = r));
+    let held!: () => void;
+    const holding = new Promise<void>((r) => (held = r));
+    // what a screen 6 save does: change the plan's rows (an officer discount of 50%), then bump the plan, committing at the end
+    const save = withActor(ADMIN_ID, "test", async (tx) => {
+      await tx.execute(
+        sql`update discount set percent = 50, flat_amount = 0 where fee_plan_id = ${feePlanId} and kind = 'officer'`,
+      );
+      await tx.execute(sql`update fee_plan set version = version + 1 where id = ${feePlanId}`);
+      held();
+      await gate;
+    });
+    await holding;
+    const collecting = pay(ACCOUNTANT, id, 9655); // the whole balance before the save
+    try {
+      expect(await waiterFor(sql`locktype = 'transactionid'`)).not.toBeNull(); // it waits for the save, not reads around it
+    } finally {
+      release();
+    }
+    await save;
+    expect(await collecting).toEqual({ ok: false, code: "over_balance" });
+    await assertMoneyHeld(id);
+  });
+
+  it("a plan that is not frozen has nothing to collect", async () => {
+    const id = await pupil("U");
+    await db().execute(
+      sql`update fee_plan set frozen_at = null where id = (select fee_plan_id from enrolment where id = ${id})`,
+    );
+    expect(await pay(ACCOUNTANT, id, 100)).toEqual({ ok: false, code: "over_balance" });
+  });
+
+  it("the officer collects, the coordinator allocates a division, and the officer's next collect is refused", async () => {
+    const id = await pupil("W");
+    expect(await pay(OFFICER, id, 100)).toMatchObject({ ok: true });
+    expect(await allocateDivision(COORD_ID, { divisionId: div, enrolment: [id] })).toMatchObject({ ok: true });
+    expect(await pay(OFFICER, id, 100)).toEqual({ ok: false, code: "out_of_scope" });
+    expect(await pay(ACCOUNTANT, id, 100)).toMatchObject({ ok: true }); // the accountant still may
+    await assertMoneyHeld(id);
+  });
+
+  it("a number the format cannot print: no_numbers_left, no payment row, the counter unchanged", async () => {
+    const id = await pupil("X");
+    const setRlc = (v: { receiptNoFormat: string; receiptNoStart: number }) =>
+      withActor(ADMIN_ID, "test", (tx) => tx.update(institution).set(v).where(eq(institution.id, RLC)));
+    const [was] = await db()
+      .select({ f: institution.receiptNoFormat, s: institution.receiptNoStart })
+      .from(institution)
+      .where(eq(institution.id, RLC));
+    try {
+      await clearCounter();
+      await setRlc({ receiptNoFormat: `${"A".repeat(29)}{T}{YYYY}{N}`, receiptNoStart: 999999 }); // 40 characters at 999999
+      expect(await pay(ACCOUNTANT, id, 100)).toMatchObject({ ok: true });
+      const before = await db().select().from(numberCounter).where(eq(numberCounter.institutionId, RLC));
+      expect(before.map((c) => c.last)).toEqual([999999]);
+      expect(await pay(ACCOUNTANT, id, 100)).toEqual({ ok: false, code: "no_numbers_left" });
+      expect(await db().select().from(payment).where(eq(payment.enrolmentId, id))).toHaveLength(1);
+      expect(
+        (await db().select().from(numberCounter).where(eq(numberCounter.institutionId, RLC))).map((c) => c.last),
+      ).toEqual([999999]);
+      await assertMoneyHeld(id);
+    } finally {
+      await setRlc({ receiptNoFormat: was!.f, receiptNoStart: was!.s });
+      await clearCounter();
+    }
+  });
+
+  it("Received on today in the UAE is accepted when the UTC date is still yesterday", async () => {
+    const id = await pupil("Y");
+    const late = new Date("2027-11-14T21:30:00Z"); // 01:30 on the 15th in Abu Dhabi
+    const r = await collectPayment(
+      ACCOUNTANT,
+      collectInput.parse({ enrolmentId: id, amount: 100, mode: "cash", receivedOn: "2027-11-15" }),
+      "2027-11-15",
+      late,
+    );
+    expect(r).toMatchObject({ ok: true });
+    await assertMoneyHeld(id);
   });
 });

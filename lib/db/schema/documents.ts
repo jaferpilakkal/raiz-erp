@@ -1,7 +1,7 @@
 import { sql } from "drizzle-orm";
 import {
-  type AnyPgColumn,
   check,
+  foreignKey,
   integer,
   jsonb,
   pgEnum,
@@ -51,9 +51,15 @@ export const document = pgTable(
     generatedAt: timestamp("generated_at", { withTimezone: true }).notNull().defaultNow(),
     reason: documentReason("reason").notNull(),
     /** Set for money documents (receipt); null for letters and cards. */
-    paymentId: uuid("payment_id").references((): AnyPgColumn => payment.id),
+    paymentId: uuid("payment_id"),
   },
   (t) => [
+    // a document names its own student's payment (a null payment_id is not checked)
+    foreignKey({
+      name: "document_payment_fk",
+      columns: [t.paymentId, t.enrolmentId],
+      foreignColumns: [payment.id, payment.enrolmentId],
+    }),
     // versions exist only for the letter and the cards; a money document is version 1 and never superseded (ADR-026)
     uniqueIndex("document_enrolment_kind_version")
       .on(t.enrolmentId, t.kind, t.version)

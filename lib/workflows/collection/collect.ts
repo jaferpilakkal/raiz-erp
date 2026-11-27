@@ -4,7 +4,7 @@ import { authorize, type AuthUser } from "@/lib/authz";
 import { collectionScope } from "@/lib/db/collection";
 import { receiptFacts } from "@/lib/db/documents";
 import { loadPlan } from "@/lib/db/fee-plan";
-import { document, enrolment, institution, payment, termEntry } from "@/lib/db/schema";
+import { document, enrolment, feePlan, institution, payment, termEntry } from "@/lib/db/schema";
 import { withActor } from "@/lib/db/with-actor";
 import { buildReceiptSnapshot, RECEIPT_TEMPLATE } from "@/lib/documents/receipt";
 import { contentHash } from "@/lib/documents/letter";
@@ -53,11 +53,16 @@ export async function collectPayment(
         .where(eq(institution.id, e.institutionId));
       if (!inst?.trn?.trim()) return refuse("no_trn");
 
-      const {
-        plan,
-        rows,
-        input: feeIn,
-      } = await loadPlan(
+      // a screen 6 save commits only after it has updated this row, so holding it here keeps the plan's lines and
+      // discounts from changing between the reads below; an unfrozen plan has nothing to collect
+      const [fp] = await tx
+        .select({ frozenAt: feePlan.frozenAt })
+        .from(feePlan)
+        .where(eq(feePlan.id, e.feePlanId))
+        .for("update");
+      if (!fp?.frozenAt) return refuse("over_balance");
+
+      const { rows, input: feeIn } = await loadPlan(
         tx,
         {
           feePlanId: e.feePlanId,
@@ -70,9 +75,8 @@ export async function collectPayment(
         },
         { structure: false },
       );
-      // a plan that is not frozen or has no tuition has nothing to collect (as studentFees)
-      const totals =
-        plan?.frozenAt && feeIn && rows.some((r) => r.kind === "tuition") ? computeFeePlan(feeIn).terms : [0, 0, 0];
+      // a plan with no tuition has nothing to collect (as studentFees)
+      const totals = feeIn && rows.some((r) => r.kind === "tuition") ? computeFeePlan(feeIn).terms : [0, 0, 0];
       const paidRows = await tx
         .select({ term: termEntry.term, sum: sql<number>`sum(${termEntry.amount})::int` })
         .from(termEntry)

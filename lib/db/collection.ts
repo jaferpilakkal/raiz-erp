@@ -20,6 +20,7 @@ import {
   guardian,
   institution,
   student,
+  termEntry,
 } from "./schema";
 
 /**
@@ -57,12 +58,11 @@ export type TermCell = { total: number; paid: number; due: boolean; state: TermS
 async function paidByTerm(enrolmentIds: string[]) {
   const paid = new Map<string, [number, number, number]>();
   if (!enrolmentIds.length) return paid;
-  const rows = await db().execute<{ id: string; term: number; paid: number }>(sql`
-    select enrolment_id as id, term, sum(amount)::int as paid from term_entry
-    where enrolment_id in (${sql.join(
-      enrolmentIds.map((i) => sql`${i}::uuid`),
-      sql`, `,
-    )}) group by enrolment_id, term`);
+  const rows = await db()
+    .select({ id: termEntry.enrolmentId, term: termEntry.term, paid: sql<number>`sum(${termEntry.amount})::int` })
+    .from(termEntry)
+    .where(inArray(termEntry.enrolmentId, enrolmentIds))
+    .groupBy(termEntry.enrolmentId, termEntry.term);
   for (const r of rows) {
     const p = paid.get(r.id) ?? [0, 0, 0];
     p[r.term - 1] = r.paid;

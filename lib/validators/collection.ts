@@ -34,12 +34,16 @@ export const collectInput = z
   .strictObject({
     enrolmentId: z.uuid(),
     amount: z
-      .union([z.number(), z.string()])
-      .transform((v) => (typeof v === "string" ? v.trim() : v))
-      .pipe(z.coerce.number({ error: "Enter an amount in whole dirhams" }))
-      .pipe(
-        z.number().int("Whole dirhams only, like 350").min(1, "Enter an amount").max(9_999_999, "That is too large"),
-      ),
+      .union([
+        z.number().int("Whole dirhams only, like 350"),
+        // digits only, as the fee screens: "1e3", "0x3E8" and "1622.0" are refused (ADR-005)
+        z
+          .string({ error: "Enter an amount in whole dirhams" })
+          .trim()
+          .regex(/^\d{1,7}$/, "Whole dirhams only, like 350")
+          .transform(Number),
+      ])
+      .pipe(z.number().min(1, "Enter an amount").max(9_999_999, "That is too large")),
     mode: z.enum(["pos", "cash", "nomod", "account_transfer", "other"]),
     reference: z.string().trim().max(100, "Keep the reference under 100 characters").default(""),
     note: z.string().trim().max(300, "Keep the note under 300 characters").default(""),

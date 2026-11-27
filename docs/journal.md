@@ -45,6 +45,16 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   A `superpowers:code-reviewer` pass on tasks 1–4 (before tasks 5 and 6 were in): nothing critical; two important
   findings (a screen 6 fee save on an approved plan can race a payment; a receipt's enrolment not keyed to its
   payment's) and minor ones, fixed in (4).
+  (4) The review's fixes, by a worker subagent, each with a test that failed first where it could: `collectPayment`
+  locks the plan row `for update` after the enrolment (every screen 6 save ends in `bump` on that row, so a save and
+  a payment now queue; tested with a save held open) and returns `over_balance` on an unfrozen plan before loading
+  it; migration `m12_receipt_payment_key` (a receipt's payment must be its own enrolment's, `document_payment_fk`;
+  TRUNCATE refused on the three money tables; a payment never inserted already cancelled); the amount validator
+  takes whole dirhams by `lib/validators/fees.ts`'s rule; the officer refused after a real `allocateDivision`;
+  `no_numbers_left` leaves no payment and the counter as it was; a UAE-date boundary; a numeric sort in the
+  concurrency test; `paidByTerm` as an ordinary select, so the 1,000-student test counts 4 queries (constant).
+  Kept for later: M14's cancel and refund take the enrolment, then the counter, in that order (no deadlock);
+  `formatFils` is for positive amounts only. 566 unit, 315 integration.
 
 ### M12 plan: branch `claude/m12-plan`
 

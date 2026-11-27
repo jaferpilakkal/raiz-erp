@@ -74,7 +74,7 @@ describe("payment", () => {
     expect(await ins({ vatFils: 4761 })).toBe("payment_vat");
     expect(await ins({ beforeVatFils: null, vatFils: null })).toBe("payment_vat");
     expect(await ins({ imported: true })).toBe("payment_vat");
-    expect(await ins({ cancelledAt: new Date() })).toBe("payment_cancelled_together");
+    expect(await ins({ cancelledBy: ADMIN })).toBe("payment_cancelled_together");
   });
 
   it("accepts cash without a reference, other with a note, and an imported one without fils or reference", async () => {
@@ -93,6 +93,25 @@ describe("payment", () => {
     expect(await broken(cancel(b.id, `${TAG}-CN-X`))).toBe("payment_credit_note_no_unique");
     expect(await ins({ institutionId: enr.institutionId === RLC ? RZG : RLC })).toBe("payment_enrolment_fk");
     expect(await ins({ academicYearId: enr.academicYearId === YEAR ? OLD_YEAR : YEAR })).toBe("payment_enrolment_fk");
+  });
+
+  it("is never inserted already cancelled, and never truncated", async () => {
+    const done = {
+      cancelledAt: new Date(),
+      cancelledBy: ADMIN,
+      cancelReason: "Paid twice",
+      creditNoteNo: `${TAG}-CN-Z`,
+    };
+    expect(await refused(db().insert(payment).values(pay(done)))).toContain("never inserted cancelled");
+    expect(
+      await refused(
+        db()
+          .insert(payment)
+          .values(pay({ cancelledAt: new Date() })),
+      ),
+    ).toContain("never inserted");
+    for (const t of ["payment", "term_entry", "document_print"])
+      expect(await refused(db().execute(sql.raw(`truncate table ${t} cascade`)))).toContain("are kept");
   });
 
   it("is never deleted or changed, except one cancellation set once", async () => {
@@ -155,6 +174,15 @@ describe("term_entry, document and document_print", () => {
       reason: "payment" as const,
     };
     expect(await broken(db().insert(document).values(d))).toBe("document_receipt_payment");
+    // another student's payment is refused: the document's student and the payment's must be the same
+    const [other] = await db().select().from(enrolment).where(ne(enrolment.id, enr.id)).limit(1);
+    expect(
+      await broken(
+        db()
+          .insert(document)
+          .values({ ...d, enrolmentId: other.id, paymentId: p.id }),
+      ),
+    ).toBe("document_payment_fk");
     const [doc] = await db()
       .insert(document)
       .values({ ...d, paymentId: p.id })

@@ -119,6 +119,12 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   `/security-review`: nothing. (12) Task 11: after a clean `pnpm db:reset`, typecheck, lint, 524 unit, 287
   integration, 54 e2e and the build green; records in data-model §10 ("Built in M11"), the roadmap M11 note and the
   CLAUDE.md map.
+- **PR**: [jaferpilakkal/raiz-erp#60](https://github.com/jaferpilakkal/raiz-erp/pull/60), "M11: Months and terms,
+  find, the student's fee page", after `main` (#58, #59, docs only) was merged in (`a91054c`; the journal's
+  conflict kept both entries). CI `check` and `e2e` green on `a91054c`.
+- **Review**: Codex round 1 on `a91054c`, one P2: a division picked under one institution stayed in the URL after
+  switching institution, so F1, its counts and the CSV went empty. Fixed in `PickerForm`: an institution change drops
+  the division as well as the grade.
 
 ### M11 plan: branch `claude/m11-plan`
 

@@ -57,6 +57,30 @@ of a variable, route or file is not done until the unbounded `git grep` of the o
 After a merge the `Production smoke test` workflow requests `/apply` and `/login` on the live site: a red run means
 production is broken even though Vercel shows READY.
 
+**Live check** (the owner, 27 Nov 2026; ADR-034) — after every merge that changes the app (not a docs-only merge),
+the session that merged it, an app session or the PC runner, tries the change on the live site in the desktop app's
+built-in browser, where the owner stays signed in as super admin. It starts once CI on `main` and the smoke test are
+green and, when the merge brought migrations, once a `db-push` run after the merge has applied them (until then the
+check waits and the note to the owner says so). The cloud runner has no such browser: it leaves the check pending for
+the next PC run.
+- **What**: the merged PR's new or changed screens, walked the way its plan's e2e steps walk them, at desktop width and
+  375 px; then a short round of what already worked: the dashboard, submissions, one application's review page,
+  students, and from Phase 2 fee collection's Students and one student's fee page. Each page loads without an error
+  page or a console error and shows the figures the plan expects.
+- **What it may write**: fictional test data only, through the app's own screens, and only kinds
+  `scripts/ops/wipe-test-data.ts` removes before go-live (forms and everything their processing makes; from M12
+  payments and receipts). Names start with "Livecheck" (`Livecheck Amal Example`), emails end in `@example.com`;
+  earlier Livecheck students are reused where they serve.
+- **Never**: sign in or type a password (signed out, or no built-in browser in the run: the check stays pending and
+  one WhatsApp line asks the owner to sign in again in the app's browser); change masters, settings, staff or
+  institutions; create a division (the wipe keeps divisions: allocate only into an existing one, or skip the step and
+  say so); change a record it did not create; delete anything; email outside `example.com`; anything else §3 reserves
+  for the owner. Using the app as its signed-in super admin within these limits is not a command against production
+  in §3's sense; anything beyond them is.
+- **Record**: the result (`Live check, 09:40 UAE: passed`, the steps, or the problem) with the merge's other
+  after-merge facts (journal, status) and in the note to the owner. A problem found is fixed by a follow-up PR before
+  the next milestone's PR is approved, like one the owner reports. The owner may still try anything whenever they like.
+
 **Debug** — reproduce first, then `superpowers:systematic-debugging`; fix the root cause once in shared code.
 
 ## 3. What an agent decides alone, and what needs the user
@@ -269,6 +293,8 @@ changes, an owner session may still be at work: ask (below) and stop.
 itself.
 1. Replies first: read the owner's WhatsApp replies to open questions and record them (below). Read again before any
    step that waits on an answer and just before the run ends, so a reply sent during the run is not left for the next.
+   Then, on the PC, a live check still pending (§2: one that waited for `db-push` or a sign-in, or fell to a cloud
+   run), before any build.
 2. Build: while the plan in progress (`docs/plans/M<n>.md`) has unticked tasks, give each next task to a worker
    subagent (`Agent`, model `sonnet`) with the task's text and check, the docs sections it names and §2's rules; tasks
    that share no files and no schema may run side by side (§4). Then read the diff, run the task's check yourself, have
@@ -278,17 +304,19 @@ itself.
 3. Ship: every task ticked, the local Definition of done (`docs/standards.md` §5) passes: open the PR (§2 Ship; in the
    cloud with `gh api repos/jaferpilakkal/raiz-erp/pulls`) and run the review loop (§10) until CI and Codex are green.
 4. Approve (ADR-033): add `approved` yourself when CI `check` and `e2e` are green, Codex passed the latest commit and
-   nothing in the PR needs the owner (§3). Otherwise ask. Auto-merge then merges.
-5. After the merge: CI on `main` and the smoke test must be green (red: stop). Record (journal, status), then send the
-   owner a note, not a question: what merged, the decisions it took (a line each), and what is the owner's, namely
+   nothing in the PR needs the owner (§3), and no problem a live check found (§2) is still unfixed. Otherwise ask.
+   Auto-merge then merges.
+5. After the merge: CI on `main` and the smoke test must be green (red: stop). The live check (§2), on the PC, unless
+   it waits for `db-push`. Record (journal, status), then send the owner a note, not a question: what merged, the
+   decisions it took (a line each), the live check's result or what it waits for, and what is the owner's, namely
    `db-push` (dry run, then apply) when the milestone has migrations, since it is a command against production (§3):
-   `RAIZ ERP: M10 is merged (Accountant role, receipt settings). Decided: … Yours: db-push for its 5 migrations. Try it
-   on the live site when you like and tell me if anything looks wrong.` No reply is needed. A problem the owner reports
-   becomes a follow-up PR (step 6). End the run: the next plan is written in a fresh one.
+   `RAIZ ERP: M10 is merged (Accountant role, receipt settings). Decided: … Live check: waits for your db-push of its
+   5 migrations. Tell me if anything looks wrong.` No reply is needed. A problem the live check finds or the owner
+   reports becomes a follow-up PR (step 6). End the run: the next plan is written in a fresh one.
 6. Next milestone (roadmap order, status "Next"): write `docs/plans/M<n>.md` (§2 Plan) on a new branch
    `claude/m<n>-plan`. Ask the owner only what §3 reserves for them; the plan's other decisions are yours, recorded in
    the plan and listed in its PR. Its PR follows steps 3–4. Then build it on a new branch `claude/m<n>-…`. A problem
-   the owner reports on a merged milestone is fixed by a follow-up PR first.
+   the owner reports, or a live check finds, on a merged milestone is fixed by a follow-up PR first.
 
 **Questions.** Ask only what §3 reserves for the owner, always with a recommendation. Number them Q1, Q2, … (never
 reused), write each in status "Decisions pending from the user" with the date, commit, push, then send it on WhatsApp
@@ -318,7 +346,7 @@ failed in three runs; red CI on `main` or a red smoke test; a conflict or a stat
 step is the owner's alone (the go-live runbook's B-steps, UAT, sign-off) and no other work is left.
 
 **Never**, besides §3's list: push to `main`, merge by hand, change the lease of a live holder, run anything against
-production, or weaken a test, CI, a hook or this section to get past a stop.
+production beyond the live check (§2), or weaken a test, CI, a hook or this section to get past a stop.
 
 **Schedules and limits.** Off and on: close or reopen issue #52 (the GitHub app does it from the phone). The
 schedules: the desktop app's Scheduled list and claude.ai/code/routines. The runners share the owner's Claude plan; a

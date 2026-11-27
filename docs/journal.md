@@ -81,6 +81,19 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   Kept: the log's dates and totals follow the received date (the date of supply, as `{T}` and the VAT do), not the
   day a payment was saved. 325 integration; the fee e2e green.
 
+### Live check after every merge: branch `claude/live-check`
+
+- **Asked**: the owner, 27 Nov 2026 (12:15 UAE), in an app session: "check the live site after each build whether the
+  app works as expected since I have already logged in to the app as super admin … this should be true for even the
+  scheduled tasks".
+- **Plan**: docs only. `docs/workflow.md` §2 gains "Live check" (when, what, what it may write, what never, where it
+  is recorded); §11's loop does a pending check first on the PC, after each merge, and keeps an unfixed problem from
+  being approved past; `docs/standards.md` §5 item 9; ADR-034 (amends ADR-033). The PC runner's scheduled prompt
+  ("Never touch production") gains the live check as its one exception.
+- **Branch**: `claude/live-check` from `main` at `ccd4e55` (#61). Checked first: the built-in browser opens
+  `/dashboard` on the live site signed in as Super Admin; no `db-push` has run since #60 merged, so M11's check waits.
+- **Commits**: (1) the rule, ADR-034, status, this entry.
+
 ### M12 plan: branch `claude/m12-plan`
 
 - **Asked**: `docs/workflow.md` §11 step 6 (the roadmap's next milestone after M11's merge), by the Autopilot's PC run

@@ -259,6 +259,7 @@ export async function studentFees(user: AuthUser, enrolmentId: string, today: st
       dueFrom: [`${y}-04-01`, `${y}-09-01`, `${y + 1}-01-01`][n - 1]!,
       total,
       paid,
+      overpaid: Math.max(paid - total, 0), // what a carry or a refund may move (M14)
       due,
       state: termState(total, paid, due),
     };

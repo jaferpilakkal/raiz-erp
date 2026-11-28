@@ -272,8 +272,8 @@ describe("saveFeeLines: unticking months (plan M13 decision 3)", () => {
     });
     const f = await totals(id);
     expect(f.terms.map((x) => x.total)).toEqual([3840, 3160, 2940]);
-    expect(f.terms[1]).toMatchObject({ total: 3160, paid: 3920, state: "Overpaid" });
-    expect(f.terms[1]!.paid - f.terms[1]!.total).toBe(760);
+    expect(f.terms[1]).toMatchObject({ total: 3160, paid: 3920, state: "Overpaid", overpaid: 760 });
+    expect(f.terms.map((x) => x.overpaid)).toEqual([0, 760, 0]);
     await assertMoneyHeld(id);
   });
 

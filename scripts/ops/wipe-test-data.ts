@@ -17,6 +17,7 @@ import {
   feePlan,
   numberCounter,
   payment,
+  refund,
   student,
   termEntry,
 } from "@/lib/db/schema";
@@ -33,6 +34,7 @@ export type Counts = {
   feePlans: number;
   documents: number;
   payments: number;
+  refunds: number;
   termEntries: number;
   feeNotes: number;
   prints: number;
@@ -53,6 +55,7 @@ export async function countTestData(exec: Db | Tx): Promise<Counts> {
     (select count(*) from fee_plan)::int as "feePlans",
     (select count(*) from document)::int as documents,
     (select count(*) from payment)::int as payments,
+    (select count(*) from refund)::int as refunds,
     (select count(*) from term_entry)::int as "termEntries",
     (select count(*) from fee_change_note)::int as "feeNotes",
     (select count(*) from document_print)::int as prints,
@@ -75,7 +78,7 @@ export async function wipeIn(tx: Tx, expected: number): Promise<Counts> {
         `Count again and check no real form has arrived.`,
     );
   // Document versions and money rows are never deleted (triggers document_no_change, document_print_no_change,
-  // term_entry_no_change, fee_change_note_no_change, payment_guard); this is the one exception, audited like the rest. The guards are off only
+  // term_entry_no_change, fee_change_note_no_change, payment_guard, and refund_no_change); this is the one exception, audited like the rest. The guards are off only
   // inside this transaction: a failure rolls the switch back with everything else. Order: a print names its document,
   // a document its payment, an entry its payment.
   const guards = [
@@ -83,6 +86,7 @@ export async function wipeIn(tx: Tx, expected: number): Promise<Counts> {
     ["document_print", "document_print_no_change"],
     ["term_entry", "term_entry_no_change"],
     ["fee_change_note", "fee_change_note_no_change"],
+    ["refund", "refund_no_change"],
     ["payment", "payment_guard"],
   ] as const;
   for (const [t, g] of guards)
@@ -91,6 +95,7 @@ export async function wipeIn(tx: Tx, expected: number): Promise<Counts> {
   await tx.delete(document).where(sql`true`);
   await tx.delete(termEntry).where(sql`true`);
   await tx.delete(feeChangeNote).where(sql`true`);
+  await tx.delete(refund).where(sql`true`); // after the entries and documents that name it
   await tx.delete(payment).where(sql`true`);
   for (const [t, g] of guards)
     await tx.execute(sql`alter table ${sql.identifier(t)} enable trigger ${sql.identifier(g)}`);
@@ -123,7 +128,7 @@ export async function removePhotos(exec: Db | Tx): Promise<number> {
 
 const show = (c: Counts) =>
   `${c.applications} applications, ${c.students} students, ${c.guardians} guardians, ${c.enrolments} enrolments, ` +
-  `${c.feePlans} fee plans, ${c.documents} documents, ${c.payments} payments, ${c.termEntries} term entries, ${c.feeNotes} fee change notes, ${c.prints} prints, ${c.photos} photos, ${c.counters} number counters`;
+  `${c.feePlans} fee plans, ${c.documents} documents, ${c.payments} payments, ${c.refunds} refunds, ${c.termEntries} term entries, ${c.feeNotes} fee change notes, ${c.prints} prints, ${c.photos} photos, ${c.counters} number counters`;
 
 /** The whole run. Exported so the tests can drive it. */
 export async function main(argv: string[]): Promise<void> {

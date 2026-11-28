@@ -1,0 +1,269 @@
+import { createClient } from "@supabase/supabase-js";
+import { expect, test, type Browser, type BrowserContext, type Page } from "@playwright/test";
+import postgres from "postgres";
+import { fillForm, PASSWORD, RUN, signIn } from "./helpers";
+
+// M14 task 9: money back on F2 and F6. Fictional students with transport (Baniyas, 330 a month) submitted through the
+// public form and approved by the officer. Each is paid Terms 1 and 2 by the accountant, who then unticks December
+// transport after the payment: Term 2 is overpaid by 330. Then the accountant carries it, or the super admin refunds
+// it; a student with one payment has the receipt cancelled.
+test.describe.configure({ mode: "serial" });
+
+const admin = createClient(process.env.SUPABASE_URL!, process.env.SUPABASE_SECRET_KEY!, {
+  auth: { persistSession: false, autoRefreshToken: false },
+});
+const sql = postgres(process.env.DATABASE_URL!);
+const EMAIL = `moneyback-accountant-${RUN}@example.com`;
+const names = {
+  carryD: `Moneyback Amna ${RUN}`,
+  carryM: `Moneyback Bilal ${RUN}`,
+  refundD: `Moneyback Dalia ${RUN}`,
+  refundM: `Moneyback Emad ${RUN}`,
+  cancelD: `Moneyback Farah ${RUN}`,
+  cancelM: `Moneyback Hamza ${RUN}`,
+};
+let userId = "";
+let trn: string | null = null;
+let rlc = "";
+
+const overflow = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+const num = (s: string | null) => Number((s ?? "").replace(/[^\d]/g, ""));
+
+async function submitNamed(browser: Browser, name: string) {
+  const ctx = await browser.newContext({ extraHTTPHeaders: { "x-forwarded-for": `e2e-moneyback-${RUN}-${name}` } });
+  const page = await ctx.newPage();
+  await page.goto("/apply");
+  await fillForm(page, name, "Raiz Learning Centre");
+  await page.getByRole("group", { name: "Transportation required?" }).getByLabel("Yes").check();
+  await page.getByRole("button", { name: "Submit admission form" }).click();
+  await expect(page.getByTestId("reference")).toBeVisible();
+  await ctx.close();
+}
+
+async function approve(page: Page, name: string) {
+  await page.goto(`/submissions?q=${encodeURIComponent(name)}`);
+  await page.getByRole("link", { name: `Review ${name}` }).click();
+  await page.getByRole("button", { name: "Continue to fees →" }).click();
+  await expect(page).toHaveURL(/\/applications\/[0-9a-f-]+\/fees$/);
+  await page.getByRole("button", { name: "Approve" }).click();
+  await expect(page.getByTestId("review-status")).toHaveText("Approved");
+}
+
+const enrolmentOf = async (name: string) =>
+  (
+    await sql<{ id: string }[]>`select e.id from enrolment e join application a on a.id = e.application_id
+      where a.student_name = ${name}`
+  )[0]!.id;
+
+async function accountant(browser: Browser, viewport: { width: number; height: number }) {
+  const ctx = await browser.newContext({ viewport });
+  const page = await ctx.newPage();
+  await page.goto("/login");
+  await page.fill('input[name="email"]', EMAIL);
+  await page.fill('input[name="password"]', PASSWORD);
+  await page.click('button:has-text("Sign in")');
+  await expect(page).toHaveURL(/\/fee-collection$/);
+  return { ctx, page };
+}
+
+async function superAdmin(browser: Browser, viewport: { width: number; height: number }) {
+  const ctx = await browser.newContext({ viewport });
+  const page = await ctx.newPage();
+  await signIn(page, "admin@raiz.test");
+  return { ctx, page };
+}
+
+/** Collects one term's whole amount by POS, from the term's own figure on F2. */
+async function payTerm(page: Page, enrolment: string, term: 1 | 2) {
+  await page.goto(`/fee-collection/${enrolment}`);
+  const total = num(await page.getByTestId(`term-${term}`).locator("p").nth(1).textContent());
+  await page.goto(`/fee-collection/${enrolment}/collect`);
+  await page.getByLabel("Amount (AED)").fill(String(total));
+  await page.getByRole("radio", { name: "POS" }).check();
+  await page.getByLabel("Reference").fill(`MB-${RUN}-${term}`);
+  await page.getByRole("button", { name: "Save payment" }).click();
+  await expect(page).toHaveURL(/\?receipt=/);
+  const no = (await page.getByTestId("receipt-no").textContent())!.trim();
+  await page.getByRole("button", { name: "Done" }).click();
+  return no;
+}
+
+/** Terms 1 and 2 paid, then December transport unticked: Term 2 is overpaid by 330. */
+async function overpay(browser: Browser, viewport: { width: number; height: number }, enrolment: string) {
+  const { ctx, page } = await accountant(browser, viewport);
+  await payTerm(page, enrolment, 1);
+  await payTerm(page, enrolment, 2);
+  await page.goto(`/fee-collection/${enrolment}`);
+  page.once("dialog", (d) => void d.accept());
+  await page.getByRole("switch", { name: "Unlock Fee lines and months" }).click();
+  await page.getByLabel("Transportation fee Dec").uncheck();
+  await page.getByLabel(/^Reason/).fill("family away in December");
+  const lines = page.getByTestId("fee-lines");
+  await lines.getByRole("button", { name: "Save" }).click();
+  await expect(lines.getByRole("button", { name: "Save" })).toHaveCount(0, { timeout: 30_000 });
+  await expect(page.getByTestId("overpaid-2")).toContainText("Overpaid 330 · Term 2");
+  return { ctx, page };
+}
+
+test.beforeAll(async ({ browser }) => {
+  test.setTimeout(400_000);
+  for (const n of Object.values(names)) await submitNamed(browser, n);
+  const lc = await browser.newPage();
+  await signIn(lc, "officer.lc@raiz.test");
+  for (const n of Object.values(names)) await approve(lc, n);
+  await lc.close();
+
+  [{ trn, id: rlc }] = await sql<
+    { trn: string | null; id: string }[]
+  >`select trn, id from institution where short_code = 'RLC'`;
+  await sql`update institution set trn = '100000000000003' where id = ${rlc}`; // fictional, for the receipt
+
+  const { data, error } = await admin.auth.admin.createUser({ email: EMAIL, password: PASSWORD, email_confirm: true });
+  expect(error).toBeNull();
+  userId = data.user!.id;
+  await sql`insert into user_profile (user_id, full_name, role) values (${userId}, 'Example Moneyback Accountant', 'accountant')`;
+  await sql`insert into staff_access (user_id, institution_id) values (${userId}, ${rlc})`;
+});
+
+test.afterAll(async () => {
+  // money rows are insert-only by trigger: this run's own go with triggers off
+  await sql.begin(async (tx) => {
+    await tx`set local session_replication_role = replica`;
+    const ids = (
+      await tx`select e.id from enrolment e join application a on a.id = e.application_id
+      where a.student_name in ${tx(Object.values(names))}`
+    ).map((r) => r.id as string);
+    if (ids.length) {
+      const pays = tx`select id from payment where enrolment_id in ${tx(ids)}`;
+      await tx`delete from document_print where document_id in (select id from document where enrolment_id in ${tx(ids)})`;
+      await tx`delete from document where enrolment_id in ${tx(ids)} or payment_id in (${pays})`;
+      await tx`delete from term_entry where enrolment_id in ${tx(ids)}`;
+      await tx`delete from refund where enrolment_id in ${tx(ids)}`;
+      await tx`delete from fee_change_note where enrolment_id in ${tx(ids)}`;
+      await tx`delete from payment where enrolment_id in ${tx(ids)}`;
+    }
+  });
+  if (userId) {
+    await sql`delete from staff_access where user_id = ${userId}`;
+    await sql`delete from user_profile where user_id = ${userId}`;
+    await admin.auth.admin.deleteUser(userId);
+  }
+  if (rlc) {
+    await sql`delete from number_counter where institution_id = ${rlc}`; // masters.spec expects the first number next
+    await sql`update institution set trn = ${trn} where id = ${rlc}`;
+  }
+  await sql.end();
+});
+
+const closeAll = async (...c: BrowserContext[]) => {
+  for (const x of c) await x.close();
+};
+
+for (const [size, viewport, carry, refund, cancel] of [
+  ["desktop", { width: 1440, height: 900 }, names.carryD, names.refundD, names.cancelD],
+  ["375 px", { width: 375, height: 812 }, names.carryM, names.refundM, names.cancelM],
+] as const) {
+  test(`the accountant carries the overpaid to Term 3 and sees it in both terms; Print term statement (${size})`, async ({
+    browser,
+  }) => {
+    test.setTimeout(240_000);
+    const enrolment = await enrolmentOf(carry);
+    const { ctx, page } = await overpay(browser, viewport, enrolment);
+    const t3 = num(await page.getByTestId("term-3").locator("dd").first().textContent());
+    await expect(page.getByTestId("refund-2")).toHaveCount(0); // refunds are the super admin's
+    expect(await overflow(page)).toBeLessThanOrEqual(0);
+
+    await page.getByTestId("carry-2").click();
+    await expect(page.getByRole("group", { name: "Confirm carry" })).toContainText("Carry 330 from Term 2 to Term 3?");
+    expect(await overflow(page)).toBeLessThanOrEqual(0);
+    await page.getByTestId("carry-2-yes").click();
+    await expect(page.getByTestId("overpaid-2")).toHaveCount(0);
+    await expect(page.getByTestId("carry-row")).toHaveCount(2);
+    await expect(page.getByTestId("payments")).toContainText("Carried to Term 3");
+    await expect(page.getByTestId("payments")).toContainText("Carried from Term 2");
+    await expect(page.getByTestId("payments")).toContainText("−330");
+    await expect(page.getByTestId("payments")).toContainText("+330");
+    expect(num(await page.getByTestId("term-3").locator("dd").first().textContent())).toBe(t3 + 330);
+    await expect(page.getByTestId("term-2")).not.toContainText("Overpaid");
+    expect(await overflow(page)).toBeLessThanOrEqual(0);
+
+    await page.getByTestId("print-statement").click();
+    await expect(page).toHaveURL(new RegExp(`/fee-collection/${enrolment}/statement\\?term=\\d$`));
+    await expect(page.getByRole("heading", { name: "Term statement", level: 1 })).toBeVisible();
+    expect(await overflow(page)).toBeLessThanOrEqual(0);
+    await closeAll(ctx);
+  });
+
+  test(`the super admin refunds the overpaid and opens the refund letter (${size})`, async ({ browser }) => {
+    test.setTimeout(240_000);
+    const enrolment = await enrolmentOf(refund);
+    const a = await overpay(browser, viewport, enrolment);
+    await closeAll(a.ctx);
+    const { ctx, page } = await superAdmin(browser, viewport);
+    await page.goto(`/fee-collection/${enrolment}`);
+    await page.getByTestId("refund-2").click();
+    await expect(page.getByLabel("Amount (AED)")).toHaveValue("330");
+    await page.getByRole("radio", { name: /transfer/i }).check();
+    await page.getByLabel("Reference").fill(`RF-${RUN}`);
+    await page.getByLabel("Reason").fill("family left in December");
+    expect(await overflow(page)).toBeLessThanOrEqual(0);
+    await page.getByRole("button", { name: "Record refund" }).click();
+    await expect(page).toHaveURL(new RegExp(`/fee-collection/${enrolment}$`));
+    const row = page.getByTestId("refund-row");
+    await expect(row).toHaveCount(1);
+    await expect(row).toContainText("Refund · Term 2");
+    await expect(row).toContainText("−330");
+    await expect(page.getByTestId("overpaid-2")).toHaveCount(0);
+    expect(await overflow(page)).toBeLessThanOrEqual(0);
+
+    for (const link of ["Refund letter", "Credit note"]) {
+      const href = await row.getByRole("link", { name: link }).getAttribute("href");
+      const res = await page.request.get(href!);
+      expect(res.status()).toBe(200);
+      expect(res.headers()["content-type"]).toContain("application/pdf");
+    }
+    await page.goto("/fee-collection/payments");
+    await expect(page.getByTestId("payments-log")).toContainText(refund);
+    await expect(page.getByTestId("payments-log")).toContainText("−330");
+    expect(await overflow(page)).toBeLessThanOrEqual(0);
+    await closeAll(ctx);
+  });
+
+  test(`the super admin cancels a receipt: struck through on F2 and F6, its PDF responds (${size})`, async ({
+    browser,
+  }) => {
+    test.setTimeout(240_000);
+    const enrolment = await enrolmentOf(cancel);
+    const a = await accountant(browser, viewport);
+    const no = await payTerm(a.page, enrolment, 1);
+    await expect(a.page.getByTestId("cancel-receipt")).toHaveCount(0); // cancelling is the super admin's
+    await closeAll(a.ctx);
+
+    const { ctx, page } = await superAdmin(browser, viewport);
+    await page.goto(`/fee-collection/${enrolment}`);
+    await page.getByTestId("cancel-receipt").click();
+    await expect(page.getByTestId("cancel-facts")).toContainText(cancel);
+    await page.getByLabel("Reason").fill("keyed against the wrong student");
+    expect(await overflow(page)).toBeLessThanOrEqual(0);
+    await page.getByRole("button", { name: "Cancel receipt" }).click();
+    await expect(page).toHaveURL(new RegExp(`/fee-collection/${enrolment}$`));
+    await expect(page.getByTestId("payment").locator("s").first()).toContainText(no);
+    await expect(page.getByTestId("cancelled-note")).toContainText("keyed against the wrong student");
+    await expect(page.getByTestId("cancel-receipt")).toHaveCount(0);
+    expect(await overflow(page)).toBeLessThanOrEqual(0);
+
+    const pdf = await page.request.get(
+      (await page.getByTestId("payment").getByRole("link", { name: "PDF" }).getAttribute("href"))!,
+    );
+    expect(pdf.status()).toBe(200);
+    expect(pdf.headers()["content-type"]).toContain("application/pdf");
+
+    await page.goto("/fee-collection/payments");
+    const log = page.getByTestId("payments-log");
+    await expect(log.locator("tr.line-through").filter({ hasText: no }).first()).toBeVisible(); // struck through
+    await expect(log).toContainText("Cancelled");
+    await expect(log).toContainText("keyed against the wrong student");
+    expect(await overflow(page)).toBeLessThanOrEqual(0);
+    await closeAll(ctx);
+  });
+}

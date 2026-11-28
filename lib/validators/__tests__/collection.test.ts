@@ -26,6 +26,10 @@ describe("collectInput amount", () => {
 });
 
 describe("feeLinesInput and discountInput", () => {
+  it("refuses an amount F2 could not read (an empty box is sent as NaN, never as 0)", () => {
+    expect(feeLinesInput.safeParse({ ...base, rows: [{ id: ID, amount: NaN }] }).success).toBe(false);
+  });
+
   const base = { enrolmentId: ID, version: 3 };
   it("takes only the changes, with the reason trimmed", () => {
     const r = feeLinesInput.parse({ ...base, rows: [{ id: ID, mask: 959 }], reason: "  away in December " });

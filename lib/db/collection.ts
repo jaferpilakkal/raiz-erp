@@ -377,6 +377,17 @@ export async function owedFor(user: AuthUser, enrolmentId: string, today: string
   };
 }
 
+/** Whether this user may open (and so switch on) this enrolment's F2: `collectionScope` (plan M13 decision 12). */
+export async function inCollectionScope(user: AuthUser, enrolmentId: string) {
+  const scope = collectionScope(user);
+  if (!scope) return false;
+  const [e] = await db()
+    .select({ id: enrolment.id })
+    .from(enrolment)
+    .where(and(scope, eq(enrolment.id, enrolmentId)));
+  return !!e;
+}
+
 /** The enrolment of an approved form when this user may open its F2 (same scope as the list), else null. */
 export async function feesEnrolmentId(user: AuthUser, applicationId: string) {
   const scope = collectionScope(user);

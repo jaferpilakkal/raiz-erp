@@ -101,7 +101,8 @@ function Unlocked({
       const s = state[r.id]!;
       const row: { id: string; mask?: number; amount?: number; removed?: boolean } = { id: r.id };
       if (r.chargeBasis !== "one_time" && s.mask !== r.monthMask) row.mask = s.mask;
-      if (r.kind !== "tuition" && s.amount !== String(r.amount)) row.amount = Number(s.amount);
+      if (r.kind !== "tuition" && s.amount !== String(r.amount))
+        row.amount = dirhams.test(s.amount.trim()) ? Number(s.amount) : NaN; // NaN: the server refuses it, never 0
       if (s.removed !== r.isRemoved) row.removed = s.removed;
       return Object.keys(row).length > 1 ? [row] : [];
     }),

@@ -1,15 +1,12 @@
 "use server";
 
-import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth";
 import { authorize, type Action } from "@/lib/authz";
 import { divisionInstitution } from "@/lib/db/divisions";
 import { institutionOf } from "@/lib/db/review";
 import { unlockRecord } from "@/lib/db/schema";
-import { collectionScope } from "@/lib/db/collection";
-import { db } from "@/lib/db/client";
-import { enrolment } from "@/lib/db/schema";
+import { inCollectionScope } from "@/lib/db/collection";
 import { enrolmentScope } from "@/lib/db/students";
 import { recordUnlock } from "@/lib/workflows/unlock";
 import type { ActionResult } from "./auth";
@@ -114,14 +111,7 @@ export async function unlockAction(
   if (!authorize(user, action, institutionId ? { institutionId } : undefined).ok) return NOT_FOUND;
   if (u.record === "enrolment" && FEE_SECTIONS.has(u.section)) {
     // F2's switches follow the saves' own scope (decision 12): an officer only while no division is given
-    const scope = collectionScope(user);
-    const [row] = scope
-      ? await db()
-          .select({ id: enrolment.id })
-          .from(enrolment)
-          .where(and(scope, eq(enrolment.id, u.recordId!)))
-      : [];
-    if (!row) return NOT_FOUND;
+    if (!(await inCollectionScope(user, u.recordId!))) return NOT_FOUND;
   }
   return recordUnlock(user.id, u);
 }

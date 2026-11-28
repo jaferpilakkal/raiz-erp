@@ -186,7 +186,9 @@ describe("the money invariant (plan M14 decision 11)", () => {
         if (kind === "collect") {
           // sometimes above the year's balance, which must be refused
           const over = rnd() < 0.15;
-          const amount = over ? above() : int(1, Math.max(1, Math.min(owed, 2500)));
+          // often the whole balance: only a term paid in full can become overpaid, which carry and refund need
+          const part = rnd() < 0.5 ? Math.max(1, owed) : int(1, Math.max(1, Math.min(owed, 2500)));
+          const amount = over ? above() : part;
           const r = await collect(id, amount, date());
           if (over) expect(r, fail(step, step_)).toEqual({ ok: false, code: "over_balance" });
           expectCode(step, "collect", r, ["over_balance"]);

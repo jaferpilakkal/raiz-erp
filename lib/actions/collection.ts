@@ -114,6 +114,7 @@ const CARRY_MESSAGE: Record<CarryCode, string> = {
   out_of_scope: "This student is not available to you.",
   no_next_term: "Term 3 has no next term to carry to.",
   not_overpaid: "Nothing is overpaid in this term any more.",
+  changed: "The overpaid amount has changed. Check the figure and carry again.",
 };
 
 /** "Carry to Term n" (F2): validate → authorize against the enrolment's institution → one workflow → typed result. */

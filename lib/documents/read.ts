@@ -4,7 +4,7 @@ import { z } from "zod";
 import { supabaseAdmin } from "@/lib/auth/supabase";
 import { authorize, type AuthUser } from "@/lib/authz";
 import { collectionScope } from "@/lib/db/collection";
-import { db } from "@/lib/db/client";
+import { db, type Db, type Tx } from "@/lib/db/client";
 import { divisionCards, documentWithScope } from "@/lib/db/documents";
 import { enrolment, payment } from "@/lib/db/schema";
 import { qrPng, type CardSnapshot } from "./cards";
@@ -88,9 +88,9 @@ export async function receiptPdf(
 }
 
 /** The credit-note number if this receipt's payment has been cancelled, else null: drawn at render, never stored (P2.11). */
-export async function cancelledStamp(paymentId: string | null) {
+export async function cancelledStamp(paymentId: string | null, exec: Db | Tx = db()) {
   if (!paymentId) return null;
-  const [p] = await db()
+  const [p] = await exec
     .select({ no: payment.creditNoteNo })
     .from(payment)
     .where(and(eq(payment.id, paymentId), isNotNull(payment.cancelledAt)));
@@ -103,11 +103,11 @@ type MoneyDoc = { kind: string; paymentId: string | null; snapshot: unknown; tem
  * A money document as a PDF and its file name (plan M14 decision 6): a receipt (with CANCELLED when its payment is),
  * a refund letter or a credit note. `copy` marks every print after the first.
  */
-export async function moneyPdf(doc: MoneyDoc, copy: boolean): Promise<{ pdf: Buffer; name: string }> {
+export async function moneyPdf(doc: MoneyDoc, copy: boolean, exec?: Tx): Promise<{ pdf: Buffer; name: string }> {
   const file = (prefix: string, no: string) => `${prefix}-${no.replace(/[^A-Za-z0-9-]+/g, "-")}.pdf`;
   if (doc.kind === "receipt") {
     const snap = doc.snapshot as ReceiptSnapshot;
-    const pdf = await receiptPdf(snap, doc.templateVersion, copy, await cancelledStamp(doc.paymentId));
+    const pdf = await receiptPdf(snap, doc.templateVersion, copy, await cancelledStamp(doc.paymentId, exec));
     return { pdf, name: receiptFileName(snap) };
   }
   if (doc.kind === "refund_letter") {

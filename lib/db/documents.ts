@@ -170,6 +170,7 @@ export async function receiptFacts(exec: Db | Tx, paymentId: string): Promise<Re
 export async function refundFacts(
   exec: Db | Tx,
   refundId: string,
+  issuedOn: string,
 ): Promise<{ letter: RefundLetterFacts; creditNote: CreditNoteFacts }> {
   const father = alias(guardian, "father");
   const [r] = await exec
@@ -224,7 +225,7 @@ export async function refundFacts(
       student: stu,
       creditNote: {
         no: f.creditNoteNo,
-        issuedOn: f.refundedOn,
+        issuedOn, // a tax document: the day of issue, as the other credit notes of the series
         beforeVatFils: f.beforeVatFils,
         vatFils: f.vatFils,
       },
@@ -275,7 +276,12 @@ export async function cancelFacts(exec: Db | Tx, paymentId: string, issuedOn: st
       yearLabel: r.yearLabel,
     },
     creditNote: { no: p.creditNoteNo!, issuedOn, ...split },
-    source: { kind: "cancellation", receiptNo: p.receiptNo, receiptDate: p.receivedOn },
+    // the date the cancelled receipt prints: its day of issue (requirements P2.5), not the day the money came in
+    source: {
+      kind: "cancellation",
+      receiptNo: p.receiptNo,
+      receiptDate: p.createdAt.toLocaleDateString("en-CA", { timeZone: "Asia/Dubai" }),
+    },
   };
 }
 

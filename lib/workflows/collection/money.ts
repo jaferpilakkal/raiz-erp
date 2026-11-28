@@ -1,4 +1,4 @@
-// Money moved after it was paid (plan M14 decisions 2-5): carry now; refund and cancel come next in this file.
+// Money moved after it was paid (plan M14 decisions 2-5): carry, refund and cancel.
 // Insert-only rows in one transaction (ADR-026); every action locks the enrolment, then the fee plan, the order
 // `collectPayment` and the F2 saves take, so all money actions for one student queue.
 import { and, eq, sql, type SQL } from "drizzle-orm";
@@ -21,7 +21,7 @@ import { vatSplit } from "@/lib/fees/terms";
 import { NoNumbersLeft, takeNumber } from "./numbers";
 import type { CancelInput, CarryInput, RefundInput } from "@/lib/validators/collection";
 
-export type CarryCode = "out_of_scope" | "no_next_term" | "not_overpaid";
+export type CarryCode = "out_of_scope" | "no_next_term" | "not_overpaid" | "changed";
 export type CarryResult = { ok: true; carryId: string; amount: number } | { ok: false; code: CarryCode };
 const refuse = (code: CarryCode): CarryResult => ({ ok: false, code });
 
@@ -97,6 +97,8 @@ export async function carryOverpaid(actor: AuthUser, input: CarryInput): Promise
 
     const overpaid = await overpaidOf(tx, e, term);
     if (overpaid <= 0) return refuse("not_overpaid");
+    // nothing moves money back (Q5 A), so only the figure the user was asked about is moved
+    if (overpaid !== input.amount) return refuse("changed");
 
     const carryId = crypto.randomUUID();
     await tx.insert(termEntry).values([
@@ -142,7 +144,7 @@ export async function refundOverpaid(actor: AuthUser, input: RefundInput, today:
         institutionId: e.institutionId,
         kind: "credit_note",
         academicYearId: e.academicYearId,
-        on: input.refundedOn,
+        on: today,
       });
       const [r] = await tx
         .insert(refund)
@@ -170,7 +172,7 @@ export async function refundOverpaid(actor: AuthUser, input: RefundInput, today:
         createdBy: actor.id,
       });
       // both documents are snapshots of this moment, version 1, never superseded (ADR-026)
-      const facts = await refundFacts(tx, r!.id);
+      const facts = await refundFacts(tx, r!.id, today);
       const store = async (kind: "refund_letter" | "credit_note", snapshot: object, templateVersion: string) => {
         const [d] = await tx
           .insert(document)

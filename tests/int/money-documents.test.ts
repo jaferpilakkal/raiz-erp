@@ -241,7 +241,7 @@ describe("a receipt issued after a carry (decision 7)", () => {
     const [earlierReceipt] = (await docsOf(id, "receipt")).filter(
       (d) => (d.snapshot as ReceiptSnapshot).terms[0]!.n === 2,
     );
-    expect(await carryOverpaid(ACCOUNTANT, { enrolmentId: id, term: 2 } as never)).toMatchObject({ ok: true });
+    expect(await carryOverpaid(ACCOUNTANT, { enrolmentId: id, term: 2, amount: 760 })).toMatchObject({ ok: true });
     const r = await pay(id, 1000, "2027-11-15");
     if (!r.ok) throw new Error("payment refused");
     const receipt = (await db().select().from(document).where(eq(document.paymentId, r.paymentId)))[0]!;

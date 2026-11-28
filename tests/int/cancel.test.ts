@@ -1,3 +1,4 @@
+import { formatDate } from "@/lib/format";
 import "./setup";
 import { eq, sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -178,7 +179,12 @@ describe("cancelReceipt (plan M14 decision 4)", () => {
     expect(note.snapshot).toMatchObject({
       title: "CREDIT NOTE",
       creditNoteNo: r.creditNoteNo,
-      reverses: expect.stringContaining(`Cancels receipt ${receiptNo} of`),
+      // the receipt was issued today though its money came in earlier: the note cites the day of issue
+      reverses: `Cancels receipt ${receiptNo} of ${formatDate(
+        (await db().select().from(payment).where(eq(payment.id, paymentId)))[0]!.createdAt.toLocaleDateString("en-CA", {
+          timeZone: "Asia/Dubai",
+        }),
+      )}`,
       vat: { before: "1,830.48", vat: "91.52", total: "1,922.00" },
     });
     expect(docs.find((d) => d.kind === "receipt")).toMatchObject({ version: 1, reason: "payment" });

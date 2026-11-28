@@ -5,7 +5,7 @@ import { daniel } from "@/tests/factories";
 import type { AuthUser } from "@/lib/authz";
 import { db } from "@/lib/db/client";
 import { studentFees } from "@/lib/db/collection";
-import { enrolment, feePlan, feePlanLine, institution, payment } from "@/lib/db/schema";
+import { enrolment, feePlan, feePlanLine, institution, payment, termEntry } from "@/lib/db/schema";
 import { withActor } from "@/lib/db/with-actor";
 import { computeFeePlan } from "@/lib/fees";
 import { cancelInput, collectInput, type CarryInput, feeLinesInput, refundInput } from "@/lib/validators/collection";
@@ -67,7 +67,8 @@ async function daniel1(label: string) {
   return r!.id;
 }
 
-const SEED = Number(process.env.MONEY_SEED ?? Date.now()) >>> 0;
+// a fixed default, so the coverage assertions at the end cannot flake; MONEY_SEED tries another
+const SEED = Number(process.env.MONEY_SEED ?? 20271129) >>> 0;
 const STEPS = 240;
 const fail = (step: number, what: string) => `seed=${SEED} step=${step} ${what}`;
 
@@ -204,7 +205,7 @@ describe("the money invariant (plan M14 decision 11)", () => {
         } else if (kind === "carry") {
           const over = [1, 2].filter((t) => f.terms[t - 1]!.overpaid > 0); // mostly a term that has something to move
           const term = (over.length && rnd() < 0.8 ? pick(over) : int(1, 2)) as 1 | 2;
-          const r = await carryOverpaid(ACCOUNTANT, { enrolmentId: id, term });
+          const r = await carryOverpaid(ACCOUNTANT, { enrolmentId: id, term, amount: f.terms[term - 1]!.overpaid });
           // a carry succeeds exactly when the term is overpaid
           if (f.terms[term - 1]!.overpaid > 0) expect(r.ok, fail(step, `${step_} term ${term}`)).toBe(true);
           expectCode(step, "carry", r, ["not_overpaid"]);
@@ -223,12 +224,19 @@ describe("the money invariant (plan M14 decision 11)", () => {
           const rows = await db().select().from(payment).where(eq(payment.enrolmentId, id));
           if (rows.length) {
             const p = pick(rows);
+            // what the rule says before the workflow runs: refused exactly when a term would go below zero
+            const held = await db().select().from(termEntry).where(eq(termEntry.enrolmentId, id));
+            const below = held
+              .filter((x) => x.paymentId === p.id && x.kind === "payment")
+              .some((x) => held.filter((y) => y.term === x.term).reduce((a, y) => a + y.amount, 0) < x.amount);
             const r = await cancelReceipt(
               SUPER,
               cancelInput.parse({ paymentId: p.id, reason: "Invariant run" }),
               TODAY,
             );
             if (p.cancelledAt) expect(r, fail(step, step_)).toEqual({ ok: false, code: "already_cancelled" });
+            else if (below) expect(r, fail(step, step_)).toEqual({ ok: false, code: "term_below_zero" });
+            else expect(r.ok, fail(step, step_)).toBe(true);
             expectCode(step, "cancel", r, ["already_cancelled", "term_below_zero"]);
           }
         } else {
@@ -251,7 +259,8 @@ describe("the money invariant (plan M14 decision 11)", () => {
       }
     }
     console.log(`money invariant seed=${SEED}`, JSON.stringify(done));
-    expect(done["collect:ok"] ?? 0, `seed=${SEED} no collect ever succeeded`).toBeGreaterThan(0);
+    for (const k of ["collect:ok", "untick:ok", "carry:ok", "refund:ok", "cancel:ok", "cancel:refused"])
+      expect(done[k] ?? 0, `seed=${SEED} never reached ${k}`).toBeGreaterThan(0);
     for (const id of ids) await assertMoneyHeld(id);
   }, 180_000);
 });

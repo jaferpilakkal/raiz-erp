@@ -84,8 +84,8 @@ const pay = (enrolmentId: string, amount: number, receivedOn: string, who = ACCO
     NOW,
   );
 // Term 3 is passed straight to the workflow: the schema refuses it, the workflow must too
-const carry = (enrolmentId: string, term: number, who = ACCOUNTANT) =>
-  carryOverpaid(who, { enrolmentId, term } as CarryInput);
+const carry = (enrolmentId: string, term: number, who = ACCOUNTANT, amount = 760) =>
+  carryOverpaid(who, { enrolmentId, term, amount } as CarryInput);
 const fees = async (id: string) => (await studentFees(SUPER, id, TODAY))!;
 const entriesOf = (id: string) => db().select().from(termEntry).where(eq(termEntry.enrolmentId, id));
 
@@ -197,7 +197,10 @@ describe("carryOverpaid (plan M14 decision 2)", () => {
     expect(await carry(id, 3)).toEqual({ ok: false, code: "no_next_term" });
     expect(await carry(id, 1)).toEqual({ ok: false, code: "not_overpaid" });
     expect((await entriesOf(id)).length).toBe(before);
-    expect(carryInput.safeParse({ enrolmentId: id, term: 3 }).success).toBe(false); // the schema also stops it
+    expect(carryInput.safeParse({ enrolmentId: id, term: 3, amount: 760 }).success).toBe(false); // the schema also stops it
+    // the figure confirmed is no longer what is overpaid: nothing moves
+    expect(await carry(id, 2, ACCOUNTANT, 700)).toEqual({ ok: false, code: "changed" });
+    expect((await entriesOf(id)).length).toBe(before);
     await assertMoneyHeld(id);
   });
 

@@ -2,6 +2,7 @@
 // later one is marked COPY. Nothing on the document row changes (ADR-026).
 import { eq, sql } from "drizzle-orm";
 import type { AuthUser } from "@/lib/authz";
+import type { Tx } from "@/lib/db/client";
 import { documentPrint } from "@/lib/db/schema";
 import { withActor } from "@/lib/db/with-actor";
 
@@ -14,12 +15,12 @@ export async function recordPrint<T>(
   actor: AuthUser,
   documentId: string,
   via: PrintVia,
-  render: (copy: boolean) => Promise<T>,
+  render: (copy: boolean, tx: Tx) => Promise<T>,
 ): Promise<T> {
   return withActor(actor.id, "print", async (tx) => {
     await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${documentId}))`);
     const earlier = await tx.$count(documentPrint, eq(documentPrint.documentId, documentId));
     await tx.insert(documentPrint).values({ documentId, via, printedBy: actor.id });
-    return render(earlier > 0);
+    return render(earlier > 0, tx);
   });
 }

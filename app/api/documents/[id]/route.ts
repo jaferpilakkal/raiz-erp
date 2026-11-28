@@ -33,7 +33,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
     const via = z.enum(["print", "download"]).safeParse(req.nextUrl.searchParams.get("via") ?? "download");
     if (!via.success) return new NextResponse(null, { status: 400 });
     attach = via.data === "download";
-    const served = await recordPrint(user, doc.id, via.data, (copy) => moneyPdf(doc, copy));
+    const served = await recordPrint(user, doc.id, via.data, (copy, tx) => moneyPdf(doc, copy, tx));
     [pdf, name] = [served.pdf, served.name];
   } else if (doc.kind === "id_card" || doc.kind === "ot_card") {
     const snapshot = doc.snapshot as CardSnapshot;

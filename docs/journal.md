@@ -28,6 +28,15 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   records. Note for the actions: `carryInput`'s term is a number literal, so a form's string must be coerced first.
 - **Problem**: Docker Desktop's engine never answered (20:25–20:55 UAE), a restart did not help; the owner was told.
 - **Run `pc-20261128T1808Z`** (22:08 UAE): took the expired lease of `pc-20261128T1724Z`, which had ended without committing; its staged validators and refund builders recovered and pushed as `a2d8f16`. A worker wrote the refund letter and credit note PDFs and the CANCELLED stamp (`cfeced1`, 640 unit green). Docker still down; run ended.
+- **Run `cloud-20261128T1836Z`**: tasks 1–9 checked and built (commits `7129daa` … `6f3c1da`; details in status).
+- **Run `pc-20261128T2214Z`** (02:14 UAE, 29 Nov): task 10's reviews (`/code-review high`, the security review,
+  `superpowers:code-reviewer` on the money code). Security: nothing found. Fixed: Carry now moves only the figure the
+  accountant confirmed (refused `changed` otherwise); a cancellation's credit note cites the receipt's printed date
+  (day of issue, not "Received"); a refund's credit note is dated the day it is issued, like the cancellation's (the
+  refund letter still names the day paid back); F2 asks for a reason only when a live receipt exists and lists its
+  rows by the date shown; the CANCELLED stamp is read on the print's own transaction; the money invariant test now
+  checks each cancel's outcome, requires every action to have happened, and has a fixed default seed. Docker on the
+  PC still down, so the integration suite runs in CI, dispatched on the branch.
 
 ### M14 plan: branch `claude/m14-plan`
 

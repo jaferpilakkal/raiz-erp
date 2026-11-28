@@ -163,7 +163,10 @@ const refund = (enrolmentId: string, amount: number, who = SUPER) =>
 describe("F2 reads after money moved back (plan M14 decision 8)", () => {
   it("a carry shows as Carried to Term 3 −760 and Carried from Term 2 +760, and in the activity with who", async () => {
     const id = await overpaidDaniel("R1");
-    expect(await carryOverpaid(ACCOUNTANT, { enrolmentId: id, term: 2 })).toMatchObject({ ok: true, amount: 760 });
+    expect(await carryOverpaid(ACCOUNTANT, { enrolmentId: id, term: 2, amount: 760 })).toMatchObject({
+      ok: true,
+      amount: 760,
+    });
     const m = await studentMovements(id);
     expect(m.map((x) => [x.kind, x.term, x.amount, x.on]).sort()).toEqual([
       ["carry_in", 3, 760, expect.any(String)],

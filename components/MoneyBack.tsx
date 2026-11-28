@@ -32,10 +32,10 @@ export function CarryButton({ enrolmentId, term, amount }: { enrolmentId: string
           data-testid={`carry-${term}-yes`}
           onClick={async () => {
             setPending(true);
-            const r = await carryAction({ enrolmentId, term });
+            const r = await carryAction({ enrolmentId, term, amount });
             setPending(false);
-            if (r.ok) router.refresh();
-            else setError(r.error.message);
+            if (!r.ok) setError(r.error.message);
+            router.refresh(); // also after a refusal, so the box shows today's figure
           }}
         >
           Carry

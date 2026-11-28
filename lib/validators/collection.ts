@@ -129,6 +129,8 @@ const moneyReason = z.string().trim().min(1, "Give the reason").max(300, "Keep t
 export const carryInput = z.strictObject({
   enrolmentId: z.uuid(),
   term: z.coerce.number().pipe(z.union([z.literal(1), z.literal(2)])),
+  /** The overpaid figure the user confirmed: a carry is final, so a figure that has since changed is refused. */
+  amount: amountField,
 });
 export type CarryInput = z.output<typeof carryInput>;
 

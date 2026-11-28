@@ -68,7 +68,7 @@ export default async function StudentFeesPage({
   // money back: carry for who has fee.carry, refund and cancel for who has fee.refund (the super admin)
   const canCarry = authorize(user, "fee.carry", { institutionId: h.institutionId }).ok;
   const canRefund = authorize(user, "fee.refund", { institutionId: h.institutionId }).ok;
-  const paymentsStarted = payments.length > 0;
+  const paymentsStarted = payments.some((p) => !p.cancelled); // as the save rule counts them
   const back = `/fee-collection/${enrolmentId}`;
   const refundTerm = canRefund && typeof refund === "string" ? terms.find((t) => String(t.n) === refund) : undefined;
   const cancelling =
@@ -76,11 +76,11 @@ export default async function StudentFeesPage({
       ? payments.find((p) => p.id === cancel && !p.cancelled && !p.imported)
       : undefined;
   const overpaidTerms = terms.filter((t) => t.overpaid > 0 && (canCarry || canRefund));
-  // payments and what moved after them, newest first
+  // payments and what moved after them, newest first by the date shown
   const ledger = [
-    ...payments.map((p) => ({ at: +p.createdAt, p, m: null })),
-    ...movements.map((m) => ({ at: +m.at, p: null, m })),
-  ].sort((a, b) => b.at - a.at);
+    ...payments.map((p) => ({ on: p.receivedOn, at: +p.createdAt, p, m: null })),
+    ...movements.map((m) => ({ on: m.on, at: +m.at, p: null, m })),
+  ].sort((a, b) => b.on.localeCompare(a.on) || b.at - a.at);
   const balance = year.total - year.paid;
   // the dialog opens only for a receipt of this student's own payments
   const shown =

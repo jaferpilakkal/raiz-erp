@@ -9,9 +9,9 @@ import { format, live, readLease } from "./lease.mjs";
 
 export const IDLE_MINUTES = 15;
 
-/** The runner holders this session took (a successful `take` prints `take: holder=…`) and its assistant turns. */
+/** The runner holders this session took (`take: holder=…` or `takeover: holder=…`) and its assistant turns. */
 export function scan(transcript) {
-  const taken = new Set([...transcript.matchAll(/take: holder=((?:pc|cloud)-\S+?) /g)].map((m) => m[1]));
+  const taken = new Set([...transcript.matchAll(/take(?:over)?: holder=((?:pc|cloud)-\S+?) /g)].map((m) => m[1]));
   return { taken, turns: transcript.split('"type":"assistant"').length - 1 };
 }
 

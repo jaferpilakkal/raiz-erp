@@ -18,6 +18,26 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### The autopilot supervisor: branch `claude/autopilot-supervisor`
+
+- **Asked**: the owner, 28 Nov 2026 (19:20 UAE), in an app session: "The plan still does not reliably work as a real
+  autopilot … it runs into one or another problem … the architect should be able to look into what is currently
+  running and if it is stuck or holding without doing anything, it should resolve it", then "Yes, build it".
+- **Found** (all 57 PC runs and the cloud runs, 25–28 Nov): the app's "Auto-archive sessions when their pull request
+  closes" stopped the seven runs whose PR merged, mid-work (M13's tasks 1–2 left uncommitted, M13's `db-push` and live
+  check skipped until the owner asked); a dead run's lease blocked every run behind it for up to 90 minutes, and no run
+  checked whether the holder was alive; three runs died at start (SIGKILL 28 Nov 19:06 UAE, exit 0xC000013A 26 Nov, a
+  Claude billing refusal 26 Nov) with no alert; two runs idled on the lease (fixed by the watchdog, 27 Nov); the cloud
+  never took a lease (fixed by #67); the PC slept on battery while a run waited. About 45 of the 57 runs found the
+  lease held and stopped.
+- **Plan**: the auto-archive setting off (done in the app, the owner's approval, 19:25 UAE); `scripts/lease.mjs` names
+  the holder's session and its last write, and gains `takeover` (a compare-and-set on the exact holder judged dead,
+  never an owner's), tests first; the tag code goes (no old copy of the script is left; the tag stays retired); the
+  watchdog counts a lease won by takeover; §11 "Supervisor"; ADR-033 amended; the PC runner's prompt names its session
+  and runs the supervisor. Then two drills: a fake dead holder taken over by the next run, and a cloud run taking the
+  lease.
+- **Commits**: the change, with these records.
+
 ### The lease on a branch: branch `claude/lease-on-branch`
 
 - **Asked**: the owner, 28 Nov 2026 (13:30 UAE), in an app session: "investigate what happened after our changes

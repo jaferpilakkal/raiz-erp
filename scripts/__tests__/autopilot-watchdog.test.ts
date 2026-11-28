@@ -28,4 +28,9 @@ describe("autopilot watchdog", () => {
     const refused = `{"content":"held: holder=pc-20261127T0314Z until=2026-11-27T08:21:00Z branch=claude/m12"}\n`;
     expect([...scan(refused + took("cloud-20261127T0935Z")).taken]).toEqual(["cloud-20261127T0935Z"]);
   });
+
+  it("counts a lease won by a supervisor's takeover as taken", () => {
+    const t = took("pc-20261128T1511Z").replace("take: ", "takeover: ");
+    expect([...scan(t).taken]).toEqual(["pc-20261128T1511Z"]);
+  });
 });

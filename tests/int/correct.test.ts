@@ -291,6 +291,32 @@ describe("a correction keeps the ticks (plan M13, decision 11)", () => {
       (r) => r.kind === "transport",
     )!;
 
+  it("a one-off fee added on F2 and removed with ✕ survives a grade correction, still restorable (Codex on #68)", async () => {
+    const id = await approved();
+    const e = await enrolmentOf(id);
+    const planVersion = async () => (await db().select().from(feePlan).where(eq(feePlan.id, e.feePlanId)))[0]!.version;
+    const save = async (over: Record<string, unknown>) =>
+      saveFeeLines(
+        ACCOUNTANT,
+        feeLinesInput.parse({ enrolmentId: e.id, version: await planVersion(), ...over }),
+        "2027-04-01",
+      );
+    expect(
+      await save({ add: { type: "particular", label: "School trip", basis: "one_time", amount: 150 } }),
+    ).toMatchObject({
+      ok: true,
+    });
+    const trip = async () =>
+      (await db().select().from(feePlanLine).where(eq(feePlanLine.feePlanId, e.feePlanId))).find(
+        (r) => r.label === "School trip",
+      );
+    expect(await save({ rows: [{ id: (await trip())!.id, removed: true }] })).toMatchObject({ ok: true });
+    expect(code((await correct(id, { gradeId: G6 })).second)).toBe("ok");
+    const after = await trip();
+    expect([after?.isRemoved, after?.amount, after?.chargeBasis]).toEqual([true, 150, "one_time"]);
+    expect(await line(id, "School trip")).toBeUndefined(); // still charges nothing
+  });
+
   it("a grade correction keeps the hand-unticked December transport, re-pricing the rest", async () => {
     const { id, e } = await withDecemberOff();
     expect(code((await correct(id, { gradeId: G6 })).second)).toBe("ok");

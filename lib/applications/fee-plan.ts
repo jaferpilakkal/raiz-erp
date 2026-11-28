@@ -71,8 +71,9 @@ export function diffOf(rows: PlanRow[], frozen = false): PlanDiff & Required<Omi
       rows.filter((r) => r.isOverridden && r.kind !== "adhoc").map((r) => [lineKey(r, rows), r.amount]),
     ),
     removed: rows.filter((r) => r.isRemoved).map((r) => lineKey(r, rows)),
+    // removed one-off rows too: their keys are in `removed`, so they price nothing, and a re-freeze keeps them restorable
     added: rows
-      .filter((r) => r.kind === "adhoc" && !r.isRemoved)
+      .filter((r) => r.kind === "adhoc")
       .sort(bySort)
       .map((r) => ({ key: r.id, label: r.label, basis: r.chargeBasis as ChargeBasis, amount: r.amount })),
   };

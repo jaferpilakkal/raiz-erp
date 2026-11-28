@@ -76,7 +76,10 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   term a withdrawal emptied after it was paid showed "—", not Overpaid (`termState` read a zero total first), so F1's
   Overpaid filter missed it. Fixed: a zero total with money paid is Overpaid, due or not, with a unit and an
   integration test. Three rounds reached (§10): the owner was asked (Q3, 16:21 UAE) and answered "Q3 A" at 16:22 UAE:
-  a fourth Codex review, approved when clean.
+  a fourth Codex review, approved when clean. Codex round 4 on `c754756` (P2): a one-off fee added on F2 and removed with
+  ✕ was deleted for good by a later grade correction (`diffOf` left removed one-off rows out of `added`). Fixed:
+  they stay in `added` with their keys in `removed`, so they price nothing and a re-freeze keeps them restorable, with
+  a test. The round was not clean, so the owner is asked again (Q4).
 - **Decided on the way** (the plan left them open): the engine keeps `transport` and takes later areas as
   `moreTransport`; a save that changes nothing returns without a version or a note; a fee added on F2 enters the
   live figures only once saved; F2's Activity words a note from its summary; a July or August withdrawal counts as

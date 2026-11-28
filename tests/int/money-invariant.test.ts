@@ -1,0 +1,257 @@
+import "./setup";
+import { eq, inArray, sql } from "drizzle-orm";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { daniel } from "@/tests/factories";
+import type { AuthUser } from "@/lib/authz";
+import { db } from "@/lib/db/client";
+import { studentFees } from "@/lib/db/collection";
+import { enrolment, feePlan, feePlanLine, institution, payment } from "@/lib/db/schema";
+import { withActor } from "@/lib/db/with-actor";
+import { computeFeePlan } from "@/lib/fees";
+import { cancelInput, collectInput, type CarryInput, feeLinesInput, refundInput } from "@/lib/validators/collection";
+import { collectPayment } from "@/lib/workflows/collection/collect";
+import { saveFeeLines } from "@/lib/workflows/collection/fees";
+import { cancelReceipt, carryOverpaid, refundOverpaid } from "@/lib/workflows/collection/money";
+import { areaId, BUDS, gradeId, RZG, YEAR } from "./forms";
+import { assertMoneyHeld } from "./money";
+
+// M14 task 7: the money invariant over a seeded random sequence, on three Daniels (KG-1 new, Al Wathba; Al Wathba terms 3,840 · 3,920 · 2,940).
+const ADMIN_ID = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+const TAG = `m14inv-${Date.now()}`;
+const TODAY = "2027-11-15";
+const NOW = new Date("2027-11-15T10:00:00+04:00");
+const as = (role: AuthUser["role"], institutionIds: string[]): AuthUser => ({
+  id: ADMIN_ID,
+  role,
+  isActive: true,
+  institutionIds,
+});
+const ACCOUNTANT = as("accountant", [RZG]);
+const SUPER = as("super_admin", []);
+
+const made: string[] = [];
+const trn = new Map<string, string | null>();
+
+async function daniel1(label: string) {
+  const grade = await gradeId("KG-1");
+  const plan = computeFeePlan(daniel);
+  const [fp] = await db()
+    .insert(feePlan)
+    .values({ institutionId: RZG, academicYearId: YEAR, gradeId: grade, admissionType: "new", frozenAt: new Date() })
+    .returning();
+  const home = await areaId("Al Wathba");
+  await db()
+    .insert(feePlanLine)
+    .values(
+      plan.lines.map((l, i) => ({
+        feePlanId: fp!.id,
+        kind: l.kind === "tuition" || l.kind === "transport" ? l.kind : ("adhoc" as const),
+        areaId: l.kind === "transport" ? home : null,
+        label: l.label,
+        chargeBasis: l.basis,
+        amount: l.amount,
+        standardAmount: l.kind === "tuition" || l.kind === "transport" ? l.amount : null,
+        sortOrder: i,
+        monthMask: l.months,
+        term: l.term ?? null,
+      })),
+    );
+  const [r] = await db().execute<{ id: string }>(sql`
+    with s as (insert into student (admission_no, full_name, dob, gender, status)
+      values (${`${TAG.toUpperCase()}-${label}`}, ${`${TAG} ${label}`}, '2022-01-01', 'boy', 'active') returning id)
+    insert into enrolment (student_id, academic_year_id, institution_id, program_id, grade_id, admission_type,
+      admission_date, fee_plan_id, status)
+    select s.id, ${YEAR}, ${RZG}, ${BUDS}, ${grade}, 'new'::admission_type, '2027-04-01', ${fp!.id},
+      'approved'::enrolment_status from s returning id`);
+  made.push(r!.id);
+  return r!.id;
+}
+
+const SEED = Number(process.env.MONEY_SEED ?? Date.now()) >>> 0;
+const STEPS = 240;
+const fail = (step: number, what: string) => `seed=${SEED} step=${step} ${what}`;
+
+// mulberry32: a tiny seeded PRNG, so a failing run can be replayed with MONEY_SEED=<seed>
+function mulberry32(a: number) {
+  return () => {
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+const fees = async (id: string) => (await studentFees(SUPER, id, TODAY))!;
+const collect = (enrolmentId: string, amount: number, receivedOn: string) =>
+  collectPayment(
+    ACCOUNTANT,
+    collectInput.parse({ enrolmentId, amount, mode: "pos", reference: "POS-1", receivedOn }),
+    TODAY,
+    NOW,
+  );
+const refundIn = (enrolmentId: string, term: number, amount: number, refundedOn: string) =>
+  refundInput("2027-12-31").parse({
+    enrolmentId,
+    term,
+    amount,
+    refundedOn,
+    mode: "account_transfer",
+    reference: "TRF 1",
+    reason: "Invariant run",
+  });
+
+beforeAll(async () => {
+  trn.set(RZG, (await db().select({ t: institution.trn }).from(institution).where(eq(institution.id, RZG)))[0]!.t);
+  await withActor(ADMIN_ID, "test", (tx) =>
+    tx.update(institution).set({ trn: "100000000000003" }).where(eq(institution.id, RZG)),
+  );
+}, 60_000);
+
+afterAll(async () => {
+  await db().execute(sql`delete from number_counter where institution_id = ${RZG} and academic_year_id = ${YEAR}`);
+  for (const [id, t] of trn)
+    await withActor(ADMIN_ID, "test", (tx) => tx.update(institution).set({ trn: t }).where(eq(institution.id, id)));
+  if (!made.length) return;
+  // insert-only money rows go with the triggers off, as in the M12 tests
+  await db().transaction(async (tx) => {
+    await tx.execute(sql`set local session_replication_role = replica`);
+    const ids = sql.join(
+      made.map((m) => sql`${m}::uuid`),
+      sql`, `,
+    );
+    const list = async (col: string) =>
+      sql`(${sql.join(
+        (
+          await tx.execute<{ id: string }>(
+            sql.raw(`select ${col} as id from enrolment where id in (${made.map((m) => `'${m}'`).join(",")})`),
+          )
+        ).map((r) => sql`${r.id}::uuid`),
+        sql`, `,
+      )})`;
+    const plans = await list("fee_plan_id");
+    const students = await list("student_id");
+    await tx.execute(sql`delete from term_entry where enrolment_id in (${ids})`);
+    await tx.execute(sql`delete from document where enrolment_id in (${ids})`);
+    await tx.execute(sql`delete from refund where enrolment_id in (${ids})`);
+    await tx.execute(sql`delete from payment where enrolment_id in (${ids})`);
+    await tx.execute(sql`delete from fee_change_note where enrolment_id in (${ids})`);
+    await tx.execute(sql`delete from fee_plan_line where fee_plan_id in ${plans}`);
+    await tx.execute(sql`delete from discount where fee_plan_id in ${plans}`);
+    await tx.delete(enrolment).where(inArray(enrolment.id, made));
+    await tx.execute(sql`delete from fee_plan where id in ${plans}`);
+    await tx.execute(sql`delete from student where id in ${students}`);
+  });
+});
+
+describe("the money invariant (plan M14 decision 11)", () => {
+  it(`Σ entries = receipts − refunds and no term below zero after each of ${STEPS} random steps (seed ${SEED})`, async () => {
+    console.log(`money invariant seed=${SEED}`);
+    const rnd = mulberry32(SEED);
+    const int = (lo: number, hi: number) => lo + Math.floor(rnd() * (hi - lo + 1));
+    const pick = <T>(xs: T[]) => xs[int(0, xs.length - 1)]!;
+    const ids = [await daniel1("I1"), await daniel1("I2"), await daniel1("I3")];
+    const done: Record<string, number> = {};
+    const tally = (k: string, ok: boolean) =>
+      (done[`${k}:${ok ? "ok" : "refused"}`] = (done[`${k}:${ok ? "ok" : "refused"}`] ?? 0) + 1);
+    // every refusal comes back as { ok: false, code } with a code the workflow knows, never a throw
+    const expectCode = (step: number, what: string, r: { ok: boolean; code?: string }, codes: string[]) => {
+      tally(what, r.ok);
+      if (!r.ok) expect(codes, fail(step, `${what} refused with ${r.code}`)).toContain(r.code);
+    };
+    const date = () => `2027-${String(int(4, 11)).padStart(2, "0")}-${String(int(1, 15)).padStart(2, "0")}`;
+
+    for (let step = 1; step <= STEPS; step++) {
+      const id = pick(ids);
+      const kind = pick([
+        "collect",
+        "collect",
+        "collect",
+        "collect",
+        "untick",
+        "untick",
+        "carry",
+        "carry",
+        "refund",
+        "refund",
+        "cancel",
+        "cancel",
+        "refuse",
+      ]);
+      const f = await fees(id);
+      const owed = f.terms.reduce((a, t) => a + t.total - t.paid, 0); // the year balance, below 0 when overpaid
+      const above = () => Math.max(1, owed + int(1, 500));
+      const step_ = `${kind} on ${id}`;
+      try {
+        if (kind === "collect") {
+          // sometimes above the year's balance, which must be refused
+          const over = rnd() < 0.15;
+          const amount = over ? above() : int(1, Math.max(1, Math.min(owed, 2500)));
+          const r = await collect(id, amount, date());
+          if (over) expect(r, fail(step, step_)).toEqual({ ok: false, code: "over_balance" });
+          expectCode(step, "collect", r, ["over_balance"]);
+        } else if (kind === "untick") {
+          const [e] = await db().select().from(enrolment).where(eq(enrolment.id, id));
+          const lines = await db().select().from(feePlanLine).where(eq(feePlanLine.feePlanId, e!.feePlanId));
+          const t = lines.find((l) => l.kind === "transport")!;
+          const [fp] = await db().select().from(feePlan).where(eq(feePlan.id, e!.feePlanId));
+          const mask = rnd() < 0.25 ? 1023 : 1023 & ~(int(1, 15) << int(0, 6));
+          const r = await saveFeeLines(
+            ACCOUNTANT,
+            feeLinesInput.parse({ enrolmentId: id, version: fp!.version, rows: [{ id: t.id, mask }], reason: "away" }),
+            TODAY,
+          );
+          expectCode(step, "untick", r, ["invalid", "reason_needed"]);
+        } else if (kind === "carry") {
+          const over = [1, 2].filter((t) => f.terms[t - 1]!.overpaid > 0); // mostly a term that has something to move
+          const term = (over.length && rnd() < 0.8 ? pick(over) : int(1, 2)) as 1 | 2;
+          const r = await carryOverpaid(ACCOUNTANT, { enrolmentId: id, term });
+          // a carry succeeds exactly when the term is overpaid
+          if (f.terms[term - 1]!.overpaid > 0) expect(r.ok, fail(step, `${step_} term ${term}`)).toBe(true);
+          expectCode(step, "carry", r, ["not_overpaid"]);
+        } else if (kind === "refund") {
+          const over = [1, 2, 3].filter((t) => f.terms[t - 1]!.overpaid > 0);
+          const term = over.length && rnd() < 0.8 ? pick(over) : int(1, 3);
+          const o = f.terms[term - 1]!.overpaid;
+          const amount = rnd() < 0.3 ? o + int(1, 300) : int(1, Math.max(1, o));
+          const r = await refundOverpaid(SUPER, refundIn(id, term, amount, date()), TODAY);
+          if (o <= 0) expect(r, fail(step, `${step_} term ${term}`)).toEqual({ ok: false, code: "not_overpaid" });
+          else if (amount > o)
+            expect(r, fail(step, `${step_} term ${term}`)).toEqual({ ok: false, code: "over_overpaid" });
+          else expect(r.ok, fail(step, `${step_} term ${term} amount ${amount} overpaid ${o}`)).toBe(true);
+          expectCode(step, "refund", r, ["not_overpaid", "over_overpaid"]);
+        } else if (kind === "cancel") {
+          const rows = await db().select().from(payment).where(eq(payment.enrolmentId, id));
+          if (rows.length) {
+            const p = pick(rows);
+            const r = await cancelReceipt(
+              SUPER,
+              cancelInput.parse({ paymentId: p.id, reason: "Invariant run" }),
+              TODAY,
+            );
+            if (p.cancelledAt) expect(r, fail(step, step_)).toEqual({ ok: false, code: "already_cancelled" });
+            expectCode(step, "cancel", r, ["already_cancelled", "term_below_zero"]);
+          }
+        } else {
+          // refusals that always hold: Term 3 carry, a future refund date, a collect with no balance claimed beyond
+          const which = int(0, 2);
+          if (which === 0) {
+            const r = await carryOverpaid(ACCOUNTANT, { enrolmentId: id, term: 3 } as unknown as CarryInput);
+            expect(r, fail(step, "carry term 3")).toEqual({ ok: false, code: "no_next_term" });
+          } else if (which === 1) {
+            const r = await refundOverpaid(SUPER, refundIn(id, 2, 1, "2027-11-16"), TODAY);
+            expect(r, fail(step, "refund dated tomorrow")).toEqual({ ok: false, code: "invalid" });
+          } else {
+            const r = await collect(id, above(), date());
+            expect(r, fail(step, "collect over the balance")).toEqual({ ok: false, code: "over_balance" });
+          }
+        }
+        await assertMoneyHeld(id);
+      } catch (err) {
+        throw new Error(fail(step, `${step_}: ${err instanceof Error ? err.message : String(err)}`), { cause: err });
+      }
+    }
+    console.log(`money invariant seed=${SEED}`, JSON.stringify(done));
+    expect(done["collect:ok"] ?? 0, `seed=${SEED} no collect ever succeeded`).toBeGreaterThan(0);
+    for (const id of ids) await assertMoneyHeld(id);
+  }, 180_000);
+});

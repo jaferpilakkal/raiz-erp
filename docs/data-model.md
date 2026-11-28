@@ -496,6 +496,14 @@ institution (+ TRN, bank, receipt and credit-note formats) ──< number_counte
   (`refreshDocuments(…, "correction")`). A withdrawal unticks every monthly and tuition row after the effective month;
   a grade or type correction keeps every row's ticks and term by line key (a line only the new grade has starts from
   the join), and a date correction moves them (`moveJoin`).
+- **Built in M14** (`docs/plans/M14.md`; migration `m14_refunds`): `refund`, one insert-only, audited row per refund
+  of an overpaid term (term 1-3, whole-dirham amount > 0, date, mode, reference unless cash, a non-blank reason, a
+  unique `credit_note_no`, the VAT split in fils summing to amount x 100; a trigger refuses UPDATE, DELETE and
+  TRUNCATE, RLS on, no grants). `term_entry` gains `refund_id` (composite FK to the refund's own enrolment) and
+  `carry_id` (shared by a carry's `carry_out` and `carry_in`, a partial UNIQUE (`carry_id`, `kind`)); the check
+  `term_entry_key` lets each kind name only its own key. `document` gains `refund_id` (composite FK, partial UNIQUE
+  with `kind`); a `refund_letter` needs it and a `credit_note` has exactly one of `payment_id` and `refund_id`. No row
+  is updated or deleted by the migration.
 - **Ownership for the guard test** (blueprint §8): `lib/workflows/collection/**` may write `payment`, `term_entry`,
   `refund`, `number_counter`, `fee_change_note`, `document_print`, `email_send`, `document` (money kinds),
   `fee_plan_line`, `discount` and `fee_plan` (version); Phase 1's workflows never write the money tables.

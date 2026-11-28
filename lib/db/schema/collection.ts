@@ -13,6 +13,7 @@ import {
   text,
   timestamp,
   unique,
+  uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
 import { userProfile } from "./access";
@@ -108,6 +109,46 @@ export const payment = pgTable(
   ],
 );
 
+/**
+ * One refund of an overpaid term (M14, ADR-026): insert-only (trigger), never changed or deleted. Whole dirhams;
+ * the VAT split is in fils (ADR-025). Its credit note comes from the institution's gap-free series (ADR-027).
+ */
+export const refund = pgTable(
+  "refund",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    enrolmentId: uuid("enrolment_id").notNull(),
+    institutionId: uuid("institution_id").notNull(),
+    academicYearId: uuid("academic_year_id").notNull(),
+    term: smallint("term").notNull(),
+    amount: integer("amount").notNull(),
+    refundedOn: date("refunded_on").notNull(),
+    mode: paymentMode("mode").notNull(),
+    reference: text("reference"),
+    reason: text("reason").notNull(),
+    creditNoteNo: text("credit_note_no").notNull().unique(),
+    beforeVatFils: integer("before_vat_fils").notNull(),
+    vatFils: integer("vat_fils").notNull(),
+    createdBy: uuid("created_by")
+      .notNull()
+      .references(() => userProfile.userId),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    foreignKey({
+      name: "refund_enrolment_fk",
+      columns: [t.enrolmentId, t.institutionId, t.academicYearId],
+      foreignColumns: [enrolment.id, enrolment.institutionId, enrolment.academicYearId],
+    }),
+    unique("refund_id_enrolment").on(t.id, t.enrolmentId),
+    check("refund_term", sql`${t.term} between 1 and 3`),
+    check("refund_amount", sql`${t.amount} > 0 and ${t.amount} <= 9999999`),
+    check("refund_reference", sql`${t.mode} = 'cash' or nullif(trim(${t.reference}), '') is not null`),
+    check("refund_reason", sql`nullif(trim(${t.reason}), '') is not null`),
+    check("refund_vat", sql`${t.beforeVatFils} + ${t.vatFils} = ${t.amount} * 100`),
+  ],
+);
+
 /** The money held against each term, signed; the paid amount of a term is the sum of its entries. Insert-only (trigger). */
 export const termEntry = pgTable(
   "term_entry",
@@ -120,6 +161,9 @@ export const termEntry = pgTable(
     amount: integer("amount").notNull(),
     kind: termEntryKind("kind").notNull(),
     paymentId: uuid("payment_id"),
+    refundId: uuid("refund_id"),
+    /** One id shared by a carry_out and its carry_in (M14); a carry has no table of its own. */
+    carryId: uuid("carry_id"),
     createdBy: uuid("created_by")
       .notNull()
       .references(() => userProfile.userId),
@@ -135,7 +179,22 @@ export const termEntry = pgTable(
     }),
     check("term_entry_term", sql`${t.term} between 1 and 3`),
     check("term_entry_amount", sql`${t.amount} <> 0`),
-    check("term_entry_payment", sql`${t.kind} not in ('payment', 'cancellation') or ${t.paymentId} is not null`),
+    foreignKey({
+      name: "term_entry_refund_fk",
+      columns: [t.refundId, t.enrolmentId],
+      foreignColumns: [refund.id, refund.enrolmentId],
+    }),
+    // each kind names exactly its own key
+    check(
+      "term_entry_key",
+      sql`(${t.kind} in ('payment', 'cancellation') and ${t.paymentId} is not null and ${t.refundId} is null and ${t.carryId} is null)
+        or (${t.kind} = 'refund' and ${t.refundId} is not null and ${t.paymentId} is null and ${t.carryId} is null)
+        or (${t.kind} in ('carry_out', 'carry_in') and ${t.carryId} is not null and ${t.paymentId} is null and ${t.refundId} is null)`,
+    ),
+    // a carry is one out and one in
+    uniqueIndex("term_entry_carry_kind")
+      .on(t.carryId, t.kind)
+      .where(sql`${t.carryId} is not null`),
   ],
 );
 

@@ -1,6 +1,6 @@
 # Status
 
-_Last updated: 28 Nov 2026 (the Autopilot's PC run `pc-20261128T1511Z`: M13 merged, its `db-push` and live check). Keep this file short; it is read at the start of every session._
+_Last updated: 28 Nov 2026 (the Autopilot's PC run `pc-20261128T1614Z`: the M14 plan). Keep this file short; it is read at the start of every session._
 
 ## Phase
 **Release 1 = Phase 1 Admission (built) + Phase 2 Fee collection (designed; M10 planned, M10–M16 next), one go-live.** M0–M8,
@@ -240,6 +240,8 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
   before. Worktrees `.claude/worktrees/autopilot-20261127T0914Z`, `…1217Z` and `…1516Z` hold only work now on `main`
   (the last one: uncommitted M13 approval notes, now in the journal): each can be removed with `--force`. Leftover folders `.claude/worktrees/autopilot-20261126T1614Z`, `…1719Z`,
   `…1914Z`, `…2235Z` and `autopilot-setup` (no longer worktrees; locked `node_modules`) can be deleted.
+- **M14 plan** (branch `claude/m14-plan`, `docs/plans/M14.md`): written 28 Nov 2026 by run `pc-20261128T1614Z`;
+  no owner decision. Task 0 is the plan's PR; the build follows on `claude/m14-money-back`, task 1 first.
 - **Autopilot** (25 Nov 2026; branch `claude/autopilot`, journal; ADR-033, `docs/workflow.md` §11): scheduled runners
   on the PC and in the cloud, one lease (`pnpm -s lease`; issue #52 is the switch), questions by WhatsApp. 26 Nov
   (#58): a reply counts whenever it arrives while its question is open; times for the owner are UAE time. 27 Nov (the
@@ -260,7 +262,7 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
   the lease, as the cloud's proxy refuses to push the `autopilot-lease` tag. Fixed by #67 (the lease on the branch
   `claude/autopilot-lease`; the tag retired 19:11 UAE). Not yet seen working in the cloud: the drill after the
   supervisor's merge checks it.
-- **Autopilot supervisor** (28 Nov 2026, the owner in an app session; branch `claude/autopilot-supervisor`): every PC
+- **Autopilot supervisor** (28 Nov 2026, the owner in an app session; merged as #70, `8a9c7a3`): every PC
   run that finds the lease held by another PC run checks that run's app session, takes over a dead one at once, sends
   a silent one a message after an hour and stops and takes over one silent two hours (§11 "Supervisor", ADR-033). The
   app's auto-archive on a PR's merge, which had stopped seven runs, is off. Journal entry "The autopilot supervisor".
@@ -287,7 +289,7 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
 2. Go-live steps B1–B8 with the owner now (client items: B2 the school's email account, B5 domain, B6 Sentry, B7
    backups, B8 masters). The owner sets each institution's admission-number format on screen 10. B9–B12 (the e2e run
    and the wipe, people, one UAT of both portals, sign-off) wait for Phase 2's M16: Release 1 goes live once.
-3. **Phase 2**: M10–M13 merged (#54, #60, #63, #68). M14 follows (its plan next, in a fresh run), one PR each, each plan written in a fresh session; M15 after B2; M16 is the joint
+3. **Phase 2**: M10–M13 merged (#54, #60, #63, #68). M14's plan is in review (above), one PR each, each plan written in a fresh session; M15 after B2; M16 is the joint
    go-live. The client answers the blueprint's questions (§9) for next year's portals.
 
 ## Decisions pending from the user

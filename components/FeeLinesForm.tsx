@@ -19,6 +19,11 @@ const dirhams = /^\d{1,7}$/;
 
 type Zone = { id: string; name: string; monthly: number };
 type RowState = { mask: number; amount: string; removed: boolean };
+/** A monthly line removed on screen 6 before approval shows with no month ticked; ticking one brings it back. */
+const initial = (r: { chargeBasis: string; monthMask: number; amount: number; isRemoved: boolean }): RowState =>
+  r.isRemoved && r.chargeBasis !== "one_time"
+    ? { mask: 0, amount: String(r.amount), removed: false }
+    : { mask: r.monthMask, amount: String(r.amount), removed: r.isRemoved };
 type Add =
   | { type: "particular"; label: string; basis: "one_time" | "monthly" | ""; amount: string }
   | { type: "transport"; areaId: string };
@@ -69,9 +74,7 @@ function Unlocked({
   onChange: (p: unknown) => void;
 }) {
   const [state, setState] = useState<Record<string, RowState>>(() =>
-    Object.fromEntries(
-      plan.rows.map((r) => [r.id, { mask: r.monthMask, amount: String(r.amount), removed: r.isRemoved }]),
-    ),
+    Object.fromEntries(plan.rows.map((r) => [r.id, initial(r)])),
   );
   const [add, setAdd] = useState<Add | null>(null);
   const [reason, setReason] = useState("");
@@ -100,10 +103,10 @@ function Unlocked({
     rows: plan.rows.flatMap((r) => {
       const s = state[r.id]!;
       const row: { id: string; mask?: number; amount?: number; removed?: boolean } = { id: r.id };
-      if (r.chargeBasis !== "one_time" && s.mask !== r.monthMask) row.mask = s.mask;
+      if (r.chargeBasis !== "one_time" && s.mask !== initial(r).mask) row.mask = s.mask;
       if (r.kind !== "tuition" && s.amount !== String(r.amount))
         row.amount = dirhams.test(s.amount.trim()) ? Number(s.amount) : NaN; // NaN: the server refuses it, never 0
-      if (s.removed !== r.isRemoved) row.removed = s.removed;
+      if (r.chargeBasis === "one_time" && s.removed !== r.isRemoved) row.removed = s.removed;
       return Object.keys(row).length > 1 ? [row] : [];
     }),
     // undefined, not null, when nothing is added (the schema's `add` is optional, not nullable)

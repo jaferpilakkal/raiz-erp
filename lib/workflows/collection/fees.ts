@@ -128,6 +128,7 @@ export async function saveFeeLines(actor: AuthUser, input: FeeLinesInput, today:
       if (r.mask !== undefined) {
         if (oneTime) return refuse("invalid");
         if (r.mask !== row.monthMask) set.monthMask = r.mask;
+        if (row.isRemoved && r.mask) set.isRemoved = false; // a line removed on screen 6 comes back by ticking its months
       }
       if (r.amount !== undefined) {
         if (row.kind === "tuition") return refuse("invalid"); // tuition moves by discount only

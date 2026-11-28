@@ -70,7 +70,9 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 - **Review**: Codex round 1 on `ab5de42` (P2): a date correction that moved the months but no figure (a 100% tuition
   discount) saved the date but not the months, so taking the discount off later billed the months before the join.
   Fixed in `correct.ts` (the moved ticks are saved whenever they differ; the fee check still only when a figure
-  moves), with a test of that case.
+  moves), with a test of that case. Codex round 2 on `1eb8bc2` (P2): a monthly line removed on screen 6 before approval
+  could not be brought back on F2, and screen 6 is closed after approval. Fixed: F2 shows such a line with no month
+  ticked and ticking one restores it (`saveFeeLines` clears the removal), with a test.
 - **Decided on the way** (the plan left them open): the engine keeps `transport` and takes later areas as
   `moreTransport`; a save that changes nothing returns without a version or a note; a fee added on F2 enters the
   live figures only once saved; F2's Activity words a note from its summary; a July or August withdrawal counts as

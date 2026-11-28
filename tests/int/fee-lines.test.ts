@@ -385,6 +385,23 @@ describe("saveFeeLines: amounts, removal and refusals", () => {
     expect((await transport(id)).isOverridden).toBe(false); // back at the standard
   });
 
+  it("a monthly line removed on screen 6 before approval comes back by ticking its months (Codex on #68)", async () => {
+    const id = await pupil("R1");
+    const t = (await rowsOf(id)).find((r) => r.kind === "transport")!;
+    await withActor(ADMIN_ID, "test", (tx) =>
+      tx.update(feePlanLine).set({ isRemoved: true }).where(eq(feePlanLine.id, t.id)),
+    );
+    const without = await termTotals(id);
+    const r = await save(id, { rows: [{ id: t.id, mask: 0b1111000000 }] }); // December to March
+    expect(r).toMatchObject({ ok: true, changed: true });
+    const back = (await rowsOf(id)).find((x) => x.id === t.id)!;
+    expect([back.isRemoved, back.monthMask]).toEqual([false, 0b1111000000]);
+    const withT = await termTotals(id);
+    expect(withT[0]).toBe(without[0]);
+    expect(withT[1] - without[1]).toBe(t.amount); // December
+    expect(withT[2] - without[2]).toBe(3 * t.amount); // January to March
+  });
+
   it("refuses tuition removed or priced, a mask on a one-time line, a monthly line removed, an unknown or repeated row", async () => {
     const id = await pupil("C2");
     const v = await versionOf(id);

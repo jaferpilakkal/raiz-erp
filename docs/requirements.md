@@ -529,7 +529,8 @@ The owner's three answers, and the lead's decisions on the points an independent
 - **The original** of a receipt is its first print, download or email; every later one says COPY. COPY and CANCELLED
   are drawn on the PDF, never stored.
 - **Cancelling** is refused if it would leave a term with less than nothing paid (its money was carried or refunded
-  since); carry the money back first.
+  since); nothing moves money back, so a mistake on such a receipt is put right with a refund or a new payment (the
+  owner, Q5, 28 Nov 2026 23:05 UAE, word for word: "Q5 A").
 - **Year balance** = the three terms' totals as they stand − what is paid.
 - **Receipt formats** need a year token; two formats that differ only in counter width count as the same; an
   institution's receipt and credit-note formats differ; the database refuses a repeated number.

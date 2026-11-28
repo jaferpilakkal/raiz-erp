@@ -7,7 +7,7 @@ import { dirhamsInWords, formatAed, formatDate, formatFils } from "@/lib/format"
 
 export const RECEIPT_TEMPLATE = "receipt-v1";
 
-type Text = string | null;
+export type Text = string | null;
 export type PaymentMode = "pos" | "cash" | "nomod" | "account_transfer" | "other";
 export const MODE: Record<PaymentMode, string> = {
   pos: "POS",
@@ -91,7 +91,7 @@ export type ReceiptSnapshot = {
 const MONTH = ["Apr", "May", "Jun", "Sep", "Oct", "Nov", "Dec", "Jan", "Feb", "Mar"]; // bit 0 = April
 const TERM_MONTHS = ["April – June", "September – December", "January – March"];
 const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0);
-const plain = (s: Text) => (s ?? "").trim();
+export const plain = (s: Text) => (s ?? "").trim();
 
 /** "(Sep–Nov)" for a run of ticked months, "(Sep, Nov)" when a month between is unticked. */
 function monthRange(bits: number[]): string {
@@ -202,4 +202,5 @@ export function buildReceiptSnapshot(f: ReceiptFacts): ReceiptSnapshot {
   };
 }
 
-const modeLine = (m: PaymentMode, ref: Text, sep: string) => (plain(ref) ? `${MODE[m]}${sep}${plain(ref)}` : MODE[m]);
+export const modeLine = (m: PaymentMode, ref: Text, sep: string) =>
+  plain(ref) ? `${MODE[m]}${sep}${plain(ref)}` : MODE[m];

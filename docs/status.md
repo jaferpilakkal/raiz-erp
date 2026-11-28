@@ -240,8 +240,14 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
   before. Worktrees `.claude/worktrees/autopilot-20261127T0914Z`, `…1217Z` and `…1516Z` hold only work now on `main`
   (the last one: uncommitted M13 approval notes, now in the journal): each can be removed with `--force`. Leftover folders `.claude/worktrees/autopilot-20261126T1614Z`, `…1719Z`,
   `…1914Z`, `…2235Z` and `autopilot-setup` (no longer worktrees; locked `node_modules`) can be deleted.
-- **M14 plan** (branch `claude/m14-plan`, `docs/plans/M14.md`): written 28 Nov 2026 by run `pc-20261128T1614Z`;
-  no owner decision. Task 0 is the plan's PR; the build follows on `claude/m14-money-back`, task 1 first.
+- **M14** (plan merged as [#71](https://github.com/jaferpilakkal/raiz-erp/pull/71), `755be3d`, 20:31 UAE; build on
+  `claude/m14-money-back`): task 0 done. Written but not yet checked against a database, so not ticked: task 1 (the
+  `m14_refunds` migration, schema, `tests/int/refund-schema.test.ts`), task 2's validators (unit green; the overpaid
+  read and its integration test still to do), task 6's snapshot builders `lib/documents/refund.ts` (unit green; PDFs,
+  CANCELLED and integration still to do). Next: `pnpm db:reset` and `pnpm test:int` on the branch, then task 1's tick.
+  **Problem (28 Nov, 20:25–20:55 UAE): Docker Desktop on the PC starts but its engine never answers, even after a
+  restart; the owner was told on WhatsApp 20:56 UAE (asked to restart the PC). Blocks every integration test.** The
+  owner was sent "M14 started" (20:33 UAE). `scripts/__tests__/lease.test.ts` timed out once under load, then passed.
 - **Autopilot** (25 Nov 2026; branch `claude/autopilot`, journal; ADR-033, `docs/workflow.md` §11): scheduled runners
   on the PC and in the cloud, one lease (`pnpm -s lease`; issue #52 is the switch), questions by WhatsApp. 26 Nov
   (#58): a reply counts whenever it arrives while its question is open; times for the owner are UAE time. 27 Nov (the
@@ -289,7 +295,7 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
 2. Go-live steps B1–B8 with the owner now (client items: B2 the school's email account, B5 domain, B6 Sentry, B7
    backups, B8 masters). The owner sets each institution's admission-number format on screen 10. B9–B12 (the e2e run
    and the wipe, people, one UAT of both portals, sign-off) wait for Phase 2's M16: Release 1 goes live once.
-3. **Phase 2**: M10–M13 merged (#54, #60, #63, #68). M14's plan is in review (above), one PR each, each plan written in a fresh session; M15 after B2; M16 is the joint
+3. **Phase 2**: M10–M13 merged (#54, #60, #63, #68). M14 is being built (above), one PR each, each plan written in a fresh session; M15 after B2; M16 is the joint
    go-live. The client answers the blueprint's questions (§9) for next year's portals.
 
 ## Decisions pending from the user

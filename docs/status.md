@@ -308,7 +308,7 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
    claude.ai/code settings.
 4. **Autopilot's WhatsApp** (owner, 25 Nov 2026): the number is in both runners' prompts (not the repo); the owner
    writes to the business number daily so WhatsApp's 24-hour window stays open (no template, no wallet credit).
-**Q5** (M14, asked 28 Nov 2026 23:35 UAE): requirements P2.11 says a cancel that would leave a term below zero is
+**Q5** (M14, asked 28 Nov 2026 23:03 UAE): requirements P2.11 says a cancel that would leave a term below zero is
 refused, "carry the money back first"; but nothing moves money back (carry only goes forward, a refund is final, the
 fee wireframe draws no "carry back"). So a receipt whose money was since carried or refunded can never be cancelled.
 A) keep it so: the refusal says the money was carried or refunded, and a mistake on such a receipt is put right with

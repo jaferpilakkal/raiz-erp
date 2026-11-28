@@ -18,6 +18,21 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### The lease on a branch: branch `claude/lease-on-branch`
+
+- **Asked**: the owner, 28 Nov 2026 (13:30 UAE), in an app session: "investigate what happened after our changes
+  yesterday and see if any blocker is there from autopilot apart from the pc off issue", then "Yes, fix it".
+- **Found**: the PC run `pc-20261127T1516Z` (M13) let its lease lapse at 03:08 UAE while the PC slept on battery
+  (02:19–11:40 UAE). The cloud runs of 04:35, 06:35, 08:35, 10:35 and 12:35 UAE all read the expired lease and failed
+  to take it with `lost: another run wrote the lease first`, though the tag never moved: `writeLease` reported every
+  failed push as lost, and cloud runs may push only `claude/` branches, so the tag push was refused. The cloud backup
+  had never been able to take over. The PC's "keep awake" change of 27 Nov covers mains power only.
+- **Plan**: tests first; the lease moves to the branch `claude/autopilot-lease` (its commit holds only a `vercel.json`
+  with `git.deploymentEnabled: false`, so Vercel never builds it; CI runs on `main` and PRs only); a live lease still on
+  the tag counts until it expires, since the running M13 run uses its old copy of the script; a push refused for any
+  other reason than a lost race says `push refused:` with git's words. ADR-033 and workflow §11 updated.
+- **Commits**: the change, with these records.
+
 ### The agent runs production: branch `claude/agent-runs-production`
 
 - **Asked**: the owner, 27 Nov 2026 (17:11 UAE), in an app session: "Currently the whatsapp asks me to run dry db run

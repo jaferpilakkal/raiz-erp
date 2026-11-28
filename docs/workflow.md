@@ -258,8 +258,10 @@ the first run after the reset carries on.
 finds it closed stops at once. Reopen it to switch on.
 
 **Lease: one runner at a time.** The lease is one line, `holder=<pc|cloud|owner>-<run id> until=<UTC time>
-branch=<branch>`, kept on origin by `scripts/lease.mjs` (tested): every write is a compare-and-set on the tag
-`autopilot-lease`, so of two runs that read the same lease only one can take it. The run id is the run's own start
+branch=<branch>`, kept on origin by `scripts/lease.mjs` (tested): every write is a compare-and-set on the branch
+`claude/autopilot-lease` (a branch, since cloud runs may push only `claude/` branches; its one file stops Vercel from
+building it), so of two runs that read the same lease only one can take it. `lost` means another run wrote first;
+`push refused: …` is a technical problem (below), with git's own words. The run id is the run's own start
 time (`20261125T0913Z`), so two runs of one runner never share a holder. A run touches no work folder before the lease
 is its own: it copies the script from `origin/main` once (`git fetch origin main`, then
 `git show origin/main:scripts/lease.mjs > .git/raiz-lease.mjs`) and runs that copy (`node .git/raiz-lease.mjs …`)

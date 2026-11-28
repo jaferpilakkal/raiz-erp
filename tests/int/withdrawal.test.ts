@@ -222,6 +222,15 @@ describe("a withdrawal unticks the months after its month (decision 10)", () => 
     await assertMoneyHeld(id);
   });
 
+  it("a term paid ahead that the withdrawal empties shows Overpaid, before it is due too (Codex on #68)", async () => {
+    const id = await pupil("W7");
+    expect(await pay(id, 9655, "2027-04-10")).toMatchObject({ ok: true }); // the whole year
+    expect(await withdraw(id, "2027-12-15")).toEqual({ ok: true }); // January to March unticked
+    const f = (await studentFees(ACCOUNTANT, id, "2027-12-20"))!;
+    expect([f.terms[2]!.total, f.terms[2]!.paid > 0, f.terms[2]!.state]).toEqual([0, true, "Overpaid"]);
+    await assertMoneyHeld(id);
+  });
+
   it("Completed changes no row, no version and no note", async () => {
     const id = await pupil("W6");
     const was = { masks: await masks(id), v: await planVersion(id) };

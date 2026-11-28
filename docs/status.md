@@ -222,8 +222,10 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
 - **M13** (plan merged as [#65](https://github.com/jaferpilakkal/raiz-erp/pull/65), `e9d9a50`; build on
   `claude/m13-changes`): tasks 1–11 done (1–2 recovered from run `pc-20261127T1217Z`'s worktree, which ended with them
   uncommitted; checked again by run `pc-20261127T1516Z`); 621 unit, 362 integration, 62 e2e after a clean reset;
-  next is task 12, the PR and its Codex loop, then `db-push` of `m13_fee_change_note` after the merge (the agent's,
-  §11 step 5). Deviation from decision 1: the engine
+  the PR is [#68](https://github.com/jaferpilakkal/raiz-erp/pull/68), CI green; **stopped after three Codex rounds**
+  (§10, §11 Stops), each finding fixed with a test (a date correction's moved months; a removed monthly line coming
+  back; Overpaid on a term a withdrawal emptied). Waits on Q3. After the merge: `db-push` of `m13_fee_change_note`
+  (the agent's, §11 step 5), the live check, the "M13 done" message. Deviation from decision 1: the engine
   keeps `transport` for the first area and takes later ones as `moreTransport`, which reads every saved plan as
   before. The worktree `.claude/worktrees/autopilot-20261127T1217Z` holds only that work, now on this branch: it can
   be removed with `--force`. The worktree `.claude/worktrees/autopilot-20261127T0914Z` holds only the M12 merge records, now on this branch: it can be removed with `--force`. Leftover folders `.claude/worktrees/autopilot-20261126T1614Z`, `…1719Z`,
@@ -275,6 +277,9 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
    go-live. The client answers the blueprint's questions (§9) for next year's portals.
 
 ## Decisions pending from the user
+- **Q3** (28 Nov 2026, 16:25 UAE; PR #68, M13): Codex has reviewed #68 three times; each finding is fixed with a
+   test and CI is green. A) the agent asks Codex for a fourth review and approves the PR when it is clean; B) the
+   owner looks at the PR first. Recommended: A. Sent on WhatsApp at 16:25 UAE.
 1. **Google Workspace for SMTP** (client): B2 and the super admin's invites wait on it, and now also M15 (receipts and
    the letter emailed to parents). Production plans are decided (18 Nov 2026: free tiers on the client's accounts,
    risk accepted).

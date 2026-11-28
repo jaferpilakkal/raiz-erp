@@ -83,6 +83,8 @@ describe("termState (plan M11, decision 12)", () => {
   it.each([
     [0, 0, true, "—"],
     [0, 0, false, "—"],
+    [0, 1950, false, "Overpaid"], // a term a withdrawal emptied after it was paid (Codex on #68)
+    [0, 1950, true, "Overpaid"],
     [100, 0, false, "Not due"],
     [100, 0, true, "Unpaid"],
     [100, 40, true, "Part paid"],

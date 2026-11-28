@@ -79,7 +79,8 @@ export type TermState = "—" | "Not due" | "Unpaid" | "Part paid" | "Paid" | "O
 
 /** A term's state on the collection list (plan M11, decision 12). */
 export function termState(total: Aed, paid: Aed, due: boolean): TermState {
-  if (total === 0) return "—";
+  // a term a change emptied (a withdrawal) after it was paid: the money can never be owed, so it shows at once
+  if (total === 0) return paid > 0 ? "Overpaid" : "—";
   if (!due) return "Not due";
   if (paid === 0) return "Unpaid";
   return paid < total ? "Part paid" : paid === total ? "Paid" : "Overpaid";

@@ -72,7 +72,10 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   Fixed in `correct.ts` (the moved ticks are saved whenever they differ; the fee check still only when a figure
   moves), with a test of that case. Codex round 2 on `1eb8bc2` (P2): a monthly line removed on screen 6 before approval
   could not be brought back on F2, and screen 6 is closed after approval. Fixed: F2 shows such a line with no month
-  ticked and ticking one restores it (`saveFeeLines` clears the removal), with a test.
+  ticked and ticking one restores it (`saveFeeLines` clears the removal), with a test. Codex round 3 on `ef885b4` (P2): a
+  term a withdrawal emptied after it was paid showed "—", not Overpaid (`termState` read a zero total first), so F1's
+  Overpaid filter missed it. Fixed: a zero total with money paid is Overpaid, due or not, with a unit and an
+  integration test. Three rounds reached (§10): no fourth review requested; the owner is asked (Q3).
 - **Decided on the way** (the plan left them open): the engine keeps `transport` and takes later areas as
   `moreTransport`; a save that changes nothing returns without a version or a note; a fee added on F2 enters the
   live figures only once saved; F2's Activity words a note from its summary; a July or August withdrawal counts as

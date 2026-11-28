@@ -1,6 +1,6 @@
 # Status
 
-_Last updated: 28 Nov 2026 (the Autopilot's PC run `pc-20261128T1614Z`: the M14 plan). Keep this file short; it is read at the start of every session._
+_Last updated: 28 Nov 2026 (the Autopilot's cloud run `cloud-20261128T1836Z`: M14 task 1)._
 
 ## Phase
 **Release 1 = Phase 1 Admission (built) + Phase 2 Fee collection (designed; M10 planned, M10–M16 next), one go-live.** M0–M8,
@@ -241,13 +241,13 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
   (the last one: uncommitted M13 approval notes, now in the journal): each can be removed with `--force`. Leftover folders `.claude/worktrees/autopilot-20261126T1614Z`, `…1719Z`,
   `…1914Z`, `…2235Z` and `autopilot-setup` (no longer worktrees; locked `node_modules`) can be deleted.
 - **M14** (plan merged as [#71](https://github.com/jaferpilakkal/raiz-erp/pull/71), `755be3d`, 20:31 UAE; build on
-  `claude/m14-money-back`): task 0 done. Written but not yet checked against a database, so not ticked: task 1 (the
-  `m14_refunds` migration, schema, `tests/int/refund-schema.test.ts`), task 2's validators (unit green; the overpaid
-  read and its integration test still to do), task 6's snapshot builders `lib/documents/refund.ts` (unit green; PDFs,
-  integration still to do; run `pc-20261128T1808Z` added the PDFs `lib/documents/pdf/refund.tsx` and the CANCELLED stamp on `pdf/receipt.tsx`, unit green). Next: `pnpm db:reset` and `pnpm test:int` on the branch, then task 1's tick, then tasks 3–5 (each needs the local database).
-  **Problem (28 Nov, 20:25–20:55 UAE): Docker Desktop on the PC starts but its engine never answers, even after a
-  restart; the owner was told on WhatsApp 20:56 UAE (asked to restart the PC). Blocks every integration test.** Still down at 22:08–22:15 UAE (run `pc-20261128T1808Z`: Docker Desktop was not running; started, its `docker-desktop` WSL distro stayed stopped). The owner replied 21:08 UAE: "Try again, i dont have access to the computer right now". Worktrees `autopilot-20261128T1614Z` and `…1724Z` hold only work now on the branch (recovered as `a2d8f16`): each can be removed with `--force`. The
-  owner was sent "M14 started" (20:33 UAE). `scripts/__tests__/lease.test.ts` timed out once under load, then passed.
+  `claude/m14-money-back`): tasks 0 and 1 done (run `cloud-20261128T1836Z`, 22:40 UAE: the local stack applies
+  `m14_refunds` cleanly, 373 integration tests green after one test fix, `db:generate` no change). Written, unit
+  green, integration still to do: task 2's validators (the overpaid read still to write), task 6's snapshot builders
+  and PDFs (`lib/documents/refund.ts`, `pdf/refund.tsx`, the CANCELLED stamp). Next: task 2's overpaid read, then 3–5.
+  Docker on the PC was down 20:25–22:15 UAE (the owner told 20:56 UAE); the cloud run's Docker works (its start hook
+  left a stale pid file; started by hand). Worktrees `autopilot-20261128T1614Z` and `…1724Z` on the PC hold only
+  work now on the branch: each can be removed with `--force`. The owner was sent "M14 started" (20:33 UAE).
 - **Autopilot** (25 Nov 2026; branch `claude/autopilot`, journal; ADR-033, `docs/workflow.md` §11): scheduled runners
   on the PC and in the cloud, one lease (`pnpm -s lease`; issue #52 is the switch), questions by WhatsApp. 26 Nov
   (#58): a reply counts whenever it arrives while its question is open; times for the owner are UAE time. 27 Nov (the

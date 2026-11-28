@@ -166,7 +166,9 @@ describe("document keys", () => {
     expect(await doc({ refundId: r.id })).toBe("");
     expect(await doc({ refundId: r.id })).toBe("document_refund_kind");
     const [other] = await db().select().from(enrolment).orderBy(enrolment.id).offset(1).limit(1);
-    expect(await doc({ refundId: r.id, enrolmentId: other.id })).toBe("document_refund_fk");
+    // a fresh refund: r already has its letter, so the unique index would fire before the key
+    const r2 = await insertRefund();
+    expect(await doc({ refundId: r2.id, enrolmentId: other.id })).toBe("document_refund_fk");
   });
 
   it("a credit note has exactly one of payment_id and refund_id", async () => {

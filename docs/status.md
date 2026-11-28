@@ -241,10 +241,10 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
   (the last one: uncommitted M13 approval notes, now in the journal): each can be removed with `--force`. Leftover folders `.claude/worktrees/autopilot-20261126T1614Z`, `…1719Z`,
   `…1914Z`, `…2235Z` and `autopilot-setup` (no longer worktrees; locked `node_modules`) can be deleted.
 - **M14** (plan merged as [#71](https://github.com/jaferpilakkal/raiz-erp/pull/71), `755be3d`, 20:31 UAE; build on
-  `claude/m14-money-back`): tasks 0–3 done (run `cloud-20261128T1836Z`, 22:40 UAE; task 2: `studentFees` gives each term its `overpaid`; the local stack applies
+  `claude/m14-money-back`): tasks 0–4 done (run `cloud-20261128T1836Z`, 22:40 UAE; task 2: `studentFees` gives each term its `overpaid`; the local stack applies
   `m14_refunds` cleanly, 373 integration tests green after one test fix, `db:generate` no change). Written, unit
   green, integration still to do: task 6's snapshot builders
-  and PDFs (`lib/documents/refund.ts`, `pdf/refund.tsx`, the CANCELLED stamp). Task 3: `carryOverpaid`, `carryAction`. A review of the money code so far: the CANCELLED stamp made to fit (two lines, clear of COPY), one entry per refund (`m14_refund_entry_once`), the term read from form text, cancel refuses without a TRN (plan decision 4). Next: tasks 4–5 (refund, cancel).
+  and PDFs (`lib/documents/refund.ts`, `pdf/refund.tsx`, the CANCELLED stamp). Task 3: `carryOverpaid`, `carryAction`. A review of the money code so far: the CANCELLED stamp made to fit (two lines, clear of COPY), one entry per refund (`m14_refund_entry_once`), the term read from form text, cancel refuses without a TRN (plan decision 4). Task 4: `refundOverpaid`, `refundAction` (credit note, refund letter). Next: task 5 (cancel a receipt).
   Docker on the PC was down 20:25–22:15 UAE (the owner told 20:56 UAE); the cloud run's Docker works (its start hook
   left a stale pid file; started by hand). Worktrees `autopilot-20261128T1614Z` and `…1724Z` on the PC hold only
   work now on the branch: each can be removed with `--force`. The owner was sent "M14 started" (20:33 UAE).

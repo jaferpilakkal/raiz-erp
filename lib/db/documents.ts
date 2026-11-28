@@ -2,6 +2,7 @@ import { and, asc, desc, eq, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import type { CardFacts, CardSnapshot } from "@/lib/documents/cards";
 import type { LetterFacts } from "@/lib/documents/letter";
+import type { CreditNoteFacts, RefundLetterFacts } from "@/lib/documents/refund";
 import type { ReceiptFacts } from "@/lib/documents/receipt";
 import { computeFeePlan } from "@/lib/fees";
 import { db, type Db, type Tx } from "./client";
@@ -17,6 +18,7 @@ import {
   institution,
   payment,
   program,
+  refund,
   student,
   termEntry,
 } from "./schema";
@@ -139,6 +141,73 @@ export async function receiptFacts(exec: Db | Tx, paymentId: string): Promise<Re
     },
     fees: computeFeePlan(plan.input),
     entries,
+  };
+}
+
+/** Everything a refund's letter and credit note print (plan M14 decision 6), read inside the refund's transaction. */
+export async function refundFacts(
+  exec: Db | Tx,
+  refundId: string,
+): Promise<{ letter: RefundLetterFacts; creditNote: CreditNoteFacts }> {
+  const father = alias(guardian, "father");
+  const [r] = await exec
+    .select({
+      f: refund,
+      i: institution,
+      s: student,
+      e: enrolment,
+      gradeName: grade.name,
+      divisionName: division.name,
+      yearLabel: academicYear.label,
+      fatherName: father.fullName,
+    })
+    .from(refund)
+    .innerJoin(enrolment, eq(enrolment.id, refund.enrolmentId))
+    .innerJoin(institution, eq(institution.id, enrolment.institutionId))
+    .innerJoin(student, eq(student.id, enrolment.studentId))
+    .innerJoin(grade, eq(grade.id, enrolment.gradeId))
+    .innerJoin(academicYear, eq(academicYear.id, enrolment.academicYearId))
+    .leftJoin(division, eq(division.id, enrolment.divisionId))
+    .leftJoin(father, and(eq(father.studentId, student.id), eq(father.relation, "father")))
+    .where(eq(refund.id, refundId));
+  if (!r) throw new Error("refundFacts: no such refund");
+  const { f, i, s } = r;
+  const inst = { name: i.name, address: i.address, trn: i.trn, logoPath: i.logoPath };
+  const stu = {
+    fullName: s.fullName,
+    admissionNo: s.admissionNo,
+    fatherName: r.fatherName,
+    gradeName: r.gradeName,
+    divisionName: r.divisionName,
+    yearLabel: r.yearLabel,
+  };
+  return {
+    letter: {
+      institution: inst,
+      student: stu,
+      refund: {
+        amount: f.amount,
+        term: f.term,
+        refundedOn: f.refundedOn,
+        mode: f.mode,
+        reference: f.reference,
+        reason: f.reason,
+        creditNoteNo: f.creditNoteNo,
+        beforeVatFils: f.beforeVatFils,
+        vatFils: f.vatFils,
+      },
+    },
+    creditNote: {
+      institution: inst,
+      student: stu,
+      creditNote: {
+        no: f.creditNoteNo,
+        issuedOn: f.refundedOn,
+        beforeVatFils: f.beforeVatFils,
+        vatFils: f.vatFils,
+      },
+      source: { kind: "refund", term: f.term },
+    },
   };
 }
 

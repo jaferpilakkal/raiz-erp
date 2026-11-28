@@ -1,18 +1,86 @@
 // Money moved after it was paid (plan M14 decisions 2-5): carry now; refund and cancel come next in this file.
 // Insert-only rows in one transaction (ADR-026); every action locks the enrolment, then the fee plan, the order
 // `collectPayment` and the F2 saves take, so all money actions for one student queue.
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq, sql, type SQL } from "drizzle-orm";
 import { authorize, type AuthUser } from "@/lib/authz";
 import { collectionScope } from "@/lib/db/collection";
+import type { Tx } from "@/lib/db/client";
+import { refundFacts } from "@/lib/db/documents";
 import { loadPlan } from "@/lib/db/fee-plan";
-import { enrolment, feePlan, termEntry } from "@/lib/db/schema";
+import { document, enrolment, feePlan, institution, refund, termEntry } from "@/lib/db/schema";
 import { withActor } from "@/lib/db/with-actor";
 import { computeFeePlan } from "@/lib/fees";
-import type { CarryInput } from "@/lib/validators/collection";
+import {
+  buildCreditNoteSnapshot,
+  buildRefundSnapshot,
+  CREDIT_NOTE_TEMPLATE,
+  REFUND_LETTER_TEMPLATE,
+} from "@/lib/documents/refund";
+import { contentHash } from "@/lib/documents/letter";
+import { vatSplit } from "@/lib/fees/terms";
+import { NoNumbersLeft, takeNumber } from "./numbers";
+import type { CarryInput, RefundInput } from "@/lib/validators/collection";
 
 export type CarryCode = "out_of_scope" | "no_next_term" | "not_overpaid";
 export type CarryResult = { ok: true; carryId: string; amount: number } | { ok: false; code: CarryCode };
 const refuse = (code: CarryCode): CarryResult => ({ ok: false, code });
+
+type Locked = {
+  id: string;
+  institutionId: string;
+  academicYearId: string;
+  gradeId: string;
+  feePlanId: string;
+};
+
+/** Locks the enrolment row (so money actions for one student queue); null when it is out of the actor's scope. */
+async function lockEnrolment(tx: Tx, scope: SQL, enrolmentId: string): Promise<Locked | null> {
+  const [e] = await tx
+    .select({
+      id: enrolment.id,
+      institutionId: enrolment.institutionId,
+      academicYearId: enrolment.academicYearId,
+      gradeId: enrolment.gradeId,
+      feePlanId: enrolment.feePlanId,
+    })
+    .from(enrolment)
+    .where(and(scope, eq(enrolment.id, enrolmentId)))
+    .for("update");
+  return e ?? null;
+}
+
+/**
+ * Locks the fee plan next (so a fee save or a payment in flight has committed), then reads what the term is
+ * worth and what it holds; the overpaid part is `max(paid - total, 0)`. An unfrozen plan has nothing overpaid.
+ */
+async function overpaidOf(tx: Tx, e: Locked, term: number): Promise<number> {
+  const [fp] = await tx
+    .select({ frozenAt: feePlan.frozenAt })
+    .from(feePlan)
+    .where(eq(feePlan.id, e.feePlanId))
+    .for("update");
+  if (!fp?.frozenAt) return 0;
+  const { rows, input: feeIn } = await loadPlan(
+    tx,
+    {
+      feePlanId: e.feePlanId,
+      institutionId: e.institutionId,
+      academicYearId: e.academicYearId,
+      gradeId: e.gradeId,
+      admissionType: "new",
+      transportOptIn: false,
+      areaId: "",
+    },
+    { structure: false },
+  );
+  // as studentFees: a plan with no tuition has nothing owed
+  const totals = feeIn && rows.some((r) => r.kind === "tuition") ? computeFeePlan(feeIn).terms : [0, 0, 0];
+  const [paidRow] = await tx
+    .select({ sum: sql<number>`coalesce(sum(${termEntry.amount}), 0)::int` })
+    .from(termEntry)
+    .where(and(eq(termEntry.enrolmentId, e.id), eq(termEntry.term, term)));
+  return Math.max((paidRow?.sum ?? 0) - (totals[term - 1] ?? 0), 0);
+}
 
 /**
  * Moves the whole overpaid amount of a term to the next one: `carry_out` −x on the term, `carry_in` +x on the next,
@@ -22,49 +90,12 @@ export async function carryOverpaid(actor: AuthUser, input: CarryInput): Promise
   const scope = collectionScope(actor);
   if (!scope) return refuse("out_of_scope");
   return withActor(actor.id, "carry", async (tx) => {
-    const [e] = await tx
-      .select({
-        id: enrolment.id,
-        institutionId: enrolment.institutionId,
-        academicYearId: enrolment.academicYearId,
-        gradeId: enrolment.gradeId,
-        feePlanId: enrolment.feePlanId,
-      })
-      .from(enrolment)
-      .where(and(scope, eq(enrolment.id, input.enrolmentId)))
-      .for("update");
+    const e = await lockEnrolment(tx, scope, input.enrolmentId);
     if (!e || !authorize(actor, "fee.carry", { institutionId: e.institutionId }).ok) return refuse("out_of_scope");
     const term = input.term as number;
     if (term >= 3) return refuse("no_next_term");
 
-    // the plan row is locked next, so a fee save or a payment in flight has committed before paid and totals are read
-    const [fp] = await tx
-      .select({ frozenAt: feePlan.frozenAt })
-      .from(feePlan)
-      .where(eq(feePlan.id, e.feePlanId))
-      .for("update");
-    if (!fp?.frozenAt) return refuse("not_overpaid");
-
-    const { rows, input: feeIn } = await loadPlan(
-      tx,
-      {
-        feePlanId: e.feePlanId,
-        institutionId: e.institutionId,
-        academicYearId: e.academicYearId,
-        gradeId: e.gradeId,
-        admissionType: "new",
-        transportOptIn: false,
-        areaId: "",
-      },
-      { structure: false },
-    );
-    // as studentFees: a plan with no tuition has nothing owed
-    const totals = feeIn && rows.some((r) => r.kind === "tuition") ? computeFeePlan(feeIn).terms : [0, 0, 0];
-    const [paidRow] = await tx
-      .select({ sum: sql<number>`coalesce(sum(${termEntry.amount}), 0)::int` })
-      .from(termEntry)
-      .where(and(eq(termEntry.enrolmentId, e.id), eq(termEntry.term, term)));
-    const overpaid = Math.max((paidRow?.sum ?? 0) - (totals[term - 1] ?? 0), 0);
+    const overpaid = await overpaidOf(tx, e, term);
     if (overpaid <= 0) return refuse("not_overpaid");
 
     const carryId = crypto.randomUUID();
@@ -74,4 +105,94 @@ export async function carryOverpaid(actor: AuthUser, input: CarryInput): Promise
     ]);
     return { ok: true, carryId, amount: overpaid };
   });
+}
+
+export type RefundCode = "out_of_scope" | "invalid" | "not_overpaid" | "over_overpaid" | "no_trn" | "no_numbers_left";
+export type RefundResult =
+  | { ok: true; refundId: string; creditNoteNo: string; letterId: string; creditNoteId: string }
+  | { ok: false; code: RefundCode };
+const refuseRefund = (code: RefundCode): RefundResult => ({ ok: false, code });
+
+/**
+ * Pays back part or all of a term's overpaid money (plan M14 decision 3): the refund row, a `refund` entry −x, a
+ * credit-note number from the gap-free series, the VAT split in fils, the refund letter and the credit note.
+ * Every refusal comes before the number is taken; a failure afterwards rolls the number back with the rest.
+ */
+export async function refundOverpaid(actor: AuthUser, input: RefundInput, today: string): Promise<RefundResult> {
+  const scope = collectionScope(actor);
+  if (!scope) return refuseRefund("out_of_scope");
+  try {
+    return await withActor(actor.id, "refund", async (tx) => {
+      const e = await lockEnrolment(tx, scope, input.enrolmentId);
+      if (!e || !authorize(actor, "fee.refund", { institutionId: e.institutionId }).ok)
+        return refuseRefund("out_of_scope");
+      if (input.refundedOn > today || !Number.isInteger(input.amount) || input.amount < 1)
+        return refuseRefund("invalid");
+      const [inst] = await tx
+        .select({ trn: institution.trn })
+        .from(institution)
+        .where(eq(institution.id, e.institutionId));
+      if (!inst?.trn?.trim()) return refuseRefund("no_trn"); // a credit note is a tax document
+
+      const overpaid = await overpaidOf(tx, e, input.term);
+      if (overpaid <= 0) return refuseRefund("not_overpaid");
+      if (input.amount > overpaid) return refuseRefund("over_overpaid");
+
+      const creditNoteNo = await takeNumber(tx, {
+        institutionId: e.institutionId,
+        kind: "credit_note",
+        academicYearId: e.academicYearId,
+        on: input.refundedOn,
+      });
+      const [r] = await tx
+        .insert(refund)
+        .values({
+          enrolmentId: e.id,
+          institutionId: e.institutionId,
+          academicYearId: e.academicYearId,
+          term: input.term,
+          amount: input.amount,
+          refundedOn: input.refundedOn,
+          mode: input.mode,
+          reference: input.reference || null,
+          reason: input.reason,
+          creditNoteNo,
+          ...vatSplit(input.amount),
+          createdBy: actor.id,
+        })
+        .returning({ id: refund.id });
+      await tx.insert(termEntry).values({
+        enrolmentId: e.id,
+        term: input.term,
+        amount: -input.amount,
+        kind: "refund" as const,
+        refundId: r!.id,
+        createdBy: actor.id,
+      });
+      // both documents are snapshots of this moment, version 1, never superseded (ADR-026)
+      const facts = await refundFacts(tx, r!.id);
+      const store = async (kind: "refund_letter" | "credit_note", snapshot: object, templateVersion: string) => {
+        const [d] = await tx
+          .insert(document)
+          .values({
+            enrolmentId: e.id,
+            kind,
+            version: 1,
+            snapshot,
+            contentHash: contentHash(snapshot),
+            templateVersion,
+            reason: "refund",
+            refundId: r!.id,
+          })
+          .returning({ id: document.id });
+        return d!.id;
+      };
+      const letterId = await store("refund_letter", buildRefundSnapshot(facts.letter), REFUND_LETTER_TEMPLATE);
+      const creditNoteId = await store("credit_note", buildCreditNoteSnapshot(facts.creditNote), CREDIT_NOTE_TEMPLATE);
+      return { ok: true, refundId: r!.id, creditNoteNo, letterId, creditNoteId };
+    });
+  } catch (err) {
+    if (err instanceof NoNumbersLeft) return refuseRefund("no_numbers_left"); // the transaction rolled back
+    throw err;
+  }
 }

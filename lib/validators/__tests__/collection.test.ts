@@ -108,6 +108,7 @@ describe("carryInput, refundInput and cancelInput", () => {
   it("carries from Term 1 or 2 only", () => {
     expect(carryInput.safeParse({ enrolmentId: ID, term: 2 }).success).toBe(true);
     expect(carryInput.safeParse({ enrolmentId: ID, term: 3 }).success).toBe(false);
+    expect(carryInput.safeParse({ enrolmentId: ID, term: "1" }).data?.term).toBe(1); // a form posts text
   });
   it("takes a good refund and trims the reason", () => {
     expect(refund.safeParse(ok).data?.reason).toBe("Transport not used");

@@ -150,6 +150,12 @@ describe("term_entry keys", () => {
     expect(await entry({ kind: "carry_in", carryId: c, paymentId: p.id, amount: 5 })).toBe("term_entry_key");
   });
 
+  it("a refund is one entry", async () => {
+    const r = await insertRefund();
+    expect(await entry({ kind: "refund", refundId: r.id })).toBe("");
+    expect(await entry({ kind: "refund", refundId: r.id })).toBe("term_entry_refund_once");
+  });
+
   it("a carry is one out and one in", async () => {
     const c = crypto.randomUUID();
     expect(await entry({ kind: "carry_out", carryId: c })).toBe("");

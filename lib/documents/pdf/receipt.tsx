@@ -54,9 +54,10 @@ const s = StyleSheet.create({
   },
   cancelled: {
     position: "absolute",
-    top: 300,
-    left: 40,
-    fontSize: 40,
+    top: 150,
+    left: 60,
+    fontSize: 26,
+    textAlign: "center",
     ...POPPINS_BOLD,
     color: BRAND.red,
     opacity: 0.55,
@@ -192,7 +193,7 @@ export function ReceiptDocument({
         <Text style={s.sign}>Signature · Accounts Dept.</Text>
         {cancelled && (
           <Text style={s.cancelled} fixed>
-            CANCELLED · {cancelled.creditNoteNo}
+            {`CANCELLED\n${cancelled.creditNoteNo}`}
           </Text>
         )}
         {copy && (

@@ -195,6 +195,10 @@ export const termEntry = pgTable(
     uniqueIndex("term_entry_carry_kind")
       .on(t.carryId, t.kind)
       .where(sql`${t.carryId} is not null`),
+    // a refund is one entry
+    uniqueIndex("term_entry_refund_once")
+      .on(t.refundId)
+      .where(sql`${t.refundId} is not null`),
   ],
 );
 

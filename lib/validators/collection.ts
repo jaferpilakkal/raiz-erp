@@ -126,7 +126,10 @@ export type DiscountInput = z.output<typeof discountInput>;
 const moneyReason = z.string().trim().min(1, "Give the reason").max(300, "Keep the reason under 300 characters");
 
 /** Carry an overpaid term forward: Term 3 has no next term. */
-export const carryInput = z.strictObject({ enrolmentId: z.uuid(), term: z.union([z.literal(1), z.literal(2)]) });
+export const carryInput = z.strictObject({
+  enrolmentId: z.uuid(),
+  term: z.coerce.number().pipe(z.union([z.literal(1), z.literal(2)])),
+});
 export type CarryInput = z.output<typeof carryInput>;
 
 /** Refund: `today` (the UAE day, from the caller) bounds the date, so the schema is built per request. */
@@ -134,7 +137,7 @@ export const refundInput = (today: string) =>
   z
     .strictObject({
       enrolmentId: z.uuid(),
-      term: z.union([z.literal(1), z.literal(2), z.literal(3)]),
+      term: z.coerce.number().pipe(z.union([z.literal(1), z.literal(2), z.literal(3)])),
       amount: amountField,
       refundedOn: z.iso.date().refine((d) => d <= today, "The date cannot be in the future"),
       mode: modeField,

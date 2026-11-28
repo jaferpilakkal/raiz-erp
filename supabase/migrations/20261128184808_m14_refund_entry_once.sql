@@ -1,0 +1,1 @@
+CREATE UNIQUE INDEX "term_entry_refund_once" ON "term_entry" USING btree ("refund_id") WHERE "term_entry"."refund_id" is not null;

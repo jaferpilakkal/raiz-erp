@@ -7,10 +7,11 @@ import { requireUser } from "@/lib/auth";
 import { authorize } from "@/lib/authz";
 import { enrolmentScope } from "@/lib/db/students";
 import { today } from "@/lib/db/applications";
-import { collectInput, discountInput, feeLinesInput } from "@/lib/validators/collection";
+import { carryInput, collectInput, discountInput, feeLinesInput } from "@/lib/validators/collection";
 import { formToObject } from "@/lib/validators/masters";
 import { collectPayment, type CollectCode } from "@/lib/workflows/collection/collect";
 import { saveDiscount, saveFeeLines, type FeeSaveCode, type FeeSaveResult } from "@/lib/workflows/collection/fees";
+import { carryOverpaid, type CarryCode } from "@/lib/workflows/collection/money";
 import type { ActionResult } from "./auth";
 
 const MESSAGE: Record<CollectCode, string> = {
@@ -92,4 +93,29 @@ export async function feeLinesAction(input: unknown) {
 /** F2's officer discount behind the switch (decision 4). */
 export async function discountAction(input: unknown) {
   return feeSave(discountInput, input, (user, data) => saveDiscount(user, data));
+}
+
+const CARRY_MESSAGE: Record<CarryCode, string> = {
+  out_of_scope: "This student is not available to you.",
+  no_next_term: "Term 3 has no next term to carry to.",
+  not_overpaid: "Nothing is overpaid in this term any more.",
+};
+
+/** "Carry to Term n" (F2): validate → authorize against the enrolment's institution → one workflow → typed result. */
+export async function carryAction(input: unknown): Promise<ActionResult> {
+  const parsed = carryInput.safeParse(input);
+  if (!parsed.success) {
+    const fields: Record<string, string> = {};
+    for (const i of parsed.error.issues) fields[i.path.join(".")] ??= i.message;
+    return { ok: false, error: { code: "invalid", message: "Choose a term before Term 3.", fields } };
+  }
+  const user = await requireUser();
+  const scope = await enrolmentScope(parsed.data.enrolmentId);
+  if (!scope || !authorize(user, "fee.carry", { institutionId: scope.institutionId }).ok)
+    return { ok: false, error: { code: "out_of_scope", message: CARRY_MESSAGE.out_of_scope } };
+  const r = await carryOverpaid(user, parsed.data);
+  if (!r.ok) return { ok: false, error: { code: r.code, message: CARRY_MESSAGE[r.code] } };
+  revalidatePath(`/fee-collection/${parsed.data.enrolmentId}`);
+  revalidatePath("/fee-collection");
+  return { ok: true };
 }

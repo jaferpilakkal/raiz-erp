@@ -119,6 +119,7 @@ beforeAll(async () => {
 }, 60_000);
 
 afterAll(async () => {
+  await db().execute(sql`delete from number_counter where institution_id = ${RLC} and academic_year_id = ${YEAR}`); // receipts took numbers
   await withActor(ADMIN_ID, "test", (tx) => tx.update(institution).set({ trn }).where(eq(institution.id, RLC)));
   if (!made.length) return;
   await db().transaction(async (tx) => {

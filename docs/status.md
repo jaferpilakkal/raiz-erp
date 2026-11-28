@@ -1,6 +1,6 @@
 # Status
 
-_Last updated: 27 Nov 2026 (the Autopilot's PC run `pc-20261127T1217Z`: M12's merge recorded, the M13 plan). Keep this file short; it is read at the start of every session._
+_Last updated: 28 Nov 2026 (the Autopilot's PC run `pc-20261127T1516Z`: the M12 live check, the M13 build). Keep this file short; it is read at the start of every session._
 
 ## Phase
 **Release 1 = Phase 1 Admission (built) + Phase 2 Fee collection (designed; M10 planned, M10–M16 next), one go-live.** M0–M8,
@@ -220,8 +220,10 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
   screen 10 first": correct, the institution's TRN is a client master (B8), so the save, the receipt PDF and the log
   row wait for the TRN; the check finishes then.
 - **M13** (plan merged as [#65](https://github.com/jaferpilakkal/raiz-erp/pull/65), `e9d9a50`; build on
-  `claude/m13-changes`): tasks 1–9 done (1–2 recovered from run `pc-20261127T1217Z`'s worktree, which ended with them
-  uncommitted; checked again by run `pc-20261127T1516Z`); next is task 10 (reviews). Deviation from decision 1: the engine
+  `claude/m13-changes`): tasks 1–11 done (1–2 recovered from run `pc-20261127T1217Z`'s worktree, which ended with them
+  uncommitted; checked again by run `pc-20261127T1516Z`); 621 unit, 362 integration, 62 e2e after a clean reset;
+  next is task 12, the PR and its Codex loop, then `db-push` of `m13_fee_change_note` after the merge (the agent's,
+  §11 step 5). Deviation from decision 1: the engine
   keeps `transport` for the first area and takes later ones as `moreTransport`, which reads every saved plan as
   before. The worktree `.claude/worktrees/autopilot-20261127T1217Z` holds only that work, now on this branch: it can
   be removed with `--force`. The worktree `.claude/worktrees/autopilot-20261127T0914Z` holds only the M12 merge records, now on this branch: it can be removed with `--force`. Leftover folders `.claude/worktrees/autopilot-20261126T1614Z`, `…1719Z`,
@@ -242,6 +244,10 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
   weaker security or money; everything else is the agent's, production included: `db-push` after every merge with
   migrations (§11 step 5), GitHub Actions, approvals (§3, ADR-033 amended again). After go-live, every change goes to
   staging first (ADR-030, `docs/deferred-items.md`).
+- **Autopilot, cloud runner** (28 Nov, its own WhatsApp messages at 04:36, 08:36 and 12:36 UAE): it cannot take the
+  lease, as the cloud's network proxy refuses to push the `autopilot-lease` tag to GitHub (access denied); every cloud
+  run stops untouched. The PC runner is not affected. The owner was told by the cloud runner; it needs an app session
+  (allow the push, or another way to keep turns, or switch the cloud runner off).
 - **M9b Go-live, part B** (`docs/runbooks/go-live.md`): part A (PR #14), the `--yes` fix (PR #15), the key rename
   (PR #17) and the B10 script (PR #20) are merged. B3: only `SUPABASE_DB_URL` is set so far. B4: all 24
   migrations on production (runs 44297230424, 44572949856 and, on 23 Nov, 45160607066; the dry run after it says up to

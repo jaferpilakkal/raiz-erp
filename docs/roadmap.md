@@ -467,6 +467,16 @@ term totals match the client's sheet for every student; the smoke test covers fe
   Runbooks: go-live (B1–B12), UAT (26 steps), restore. Totals: 311 unit, 199 integration, 33 e2e. Reviews: code review
   eight of nine fixed, security review nothing at confidence 8 or more. For part B: every step on the client's
   accounts is asked first; B2 waits on the client's Google Workspace.
+- **M13** (27–28 Nov 2026, branch `claude/m13-changes`, by the Autopilot's PC runs; plan `docs/plans/M13.md`):
+  done means met in tests. Aisha's December transport untick takes Term 2 from 3,622 to 3,292 (year 9,325) and her
+  letter keeps its version; a save after a payment without a reason is refused; Daniel's November–December untick
+  leaves Term 2 Overpaid 760; a withdrawal effective 15 Nov unticks December–March in its own transaction; screen 6
+  refuses fee and discount saves from approval and offers Open fees. One migration (`m13_fee_change_note`). Reviews:
+  three code-reviewer passes, `/code-review high` and `/security-review`, no open important finding (fixed on the
+  way: a re-freeze losing a transport row's own area, two non-async server actions, a corrected grade billing a new
+  line for the whole year, an emptied amount saved as 0; the e2e found F2 crashing on a month untick and refusing
+  every plain save). Older tests that saved on screen 6 after approval now save on F2. 621 unit, 362 integration,
+  62 e2e after a clean reset.
 - **M12** (27 Nov 2026, branch `claude/m12-collect-receipt`, by the Autopilot's PC runs; plan `docs/plans/M12.md`):
   done means met in tests. Aisha's 1,622 by POS fills Term 2 with a gap-free receipt (1,544.76 + VAT 77.24); 3,000
   against 1,622 owed puts 1,378 into Term 3; more than the balance is refused; two collectors at once get consecutive

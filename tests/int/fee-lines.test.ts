@@ -171,6 +171,10 @@ beforeAll(async () => {
 }, 60_000);
 
 afterAll(async () => {
+  // receipts took numbers: leave the counters as found, as collect.test.ts does (masters.spec expects the first next)
+  await db().execute(
+    sql`delete from number_counter where institution_id in (${RLC}, ${RZG}) and academic_year_id = ${YEAR}`,
+  );
   for (const [id, t] of trn)
     await withActor(ADMIN_ID, "test", (tx) => tx.update(institution).set({ trn: t }).where(eq(institution.id, id)));
   if (!made.length) return;

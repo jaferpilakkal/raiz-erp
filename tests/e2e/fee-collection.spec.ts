@@ -139,7 +139,7 @@ for (const [size, viewport] of [
     await expect(page.getByTestId("discounts")).toBeVisible();
     await expect(page.getByTestId("payments")).toContainText("No payments yet.");
     await expect(page.getByTestId("activity")).toBeVisible();
-    await expect(page.getByRole("switch")).toHaveCount(0);
+    await expect(page.getByRole("switch")).toHaveCount(2); // M13: the accountant's Fee lines and months, Discounts
     expect(await page.locator("main, body").first().innerText()).not.toMatch(/\bedit/i);
     expect(await overflow(page)).toBeLessThanOrEqual(0);
     await ctx.close(); // no sign-out: at 375 px it sits behind the Menu button

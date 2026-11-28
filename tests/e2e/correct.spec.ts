@@ -63,21 +63,23 @@ test("an officer corrects an Enrolled student's grade: checks the new fees, and 
   expect(await overflow(page)).toBeLessThanOrEqual(0);
   await page.setViewportSize({ width: 1280, height: 800 });
 
-  // ticked, but the fees move before the Save (a one-off fee added on the Fees tab): a fresh preview, unticked
+  // ticked, but the fees move before the Save (a one-time fee added on F2 by the super admin): a fresh preview, unticked
   const tick = check.getByLabel("I have checked the new fees");
   await tick.check();
-  const fees = await page.context().newPage();
-  fees.on("dialog", (d) => d.accept());
-  await fees.goto(`${review}/fees`);
-  const list = fees.locator("section").filter({ has: fees.getByRole("heading", { name: /'s fees$/ }) });
-  await list.getByRole("switch").click();
-  await list.getByText("+ Add fee").click();
-  await list.locator('select[name="addType"]').selectOption("one_off");
-  await list.getByLabel("Name of a one-off fee").fill("School trip");
-  await list.getByLabel(/^Amount/).fill("150");
-  await list.getByRole("button", { name: "Save" }).click();
-  await expect(list.getByRole("switch")).toHaveAttribute("aria-checked", "false");
-  await fees.close();
+  const other = await (await browser.newContext()).newPage();
+  other.on("dialog", (d) => d.accept());
+  await signIn(other, "admin@raiz.test");
+  await other.goto(`${review}/fees`);
+  await other.getByRole("link", { name: "Open fees" }).click();
+  await other.getByRole("switch", { name: "Unlock Fee lines and months" }).click();
+  await other.getByRole("button", { name: "+ Add fee" }).click();
+  await other.locator('input[name="add.label"]').fill("School trip");
+  await other.locator('select[name="add.basis"]').selectOption("one_time");
+  await other.locator('input[name="add.amount"]').fill("150");
+  const lines = other.getByTestId("fee-lines");
+  await lines.getByRole("button", { name: "Save" }).click();
+  await expect(lines.getByRole("button", { name: "Save" })).toHaveCount(0, { timeout: 30_000 });
+  await other.context().close();
   await confirm.getByRole("button", { name: "Save" }).click();
   await expect(confirm.getByRole("alert")).toContainText("changed since you saw them");
   await expect(tick).not.toBeChecked();

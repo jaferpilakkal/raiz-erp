@@ -42,6 +42,35 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   for single steps; every message formatted to review (§11 "WhatsApp messages": kinds, layout, templates). The owner
   read the rule change Codex flagged (round 1, AGENTS.md) and said "After this is added, merge".
 
+### M13 build: branch `claude/m13-changes`
+
+- **Asked**: §11 step 6, the plan `docs/plans/M13.md` (#65). Started by run `pc-20261127T1217Z`, which ended with
+  tasks 1–2 uncommitted in its worktree; run `pc-20261127T1516Z` (27 Nov 19:16 UAE) took the lease when it ran out,
+  recovered that work, checked it again and built the rest. The PC slept from about 03:00 to 13:25 UAE on 28 Nov; the
+  lease had run out meanwhile, nobody took it, and the run carried on.
+- **Branch**: `claude/m13-changes` from `main` at `dbcccc4`.
+- **Before the build**: the M12 live check (19:35 UAE): passed, the payment step blocked by the missing TRN (status).
+- **Commits**: (1) tasks 1–2, transport by area and `fee_change_note`, with a review's two fixes (a re-freeze keeps
+  the first transport row's own area; screen 6 takes `transport:<areaId>` keys). (2) Task 3, the pure helpers.
+  (3) Tasks 4–5 by two workers side by side: F2's saves, screen 6 closed after approval (seven older tests that
+  saved on screen 6 after approval skipped until task 6). (4) Their review: the two server actions made async (Next
+  refuses a non-async export in a "use server" file), a repeated row always refused, the discount save audited as
+  `discounts`. (5) Task 6, the letter rule; the seven tests re-pointed at the F2 saves, none skipped. (6) Tasks 7–8
+  by two workers: withdrawal and correction, F2 unlocked; M11's date-only correction test rewritten to decision 11's
+  rule (the join moves). (7) Their review: a line only the new grade has starts from the join, not the whole year (a
+  November joiner was billed ten months); a withdrawal from March changes nothing; the F2 unlocks follow
+  `collectionScope`. (8) Task 9, the e2e, which found two form bugs (unticking a month crashed F2; every save
+  without + Add fee was refused). (9) `/code-review high`: an emptied amount box was saved as 0 (now refused); the
+  unlock's scope read moved to `lib/db`. `/security-review`: nothing at confidence 8 or more. (10) Task 11: after a
+  clean reset five older e2e tests asserted the rules M13 changed (F2 with no switch; screen 6's switch after
+  approval in the letter and correction specs; a withdrawal keeping letter v1) and were moved to the new rules; the
+  masters spec saw receipt number 0003 because three new integration tests left `number_counter` rows, now cleared.
+  621 unit, 362 integration, 62 e2e.
+- **Decided on the way** (the plan left them open): the engine keeps `transport` and takes later areas as
+  `moreTransport`; a save that changes nothing returns without a version or a note; a fee added on F2 enters the
+  live figures only once saved; F2's Activity words a note from its summary; a July or August withdrawal counts as
+  June; one open nit, a fee named "officer discount…" would be labelled a discount change in Activity.
+
 ### M13 plan: branch `claude/m13-plan`
 
 - **Asked**: §11 step 6, the next milestone in roadmap order (M13, changes behind the switch). Run

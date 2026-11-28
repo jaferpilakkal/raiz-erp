@@ -225,7 +225,7 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
   the PR is [#68](https://github.com/jaferpilakkal/raiz-erp/pull/68), CI green; three Codex rounds
   (§10), each finding fixed with a test (a date correction's moved months; a removed monthly line coming
   back; Overpaid on a term a withdrawal emptied). The owner's "Q3 A": a fourth Codex review, approved when clean; round 4 found one more (a removed one-off fee lost
-  by a correction, fixed with a test), so Q4 asks again. After the merge: `db-push` of `m13_fee_change_note`
+  by a correction, fixed with a test), so Q4 asked again; the owner answered "A" (keep going until clean). After the merge: `db-push` of `m13_fee_change_note`
   (the agent's, §11 step 5), the live check, the "M13 done" message. Deviation from decision 1: the engine
   keeps `transport` for the first area and takes later ones as `moreTransport`, which reads every saved plan as
   before. The worktree `.claude/worktrees/autopilot-20261127T1217Z` holds only that work, now on this branch: it can
@@ -278,9 +278,6 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
    go-live. The client answers the blueprint's questions (§9) for next year's portals.
 
 ## Decisions pending from the user
-- **Q4** (28 Nov 2026, 16:50 UAE; PR #68, M13): Codex's fourth review found one more small thing (a removed one-off
-  fee lost by a later correction); it is fixed with a test. A) the agent keeps going: fixes each finding and asks
-  Codex again until it is clean, then approves; B) the owner looks at the PR first. Recommended: A.
 1. **Google Workspace for SMTP** (client): B2 and the super admin's invites wait on it, and now also M15 (receipts and
    the letter emailed to parents). Production plans are decided (18 Nov 2026: free tiers on the client's accounts,
    risk accepted).
@@ -290,6 +287,9 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
    claude.ai/code settings.
 4. **Autopilot's WhatsApp** (owner, 25 Nov 2026): the number is in both runners' prompts (not the repo); the owner
    writes to the business number daily so WhatsApp's 24-hour window stays open (no template, no wallet credit).
+Answered: **Q4** (PR #68, M13, after Codex's fourth round), the owner on WhatsApp, 28 Nov 2026 16:50 UAE, word for
+word: "A" (the only open question; A: the agent fixes each finding and asks Codex again until it is clean, then
+approves).
 Answered: **Q3** (PR #68, M13, after three Codex rounds), the owner on WhatsApp, 28 Nov 2026 16:22 UAE, word for
 word: "Q3 A" (A: the agent asks Codex for a fourth review and approves the PR when it is clean).
 Answered: **Q2** (M11 plan), the owner on WhatsApp, 26 Nov 2026 17:19 UTC, word for word: "Q2 A" (preceded at

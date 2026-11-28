@@ -18,6 +18,26 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### M14 build: branch `claude/m14-money-back`
+
+- **Asked**: §11 step 6, run `pc-20261128T1614Z`, after the plan merged (#71, `755be3d`, 20:31 UAE).
+- **Commits**: `6f79dce` task 1 written by a worker (migration `20261128163911_m14_refunds.sql`, schema, data-model
+  §10 "Built in M14", `tests/int/refund-schema.test.ts`, `payments-schema.test.ts` moved to `term_entry_key`);
+  reviewed against decision 1; integration not run (Docker down). Then the validators (`carryInput`,
+  `refundInput(today)`, `cancelInput`) and `lib/documents/refund.ts` with unit tests (638 unit green), with these
+  records. Note for the actions: `carryInput`'s term is a number literal, so a form's string must be coerced first.
+- **Problem**: Docker Desktop's engine never answered (20:25–20:55 UAE), a restart did not help; the owner was told.
+- **Run `pc-20261128T1808Z`** (22:08 UAE): took the expired lease of `pc-20261128T1724Z`, which had ended without committing; its staged validators and refund builders recovered and pushed as `a2d8f16`. A worker wrote the refund letter and credit note PDFs and the CANCELLED stamp (`cfeced1`, 640 unit green). Docker still down; run ended.
+- **Run `cloud-20261128T1836Z`**: tasks 1–9 checked and built (commits `7129daa` … `6f3c1da`; details in status).
+- **Run `pc-20261128T2214Z`** (02:14 UAE, 29 Nov): task 10's reviews (`/code-review high`, the security review,
+  `superpowers:code-reviewer` on the money code). Security: nothing found. Fixed: Carry now moves only the figure the
+  accountant confirmed (refused `changed` otherwise); a cancellation's credit note cites the receipt's printed date
+  (day of issue, not "Received"); a refund's credit note is dated the day it is issued, like the cancellation's (the
+  refund letter still names the day paid back); F2 asks for a reason only when a live receipt exists and lists its
+  rows by the date shown; the CANCELLED stamp is read on the print's own transaction; the money invariant test now
+  checks each cancel's outcome, requires every action to have happened, and has a fixed default seed. Docker on the
+  PC still down, so the integration suite runs in CI, dispatched on the branch.
+
 ### M14 plan: branch `claude/m14-plan`
 
 - **Asked**: the Autopilot's PC run `pc-20261128T1614Z` (20:14 UAE, 28 Nov 2026), §11 step 6: M13 merged with its
@@ -30,7 +50,10 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   the credit note as documents, CANCELLED drawn at render, F2's buttons and boxes, F6's refund and cancellation rows,
   the term statement as a print view, the money invariant over a random sequence. No owner decision; eleven technical
   decisions recorded in the plan (the credit note's layout, not drawn in the wireframe, among them).
-- **Commits**: the plan, with these records.
+- **Commits**: `c0e40f6` the plan, with these records.
+- **PR**: [#71](https://github.com/jaferpilakkal/raiz-erp/pull/71); CI `check` and `e2e` green; Codex clean on
+  `c0e40f6` in round 1; labelled `approved` by the Autopilot (ADR-033).
+- **Merged**: as `755be3d` (28 Nov 2026, 20:31 UAE); the smoke test on `main` green.
 
 ### The autopilot supervisor: branch `claude/autopilot-supervisor`
 

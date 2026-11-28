@@ -1,8 +1,9 @@
 // The Payments log (F6, plan M12 decision 15): payments in the user's institutions, newest first, totals by mode.
-import { and, desc, eq, gte, inArray, lte, sql, type SQL } from "drizzle-orm";
+import { and, eq, gte, inArray, lte, sql, type SQL } from "drizzle-orm";
 import { can, institutionsFor, type AuthUser } from "@/lib/authz";
+import { alias, type PgColumn } from "drizzle-orm/pg-core";
 import { db } from "./client";
-import { division, enrolment, grade, payment, student, termEntry, userProfile } from "./schema";
+import { division, enrolment, grade, payment, refund, student, termEntry, userProfile } from "./schema";
 
 export type PaymentMode = (typeof payment.$inferSelect)["mode"];
 export const PAYMENT_MODES: readonly PaymentMode[] = ["cash", "pos", "nomod", "account_transfer", "other"];
@@ -15,89 +16,232 @@ export type PaymentsFilters = { from: string; to: string; mode?: PaymentMode; ta
 /** "Term 2" or "Terms 2, 3" */
 export const termsLabel = (terms: number[]) => `Term${terms.length > 1 ? "s" : ""} ${terms.join(", ")}`;
 
+/** What a row of the log is: a receipt (struck through when cancelled), a refund, or the cancellation of a receipt. */
+export type LogKind = "payment" | "refund" | "cancellation";
+export type LogRow = {
+  key: string;
+  kind: LogKind;
+  /** A cancelled receipt: listed struck through, counted nowhere. */
+  cancelled: boolean;
+  /** received_on, refunded_on or the day of the cancellation (UAE) */
+  date: string;
+  /** the receipt's or credit note's number */
+  no: string;
+  studentName: string;
+  admissionNo: string;
+  grade: string;
+  terms: number[];
+  mode: PaymentMode;
+  reference: string | null;
+  /** a refund is negative; a cancellation and a cancelled receipt carry none (they count nowhere) */
+  amount: number | null;
+  beforeVatFils: number | null;
+  vatFils: number | null;
+  takenBy: string;
+  /** a cancellation: "Cancelled", the receipt's number and the reason; a cancelled receipt: its credit note */
+  note: string | null;
+};
+
 /**
- * Three queries however many payments: the payments with their pupil and taker, their term entries (which terms each went
- * to), and the takers for the picker. A cancelled payment counts nowhere and is not listed (M14 shows it struck through).
+ * Five queries however many rows (M14 decision 9): receipts received in the range (cancelled ones too), receipts cancelled
+ * in it, refunds, the terms each receipt went to, and the takers for the picker. Money in is the live receipts; a refund
+ * leaves its mode; a cancelled receipt counts nowhere; carries are not listed. The mode totals are money in minus refunds.
  */
 export async function paymentsLog(user: AuthUser, f: PaymentsFilters) {
   if (!user.isActive || !can[user.role].has("payment.log"))
     throw new Error("The payments log is not open to this user");
   const ids = institutionsFor(user);
-  const scope: SQL | undefined =
-    ids === null ? undefined : ids.length ? inArray(payment.institutionId, [...ids]) : sql`false`;
-  const live = sql`${payment.cancelledAt} is null`;
-  const where = and(
-    scope,
-    live,
-    gte(payment.receivedOn, f.from),
-    lte(payment.receivedOn, f.to),
-    f.mode ? eq(payment.mode, f.mode) : undefined,
-    f.takenBy ? eq(payment.createdBy, f.takenBy) : undefined,
-  );
-  const [rows, takers] = await Promise.all([
+  const inScope = (col: PgColumn): SQL | undefined =>
+    ids === null ? undefined : ids.length ? inArray(col, [...ids]) : sql`false`;
+  const instSql: SQL =
+    ids === null
+      ? sql`true`
+      : ids.length
+        ? sql`institution_id in (${sql.join(
+            ids.map((i) => sql`${i}::uuid`),
+            sql`, `,
+          )})`
+        : sql`false`;
+  const cancelledOn = sql<string>`(${payment.cancelledAt} at time zone 'Asia/Dubai')::date::text`;
+  const cols = {
+    id: payment.id,
+    receivedOn: payment.receivedOn,
+    createdAt: payment.createdAt,
+    receiptNo: payment.receiptNo,
+    cancelledAt: payment.cancelledAt,
+    cancelledDay: cancelledOn,
+    creditNoteNo: payment.creditNoteNo,
+    cancelReason: payment.cancelReason,
+    studentName: student.fullName,
+    admissionNo: student.admissionNo,
+    gradeName: grade.name,
+    divisionName: division.name,
+    mode: payment.mode,
+    reference: payment.reference,
+    amount: payment.amount,
+    beforeVatFils: payment.beforeVatFils,
+    vatFils: payment.vatFils,
+    takenBy: userProfile.fullName,
+  };
+  const canceller = alias(userProfile, "canceller");
+  const paymentRows = () =>
     db()
-      .select({
-        id: payment.id,
-        receivedOn: payment.receivedOn,
-        receiptNo: payment.receiptNo,
-        studentName: student.fullName,
-        admissionNo: student.admissionNo,
-        gradeName: grade.name,
-        divisionName: division.name,
-        mode: payment.mode,
-        reference: payment.reference,
-        amount: payment.amount,
-        takenBy: userProfile.fullName,
-        beforeVatFils: payment.beforeVatFils,
-        vatFils: payment.vatFils,
-      })
+      .select({ ...cols, cancelledBy: canceller.fullName })
       .from(payment)
       .innerJoin(enrolment, eq(enrolment.id, payment.enrolmentId))
       .innerJoin(student, eq(student.id, enrolment.studentId))
       .innerJoin(grade, eq(grade.id, enrolment.gradeId))
       .leftJoin(division, eq(division.id, enrolment.divisionId))
       .innerJoin(userProfile, eq(userProfile.userId, payment.createdBy))
-      .where(where)
-      .orderBy(desc(payment.receivedOn), desc(payment.createdAt), desc(payment.receiptNo)),
+      .leftJoin(canceller, eq(canceller.userId, payment.cancelledBy));
+  const [received, cancelledRows, refunds, takers] = await Promise.all([
+    paymentRows().where(
+      and(
+        inScope(payment.institutionId),
+        gte(payment.receivedOn, f.from),
+        lte(payment.receivedOn, f.to),
+        f.mode ? eq(payment.mode, f.mode) : undefined,
+        f.takenBy ? eq(payment.createdBy, f.takenBy) : undefined,
+      ),
+    ),
+    paymentRows().where(
+      and(
+        inScope(payment.institutionId),
+        sql`${payment.cancelledAt} is not null`,
+        sql`${cancelledOn} between ${f.from} and ${f.to}`,
+        f.mode ? eq(payment.mode, f.mode) : undefined,
+        f.takenBy ? eq(payment.cancelledBy, f.takenBy) : undefined,
+      ),
+    ),
+    db()
+      .select({
+        id: refund.id,
+        date: refund.refundedOn,
+        createdAt: refund.createdAt,
+        no: refund.creditNoteNo,
+        term: refund.term,
+        mode: refund.mode,
+        reference: refund.reference,
+        amount: refund.amount,
+        beforeVatFils: refund.beforeVatFils,
+        vatFils: refund.vatFils,
+        studentName: student.fullName,
+        admissionNo: student.admissionNo,
+        gradeName: grade.name,
+        divisionName: division.name,
+        takenBy: userProfile.fullName,
+      })
+      .from(refund)
+      .innerJoin(enrolment, eq(enrolment.id, refund.enrolmentId))
+      .innerJoin(student, eq(student.id, enrolment.studentId))
+      .innerJoin(grade, eq(grade.id, enrolment.gradeId))
+      .leftJoin(division, eq(division.id, enrolment.divisionId))
+      .innerJoin(userProfile, eq(userProfile.userId, refund.createdBy))
+      .where(
+        and(
+          inScope(refund.institutionId),
+          gte(refund.refundedOn, f.from),
+          lte(refund.refundedOn, f.to),
+          f.mode ? eq(refund.mode, f.mode) : undefined,
+          f.takenBy ? eq(refund.createdBy, f.takenBy) : undefined,
+        ),
+      ),
     db()
       .selectDistinct({ id: userProfile.userId, name: userProfile.fullName })
-      .from(payment)
-      .innerJoin(userProfile, eq(userProfile.userId, payment.createdBy))
-      .where(and(scope, live))
+      .from(userProfile)
+      .where(
+        sql`${userProfile.userId} in (
+          select created_by from payment where ${instSql}
+          union select cancelled_by from payment where cancelled_by is not null and ${instSql}
+          union select created_by from refund where ${instSql})`,
+      )
       .orderBy(userProfile.fullName),
   ]);
+
+  const paymentIds = [...new Set([...received, ...cancelledRows].map((r) => r.id))];
   const termsOf = new Map<string, number[]>();
-  if (rows.length) {
+  if (paymentIds.length) {
     const entries = await db()
       .select({ paymentId: termEntry.paymentId, term: termEntry.term })
       .from(termEntry)
-      .where(
-        and(
-          inArray(
-            termEntry.paymentId,
-            rows.map((r) => r.id),
-          ),
-          eq(termEntry.kind, "payment"),
-        ),
-      )
+      .where(and(inArray(termEntry.paymentId, paymentIds), eq(termEntry.kind, "payment")))
       .orderBy(termEntry.term);
     for (const e of entries) termsOf.set(e.paymentId!, [...(termsOf.get(e.paymentId!) ?? []), e.term]);
   }
+  const gradeOf = (r: { gradeName: string; divisionName: string | null }) =>
+    r.divisionName ? `${r.gradeName} · ${r.divisionName}` : r.gradeName;
+
+  const list: (LogRow & { at: number })[] = [
+    ...received.map((r) => ({
+      key: `p-${r.id}`,
+      kind: "payment" as const,
+      cancelled: r.cancelledAt !== null,
+      date: r.receivedOn,
+      no: r.receiptNo,
+      studentName: r.studentName,
+      admissionNo: r.admissionNo,
+      grade: gradeOf(r),
+      terms: termsOf.get(r.id) ?? [],
+      mode: r.mode,
+      reference: r.reference,
+      amount: r.cancelledAt ? null : r.amount,
+      beforeVatFils: r.cancelledAt ? null : r.beforeVatFils,
+      vatFils: r.cancelledAt ? null : r.vatFils,
+      takenBy: r.takenBy,
+      note: r.cancelledAt ? `Cancelled · ${r.creditNoteNo}` : null,
+      at: +r.createdAt,
+    })),
+    ...cancelledRows.map((r) => ({
+      key: `c-${r.id}`,
+      kind: "cancellation" as const,
+      cancelled: false,
+      date: r.cancelledDay,
+      no: r.creditNoteNo!,
+      studentName: r.studentName,
+      admissionNo: r.admissionNo,
+      grade: gradeOf(r),
+      terms: termsOf.get(r.id) ?? [],
+      mode: r.mode,
+      reference: r.reference,
+      amount: null,
+      beforeVatFils: null,
+      vatFils: null,
+      takenBy: r.cancelledBy ?? "",
+      note: `Cancelled · ${r.receiptNo} · ${r.cancelReason}`,
+      at: +r.cancelledAt!,
+    })),
+    ...refunds.map((r) => ({
+      key: `r-${r.id}`,
+      kind: "refund" as const,
+      cancelled: false,
+      date: r.date,
+      no: r.no,
+      studentName: r.studentName,
+      admissionNo: r.admissionNo,
+      grade: gradeOf(r),
+      terms: [r.term],
+      mode: r.mode,
+      reference: r.reference,
+      amount: -r.amount,
+      beforeVatFils: -r.beforeVatFils,
+      vatFils: -r.vatFils,
+      takenBy: r.takenBy,
+      note: null,
+      at: +r.createdAt,
+    })),
+  ].sort((a, b) => (a.date === b.date ? b.at - a.at || b.no.localeCompare(a.no) : a.date < b.date ? 1 : -1));
+
   const totals = {
     total: 0,
+    refunds: 0,
     byMode: Object.fromEntries(PAYMENT_MODES.map((m) => [m, 0])) as Record<PaymentMode, number>,
   };
-  for (const r of rows) {
+  for (const r of list) {
+    if (r.amount === null) continue; // a cancelled receipt and its cancellation count nowhere
     totals.total += r.amount;
     totals.byMode[r.mode] += r.amount;
+    if (r.kind === "refund") totals.refunds -= r.amount;
   }
-  return {
-    rows: rows.map((r) => ({
-      ...r,
-      grade: r.divisionName ? `${r.gradeName} · ${r.divisionName}` : r.gradeName,
-      terms: termsOf.get(r.id) ?? [],
-    })),
-    totals,
-    takers,
-  };
+  // `at` only ordered the rows
+  return { rows: list.map(({ at, ...r }): LogRow => (void at, r)), totals, takers };
 }

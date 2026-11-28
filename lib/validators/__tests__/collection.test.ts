@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { collectInput, discountInput, feeLinesInput, parseCollectionFilters } from "../collection";
+import {
+  cancelInput,
+  carryInput,
+  refundInput,
+  collectInput,
+  discountInput,
+  feeLinesInput,
+  parseCollectionFilters,
+} from "../collection";
 
 const ID = "6b1c1f0e-5a3e-4c55-8d1d-2f3a4b5c6d7e";
 
@@ -83,5 +91,47 @@ describe("feeLinesInput and discountInput", () => {
       { name: "A", flat: 1.5 },
     ])
       expect(discountInput.safeParse({ ...base, ...bad }).success, JSON.stringify(bad)).toBe(false);
+  });
+});
+
+describe("carryInput, refundInput and cancelInput", () => {
+  const ok = {
+    enrolmentId: ID,
+    term: 2,
+    amount: 760,
+    refundedOn: "2027-11-16",
+    mode: "account_transfer",
+    reference: "TRF 90417",
+    reason: " Transport not used ",
+  };
+  const refund = refundInput("2027-11-16");
+  it("carries from Term 1 or 2 only", () => {
+    expect(carryInput.safeParse({ enrolmentId: ID, term: 2, amount: 760 }).success).toBe(true);
+    expect(carryInput.safeParse({ enrolmentId: ID, term: 3, amount: 760 }).success).toBe(false);
+    expect(carryInput.safeParse({ enrolmentId: ID, term: "1", amount: 760 }).data?.term).toBe(1); // a form posts text
+    expect(carryInput.safeParse({ enrolmentId: ID, term: 2 }).success).toBe(false); // the confirmed figure is needed
+  });
+  it("takes a good refund and trims the reason", () => {
+    expect(refund.safeParse(ok).data?.reason).toBe("Transport not used");
+    expect(refund.safeParse({ ...ok, mode: "cash", reference: "" }).success).toBe(true);
+    expect(refund.safeParse({ ...ok, amount: "760" }).data?.amount).toBe(760);
+  });
+  it("refuses what cannot be refunded", () => {
+    for (const bad of [
+      { amount: 0 },
+      { amount: 1.5 },
+      { refundedOn: "2027-11-17" },
+      { mode: "pos", reference: "" },
+      { reason: "   " },
+      { reason: "x".repeat(301) },
+      { term: 4 },
+    ])
+      expect(refund.safeParse({ ...ok, ...bad }).success, JSON.stringify(bad)).toBe(false);
+  });
+  it("cancels with a reason", () => {
+    expect(cancelInput.safeParse({ paymentId: ID, reason: " Wrong amount typed " }).data?.reason).toBe(
+      "Wrong amount typed",
+    );
+    expect(cancelInput.safeParse({ paymentId: ID, reason: " " }).success).toBe(false);
   });
 });

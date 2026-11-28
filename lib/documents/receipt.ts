@@ -7,7 +7,7 @@ import { dirhamsInWords, formatAed, formatDate, formatFils } from "@/lib/format"
 
 export const RECEIPT_TEMPLATE = "receipt-v1";
 
-type Text = string | null;
+export type Text = string | null;
 export type PaymentMode = "pos" | "cash" | "nomod" | "account_transfer" | "other";
 export const MODE: Record<PaymentMode, string> = {
   pos: "POS",
@@ -48,8 +48,13 @@ export type ReceiptFacts = {
     vatFils: number;
   };
   fees: FeePlan; // the engine's result for the enrolment's own (frozen) plan
-  /** Every payment-kind term entry of the enrolment, this payment's own included, oldest first. */
+  /**
+   * Every term entry of the enrolment, whatever its kind (M14 decision 7), this payment's own included, oldest first.
+   * `receiptNo` is the payment's (empty for a carry or a refund); `otherTerm` is the far side of a carry.
+   */
   entries: {
+    kind?: "payment" | "cancellation" | "refund" | "carry_out" | "carry_in"; // absent = payment
+    otherTerm?: number | null;
     receiptNo: string;
     receivedOn: string;
     mode: PaymentMode;
@@ -91,10 +96,10 @@ export type ReceiptSnapshot = {
 const MONTH = ["Apr", "May", "Jun", "Sep", "Oct", "Nov", "Dec", "Jan", "Feb", "Mar"]; // bit 0 = April
 const TERM_MONTHS = ["April – June", "September – December", "January – March"];
 const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0);
-const plain = (s: Text) => (s ?? "").trim();
+export const plain = (s: Text) => (s ?? "").trim();
 
 /** "(Sep–Nov)" for a run of ticked months, "(Sep, Nov)" when a month between is unticked. */
-function monthRange(bits: number[]): string {
+export function monthRange(bits: number[]): string {
   const names = bits.map((b) => MONTH[b]!);
   const run = bits.every((b, i) => i === 0 || b === bits[i - 1]! + 1); // a term's bits are consecutive
   return `(${names.length > 1 && run ? `${names[0]}–${names.at(-1)}` : names.join(", ")})`;
@@ -102,7 +107,9 @@ function monthRange(bits: number[]): string {
 
 export function buildReceiptSnapshot(f: ReceiptFacts): ReceiptSnapshot {
   const { fees, payment: p, student: s, institution: i } = f;
-  const own = f.entries.filter((e) => e.receiptNo === p.receiptNo);
+  const isOwn = (e: ReceiptFacts["entries"][number]) =>
+    (e.kind ?? "payment") === "payment" && e.receiptNo === p.receiptNo;
+  const own = f.entries.filter(isOwn);
   const paidIn = (n: number) => sum(f.entries.filter((e) => e.term === n).map((e) => e.amount));
   const discounts = fees.letter
     .slice(fees.letter.findIndex((l) => l.label === "Total fee") + 1)
@@ -131,7 +138,7 @@ export function buildReceiptSnapshot(f: ReceiptFacts): ReceiptSnapshot {
             : { label: `${l.label}${l.area ? ` · ${l.area}` : ""} ${range}`, note: null, value: formatAed(value) },
         );
       }
-      const earlier = f.entries.filter((e) => e.term === n && e.receiptNo !== p.receiptNo);
+      const earlier = f.entries.filter((e) => e.term === n && !isOwn(e));
       const total = fees.terms[n - 1]!;
       return {
         n,
@@ -142,7 +149,7 @@ export function buildReceiptSnapshot(f: ReceiptFacts): ReceiptSnapshot {
           ...earlier.map((e) => ({
             date: formatDate(e.receivedOn),
             no: e.receiptNo,
-            mode: modeLine(e.mode, e.reference, " · "),
+            mode: entryMode(e),
             amount: formatAed(e.amount),
           })),
           {
@@ -202,4 +209,21 @@ export function buildReceiptSnapshot(f: ReceiptFacts): ReceiptSnapshot {
   };
 }
 
-const modeLine = (m: PaymentMode, ref: Text, sep: string) => (plain(ref) ? `${MODE[m]}${sep}${plain(ref)}` : MODE[m]);
+/** What a term's list says about an entry: the payment's mode, or what moved the money (a carry, a refund, a cancellation). */
+function entryMode(e: ReceiptFacts["entries"][number]): string {
+  switch (e.kind ?? "payment") {
+    case "carry_in":
+      return `Carried from Term ${e.otherTerm}`;
+    case "carry_out":
+      return `Carried to Term ${e.otherTerm}`;
+    case "refund":
+      return "Refund";
+    case "cancellation":
+      return "Cancelled";
+    default:
+      return modeLine(e.mode, e.reference, " · ");
+  }
+}
+
+export const modeLine = (m: PaymentMode, ref: Text, sep: string) =>
+  plain(ref) ? `${MODE[m]}${sep}${plain(ref)}` : MODE[m];

@@ -3,6 +3,7 @@ import { computeFeePlan } from "@/lib/fees";
 import { aisha } from "../../../tests/factories";
 import { formatDate } from "@/lib/format";
 import { contentHash } from "../letter";
+import { renderReceiptPdf } from "../pdf/receipt";
 import { buildReceiptSnapshot, type ReceiptFacts } from "../receipt";
 
 // Aisha (fictional), GRADE-7 · A at Raiz Learning Centre: Terms 3,317 · 3,622 · 2,716; T1 paid, 2,000 of T2 paid.
@@ -133,4 +134,53 @@ describe("buildReceiptSnapshot", () => {
     const t = buildReceiptSnapshot({ ...f, fees }).terms[0]!.lines.find((l) => l.label.startsWith("Transportation"))!;
     expect(t.label).toBe("Transportation fee · Baniyas (Sep, Nov, Dec)");
   });
+});
+
+describe("a receipt issued after a carry and a refund (plan M14 decision 7)", () => {
+  const day = { receivedOn: "2027-11-15", mode: "pos", reference: null } as const;
+  const f = facts(1000, [0, 0, 1000]);
+  const entries: ReceiptFacts["entries"] = [
+    { ...T1, term: 1, amount: 3317 },
+    { receiptNo: "RLC-T2-2027-0861", receivedOn: "2027-09-07", mode: "nomod", reference: null, term: 2, amount: 4382 },
+    { ...day, receiptNo: "", kind: "carry_out", otherTerm: 3, term: 2, amount: -760 },
+    { ...day, receiptNo: "", kind: "carry_in", otherTerm: 2, term: 3, amount: 760 },
+    { ...day, receiptNo: "", kind: "refund", otherTerm: null, term: 3, amount: -60 },
+    { ...day, receiptNo: "RLC-T2-2027-1342", term: 3, amount: 1000 },
+  ];
+  const s = buildReceiptSnapshot({ ...f, entries });
+  it("lists the carry and the refund and adds up", () => {
+    const t = s.terms[0]!;
+    expect(s.terms).toHaveLength(1);
+    expect(t.n).toBe(3);
+    expect(t.payments.map((p) => [p.mode, p.amount])).toEqual([
+      ["Carried from Term 2", "760"],
+      ["Refund", "-60"],
+      ["POS · 004512", "1,000"],
+    ]);
+    expect(t).toMatchObject({ total: "2,716", totalPaid: "1,700", pending: "1,016" });
+    expect(s.year.paid).toBe("8,639"); // 3,317 + 4,382 - 760 + 760 - 60 + 1,000
+  });
+  it("the Term 2 side reads Carried to Term 3", () => {
+    const two = buildReceiptSnapshot({
+      ...facts(100, [0, 100, 0]),
+      entries: [...entries.slice(0, 3), { ...day, receiptNo: "RLC-T2-2027-1342", term: 2, amount: 100 }],
+    }).terms[0]!;
+    expect(two.payments.map((p) => [p.mode, p.amount])).toEqual([
+      ["Nomod", "4,382"],
+      ["Carried to Term 3", "-760"],
+      ["POS · 004512", "100"],
+    ]);
+    expect(two.totalPaid).toBe("3,722");
+  });
+});
+
+describe("renderReceiptPdf", () => {
+  const snap = buildReceiptSnapshot(facts(1622, [0, 1622, 0]));
+  it("renders a PDF with and without the CANCELLED mark", async () => {
+    const plain = await renderReceiptPdf(snap, null, false);
+    const stamped = await renderReceiptPdf(snap, null, true, { creditNoteNo: "RLC-CN-2027-0011" });
+    expect(plain.subarray(0, 4).toString()).toBe("%PDF");
+    expect(stamped.subarray(0, 4).toString()).toBe("%PDF");
+    expect(stamped.length).not.toBe(plain.length);
+  }, 30000);
 });

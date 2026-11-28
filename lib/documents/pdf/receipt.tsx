@@ -52,6 +52,20 @@ const s = StyleSheet.create({
     paddingTop: 4,
     color: BRAND.muted,
   },
+  cancelled: {
+    position: "absolute",
+    top: 150,
+    left: 60,
+    fontSize: 26,
+    textAlign: "center",
+    ...POPPINS_BOLD,
+    color: BRAND.red,
+    opacity: 0.55,
+    borderWidth: 3,
+    borderColor: BRAND.red,
+    padding: 8,
+    transform: "rotate(-20deg)",
+  },
   copy: {
     position: "absolute",
     top: 330,
@@ -73,7 +87,19 @@ const Meta = ({ a, b }: { a: [string, string]; b?: [string, string] }) => (
   </View>
 );
 
-export function ReceiptDocument({ snap, logo, copy }: { snap: ReceiptSnapshot; logo: Buffer | null; copy: boolean }) {
+type Cancelled = { creditNoteNo: string } | null;
+
+export function ReceiptDocument({
+  snap,
+  logo,
+  copy,
+  cancelled = null,
+}: {
+  snap: ReceiptSnapshot;
+  logo: Buffer | null;
+  copy: boolean;
+  cancelled?: Cancelled;
+}) {
   const i = snap.institution;
   const bank = [
     i.bank.name,
@@ -165,6 +191,11 @@ export function ReceiptDocument({ snap, logo, copy }: { snap: ReceiptSnapshot; l
         </Text>
         {bank && <Text style={s.foot}>Bank: {bank}</Text>}
         <Text style={s.sign}>Signature · Accounts Dept.</Text>
+        {cancelled && (
+          <Text style={s.cancelled} fixed>
+            {`CANCELLED\n${cancelled.creditNoteNo}`}
+          </Text>
+        )}
         {copy && (
           <Text style={s.copy} fixed>
             COPY
@@ -175,5 +206,9 @@ export function ReceiptDocument({ snap, logo, copy }: { snap: ReceiptSnapshot; l
   );
 }
 
-export const renderReceiptPdf = (snap: ReceiptSnapshot, logo: Buffer | null, copy: boolean) =>
-  renderToBuffer(<ReceiptDocument snap={snap} logo={logo} copy={copy} />);
+export const renderReceiptPdf = (
+  snap: ReceiptSnapshot,
+  logo: Buffer | null,
+  copy: boolean,
+  cancelled: Cancelled = null,
+) => renderToBuffer(<ReceiptDocument snap={snap} logo={logo} copy={copy} cancelled={cancelled} />);

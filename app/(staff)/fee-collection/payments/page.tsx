@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { PickerForm } from "@/components/PickerForm";
+import { tag } from "@/components/RecordSections";
 import { buttonVariants } from "@/components/ui/button";
 import { requireUser } from "@/lib/auth";
 import { can } from "@/lib/authz";
@@ -76,6 +77,7 @@ export default async function PaymentsLogPage({
         <div className="min-w-28 rounded-xl border bg-card px-4 py-2">
           <dt className="text-xs text-muted-foreground">Total in</dt>
           <dd className="font-semibold">{formatAed(totals.total)}</dd>
+          <dd className="text-xs text-muted-foreground">refunds {formatAed(totals.refunds)}</dd>
         </div>
       </dl>
 
@@ -97,23 +99,33 @@ export default async function PaymentsLogPage({
           </thead>
           <tbody>
             {rows.map((r) => (
-              <tr key={r.id} className="border-t">
-                <td className="whitespace-nowrap">{formatDate(r.receivedOn)}</td>
-                <td className="whitespace-nowrap">{r.receiptNo}</td>
-                <td className="font-medium">{r.studentName}</td>
-                <td className="whitespace-nowrap">{r.admissionNo}</td>
-                <td className="whitespace-nowrap">{r.grade}</td>
-                <td className="whitespace-nowrap">{r.terms.length ? termsLabel(r.terms) : "—"}</td>
-                <td className="whitespace-nowrap">{MODE_LABEL[r.mode]}</td>
-                <td>{r.reference || "—"}</td>
-                <td className="text-right font-medium">{formatAed(r.amount)}</td>
+              <tr key={r.key} className={`border-t ${r.cancelled ? "text-muted-foreground line-through" : ""}`}>
+                <td className="whitespace-nowrap">{formatDate(r.date)}</td>
+                <td className="whitespace-nowrap">{r.no}</td>
+                {r.kind === "cancellation" ? (
+                  <td colSpan={5}>
+                    <span className={tag(false)}>Cancelled</span> {r.note?.replace(/^Cancelled · /, "")}
+                  </td>
+                ) : (
+                  <>
+                    <td className="font-medium">{r.studentName}</td>
+                    <td className="whitespace-nowrap">{r.admissionNo}</td>
+                    <td className="whitespace-nowrap">{r.grade}</td>
+                    <td className="whitespace-nowrap">{r.terms.length ? termsLabel(r.terms) : "—"}</td>
+                    <td className="whitespace-nowrap">{MODE_LABEL[r.mode]}</td>
+                  </>
+                )}
+                {r.kind === "cancellation" ? <td /> : <td>{r.reference || "—"}</td>}
+                <td className="text-right font-medium">
+                  {r.amount === null ? "" : `${r.amount < 0 ? "−" : ""}${formatAed(Math.abs(r.amount))}`}
+                </td>
                 <td>{r.takenBy}</td>
               </tr>
             ))}
             {!rows.length && (
               <tr>
                 <td colSpan={10} className="py-8 text-center text-muted-foreground">
-                  No payments in this period.
+                  Nothing in this period.
                 </td>
               </tr>
             )}

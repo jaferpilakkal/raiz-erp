@@ -1,8 +1,10 @@
-import { and, asc, desc, eq, sql } from "drizzle-orm";
+import { and, asc, desc, eq, ne, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import type { CardFacts, CardSnapshot } from "@/lib/documents/cards";
 import type { LetterFacts } from "@/lib/documents/letter";
+import type { CreditNoteFacts, RefundLetterFacts } from "@/lib/documents/refund";
 import type { ReceiptFacts } from "@/lib/documents/receipt";
+import { vatSplit } from "@/lib/fees/terms";
 import { computeFeePlan } from "@/lib/fees";
 import { db, type Db, type Tx } from "./client";
 import { loadPlan } from "./fee-plan";
@@ -17,6 +19,7 @@ import {
   institution,
   payment,
   program,
+  refund,
   student,
   termEntry,
 } from "./schema";
@@ -108,19 +111,40 @@ export async function receiptFacts(exec: Db | Tx, paymentId: string): Promise<Re
     { structure: false },
   );
   if (!plan.input || !plan.plan?.frozenAt) throw new Error("receiptFacts: the enrolment's plan is not frozen");
-  const entries = await exec
+  // every kind of entry (M14 decision 7): the sum of a term is what is paid in it, whatever moved the money
+  const far = alias(termEntry, "far_entry");
+  const raw = await exec
     .select({
+      kind: termEntry.kind,
       receiptNo: payment.receiptNo,
       receivedOn: payment.receivedOn,
       mode: payment.mode,
       reference: payment.reference,
+      refundedOn: refund.refundedOn,
+      createdAt: termEntry.createdAt,
       term: termEntry.term,
+      otherTerm: far.term,
       amount: termEntry.amount,
     })
     .from(termEntry)
-    .innerJoin(payment, eq(payment.id, termEntry.paymentId))
-    .where(and(eq(termEntry.enrolmentId, e.id), eq(termEntry.kind, "payment")))
-    .orderBy(asc(payment.createdAt), asc(payment.receiptNo), asc(termEntry.term));
+    .leftJoin(payment, eq(payment.id, termEntry.paymentId))
+    .leftJoin(refund, eq(refund.id, termEntry.refundId))
+    .leftJoin(far, and(eq(far.carryId, termEntry.carryId), ne(far.id, termEntry.id)))
+    .where(eq(termEntry.enrolmentId, e.id))
+    .orderBy(asc(termEntry.createdAt), asc(termEntry.term), asc(termEntry.kind));
+  const entries: ReceiptFacts["entries"] = raw.map((x) => ({
+    kind: x.kind,
+    otherTerm: x.otherTerm,
+    receiptNo: x.receiptNo ?? "",
+    receivedOn:
+      x.kind === "payment"
+        ? x.receivedOn!
+        : (x.refundedOn ?? x.createdAt.toLocaleDateString("en-CA", { timeZone: "Asia/Dubai" })),
+    mode: x.mode ?? "other",
+    reference: x.reference,
+    term: x.term,
+    amount: x.amount,
+  }));
   return {
     institution: i,
     student: {
@@ -139,6 +163,125 @@ export async function receiptFacts(exec: Db | Tx, paymentId: string): Promise<Re
     },
     fees: computeFeePlan(plan.input),
     entries,
+  };
+}
+
+/** Everything a refund's letter and credit note print (plan M14 decision 6), read inside the refund's transaction. */
+export async function refundFacts(
+  exec: Db | Tx,
+  refundId: string,
+  issuedOn: string,
+): Promise<{ letter: RefundLetterFacts; creditNote: CreditNoteFacts }> {
+  const father = alias(guardian, "father");
+  const [r] = await exec
+    .select({
+      f: refund,
+      i: institution,
+      s: student,
+      e: enrolment,
+      gradeName: grade.name,
+      divisionName: division.name,
+      yearLabel: academicYear.label,
+      fatherName: father.fullName,
+    })
+    .from(refund)
+    .innerJoin(enrolment, eq(enrolment.id, refund.enrolmentId))
+    .innerJoin(institution, eq(institution.id, enrolment.institutionId))
+    .innerJoin(student, eq(student.id, enrolment.studentId))
+    .innerJoin(grade, eq(grade.id, enrolment.gradeId))
+    .innerJoin(academicYear, eq(academicYear.id, enrolment.academicYearId))
+    .leftJoin(division, eq(division.id, enrolment.divisionId))
+    .leftJoin(father, and(eq(father.studentId, student.id), eq(father.relation, "father")))
+    .where(eq(refund.id, refundId));
+  if (!r) throw new Error("refundFacts: no such refund");
+  const { f, i, s } = r;
+  const inst = { name: i.name, address: i.address, trn: i.trn, logoPath: i.logoPath };
+  const stu = {
+    fullName: s.fullName,
+    admissionNo: s.admissionNo,
+    fatherName: r.fatherName,
+    gradeName: r.gradeName,
+    divisionName: r.divisionName,
+    yearLabel: r.yearLabel,
+  };
+  return {
+    letter: {
+      institution: inst,
+      student: stu,
+      refund: {
+        amount: f.amount,
+        term: f.term,
+        refundedOn: f.refundedOn,
+        mode: f.mode,
+        reference: f.reference,
+        reason: f.reason,
+        creditNoteNo: f.creditNoteNo,
+        beforeVatFils: f.beforeVatFils,
+        vatFils: f.vatFils,
+      },
+    },
+    creditNote: {
+      institution: inst,
+      student: stu,
+      creditNote: {
+        no: f.creditNoteNo,
+        issuedOn, // a tax document: the day of issue, as the other credit notes of the series
+        beforeVatFils: f.beforeVatFils,
+        vatFils: f.vatFils,
+      },
+      source: { kind: "refund", term: f.term },
+    },
+  };
+}
+
+/**
+ * What the credit note of a cancelled receipt prints (plan M14 decisions 4 and 6), read inside the cancel's
+ * transaction after the cancellation columns are set. The VAT reversed is the receipt's own stored split.
+ */
+export async function cancelFacts(exec: Db | Tx, paymentId: string, issuedOn: string): Promise<CreditNoteFacts> {
+  const father = alias(guardian, "father");
+  const [r] = await exec
+    .select({
+      p: payment,
+      i: institution,
+      s: student,
+      gradeName: grade.name,
+      divisionName: division.name,
+      yearLabel: academicYear.label,
+      fatherName: father.fullName,
+    })
+    .from(payment)
+    .innerJoin(enrolment, eq(enrolment.id, payment.enrolmentId))
+    .innerJoin(institution, eq(institution.id, enrolment.institutionId))
+    .innerJoin(student, eq(student.id, enrolment.studentId))
+    .innerJoin(grade, eq(grade.id, enrolment.gradeId))
+    .innerJoin(academicYear, eq(academicYear.id, enrolment.academicYearId))
+    .leftJoin(division, eq(division.id, enrolment.divisionId))
+    .leftJoin(father, and(eq(father.studentId, student.id), eq(father.relation, "father")))
+    .where(eq(payment.id, paymentId));
+  if (!r?.p.creditNoteNo) throw new Error("cancelFacts: no such cancelled payment");
+  const { p, i, s } = r;
+  const split =
+    p.beforeVatFils !== null && p.vatFils !== null
+      ? { beforeVatFils: p.beforeVatFils, vatFils: p.vatFils }
+      : vatSplit(p.amount);
+  return {
+    institution: { name: i.name, address: i.address, trn: i.trn, logoPath: i.logoPath },
+    student: {
+      fullName: s.fullName,
+      admissionNo: s.admissionNo,
+      fatherName: r.fatherName,
+      gradeName: r.gradeName,
+      divisionName: r.divisionName,
+      yearLabel: r.yearLabel,
+    },
+    creditNote: { no: p.creditNoteNo!, issuedOn, ...split },
+    // the date the cancelled receipt prints: its day of issue (requirements P2.5), not the day the money came in
+    source: {
+      kind: "cancellation",
+      receiptNo: p.receiptNo,
+      receiptDate: p.createdAt.toLocaleDateString("en-CA", { timeZone: "Asia/Dubai" }),
+    },
   };
 }
 

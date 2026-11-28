@@ -12,7 +12,7 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 import { enrolment } from "./admission";
-import { payment } from "./collection";
+import { payment, refund } from "./collection";
 
 export const documentKind = pgEnum("document_kind", [
   "admission_letter",
@@ -52,6 +52,8 @@ export const document = pgTable(
     reason: documentReason("reason").notNull(),
     /** Set for money documents (receipt); null for letters and cards. */
     paymentId: uuid("payment_id"),
+    /** Set for a refund letter and a refund's credit note (M14). */
+    refundId: uuid("refund_id"),
   },
   (t) => [
     // a document names its own student's payment (a null payment_id is not checked)
@@ -64,10 +66,24 @@ export const document = pgTable(
     uniqueIndex("document_enrolment_kind_version")
       .on(t.enrolmentId, t.kind, t.version)
       .where(sql`${t.kind} in ('admission_letter', 'id_card', 'ot_card')`),
+    foreignKey({
+      name: "document_refund_fk",
+      columns: [t.refundId, t.enrolmentId],
+      foreignColumns: [refund.id, refund.enrolmentId],
+    }),
+    uniqueIndex("document_refund_kind")
+      .on(t.refundId, t.kind)
+      .where(sql`${t.refundId} is not null`),
     uniqueIndex("document_payment_kind")
       .on(t.paymentId, t.kind)
       .where(sql`${t.paymentId} is not null`),
     check("document_receipt_payment", sql`${t.kind} <> 'receipt' or ${t.paymentId} is not null`),
+    check("document_refund_letter", sql`${t.kind} <> 'refund_letter' or ${t.refundId} is not null`),
+    // a credit note is for a cancelled receipt (payment_id) or for a refund (refund_id), never both
+    check(
+      "document_credit_note_key",
+      sql`${t.kind} <> 'credit_note' or (${t.paymentId} is not null) <> (${t.refundId} is not null)`,
+    ),
     check("document_version_positive", sql`${t.version} >= 1`),
   ],
 );

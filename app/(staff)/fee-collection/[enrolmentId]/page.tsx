@@ -1,9 +1,11 @@
 import Link from "next/link";
+import { Fragment } from "react";
 import { notFound } from "next/navigation";
 import { z } from "zod";
 import { Card, cardTable } from "@/components/Card";
 import { Dialog } from "@/components/Dialog";
 import { DiscountForm, FeeLinesForm } from "@/components/FeeLinesForm";
+import { CancelReceiptForm, CarryButton, RefundForm } from "@/components/MoneyBack";
 import { LinkPending } from "@/components/LinkPending";
 import { StatusBadge } from "@/components/StatusBadge";
 import { TermChip } from "@/components/StudentFind";
@@ -38,6 +40,8 @@ const forClient = (r: PlanRow): PlanRow => ({
   monthMask: r.monthMask,
   term: r.term,
 });
+/** An amount with its sign: −760 (a real minus), +760. */
+const signed = (n: number) => (n < 0 ? `−${formatAed(-n)}` : `+${formatAed(n)}`);
 const KPI = "grid content-start gap-2 rounded-xl border bg-card p-5";
 
 /**
@@ -49,22 +53,38 @@ export default async function StudentFeesPage({
   searchParams,
 }: {
   params: Promise<{ enrolmentId: string }>;
-  searchParams: Promise<{ receipt?: string | string[] }>;
+  searchParams: Promise<{ receipt?: string | string[]; refund?: string | string[]; cancel?: string | string[] }>;
 }) {
   const { enrolmentId } = await params;
-  const { receipt } = await searchParams;
+  const { receipt, refund, cancel } = await searchParams;
   const user = await requireUser();
   const id = z.uuid().safeParse(enrolmentId);
   const fees = id.success ? await studentFees(user, id.data, today()) : null;
   if (!fees) notFound();
-  const { header: h, terms, year, lines, discounts, activity, payments, paidThisYear, plan } = fees;
+  const { header: h, terms, year, lines, discounts, activity, payments, movements, paidThisYear, plan } = fees;
   const canCollect = authorize(user, "fee.collect", { institutionId: h.institutionId }).ok;
   // the switches: only for who may save (decision 12), and only once the plan is frozen
   const canAdjust = !!plan && authorize(user, "fee.adjust", { institutionId: h.institutionId }).ok;
-  const paymentsStarted = payments.length > 0;
+  // money back: carry for who has fee.carry, refund and cancel for who has fee.refund (the super admin)
+  const canCarry = authorize(user, "fee.carry", { institutionId: h.institutionId }).ok;
+  const canRefund = authorize(user, "fee.refund", { institutionId: h.institutionId }).ok;
+  const paymentsStarted = payments.some((p) => !p.cancelled); // as the save rule counts them
+  const back = `/fee-collection/${enrolmentId}`;
+  const refundTerm = canRefund && typeof refund === "string" ? terms.find((t) => String(t.n) === refund) : undefined;
+  const cancelling =
+    canRefund && typeof cancel === "string"
+      ? payments.find((p) => p.id === cancel && !p.cancelled && !p.imported)
+      : undefined;
+  const overpaidTerms = terms.filter((t) => t.overpaid > 0 && (canCarry || canRefund));
+  // payments and what moved after them, newest first by the date shown
+  const ledger = [
+    ...payments.map((p) => ({ on: p.receivedOn, at: +p.createdAt, p, m: null })),
+    ...movements.map((m) => ({ on: m.on, at: +m.at, p: null, m })),
+  ].sort((a, b) => b.on.localeCompare(a.on) || b.at - a.at);
   const balance = year.total - year.paid;
   // the dialog opens only for a receipt of this student's own payments
-  const shown = typeof receipt === "string" ? payments.find((p) => p.documentId === receipt) : undefined;
+  const shown =
+    typeof receipt === "string" ? payments.find((p) => !p.cancelled && p.documentId === receipt) : undefined;
 
   const linesView = (
     <div className="overflow-x-auto">
@@ -173,6 +193,15 @@ export default async function StudentFeesPage({
           ) : (
             <p className="mt-3 text-sm text-muted-foreground">Nothing left to pay this year.</p>
           ))}
+        <p className="mt-3">
+          <Link
+            href={`/fee-collection/${enrolmentId}/statement?term=${fees.currentTerm}`}
+            className="text-sm font-medium text-primary hover:underline"
+            data-testid="print-statement"
+          >
+            Print term statement
+          </Link>
+        </p>
         <p className="mt-3 text-sm text-muted-foreground">
           {h.fatherName ? `Father ${h.fatherName}${h.fatherPhone ? ` · ${h.fatherPhone}` : ""} · ` : ""}
           {TYPE[h.admissionType]} · Transport: {h.transportArea ?? "none"}
@@ -220,6 +249,30 @@ export default async function StudentFeesPage({
         </div>
       </div>
 
+      {overpaidTerms.map((t) => (
+        <div
+          key={t.n}
+          className="grid gap-3 rounded-xl border bg-status-parent-soft p-5"
+          data-testid={`overpaid-${t.n}`}
+        >
+          <h2 className="text-base font-semibold">
+            Overpaid {formatAed(t.overpaid)} · Term {t.n}
+          </h2>
+          <div className="flex flex-wrap items-start gap-2">
+            {canCarry && t.n < 3 && <CarryButton enrolmentId={enrolmentId} term={t.n as 1 | 2} amount={t.overpaid} />}
+            {canRefund && (
+              <Link
+                href={`${back}?refund=${t.n}`}
+                className={buttonVariants({ variant: "outline" })}
+                data-testid={`refund-${t.n}`}
+              >
+                Refund
+              </Link>
+            )}
+          </div>
+        </div>
+      ))}
+
       {canAdjust ? (
         <div data-testid="fee-lines">
           <FeeLinesForm
@@ -262,7 +315,7 @@ export default async function StudentFeesPage({
 
       <div className="grid gap-5 lg:grid-cols-2">
         <Card title="Payments" testId="payments">
-          {payments.length ? (
+          {ledger.length ? (
             <div className="overflow-x-auto">
               <table className={cardTable}>
                 <thead>
@@ -277,29 +330,107 @@ export default async function StudentFeesPage({
                   </tr>
                 </thead>
                 <tbody>
-                  {payments.map((p) => (
-                    <tr key={p.id} className="border-t" data-testid="payment">
-                      <td className="py-1.5 pr-3 whitespace-nowrap">{formatDate(p.receivedOn)}</td>
-                      <td className="py-1.5 pr-3 whitespace-nowrap">{p.receiptNo}</td>
-                      <td className="py-1.5 pr-3 whitespace-nowrap">{MODE[p.mode]}</td>
-                      <td className="py-1.5 pr-3">{p.reference || "—"}</td>
-                      <td className="py-1.5 pr-3 whitespace-nowrap">
-                        {p.terms.map((t) => `Term ${t.term} ${formatAed(t.amount)}`).join(" · ")}
-                      </td>
-                      <td className="py-1.5 pr-3 text-right">{formatAed(p.amount)}</td>
-                      <td className="py-1.5 text-right">
-                        {p.documentId && (
-                          // a plain link: a prefetch would count as a download (each serve is recorded)
-                          <a
-                            href={`/api/documents/${p.documentId}?via=download`}
-                            className="text-primary hover:underline"
-                          >
-                            PDF
-                          </a>
+                  {ledger.map(({ p, m }) =>
+                    p ? (
+                      <Fragment key={p.id}>
+                        <tr className="border-t" data-testid="payment">
+                          <td className="py-1.5 pr-3 whitespace-nowrap">{formatDate(p.receivedOn)}</td>
+                          <td className="py-1.5 pr-3 whitespace-nowrap">
+                            {p.cancelled ? <s>{p.receiptNo}</s> : p.receiptNo}
+                          </td>
+                          <td className="py-1.5 pr-3 whitespace-nowrap">
+                            {p.cancelled ? <s>{MODE[p.mode]}</s> : MODE[p.mode]}
+                          </td>
+                          <td className="py-1.5 pr-3">
+                            {p.cancelled ? <s>{p.reference || "—"}</s> : p.reference || "—"}
+                          </td>
+                          <td className="py-1.5 pr-3 whitespace-nowrap">
+                            {(() => {
+                              const paidTo = p.terms.map((t) => `Term ${t.term} ${formatAed(t.amount)}`).join(" · ");
+                              return p.cancelled ? <s>{paidTo}</s> : paidTo;
+                            })()}
+                          </td>
+                          <td className="py-1.5 pr-3 text-right">
+                            {p.cancelled ? <s>{formatAed(p.amount)}</s> : formatAed(p.amount)}
+                          </td>
+                          <td className="py-1.5 text-right whitespace-nowrap">
+                            {p.documentId && (
+                              // a plain link: a prefetch would count as a download (each serve is recorded)
+                              <a
+                                href={`/api/documents/${p.documentId}?via=download`}
+                                className="text-primary hover:underline"
+                              >
+                                PDF
+                              </a>
+                            )}
+                            {canRefund && !p.cancelled && !p.imported && (
+                              <Link
+                                href={`${back}?cancel=${p.id}`}
+                                className="ml-3 text-destructive hover:underline"
+                                data-testid="cancel-receipt"
+                              >
+                                Cancel
+                              </Link>
+                            )}
+                          </td>
+                        </tr>
+                        {p.cancelled && (
+                          <tr data-testid="cancelled-note">
+                            <td colSpan={7} className="pb-1.5 text-xs text-muted-foreground">
+                              Cancelled · {p.cancelled.creditNoteNo} · {p.cancelled.reason}
+                              {p.cancelled.creditNoteId && (
+                                <a
+                                  href={`/api/documents/${p.cancelled.creditNoteId}?via=download`}
+                                  className="ml-2 text-primary hover:underline"
+                                >
+                                  Credit note
+                                </a>
+                              )}
+                            </td>
+                          </tr>
                         )}
-                      </td>
-                    </tr>
-                  ))}
+                      </Fragment>
+                    ) : (
+                      <tr
+                        key={m!.id}
+                        className="border-t"
+                        data-testid={m!.kind === "refund" ? "refund-row" : "carry-row"}
+                      >
+                        <td className="py-1.5 pr-3 whitespace-nowrap">{formatDate(m!.on)}</td>
+                        <td className="py-1.5 pr-3 whitespace-nowrap">
+                          {m!.kind === "refund" ? m!.creditNoteNo : "—"}
+                        </td>
+                        <td className="py-1.5 pr-3 whitespace-nowrap">{m!.kind === "refund" ? MODE[m!.mode] : "—"}</td>
+                        <td className="py-1.5 pr-3">{(m!.kind === "refund" && m!.reference) || "—"}</td>
+                        <td className="py-1.5 pr-3 whitespace-nowrap">
+                          {m!.kind === "refund"
+                            ? `Refund · Term ${m!.term}`
+                            : m!.kind === "carry_out"
+                              ? `Carried to Term ${m!.term + 1}`
+                              : `Carried from Term ${m!.term - 1}`}
+                        </td>
+                        <td className="py-1.5 pr-3 text-right">{signed(m!.amount)}</td>
+                        <td className="py-1.5 text-right whitespace-nowrap">
+                          {m!.kind === "refund" && m!.letterId && (
+                            <a
+                              href={`/api/documents/${m!.letterId}?via=download`}
+                              className="text-primary hover:underline"
+                            >
+                              Refund letter
+                            </a>
+                          )}
+                          {m!.kind === "refund" && m!.creditNoteId && (
+                            <a
+                              href={`/api/documents/${m!.creditNoteId}?via=download`}
+                              className="ml-3 text-primary hover:underline"
+                            >
+                              Credit note
+                            </a>
+                          )}
+                        </td>
+                      </tr>
+                    ),
+                  )}
                   <tr className="border-t font-medium">
                     <td colSpan={5} className="py-1.5">
                       Paid this year
@@ -342,6 +473,30 @@ export default async function StudentFeesPage({
           )}
         </Card>
       </div>
+      {refundTerm && refundTerm.overpaid > 0 && (
+        <Dialog title={`Refund · ${h.studentName} · Term ${refundTerm.n}`} closeHref={back}>
+          <RefundForm
+            enrolmentId={enrolmentId}
+            term={refundTerm.n}
+            overpaid={refundTerm.overpaid}
+            today={today()}
+            modes={Object.entries(MODE)}
+            closeHref={back}
+          />
+        </Dialog>
+      )}
+      {cancelling && (
+        <Dialog title={`Cancel receipt ${cancelling.receiptNo}`} closeHref={back}>
+          <p className="text-sm" data-testid="cancel-facts">
+            {h.studentName} · {formatDate(cancelling.receivedOn)} · {MODE[cancelling.mode]} ·{" "}
+            {formatAed(cancelling.amount)}
+          </p>
+          <p className="mt-1 mb-3 text-sm text-muted-foreground">
+            The receipt keeps its number and prints CANCELLED; a credit note reverses its VAT.
+          </p>
+          <CancelReceiptForm paymentId={cancelling.id} closeHref={back} />
+        </Dialog>
+      )}
       {shown?.documentId && (
         <Dialog title="Receipt" closeHref={`/fee-collection/${enrolmentId}`}>
           <p className="font-medium" data-testid="receipt-no">

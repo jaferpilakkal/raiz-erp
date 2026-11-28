@@ -148,10 +148,10 @@ describe("term_entry, document and document_print", () => {
       );
     expect(await ins({ term: 4 })).toBe("term_entry_term");
     expect(await ins({ amount: 0 })).toBe("term_entry_amount");
-    expect(await ins({ paymentId: null })).toBe("term_entry_payment");
+    expect(await ins({ paymentId: null })).toBe("term_entry_key");
     const [other] = await db().select().from(enrolment).where(ne(enrolment.id, enr.id)).limit(1);
     expect(await ins({ enrolmentId: other.id })).toBe("term_entry_payment_fk"); // another student's payment
-    expect(await ins({ amount: -5, kind: "carry_out", paymentId: null })).toBe("");
+    expect(await ins({ amount: -5, kind: "carry_out", paymentId: null, carryId: crypto.randomUUID() })).toBe("");
     const [t] = await db()
       .insert(termEntry)
       .values({ ...e, term: 1, amount: 5, kind: "payment", paymentId: p.id })

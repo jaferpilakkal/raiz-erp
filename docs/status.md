@@ -1,6 +1,6 @@
 # Status
 
-_Last updated: 28 Nov 2026 (the Autopilot's PC run `pc-20261128T1614Z`: the M14 plan). Keep this file short; it is read at the start of every session._
+_Last updated: 28 Nov 2026 (the Autopilot's cloud run `cloud-20261128T1836Z`: M14 task 1)._
 
 ## Phase
 **Release 1 = Phase 1 Admission (built) + Phase 2 Fee collection (designed; M10 planned, M10–M16 next), one go-live.** M0–M8,
@@ -240,8 +240,12 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
   before. Worktrees `.claude/worktrees/autopilot-20261127T0914Z`, `…1217Z` and `…1516Z` hold only work now on `main`
   (the last one: uncommitted M13 approval notes, now in the journal): each can be removed with `--force`. Leftover folders `.claude/worktrees/autopilot-20261126T1614Z`, `…1719Z`,
   `…1914Z`, `…2235Z` and `autopilot-setup` (no longer worktrees; locked `node_modules`) can be deleted.
-- **M14 plan** (branch `claude/m14-plan`, `docs/plans/M14.md`): written 28 Nov 2026 by run `pc-20261128T1614Z`;
-  no owner decision. Task 0 is the plan's PR; the build follows on `claude/m14-money-back`, task 1 first.
+- **M14** (plan merged as [#71](https://github.com/jaferpilakkal/raiz-erp/pull/71), `755be3d`, 20:31 UAE; build on
+  `claude/m14-money-back`): tasks 0–9 done (run `cloud-20261128T1836Z`, 22:40 UAE; task 2: `studentFees` gives each term its `overpaid`; the local stack applies
+  `m14_refunds` cleanly, 373 integration tests green after one test fix, `db:generate` no change). Task 3: `carryOverpaid`, `carryAction`. A review of the money code so far: the CANCELLED stamp made to fit (two lines, clear of COPY), one entry per refund (`m14_refund_entry_once`), the term read from form text, cancel refuses without a TRN (plan decision 4). Task 4: `refundOverpaid`, `refundAction` (credit note, refund letter). Task 5: `cancelReceipt`, `cancelReceiptAction`. Task 6: refund letters and credit notes served with COPY; CANCELLED on a cancelled receipt; receipts count carries, refunds and cancellations. A review of tasks 3–5: no defect; tests added for two carries or two refunds at once. Task 7: `tests/int/money-invariant.test.ts`, 240 seeded random steps (`MONEY_SEED` replays one), no bug found. Task 8: F2's Carry, Refund and Cancel (`components/MoneyBack.tsx`), the term statement (`/fee-collection/[id]/statement`, print at `/print/statement/[id]`; lines named as on the receipt, so "Robotics club fee (Jan–Mar)"), F6 and its CSV with refunds and cancellations (a cancelled receipt's amount left blank in the CSV so a column sum holds). 406 integration tests green twice after a reset. A review of task 8: F2's "Paid this year" now subtracts refunds (fixed with a test). Task 9: the wipe deletes and counts refunds; `tests/e2e/money-back.spec.ts` (carry, refund, cancel, the statement; desktop and 375 px); 645 unit, 406 integration, 68 e2e green. Task 10 (run `pc-20261128T2214Z`): reviews done (no security finding), their findings fixed with tests (journal); CI on the branch green (run 46198269834: 645 unit, 46 integration files, build), tasks 10–11 done; next: task 12 (the PR, CI's e2e, Codex). Docker on the PC still down at 02:45 UAE, 29 Nov. Seen in review, older than M14, for a follow-up: an application's Activity log calls every document "Letter vN generated" (cards, receipts, credit notes too; `lib/db/review.ts`).
+  Docker on the PC was down 20:25–22:15 UAE (the owner told 20:56 UAE); the cloud run's Docker works (its start hook
+  left a stale pid file; started by hand). Worktrees `autopilot-20261128T1614Z` and `…1724Z` on the PC hold only
+  work now on the branch: each can be removed with `--force`. The owner was sent "M14 started" (20:33 UAE).
 - **Autopilot** (25 Nov 2026; branch `claude/autopilot`, journal; ADR-033, `docs/workflow.md` §11): scheduled runners
   on the PC and in the cloud, one lease (`pnpm -s lease`; issue #52 is the switch), questions by WhatsApp. 26 Nov
   (#58): a reply counts whenever it arrives while its question is open; times for the owner are UAE time. 27 Nov (the
@@ -289,7 +293,7 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
 2. Go-live steps B1–B8 with the owner now (client items: B2 the school's email account, B5 domain, B6 Sentry, B7
    backups, B8 masters). The owner sets each institution's admission-number format on screen 10. B9–B12 (the e2e run
    and the wipe, people, one UAT of both portals, sign-off) wait for Phase 2's M16: Release 1 goes live once.
-3. **Phase 2**: M10–M13 merged (#54, #60, #63, #68). M14's plan is in review (above), one PR each, each plan written in a fresh session; M15 after B2; M16 is the joint
+3. **Phase 2**: M10–M13 merged (#54, #60, #63, #68). M14 is being built (above), one PR each, each plan written in a fresh session; M15 after B2; M16 is the joint
    go-live. The client answers the blueprint's questions (§9) for next year's portals.
 
 ## Decisions pending from the user
@@ -302,6 +306,9 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
    claude.ai/code settings.
 4. **Autopilot's WhatsApp** (owner, 25 Nov 2026): the number is in both runners' prompts (not the repo); the owner
    writes to the business number daily so WhatsApp's 24-hour window stays open (no template, no wallet credit).
+Answered: **Q5** (M14, a cancel refused after a carry or refund), the owner on WhatsApp, 28 Nov 2026 23:05 UAE,
+word for word: "Q5 A" (A: keep the refusal; a mistake on such a receipt is put right with a refund or a new payment;
+no new button). Recorded in requirements §5 and the refusal's message.
 Answered: **Q4** (PR #68, M13, after Codex's fourth round), the owner on WhatsApp, 28 Nov 2026 16:50 UAE, word for
 word: "A" (the only open question; A: the agent fixes each finding and asks Codex again until it is clean, then
 approves).

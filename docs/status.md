@@ -256,10 +256,14 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
   weaker security or money; everything else is the agent's, production included: `db-push` after every merge with
   migrations (§11 step 5), GitHub Actions, approvals (§3, ADR-033 amended again). After go-live, every change goes to
   staging first (ADR-030, `docs/deferred-items.md`).
-- **Autopilot, cloud runner** (28 Nov, its own WhatsApp messages at 04:36, 08:36 and 12:36 UAE): it cannot take the
-  lease, as the cloud's network proxy refuses to push the `autopilot-lease` tag to GitHub (access denied); every cloud
-  run stops untouched. The PC runner is not affected. The owner was told by the cloud runner; it needs an app session
-  (allow the push, or another way to keep turns, or switch the cloud runner off).
+- **Autopilot, cloud runner** (28 Nov, its own WhatsApp messages at 04:36, 08:36 and 12:36 UAE): it could not take
+  the lease, as the cloud's proxy refuses to push the `autopilot-lease` tag. Fixed by #67 (the lease on the branch
+  `claude/autopilot-lease`; the tag retired 19:11 UAE). Not yet seen working in the cloud: the drill after the
+  supervisor's merge checks it.
+- **Autopilot supervisor** (28 Nov 2026, the owner in an app session; branch `claude/autopilot-supervisor`): every PC
+  run that finds the lease held by another PC run checks that run's app session, takes over a dead one at once, sends
+  a silent one a message after an hour and stops and takes over one silent two hours (§11 "Supervisor", ADR-033). The
+  app's auto-archive on a PR's merge, which had stopped seven runs, is off. Journal entry "The autopilot supervisor".
 - **M9b Go-live, part B** (`docs/runbooks/go-live.md`): part A (PR #14), the `--yes` fix (PR #15), the key rename
   (PR #17) and the B10 script (PR #20) are merged. B3: only `SUPABASE_DB_URL` is set so far. B4: all 24
   migrations on production (runs 44297230424, 44572949856 and, on 23 Nov, 45160607066; the dry run after it says up to

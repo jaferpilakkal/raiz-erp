@@ -888,14 +888,18 @@ off or overloaded, and Claude's usage limits stop any session until they reset.
 
 **Decision.**
 - Two runners start fresh sessions on a schedule: the PC (a scheduled task in the desktop app, hourly) and the cloud
-  (a claude.ai routine in the environment `raiz-erp`, every two hours). Nothing detects a limit or a crash: the next
-  scheduled run carries on from GitHub, since every step is pushed (`docs/workflow.md` §10).
+  (a claude.ai routine in the environment `raiz-erp`, every two hours). The next scheduled run carries on from GitHub,
+  since every step is pushed (`docs/workflow.md` §10). Amended 28 Nov 2026: each PC run that finds the lease held by
+  another PC run supervises it (§11 "Supervisor"): a holder whose app session is gone, stopped or failed is taken over
+  at once (`lease takeover`, a compare-and-set on that exact holder, never an owner's), one silent an hour is sent a
+  message, one silent two hours is stopped and taken over. The lease line names the holder's session and its last
+  write. Why: the app had stopped seven runs on their PR's merge, and crashes and hangs left leases that blocked every
+  run behind them for up to 90 minutes, or for ever while a background timer renewed them.
 - A lease keeps the work to one runner, or the owner, at a time: one line on the branch `claude/autopilot-lease`,
   written only by compare-and-set (`scripts/lease.mjs`), so two runs that read it together cannot both take it. Closing
   issue #52 turns the autopilot off. (Until 28 Nov 2026 it was the tag `autopilot-lease`; cloud runs may push only
-  `claude/` branches, so the cloud never took an expired lease: five runs failed on 28 Nov while the PC slept. The new
-  script's first write retires the tag with a lease that never expires, so a run on an old copy can neither take nor
-  renew it; until then the tag's lease counts.)
+  `claude/` branches, so the cloud never took an expired lease: five runs failed on 28 Nov while the PC slept. The tag
+  stays retired with a lease that never expires, so a run on an old copy can neither take nor renew it.)
 - The agent adds `approved` itself when CI and Codex are green and nothing in the PR needs the owner (the owner,
   25 Nov 2026; widened 27 Nov, below). ADR-014's label stays the merge gate; only who adds it changes.
 - Questions go to the owner's WhatsApp through the Wuubiz connector, numbered and with options. A reply chooses an

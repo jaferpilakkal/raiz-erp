@@ -258,11 +258,12 @@ the first run after the reset carries on.
 finds it closed stops at once. Reopen it to switch on.
 
 **Lease: one runner at a time.** The lease is one line, `holder=<pc|cloud|owner>-<run id> until=<UTC time>
-branch=<branch>`, kept on origin by `scripts/lease.mjs` (tested): every write is a compare-and-set on the branch
-`claude/autopilot-lease` (a branch, since cloud runs may push only `claude/` branches; its one file stops Vercel from
-building it), so of two runs that read the same lease only one can take it. The old tag `autopilot-lease` (used
-until 28 Nov 2026) is retired by the script's first write, a PC or owner run's, since the cloud cannot push tags; until
-then its lease counts and a cloud `take` ends in `push refused`. `lost` means another run wrote first;
+branch=<branch> session=<app session id> at=<UTC time of its last write>`, kept on origin by `scripts/lease.mjs`
+(tested): every write is a compare-and-set on the branch `claude/autopilot-lease` (a branch, since cloud runs may push
+only `claude/` branches; its one file stops Vercel from building it), so of two runs that read the same lease only one
+can take it. (The old tag `autopilot-lease`, used until 28 Nov 2026, stays retired with a lease that never expires.) A
+PC run names its own session in every `take` and `takeover`: `--session=<sessionId>`, from
+`mcp__ccd_session_mgmt__get_session` with `self`; a cloud run has none. `lost` means another run wrote first;
 `push refused: …` is a technical problem (below), with git's own words. The run id is the run's own start
 time (`20261125T0913Z`), so two runs of one runner never share a holder. A run touches no work folder before the lease
 is its own: it copies the script from `origin/main` once (`git fetch origin main`, then
@@ -270,11 +271,36 @@ is its own: it copies the script from `origin/main` once (`git fetch origin main
 from the repository folder: on the PC the main checkout (only `git fetch` and the fast-forward below, never a checkout
 there), in the cloud the fresh clone.
 1. `take <holder>`: exit 0 means it is yours for 90 minutes. Anything else (another holder whose `until` is ahead,
-   even a run of your own runner, or a run that wrote first) means stop at once, with the work folder untouched.
+   even a run of your own runner, or a run that wrote first) means stop at once, with the work folder untouched; on
+   the PC, `held` by another `pc-` holder first runs the Supervisor check below.
 2. `renew <holder> [branch]` before every push, at least every 45 minutes, and with the branch when you start a new
    one. If it fails, do not push; stop.
 3. When the run ends (nothing left that is not blocked, a stop below, or CI and Codex silent for over an hour):
    `release <holder>`.
+
+**Supervisor (PC runs).** A run the app stopped, one that crashed or one that hangs keeps a live lease for up to 90
+minutes, and one whose renewals carry on in the background keeps it for ever. So when `take` says `held` by another
+`pc-` holder, check that holder before stopping:
+1. Its session: `mcp__ccd_session_mgmt__get_session` with the lease's `session=`. A lease line without one: the run
+   of `mcp__scheduled-tasks__list_task_runs` (task `raiz-autopilot-pc`) started in the 10 minutes before the holder's
+   run id; none found counts as not found.
+2. **Dead** (not found, `isArchived`, or `isRunning` false: stopped, crashed, failed or ended without releasing):
+   `takeover pc-<run id> <its holder> --session=<yours>`, then go on as after a `take`, on the lease's branch. Its
+   worktree (`.claude/worktrees/autopilot-<its run id>`) may hold commits not on origin or uncommitted changes:
+   recover them into yours, check them again, and push them before anything else.
+3. **Working** (`lastActivityAt` within 60 minutes; the watchdog wakes an idle run every 15, so a healthy one is
+   never silent that long): stop as `take` says.
+4. **Silent** 60 minutes or more: send it one message (`mcp__ccd_session_mgmt__send_message`): "Autopilot supervisor:
+   you hold the lease and have been silent for <n> minutes. Check directly what you are waiting for and carry on per
+   docs/workflow.md §11, or release the lease and end the run." Then stop. Silent 120 minutes or more (the message an
+   hour old and unanswered): stop that session (`mcp__ccd_session_mgmt__stop_session`), and once `get_session` shows
+   it not running, take over as in 2.
+5. Never for an `owner-` holder (`takeover` refuses it) or a `cloud-` holder (the PC cannot see a cloud run): those
+   wait until the lease expires.
+6. Every PC run, whether or not it got the lease: when the two runs before it in `list_task_runs` both failed (an
+   error such as `SIGKILL`, an exit code or a billing message), send the owner the Problem message (24-hour rule).
+A run without the session tools skips the check and stops as `take` says. A dead run that wakes later gets
+`not yours` on its next `renew`, so it pushes nothing (rule 2 above).
 
 The owner's own sessions (in the app, on the PC or the phone) hold it the same way while they work on the project
 (`take owner-<run id> <branch> <minutes>`, or `pnpm -s lease …` in a checkout that has the script) and release it when
@@ -426,4 +452,6 @@ production beyond `db-push` (step 5) and the live check (§2), or weaken a test,
 
 **Schedules and limits.** Off and on: close or reopen issue #52 (the GitHub app does it from the phone). The
 schedules: the desktop app's Scheduled list and claude.ai/code/routines. The runners share the owner's Claude plan; a
-weekly limit pauses them until it resets.
+weekly limit pauses them until it resets. The app's setting "Auto-archive sessions when their pull request closes"
+stays off (since 28 Nov 2026): on, it stopped every run whose PR merged, before the steps after the merge. The PC stays
+plugged in: on battery it sleeps while a run waits.

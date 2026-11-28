@@ -3,7 +3,7 @@ import { chmodSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:f
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { readLease, run, writeLease } from "../lease.mjs";
+import { parse, readLease, run, writeLease } from "../lease.mjs";
 
 // Git hooks (pre-commit runs this test) export GIT_DIR and friends; keep them away from the temporary repositories.
 const env = { ...process.env };
@@ -26,6 +26,7 @@ function repos() {
 afterAll(() => roots.forEach((r) => rmSync(r, { recursive: true, force: true })));
 
 const t0 = Date.parse("2026-11-25T10:00:00Z");
+const min = 60_000;
 
 describe("the autopilot lease (scripts/lease.mjs)", () => {
   let a: string; // one runner's clone
@@ -35,13 +36,13 @@ describe("the autopilot lease (scripts/lease.mjs)", () => {
 
   it("is taken when free, and refused to another holder while it is live", () => {
     expect(run(["read"], a, t0)).toEqual({ code: 0, out: "none" });
-    expect(run(["take", "pc-1", "claude/m10"], a, t0)).toEqual({
+    expect(run(["take", "pc-1", "claude/m10", "--session=local_1"], a, t0)).toEqual({
       code: 0,
-      out: "take: holder=pc-1 until=2026-11-25T11:30:00Z branch=claude/m10",
+      out: "take: holder=pc-1 until=2026-11-25T11:30:00Z branch=claude/m10 session=local_1 at=2026-11-25T10:00:00Z",
     });
     // another run of the same runner is another holder
-    expect(run(["take", "pc-2"], b, t0 + 60_000).out).toMatch(/^held: holder=pc-1 /);
-    expect(run(["take", "cloud-1"], b, t0 + 60_000).code).toBe(1);
+    expect(run(["take", "pc-2"], b, t0 + min).out).toMatch(/^held: holder=pc-1 .* session=local_1 /);
+    expect(run(["take", "cloud-1"], b, t0 + min).code).toBe(1);
   });
 
   it("lives on the branch claude/autopilot-lease (cloud runs may push only claude/ branches), never deployed", () => {
@@ -52,21 +53,21 @@ describe("the autopilot lease (scripts/lease.mjs)", () => {
     });
   });
 
-  it("is renewed and released only by its holder; the branch carries over unless given", () => {
+  it("is renewed and released only by its holder; branch and session carry over, the heartbeat moves", () => {
     expect(run(["renew", "cloud-1"], b, t0).out).toMatch(/^not yours/);
-    expect(run(["renew", "pc-1"], a, t0 + 30 * 60_000).out).toBe(
-      "renew: holder=pc-1 until=2026-11-25T12:00:00Z branch=claude/m10",
+    expect(run(["renew", "pc-1"], a, t0 + 30 * min).out).toBe(
+      "renew: holder=pc-1 until=2026-11-25T12:00:00Z branch=claude/m10 session=local_1 at=2026-11-25T10:30:00Z",
     );
     expect(run(["release", "cloud-1"], b, t0).code).toBe(1);
-    expect(run(["release", "pc-1"], a, t0 + 40 * 60_000).code).toBe(0);
-    expect(run(["take", "cloud-1"], b, t0 + 41 * 60_000).out).toBe(
-      "take: holder=cloud-1 until=2026-11-25T12:11:00Z branch=claude/m10",
+    expect(run(["release", "pc-1"], a, t0 + 40 * min).code).toBe(0);
+    expect(run(["take", "cloud-1"], b, t0 + 41 * min).out).toBe(
+      "take: holder=cloud-1 until=2026-11-25T12:11:00Z branch=claude/m10 session= at=2026-11-25T10:41:00Z",
     );
   });
 
   it("is taken after it expires, and an owner may hold it longer", () => {
-    expect(run(["take", "owner-1", "claude/m11", "600"], a, t0 + 200 * 60_000).out).toBe(
-      "take: holder=owner-1 until=2026-11-25T23:20:00Z branch=claude/m11",
+    expect(run(["take", "owner-1", "claude/m11", "600"], a, t0 + 200 * min).out).toBe(
+      "take: holder=owner-1 until=2026-11-25T23:20:00Z branch=claude/m11 session= at=2026-11-25T13:20:00Z",
     );
   });
 
@@ -80,61 +81,55 @@ describe("the autopilot lease (scripts/lease.mjs)", () => {
     expect(readLease(b).lease?.holder).toBe("pc-3");
   });
 
-  it("refuses an unknown command or a missing holder", () => {
+  it("refuses an unknown command, a missing holder or a takeover without the dead holder", () => {
     expect(run(["take"], a, t0).code).toBe(2);
     expect(run(["steal", "pc-9"], a, t0).code).toBe(2);
+    expect(run(["takeover", "pc-9"], a, t0).code).toBe(2);
   });
 });
 
-describe("the old lease on the tag autopilot-lease (runs started before the move)", () => {
+describe("a supervisor's takeover of a dead holder's live lease", () => {
   let a: string;
   let b: string;
   beforeAll(() => {
     ({ a, b } = repos());
-    oldWrite(a, "holder=pc-old until=2026-11-25T11:00:00Z branch=claude/m13");
+    run(["take", "pc-dead", "claude/m14", "--session=local_dead"], a, t0);
   });
 
-  it("holds while it is live", () => {
-    expect(run(["read"], b, t0).out).toBe("holder=pc-old until=2026-11-25T11:00:00Z branch=claude/m13");
-    expect(run(["take", "cloud-1"], b, t0).out).toMatch(/^held: holder=pc-old /);
+  it("is refused when it names another holder than the one on the lease", () => {
+    expect(run(["takeover", "pc-new", "pc-other", "--session=local_new"], b, t0 + 10 * min).out).toMatch(
+      /^not that holder: holder=pc-dead /,
+    );
   });
 
-  it("is retired by the first new write, so an old copy that wakes later can neither renew nor take it", () => {
-    const before = tagSha(a);
-    expect(run(["take", "cloud-2"], b, t0 + 120 * 60_000).code).toBe(0);
-    // an old copy reads the tag: a live lease of another holder, so its take says held and its renew not yours
-    expect(git(a, "log", "-1", "--format=%B", tagSha(a))).toBe("holder=retired until=9999-12-31T00:00:00Z branch=");
-    // and a write it had prepared from its earlier read is refused by the compare-and-set
-    expect(() => oldWrite(a, "holder=pc-old until=2026-11-25T13:00:00Z branch=claude/m13", before)).toThrow();
-    // the retired tag counts for nothing to the new script
-    expect(run(["read"], a, t0 + 121 * 60_000).out).toBe("holder=cloud-2 until=2026-11-25T13:30:00Z branch=claude/m13");
+  it("replaces exactly the named holder, keeping its work branch; the dead run's renew then fails", () => {
+    expect(run(["takeover", "pc-new", "pc-dead", "--session=local_new"], b, t0 + 10 * min).out).toBe(
+      "takeover: holder=pc-new until=2026-11-25T11:40:00Z branch=claude/m14 session=local_new at=2026-11-25T10:10:00Z",
+    );
+    // a second supervisor that judged the same holder dead finds it gone
+    expect(run(["takeover", "pc-other", "pc-dead"], a, t0 + 11 * min).out).toMatch(/^not that holder: holder=pc-new /);
+    // the dead run, should it wake, may not renew or push
+    expect(run(["renew", "pc-dead"], a, t0 + 12 * min).out).toMatch(/^not yours: holder=pc-new /);
   });
 
-  it("cannot be taken over by a run that may not push the tag (the cloud): it says so and writes nothing", () => {
-    const { origin, a: pc } = repos();
-    oldWrite(pc, "holder=pc-old until=2026-11-25T11:00:00Z branch=claude/m13");
-    const hook = join(origin, "hooks", "pre-receive");
-    writeFileSync(hook, "#!/bin/sh\ngrep -q refs/tags/ && { echo 'tags are not allowed' >&2; exit 1; }\nexit 0\n");
-    chmodSync(hook, 0o755);
-    const { code, out } = run(["take", "cloud-3"], pc, t0 + 120 * 60_000);
-    expect(code).toBe(1);
-    expect(out).toContain("tags are not allowed");
-    expect(git(origin, "for-each-ref", "--format=%(refname)", "refs/heads")).toBe("");
+  it("never takes an owner's lease", () => {
+    run(["takeover", "owner-7", "pc-new", "claude/m14", "600"], a, t0 + 20 * min);
+    expect(run(["takeover", "pc-x", "owner-7"], b, t0 + 21 * min).out).toMatch(/^never an owner's lease/);
+    expect(readLease(b).lease?.holder).toBe("owner-7");
   });
 });
 
-/** What an old copy of the script writes: an empty commit on the tag, compare-and-set against `expect` when given. */
-function oldWrite(cwd: string, lease: string, expect?: string) {
-  const id = ["-c", "user.name=old", "-c", "user.email=old@raiz.invalid"]; // CI has no git identity
-  const commit = git(cwd, ...id, "commit-tree", git(cwd, "mktree"), "-m", lease);
-  const cas = expect ? [`--force-with-lease=refs/tags/autopilot-lease:${expect}`] : [];
-  git(cwd, "push", "-q", ...cas, "origin", `${commit}:refs/tags/autopilot-lease`);
-}
-function tagSha(cwd: string) {
-  const sha = git(cwd, "ls-remote", "origin", "refs/tags/autopilot-lease").split(/\s/)[0];
-  git(cwd, "fetch", "-q", "--no-tags", "origin", "refs/tags/autopilot-lease");
-  return sha;
-}
+describe("the lease line", () => {
+  it("reads a line written before it named the session and the heartbeat", () => {
+    expect(parse("holder=pc-1 until=2026-11-25T11:30:00Z branch=claude/m10")).toEqual({
+      holder: "pc-1",
+      until: "2026-11-25T11:30:00Z",
+      branch: "claude/m10",
+      session: "",
+      at: "",
+    });
+  });
+});
 
 describe("a push the server refuses for another reason than a lost race", () => {
   it("is reported with git's own words, not as lost", () => {

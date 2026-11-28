@@ -103,7 +103,20 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   ✕ was deleted for good by a later grade correction (`diffOf` left removed one-off rows out of `added`). Fixed:
   they stay in `added` with their keys in `removed`, so they price nothing and a re-freeze keeps them restorable, with
   a test. The round was not clean, so the owner was asked again (Q4, 16:40 UAE) and answered "A" at
-  16:50 UAE: fix each finding and ask Codex again until clean, then approve.
+  16:50 UAE: fix each finding and ask Codex again until clean, then approve. Codex round 5 on `3e86c32`: clean.
+- **Approved**: `approved` added by the Autopilot (ADR-033, the owner's "Q4 A"), run `pc-20261127T1516Z`, 17:04 UAE.
+  Auto-merge's job did not start: GitHub billing ("recent account payments have failed or your spending limit needs
+  to be increased"); the owner was told (17:05 UAE) and answered "Billing fixed" (17:19 UAE).
+- **Merged**: by Auto-merge as `f91ca15`, 28 Nov 2026 17:26 UAE.
+- **After merge** (run `pc-20261128T1511Z`): CI on `main` (46149607054) and the smoke test (46149687138) green. The
+  agent's `db-push` (§11 step 5), 19:12–19:15 UAE: dry run 46158643163 listed exactly `m13_fee_change_note` (read:
+  one new table, triggers, RLS; no row changed), apply 46158747437, dry run 46158830558 "Remote database is up to
+  date". **Live check, 19:20 UAE: passed, one step not done.** F2 of "Livecheck Amal Example" (no payments; the TRN
+  is still unset) loads with its terms, fee lines and Activity; screen 6 after approval shows Open fees and no switch;
+  the dashboard, submissions, the review page, students and the payments log load; no console error; F2 and screen 6
+  at 375 px with no sideways scroll. Not done: unlocking F2's fee lines and saving a change. The switch asks through
+  the browser's own confirm dialog, which the app's browser closes as "Cancel", and answering it from a script was
+  refused by the run's permission check. Left for the owner to try once (or a later check that can answer the dialog).
 - **Decided on the way** (the plan left them open): the engine keeps `transport` and takes later areas as
   `moreTransport`; a save that changes nothing returns without a version or a note; a fee added on F2 enters the
   live figures only once saved; F2's Activity words a note from its summary; a July or August withdrawal counts as

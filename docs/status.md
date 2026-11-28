@@ -1,6 +1,6 @@
 # Status
 
-_Last updated: 28 Nov 2026 (the Autopilot's PC run `pc-20261127T1516Z`: the M12 live check, the M13 build). Keep this file short; it is read at the start of every session._
+_Last updated: 28 Nov 2026 (the Autopilot's PC run `pc-20261128T1511Z`: M13 merged, its `db-push` and live check). Keep this file short; it is read at the start of every session._
 
 ## Phase
 **Release 1 = Phase 1 Admission (built) + Phase 2 Fee collection (designed; M10 planned, M10–M16 next), one go-live.** M0–M8,
@@ -228,11 +228,17 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
   the PR is [#68](https://github.com/jaferpilakkal/raiz-erp/pull/68), CI green; three Codex rounds
   (§10), each finding fixed with a test (a date correction's moved months; a removed monthly line coming
   back; Overpaid on a term a withdrawal emptied). The owner's "Q3 A": a fourth Codex review, approved when clean; round 4 found one more (a removed one-off fee lost
-  by a correction, fixed with a test), so Q4 asked again; the owner answered "A" (keep going until clean). After the merge: `db-push` of `m13_fee_change_note`
-  (the agent's, §11 step 5), the live check, the "M13 done" message. Deviation from decision 1: the engine
+  by a correction, fixed with a test), so Q4 asked again; the owner answered "A" (keep going until clean). Codex
+  round 5 clean. **Merged** 28 Nov 2026 as `f91ca15` (17:26 UAE, after the owner fixed GitHub billing); CI on `main`
+  and the smoke test green. `m13_fee_change_note` is on production: the agent's `db-push`, 19:12–19:15 UAE (runs
+  46158643163 dry, listing only it; 46158747437 apply; 46158830558 "up to date"). **Live check, 19:20 UAE (run
+  `pc-20261128T1511Z`): passed, one step not done**: F2, screen 6 (Open fees, no switch) and the short round load
+  with no console error, desktop and 375 px. Not done: unlocking F2's fee lines and saving a change, because the
+  switch's confirm dialog is closed as "Cancel" by the app's browser (journal). Pending: the owner tries it once.
+  The owner was sent the "M13 done" message. Deviation from decision 1: the engine
   keeps `transport` for the first area and takes later ones as `moreTransport`, which reads every saved plan as
-  before. The worktree `.claude/worktrees/autopilot-20261127T1217Z` holds only that work, now on this branch: it can
-  be removed with `--force`. The worktree `.claude/worktrees/autopilot-20261127T0914Z` holds only the M12 merge records, now on this branch: it can be removed with `--force`. Leftover folders `.claude/worktrees/autopilot-20261126T1614Z`, `…1719Z`,
+  before. Worktrees `.claude/worktrees/autopilot-20261127T0914Z`, `…1217Z` and `…1516Z` hold only work now on `main`
+  (the last one: uncommitted M13 approval notes, now in the journal): each can be removed with `--force`. Leftover folders `.claude/worktrees/autopilot-20261126T1614Z`, `…1719Z`,
   `…1914Z`, `…2235Z` and `autopilot-setup` (no longer worktrees; locked `node_modules`) can be deleted.
 - **Autopilot** (25 Nov 2026; branch `claude/autopilot`, journal; ADR-033, `docs/workflow.md` §11): scheduled runners
   on the PC and in the cloud, one lease (`pnpm -s lease`; issue #52 is the switch), questions by WhatsApp. 26 Nov
@@ -277,7 +283,7 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
 2. Go-live steps B1–B8 with the owner now (client items: B2 the school's email account, B5 domain, B6 Sentry, B7
    backups, B8 masters). The owner sets each institution's admission-number format on screen 10. B9–B12 (the e2e run
    and the wipe, people, one UAT of both portals, sign-off) wait for Phase 2's M16: Release 1 goes live once.
-3. **Phase 2**: M10, M11 and M12 merged (#54, #60, #63). M13 → M14 follow, one PR each, each plan written in a fresh session; M15 after B2; M16 is the joint
+3. **Phase 2**: M10–M13 merged (#54, #60, #63, #68). M14 follows (its plan next, in a fresh run), one PR each, each plan written in a fresh session; M15 after B2; M16 is the joint
    go-live. The client answers the blueprint's questions (§9) for next year's portals.
 
 ## Decisions pending from the user

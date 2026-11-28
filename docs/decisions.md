@@ -893,8 +893,9 @@ off or overloaded, and Claude's usage limits stop any session until they reset.
 - A lease keeps the work to one runner, or the owner, at a time: one line on the branch `claude/autopilot-lease`,
   written only by compare-and-set (`scripts/lease.mjs`), so two runs that read it together cannot both take it. Closing
   issue #52 turns the autopilot off. (Until 28 Nov 2026 it was the tag `autopilot-lease`; cloud runs may push only
-  `claude/` branches, so the cloud never took an expired lease: five runs failed on 28 Nov while the PC slept. A live
-  lease left on the tag still counts until it expires.)
+  `claude/` branches, so the cloud never took an expired lease: five runs failed on 28 Nov while the PC slept. The new
+  script's first write retires the tag with a lease that never expires, so a run on an old copy can neither take nor
+  renew it; until then the tag's lease counts.)
 - The agent adds `approved` itself when CI and Codex are green and nothing in the PR needs the owner (the owner,
   25 Nov 2026; widened 27 Nov, below). ADR-014's label stays the merge gate; only who adds it changes.
 - Questions go to the owner's WhatsApp through the Wuubiz connector, numbered and with options. A reply chooses an

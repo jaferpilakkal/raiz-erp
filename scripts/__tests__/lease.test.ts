@@ -91,26 +91,50 @@ describe("the old lease on the tag autopilot-lease (runs started before the move
   let b: string;
   beforeAll(() => {
     ({ a, b } = repos());
-    // what an old copy of the script wrote: an empty commit on the tag
-    const lease = "holder=pc-old until=2026-11-25T11:00:00Z branch=claude/m13";
-    const id = ["-c", "user.name=old", "-c", "user.email=old@raiz.invalid"]; // CI has no git identity
-    const commit = git(a, ...id, "commit-tree", git(a, "mktree"), "-m", lease);
-    git(a, "push", "-q", "origin", `${commit}:refs/tags/autopilot-lease`);
+    oldWrite(a, "holder=pc-old until=2026-11-25T11:00:00Z branch=claude/m13");
   });
 
-  it("holds while it is live, and its holder carries it over to the branch", () => {
+  it("holds while it is live", () => {
     expect(run(["read"], b, t0).out).toBe("holder=pc-old until=2026-11-25T11:00:00Z branch=claude/m13");
     expect(run(["take", "cloud-1"], b, t0).out).toMatch(/^held: holder=pc-old /);
-    expect(run(["renew", "pc-old"], a, t0 + 10 * 60_000).out).toBe(
-      "renew: holder=pc-old until=2026-11-25T11:40:00Z branch=claude/m13",
-    );
-    expect(run(["take", "cloud-1"], b, t0 + 20 * 60_000).out).toMatch(/^held: holder=pc-old until=2026-11-25T11:40/);
   });
 
-  it("counts for nothing once it has expired", () => {
+  it("is retired by the first new write, so an old copy that wakes later can neither renew nor take it", () => {
+    const before = tagSha(a);
     expect(run(["take", "cloud-2"], b, t0 + 120 * 60_000).code).toBe(0);
+    // an old copy reads the tag: a live lease of another holder, so its take says held and its renew not yours
+    expect(git(a, "log", "-1", "--format=%B", tagSha(a))).toBe("holder=retired until=9999-12-31T00:00:00Z branch=");
+    // and a write it had prepared from its earlier read is refused by the compare-and-set
+    expect(() => oldWrite(a, "holder=pc-old until=2026-11-25T13:00:00Z branch=claude/m13", before)).toThrow();
+    // the retired tag counts for nothing to the new script
+    expect(run(["read"], a, t0 + 121 * 60_000).out).toBe("holder=cloud-2 until=2026-11-25T13:30:00Z branch=claude/m13");
+  });
+
+  it("cannot be taken over by a run that may not push the tag (the cloud): it says so and writes nothing", () => {
+    const { origin, a: pc } = repos();
+    oldWrite(pc, "holder=pc-old until=2026-11-25T11:00:00Z branch=claude/m13");
+    const hook = join(origin, "hooks", "pre-receive");
+    writeFileSync(hook, "#!/bin/sh\ngrep -q refs/tags/ && { echo 'tags are not allowed' >&2; exit 1; }\nexit 0\n");
+    chmodSync(hook, 0o755);
+    const { code, out } = run(["take", "cloud-3"], pc, t0 + 120 * 60_000);
+    expect(code).toBe(1);
+    expect(out).toContain("tags are not allowed");
+    expect(git(origin, "for-each-ref", "--format=%(refname)", "refs/heads")).toBe("");
   });
 });
+
+/** What an old copy of the script writes: an empty commit on the tag, compare-and-set against `expect` when given. */
+function oldWrite(cwd: string, lease: string, expect?: string) {
+  const id = ["-c", "user.name=old", "-c", "user.email=old@raiz.invalid"]; // CI has no git identity
+  const commit = git(cwd, ...id, "commit-tree", git(cwd, "mktree"), "-m", lease);
+  const cas = expect ? [`--force-with-lease=refs/tags/autopilot-lease:${expect}`] : [];
+  git(cwd, "push", "-q", ...cas, "origin", `${commit}:refs/tags/autopilot-lease`);
+}
+function tagSha(cwd: string) {
+  const sha = git(cwd, "ls-remote", "origin", "refs/tags/autopilot-lease").split(/\s/)[0];
+  git(cwd, "fetch", "-q", "--no-tags", "origin", "refs/tags/autopilot-lease");
+  return sha;
+}
 
 describe("a push the server refuses for another reason than a lost race", () => {
   it("is reported with git's own words, not as lost", () => {

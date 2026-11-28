@@ -7,8 +7,12 @@ import { execFileSync } from "node:child_process";
 import { pathToFileURL } from "node:url";
 
 const REF = "refs/heads/claude/autopilot-lease";
-// shortcut: runs started before 28 Nov 2026 still write the old tag; delete LEGACY once it has expired for good.
+// Runs started before 28 Nov 2026 hold an old copy of this script that reads and writes only this tag. The first write
+// of the new script retires it (RETIRED, live for ever), so an old copy can neither take nor renew it any more; until
+// then a live lease on the tag counts. Cloud runs cannot push the tag, so only a PC or owner run can retire it.
+// shortcut: delete LEGACY and RETIRED once no run of an old copy can be left (after the tag is retired).
 const LEGACY = "refs/tags/autopilot-lease";
+const RETIRED = { holder: "retired", until: "9999-12-31T00:00:00Z", branch: "" };
 const MINUTES = 90;
 // The commit's only file, so Vercel never builds a preview of the lease branch.
 const VERCEL = JSON.stringify({ git: { deploymentEnabled: false } });
@@ -29,8 +33,9 @@ export function parse(text) {
 export const live = (lease, now = Date.now()) => !!lease && Date.parse(lease.until) > now;
 
 /**
- * The lease on origin and the commit of its branch ("" while there is none). While the branch holds no live lease, a
- * live one on the old tag counts instead, so a run that still writes the tag keeps it until it expires.
+ * The lease on origin, the commit of its branch ("" while there is none) and the old tag's commit ("" when it is
+ * absent or retired). While the branch holds no live lease, a live one on the unretired tag counts instead, and so
+ * does an expired one while the branch has none yet (a takeover keeps its work branch).
  */
 export function readLease(cwd, now = Date.now()) {
   const refs = Object.fromEntries(
@@ -45,17 +50,19 @@ export function readLease(cwd, now = Date.now()) {
     return parse(git(cwd, ["log", "-1", "--format=%B", refs[ref]]));
   };
   const lease = at(REF);
-  const old = live(lease, now) ? null : at(LEGACY);
-  return { sha: refs[REF] ?? "", lease: live(old, now) ? old : lease };
+  const old = at(LEGACY);
+  const legacy = old?.holder === RETIRED.holder ? "" : (refs[LEGACY] ?? "");
+  const useOld = legacy && !live(lease, now) && (live(old, now) || !lease); // before the first new write: the tag's
+  return { sha: refs[REF] ?? "", legacy, lease: useOld ? old : lease };
 }
 
-/** Writes `lease` only if the branch still points at `expect`; false when another run wrote first. */
-export function writeLease(cwd, expect, lease) {
+/** Writes `lease` only if `ref` (the branch by default) still points at `expect`; false when another run wrote first. */
+export function writeLease(cwd, expect, lease, ref = REF) {
   const blob = git(cwd, ["hash-object", "-w", "--stdin"], VERCEL);
   const tree = git(cwd, ["mktree"], `100644 blob ${blob}\tvercel.json\n`);
   const commit = git(cwd, ["commit-tree", tree, "-m", format(lease)]);
   try {
-    git(cwd, ["push", "-q", `--force-with-lease=${REF}:${expect}`, "origin", `${commit}:${REF}`]);
+    git(cwd, ["push", "-q", `--force-with-lease=${ref}:${expect}`, "origin", `${commit}:${ref}`]);
     return true;
   } catch (e) {
     const why = String(e.stderr || e.message).trim();
@@ -72,7 +79,7 @@ export function writeLease(cwd, expect, lease) {
 
 export function run(argv, cwd = process.cwd(), now = Date.now()) {
   const [cmd, holder, branch, minutes] = argv;
-  const { sha, lease } = readLease(cwd, now);
+  const { sha, legacy, lease } = readLease(cwd, now);
   if (cmd === "read") return { code: 0, out: lease ? format(lease) : "none" };
   if (!holder || !["take", "renew", "release"].includes(cmd))
     return {
@@ -85,6 +92,9 @@ export function run(argv, cwd = process.cwd(), now = Date.now()) {
   const span = cmd === "release" ? 0 : Number(minutes ?? MINUTES) * 60_000;
   const next = { holder, until: stamp(now + span), branch: branch ?? lease?.branch ?? "" };
   try {
+    // fence the old copies first: one that renewed the tag since this read makes this compare-and-set fail
+    if (legacy && !writeLease(cwd, legacy, RETIRED, LEGACY))
+      return { code: 1, out: "lost: another run wrote the lease first" };
     return writeLease(cwd, sha, next)
       ? { code: 0, out: `${cmd}: ${format(next)}` }
       : { code: 1, out: "lost: another run wrote the lease first" };

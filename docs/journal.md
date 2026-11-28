@@ -31,7 +31,15 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   with `git.deploymentEnabled: false`, so Vercel never builds it; CI runs on `main` and PRs only); a live lease still on
   the tag counts until it expires, since the running M13 run uses its old copy of the script; a push refused for any
   other reason than a lost race says `push refused:` with git's words. ADR-033 and workflow §11 updated.
-- **Commits**: the change, with these records.
+- **Commits**: `0ef36a0` the change, with these records; `73027de` the old-tag test names its own git identity (CI
+  has none; `check` failed); the fence below.
+- **PR**: [#67](https://github.com/jaferpilakkal/raiz-erp/pull/67), labelled `approved` at opening.
+- **Review**: Codex round 1 on `0ef36a0`, P1: reading the tag only while the branch lease is inactive does not keep
+  one holder, since an old copy that wakes after a takeover still renews the tag (reproduced by Codex). Fixed: the
+  script's first write retires the tag by compare-and-set (`holder=retired until=9999-12-31…`), so an old copy then
+  gets `held` or `not yours`, and one that renewed in between makes the takeover fail as `lost`. The cloud cannot
+  push the tag, so it takes over only once a PC or owner run has retired it. Tests: the retirement, a stale old write
+  refused, a cloud-like origin that refuses tags (no branch written).
 
 ### The agent runs production: branch `claude/agent-runs-production`
 

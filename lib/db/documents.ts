@@ -4,6 +4,7 @@ import type { CardFacts, CardSnapshot } from "@/lib/documents/cards";
 import type { LetterFacts } from "@/lib/documents/letter";
 import type { CreditNoteFacts, RefundLetterFacts } from "@/lib/documents/refund";
 import type { ReceiptFacts } from "@/lib/documents/receipt";
+import { vatSplit } from "@/lib/fees/terms";
 import { computeFeePlan } from "@/lib/fees";
 import { db, type Db, type Tx } from "./client";
 import { loadPlan } from "./fee-plan";
@@ -208,6 +209,52 @@ export async function refundFacts(
       },
       source: { kind: "refund", term: f.term },
     },
+  };
+}
+
+/**
+ * What the credit note of a cancelled receipt prints (plan M14 decisions 4 and 6), read inside the cancel's
+ * transaction after the cancellation columns are set. The VAT reversed is the receipt's own stored split.
+ */
+export async function cancelFacts(exec: Db | Tx, paymentId: string, issuedOn: string): Promise<CreditNoteFacts> {
+  const father = alias(guardian, "father");
+  const [r] = await exec
+    .select({
+      p: payment,
+      i: institution,
+      s: student,
+      gradeName: grade.name,
+      divisionName: division.name,
+      yearLabel: academicYear.label,
+      fatherName: father.fullName,
+    })
+    .from(payment)
+    .innerJoin(enrolment, eq(enrolment.id, payment.enrolmentId))
+    .innerJoin(institution, eq(institution.id, enrolment.institutionId))
+    .innerJoin(student, eq(student.id, enrolment.studentId))
+    .innerJoin(grade, eq(grade.id, enrolment.gradeId))
+    .innerJoin(academicYear, eq(academicYear.id, enrolment.academicYearId))
+    .leftJoin(division, eq(division.id, enrolment.divisionId))
+    .leftJoin(father, and(eq(father.studentId, student.id), eq(father.relation, "father")))
+    .where(eq(payment.id, paymentId));
+  if (!r?.p.creditNoteNo) throw new Error("cancelFacts: no such cancelled payment");
+  const { p, i, s } = r;
+  const split =
+    p.beforeVatFils !== null && p.vatFils !== null
+      ? { beforeVatFils: p.beforeVatFils, vatFils: p.vatFils }
+      : vatSplit(p.amount);
+  return {
+    institution: { name: i.name, address: i.address, trn: i.trn, logoPath: i.logoPath },
+    student: {
+      fullName: s.fullName,
+      admissionNo: s.admissionNo,
+      fatherName: r.fatherName,
+      gradeName: r.gradeName,
+      divisionName: r.divisionName,
+      yearLabel: r.yearLabel,
+    },
+    creditNote: { no: p.creditNoteNo!, issuedOn, ...split },
+    source: { kind: "cancellation", receiptNo: p.receiptNo, receiptDate: p.receivedOn },
   };
 }
 

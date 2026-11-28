@@ -5,13 +5,28 @@ import type { z } from "zod";
 import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/auth";
 import { authorize } from "@/lib/authz";
+import { paymentEnrolmentId } from "@/lib/db/collection";
 import { enrolmentScope } from "@/lib/db/students";
 import { today } from "@/lib/db/applications";
-import { carryInput, collectInput, refundInput, discountInput, feeLinesInput } from "@/lib/validators/collection";
+import {
+  cancelInput,
+  carryInput,
+  collectInput,
+  refundInput,
+  discountInput,
+  feeLinesInput,
+} from "@/lib/validators/collection";
 import { formToObject } from "@/lib/validators/masters";
 import { collectPayment, type CollectCode } from "@/lib/workflows/collection/collect";
 import { saveDiscount, saveFeeLines, type FeeSaveCode, type FeeSaveResult } from "@/lib/workflows/collection/fees";
-import { carryOverpaid, refundOverpaid, type CarryCode, type RefundCode } from "@/lib/workflows/collection/money";
+import {
+  cancelReceipt,
+  carryOverpaid,
+  refundOverpaid,
+  type CancelCode,
+  type CarryCode,
+  type RefundCode,
+} from "@/lib/workflows/collection/money";
 import type { ActionResult } from "./auth";
 
 const MESSAGE: Record<CollectCode, string> = {
@@ -145,6 +160,37 @@ export async function refundAction(input: unknown): Promise<ActionResult> {
   const r = await refundOverpaid(user, parsed.data, day);
   if (!r.ok) return { ok: false, error: { code: r.code, message: REFUND_MESSAGE[r.code] } };
   revalidatePath(`/fee-collection/${parsed.data.enrolmentId}`);
+  revalidatePath("/fee-collection");
+  revalidatePath("/fee-collection/payments");
+  return { ok: true };
+}
+
+const CANCEL_MESSAGE: Record<CancelCode | "invalid", string> = {
+  out_of_scope: "This receipt is not available to you.",
+  invalid: "Give the reason for cancelling this receipt.",
+  already_cancelled: "This receipt is already cancelled.",
+  imported: "A payment carried over from the sheet has no receipt to cancel here.",
+  term_below_zero: "Part of this payment has since moved out of its term. Carry the money back first.",
+  no_trn: "Set the institution's TRN on screen 10 before cancelling a receipt.",
+  no_numbers_left: "No credit note numbers are left this year. Set a longer format on screen 10.",
+};
+
+/** "Cancel receipt" (F2, super admin): validate → authorize against the payment's institution → one workflow → typed result. */
+export async function cancelReceiptAction(input: unknown): Promise<ActionResult> {
+  const parsed = cancelInput.safeParse(input);
+  if (!parsed.success) {
+    const fields: Record<string, string> = {};
+    for (const i of parsed.error.issues) fields[i.path.join(".")] ??= i.message;
+    return { ok: false, error: { code: "invalid", message: CANCEL_MESSAGE.invalid, fields } };
+  }
+  const user = await requireUser();
+  const enrolmentId = await paymentEnrolmentId(parsed.data.paymentId);
+  const scope = enrolmentId && (await enrolmentScope(enrolmentId));
+  if (!enrolmentId || !scope || !authorize(user, "fee.refund", { institutionId: scope.institutionId }).ok)
+    return { ok: false, error: { code: "out_of_scope", message: CANCEL_MESSAGE.out_of_scope } };
+  const r = await cancelReceipt(user, parsed.data, today());
+  if (!r.ok) return { ok: false, error: { code: r.code, message: CANCEL_MESSAGE[r.code] } };
+  revalidatePath(`/fee-collection/${enrolmentId}`);
   revalidatePath("/fee-collection");
   revalidatePath("/fee-collection/payments");
   return { ok: true };

@@ -430,3 +430,9 @@ export function noteLine(n: { createdAt: Date; actorName: string | null; summary
   const uae = new Date(n.createdAt.getTime() + 4 * 3_600_000).toISOString().slice(0, 10);
   return [formatDate(uae).replace(/ \d{4}$/, ""), did, ...parts].join(" · ");
 }
+
+/** The enrolment a payment belongs to, so an action can check its institution before the workflow runs. */
+export async function paymentEnrolmentId(paymentId: string): Promise<string | null> {
+  const [r] = await db().select({ id: payment.enrolmentId }).from(payment).where(eq(payment.id, paymentId));
+  return r?.id ?? null;
+}

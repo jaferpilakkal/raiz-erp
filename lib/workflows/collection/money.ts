@@ -5,9 +5,9 @@ import { and, eq, sql, type SQL } from "drizzle-orm";
 import { authorize, type AuthUser } from "@/lib/authz";
 import { collectionScope } from "@/lib/db/collection";
 import type { Tx } from "@/lib/db/client";
-import { refundFacts } from "@/lib/db/documents";
+import { cancelFacts, refundFacts } from "@/lib/db/documents";
 import { loadPlan } from "@/lib/db/fee-plan";
-import { document, enrolment, feePlan, institution, refund, termEntry } from "@/lib/db/schema";
+import { document, enrolment, feePlan, institution, payment, refund, termEntry } from "@/lib/db/schema";
 import { withActor } from "@/lib/db/with-actor";
 import { computeFeePlan } from "@/lib/fees";
 import {
@@ -19,7 +19,7 @@ import {
 import { contentHash } from "@/lib/documents/letter";
 import { vatSplit } from "@/lib/fees/terms";
 import { NoNumbersLeft, takeNumber } from "./numbers";
-import type { CarryInput, RefundInput } from "@/lib/validators/collection";
+import type { CancelInput, CarryInput, RefundInput } from "@/lib/validators/collection";
 
 export type CarryCode = "out_of_scope" | "no_next_term" | "not_overpaid";
 export type CarryResult = { ok: true; carryId: string; amount: number } | { ok: false; code: CarryCode };
@@ -193,6 +193,99 @@ export async function refundOverpaid(actor: AuthUser, input: RefundInput, today:
     });
   } catch (err) {
     if (err instanceof NoNumbersLeft) return refuseRefund("no_numbers_left"); // the transaction rolled back
+    throw err;
+  }
+}
+
+export type CancelCode =
+  "out_of_scope" | "already_cancelled" | "imported" | "term_below_zero" | "no_trn" | "no_numbers_left";
+export type CancelResult = { ok: true; creditNoteNo: string; creditNoteId: string } | { ok: false; code: CancelCode };
+const refuseCancel = (code: CancelCode): CancelResult => ({ ok: false, code });
+
+/**
+ * Cancels a receipt (plan M14 decision 4): the payment keeps its receipt number and gets its cancellation columns
+ * once, each of its `payment` entries is negated by a `cancellation` entry, and a credit note takes the next number
+ * of the refunds' series. The stored receipt is never touched. Every refusal comes before the number is taken.
+ */
+export async function cancelReceipt(actor: AuthUser, input: CancelInput, today: string): Promise<CancelResult> {
+  const scope = collectionScope(actor);
+  if (!scope) return refuseCancel("out_of_scope");
+  try {
+    return await withActor(actor.id, "cancel", async (tx) => {
+      const [found] = await tx
+        .select({ enrolmentId: payment.enrolmentId })
+        .from(payment)
+        .where(eq(payment.id, input.paymentId));
+      if (!found) return refuseCancel("out_of_scope");
+      const e = await lockEnrolment(tx, scope, found.enrolmentId);
+      if (!e || !authorize(actor, "fee.refund", { institutionId: e.institutionId }).ok)
+        return refuseCancel("out_of_scope");
+      await tx.select({ id: feePlan.id }).from(feePlan).where(eq(feePlan.id, e.feePlanId)).for("update");
+      const [p] = await tx.select().from(payment).where(eq(payment.id, input.paymentId)).for("update");
+      if (!p) return refuseCancel("out_of_scope");
+      if (p.cancelledAt) return refuseCancel("already_cancelled");
+      if (p.imported) return refuseCancel("imported");
+
+      const entries = await tx
+        .select({ term: termEntry.term, amount: termEntry.amount })
+        .from(termEntry)
+        .where(and(eq(termEntry.paymentId, p.id), eq(termEntry.kind, "payment")));
+      const mine = new Map<number, number>();
+      for (const x of entries) mine.set(x.term, (mine.get(x.term) ?? 0) + x.amount);
+      const paid = await tx
+        .select({ term: termEntry.term, sum: sql<number>`sum(${termEntry.amount})::int` })
+        .from(termEntry)
+        .where(eq(termEntry.enrolmentId, e.id))
+        .groupBy(termEntry.term);
+      for (const [term, amount] of mine) {
+        const now = paid.find((r) => r.term === term)?.sum ?? 0;
+        if (now - amount < 0) return refuseCancel("term_below_zero"); // P2.11: carry the money back first
+      }
+      const [inst] = await tx
+        .select({ trn: institution.trn })
+        .from(institution)
+        .where(eq(institution.id, e.institutionId));
+      if (!inst?.trn?.trim()) return refuseCancel("no_trn"); // a credit note is a tax document
+
+      const creditNoteNo = await takeNumber(tx, {
+        institutionId: e.institutionId,
+        kind: "credit_note",
+        academicYearId: e.academicYearId,
+        on: today,
+      });
+      if (entries.length)
+        await tx.insert(termEntry).values(
+          entries.map((x) => ({
+            enrolmentId: e.id,
+            term: x.term,
+            amount: -x.amount,
+            kind: "cancellation" as const,
+            paymentId: p.id,
+            createdBy: actor.id,
+          })),
+        );
+      await tx
+        .update(payment)
+        .set({ cancelledAt: new Date(), cancelledBy: actor.id, cancelReason: input.reason, creditNoteNo })
+        .where(eq(payment.id, p.id));
+      const snapshot = buildCreditNoteSnapshot(await cancelFacts(tx, p.id, today));
+      const [d] = await tx
+        .insert(document)
+        .values({
+          enrolmentId: e.id,
+          kind: "credit_note",
+          version: 1,
+          snapshot,
+          contentHash: contentHash(snapshot),
+          templateVersion: CREDIT_NOTE_TEMPLATE,
+          reason: "cancellation",
+          paymentId: p.id,
+        })
+        .returning({ id: document.id });
+      return { ok: true, creditNoteNo, creditNoteId: d!.id };
+    });
+  } catch (err) {
+    if (err instanceof NoNumbersLeft) return refuseCancel("no_numbers_left"); // the transaction rolled back
     throw err;
   }
 }

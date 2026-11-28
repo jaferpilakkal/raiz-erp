@@ -195,6 +195,7 @@ describe("F2 reads after money moved back (plan M14 decision 8)", () => {
       reason: "Transport not used",
     });
     const f = await fees(id);
+    expect(f.paidThisYear).toBe(3840 + 3920 - 760); // as the Year box
     expect(f.activity.map((a) => a.title)).toContain(
       `refunded 760 · Term 2 · Account transfer · ${r.creditNoteNo} · Transport not used`,
     );

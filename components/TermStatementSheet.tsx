@@ -34,8 +34,8 @@ export function TermStatementSheet({ s, logo, printed }: { s: TermStatement; log
           </tr>
         </thead>
         <tbody>
-          {s.lines.map((l) => (
-            <tr key={l.label} className="border-b">
+          {s.lines.map((l, i) => (
+            <tr key={i} className="border-b">
               <td className="py-1">{l.label}</td>
               <td className="py-1 text-right">{l.value}</td>
             </tr>

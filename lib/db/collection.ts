@@ -301,7 +301,10 @@ export async function studentFees(user: AuthUser, enrolmentId: string, today: st
     },
     payments,
     movements,
-    paidThisYear: sum(payments.filter((p) => !p.cancelled).map((p) => p.amount)),
+    // live receipts less refunds (a refund row is −amount); carries net to zero
+    paidThisYear:
+      sum(payments.filter((p) => !p.cancelled).map((p) => p.amount)) +
+      sum(movements.filter((m) => m.kind === "refund").map((m) => m.amount)),
     // the plan's changes and the payments, newest first
     activity: [
       ...log

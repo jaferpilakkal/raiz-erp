@@ -18,6 +18,20 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### M14 plan: branch `claude/m14-plan`
+
+- **Asked**: the Autopilot's PC run `pc-20261128T1614Z` (20:14 UAE, 28 Nov 2026), §11 step 6: M13 merged with its
+  `db-push` and live check, so the next milestone in roadmap order is M14, its plan written in a fresh run.
+- **Before it**: the lease was free (the previous run, `pc-20261128T1511Z`, had released it at 19:31 UAE); no owner
+  reply on WhatsApp since "Billing fixed" (17:19 UAE) and no question open; CI and the smoke test on `main` green on
+  `8a9c7a3` (#70). #70 changed the autopilot's scripts and docs only: no `db-push`, no live check owed.
+- **Plan**: `docs/plans/M14.md`: one migration `m14_refunds` (`refund`; `term_entry`'s refund and carry keys;
+  `document`'s refund key), carry, refund and cancel in `lib/workflows/collection/money.ts`, the refund letter and
+  the credit note as documents, CANCELLED drawn at render, F2's buttons and boxes, F6's refund and cancellation rows,
+  the term statement as a print view, the money invariant over a random sequence. No owner decision; eleven technical
+  decisions recorded in the plan (the credit note's layout, not drawn in the wireframe, among them).
+- **Commits**: the plan, with these records.
+
 ### The autopilot supervisor: branch `claude/autopilot-supervisor`
 
 - **Asked**: the owner, 28 Nov 2026 (19:20 UAE), in an app session: "The plan still does not reliably work as a real
@@ -37,6 +51,9 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   and runs the supervisor. Then two drills: a fake dead holder taken over by the next run, and a cloud run taking the
   lease.
 - **Commits**: the change, with these records.
+- **Merged**: [#70](https://github.com/jaferpilakkal/raiz-erp/pull/70) as `8a9c7a3` (28 Nov 2026, 19:43 UAE); CI and
+  the smoke test on `main` green. The first drill after it: run `pc-20261128T1614Z` took a lease that had expired
+  (`pc-20261128T1511Z`, released) with `take`, naming its session.
 
 ### The lease on a branch: branch `claude/lease-on-branch`
 

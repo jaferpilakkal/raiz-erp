@@ -39,9 +39,10 @@ export async function exportPending(user: AuthUser, f: CollectionFilters, today:
 }
 
 // a spreadsheet figure: formatFils without its thousands commas
-const plain = (fils: number) => formatFils(fils).replaceAll(",", "");
+// (a refund's figures are negative: the sign goes in front, formatFils works on whole positive fils)
+const plain = (fils: number) => `${fils < 0 ? "-" : ""}${formatFils(Math.abs(fils)).replaceAll(",", "")}`;
 
-/** The Payments log CSV (F6 "Export CSV", plan M12 decision 15): every column plus the amount before VAT and the VAT, recorded in export_log. */
+/** The Payments log CSV (F6 "Export CSV", plan M12 decision 15): every column plus the amount before VAT and the VAT (refunds and cancellations are rows too, M14), recorded in export_log. */
 export async function exportPayments(user: AuthUser, f: PaymentsFilters): Promise<string> {
   const { rows } = await paymentsLog(user, f);
   const csv = toCsv([
@@ -58,21 +59,24 @@ export async function exportPayments(user: AuthUser, f: PaymentsFilters): Promis
       "Amount before VAT",
       "VAT",
       "Taken by",
+      "Note",
     ],
     ...rows.map((r) => [
-      r.receivedOn,
-      r.receiptNo,
+      r.date,
+      r.no,
       r.studentName,
       r.admissionNo,
       r.grade,
       r.terms.length ? termsLabel(r.terms) : "",
       MODE_LABEL[r.mode],
       r.reference,
+      // a cancelled receipt and its cancellation count nowhere, so they carry no amount; a refund is negative
       r.amount,
       // an imported payment has no VAT split
       r.beforeVatFils === null ? "" : plain(r.beforeVatFils),
       r.vatFils === null ? "" : plain(r.vatFils),
       r.takenBy,
+      r.note ?? "",
     ]),
   ]);
   await withActor(user.id, "export", (tx) =>

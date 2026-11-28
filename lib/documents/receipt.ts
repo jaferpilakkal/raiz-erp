@@ -99,7 +99,7 @@ const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0);
 export const plain = (s: Text) => (s ?? "").trim();
 
 /** "(Sep–Nov)" for a run of ticked months, "(Sep, Nov)" when a month between is unticked. */
-function monthRange(bits: number[]): string {
+export function monthRange(bits: number[]): string {
   const names = bits.map((b) => MONTH[b]!);
   const run = bits.every((b, i) => i === 0 || b === bits[i - 1]! + 1); // a term's bits are consecutive
   return `(${names.length > 1 && run ? `${names[0]}–${names.at(-1)}` : names.join(", ")})`;

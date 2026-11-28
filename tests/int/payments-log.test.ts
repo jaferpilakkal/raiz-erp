@@ -144,11 +144,12 @@ describe("paymentsLog", () => {
   it("lists newest first with the terms each went to, and totals by mode", async () => {
     const { rows, totals } = await paymentsLog(ACCOUNTANT, { from: D1, to: D2 });
     expect(rows).toHaveLength(3);
-    expect(rows.map((r) => r.amount).sort((x, y) => x - y)).toEqual([1000, 1500, 3917]);
-    expect(rows.at(-1)).toMatchObject({ receivedOn: D1, amount: 1000, terms: [1], reference: null });
+    expect(rows.map((r) => r.amount!).sort((x, y) => x - y)).toEqual([1000, 1500, 3917]);
+    expect(rows.at(-1)).toMatchObject({ date: D1, amount: 1000, terms: [1], reference: null });
     expect(rows.find((r) => r.amount === 3917)).toMatchObject({ terms: [1, 2], grade: "GRADE-7" });
     expect(totals).toEqual({
       total: 6417,
+      refunds: 0,
       byMode: { cash: 1000, pos: 3917, nomod: 1500, account_transfer: 0, other: 0 },
     });
   });
@@ -169,11 +170,11 @@ describe("paymentsLog", () => {
     await expect(paymentsLog(COORD, { from: D1, to: D2 })).rejects.toThrow();
   });
 
-  it("takes three queries however many payments", async () => {
+  it("takes five queries however many rows", async () => {
     const select = vi.spyOn(db(), "select");
     const distinct = vi.spyOn(db(), "selectDistinct");
     await paymentsLog(ACCOUNTANT, { from: D1, to: D2 });
-    expect(select.mock.calls.length + distinct.mock.calls.length).toBe(3);
+    expect(select.mock.calls.length + distinct.mock.calls.length).toBe(5);
     select.mockRestore();
     distinct.mockRestore();
   });
@@ -184,7 +185,7 @@ describe("Payments CSV", () => {
     const csv = await exportPayments(SUPER, { from: D1, to: D2 });
     const lines = csv.trim().split("\r\n");
     expect(lines[0]).toBe(
-      "Date,Receipt no.,Student,Admission number,Grade · Division,For,Mode,Reference,Amount,Amount before VAT,VAT,Taken by",
+      "Date,Receipt no.,Student,Admission number,Grade · Division,For,Mode,Reference,Amount,Amount before VAT,VAT,Taken by,Note",
     );
     expect(lines).toHaveLength(4);
     expect(lines.find((l) => l.includes(",1500,"))).toContain(

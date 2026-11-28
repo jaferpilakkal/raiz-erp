@@ -1,12 +1,12 @@
 // Fee collection reads (Phase 2, M11): who may see whom, and the Students list with each term's state (plan M11 §Design).
-import { and, asc, desc, eq, inArray, isNull, sql, type SQL } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, sql, type SQL } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { feeInput, type PlanRow } from "@/lib/applications/fee-plan";
 import { can, institutionsFor, type AuthUser } from "@/lib/authz";
 import { computeFeePlan } from "@/lib/fees";
 import { MODE } from "@/lib/documents/receipt";
 import { formatAed, formatDate } from "@/lib/format";
-import { isDue, monthFigures, termState, type Term, type TermState } from "@/lib/fees/terms";
+import { isDue, monthFigures, termOf, termState, type Term, type TermState } from "@/lib/fees/terms";
 import { db } from "./client";
 import { engineDiscount, planLineColumns } from "./fee-plan";
 import { activityLog } from "./review";
@@ -24,6 +24,7 @@ import {
   guardian,
   institution,
   payment,
+  refund,
   student,
   termEntry,
   transportRate,
@@ -220,7 +221,7 @@ export async function studentFees(user: AuthUser, enrolmentId: string, today: st
     .leftJoin(father, and(eq(father.studentId, student.id), eq(father.relation, "father")))
     .where(and(scope, eq(enrolment.id, enrolmentId)));
   if (!e) return null;
-  const [rows, discounts, log, paidOf, payments, notes, zones] = await Promise.all([
+  const [rows, discounts, log, paidOf, payments, movements, notes, zones] = await Promise.all([
     db()
       .select(planLineColumns)
       .from(feePlanLine)
@@ -231,6 +232,7 @@ export async function studentFees(user: AuthUser, enrolmentId: string, today: st
     e.applicationId ? activityLog(e.applicationId) : [],
     paidByTerm([e.id]),
     studentPayments(e.id),
+    studentMovements(e.id),
     feeNotes(e.id),
     db()
       .select({ id: area.id, name: area.name, monthly: transportRate.monthlyFee })
@@ -280,6 +282,7 @@ export async function studentFees(user: AuthUser, enrolmentId: string, today: st
       transportArea: plan?.lines.find((l) => l.kind === "transport")?.area ?? null,
     },
     terms,
+    currentTerm: termOf(today, e.yearStart), // F2's "Print term statement" opens this term
     year: {
       total: sum(terms.map((t) => t.total)),
       paid: sum(terms.map((t) => t.paid)),
@@ -297,7 +300,8 @@ export async function studentFees(user: AuthUser, enrolmentId: string, today: st
       zones,
     },
     payments,
-    paidThisYear: sum(payments.map((p) => p.amount)),
+    movements,
+    paidThisYear: sum(payments.filter((p) => !p.cancelled).map((p) => p.amount)),
     // the plan's changes and the payments, newest first
     activity: [
       ...log
@@ -319,15 +323,49 @@ export async function studentFees(user: AuthUser, enrolmentId: string, today: st
         changes: [],
         text: null,
       })),
+      // money moved after it was paid (M14): a cancellation, a carry, a refund, each with who and when
+      ...payments.flatMap((p) =>
+        p.cancelled
+          ? [
+              {
+                at: p.cancelled.at,
+                actorName: p.cancelled.by,
+                title: `cancelled receipt ${p.receiptNo} · ${p.cancelled.creditNoteNo} · ${p.cancelled.reason}`,
+                reason: null,
+                changes: [],
+                text: null,
+              },
+            ]
+          : [],
+      ),
+      ...movements
+        .filter((m) => m.kind !== "carry_in") // a carry is one line, told from its source term
+        .map((m) => ({
+          at: m.at,
+          actorName: m.by,
+          title:
+            m.kind === "refund"
+              ? `refunded ${formatAed(-m.amount)} · Term ${m.term} · ${MODE[m.mode]} · ${m.creditNoteNo} · ${m.reason}`
+              : `carried ${formatAed(-m.amount)} from Term ${m.term} to Term ${m.term + 1}`,
+          reason: null,
+          changes: [],
+          text: null,
+        })),
     ].sort((a, b) => +b.at - +a.at),
   };
 }
 
+/** The UAE calendar day (UTC+4) of a moment, as an ISO date. */
+const uaeDay = (d: Date) => new Date(d.getTime() + 4 * 3_600_000).toISOString().slice(0, 10);
+
 /**
  * One pupil's payments, newest first: what each paid to which terms, who took it, and its receipt document. The caller
- * has already checked `collectionScope`. A cancelled payment is left out until M14 shows it.
+ * has already checked `collectionScope`. A cancelled receipt stays listed with `cancelled` (its credit note, reason,
+ * who and when); a live one has `cancelled: null`.
  */
 export async function studentPayments(enrolmentId: string) {
+  const cancelledBy = alias(userProfile, "cancelled_by_user");
+  const credit = alias(document, "credit_note_doc");
   const rows = await db()
     .select({
       id: payment.id,
@@ -337,13 +375,21 @@ export async function studentPayments(enrolmentId: string) {
       mode: payment.mode,
       reference: payment.reference,
       amount: payment.amount,
+      imported: payment.imported,
       documentId: document.id,
       takenBy: userProfile.fullName,
+      cancelledAt: payment.cancelledAt,
+      cancelReason: payment.cancelReason,
+      creditNoteNo: payment.creditNoteNo,
+      cancelledByName: cancelledBy.fullName,
+      creditNoteId: credit.id,
     })
     .from(payment)
     .leftJoin(document, and(eq(document.paymentId, payment.id), eq(document.kind, "receipt")))
+    .leftJoin(credit, and(eq(credit.paymentId, payment.id), eq(credit.kind, "credit_note")))
     .leftJoin(userProfile, eq(userProfile.userId, payment.createdBy))
-    .where(and(eq(payment.enrolmentId, enrolmentId), isNull(payment.cancelledAt)))
+    .leftJoin(cancelledBy, eq(cancelledBy.userId, payment.cancelledBy))
+    .where(eq(payment.enrolmentId, enrolmentId))
     .orderBy(desc(payment.receivedOn), desc(payment.createdAt));
   const entries = rows.length
     ? await db()
@@ -352,10 +398,89 @@ export async function studentPayments(enrolmentId: string) {
         .where(and(eq(termEntry.enrolmentId, enrolmentId), eq(termEntry.kind, "payment")))
         .orderBy(asc(termEntry.term))
     : [];
-  return rows.map((r) => ({
+  return rows.map(({ cancelledAt, cancelReason, creditNoteNo, cancelledByName, creditNoteId, ...r }) => ({
     ...r,
     terms: entries.filter((x) => x.paymentId === r.id).map((x) => ({ term: x.term, amount: x.amount })),
+    cancelled: cancelledAt
+      ? {
+          at: cancelledAt,
+          by: cancelledByName,
+          reason: cancelReason ?? "",
+          creditNoteNo: creditNoteNo ?? "",
+          creditNoteId,
+        }
+      : null,
   }));
+}
+
+/**
+ * Money moved after it was paid (M14), newest first: a carry is two rows (`carry_out` −x on its term, `carry_in` +x on
+ * the next), a refund one row with its refund letter and credit note. `on` is the day it happened (UAE). The caller
+ * has already checked `collectionScope`.
+ */
+export async function studentMovements(enrolmentId: string) {
+  const letter = alias(document, "refund_letter_doc");
+  const note = alias(document, "refund_credit_doc");
+  const [carries, refunds] = await Promise.all([
+    db()
+      .select({
+        id: termEntry.id,
+        kind: termEntry.kind,
+        term: termEntry.term,
+        amount: termEntry.amount,
+        at: termEntry.createdAt,
+        by: userProfile.fullName,
+      })
+      .from(termEntry)
+      .leftJoin(userProfile, eq(userProfile.userId, termEntry.createdBy))
+      .where(and(eq(termEntry.enrolmentId, enrolmentId), inArray(termEntry.kind, ["carry_out", "carry_in"]))),
+    db()
+      .select({
+        id: refund.id,
+        term: refund.term,
+        amount: refund.amount,
+        on: refund.refundedOn,
+        at: refund.createdAt,
+        mode: refund.mode,
+        reference: refund.reference,
+        reason: refund.reason,
+        creditNoteNo: refund.creditNoteNo,
+        by: userProfile.fullName,
+        letterId: letter.id,
+        creditNoteId: note.id,
+      })
+      .from(refund)
+      .leftJoin(letter, and(eq(letter.refundId, refund.id), eq(letter.kind, "refund_letter")))
+      .leftJoin(note, and(eq(note.refundId, refund.id), eq(note.kind, "credit_note")))
+      .leftJoin(userProfile, eq(userProfile.userId, refund.createdBy))
+      .where(eq(refund.enrolmentId, enrolmentId)),
+  ]);
+  return [
+    ...carries.map((c) => ({
+      id: c.id,
+      kind: c.kind as "carry_out" | "carry_in",
+      term: c.term,
+      amount: c.amount,
+      on: uaeDay(c.at),
+      at: c.at,
+      by: c.by,
+    })),
+    ...refunds.map((r) => ({
+      id: r.id,
+      kind: "refund" as const,
+      term: r.term,
+      amount: -r.amount,
+      on: r.on,
+      at: r.at,
+      by: r.by,
+      mode: r.mode,
+      reference: r.reference,
+      reason: r.reason,
+      creditNoteNo: r.creditNoteNo,
+      letterId: r.letterId,
+      creditNoteId: r.creditNoteId,
+    })),
+  ].sort((a, b) => +b.at - +a.at);
 }
 
 /** F3's figures: what each term still owes (never below 0) with its due date, and the year balance. Null outside scope. */

@@ -93,7 +93,9 @@ describe("the old lease on the tag autopilot-lease (runs started before the move
     ({ a, b } = repos());
     // what an old copy of the script wrote: an empty commit on the tag
     const lease = "holder=pc-old until=2026-11-25T11:00:00Z branch=claude/m13";
-    git(a, "push", "-q", "origin", `${git(a, "commit-tree", git(a, "mktree"), "-m", lease)}:refs/tags/autopilot-lease`);
+    const id = ["-c", "user.name=old", "-c", "user.email=old@raiz.invalid"]; // CI has no git identity
+    const commit = git(a, ...id, "commit-tree", git(a, "mktree"), "-m", lease);
+    git(a, "push", "-q", "origin", `${commit}:refs/tags/autopilot-lease`);
   });
 
   it("holds while it is live, and its holder carries it over to the branch", () => {

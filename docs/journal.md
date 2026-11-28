@@ -38,6 +38,15 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   checks each cancel's outcome, requires every action to have happened, and has a fixed default seed. Docker on the
   PC still down, so the integration suite runs in CI, dispatched on the branch.
 
+### M14 after merge: branch `claude/m14-after-merge`
+
+- **PR**: [jaferpilakkal/raiz-erp#72](https://github.com/jaferpilakkal/raiz-erp/pull/72). CI on the branch first caught that the
+  money test never completed a refund (fixed); then `check`, `e2e` and Codex clean on `9934355`; `approved` by the
+  run (ADR-033); merged by Auto-merge as `1565436`, 29 Nov 2026, 02:56 UAE. CI and the smoke test on `main` green.
+- **Production**: `db-push` runs 46199523173 (dry), 46199596146 (apply), 46199677605 (up to date).
+- **Live check, 03:07 UAE: passed, one part blocked** (carry, refund, cancel need a payment, refused without a TRN).
+  The only console errors seen were a 404 from the run's own mistyped address.
+
 ### M14 plan: branch `claude/m14-plan`
 
 - **Asked**: the Autopilot's PC run `pc-20261128T1614Z` (20:14 UAE, 28 Nov 2026), §11 step 6: M13 merged with its

@@ -18,6 +18,29 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### The lease on a branch: branch `claude/lease-on-branch`
+
+- **Asked**: the owner, 28 Nov 2026 (13:30 UAE), in an app session: "investigate what happened after our changes
+  yesterday and see if any blocker is there from autopilot apart from the pc off issue", then "Yes, fix it".
+- **Found**: the PC run `pc-20261127T1516Z` (M13) let its lease lapse at 03:08 UAE while the PC slept on battery
+  (02:19–11:40 UAE). The cloud runs of 04:35, 06:35, 08:35, 10:35 and 12:35 UAE all read the expired lease and failed
+  to take it with `lost: another run wrote the lease first`, though the tag never moved: `writeLease` reported every
+  failed push as lost, and cloud runs may push only `claude/` branches, so the tag push was refused. The cloud backup
+  had never been able to take over. The PC's "keep awake" change of 27 Nov covers mains power only.
+- **Plan**: tests first; the lease moves to the branch `claude/autopilot-lease` (its commit holds only a `vercel.json`
+  with `git.deploymentEnabled: false`, so Vercel never builds it; CI runs on `main` and PRs only); a live lease still on
+  the tag counts until it expires, since the running M13 run uses its old copy of the script; a push refused for any
+  other reason than a lost race says `push refused:` with git's words. ADR-033 and workflow §11 updated.
+- **Commits**: `0ef36a0` the change, with these records; `73027de` the old-tag test names its own git identity (CI
+  has none; `check` failed); the fence below.
+- **PR**: [#67](https://github.com/jaferpilakkal/raiz-erp/pull/67), labelled `approved` at opening.
+- **Review**: Codex round 1 on `0ef36a0`, P1: reading the tag only while the branch lease is inactive does not keep
+  one holder, since an old copy that wakes after a takeover still renews the tag (reproduced by Codex). Fixed: the
+  script's first write retires the tag by compare-and-set (`holder=retired until=9999-12-31…`), so an old copy then
+  gets `held` or `not yours`, and one that renewed in between makes the takeover fail as `lost`. The cloud cannot
+  push the tag, so it takes over only once a PC or owner run has retired it. Tests: the retirement, a stale old write
+  refused, a cloud-like origin that refuses tags (no branch written).
+
 ### The agent runs production: branch `claude/agent-runs-production`
 
 - **Asked**: the owner, 27 Nov 2026 (17:11 UAE), in an app session: "Currently the whatsapp asks me to run dry db run

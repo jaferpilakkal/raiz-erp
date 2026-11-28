@@ -8,6 +8,9 @@ M9a, M9b part A and the remote-work setup (#7) merged; the UI and design pass do
 progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
 
 ## Done
+- **The lease on a branch** (28 Nov 2026, branch `claude/lease-on-branch`): the autopilot's lease moved from the tag
+  `autopilot-lease` to the branch `claude/autopilot-lease`, since cloud runs could not push the tag and so never took
+  over an expired lease (five failed runs on 28 Nov while the PC slept). Journal entry "The lease on a branch".
 - **Workflow speed-ups** (18–19 Nov 2026, PR #19, branch `claude/dev-workflow-speedups`): smoke test after deploy,
   build-time env check, env-names guard, lighter pre-commit, tests at 4 workers and 60 s, `pnpm branch`. The owner
   read the workflow and hook changes; brought up to date with `main` on the owner's "Update and merge" and merged by

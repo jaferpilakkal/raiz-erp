@@ -96,8 +96,11 @@ export async function correctApplication(actorId: string, id: string, input: Cor
       const was = computeFeePlan(p.input!);
       const after = computeFeePlan(next);
       const fees = feeFingerprint(after);
-      // a date that moves no fee needs no check and leaves the plan as it is
-      if (reprice || fees !== feeFingerprint(was)) {
+      // the officer checks the new fees only when a figure moves; moved ticks are saved either way (a 100% discount
+      // hides them today, and they would bill the months before the join once it is taken off)
+      const feesMoved = reprice || fees !== feeFingerprint(was);
+      const ticks = (d: FeeInput["diff"]) => JSON.stringify([d?.months, d?.terms]);
+      if (feesMoved) {
         if (input.seen !== fees) {
           const [d] =
             regrade && e.divisionId
@@ -112,8 +115,8 @@ export async function correctApplication(actorId: string, id: string, input: Cor
             { preview },
           );
         }
-        plan = next;
       }
+      if (feesMoved || ticks(next.diff) !== ticks(p.input!.diff)) plan = next;
     }
 
     await tx

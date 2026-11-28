@@ -9,11 +9,11 @@ import { document, enrolment, feePlan, feePlanLine, feeType, feeTypeAmount } fro
 import { withActor } from "@/lib/db/with-actor";
 import type { LetterSnapshot } from "@/lib/documents/letter";
 import { feeLinesInput } from "@/lib/validators/collection";
-import { feesInput } from "@/lib/validators/fees";
+import { discountInput, feesInput } from "@/lib/validators/fees";
 import { approveApplication } from "@/lib/workflows/approve";
 import { correctApplication } from "@/lib/workflows/correct";
 import { saveFeeLines } from "@/lib/workflows/collection/fees";
-import { saveFees } from "@/lib/workflows/fees";
+import { saveFees, saveOfficerDiscount } from "@/lib/workflows/fees";
 import { confirmApplication } from "@/lib/workflows/review";
 import { code, fixtures, gradeId, OFFICER, RLC, row, view, YEAR } from "./forms";
 
@@ -268,5 +268,29 @@ describe("approval of a mid-year joiner (M11 task 5)", () => {
         basis === "one_time" ? [basis, mask, term] : [basis, mask & ~OCT_NOV, term],
       ),
     );
+  });
+  it("a date correction that moves no figure today still saves the moved months (a 100% discount, Codex on #68)", async () => {
+    const id = await confirmedOn("2027-09-05");
+    const v = await view(id);
+    const d = discountInput.parse({
+      version: String(v.plan?.version ?? 0),
+      name: "Staff child",
+      percent: "100",
+      flat: "0",
+    });
+    expect(code(await saveOfficerDiscount(OFFICER, id, d))).toBe("ok");
+    expect(code(await approveAsPosted(id))).toBe("ok");
+    const tuitionMask = async () => (await storedLines(id)).find((l) => l.kind === "tuition")!.monthMask;
+    expect(await tuitionMask()).toBe(0b1111111000); // September to March
+    const a = await row(id);
+    const r = await correctApplication(OFFICER, id, {
+      version: a.version,
+      gradeId: a.gradeId,
+      admissionType: a.admissionType,
+      admissionDate: "2027-11-05",
+      seen: null,
+    });
+    expect(code(r)).toBe("ok"); // tuition is 0 either way, so there is nothing to check
+    expect(await tuitionMask()).toBe(0b1111100000); // November to March: September and October unticked
   });
 });

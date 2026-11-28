@@ -66,6 +66,11 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   approval in the letter and correction specs; a withdrawal keeping letter v1) and were moved to the new rules; the
   masters spec saw receipt number 0003 because three new integration tests left `number_counter` rows, now cleared.
   621 unit, 362 integration, 62 e2e.
+- **PR**: [#68](https://github.com/jaferpilakkal/raiz-erp/pull/68), opened 28 Nov 15:45 UAE. CI `check` and `e2e` green.
+- **Review**: Codex round 1 on `ab5de42` (P2): a date correction that moved the months but no figure (a 100% tuition
+  discount) saved the date but not the months, so taking the discount off later billed the months before the join.
+  Fixed in `correct.ts` (the moved ticks are saved whenever they differ; the fee check still only when a figure
+  moves), with a test of that case.
 - **Decided on the way** (the plan left them open): the engine keeps `transport` and takes later areas as
   `moreTransport`; a save that changes nothing returns without a version or a note; a fee added on F2 enters the
   live figures only once saved; F2's Activity words a note from its summary; a July or August withdrawal counts as

@@ -75,7 +75,8 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   ticked and ticking one restores it (`saveFeeLines` clears the removal), with a test. Codex round 3 on `ef885b4` (P2): a
   term a withdrawal emptied after it was paid showed "—", not Overpaid (`termState` read a zero total first), so F1's
   Overpaid filter missed it. Fixed: a zero total with money paid is Overpaid, due or not, with a unit and an
-  integration test. Three rounds reached (§10): no fourth review requested; the owner is asked (Q3).
+  integration test. Three rounds reached (§10): the owner was asked (Q3, 16:21 UAE) and answered "Q3 A" at 16:22 UAE:
+  a fourth Codex review, approved when clean.
 - **Decided on the way** (the plan left them open): the engine keeps `transport` and takes later areas as
   `moreTransport`; a save that changes nothing returns without a version or a note; a fee added on F2 enters the
   live figures only once saved; F2's Activity words a note from its summary; a July or August withdrawal counts as

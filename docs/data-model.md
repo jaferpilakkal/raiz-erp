@@ -503,7 +503,9 @@ institution (+ TRN, bank, receipt and credit-note formats) ──< number_counte
   `carry_id` (shared by a carry's `carry_out` and `carry_in`, a partial UNIQUE (`carry_id`, `kind`)); the check
   `term_entry_key` lets each kind name only its own key. `document` gains `refund_id` (composite FK, partial UNIQUE
   with `kind`); a `refund_letter` needs it and a `credit_note` has exactly one of `payment_id` and `refund_id`. No row
-  is updated or deleted by the migration.
+  is updated or deleted by the migration. `m14_refund_entry_once`: one `term_entry` per refund (partial UNIQUE).
+  A credit note is dated the day it is issued; a cancellation's cites the receipt by its printed (issue) date. The
+  receipt's paid figures count every entry of a term, carries and refunds listed by name.
 - **Ownership for the guard test** (blueprint §8): `lib/workflows/collection/**` may write `payment`, `term_entry`,
   `refund`, `number_counter`, `fee_change_note`, `document_print`, `email_send`, `document` (money kinds),
   `fee_plan_line`, `discount` and `fee_plan` (version); Phase 1's workflows never write the money tables.

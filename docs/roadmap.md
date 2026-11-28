@@ -467,6 +467,14 @@ term totals match the client's sheet for every student; the smoke test covers fe
   Runbooks: go-live (B1–B12), UAT (26 steps), restore. Totals: 311 unit, 199 integration, 33 e2e. Reviews: code review
   eight of nine fixed, security review nothing at confidence 8 or more. For part B: every step on the client's
   accounts is asked first; B2 waits on the client's Google Workspace.
+- **M14** (28–29 Nov 2026, branch `claude/m14-money-back`, by the Autopilot; plan `docs/plans/M14.md`): done means
+  met in tests. Daniel's 760 carried shows in Terms 2 and 3 with no receipt; refunded, it makes the refund letter and
+  credit note 723.81 + 36.19; a cancelled receipt keeps its number, prints CANCELLED and its money leaves the term;
+  nothing is carried from Term 3; a seeded 240-step sequence keeps money held = receipts − refunds. Two migrations
+  (`m14_refunds`, `m14_refund_entry_once`). Reviews: code review, security review (nothing found) and a
+  code-reviewer pass on the money code; fixed on the way: a carry moving more than the figure confirmed, the receipt
+  date a cancellation's credit note cites, a refund's credit note dated the day paid back instead of the day issued,
+  and a money test that never completed a refund.
 - **M13** (27–28 Nov 2026, branch `claude/m13-changes`, by the Autopilot's PC runs; plan `docs/plans/M13.md`):
   done means met in tests. Aisha's December transport untick takes Term 2 from 3,622 to 3,292 (year 9,325) and her
   letter keeps its version; a save after a payment without a reason is refused; Daniel's November–December untick

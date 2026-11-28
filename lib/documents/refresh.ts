@@ -1,16 +1,43 @@
 // Document versions (ADR-008, data-model §6 refreshDocuments): rebuild the snapshots, write a version only when a hash
 // moved. Runs inside the caller's transaction, so a document is never out of step with the change that caused it.
-import { and, asc, eq, exists, inArray, type SQL } from "drizzle-orm";
+import { and, asc, eq, exists, inArray, isNull, type SQL } from "drizzle-orm";
 import type { Tx } from "@/lib/db/client";
 import { cardFacts, latestDocument, letterFacts } from "@/lib/db/documents";
-import { document, enrolment } from "@/lib/db/schema";
+import { document, enrolment, payment } from "@/lib/db/schema";
 import { buildIdCard, buildOtCard, CARD_TEMPLATE } from "./cards";
-import { buildLetterSnapshot, contentHash, LETTER_TEMPLATE } from "./letter";
+import { buildLetterSnapshot, contentHash, LETTER_TEMPLATE, type LetterSnapshot } from "./letter";
 
 type Kind = (typeof document.kind.enumValues)[number];
 type Last = Awaited<ReturnType<typeof latestDocument>>;
-/** Why a refresh runs: approval writes letter v1; a new photo marks its versions "photo"; anything else is "change". */
-export type RefreshReason = "approval" | "change" | "photo";
+/**
+ * Why a refresh runs: approval writes letter v1; a new photo marks its versions "photo"; a correction (ADR-023) re-prices
+ * the letter whatever was paid; anything else is "change".
+ */
+export type RefreshReason = "approval" | "change" | "photo" | "correction";
+
+const TRANSPORT_ROW = "Transportation fee / month";
+
+/**
+ * The letter's snapshot. Once the enrolment has a payment that is not cancelled (P2.11, M13 decision 8) every field the
+ * fee engine produced (the letter lines and the transport figure) comes from the previous version, unless the refresh
+ * is the approval or a correction; the rest is fresh. Before that, the plan decides, so an F2 save re-issues the letter.
+ */
+async function letterSnapshot(tx: Tx, enrolmentId: string, last: Last, reason: RefreshReason) {
+  const snap = buildLetterSnapshot(await letterFacts(tx, enrolmentId));
+  if (!last || reason === "approval" || reason === "correction") return snap;
+  const [paid] = await tx
+    .select({ id: payment.id })
+    .from(payment)
+    .where(and(eq(payment.enrolmentId, enrolmentId), isNull(payment.cancelledAt)))
+    .limit(1);
+  if (!paid) return snap;
+  const prev = last.snapshot as LetterSnapshot;
+  const fee = (x: LetterSnapshot) => x.sections.flatMap((s) => s.rows).find((r) => r.label === TRANSPORT_ROW);
+  const kept = fee(prev);
+  const now = fee(snap);
+  if (kept && now) now.value = kept.value;
+  return { ...snap, fees: prev.fees };
+}
 
 async function write(
   tx: Tx,
@@ -58,7 +85,7 @@ export async function refreshDocuments(tx: Tx, enrolmentId: string, reason: Refr
           enrolmentId,
           "admission_letter",
           lastLetter,
-          buildLetterSnapshot(await letterFacts(tx, enrolmentId)),
+          await letterSnapshot(tx, enrolmentId, lastLetter, reason),
           LETTER_TEMPLATE,
           { first: "approval", later },
         )

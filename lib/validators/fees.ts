@@ -10,8 +10,13 @@ const money = z
   .regex(/^\d{1,7}$/, "Whole dirhams only, like 350")
   .transform(Number);
 const optMoney = z.preprocess(blank, money.optional());
-/** A fee line's key: "tuition", "transport", a fee type's id or a one-off line's id (lib/applications/fee-plan). */
-const lineKey = z.union([z.literal("tuition"), z.literal("transport"), z.uuid()]);
+/** A fee line's key: "tuition", "transport", "transport:<areaId>", a fee type's id or a one-off line's id (lib/applications/fee-plan). */
+const lineKey = z.union([
+  z.literal("tuition"),
+  z.literal("transport"),
+  z.string().regex(/^transport:[0-9a-f-]{36}$/),
+  z.uuid(),
+]);
 const label = z.preprocess(blank, z.string().trim().max(60, "Keep the name under 60 characters").optional());
 
 /** The fee list behind its switch: every amount, the ✕ ticks, and at most one "+ Add fee" line. */

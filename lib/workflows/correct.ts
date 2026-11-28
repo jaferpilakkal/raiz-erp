@@ -1,5 +1,11 @@
 import { and, eq, inArray, sql } from "drizzle-orm";
-import { feeFingerprint, repriceChanges, repriceInput, type RepriceChanges } from "@/lib/applications/fee-plan";
+import {
+  feeFingerprint,
+  moveTicks,
+  repriceChanges,
+  repriceInput,
+  type RepriceChanges,
+} from "@/lib/applications/fee-plan";
 import { STATUS_LABEL } from "@/lib/applications/labels";
 import { engineDiscount, joinFor, loadPlan } from "@/lib/db/fee-plan";
 import { loadFeeStructure, NoTuitionRate } from "@/lib/db/fee-structure";
@@ -55,36 +61,62 @@ export async function correctApplication(actorId: string, id: string, input: Cor
     }
 
     let plan: FeeInput | null = null;
-    if (reprice) {
+    const dateMoved = input.admissionDate !== a.admissionDate;
+    if (reprice || dateMoved) {
       const p = await loadPlan(tx, a, { structure: false }); // approved: the frozen plan alone
-      let structure;
-      try {
-        structure = await loadFeeStructure(a.institutionId, a.academicYearId, input.gradeId, tx);
-      } catch (err) {
-        if (!(err instanceof NoTuitionRate)) throw err;
-        return fail(
-          "no_fee_structure",
-          "There are no fees for this grade and year yet. Set them up in Masters → Fees.",
+      // the ticks follow a moved admission date (plan M13, decision 11); a grade or type alone keeps them
+      const [from, to] = dateMoved
+        ? [
+            await joinFor(tx, a.academicYearId, a.admissionDate),
+            await joinFor(tx, a.academicYearId, input.admissionDate),
+          ]
+        : [];
+      const moved = from && to ? { from, to } : undefined;
+      let next: FeeInput;
+      if (reprice) {
+        let structure;
+        try {
+          structure = await loadFeeStructure(a.institutionId, a.academicYearId, input.gradeId, tx);
+        } catch (err) {
+          if (!(err instanceof NoTuitionRate)) throw err;
+          return fail(
+            "no_fee_structure",
+            "There are no fees for this grade and year yet. Set them up in Masters → Fees.",
+          );
+        }
+        next = repriceInput(
+          p.rows,
+          p.discounts.map(engineDiscount),
+          structure,
+          input.admissionType,
+          moved?.to ?? (await joinFor(tx, a.academicYearId, a.admissionDate)),
+          moved,
         );
-      }
-      const join = await joinFor(tx, a.academicYearId, input.admissionDate);
-      plan = repriceInput(p.rows, p.discounts.map(engineDiscount), structure, input.admissionType, join);
-      const after = computeFeePlan(plan);
+      } else next = { ...p.input!, diff: { ...p.input!.diff, ...moveTicks(p.input!.diff!, moved) } };
+      const was = computeFeePlan(p.input!);
+      const after = computeFeePlan(next);
       const fees = feeFingerprint(after);
-      if (input.seen !== fees) {
-        const [d] =
-          regrade && e.divisionId
-            ? await tx.select({ name: division.name }).from(division).where(eq(division.id, e.divisionId))
-            : [];
-        const preview = { ...repriceChanges(computeFeePlan(p.input!), after), fees, division: d?.name ?? null };
-        return fail(
-          "check_fees",
-          input.seen
-            ? "The new fees changed since you saw them. Check them again, tick the box and save."
-            : 'Check the new fees below, tick "I have checked the new fees" and save again.',
-          { preview },
-        );
+      // the officer checks the new fees only when a figure moves; moved ticks are saved either way (a 100% discount
+      // hides them today, and they would bill the months before the join once it is taken off)
+      const feesMoved = reprice || fees !== feeFingerprint(was);
+      const ticks = (d: FeeInput["diff"]) => JSON.stringify([d?.months, d?.terms]);
+      if (feesMoved) {
+        if (input.seen !== fees) {
+          const [d] =
+            regrade && e.divisionId
+              ? await tx.select({ name: division.name }).from(division).where(eq(division.id, e.divisionId))
+              : [];
+          const preview = { ...repriceChanges(was, after), fees, division: d?.name ?? null };
+          return fail(
+            "check_fees",
+            input.seen
+              ? "The new fees changed since you saw them. Check them again, tick the box and save."
+              : 'Check the new fees below, tick "I have checked the new fees" and save again.',
+            { preview },
+          );
+        }
       }
+      if (feesMoved || ticks(next.diff) !== ticks(p.input!.diff)) plan = next;
     }
 
     await tx
@@ -118,7 +150,7 @@ export async function correctApplication(actorId: string, id: string, input: Cor
       )
       .returning({ id: enrolment.id });
     if (!moved.length) throw new Error("correctApplication: the locked enrolment changed status");
-    await refreshDocuments(tx, e.id, "change"); // the letter's next version; the old cards stay as printed
+    await refreshDocuments(tx, e.id, "correction"); // the letter's next version, re-priced; the old cards stay as printed
     return unallocate
       ? {
           ok: true,

@@ -4,7 +4,8 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { db, type Db, type Tx } from "@/lib/db/client";
 import { changeLog, institution, numberCounter } from "@/lib/db/schema";
 import { withActor } from "@/lib/db/with-actor";
-import { collectInput } from "@/lib/validators/collection";
+import { collectInput, feeLinesInput } from "@/lib/validators/collection";
+import { saveFeeLines } from "@/lib/workflows/collection/fees";
 import { collectPayment } from "@/lib/workflows/collection/collect";
 import { recordPrint } from "@/lib/workflows/collection/print";
 import { approveApplication } from "@/lib/workflows/approve";
@@ -85,6 +86,21 @@ beforeAll(async () => {
   if (!paid.ok) throw new Error(paid.code);
   await recordPrint(ACCOUNTANT, paid.documentId, "print", async () => null);
   await f.submit();
+  // a note from a real F2 save (a one-time fee after a payment, so with its reason)
+  const [{ version }] = await db().execute<{ version: number }>(
+    sql`select p.version from fee_plan p join enrolment e on e.fee_plan_id = p.id where e.id = ${enrolmentId}`,
+  );
+  const saved = await saveFeeLines(
+    ACCOUNTANT,
+    feeLinesInput.parse({
+      enrolmentId,
+      version,
+      add: { type: "particular", label: "WIPE fee", basis: "one_time", amount: 10 },
+      reason: "WIPE reason",
+    }),
+    "2027-05-02",
+  );
+  expect(saved).toMatchObject({ ok: true });
   await withActor(OFFICER, "test", receipt); // a counter row, as a payment would leave
 }, 30_000);
 afterAll(async () => {
@@ -94,6 +110,7 @@ afterAll(async () => {
       sql`delete from document_print where document_id in (select id from document where enrolment_id = ${enrolmentId})`,
     );
     await tx.execute(sql`delete from term_entry where enrolment_id = ${enrolmentId}`);
+    await tx.execute(sql`delete from fee_change_note where enrolment_id = ${enrolmentId}`);
     await tx.execute(sql`delete from document where enrolment_id = ${enrolmentId}`);
     await tx.execute(sql`delete from payment where enrolment_id = ${enrolmentId}`);
   });
@@ -132,6 +149,7 @@ describe("wiping the test data before go-live", () => {
     expect(before.payments).toBeGreaterThanOrEqual(1);
     expect(before.termEntries).toBeGreaterThanOrEqual(1);
     expect(before.prints).toBeGreaterThanOrEqual(1);
+    expect(before.feeNotes).toBeGreaterThanOrEqual(1);
     const [{ n: audit }] = await earlierAudit(db());
 
     await expect(
@@ -147,6 +165,7 @@ describe("wiping the test data before go-live", () => {
           documents: 0,
           payments: 0,
           termEntries: 0,
+          feeNotes: 0,
           prints: 0,
           counters: 0,
         });
@@ -173,9 +192,9 @@ describe("wiping the test data before go-live", () => {
         expect(on).toBe("O");
         // every money guard is back on: a later change to a payment is refused
         const guards = await tx.execute<{ on: string }>(
-          sql`select tgenabled as on from pg_trigger where tgname in ('document_print_no_change', 'term_entry_no_change', 'payment_guard')`,
+          sql`select tgenabled as on from pg_trigger where tgname in ('document_print_no_change', 'term_entry_no_change', 'fee_change_note_no_change', 'payment_guard')`,
         );
-        expect(guards.map((g) => g.on)).toEqual(["O", "O", "O"]);
+        expect(guards.map((g) => g.on)).toEqual(["O", "O", "O", "O"]);
         throw new Rollback();
       }),
     ).rejects.toThrow(Rollback);

@@ -1,6 +1,7 @@
 import "./setup";
 import { DEFAULT_ADMISSION_NO_FORMAT } from "@/lib/applications/admission-no";
 import { and, asc, eq, inArray, sql } from "drizzle-orm";
+import type { AuthUser } from "@/lib/authz";
 import sharp from "sharp";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { db } from "@/lib/db/client";
@@ -9,8 +10,11 @@ import {
   academicYear,
   document,
   enrolment,
+  feeChangeNote,
   feePlan,
+  feePlanLine,
   feeType,
+  payment,
   grade,
   institution,
   program,
@@ -20,9 +24,13 @@ import { refreshDocuments } from "@/lib/documents/refresh";
 import type { Role } from "@/lib/authz";
 import { LETTER_TEMPLATE, splitFees, type LetterSnapshot } from "@/lib/documents/letter";
 import { letterFileName, letterPdf, readDocument } from "@/lib/documents/read";
-import { feesInput } from "@/lib/validators/fees";
+import { feeLinesInput, discountInput } from "@/lib/validators/collection";
+import { recordInputs } from "@/lib/validators/students";
 import { approveApplication } from "@/lib/workflows/approve";
-import { saveFees, saveOfficerDiscount } from "@/lib/workflows/fees";
+import { correctApplication } from "@/lib/workflows/correct";
+import { saveOfficerDiscount } from "@/lib/workflows/fees";
+import { saveDiscount, saveFeeLines } from "@/lib/workflows/collection/fees";
+import { saveStudentSection } from "@/lib/workflows/students";
 import { pgError } from "@/lib/workflows/form";
 import { saveAcademicYears, saveGrades, saveInstitution, savePrograms } from "@/lib/workflows/masters";
 import { setSiblingVerdict } from "@/lib/workflows/review";
@@ -49,8 +57,14 @@ vi.mock("@/lib/auth/supabase", async (real) => ({
 const TAG = `m6doc-${Date.now()}`;
 const f = fixtures(TAG);
 const ADMIN = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+const paid: string[] = []; // receipt numbers of the payments this file inserted
 const extraPlans: string[] = []; // plans made directly by a test, deleted after the enrolments that use them
 afterAll(async () => {
+  // money rows are insert-only (a trigger), so this file's own fictional payments go with the triggers off
+  await db().transaction(async (tx) => {
+    await tx.execute(sql`set local session_replication_role = replica`);
+    await tx.delete(payment).where(inArray(payment.receiptNo, paid));
+  });
   await f.cleanup();
   if (extraPlans.length) await db().delete(feePlan).where(inArray(feePlan.id, extraPlans));
 });
@@ -79,15 +93,55 @@ async function approved(over: Record<string, unknown> = {}) {
   expect(code(await approveApplication(OFFICER, id))).toBe("ok");
   return id;
 }
-/** Screen 6's fee form as the officer submits it: every shown amount, with the given ones typed over. */
-async function setAmounts(id: string, typed: Record<string, number>) {
-  const v = await view(id);
-  const shown = Object.fromEntries(v.lines.map((l) => [l.key, String(l.amount)]));
-  const amount = { ...shown, ...Object.fromEntries(Object.entries(typed).map(([k, n]) => [k, String(n)])) };
-  return saveFees(OFFICER, id, feesInput.parse({ version: String(v.plan?.version ?? 0), amount, shown }));
+const ACCOUNTANT: AuthUser = { id: ADMIN, role: "accountant", isActive: true, institutionIds: [RLC, RZG] };
+const enrolmentOf = async (id: string) =>
+  (await db().select().from(enrolment).where(eq(enrolment.applicationId, id)))[0]!;
+const planVersion = async (e: { feePlanId: string }) =>
+  (await db().select({ v: feePlan.version }).from(feePlan).where(eq(feePlan.id, e.feePlanId)))[0]!.v;
+/** F2's fee lines as the accountant saves them: the amount of each fee type typed over (keys are fee type ids). */
+async function setAmounts(id: string, typed: Record<string, number>, reason = "") {
+  const e = await enrolmentOf(id);
+  const lines = await db().select().from(feePlanLine).where(eq(feePlanLine.feePlanId, e.feePlanId));
+  const rows = lines
+    .filter((l) => l.feeTypeId && l.feeTypeId in typed)
+    .map((l) => ({ id: l.id, amount: typed[l.feeTypeId!] }));
+  return saveFeeLines(
+    ACCOUNTANT,
+    feeLinesInput.parse({ enrolmentId: e.id, version: await planVersion(e), rows, reason }),
+    "2027-04-10",
+  );
 }
-const discountOf = async (id: string, d: { name: string | null; percent: number; flat: number }) =>
-  saveOfficerDiscount(OFFICER, id, { version: (await view(id)).plan?.version ?? 0, ...d });
+const discountOf = async (id: string, d: { name: string | null; percent: number; flat: number }, reason = "") => {
+  const e = await enrolmentOf(id);
+  return saveDiscount(
+    ACCOUNTANT,
+    discountInput.parse({ enrolmentId: e.id, version: await planVersion(e), ...d, name: d.name ?? "", reason }),
+  );
+};
+const ok = (r: { ok: boolean }) => (r.ok ? "ok" : "refused");
+/** A payment the enrolment holds, inserted directly (as the M12 tests do); `cancelled` makes it a cancelled one. */
+async function pay(id: string, cancelled = false) {
+  const e = await enrolmentOf(id);
+  const receiptNo = `${TAG}-R${paid.length + 1}`;
+  paid.push(receiptNo);
+  await db().insert(payment).values({
+    enrolmentId: e.id,
+    institutionId: e.institutionId,
+    academicYearId: e.academicYearId,
+    amount: 1000,
+    receivedOn: "2026-01-01",
+    mode: "cash",
+    receiptNo,
+    beforeVatFils: 95238,
+    vatFils: 4762,
+    createdBy: ADMIN,
+  });
+  if (cancelled)
+    await db()
+      .update(payment)
+      .set({ cancelledAt: new Date(), cancelledBy: ADMIN, cancelReason: "Paid twice", creditNoteNo: `${receiptNo}-CN` })
+      .where(eq(payment.receiptNo, receiptNo));
+}
 
 let uniform: string;
 let lcLetter: string; // an approved GRADE-7 form at Raiz Learning Centre
@@ -137,7 +191,10 @@ describe("approval writes letter v1 in the same transaction (roadmap M6)", () =>
     const id = await f.submit({ transportOptIn: "yes", siblingClaimed: "yes" });
     await f.confirm(id);
     expect(code(await setSiblingVerdict(OFFICER, id, { verdict: "verified", siblingAdmissionNo: OMAR }))).toBe("ok");
-    expect(code(await discountOf(id, { name: "Staff child", percent: 5, flat: 100 }))).toBe("ok");
+    const version = (await view(id)).plan?.version ?? 0;
+    expect(code(await saveOfficerDiscount(OFFICER, id, { version, name: "Staff child", percent: 5, flat: 100 }))).toBe(
+      "ok",
+    ); // before approval it is still screen 6's
     const shown = (await view(id)).result!.letter;
     expect(code(await approveApplication(OFFICER, id))).toBe("ok");
 
@@ -185,7 +242,7 @@ describe("a printed change after approval is a new version; old versions are kep
   it("uniform set to 0 behind the switch → v2 with the new figures; v1 stays exactly as it was", async () => {
     const id = await approved();
     const [v1] = await letters(id);
-    expect(code(await setAmounts(id, { [uniform]: 0 }))).toBe("ok");
+    expect(ok(await setAmounts(id, { [uniform]: 0 }))).toBe("ok");
     const [again, v2, ...more] = await letters(id);
     expect(more).toEqual([]);
     expect(again).toEqual(v1);
@@ -197,16 +254,73 @@ describe("a printed change after approval is a new version; old versions are kep
 
   it("a discount given and taken back → one version each; an unchanged save → none", async () => {
     const id = await approved();
-    expect(code(await discountOf(id, { name: "Staff child", percent: 5, flat: 0 }))).toBe("ok");
-    expect(code(await discountOf(id, { name: "Staff child", percent: 5, flat: 0 }))).toBe("ok"); // same values
-    expect(code(await setAmounts(id, {}))).toBe("ok"); // nothing typed over
-    expect(code(await discountOf(id, { name: null, percent: 0, flat: 0 }))).toBe("ok");
+    expect(ok(await discountOf(id, { name: "Staff child", percent: 5, flat: 0 }))).toBe("ok");
+    expect(ok(await discountOf(id, { name: "Staff child", percent: 5, flat: 0 }))).toBe("ok"); // same values
+    expect(ok(await setAmounts(id, {}))).toBe("ok"); // nothing typed over
+    expect(ok(await discountOf(id, { name: null, percent: 0, flat: 0 }))).toBe("ok");
     const all = await letters(id);
     expect(all.map((d) => d.version)).toEqual([1, 2, 3]);
     expect(splitFees(snap(all[1]).fees).discounts).toEqual([
       { label: "Staff child discount", value: "5% on tuition fee" },
     ]);
     expect(snap(all[2]).fees).toEqual(snap(all[0]).fees);
+  });
+});
+
+describe("the letter keeps its fees after the family's first payment (P2.11, M13 decision 8)", () => {
+  const uniformOf = (d: { snapshot: unknown }) => snap(d).fees.find((l) => l.label === "Uniform fee")?.value;
+
+  it("before the first payment an F2 save re-issues the letter; after it the same save writes no version", async () => {
+    const id = await approved();
+    expect(ok(await setAmounts(id, { [uniform]: 0 }))).toBe("ok");
+    expect((await letters(id)).map((d) => uniformOf(d))).toEqual(["350", "0"]);
+    await pay(id);
+    expect(ok(await setAmounts(id, { [uniform]: 100 }, "Family request"))).toBe("ok");
+    expect(ok(await discountOf(id, { name: "Staff child", percent: 5, flat: 0 }, "Family request"))).toBe("ok");
+    const all = await letters(id);
+    expect(all.map((d) => d.version)).toEqual([1, 2]); // the plan moved twice, the letter did not
+    expect((await view(id)).result!.letter).not.toEqual(snap(all[1]).fees);
+  });
+
+  it("a name change after a payment writes a version whose fee section is the previous one's; a correction re-prices", async () => {
+    const id = await approved();
+    expect(ok(await setAmounts(id, { [uniform]: 0 }))).toBe("ok");
+    await pay(id);
+    expect(ok(await setAmounts(id, { [uniform]: 100 }, "Family request"))).toBe("ok");
+    const e = await enrolmentOf(id);
+    const [s] = await db().select().from(student).where(eq(student.id, e.studentId));
+    const father = recordInputs.father.parse({ version: s.version, fatherName: "Fictional Father Renamed" });
+    expect(await saveStudentSection(OFFICER, e.id, "father", father)).toEqual({ ok: true });
+    const [, v2, v3] = await letters(id);
+    expect(v3).toMatchObject({ version: 3, reason: "change" });
+    expect(printed(snap(v3), "Name of the father")?.value).toBe("FICTIONAL FATHER RENAMED");
+    expect(snap(v3).fees).toEqual(snap(v2).fees);
+    expect(printed(snap(v3), "Transportation fee / month")).toEqual(printed(snap(v2), "Transportation fee / month"));
+    expect(uniformOf(v3)).toBe("0"); // the plan says 100
+
+    const a = await row(id);
+    const input = {
+      version: a.version,
+      gradeId: await gradeId("GRADE-6"),
+      admissionType: a.admissionType,
+      admissionDate: a.admissionDate!,
+    };
+    const first = await correctApplication(OFFICER, id, { ...input, seen: null });
+    const seen = (first as { error: { preview: { fees: string } } }).error.preview.fees;
+    expect(code(await correctApplication(OFFICER, id, { ...input, seen }))).toBe("ok");
+    const v4 = (await letters(id)).at(-1)!;
+    expect(v4.version).toBe(4);
+    expect(snap(v4).fees).toEqual((await view(id)).result!.letter);
+    expect(snap(v4).fees).not.toEqual(snap(v3).fees);
+  });
+
+  it("a payment that was cancelled counts as no payment", async () => {
+    const id = await approved();
+    await pay(id, true);
+    expect(ok(await setAmounts(id, { [uniform]: 0 }))).toBe("ok"); // no reason needed either
+    const all = await letters(id);
+    expect(all.map((d) => d.version)).toEqual([1, 2]);
+    expect(uniformOf(all[1])).toBe("0");
   });
 });
 
@@ -375,23 +489,19 @@ describe("logo and letterhead on the institution record (screen 10, moved here f
 });
 
 describe("Activity log: fee and discount changes and letter versions (M5 hand-over)", () => {
-  it("shows the approval's letter, a fee change behind the switch with old → new, and the letter it regenerated", async () => {
+  it("shows the approval's letter and the letter each F2 fee save regenerated; the changes themselves are F2's", async () => {
     const id = await approved();
-    expect(code(await setAmounts(id, { [uniform]: 0 }))).toBe("ok");
-    expect(code(await discountOf(id, { name: "Staff child", percent: 5, flat: 100 }))).toBe("ok");
+    expect(ok(await setAmounts(id, { [uniform]: 0 }))).toBe("ok");
+    expect(ok(await discountOf(id, { name: "Staff child", percent: 5, flat: 100 }))).toBe("ok");
     const log = await activityLog(id);
     const titles = log.map((e) => e.title ?? e.reason);
     expect(titles).toEqual(
-      expect.arrayContaining(["Letter v1 generated", "Fees changed", "Letter v2 generated", "Letter v3 generated"]),
+      expect.arrayContaining(["Letter v1 generated", "Letter v2 generated", "Letter v3 generated"]),
     );
-    const fees = log.filter((e) => e.title === "Fees changed").flatMap((e) => e.changes);
-    expect(fees).toEqual([
-      { label: "Uniform fee", from: "350", to: "0" },
-      { label: "Staff child discount", from: "—", to: "5% + AED 100" },
-    ]);
-    // the order things happened: approval and v1, the fee change and v2, the discount and v3
-    expect(titles.indexOf("Letter v1 generated")).toBeLessThan(titles.indexOf("Fees changed"));
-    expect(titles.lastIndexOf("Fees changed")).toBeLessThan(titles.indexOf("Letter v3 generated"));
+    // after approval fee changes are F2's (its Activity, M13 decision 7), not screen 5's log: only their letters show here
+    expect(titles).not.toContain("Fees changed");
+    expect(titles.indexOf("Letter v1 generated")).toBeLessThan(titles.indexOf("Letter v2 generated"));
+    expect(titles.indexOf("Letter v2 generated")).toBeLessThan(titles.indexOf("Letter v3 generated"));
   });
 });
 
@@ -429,7 +539,7 @@ describe("one refresh per enrolment at a time", () => {
       release();
       await holder;
     }
-    expect(code(await save)).toBe("ok");
+    expect(ok(await save)).toBe("ok");
     expect((await letters(id)).map((d) => d.version)).toEqual([1, 2]);
   });
 });
@@ -535,15 +645,17 @@ describe("Codex round 1 on #10", () => {
 });
 
 describe("Codex round 2 on #10", () => {
-  it("renaming a discount (same figures) shows on the Activity log with the old and new names, and on a new letter", async () => {
+  it("renaming a discount (same figures) is a new letter, and F2 keeps a note of each save", async () => {
     const id = await approved();
-    expect(code(await discountOf(id, { name: "Staff child", percent: 5, flat: 0 }))).toBe("ok");
-    expect(code(await discountOf(id, { name: "Special concession", percent: 5, flat: 0 }))).toBe("ok");
+    expect(ok(await discountOf(id, { name: "Staff child", percent: 5, flat: 0 }))).toBe("ok");
+    expect(ok(await discountOf(id, { name: "Special concession", percent: 5, flat: 0 }))).toBe("ok");
     expect((await letters(id)).map((d) => d.version)).toEqual([1, 2, 3]);
-    const fees = (await activityLog(id)).filter((e) => e.title === "Fees changed").flatMap((e) => e.changes);
-    expect(fees).toEqual([
-      { label: "Staff child discount", from: "—", to: "5%" },
-      { label: "Special concession discount", from: "Staff child, 5%", to: "Special concession, 5%" },
-    ]);
+    // the old and new names are F2's Activity now (fee_change_note, M13 decision 7); screen 5's log has none after approval
+    expect((await activityLog(id)).filter((e) => e.title === "Fees changed")).toEqual([]);
+    const notes = await db()
+      .select()
+      .from(feeChangeNote)
+      .where(eq(feeChangeNote.enrolmentId, (await enrolmentOf(id)).id));
+    expect(notes.map((n) => n.summary).join("|")).toMatch(/Staff child.*Special concession/);
   });
 });

@@ -5,14 +5,17 @@ import { studentsCsv } from "@/lib/applications/export";
 import { STATUS_LABEL } from "@/lib/applications/labels";
 import type { AuthUser } from "@/lib/authz";
 import { supabaseAdmin } from "@/lib/auth/supabase";
-import { db } from "@/lib/db/client";
-import { enrolment, exportLog, guardian, student } from "@/lib/db/schema";
+import { db, type Tx } from "@/lib/db/client";
+import { academicYear, enrolment, exportLog, feePlan, feePlanLine, guardian, student } from "@/lib/db/schema";
 import type { StudentFilters } from "@/lib/db/students";
 import { withActor } from "@/lib/db/with-actor";
 import { inScope, refreshDocumentsIn } from "@/lib/documents/refresh";
+import { afterMonth, monthIndexOf } from "@/lib/fees/terms";
+import { formatDate } from "@/lib/format";
 import { processPhoto } from "@/lib/uploads/photo";
 import type { ChangeStatusInput, RecordSave, RecordSection } from "@/lib/validators/students";
 import { PHOTO_ERROR } from "./applications";
+import { recordPlanChange } from "./collection/fees";
 import { pgError } from "./form";
 import { ENROLMENT_MOVES, fromsOf } from "./transitions";
 
@@ -48,8 +51,43 @@ export async function saveStudentPhoto(actorId: string, studentId: string, bytes
 }
 
 /**
+ * A withdrawal's fee effect (plan M13, decision 10): every monthly and tuition row of the frozen plan loses the months
+ * after the effective date's month (that month is still charged; one-time rows stay), the plan's version moves, one
+ * note says so, and the letter rule runs. The enrolment is locked by the status update; the plan is locked here, the
+ * order collectPayment takes, before anything is written.
+ */
+async function untickAfter(
+  tx: Tx,
+  actorId: string,
+  e: { id: string; feePlanId: string; academicYearId: string },
+  date: string,
+  reason: string | null,
+) {
+  const [fp] = await tx
+    .select({ frozenAt: feePlan.frozenAt })
+    .from(feePlan)
+    .where(eq(feePlan.id, e.feePlanId))
+    .for("update");
+  if (!fp?.frozenAt) return;
+  const [y] = await tx
+    .select({ start: academicYear.startDate })
+    .from(academicYear)
+    .where(eq(academicYear.id, e.academicYearId));
+  const at = monthIndexOf(date, y!.start);
+  if (at >= 9) return; // after March every month is still charged: nothing to untick, so no version, note or letter
+  const keep = afterMonth(1023, at);
+  await tx
+    .update(feePlanLine)
+    .set({ monthMask: sql`${feePlanLine.monthMask} & ${keep}` })
+    .where(and(eq(feePlanLine.feePlanId, e.feePlanId), sql`${feePlanLine.chargeBasis} <> 'one_time'`));
+  const month = new Date(`${date}T00:00:00Z`).toLocaleDateString("en-GB", { month: "long", timeZone: "UTC" });
+  const what = at < 0 ? "all months unticked" : `months after ${month} unticked`;
+  await recordPlanChange(tx, actorId, e, `Withdrawn from ${formatDate(date)}: ${what}`, reason);
+}
+
+/**
  * Change status (screen 12, data-model §4): one UPDATE … WHERE version and status allow it, so a double click or a
- * stale page cannot apply twice. Withdrawn takes the student with it; no document prints the status, so none changes.
+ * stale page cannot apply twice. Withdrawn takes the student with it and unticks the plan's months after its date (a withdrawal refreshes the letter).
  */
 export async function changeStatus(actorId: string, input: ChangeStatusInput): Promise<StudentResult> {
   const { id, version, status: to, effectiveDate, reason } = input;
@@ -69,7 +107,11 @@ export async function changeStatus(actorId: string, input: ChangeStatusInput): P
           inArray(enrolment.status, fromsOf(ENROLMENT_MOVES, to)),
         ),
       )
-      .returning({ studentId: enrolment.studentId });
+      .returning({
+        studentId: enrolment.studentId,
+        feePlanId: enrolment.feePlanId,
+        academicYearId: enrolment.academicYearId,
+      });
     if (moved) {
       // shortcut: one enrolment per student in Phase 1, so nothing else keeps them active; revisit with promotion
       if (to === "withdrawn")
@@ -77,6 +119,7 @@ export async function changeStatus(actorId: string, input: ChangeStatusInput): P
           .update(student)
           .set({ status: "withdrawn" })
           .where(and(eq(student.id, moved.studentId), eq(student.status, "active")));
+      if (to === "withdrawn") await untickAfter(tx, actorId, { id, ...moved }, effectiveDate, reason);
       return { ok: true } as const;
     }
     const [cur] = await tx

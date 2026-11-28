@@ -30,6 +30,14 @@ describe("fee list input (screen 6)", () => {
   it("refuses unknown keys and line keys that are not tuition, transport or an id", () => {
     expect(feesInput.safeParse({ version: "1", status: "approved" }).success).toBe(false);
     expect(feesInput.safeParse({ version: "1", amount: { registration: "0" } }).success).toBe(false);
+    expect(feesInput.safeParse({ version: "1", amount: { "transport:baniyas": "0" } }).success).toBe(false);
+  });
+
+  it("reads a later area's transport line by its key (plan M13 decision 1)", () => {
+    const key = `transport:${ID}`;
+    const r = feesInput.parse({ version: "2", amount: { [key]: "380" }, shown: { [key]: "330" } });
+    expect(r.amount).toEqual({ [key]: 380 });
+    expect(r.shown).toEqual({ [key]: 330 });
   });
 
   it("+ Add fee: a one-off needs a name and an amount; a fee type may take its structure amount", () => {

@@ -48,11 +48,12 @@ test("Approve generates letter v1; a fee change behind the switch makes v2 and k
 
   // the uniform changes after approval: the letter regenerates as v2, v1 stays downloadable
   await page.goto(feesUrl);
-  const fees = page.locator("section", { has: page.getByRole("heading", { name: "E2E's fees", exact: true }) });
-  await fees.getByRole("switch").click();
-  await fees.getByLabel("Uniform fee amount").fill("0");
-  await fees.getByRole("button", { name: "Save" }).click();
-  await expect(fees.getByRole("switch")).toHaveAttribute("aria-checked", "false");
+  await page.getByRole("link", { name: "Open fees" }).click(); // screen 6 is closed after approval: F2 holds the fees
+  await page.getByRole("switch", { name: "Unlock Fee lines and months" }).click();
+  await page.getByLabel("Uniform fee amount").fill("0");
+  const lines = page.getByTestId("fee-lines");
+  await lines.getByRole("button", { name: "Save" }).click(); // no payment yet: no reason, and the letter goes to v2
+  await expect(lines.getByRole("button", { name: "Save" })).toHaveCount(0, { timeout: 30_000 });
   await page.goto(letterTab);
   await expect(page.getByTestId("letter-version")).toHaveText("v2");
   await expect(page.getByTestId("letter")).toContainText("7,200");

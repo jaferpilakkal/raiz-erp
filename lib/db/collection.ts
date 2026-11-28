@@ -5,7 +5,7 @@ import { feeInput, type PlanRow } from "@/lib/applications/fee-plan";
 import { can, institutionsFor, type AuthUser } from "@/lib/authz";
 import { computeFeePlan } from "@/lib/fees";
 import { MODE } from "@/lib/documents/receipt";
-import { formatAed } from "@/lib/format";
+import { formatAed, formatDate } from "@/lib/format";
 import { isDue, monthFigures, termState, type Term, type TermState } from "@/lib/fees/terms";
 import { db } from "./client";
 import { engineDiscount, planLineColumns } from "./fee-plan";
@@ -17,6 +17,7 @@ import {
   division,
   document,
   enrolment,
+  feeChangeNote,
   feePlan,
   feePlanLine,
   grade,
@@ -25,6 +26,7 @@ import {
   payment,
   student,
   termEntry,
+  transportRate,
   userProfile,
 } from "./schema";
 
@@ -191,6 +193,7 @@ export async function studentFees(user: AuthUser, enrolmentId: string, today: st
     .select({
       id: enrolment.id,
       institutionId: enrolment.institutionId,
+      academicYearId: enrolment.academicYearId,
       applicationId: enrolment.applicationId,
       studentName: student.fullName,
       admissionNo: student.admissionNo,
@@ -205,6 +208,7 @@ export async function studentFees(user: AuthUser, enrolmentId: string, today: st
       feePlanId: enrolment.feePlanId,
       admissionType: feePlan.admissionType,
       frozen: sql<boolean>`${feePlan.frozenAt} is not null`,
+      planVersion: feePlan.version,
     })
     .from(enrolment)
     .innerJoin(student, eq(student.id, enrolment.studentId))
@@ -216,7 +220,7 @@ export async function studentFees(user: AuthUser, enrolmentId: string, today: st
     .leftJoin(father, and(eq(father.studentId, student.id), eq(father.relation, "father")))
     .where(and(scope, eq(enrolment.id, enrolmentId)));
   if (!e) return null;
-  const [rows, discounts, log, paidOf, payments] = await Promise.all([
+  const [rows, discounts, log, paidOf, payments, notes, zones] = await Promise.all([
     db()
       .select(planLineColumns)
       .from(feePlanLine)
@@ -227,6 +231,13 @@ export async function studentFees(user: AuthUser, enrolmentId: string, today: st
     e.applicationId ? activityLog(e.applicationId) : [],
     paidByTerm([e.id]),
     studentPayments(e.id),
+    feeNotes(e.id),
+    db()
+      .select({ id: area.id, name: area.name, monthly: transportRate.monthlyFee })
+      .from(transportRate)
+      .innerJoin(area, eq(area.id, transportRate.areaId))
+      .where(and(eq(transportRate.institutionId, e.institutionId), eq(transportRate.academicYearId, e.academicYearId)))
+      .orderBy(asc(area.name)),
   ]);
   const plan =
     e.frozen && rows.some((r) => r.kind === "tuition")
@@ -276,17 +287,36 @@ export async function studentFees(user: AuthUser, enrolmentId: string, today: st
     },
     lines: (plan?.lines ?? []).map((l) => ({ ...l, figures: monthFigures(l, plan!.tuition.terms) })),
     discounts: discounts.filter((d) => d.percent > 0 || d.flatAmount > 0).map(engineDiscount),
+    // what F2's switches work on (M13): the plan as stored, its version, and the institution's transport zones
+    plan: plan && {
+      version: e.planVersion,
+      admissionType: e.admissionType,
+      rows,
+      discounts: discounts.map(engineDiscount),
+      zones,
+    },
     payments,
     paidThisYear: sum(payments.map((p) => p.amount)),
     // the plan's changes and the payments, newest first
     activity: [
-      ...log.filter((a) => a.title === "Fees changed" || a.reason === "approve"),
+      ...log
+        .filter((a) => a.title === "Fees changed" || a.reason === "approve")
+        .map((a) => ({ ...a, text: null as string | null })),
+      ...notes.map((n) => ({
+        at: n.createdAt,
+        actorName: n.actorName,
+        title: null as string | null,
+        reason: null as string | null,
+        changes: [] as { label: string; from: string; to: string }[],
+        text: noteLine(n) as string | null,
+      })),
       ...payments.map((p) => ({
         at: p.createdAt,
         actorName: p.takenBy,
         title: `collected ${formatAed(p.amount)} · ${MODE[p.mode]} · ${p.receiptNo}`,
         reason: null,
         changes: [],
+        text: null,
       })),
     ].sort((a, b) => +b.at - +a.at),
   };
@@ -345,4 +375,57 @@ export async function owedFor(user: AuthUser, enrolmentId: string, today: string
     balance: f.year.total - f.year.paid,
     dueNow: f.year.dueNow,
   };
+}
+
+/** Whether this user may open (and so switch on) this enrolment's F2: `collectionScope` (plan M13 decision 12). */
+export async function inCollectionScope(user: AuthUser, enrolmentId: string) {
+  const scope = collectionScope(user);
+  if (!scope) return false;
+  const [e] = await db()
+    .select({ id: enrolment.id })
+    .from(enrolment)
+    .where(and(scope, eq(enrolment.id, enrolmentId)));
+  return !!e;
+}
+
+/** The enrolment of an approved form when this user may open its F2 (same scope as the list), else null. */
+export async function feesEnrolmentId(user: AuthUser, applicationId: string) {
+  const scope = collectionScope(user);
+  if (!scope) return null;
+  const [e] = await db()
+    .select({ id: enrolment.id })
+    .from(enrolment)
+    .where(and(eq(enrolment.applicationId, applicationId), scope));
+  return e?.id ?? null;
+}
+
+/** F2's saves of the fee lines and discounts, newest first (plan M13 decision 7); the caller has checked `collectionScope`. */
+export async function feeNotes(enrolmentId: string) {
+  return db()
+    .select({
+      id: feeChangeNote.id,
+      createdAt: feeChangeNote.createdAt,
+      summary: feeChangeNote.summary,
+      note: feeChangeNote.note,
+      actorName: userProfile.fullName,
+    })
+    .from(feeChangeNote)
+    .leftJoin(userProfile, eq(userProfile.userId, feeChangeNote.createdBy))
+    .where(eq(feeChangeNote.enrolmentId, enrolmentId))
+    .orderBy(desc(feeChangeNote.createdAt));
+}
+
+/** "15 Nov · Accountant unlocked fee lines · unticked December transport (330) · reason: family away · Term 2 3,622 → 3,292". */
+export function noteLine(n: { createdAt: Date; actorName: string | null; summary: string; note: string | null }) {
+  const parts = n.summary.split(" · ");
+  if (n.note) {
+    const i = parts.findIndex((p) => /^Term \d/.test(p)); // the reason goes before the term figures
+    parts.splice(i < 0 ? parts.length : i, 0, `reason: ${n.note}`);
+  }
+  const who = n.actorName ?? "System";
+  const did = n.summary.startsWith("Withdrawn")
+    ? who
+    : `${who} unlocked ${n.summary.startsWith("officer discount") ? "discounts" : "fee lines"}`;
+  const uae = new Date(n.createdAt.getTime() + 4 * 3_600_000).toISOString().slice(0, 10);
+  return [formatDate(uae).replace(/ \d{4}$/, ""), did, ...parts].join(" · ");
 }

@@ -6,6 +6,7 @@ import { authorize, type Action } from "@/lib/authz";
 import { divisionInstitution } from "@/lib/db/divisions";
 import { institutionOf } from "@/lib/db/review";
 import { unlockRecord } from "@/lib/db/schema";
+import { inCollectionScope } from "@/lib/db/collection";
 import { enrolmentScope } from "@/lib/db/students";
 import { recordUnlock } from "@/lib/workflows/unlock";
 import type { ActionResult } from "./auth";
@@ -38,7 +39,7 @@ const SECTIONS: Record<
       discount: "discount.unlock",
     },
   },
-  // screen 12 (saveRecordAction, savePhotoAction, moveDivisionAction)
+  // screen 12 (saveRecordAction, savePhotoAction, moveDivisionAction) and F2 (feeLinesAction, discountAction)
   enrolment: {
     scope: async (id) => (await enrolmentScope(id))?.institutionId ?? null,
     sections: {
@@ -48,6 +49,8 @@ const SECTIONS: Record<
       mother: student,
       school: student,
       division: "enrolment.allocate",
+      fee_lines: "fee.adjust", // F2 (feeLinesAction)
+      discounts: "fee.adjust", // F2 (discountAction)
     },
   },
   // screen 8 (saveDivisionAction)
@@ -69,6 +72,8 @@ const SECTIONS: Record<
     },
   },
 };
+
+const FEE_SECTIONS = new Set(["fee_lines", "discounts"]);
 
 const unlockInput = z.object({
   record: z.enum(unlockRecord.enumValues),
@@ -104,5 +109,9 @@ export async function unlockAction(
   const institutionId = rule.scope && u.recordId ? await rule.scope(u.recordId) : null;
   if (rule.scope && !institutionId) return NOT_FOUND;
   if (!authorize(user, action, institutionId ? { institutionId } : undefined).ok) return NOT_FOUND;
+  if (u.record === "enrolment" && FEE_SECTIONS.has(u.section)) {
+    // F2's switches follow the saves' own scope (decision 12): an officer only while no division is given
+    if (!(await inCollectionScope(user, u.recordId!))) return NOT_FOUND;
+  }
   return recordUnlock(user.id, u);
 }

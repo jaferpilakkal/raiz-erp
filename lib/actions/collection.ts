@@ -1,14 +1,16 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import type { z } from "zod";
 import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/auth";
 import { authorize } from "@/lib/authz";
 import { enrolmentScope } from "@/lib/db/students";
 import { today } from "@/lib/db/applications";
-import { collectInput } from "@/lib/validators/collection";
+import { collectInput, discountInput, feeLinesInput } from "@/lib/validators/collection";
 import { formToObject } from "@/lib/validators/masters";
 import { collectPayment, type CollectCode } from "@/lib/workflows/collection/collect";
+import { saveDiscount, saveFeeLines, type FeeSaveCode, type FeeSaveResult } from "@/lib/workflows/collection/fees";
 import type { ActionResult } from "./auth";
 
 const MESSAGE: Record<CollectCode, string> = {
@@ -40,4 +42,54 @@ export async function collectAction(_prev: unknown, form: FormData): Promise<Col
   if (!r.ok) return { ok: false, error: { code: r.code, message: MESSAGE[r.code] } };
   revalidatePath("/fee-collection");
   redirect(`/fee-collection/${parsed.data.enrolmentId}?receipt=${r.documentId}`);
+}
+
+const FEE_MESSAGE: Record<FeeSaveCode, string> = {
+  out_of_scope: "This student is not available to you.",
+  not_frozen: "This student's fees are not final yet. Approve the form first.",
+  stale: "Someone changed these fees since you opened them. Reload the page to see their changes.",
+  invalid: "Please check the highlighted fields.",
+  reason_needed: "Give a reason: payments have started.",
+  area_in_plan: "This area is already in the plan. Tick its months instead.",
+};
+
+/** The two F2 saves share their shape: validate → authorize against the enrolment's institution → one workflow → typed result. */
+async function feeSave<S extends z.ZodType<{ enrolmentId: string }>>(
+  schema: S,
+  input: unknown,
+  run: (user: Awaited<ReturnType<typeof requireUser>>, data: z.output<S>) => Promise<FeeSaveResult>,
+): Promise<ActionResult> {
+  const parsed = schema.safeParse(input);
+  if (!parsed.success) {
+    const fields: Record<string, string> = {};
+    for (const i of parsed.error.issues) fields[i.path.join(".")] ??= i.message;
+    return { ok: false, error: { code: "invalid", message: [...new Set(Object.values(fields))].join(" "), fields } };
+  }
+  const user = await requireUser();
+  const scope = await enrolmentScope(parsed.data.enrolmentId);
+  if (!scope || !authorize(user, "fee.adjust", { institutionId: scope.institutionId }).ok)
+    return { ok: false, error: { code: "out_of_scope", message: FEE_MESSAGE.out_of_scope } };
+  const r = await run(user, parsed.data);
+  if (!r.ok)
+    return {
+      ok: false,
+      error: {
+        code: r.code,
+        message: FEE_MESSAGE[r.code],
+        fields: r.code === "reason_needed" ? { reason: FEE_MESSAGE.reason_needed } : undefined,
+      },
+    };
+  revalidatePath(`/fee-collection/${parsed.data.enrolmentId}`);
+  revalidatePath("/fee-collection");
+  return { ok: true };
+}
+
+/** F2's fee lines behind the switch (plan M13 decision 3). */
+export async function feeLinesAction(input: unknown) {
+  return feeSave(feeLinesInput, input, (user, data) => saveFeeLines(user, data, today()));
+}
+
+/** F2's officer discount behind the switch (decision 4). */
+export async function discountAction(input: unknown) {
+  return feeSave(discountInput, input, (user, data) => saveDiscount(user, data));
 }

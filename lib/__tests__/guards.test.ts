@@ -151,7 +151,17 @@ describe("portal write boundary (blueprint §8, data-model §10 'Ownership for t
     expect(writes(tree.find((t) => t.path === "lib/db/rate-limit.ts")!.src)).toContain("rate_limit");
     expect(writes(tree.find((t) => t.path === "lib/workflows/masters.ts")!.src)).toContain("institution");
   });
-  it.each(["payment", "term_entry", "document", "document_print", "export_log"])("lets collection write %s", (t) => {
+  it.each([
+    "payment",
+    "term_entry",
+    "document",
+    "document_print",
+    "export_log",
+    "fee_change_note",
+    "fee_plan_line",
+    "discount",
+    "fee_plan",
+  ])("lets collection write %s", (t) => {
     const raw = `await tx.execute(sql\`insert into ${t} (id) values (1)\`);`;
     expect(violations("lib/workflows/collection/pay.ts", raw)).toEqual([]);
   });

@@ -1,18 +1,34 @@
 import "./setup";
 import { and, asc, eq, inArray, notInArray, sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import type { AuthUser } from "@/lib/authz";
 import type { SessionUser } from "@/lib/auth";
 import { db } from "@/lib/db/client";
 import { divisionScreen } from "@/lib/db/divisions";
-import { discount, division, document, enrolment, feePlan, feePlanLine, grade, unlockEvent } from "@/lib/db/schema";
+import {
+  discount,
+  division,
+  document,
+  enrolment,
+  feePlan,
+  feePlanLine,
+  feeType,
+  feeTypeAmount,
+  grade,
+  unlockEvent,
+} from "@/lib/db/schema";
 import type { CardSnapshot } from "@/lib/documents/cards";
 import type { LetterSnapshot } from "@/lib/documents/letter";
 import { withActor } from "@/lib/db/with-actor";
+import { discountInput } from "@/lib/validators/collection";
 import { feesInput } from "@/lib/validators/fees";
 import { approveApplication } from "@/lib/workflows/approve";
 import type { CorrectPreview } from "@/lib/workflows/correct";
 import { allocateDivision } from "@/lib/workflows/divisions";
-import { saveFees, saveOfficerDiscount } from "@/lib/workflows/fees";
+import { saveOfficerDiscount } from "@/lib/workflows/fees";
+import { saveDiscount, saveFeeLines } from "@/lib/workflows/collection/fees";
+import { feeLinesInput } from "@/lib/validators/collection";
+import { saveFees } from "@/lib/workflows/fees";
 import { rejectApplication, setSiblingVerdict } from "@/lib/workflows/review";
 import { changeStatus } from "@/lib/workflows/students";
 import { code, fixtures, gradeId, OFFICER, OMAR, RLC, row, RZG, view, waiterFor, YEAR } from "./forms";
@@ -26,6 +42,7 @@ const { correctAction } = await import("@/lib/actions/review");
 const { unlockAction } = await import("@/lib/actions/unlock");
 
 const TAG = `correct-${Date.now()}`;
+const ACCOUNTANT: AuthUser = { id: OFFICER, role: "accountant", isActive: true, institutionIds: [RLC] };
 const COORD = "cccccccc-cccc-4ccc-8ccc-cccccccccccc"; // Raiz Learning Centre coordinator
 const as = (id: string, role: SessionUser["role"], ...institutionIds: string[]) => {
   session.user = { id, role, isActive: true, institutionIds, fullName: "Test", email: null } satisfies SessionUser;
@@ -39,6 +56,7 @@ const fd = (o: Record<string, string | number>) => {
 
 const f = fixtures(TAG);
 const divisions: string[] = [];
+const testFeeTypes: string[] = [];
 let earlierUnlocks: string[] = [];
 let G6: string, G7: string, G8: string, KG1: string;
 beforeAll(async () => {
@@ -46,12 +64,17 @@ beforeAll(async () => {
   earlierUnlocks = (await db().select({ id: unlockEvent.id }).from(unlockEvent)).map((e) => e.id);
 });
 afterAll(async () => {
+  await db().execute(sql`delete from number_counter where institution_id = ${RLC} and academic_year_id = ${YEAR}`); // receipts took numbers
   // unlock events are append-only (a trigger refuses deletes); this file's own fictional ones go, with triggers off
   await db().transaction(async (tx) => {
     await tx.execute(sql`set local session_replication_role = replica`);
     await tx.delete(unlockEvent).where(notInArray(unlockEvent.id, earlierUnlocks));
   });
   await f.cleanup();
+  if (testFeeTypes.length) {
+    await db().delete(feeTypeAmount).where(inArray(feeTypeAmount.feeTypeId, testFeeTypes));
+    await db().delete(feeType).where(inArray(feeType.id, testFeeTypes)); // after the cleanup: no plan line holds them now
+  }
   if (divisions.length) await db().delete(division).where(inArray(division.id, divisions));
 });
 
@@ -73,8 +96,8 @@ async function newDivision(g: string) {
 }
 
 /** A GRADE-7 Raiz Learning Centre new admission, confirmed, `prep`ared on screens 5 and 6, then approved. */
-async function approved(prep?: (id: string) => Promise<void>) {
-  const id = await f.submit();
+async function approved(prep?: (id: string) => Promise<void>, over: Record<string, unknown> = {}) {
+  const id = await f.submit(over);
   await f.confirm(id);
   await prep?.(id);
   const r = await approveApplication(OFFICER, id);
@@ -246,6 +269,111 @@ describe("a grade corrected after approval (Option A)", () => {
   });
 });
 
+describe("a correction keeps the ticks (plan M13, decision 11)", () => {
+  const DEC = 1 << 6;
+  /** An approved transport pupil whose December transport the accountant unticked by hand. */
+  async function withDecemberOff() {
+    const id = await approved(undefined, { transportOptIn: "yes" });
+    const e = await enrolmentOf(id);
+    const rows = await db().select().from(feePlanLine).where(eq(feePlanLine.feePlanId, e.feePlanId));
+    const t = rows.find((r) => r.kind === "transport")!;
+    const [{ version }] = await db().select().from(feePlan).where(eq(feePlan.id, e.feePlanId));
+    const r = await saveFeeLines(
+      ACCOUNTANT,
+      feeLinesInput.parse({ enrolmentId: e.id, version, rows: [{ id: t.id, mask: 1023 & ~DEC }] }),
+      "2027-04-01",
+    );
+    expect(r).toMatchObject({ ok: true });
+    return { id, e };
+  }
+  const transport = async (feePlanId: string) =>
+    (await db().select().from(feePlanLine).where(eq(feePlanLine.feePlanId, feePlanId))).find(
+      (r) => r.kind === "transport",
+    )!;
+
+  it("a one-off fee added on F2 and removed with ✕ survives a grade correction, still restorable (Codex on #68)", async () => {
+    const id = await approved();
+    const e = await enrolmentOf(id);
+    const planVersion = async () => (await db().select().from(feePlan).where(eq(feePlan.id, e.feePlanId)))[0]!.version;
+    const save = async (over: Record<string, unknown>) =>
+      saveFeeLines(
+        ACCOUNTANT,
+        feeLinesInput.parse({ enrolmentId: e.id, version: await planVersion(), ...over }),
+        "2027-04-01",
+      );
+    expect(
+      await save({ add: { type: "particular", label: "School trip", basis: "one_time", amount: 150 } }),
+    ).toMatchObject({
+      ok: true,
+    });
+    const trip = async () =>
+      (await db().select().from(feePlanLine).where(eq(feePlanLine.feePlanId, e.feePlanId))).find(
+        (r) => r.label === "School trip",
+      );
+    expect(await save({ rows: [{ id: (await trip())!.id, removed: true }] })).toMatchObject({ ok: true });
+    expect(code((await correct(id, { gradeId: G6 })).second)).toBe("ok");
+    const after = await trip();
+    expect([after?.isRemoved, after?.amount, after?.chargeBasis]).toEqual([true, 150, "one_time"]);
+    expect(await line(id, "School trip")).toBeUndefined(); // still charges nothing
+  });
+
+  it("a grade correction keeps the hand-unticked December transport, re-pricing the rest", async () => {
+    const { id, e } = await withDecemberOff();
+    expect(code((await correct(id, { gradeId: G6 })).second)).toBe("ok");
+    expect((await transport(e.feePlanId)).monthMask).toBe(1023 & ~DEC);
+    expect((await line(id, "Transportation fee"))?.months).toBe(1023 & ~DEC);
+    expect((await line(id, "Tuition fee"))?.amount).toBe(6500);
+  });
+
+  it("a date correction from 1 April to 1 September unticks Apr-Aug and keeps the December untick", async () => {
+    const { id, e } = await withDecemberOff();
+    const april = "2027-04-01";
+    officer();
+    expect(await correctAction(id, fd(await form(id, { admissionDate: april })))).toEqual({ ok: true });
+    expect((await transport(e.feePlanId)).monthMask).toBe(1023 & ~DEC); // April join: nothing moved
+    const before = (await fees(id)).totals.year;
+    const { preview, second } = await correct(id, { admissionDate: "2027-09-01" });
+    expect(second).toEqual({ ok: true });
+    expect(preview.yearly.at(-1)).toMatchObject({ when: "Year", before });
+    const t = await transport(e.feePlanId);
+    expect(t.monthMask).toBe(0b1110111000); // Apr-Jun off (Jul, Aug are not billed), December off, the rest on
+    expect(t.monthMask & 0b0000000111).toBe(0);
+    expect(preview.yearly.at(-1)!.after).toBe((await fees(id)).totals.year);
+    expect(preview.yearly.at(-1)!.after).toBeLessThan(before);
+  });
+});
+
+describe("a line only the corrected grade has (plan M13, decision 11)", () => {
+  it("starts from the join: a November admission pays 5 months of a new monthly fee and a new one-time fee in Term 2", async () => {
+    // GRADE-6-only fee types, fictional, created for this test; removed in afterAll once the plans are gone
+    await withActor(OFFICER, "test", async (tx) => {
+      const mk = async (name: string, chargeBasis: "monthly" | "one_time", amount: number) => {
+        const [t] = await tx
+          .insert(feeType)
+          .values({
+            institutionId: RLC,
+            academicYearId: YEAR,
+            name,
+            chargeBasis,
+            appliesTo: "all_in_grade",
+            sortOrder: 90,
+          })
+          .returning();
+        testFeeTypes.push(t.id);
+        await tx.insert(feeTypeAmount).values({ feeTypeId: t.id, gradeId: G6, amount });
+      };
+      await mk(`Club ${TAG}`, "monthly", 100);
+      await mk(`Kit ${TAG}`, "one_time", 80);
+    });
+    const id = await approved();
+    expect(code((await correct(id, { admissionDate: "2027-11-15" })).second)).toBe("ok"); // join Nov, Term 2
+    expect(await line(id, `Club ${TAG} fee`)).toBeUndefined(); // GRADE-7 has neither
+    expect(code((await correct(id, { gradeId: G6 })).second)).toBe("ok");
+    expect(await line(id, `Club ${TAG} fee`)).toMatchObject({ months: 0b1111100000, annual: 500 });
+    expect(await line(id, `Kit ${TAG} fee`)).toMatchObject({ term: 2, annual: 80 });
+  });
+});
+
 describe("refused, writing nothing", () => {
   it("a coordinator, another institution's officer, another institution's grade, a stale version, the number", async () => {
     const id = await approved();
@@ -291,10 +419,13 @@ describe("refused, writing nothing", () => {
 });
 
 describe("lock order with a payment (Codex on #63)", () => {
-  it("a screen 6 save waits on the enrolment before it touches the plan, so it cannot deadlock with collect", async () => {
+  it("an F2 save waits on the enrolment before it touches the plan, so it cannot deadlock with collect", async () => {
     const id = await approved();
     const e = await enrolmentOf(id);
-    const version = (await view(id)).plan?.version ?? 0;
+    const [{ version }] = await db()
+      .select({ version: feePlan.version })
+      .from(feePlan)
+      .where(eq(feePlan.id, e.feePlanId));
     let release!: () => void;
     const gate = new Promise<void>((r) => (release = r));
     let held!: () => void;
@@ -307,7 +438,10 @@ describe("lock order with a payment (Codex on #63)", () => {
       await tx.execute(sql`select id from fee_plan where id = ${e.feePlanId} for update`);
     });
     await holding;
-    const saving = saveOfficerDiscount(OFFICER, id, { version, name: "Staff child", percent: 5, flat: 0 });
+    const saving = saveDiscount(
+      ACCOUNTANT,
+      discountInput.parse({ enrolmentId: e.id, version, name: "Staff child", percent: 5, flat: 0 }),
+    );
     try {
       expect(await waiterFor(sql`locktype = 'transactionid'`)).not.toBeNull();
       // waiting on the enrolment, the save holds no lock on the plan yet
@@ -317,6 +451,6 @@ describe("lock order with a payment (Codex on #63)", () => {
       release();
     }
     await payment;
-    expect(code(await saving)).toBe("ok");
+    expect(await saving).toMatchObject({ ok: true });
   });
 });

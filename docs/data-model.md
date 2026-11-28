@@ -437,8 +437,11 @@ institution (+ TRN, bank, receipt and credit-note formats) ──< number_counte
   institution in it, and renders the number with `termOf` of the payment date; a number past the 40-character rule
   throws `NoNumbersLeft` (`no_numbers_left`) and the caller's transaction rolls back. `nextNumber` (`lib/db/numbers.ts`)
   reads the same without writing for screen 10's "Next". The test-data wipe deletes the rows.
-- **fee_change_note**: `id`, `enrolment_id`, `note` NOT NULL, `created_by`, `created_at`; written in the same
-  transaction as a fee-line save once payments have started; the activity log shows it beside that save's changes.
+- **fee_change_note** (M13): one row per F2 save of fee lines or discounts: `id`, `enrolment_id`, `fee_plan_version`
+  (the version the save produced), `summary` NOT NULL (what changed, worded by the workflow), `note` (the reason;
+  required once payments started, enforced by the workflow, NULL before), `created_by`, `created_at`; index on
+  (`enrolment_id`, `created_at`). Insert-only (trigger, as the money rows), audited; written in the same transaction
+  as the save; F2's Activity lists it beside the payments.
 - **email_send** (M15): `id`, `document_id`, `to_address`, `status` enum (`sent`, `failed`), `error`, `sent_by`,
   `sent_at`. One row per attempt; "Send again" adds one.
 
@@ -482,6 +485,17 @@ institution (+ TRN, bank, receipt and credit-note formats) ──< number_counte
   (`paidByTerm`); the payments CSV is logged as `payments_csv`. Each serve of a receipt is a `document_print` row: the
   first is the original, later ones print COPY. For M13–M14: collect's balance sums every entry kind while the
   receipt's "paid this year" counts `payment` entries only; align them when carry and refund entries arrive.
+- **Built in M13** (`docs/plans/M13.md`; migration `m13_fee_change_note`): `fee_change_note`, one insert-only,
+  audited row per change to a frozen plan (an F2 fee-lines or discount save, a withdrawal), with the plan version it
+  produced, the change in words (`changeSummary`) and the reason (NULL only before any payment that is not
+  cancelled). Transport is keyed by area: the plan's first transport row keeps `transport`, each later area
+  `transport:<areaId>`, and every row keeps its own `area_id`. F2's saves (`lib/workflows/collection/fees.ts`) lock the
+  enrolment, then the plan, check its version, and end in `recordPlanChange` (version + 1, the note, the documents).
+  Screen 6 refuses fee and discount saves once the form is approved. After the first payment that is not cancelled a
+  new letter version keeps the previous version's fee section and transport figure, except for a correction
+  (`refreshDocuments(…, "correction")`). A withdrawal unticks every monthly and tuition row after the effective month;
+  a grade or type correction keeps every row's ticks and term by line key (a line only the new grade has starts from
+  the join), and a date correction moves them (`moveJoin`).
 - **Ownership for the guard test** (blueprint §8): `lib/workflows/collection/**` may write `payment`, `term_entry`,
   `refund`, `number_counter`, `fee_change_note`, `document_print`, `email_send`, `document` (money kinds),
   `fee_plan_line`, `discount` and `fee_plan` (version); Phase 1's workflows never write the money tables.

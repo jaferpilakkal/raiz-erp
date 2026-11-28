@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { collectInput, parseCollectionFilters } from "../collection";
+import { collectInput, discountInput, feeLinesInput, parseCollectionFilters } from "../collection";
 
 const ID = "6b1c1f0e-5a3e-4c55-8d1d-2f3a4b5c6d7e";
 
@@ -22,5 +22,66 @@ describe("collectInput amount", () => {
       expect(collectInput.safeParse({ ...ok, amount: good }).data?.amount).toBe(Number(good));
     for (const bad of ["1e3", "0x3E8", "1622.0", "-5", "", "0", "10000000", "1,622", 1.5, 0])
       expect(collectInput.safeParse({ ...ok, amount: bad }).success, String(bad)).toBe(false);
+  });
+});
+
+describe("feeLinesInput and discountInput", () => {
+  it("refuses an amount F2 could not read (an empty box is sent as NaN, never as 0)", () => {
+    expect(feeLinesInput.safeParse({ ...base, rows: [{ id: ID, amount: NaN }] }).success).toBe(false);
+  });
+
+  const base = { enrolmentId: ID, version: 3 };
+  it("takes only the changes, with the reason trimmed", () => {
+    const r = feeLinesInput.parse({ ...base, rows: [{ id: ID, mask: 959 }], reason: "  away in December " });
+    expect(r).toMatchObject({ rows: [{ id: ID, mask: 959 }], reason: "away in December" });
+    expect(feeLinesInput.parse(base)).toMatchObject({ rows: [], reason: "" });
+  });
+  it("refuses a mask outside 0-1023, fils, a stray key and a reason over 300", () => {
+    for (const bad of [
+      { rows: [{ id: ID, mask: 1024 }] },
+      { rows: [{ id: ID, mask: -1 }] },
+      { rows: [{ id: ID, amount: 12.5 }] },
+      { rows: [{ id: ID, amount: "12" }] },
+      { rows: [{ id: "nope", mask: 1 }] },
+      { rows: [{ id: ID, price: 1 }] },
+      { extra: 1 },
+      { reason: "x".repeat(301) },
+      { version: -1 },
+    ])
+      expect(feeLinesInput.safeParse({ ...base, ...bad }).success, JSON.stringify(bad)).toBe(false);
+  });
+  it("one add: a particular or a transport area, nothing else", () => {
+    expect(
+      feeLinesInput.safeParse({ ...base, add: { type: "particular", label: " Trip ", basis: "monthly", amount: 50 } })
+        .data?.add,
+    ).toEqual({
+      type: "particular",
+      label: "Trip",
+      basis: "monthly",
+      amount: 50,
+    });
+    expect(feeLinesInput.safeParse({ ...base, add: { type: "transport", areaId: ID } }).success).toBe(true);
+    for (const add of [
+      { type: "particular", label: "", basis: "one_time", amount: 5 },
+      { type: "particular", label: "Trip", basis: "weekly", amount: 5 },
+      { type: "particular", label: "Trip", basis: "one_time", amount: 0 },
+      { type: "transport", areaId: "x" },
+      { type: "fee_type", id: ID },
+    ])
+      expect(feeLinesInput.safeParse({ ...base, add }).success, JSON.stringify(add)).toBe(false);
+  });
+  it("the discount: a name unless there is nothing off, a percent to 100, whole dirhams", () => {
+    expect(discountInput.parse({ ...base })).toMatchObject({ name: "", percent: 0, flat: 0 });
+    expect(discountInput.parse({ ...base, name: " Staff child ", percent: 5, flat: 100 })).toMatchObject({
+      name: "Staff child",
+    });
+    for (const bad of [
+      { percent: 5 },
+      { flat: 100 },
+      { name: "A", percent: 101 },
+      { name: "A", percent: 2.5 },
+      { name: "A", flat: 1.5 },
+    ])
+      expect(discountInput.safeParse({ ...base, ...bad }).success, JSON.stringify(bad)).toBe(false);
   });
 });

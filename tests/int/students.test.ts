@@ -106,7 +106,7 @@ describe("enrolment status columns (M9)", () => {
 });
 
 describe("changeStatus (screen 12, data-model §4)", () => {
-  it("Approved → Withdrawn: reason and date kept, the student follows, the letter gets no new version", async () => {
+  it("Approved → Withdrawn: reason and date kept, the student follows, the letter is re-priced once (M13: the months after the date are unticked)", async () => {
     const e = await approvedEnrolment();
     const before = await documents(e.id);
     expect(before.map((d) => d.kind)).toEqual(["admission_letter"]);
@@ -119,7 +119,12 @@ describe("changeStatus (screen 12, data-model §4)", () => {
       version: e.version + 1,
     });
     expect((await studentRow(e.studentId)).status).toBe("withdrawn");
-    expect(await documents(e.id)).toEqual(before);
+    const after = await documents(e.id);
+    expect(after.slice(0, before.length)).toEqual(before); // earlier versions are kept as they were
+    expect(after.map((d) => [d.version, d.reason])).toEqual([
+      [1, "approval"],
+      [2, "change"],
+    ]);
     const [entry] = await db()
       .select()
       .from(changeLog)
@@ -150,7 +155,10 @@ describe("changeStatus (screen 12, data-model §4)", () => {
     expect(await withdraw(b)).toEqual({ ok: true });
     expect((await enrolmentRow(b.id)).status).toBe("withdrawn");
     expect((await studentRow(b.studentId)).status).toBe("withdrawn");
-    expect(await documents(b.id)).toEqual(cards);
+    // the cards print no fee: only the letter has a new version
+    expect((await documents(b.id)).filter((d) => d.kind !== "admission_letter")).toEqual(
+      cards.filter((d) => d.kind !== "admission_letter"),
+    );
   });
 
   it("refuses a move the state machine does not allow, a stale version and an unknown id, writing nothing", async () => {

@@ -24,6 +24,7 @@ const MESSAGE: Record<FeeError["code"], string> = {
   invalid: "Please check the highlighted fields.",
   no_fee_structure: "There are no fees for this grade and year yet. Set them up in Masters → Fees first.",
 };
+const APPROVED = "This student is approved. Fees and discounts are kept in Fee collection.";
 const fail = (code: FeeError["code"], message = MESSAGE[code], fields?: Record<string, string>) =>
   ({ ok: false, error: { code, message, fields } }) as const;
 
@@ -78,11 +79,12 @@ export async function syncSiblingDiscount(tx: Tx, actorId: string, a: Form, veri
   if (changed.length) await bump(tx, planId);
 }
 
-/** Where fees may change: an open form, or an approved one behind the switch (its frozen plan). Not a rejected one. */
+/** Where fees may change: an open form only; a rejected or approved one is closed. */
 async function openPlan(tx: Tx, id: string, version: number) {
   const a = await lockForm(tx, id);
   if (!a) return fail("not_found");
   if (a.status === "rejected") return fail("closed");
+  if (a.status === "approved") return fail("closed", APPROVED); // approved on: fees live in Fee collection (M13 decision 9)
   // form, enrolment, then plan: collectPayment and correctApplication take the same order, so a save queues, never deadlocks
   await tx.select({ id: enrolment.id }).from(enrolment).where(eq(enrolment.applicationId, id)).for("update");
   const p = await loadPlan(tx, a);
@@ -139,7 +141,7 @@ export async function saveFees(actorId: string, id: string, input: FeesInput): P
     if (!changes.length && !add) return OK;
 
     const planId = await ensurePlan(tx, a);
-    const rowOf = new Map(p.rows.map((r) => [lineKey(r), r]));
+    const rowOf = new Map(p.rows.map((r) => [lineKey(r, p.rows), r]));
     for (const c of changes) {
       const line = lines.find((l) => l.key === c.key)!;
       const row = rowOf.get(c.key);
@@ -212,7 +214,7 @@ export async function freezePlan(tx: Tx, a: Form, input: FeeInput) {
     ...r,
     areaName: undefined, // the row stores the area's id
     feePlanId: planId,
-    areaId: r.kind === "transport" ? a.areaId : null,
+    areaId: r.kind === "transport" ? (r.areaId ?? a.areaId) : null, // the first area is the form's, later ones their own
   }));
   if (rows.length) await tx.insert(feePlanLine).values(rows);
   await tx

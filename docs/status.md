@@ -1,6 +1,6 @@
 # Status
 
-_Last updated: 27 Nov 2026 (the Autopilot's PC run `pc-20261127T1217Z`: M12's merge recorded, the M13 plan). Keep this file short; it is read at the start of every session._
+_Last updated: 28 Nov 2026 (the Autopilot's PC run `pc-20261127T1516Z`: the M12 live check, the M13 build). Keep this file short; it is read at the start of every session._
 
 ## Phase
 **Release 1 = Phase 1 Admission (built) + Phase 2 Fee collection (designed; M10 planned, M10–M16 next), one go-live.** M0–M8,
@@ -213,11 +213,23 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
   smoke test on `main` green; the owner was sent the milestone note. Its four migrations (`m12_document_kinds`,
   `m12_payments`, `m12_entry_payment_key`, `m12_receipt_payment_key`) are on production: `db-push` by the agent in an
   app session, 27 Nov 17:28–17:34 UAE (runs 46007348131 dry, listing exactly those four; 46007930033 apply;
-  46008301398 "up to date"). **Live check pending: M12**, for the next PC run.
-- **M13 plan** (`docs/plans/M13.md`, branch `claude/m13-plan`, run `pc-20261127T1217Z`): written, 13 decisions, no
-  owner question; its PR and the Codex loop in progress. Then the build on `claude/m13-changes`. The owner asked on
-  WhatsApp (11:09 UTC) "How should i dry run?"; the run replied with the steps (Actions › db-push, the ref, Apply
-  unticked, then ticked) at 12:30 UTC. The worktree `.claude/worktrees/autopilot-20261127T0914Z` holds only the M12 merge records, now on this branch: it can be removed with `--force`. Leftover folders `.claude/worktrees/autopilot-20261126T1614Z`, `…1719Z`,
+  46008301398 "up to date"). **Live check, 19:35 UAE (run `pc-20261127T1516Z`): passed, one step blocked.** F1, F2,
+  F3 (typed, previewed), the payments log and the short round load with no console error, desktop and 375 px with no
+  sideways scroll; F2's months print cleanly. A fictional "Livecheck Amal Example" (ref 5SBX-WNWW, RZ-2027-003,
+  GRADE-3, no division, letter v1) was entered and approved for it. Saving a payment is refused "Set the TRN on
+  screen 10 first": correct, the institution's TRN is a client master (B8), so the save, the receipt PDF and the log
+  row wait for the TRN; the check finishes then.
+- **M13** (plan merged as [#65](https://github.com/jaferpilakkal/raiz-erp/pull/65), `e9d9a50`; build on
+  `claude/m13-changes`): tasks 1–11 done (1–2 recovered from run `pc-20261127T1217Z`'s worktree, which ended with them
+  uncommitted; checked again by run `pc-20261127T1516Z`); 621 unit, 362 integration, 62 e2e after a clean reset;
+  the PR is [#68](https://github.com/jaferpilakkal/raiz-erp/pull/68), CI green; three Codex rounds
+  (§10), each finding fixed with a test (a date correction's moved months; a removed monthly line coming
+  back; Overpaid on a term a withdrawal emptied). The owner's "Q3 A": a fourth Codex review, approved when clean; round 4 found one more (a removed one-off fee lost
+  by a correction, fixed with a test), so Q4 asked again; the owner answered "A" (keep going until clean). After the merge: `db-push` of `m13_fee_change_note`
+  (the agent's, §11 step 5), the live check, the "M13 done" message. Deviation from decision 1: the engine
+  keeps `transport` for the first area and takes later ones as `moreTransport`, which reads every saved plan as
+  before. The worktree `.claude/worktrees/autopilot-20261127T1217Z` holds only that work, now on this branch: it can
+  be removed with `--force`. The worktree `.claude/worktrees/autopilot-20261127T0914Z` holds only the M12 merge records, now on this branch: it can be removed with `--force`. Leftover folders `.claude/worktrees/autopilot-20261126T1614Z`, `…1719Z`,
   `…1914Z`, `…2235Z` and `autopilot-setup` (no longer worktrees; locked `node_modules`) can be deleted.
 - **Autopilot** (25 Nov 2026; branch `claude/autopilot`, journal; ADR-033, `docs/workflow.md` §11): scheduled runners
   on the PC and in the cloud, one lease (`pnpm -s lease`; issue #52 is the switch), questions by WhatsApp. 26 Nov
@@ -235,6 +247,10 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
   weaker security or money; everything else is the agent's, production included: `db-push` after every merge with
   migrations (§11 step 5), GitHub Actions, approvals (§3, ADR-033 amended again). After go-live, every change goes to
   staging first (ADR-030, `docs/deferred-items.md`).
+- **Autopilot, cloud runner** (28 Nov, its own WhatsApp messages at 04:36, 08:36 and 12:36 UAE): it cannot take the
+  lease, as the cloud's network proxy refuses to push the `autopilot-lease` tag to GitHub (access denied); every cloud
+  run stops untouched. The PC runner is not affected. The owner was told by the cloud runner; it needs an app session
+  (allow the push, or another way to keep turns, or switch the cloud runner off).
 - **M9b Go-live, part B** (`docs/runbooks/go-live.md`): part A (PR #14), the `--yes` fix (PR #15), the key rename
   (PR #17) and the B10 script (PR #20) are merged. B3: only `SUPABASE_DB_URL` is set so far. B4: all 24
   migrations on production (runs 44297230424, 44572949856 and, on 23 Nov, 45160607066; the dry run after it says up to
@@ -271,6 +287,11 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
    claude.ai/code settings.
 4. **Autopilot's WhatsApp** (owner, 25 Nov 2026): the number is in both runners' prompts (not the repo); the owner
    writes to the business number daily so WhatsApp's 24-hour window stays open (no template, no wallet credit).
+Answered: **Q4** (PR #68, M13, after Codex's fourth round), the owner on WhatsApp, 28 Nov 2026 16:50 UAE, word for
+word: "A" (the only open question; A: the agent fixes each finding and asks Codex again until it is clean, then
+approves).
+Answered: **Q3** (PR #68, M13, after three Codex rounds), the owner on WhatsApp, 28 Nov 2026 16:22 UAE, word for
+word: "Q3 A" (A: the agent asks Codex for a fourth review and approves the PR when it is clean).
 Answered: **Q2** (M11 plan), the owner on WhatsApp, 26 Nov 2026 17:19 UTC, word for word: "Q2 A" (preceded at
 17:16 by "Approved"). The plan is approved; #57 labelled `approved` by the Autopilot and merged.
 Answered: **Q1** (M10 acceptance), the owner on WhatsApp, 26 Nov 2026 15:40 UTC, word for word: "Q1 OK" (preceded at

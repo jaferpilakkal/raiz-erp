@@ -3,7 +3,7 @@ import { eq, inArray, or, sql, type SQL } from "drizzle-orm";
 import { db } from "@/lib/db/client";
 import { getFeeView } from "@/lib/db/fee-plan";
 import { suggestAdmissionNo } from "@/lib/db/review";
-import { application, area, document, enrolment, feePlan, grade, student } from "@/lib/db/schema";
+import { application, area, document, enrolment, feeChangeNote, feePlan, grade, student } from "@/lib/db/schema";
 import { applicationInput } from "@/lib/validators/application";
 import { submitApplication } from "@/lib/workflows/applications";
 import { pgError } from "@/lib/workflows/form";
@@ -126,6 +126,7 @@ export function fixtures(tag: string) {
       await db().transaction(async (tx) => {
         await tx.execute(sql`set local session_replication_role = replica`);
         await tx.delete(document).where(inArray(document.enrolmentId, enrolments));
+        await tx.delete(feeChangeNote).where(inArray(feeChangeNote.enrolmentId, enrolments)); // F2's notes, insert-only
       });
     if (forms.length) await db().delete(enrolment).where(inArray(enrolment.applicationId, forms));
     if (students.length) await db().delete(enrolment).where(inArray(enrolment.studentId, students));

@@ -44,6 +44,31 @@ export function joinTicks(admissionDate: string, yearStart: string): { mask: num
   return { mask: (1023 >> first) << first, term };
 }
 
+/**
+ * The bit index (0 = April … 9 = March) of the last billed month on or before `date`: -1 before the year starts, 9 after
+ * March; July and August have no bit, so they stay at June (2). Plan M13, decision 10 (a withdrawal's effective month).
+ */
+export function monthIndexOf(date: string, yearStart: string): number {
+  const y = Number(yearStart.slice(0, 4));
+  if (date < `${y}-04-01`) return -1;
+  if (date >= `${y + 1}-04-01`) return 9;
+  const m = Number(date.slice(5, 7));
+  return m >= 9 ? m - 6 : m >= 4 ? Math.min(m - 4, 2) : m + 6;
+}
+
+/** `mask` with every month after `monthIndex` (bit 0 = April … 9 = March) cleared; -1 (before April) clears all. */
+export const afterMonth = (mask: number, monthIndex: number): number => mask & ((1 << (monthIndex + 1)) - 1);
+
+/**
+ * `mask` when the join month moves from `oldJoin` to `newJoin` (month indexes, the first ticked bit of `joinTicks`;
+ * plan M13, decision 11): months before the new join are unticked, months only unticked by the old join are ticked,
+ * every other tick stays (a hand untick elsewhere is kept).
+ */
+export function moveJoin(mask: number, oldJoin: number, newJoin: number): number {
+  const from = (join: number) => (1023 >> join) << join;
+  return (mask & from(newJoin)) | (from(newJoin) & ~from(oldJoin));
+}
+
 /** A term is due from its first day: 1 April, 1 September, 1 January. */
 export function isDue(term: Term, today: string, yearStart: string): boolean {
   const y = Number(yearStart.slice(0, 4));
@@ -54,7 +79,8 @@ export type TermState = "—" | "Not due" | "Unpaid" | "Part paid" | "Paid" | "O
 
 /** A term's state on the collection list (plan M11, decision 12). */
 export function termState(total: Aed, paid: Aed, due: boolean): TermState {
-  if (total === 0) return "—";
+  // a term a change emptied (a withdrawal) after it was paid: the money can never be owed, so it shows at once
+  if (total === 0) return paid > 0 ? "Overpaid" : "—";
   if (!due) return "Not due";
   if (paid === 0) return "Unpaid";
   return paid < total ? "Part paid" : paid === total ? "Paid" : "Overpaid";

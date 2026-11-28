@@ -60,3 +60,57 @@ export const collectInput = z
       ctx.addIssue({ code: "custom", path: ["note"], message: "Say what the other mode is" });
   });
 export type CollectInput = z.output<typeof collectInput>;
+
+// F2 behind the switch (plan M13 decisions 3-6). The client sends only what changed; a whole-dirham amount is an integer.
+const dirhams = z
+  .number({ error: "Enter an amount in whole dirhams" })
+  .int("Whole dirhams only, like 350")
+  .min(0)
+  .max(9_999_999);
+const version = z.number().int().min(0).max(2_147_483_647);
+const reason = z.string().trim().max(300, "Keep the reason under 300 characters").default("");
+
+export const feeLinesInput = z.strictObject({
+  enrolmentId: z.uuid(),
+  version,
+  rows: z
+    .array(
+      z.strictObject({
+        id: z.uuid(),
+        mask: z.number().int().min(0).max(1023).optional(),
+        amount: dirhams.optional(),
+        removed: z.boolean().optional(),
+      }),
+    )
+    .max(100)
+    .default([]),
+  add: z
+    .discriminatedUnion("type", [
+      z.strictObject({
+        type: z.literal("particular"),
+        label: z.string().trim().min(1, "Name the fee, like Field trip").max(60, "Keep the name under 60 characters"),
+        basis: z.enum(["one_time", "monthly"], { error: "Choose one-time or monthly" }),
+        amount: dirhams.min(1, "Enter its amount"),
+      }),
+      z.strictObject({ type: z.literal("transport"), areaId: z.uuid() }),
+    ])
+    .optional(),
+  reason,
+});
+export type FeeLinesInput = z.output<typeof feeLinesInput>;
+
+/** The officer's discount on F2: a name, a percent and a flat amount, all off tuition (as screen 6's box). */
+export const discountInput = z
+  .strictObject({
+    enrolmentId: z.uuid(),
+    version,
+    name: z.string().trim().max(60, "Keep the name under 60 characters").default(""),
+    percent: z.number().int("A whole percent, like 5").min(0).max(100, "At most 100%").default(0),
+    flat: dirhams.default(0),
+    reason,
+  })
+  .superRefine((d, ctx) => {
+    if (!d.name && (d.percent > 0 || d.flat > 0))
+      ctx.addIssue({ code: "custom", path: ["name"], message: "Name the discount, like Staff child" });
+  });
+export type DiscountInput = z.output<typeof discountInput>;

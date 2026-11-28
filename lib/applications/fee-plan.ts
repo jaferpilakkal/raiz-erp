@@ -10,7 +10,8 @@ import {
   type FeeStructure,
   type PlanDiff,
 } from "@/lib/fees";
-import type { Term } from "@/lib/fees/terms";
+import { monthFigures, moveJoin, type Term } from "@/lib/fees/terms";
+import { formatAed } from "@/lib/format";
 
 /** A fee_plan_line row as the plan reads it (transport rows carry their area's name). */
 export type PlanRow = {
@@ -25,6 +26,7 @@ export type PlanRow = {
   isRemoved: boolean;
   sortOrder: number;
   areaName: string | null;
+  areaId: string | null;
   /** Ticked months (bit 0 = April … bit 9 = March); read only from a frozen plan. */
   monthMask: number;
   /** The term of a one-time line; read only from a frozen plan. */
@@ -36,42 +38,52 @@ export type Live = { structure: FeeStructure; transport: { area: string; monthly
 /** A line of the plan, removed ones included, so the ✕ can be taken back. */
 export type CandidateLine = FeeLine & { removed: boolean };
 
-/** The engine's key for a row: "tuition", "transport", the fee type's id, or the one-off row's own id. */
-export const lineKey = (r: Pick<PlanRow, "id" | "kind" | "feeTypeId">) =>
-  r.kind === "fee_type" ? r.feeTypeId! : r.kind === "adhoc" ? r.id : r.kind;
-
 const bySort = (a: PlanRow, b: PlanRow) => a.sortOrder - b.sortOrder;
+
+/**
+ * The engine's key for a row: "tuition", the fee type's id, the one-off row's own id, "transport" for the plan's first
+ * transport row and "transport:<areaId>" for each later area (plan M13 decision 1).
+ */
+export const lineKey = (r: Pick<PlanRow, "id" | "kind" | "feeTypeId" | "areaId" | "sortOrder">, rows: PlanRow[]) =>
+  r.kind === "fee_type"
+    ? r.feeTypeId!
+    : r.kind === "adhoc"
+      ? r.id
+      : r.kind === "transport" && r.id !== rows.filter((x) => x.kind === "transport").sort(bySort)[0].id
+        ? `transport:${r.areaId}`
+        : r.kind;
 
 /** The officer's changes as the engine takes them; a frozen plan's rows also carry their ticks and terms. */
 export function diffOf(rows: PlanRow[], frozen = false): PlanDiff & Required<Omit<PlanDiff, "months" | "terms">> {
   const ticks = frozen
     ? {
         months: Object.fromEntries(
-          rows.filter((r) => r.chargeBasis !== "one_time").map((r) => [lineKey(r), r.monthMask]),
+          rows.filter((r) => r.chargeBasis !== "one_time").map((r) => [lineKey(r, rows), r.monthMask]),
         ),
         terms: Object.fromEntries(
-          rows.filter((r) => r.chargeBasis === "one_time" && r.term).map((r) => [lineKey(r), r.term as Term]),
+          rows.filter((r) => r.chargeBasis === "one_time" && r.term).map((r) => [lineKey(r, rows), r.term as Term]),
         ),
       }
     : {};
   return {
     ...ticks,
     overrides: Object.fromEntries(
-      rows.filter((r) => r.isOverridden && r.kind !== "adhoc").map((r) => [lineKey(r), r.amount]),
+      rows.filter((r) => r.isOverridden && r.kind !== "adhoc").map((r) => [lineKey(r, rows), r.amount]),
     ),
-    removed: rows.filter((r) => r.isRemoved).map(lineKey),
+    removed: rows.filter((r) => r.isRemoved).map((r) => lineKey(r, rows)),
+    // removed one-off rows too: their keys are in `removed`, so they price nothing, and a re-freeze keeps them restorable
     added: rows
-      .filter((r) => r.kind === "adhoc" && !r.isRemoved)
+      .filter((r) => r.kind === "adhoc")
       .sort(bySort)
       .map((r) => ({ key: r.id, label: r.label, basis: r.chargeBasis as ChargeBasis, amount: r.amount })),
   };
 }
 
 /** A frozen plan's own structure: the standard amounts written at approval. It never reads the masters again. */
-function frozenBase(rows: PlanRow[]): Live {
+function frozenBase(rows: PlanRow[]): Live & Pick<FeeInput, "moreTransport"> {
   const std = (r: PlanRow | undefined) => (r ? (r.standardAmount ?? r.amount) : 0);
   const tuition = std(rows.find((r) => r.kind === "tuition"));
-  const transport = rows.find((r) => r.kind === "transport");
+  const [transport, ...later] = rows.filter((r) => r.kind === "transport").sort(bySort);
   return {
     structure: {
       tuition: { annualNew: tuition, annualRereg: tuition },
@@ -86,7 +98,14 @@ function frozenBase(rows: PlanRow[]): Live {
           amount: std(r),
         })),
     },
-    transport: transport ? { area: transport.areaName ?? "", monthly: std(transport) } : null,
+    transport: transport
+      ? {
+          area: transport.areaName ?? "",
+          monthly: std(transport),
+          ...(transport.areaId && { areaId: transport.areaId }),
+        }
+      : null,
+    moreTransport: later.map((r) => ({ areaId: r.areaId!, area: r.areaName ?? "", monthly: std(r) })),
   };
 }
 
@@ -126,6 +145,7 @@ export function freezeRows(lines: CandidateLine[]) {
     kind: l.kind,
     feeTypeId: l.kind === "fee_type" ? l.key : null,
     areaName: l.area ?? null,
+    areaId: l.areaId ?? null,
     label: l.label,
     chargeBasis: l.basis,
     monthMask: l.months,
@@ -172,34 +192,63 @@ export function rowTarget(line: CandidateLine, s: LineState, frozen: boolean) {
   return { amount: s.amount, isOverridden, isRemoved: s.removed };
 }
 
+type Join = { mask: number; term: Term };
+
+/**
+ * A frozen plan's month masks and one-time terms after the admission date moved from `from` to `to` (plan M13, decision
+ * 11): masks by `moveJoin`, one-time rows in the old join term go to the new one, every other tick and term stays. Without
+ * `moved` they are the rows' own.
+ */
+export function moveTicks(old: Pick<PlanDiff, "months" | "terms">, moved?: { from: Join; to: Join }) {
+  if (!moved) return { months: old.months, terms: old.terms };
+  const first = (m: number) => 31 - Math.clz32(m & -m); // lowest set bit = the join month
+  const { from, to } = moved;
+  return {
+    months: Object.fromEntries(
+      Object.entries(old.months ?? {}).map(([k, m]) => [k, moveJoin(m, first(from.mask), first(to.mask))]),
+    ),
+    terms: Object.fromEntries(Object.entries(old.terms ?? {}).map(([k, t]) => [k, t === from.term ? to.term : t])),
+  };
+}
+
 /**
  * A grade or type corrected after approval (Option A, ADR-023): the sheet's figures for the corrected grade and type,
  * with the officer's choices kept: which lines are ✕, which selected fee types the student takes, the one-off lines and
  * the discounts. An amount set by hand on a grade line goes back to the sheet's. Transport is priced by area, not
- * grade, so it stays as frozen. With `join` every line's ticks come from the admission date again (plan M11
- * decision 4); without it the frozen rows' ticks are kept.
+ * grade, so every area stays as frozen. Every row keeps its month mask and term by line key (plan M13, decision 11); with
+ * `moved` (the admission date changed) they follow the new join month (`moveTicks`).
  */
 export function repriceInput(
   rows: PlanRow[],
   discounts: Discount[],
   structure: FeeStructure,
   admissionType: AdmissionType,
-  join?: { mask: number; term: Term },
+  join: Join | undefined,
+  moved?: { from: Join; to: Join },
 ): FeeInput {
   const old = diffOf(rows, true);
   const selected = new Map(structure.feeTypes.filter((f) => f.appliesTo === "selected").map((f) => [f.key, f.amount]));
   const overrides: Record<string, number> = {};
   for (const r of rows)
     if (r.kind === "fee_type" && selected.has(r.feeTypeId!)) overrides[r.feeTypeId!] = selected.get(r.feeTypeId!)!;
-  if (Object.hasOwn(old.overrides, "transport")) overrides.transport = old.overrides.transport;
+  for (const [k, v] of Object.entries(old.overrides)) if (k.startsWith("transport")) overrides[k] = v;
+  const base = frozenBase(rows);
   const input: FeeInput = {
     structure,
     admissionType,
-    transport: frozenBase(rows).transport,
-    diff: { overrides, removed: old.removed, added: old.added, months: old.months, terms: old.terms },
+    transport: base.transport,
+    moreTransport: base.moreTransport,
+    diff: { overrides, removed: old.removed, added: old.added, ...moveTicks(old, moved) },
     discounts,
   };
-  return join ? withJoin(input, join) : input;
+  if (!join) return input;
+  // a line only the new grade has starts from the (current) join, like a fresh plan's: months from the join month, one-time in its term
+  const months = { ...input.diff!.months };
+  const terms = { ...input.diff!.terms };
+  for (const l of computeFeePlan({ ...input, diff: { ...input.diff, removed: [] } }).lines)
+    if (l.basis === "one_time") terms[l.key] ??= join.term;
+    else months[l.key] ??= join.mask;
+  return { ...input, diff: { ...input.diff, months, terms } };
 }
 
 /** What a re-price changes, for the officer to check before it is saved: the lines that move, and the yearly totals. */
@@ -226,3 +275,53 @@ export type RepriceChanges = ReturnType<typeof repriceChanges>;
  */
 export const feeFingerprint = (p: FeePlan) =>
   JSON.stringify([p.letter.map((l) => [l.label, l.value]), p.tuition.terms, p.yearly.map((y) => y.total)]);
+
+const MONTH_NAMES = [
+  "April",
+  "May",
+  "June",
+  "September",
+  "October",
+  "November",
+  "December",
+  "January",
+  "February",
+  "March",
+];
+
+/**
+ * A fee change in words for the plan's note (plan M13, decision 13): per line the months unticked or ticked (with
+ * their figures added up) and the amount set, then each term whose total moved, joined with " · ".
+ */
+export function changeSummary(before: FeePlan, after: FeePlan): string {
+  const was = new Map(before.lines.map((l) => [l.key, l]));
+  const now = new Set(after.lines.map((l) => l.key));
+  const nameOf = (l: FeeLine) =>
+    l.kind === "transport" ? (l.key === "transport" ? "transport" : `${l.area} transport`) : l.label.toLowerCase();
+  const parts: string[] = [];
+  for (const l of after.lines) {
+    const b = was.get(l.key);
+    const name = nameOf(l);
+    if (!b) {
+      parts.push(`added ${name} (${formatAed(l.annual)})`);
+      continue;
+    }
+    const moved = (verb: string, bits: number, plan: FeePlan, line: FeeLine) => {
+      const months = MONTH_NAMES.flatMap((m, i) =>
+        bits & (1 << i) ? [{ m, v: monthFigures(line, plan.tuition.terms)[i] ?? 0 }] : [],
+      );
+      if (months.length)
+        parts.push(
+          `${verb} ${months.map((x) => x.m).join(", ")} ${name} (${formatAed(months.reduce((n, x) => n + x.v, 0))})`,
+        );
+    };
+    moved("unticked", b.months & ~l.months, before, b);
+    moved("ticked", l.months & ~b.months, after, l);
+    if (b.amount !== l.amount && l.basis !== "termly") parts.push(`${name} set to ${formatAed(l.amount)}`);
+  }
+  for (const b of before.lines) if (!now.has(b.key)) parts.push(`removed ${nameOf(b)}`);
+  before.terms.forEach((t, i) => {
+    if (t !== after.terms[i]) parts.push(`Term ${i + 1} ${formatAed(t)} → ${formatAed(after.terms[i])}`);
+  });
+  return parts.join(" · ");
+}

@@ -3,6 +3,7 @@ import { computeFeePlan } from "@/lib/fees";
 import { aisha } from "../../../tests/factories";
 import { formatDate } from "@/lib/format";
 import { contentHash } from "../letter";
+import { renderReceiptPdf } from "../pdf/receipt";
 import { buildReceiptSnapshot, type ReceiptFacts } from "../receipt";
 
 // Aisha (fictional), GRADE-7 · A at Raiz Learning Centre: Terms 3,317 · 3,622 · 2,716; T1 paid, 2,000 of T2 paid.
@@ -133,4 +134,15 @@ describe("buildReceiptSnapshot", () => {
     const t = buildReceiptSnapshot({ ...f, fees }).terms[0]!.lines.find((l) => l.label.startsWith("Transportation"))!;
     expect(t.label).toBe("Transportation fee · Baniyas (Sep, Nov, Dec)");
   });
+});
+
+describe("renderReceiptPdf", () => {
+  const snap = buildReceiptSnapshot(facts(1622, [0, 1622, 0]));
+  it("renders a PDF with and without the CANCELLED mark", async () => {
+    const plain = await renderReceiptPdf(snap, null, false);
+    const stamped = await renderReceiptPdf(snap, null, true, { creditNoteNo: "RLC-CN-2027-0011" });
+    expect(plain.subarray(0, 4).toString()).toBe("%PDF");
+    expect(stamped.subarray(0, 4).toString()).toBe("%PDF");
+    expect(stamped.length).not.toBe(plain.length);
+  }, 30000);
 });

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { vatSplit } from "@/lib/fees/terms";
+import { renderCreditNotePdf, renderRefundLetterPdf } from "../pdf/refund";
 import { buildCreditNoteSnapshot, buildRefundSnapshot, type RefundLetterFacts } from "../refund";
 
 // Daniel Joseph (fictional), KG-1 · A at Raiz Global: 760 of Term 2 transport not used, refunded by transfer.
@@ -85,4 +86,24 @@ describe("buildCreditNoteSnapshot", () => {
     expect(split.beforeVatFils + split.vatFils).toBe(192200);
     expect(s.vat).toEqual({ before: "1,830.48", vat: "91.52", total: "1,922.00" });
   });
+});
+
+describe("refund PDFs", () => {
+  it("render the letter and the credit note, original and COPY", async () => {
+    const letter = buildRefundSnapshot({ institution, student, refund });
+    const note = buildCreditNoteSnapshot({
+      institution,
+      student,
+      creditNote: { no: "RZG-CN-2027-0004", issuedOn: "2027-11-16", ...vatSplit(760) },
+      source: { kind: "refund", term: 2 },
+    });
+    for (const buf of [
+      await renderRefundLetterPdf(letter, null, false),
+      await renderRefundLetterPdf(letter, null, true),
+      await renderCreditNotePdf(note, null, false),
+      await renderCreditNotePdf(note, null, true),
+    ]) {
+      expect(buf.subarray(0, 4).toString()).toBe("%PDF");
+    }
+  }, 30000);
 });

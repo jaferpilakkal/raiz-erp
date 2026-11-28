@@ -27,6 +27,7 @@ export const BRAND = {
   ink: "#1f1a27",
   muted: "#5f586b",
   line: "#c9c0d6",
+  red: "#b91c1c", // the CANCELLED stamp only
 } as const;
 
 export const POPPINS = { fontFamily: "Poppins", fontWeight: 400 } as const;

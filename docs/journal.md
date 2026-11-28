@@ -27,6 +27,7 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   `refundInput(today)`, `cancelInput`) and `lib/documents/refund.ts` with unit tests (638 unit green), with these
   records. Note for the actions: `carryInput`'s term is a number literal, so a form's string must be coerced first.
 - **Problem**: Docker Desktop's engine never answered (20:25–20:55 UAE), a restart did not help; the owner was told.
+- **Run `pc-20261128T1808Z`** (22:08 UAE): took the expired lease of `pc-20261128T1724Z`, which had ended without committing; its staged validators and refund builders recovered and pushed as `a2d8f16`. A worker wrote the refund letter and credit note PDFs and the CANCELLED stamp (`cfeced1`, 640 unit green). Docker still down; run ended.
 
 ### M14 plan: branch `claude/m14-plan`
 

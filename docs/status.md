@@ -244,9 +244,9 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
   `claude/m14-money-back`): task 0 done. Written but not yet checked against a database, so not ticked: task 1 (the
   `m14_refunds` migration, schema, `tests/int/refund-schema.test.ts`), task 2's validators (unit green; the overpaid
   read and its integration test still to do), task 6's snapshot builders `lib/documents/refund.ts` (unit green; PDFs,
-  CANCELLED and integration still to do). Next: `pnpm db:reset` and `pnpm test:int` on the branch, then task 1's tick.
+  integration still to do; run `pc-20261128T1808Z` added the PDFs `lib/documents/pdf/refund.tsx` and the CANCELLED stamp on `pdf/receipt.tsx`, unit green). Next: `pnpm db:reset` and `pnpm test:int` on the branch, then task 1's tick, then tasks 3–5 (each needs the local database).
   **Problem (28 Nov, 20:25–20:55 UAE): Docker Desktop on the PC starts but its engine never answers, even after a
-  restart; the owner was told on WhatsApp 20:56 UAE (asked to restart the PC). Blocks every integration test.** The
+  restart; the owner was told on WhatsApp 20:56 UAE (asked to restart the PC). Blocks every integration test.** Still down at 22:08–22:15 UAE (run `pc-20261128T1808Z`: Docker Desktop was not running; started, its `docker-desktop` WSL distro stayed stopped). The owner replied 21:08 UAE: "Try again, i dont have access to the computer right now". Worktrees `autopilot-20261128T1614Z` and `…1724Z` hold only work now on the branch (recovered as `a2d8f16`): each can be removed with `--force`. The
   owner was sent "M14 started" (20:33 UAE). `scripts/__tests__/lease.test.ts` timed out once under load, then passed.
 - **Autopilot** (25 Nov 2026; branch `claude/autopilot`, journal; ADR-033, `docs/workflow.md` §11): scheduled runners
   on the PC and in the cloud, one lease (`pnpm -s lease`; issue #52 is the switch), questions by WhatsApp. 26 Nov

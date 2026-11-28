@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, sql } from "drizzle-orm";
+import { and, asc, desc, eq, ne, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import type { CardFacts, CardSnapshot } from "@/lib/documents/cards";
 import type { LetterFacts } from "@/lib/documents/letter";
@@ -111,19 +111,40 @@ export async function receiptFacts(exec: Db | Tx, paymentId: string): Promise<Re
     { structure: false },
   );
   if (!plan.input || !plan.plan?.frozenAt) throw new Error("receiptFacts: the enrolment's plan is not frozen");
-  const entries = await exec
+  // every kind of entry (M14 decision 7): the sum of a term is what is paid in it, whatever moved the money
+  const far = alias(termEntry, "far_entry");
+  const raw = await exec
     .select({
+      kind: termEntry.kind,
       receiptNo: payment.receiptNo,
       receivedOn: payment.receivedOn,
       mode: payment.mode,
       reference: payment.reference,
+      refundedOn: refund.refundedOn,
+      createdAt: termEntry.createdAt,
       term: termEntry.term,
+      otherTerm: far.term,
       amount: termEntry.amount,
     })
     .from(termEntry)
-    .innerJoin(payment, eq(payment.id, termEntry.paymentId))
-    .where(and(eq(termEntry.enrolmentId, e.id), eq(termEntry.kind, "payment")))
-    .orderBy(asc(payment.createdAt), asc(payment.receiptNo), asc(termEntry.term));
+    .leftJoin(payment, eq(payment.id, termEntry.paymentId))
+    .leftJoin(refund, eq(refund.id, termEntry.refundId))
+    .leftJoin(far, and(eq(far.carryId, termEntry.carryId), ne(far.id, termEntry.id)))
+    .where(eq(termEntry.enrolmentId, e.id))
+    .orderBy(asc(termEntry.createdAt), asc(termEntry.term), asc(termEntry.kind));
+  const entries: ReceiptFacts["entries"] = raw.map((x) => ({
+    kind: x.kind,
+    otherTerm: x.otherTerm,
+    receiptNo: x.receiptNo ?? "",
+    receivedOn:
+      x.kind === "payment"
+        ? x.receivedOn!
+        : (x.refundedOn ?? x.createdAt.toLocaleDateString("en-CA", { timeZone: "Asia/Dubai" })),
+    mode: x.mode ?? "other",
+    reference: x.reference,
+    term: x.term,
+    amount: x.amount,
+  }));
   return {
     institution: i,
     student: {

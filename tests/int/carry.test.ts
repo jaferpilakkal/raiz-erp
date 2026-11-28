@@ -224,4 +224,12 @@ describe("carryOverpaid (plan M14 decision 2)", () => {
     expect(f.terms.map((t) => t.paid)).toEqual([3840, 3160, 2760]);
     await assertMoneyHeld(id);
   });
+
+  it("two carries of one term at once: one moves the 760, the other finds nothing overpaid", async () => {
+    const id = await overpaidDaniel("C6");
+    const rs = await Promise.all([carry(id, 2), carry(id, 2)]);
+    expect(rs.map((r) => (r.ok ? "ok" : r.code)).sort()).toEqual(["not_overpaid", "ok"]);
+    expect((await fees(id)).terms.map((t) => t.paid)).toEqual([3840, 3160, 760]);
+    await assertMoneyHeld(id);
+  });
 });

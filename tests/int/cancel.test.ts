@@ -208,6 +208,7 @@ describe("cancelReceipt (plan M14 decision 4)", () => {
     expect(await cancel(paymentId)).toEqual({ ok: false, code: "term_below_zero" });
     expect([await counters(), (await entriesOf(id)).length]).toEqual(held);
     expect((await paymentOf(paymentId)).cancelledAt).toBeNull();
+    await assertMoneyHeld(id);
   });
 
   it("an imported payment is refused (imported)", async () => {

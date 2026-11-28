@@ -248,6 +248,14 @@ describe("refundOverpaid (plan M14 decision 3)", () => {
     await assertMoneyHeld(id);
   });
 
+  it("two refunds of the whole 760 at once: one pays back, the other finds nothing overpaid", async () => {
+    const id = await overpaidDaniel("R6");
+    const rs = await Promise.all([doRefund(id), doRefund(id)]);
+    expect(rs.map((r) => (r.ok ? "ok" : r.code)).sort()).toEqual(["not_overpaid", "ok"]);
+    expect((await fees(id)).terms[1]).toMatchObject({ paid: 3160, overpaid: 0 });
+    await assertMoneyHeld(id);
+  });
+
   it("two refunds take consecutive credit-note numbers", async () => {
     const a = await overpaidDaniel("R4");
     const b = await overpaidDaniel("R5");

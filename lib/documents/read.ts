@@ -1,16 +1,23 @@
 // Document delivery (architecture §3 "Document download"): scope check, then the PDF rendered from the stored snapshot.
-import { and, eq } from "drizzle-orm";
+import { and, eq, isNotNull } from "drizzle-orm";
 import { z } from "zod";
 import { supabaseAdmin } from "@/lib/auth/supabase";
 import { authorize, type AuthUser } from "@/lib/authz";
 import { collectionScope } from "@/lib/db/collection";
 import { db } from "@/lib/db/client";
 import { divisionCards, documentWithScope } from "@/lib/db/documents";
-import { enrolment } from "@/lib/db/schema";
+import { enrolment, payment } from "@/lib/db/schema";
 import { qrPng, type CardSnapshot } from "./cards";
 import { LETTER_TEMPLATE, type LetterSnapshot } from "./letter";
 import { CARD_TEMPLATES, renderCardsPdf } from "./pdf/cards";
+import { renderCreditNotePdf, renderRefundLetterPdf } from "./pdf/refund";
 import { renderReceiptPdf } from "./pdf/receipt";
+import {
+  CREDIT_NOTE_TEMPLATE,
+  REFUND_LETTER_TEMPLATE,
+  type CreditNoteSnapshot,
+  type RefundLetterSnapshot,
+} from "./refund";
 import { RECEIPT_TEMPLATE, type ReceiptSnapshot } from "./receipt";
 import { LETTER_TEMPLATES, renderLetterPdf } from "./pdf/letter";
 
@@ -70,9 +77,54 @@ export async function letterPdf(snap: LetterSnapshot, templateVersion = LETTER_T
   return renderLetterPdf(snap, { letterhead, logo, photo }, templateVersion);
 }
 
-export async function receiptPdf(snap: ReceiptSnapshot, templateVersion: string, copy: boolean) {
+export async function receiptPdf(
+  snap: ReceiptSnapshot,
+  templateVersion: string,
+  copy: boolean,
+  cancelled: { creditNoteNo: string } | null = null,
+) {
   if (templateVersion !== RECEIPT_TEMPLATE) throw new Error(`No renderer for template ${templateVersion}`);
-  return renderReceiptPdf(snap, await image("institution-assets", snap.institution.logo), copy);
+  return renderReceiptPdf(snap, await image("institution-assets", snap.institution.logo), copy, cancelled);
+}
+
+/** The credit-note number if this receipt's payment has been cancelled, else null: drawn at render, never stored (P2.11). */
+export async function cancelledStamp(paymentId: string | null) {
+  if (!paymentId) return null;
+  const [p] = await db()
+    .select({ no: payment.creditNoteNo })
+    .from(payment)
+    .where(and(eq(payment.id, paymentId), isNotNull(payment.cancelledAt)));
+  return p?.no ? { creditNoteNo: p.no } : null;
+}
+
+type MoneyDoc = { kind: string; paymentId: string | null; snapshot: unknown; templateVersion: string };
+
+/**
+ * A money document as a PDF and its file name (plan M14 decision 6): a receipt (with CANCELLED when its payment is),
+ * a refund letter or a credit note. `copy` marks every print after the first.
+ */
+export async function moneyPdf(doc: MoneyDoc, copy: boolean): Promise<{ pdf: Buffer; name: string }> {
+  const file = (prefix: string, no: string) => `${prefix}-${no.replace(/[^A-Za-z0-9-]+/g, "-")}.pdf`;
+  if (doc.kind === "receipt") {
+    const snap = doc.snapshot as ReceiptSnapshot;
+    const pdf = await receiptPdf(snap, doc.templateVersion, copy, await cancelledStamp(doc.paymentId));
+    return { pdf, name: receiptFileName(snap) };
+  }
+  if (doc.kind === "refund_letter") {
+    const snap = doc.snapshot as RefundLetterSnapshot;
+    if (doc.templateVersion !== REFUND_LETTER_TEMPLATE)
+      throw new Error(`No renderer for template ${doc.templateVersion}`);
+    const pdf = await renderRefundLetterPdf(snap, await image("institution-assets", snap.institution.logo), copy);
+    return { pdf, name: file("refund-letter", snap.creditNoteNo) };
+  }
+  if (doc.kind === "credit_note") {
+    const snap = doc.snapshot as CreditNoteSnapshot;
+    if (doc.templateVersion !== CREDIT_NOTE_TEMPLATE)
+      throw new Error(`No renderer for template ${doc.templateVersion}`);
+    const pdf = await renderCreditNotePdf(snap, await image("institution-assets", snap.institution.logo), copy);
+    return { pdf, name: file("credit-note", snap.creditNoteNo) };
+  }
+  throw new Error(`Not a money document: ${doc.kind}`);
 }
 
 /** "receipt-RLC-T2-2027-0861.pdf": the receipt number as printed, kept to safe file-name characters. */

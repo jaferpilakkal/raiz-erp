@@ -1,7 +1,9 @@
 # Runbook: go-live (M9b part B)
 
 **Release 1 (the owner, 24 Nov 2026): admission and fee collection go live together.** B1–B8 go ahead now; B9
-(the e2e run and the wipe), B10, B11 (one UAT of both portals) and B12 wait for Phase 2's M16 (`docs/roadmap.md`).
+(the e2e run and the wipe), B10, B11 (one UAT of both portals), B12 (the carry-over), B13 (staging) and B14 (sign-off)
+wait for Phase 2's M16 (`docs/roadmap.md`). Each step names who does it: **owner**, **client**, or **agent** (the
+Claude session, which never holds a secret and never sees the client's real data).
 
 The steps on the client's accounts, in order, after the M9b PR has merged. Each step is asked of the owner first and
 done one at a time; the session records each in `docs/journal.md` (what changed, where, by whom). The owner or the
@@ -94,6 +96,18 @@ Previews must never reach production: set these for the Production environment o
       "Admission number format" and "First number". Both start as `RZ-{YYYY}-{NNN}` from 1 (migration
       `20261119132120`), so they share one series until one is changed. The record then shows "Next free: …".
 - [ ] Screen 11: every fee figure checked against the FEE QUOTATIONS sheet (KG re-registration tuition is 6,000).
+- [ ] Phase 2, screen 10, each institution's **Receipts** box, behind its 🔒 — client's super admin, with the numbers
+      in front of them:
+      - TRN (15 digits), bank, account name, account number and IBAN: they print on every receipt, credit note and
+        refund letter.
+      - Receipt number format, e.g. `RLC-T{T}-{YYYY}-{NNNN}` (`{T}` the term of the payment date, `{YYYY}` the
+        academic year; a year token is required), and its First number.
+      - Credit note format, e.g. `RLC-CN-{YYYY}-{NNNN}` (it must differ from the receipt format), and its First
+        number (1, unless the sheet already issued credit notes).
+      - The receipt First number is set again in B12, after the sheet's last number. A changed format or number
+        affects the next number only; the counter restarts each academic year; the UAT's wipe restarts numbering at
+        the First number.
+      - The agent reads the record back with the client ("Next: …") and writes nothing here.
 
 ## B9. E2e on the production configuration — owner and session
 - [ ] A fictional staff account; the e2e journey against the production address with fictional data only.
@@ -110,7 +124,9 @@ Previews must never reach production: set these for the Production environment o
       pnpm exec tsx scripts/ops/wipe-test-data.ts --confirm ajuktuguejaucjmuqvfw --wipe <that number>
       ```
       If a form has arrived since the count, it refuses and deletes nothing. "Left:" shows 0 everywhere. Then clear
-      the values as in B10. Test staff accounts are not touched: they are deleted in Authentication → Users (B10).
+      the values as in B10. Test staff accounts are not touched: they are deleted in Authentication → Users (B10). The same wipe removes
+      the UAT's payments, receipts, refunds, term entries and receipt and credit-note counters (the count line lists
+      each). Owner runs it; the client gives the OK.
 
 ## B10. People — client's super admin
 - [ ] The client's super admin created. Only a super admin can invite, so the first one needs a way in. The owner's
@@ -125,8 +141,8 @@ Previews must never reach production: set these for the Production environment o
       $env:SUPABASE_SECRET_KEY = "<the sb_secret_… key>"
       pnpm exec tsx scripts/ops/create-staff.ts --confirm ajuktuguejaucjmuqvfw --site https://<the app's address> --email <their email> --name "<full name>" --role super_admin
       ```
-      Roles: `super_admin` (leave out `--institutions`), `admission_officer` and `academic_coordinator` (add
-      `--institutions RZG`, `RLC` or `RZG,RLC`). The script refuses a target without `--confirm <project ref>`, a
+      Roles: `super_admin` (leave out `--institutions`), `admission_officer`, `academic_coordinator` and
+      `accountant` (add `--institutions RZG`, `RLC` or `RZG,RLC`). The script refuses a target without `--confirm <project ref>`, a
       database URL of another project, an unknown institution code and an email that already has an Auth user.
       Then clear the values: `Remove-Item Env:DATABASE_URL, Env:SUPABASE_SECRET_KEY`.
 - [ ] The link is a password in waiting: send it only to that person, over a channel only they read. It works once
@@ -137,19 +153,82 @@ Previews must never reach production: set these for the Production environment o
       "Forbidden use of secret API key in browser".)
 - [ ] Before SMTP (decision 2) the same script makes throwaway test accounts (fictional emails, e.g. `officer@raiz.test`,
       one per role) for B9 and for trying the portals by hand. Delete each in Authentication → Users before go-live.
+- [ ] Accountant accounts (Phase 2) — client names the people and their institutions; owner runs the script once per
+      person with `--role accountant --institutions RZG,RLC` (or one code), as above. An accountant sees Fee
+      collection and the Payments log for those institutions only; refunds, cancelling and the Receipts box are the
+      super admin's.
 - [ ] Staff invited on screen 10 by the super admin (this sends email: it needs SMTP, B2); each signs in.
 
-## B11. UAT — client
-- [ ] The client walks `docs/runbooks/uat.md` on production with fictional data and completes one application end
-      to end. The data is wiped again (the script of B9); advisors clean.
+## B11. UAT — client, with the owner
+- [ ] Client: walks `docs/runbooks/uat.md` on production with fictional data, both portals in one script (steps 1–48
+      admission, 49–88 fee collection): one application end to end, then its fees collected, refunded and cancelled.
+      Steps 42, 43 and 67 wait for SMTP (B2) and are marked "blocked, no SMTP" until then.
+- [ ] Owner: runs section P of the script (the carry-over dry run and apply on a fictional file) and then the wipe of
+      B9. Advisors clean (agent, read only, asked first).
 
-## B12. Sign-off
+## B12. Carry-over — client's office, owner, agent
+Production holds real data from here. Do it after B11's wipe, before the first real receipt. Nothing from the client's
+sheet is sent to the agent or put in a commit, a chat or a log; the filled CSV stays on the owner's computer and the
+client's.
+- [ ] Applications — client's officers: every pupil already issued a letter before the system is entered once for AY
+      2027–2028 by manual entry, as UAT step 41: screen 4 → "+ Manual entry", on screen 5 confirm the **issued**
+      admission number and the **original** admission date, set the fees, approve. Letter v1 prints that number and
+      date. A pupil must be approved here before the import below can name them.
+- [ ] Template — client's office: fill a copy of `ops/import-payments-template.csv` from the sheet, one row per sheet
+      receipt: `admission_no`, `receipt_no` (the sheet's own tax-invoice number), `received_on` (`YYYY-MM-DD`, not
+      before 1 April 2026, not after today), `amount` (whole AED), `mode` (`pos`, `cash`, `nomod`,
+      `account_transfer`, `other`; `other` needs a `note`), `reference`, `note`. Only payments for AY 2027–2028;
+      2026–2027 stays in the sheet. Give it to the owner over a channel only they read.
+      A receipt number must be unique across **both** institutions (the system keeps one list): if the two sheets
+      share numbers (both start at 1001, say), the office prefixes each with its institution's letters, the same
+      way in the file as the client wants it read later.
+- [ ] Dry run — owner, in a new PowerShell window in the repository, on `main`, with `DATABASE_URL` and `SUPABASE_URL`
+      typed as in B10 (the secret key is not needed):
+      ```powershell
+      pnpm exec tsx scripts/ops/import-payments.ts --file <the filled csv> --by <the super admin's email> --confirm ajuktuguejaucjmuqvfw
+      ```
+      It writes nothing. Any fault is listed by line with "nothing was written" (an unknown admission number, no
+      2027–2028 enrolment, a plan not yet approved, a receipt number repeated or already in the system, a bad date
+      or mode, an amount over the student's balance); the client's office corrects the file and the owner runs it
+      again until it ends "Nothing changed. Check the report against the sheet…".
+- [ ] Report checked — client, with the sheet beside it: per institution the number of rows, the sum and the highest
+      receipt number equal the sheet's totals; several students' terms, "imported" and "still due" equal the sheet.
+      The owner sends the report to the client's super admin only; it holds names and admission numbers but no
+      contact details.
+- [ ] Apply — owner, once the client has said so in writing: the same line with `--apply <the number of rows>`. Run it while no one
+      collects a fee (a receipt taken meanwhile could take a number the file holds; the run would then fail as a whole). All
+      or nothing; the wrong count refuses. It ends "Applied n imported payments." Do not run it twice (the second run
+      refuses every row). A wrong imported payment found later is cancelled by the super admin on the student's fees
+      page with a reason (no credit note is made); imported money that a fee change leaves overpaid is refunded as
+      any refund. Clear the values: `Remove-Item Env:DATABASE_URL`.
+- [ ] First receipt numbers — client's super admin, screen 10, each institution's Receipts box behind its 🔒: set
+      "First number" to continue after the highest imported receipt number the report printed for that institution,
+      Save, read "Next: …". Agent reads it back with the client; nothing else is set by the script.
+- [ ] Spot check — client: three students' fees pages show the imported payments under their original numbers and
+      no PDF; the Payments log's total for the day range matches the report's sum.
+
+## B13. Staging — owner, then agent (may wait until after sign-off; ADR-030)
+- [ ] Owner: creates a second Supabase project in the org "Raiz ERP" (name e.g. "Raiz ERP Staging", `ap-south-1`,
+      a long random database password stored by the client) and applies the settings of B2 that matter to it
+      (sign-ups off, no exposed schema). Fictional data only; never real parents.
+- [ ] Owner: Vercel, the staging address and its environment variables as B5 but with the staging project's values
+      (the Preview environment or a named one, never Production's), so a preview can never reach production.
+- [ ] Owner: GitHub → Settings → Secrets and variables → Actions: **Variables** → `STAGING_PROJECT_REF` = the
+      staging project's ref; **Secrets** → `STAGING_DB_URL` = its session pooler URL, port 5432.
+- [ ] Agent: Actions → db-push → Run workflow with `target` = `staging`, `confirm` = the staging ref, apply
+      unticked, read the list with the owner, then apply ticked. With the variable or secret unset the workflow
+      refuses; it never falls back to production.
+- [ ] Agent: records the second project in `docs/decisions.md` and `docs/architecture.md` and updates CLAUDE.md's
+      "One Supabase project" rule, only once the owner has made it.
+
+## B14. Sign-off
 | Item | Signed by | Date |
 |---|---|---|
-| UAT script passed | client | |
+| UAT script passed (both portals, steps 1–88) | client | |
+| Carry-over applied and checked (B12) | client | |
 | Restore drill timed | owner | |
 | Backups running daily | owner | |
-| Go-live: real admissions may start | client | |
+| Go-live: real admissions and fee collection may start | client | |
 
-- [ ] Once signed, `scripts/ops/wipe-test-data.ts` and its test are deleted through a PR: from then on every form is
-      real.
+- [ ] Once signed, owner: `scripts/ops/wipe-test-data.ts` and its test are deleted through a PR: from then on every
+      form and payment is real.

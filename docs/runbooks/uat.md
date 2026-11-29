@@ -1,18 +1,20 @@
 # Runbook: user acceptance test (UAT)
 
-The client's walk through the Admission Portal on production, before any real family's data enters it
+The client's walk through the Admission Portal and Fee collection on production, before any real family's data enters it
 (`docs/runbooks/go-live.md`, B11). **Fictional data only**: invented names, `example.com` emails, `+971 50 000 0000`
 style numbers, no real Emirates ID. Each step says what to do and what must be seen; tick it or write what differed.
-At the end the data is wiped. 49 steps, about three hours with an officer and a coordinator.
+At the end the data is wiped. 88 steps (1–48 admission, 49–88 fee collection and the carry-over), about three hours for
+the first part and two for the second, with an officer, a coordinator and an accountant.
 
-**Who:** the client's super admin, one admission officer per institution, one academic coordinator, a "parent" on a
-phone. **Where:** the production address, the parent without a login.
+**Who:** the client's super admin, one admission officer per institution, one academic coordinator, one accountant,
+a "parent" on a phone; the owner runs the script of section P. **Where:** the production address, the parent without a login.
 
 **Two cautions.**
-- The wipe removes the forms and everything they made (students, letters, cards, photos), nothing else. Masters,
+- The wipe removes the forms and everything they made (students, letters, cards, photos, payments, receipts, refunds,
+  number counters), nothing else. Masters,
   divisions, class teachers and staff accounts stay. So in sections A and E make only the changes the school wants
   anyway, or undo them before moving on, as each step says.
-- Steps 41 and 42 send email: they need SMTP (go-live B2, Google Workspace). Until it works, write "blocked, no
+- Steps 42, 43 and 67 send email: they need SMTP (go-live B2, Google Workspace). Until it works, write "blocked, no
   SMTP" against them, not "failed".
 
 **The lock switch.** Every saved section is a read-only record with a small 🔒 beside its title. Clicking it asks
@@ -141,7 +143,7 @@ phone. **Where:** the production address, the parent without a login.
 45. Staff access: click the officer's name, unlock, tick the other institution under "Institutions (a super admin
     works in all)", Save. — After a reload the officer sees both institutions' forms. Untick it, Save. — After a
     reload the officer sees only their own again.
-46. Signed in as an officer: the sidebar shows Dashboard, Submissions, Students, no Masters or Fees. Add `/masters`
+46. Signed in as an officer: the sidebar shows Dashboard, Submissions, Students and Fee collection → Students, no Masters or Fees. Add `/masters`
     after the address. — "This page could not be found."
 47. Signed in as the coordinator: the sidebar shows Dashboard, Divisions, Students. Add `/submissions`, then
     `/masters`, after the address. — "This page could not be found." both times; there is no Approve button anywhere.
@@ -150,6 +152,181 @@ phone. **Where:** the production address, the parent without a login.
 48. Reject a form with a reason. — Status Rejected; it leaves "This intake". (Rejected forms are purged with their
     photo 12 months after rejection by the daily job; not visible in a UAT.)
 
-## J. Finish
-49. Wipe the UAT data (go-live B11; the script of B9) and confirm screen 2 shows nothing; then sign the go-live
-    checklist (`docs/runbooks/go-live.md`, B12) if every step passed.
+## J. Fee collection settings (super admin)
+49. Screen 10 (sidebar Masters), Institutions tab, one institution: its "Receipts" box shows TRN, "VAT 5%, included in
+    every fee, tuition too", Receipt number format, Credit note format, "Bank · account name" and "Account no. ·
+    IBAN", as entered at go-live B8, and "Next: …" in the receipt format. — Matches B8.
+50. Unlock the Receipts box (OK to the question). Try each, then Save: a receipt format with no year token (e.g.
+    `RLC-T{T}-{NNNN}`); a credit note format equal to the receipt format; a TRN of 14 digits. — Each is refused with a
+    message at its field, nothing is saved. Press Cancel. — Locked, unchanged. (These settings stay after the wipe: in
+    this UAT change one only to put it back, as steps 85 and 88 say.)
+
+## K. Find and fees (accountant)
+*Before this section:* approve the second form (Raiz Buds KG-1) as in steps 22–23, so both institutions have a
+student in fee collection. The accountant needs an account for both institutions: the owner makes one with
+`create-staff --role accountant --institutions RZG,RLC` (go-live B10), or the super admin invites one with the role
+Accountant (needs SMTP). If this UAT runs before 1 April 2027 no term is due yet: every term reads "Not due" and
+Pending is 0 until the year starts; payments are still taken, against Term 1 first.
+
+51. Sign in as the accountant. — The sidebar has a "Fee collection" group with Students and Payments log; no Masters,
+    Submissions or Divisions. Add `/masters` after the address. — "This page could not be found."
+52. Fee collection → Students (F1). — Academic year 2027–2028; the list holds every approved student of both
+    institutions, with the GRADE-3 student (step 39) marked Withdrawn; per row Adm. no., Institution, Grade · div.,
+    Term 1, Term 2, Term 3 (each Not due · Unpaid · Part paid · Paid · Overpaid, "—" for a term with nothing to pay)
+    and Pending, with Open. Tabs show counts: Pending · Fully paid · Overpaid · All. The Institution filter shows (this
+    accountant has two).
+53. The find box: type the first letters of a student's family name, one letter at a time. — The suggestions narrow
+    with each letter; each shows name, admission number, grade and division, and pending. Type the last digits of an
+    admission number, then capital letters. — The student is found both ways. Pick one. — F2 opens.
+54. Back on F1, filters Grade, Payment (All · Pending · Fully paid · Overpaid), Term, and Institution = Raiz Global. —
+    The list narrows each time; with Raiz Global only the KG-1 student is left.
+55. "Export CSV" above the list. — A CSV downloads and opens in Excel: one row per listed student with admission
+    number, grade and division, the parents' phone numbers, and each term's total, paid and pending.
+56. Open the first student (F2, Enrolled, GRADE-7). — The header shows name, admission number, "GRADE-7 · A", the
+    institution, AY 2027–2028 and the status, with "Print term statement" and "Collect fee". Three term cards show
+    Total, Paid, Pending and their state; the year follows; "Fee lines and months 🔒" has the ten month columns, every
+    monthly line (tuition, transport) ticked, and a Term total row. With nothing unticked the terms equal the letter's
+    yearly table (step 22), Term 1 including the "on admission" fees; each term's tuition is shared across its months in
+    whole dirhams, the first months one dirham more when it does not divide.
+57. Fee lines: click the 🔒 and answer Cancel. — Locked. Unlock (OK), untick December of the Transportation fee. —
+    Term 2 and the year fall by 330 as the tick goes, before saving. Save (no payment yet, so no reason is asked). —
+    Locked again; the Activity box names you; the Letter tab has a new version with the new terms (until the first
+    payment the letter follows the fees). Unlock, tick December again, Save. — Totals back; one more letter version.
+58. Unlock, "+ Add fee": "Another fee (name it)" "Science trip", Charged One-time, Amount 120, Save. — The line shows
+    and the term of today (Term 1 before the year starts; Term 2 from 1 July) rises by 120. Unlock, remove the line
+    (the remove control on its row), Save. — Back to the letter's figures.
+59. Discounts box on F2 (the same as screen 6's): unlock, Officer discount: Flat amount 100 with a name, Save. — The
+    tuition line re-prices across its months and the year falls by 100. Unlock again, clear it, Save. — Back.
+
+## L. Collect fee and the receipt (accountant)
+60. On the first student, "Collect fee" (F3). — The form has Amount (AED), Received on (today), Mode (POS · Cash ·
+    Nomod · Account transfer · Other), Reference ("Needed for every mode except Cash"), Note; "This payment" lists
+    each term with what is pending and the part this payment pays, and a Total.
+61. Try each, one at a time; none may save: an amount above the year's balance; POS with no reference; Other with no
+    note; a Received on date after today; an amount of 0 or of 100.50. — Each is refused with a message, nothing is
+    recorded.
+62. Amount 1,000, Cash, Received on today, "Save payment". — The receipt opens: **TAX INVOICE** with the logo, address
+    and TRN of the institution; an Invoice no. in the format and first number of step 49; the date; student, adm. no.,
+    parent, grade · division, academic year; Term 1's fee lines with its total (discounts named under tuition as on
+    the letter); "Payments for Term 1" listing this payment; Total paid and Pending; "Amount before VAT 952.38 · VAT 5%
+    47.62 · Total paid 1,000.00"; the amount in words, mode; the bank details; the signature line. The first print or
+    download carries no COPY.
+63. Print or download the same receipt again. — It is marked **COPY**. Back on F2, Payments lists the receipt: date,
+    receipt no., mode, reference, "Paid to Term 1", amount, PDF; Term 1 is Part paid; "Paid this year" 1,000; Activity
+    says who collected 1,000, the mode and the number. The row offers no way to change it, and the accountant sees no
+    Cancel.
+64. Collect again: POS, reference `004512`, amount = Term 1's pending + 500. — The receipt prints Term 1 and Term 2,
+    each with its fee lines and payments; Term 1 is Paid, Term 2 Part paid; the number is the next one after step 62's,
+    no gap.
+65. Fee lines: unlock, untick December of the Transportation fee, Save with the Reason empty. — Refused (a reason is
+    needed once payments have started). With "Family away in December". — Saved; Activity shows who, when, the
+    reason and Term 2's change; the Letter tab has no new version (after the first payment the letter keeps its
+    fees). Unlock, tick December again with reason "Family back", Save.
+66. "Print term statement" for Term 3 (then another term). — A page titled FEE STATEMENT · TERM n: student, adm. no.,
+    grade · division, "Due from", the term's particulars with their months, Term total, Paid, Pending, the bank
+    details; no number, no VAT; it prints cleanly. The next receipt's number is not moved by it.
+67. **Needs SMTP.** On a payment row, "Send again", and once the student has parent emails on file. — The parents'
+    email arrives with the receipt PDF; with no email on file the screen says nothing was sent. Until SMTP works,
+    write "blocked, no SMTP".
+
+## M. Overpaid, carry, refund, cancel
+68. Accountant, first student: unlock, untick April of the Transportation fee, reason "Family away in April", Save. —
+    Term 1 (paid in full) shows Overpaid 330 and a "Carry to Term 2" button; no Refund button for the accountant.
+    Press it. — "Carry 330 from Term 1 to Term 2?" Confirm. — Term 1 shows Paid and "Carried to Term 2 −330"; Term 2's
+    payments show "Carried from Term 1 +330"; no new receipt and no new row in the Payments log.
+69. Super admin, first student: untick May of the Transportation fee with a reason, Save. — Term 1 Overpaid 330 with
+    "Carry to Term 2" and "Refund". Refund: Amount 331. — Refused (up to the overpaid). Amount 330, Date today, Paid
+    back by Account transfer, Reference `TRF 90417`, Reason "Transport not used", "Record refund". — The refund letter
+    opens: REFUND LETTER, "Dear …" the father, "We have refunded AED 330 (three hundred thirty dirhams)", the student,
+    the reason, "Paid back by", "Amount before VAT · VAT 5% 314.29 · 15.71", "Refunded 330.00", and a credit note
+    number from the credit note format of step 49. Term 1 shows Paid; the refund is among its payments as −330.
+70. Super admin, the `OLD-0042` student: collect 200, POS, reference `000001` (a wrong amount). On that payment row,
+    Cancel. — A dialog "Cancel receipt <number>" with Reason. With the reason empty. — Refused. "Wrong amount typed",
+    "Cancel receipt". — The receipt keeps its number and the row is marked cancelled; its PDF prints CANCELLED with its
+    credit note number (the next one after step 69's); the 200 leaves Term 1's payments. Collect 120 as a new payment.
+    — Its receipt number is the next after the cancelled one's.
+
+## N. Payments log (accountant, super admin)
+71. Accountant: Payments log (F6). — Filters From, To, Mode, Taken by; totals by mode and "Total in … refunds … other";
+    rows newest first with date, number, student, adm. no., grade · div., For (term), mode, reference, amount, taken by.
+    The cancelled receipt stays listed, struck through, with its credit note number and reason, and counts in no
+    total; the refund shows as a row; the carry does not appear. "Total in" equals the receipts of steps 62, 64 and 70
+    less the cancelled one.
+72. Mode = Cash, then Taken by = yourself. — Only those rows remain and the totals follow.
+73. "Export CSV". — It downloads and opens in Excel: every column of the table plus VAT and amount before VAT (step
+    62's receipt: 47.62 and 952.38); the cancelled receipt and the refund are rows.
+
+## O. Who sees what
+74. Super admin, Staff access: the accountant's name, unlock, untick Raiz Global under Institutions, Save. After a
+    reload the accountant opens Fee collection. — Only Raiz Learning Centre students; no Institution filter; the KG-1
+    student is not found by the find box; the Payments log lists Raiz Learning Centre receipts only. Tick Raiz Global
+    again, Save.
+75. Accountant: on a payment row there is no Cancel, on an overpaid term no Refund, and `/masters` is not found (no
+    Receipts box). — "This page could not be found."
+76. Officer of Raiz Global (step 45 grants a second institution; use the account of step 42 or a test account): open
+    the KG-1 application's Fees tab and press "Open fees". — F2 of that student. Fee collection → Students lists only
+    the approved students of the officer's institutions who have no division, so not the GRADE-7 students. Collect
+    500, Cash. — A receipt is made. Unlock the fee lines, untick a month, Save with a reason. — Saved. There is no
+    "Carry to Term 2" button on an overpaid term, no Cancel on a payment row, and no Payments log in the sidebar. Add
+    `/fee-collection/payments` after the address. — "This page could not be found."
+77. If Raiz Global has a KG-1 division: the coordinator allocates the KG-1 student to it; the officer reloads
+    Fee collection → Students. — The student has left the officer's list, and its fee page opens "This page could not
+    be found." for the officer. The accountant still sees it. (Skip if there is no such division.)
+78. Coordinator: the sidebar has no Fee collection. Add `/fee-collection`, then `/fee-collection/payments`, after the
+    address. — "This page could not be found." both times.
+
+## P. Carry-over of the sheet's payments (owner runs the script, super admin watches)
+The script reads a CSV and writes the payments of the client's sheet as imported payments under their original
+receipt numbers, with no receipt of ours. It needs `DATABASE_URL` and `SUPABASE_URL` set as in go-live B10 (not the
+secret key), typed in a PowerShell window and cleared afterwards. The file holds fictional rows only; keep it out of
+the repository.
+
+79. Copy `ops/import-payments-template.csv` to `uat-import.csv` outside the repository and fill three rows, using the
+    `OLD-0042` student twice and the KG-1 student once (their admission numbers are on screen 12). Columns
+    `admission_no, receipt_no, received_on (YYYY-MM-DD, today or earlier, not before 1 April 2026), amount (whole AED),
+    mode (pos · cash · nomod · account_transfer · other), reference, note`:
+    ```
+    admission_no,receipt_no,received_on,amount,mode,reference,note
+    OLD-0042,UAT-0001,<a date last week>,500,cash,,
+    OLD-0042,UAT-0002,<a date this week>,300,account_transfer,TRF 000123,
+    <the KG-1 admission number>,UAT-0003,<a date this week>,<its Term 1 total on F2>,other,,Paid at the office desk
+    ```
+    Make a second file `uat-import-bad.csv` from it with four faults: an admission number nobody has, `UAT-0001`
+    twice, the mode `cheque`, a date next year.
+80. Dry run on the bad file (the owner):
+    ```powershell
+    pnpm exec tsx scripts/ops/import-payments.ts --file .\uat-import-bad.csv --by <the super admin's email> --confirm ajuktuguejaucjmuqvfw
+    ```
+    — Every fault is listed with its line ("Line 2: No student has admission number …", "Receipt UAT-0001 is already
+    on line …", "\"cheque\" is not a mode …", "Received on … is after today."), then "4 refusals: nothing was written.
+    Fix the file and run again.", exit code 1. The Payments log is unchanged.
+81. Dry run on the good file, same command with `--file .\uat-import.csv`. — "3 rows for <the year>", then per student
+    the admission number and name, "terms … | paid before … | imported …" and "still due (below 0: overpaid) …" per
+    term; per institution "<name>: n rows, <sum> in all, highest imported receipt number UAT-000n." with "Set this
+    institution's first receipt number on screen 10 to continue after it."; last "Nothing changed. Check the report
+    against the sheet, then run again with --apply 3." No parent phone or email is printed. The super admin checks
+    each figure against the file. Nothing is on screen yet (F2 and the log are as before).
+82. Add `--apply 2`. — "--apply 2, but the file has 3 rows: nothing was written." The log is unchanged.
+83. Add `--apply 3`. — The report again, then "Applied 3 imported payments." Run the same line a second time. —
+    Refused for every row ("Receipt UAT-0001 is already in the system."), nothing duplicated.
+84. On screen, the `OLD-0042` student's F2: Payments lists UAT-0001 and UAT-0002 with their dates, modes and
+    references, no PDF, the oldest term paid first, the year's pending lower by 800. The KG-1 student's Term 1 is
+    Paid. The Payments log lists all three under their original numbers, in the totals by mode, and the CSV has them
+    with no VAT split (the sheet's tax invoice holds it). The next receipt number on screen 10 has not moved.
+85. Screen 10, Receipts box of the institution of the `OLD-0042` student: unlock, set First number as the report's last
+    line says (one above the highest imported number's counter), Save. — Saved; note what "Next: …" shows (numbers
+    were already taken this year in this UAT). Put First number back to B8's value and Save.
+86. Super admin, `OLD-0042` F2, row UAT-0002: Cancel, Reason "Typed 300 instead of 30", "Cancel receipt". — The row is
+    marked cancelled and keeps its number; no credit note number is made (the sheet's tax invoice is not ours to
+    reverse); the 300 leaves the terms; the Payments log shows it cancelled with no credit note, and the next credit
+    note number in the series is unchanged. The accountant sees no Cancel on that row.
+87. Super admin, KG-1 student: unlock the fee lines, untick one tuition month with a reason, Save. — Term 1 is
+    Overpaid, by money that came from the sheet. "Refund" the overpaid, as in step 69. — Allowed: the refund letter
+    prints with a credit note number from the series, the VAT split as usual.
+
+## Q. Finish
+88. Wipe the UAT data (go-live B11; the script of B9), then confirm screen 2 shows nothing and the script's "Left:"
+    line shows 0 for applications, payments, refunds, term entries and number counters. Put any receipt or credit
+    note setting you changed on screen 10 back to B8's values (settings stay after the wipe; numbering restarts at
+    each institution's first number). Then sign the go-live checklist (`docs/runbooks/go-live.md`, B14) if every step
+    passed.

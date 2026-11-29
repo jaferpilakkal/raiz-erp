@@ -59,6 +59,19 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   integration green. After three Codex rounds the run stopped and asked the owner (Q10).
 - **Q10 A** (the owner, 13:40 UAE): run `cloud-20261129T1037Z` asked Codex once more on the latest fixes; if it again
   finds only the owner-review notice on the `.github` changes, the owner presses Merge on PR #76.
+- **Approved**: Codex found nothing on `b8a5cb1` (14:40 UAE). The owner, 15:05 UAE, word for word:
+  "Approved but before that investigate why not even a note was found, if everything is okay label approved". Run
+  `cloud-20261129T1237Z` looked: Codex posted the P1 owner-review notice as a review only twice (`c4853c0`, `8eb7bc9`),
+  on `.github/workflows/db-push.yml`; that thread carries the owner's Q9 A, and Codex's state comment on `b8a5cb1`
+  says no unresolved findings, so it does not raise an answered finding again (it was also clean on `04fac2c`; the
+  earlier line that round 3 repeated the notice was a misreading). The PR's `.github` diff is the two changes Q9
+  described (the `target` input resolved by the preflight, which refuses unset staging, production and the off-limits
+  refs; the signed-out fee-collection check in the smoke test). Labelled `approved` by the agent (12:38 UTC).
+- **Merged** by Auto-merge as `02116b5` (16:39 UAE); CI on `main` and the smoke test green.
+- **After merge**: `db-push` by the agent, 16:44–16:50 UAE: run 46263810178 (dry, "Would push" exactly
+  `m16_cancel_imported` and `m16_reimport_receipt_no`; both change only a check, the unique constraint to a partial
+  index, a new index and a trigger, no row rewritten), 46263894690 (apply), 46263967168 ("Remote database is up to
+  date"). The "M16 done" message sent. Live check pending for a PC run. Task 10 ticked.
 
 ### Activity log document titles: branch `claude/activity-doc-labels`
 

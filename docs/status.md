@@ -1,6 +1,6 @@
 # Status
 
-_Last updated: 29 Nov 2026, 14:40 UAE (the Autopilot's cloud run `cloud-20261129T1037Z`: Q10 A recorded, Codex asked once more on PR #76)._
+_Last updated: 29 Nov 2026, 16:55 UAE (the Autopilot's cloud run `cloud-20261129T1237Z`: M16 merged as #76, its two migrations on production)._
 
 ## Phase
 **Release 1 = Phase 1 Admission (built) + Phase 2 Fee collection (designed; M10 planned, M10–M16 next), one go-live.** M0–M8,
@@ -257,13 +257,14 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
   `pc-20261128T2309Z` had started it and pushed nothing (its lease expired). The carry-over import script, the UAT's
   fee collection part, the smoke test, the go-live runbook's Phase 2 steps, staging prepared. Task 1 done ahead (#75).
   The owner answered "Q6 A, Q7 A" (09:42 UAE, 29 Nov); merged as `d185f77` (10:41 UAE); CI and smoke on `main` green.
-- **M16 build** (branch `claude/m16-go-live`, PR [#76](https://github.com/jaferpilakkal/raiz-erp/pull/76), runs
-  `cloud-20261129T0636Z` and `cloud-20261129T0836Z`): tasks 1–9 done (import script, Q6, Q7 with migration
-  `m16_cancel_imported`, smoke test, runbooks, staging target, Q8 A with migration `m16_reimport_receipt_no`); 669
-  unit, 424 integration green locally; CI green up to `04fac2c`; `/code-review high` findings fixed. The owner answered
-  Q8 A and Q9 A. **Stopped after three Codex rounds (§10)**: each round repeats the `.github` owner-review notice as a
-  P1 review, so the Codex gate stays red for this PR; the owner answered **Q10 A** (below): one more Codex review of `8760ee2` (CI green on it); if it finds only
-  that notice, the owner presses Merge. Next: and after the merge `db-push` of `m16_cancel_imported` and `m16_reimport_receipt_no`.
+- **M16 build**: merged 29 Nov 2026 as [#76](https://github.com/jaferpilakkal/raiz-erp/pull/76) (`02116b5`, 16:39
+  UAE; runs `cloud-20261129T0636Z`, `…0836Z`, `…1037Z`, `…1237Z`): the carry-over import script, Q6–Q8 (migrations
+  `m16_cancel_imported`, `m16_reimport_receipt_no`), the fee part of the UAT, the wider smoke test, the go-live
+  runbook's Phase 2 steps, `db-push`'s staging target. 669 unit, 424 integration; CI and Codex clean on the head
+  commit; CI on `main` and the smoke test green. Both migrations are on production: the agent's `db-push`, 16:44–16:50
+  UAE (runs 46263810178 dry, listing exactly those two; 46263894690 apply; 46263967168 "up to date"). The owner was
+  sent the "M16 done" message. Live check (§2) pending for a PC run (F2's cancel of an imported payment needs one; the
+  real import waits for the client's sheet). Next: the owner's go-live B-steps; M15 waits for B2.
 - **Autopilot** (25 Nov 2026; branch `claude/autopilot`, journal; ADR-033, `docs/workflow.md` §11): scheduled runners
   on the PC and in the cloud, one lease (`pnpm -s lease`; issue #52 is the switch), questions by WhatsApp. 26 Nov
   (#58): a reply counts whenever it arrives while its question is open; times for the owner are UAE time. 27 Nov (the
@@ -326,7 +327,10 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
    writes to the business number daily so WhatsApp's 24-hour window stays open (no template, no wallet credit).
 Answered: **Q10** (PR #76, three Codex rounds done), the owner on WhatsApp, 29 Nov 2026 13:40 UAE, word for
 word: "Q10 A" (A: the agent asks Codex once more for the latest fixes; if it again finds only the owner-review
-notice, the owner merges PR 76 on GitHub). Codex asked for `8760ee2` by run `cloud-20261129T1037Z`.
+notice, the owner merges PR 76 on GitHub). Codex asked for `8760ee2` by run `cloud-20261129T1037Z`; it found
+nothing. The owner then, 29 Nov 2026 15:05 UAE, word for word: "Approved but before that investigate why not even a
+note was found, if everything is okay label approved". Investigated by run `cloud-20261129T1237Z` (journal), labelled
+`approved`, merged.
 Answered: **Q8** and **Q9** (M16 build, PR #76), the owner on WhatsApp, 29 Nov 2026, word for word: "A" (11:28
 UAE), then "For both" (11:34 UAE): Q8 A (the corrected imported row goes in again under the same sheet number, only
 when that number's other use is a cancelled imported payment) and Q9 A (the two workflow changes approved as

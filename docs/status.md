@@ -260,7 +260,8 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
 - **M16 build** (branch `claude/m16-go-live`, PR [#76](https://github.com/jaferpilakkal/raiz-erp/pull/76), run
   `cloud-20261129T0636Z`): tasks 1–8 done (import script, Q6, Q7 with migration `m16_cancel_imported`, smoke test,
   runbooks, staging target); 664 unit, 421 integration green locally (Docker restarted in the cloud container). Two
-  reviews, findings fixed with tests. Open: **Q8** (below), found by the review; the PR is approved once it is answered
+  reviews, findings fixed with tests. Open: **Q8** (below), found by the review, and **Q9** (the owner reads the two workflow changes, Codex's
+  P1); the PR is approved once both are answered
   and CI and Codex are green. Task 9 (Definition of done) waits for CI's e2e and Codex.
 - **Autopilot** (25 Nov 2026; branch `claude/autopilot`, journal; ADR-033, `docs/workflow.md` §11): scheduled runners
   on the PC and in the cloud, one lease (`pnpm -s lease`; issue #52 is the switch), questions by WhatsApp. 26 Nov
@@ -327,6 +328,9 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
    corrected row again under the same number (allowed only when the number's one other use is a cancelled imported
    payment; one schema change); B) import it under the number with an agreed suffix ("1234-R"); C) put it right in
    the sheet's books only. Recommended A.
+6. **Q9** (PR #76, asked 29 Nov 2026 11:29 UAE; Codex's P1, AGENTS.md: the owner reads `.github/` changes): `db-push`
+   gains `target` (production default, unchanged; staging refused until it exists) and the smoke test checks the fee
+   pages refuse a signed-out visitor. A) approved as described; B) the owner looks on GitHub first. Recommended A.
 Answered: **Q6** and **Q7** (M16 plan: refunding imported money; a wrong imported payment), the owner on
 WhatsApp, 29 Nov 2026 09:42 UAE, word for word: "Q6 A, Q7 A" (Q6 A: refunded as any refund, with refund letter and
 credit note; Q7 A: the super admin cancels a wrong imported payment with a reason, no credit note). Recorded in

@@ -44,6 +44,10 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   have taken a cancelled imported payment's number unnoticed (now refused by a `BEFORE INSERT` trigger,
   `payment_own_receipt_no`), and a follow-up file's report gave only its own highest receipt number (now it also
   counts the rows imported before). Each new check was mutated and its test failed. 665 unit, 422 integration green.
+  Commit `8eb7bc9`; CI `check` and `e2e` green. Codex round 2 on `8eb7bc9`: the P1 owner-review notice again (answered,
+  Q9 A, on its thread) and one P2: the report's highest receipt number compared whole strings, so with `{T}` before
+  the counter "…-T2-…-0090" beat "…-T1-…-0100". Fixed: it compares the last run of digits (the counter), with a test
+  that fails on the old comparison. 423 integration green.
 
 ### Activity log document titles: branch `claude/activity-doc-labels`
 

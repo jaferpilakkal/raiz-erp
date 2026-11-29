@@ -36,6 +36,9 @@ const realDate = (s: string) => {
 };
 const add = (a: Terms, b: Terms): Terms => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
 const byNumber = (a: string, b: string) => a.localeCompare(b, "en", { numeric: true });
+// a receipt number's counter is its last run of digits: "RLC-T1-2027-0100" is after "RLC-T2-2027-0090" (P2.11 {T})
+const counterOf = (no: string) => Number(/(\d+)\D*$/.exec(no)?.[1] ?? -1);
+const byCounter = (a: string, b: string) => counterOf(a) - counterOf(b) || byNumber(a, b);
 
 /**
  * Checks every row of the file, collecting every refusal before anything is written (decision 4), and with `apply`
@@ -205,7 +208,7 @@ export async function importPayments(
         };
         inst.rows++;
         inst.sum += r.amountN;
-        if (!inst.highestReceiptNo || byNumber(r.receiptNo, inst.highestReceiptNo) > 0)
+        if (!inst.highestReceiptNo || byCounter(r.receiptNo, inst.highestReceiptNo) > 0)
           inst.highestReceiptNo = r.receiptNo;
         sums.set(s.institutionName!, inst);
       }
@@ -228,7 +231,7 @@ export async function importPayments(
         .select({ n: payment.receiptNo })
         .from(payment)
         .where(and(eq(payment.institutionId, w.institutionId), eq(payment.imported, true)));
-      for (const { n } of before) if (byNumber(n, inst.highestReceiptNo) > 0) inst.highestReceiptNo = n;
+      for (const { n } of before) if (byCounter(n, inst.highestReceiptNo) > 0) inst.highestReceiptNo = n;
     }
     const report: ImportReport = {
       students: students.sort((a, b) => byNumber(a.admissionNo, b.admissionNo)),

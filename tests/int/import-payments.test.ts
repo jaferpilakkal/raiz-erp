@@ -383,6 +383,20 @@ describe("a wrong imported payment, cancelled, comes in again under its sheet nu
   });
 });
 
+describe("the report's highest receipt number", () => {
+  it("compares the counter, not the whole text, so a term token does not mislead (P2.11 {T})", async () => {
+    await pupil("HC");
+    const r = await run(
+      [
+        row("HC", 0, "100", { receiptNo: `${TAG}-T2-2027-90000090` }),
+        row("HC", 0, "100", { receiptNo: `${TAG}-T1-2027-90000100` }),
+      ],
+      false,
+    );
+    expect(r.ok && r.report.institutions[0]!.highestReceiptNo).toBe(`${TAG}-T1-2027-90000100`);
+  });
+});
+
 describe("importPayments: every refusal is reported, and none writes", () => {
   it("collects them all before writing anything", async () => {
     await pupil("G");

@@ -57,6 +57,8 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   projects; admission numbers uppercased and receipt numbers compared without case; a cancelled carried-over payment
   says "Cancel payment" and "cancelled payment … carried over from the sheet" on F2; the CLAUDE.md map. 669 unit, 424
   integration green. After three Codex rounds the run stopped and asked the owner (Q10).
+- **Q10 A** (the owner, 13:40 UAE): run `cloud-20261129T1037Z` asked Codex once more on the latest fixes; if it again
+  finds only the owner-review notice on the `.github` changes, the owner presses Merge on PR #76.
 
 ### Activity log document titles: branch `claude/activity-doc-labels`
 

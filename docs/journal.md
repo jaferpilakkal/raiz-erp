@@ -23,8 +23,9 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 - **Asked**: the follow-up noted in status after M14 (an application's Activity log called every document "Letter vN
   generated"). Run `cloud-20261129T0437Z`, while the M16 plan's PR (#74) waits for Q6 and Q7.
 - **Commits**: `lib/db/review.ts` names each document by its kind (Letter, ID card, OT card with their version;
-  receipt, credit note, refund letter without one, ADR-026); `tests/int/cards.test.ts` checks the cards after
-  allocation. 645 unit, typecheck, lint green; integration not run here (Docker does not start in this cloud
+  receipt, credit note, refund letter without one, ADR-026) through `documentTitle` in `lib/applications/labels.ts`,
+  unit-tested for all six kinds; `tests/int/cards.test.ts` checks the letter and cards after allocation. M16 plan
+  task 1 (#74), done ahead of the plan's merge. 646 unit, typecheck, lint green; integration not run here (Docker does not start in this cloud
   container), so CI's `e2e` job runs it.
 
 ### M14 build: branch `claude/m14-money-back`

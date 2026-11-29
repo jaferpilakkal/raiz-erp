@@ -18,6 +18,23 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### M16 build: branch `claude/m16-go-live`
+
+- **Asked**: §11 step 6, run `cloud-20261129T0636Z`, after the plan merged (#74). The "M16 started" message was sent.
+- **Setup**: Docker in the cloud container had a stale pid file; removed, `dockerd` restarted, the local stack started,
+  so integration tests ran here this time.
+- **Commits**: `4388841` tasks 5 and 8 (smoke test checks `/fee-collection` and the two CSV routes, as there is no bare
+  `/api/fee-collection/payments`; `db-push` `target` input resolved by the preflight, staging refused until it
+  exists); `7ba304d` task 2 (`importPayments`, the script, the template, tests); `cabd32c` review fixes (no secret key
+  needed; a copied receipt row kept out of the balance check); `9fc8023` tasks 6–7 (UAT part 2, go-live B8–B14); `0212871`
+  tasks 3–4 (Q6 needed only a test; Q7: migration `m16_cancel_imported`, `cancelReceipt` without a credit note for an
+  imported payment). Then the second review's fixes: the two off-limits projects refused by `checkTarget`, length
+  limits on imported reference, note and receipt number, "payment" wording in the cancel dialog.
+- **Reviews**: `superpowers:code-reviewer` on task 2, then on tasks 3–4 with a security review of the script; no
+  critical finding. It found a gap the docs do not settle: after a wrong imported payment is cancelled, its sheet
+  number stays taken, so the right figure cannot go back in under it. Asked as Q8.
+- **PR**: [#76](https://github.com/jaferpilakkal/raiz-erp/pull/76), draft.
+
 ### Activity log document titles: branch `claude/activity-doc-labels`
 
 - **Asked**: the follow-up noted in status after M14 (an application's Activity log called every document "Letter vN
@@ -43,6 +60,7 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   reaching fee collection, the go-live runbook's Phase 2 steps and carry-over, staging prepared (ADR-030), the
   Activity log's document names. Eight technical decisions; two owner questions, Q6 (refund of imported money) and
   Q7 (a wrong imported payment), which M14 left to M16.
+- **Merged** as `d185f77` (10:41 UAE, 29 Nov), approved by run `cloud-20261129T0636Z` after CI and Codex were green.
 - **Answers**: the owner on WhatsApp, 09:42 UAE, 29 Nov, word for word: "Q6 A, Q7 A"; recorded in the plan by run
   `cloud-20261129T0636Z`, which then takes #74 to approval (§11 step 4).
 

@@ -57,6 +57,10 @@ export async function importPayments(
       const before = refusals.length;
       if (!r.admissionNo) refuse(r.line, "No admission number.");
       if (!r.receiptNo) refuse(r.line, "No receipt number.");
+      else if (r.receiptNo.length > 40 || /\s/.test(r.receiptNo))
+        refuse(r.line, "The receipt number is over 40 characters or holds a space or line break.");
+      if (r.reference.length > 100) refuse(r.line, "The reference is over 100 characters."); // as F3's form
+      if (r.note.length > 300) refuse(r.line, "The note is over 300 characters.");
       if (!realDate(r.receivedOn)) refuse(r.line, `"${r.receivedOn}" is not a date like 2027-04-15.`);
       else if (r.receivedOn > opts.today) refuse(r.line, `Received on ${r.receivedOn} is after today.`);
       else if (r.receivedOn < IMPORT_FROM) refuse(r.line, `Received on ${r.receivedOn} is before 1 April 2026.`);

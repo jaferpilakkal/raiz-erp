@@ -306,6 +306,8 @@ describe("importPayments: every refusal is reported, and none writes", () => {
       row("G", 71, "100", { mode: "visa" }),
       row("G", 72, "100", { mode: "other" }), // no note
       row("G", 73, "100", { receivedOn: "31/12/2027" }),
+      row("G", 74, "100", { note: "x".repeat(301), reference: "y".repeat(101) }), // longer than F3's form allows
+      row("G", 75, "100", { receiptNo: "R 75" }), // a space in the number
     ];
     const before = (await mine()).length;
     const docs = await receiptDocs();
@@ -330,6 +332,8 @@ describe("importPayments: every refusal is reported, and none writes", () => {
     expect(said(12)).toMatch(/not a mode/);
     expect(said(13)).toMatch(/needs a note/);
     expect(said(14)).toMatch(/not a date/);
+    expect(said(15)).toMatch(/reference is over 100.*note is over 300/);
+    expect(said(16)).toMatch(/space or line break/);
     expect(said(3)).toBe(""); // the good row is not refused
     expect((await mine()).length).toBe(before); // nothing was written, not even the good row
     expect(await receiptDocs()).toBe(docs);

@@ -69,11 +69,15 @@ export function checkTarget(supabaseUrl: string, databaseUrl: string, confirm: s
   }
   const ref = api.hostname.endsWith(".supabase.co") ? api.hostname.split(".")[0] : null;
   if (!ref) throw new Error("SUPABASE_URL is neither a Supabase project nor the local stack.");
+  if (OFF_LIMITS.includes(ref)) throw new Error(`Project ${ref} is off-limits (CLAUDE.md): nothing runs against it.`);
   if (confirm !== ref) throw new Error(`Pass --confirm ${ref} to act on this project.`);
   if (!`${dbUrl.username}@${dbUrl.hostname}`.includes(ref)) {
     throw new Error(`DATABASE_URL does not name the project ${ref}.`);
   }
 }
+
+/** CLAUDE.md "One Supabase project": the paused Sydney project and the 2026 prototype are never touched. */
+const OFF_LIMITS = ["rnnndjssawuvvqotqgte", "cbtmudxrfhymrbzdzpag"];
 
 /** The address /auth/confirm opens: the token signs the person in once, then /set-password asks for a password. */
 export function inviteLink(site: string, tokenHash: string): string {

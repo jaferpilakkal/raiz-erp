@@ -199,7 +199,8 @@ client's.
       collects a fee (a receipt taken meanwhile could take a number the file holds; the run would then fail as a whole). All
       or nothing; the wrong count refuses. It ends "Applied n imported payments." Do not run it twice (the second run
       refuses every row). A wrong imported payment found later is cancelled by the super admin on the student's fees
-      page with a reason (no credit note is made); imported money that a fee change leaves overpaid is refunded as
+      page with a reason (no credit note is made); how the right figure then goes in waits for the owner's Q8 (status);
+      imported money that a fee change leaves overpaid is refunded as
       any refund. Clear the values: `Remove-Item Env:DATABASE_URL`.
 - [ ] First receipt numbers — client's super admin, screen 10, each institution's Receipts box behind its 🔒: set
       "First number" to continue after the highest imported receipt number the report printed for that institution,

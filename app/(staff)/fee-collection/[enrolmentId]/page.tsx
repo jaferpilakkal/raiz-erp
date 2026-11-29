@@ -484,7 +484,10 @@ export default async function StudentFeesPage({
         </Dialog>
       )}
       {cancelling && (
-        <Dialog title={`Cancel receipt ${cancelling.receiptNo}`} closeHref={back}>
+        <Dialog
+          title={`Cancel ${cancelling.imported ? "payment" : "receipt"} ${cancelling.receiptNo}`}
+          closeHref={back}
+        >
           <p className="text-sm" data-testid="cancel-facts">
             {h.studentName} · {formatDate(cancelling.receivedOn)} · {MODE[cancelling.mode]} ·{" "}
             {formatAed(cancelling.amount)}

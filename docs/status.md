@@ -1,6 +1,6 @@
 # Status
 
-_Last updated: 29 Nov 2026, 10:40 UAE (the Autopilot's cloud run `cloud-20261129T0636Z`: Q6 and Q7 answered A; the M16 plan's PR goes to approval)._
+_Last updated: 29 Nov 2026, 11:25 UAE (the Autopilot's cloud run `cloud-20261129T0636Z`: M16 plan merged; M16 build PR #76 open, Q8 asked)._
 
 ## Phase
 **Release 1 = Phase 1 Admission (built) + Phase 2 Fee collection (designed; M10 planned, M10–M16 next), one go-live.** M0–M8,
@@ -256,8 +256,12 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
   `cloud-20261129T0236Z`): `docs/plans/M16.md` written; the PC run
   `pc-20261128T2309Z` had started it and pushed nothing (its lease expired). The carry-over import script, the UAT's
   fee collection part, the smoke test, the go-live runbook's Phase 2 steps, staging prepared. Task 1 done ahead (#75).
-  CI and Codex green on the plan. The owner answered "Q6 A, Q7 A" (09:42 UAE, 29 Nov), recorded in the plan; run
-  `cloud-20261129T0636Z` takes the PR to approval and merge. Next: the build on `claude/m16-go-live`, task 2.
+  The owner answered "Q6 A, Q7 A" (09:42 UAE, 29 Nov); merged as `d185f77` (10:41 UAE); CI and smoke on `main` green.
+- **M16 build** (branch `claude/m16-go-live`, PR [#76](https://github.com/jaferpilakkal/raiz-erp/pull/76), run
+  `cloud-20261129T0636Z`): tasks 1–8 done (import script, Q6, Q7 with migration `m16_cancel_imported`, smoke test,
+  runbooks, staging target); 664 unit, 421 integration green locally (Docker restarted in the cloud container). Two
+  reviews, findings fixed with tests. Open: **Q8** (below), found by the review; the PR is approved once it is answered
+  and CI and Codex are green. Task 9 (Definition of done) waits for CI's e2e and Codex.
 - **Autopilot** (25 Nov 2026; branch `claude/autopilot`, journal; ADR-033, `docs/workflow.md` §11): scheduled runners
   on the PC and in the cloud, one lease (`pnpm -s lease`; issue #52 is the switch), questions by WhatsApp. 26 Nov
   (#58): a reply counts whenever it arrives while its question is open; times for the owner are UAE time. 27 Nov (the
@@ -318,6 +322,11 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
    claude.ai/code settings.
 4. **Autopilot's WhatsApp** (owner, 25 Nov 2026): the number is in both runners' prompts (not the repo); the owner
    writes to the business number daily so WhatsApp's 24-hour window stays open (no template, no wallet credit).
+5. **Q8** (M16 build, asked 29 Nov 2026 11:25 UAE): once a wrong imported payment is cancelled (Q7 A), how does the
+   right figure go in? Its sheet receipt number stays on the cancelled row, and numbers are unique. A) import the
+   corrected row again under the same number (allowed only when the number's one other use is a cancelled imported
+   payment; one schema change); B) import it under the number with an agreed suffix ("1234-R"); C) put it right in
+   the sheet's books only. Recommended A.
 Answered: **Q6** and **Q7** (M16 plan: refunding imported money; a wrong imported payment), the owner on
 WhatsApp, 29 Nov 2026 09:42 UAE, word for word: "Q6 A, Q7 A" (Q6 A: refunded as any refund, with refund letter and
 credit note; Q7 A: the super admin cancels a wrong imported payment with a reason, no credit note). Recorded in

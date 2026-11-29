@@ -166,13 +166,21 @@ export function RefundForm({
   );
 }
 
-/** The cancel box's form (F5): the reason, then Cancel receipt. */
-export function CancelReceiptForm({ paymentId, closeHref }: { paymentId: string; closeHref: string }) {
+/** The cancel box's form (F5): the reason, then Cancel receipt (Cancel payment for one carried over, M16 Q7). */
+export function CancelReceiptForm({
+  paymentId,
+  closeHref,
+  imported = false,
+}: {
+  paymentId: string;
+  closeHref: string;
+  imported?: boolean;
+}) {
   const router = useRouter();
   const [reason, setReason] = useState("");
   return (
     <ActionForm
-      submit="Cancel receipt"
+      submit={imported ? "Cancel payment" : "Cancel receipt"}
       action={async (_prev, form) => {
         const r = await cancelReceiptAction(Object.fromEntries(form));
         if (r.ok) router.replace(closeHref, { scroll: false });

@@ -67,7 +67,7 @@ export const payment = pgTable(
     mode: paymentMode("mode").notNull(),
     reference: text("reference"),
     note: text("note"),
-    receiptNo: text("receipt_no").notNull().unique(),
+    receiptNo: text("receipt_no").notNull(), // unique: the index payment_receipt_no_unique below
     /** A carried-over payment from the sheet: keeps its original number, has no receipt document or VAT split. */
     imported: boolean("imported").notNull().default(false),
     beforeVatFils: integer("before_vat_fils"),
@@ -88,6 +88,14 @@ export const payment = pgTable(
       foreignColumns: [enrolment.id, enrolment.institutionId, enrolment.academicYearId],
     }),
     unique("payment_id_enrolment").on(t.id, t.enrolmentId),
+    // a cancelled imported payment frees its sheet number for the corrected row (M16 Q8 A)
+    uniqueIndex("payment_receipt_no_unique")
+      .on(t.receiptNo)
+      .where(sql`not (${t.imported} and ${t.cancelledAt} is not null)`),
+    // the trigger payment_own_receipt_no looks a new receipt of ours up among those left out above
+    index("payment_cancelled_imported_receipt_no")
+      .on(t.receiptNo)
+      .where(sql`${t.imported} and ${t.cancelledAt} is not null`),
     check("payment_amount", sql`${t.amount} > 0 and ${t.amount} <= 9999999`),
     check("payment_received_on", sql`${t.receivedOn} <= (${t.createdAt} at time zone 'Asia/Dubai')::date`),
     check(
@@ -104,7 +112,8 @@ export const payment = pgTable(
     check(
       "payment_cancelled_together",
       sql`(${t.cancelledAt} is null and ${t.cancelledBy} is null and ${t.cancelReason} is null and ${t.creditNoteNo} is null)
-        or (${t.cancelledAt} is not null and ${t.cancelledBy} is not null and ${t.cancelReason} is not null and ${t.creditNoteNo} is not null)`,
+        or (${t.cancelledAt} is not null and ${t.cancelledBy} is not null and ${t.cancelReason} is not null
+          and (${t.creditNoteNo} is not null) <> ${t.imported})`, // an imported one has no credit note of ours (M16 Q7)
     ),
   ],
 );

@@ -66,6 +66,11 @@ describe("checkTarget", () => {
     expect(() => checkTarget(API, POOLER, REF)).not.toThrow();
   });
 
+  it("refuses the two off-limits projects even when --confirm names them", () => {
+    for (const ref of ["rnnndjssawuvvqotqgte", "cbtmudxrfhymrbzdzpag"])
+      expect(() => checkTarget(API.replace(REF, ref), POOLER.replaceAll(REF, ref), ref)).toThrow("off-limits");
+  });
+
   it("refuses a project without --confirm, or with another ref", () => {
     expect(() => checkTarget(API, POOLER, undefined)).toThrow("--confirm");
     expect(() => checkTarget(API, POOLER, OTHER)).toThrow("--confirm");

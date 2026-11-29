@@ -20,6 +20,7 @@ import { computeFeePlan } from "@/lib/fees";
 import { collectInput, feeLinesInput, refundInput } from "@/lib/validators/collection";
 import { collectPayment } from "@/lib/workflows/collection/collect";
 import { saveFeeLines } from "@/lib/workflows/collection/fees";
+import { importPayments } from "@/lib/workflows/collection/import";
 import { refundOverpaid } from "@/lib/workflows/collection/money";
 import { areaId, BUDS, gradeId, RZG, YEAR } from "./forms";
 import { assertMoneyHeld } from "./money";
@@ -207,6 +208,64 @@ describe("refundOverpaid (plan M14 decision 3)", () => {
       title: "CREDIT NOTE",
       reverses: "Refund of Term 2 overpaid",
     });
+    await assertMoneyHeld(id);
+  });
+
+  it("a term overpaid by imported money is refunded like any other (M16 Q6 A): refund, letter, credit note of our series", async () => {
+    const id = await daniel1("R0");
+    const adm = `${TAG.toUpperCase()}-R0`;
+    const imp = await importPayments(
+      [
+        {
+          line: 2,
+          admissionNo: adm,
+          receiptNo: `${TAG}-S1`,
+          receivedOn: "2027-04-10",
+          amount: "3840",
+          mode: "pos",
+          reference: "",
+          note: "",
+        },
+        {
+          line: 3,
+          admissionNo: adm,
+          receiptNo: `${TAG}-S2`,
+          receivedOn: "2027-09-05",
+          amount: "3920",
+          mode: "pos",
+          reference: "",
+          note: "",
+        },
+      ],
+      ADMIN_ID,
+      { apply: true, today: TODAY, now: NOW },
+    );
+    expect(imp).toMatchObject({ ok: true, applied: true });
+    const [e] = await db().select().from(enrolment).where(eq(enrolment.id, id));
+    const lines = await db().select().from(feePlanLine).where(eq(feePlanLine.feePlanId, e!.feePlanId));
+    const t = lines.find((l) => l.kind === "transport")!;
+    const [fp] = await db().select().from(feePlan).where(eq(feePlan.id, e!.feePlanId));
+    expect(
+      await saveFeeLines(
+        ACCOUNTANT,
+        feeLinesInput.parse({
+          enrolmentId: id,
+          version: fp!.version,
+          rows: [{ id: t.id, mask: 1023 & ~(3 << 5) }],
+          reason: "away in November",
+        }),
+        TODAY,
+      ),
+    ).toMatchObject({ ok: true });
+    expect((await fees(id)).terms.map((x) => x.overpaid)).toEqual([0, 760, 0]);
+
+    const r = await doRefund(id);
+    expect(r).toMatchObject({ ok: true, creditNoteNo: expect.stringMatching(/^RZG-CN-2027-\d{4}$/) });
+    const [row] = await db().select().from(refund).where(eq(refund.enrolmentId, id));
+    expect(row).toMatchObject({ term: 2, amount: 760, beforeVatFils: 72381, vatFils: 3619 });
+    const docs = await db().select().from(document).where(eq(document.refundId, row!.id));
+    expect(docs.map((d) => d.kind).sort()).toEqual(["credit_note", "refund_letter"]);
+    expect((await fees(id)).terms[1]).toMatchObject({ paid: 3160, overpaid: 0 });
     await assertMoneyHeld(id);
   });
 

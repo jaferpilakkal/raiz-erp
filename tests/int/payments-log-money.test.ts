@@ -180,7 +180,7 @@ beforeAll(async () => {
     cancelInput.parse({ paymentId: wrong.paymentId, reason: "Wrong amount typed" }),
     TODAY,
   );
-  if (!c.ok) throw new Error("cancel refused");
+  if (!c.ok || !c.creditNoteNo) throw new Error("cancel refused");
   cancelNote = c.creditNoteNo;
 }, 90_000);
 

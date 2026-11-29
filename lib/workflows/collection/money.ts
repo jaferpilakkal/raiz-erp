@@ -199,15 +199,18 @@ export async function refundOverpaid(actor: AuthUser, input: RefundInput, today:
   }
 }
 
-export type CancelCode =
-  "out_of_scope" | "already_cancelled" | "imported" | "term_below_zero" | "no_trn" | "no_numbers_left";
-export type CancelResult = { ok: true; creditNoteNo: string; creditNoteId: string } | { ok: false; code: CancelCode };
+export type CancelCode = "out_of_scope" | "already_cancelled" | "term_below_zero" | "no_trn" | "no_numbers_left";
+/** A payment carried over from the sheet is cancelled with no credit note (no VAT of ours to reverse): both are null. */
+export type CancelResult =
+  { ok: true; creditNoteNo: string | null; creditNoteId: string | null } | { ok: false; code: CancelCode };
 const refuseCancel = (code: CancelCode): CancelResult => ({ ok: false, code });
 
 /**
  * Cancels a receipt (plan M14 decision 4): the payment keeps its receipt number and gets its cancellation columns
  * once, each of its `payment` entries is negated by a `cancellation` entry, and a credit note takes the next number
  * of the refunds' series. The stored receipt is never touched. Every refusal comes before the number is taken.
+ * An imported payment (M16 Q7 A) is cancelled the same way but with no credit note, no number and no document: it
+ * never had a receipt or VAT of ours. Only the super admin holds `fee.refund`, so only they cancel either kind.
  */
 export async function cancelReceipt(actor: AuthUser, input: CancelInput, today: string): Promise<CancelResult> {
   const scope = collectionScope(actor);
@@ -226,7 +229,6 @@ export async function cancelReceipt(actor: AuthUser, input: CancelInput, today: 
       const [p] = await tx.select().from(payment).where(eq(payment.id, input.paymentId)).for("update");
       if (!p) return refuseCancel("out_of_scope");
       if (p.cancelledAt) return refuseCancel("already_cancelled");
-      if (p.imported) return refuseCancel("imported");
 
       const entries = await tx
         .select({ term: termEntry.term, amount: termEntry.amount })
@@ -243,18 +245,20 @@ export async function cancelReceipt(actor: AuthUser, input: CancelInput, today: 
         const now = paid.find((r) => r.term === term)?.sum ?? 0;
         if (now - amount < 0) return refuseCancel("term_below_zero"); // P2.11: carry the money back first
       }
-      const [inst] = await tx
-        .select({ trn: institution.trn })
-        .from(institution)
-        .where(eq(institution.id, e.institutionId));
-      if (!inst?.trn?.trim()) return refuseCancel("no_trn"); // a credit note is a tax document
-
-      const creditNoteNo = await takeNumber(tx, {
-        institutionId: e.institutionId,
-        kind: "credit_note",
-        academicYearId: e.academicYearId,
-        on: today,
-      });
+      let creditNoteNo: string | null = null;
+      if (!p.imported) {
+        const [inst] = await tx
+          .select({ trn: institution.trn })
+          .from(institution)
+          .where(eq(institution.id, e.institutionId));
+        if (!inst?.trn?.trim()) return refuseCancel("no_trn"); // a credit note is a tax document
+        creditNoteNo = await takeNumber(tx, {
+          institutionId: e.institutionId,
+          kind: "credit_note",
+          academicYearId: e.academicYearId,
+          on: today,
+        });
+      }
       if (entries.length)
         await tx.insert(termEntry).values(
           entries.map((x) => ({
@@ -270,6 +274,7 @@ export async function cancelReceipt(actor: AuthUser, input: CancelInput, today: 
         .update(payment)
         .set({ cancelledAt: new Date(), cancelledBy: actor.id, cancelReason: input.reason, creditNoteNo })
         .where(eq(payment.id, p.id));
+      if (!creditNoteNo) return { ok: true, creditNoteNo: null, creditNoteId: null };
       const snapshot = buildCreditNoteSnapshot(await cancelFacts(tx, p.id, today));
       const [d] = await tx
         .insert(document)

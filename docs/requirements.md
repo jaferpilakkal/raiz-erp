@@ -531,6 +531,11 @@ The owner's three answers, and the lead's decisions on the points an independent
 - **Cancelling** is refused if it would leave a term with less than nothing paid (its money was carried or refunded
   since); nothing moves money back, so a mistake on such a receipt is put right with a refund or a new payment (the
   owner, Q5, 28 Nov 2026 23:05 UAE, word for word: "Q5 A").
+- **Imported money** (the owner on WhatsApp, 29 Nov 2026 09:42 UAE, word for word: "Q6 A, Q7 A"): a term overpaid
+  by a payment carried over from the sheet is refunded like any other (refund letter and a credit note of our series,
+  VAT split as usual; Q6 A). A wrong imported payment (a typing mistake) is cancelled by the super admin with a
+  reason, like a receipt but with no credit note, number or document (it has no VAT of ours); its money leaves the
+  terms and F2 and F6 show it as cancelled (Q7 A).
 - **Year balance** = the three terms' totals as they stand − what is paid.
 - **Receipt formats** need a year token; two formats that differ only in counter width count as the same; an
   institution's receipt and credit-note formats differ; the database refuses a repeated number.

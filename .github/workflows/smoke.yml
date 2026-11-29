@@ -45,3 +45,20 @@ jobs:
             echo "$path -> $code"
             [ "$code" = 200 ] || { echo "::error::$path returned $code on production"; exit 1; }
           done
+      - name: Fee collection answers a signed-out visitor
+        if: steps.gate.outputs.run == 'true'
+        # No credentials: the staff page sends a stranger to the sign-in page (redirect, then 200 at /login), and the
+        # CSV routes refuse with 401 (getUser is null). Anything else, above all a 500, means the deploy is broken.
+        run: |
+          for _ in 1 2 3 4 5 6 7 8 9 10; do
+            out=$(curl -sL -o /dev/null -w '%{http_code} %{url_effective}' "$PROD_URL/fee-collection")
+            case "$out" in "200 "*/login*) break ;; esac
+            sleep 10
+          done
+          echo "/fee-collection -> $out"
+          case "$out" in "200 "*/login*) ;; *) echo "::error::/fee-collection gave '$out', not the sign-in page"; exit 1 ;; esac
+          for path in /api/fee-collection/export /api/fee-collection/payments/export; do
+            code=$(curl -s -o /dev/null -w '%{http_code}' "$PROD_URL$path")
+            echo "$path -> $code"
+            [ "$code" = 401 ] || { echo "::error::$path returned $code, expected the refusal 401"; exit 1; }
+          done

@@ -54,14 +54,22 @@ background `gh pr checks <n> --watch`, or the PR monitor) and continue when CI a
 branch with `pnpm branch <name>` (fetches and starts from the latest `origin/main`, never a stale local one). A rename
 of a variable, route or file is not done until the unbounded `git grep` of the old name is empty (read all of it, no
 `head`) and CI is green; for environment variables the guard test `scripts/__tests__/env-names.test.ts` enforces it.
-After a merge the `Production smoke test` workflow requests `/apply` and `/login` on the live site: a red run means
-production is broken even though Vercel shows READY.
+After a merge the `Production smoke test` workflow requests `/apply` and `/login` on the live site, then (M16) signed
+out `/fee-collection` (must end on the sign-in page) and the two fee-collection CSV routes (must refuse with 401, never
+a 500): a red run means production is broken even though Vercel shows READY.
 
 **Live check** (the owner, 27 Nov 2026; ADR-034) — after every merge that changes the app (not a docs-only merge),
 the session that merged it, an app session or the PC runner, tries the change on the live site in the desktop app's
 built-in browser, where the owner stays signed in as super admin. It starts once CI on `main` and the smoke test are
 green and, when the merge brought migrations, once the agent's `db-push` (§11 step 5) has applied them. The cloud runner has no such browser: it leaves the check pending for
 the next PC run.
+
+**Where it goes once staging exists** (ADR-030, M16 decision 7; after go-live, when the owner has made the staging
+Supabase project and Vercel environment and set `STAGING_DB_URL` and the variable `STAGING_PROJECT_REF`): the merge's
+migrations go to staging first (`db-push` with `target=staging`), the live check is run there, and only then
+production gets its `db-push`. Until then there is no staging and the live check and `db-push` go to production as
+described here; the workflow's `target` input defaults to `production` and a `staging` run refuses while the variable
+is unset.
 - **What**: the merged PR's new or changed screens, walked the way its plan's e2e steps walk them, at desktop width and
   375 px; then a short round of what already worked: the dashboard, submissions, one application's review page,
   students, and from Phase 2 fee collection's Students and one student's fee page. Each page loads without an error
@@ -343,7 +351,7 @@ itself.
    push them to production yourself (the owner, 27 Nov 2026), through the `db-push` workflow only: a dry run
    (`gh workflow run db-push.yml --ref main -f confirm=ajuktuguejaucjmuqvfw -f apply=false`; in the cloud
    `gh api -X POST repos/jaferpilakkal/raiz-erp/actions/workflows/db-push.yml/dispatches -f ref=main
-   -f 'inputs[confirm]=ajuktuguejaucjmuqvfw' -f 'inputs[apply]=false'`), whose "Would push" list must be exactly the
+   -f 'inputs[confirm]=ajuktuguejaucjmuqvfw' -f 'inputs[apply]=false'`; `-f 'inputs[target]=production'` may be added, it is the default; once staging exists, `target=staging` with its own ref first, see §2), whose "Would push" list must be exactly the
    merged migrations; read them; the same with `apply=true`; then a dry run that says "Remote database is up to date".
    A list with anything else, a failed run, or a migration that deletes or rewrites existing rows (a `DROP` of a table
    or column that holds data, an `UPDATE` or `DELETE` of rows) is a stop. Then the live check (§2), on the PC. Record

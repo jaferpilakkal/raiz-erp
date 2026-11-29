@@ -18,6 +18,48 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### M16 build: branch `claude/m16-go-live`
+
+- **Asked**: §11 step 6, run `cloud-20261129T0636Z`, after the plan merged (#74). The "M16 started" message was sent.
+- **Setup**: Docker in the cloud container had a stale pid file; removed, `dockerd` restarted, the local stack started,
+  so integration tests ran here this time.
+- **Commits**: `4388841` tasks 5 and 8 (smoke test checks `/fee-collection` and the two CSV routes, as there is no bare
+  `/api/fee-collection/payments`; `db-push` `target` input resolved by the preflight, staging refused until it
+  exists); `7ba304d` task 2 (`importPayments`, the script, the template, tests); `cabd32c` review fixes (no secret key
+  needed; a copied receipt row kept out of the balance check); `9fc8023` tasks 6–7 (UAT part 2, go-live B8–B14); `0212871`
+  tasks 3–4 (Q6 needed only a test; Q7: migration `m16_cancel_imported`, `cancelReceipt` without a credit note for an
+  imported payment). Then the second review's fixes: the two off-limits projects refused by `checkTarget`, length
+  limits on imported reference, note and receipt number, "payment" wording in the cancel dialog.
+- **Reviews**: `superpowers:code-reviewer` on task 2, then on tasks 3–4 with a security review of the script; no
+  critical finding. It found a gap the docs do not settle: after a wrong imported payment is cancelled, its sheet
+  number stays taken, so the right figure cannot go back in under it. Asked as Q8.
+- **PR**: [#76](https://github.com/jaferpilakkal/raiz-erp/pull/76), draft. CI `check` and `e2e` green on `3c7e582`;
+  Codex round on `c4853c0`: one P1, the AGENTS.md notice that the owner reads the two `.github/` workflow changes
+  (asked as Q9).
+- **Answers**: the owner on WhatsApp, 29 Nov 11:28 and 11:34 UAE, word for word: "A", then "For both" (Q8 A, Q9 A).
+- **Run `cloud-20261129T0836Z`** (12:36 UAE): Docker's stale pid files removed again, the stack started. Task 9 (Q8 A):
+  migration `m16_reimport_receipt_no` (the receipt number's unique constraint becomes a partial unique index of the
+  same name leaving out cancelled imported payments; no row changes), `importPayments` accepts such a number. The
+  `superpowers:code-reviewer` review found two more, both fixed in the same commit with tests: a receipt of ours could
+  have taken a cancelled imported payment's number unnoticed (now refused by a `BEFORE INSERT` trigger,
+  `payment_own_receipt_no`), and a follow-up file's report gave only its own highest receipt number (now it also
+  counts the rows imported before). Each new check was mutated and its test failed. 665 unit, 422 integration green.
+  Commit `8eb7bc9`; CI `check` and `e2e` green. Codex round 2 on `8eb7bc9`: the P1 owner-review notice again (answered,
+  Q9 A, on its thread) and one P2: the report's highest receipt number compared whole strings, so with `{T}` before
+  the counter "…-T2-…-0090" beat "…-T1-…-0100". Fixed: it compares the last run of digits (the counter), with a test
+  that fails on the old comparison. 423 integration green.
+  Commit `04fac2c`; CI green. Codex round 3 on `04fac2c`: only the P1 owner-review notice again. That notice comes
+  back on every round as a review, so `codex-gate.ts` stays red for this PR whatever is fixed. Then task 10's
+  `/code-review high` on the whole PR found six, all fixed with tests: a quote mid-cell in the CSV could swallow later
+  rows past the count check (now refused, naming the line); the new trigger scanned the table (it now looks only at
+  cancelled imported rows, through a partial index; the not-yet-applied migration regenerated as
+  `20261129091254_m16_reimport_receipt_no`); `db-push`'s staging target refused production and the two off-limits
+  projects; admission numbers uppercased and receipt numbers compared without case; a cancelled carried-over payment
+  says "Cancel payment" and "cancelled payment … carried over from the sheet" on F2; the CLAUDE.md map. 669 unit, 424
+  integration green. After three Codex rounds the run stopped and asked the owner (Q10).
+- **Q10 A** (the owner, 13:40 UAE): run `cloud-20261129T1037Z` asked Codex once more on the latest fixes; if it again
+  finds only the owner-review notice on the `.github` changes, the owner presses Merge on PR #76.
+
 ### Activity log document titles: branch `claude/activity-doc-labels`
 
 - **Asked**: the follow-up noted in status after M14 (an application's Activity log called every document "Letter vN
@@ -43,6 +85,7 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   reaching fee collection, the go-live runbook's Phase 2 steps and carry-over, staging prepared (ADR-030), the
   Activity log's document names. Eight technical decisions; two owner questions, Q6 (refund of imported money) and
   Q7 (a wrong imported payment), which M14 left to M16.
+- **Merged** as `d185f77` (10:41 UAE, 29 Nov), approved by run `cloud-20261129T0636Z` after CI and Codex were green.
 - **Answers**: the owner on WhatsApp, 09:42 UAE, 29 Nov, word for word: "Q6 A, Q7 A"; recorded in the plan by run
   `cloud-20261129T0636Z`, which then takes #74 to approval (§11 step 4).
 

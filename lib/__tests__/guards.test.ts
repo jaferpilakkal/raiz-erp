@@ -76,6 +76,21 @@ describe("staff creation with no signed-in actor stays out of the web app (go-li
   });
 });
 
+describe("the payments import stays out of the web app (go-live carry-over, M16)", () => {
+  // importPayments checks no role and writes money rows from a file: it is the owner's script's way in
+  // (scripts/ops/import-payments.ts). A server action, a route or a component that called it would let anyone who
+  // reaches it write payments.
+  it("nothing under app/, components/ or lib/actions mentions it", () => {
+    for (const dir of ["app", "components", "lib/actions"]) {
+      for (const f of readdirSync(dir, { recursive: true, encoding: "utf8" }).filter((n) => /\.tsx?$/.test(n))) {
+        expect(readFileSync(join(dir, f), "utf8"), `${dir}/${f}`).not.toMatch(
+          /\bimportPayments\b|collection\/import\b/,
+        );
+      }
+    }
+  });
+});
+
 describe("the app runs next to its database (ADR-020)", () => {
   it("vercel.json pins functions to bom1, Mumbai: Supabase's ap-south-1", () => {
     // Vercel's default is iad1 (Washington): every query then crossed the globe, 2–7 s per click

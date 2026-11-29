@@ -49,4 +49,26 @@ describe("smoke test trigger", () => {
     expect(WORKFLOW).toContain("node scripts/smoke-trigger.ts");
     expect(WORKFLOW).toMatch(/name: Public pages return 200\s+if: steps\.gate\.outputs\.run == 'true'/);
   });
+
+  it("the workflow also checks fee collection: sign-in page for the page, 401 (never a 500) for the CSV routes", () => {
+    expect(WORKFLOW).toMatch(
+      /name: Fee collection answers a signed-out visitor\s+if: steps\.gate\.outputs\.run == 'true'/,
+    );
+    expect(WORKFLOW).toContain("$PROD_URL/fee-collection");
+    expect(WORKFLOW).toContain('"200 "*/login*');
+    expect(WORKFLOW).toContain("/api/fee-collection/export /api/fee-collection/payments/export");
+    expect(WORKFLOW).toContain('[ "$code" = 401 ]');
+    expect(WORKFLOW).not.toMatch(/secrets\./); // no credentials
+  });
+
+  it("those routes exist and refuse a signed-out visitor with 401 before anything else", () => {
+    for (const path of ["app/api/fee-collection/export", "app/api/fee-collection/payments/export"]) {
+      const route = readFileSync(resolve(__dirname, "../..", path, "route.ts"), "utf8");
+      expect(route).toMatch(
+        /const user = await getUser\(\);\s+if \(!user\) return new NextResponse\(null, \{ status: 401 \}\)/,
+      );
+    }
+    const layout = readFileSync(resolve(__dirname, "../../app/(staff)/layout.tsx"), "utf8");
+    expect(layout).toContain("requireUser()"); // which redirects to /login
+  });
 });

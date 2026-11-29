@@ -140,7 +140,7 @@ on `main` — Playwright e2e. CI's `check` and `e2e` and the smoke test, whose t
 (`avrea-ubuntu-latest`, the same image as GitHub's); Auto-merge, `main-guard`, `db-push` and the backup, which write
 or hold production secrets, on GitHub's own (ADR-032). Vercel builds previews per PR and production from `main`. Database migrations are applied
 by the manual `db-push` workflow (M9b: run on `main` with the project ref typed, a dry run first, then again with
-`apply`; one secret, `SUPABASE_DB_URL`) **before** the matching app deploy; the app never auto-migrates at boot. Rollback = revert the app deploy; schema
+`apply`; one secret, `SUPABASE_DB_URL`; since M16 a `target` input, `production` by default, `staging` reading `STAGING_DB_URL` and the variable `STAGING_PROJECT_REF`, refused while that is unset, ADR-030) **before** the matching app deploy; the app never auto-migrates at boot. Rollback = revert the app deploy; schema
 rollbacks are forward-only migrations.
 
 ## 12. Backups and recovery

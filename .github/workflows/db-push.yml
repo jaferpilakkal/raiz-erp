@@ -4,11 +4,18 @@ name: db-push
 # apply unticked (prints the pending migrations), then, once they are read, with apply ticked. Environment "required
 # reviewers" need GitHub Enterprise for a private repo, so the two runs and the typed project ref are the approval.
 # Never seeds: supabase/seed.sql is local only. Secret: SUPABASE_DB_URL (session pooler, port 5432).
+# target=staging (M16 decision 7, ADR-030) uses STAGING_DB_URL and the variable STAGING_PROJECT_REF instead; until the
+# owner has made staging, that variable is unset and the preflight refuses. The preflight resolves the target.
 on:
   workflow_dispatch:
     inputs:
+      target:
+        description: Which database (staging does not exist until the owner has made it)
+        type: choice
+        options: [production, staging]
+        default: production
       confirm:
-        description: Type the production project ref to confirm
+        description: Type the target's project ref to confirm
         required: true
       apply:
         description: Apply the migrations (leave unticked for a dry run)
@@ -26,9 +33,12 @@ jobs:
   push:
     runs-on: ubuntu-latest # GitHub's own runner: it holds production secrets (ADR-032)
     env:
-      PROJECT_REF: ajuktuguejaucjmuqvfw # "Raiz ERP Production"; never another project
+      TARGET: ${{ inputs.target || 'production' }}
+      PROD_REF: ajuktuguejaucjmuqvfw # "Raiz ERP Production"; never another project
+      STAGING_PROJECT_REF: ${{ vars.STAGING_PROJECT_REF }}
       CONFIRM: ${{ inputs.confirm }}
-      DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+      SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+      STAGING_DB_URL: ${{ secrets.STAGING_DB_URL }}
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -37,7 +47,7 @@ jobs:
           node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - name: Preflight (main only, typed ref, the secret's project, an empty database on the first push)
+      - name: Preflight (target, main only, typed ref, the secret's project, an empty database on the first push)
         run: scripts/ops/db-push-preflight.sh
       - name: Pending migrations (dry run)
         run: pnpm exec supabase db push --remote="$DB_URL" --dry-run

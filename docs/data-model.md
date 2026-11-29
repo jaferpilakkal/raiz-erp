@@ -417,7 +417,7 @@ institution (+ TRN, bank, receipt and credit-note formats) ──< number_counte
 ### New tables
 - **payment**: `id`, `enrolment_id`, `institution_id`, `academic_year_id` (composite FK to the enrolment's), `amount`
   int > 0, `received_on` date (not after the day it is saved), `mode` enum (`pos`, `cash`, `nomod`,
-  `account_transfer`, `other`), `reference` (required unless cash), `note` (required for other), `receipt_no` UNIQUE,
+  `account_transfer`, `other`), `reference` (required unless cash), `note` (required for other), `receipt_no` UNIQUE except over cancelled imported payments (a partial index, M16 Q8 A: the corrected row takes the sheet number again; a trigger keeps a receipt of ours off any used number),
   `before_vat_fils`, `vat_fils` (CHECK sum = amount × 100), `created_by`, `created_at`; `cancelled_at`,
   `cancelled_by`, `cancel_reason`, `credit_note_no` UNIQUE, all null or all set. A trigger refuses deletes and any
   update except setting the cancellation columns once.
@@ -453,7 +453,13 @@ institution (+ TRN, bank, receipt and credit-note formats) ──< number_counte
   first row is the original; a later render says COPY. `document` itself stays unchangeable (M6's trigger).
 - **payment.imported** boolean: a carried-over payment keeps its original number in `receipt_no`, has no receipt
   document and no VAT columns of its own (the sheet's invoice was the tax invoice). The institution's first receipt
-  number continues after the sheet's last.
+  number continues after the sheet's last. The rows come from `scripts/ops/import-payments.ts` (M16:
+  `importPayments`, one transaction, reason `import`, each row split over the terms by `allocate`, no number taken);
+  the web app never writes one. An imported payment can be cancelled (M16 Q7 A, migration `m16_cancel_imported`): the
+  check `payment_cancelled_together` then needs the credit-note number to be present for a normal payment and absent
+  for an imported one (`(credit_note_no is not null) <> imported`); `cancelReceipt` (super admin only) writes the
+  cancellation columns and negating `cancellation` entries, no number, no document. A refund of a term overpaid by
+  imported money is the ordinary refund (Q6 A, no schema change).
 - **number_counter** rows are made on first use (`insert … on conflict do update set last = greatest(last + 1,
   start) returning`), for the academic year of the enrolment paid; raising the first number skips ahead, lowering it
   does nothing.

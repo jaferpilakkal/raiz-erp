@@ -1,6 +1,7 @@
 // Collect fee (plan M12 decisions 3-8): one payment, split over the terms, inside one transaction (ADR-026, ADR-027).
 import { and, eq, sql } from "drizzle-orm";
 import { authorize, type AuthUser } from "@/lib/authz";
+import type { Tx } from "@/lib/db/client";
 import { collectionScope } from "@/lib/db/collection";
 import { receiptFacts } from "@/lib/db/documents";
 import { loadPlan } from "@/lib/db/fee-plan";
@@ -18,6 +19,41 @@ export type CollectResult =
   | { ok: true; paymentId: string; documentId: string; receiptNo: string; split: [number, number, number] }
   | { ok: false; code: CollectCode };
 const refuse = (code: CollectCode): CollectResult => ({ ok: false, code });
+
+/**
+ * Where an enrolment stands in its terms: what each owes (the frozen plan's totals, none without tuition), what is
+ * paid, what is still owed per term and in all. The caller holds the enrolment and its plan locked. Shared with the
+ * go-live import, which splits money over the terms the same way.
+ */
+export async function termPosition(
+  tx: Tx,
+  e: { id: string; institutionId: string; academicYearId: string; gradeId: string; feePlanId: string },
+) {
+  const { rows, input: feeIn } = await loadPlan(
+    tx,
+    {
+      feePlanId: e.feePlanId,
+      institutionId: e.institutionId,
+      academicYearId: e.academicYearId,
+      gradeId: e.gradeId,
+      admissionType: "new",
+      transportOptIn: false,
+      areaId: "",
+    },
+    { structure: false },
+  );
+  // a plan with no tuition has nothing to collect (as studentFees)
+  const totals = feeIn && rows.some((r) => r.kind === "tuition") ? computeFeePlan(feeIn).terms : [0, 0, 0];
+  const paidRows = await tx
+    .select({ term: termEntry.term, sum: sql<number>`sum(${termEntry.amount})::int` })
+    .from(termEntry)
+    .where(eq(termEntry.enrolmentId, e.id))
+    .groupBy(termEntry.term);
+  const paid = [1, 2, 3].map((t) => paidRows.find((r) => r.term === t)?.sum ?? 0) as [number, number, number];
+  const owed = totals.map((t, i) => Math.max(0, t - paid[i]!)) as [number, number, number];
+  const balance = totals.reduce((a, t) => a + t, 0) - paid.reduce((a, p) => a + p, 0);
+  return { totals: totals as [number, number, number], paid, owed, balance };
+}
 
 /**
  * `today` (UAE date) bounds Received on; `now` is the instant the row is made at, which the database checks that date
@@ -62,29 +98,7 @@ export async function collectPayment(
         .for("update");
       if (!fp?.frozenAt) return refuse("over_balance");
 
-      const { rows, input: feeIn } = await loadPlan(
-        tx,
-        {
-          feePlanId: e.feePlanId,
-          institutionId: e.institutionId,
-          academicYearId: e.academicYearId,
-          gradeId: e.gradeId,
-          admissionType: "new",
-          transportOptIn: false,
-          areaId: "",
-        },
-        { structure: false },
-      );
-      // a plan with no tuition has nothing to collect (as studentFees)
-      const totals = feeIn && rows.some((r) => r.kind === "tuition") ? computeFeePlan(feeIn).terms : [0, 0, 0];
-      const paidRows = await tx
-        .select({ term: termEntry.term, sum: sql<number>`sum(${termEntry.amount})::int` })
-        .from(termEntry)
-        .where(eq(termEntry.enrolmentId, e.id))
-        .groupBy(termEntry.term);
-      const paid = [1, 2, 3].map((t) => paidRows.find((r) => r.term === t)?.sum ?? 0);
-      const owed = totals.map((t, i) => Math.max(0, t - paid[i]!)) as [number, number, number];
-      const balance = totals.reduce((a, t) => a + t, 0) - paid.reduce((a, p) => a + p, 0);
+      const { owed, balance } = await termPosition(tx, e);
       if (input.amount > balance) return refuse("over_balance");
       const split = allocate(input.amount, owed);
 

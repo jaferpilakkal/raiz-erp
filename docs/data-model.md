@@ -453,7 +453,9 @@ institution (+ TRN, bank, receipt and credit-note formats) ──< number_counte
   first row is the original; a later render says COPY. `document` itself stays unchangeable (M6's trigger).
 - **payment.imported** boolean: a carried-over payment keeps its original number in `receipt_no`, has no receipt
   document and no VAT columns of its own (the sheet's invoice was the tax invoice). The institution's first receipt
-  number continues after the sheet's last.
+  number continues after the sheet's last. The rows come from `scripts/ops/import-payments.ts` (M16:
+  `importPayments`, one transaction, reason `import`, each row split over the terms by `allocate`, no number taken);
+  the web app never writes one.
 - **number_counter** rows are made on first use (`insert … on conflict do update set last = greatest(last + 1,
   start) returning`), for the academic year of the enrolment paid; raising the first number skips ahead, lowering it
   does nothing.

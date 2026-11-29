@@ -1,6 +1,6 @@
 # Status
 
-_Last updated: 29 Nov 2026, 03:10 UAE (the Autopilot's PC run `pc-20261128T2214Z`: M14 merged, on production, live check)._
+_Last updated: 29 Nov 2026, 10:40 UAE (the Autopilot's cloud run `cloud-20261129T0636Z`: Q6 and Q7 answered A; the M16 plan's PR goes to approval)._
 
 ## Phase
 **Release 1 = Phase 1 Admission (built) + Phase 2 Fee collection (designed; M10 planned, M10–M16 next), one go-live.** M0–M8,
@@ -249,8 +249,15 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
   The owner was sent the "M14 done" message. Docker Desktop on the PC has not answered since 28 Nov evening (a restart
   by the run did not help): a PC run without it verifies through CI or leaves database work to the cloud runner.
   Worktrees `autopilot-20261128T1614Z` and `…1724Z` hold only work now on `main`: each can be removed with `--force`.
-  Follow-up: an application's Activity log called every document "Letter vN generated"; fixed on branch
-  `claude/activity-doc-labels` (run `cloud-20261129T0437Z`).
+  Follow-up: an application's Activity log called every document "Letter vN generated"; fixed by
+  [#75](https://github.com/jaferpilakkal/raiz-erp/pull/75) (`09ff0c3`, 08:49 UAE, 29 Nov; M16 task 1); CI and the
+  smoke test on `main` green; live check pending for a PC run.
+- **M16 plan** (branch `claude/m16-plan`, PR [#74](https://github.com/jaferpilakkal/raiz-erp/pull/74), run
+  `cloud-20261129T0236Z`): `docs/plans/M16.md` written; the PC run
+  `pc-20261128T2309Z` had started it and pushed nothing (its lease expired). The carry-over import script, the UAT's
+  fee collection part, the smoke test, the go-live runbook's Phase 2 steps, staging prepared. Task 1 done ahead (#75).
+  CI and Codex green on the plan. The owner answered "Q6 A, Q7 A" (09:42 UAE, 29 Nov), recorded in the plan; run
+  `cloud-20261129T0636Z` takes the PR to approval and merge. Next: the build on `claude/m16-go-live`, task 2.
 - **Autopilot** (25 Nov 2026; branch `claude/autopilot`, journal; ADR-033, `docs/workflow.md` §11): scheduled runners
   on the PC and in the cloud, one lease (`pnpm -s lease`; issue #52 is the switch), questions by WhatsApp. 26 Nov
   (#58): a reply counts whenever it arrives while its question is open; times for the owner are UAE time. 27 Nov (the
@@ -311,6 +318,10 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
    claude.ai/code settings.
 4. **Autopilot's WhatsApp** (owner, 25 Nov 2026): the number is in both runners' prompts (not the repo); the owner
    writes to the business number daily so WhatsApp's 24-hour window stays open (no template, no wallet credit).
+Answered: **Q6** and **Q7** (M16 plan: refunding imported money; a wrong imported payment), the owner on
+WhatsApp, 29 Nov 2026 09:42 UAE, word for word: "Q6 A, Q7 A" (Q6 A: refunded as any refund, with refund letter and
+credit note; Q7 A: the super admin cancels a wrong imported payment with a reason, no credit note). Recorded in
+`docs/plans/M16.md`.
 Answered: **Q5** (M14, a cancel refused after a carry or refund), the owner on WhatsApp, 28 Nov 2026 23:05 UAE,
 word for word: "Q5 A" (A: keep the refusal; a mistake on such a receipt is put right with a refund or a new payment;
 no new button). Recorded in requirements §5 and the refusal's message.

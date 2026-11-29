@@ -27,6 +27,24 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   unit-tested for all six kinds; `tests/int/cards.test.ts` checks the letter and cards after allocation. M16 plan
   task 1 (#74), done ahead of the plan's merge. 646 unit, typecheck, lint green; integration not run here (Docker does not start in this cloud
   container), so CI's `e2e` job runs it.
+- **PR**: [#75](https://github.com/jaferpilakkal/raiz-erp/pull/75), opened as a draft, marked ready; CI `check` and
+  `e2e` green; Codex clean in round 1. **Approved** by the agent (§11 step 4). **Merged** by Auto-merge as `09ff0c3`
+  (08:49 UAE); CI on `main` and the smoke test green. No migration. Live check (§2) pending for a PC run: an
+  application's Activity tab shows "ID card v1 generated" and "OT card v1 generated" after allocation.
+
+### M16 plan: branch `claude/m16-plan`
+
+- **Asked**: §11 step 6, the cloud run `cloud-20261129T0236Z` (06:36 UAE, 29 Nov 2026): M14 merged with its `db-push`
+  and live check; M15 waits for B2, so the next plannable milestone is M16. The lease of `pc-20261128T2309Z` (branch
+  `claude/m16-plan`) had expired with nothing pushed; taken by `take`.
+- **Before it**: no owner reply on WhatsApp since "Q5 A" (23:05 UAE, 28 Nov); no question open.
+- **Plan**: `docs/plans/M16.md`: the sheet's 2027–28 payments carried in by `scripts/ops/import-payments.ts` (dry run
+  and report, then apply; imported, original numbers, no receipt), the UAT's fee collection part, the smoke test
+  reaching fee collection, the go-live runbook's Phase 2 steps and carry-over, staging prepared (ADR-030), the
+  Activity log's document names. Eight technical decisions; two owner questions, Q6 (refund of imported money) and
+  Q7 (a wrong imported payment), which M14 left to M16.
+- **Answers**: the owner on WhatsApp, 09:42 UAE, 29 Nov, word for word: "Q6 A, Q7 A"; recorded in the plan by run
+  `cloud-20261129T0636Z`, which then takes #74 to approval (§11 step 4).
 
 ### M14 build: branch `claude/m14-money-back`
 

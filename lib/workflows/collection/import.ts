@@ -1,7 +1,7 @@
 // The go-live carry-over (plan M16 decisions 3-5): payments taken in the client's sheet, each kept under its original
 // receipt number, with no receipt of ours. Only scripts/ops/import-payments.ts calls this (a guard test keeps it out
 // of app/ and lib/actions): it checks no role, the owner running it is the check. One transaction, all or nothing.
-import { and, eq, inArray, sql } from "drizzle-orm";
+import { and, eq, inArray, isNotNull, not, sql } from "drizzle-orm";
 import { enrolment, feePlan, institution, payment, student, termEntry, academicYear } from "@/lib/db/schema";
 import { withActor } from "@/lib/db/with-actor";
 import { allocate } from "@/lib/fees/terms";
@@ -88,7 +88,13 @@ export async function importPayments(
         await tx
           .select({ n: payment.receiptNo })
           .from(payment)
-          .where(inArray(payment.receiptNo, [...seen.keys()].length ? [...seen.keys()] : [""]))
+          .where(
+            and(
+              inArray(payment.receiptNo, [...seen.keys()].length ? [...seen.keys()] : [""]),
+              // a cancelled imported payment's number may take the corrected row (M16 Q8 A)
+              not(and(eq(payment.imported, true), isNotNull(payment.cancelledAt))!),
+            ),
+          )
       ).map((p) => p.n),
     );
     for (const r of rows)
@@ -165,7 +171,7 @@ export async function importPayments(
       yearId: string;
       split: Terms;
     }[] = [];
-    const sums = new Map<string, InstitutionReport>();
+    const sums = new Map<string, InstitutionReport & { institutionId: string; checked: boolean }>();
     for (const [no, list] of perStudent) {
       const s = byNo.get(no)!;
       const e = {
@@ -194,6 +200,8 @@ export async function importPayments(
           rows: 0,
           sum: 0,
           highestReceiptNo: "",
+          institutionId: e.institutionId,
+          checked: false,
         };
         inst.rows++;
         inst.sum += r.amountN;
@@ -211,9 +219,22 @@ export async function importPayments(
       });
     }
     if (refusals.length) return { ok: false as const, refusals: refusals.sort((a, b) => a.line - b.line) };
+    // a follow-up file (Q8's corrected row) must not lower the number screen 10 continues after
+    for (const w of writes) {
+      const inst = [...sums.values()].find((i) => i.institutionId === w.institutionId);
+      if (!inst || inst.checked) continue;
+      inst.checked = true;
+      const before = await tx
+        .select({ n: payment.receiptNo })
+        .from(payment)
+        .where(and(eq(payment.institutionId, w.institutionId), eq(payment.imported, true)));
+      for (const { n } of before) if (byNumber(n, inst.highestReceiptNo) > 0) inst.highestReceiptNo = n;
+    }
     const report: ImportReport = {
       students: students.sort((a, b) => byNumber(a.admissionNo, b.admissionNo)),
-      institutions: [...sums.values()].sort((a, b) => a.name.localeCompare(b.name)),
+      institutions: [...sums.values()]
+        .map(({ name, rows, sum, highestReceiptNo }) => ({ name, rows, sum, highestReceiptNo }))
+        .sort((a, b) => a.name.localeCompare(b.name)),
     };
     if (!opts.apply) return { ok: true as const, applied: false, report };
 

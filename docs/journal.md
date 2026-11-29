@@ -33,7 +33,17 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 - **Reviews**: `superpowers:code-reviewer` on task 2, then on tasks 3–4 with a security review of the script; no
   critical finding. It found a gap the docs do not settle: after a wrong imported payment is cancelled, its sheet
   number stays taken, so the right figure cannot go back in under it. Asked as Q8.
-- **PR**: [#76](https://github.com/jaferpilakkal/raiz-erp/pull/76), draft.
+- **PR**: [#76](https://github.com/jaferpilakkal/raiz-erp/pull/76), draft. CI `check` and `e2e` green on `3c7e582`;
+  Codex round on `c4853c0`: one P1, the AGENTS.md notice that the owner reads the two `.github/` workflow changes
+  (asked as Q9).
+- **Answers**: the owner on WhatsApp, 29 Nov 11:28 and 11:34 UAE, word for word: "A", then "For both" (Q8 A, Q9 A).
+- **Run `cloud-20261129T0836Z`** (12:36 UAE): Docker's stale pid files removed again, the stack started. Task 9 (Q8 A):
+  migration `m16_reimport_receipt_no` (the receipt number's unique constraint becomes a partial unique index of the
+  same name leaving out cancelled imported payments; no row changes), `importPayments` accepts such a number. The
+  `superpowers:code-reviewer` review found two more, both fixed in the same commit with tests: a receipt of ours could
+  have taken a cancelled imported payment's number unnoticed (now refused by a `BEFORE INSERT` trigger,
+  `payment_own_receipt_no`), and a follow-up file's report gave only its own highest receipt number (now it also
+  counts the rows imported before). Each new check was mutated and its test failed. 665 unit, 422 integration green.
 
 ### Activity log document titles: branch `claude/activity-doc-labels`
 

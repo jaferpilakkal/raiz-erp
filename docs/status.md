@@ -1,6 +1,6 @@
 # Status
 
-_Last updated: 29 Nov 2026, 11:25 UAE (the Autopilot's cloud run `cloud-20261129T0636Z`: M16 plan merged; M16 build PR #76 open, Q8 asked)._
+_Last updated: 29 Nov 2026, 12:55 UAE (the Autopilot's cloud run `cloud-20261129T0836Z`: Q8 A and Q9 A recorded; Q8 A built on PR #76)._
 
 ## Phase
 **Release 1 = Phase 1 Admission (built) + Phase 2 Fee collection (designed; M10 planned, M10–M16 next), one go-live.** M0–M8,
@@ -257,12 +257,11 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
   `pc-20261128T2309Z` had started it and pushed nothing (its lease expired). The carry-over import script, the UAT's
   fee collection part, the smoke test, the go-live runbook's Phase 2 steps, staging prepared. Task 1 done ahead (#75).
   The owner answered "Q6 A, Q7 A" (09:42 UAE, 29 Nov); merged as `d185f77` (10:41 UAE); CI and smoke on `main` green.
-- **M16 build** (branch `claude/m16-go-live`, PR [#76](https://github.com/jaferpilakkal/raiz-erp/pull/76), run
-  `cloud-20261129T0636Z`): tasks 1–8 done (import script, Q6, Q7 with migration `m16_cancel_imported`, smoke test,
-  runbooks, staging target); 664 unit, 421 integration green locally (Docker restarted in the cloud container). Two
-  reviews, findings fixed with tests. Open: **Q8** (below), found by the review, and **Q9** (the owner reads the two workflow changes, Codex's
-  P1); the PR is approved once both are answered
-  and CI and Codex are green. Task 9 (Definition of done) waits for CI's e2e and Codex.
+- **M16 build** (branch `claude/m16-go-live`, PR [#76](https://github.com/jaferpilakkal/raiz-erp/pull/76), runs
+  `cloud-20261129T0636Z` and `cloud-20261129T0836Z`): tasks 1–9 done (import script, Q6, Q7 with migration
+  `m16_cancel_imported`, smoke test, runbooks, staging target, Q8 A with migration `m16_reimport_receipt_no`); 665
+  unit, 422 integration green locally. The owner answered Q8 A and Q9 A. Next: task 10 (Definition of done): CI's
+  e2e and Codex on the latest commit, then `approved`; after the merge, `db-push` of the two migrations.
 - **Autopilot** (25 Nov 2026; branch `claude/autopilot`, journal; ADR-033, `docs/workflow.md` §11): scheduled runners
   on the PC and in the cloud, one lease (`pnpm -s lease`; issue #52 is the switch), questions by WhatsApp. 26 Nov
   (#58): a reply counts whenever it arrives while its question is open; times for the owner are UAE time. 27 Nov (the
@@ -323,14 +322,10 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
    claude.ai/code settings.
 4. **Autopilot's WhatsApp** (owner, 25 Nov 2026): the number is in both runners' prompts (not the repo); the owner
    writes to the business number daily so WhatsApp's 24-hour window stays open (no template, no wallet credit).
-5. **Q8** (M16 build, asked 29 Nov 2026 11:25 UAE): once a wrong imported payment is cancelled (Q7 A), how does the
-   right figure go in? Its sheet receipt number stays on the cancelled row, and numbers are unique. A) import the
-   corrected row again under the same number (allowed only when the number's one other use is a cancelled imported
-   payment; one schema change); B) import it under the number with an agreed suffix ("1234-R"); C) put it right in
-   the sheet's books only. Recommended A.
-6. **Q9** (PR #76, asked 29 Nov 2026 11:29 UAE; Codex's P1, AGENTS.md: the owner reads `.github/` changes): `db-push`
-   gains `target` (production default, unchanged; staging refused until it exists) and the smoke test checks the fee
-   pages refuse a signed-out visitor. A) approved as described; B) the owner looks on GitHub first. Recommended A.
+Answered: **Q8** and **Q9** (M16 build, PR #76), the owner on WhatsApp, 29 Nov 2026, word for word: "A" (11:28
+UAE), then "For both" (11:34 UAE): Q8 A (the corrected imported row goes in again under the same sheet number, only
+when that number's other use is a cancelled imported payment) and Q9 A (the two workflow changes approved as
+described). Recorded in `docs/plans/M16.md`.
 Answered: **Q6** and **Q7** (M16 plan: refunding imported money; a wrong imported payment), the owner on
 WhatsApp, 29 Nov 2026 09:42 UAE, word for word: "Q6 A, Q7 A" (Q6 A: refunded as any refund, with refund letter and
 credit note; Q7 A: the super admin cancels a wrong imported payment with a reason, no credit note). Recorded in

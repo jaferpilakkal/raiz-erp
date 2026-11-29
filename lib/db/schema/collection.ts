@@ -67,7 +67,7 @@ export const payment = pgTable(
     mode: paymentMode("mode").notNull(),
     reference: text("reference"),
     note: text("note"),
-    receiptNo: text("receipt_no").notNull().unique(),
+    receiptNo: text("receipt_no").notNull(), // unique: the index payment_receipt_no_unique below
     /** A carried-over payment from the sheet: keeps its original number, has no receipt document or VAT split. */
     imported: boolean("imported").notNull().default(false),
     beforeVatFils: integer("before_vat_fils"),
@@ -88,6 +88,10 @@ export const payment = pgTable(
       foreignColumns: [enrolment.id, enrolment.institutionId, enrolment.academicYearId],
     }),
     unique("payment_id_enrolment").on(t.id, t.enrolmentId),
+    // a cancelled imported payment frees its sheet number for the corrected row (M16 Q8 A)
+    uniqueIndex("payment_receipt_no_unique")
+      .on(t.receiptNo)
+      .where(sql`not (${t.imported} and ${t.cancelledAt} is not null)`),
     check("payment_amount", sql`${t.amount} > 0 and ${t.amount} <= 9999999`),
     check("payment_received_on", sql`${t.receivedOn} <= (${t.createdAt} at time zone 'Asia/Dubai')::date`),
     check(

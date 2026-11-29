@@ -9,7 +9,10 @@ import { db } from "@/lib/db/client";
 import { changeLog, discount, enrolment, feePlan, feePlanLine, payment, termEntry } from "@/lib/db/schema";
 import { computeFeePlan } from "@/lib/fees";
 import { vatSplit } from "@/lib/fees/terms";
+import type { AuthUser } from "@/lib/authz";
+import { cancelInput } from "@/lib/validators/collection";
 import { importPayments } from "@/lib/workflows/collection/import";
+import { cancelReceipt } from "@/lib/workflows/collection/money";
 import { type ImportRow } from "@/lib/workflows/collection/import-csv";
 import { main as importMain } from "@/scripts/ops/import-payments";
 import { countTestData, wipeIn } from "@/scripts/ops/wipe-test-data";
@@ -274,6 +277,109 @@ describe("importPayments: a good file", () => {
     const r = await run([row("F", 50, "7000")], false);
     expect(r.ok).toBe(false); // 9,655 − 3,317 = 6,338 left
     expect(await run([row("F", 50, "6338")], false)).toMatchObject({ ok: true });
+  });
+});
+
+describe("a wrong imported payment, cancelled, comes in again under its sheet number (M16 Q8 A)", () => {
+  const SUPER: AuthUser = { id: ADMIN_ID, role: "super_admin", isActive: true, institutionIds: [] };
+  const cancel = (paymentId: string) =>
+    cancelReceipt(SUPER, cancelInput.parse({ paymentId, reason: "Wrong amount typed" }), "2027-11-16");
+  const broken = (q: Promise<unknown>) =>
+    q.then(
+      () => "",
+      (e: { cause?: { constraint_name?: string }; constraint_name?: string }) =>
+        e.cause?.constraint_name ?? e.constraint_name ?? String(e),
+    );
+
+  it("the corrected row is written and the terms add up; a live or our own cancelled number is still refused", async () => {
+    const r8 = await pupil("R8");
+    expect(await run([row("R8", 190, "3000")], true)).toMatchObject({ ok: true });
+    const [wrong] = await db()
+      .select()
+      .from(payment)
+      .where(eq(payment.receiptNo, rcpt(190)));
+    // while the wrong one stands, its number is refused by the workflow and by the index
+    const again = await run([row("R8", 190, "3317")], false);
+    expect(again).toMatchObject({ ok: false });
+    if (!again.ok) expect(again.refusals[0]!.message).toContain("already in the system");
+    const copy = { ...wrong!, id: undefined, createdAt: NOW };
+    expect(await broken(db().insert(payment).values(copy))).toBe("payment_receipt_no_unique");
+
+    expect(await cancel(wrong!.id)).toMatchObject({ ok: true, creditNoteNo: null });
+    // a receipt of ours never takes a cancelled imported payment's number
+    const ourCopy = {
+      ...wrong!,
+      id: undefined,
+      imported: false,
+      mode: "cash" as const,
+      ...vatSplit(wrong!.amount),
+      createdAt: NOW,
+      cancelledAt: null,
+      cancelledBy: null,
+      cancelReason: null,
+      creditNoteNo: null,
+    };
+    expect(
+      await broken(
+        db()
+          .insert(payment)
+          .values({ ...ourCopy, receiptNo: rcpt(190) }),
+      ),
+    ).toBe("payment_receipt_no_unique");
+    expect(await run([row("R8", 190, "3317")], true)).toMatchObject({ ok: true });
+    const rows = await db()
+      .select()
+      .from(payment)
+      .where(eq(payment.receiptNo, rcpt(190)));
+    expect(rows.map((p) => [p.amount, p.cancelledAt !== null]).sort()).toEqual([
+      [3000, true],
+      [3317, false],
+    ]);
+    expect((await entriesOf(r8)).filter(([t]) => t === 1).reduce((a, [, x]) => a + x!, 0)).toBe(3317);
+    await assertMoneyHeld(r8);
+    // the corrected row now holds the number: a third import is refused again
+    expect(await run([row("R8", 190, "1")], false)).toMatchObject({ ok: false });
+    // the report's highest number counts the rows imported before, not only this file's
+    const follow = await run([row("R8", 185, "1")], false);
+    expect(follow.ok && follow.report.institutions[0]!.highestReceiptNo).toBe(rcpt(190));
+
+    // a cancelled receipt of ours (not imported) never frees its number
+    const r9 = await pupil("R9");
+    const [ours] = await db()
+      .insert(payment)
+      .values({
+        enrolmentId: r9,
+        institutionId: RLC,
+        academicYearId: YEAR,
+        amount: 100,
+        receivedOn: "2027-05-01",
+        mode: "cash",
+        receiptNo: rcpt(191),
+        ...vatSplit(100),
+        createdBy: ADMIN_ID,
+        createdAt: NOW,
+      })
+      .returning();
+    await db()
+      .update(payment)
+      .set({ cancelledAt: new Date(), cancelledBy: ADMIN_ID, cancelReason: "Paid twice", creditNoteNo: `${TAG}-CN91` })
+      .where(eq(payment.id, ours!.id));
+    expect(await run([row("R9", 191, "100")], false)).toMatchObject({ ok: false });
+    expect(
+      await broken(
+        db()
+          .insert(payment)
+          .values({
+            ...ours!,
+            id: undefined,
+            cancelledAt: null,
+            cancelledBy: null,
+            cancelReason: null,
+            creditNoteNo: null,
+            createdAt: NOW,
+          }),
+      ),
+    ).toBe("payment_receipt_no_unique");
   });
 });
 

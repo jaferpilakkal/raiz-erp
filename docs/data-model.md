@@ -417,7 +417,7 @@ institution (+ TRN, bank, receipt and credit-note formats) ──< number_counte
 ### New tables
 - **payment**: `id`, `enrolment_id`, `institution_id`, `academic_year_id` (composite FK to the enrolment's), `amount`
   int > 0, `received_on` date (not after the day it is saved), `mode` enum (`pos`, `cash`, `nomod`,
-  `account_transfer`, `other`), `reference` (required unless cash), `note` (required for other), `receipt_no` UNIQUE,
+  `account_transfer`, `other`), `reference` (required unless cash), `note` (required for other), `receipt_no` UNIQUE except over cancelled imported payments (a partial index, M16 Q8 A: the corrected row takes the sheet number again; a trigger keeps a receipt of ours off any used number),
   `before_vat_fils`, `vat_fils` (CHECK sum = amount × 100), `created_by`, `created_at`; `cancelled_at`,
   `cancelled_by`, `cancel_reason`, `credit_note_no` UNIQUE, all null or all set. A trigger refuses deletes and any
   update except setting the cancellation columns once.

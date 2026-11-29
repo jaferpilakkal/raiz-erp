@@ -388,7 +388,7 @@ export async function activityLog(id: string) {
     const o = r.old as Json | null;
     const n = r.new as Json | null;
     const base = { at: r.at, action: r.action, reason: r.reason, actorName: r.actorName };
-    if (r.table === "document") out.push({ ...base, title: `Letter v${n!.version} generated`, changes: [] });
+    if (r.table === "document") out.push({ ...base, title: documentTitle(n!), changes: [] });
     else if (r.table !== "application") {
       // one save's lines and discount are one entry
       const last = out.at(-1);
@@ -423,4 +423,21 @@ export async function activityLog(id: string) {
       changes: [],
     });
   return out.sort((a, b) => +a.at - +b.at); // stable: change_log's own order stays within one moment
+}
+
+const DOCUMENT_NAME: Record<string, string> = {
+  admission_letter: "Letter",
+  id_card: "ID card",
+  ot_card: "OT card",
+  receipt: "Receipt",
+  credit_note: "Credit note",
+  refund_letter: "Refund letter",
+};
+
+/** A document row's Activity title: the letter and cards carry versions; a money document has none (ADR-026). */
+function documentTitle(n: Json): string {
+  const name = DOCUMENT_NAME[String(n.kind)] ?? "Document";
+  return ["admission_letter", "id_card", "ot_card"].includes(String(n.kind))
+    ? `${name} v${n.version} generated`
+    : `${name} generated`;
 }

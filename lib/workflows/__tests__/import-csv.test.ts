@@ -39,6 +39,9 @@ describe("parseImportCsv (the go-live carry-over file)", () => {
     expect(r).toMatchObject({ reference: "TRF, bank", note: 'Said "paid" by\nfather' });
     expect(next).toMatchObject({ line: 4, admissionNo: "RZ-2" });
   });
+  it("uppercases the admission number, as the database stores it", () => {
+    expect(parseImportCsv(`${HEAD}\nrz-1001,R-1,2027-04-15,100,cash,,`)[0]!.admissionNo).toBe("RZ-1001");
+  });
   it("accepts a header in capitals and a file with only a header", () => {
     expect(parseImportCsv(HEAD.toUpperCase())).toEqual([]);
   });
@@ -46,5 +49,9 @@ describe("parseImportCsv (the go-live carry-over file)", () => {
     expect(() => parseImportCsv("a,b\n1,2")).toThrow(/first line must be exactly/);
     expect(() => parseImportCsv(`${HEAD}\nRZ-1,R-1,2027-04-15`)).toThrow(/Line 2 has 3 cells/);
     expect(() => parseImportCsv(`${HEAD}\nRZ-1,"R-1,2027`)).toThrow(/never closed/);
+    // a quote mid-cell would swallow the rows after it, so the count check could not see them
+    expect(() =>
+      parseImportCsv(`${HEAD}\nRZ-1,R-1,2027-04-15,100,other,,Paid 2" cheque\nRZ-2,R-2,2027-04-16,200,other,,5" x\n`),
+    ).toThrow(/Line 2 has a quote inside a cell/);
   });
 });

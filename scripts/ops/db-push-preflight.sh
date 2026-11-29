@@ -14,6 +14,8 @@ case "${TARGET:-production}" in
     PROJECT_REF="${STAGING_PROJECT_REF:-}"; DB_URL="${STAGING_DB_URL:-}"; SECRET=STAGING_DB_URL
     [ -n "$PROJECT_REF" ] || fail "staging does not exist yet: the repository variable STAGING_PROJECT_REF is not set"
     [ -n "$DB_URL" ] || fail "the STAGING_DB_URL secret is not set"
+    case "$PROJECT_REF" in "${PROD_REF:-ajuktuguejaucjmuqvfw}"|ajuktuguejaucjmuqvfw|rnnndjssawuvvqotqgte|cbtmudxrfhymrbzdzpag)
+      fail "STAGING_PROJECT_REF $PROJECT_REF is production or an off-limits project, not staging" ;; esac
     ;;
   *) fail "target must be production or staging (got ${TARGET})" ;;
 esac

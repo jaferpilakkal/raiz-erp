@@ -1,6 +1,6 @@
 # Status
 
-_Last updated: 29 Nov 2026, 12:55 UAE (the Autopilot's cloud run `cloud-20261129T0836Z`: Q8 A and Q9 A recorded; Q8 A built on PR #76)._
+_Last updated: 29 Nov 2026, 13:25 UAE (the Autopilot's cloud run `cloud-20261129T0836Z`: Q8 A and Q9 A recorded and built on PR #76; stopped after three Codex rounds, Q10 asked)._
 
 ## Phase
 **Release 1 = Phase 1 Admission (built) + Phase 2 Fee collection (designed; M10 planned, M10–M16 next), one go-live.** M0–M8,
@@ -259,9 +259,11 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
   The owner answered "Q6 A, Q7 A" (09:42 UAE, 29 Nov); merged as `d185f77` (10:41 UAE); CI and smoke on `main` green.
 - **M16 build** (branch `claude/m16-go-live`, PR [#76](https://github.com/jaferpilakkal/raiz-erp/pull/76), runs
   `cloud-20261129T0636Z` and `cloud-20261129T0836Z`): tasks 1–9 done (import script, Q6, Q7 with migration
-  `m16_cancel_imported`, smoke test, runbooks, staging target, Q8 A with migration `m16_reimport_receipt_no`); 665
-  unit, 422 integration green locally. The owner answered Q8 A and Q9 A. Next: task 10 (Definition of done): CI's
-  e2e and Codex on the latest commit, then `approved`; after the merge, `db-push` of the two migrations.
+  `m16_cancel_imported`, smoke test, runbooks, staging target, Q8 A with migration `m16_reimport_receipt_no`); 669
+  unit, 424 integration green locally; CI green up to `04fac2c`; `/code-review high` findings fixed. The owner answered
+  Q8 A and Q9 A. **Stopped after three Codex rounds (§10)**: each round repeats the `.github` owner-review notice as a
+  P1 review, so the Codex gate stays red for this PR; asked as **Q10** (below). Next: the owner's Q10; then CI on the
+  head commit, and after the merge `db-push` of `m16_cancel_imported` and `m16_reimport_receipt_no`.
 - **Autopilot** (25 Nov 2026; branch `claude/autopilot`, journal; ADR-033, `docs/workflow.md` §11): scheduled runners
   on the PC and in the cloud, one lease (`pnpm -s lease`; issue #52 is the switch), questions by WhatsApp. 26 Nov
   (#58): a reply counts whenever it arrives while its question is open; times for the owner are UAE time. 27 Nov (the
@@ -322,6 +324,11 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
    claude.ai/code settings.
 4. **Autopilot's WhatsApp** (owner, 25 Nov 2026): the number is in both runners' prompts (not the repo); the owner
    writes to the business number daily so WhatsApp's 24-hour window stays open (no template, no wallet credit).
+5. **Q10** (PR #76, asked 29 Nov 2026 13:25 UAE): three Codex rounds are done; the last ones found only the notice
+   that the owner reads the two workflow changes, which comes back on every round and keeps the automatic merge shut.
+   A) the agent asks Codex once more for the latest fixes; if it again finds only that notice, the owner merges PR 76
+   on GitHub; B) the workflow changes move to a small PR of their own that the owner merges on GitHub, and the rest
+   merges automatically once Codex is clean. Recommended A.
 Answered: **Q8** and **Q9** (M16 build, PR #76), the owner on WhatsApp, 29 Nov 2026, word for word: "A" (11:28
 UAE), then "For both" (11:34 UAE): Q8 A (the corrected imported row goes in again under the same sheet number, only
 when that number's other use is a cancelled imported payment) and Q9 A (the two workflow changes approved as

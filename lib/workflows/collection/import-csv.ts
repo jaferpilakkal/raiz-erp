@@ -46,8 +46,11 @@ function cells(text: string): { line: number; cells: string[] }[] {
         if (ch === "\n") line++;
         cell += ch;
       }
-    } else if (ch === '"') quoted = true;
-    else if (ch === ",") {
+    } else if (ch === '"') {
+      // a quote opens a cell only at its start; one met mid-cell would swallow the rows after it
+      if (cell !== "") throw new Error(`Line ${line} has a quote inside a cell: put the whole cell in quotes.`);
+      quoted = true;
+    } else if (ch === ",") {
       row.push(cell);
       cell = "";
     } else if (ch === "\n" || ch === "\r") {
@@ -80,6 +83,15 @@ export function parseImportCsv(text: string): ImportRow[] {
       string,
       string,
     ];
-    return { line, admissionNo, receiptNo, receivedOn, amount, mode: mode.toLowerCase(), reference, note };
+    return {
+      line,
+      admissionNo: admissionNo.toUpperCase(),
+      receiptNo,
+      receivedOn,
+      amount,
+      mode: mode.toLowerCase(),
+      reference,
+      note,
+    };
   });
 }

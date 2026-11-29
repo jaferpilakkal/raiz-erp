@@ -81,6 +81,20 @@ describe("db-push preflight", { timeout: 20_000 }, () => {
       expect(r.out).toContain(why);
     });
 
+    it.each(["ajuktuguejaucjmuqvfw", "rnnndjssawuvvqotqgte", "cbtmudxrfhymrbzdzpag"])(
+      "refuses %s as the staging project (production or off-limits)",
+      (ref) => {
+        const r = run({
+          ...staging,
+          STAGING_PROJECT_REF: ref,
+          CONFIRM: ref,
+          STAGING_DB_URL: `postgresql://postgres.${ref}:pw@h/postgres`,
+        });
+        expect(r.code).toBe(1);
+        expect(r.out).toContain("not staging");
+      },
+    );
+
     it("never falls back to production", () => {
       expect(run({ TARGET: "staging", STAGING_PROJECT_REF: "", STAGING_DB_URL: "" }).code).toBe(1);
     });

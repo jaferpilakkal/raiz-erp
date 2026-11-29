@@ -243,6 +243,20 @@ describe("importPayments: a good file", () => {
     if (!r.ok) expect(r.refusals).toEqual([{ line: expect.any(Number), message: expect.stringContaining("owes 655") }]);
   });
 
+  it("a receipt number typed in another case is the same receipt, in the file and in the system", async () => {
+    await pupil("CS");
+    const r = await run(
+      [row("CS", 0, "100", { receiptNo: `${TAG}-cs-1` }), row("CS", 0, "100", { receiptNo: `${TAG}-CS-1` })],
+      false,
+    );
+    expect(r).toMatchObject({ ok: false });
+    if (!r.ok) expect(r.refusals[0]!.message).toContain("already on line");
+    expect(await run([row("CS", 0, "100", { receiptNo: `${TAG}-CS-2` })], true)).toMatchObject({ ok: true });
+    const again = await run([row("CS", 0, "100", { receiptNo: `${TAG}-cs-2` })], false);
+    expect(again).toMatchObject({ ok: false });
+    if (!again.ok) expect(again.refusals[0]!.message).toContain("already in the system");
+  });
+
   it("a pasted copy of a receipt is refused as a copy, and the genuine row is not blamed", async () => {
     await pupil("Q");
     const r = await run(

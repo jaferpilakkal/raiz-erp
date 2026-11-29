@@ -497,7 +497,7 @@ export default async function StudentFeesPage({
               ? "A payment carried over from the sheet: it keeps its number, its money leaves the terms, and no credit note is made."
               : "The receipt keeps its number and prints CANCELLED; a credit note reverses its VAT."}
           </p>
-          <CancelReceiptForm paymentId={cancelling.id} closeHref={back} />
+          <CancelReceiptForm paymentId={cancelling.id} closeHref={back} imported={cancelling.imported} />
         </Dialog>
       )}
       {shown?.documentId && (

@@ -92,6 +92,10 @@ export const payment = pgTable(
     uniqueIndex("payment_receipt_no_unique")
       .on(t.receiptNo)
       .where(sql`not (${t.imported} and ${t.cancelledAt} is not null)`),
+    // the trigger payment_own_receipt_no looks a new receipt of ours up among those left out above
+    index("payment_cancelled_imported_receipt_no")
+      .on(t.receiptNo)
+      .where(sql`${t.imported} and ${t.cancelledAt} is not null`),
     check("payment_amount", sql`${t.amount} > 0 and ${t.amount} <= 9999999`),
     check("payment_received_on", sql`${t.receivedOn} <= (${t.createdAt} at time zone 'Asia/Dubai')::date`),
     check(

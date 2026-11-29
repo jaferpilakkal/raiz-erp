@@ -1,5 +1,5 @@
 {
-  "id": "3a757212-94d5-4bb9-baaf-4f219adcacd3",
+  "id": "d5c6ea90-a041-4a22-9e00-0d2eb21791d6",
   "prevId": "ed85dc34-42b9-488a-acdd-260e9c427a69",
   "version": "7",
   "dialect": "postgresql",
@@ -3753,6 +3753,22 @@
           ],
           "isUnique": true,
           "where": "not (\"payment\".\"imported\" and \"payment\".\"cancelled_at\" is not null)",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "payment_cancelled_imported_receipt_no": {
+          "name": "payment_cancelled_imported_receipt_no",
+          "columns": [
+            {
+              "expression": "receipt_no",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "\"payment\".\"imported\" and \"payment\".\"cancelled_at\" is not null",
           "concurrently": false,
           "method": "btree",
           "with": {}

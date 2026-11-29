@@ -80,20 +80,20 @@ export async function importPayments(
     const dup = new Set<number>(); // lines refused here stay out of the balance check, so its refusal names a real row
     for (const r of rows) {
       if (!r.receiptNo) continue;
-      const first = seen.get(r.receiptNo);
+      const first = seen.get(r.receiptNo.toLowerCase()); // "r-55" beside "R-55" is the same sheet receipt
       if (first !== undefined) {
         refuse(r.line, `Receipt ${r.receiptNo} is already on line ${first}.`);
         dup.add(r.line);
-      } else seen.set(r.receiptNo, r.line);
+      } else seen.set(r.receiptNo.toLowerCase(), r.line);
     }
     const taken = new Set(
       (
         await tx
-          .select({ n: payment.receiptNo })
+          .select({ n: sql<string>`lower(${payment.receiptNo})` })
           .from(payment)
           .where(
             and(
-              inArray(payment.receiptNo, [...seen.keys()].length ? [...seen.keys()] : [""]),
+              inArray(sql`lower(${payment.receiptNo})`, [...seen.keys()].length ? [...seen.keys()] : [""]),
               // a cancelled imported payment's number may take the corrected row (M16 Q8 A)
               not(and(eq(payment.imported, true), isNotNull(payment.cancelledAt))!),
             ),
@@ -101,7 +101,7 @@ export async function importPayments(
       ).map((p) => p.n),
     );
     for (const r of rows)
-      if (taken.has(r.receiptNo)) {
+      if (taken.has(r.receiptNo.toLowerCase())) {
         refuse(r.line, `Receipt ${r.receiptNo} is already in the system.`);
         dup.add(r.line);
       }

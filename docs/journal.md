@@ -48,6 +48,15 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   Q9 A, on its thread) and one P2: the report's highest receipt number compared whole strings, so with `{T}` before
   the counter "…-T2-…-0090" beat "…-T1-…-0100". Fixed: it compares the last run of digits (the counter), with a test
   that fails on the old comparison. 423 integration green.
+  Commit `04fac2c`; CI green. Codex round 3 on `04fac2c`: only the P1 owner-review notice again. That notice comes
+  back on every round as a review, so `codex-gate.ts` stays red for this PR whatever is fixed. Then task 10's
+  `/code-review high` on the whole PR found six, all fixed with tests: a quote mid-cell in the CSV could swallow later
+  rows past the count check (now refused, naming the line); the new trigger scanned the table (it now looks only at
+  cancelled imported rows, through a partial index; the not-yet-applied migration regenerated as
+  `20261129091254_m16_reimport_receipt_no`); `db-push`'s staging target refused production and the two off-limits
+  projects; admission numbers uppercased and receipt numbers compared without case; a cancelled carried-over payment
+  says "Cancel payment" and "cancelled payment … carried over from the sheet" on F2; the CLAUDE.md map. 669 unit, 424
+  integration green. After three Codex rounds the run stopped and asked the owner (Q10).
 
 ### Activity log document titles: branch `claude/activity-doc-labels`
 

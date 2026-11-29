@@ -1,6 +1,6 @@
 # Status
 
-_Last updated: 29 Nov 2026, 08:55 UAE (the Autopilot's cloud run `cloud-20261129T0437Z`: #75 merged, M16 plan waits for Q6 and Q7)._
+_Last updated: 29 Nov 2026, 10:40 UAE (the Autopilot's cloud run `cloud-20261129T0636Z`: Q6 and Q7 answered A; the M16 plan's PR goes to approval)._
 
 ## Phase
 **Release 1 = Phase 1 Admission (built) + Phase 2 Fee collection (designed; M10 planned, M10–M16 next), one go-live.** M0–M8,
@@ -256,9 +256,8 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
   `cloud-20261129T0236Z`): `docs/plans/M16.md` written; the PC run
   `pc-20261128T2309Z` had started it and pushed nothing (its lease expired). The carry-over import script, the UAT's
   fee collection part, the smoke test, the go-live runbook's Phase 2 steps, staging prepared. Task 1 done ahead (#75).
-  CI and Codex green on the plan; tasks 3 and 4 wait for Q6 and Q7, and the plan's PR is approved once they are
-  answered (no reply by 08:55 UAE, run `cloud-20261129T0437Z`). Next: read the replies; a reminder is due after
-  06:40 UAE, 30 Nov.
+  CI and Codex green on the plan. The owner answered "Q6 A, Q7 A" (09:42 UAE, 29 Nov), recorded in the plan; run
+  `cloud-20261129T0636Z` takes the PR to approval and merge. Next: the build on `claude/m16-go-live`, task 2.
 - **Autopilot** (25 Nov 2026; branch `claude/autopilot`, journal; ADR-033, `docs/workflow.md` §11): scheduled runners
   on the PC and in the cloud, one lease (`pnpm -s lease`; issue #52 is the switch), questions by WhatsApp. 26 Nov
   (#58): a reply counts whenever it arrives while its question is open; times for the owner are UAE time. 27 Nov (the
@@ -319,10 +318,10 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
    claude.ai/code settings.
 4. **Autopilot's WhatsApp** (owner, 25 Nov 2026): the number is in both runners' prompts (not the repo); the owner
    writes to the business number daily so WhatsApp's 24-hour window stays open (no template, no wallet credit).
-5. **Q6** (M16 plan, asked 29 Nov 2026 06:40 UAE): refunding a term overpaid by money imported from the sheet.
-   A) as any refund, with refund letter and credit note; B) refused, done outside. Recommended A.
-6. **Q7** (M16 plan, asked 29 Nov 2026 06:40 UAE): a wrong imported payment. A) the super admin cancels it, no credit
-   note (one schema change); B) stays refused, a mistake is put right with a refund. Recommended A.
+Answered: **Q6** and **Q7** (M16 plan: refunding imported money; a wrong imported payment), the owner on
+WhatsApp, 29 Nov 2026 09:42 UAE, word for word: "Q6 A, Q7 A" (Q6 A: refunded as any refund, with refund letter and
+credit note; Q7 A: the super admin cancels a wrong imported payment with a reason, no credit note). Recorded in
+`docs/plans/M16.md`.
 Answered: **Q5** (M14, a cancel refused after a carry or refund), the owner on WhatsApp, 28 Nov 2026 23:05 UAE,
 word for word: "Q5 A" (A: keep the refusal; a mistake on such a receipt is put right with a refund or a new payment;
 no new button). Recorded in requirements §5 and the refusal's message.

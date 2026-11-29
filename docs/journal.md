@@ -43,6 +43,8 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   reaching fee collection, the go-live runbook's Phase 2 steps and carry-over, staging prepared (ADR-030), the
   Activity log's document names. Eight technical decisions; two owner questions, Q6 (refund of imported money) and
   Q7 (a wrong imported payment), which M14 left to M16.
+- **Answers**: the owner on WhatsApp, 09:42 UAE, 29 Nov, word for word: "Q6 A, Q7 A"; recorded in the plan by run
+  `cloud-20261129T0636Z`, which then takes #74 to approval (§11 step 4).
 
 ### M14 build: branch `claude/m14-money-back`
 

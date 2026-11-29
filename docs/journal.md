@@ -18,6 +18,18 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### M16 plan: branch `claude/m16-plan`
+
+- **Asked**: §11 step 6, the cloud run `cloud-20261129T0236Z` (06:36 UAE, 29 Nov 2026): M14 merged with its `db-push`
+  and live check; M15 waits for B2, so the next plannable milestone is M16. The lease of `pc-20261128T2309Z` (branch
+  `claude/m16-plan`) had expired with nothing pushed; taken by `take`.
+- **Before it**: no owner reply on WhatsApp since "Q5 A" (23:05 UAE, 28 Nov); no question open.
+- **Plan**: `docs/plans/M16.md`: the sheet's 2027–28 payments carried in by `scripts/ops/import-payments.ts` (dry run
+  and report, then apply; imported, original numbers, no receipt), the UAT's fee collection part, the smoke test
+  reaching fee collection, the go-live runbook's Phase 2 steps and carry-over, staging prepared (ADR-030), the
+  Activity log's document names. Eight technical decisions; two owner questions, Q6 (refund of imported money) and
+  Q7 (a wrong imported payment), which M14 left to M16.
+
 ### M14 build: branch `claude/m14-money-back`
 
 - **Asked**: §11 step 6, run `pc-20261128T1614Z`, after the plan merged (#71, `755be3d`, 20:31 UAE).

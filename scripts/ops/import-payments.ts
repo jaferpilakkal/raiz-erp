@@ -1,7 +1,7 @@
 // The go-live carry-over of the payments taken in the client's sheet (plan M16 decisions 1-5, requirements P2.11).
 // Run by the owner, from their own terminal, on a file filled from ops/import-payments-template.csv. Without --apply
 // it only reads and prints the report, to be checked against the sheet; with --apply <rows> it writes, all or nothing.
-// Env: DATABASE_URL, SUPABASE_URL (the target project's; set in the shell, never in a file).
+// Env: DATABASE_URL, SUPABASE_URL (no key needed; the target project's; set in the shell, never in a file).
 // Flags: --file <csv> --by <a super admin's email> [--confirm <project ref>] [--apply <the number of rows in the file>]
 import { readFileSync } from "node:fs";
 import { parseArgs } from "node:util";
@@ -34,6 +34,7 @@ export function printReport(r: ImportReport, log: (s: string) => void = console.
 /** The whole run. Exported so the tests can drive it. */
 export async function main(argv: string[], log: (s: string) => void = console.log): Promise<void> {
   process.env.SUPABASE_PUBLISHABLE_KEY ??= "not-used-by-this-script"; // lib/env requires it
+  process.env.SUPABASE_SECRET_KEY ??= "not-used-by-this-script"; // nor this: the owner never needs the key for it
   const { values } = parseArgs({
     args: argv,
     strict: true,

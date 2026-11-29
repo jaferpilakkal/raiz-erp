@@ -70,11 +70,14 @@ export async function importPayments(
 
     // 2. receipt numbers: once in the file, and none yet in the system
     const seen = new Map<string, number>();
+    const dup = new Set<number>(); // lines refused here stay out of the balance check, so its refusal names a real row
     for (const r of rows) {
       if (!r.receiptNo) continue;
       const first = seen.get(r.receiptNo);
-      if (first !== undefined) refuse(r.line, `Receipt ${r.receiptNo} is already on line ${first}.`);
-      else seen.set(r.receiptNo, r.line);
+      if (first !== undefined) {
+        refuse(r.line, `Receipt ${r.receiptNo} is already on line ${first}.`);
+        dup.add(r.line);
+      } else seen.set(r.receiptNo, r.line);
     }
     const taken = new Set(
       (
@@ -85,7 +88,10 @@ export async function importPayments(
       ).map((p) => p.n),
     );
     for (const r of rows)
-      if (taken.has(r.receiptNo)) refuse(r.line, `Receipt ${r.receiptNo} is already in the system.`);
+      if (taken.has(r.receiptNo)) {
+        refuse(r.line, `Receipt ${r.receiptNo} is already in the system.`);
+        dup.add(r.line);
+      }
 
     // 3. the student's enrolment in the year, plan frozen
     const nos = [...new Set(good.map((r) => r.admissionNo))];
@@ -138,6 +144,7 @@ export async function importPayments(
     const byNo = new Map(found.map((f) => [f.admissionNo, f]));
     const perStudent = new Map<string, typeof good>();
     for (const r of good) {
+      if (dup.has(r.line)) continue;
       const s = byNo.get(r.admissionNo);
       if (!s) refuse(r.line, `No student has admission number ${r.admissionNo}.`);
       else if (!s.id) refuse(r.line, `${r.admissionNo} has no ${IMPORT_YEAR} enrolment.`);

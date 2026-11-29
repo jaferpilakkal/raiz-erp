@@ -240,6 +240,17 @@ describe("importPayments: a good file", () => {
     if (!r.ok) expect(r.refusals).toEqual([{ line: expect.any(Number), message: expect.stringContaining("owes 655") }]);
   });
 
+  it("a pasted copy of a receipt is refused as a copy, and the genuine row is not blamed", async () => {
+    await pupil("Q");
+    const r = await run(
+      [row("Q", 80, "9655", { receivedOn: "2027-04-05" }), row("Q", 80, "9655", { receivedOn: "2027-04-01" })],
+      true,
+    );
+    expect(r).toMatchObject({ ok: false });
+    if (!r.ok)
+      expect(r.refusals).toEqual([{ line: expect.any(Number), message: expect.stringContaining("already on line") }]);
+  });
+
   it("takes money already collected the normal way into account", async () => {
     const f = await pupil("F");
     const [p] = await db()

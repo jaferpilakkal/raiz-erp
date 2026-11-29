@@ -1,6 +1,6 @@
 # Status
 
-_Last updated: 29 Nov 2026, 06:40 UAE (the Autopilot's cloud run `cloud-20261129T0236Z`: M16 plan written, Q6 and Q7 asked)._
+_Last updated: 29 Nov 2026, 08:55 UAE (the Autopilot's cloud run `cloud-20261129T0437Z`: #75 merged, M16 plan waits for Q6 and Q7)._
 
 ## Phase
 **Release 1 = Phase 1 Admission (built) + Phase 2 Fee collection (designed; M10 planned, M10–M16 next), one go-live.** M0–M8,
@@ -249,12 +249,16 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
   The owner was sent the "M14 done" message. Docker Desktop on the PC has not answered since 28 Nov evening (a restart
   by the run did not help): a PC run without it verifies through CI or leaves database work to the cloud runner.
   Worktrees `autopilot-20261128T1614Z` and `…1724Z` hold only work now on `main`: each can be removed with `--force`.
-  For a follow-up, older than M14: an application's Activity log calls every document "Letter vN generated" (cards,
-  receipts and credit notes too; `lib/db/review.ts`).
-- **M16 plan** (branch `claude/m16-plan`, run `cloud-20261129T0236Z`): `docs/plans/M16.md` written; the PC run
+  Follow-up: an application's Activity log called every document "Letter vN generated"; fixed by
+  [#75](https://github.com/jaferpilakkal/raiz-erp/pull/75) (`09ff0c3`, 08:49 UAE, 29 Nov; M16 task 1); CI and the
+  smoke test on `main` green; live check pending for a PC run.
+- **M16 plan** (branch `claude/m16-plan`, PR [#74](https://github.com/jaferpilakkal/raiz-erp/pull/74), run
+  `cloud-20261129T0236Z`): `docs/plans/M16.md` written; the PC run
   `pc-20261128T2309Z` had started it and pushed nothing (its lease expired). The carry-over import script, the UAT's
-  fee collection part, the smoke test, the go-live runbook's Phase 2 steps, staging prepared. Tasks 3 and 4 wait for
-  Q6 and Q7; the plan's PR is approved once they are answered. Next: the plan's PR through CI and Codex.
+  fee collection part, the smoke test, the go-live runbook's Phase 2 steps, staging prepared. Task 1 done ahead (#75).
+  CI and Codex green on the plan; tasks 3 and 4 wait for Q6 and Q7, and the plan's PR is approved once they are
+  answered (no reply by 08:55 UAE, run `cloud-20261129T0437Z`). Next: read the replies; a reminder is due after
+  06:40 UAE, 30 Nov.
 - **Autopilot** (25 Nov 2026; branch `claude/autopilot`, journal; ADR-033, `docs/workflow.md` §11): scheduled runners
   on the PC and in the cloud, one lease (`pnpm -s lease`; issue #52 is the switch), questions by WhatsApp. 26 Nov
   (#58): a reply counts whenever it arrives while its question is open; times for the owner are UAE time. 27 Nov (the

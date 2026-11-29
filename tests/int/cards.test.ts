@@ -9,6 +9,7 @@ import type { Role } from "@/lib/authz";
 import { CARD_TEMPLATE, type CardSnapshot } from "@/lib/documents/cards";
 import { cardsPdf, readDivisionCards } from "@/lib/documents/read";
 import { refreshDocuments } from "@/lib/documents/refresh";
+import { activityLog } from "@/lib/db/review";
 import { approveApplication } from "@/lib/workflows/approve";
 import { allocateDivision } from "@/lib/workflows/divisions";
 import { saveGrades } from "@/lib/workflows/masters";
@@ -132,6 +133,19 @@ describe("cards are generated on allocation (roadmap M8)", () => {
     }
     expect(await enrolmentRow(a.id)).toMatchObject({ status: "approved", divisionId: null });
     expect(await versions(a.id, "id_card")).toEqual([]); // written before the failure, rolled back with it
+  });
+});
+
+describe("the application's Activity log names each document by its kind", () => {
+  it("shows the cards as cards, not as letters", async () => {
+    const a = await approvedEnrolment();
+    const d = await newDivision();
+    expect(await allocateDivision(COORD, { divisionId: d.id, enrolment: [a.id] })).toMatchObject({ ok: true });
+    const titles = (await activityLog(a.applicationId!)).map((e) => e.title);
+    expect(titles).toEqual(
+      expect.arrayContaining(["Letter v1 generated", "ID card v1 generated", "OT card v1 generated"]),
+    );
+    expect(titles.filter((t) => t?.startsWith("Letter"))).toEqual(["Letter v1 generated"]);
   });
 });
 

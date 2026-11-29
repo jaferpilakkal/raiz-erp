@@ -18,6 +18,20 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### Activity log document titles: branch `claude/activity-doc-labels`
+
+- **Asked**: the follow-up noted in status after M14 (an application's Activity log called every document "Letter vN
+  generated"). Run `cloud-20261129T0437Z`, while the M16 plan's PR (#74) waits for Q6 and Q7.
+- **Commits**: `lib/db/review.ts` names each document by its kind (Letter, ID card, OT card with their version;
+  receipt, credit note, refund letter without one, ADR-026) through `documentTitle` in `lib/applications/labels.ts`,
+  unit-tested for all six kinds; `tests/int/cards.test.ts` checks the letter and cards after allocation. M16 plan
+  task 1 (#74), done ahead of the plan's merge. 646 unit, typecheck, lint green; integration not run here (Docker does not start in this cloud
+  container), so CI's `e2e` job runs it.
+- **PR**: [#75](https://github.com/jaferpilakkal/raiz-erp/pull/75), opened as a draft, marked ready; CI `check` and
+  `e2e` green; Codex clean in round 1. **Approved** by the agent (§11 step 4). **Merged** by Auto-merge as `09ff0c3`
+  (08:49 UAE); CI on `main` and the smoke test green. No migration. Live check (§2) pending for a PC run: an
+  application's Activity tab shows "ID card v1 generated" and "OT card v1 generated" after allocation.
+
 ### M16 plan: branch `claude/m16-plan`
 
 - **Asked**: §11 step 6, the cloud run `cloud-20261129T0236Z` (06:36 UAE, 29 Nov 2026): M14 merged with its `db-push`

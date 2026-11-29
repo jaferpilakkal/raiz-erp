@@ -249,8 +249,8 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
   The owner was sent the "M14 done" message. Docker Desktop on the PC has not answered since 28 Nov evening (a restart
   by the run did not help): a PC run without it verifies through CI or leaves database work to the cloud runner.
   Worktrees `autopilot-20261128T1614Z` and `…1724Z` hold only work now on `main`: each can be removed with `--force`.
-  For a follow-up, older than M14: an application's Activity log calls every document "Letter vN generated" (cards,
-  receipts and credit notes too; `lib/db/review.ts`).
+  Follow-up: an application's Activity log called every document "Letter vN generated"; fixed on branch
+  `claude/activity-doc-labels` (run `cloud-20261129T0437Z`).
 - **Autopilot** (25 Nov 2026; branch `claude/autopilot`, journal; ADR-033, `docs/workflow.md` §11): scheduled runners
   on the PC and in the cloud, one lease (`pnpm -s lease`; issue #52 is the switch), questions by WhatsApp. 26 Nov
   (#58): a reply counts whenever it arrives while its question is open; times for the owner are UAE time. 27 Nov (the

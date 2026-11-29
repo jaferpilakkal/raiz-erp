@@ -104,7 +104,8 @@ export const payment = pgTable(
     check(
       "payment_cancelled_together",
       sql`(${t.cancelledAt} is null and ${t.cancelledBy} is null and ${t.cancelReason} is null and ${t.creditNoteNo} is null)
-        or (${t.cancelledAt} is not null and ${t.cancelledBy} is not null and ${t.cancelReason} is not null and ${t.creditNoteNo} is not null)`,
+        or (${t.cancelledAt} is not null and ${t.cancelledBy} is not null and ${t.cancelReason} is not null
+          and (${t.creditNoteNo} is not null) <> ${t.imported})`, // an imported one has no credit note of ours (M16 Q7)
     ),
   ],
 );

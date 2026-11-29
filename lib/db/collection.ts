@@ -333,7 +333,7 @@ export async function studentFees(user: AuthUser, enrolmentId: string, today: st
               {
                 at: p.cancelled.at,
                 actorName: p.cancelled.by,
-                title: `cancelled receipt ${p.receiptNo} · ${p.cancelled.creditNoteNo} · ${p.cancelled.reason}`,
+                title: `cancelled receipt ${p.receiptNo} · ${p.cancelled.creditNoteNo || "no credit note"} · ${p.cancelled.reason}`,
                 reason: null,
                 changes: [],
                 text: null,

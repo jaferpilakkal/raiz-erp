@@ -72,9 +72,7 @@ export default async function StudentFeesPage({
   const back = `/fee-collection/${enrolmentId}`;
   const refundTerm = canRefund && typeof refund === "string" ? terms.find((t) => String(t.n) === refund) : undefined;
   const cancelling =
-    canRefund && typeof cancel === "string"
-      ? payments.find((p) => p.id === cancel && !p.cancelled && !p.imported)
-      : undefined;
+    canRefund && typeof cancel === "string" ? payments.find((p) => p.id === cancel && !p.cancelled) : undefined;
   const overpaidTerms = terms.filter((t) => t.overpaid > 0 && (canCarry || canRefund));
   // payments and what moved after them, newest first by the date shown
   const ledger = [
@@ -363,7 +361,7 @@ export default async function StudentFeesPage({
                                 PDF
                               </a>
                             )}
-                            {canRefund && !p.cancelled && !p.imported && (
+                            {canRefund && !p.cancelled && (
                               <Link
                                 href={`${back}?cancel=${p.id}`}
                                 className="ml-3 text-destructive hover:underline"
@@ -377,7 +375,7 @@ export default async function StudentFeesPage({
                         {p.cancelled && (
                           <tr data-testid="cancelled-note">
                             <td colSpan={7} className="pb-1.5 text-xs text-muted-foreground">
-                              Cancelled · {p.cancelled.creditNoteNo} · {p.cancelled.reason}
+                              Cancelled · {p.cancelled.creditNoteNo || "no credit note"} · {p.cancelled.reason}
                               {p.cancelled.creditNoteId && (
                                 <a
                                   href={`/api/documents/${p.cancelled.creditNoteId}?via=download`}
@@ -492,7 +490,9 @@ export default async function StudentFeesPage({
             {formatAed(cancelling.amount)}
           </p>
           <p className="mt-1 mb-3 text-sm text-muted-foreground">
-            The receipt keeps its number and prints CANCELLED; a credit note reverses its VAT.
+            {cancelling.imported
+              ? "A payment carried over from the sheet: it keeps its number, its money leaves the terms, and no credit note is made."
+              : "The receipt keeps its number and prints CANCELLED; a credit note reverses its VAT."}
           </p>
           <CancelReceiptForm paymentId={cancelling.id} closeHref={back} />
         </Dialog>

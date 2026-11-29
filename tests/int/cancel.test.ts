@@ -17,6 +17,8 @@ import {
 } from "@/lib/db/schema";
 import { withActor } from "@/lib/db/with-actor";
 import { computeFeePlan } from "@/lib/fees";
+import { paymentsLog } from "@/lib/db/payments";
+import { studentPayments } from "@/lib/db/collection";
 import { cancelInput, collectInput, refundInput } from "@/lib/validators/collection";
 import { collectPayment } from "@/lib/workflows/collection/collect";
 import { cancelReceipt, refundOverpaid } from "@/lib/workflows/collection/money";
@@ -217,7 +219,7 @@ describe("cancelReceipt (plan M14 decision 4)", () => {
     await assertMoneyHeld(id);
   });
 
-  it("an imported payment is refused (imported)", async () => {
+  it("an imported payment is cancelled by the super admin with no credit note, no number and no document; its money leaves the terms (M16 Q7 A)", async () => {
     const id = await pupil("D");
     const [p] = await db()
       .insert(payment)
@@ -237,10 +239,65 @@ describe("cancelReceipt (plan M14 decision 4)", () => {
     await db()
       .insert(termEntry)
       .values({ enrolmentId: id, term: 1, amount: 500, kind: "payment", paymentId: p!.id, createdBy: ADMIN_ID });
+    // an accountant (no fee.refund) is refused and nothing changes
     const held = await counters();
-    expect(await cancel(p!.id)).toEqual({ ok: false, code: "imported" });
-    expect(await counters()).toBe(held);
+    expect(await cancel(p!.id, ACCOUNTANT)).toEqual({ ok: false, code: "out_of_scope" });
     expect((await paymentOf(p!.id)).cancelledAt).toBeNull();
+
+    expect(await cancel(p!.id)).toEqual({ ok: true, creditNoteNo: null, creditNoteId: null });
+    expect(await counters()).toBe(held); // no number taken
+    expect(await paymentOf(p!.id)).toMatchObject({
+      imported: true,
+      cancelledBy: ADMIN_ID,
+      cancelReason: "Wrong amount typed",
+      creditNoteNo: null,
+    });
+    expect((await paymentOf(p!.id)).cancelledAt).toBeInstanceOf(Date);
+    expect(await db().select().from(document).where(eq(document.paymentId, p!.id))).toHaveLength(0);
+    expect((await entriesOf(id)).filter((x) => x.term === 1).reduce((t, x) => t + x.amount, 0)).toBe(0);
+    expect((await entriesOf(id)).filter((x) => x.kind === "cancellation").map((x) => [x.term, x.amount])).toEqual([
+      [1, -500],
+    ]);
+    expect(await cancel(p!.id)).toEqual({ ok: false, code: "already_cancelled" });
+    // F2 and F6 list it as cancelled, with no credit note
+    const [f2] = (await studentPayments(id)).filter((x) => x.id === p!.id);
+    expect(f2).toMatchObject({ imported: true, documentId: null, cancelled: { creditNoteNo: "", creditNoteId: null } });
+    const { rows } = await paymentsLog(SUPER, { from: "2026-01-01", to: "2099-12-31" });
+    expect(rows.find((r) => r.key === `p-${p!.id}`)).toMatchObject({ cancelled: true, amount: null });
+    expect(rows.find((r) => r.key === `c-${p!.id}`)).toMatchObject({
+      kind: "cancellation",
+      no: `${TAG}-OLD-1`,
+      note: "Cancelled · carried over from the sheet · Wrong amount typed",
+    });
+    await assertMoneyHeld(id);
+  });
+
+  it("an imported payment cancelled with no TRN set still works (no tax document is made)", async () => {
+    const id = await pupil("N1");
+    const [p] = await db()
+      .insert(payment)
+      .values({
+        enrolmentId: id,
+        institutionId: RLC,
+        academicYearId: YEAR,
+        amount: 300,
+        receivedOn: "2027-04-01",
+        mode: "cash",
+        receiptNo: `${TAG}-OLD-2`,
+        imported: true,
+        createdBy: ADMIN_ID,
+        createdAt: NOW,
+      })
+      .returning();
+    await db()
+      .insert(termEntry)
+      .values({ enrolmentId: id, term: 1, amount: 300, kind: "payment", paymentId: p!.id, createdBy: ADMIN_ID });
+    await setTrn(null);
+    try {
+      expect(await cancel(p!.id)).toMatchObject({ ok: true, creditNoteNo: null });
+    } finally {
+      await setTrn("100000000000003");
+    }
     await assertMoneyHeld(id);
   });
 
@@ -303,7 +360,8 @@ describe("cancelReceipt (plan M14 decision 4)", () => {
     );
     const b = await wrongAmount("H");
     const second = await cancel(b.paymentId);
-    if (!first.ok || !refunded.ok || !second.ok) throw new Error("a step was refused");
+    if (!first.ok || !refunded.ok || !second.ok || !first.creditNoteNo || !second.creditNoteNo)
+      throw new Error("a step was refused");
     const n = (s: string) => Number(s.slice(-4));
     expect([n(first.creditNoteNo), n(refunded.creditNoteNo), n(second.creditNoteNo)]).toEqual([
       n(first.creditNoteNo),

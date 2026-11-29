@@ -71,6 +71,7 @@ export async function paymentsLog(user: AuthUser, f: PaymentsFilters) {
     cancelledAt: payment.cancelledAt,
     cancelledDay: cancelledOn,
     creditNoteNo: payment.creditNoteNo,
+    imported: payment.imported,
     cancelReason: payment.cancelReason,
     studentName: student.fullName,
     admissionNo: student.admissionNo,
@@ -188,7 +189,7 @@ export async function paymentsLog(user: AuthUser, f: PaymentsFilters) {
       beforeVatFils: r.cancelledAt ? null : r.beforeVatFils,
       vatFils: r.cancelledAt ? null : r.vatFils,
       takenBy: r.takenBy,
-      note: r.cancelledAt ? `Cancelled · ${r.creditNoteNo}` : null,
+      note: r.cancelledAt ? `Cancelled · ${r.creditNoteNo ?? "no credit note"}` : null,
       at: +r.createdAt,
     })),
     ...cancelledRows.map((r) => ({
@@ -196,7 +197,7 @@ export async function paymentsLog(user: AuthUser, f: PaymentsFilters) {
       kind: "cancellation" as const,
       cancelled: false,
       date: r.cancelledDay,
-      no: r.creditNoteNo!,
+      no: r.creditNoteNo ?? r.receiptNo, // a carried-over payment cancelled has no credit note (M16 Q7)
       studentName: r.studentName,
       admissionNo: r.admissionNo,
       grade: gradeOf(r),
@@ -207,7 +208,9 @@ export async function paymentsLog(user: AuthUser, f: PaymentsFilters) {
       beforeVatFils: null,
       vatFils: null,
       takenBy: r.cancelledBy ?? "",
-      note: `Cancelled · ${r.receiptNo} · ${r.cancelReason}`,
+      note: r.imported
+        ? `Cancelled · carried over from the sheet · ${r.cancelReason}`
+        : `Cancelled · ${r.receiptNo} · ${r.cancelReason}`,
       at: +r.cancelledAt!,
     })),
     ...refunds.map((r) => ({

@@ -84,6 +84,29 @@ describe("payment", () => {
     expect(await ins({ imported: true, reference: null, beforeVatFils: null, vatFils: null })).toBe("");
   });
 
+  it("payment_cancelled_together: an imported payment is cancelled with no credit note, a normal one needs one (M16 Q7)", async () => {
+    const off = (over: Partial<typeof payment.$inferInsert>) =>
+      db()
+        .update(payment)
+        .set({ cancelledAt: new Date(), cancelledBy: ADMIN, cancelReason: "Typing mistake", ...over });
+    const imp = () => insert({ imported: true, reference: null, beforeVatFils: null, vatFils: null });
+    // an imported one cannot carry a credit note of ours
+    const a = await imp();
+    expect(await broken(off({ creditNoteNo: `${TAG}-CN-I` }).where(eq(payment.id, a.id)))).toBe(
+      "payment_cancelled_together",
+    );
+    expect(await refused(off({ creditNoteNo: null }).where(eq(payment.id, a.id)))).toBe("");
+    // a normal one still needs its number
+    const b = await insert();
+    expect(await broken(off({ creditNoteNo: null }).where(eq(payment.id, b.id)))).toBe("payment_cancelled_together");
+    expect(await refused(off({ creditNoteNo: `${TAG}-CN-N` }).where(eq(payment.id, b.id)))).toBe("");
+    // the other columns still go together
+    const c = await imp();
+    expect(
+      await broken(db().update(payment).set({ creditNoteNo: null, cancelledBy: ADMIN }).where(eq(payment.id, c.id))),
+    ).toBe("payment_cancelled_together");
+  });
+
   it("refuses a repeated receipt or credit note number, and an institution or year other than the enrolment's", async () => {
     const ins = (over: Partial<typeof payment.$inferInsert>) => broken(db().insert(payment).values(pay(over)));
     const a = await insert();

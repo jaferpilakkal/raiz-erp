@@ -170,7 +170,6 @@ const CANCEL_MESSAGE: Record<CancelCode | "invalid", string> = {
   out_of_scope: "This receipt is not available to you.",
   invalid: "Give the reason for cancelling this receipt.",
   already_cancelled: "This receipt is already cancelled.",
-  imported: "A payment carried over from the sheet has no receipt to cancel here.",
   term_below_zero:
     "Part of this payment has since been carried to the next term or refunded, so it cannot be cancelled. Put a mistake right with a refund or a new payment.",
   no_trn: "Set the institution's TRN on screen 10 before cancelling a receipt.",

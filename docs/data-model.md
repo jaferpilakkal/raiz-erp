@@ -455,7 +455,11 @@ institution (+ TRN, bank, receipt and credit-note formats) ──< number_counte
   document and no VAT columns of its own (the sheet's invoice was the tax invoice). The institution's first receipt
   number continues after the sheet's last. The rows come from `scripts/ops/import-payments.ts` (M16:
   `importPayments`, one transaction, reason `import`, each row split over the terms by `allocate`, no number taken);
-  the web app never writes one.
+  the web app never writes one. An imported payment can be cancelled (M16 Q7 A, migration `m16_cancel_imported`): the
+  check `payment_cancelled_together` then needs the credit-note number to be present for a normal payment and absent
+  for an imported one (`(credit_note_no is not null) <> imported`); `cancelReceipt` (super admin only) writes the
+  cancellation columns and negating `cancellation` entries, no number, no document. A refund of a term overpaid by
+  imported money is the ordinary refund (Q6 A, no schema change).
 - **number_counter** rows are made on first use (`insert … on conflict do update set last = greatest(last + 1,
   start) returning`), for the academic year of the enrolment paid; raising the first number skips ahead, lowering it
   does nothing.

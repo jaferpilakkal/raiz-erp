@@ -14,8 +14,8 @@ a "parent" on a phone; the owner runs the script of section P. **Where:** the pr
   number counters), nothing else. Masters,
   divisions, class teachers and staff accounts stay. So in sections A and E make only the changes the school wants
   anyway, or undo them before moving on, as each step says.
-- Steps 42, 43 and 67 send email: they need SMTP (go-live B2, Zoho Mail). Until it works, write "blocked, no
-  SMTP" against them, not "failed".
+- Steps 42 and 43 send email: they need SMTP (go-live B2, Zoho Mail; set on 30 Nov 2026). Step 67 also needs M15
+  (receipts emailed to parents, not built yet): until it is live, write "blocked, M15" against it, not "failed".
 
 **The lock switch.** Every saved section is a read-only record with a small 🔒 beside its title. Clicking it asks
 "Unlock this section? Changes are recorded with your name."; OK opens the fields, with Save and Cancel under them.
@@ -145,7 +145,8 @@ a "parent" on a phone; the owner runs the script of section P. **Where:** the pr
     reload the officer sees only their own again.
 46. Signed in as an officer: the sidebar shows Dashboard, Submissions, Students and Fee collection → Students, no Masters or Fees. Add `/masters`
     after the address. — "This page could not be found."
-47. Signed in as the coordinator: the sidebar shows Dashboard, Divisions, Students. Add `/submissions`, then
+47. Signed in as the coordinator: the sidebar shows Dashboard, Submissions (the students to allocate), Divisions,
+    Students. Add `/submissions`, then
     `/masters`, after the address. — "This page could not be found." both times; there is no Approve button anywhere.
 
 ## I. Reject and retention
@@ -225,9 +226,9 @@ Pending is 0 until the year starts; payments are still taken, against Term 1 fir
 66. "Print term statement" for Term 3 (then another term). — A page titled FEE STATEMENT · TERM n: student, adm. no.,
     grade · division, "Due from", the term's particulars with their months, Term total, Paid, Pending, the bank
     details; no number, no VAT; it prints cleanly. The next receipt's number is not moved by it.
-67. **Needs SMTP.** On a payment row, "Send again", and once the student has parent emails on file. — The parents'
-    email arrives with the receipt PDF; with no email on file the screen says nothing was sent. Until SMTP works,
-    write "blocked, no SMTP".
+67. **Needs M15.** On a payment row, "Send again", and once the student has parent emails on file. — The parents'
+    email arrives with the receipt PDF; with no email on file the screen says nothing was sent. Until M15 is live,
+    write "blocked, M15".
 
 ## M. Overpaid, carry, refund, cancel
 68. Accountant, first student: unlock, untick April of the Transportation fee, reason "Family away in April", Save. —

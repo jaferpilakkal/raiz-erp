@@ -1,6 +1,6 @@
 # Status
 
-_Last updated: 30 Nov 2026, 11:40 UAE (the owner in an app session: go-live today without email; the go-live day order in the runbook; the M15 plan written)._
+_Last updated: 30 Nov 2026, evening UAE (the UAT end-to-end plan written; earlier: go-live today, the go-live day order, the M15 plan)._
 
 ## Phase
 **Release 1 = Phase 1 Admission (built) + Phase 2 Fee collection (designed; M10 planned, M10–M16 next), one go-live.** M0–M8,
@@ -201,6 +201,9 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
   [#55](https://github.com/jaferpilakkal/raiz-erp/pull/55) (`28142a0`); the docs as this branch's PR.
 
 ## In progress
+- **UAT end to end** (branch `claude/uat-e2e-plan-5a3a40`): the plan `docs/plans/uat-e2e.md` is written; the agent runs
+  it in the app's browser pane once the document redesign is live (G1) and the owner says the client's settings on
+  screens 10 and 11 are in (G2). Needed from the owner first: three addresses for the staff invites (step 42).
 - **M10** (PR [#54](https://github.com/jaferpilakkal/raiz-erp/pull/54)): merged 26 Nov 2026 as `482af61`; its five
   migrations pushed to production by the owner's `db-push` (runs 45840675682 dry, 45840826883 apply, 26 Nov); the
   owner answered Q1 "Q1 OK" (26 Nov 15:40 UTC). Done.

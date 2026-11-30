@@ -18,6 +18,20 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### UAT end-to-end plan: branch `claude/uat-e2e-plan-5a3a40`
+
+- **Asked**: the owner, through the go-live session (30 Nov 2026): plan now, run later, a complete UAT-like test of
+  both portals on the live site in the app's browser pane, after the document redesign and once the client's
+  settings are in.
+- **Plan**: `docs/plans/uat-e2e.md`: `uat.md`'s 88 steps with role, fictional data, worked fee and VAT figures and the
+  expected result each; gates G1 (redesign live) and G2 (client settings, B8); the order by role; what only the
+  owner's hands can do (passwords, the lock switch's question, photo picks, email, a QR scan, section P's script);
+  the document checks D1–D8; evidence. Decided on the way: the run creates no division and uses the test division
+  3-A, so its students are GRADE-3; the role accounts sign in at `raiz-erp-six.vercel.app` while the super admin stays
+  at the main address; steps that change a master (5, 6's add, 8, 30, 85) are left to the client's UAT.
+- **Also**: `uat.md` and the go-live runbook: 67 waits for M15 (SMTP is set), the coordinator's Submissions link.
+- **Commits**: docs only.
+
 ### Go-live day, email and advisors: branch `claude/go-live-advisors`
 
 - **Done**: Supabase moved to `app.raizlearning.ae`; Zoho SMTP and the two templates set (the owner typed the app

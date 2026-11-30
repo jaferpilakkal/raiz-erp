@@ -1,9 +1,32 @@
 # Runbook: go-live (M9b part B)
 
-**Release 1 (the owner, 24 Nov 2026): admission and fee collection go live together.** B1–B8 go ahead now; B9
-(the e2e run and the wipe), B10, B11 (one UAT of both portals), B12 (the carry-over), B13 (staging) and B14 (sign-off)
-wait for Phase 2's M16 (`docs/roadmap.md`). Each step names who does it: **owner**, **client**, or **agent** (the
-Claude session, which never holds a secret and never sees the client's real data).
+**Release 1 (the owner, 24 Nov 2026): admission and fee collection go live together.** M16 is merged, so every
+step below can run. Each step names who does it: **owner**, **client**, or **agent** (the Claude session, which never
+holds a secret and never sees the client's real data).
+
+## Go-live day (the owner, 30 Nov 2026: today; email after)
+Release 1 goes live **without email**: Supabase's SMTP (B2's SMTP line), invites on screen 10 and M15 come after,
+then staging (B13) first (ADR-030, `docs/plans/M15.md`). Until then every staff account comes from `create-staff`
+with its one-time link (B10), "Forgot password?" waits for SMTP, and receipts and letters are printed or downloaded
+(requirements P2.8). In this order:
+1. **Owner, Supabase (B2 without SMTP):** URL configuration, sign-ups off, password rules, Data API, then the database
+   password reset. The reset breaks the database URLs saved today, so steps 2 and 3 use the new one.
+2. **Owner, GitHub (B3):** the secrets, `SUPABASE_DB_URL` with the new password, and the four `R2_*`.
+3. **Owner, Vercel (B5, B6):** `DATABASE_URL` with the new password, `SENTRY_DSN` from a new Sentry project,
+   `APP_TIMEZONE`; redeploy. The client's domain may follow later: the app works at `raiz-erp-six.vercel.app`.
+4. **Agent:** the advisors (B4), the smoke test, `SENTRY_DSN` present in Production.
+5. **Owner and agent, backups (B7):** the key pair (a helper in the owner's Terminal tab), the public key by the
+   agent's PR, Actions → backup green, the restore drill (Docker Desktop running).
+6. **Owner, the client's super admin (B10)** and one fictional test account per role.
+7. **Client, masters (B8):** screen 10 (licence, address, logo, letterhead, number formats, Receipts box), screen 11.
+8. **Client with the owner, the UAT (B11):** steps 1–88, email steps 42, 43, 67 "blocked, no SMTP"; the agent's own
+   pass on the live site (B9).
+9. **Owner, the wipe (B9)** with the client's OK at the time. Before it the autopilot is switched off (issue #52
+   closed) until staging exists, so no run's live check writes test data to real production; the test accounts deleted; the agent reads the advisors.
+10. **Client, the carry-over's applications (B12)** by manual entry. The payments import may follow go-live, before
+    the first real receipt.
+11. **Owner, the real staff accounts (B10)**, one link each, sent only to that person.
+12. **Sign-off (B14).** Then the agent deletes the wipe script through a PR.
 
 The steps on the client's accounts, in order, after the M9b PR has merged. Each step is asked of the owner first and
 done one at a time; the session records each in `docs/journal.md` (what changed, where, by whom). The owner or the

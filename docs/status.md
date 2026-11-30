@@ -1,6 +1,6 @@
 # Status
 
-_Last updated: 30 Nov 2026, 11:20 UAE (the owner in an app session: answers on go-live B1, B2, B6, B7, B8, B12 and ADR-029; before it, the Autopilot's PC run `pc-20261130T0628Z`: live check of M16 and #75 passed)._
+_Last updated: 30 Nov 2026, 11:40 UAE (the owner in an app session: go-live today without email; the go-live day order in the runbook; the M15 plan written)._
 
 ## Phase
 **Release 1 = Phase 1 Admission (built) + Phase 2 Fee collection (designed; M10 planned, M10–M16 next), one go-live.** M0–M8,
@@ -320,11 +320,12 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
 1. The owner tries one lock switch on the live site (the first since #41's migrations), and #45's screens: the
    coordinator's Submissions (with the "Allocated" dialog once merged), the phone fields on `/apply`, a sibling
    verified by hand.
-2. Go-live steps B1–B8 with the owner now (client items: B2 the school's email account, B5 domain, B6 Sentry, B7
-   backups, B8 masters). The owner sets each institution's admission-number format on screen 10. B9–B12 (the e2e run
-   and the wipe, people, one UAT of both portals, sign-off) wait for Phase 2's M16: Release 1 goes live once.
-3. **Phase 2**: M10–M14 merged (#54, #60, #63, #68, #72), one PR each, each plan written in a fresh session. M15 waits
-   for B2; the next run checks what of M16 (the joint go-live) can be planned without it. The client answers the blueprint's questions (§9) for next year's portals.
+2. **Go-live today, 30 Nov 2026, without email** (the owner): the order is `docs/runbooks/go-live.md` § "Go-live
+   day", steps 1–12, with the owner in an app session. The autopilot is switched off (issue #52) before the wipe,
+   until staging exists.
+3. **After go-live:** B13 staging, then B2's Zoho SMTP and **M15** (`docs/plans/M15.md`, Q1 to ask: the sender's
+   name), built on staging first (ADR-030). The payments import (B12) before the first real receipt. The client
+   answers the blueprint's questions (§9) for next year's portals.
 
 ## Decisions pending from the user
 1. **Zoho SMTP** (client): the mailbox is `office@raizlearning.ae` (30 Nov 2026); B2, the super admin's invites and

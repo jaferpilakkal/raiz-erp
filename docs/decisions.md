@@ -238,7 +238,7 @@ connector. New Supabase projects ship a platform function `public.rls_auto_enabl
 Supabase free (no Supabase backups, pauses after about a week idle), Vercel Hobby (its terms forbid commercial use),
 no GitHub Pro. Backups beyond Supabase become the only backups: **daily** (14 daily + 8 weekly kept) to a client-owned
 **Cloudflare R2** bucket, encrypted; the daily run also keeps the project awake. SMTP: Google Workspace on the
-client's domain (Supabase's own mailer reaches only the project's team). Pro remains the recommendation once real
+client's domain (Zoho Mail since 30 Nov 2026, ADR-029; Supabase's own mailer reaches only the project's team). Pro remains the recommendation once real
 data grows.
 
 **Alternatives.** Reuse the prototype project by dropping its schema (rejected by the user: separate org and project
@@ -778,14 +778,16 @@ several roles per person now (blueprint D3: decided with the Teacher or HR porta
 
 ---
 
-## ADR-029 — Email to parents through the school's Google Workspace, with nodemailer
-**Status:** Proposed — needs the owner (a new dependency, architecture §13) · **Date:** 24 Nov 2026 (the owner:
-receipts and the admission letter by email once the school's email works)
+## ADR-029 — Email to parents through the school's Zoho Mail, with nodemailer
+**Status:** Accepted (the owner, 30 Nov 2026: "add nodemailer"; the school's mail is Zoho Mail, not Google
+Workspace) · **Date:** 24 Nov 2026 (the owner: receipts and the admission letter by email once the school's email
+works)
 
-**Context.** Phase 1 sends no mail to parents. Phase 2 sends receipts and the admission letter as PDFs. Raiz will have
-Google Workspace (go-live B2), which offers authenticated SMTP.
+**Context.** Phase 1 sends no mail to parents. Phase 2 sends receipts and the admission letter as PDFs. Raiz uses
+Zoho Mail on its own domain, mailbox `office@raizlearning.ae` (go-live B2), which offers authenticated SMTP
+(`smtppro.zoho.<region>`, 465 SSL or 587 TLS, an app-specific password; a paid Zoho plan).
 
-**Decision.** `nodemailer` (MIT, no other services) sends through the school's Workspace SMTP with credentials in the
+**Decision.** `nodemailer` (MIT, no other services) sends through the school's Zoho SMTP with credentials in the
 hosting environment only (never in the repository). A send happens after the transaction that made the document has
 committed, so a mail failure never undoes a payment; each attempt is an `email_send` row, and a failure shows on the
 payment or the Letter tab with Send again. PDFs are attached, never linked, so nothing about a family sits behind a

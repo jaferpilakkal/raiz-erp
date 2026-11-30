@@ -1,6 +1,6 @@
 # Status
 
-_Last updated: 30 Nov 2026, 10:40 UAE (the Autopilot's PC run `pc-20261130T0628Z`: live check of M16 and #75 passed)._
+_Last updated: 30 Nov 2026, 11:20 UAE (the owner in an app session: answers on go-live B1, B2, B6, B7, B8, B12 and ADR-029; before it, the Autopilot's PC run `pc-20261130T0628Z`: live check of M16 and #75 passed)._
 
 ## Phase
 **Release 1 = Phase 1 Admission (built) + Phase 2 Fee collection (designed; M10 planned, M10–M16 next), one go-live.** M0–M8,
@@ -300,14 +300,21 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
   only, which the app cannot use (no profile; the login now says so). Decided: only the super admin is made by
   `create-staff` (a helper in the owner's Terminal tab); the super admin creates everyone else (invites need SMTP,
   B2). **Test data entered on production is wiped before go-live** (a reviewed script, the owner's OK at the time:
-  `scripts/ops/wipe-test-data.ts`, merged #29; runbook B9, B11). Next: B2 (Auth settings, then Workspace SMTP when the
-  client has it), B5 (the client's domain; today's address works), B6 Sentry, B7 backups (the nightly `backup` run fails until then: no public key in `ops/`, no R2 secrets), B8 masters entered (licence,
-  address, logo, letterhead).
+  `scripts/ops/wipe-test-data.ts`, merged #29; runbook B9, B11). Next: B2 (Auth settings, then Zoho SMTP), B5 (the client's domain;
+  today's address works), B6 Sentry, B7 backups (the nightly `backup` run fails until then: no public key in `ops/`,
+  no R2 secrets), B8 masters entered (licence, address, logo, letterhead).
+  **The owner's answers, 30 Nov 2026:** B1: Vercel stays in the owner's team `raiz-learning-centre`; Cloudflare and
+  the R2 bucket are made. B2: the school's mail is **Zoho Mail**, `office@raizlearning.ae` (ADR-029 amended); still
+  needed: the Zoho region (the address the mailbox opens at) and an app-specific password, entered by the owner in
+  Supabase's SMTP page. B6: no test-error button (none in the wireframe); the agent checks `SENTRY_DSN` in Vercel.
+  B8: the admission-number, receipt and credit-note formats are left to the client's super admin on screen 10 (behind
+  the 🔒; a change moves only the next number). B12: the payments import may follow go-live, before the first real
+  receipt. Divisions: none decided yet; 3-A stays as test data for the client to rename or set up when they decide.
   **Production smoke test** (20 Nov, the owner's OK; journal "Production smoke test"): one fictional application
   went form → confirm → fees → approve → allocate → Enrolled on the live site; every step passed. Left on production:
   the application "Smoke Test Zara Example" (ref JX5U-F8V2, RZ-2027-001, letter v1, ID and OT cards), which the wipe
   removes, and **division 3-A** (Raiz Learning Centre, GRADE-3, capacity 25, no class teacher), which the wipe does
-  **not** remove: the owner keeps it as the real GRADE-3 division or renames it. Not tested: the photo upload.
+  **not** remove: no divisions are decided yet (the owner, 30 Nov 2026); the client renames or sets it up then. Not tested: the photo upload.
 
 ## Next
 1. The owner tries one lock switch on the live site (the first since #41's migrations), and #45's screens: the
@@ -320,10 +327,10 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
    for B2; the next run checks what of M16 (the joint go-live) can be planned without it. The client answers the blueprint's questions (§9) for next year's portals.
 
 ## Decisions pending from the user
-1. **Google Workspace for SMTP** (client): B2 and the super admin's invites wait on it, and now also M15 (receipts and
-   the letter emailed to parents). Production plans are decided (18 Nov 2026: free tiers on the client's accounts,
-   risk accepted).
-2. **ADR-029, nodemailer** (owner): the one new dependency of Phase 2, needed only by M15.
+1. **Zoho SMTP** (client): the mailbox is `office@raizlearning.ae` (30 Nov 2026); B2, the super admin's invites and
+   M15 (receipts and the letter emailed to parents) wait for its region and an app-specific password in Supabase.
+   Production plans are decided (18 Nov 2026: free tiers on the client's accounts, risk accepted).
+2. **ADR-029, nodemailer**: accepted (the owner, 30 Nov 2026); the package comes in with M15.
 3. **Cloud environment** (from the post-merge check on #7): start cloud sessions with the environment `raiz-erp`
    selected, and set `raiz-erp` to Limited plus the three domains in `docs/workflow.md` §10. Recommended, in the
    claude.ai/code settings.

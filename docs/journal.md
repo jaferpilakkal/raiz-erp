@@ -18,6 +18,19 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### The owner's go-live answers: branch `claude/m16-live-check`
+
+- **Asked**: the owner in an app session (30 Nov, 10:40 UAE), after a status check, offered every detail the agent
+  needed; the agent asked thirteen questions on go-live B1–B12, ADR-029 and the open live checks.
+- **Answered**: nodemailer accepted (ADR-029, now through **Zoho Mail**, `office@raizlearning.ae`, not Google
+  Workspace); no divisions decided yet, so 3-A stays as test data; Vercel stays in the owner's team; no Sentry
+  test-error button; number formats left to the client on screen 10; Cloudflare and R2 made; the payments import may
+  follow go-live. Still open: the Zoho region and app password (B2), the institutions' details (the answer to
+  question 9 came through as "h"), who makes the backup key pair (B7), what "ready today" covers.
+- **Lease**: the PC run had released it; held as `owner-20261130T0656Z` on this branch, on top of the run's records
+  commit, which had no PR yet.
+- **Commits**: docs only (decisions, architecture, go-live and UAT runbooks, status, this entry).
+
 ### M16 live check: branch `claude/m16-live-check`
 
 - **Asked**: §11 loop step 1, run `pc-20261130T0628Z` (10:28 UAE, 30 Nov): the live check of M16 (#76) and of #75 was

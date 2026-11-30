@@ -28,6 +28,21 @@ with its one-time link (B10), "Forgot password?" waits for SMTP, and receipts an
 11. **Owner, the real staff accounts (B10)**, one link each, sent only to that person.
 12. **Sign-off (B14).** Then the agent deletes the wipe script through a PR.
 
+**Changed during the day** (the owner, 30 Nov 2026): Supabase's SMTP (Zoho, `smtppro.zoho.com`, the US data centre by
+`raizlearning.ae`'s MX records) and the two email templates are set **today**, because the super admin creates the
+other staff by invite on screen 10; only M15 (email to parents) waits. The owner signs B14 for the client. The restore
+drill follows this week.
+
+**Done so far, 30 Nov 2026:**
+- B2: Site URL and redirect set, sign-ups off, password at least 12 with secure change, Data API off (the app uses
+  only Auth and Storage), the database password reset by the owner (the new one checked by a `db-push` dry run and the
+  live form). Leaked-password protection needs Pro: off.
+- B3: `SUPABASE_DB_URL` (owner), `SUPABASE_URL`, `R2_ENDPOINT` and `R2_BUCKET` (`raiz-erp-backup`, agent).
+- B5: the app answers at `https://app.raizlearning.ae`; `PROD_URL` set; the smoke test green there.
+- B6: Sentry project `raiz-erp` in org `raiz-learning-centre`, made by the agent; its DSN into Vercel by the owner.
+- B7: the key pair made in the owner's Terminal by a helper (a throwaway gpg home, a random passphrase shown only
+  there); the private key and passphrase kept by the owner and given to the client; the public key committed.
+
 The steps on the client's accounts, in order, after the M9b PR has merged. Each step is asked of the owner first and
 done one at a time; the session records each in `docs/journal.md` (what changed, where, by whom). The owner or the
 client types every secret into the provider's settings: never into chat, a commit or a log. The plan and the owner's

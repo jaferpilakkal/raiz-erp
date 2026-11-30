@@ -18,6 +18,15 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### Go-live day, steps 1–5: branch `claude/go-live-b7`
+
+- **Done**: Supabase settings in the app's browser (the owner signed in; the agent clicked, read each value back);
+  the owner's database password reset, first not saved (a `db-push` dry run still connected with the old one), then
+  done and checked; GitHub's non-secret values and `PROD_URL` set by the agent; the Sentry project made through the
+  connector; the backup key pair made by a helper in the owner's Terminal (the agent never read that tab).
+- **Changed**: Supabase's SMTP comes today, as the super admin invites staff (screen 10); the owner signs B14.
+- **Commits**: `ops/backup-public-key.asc`, runbook, status, this entry.
+
 ### Go-live day and the M15 plan: branch `claude/go-live-day`
 
 - **Asked**: the owner in an app session (30 Nov, 11:15 UAE): "give me all the steps to go live today"; email after

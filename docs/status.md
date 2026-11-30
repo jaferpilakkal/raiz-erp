@@ -320,7 +320,8 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
 1. The owner tries one lock switch on the live site (the first since #41's migrations), and #45's screens: the
    coordinator's Submissions (with the "Allocated" dialog once merged), the phone fields on `/apply`, a sibling
    verified by hand.
-2. **Go-live today, 30 Nov 2026, without email** (the owner): the order is `docs/runbooks/go-live.md` § "Go-live
+2. **Go-live today, 30 Nov 2026** (the owner), progress in the runbook's "Done so far"; Supabase's SMTP is set
+   today for staff invites, only M15 waits: the order is `docs/runbooks/go-live.md` § "Go-live
    day", steps 1–12, with the owner in an app session. The autopilot is switched off (issue #52) before the wipe,
    until staging exists.
 3. **After go-live:** B13 staging, then B2's Zoho SMTP and **M15** (`docs/plans/M15.md`, Q1 to ask: the sender's

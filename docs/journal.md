@@ -18,6 +18,15 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### Autopilot PC run, 30 Nov evening: branch `claude/autopilot-pc-20261130`
+
+- **Found**: switch on; the cloud lease expired, taken by `pc-20261130T1657Z`. Everything merged (#84 last); no plan
+  with open tasks; no WhatsApp reply since 29 Nov. The redesign (`claude/doc-redesign-740779`) waits for the owner's
+  Q-D1 and its worktree holds uncommitted work of the owner's session: left untouched. M15 waits for staging (B13).
+- **Live check**: the app's browser is signed out (sign-in page), so the saved-payment check of M12 and M14 stays
+  pending; one WhatsApp line asked the owner to sign in again.
+- **Commits**: status, this entry.
+
 ### Production migration after #82: branch `claude/db-push-search-path`
 
 - **After merge** of [#82](https://github.com/jaferpilakkal/raiz-erp/pull/82) (`a102ced`, 17:09 UAE): CI and the

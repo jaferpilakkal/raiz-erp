@@ -30,6 +30,16 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 - **After merge**: the agent's `db-push` (dry run lists only `main_institution`, then apply).
 - **Commits**: the migration, its test, this entry.
 
+### UAT finding F2, CSV files in Excel: branch `claude/csv-excel-bom`
+
+- **Found**: by the UAT run (`docs/plans/uat-e2e.md`, step 14), 30 Nov 2026: every CSV export (submissions,
+  students, fee collection's pending list, the payments log) is UTF-8 without a byte-order mark, so Excel on Windows
+  opens it as ANSI: "Baniyas · 330" shows as "Baniyas Â· 330", "—" as "â€”".
+- **Fix**: `toCsv` starts its output with a BOM (one place, all four routes). Test first: the CSV unit test; the fee
+  collection e2e reads the downloaded file, so its header match now expects the BOM. `fetch().text()` drops a BOM, so
+  the integration tests read the same headers as before.
+- **Commits**: the fix, its tests, this entry.
+
 ### Autopilot PC run, 30 Nov evening: branch `claude/autopilot-pc-20261130`
 
 - **Found**: switch on; the cloud lease expired, taken by `pc-20261130T1657Z`. Everything merged (#84 last); no plan

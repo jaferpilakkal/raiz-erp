@@ -168,7 +168,7 @@ test("Export CSV downloads the list as filtered", async ({ page }) => {
   const [download] = await Promise.all([page.waitForEvent("download"), page.getByTestId("export").click()]);
   expect(download.suggestedFilename()).toBe("fee-pending.csv");
   const csv = await readFile((await download.path())!, "utf8");
-  expect(csv).toMatch(/^Student,Admission number,/);
+  expect(csv).toMatch(/^\uFEFFStudent,Admission number,/); // the BOM makes Excel read UTF-8
   expect(csv).toContain(names.imran);
   expect(csv).not.toContain(names.rzg);
   await signOut(page);

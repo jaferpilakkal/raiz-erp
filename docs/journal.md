@@ -18,6 +18,25 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### The printed documents' redesign: branch `claude/doc-redesign-740779`
+
+- **Asked**: the owner (30 Nov 2026, through the go-live session, which started this side session): before the UAT,
+  a professional design for every printed document (letter, cards, receipt, refund letter, credit note), screens that
+  mirror them included; plan first, the owner approves the direction (a brand decision), then build.
+- **Lease**: the go-live session's `owner-20261130T0656Z` had expired (13:06 UTC); taken as `owner-20261130T1312Z`
+  on this branch.
+- **Sources**: the brand book, letterhead and brochures from the local copy of "Raiz Works" (`raiz-brand/`); the Drive
+  and Sheets connectors were refused by the permission system in this session, so the client's sheets were not
+  reopened (the wireframes were drawn from them).
+- **Audit**: every document rendered with fictional data by a new sample test (`DOC_SAMPLES`), rasterised and read:
+  the receipt's and credit note's head overprints its address, the OT card overflows with a long name, the CANCELLED
+  stamp separates from its box, the refund letter's two signatures are one hyphenated line, money columns do not line
+  up (Poppins has no tabular figures), "Sept" beside "Nov".
+- **Plan**: `docs/plans/doc-redesign.md`, the direction "Register", mock-ups rendered by prototype code (not committed
+  until the owner's answer), Q-D1 asked.
+- **Commits**: the plan, the before and mock-up PNGs (the sample test lands with the build),
+  status, this entry.
+
 ### Go-live day, steps 1–5: branch `claude/go-live-b7`
 
 - **Done**: Supabase settings in the app's browser (the owner signed in; the agent clicked, read each value back);

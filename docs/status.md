@@ -1,4 +1,4 @@
-# Status
+_Last updated: 30 Nov 2026, 18:30 UAE (a side session: the printed documents' redesign planned, mock-ups drawn, waiting for the owner's Q-D1)._
 
 _Last updated: 30 Nov 2026, 11:40 UAE (the owner in an app session: go-live today without email; the go-live day order in the runbook; the M15 plan written)._
 
@@ -201,6 +201,12 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
   [#55](https://github.com/jaferpilakkal/raiz-erp/pull/55) (`28142a0`); the docs as this branch's PR.
 
 ## In progress
+- **Printed documents' redesign** (the owner, 30 Nov 2026: before the UAT and go-live, every PDF gets a professional
+  design; branch `claude/doc-redesign-740779`, a side session holding the lease as `owner-20261130T1312Z`): the plan
+  `docs/plans/doc-redesign.md` (sources, a measured audit, the direction "Register", eleven tasks), before PNGs and
+  mock-ups in `docs/design/documents/`. **Waiting for the owner's Q-D1** (approve the direction). The mock-ups are
+  rendered by the prototype code, kept out of the commit until the answer. Go-live (the wipe, the UAT, sign-off) waits
+  for this and a full end-to-end test.
 - **M10** (PR [#54](https://github.com/jaferpilakkal/raiz-erp/pull/54)): merged 26 Nov 2026 as `482af61`; its five
   migrations pushed to production by the owner's `db-push` (runs 45840675682 dry, 45840826883 apply, 26 Nov); the
   owner answered Q1 "Q1 OK" (26 Nov 15:40 UTC). Done.

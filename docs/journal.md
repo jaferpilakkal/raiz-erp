@@ -36,6 +36,45 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   until the owner's answer), Q-D1 asked.
 - **Commits**: the plan, the before and mock-up PNGs (the sample test lands with the build),
   status, this entry.
+### Autopilot PC run, 30 Nov evening: branch `claude/autopilot-pc-20261130`
+
+- **Found**: switch on; the cloud lease expired, taken by `pc-20261130T1657Z`. Everything merged (#84 last); no plan
+  with open tasks; no WhatsApp reply since 29 Nov. The redesign (`claude/doc-redesign-740779`) waits for the owner's
+  Q-D1 and its worktree holds uncommitted work of the owner's session: left untouched. M15 waits for staging (B13).
+- **Live check**: the app's browser is signed out (sign-in page), so the saved-payment check of M12 and M14 stays
+  pending; one WhatsApp line asked the owner to sign in again.
+- **Commits**: status, this entry.
+
+### Production migration after #82: branch `claude/db-push-search-path`
+
+- **After merge** of [#82](https://github.com/jaferpilakkal/raiz-erp/pull/82) (`a102ced`, 17:09 UAE): CI and the
+  smoke test on `main` green. Cloud run `cloud-20261130T1637Z` (the owner's side-session lease had expired) found the
+  migration `change_log_search_path` not yet on production and ran `db-push` (§11 step 5): 46464087918 dry run, "Would
+  push" exactly that one (`ALTER FUNCTION`, no rows touched); 46464281344 apply; 46464428359 "Remote database is up
+  to date". No live check needed (no screen changes). The redesign branch `claude/doc-redesign-740779` left untouched:
+  it waits for the owner's Q-D1 (no WhatsApp reply; the window is closed).
+- **Commits**: status, this entry.
+
+### UAT end-to-end plan: branch `claude/uat-e2e-plan-5a3a40`
+
+- **Asked**: the owner, through the go-live session (30 Nov 2026): plan now, run later, a complete UAT-like test of
+  both portals on the live site in the app's browser pane, after the document redesign and once the client's
+  settings are in.
+- **Plan**: `docs/plans/uat-e2e.md`: `uat.md`'s 88 steps with role, fictional data, worked fee and VAT figures and the
+  expected result each; gates G1 (redesign live) and G2 (client settings, B8); the order by role; what only the
+  owner's hands can do (passwords, the lock switch's question, photo picks, email, a QR scan, section P's script);
+  the document checks D1–D8; evidence. Decided on the way: the run creates no division and uses the test division
+  3-A, so its students are GRADE-3; the role accounts sign in at `raiz-erp-six.vercel.app` while the super admin stays
+  at the main address; steps that change a master (5, 6's add, 8, 30, 85) are left to the client's UAT.
+- **Also**: `uat.md` and the go-live runbook: 67 waits for M15 (SMTP is set), the coordinator's Submissions link.
+- **Commits**: docs only.
+
+### Go-live day, email and advisors: branch `claude/go-live-advisors`
+
+- **Done**: Supabase moved to `app.raizlearning.ae`; Zoho SMTP and the two templates set (the owner typed the app
+  password; the agent filled the rest and read it back); "Forgot password?" proved the mail; the first backup green;
+  the advisors read, one finding fixed here.
+- **Commits**: migration `change_log_search_path` (one `ALTER FUNCTION`), runbook, this entry.
 
 ### Go-live day, steps 1–5: branch `claude/go-live-b7`
 

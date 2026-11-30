@@ -19,8 +19,8 @@ with its one-time link (B10), "Forgot password?" waits for SMTP, and receipts an
    agent's PR, Actions → backup green, the restore drill (Docker Desktop running).
 6. **Owner, the client's super admin (B10)** and one fictional test account per role.
 7. **Client, masters (B8):** screen 10 (licence, address, logo, letterhead, number formats, Receipts box), screen 11.
-8. **Client with the owner, the UAT (B11):** steps 1–88, email steps 42, 43, 67 "blocked, no SMTP"; the agent's own
-   pass on the live site (B9).
+8. **Client with the owner, the UAT (B11):** steps 1–88; 42 and 43 run (SMTP set), 67 "blocked, M15"; the agent's own
+   pass on the live site first (B9, `docs/plans/uat-e2e.md`).
 9. **Owner, the wipe (B9)** with the client's OK at the time. Before it the autopilot is switched off (issue #52
    closed) until staging exists, so no run's live check writes test data to real production; the test accounts deleted; the agent reads the advisors.
 10. **Client, the carry-over's applications (B12)** by manual entry. The payments import may follow go-live, before
@@ -40,6 +40,17 @@ drill follows this week.
 - B3: `SUPABASE_DB_URL` (owner), `SUPABASE_URL`, `R2_ENDPOINT` and `R2_BUCKET` (`raiz-erp-backup`, agent).
 - B5: the app answers at `https://app.raizlearning.ae`; `PROD_URL` set; the smoke test green there.
 - B6: Sentry project `raiz-erp` in org `raiz-learning-centre`, made by the agent; its DSN into Vercel by the owner.
+- B2 (later the same day): the Site URL and redirect moved to `https://app.raizlearning.ae`; Zoho SMTP
+  (`smtppro.zoho.com:465`, `office@raizlearning.ae`, sender "Raiz Admissions", the app password typed by the owner);
+  the invite and reset templates from `supabase/templates/` with the subjects of `supabase/config.toml`. Checked:
+  "Forgot password?" on the live site delivered the reset mail and the owner signed in with it.
+- B4: advisors read (13:00 UAE). Security: RLS on with no policies on 32 tables (by design, ADR-002); leaked-password
+  protection off (Pro only, accepted); `change_log_immutable` had no fixed `search_path`: fixed by migration
+  `change_log_search_path`. Performance: 53 foreign keys without an index (tables of hundreds of rows: accepted, to
+  look at again when a list slows down); one unused index (`payment_cancelled_imported_receipt_no`, used once imports
+  are cancelled: kept).
+- B7: the first backup run green (`raiz-2026-11-30.tar.gpg` in `daily/`, retention 0); the restore drill this week.
+- B10: the super admin account already existed (made earlier); the owner reset its password by email and signed in.
 - B7: the key pair made in the owner's Terminal by a helper (a throwaway gpg home, a random passphrase shown only
   there); the private key and passphrase kept by the owner and given to the client; the public key committed.
 
@@ -204,7 +215,7 @@ Previews must never reach production: set these for the Production environment o
 ## B11. UAT — client, with the owner
 - [ ] Client: walks `docs/runbooks/uat.md` on production with fictional data, both portals in one script (steps 1–48
       admission, 49–88 fee collection): one application end to end, then its fees collected, refunded and cancelled.
-      Steps 42, 43 and 67 wait for SMTP (B2) and are marked "blocked, no SMTP" until then.
+      Steps 42 and 43 need SMTP (B2, set 30 Nov 2026); 67 waits for M15 and is marked "blocked, M15" until then.
 - [ ] Owner: runs section P of the script (the carry-over dry run and apply on a fictional file) and then the wipe of
       B9. Advisors clean (agent, read only, asked first).
 

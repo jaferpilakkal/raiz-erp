@@ -1,6 +1,8 @@
-_Last updated: 30 Nov 2026, 18:30 UAE (a side session: the printed documents' redesign planned, mock-ups drawn, waiting for the owner's Q-D1)._
+_Last updated: 30 Nov 2026, 22:15 UAE (a side session: the printed documents' redesign built after the owner's Q-D1)._
 
-_Last updated: 30 Nov 2026, 11:40 UAE (the owner in an app session: go-live today without email; the go-live day order in the runbook; the M15 plan written)._
+_Earlier: 30 Nov 2026, 21:05 UAE (PC run `pc-20261130T1657Z`: nothing to build; the app's browser is signed out of the live site, so the saved-payment live check of M12 and M14 stays pending; the owner was asked on WhatsApp to sign in again)._
+
+_Earlier: 30 Nov 2026, evening UAE (the UAT end-to-end plan written; earlier: go-live today, the go-live day order, the M15 plan)._
 
 ## Phase
 **Release 1 = Phase 1 Admission (built) + Phase 2 Fee collection (designed; M10 planned, M10–M16 next), one go-live.** M0–M8,
@@ -203,10 +205,18 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
 ## In progress
 - **Printed documents' redesign** (the owner, 30 Nov 2026: before the UAT and go-live, every PDF gets a professional
   design; branch `claude/doc-redesign-740779`, a side session holding the lease as `owner-20261130T1312Z`): the plan
-  `docs/plans/doc-redesign.md` (sources, a measured audit, the direction "Register", eleven tasks), before PNGs and
-  mock-ups in `docs/design/documents/`. **Waiting for the owner's Q-D1** (approve the direction). The mock-ups are
-  rendered by the prototype code, kept out of the commit until the answer. Go-live (the wipe, the UAT, sign-off) waits
-  for this and a full end-to-end test.
+  `docs/plans/doc-redesign.md`; the owner approved the direction "Register" (Q-D1, 21:03 UAE: "build as drawn", after a
+  thorough check); built: the A4 frame, Poppins Tabular for amounts, `letter-3`, `card-3`, `receipt-v2`,
+  `refund-letter-v2`, `credit-note-v2` (the older ids print in the new layout until the go-live wipe, ADR-035), the
+  Letter tab, card previews and term statement to match, "Sep" not "Sept". The PR follows; then the UAT (G1 of
+  `docs/plans/uat-e2e.md`).
+- **Live site signed out** (30 Nov 2026, 21:05 UAE, run `pc-20261130T1657Z`): the app's browser shows the sign-in
+  page, so the pending live check (M12 and M14: a saved payment, once the TRN is set) cannot run. The owner was sent
+  one WhatsApp line asking to sign in again as super admin in the Claude app's browser (the 24-hour window had closed;
+  the send returned an id, delivery not confirmed). The next PC run tries again once signed in.
+- **UAT end to end** (branch `claude/uat-e2e-plan-5a3a40`): the plan `docs/plans/uat-e2e.md` is written; the agent runs
+  it in the app's browser pane once the document redesign is live (G1) and the owner says the client's settings on
+  screens 10 and 11 are in (G2). Needed from the owner first: three addresses for the staff invites (step 42).
 - **M10** (PR [#54](https://github.com/jaferpilakkal/raiz-erp/pull/54)): merged 26 Nov 2026 as `482af61`; its five
   migrations pushed to production by the owner's `db-push` (runs 45840675682 dry, 45840826883 apply, 26 Nov); the
   owner answered Q1 "Q1 OK" (26 Nov 15:40 UTC). Done.
@@ -302,7 +312,9 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
 - **M9b Go-live, part B** (`docs/runbooks/go-live.md`): part A (PR #14), the `--yes` fix (PR #15), the key rename
   (PR #17) and the B10 script (PR #20) are merged. B3: only `SUPABASE_DB_URL` is set so far. B4: all 24
   migrations on production (runs 44297230424, 44572949856 and, on 23 Nov, 45160607066; the dry run after it says up to
-  date); the advisors are still to read. B10: the owner deleted the three test accounts (19 Nov) and made users on Supabase's Authentication page
+  date); the advisors read 30 Nov (runbook B4); their one fix, migration `change_log_search_path` (#82), pushed by
+  the cloud run's `db-push`, 20:37–20:44 UAE (runs 46464087918 dry, listing only it; 46464281344 apply; 46464428359
+  "up to date"). B10: the owner deleted the three test accounts (19 Nov) and made users on Supabase's Authentication page
   only, which the app cannot use (no profile; the login now says so). Decided: only the super admin is made by
   `create-staff` (a helper in the owner's Terminal tab); the super admin creates everyone else (invites need SMTP,
   B2). **Test data entered on production is wiped before go-live** (a reviewed script, the owner's OK at the time:

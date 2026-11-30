@@ -274,6 +274,13 @@
       "when": 1795943574691,
       "tag": "20261129091254_m16_reimport_receipt_no",
       "breakpoints": true
+    },
+    {
+      "idx": 39,
+      "version": "7",
+      "when": 1796043566866,
+      "tag": "20261130125926_change_log_search_path",
+      "breakpoints": true
     }
   ]
 }

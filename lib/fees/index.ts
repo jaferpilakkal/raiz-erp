@@ -14,7 +14,7 @@ import { MONTHS_OF_TERM, monthSplit, type Term } from "./terms";
 
 export type * from "./types";
 
-/** Requirements §4.6: 10% off tuition when an elder sibling is an active student, once the officer verifies it. */
+/** Requirements §4.6: 10% off tuition when a sibling who joined Raiz earlier is an active student (age not checked), once the officer verifies it. */
 export const SIBLING_DISCOUNT: Discount = { kind: "sibling", name: "Sibling", percent: 10, flat: 0 };
 
 const TERMS = [1, 2, 3] as const;

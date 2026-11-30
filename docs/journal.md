@@ -18,6 +18,16 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### Production migration after #82: branch `claude/db-push-search-path`
+
+- **After merge** of [#82](https://github.com/jaferpilakkal/raiz-erp/pull/82) (`a102ced`, 17:09 UAE): CI and the
+  smoke test on `main` green. Cloud run `cloud-20261130T1637Z` (the owner's side-session lease had expired) found the
+  migration `change_log_search_path` not yet on production and ran `db-push` (§11 step 5): 46464087918 dry run, "Would
+  push" exactly that one (`ALTER FUNCTION`, no rows touched); 46464281344 apply; 46464428359 "Remote database is up
+  to date". No live check needed (no screen changes). The redesign branch `claude/doc-redesign-740779` left untouched:
+  it waits for the owner's Q-D1 (no WhatsApp reply; the window is closed).
+- **Commits**: status, this entry.
+
 ### UAT end-to-end plan: branch `claude/uat-e2e-plan-5a3a40`
 
 - **Asked**: the owner, through the go-live session (30 Nov 2026): plan now, run later, a complete UAT-like test of

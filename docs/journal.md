@@ -18,6 +18,18 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### UAT finding F1, the main institution: branch `claude/main-institution`
+
+- **Found**: by the UAT run (pre-flight, screen 10), 30 Nov 2026: the Institutions list marks Raiz Global "main". The
+  wireframe (screen 10, "Raiz Learning Centre main") and requirements §4.1 make Raiz Learning Centre the main one;
+  migration `m9b_masters` had set `is_main` the other way.
+- **Fix**: migration `main_institution` (one `UPDATE`; a label only, nothing else reads `is_main`). Test first: an
+  integration test in `tests/int/masters.test.ts`, red on the local database, green after `supabase migration up`.
+  Locally one other masters test (change_log rows after an id) failed while another session wrote to the shared local
+  database; it passed alone and is left to CI's clean database.
+- **After merge**: the agent's `db-push` (dry run lists only `main_institution`, then apply).
+- **Commits**: the migration, its test, this entry.
+
 ### Autopilot PC run, 30 Nov evening: branch `claude/autopilot-pc-20261130`
 
 - **Found**: switch on; the cloud lease expired, taken by `pc-20261130T1657Z`. Everything merged (#84 last); no plan

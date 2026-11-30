@@ -79,6 +79,14 @@ const ZONES: [string, number][] = [
   ["Samha / Shahama", 650],
 ];
 
+describe("institutions", () => {
+  it("Raiz Learning Centre is the main one (wireframe screen 10, requirements §4.1; UAT finding F1)", async () => {
+    const rows = await db().select({ id: institution.id, isMain: institution.isMain }).from(institution);
+    const main = Object.fromEntries(rows.filter((r) => r.id === RZG || r.id === RLC).map((r) => [r.id, r.isMain]));
+    expect(main).toEqual({ [RZG]: false, [RLC]: true });
+  });
+});
+
 describe("the engine fed from the database reproduces the FEE QUOTATIONS sheet", () => {
   for (const [inst, name, reg, books, uniform, tNew, termsNew, tRereg, termsRereg] of SHEET) {
     it(`${inst} ${name}: new and re-registration`, async () => {

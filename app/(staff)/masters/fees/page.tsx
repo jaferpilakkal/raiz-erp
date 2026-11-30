@@ -326,7 +326,10 @@ export default async function FeesPage({ searchParams }: { searchParams: Promise
                 ],
                 ["Registration", "New admissions only; 0 for re-registration"],
                 ["Discounts", "Tuition only. Every other fee is always the standard amount"],
-                ["Sibling", "10%, when an elder sibling is active at any Raiz institution; officer verifies"],
+                [
+                  "Sibling",
+                  "10%, when a sibling who joined Raiz earlier is active at any Raiz institution; age is not checked; officer verifies",
+                ],
                 [
                   "Officer discount",
                   "Percent added to the sibling percent, then flat amount off tuition, split 30/40/30",

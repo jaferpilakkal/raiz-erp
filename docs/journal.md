@@ -18,6 +18,15 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### UAT finding F3, the sibling rule's wording: branch `claude/sibling-wording`
+
+- **Found**: by the UAT run, 30 Nov 2026: screen 11's fee rules ("when an elder sibling is active") and screen 12's
+  note ("an elder sibling must be an active student") still state the rule from before the owner's 23 Nov decision
+  (requirements §4.6: a sibling who joined Raiz earlier, age not checked), which screen 5 already shows.
+- **Fix**: both texts (and the fee engine's comment) now say a sibling who joined Raiz earlier and is active, age not
+  checked. The parent form's question keeps the form's own wording ("elder brother or sister"). Text only: no test.
+- **Commits**: the wording, this entry.
+
 ### UAT finding F2, CSV files in Excel: branch `claude/csv-excel-bom`
 
 - **Found**: by the UAT run (`docs/plans/uat-e2e.md`, step 14), 30 Nov 2026: every CSV export (submissions,

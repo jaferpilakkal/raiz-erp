@@ -318,8 +318,8 @@ async function Opened({
               ]}
             />
             <p className="mt-3 text-xs text-muted-foreground">
-              <b>Active</b> is what the sibling check looks for: an elder sibling must be an active student for the 10%
-              to apply.
+              <b>Active</b> is what the sibling check looks for: a sibling who joined Raiz earlier must be an active
+              student for the 10% to apply (age is not checked).
             </p>
           </Box>
         </div>

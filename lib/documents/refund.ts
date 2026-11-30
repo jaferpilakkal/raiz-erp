@@ -3,8 +3,11 @@
 import { dirhamsInWords, formatAed, formatDate, formatFils } from "@/lib/format";
 import { modeLine, plain, type PaymentMode, type Text } from "./receipt";
 
-export const REFUND_LETTER_TEMPLATE = "refund-letter-v1";
-export const CREDIT_NOTE_TEMPLATE = "credit-note-v1";
+export const REFUND_LETTER_TEMPLATE = "refund-letter-v2"; // the documents' frame (plan doc-redesign), 1 Dec 2026
+export const CREDIT_NOTE_TEMPLATE = "credit-note-v2";
+/** shortcut: the v1 ids (test documents only) render in the v2 layout until the go-live wipe, as RECEIPT_TEMPLATES. */
+export const REFUND_LETTER_TEMPLATES = ["refund-letter-v1", REFUND_LETTER_TEMPLATE];
+export const CREDIT_NOTE_TEMPLATES = ["credit-note-v1", CREDIT_NOTE_TEMPLATE];
 
 type Institution = { name: string; address: Text; trn: Text; logoPath: Text };
 type Student = {

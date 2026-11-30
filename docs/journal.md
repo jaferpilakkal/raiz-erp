@@ -34,8 +34,21 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   up (Poppins has no tabular figures), "Sept" beside "Nov".
 - **Plan**: `docs/plans/doc-redesign.md`, the direction "Register", mock-ups rendered by prototype code (not committed
   until the owner's answer), Q-D1 asked.
-- **Commits**: the plan, the before and mock-up PNGs (the sample test lands with the build),
-  status, this entry.
+- **Commits**: `a5c287f` the plan, the before and mock-up PNGs, status, this entry; pushed 30 Nov 18:24 UTC.
+- **Approved**: the owner in the app session, 30 Nov 2026 21:03 UAE, word for word: "do a thoorough check once more
+  to confirm all align and visually good. and then build as drawn" (Q-D1 A).
+- **Lease**: expired at 15:54 UTC while waiting; the PC autopilot ran (`pc-20261130T1657Z`, then `…1712Z`, which
+  released it); asked by message to stay off this branch; taken again as `owner-20261130T1312Z` at 17:49 UTC.
+- **The check**: every sample PDF measured with PyMuPDF (text inside the block, overlaps, sizes on the scale, left
+  edges on the grid, one right edge for amounts; cards: inner margin, nothing under the QR, QR foot level with the
+  photo; the old PDFs' words all present in the new ones; a grey render). Six findings fixed before building (plan
+  §7): the head's line box, the tracked "AED", a line past the margin, unsearchable stamps, the OT card's dash, and a
+  page foot react-pdf dropped.
+- **Build**: `frame.tsx`, Poppins Tabular (`fonts/README.md`), `fit` and `lineCount`, the white mark in
+  `public/brand/`, the five renderers and their template ids (older ids accepted, ADR-035), `formatDate` with a fixed
+  month table, `LetterView`, `CardView`, `TermStatementSheet` and the statement's A4 `@page`, the sample test
+  (`DOC_SAMPLES`), design system § Documents, ADR-035. `main` merged in (`4f24a51`: #82–#85; status and journal
+  conflicts kept both sides). Unit tests 682 (+13).
 ### Autopilot PC run, 30 Nov evening: branch `claude/autopilot-pc-20261130`
 
 - **Found**: switch on; the cloud lease expired, taken by `pc-20261130T1657Z`. Everything merged (#84 last); no plan

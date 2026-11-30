@@ -36,13 +36,12 @@ export function dirhamsInWords(n: number): string {
 }
 
 /** "2027-12-01" → "1 Dec 2027". A calendar date has no time zone, so it is read as UTC midnight. */
-export const formatDate = (iso: string) =>
-  new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-GB", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-    timeZone: "UTC",
-  });
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+/** "2027-09-07" → "7 Sep 2027". A fixed table: the runtime's en-GB says "Sept" on one Node and "Sep" on another. */
+export const formatDate = (iso: string) => {
+  const [y, m, d] = iso.slice(0, 10).split("-").map(Number);
+  return `${d} ${MONTHS[m - 1]} ${y}`;
+};
 
 /** A moment, shown in the display time zone (Asia/Dubai): "14 Nov 2026, 13:05". */
 export const formatDateTime = (d: Date) =>

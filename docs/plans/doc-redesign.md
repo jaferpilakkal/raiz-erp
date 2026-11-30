@@ -5,7 +5,7 @@ document gets a professional, precise design fit for a serious school. Scope: th
 cards with their A4 sheets, the receipt (TAX INVOICE), the refund letter, the credit note, the brand pieces, and the
 screens that mirror them (the Letter tab, the card previews, the term statement's print page). What is on each
 document stays as the wireframes and requirements say (ADR-018); only how it looks changes. Branch
-`claude/doc-redesign-740779`. **Status: direction waiting for the owner's approval (Q-D1 below).**
+`claude/doc-redesign-740779`. **Status: approved by the owner (Q-D1, 30 Nov 2026); built on the branch.**
 
 ## 1. What the sources say
 
@@ -101,7 +101,7 @@ system's tokens, and prints on A4 with the same margins (`@page`).
 
 ## 4. Mock-ups (rendered by the code below, fictional data)
 
-`docs/design/documents/mockup/` (before: `docs/design/documents/before/`):
+`docs/design/documents/after/` (before: `docs/design/documents/before/`):
 `letter.png`, `letter-letterhead-long.png` (an uploaded letterhead, a 39-character name, a 36-character email, a long
 address: still one page), `cards-id.png`, `cards-ot.png`, `receipt-two-terms.png`, `receipt-copy.png`,
 `receipt-cancelled.png`, `refund-letter.png`, `credit-note-cancel.png`, `statement.png` (the print page's look; the
@@ -159,7 +159,16 @@ Each lands with its check; the branch is `claude/doc-redesign-740779`.
 
 ## 7. Question for the owner
 
-**Q-D1** (brand): approve the direction "Register" as drawn in the mock-ups?
-- **A** — yes, build it as drawn.
-- **B** — yes, with changes (say which).
-- **C** — no, another direction.
+**Q-D1** (brand): approve the direction "Register" as drawn in the mock-ups? **Answered** by the owner in the app
+session, 30 Nov 2026 21:03 UAE, word for word: "do a thoorough check once more to confirm all align and visually good.
+and then build as drawn" (A, with a check first).
+
+**The check before building** (30 Nov 2026), on every sample PDF, measured with PyMuPDF rather than by eye: every text
+span inside the 174 mm block; no two spans overlapping; every size on the scale (6.5 pt only for a fitted email); every
+left edge on a grid line; amounts sharing one right edge; on the cards, all text inside the card's inner margin,
+nothing under the QR, each QR's foot level with its photo's; the words of every old PDF still present in the new one
+(added: "AED", F4's payment heads, the number and date labels, "Adm. no." split from the student line); a grey render
+of the receipt and the cards. Found and fixed before building: the head's name box touching the address line, "AED"
+0.9 pt left of its digits (trailing tracking), a long wide line 2.7 pt past the margin (react-pdf's space shrink),
+tracked COPY and CANCELLED stamps that a PDF reader could not find as words, an em dash on the OT card that copied out
+as "�", and the page foot, which react-pdf dropped (an empty first answer; `bottom` with the page's line height).

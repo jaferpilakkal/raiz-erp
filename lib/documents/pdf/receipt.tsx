@@ -1,93 +1,28 @@
-// The receipt (TAX INVOICE) as an A4 PDF (plan M12, wireframe F4). Text nodes only (standards §1.4); every value comes
-// from the stored snapshot. `copy` draws the COPY mark on every print after the first (requirements P2.11).
-/* eslint-disable jsx-a11y/alt-text -- react-pdf's <Image> is a PDF image, not an HTML img; it has no alt */
-import { Document, Image, Page, renderToBuffer, StyleSheet, Text, View } from "@react-pdf/renderer";
+// The receipt (TAX INVOICE) as an A4 PDF (plan M12, wireframe F4), on the documents' frame (frame.tsx). Text nodes
+// only (standards §1.4); every value comes from the stored snapshot. `copy` marks every print after the first and
+// `cancelled` a cancelled receipt (requirements P2.11: drawn, never stored).
+import { Document, Page, renderToBuffer, Text, View } from "@react-pdf/renderer";
 import type { ReceiptSnapshot } from "../receipt";
-import { BRAND, POPPINS, POPPINS_BOLD } from "./brand";
-
-const s = StyleSheet.create({
-  page: { padding: 34, ...POPPINS, fontSize: 8.5, color: BRAND.ink, lineHeight: 1.3 },
-  head: { flexDirection: "row", alignItems: "center", gap: 10, marginBottom: 6 },
-  logo: { width: 44, height: 44, objectFit: "contain" },
-  name: { ...POPPINS_BOLD, fontSize: 13, color: BRAND.deep },
-  muted: { color: BRAND.muted },
-  title: {
-    textAlign: "center",
-    ...POPPINS_BOLD,
-    fontSize: 12,
-    letterSpacing: 0.8,
-    marginVertical: 8,
-    color: BRAND.purple,
-  },
-  meta: { flexDirection: "row", gap: 6, paddingVertical: 1.5 },
-  k: { width: 70, color: BRAND.muted },
-  v: { flex: 1 },
-  term: {
-    ...POPPINS_BOLD,
-    fontSize: 8.5,
-    color: BRAND.deep,
-    borderBottomWidth: 1,
-    borderBottomColor: BRAND.green,
-    paddingBottom: 2,
-    marginTop: 12,
-    marginBottom: 3,
-  },
-  sub: { ...POPPINS_BOLD, fontSize: 8, color: BRAND.deep, marginTop: 8, marginBottom: 2 },
-  row: { flexDirection: "row", gap: 6, paddingVertical: 2, borderBottomWidth: 0.5, borderBottomColor: BRAND.line },
-  grow: { flex: 1 },
-  amount: { width: 70, textAlign: "right" },
-  bold: POPPINS_BOLD,
-  c1: { width: 62 },
-  c2: { width: 108 },
-  c3: { flex: 1 },
-  vat: { marginTop: 10, alignSelf: "flex-end", width: 220 },
-  words: { marginTop: 10 },
-  foot: { marginTop: 10, color: BRAND.muted },
-  sign: {
-    marginTop: 28,
-    alignSelf: "flex-end",
-    width: 150,
-    borderTopWidth: 0.8,
-    borderTopColor: BRAND.ink,
-    paddingTop: 4,
-    color: BRAND.muted,
-  },
-  cancelled: {
-    position: "absolute",
-    top: 150,
-    left: 60,
-    fontSize: 26,
-    textAlign: "center",
-    ...POPPINS_BOLD,
-    color: BRAND.red,
-    opacity: 0.55,
-    borderWidth: 3,
-    borderColor: BRAND.red,
-    padding: 8,
-    transform: "rotate(-20deg)",
-  },
-  copy: {
-    position: "absolute",
-    top: 330,
-    left: 120,
-    fontSize: 90,
-    ...POPPINS_BOLD,
-    color: BRAND.line,
-    opacity: 0.45,
-    transform: "rotate(-30deg)",
-  },
-});
-
-const Meta = ({ a, b }: { a: [string, string]; b?: [string, string] }) => (
-  <View style={s.meta}>
-    <Text style={s.k}>{a[0]}</Text>
-    <Text style={s.v}>{a[1]}</Text>
-    {b && <Text style={s.k}>{b[0]}</Text>}
-    {b && <Text style={s.v}>{b[1]}</Text>}
-  </View>
-);
+import {
+  AMOUNT,
+  f,
+  Facts,
+  Foot,
+  GUTTER,
+  Head,
+  HALF,
+  Heads,
+  Line,
+  Marks,
+  MoneyBox,
+  Sec,
+  Signs,
+  TitleRow,
+  Watermark,
+} from "./frame";
 
 type Cancelled = { creditNoteNo: string } | null;
+const PAY = { date: 70, no: 110 }; // the payments table's date and number columns
 
 export function ReceiptDocument({
   snap,
@@ -101,106 +36,101 @@ export function ReceiptDocument({
   cancelled?: Cancelled;
 }) {
   const i = snap.institution;
+  const st = snap.student;
   const bank = [
-    i.bank.name,
-    i.bank.accountName,
-    i.bank.accountNo && `Account ${i.bank.accountNo}`,
-    i.bank.iban && `IBAN ${i.bank.iban}`,
-  ]
-    .filter(Boolean)
-    .join(" · ");
+    [i.bank.name, i.bank.accountName].filter(Boolean).join(" · "),
+    [i.bank.accountNo && `Account ${i.bank.accountNo}`, i.bank.iban && `IBAN ${i.bank.iban}`]
+      .filter(Boolean)
+      .join(" · "),
+  ].filter(Boolean);
+  const facts: [string, string][] = [
+    ["Student", st.name],
+    ["Adm. no.", st.admissionNo],
+    ["Parent", st.parent],
+    ["Grade", st.grade],
+    ["Academic year", st.year],
+    ...(snap.received ? [["Received", snap.received] as [string, string]] : []),
+  ];
   return (
     <Document title={`Tax invoice ${snap.invoiceNo}`} author={i.name}>
-      <Page size="A4" style={s.page}>
-        <View style={s.head}>
-          {logo && <Image src={logo} style={s.logo} />}
-          <View>
-            <Text style={s.name}>{i.name}</Text>
-            <Text style={s.muted}>{[i.address, `TRN ${i.trn}`].filter(Boolean).join(" · ")}</Text>
-          </View>
-        </View>
-        <Text style={s.title}>{snap.title}</Text>
-        <Meta a={["Invoice no.", snap.invoiceNo]} b={["Date", snap.date]} />
-        <Meta a={["Student", snap.student.name]} b={["Adm. no.", snap.student.admissionNo]} />
-        <Meta a={["Parent", snap.student.parent]} b={["Grade", snap.student.grade]} />
-        <Meta a={["Academic year", snap.student.year]} b={snap.received ? ["Received", snap.received] : undefined} />
+      <Page size="A4" style={f.page}>
+        <Head name={i.name} lines={[i.address, i.trn && `TRN ${i.trn}`]} logo={logo} />
+        <TitleRow
+          title={snap.title}
+          meta={[
+            ["Invoice no.", snap.invoiceNo],
+            ["Date", snap.date],
+          ]}
+          marks={<Marks copy={copy} cancelled={cancelled ? cancelled.creditNoteNo : null} />}
+        />
+        <Facts items={facts} />
 
         {snap.terms.map((t) => (
           <View key={t.n}>
-            <Text style={s.term}>{t.heading}</Text>
-            <View style={s.row}>
-              <Text style={[s.grow, s.muted]}>Particular</Text>
-              <Text style={[s.amount, s.muted]}>Amount</Text>
-            </View>
+            <Sec title={t.heading} />
+            <Heads
+              cols={[
+                ["Particular", undefined],
+                ["AED", AMOUNT],
+              ]}
+            />
             {t.lines.map((l) => (
-              <View key={l.label} style={s.row} wrap={false}>
-                <View style={s.grow}>
-                  <Text>{l.label}</Text>
-                  {l.note && <Text style={s.muted}>{l.note}</Text>}
-                </View>
-                <Text style={s.amount}>{l.value}</Text>
-              </View>
+              <Line key={l.label} label={l.label} note={l.note} value={l.value} />
             ))}
-            <View style={s.row}>
-              <Text style={[s.grow, s.bold]}>Term {t.n} total</Text>
-              <Text style={[s.amount, s.bold]}>{t.total}</Text>
-            </View>
+            <Line label={`Term ${t.n} total`} value={t.total} total />
 
-            <Text style={s.sub}>Payments for Term {t.n}</Text>
-            {t.payments.map((p) => (
-              <View key={p.no} style={s.row} wrap={false}>
-                <Text style={s.c1}>{p.date}</Text>
-                <Text style={s.c2}>{p.no}</Text>
-                <Text style={s.c3}>{p.mode}</Text>
-                <Text style={s.amount}>{p.amount}</Text>
-              </View>
-            ))}
-            <View style={s.row} wrap={false}>
-              <Text style={[s.grow, s.bold]}>Total paid</Text>
-              <Text style={[s.amount, s.bold]}>{t.totalPaid}</Text>
-            </View>
-            <View style={s.row} wrap={false}>
-              <Text style={s.grow}>Pending for Term {t.n}</Text>
-              <Text style={s.amount}>{t.pending}</Text>
-            </View>
+            <Text style={f.caption} minPresenceAhead={30}>
+              Payments for Term {t.n}
+            </Text>
+            <Heads
+              cols={[
+                ["Date", PAY.date],
+                ["Invoice no.", PAY.no],
+                ["Mode", undefined],
+                ["AED", AMOUNT],
+              ]}
+            />
+            {t.payments.map((p, k) => {
+              const own = k === t.payments.length - 1; // this payment, last (F4 sets it in bold)
+              return (
+                <View key={k} style={f.row} wrap={false}>
+                  <Text style={[{ width: PAY.date }, own ? f.bold : {}]}>{p.date}</Text>
+                  <Text style={[{ width: PAY.no }, own ? f.bold : {}]}>{p.no}</Text>
+                  <Text style={f.value}>{p.mode}</Text>
+                  <Text style={own ? [f.amount, f.boldFigures] : f.amount}>{p.amount}</Text>
+                </View>
+              );
+            })}
+            <Line label="Total paid" value={t.totalPaid} total />
+            <Line label={`Pending for Term ${t.n}`} value={t.pending} />
           </View>
         ))}
 
-        <View style={s.vat} wrap={false}>
-          <Text style={s.sub}>This payment</Text>
-          <View style={s.row}>
-            <Text style={s.grow}>Amount before VAT</Text>
-            <Text style={s.amount}>{snap.vat.before}</Text>
+        <View style={{ flexDirection: "row", gap: GUTTER, marginTop: 6 }} wrap={false}>
+          <View style={{ width: HALF, paddingTop: 22 }}>
+            <Text>{snap.words}</Text>
+            <Text>{snap.paidBy}</Text>
+            <Text style={[f.small, { marginTop: 6 }]}>
+              Year: {snap.year.total} · paid {snap.year.paid}
+              {snap.year.next ? ` · ${snap.year.next}` : ""}
+            </Text>
           </View>
-          <View style={s.row}>
-            <Text style={s.grow}>VAT 5%</Text>
-            <Text style={s.amount}>{snap.vat.vat}</Text>
-          </View>
-          <View style={s.row}>
-            <Text style={[s.grow, s.bold]}>Total paid</Text>
-            <Text style={[s.amount, s.bold]}>{snap.vat.total}</Text>
-          </View>
+          <MoneyBox
+            title="This payment"
+            rows={[
+              ["Amount before VAT", snap.vat.before],
+              ["VAT 5%", snap.vat.vat],
+            ]}
+            total={["Total paid", snap.vat.total]}
+          />
         </View>
 
-        <Text style={s.words}>
-          {snap.words} · {snap.paidBy}
-        </Text>
-        <Text style={s.foot}>
-          Year: {snap.year.total} · paid {snap.year.paid}
-          {snap.year.next ? ` · ${snap.year.next}` : ""}
-        </Text>
-        {bank && <Text style={s.foot}>Bank: {bank}</Text>}
-        <Text style={s.sign}>Signature · Accounts Dept.</Text>
-        {cancelled && (
-          <Text style={s.cancelled} fixed>
-            {`CANCELLED\n${cancelled.creditNoteNo}`}
-          </Text>
-        )}
-        {copy && (
-          <Text style={s.copy} fixed>
-            COPY
-          </Text>
-        )}
+        <Signs
+          left={bank.length ? <Text style={f.small}>{`Bank: ${bank.join("\n")}`}</Text> : null}
+          right="Signature · Accounts Dept."
+        />
+        <Watermark copy={copy} cancelled={!!cancelled} />
+        <Foot id={`Tax invoice ${snap.invoiceNo}`} />
       </Page>
     </Document>
   );

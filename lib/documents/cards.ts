@@ -3,7 +3,7 @@
 import QRCode from "qrcode";
 
 /** Bump when the card layout changes; old versions keep the template they were made with (ADR-008). */
-export const CARD_TEMPLATE = "card-2"; // card-2: the Raiz brand (Poppins, the purple band and the mark), 20 Nov 2026
+export const CARD_TEMPLATE = "card-3"; // card-3: the "Register" redesign (plan doc-redesign), 1 Dec 2026
 
 type Text = string | null;
 export type CardFacts = {

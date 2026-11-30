@@ -18,6 +18,13 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### Go-live day, email and advisors: branch `claude/go-live-advisors`
+
+- **Done**: Supabase moved to `app.raizlearning.ae`; Zoho SMTP and the two templates set (the owner typed the app
+  password; the agent filled the rest and read it back); "Forgot password?" proved the mail; the first backup green;
+  the advisors read, one finding fixed here.
+- **Commits**: migration `change_log_search_path` (one `ALTER FUNCTION`), runbook, this entry.
+
 ### Go-live day, steps 1–5: branch `claude/go-live-b7`
 
 - **Done**: Supabase settings in the app's browser (the owner signed in; the agent clicked, read each value back);

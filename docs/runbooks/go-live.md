@@ -40,6 +40,17 @@ drill follows this week.
 - B3: `SUPABASE_DB_URL` (owner), `SUPABASE_URL`, `R2_ENDPOINT` and `R2_BUCKET` (`raiz-erp-backup`, agent).
 - B5: the app answers at `https://app.raizlearning.ae`; `PROD_URL` set; the smoke test green there.
 - B6: Sentry project `raiz-erp` in org `raiz-learning-centre`, made by the agent; its DSN into Vercel by the owner.
+- B2 (later the same day): the Site URL and redirect moved to `https://app.raizlearning.ae`; Zoho SMTP
+  (`smtppro.zoho.com:465`, `office@raizlearning.ae`, sender "Raiz Admissions", the app password typed by the owner);
+  the invite and reset templates from `supabase/templates/` with the subjects of `supabase/config.toml`. Checked:
+  "Forgot password?" on the live site delivered the reset mail and the owner signed in with it.
+- B4: advisors read (13:00 UAE). Security: RLS on with no policies on 32 tables (by design, ADR-002); leaked-password
+  protection off (Pro only, accepted); `change_log_immutable` had no fixed `search_path`: fixed by migration
+  `change_log_search_path`. Performance: 53 foreign keys without an index (tables of hundreds of rows: accepted, to
+  look at again when a list slows down); one unused index (`payment_cancelled_imported_receipt_no`, used once imports
+  are cancelled: kept).
+- B7: the first backup run green (`raiz-2026-11-30.tar.gpg` in `daily/`, retention 0); the restore drill this week.
+- B10: the super admin account already existed (made earlier); the owner reset its password by email and signed in.
 - B7: the key pair made in the owner's Terminal by a helper (a throwaway gpg home, a random passphrase shown only
   there); the private key and passphrase kept by the owner and given to the client; the public key committed.
 

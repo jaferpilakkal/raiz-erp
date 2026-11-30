@@ -1,6 +1,8 @@
 # Status
 
-_Last updated: 30 Nov 2026, evening UAE (the UAT end-to-end plan written; earlier: go-live today, the go-live day order, the M15 plan)._
+_Last updated: 30 Nov 2026, 20:45 UAE (cloud run `cloud-20261130T1637Z`: `change_log_search_path` pushed to production; the printed documents' redesign still waits for the owner's Q-D1)._
+
+_Earlier: 30 Nov 2026, evening UAE (the UAT end-to-end plan written; earlier: go-live today, the go-live day order, the M15 plan)._
 
 ## Phase
 **Release 1 = Phase 1 Admission (built) + Phase 2 Fee collection (designed; M10 planned, M10–M16 next), one go-live.** M0–M8,
@@ -299,7 +301,9 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
 - **M9b Go-live, part B** (`docs/runbooks/go-live.md`): part A (PR #14), the `--yes` fix (PR #15), the key rename
   (PR #17) and the B10 script (PR #20) are merged. B3: only `SUPABASE_DB_URL` is set so far. B4: all 24
   migrations on production (runs 44297230424, 44572949856 and, on 23 Nov, 45160607066; the dry run after it says up to
-  date); the advisors are still to read. B10: the owner deleted the three test accounts (19 Nov) and made users on Supabase's Authentication page
+  date); the advisors read 30 Nov (runbook B4); their one fix, migration `change_log_search_path` (#82), pushed by
+  the cloud run's `db-push`, 20:37–20:44 UAE (runs 46464087918 dry, listing only it; 46464281344 apply; 46464428359
+  "up to date"). B10: the owner deleted the three test accounts (19 Nov) and made users on Supabase's Authentication page
   only, which the app cannot use (no profile; the login now says so). Decided: only the super admin is made by
   `create-staff` (a helper in the owner's Terminal tab); the super admin creates everyone else (invites need SMTP,
   B2). **Test data entered on production is wiped before go-live** (a reviewed script, the owner's OK at the time:

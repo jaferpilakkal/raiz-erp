@@ -49,6 +49,25 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   month table, `LetterView`, `CardView`, `TermStatementSheet` and the statement's A4 `@page`, the sample test
   (`DOC_SAMPLES`), design system § Documents, ADR-035. `main` merged in (`4f24a51`: #82–#85; status and journal
   conflicts kept both sides). Unit tests 682 (+13).
+### UAT finding F3, the sibling rule's wording: branch `claude/sibling-wording`
+
+- **Found**: by the UAT run, 30 Nov 2026: screen 11's fee rules ("when an elder sibling is active") and screen 12's
+  note ("an elder sibling must be an active student") still state the rule from before the owner's 23 Nov decision
+  (requirements §4.6: a sibling who joined Raiz earlier, age not checked), which screen 5 already shows.
+- **Fix**: both texts (and the fee engine's comment) now say a sibling who joined Raiz earlier and is active, age not
+  checked. The parent form's question keeps the form's own wording ("elder brother or sister"). Text only: no test.
+- **Commits**: the wording, this entry.
+
+### UAT finding F2, CSV files in Excel: branch `claude/csv-excel-bom`
+
+- **Found**: by the UAT run (`docs/plans/uat-e2e.md`, step 14), 30 Nov 2026: every CSV export (submissions,
+  students, fee collection's pending list, the payments log) is UTF-8 without a byte-order mark, so Excel on Windows
+  opens it as ANSI: "Baniyas · 330" shows as "Baniyas Â· 330", "—" as "â€”".
+- **Fix**: `toCsv` starts its output with a BOM (one place, all four routes). Test first: the CSV unit test; the fee
+  collection e2e reads the downloaded file, so its header match now expects the BOM. `fetch().text()` drops a BOM, so
+  the integration tests read the same headers as before.
+- **Commits**: the fix, its tests, this entry.
+
 ### Autopilot PC run, 30 Nov evening: branch `claude/autopilot-pc-20261130`
 
 - **Found**: switch on; the cloud lease expired, taken by `pc-20261130T1657Z`. Everything merged (#84 last); no plan

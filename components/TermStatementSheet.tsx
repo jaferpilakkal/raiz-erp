@@ -3,7 +3,7 @@ import type { TermStatement } from "@/lib/db/statement";
 import { formatAed, formatDate } from "@/lib/format";
 
 const row = "border-b border-border";
-const cell = "py-1";
+const cell = "px-0 py-1"; // the app's table cells are inset; the printed sheet's line up with its facts
 
 /**
  * F4's term statement as printed: what one term owes. No number and no VAT: it is not a tax invoice. Drawn in the
@@ -40,8 +40,8 @@ export function TermStatementSheet({ s, logo, printed }: { s: TermStatement; log
       <table className="mt-4 w-full" data-testid="statement-lines">
         <thead>
           <tr className={`${row} text-left text-xs text-muted-foreground`}>
-            <th className={`${cell} font-normal`}>Particular</th>
-            <th className={`${cell} text-right font-normal`}>AED</th>
+            <th className={`${cell} bg-transparent font-normal`}>Particular</th>
+            <th className={`${cell} bg-transparent text-right font-normal`}>AED</th>
           </tr>
         </thead>
         <tbody>

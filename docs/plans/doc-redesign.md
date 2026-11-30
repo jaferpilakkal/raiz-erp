@@ -126,31 +126,31 @@ page itself is HTML).
 
 Each lands with its check; the branch is `claude/doc-redesign-740779`.
 
-- [ ] 0. This plan, the before PNGs and the mock-ups; the owner approves the direction (Q-D1).
-- [ ] 1. **Brand and frame**: `brand.ts` (Poppins Tabular, `fit`, `lineCount`, colours, the type scale),
+- [x] 0. This plan, the before PNGs and the mock-ups; the owner approves the direction (Q-D1).
+- [x] 1. **Brand and frame**: `brand.ts` (Poppins Tabular, `fit`, `lineCount`, colours, the type scale),
   `fonts/PoppinsTabular-*.ttf` with `fonts/README.md` (how they were made), `mark-white.png`, `frame.tsx`;
   `next.config.ts` traces the new files. *Check*: unit tests for `fit` and `lineCount` (a long email shrinks, a short
   one does not, never below 6.5 pt); every digit of Poppins Tabular one width; `pnpm build` and a PDF from the built
   route.
-- [ ] 2. **Admission letter** `letter-3`. *Check*: letter tests (Poppins and Poppins Tabular embedded; one page; one
+- [x] 2. **Admission letter** `letter-3`. *Check*: letter tests (Poppins and Poppins Tabular embedded; one page; one
   page with a letterhead and the long values; `letter-1` and `letter-2` render; `letter-0` refused); the PNG against
   screen 7 field by field.
-- [ ] 3. **ID and OT cards** `card-3`. *Check*: card tests (8 to a page, the white mark embedded, a 39-character name
+- [x] 3. **ID and OT cards** `card-3`. *Check*: card tests (8 to a page, the white mark embedded, a 39-character name
   fits, an empty area prints "—"); the PNG against screen 9 field by field; one sheet printed at 100 % by the owner
   measures 85.6 × 54 mm (optional).
-- [ ] 4. **Receipt** `receipt-v2`. *Check*: receipt tests (COPY and CANCELLED drawn only when asked; a receipt with
+- [x] 4. **Receipt** `receipt-v2`. *Check*: receipt tests (COPY and CANCELLED drawn only when asked; a receipt with
   many payments runs to two pages with "Page 1 of 2" on both); totals and VAT strings unchanged; the PNGs against F4.
-- [ ] 5. **Refund letter and credit note** `refund-letter-v2`, `credit-note-v2`. *Check*: refund tests; two
+- [x] 5. **Refund letter and credit note** `refund-letter-v2`, `credit-note-v2`. *Check*: refund tests; two
   signature lines; the PNGs against F5.
-- [ ] 6. **Dates**: `formatDate` from a fixed month table ("7 Sep 2027" on every runtime). *Check*: a format test for
+- [x] 6. **Dates**: `formatDate` from a fixed month table ("7 Sep 2027" on every runtime). *Check*: a format test for
   each month.
-- [ ] 7. **Screens**: `LetterView` and `CardView` follow the new layouts. *Check*: the Letter tab and screen 9 at 1440
+- [x] 7. **Screens**: `LetterView` and `CardView` follow the new layouts. *Check*: the Letter tab and screen 9 at 1440
   and 375 px on the local stack, no sideways scroll, no console error.
-- [ ] 8. **Term statement** print page in the same frame (`TermStatementSheet`, `@page` A4). *Check*: the print page
+- [x] 8. **Term statement** print page in the same frame (`TermStatementSheet`, `@page` A4). *Check*: the print page
   at A4 in the browser's print preview against F4.
-- [ ] 9. **Template ids** bumped, older ids accepted as above (`read.ts`, the renderers). *Check*: `pnpm test:int`
+- [x] 9. **Template ids** bumped, older ids accepted as above (`read.ts`, the renderers). *Check*: `pnpm test:int`
   (documents, receipt, refund) on the local stack.
-- [ ] 10. **Records**: `docs/design-system.md` § Documents rewritten for the new frame; an ADR for the frame, the
+- [x] 10. **Records**: `docs/design-system.md` § Documents rewritten for the new frame; an ADR for the frame, the
   tabular cut and the template aliases; status and journal. *Check*: links and file names resolve.
 - [ ] 11. **Verify and ship**: `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm test:int`, `pnpm build`; the samples
   re-rendered, each document checked against its wireframe field by field (a table in the PR); the PR with before and

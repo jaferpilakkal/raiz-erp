@@ -27,8 +27,8 @@ export default async function PrintStatementPage({
   const logo = await signedUrl("institution-assets", s.institution.logoPath);
   return (
     <main className="mx-auto w-full max-w-2xl bg-card p-8 print:max-w-none print:p-0">
-      {/* the PDFs' page: A4 with their margins (docs/plans/doc-redesign.md §3) */}
-      <style>{"@page { size: A4; margin: 14mm 18mm; }"}</style>
+      {/* the PDFs' page: A4 with their margins (docs/plans/doc-redesign.md §3), white even with background graphics on */}
+      <style>{"@page { size: A4; margin: 14mm 18mm; } @media print { body { background: var(--card); } }"}</style>
       <TermStatementSheet s={s} logo={logo} printed={printed} />
     </main>
   );

@@ -49,6 +49,17 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   month table, `LetterView`, `CardView`, `TermStatementSheet` and the statement's A4 `@page`, the sample test
   (`DOC_SAMPLES`), design system § Documents, ADR-035. `main` merged in (`4f24a51`: #82–#85; status and journal
   conflicts kept both sides). Unit tests 682 (+13).
+- **Verified** (local stack after a reset): unit 683 with `main`'s new test; integration 424 passed (the scale test's
+  cleanup hook timed out at 10 s on the busy PC, not a test); lint, typecheck, build; e2e letter, cards, money back
+  (term statement) and students: 11 passed (letter and cards needed a second run: the cold server missed the 5 s
+  sign-in and form waits). In the app's browser: the Letter tab, screen 9's previews and the term statement at 1440
+  and 375 px, no sideways scroll, no console error; two screen fixes (the Letter tab's label widths, the statement
+  table's inset cells and the lavender page when printed with backgrounds); the print page printed to an A4 PDF
+  lands on the PDFs' margins (51 pt sides, 40 pt top). Stored letters carry `letter-3`.
+- **Merges of `main`**: `4f24a51` (#82–#85) and `fe1007f` (#86, #88; the journal kept both sides). `fe1007f` was
+  committed with `--no-verify` by mistake; the hook's checks were then run on it by hand (lint, typecheck, 683 unit
+  tests: clean).
+- **PR**: [#89](https://github.com/jaferpilakkal/raiz-erp/pull/89).
 ### UAT finding F3, the sibling rule's wording: branch `claude/sibling-wording`
 
 - **Found**: by the UAT run, 30 Nov 2026: screen 11's fee rules ("when an elder sibling is active") and screen 12's

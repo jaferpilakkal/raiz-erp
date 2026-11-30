@@ -15,7 +15,7 @@ const label = "shrink-0 pr-2 text-[10px] text-muted-foreground";
 
 const Field = ({ r, right = false }: { r: LetterRow; right?: boolean }) => (
   <div className={`flex min-w-0 ${r.wide ? "sm:col-span-2" : ""}`}>
-    <span className={`${label} ${right ? "w-[5.5rem]" : "w-[7.75rem]"}`}>{r.label}</span>
+    <span className={`${label} ${right ? "w-[6.75rem]" : "w-[9.5rem]"}`}>{r.label}</span>
     <span className="min-w-0 break-words">{r.value}</span>
   </div>
 );
@@ -100,7 +100,7 @@ export function LetterView({ snap, urls }: { snap: LetterSnapshot; urls: LetterU
       </div>
       {fees.discounts.map((d) => (
         <div key={d.label} className={row}>
-          <span className="w-[7.75rem] shrink-0 pr-2">{d.label}</span>
+          <span className="w-[9.5rem] shrink-0 pr-2">{d.label}</span>
           <span>{d.value}</span>
         </div>
       ))}

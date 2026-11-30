@@ -302,9 +302,10 @@ nothing can be carried from Term 3; money held = receipts − refunds after ever
 **Tests.** each workflow's refusals (a cancel that would leave a term below zero); the money invariant across a
 random sequence of actions; documents; the wipe reaches refunds; e2e.
 
-## M15 — Email to parents  (slice 6; after go-live B2)
+## M15 — Email to parents  (slice 6; after go-live, the owner 30 Nov 2026)
 **Objective.** Receipts and the admission letter reach parents without the office attaching them by hand.
-**Prerequisites.** M12; the school's email account (B2); ADR-029 accepted (nodemailer).
+**Prerequisites.** M12; go-live, then staging (B13, ADR-030); the school's Zoho Mail SMTP (B2); ADR-029 accepted
+(nodemailer, 30 Nov 2026). Plan: `docs/plans/M15.md`.
 **Scope.** Migration: `email_send`. Send after commit; Send again on a payment; Send to parents on the Letter tab;
 the letter sent at approval.
 **Done means.** A saved payment emails its receipt PDF to the father's and mother's addresses on file; a failure

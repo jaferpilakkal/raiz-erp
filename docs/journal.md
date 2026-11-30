@@ -18,6 +18,16 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### Go-live day and the M15 plan: branch `claude/go-live-day`
+
+- **Asked**: the owner in an app session (30 Nov, 11:15 UAE): "give me all the steps to go live today"; email after
+  everything else, planned now.
+- **Decided**: Release 1 goes live today without email (requirements P2.8 already allows print and download until
+  B2). The go-live runbook gains a "Go-live day" order of twelve steps; M15's plan is written (`docs/plans/M15.md`):
+  it waits for staging (ADR-030) and Zoho SMTP, one owner question (Q1, the sender's name). The autopilot is to be
+  switched off before the wipe, so a live check never writes test data to real production.
+- **Commits**: docs only (runbook, roadmap, status, the M15 plan, this entry).
+
 ### The owner's go-live answers: branch `claude/m16-live-check`
 
 - **Asked**: the owner in an app session (30 Nov, 10:40 UAE), after a status check, offered every detail the agent

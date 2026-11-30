@@ -1,6 +1,6 @@
 # Status
 
-_Last updated: 30 Nov 2026, 20:45 UAE (cloud run `cloud-20261130T1637Z`: `change_log_search_path` pushed to production; the printed documents' redesign still waits for the owner's Q-D1)._
+_Last updated: 30 Nov 2026, 21:05 UAE (PC run `pc-20261130T1657Z`: nothing to build; the app's browser is signed out of the live site, so the saved-payment live check of M12 and M14 stays pending; the owner was asked on WhatsApp to sign in again)._
 
 _Earlier: 30 Nov 2026, evening UAE (the UAT end-to-end plan written; earlier: go-live today, the go-live day order, the M15 plan)._
 
@@ -203,6 +203,10 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
   [#55](https://github.com/jaferpilakkal/raiz-erp/pull/55) (`28142a0`); the docs as this branch's PR.
 
 ## In progress
+- **Live site signed out** (30 Nov 2026, 21:05 UAE, run `pc-20261130T1657Z`): the app's browser shows the sign-in
+  page, so the pending live check (M12 and M14: a saved payment, once the TRN is set) cannot run. The owner was sent
+  one WhatsApp line asking to sign in again as super admin in the Claude app's browser (the 24-hour window had closed;
+  the send returned an id, delivery not confirmed). The next PC run tries again once signed in.
 - **UAT end to end** (branch `claude/uat-e2e-plan-5a3a40`): the plan `docs/plans/uat-e2e.md` is written; the agent runs
   it in the app's browser pane once the document redesign is live (G1) and the owner says the client's settings on
   screens 10 and 11 are in (G2). Needed from the owner first: three addresses for the staff invites (step 42).

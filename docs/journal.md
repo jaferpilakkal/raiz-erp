@@ -18,6 +18,19 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### M16 live check: branch `claude/m16-live-check`
+
+- **Asked**: §11 loop step 1, run `pc-20261130T0628Z` (10:28 UAE, 30 Nov): the live check of M16 (#76) and of #75 was
+  left pending by the cloud runs. No new WhatsApp reply; no open question.
+- **Live check** (10:31 UAE, built-in browser, signed in as super admin; nothing written): F1 (3 students, filters),
+  F2 of Livecheck Amal Example (terms 3,000 / 2,600 / 1,950, year 7,550), the term statement (`?term=1`), the payments
+  log, the dashboard, submissions, students, and Smoke Test Zara Example's application with its Activity log, which now
+  names each document by its kind ("Letter v1", "ID card v1", "OT card v1": #75). F2 at 375 px: no sideways scroll. No
+  console error from the app (the one 404 was the run's own probe of the statement without `?term`). Not possible:
+  cancelling an imported payment, since none exists before the client's sheet is imported.
+- **Also seen**: the nightly `backup` run fails every night (latest 46345206859), as expected until go-live step B7.
+- **Commits**: this entry and the status refresh, docs only.
+
 ### M16 build: branch `claude/m16-go-live`
 
 - **Asked**: §11 step 6, run `cloud-20261129T0636Z`, after the plan merged (#74). The "M16 started" message was sent.

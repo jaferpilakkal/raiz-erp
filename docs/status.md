@@ -1,6 +1,6 @@
 # Status
 
-_Last updated: 29 Nov 2026, 16:55 UAE (the Autopilot's cloud run `cloud-20261129T1237Z`: M16 merged as #76, its two migrations on production)._
+_Last updated: 30 Nov 2026, 10:40 UAE (the Autopilot's PC run `pc-20261130T0628Z`: live check of M16 and #75 passed)._
 
 ## Phase
 **Release 1 = Phase 1 Admission (built) + Phase 2 Fee collection (designed; M10 planned, M10–M16 next), one go-live.** M0–M8,
@@ -251,7 +251,8 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
   Worktrees `autopilot-20261128T1614Z` and `…1724Z` hold only work now on `main`: each can be removed with `--force`.
   Follow-up: an application's Activity log called every document "Letter vN generated"; fixed by
   [#75](https://github.com/jaferpilakkal/raiz-erp/pull/75) (`09ff0c3`, 08:49 UAE, 29 Nov; M16 task 1); CI and the
-  smoke test on `main` green; live check pending for a PC run.
+  smoke test on `main` green. Live check, 30 Nov 10:31 UAE (run `pc-20261130T0628Z`): passed (an allocated
+  student's Activity log reads "ID card v1 generated", "OT card v1 generated").
 - **M16 plan** (branch `claude/m16-plan`, PR [#74](https://github.com/jaferpilakkal/raiz-erp/pull/74), run
   `cloud-20261129T0236Z`): `docs/plans/M16.md` written; the PC run
   `pc-20261128T2309Z` had started it and pushed nothing (its lease expired). The carry-over import script, the UAT's
@@ -263,8 +264,11 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
   runbook's Phase 2 steps, `db-push`'s staging target. 669 unit, 424 integration; CI and Codex clean on the head
   commit; CI on `main` and the smoke test green. Both migrations are on production: the agent's `db-push`, 16:44–16:50
   UAE (runs 46263810178 dry, listing exactly those two; 46263894690 apply; 46263967168 "up to date"). The owner was
-  sent the "M16 done" message. Live check (§2) pending for a PC run (F2's cancel of an imported payment needs one; the
-  real import waits for the client's sheet). Next: the owner's go-live B-steps; M15 waits for B2.
+  sent the "M16 done" message. **Live check, 30 Nov 10:31 UAE (run `pc-20261130T0628Z`): passed, one step not
+  possible**: F1, F2, the term statement, the payments log and the short round (dashboard, submissions, an application
+  and its Activity log, students) load with no console error from the app, desktop and 375 px. Not possible: F2's
+  cancel of an imported payment, as none exists until the client's sheet is imported (the import script is not one
+  of the app's screens). Next: the owner's go-live B-steps; M15 waits for B2.
 - **Autopilot** (25 Nov 2026; branch `claude/autopilot`, journal; ADR-033, `docs/workflow.md` §11): scheduled runners
   on the PC and in the cloud, one lease (`pnpm -s lease`; issue #52 is the switch), questions by WhatsApp. 26 Nov
   (#58): a reply counts whenever it arrives while its question is open; times for the owner are UAE time. 27 Nov (the

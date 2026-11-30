@@ -244,7 +244,7 @@ it.runIf(out)("renders every document with fictional data", async () => {
     amount: 50,
   }));
   const longReceipt = buildReceiptSnapshot({ ...f, entries: [...f.entries, ...many] });
-  save("receipt-long-copy", await renderReceiptPdf(longReceipt, logo, true));
+  save("receipt-long-copy", await renderReceiptPdf(longReceipt, logo, true, { creditNoteNo: "RLC-CN-2027-0011" }));
   const refund = {
     amount: 760,
     term: 2,

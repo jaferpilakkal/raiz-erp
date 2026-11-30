@@ -130,7 +130,7 @@ export function ReceiptDocument({
           right="Signature · Accounts Dept."
         />
         <Watermark copy={copy} cancelled={!!cancelled} />
-        <Foot id={`Tax invoice ${snap.invoiceNo}`} />
+        <Foot id={`Tax invoice ${snap.invoiceNo}`} copy={copy} cancelled={cancelled ? cancelled.creditNoteNo : null} />
       </Page>
     </Document>
   );

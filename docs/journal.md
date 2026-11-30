@@ -59,7 +59,10 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 - **Merges of `main`**: `4f24a51` (#82–#85) and `fe1007f` (#86, #88; the journal kept both sides). `fe1007f` was
   committed with `--no-verify` by mistake; the hook's checks were then run on it by hand (lint, typecheck, 683 unit
   tests: clean).
-- **PR**: [#89](https://github.com/jaferpilakkal/raiz-erp/pull/89).
+- **PR**: [#89](https://github.com/jaferpilakkal/raiz-erp/pull/89). **Codex** round 1 on `cb55f1c`: one P2, a cancelled
+  receipt reprinted as a copy past one page lost COPY and the credit note's number on its later pages (the stamps sit
+  under the title, the diagonal showed only CANCELLED); fixed: the page foot carries the marks on every page, with a
+  test.
 ### UAT finding F3, the sibling rule's wording: branch `claude/sibling-wording`
 
 - **Found**: by the UAT run, 30 Nov 2026: screen 11's fee rules ("when an elder sibling is active") and screen 12's

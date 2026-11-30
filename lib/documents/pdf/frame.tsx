@@ -273,11 +273,18 @@ const Stamp = ({ text, color }: { text: string; color: string }) => (
   <Text style={[f.stamp, { color, borderColor: color }]}>{text}</Text>
 );
 
-/** COPY and CANCELLED beside the title (P2.11: drawn on the PDF, never stored). */
+/** The marks' words (P2.11: drawn on the PDF, never stored): CANCELLED with its credit note's number, then COPY. */
+const markWords = (copy: boolean, cancelled: string | null) => [
+  ...(cancelled === null ? [] : [cancelled ? `CANCELLED · ${cancelled}` : "CANCELLED"]),
+  ...(copy ? ["COPY"] : []),
+];
+
+/** COPY and CANCELLED under the title. */
 export const Marks = ({ copy, cancelled }: { copy: boolean; cancelled: string | null }) => (
   <>
-    {cancelled !== null && <Stamp text={cancelled ? `CANCELLED · ${cancelled}` : "CANCELLED"} color={BRAND.red} />}
-    {copy && <Stamp text="COPY" color={BRAND.ink} />}
+    {markWords(copy, cancelled).map((w) => (
+      <Stamp key={w} text={w} color={w === "COPY" ? BRAND.ink : BRAND.red} />
+    ))}
   </>
 );
 
@@ -294,12 +301,26 @@ export function Watermark({ copy, cancelled }: { copy: boolean; cancelled: boole
   );
 }
 
-/** The document's number and page count at the foot of every page, printed only when it runs past one page. */
-export const Foot = ({ id }: { id: string }) => (
-  <Text
-    fixed
-    style={f.foot}
-    // a space, not "": react-pdf drops a fixed text whose first layout (before pages are counted) is empty
-    render={({ pageNumber, totalPages }) => (totalPages > 1 ? `${id} · Page ${pageNumber} of ${totalPages}` : " ")}
-  />
-);
+/**
+ * The document's number, its marks and the page count at the foot of every page, printed only when it runs past one
+ * page: the stamps under the title are on the first page alone, so a later page carries COPY and CANCELLED here.
+ */
+export function Foot({
+  id,
+  copy = false,
+  cancelled = null,
+}: {
+  id: string;
+  copy?: boolean;
+  cancelled?: string | null;
+}) {
+  const line = [id, ...markWords(copy, cancelled)].join(" · ");
+  return (
+    <Text
+      fixed
+      style={f.foot}
+      // a space, not "": react-pdf drops a fixed text whose first layout (before pages are counted) is empty
+      render={({ pageNumber, totalPages }) => (totalPages > 1 ? `${line} · Page ${pageNumber} of ${totalPages}` : " ")}
+    />
+  );
+}

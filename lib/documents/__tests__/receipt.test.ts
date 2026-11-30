@@ -3,6 +3,7 @@ import { computeFeePlan } from "@/lib/fees";
 import { aisha } from "../../../tests/factories";
 import { formatDate } from "@/lib/format";
 import { contentHash } from "../letter";
+import { Foot } from "../pdf/frame";
 import { renderReceiptPdf } from "../pdf/receipt";
 import { buildReceiptSnapshot, RECEIPT_TEMPLATE, RECEIPT_TEMPLATES, type ReceiptFacts } from "../receipt";
 
@@ -198,6 +199,20 @@ describe("renderReceiptPdf", () => {
       amount: 50,
     }));
     const long = buildReceiptSnapshot({ ...f, entries: [...f.entries, ...earlier.map((e) => ({ ...e, term: 2 }))] });
-    expect(pages(await renderReceiptPdf(long, null, false))).toBe(2);
+    expect(pages(await renderReceiptPdf(long, null, true, { creditNoteNo: "RLC-CN-2027-0011" }))).toBe(2);
   }, 30000);
+
+  it("past one page, every page's foot repeats the number and the marks (the title's stamps are on page 1 only)", () => {
+    const line = (props: Parameters<typeof Foot>[0], pageNumber: number, totalPages: number) =>
+      (Foot(props).props as { render: (p: { pageNumber: number; totalPages: number }) => string }).render({
+        pageNumber,
+        totalPages,
+      });
+    const id = "Tax invoice RLC-T2-2027-1342";
+    expect(line({ id, copy: true, cancelled: "RLC-CN-2027-0011" }, 2, 2)).toBe(
+      "Tax invoice RLC-T2-2027-1342 · CANCELLED · RLC-CN-2027-0011 · COPY · Page 2 of 2",
+    );
+    expect(line({ id, copy: true }, 1, 2)).toBe("Tax invoice RLC-T2-2027-1342 · COPY · Page 1 of 2");
+    expect(line({ id }, 1, 1)).toBe(" "); // one page: no foot (a space keeps react-pdf's fixed text alive)
+  });
 });

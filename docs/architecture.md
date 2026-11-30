@@ -74,8 +74,8 @@ Auth settings. Deactivating a staff member sets `user_profile.is_active = false`
 rejects inactive profiles. MFA is available in Supabase Auth and can be required for super admins later without
 code changes to the data layer. Invite and reset emails link to `/auth/confirm` (token checked
 with `verifyOtp`), which leads to `/set-password`; `/forgot-password` sends the reset link (M9b; templates in
-`supabase/templates/`, pasted into production's Auth settings). Mail goes through custom SMTP: Google Workspace on the
-client's domain (M9b; Supabase's own sender reaches only the project's team, about 2 mails an hour).
+`supabase/templates/`, pasted into production's Auth settings). Mail goes through custom SMTP: Zoho Mail on the
+client's domain, `office@raizlearning.ae` (M9b, ADR-029; Supabase's own sender reaches only the project's team, about 2 mails an hour).
 
 ## 5. Authorization
 ADR-003. Three roles, institution scope from `staff_access`, super admin everywhere. Checks happen in server actions
@@ -159,8 +159,8 @@ by `shadcn init -b radix` at M0), `lucide-react`, `@tanstack/react-table`, `@rea
 `pino`, `@sentry/nextjs`. Dev: `typescript`, `eslint`, `eslint-config-next`, `prettier`, `vitest`,
 `@playwright/test`, `drizzle-kit`, `supabase` (CLI), `tsx`, `@vitest/coverage-v8` (M1: enforces 100% line coverage
 of `lib/fees` in `pnpm test`), `jsqr` (M8, owner-approved: tests decode the cards' QR image back to the admission
-number; never shipped). Proposed for Phase 2, added only once the owner accepts ADR-029: `nodemailer` (runtime, M15:
-email to parents through the school's Google Workspace SMTP). Anything else needs a line here and a reason.
+number; never shipped). Accepted for Phase 2 (ADR-029, the owner, 30 Nov 2026), added with M15: `nodemailer` (runtime:
+email to parents through the school's Zoho Mail SMTP). Anything else needs a line here and a reason.
 
 ## 14. How later portals fit
 Each portal is a route group under `app/(staff)/` with its own `lib/workflows/<portal>` folder, sharing `lib/db`,

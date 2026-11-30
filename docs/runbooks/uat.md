@@ -14,7 +14,7 @@ a "parent" on a phone; the owner runs the script of section P. **Where:** the pr
   number counters), nothing else. Masters,
   divisions, class teachers and staff accounts stay. So in sections A and E make only the changes the school wants
   anyway, or undo them before moving on, as each step says.
-- Steps 42, 43 and 67 send email: they need SMTP (go-live B2, Google Workspace). Until it works, write "blocked, no
+- Steps 42, 43 and 67 send email: they need SMTP (go-live B2, Zoho Mail). Until it works, write "blocked, no
   SMTP" against them, not "failed".
 
 **The lock switch.** Every saved section is a read-only record with a small 🔒 beside its title. Clicking it asks

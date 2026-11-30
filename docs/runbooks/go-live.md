@@ -18,9 +18,10 @@ terms forbid commercial use, pushes to `main` are reported, not blocked.
 
 ## B1. Accounts — owner and client
 - [ ] Supabase org "Raiz ERP" belongs to the client; the owner is a member.
-- [ ] Vercel: the project `raiz-erp` (today in team `raiz-learning-centre`) on the client's account; decide whether
-      it is used or moved. Production branch `main`.
-- [ ] Cloudflare (R2) and Google Workspace accounts on the client's domain; the owner a member where needed.
+- [x] Vercel: the project `raiz-erp` in team `raiz-learning-centre` is the owner's and stays there (the owner,
+      30 Nov 2026). Production branch `main`.
+- [ ] Cloudflare (R2): account and bucket made (the owner, 30 Nov 2026). Zoho Mail on `raizlearning.ae`, mailbox
+      `office@raizlearning.ae`; the owner a member where needed.
 
 ## B2. Supabase settings — owner, in the dashboard
 - [ ] Authentication → URL configuration: Site URL = the production address (B5); redirect URLs = that address.
@@ -28,9 +29,11 @@ terms forbid commercial use, pushes to `main` are reported, not blocked.
       (a change needs a recent sign-in); leaked-password protection on if the plan offers it.
 - [ ] Authentication → Email templates: "Invite user" and "Reset password" from `supabase/templates/invite.html` and
       `recovery.html` (subjects as in `supabase/config.toml`). Without them the links do not reach `/auth/confirm`.
-- [ ] Authentication → SMTP: Google Workspace (decision 2): host `smtp.gmail.com`, port 587, a Workspace mailbox
-      and its app password, sender name "Raiz Admissions". Send one test invite to the owner. **Blocked until the
-      client has Workspace.**
+- [ ] Authentication → SMTP: Zoho Mail (ADR-029): host `smtppro.zoho.com` (or `.in`, `.eu`, … — the ending of
+      the address the mailbox is opened at, e.g. `mail.zoho.eu` → `smtppro.zoho.eu`), port 465, username and sender
+      address `office@raizlearning.ae`, password an app-specific password made in Zoho Accounts → Security (never
+      the mailbox password; never in chat), sender name "Raiz Admissions". SMTP needs a paid Zoho plan. Send one
+      test invite to the owner.
 - [ ] Data API: no exposed schema (or the Data API off). Every table already has RLS on and no policies.
 - [ ] Database password reset to a long random one, stored by the client.
 
@@ -78,8 +81,9 @@ Previews must never reach production: set these for the Production environment o
 - [ ] One test error from production; the event holds no form data (`lib/sentry.ts` `beforeSend`). **Not possible
       yet without code:** Sentry runs on the server only (`instrumentation.ts`), and every page and route answers a
       bad link or bad input with a 404 or a refusal rather than an error, so nothing a person can do on the site
-      sends an event on purpose. Missing: a way for a super admin to raise one test error (to be decided; not built).
-      Until then, after the redeploy the project's Issues page stays empty until the first real server error, and
+      sends an event on purpose. Decided (the owner, 30 Nov 2026, on the agent's recommendation): no test-error
+      button, as no screen in the wireframe has one. The agent checks `SENTRY_DSN` is set for Production in Vercel;
+      after the redeploy the project's Issues page stays empty until the first real server error, and
       `beforeSend` is covered by its unit test (`lib/__tests__/sentry.test.ts`).
 
 ## B7. Backups — owner and client
@@ -167,7 +171,9 @@ Previews must never reach production: set these for the Production environment o
       B9. Advisors clean (agent, read only, asked first).
 
 ## B12. Carry-over — client's office, owner, agent
-Production holds real data from here. Do it after B11's wipe, before the first real receipt. Nothing from the client's
+Production holds real data from here. Do it after B11's wipe. The payments import may follow go-live (the owner,
+30 Nov 2026: fees start with AY 2027–2028), but before the system's first real receipt, so the receipt numbers stay
+gap-free. Nothing from the client's
 sheet is sent to the agent or put in a commit, a chat or a log; the filled CSV stays on the owner's computer and the
 client's.
 - [ ] Applications — client's officers: every pupil already issued a letter before the system is entered once for AY

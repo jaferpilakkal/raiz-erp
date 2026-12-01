@@ -18,6 +18,22 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### UI quality audit: branch `claude/ui-quality-audit`
+
+- **Asked**: the owner's brief of 1 Dec 2026, in an app session: audit the whole frontend for UI quality (helper text,
+  copy, raw values, type, surfaces, colour, tables, forms, layout, navigation, component consistency). Audit only, no
+  code changed; outputs in `docs/ui-audit/`; tools required: Impeccable, the Dashboard Design skills, Playwright
+  screenshots at 1440 x 900; then stop for the owner's approval before any redesign plan.
+- **Plan**: read every file under `app/` and `components/` (79 files, 8,438 lines); count mechanically
+  (`docs/ui-audit/tools/scan.mjs`); screenshot and measure every route on the local stack (`tools/capture.sh`,
+  `tools/shots.mjs`); write files 00 to 04 and 06.
+- **Branch**: `claude/ui-quality-audit` from `main` at `82eecc4`; the lease held as `owner-20261201T1227Z`.
+- **Commits**: (1) the inventory, the helper-text table (112 always-visible strings, 70 of them copied from the
+  wireframes' annotations), the capture scripts. The PC had 364 MB of memory free and the local build did not finish in
+  ten minutes, so on the owner's word ("can you proceed in cloud") the app, the e2e suite (for data) and the
+  screenshots run in a cloud session that pushes to `claude/ui-quality-audit-shots`; the writing stays in the app
+  session, where Impeccable and the Dashboard Design skills are installed.
+
 ### UAT end to end, the results: branch `claude/uat-e2e-results`
 
 - **Asked**: the brief of 30 Nov 2026 (plan and run a UAT-like test of both portals on the live site, each step's

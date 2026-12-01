@@ -1,4 +1,6 @@
-_Last updated: 1 Dec 2026, 16:00 UAE (the UAT end to end run: results written in `docs/plans/uat-e2e.md`; findings F1–F4 merged, F5 in review)._
+_Last updated: 1 Dec 2026, 17:10 UAE (an app session: the UI quality audit started on `claude/ui-quality-audit`)._
+
+_Earlier: 1 Dec 2026, 16:00 UAE (the UAT end to end run: results written in `docs/plans/uat-e2e.md`; findings F1–F4 merged, F5 in review)._
 
 _Earlier: 1 Dec 2026, 14:35 UAE (PC run `pc-20261201T1013Z`: signed in again on the client's domain; the pending live checks passed; the Letter tab's phone-width flaw fixed by #94, live 15:20 UAE)._
 
@@ -215,6 +217,11 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
   [#55](https://github.com/jaferpilakkal/raiz-erp/pull/55) (`28142a0`); the docs as this branch's PR.
 
 ## In progress
+- **UI quality audit** (the owner, 1 Dec 2026; branch `claude/ui-quality-audit`, an app session holding the lease as
+  `owner-20261201T1227Z`): audit only, no code changed; outputs in `docs/ui-audit/`. Done: `00-inventory.md`,
+  `01-helper-text.md`, the capture scripts in `docs/ui-audit/tools/`. Running: a cloud session captures every route
+  (screenshots and measurements) to the branch `claude/ui-quality-audit-shots`. Next: `02-findings.md`,
+  `03-root-causes.md`, `04-summary.md`, `06-out-of-scope.md`, then the owner's approval before any redesign plan.
 - **Printed documents' redesign** (the owner, 30 Nov 2026: before the UAT and go-live, every PDF gets a professional
   design; branch `claude/doc-redesign-740779`, a side session holding the lease as `owner-20261130T1312Z`): the plan
   `docs/plans/doc-redesign.md`; the owner approved the direction "Register" (Q-D1, 21:03 UAE: "build as drawn", after a

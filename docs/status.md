@@ -1,4 +1,6 @@
-_Last updated: 1 Dec 2026, 04:55 UAE (cloud run `cloud-20261201T0036Z`: GitHub billing reset, #89 and #87 merged; `main_institution`'s `db-push` waits for the owner, Q11)._
+_Last updated: 1 Dec 2026, 11:30 UAE (an app session: the owner's "Yes to Q11"; `main_institution` pushed to production)._
+
+_Earlier: 1 Dec 2026, 04:55 UAE (cloud run `cloud-20261201T0036Z`: GitHub billing reset, #89 and #87 merged; `main_institution`'s `db-push` waits for the owner, Q11)._
 
 _Earlier: 30 Nov 2026, 22:15 UAE (a side session: the printed documents' redesign built after the owner's Q-D1)._
 
@@ -217,10 +219,9 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
   `docs/plans/uat-e2e.md`). After the go-live wipe: remove the older template ids' aliases (ADR-035).
 - **UAT finding F1, the main institution** (PR [#87](https://github.com/jaferpilakkal/raiz-erp/pull/87)): merged 1 Dec
   2026 as `5a9c7e7` (04:44 UAE) after `main` was merged in (`be168e0`, the journal kept both sides) and Codex passed
-  it; CI on `main` and the smoke test green. `db-push` dry run 46548380951 lists exactly `main_institution`. **Not
-  applied:** its one `UPDATE` rewrites existing rows (`is_main` of the two institutions), which §11 step 5 makes a
-  stop and §3 reserves for the owner; asked as Q11 (below). Once the owner agrees in an app session: apply, then a dry
-  run "up to date".
+  it; CI on `main` and the smoke test green. `db-push` dry run 46548380951 lists exactly `main_institution`. **Applied** after the
+  owner's "Yes to Q11" (an app session, 1 Dec 2026): runs 46598131702 dry (only `main_institution`),
+  46598243056 apply, 46598337094 "up to date" (11:24–11:27 UAE). Screen 10 not yet looked at on the live site.
 - **GitHub billing** (30 Nov 22:38 UAE to 1 Dec 04:00 UAE): Auto-merge's jobs were refused ("recent account payments
   have failed …"); the owner, 30 Nov 22:44 UTC: "Try after 23:59 pm utc today since the monthly billing cycle resets.
   So it will work". It did: the re-runs at 00:37 UTC started.
@@ -361,9 +362,6 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
    answers the blueprint's questions (§9) for next year's portals.
 
 ## Decisions pending from the user
-0. **Q11** (1 Dec 2026, 04:55 UAE): may the agent push migration `main_institution` to production (one `UPDATE`
-   making Raiz Learning Centre the main institution instead of Raiz Global, the fix for UAT finding F1)? It rewrites
-   existing rows, so it needs the owner's yes in a Claude app session, not WhatsApp (§11). Recommended: yes.
 1. **Zoho SMTP** (client): the mailbox is `office@raizlearning.ae` (30 Nov 2026); B2, the super admin's invites and
    M15 (receipts and the letter emailed to parents) wait for its region and an app-specific password in Supabase.
    Production plans are decided (18 Nov 2026: free tiers on the client's accounts, risk accepted).
@@ -373,6 +371,8 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
    claude.ai/code settings.
 4. **Autopilot's WhatsApp** (owner, 25 Nov 2026): the number is in both runners' prompts (not the repo); the owner
    writes to the business number daily so WhatsApp's 24-hour window stays open (no template, no wallet credit).
+Answered: **Q11** (`main_institution` to production), the owner in an app session, 1 Dec 2026, word for word:
+"Yes to Q11, push main_institution". Pushed (above).
 Answered: **Q10** (PR #76, three Codex rounds done), the owner on WhatsApp, 29 Nov 2026 13:40 UAE, word for
 word: "Q10 A" (A: the agent asks Codex once more for the latest fixes; if it again finds only the owner-review
 notice, the owner merges PR 76 on GitHub). Codex asked for `8760ee2` by run `cloud-20261129T1037Z`; it found

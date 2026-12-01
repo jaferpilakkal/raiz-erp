@@ -18,6 +18,18 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### UI redesign, stage 1: cloud captures, cloud run `cloud-20261201T2305Z`: branch `claude/ui-redesign-stage1`
+
+- **Asked**: the autopilot loop (§11). The PC lease `pc-20261201T2113Z` ran out at 02:45 UAE (last write 01:15);
+  taken at 03:05 UAE. No new WhatsApp reply.
+- **Environment**: Docker had not started (a stale pid file); started by hand. Playwright wanted browser build 1254
+  and the environment has 1243: symlinked locally.
+- **Checked** on `011d9cb`: `pnpm e2e` 68 passed; `capture.sh` 56 routes at 1440 x 900 and 375 px; every
+  stage-1 target met (numbers on the PR). The §10 proof is clean.
+- **Codex**: three rounds (`e15a1bf`, `8c5963a`, `011d9cb`). The third round's finding (the document previews take
+  the dense face and sizes) is real, as the capture shows. That is the §10 limit: stopped, and Q18 was sent to the
+  owner on WhatsApp at 03:19 UAE. `approved` is not added.
+
 ### UI redesign, stage 1 (the foundation), PC run `pc-20261201T2014Z`: branch `claude/ui-redesign-stage1`
 
 - **Asked**: the autopilot loop (`docs/workflow.md` §11), stage 1 of `docs/plans/ui-redesign.md` (status "Next").

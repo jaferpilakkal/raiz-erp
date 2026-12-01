@@ -1,4 +1,7 @@
-_Last updated: 2 Dec 2026, 00:55 UAE (PC run `pc-20261201T2014Z`: UI redesign stage 1 built, PR #107; its cloud
+_Last updated: 2 Dec 2026, 03:20 UAE (cloud run `cloud-20261201T2305Z`: stage 1's cloud captures done, every
+stage-1 target met; stopped at three Codex rounds on #107; Q18 asked)._
+
+_Earlier: 2 Dec 2026, 00:55 UAE (PC run `pc-20261201T2014Z`: UI redesign stage 1 built, PR #107; its cloud
 captures are owed before `approved`)._
 
 _Earlier: 1 Dec 2026, 22:40 UAE (an app session: the owner approved the UI redesign's direction, Q17 A; stage 0
@@ -286,6 +289,18 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
   e2e, `capture.sh` at 1440 x 900 and 375 px, §11's stage-1 numbers), which this PC cannot run (1.9 GB free) and
   a PC run cannot start a cloud session for; the next cloud run does them on the branch and posts the numbers on
   the PR. Then `approved`, the merge, and the live check.
+  **Cloud captures done** (cloud run `cloud-20261201T2305Z`, 03:15 UAE, on `011d9cb`; numbers on the PR,
+  [comment](https://github.com/jaferpilakkal/raiz-erp/pull/107#issuecomment-7329142084)): e2e 68 passed; 56 of
+  56 routes at 1440 and at 375 px; staff text at 12 or 13 px 92.7%; 0 controls with a corner of 9 px or more;
+  tabular digits and Inter inside `main`, Poppins on sign-in; 0 pages too wide; no row hover. **Stopped**: Codex's
+  third round (on `011d9cb`) found that the document previews (`LetterView`, `CardView`, `TermStatementSheet`)
+  inherit the dense Inter and smaller type steps while the PDFs keep Poppins, which the capture confirms (the Letter
+  tab: 105 text elements, all Inter). Three rounds is §10's limit, so **Q18** asks the owner whether to fix it and
+  request a fourth round. Next, on "Q18 A": the previews keep the comfortable font and steps (one CSS rule or the
+  attribute on the three components), the unit test for it, push, `@codex review`, then `approved` once green.
+  Tool note: `shots.mjs`'s tabular probe measures `<body>`, outside the density wrapper (fix in a later stage).
+  Cloud note: the env's Playwright browser is build 1243 and the project wants 1254; a local symlink in
+  `/opt/pw-browsers` made it run (no repo change).
 - **Printed documents' redesign** (the owner, 30 Nov 2026: before the UAT and go-live, every PDF gets a professional
   design; branch `claude/doc-redesign-740779`, a side session holding the lease as `owner-20261130T1312Z`): the plan
   `docs/plans/doc-redesign.md`; the owner approved the direction "Register" (Q-D1, 21:03 UAE: "build as drawn", after a
@@ -486,6 +501,10 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
    app's file preview shows it without its fonts and images. Each stage's captures run in a cloud session.
 
 ## Decisions pending from the user
+0. **Q18** (2 Dec 2026, 03:20 UAE, WhatsApp): PR #107 (stage 1) has had three Codex rounds; the third found that
+   the on-screen document previews take the staff face (Inter) and smaller sizes, while the printed documents keep
+   Poppins. A) fix it (the previews keep the printed face and sizes) and ask Codex for a fourth round, then merge;
+   B) wait for the owner in an app session. Recommended: A.
 1. **Zoho SMTP** (client): the mailbox is `office@raizlearning.ae` (30 Nov 2026); B2, the super admin's invites and
    M15 (receipts and the letter emailed to parents) wait for its region and an app-specific password in Supabase.
    Production plans are decided (18 Nov 2026: free tiers on the client's accounts, risk accepted).

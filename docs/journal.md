@@ -24,6 +24,16 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   because the amount schema was a union (number or digits) and zod reports a failed union generically.
 - **Fix**: one string schema, a typed number read as its digits first, so the refusal says "Whole dirhams only, like
   350" (collect and refund share it). Test first: a validator unit test with "100.50" and 100.5.
+- **Commits**: the fix, its test, this entry; `main` merged in after #96 (the journal kept both entries).
+
+### UAT finding F4, a discount's name printed twice: branch `claude/discount-label`
+
+- **Found**: by the UAT run, 1 Dec 2026 (step 22): the officer discount typed as "Staff child discount" (the
+  wireframe's own example, screen 6) printed as "Staff child discount discount: 5% + AED 10 on tuition fee" on F2,
+  the admission letter and the receipts (which reuse the letter's lines). The engine always added " discount".
+- **Fix**: `discountLabel` in `lib/fees` adds "discount" only when the name does not already end with it; used by the
+  letter lines (and so receipts), F2's Discounts box and the activity log. Test first: a fee-engine unit test (both
+  branches; the engine keeps its 100% coverage). Letters and receipts already issued keep their stored text.
 - **Commits**: the fix, its test, this entry.
 
 ### PC run 1 Dec 2026 afternoon: live checks on the client's domain, branch `claude/autopilot-pc-20261201`

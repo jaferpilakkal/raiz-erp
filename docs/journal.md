@@ -18,6 +18,16 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### Records: #100 merged, F5 live check: branch `claude/records-f5-live`
+
+- **Run**: PC run `pc-20261201T1514Z` (the lease from 19:14 UAE; the cloud run's had run out at 18:55 UAE).
+- **#100**: Auto-merge's `merge` job had failed twice on a GitHub GraphQL error; its re-run (attempt 3) merged it as
+  `7072212` (19:15 UAE). Docs only: no `db-push`, no live check.
+- **#97 (F5) live check**, 19:20 UAE on `app.raizlearning.ae`, signed in as super admin: Collect fee for "Livecheck
+  Amal Example" with "100.50" and Cash is refused "Whole dirhams only, like 350"; nothing saved. Dashboard, students
+  and F2 load with no console error. Desktop only: the app's browser pane was hidden, so 375 px was not tried (the
+  change is one message).
+
 ### Records: UAT F5 merged, Q-F7 answered: branch `claude/records-qf7`
 
 - **Run**: cloud run `cloud-20261201T1436Z` (the lease from 18:36 UAE, the owner's own lease having run out).

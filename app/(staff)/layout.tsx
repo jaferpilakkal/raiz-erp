@@ -24,7 +24,7 @@ export default async function StaffLayout({ children }: { children: React.ReactN
   ].filter((l): l is NavLink => Boolean(l));
 
   return (
-    <div className="min-h-screen lg:grid lg:grid-cols-[15.5rem_minmax(0,1fr)]">
+    <div data-density="dense" className="min-h-screen lg:grid lg:grid-cols-[15.5rem_minmax(0,1fr)]">
       <a
         href="#content"
         className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-lg focus:bg-card focus:px-4 focus:py-2"

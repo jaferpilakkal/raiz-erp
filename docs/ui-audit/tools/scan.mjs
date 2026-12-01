@@ -1,5 +1,6 @@
 // UI audit: static counts over app/ and components/ (type sizes, radii, glyph separators, formatter bypasses).
-// Run from the repo root: node docs/ui-audit/tools/scan.mjs > scan.json
+// Run from the repo root: node docs/ui-audit/tools/scan.mjs > scan.json   (--summary: the static numbers of
+// docs/plans/ui-redesign.md §11 as one table)
 import { execSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 
@@ -56,6 +57,7 @@ for (const f of files) {
       if (/formatDate\(/.test(code)) bump("format", "formatDate", f, n);
       if (/formatDateTime\(/.test(code)) bump("format", "formatDateTime", f, n);
       if (/type="date"/.test(code)) bump("native", "date", f, n);
+      if (/<table\b/.test(code)) bump("native", "table", f, n);
       if (/<select\b/.test(code)) bump("native", "select", f, n);
       if (/type="checkbox"/.test(code)) bump("native", "checkbox", f, n);
       if (/type="radio"/.test(code)) bump("native", "radio", f, n);
@@ -84,4 +86,39 @@ for (const f of files) {
     }
   });
 }
-console.log(JSON.stringify({ files: files.length, count, sites }, null, 1));
+if (!process.argv.includes("--summary")) {
+  console.log(JSON.stringify({ files: files.length, count, sites }, null, 1));
+  process.exit(0);
+}
+const sum = (g, pick = () => true) =>
+  Object.entries(count[g] ?? {}).reduce((a, [k, v]) => a + (pick(k) ? v : 0), 0);
+const fileCount = (g, key) => new Set(sites[g]?.[key]?.map((s) => s.split(":")[0])).size;
+const half = (k) => /\d\.5$/.test(k);
+const rows = [
+  ["Arbitrary font sizes (text-[..])", sum("fontSize", (k) => k.startsWith("text-["))],
+  ["Font-size classes, distinct", Object.keys(count.fontSize ?? {}).length],
+  ["Hand-typed H1 class strings", sum("dup", (k) => k === "h1 class string")],
+  ["Padding utilities, distinct", Object.keys(count.padding ?? {}).length],
+  ["Half-step spacings (padding, gap, margin)", sum("padding", half) + sum("gap", half) + sum("margin", half)],
+  ["Shadow classes", sum("shadow")],
+  ["Radius classes, distinct", Object.keys(count.radius ?? {}).length],
+  ["Rounded-xl or larger", sum("radius", (k) => /-(xl|2xl|3xl)$/.test(k))],
+  ["Inline card classes + <Card>", sum("surface", (k) => k === "inline card classes" || k === "Card")],
+  ["Hand-written pills", sum("dup", (k) => k.startsWith("pill "))],
+  ["Badge implementations (StatusBadge, chip(), tag())", ["StatusBadge", "chip()", "tag()"].filter((k) => count.dup?.[k]).length],
+  ["Raw <table> (table component: 0)", sum("native", (k) => k === "table")],
+  ["Middle dots typed", `${sum("glyph", (k) => k === "middot")} in ${fileCount("glyph", "middot")} files`],
+  ["Gear · arrows (→ ←) · typed dashes (— –)", [sum("glyph", (k) => k === "gear"), sum("glyph", (k) => /^arrow/.test(k)), sum("glyph", (k) => /dash$/.test(k))].join(" · ")],
+  ["Other glyph kinds (× ✕ ↺ 🔍 › • ☐)", ["times", "cross", "undo", "magnifier", "chevron", "bullet", "box"].filter((k) => count.glyph?.[k]).length],
+  ["window.confirm · <details>", `${sum("native", (k) => k === "confirm")} · ${sum("native", (k) => k === "details")}`],
+  ["Native date fields", sum("native", (k) => k === "date")],
+  ["toLocaleString( bypasses", sum("format", (k) => k === "toLocaleString")],
+  ["formatAed render lines", sum("format", (k) => k === "formatAed")],
+  ["Raw <button> with hand-written classes", sum("button", (k) => k === "raw<button>")],
+  ["Helper strings (text-xs/sm muted), a proxy", sum("helper")],
+  ["Raw colour classes (white, black, palette)", sum("rawColour")],
+];
+const w = Math.max(...rows.map((r) => r[0].length));
+console.log(`${files.length} files in app/ and components/`);
+for (const [k, v] of rows) console.log(`${k.padEnd(w)}  ${v}`);
+console.log("Not scanned here: raw grade names, money without a currency, ways to show nothing (audit 37 / 71 / 9).");

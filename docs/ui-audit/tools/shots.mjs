@@ -6,13 +6,16 @@ import path from "node:path";
 import { chromium } from "@playwright/test";
 
 const BASE = process.env.BASE_URL || "http://localhost:3100";
-const OUT = process.argv[2] || "docs/ui-audit/evidence";
+const PHONE = process.argv.includes("--375"); // the same capture at 375 x 812 (plan §11: no page wider than 375 px)
+const args = process.argv.slice(2).filter((a) => !a.startsWith("--") || a === "--money");
+const OUT = args[0] || (PHONE ? "docs/ui-audit/evidence-375" : "docs/ui-audit/evidence");
+const VIEWPORT = PHONE ? { width: 375, height: 812 } : { width: 1440, height: 900 };
 const PASSWORD = process.env.SEED_PASSWORD;
 const E = process.env;
-const MONEY = OUT === "--money"; // capture.sh's first call: make the money data, capture nothing
+const MONEY = args[0] === "--money"; // capture.sh's first call: make the money data, capture nothing
 if (!MONEY) for (const d of ["shots", "full", "html"]) mkdirSync(path.join(OUT, d), { recursive: true });
 
-/* global document, getComputedStyle, innerHeight, scrollY, NodeFilter, fetch */
+/* global document, getComputedStyle, innerHeight, innerWidth, scrollY, NodeFilter, fetch */
 const measure = () => {
   const cs = (el) => getComputedStyle(el);
   const vis = (el) => {
@@ -83,6 +86,18 @@ const measure = () => {
       client: el.clientWidth,
     }))
     .filter((o) => o.scroll > o.client + 1);
+  // elements wider than their box (content spilling out, not a scroller doing its job) and the page against the window
+  const wide = [...document.querySelectorAll("body *")]
+    .filter((el) => vis(el) && !el.closest(".overflow-x-auto") && cs(el).overflowX === "visible")
+    .filter((el) => el.scrollWidth > el.clientWidth + 1 && el.clientWidth > 0)
+    .slice(0, 20)
+    .map((el) => ({
+      tag: el.tagName.toLowerCase() + (el.className && typeof el.className === "string" ? "." + el.className.split(/\s+/)[0] : ""),
+      scroll: el.scrollWidth,
+      client: el.clientWidth,
+      text: (el.innerText || "").trim().slice(0, 32),
+    }));
+  const pageW = document.documentElement.scrollWidth;
   const td = document.querySelector("main tbody td");
   const th = document.querySelector("main thead th");
   const label = document.querySelector("main label > span, main dt");
@@ -124,6 +139,9 @@ const measure = () => {
     radii,
     surfaces,
     scrollers,
+    wide,
+    pageW,
+    pageTooWide: pageW > innerWidth,
     td: td ? { fs: cs(td).fontSize, lh: cs(td).lineHeight, pad: cs(td).padding, fvn: cs(td).fontVariantNumeric } : null,
     th: th ? { fs: cs(th).fontSize, fw: cs(th).fontWeight, bg: cs(th).backgroundColor } : null,
     label: label ? { fs: cs(label).fontSize, fw: cs(label).fontWeight, color: cs(label).color } : null,
@@ -164,7 +182,7 @@ const ids = {};
 let cssSaved = false;
 
 async function session(email) {
-  const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 });
+  const ctx = await browser.newContext({ viewport: VIEWPORT, deviceScaleFactor: 1 });
   const page = await ctx.newPage();
   page.on("dialog", (d) => d.accept());
   if (email) {

@@ -18,6 +18,15 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### Records: #104 merged (PC run `pc-20261201T1809Z`): branch `claude/records-104`
+
+- **Asked**: the autopilot loop (`docs/workflow.md` §11). The lease `owner-20261201T1655Z` had run out (21:38 UAE);
+  taken at 22:09 UAE. The owner's stage-0 worktree has no uncommitted changes.
+- **Found**: #104 (stage 0) merged by Auto-merge as `71b7151` (21:31 UAE); CI on `main` and the smoke test green.
+  Docs only: no migrations, no `db-push`, no live check. Q17 (approve the direction) unanswered on WhatsApp, so
+  stage 1 is not started. Older `autopilot-*` worktrees all hold uncommitted changes and stay.
+- **Commits**: status and this entry. Nothing else to build until Q17 is answered.
+
 ### UI redesign, stage 0 (the direction): branch `claude/ui-redesign-stage0`
 
 - **Asked**: the plan's stage 0 (`docs/plans/ui-redesign.md` §9, tasks 0.1 to 0.4), handed by the plan's session to

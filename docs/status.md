@@ -1,4 +1,7 @@
-_Last updated: 1 Dec 2026, 21:35 UAE (an app session: UI redesign stage 0 drawn, `PRODUCT.md` and
+_Last updated: 1 Dec 2026, 22:15 UAE (PC run `pc-20261201T1809Z`: #104 (stage 0) merged as `71b7151`, CI on `main` and
+the smoke test green; Q17 still open, so nothing to build; stage 1 waits for the owner)._
+
+_Earlier: 1 Dec 2026, 21:35 UAE (an app session: UI redesign stage 0 drawn, `PRODUCT.md` and
 `docs/design/redesign/`, PR #104; the owner is asked to approve the direction, Q17; stage 1 waits for the answer)._
 
 _Earlier: 1 Dec 2026, 20:40 UAE (an app session: the UI redesign's plan written, `docs/plans/ui-redesign.md`,
@@ -264,6 +267,8 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
   Submissions shows 19 rows in 1440 x 900 (10 today); on Collect fee Pending, Year balance and Save payment are in
   view together at 1366 x 768; nothing scrolls sideways. Tasks 0.1 to 0.3 are ticked. **Waiting for the owner**:
   Q17, approve the direction (below). Stage 1 (tokens, the design system) starts only on that answer.
+  The PR merged as `71b7151` (21:31 UAE); CI on `main` and the smoke test green; docs only, no migrations, no live
+  check. Q17 sent on WhatsApp at 21:25 UAE; no reply by 22:15 UAE (run `pc-20261201T1809Z`).
 - **Printed documents' redesign** (the owner, 30 Nov 2026: before the UAT and go-live, every PDF gets a professional
   design; branch `claude/doc-redesign-740779`, a side session holding the lease as `owner-20261130T1312Z`): the plan
   `docs/plans/doc-redesign.md`; the owner approved the direction "Register" (Q-D1, 21:03 UAE: "build as drawn", after a

@@ -17,6 +17,7 @@ import { today } from "@/lib/db/applications";
 import { studentFees } from "@/lib/db/collection";
 import { REASON_LABEL } from "@/lib/db/review";
 import { MODE } from "@/lib/documents/receipt";
+import { discountLabel } from "@/lib/fees";
 import { formatAed, formatDate, formatDateTime } from "@/lib/format";
 
 const MONTHS = ["Apr", "May", "Jun", "Sep", "Oct", "Nov", "Dec", "Jan", "Feb", "Mar"];
@@ -149,7 +150,7 @@ export default async function StudentFeesPage({
         <ul className="grid gap-1 text-sm">
           {discounts.map((d) => (
             <li key={d.kind}>
-              {d.name} discount:{" "}
+              {discountLabel(d.name)}:{" "}
               {[d.percent > 0 && `${d.percent}%`, d.flat > 0 && `AED ${formatAed(d.flat)}`].filter(Boolean).join(" + ")}{" "}
               on tuition fee
             </li>

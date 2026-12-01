@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { computeFeePlan, tuitionBreakdown } from "../index";
+import { computeFeePlan, discountLabel, tuitionBreakdown } from "../index";
 import type { Discount, FeeInput } from "../types";
 import { aisha, daniel, hannah, lcGrade7, sibling } from "../../../tests/factories";
 
@@ -92,6 +92,13 @@ describe("whole-plan goldens from the wireframe", () => {
       "Staff child discount: 5% + AED 100 on tuition fee",
     ]);
     expect(plan.warnings).toEqual([]);
+  });
+
+  it("a discount named with its word is not doubled: 'Staff child discount' prints once (UAT finding F4)", () => {
+    const lines = computeFeePlan({ ...aisha, discounts: [officer("Staff child discount", 5, 100)] }).letter;
+    expect(lines.at(-1)).toEqual({ label: "Staff child discount", value: "5% + AED 100 on tuition fee" });
+    expect(discountLabel("Staff child")).toBe("Staff child discount");
+    expect(discountLabel("Staff child DISCOUNT ")).toBe("Staff child DISCOUNT");
   });
 
   it("Aisha's lines: changed amounts keep the standard figure, added lines are flagged", () => {

@@ -114,6 +114,12 @@ describe("design tokens", () => {
     expect(css).toMatch(/\[data-density="dense"\] \{[^}]*font-variant-numeric:\s*tabular-nums/);
   });
 
+  it("placeholders use the tertiary ink at full opacity", () => {
+    const rule = css.match(/\n {2}::placeholder \{([^}]*)\}/)?.[1] ?? "";
+    expect(rule).toMatch(/color:\s*var\(--subtle-foreground\)/);
+    expect(rule).toMatch(/opacity:\s*1;/);
+  });
+
   it("tables: no row hover, no filled header, 8 px cells", () => {
     expect(css).not.toMatch(/tbody tr:hover/);
     expect(css.match(/\n {2}th \{([^}]*)\}/)?.[1]).not.toMatch(/background/);

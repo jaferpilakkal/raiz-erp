@@ -37,6 +37,11 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 - **Verified**: a local production build: the Letter tab at 1024 px one column (one 385.6 px track), at 1440 px two
   halves as on paper, at 375 px no sideways scroll, no console error; the letter e2e spec 2 passed (its first run on
   the cold server missed a 5 s wait).
+- **PR**: [#92](https://github.com/jaferpilakkal/raiz-erp/pull/92). **Codex** round 1 on `93bd5b7`: one P1, no test
+  told the container layout from the viewport one; added to `tests/e2e/letter.spec.ts`: at a 1024 px window the date of
+  birth is one line, at 1440 px "Date of birth" and "Gender" share a row. The old classes fail the first (the live
+  site at 1024 px showed "15-01-2018" over three lines). Locally the new assertions passed; the spec's later steps were
+  flaky with and without them (a busy PC; CI runs the full e2e).
 
 ### Q11: `main_institution` to production, branch `claude/trusting-ramanujan-mthgle`
 

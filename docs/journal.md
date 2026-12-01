@@ -18,6 +18,26 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### The Letter tab at narrow widths: branch `claude/letter-view-width`
+
+- **Asked**: the live check of #89 (ADR-034), 1 Dec 2026 12:45 UAE, by the documents' side session after the owner's
+  "billing is now done": #89 was already merged (`40d007b`) by run `cloud-20261201T0036Z`.
+- **Live check** (production, read only, the app's browser signed in as super admin): test letters made before the
+  redesign (older template ids) serve in the new layout: 200, one page, Poppins Tabular embedded, no Helvetica. The
+  card sheets of divisions 3-A and GRADE-2 (ID and OT): 200, one page, Poppins, the white mark present (the new file is
+  traced into the function). The card previews and the Letter tab render; the one console 404 was the check's own
+  request for an empty division's sheet. **Found**: at a 1024 px window the Letter tab's preview is 451 px wide, and its
+  two fields to a row (a viewport breakpoint) left values about 50 px, breaking "15-01-2018" and phone numbers
+  mid-number; the old view had the same squeeze with narrower labels.
+- **Fix**: `LetterView` is a container (`@container`); two fields to a row, the right half's narrower labels, the
+  wide rows' span and the fee halves only from `@xl` (36 rem inside its padding). One column below it, every value on
+  one line.
+- **Lease**: held by the cloud run `cloud-20261201T0835Z` (until 10:08 UTC); an owner session takes no lease from a
+  cloud run (§11), and this branch touches only `LetterView` and the records.
+- **Verified**: a local production build: the Letter tab at 1024 px one column (one 385.6 px track), at 1440 px two
+  halves as on paper, at 375 px no sideways scroll, no console error; the letter e2e spec 2 passed (its first run on
+  the cold server missed a 5 s wait).
+
 ### Q11: `main_institution` to production, branch `claude/trusting-ramanujan-mthgle`
 
 - **Asked**: the owner, 1 Dec 2026, in an app session: "Yes to Q11, push main_institution".

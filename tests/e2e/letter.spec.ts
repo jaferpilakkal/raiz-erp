@@ -33,11 +33,15 @@ test("Approve generates letter v1; a fee change behind the switch makes v2 and k
   // Paired fields follow the letter's own width, not the window's (#89's live check): beside the version box at a
   // 1024 px window the preview is about 450 px, so one field to a row and a date on one line; at 1440 px two to a row.
   const fieldLabel = (text: string) => letter.locator("span", { hasText: new RegExp(`^${text}$`) });
-  const dob = fieldLabel("Date of birth").locator("xpath=following-sibling::span[1]");
+  const oneLine = (text: string) =>
+    fieldLabel(text)
+      .locator("xpath=following-sibling::span[1]")
+      .evaluate((e) => e.getBoundingClientRect().height <= parseFloat(getComputedStyle(e).lineHeight) * 1.5);
   await page.setViewportSize({ width: 1024, height: 800 });
-  expect(
-    await dob.evaluate((e) => e.getBoundingClientRect().height <= parseFloat(getComputedStyle(e).lineHeight) * 1.5),
-  ).toBe(true);
+  expect(await oneLine("Date of birth")).toBe(true);
+  // at 375 px the admission block's values sit beside the photo box (#92's live check: "27-11-" over "2026")
+  await page.setViewportSize({ width: 375, height: 812 });
+  expect(await oneLine("Date of admission")).toBe(true);
   await page.setViewportSize({ width: 1440, height: 900 });
   const [born, gender] = [await fieldLabel("Date of birth").boundingBox(), await fieldLabel("Gender").boundingBox()];
   expect(Math.abs(born!.y - gender!.y)).toBeLessThan(2); // same row

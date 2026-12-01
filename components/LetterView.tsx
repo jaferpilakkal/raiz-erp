@@ -6,6 +6,7 @@ export type LetterUrls = { letterhead: string | null; logo: string | null; photo
 // letter-3's frame on screen (lib/documents/pdf/frame.tsx): purple capitals over a deep rule, ruled rows, the left
 // half's labels wider than the right's, amounts right-aligned under "AED". Two fields to a row only when the letter
 // itself is wide (a container query, @xl = 36rem, inside its padding): beside the version box on a 1024 px screen it is about 450 px.
+// Below @sm (24rem, a phone) the labels narrow too, so a value beside the photo box keeps a date or a word whole.
 const Sec = ({ children }: { children: React.ReactNode }) => (
   <h3 className="mt-4 flex border-b border-brand-deep pb-0.5 text-[10px] font-semibold tracking-[0.12em] text-primary uppercase">
     {children}
@@ -16,8 +17,8 @@ const label = "shrink-0 pr-2 text-[10px] text-muted-foreground";
 
 const Field = ({ r, right = false }: { r: LetterRow; right?: boolean }) => (
   <div className={`flex min-w-0 ${r.wide ? "@xl:col-span-2" : ""}`}>
-    <span className={`${label} w-[9.5rem] ${right ? "@xl:w-[6.75rem]" : ""}`}>{r.label}</span>
-    <span className="min-w-0 break-words">{r.value}</span>
+    <span className={`${label} w-[6.75rem] @sm:w-[9.5rem] ${right ? "@xl:w-[6.75rem]" : ""}`}>{r.label}</span>
+    <span className="min-w-0 wrap-anywhere">{r.value}</span>
   </div>
 );
 
@@ -101,7 +102,7 @@ export function LetterView({ snap, urls }: { snap: LetterSnapshot; urls: LetterU
       </div>
       {fees.discounts.map((d) => (
         <div key={d.label} className={row}>
-          <span className="w-[9.5rem] shrink-0 pr-2">{d.label}</span>
+          <span className="w-[6.75rem] shrink-0 pr-2 @sm:w-[9.5rem]">{d.label}</span>
           <span>{d.value}</span>
         </div>
       ))}

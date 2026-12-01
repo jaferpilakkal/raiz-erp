@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 import { computeFeePlan } from "@/lib/fees";
 import { aisha, daniel } from "../../../tests/factories";
 import { buildLetterSnapshot, contentHash, LETTER_TEMPLATE, layoutRows, splitFees, type LetterFacts } from "../letter";
-import { renderLetterPdf } from "../pdf/letter";
+import sharp from "sharp";
+import { renderLetterPdf, type LetterImages } from "../pdf/letter";
 
 // Wireframe screen 7 (fictional): Aisha, GRADE-7 re-registration at Raiz Learning Centre.
 const facts = (over: Partial<LetterFacts> = {}): LetterFacts => ({
@@ -217,22 +218,41 @@ describe("contentHash: a new version only when a printed detail changes", () => 
   });
 });
 
-// The brand pass (20 Nov 2026) is letter-2; a letter made before it keeps printing as letter-1 (ADR-008).
+// The "Register" redesign (1 Dec 2026) is letter-3. letter-1 and letter-2 are on test letters only and print in it
+// until the go-live wipe (plan doc-redesign §5); an unknown id is still refused.
 describe("letter templates", () => {
-  const pdf = async (template: string) =>
-    (
-      await renderLetterPdf(buildLetterSnapshot(facts()), { letterhead: null, logo: null, photo: null }, template)
-    ).toString("latin1");
+  const none = { letterhead: null, logo: null, photo: null };
+  const pdf = async (template: string, snap = buildLetterSnapshot(facts()), images: LetterImages = none) =>
+    (await renderLetterPdf(snap, images, template)).toString("latin1");
+  const pages = (doc: string) => doc.match(/\/Type\s*\/Page\b/g)?.length ?? 0;
 
-  it("letter-2 prints in Poppins on one page; letter-1 stays Helvetica", async () => {
-    const [brand, first] = [await pdf("letter-2"), await pdf("letter-1")];
-    expect(LETTER_TEMPLATE).toBe("letter-2");
-    expect(brand).toMatch(/\/BaseFont\s*\/[A-Z]{6}\+Poppins-Regular/);
-    expect(brand).toMatch(/\/BaseFont\s*\/[A-Z]{6}\+Poppins-SemiBold/);
-    expect(brand.match(/\/Type\s*\/Page\b/g)).toHaveLength(1);
-    expect(first).toMatch(/\/BaseFont\s*\/Helvetica\b/);
-    expect(first).not.toMatch(/Poppins/);
-  }, 20_000);
+  it("letter-3 prints in Poppins, its amounts in Poppins Tabular, on one page; the older ids print it too", async () => {
+    expect(LETTER_TEMPLATE).toBe("letter-3");
+    const doc = await pdf("letter-3");
+    for (const face of ["Poppins-Regular", "Poppins-SemiBold", "PoppinsTabular-Regular"])
+      expect(doc).toMatch(new RegExp(`/BaseFont\\s*/[A-Z]{6}\\+${face}\\b`));
+    expect(pages(doc)).toBe(1);
+    for (const old of ["letter-1", "letter-2"]) expect(pages(await pdf(old))).toBe(1);
+  }, 30_000);
+
+  it("stays one page with an uploaded letterhead, a long name, email, school, address and medical note", async () => {
+    const letterhead = await sharp({ create: { width: 2000, height: 300, channels: 3, background: "#ffffff" } })
+      .png()
+      .toBuffer();
+    const snap = buildLetterSnapshot(
+      facts({
+        student: {
+          ...facts().student,
+          fullName: "Mohammed Abdulrahman Al Example Hashimi",
+          email: "mohammed.abdulrahman1985@example.com",
+          previousSchool: "The Example International Private School, Abu Dhabi",
+          villaDetails: "Villa 214, Street 19, Sector E-12, Mohammed Bin Zayed City, near the Example Park gate 3",
+          medicalInfo: "Mild asthma; inhaler kept in the school bag. Allergic to peanuts.",
+        },
+      }),
+    );
+    expect(pages(await pdf("letter-3", snap, { ...none, letterhead }))).toBe(1);
+  }, 30_000);
 
   it("refuses a template it has no renderer for", async () => {
     await expect(pdf("letter-0")).rejects.toThrow("No renderer for template letter-0");

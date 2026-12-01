@@ -155,7 +155,7 @@ describe("the receipt document (plan M12 decision 9)", () => {
       kind: "receipt",
       version: 1,
       reason: "payment",
-      templateVersion: "receipt-v1",
+      templateVersion: "receipt-v2",
     });
     expect(d.contentHash).toMatch(/^[0-9a-f]{64}$/); // of the snapshot as built; jsonb reorders keys on the way back
     const snap = d.snapshot as ReceiptSnapshot;

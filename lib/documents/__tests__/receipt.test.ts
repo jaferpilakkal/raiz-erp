@@ -3,8 +3,9 @@ import { computeFeePlan } from "@/lib/fees";
 import { aisha } from "../../../tests/factories";
 import { formatDate } from "@/lib/format";
 import { contentHash } from "../letter";
+import { Foot } from "../pdf/frame";
 import { renderReceiptPdf } from "../pdf/receipt";
-import { buildReceiptSnapshot, type ReceiptFacts } from "../receipt";
+import { buildReceiptSnapshot, RECEIPT_TEMPLATE, RECEIPT_TEMPLATES, type ReceiptFacts } from "../receipt";
 
 // Aisha (fictional), GRADE-7 · A at Raiz Learning Centre: Terms 3,317 · 3,622 · 2,716; T1 paid, 2,000 of T2 paid.
 const EARLY = { receiptNo: "RLC-T2-2027-0861", receivedOn: "2027-09-07", mode: "nomod", reference: "05-1187" } as const;
@@ -176,11 +177,42 @@ describe("a receipt issued after a carry and a refund (plan M14 decision 7)", ()
 
 describe("renderReceiptPdf", () => {
   const snap = buildReceiptSnapshot(facts(1622, [0, 1622, 0]));
-  it("renders a PDF with and without the CANCELLED mark", async () => {
+  const pages = (pdf: Buffer) => pdf.toString("latin1").match(/\/Type\s*\/Page\b/g)?.length ?? 0;
+  // react-pdf stores page text as glyph ids, so a mark shows in the size and the fonts' subsets, not as a string
+  it("draws COPY and CANCELLED only when asked, on one page, amounts in Poppins Tabular", async () => {
     const plain = await renderReceiptPdf(snap, null, false);
+    const copy = await renderReceiptPdf(snap, null, true);
     const stamped = await renderReceiptPdf(snap, null, true, { creditNoteNo: "RLC-CN-2027-0011" });
     expect(plain.subarray(0, 4).toString()).toBe("%PDF");
-    expect(stamped.subarray(0, 4).toString()).toBe("%PDF");
-    expect(stamped.length).not.toBe(plain.length);
+    expect(new Set([plain.length, copy.length, stamped.length]).size).toBe(3);
+    expect(plain.toString("latin1")).toMatch(/\/BaseFont\s*\/[A-Z]{6}\+PoppinsTabular-Regular/);
+    for (const pdf of [plain, copy, stamped]) expect(pages(pdf)).toBe(1);
+    expect(RECEIPT_TEMPLATE).toBe("receipt-v2");
+    expect(RECEIPT_TEMPLATES).toEqual(["receipt-v1", "receipt-v2"]); // v1: test receipts only, until the go-live wipe
   }, 30000);
+
+  it("a receipt with many earlier payments runs on to a second page", async () => {
+    const f = facts(1622, [0, 1622, 0]);
+    const earlier = Array.from({ length: 40 }, (_, i) => ({
+      ...EARLY,
+      receiptNo: `RLC-T2-2027-${900 + i}`,
+      amount: 50,
+    }));
+    const long = buildReceiptSnapshot({ ...f, entries: [...f.entries, ...earlier.map((e) => ({ ...e, term: 2 }))] });
+    expect(pages(await renderReceiptPdf(long, null, true, { creditNoteNo: "RLC-CN-2027-0011" }))).toBe(2);
+  }, 30000);
+
+  it("past one page, every page's foot repeats the number and the marks (the title's stamps are on page 1 only)", () => {
+    const line = (props: Parameters<typeof Foot>[0], pageNumber: number, totalPages: number) =>
+      (Foot(props).props as { render: (p: { pageNumber: number; totalPages: number }) => string }).render({
+        pageNumber,
+        totalPages,
+      });
+    const id = "Tax invoice RLC-T2-2027-1342";
+    expect(line({ id, copy: true, cancelled: "RLC-CN-2027-0011" }, 2, 2)).toBe(
+      "Tax invoice RLC-T2-2027-1342 · CANCELLED · RLC-CN-2027-0011 · COPY · Page 2 of 2",
+    );
+    expect(line({ id, copy: true }, 1, 2)).toBe("Tax invoice RLC-T2-2027-1342 · COPY · Page 1 of 2");
+    expect(line({ id }, 1, 1)).toBe(" "); // one page: no foot (a space keeps react-pdf's fixed text alive)
+  });
 });

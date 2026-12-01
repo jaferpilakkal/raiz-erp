@@ -18,6 +18,20 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### UI redesign, plan-ready: branch `claude/ui-redesign-ready`
+
+- **Asked**: the owner in the app, 1 Dec 2026, on the audit's question "Do you approve the audit, so the redesign
+  can be planned?": "Approve, plan it".
+- **Plan**: that conversation is long, so the plan itself is written in a fresh session (the owner's standing
+  preference, 24 Nov 2026). Here only what makes the repo plan-ready: ADR-036 (the ground rules; of the audit's five
+  questions A1, A2 and A5 are settled by the owner's brief and approval, A3 and A4 are asked), the roadmap's UI-R,
+  status "Next" naming the planner's inputs, and Q12 to Q15 (when, the typeface, decimals, the sidebar) asked on
+  WhatsApp with a recommendation each.
+- **Branch**: `claude/ui-redesign-ready` from `main` at `7072212`. The lease was held by a PC run
+  (`pc-20261201T1514Z`, on `claude/records-f5-live`), so this branch was pushed without it: docs only, another
+  branch, no shared work folder.
+- **Commits**: (1) ADR-036, the roadmap's UI-R, status and this entry.
+
 ### Records: UAT F5 merged, Q-F7 answered: branch `claude/records-qf7`
 
 - **Run**: cloud run `cloud-20261201T1436Z` (the lease from 18:36 UAE, the owner's own lease having run out).
@@ -61,7 +75,10 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   captures. Impeccable: 1 finding on source and 171 on the rendered pages (each rule checked), audit 14/20, critique 26/40 with ten findings of its own.
   Citations checked by script: 1,000 file references resolve.
 - **Checks**: docs only; pre-commit (lint, typecheck, 685 unit tests) green on each commit; no migrations.
-- **Open**: the owner's approval before a redesign plan; decisions A1 to A5 in `docs/ui-audit/06-out-of-scope.md`.
+- **PR**: [#99](https://github.com/jaferpilakkal/raiz-erp/pull/99), docs only. **CI**: green on `92f5857`.
+  **Review**: Codex, no findings. **Approved**: the label, by the agent. **Merged**: 1 Dec 2026, 17:56 UAE, as
+  `5435423`.
+- **After merge**: the owner in the app, 1 Dec 2026, word for word: "Approve, plan it". The redesign's entry is above.
 
 ### UAT end to end, the results: branch `claude/uat-e2e-results`
 

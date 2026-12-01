@@ -324,6 +324,22 @@ first, production only after it is built and tested end to end (the owner, 27 No
 term totals match the client's sheet for every student; the smoke test covers fee collection.
 **Tests.** carry-over script dry run and its report; smoke test.
 
+## UI-R — UI redesign of both portals  (after the audit of 1 Dec 2026; timing: Q12)
+**Objective.** The staff portal reads as a professional back-office product: dense, calm, consistent. No rule,
+permission, flow, route or data changes (ADR-036).
+**Prerequisites.** The audit (`docs/ui-audit/`, #99); the owner's answers to Q12 to Q15; the plan
+`docs/plans/ui-redesign.md`, written in a fresh session.
+**Scope.** In stages, each its own PR and able to ship alone: (1) the foundation: tokens for density, surfaces and
+colour roles, the typeface, `docs/design-system.md` rewritten; (2) the display-format layer; (3) the component set
+(page header, filter bar, table, field and inputs, badge, tooltip, toast, confirm dialog); (4) the app shell; (5) the
+screens by template: lists, records, forms, settings, the dashboard; (6) the parent form's copy.
+**Done means** (targets the plan may refine; measured with `docs/ui-audit/tools/` against the audit). Always-visible
+helper strings from 112 to about 25; no raw grade name, seat fraction, number template or amount without a currency on
+a screen; median list row 40 px or less and at least 16 rows in the first 1440 x 900 screen; amounts right-aligned in
+tabular digits; one page header, one table, one badge and one field component; Impeccable's critique above 32/40.
+**Tests.** The unit, integration and e2e suites green with what they assert unchanged; a unit test for each
+formatter; the capture script run before and after each stage.
+
 ## Milestone notes (append one line when a milestone completes)
 - **M0** (12 Nov 2026, branch `m0-skeleton`): done means met locally (each role reaches its shell; typed `out_of_scope` / `forbidden` errors; `withActor` write logs the actor; a write without an actor is still logged with a null actor and the guard test forbids `db()` writes in actions/workflows; RLS on, zero policies, anon Data API 401; no-"edit" lint). ADR-009 verified: the Supabase CLI ignores drizzle's `meta/` folder inside `supabase/migrations`. Deviations: local stack on ports 443xx (54321–54327 used by another local project; 553xx falls in a Windows Hyper-V excluded range); Next 16 scaffold defaults `cacheComponents`/`partialPrefetching` turned off and `agentRules: false` (keeps one agent instruction file); e2e runs against `next build && next start`; shadcn init with `-b radix` (CLI now defaults to Base UI). Officer owns `enrolment.changeStatus` (assumption added to requirements §5).
 - **M1** (12 Nov 2026, branch `m1-fee-engine`): done means met: all §7 goldens and the three whole plans (9,655 / 10,700 / 7,250) pass; 100% line, branch and function coverage of `lib/fees`, enforced in `pnpm test`; mutation check by hand: each of 12 changes to a rounding constant (half-up 50 → 49/51/60/0, divisor, floor → round, 30/40 split, 3/4/3 months) fails a test; a guard test allows only `./` imports in `lib/fees`. FEE QUOTATIONS re-read 12 Nov 2026: FEE DETAILS matches requirements §4.5; the KG quote tab's 5,600 re-registration tuition is a client question (requirements §6 Q12). Added `@vitest/coverage-v8` and `.gitattributes` (`eol=lf`: a Windows checkout with `core.autocrlf` otherwise fails the pre-commit prettier check).

@@ -1,4 +1,6 @@
-_Last updated: 1 Dec 2026, 11:30 UAE (an app session: the owner's "Yes to Q11"; `main_institution` pushed to production)._
+_Last updated: 1 Dec 2026, 13:30 UAE (the documents' side session: #89's live check passed; the Letter tab's narrow layout fixed on `claude/letter-view-width`)._
+
+_Earlier: 1 Dec 2026, 11:30 UAE (an app session: the owner's "Yes to Q11"; `main_institution` pushed to production)._
 
 _Earlier: 1 Dec 2026, 04:55 UAE (cloud run `cloud-20261201T0036Z`: GitHub billing reset, #89 and #87 merged; `main_institution`'s `db-push` waits for the owner, Q11)._
 
@@ -215,8 +217,13 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
   Letter tab, card previews and term statement to match, "Sep" not "Sept". PR
   [#89](https://github.com/jaferpilakkal/raiz-erp/pull/89): unit 683, integration 424, e2e of the touched screens
   green locally. **Merged** 1 Dec 2026 as `40d007b` (04:37 UAE, once GitHub's billing reset, run `cloud-20261201T0036Z`
-  re-ran Auto-merge); CI on `main` and the smoke test green; no migrations. After merge: the live check (a letter and a card sheet of the test data), then the UAT (G1 of
-  `docs/plans/uat-e2e.md`). After the go-live wipe: remove the older template ids' aliases (ADR-035).
+  re-ran Auto-merge); CI on `main` and the smoke test green; no migrations. **Live check, 1 Dec 12:45 UAE: passed**
+  (read only, signed in as super admin): two test letters made before the redesign serve in it (200, one page, Poppins
+  Tabular, no Helvetica), the 3-A and GRADE-2 card sheets (ID and OT, one page each, the white mark traced in), the
+  card previews. One screen flaw: at a 1024 px window the Letter tab's preview is about 450 px wide and its paired rows
+  broke dates and phone numbers mid-number; fixed on `claude/letter-view-width` (two fields to a row only when the
+  letter itself is 36 rem wide). Next: the UAT (G1 of `docs/plans/uat-e2e.md`). After the go-live wipe: remove the
+  older template ids' aliases (ADR-035).
 - **UAT finding F1, the main institution** (PR [#87](https://github.com/jaferpilakkal/raiz-erp/pull/87)): merged 1 Dec
   2026 as `5a9c7e7` (04:44 UAE) after `main` was merged in (`be168e0`, the journal kept both sides) and Codex passed
   it; CI on `main` and the smoke test green. `db-push` dry run 46548380951 lists exactly `main_institution`. **Applied** after the

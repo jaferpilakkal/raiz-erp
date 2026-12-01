@@ -1,8 +1,11 @@
 _Last updated: 1 Dec 2026, 19:50 UAE (an app session: the owner approved the UI audit, "Approve, plan it"; ADR-036, the
 roadmap's UI-R and Q12 to Q15 written; the redesign plan goes to a fresh session)._
 
+_Earlier: 1 Dec 2026, 19:25 UAE (PC run `pc-20261201T1514Z`: #100 merged after Auto-merge re-ran; #97 (UAT F5)
+live check passed; nothing else to build, the UI redesign waits for the owner)._
+
 _Earlier: 1 Dec 2026, 18:50 UAE (cloud run `cloud-20261201T1436Z`: #97 (UAT F5) merged; Q-F7 answered "F7 A" and
-recorded; the UI redesign still waits for the owner)._
+recorded)._
 
 _Earlier: 1 Dec 2026, 18:15 UAE (an app session: the UI quality audit written, `docs/ui-audit/`; waiting for the owner's approval before a redesign plan)._
 
@@ -287,7 +290,9 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
   twice ([#96](https://github.com/jaferpilakkal/raiz-erp/pull/96), merged as `8d99202`, CI on `main` and the smoke
   test green, no migrations); F5 an amount with fils refused as "Invalid input"
   ([#97](https://github.com/jaferpilakkal/raiz-erp/pull/97), merged as `59acd8c` at 18:44 UAE after `main` was merged in
-  and Codex passed it, no migrations). Eight observations (O1–O8) left as built.
+  and Codex passed it, no migrations; live check, 19:20 UAE (run `pc-20261201T1514Z`): passed, "100.50" on Collect fee
+  for "Livecheck Amal Example" is refused "Whole dirhams only, like 350" and nothing is saved; desktop only, the app's
+  browser pane was hidden). Eight observations (O1–O8) left as built.
   The money documents were checked in the redesigned layout (live from 1 Dec 04:37 UAE), the letters and cards in the
   old one: those are repeated in the new layout. **Test settings on production**: a made-up TRN (100000000000003 RLC,
   100000000000004 RZG) and bank ("UAT TEST BANK (replace before go-live)") on screen 10 (the owner, UAT Q1 C); the

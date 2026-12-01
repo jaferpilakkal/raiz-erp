@@ -33,19 +33,29 @@ select 'ffffffff-ffff-4fff-8fff-ffffffffffff', id from public.institution on con
 SQL
 export ACCOUNTANT_EMAIL=accountant@raiz.test
 
-APP_APPROVED=$(q "select a.id from application a join enrolment e on e.application_id = a.id where a.status = 'approved' and e.status = 'approved' and exists (select 1 from document d where d.enrolment_id = e.id and d.kind = 'admission_letter') order by a.submitted_at desc limit 1")
-ENROLLED=$(q "select e.id from enrolment e where e.status = 'enrolled' and e.division_id is not null and e.application_id is not null order by e.allocated_at desc nulls last limit 1")
-DIVROW=$(q "select d.id || ' ' || d.institution_id || ' ' || d.grade_id from division d order by (select count(*) from enrolment e where e.division_id = d.id) desc limit 1")
-PAYROW=$(q "select p.enrolment_id || ' ' || p.id || ' ' || d.id from payment p join document d on d.payment_id = p.id and d.kind = 'receipt' where p.cancelled_at is null order by p.created_at desc limit 1")
-export APP_APPROVED ENROLLED
-export DIVISION=$(echo "$DIVROW" | cut -d' ' -f1) DIV_INST=$(echo "$DIVROW" | cut -d' ' -f2) DIV_GRADE=$(echo "$DIVROW" | cut -d' ' -f3)
-export PAID_ENROLMENT=$(echo "$PAYROW" | cut -d' ' -f1) PAYMENT=$(echo "$PAYROW" | cut -d' ' -f2) RECEIPT_DOC=$(echo "$PAYROW" | cut -d' ' -f3)
-echo "approved=$APP_APPROVED enrolled=$ENROLLED division=$DIVISION paid=$PAID_ENROLMENT"
-
 # the app on port 3100 (the e2e port); start the built app when nothing answers there
 if ! curl -sf -o /dev/null http://localhost:3100/login; then
   (pnpm start --port 3100 >/tmp/raiz-start.log 2>&1 &)
   for _ in $(seq 60); do curl -sf -o /dev/null http://localhost:3100/login && break; sleep 2; done
 fi
+
+# The e2e money specs delete their payments, refunds and receipts when they finish. While the local database has no
+# payment, make a few through the app's own screens (shots.mjs --money) on that suite's leftover "Moneyback" students.
+if [ "$(q "select count(*) from payment")" = 0 ]; then
+  MONEY_IDS=$($DB -c "select e.id from enrolment e join application a on a.id = e.application_id where a.student_name like 'Moneyback %' and e.status = 'approved' order by a.student_name limit 5" | tr -d '\r' | paste -sd, -)
+  MONEY_IDS="$MONEY_IDS" node docs/ui-audit/tools/shots.mjs --money
+fi
+
+APP_APPROVED=$(q "select a.id from application a join enrolment e on e.application_id = a.id where a.status = 'approved' and e.status = 'approved' and exists (select 1 from document d where d.enrolment_id = e.id and d.kind = 'admission_letter') order by a.submitted_at desc limit 1")
+ENROLLED=$(q "select e.id from enrolment e where e.status = 'enrolled' and e.division_id is not null and e.application_id is not null order by e.allocated_at desc nulls last limit 1")
+DIVROW=$(q "select d.id || ' ' || d.institution_id || ' ' || d.grade_id from division d order by (select count(*) from enrolment e where e.division_id = d.id) desc limit 1")
+PAYROW=$(q "select p.enrolment_id || ' ' || p.id || ' ' || d.id from payment p join document d on d.payment_id = p.id and d.kind = 'receipt' where p.cancelled_at is null order by p.created_at desc limit 1")
+# a student whose fees were lowered after paying and who has had no carry or refund since: F2 shows the term overpaid.
+# F1's Overpaid tab cannot find them before the year starts (a term that is not due shows as "Not due" there).
+OVERPAID=$(q "select n.enrolment_id from fee_change_note n where not exists (select 1 from refund r where r.enrolment_id = n.enrolment_id) and not exists (select 1 from term_entry t where t.enrolment_id = n.enrolment_id and t.kind = 'carry_out') and exists (select 1 from payment p where p.enrolment_id = n.enrolment_id and p.cancelled_at is null) order by n.created_at limit 1")
+export APP_APPROVED ENROLLED OVERPAID
+export DIVISION=$(echo "$DIVROW" | cut -d' ' -f1) DIV_INST=$(echo "$DIVROW" | cut -d' ' -f2) DIV_GRADE=$(echo "$DIVROW" | cut -d' ' -f3)
+export PAID_ENROLMENT=$(echo "$PAYROW" | cut -d' ' -f1) PAYMENT=$(echo "$PAYROW" | cut -d' ' -f2) RECEIPT_DOC=$(echo "$PAYROW" | cut -d' ' -f3)
+echo "approved=$APP_APPROVED enrolled=$ENROLLED division=$DIVISION paid=$PAID_ENROLMENT overpaid=$OVERPAID"
 
 node docs/ui-audit/tools/shots.mjs "$OUT"

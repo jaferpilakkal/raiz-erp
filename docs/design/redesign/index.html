@@ -1,0 +1,858 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RAIZ ERP: UI redesign, the direction (stage 0)</title>
+<!--
+  Stage 0 of docs/plans/ui-redesign.md: static mock-ups for the owner's approval. Not product code.
+  Every value comes from the plan's §4 (tokens), §5 (formats), §6 (components), §7 (templates), §8 (copy).
+  All names, numbers and amounts are fictional.
+  One screen alone, at the window's own size: add #view=submissions, #view=fees or #view=collect.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* ---------- tokens: docs/plans/ui-redesign.md §4 ---------- */
+:root {
+  --background: #ffffff; --foreground: #18181b; --muted-foreground: #52525b; --subtle-foreground: #6b6b76;
+  --border: #e0e0e4; --input: #8a8a94; --muted: #f7f7f8; --accent: #f1f1f3;
+  --primary: #6e4099; --primary-hover: #5b3382;
+  --sidebar: #2e1a47; --sidebar-foreground: #c9bcdb; --sidebar-current: #875bb7;
+  --neutral: #8a8a94; --neutral-text: #3f3f46; --neutral-soft: #f1f1f3;
+  --info: #2e6fd9; --info-text: #1d4f91; --info-soft: #eaf2fd;
+  --warning: #c77700; --warning-text: #8a5300; --warning-soft: #fdf3e1;
+  --success: #2e9467; --success-text: #1f6b4b; --success-soft: #e6f4ec;
+  --danger: #d92d20; --danger-text: #b42318; --danger-soft: #fdeceb;
+  --shadow-menu: 0 4px 12px rgb(24 24 27 / .10), 0 1px 2px rgb(24 24 27 / .06);
+  --shadow-dialog: 0 16px 40px rgb(24 24 27 / .18), 0 2px 6px rgb(24 24 27 / .08);
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: #fff; color: var(--foreground); font: 400 14px/22px Inter, system-ui, sans-serif; }
+h1, h2, h3, p, dl, dd, ul, ol { margin: 0; padding: 0; }
+ul, ol { list-style: none; }
+a { color: inherit; }
+button, input, select { font: inherit; color: inherit; }
+
+/* ---------- this page's own frame (not part of the design) ---------- */
+.doc { max-width: 1560px; margin: 0 auto; padding: 32px 24px 96px; }
+.doc > header h1 { font: 600 24px/32px Inter, sans-serif; }
+.doc > header p { max-width: 760px; margin-top: 8px; color: var(--muted-foreground); }
+.toc { display: flex; flex-wrap: wrap; gap: 4px 20px; margin-top: 16px; }
+.toc a, .note a, .open { color: var(--primary); text-decoration: none; font-weight: 500; }
+.toc a:hover, .note a:hover, .open:hover { text-decoration: underline; }
+.block { margin-top: 64px; }
+.block > h2 { font: 600 20px/28px Inter, sans-serif; }
+.block > .lede { max-width: 760px; margin-top: 4px; color: var(--muted-foreground); }
+.block h3 { margin: 32px 0 12px; font: 600 16px/24px Inter, sans-serif; }
+.compare { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px; margin-top: 16px; align-items: start; }
+.compare figure { margin: 0; min-width: 0; }
+.compare figcaption { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 8px; font: 500 13px/20px Inter, sans-serif; color: var(--muted-foreground); }
+.compare img { display: block; width: 100%; height: auto; border: 1px solid var(--border); border-radius: 8px; }
+.fit { overflow: hidden; border: 1px solid var(--border); border-radius: 8px; }
+.note { margin-top: 12px; max-width: 900px; padding-left: 18px; list-style: disc; color: var(--muted-foreground); }
+@media (max-width: 1100px) { .compare { grid-template-columns: minmax(0, 1fr); } }
+
+/* one screen alone (?view=…): the frame fills the window, everything else goes */
+body[data-view] { overflow: hidden; }
+body[data-view] > :not(.frame) { display: none; }
+body[data-view] > .frame { position: fixed; inset: 0; width: auto; height: auto; zoom: 1 !important; }
+
+/* ---------- the dense scale: staff screens (§4.1, §4.6) ---------- */
+.dense { font: 400 13px/20px Inter, system-ui, sans-serif; color: var(--foreground); font-variant-numeric: tabular-nums; }
+.dense :focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.i { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+.i.s { width: 14px; height: 14px; }
+.muted { color: var(--muted-foreground); }
+.subtle, .empty { color: var(--subtle-foreground); }
+.num { text-align: right !important; }
+.strong { font-weight: 600; }
+
+/* app shell */
+.frame { width: 1440px; height: 900px; background: var(--background); }
+.app { display: grid; grid-template-columns: 240px minmax(0, 1fr); height: 100%; }
+.sidebar { display: flex; flex-direction: column; min-height: 0; padding: 16px 12px 12px; background: var(--sidebar); color: var(--sidebar-foreground); font: 400 13px/20px Inter, system-ui, sans-serif; }
+.sidebar .logo { display: block; width: 104px; height: auto; margin: 4px 8px 20px; }
+.sidebar nav { display: flex; flex-direction: column; gap: 2px; }
+.sidebar .group { margin: 16px 0 4px; padding: 0 8px; font: 500 12px/16px Inter, sans-serif; color: #a898c0; }
+.sidebar nav a { display: flex; align-items: center; gap: 8px; height: 32px; padding: 0 8px; border-radius: 6px; color: var(--sidebar-foreground); text-decoration: none; }
+.sidebar nav a:hover { background: rgb(255 255 255 / .08); color: #fff; }
+.sidebar nav a[aria-current] { background: var(--sidebar-current); color: #fff; font-weight: 600; }
+.who { position: relative; margin-top: auto; padding-top: 8px; border-top: 1px solid rgb(255 255 255 / .12); }
+.who button { display: flex; align-items: center; gap: 8px; width: 100%; padding: 4px 8px; border: 0; border-radius: 6px; background: none; font: inherit; color: var(--sidebar-foreground); text-align: left; cursor: pointer; }
+.who button:hover { background: rgb(255 255 255 / .08); }
+.who button > span { min-width: 0; flex: 1; }
+.who .name { display: block; color: #fff; font-weight: 500; overflow-wrap: anywhere; }
+.who .role { display: block; font-size: 12px; line-height: 16px; }
+.menu { position: absolute; left: 0; right: 0; bottom: calc(100% - 4px); padding: 4px; border: 1px solid var(--border); border-radius: 8px; background: #fff; box-shadow: var(--shadow-menu); color: var(--foreground); }
+.menu a { display: flex; align-items: center; gap: 8px; height: 32px; padding: 0 8px; border-radius: 6px; text-decoration: none; }
+.menu a:hover { background: var(--accent); }
+.main { min-width: 0; height: 100%; overflow: auto; padding: 24px; }
+.page.record { max-width: 1200px; }
+.page.form { max-width: 960px; }
+
+/* page header (§7) */
+.crumbs { display: flex; gap: 6px; margin-bottom: 4px; font-size: 12px; line-height: 16px; color: var(--subtle-foreground); }
+.crumbs a { color: var(--muted-foreground); text-decoration: none; }
+.crumbs a:hover { color: var(--primary); text-decoration: underline; }
+.crumbs [aria-current] { color: var(--foreground); }
+.ph-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 32px; }
+.ph-title { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.ph-title h1 { font: 600 20px/28px Inter, sans-serif; }
+.ph-actions { display: flex; gap: 8px; }
+.meta { display: flex; flex-wrap: wrap; margin-top: 4px; color: var(--muted-foreground); }
+.meta > * + *::before { content: "·"; margin: 0 8px; color: var(--subtle-foreground); }
+
+/* components (§6) */
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 32px; padding: 0 12px; border: 1px solid transparent; border-radius: 6px; background: none; font: 500 13px/20px Inter, sans-serif; white-space: nowrap; text-decoration: none; cursor: pointer; }
+.btn.md { height: 36px; padding: 0 16px; }
+.btn-primary { background: var(--primary); color: #fff; }
+.btn-primary:hover { background: var(--primary-hover); }
+.btn-secondary { background: #fff; border-color: var(--border); color: var(--foreground); }
+.btn-secondary:hover { background: var(--muted); }
+.btn-ghost { color: var(--foreground); }
+.btn-ghost:hover { background: var(--accent); }
+.btn-danger { background: var(--danger); color: #fff; }
+.btn-link { height: auto; padding: 0; border: 0; color: var(--primary); }
+.btn-link:hover { text-decoration: underline; }
+.btn-icon { width: 32px; padding: 0; background: #fff; border-color: var(--border); color: var(--muted-foreground); }
+.btn-icon:hover { color: var(--primary); border-color: var(--primary); }
+.input, .select { height: 32px; padding: 0 10px; border: 1px solid var(--input); border-radius: 6px; background: #fff; font: 400 13px/20px Inter, sans-serif; color: var(--foreground); }
+.input.md, .select.md { height: 36px; }
+.input::placeholder { color: var(--subtle-foreground); opacity: 1; }
+.select { appearance: none; padding-right: 30px; background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2352525b' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 8px center; }
+.with-icon { position: relative; display: inline-flex; align-items: center; }
+.with-icon > .i { position: absolute; left: 10px; color: var(--subtle-foreground); pointer-events: none; }
+.with-icon > .input { padding-left: 32px; }
+.with-icon.end > .i { left: auto; right: 10px; }
+.with-icon.end > .input { padding-left: 10px; padding-right: 32px; }
+.check, .radio { appearance: none; display: inline-grid; place-content: center; width: 16px; height: 16px; margin: 0; flex: none; border: 1px solid var(--input); border-radius: 4px; background: #fff; vertical-align: -3px; }
+.radio { border-radius: 50%; }
+.check:checked { border-color: var(--primary); background: var(--primary) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E") center / 12px no-repeat; }
+.check:disabled { border-color: var(--border); background: var(--muted); }
+.radio:checked { border: 5px solid var(--primary); }
+.choice { display: inline-flex; align-items: center; gap: 8px; min-height: 24px; }
+.seg { display: inline-flex; gap: 2px; height: 36px; padding: 2px; border-radius: 6px; background: var(--accent); }
+.seg label { display: inline-flex; align-items: center; padding: 0 12px; border: 1px solid transparent; border-radius: 4px; color: var(--muted-foreground); font-weight: 500; white-space: nowrap; cursor: pointer; }
+.seg input { position: absolute; opacity: 0; pointer-events: none; }
+.seg label:has(:checked) { border-color: var(--input); background: #fff; color: var(--foreground); font-weight: 600; }
+.seg label:has(:focus-visible) { outline: 2px solid var(--primary); outline-offset: 1px; }
+.field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.field > label, .field > .label { font-weight: 500; }
+.req { color: var(--danger-text); }
+.badge { display: inline-flex; align-items: center; gap: 6px; color: var(--foreground); white-space: nowrap; }
+.badge::before { content: ""; width: 6px; height: 6px; flex: none; border-radius: 50%; background: var(--neutral); }
+.b-info::before { background: var(--info); } .b-warning::before { background: var(--warning); }
+.b-success::before { background: var(--success); } .b-danger::before { background: var(--danger); }
+.tag { display: inline-flex; align-items: center; height: 20px; padding: 0 6px; border: 1px solid var(--border); border-radius: 4px; font-size: 12px; line-height: 16px; color: var(--muted-foreground); }
+.count { display: inline-flex; align-items: center; justify-content: center; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; background: var(--accent); font: 500 12px/16px Inter, sans-serif; color: var(--muted-foreground); }
+.more { margin-left: 6px; font-size: 12px; color: var(--subtle-foreground); cursor: default; }
+.alert { display: flex; gap: 8px; padding: 10px 12px; border-radius: 8px; font-size: 14px; line-height: 20px; }
+.alert.info { background: var(--info-soft); color: var(--info-text); } .alert.warning { background: var(--warning-soft); color: var(--warning-text); }
+.alert.success { background: var(--success-soft); color: var(--success-text); } .alert.danger { background: var(--danger-soft); color: var(--danger-text); }
+.tip { display: inline-block; padding: 4px 8px; border-radius: 6px; background: var(--foreground); color: #fff; font-size: 12px; line-height: 16px; box-shadow: var(--shadow-menu); }
+.hint { display: inline-grid; place-items: center; width: 16px; height: 16px; padding: 0; border: 0; background: none; color: var(--subtle-foreground); vertical-align: -3px; cursor: help; }
+.tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--border); }
+.tabs a { display: inline-flex; align-items: center; gap: 6px; height: 36px; margin-bottom: -1px; padding: 0 10px; border-bottom: 2px solid transparent; color: var(--muted-foreground); text-decoration: none; }
+.tabs a:hover { color: var(--foreground); }
+.tabs a[aria-current] { border-bottom-color: var(--primary); color: var(--foreground); font-weight: 500; }
+.filters { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.filter { display: inline-flex; align-items: center; height: 32px; padding-left: 10px; border: 1px solid var(--input); border-radius: 6px; background: #fff; }
+.filter > span { font-size: 12px; color: var(--muted-foreground); }
+.filter > .select { height: 30px; padding-left: 6px; border: 0; background-color: transparent; font-weight: 500; }
+
+/* table (§4.6): header 32, row 36, one line */
+.table { width: 100%; border-collapse: separate; border-spacing: 0; }
+.table th { position: sticky; top: 0; z-index: 1; height: 32px; padding: 0 8px; border-bottom: 1px solid var(--border); background: #fff; font: 500 12px/16px Inter, sans-serif; color: var(--muted-foreground); text-align: left; white-space: nowrap; }
+.table td { height: 36px; padding: 0 8px; border-bottom: 1px solid var(--border); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.table .w-check { width: 32px; }
+.table a.row-link { color: var(--primary); font-weight: 500; text-decoration: none; }
+.table a.row-link:hover { text-decoration: underline; }
+.table tr.selected td { background: var(--accent); }
+.table tr.total td { border-bottom: 0; background: var(--muted); font-weight: 600; }
+.table.in-box th { position: static; }
+.bulk { display: flex; align-items: center; gap: 12px; height: 40px; padding: 0 8px; border-radius: 6px; background: var(--accent); font-weight: 500; }
+
+/* sections and boxes (§4.3) */
+.section + .section, .record-main > * + *, .record-wide { margin-top: 32px; }
+.section > h2, .box-h h2 { font: 600 16px/24px Inter, sans-serif; }
+.section > h2 { margin-bottom: 8px; }
+.box { border: 1px solid var(--border); border-radius: 8px; }
+.box-h { display: flex; align-items: center; gap: 12px; padding: 12px 12px 4px 16px; }
+.box-h .unit { margin-left: auto; font-size: 12px; line-height: 16px; color: var(--subtle-foreground); }
+.box-b { padding: 0 8px 8px; }
+.box-b.pad { padding: 4px 16px 16px; }
+.sunken { padding: 16px; border-radius: 8px; background: var(--muted); }
+.fig { font: 600 24px/32px Inter, sans-serif; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.kv { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; }
+.kv dt { color: var(--muted-foreground); }
+.kv dd { text-align: right; white-space: nowrap; }
+.dl { display: grid; grid-template-columns: 112px 1fr; gap: 8px 12px; }
+.dl dt { color: var(--muted-foreground); }
+
+/* a student's fees (Record template) */
+.record-grid { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 24px; align-items: start; margin-top: 24px; }
+.record-side { position: sticky; top: 0; display: grid; gap: 24px; }
+.terms { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border: 1px solid var(--border); border-radius: 8px; }
+.term { display: grid; gap: 8px; align-content: start; padding: 16px; }
+.term + .term { border-left: 1px solid var(--border); }
+.term .meta { margin: 0; }
+.term .meta > :first-child { color: var(--foreground); font-weight: 500; }
+.grid th.term-h { border-bottom-color: transparent; color: var(--foreground); text-align: right; }
+.grid .t-start { border-left: 1px solid var(--border); }
+.activity li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 16px; padding: 8px; border-bottom: 1px solid var(--border); }
+.activity li > :last-child { flex-basis: 100%; }
+
+/* collect fee (Form template) */
+.form-grid { display: grid; grid-template-columns: minmax(0, 528px) 400px; gap: 32px; align-items: start; margin-top: 24px; }
+.form-col { display: grid; gap: 16px; }
+.form-row { display: flex; flex-wrap: wrap; gap: 16px; }
+.summary { position: sticky; top: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+.summary hr { width: 100%; height: 1px; margin: 0; border: 0; background: var(--border); }
+.summary .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.summary .pair span { display: block; color: var(--muted-foreground); }
+.summary .table th, .summary .table td { padding: 0 4px; background: none; }
+.summary .table th { position: static; }
+.summary .table tr.total td { background: none; border-bottom: 0; }
+.ok { display: inline-flex; align-items: center; gap: 4px; color: var(--success-text); }
+.actions { display: flex; gap: 8px; }
+
+/* ---------- specimen ---------- */
+.spec-table { width: 100%; border-collapse: collapse; }
+.spec-table th { padding: 6px 12px 6px 0; border-bottom: 1px solid var(--border); font: 500 12px/16px Inter, sans-serif; color: var(--muted-foreground); text-align: left; }
+.spec-table td { padding: 8px 12px 8px 0; border-bottom: 1px solid var(--border); vertical-align: middle; }
+.comfortable { font-family: Poppins, system-ui, sans-serif; }
+.swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; }
+.swatch { display: grid; grid-template-columns: 48px 1fr; gap: 12px; align-items: center; }
+.swatch i { display: block; width: 48px; height: 48px; border: 1px solid var(--border); border-radius: 8px; }
+.swatch b { display: block; font-weight: 500; }
+.swatch span { display: block; font-size: 12px; line-height: 16px; color: var(--muted-foreground); }
+.roles { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; margin-top: 16px; }
+.controls { display: grid; gap: 16px; }
+.controls > div { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.controls > div > .cap { width: 150px; flex: none; font-size: 12px; line-height: 16px; color: var(--muted-foreground); }
+.two { columns: 2 520px; column-gap: 48px; }
+.two table { break-inside: avoid; }
+.sidebars { display: flex; flex-wrap: wrap; gap: 24px; margin-top: 16px; }
+.sidebars figure { margin: 0; }
+.sidebars figcaption { margin-bottom: 8px; font: 500 13px/20px Inter, sans-serif; color: var(--muted-foreground); }
+.sidebars .sidebar { width: 240px; height: 620px; border-radius: 8px; }
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <!-- lucide-react 1.72.0, the paths as installed -->
+  <symbol id="i-layout-dashboard" viewBox="0 0 24 24"><rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/></symbol>
+  <symbol id="i-inbox" viewBox="0 0 24 24"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></symbol>
+  <symbol id="i-list-checks" viewBox="0 0 24 24"><path d="M13 5h8"/><path d="M13 12h8"/><path d="M13 19h8"/><path d="m3 17 2 2 4-4"/><path d="m3 7 2 2 4-4"/></symbol>
+  <symbol id="i-rows-3" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M21 9H3"/><path d="M21 15H3"/></symbol>
+  <symbol id="i-graduation-cap" viewBox="0 0 24 24"><path d="M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z"/><path d="M22 10v6"/><path d="M6 12.5V16a6 3 0 0 0 12 0v-3.5"/></symbol>
+  <symbol id="i-wallet" viewBox="0 0 24 24"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/></symbol>
+  <symbol id="i-receipt" viewBox="0 0 24 24"><path d="M12 17V7"/><path d="M16 8h-6a2 2 0 0 0 0 4h4a2 2 0 0 1 0 4H8"/><path d="M4 3a1 1 0 0 1 1-1 1.3 1.3 0 0 1 .7.2l.933.6a1.3 1.3 0 0 0 1.4 0l.934-.6a1.3 1.3 0 0 1 1.4 0l.933.6a1.3 1.3 0 0 0 1.4 0l.933-.6a1.3 1.3 0 0 1 1.4 0l.934.6a1.3 1.3 0 0 0 1.4 0l.933-.6A1.3 1.3 0 0 1 19 2a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1 1.3 1.3 0 0 1-.7-.2l-.933-.6a1.3 1.3 0 0 0-1.4 0l-.934.6a1.3 1.3 0 0 1-1.4 0l-.933-.6a1.3 1.3 0 0 0-1.4 0l-.933.6a1.3 1.3 0 0 1-1.4 0l-.934-.6a1.3 1.3 0 0 0-1.4 0l-.933.6a1.3 1.3 0 0 1-.7.2 1 1 0 0 1-1-1z"/></symbol>
+  <symbol id="i-settings" viewBox="0 0 24 24"><path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="i-table-2" viewBox="0 0 24 24"><path d="M3 9h18"/><path d="M9 3v18"/><rect x="3" y="3" width="18" height="18" rx="2"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M12 5v14"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></symbol>
+  <symbol id="i-chevrons-up-down" viewBox="0 0 24 24"><path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/></symbol>
+  <symbol id="i-calendar" viewBox="0 0 24 24"><path d="M8 2v3"/><path d="M16 2v3"/><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/></symbol>
+  <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9 9.5a3 2.5 0 016 0c0 2-2 2-3 3.5"/><path d="M12 17h.01"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+  <symbol id="i-log-out" viewBox="0 0 24 24"><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/></symbol>
+</svg>
+
+<div class="doc">
+  <header>
+    <h1>UI redesign: the direction</h1>
+    <p>Stage 0 of <code>docs/plans/ui-redesign.md</code>, 1 Dec 2026. Three screens and the sidebar drawn in the
+      proposed system, each beside the same screen as it is today. Nothing here is built yet: this page is a drawing
+      for approval. Every name, number and amount is fictional.</p>
+    <nav class="toc" aria-label="On this page">
+      <a href="#submissions">1. Submissions</a>
+      <a href="#fees">2. A student's fees</a>
+      <a href="#collect">3. Collect fee</a>
+      <a href="#sidebars">4. The sidebar, per role</a>
+      <a href="#specimen">5. The system: type, colour, statuses, controls, table</a>
+    </nav>
+  </header>
+
+  <!-- ============ 1 · Submissions (List template) ============ -->
+  <section class="block" id="submissions">
+    <h2>1. Submissions</h2>
+    <p class="lede">The officer's main list. The List template: header, tabs, filter bar, table.</p>
+    <div class="compare">
+      <figure>
+        <figcaption><span>Today (1440 × 900)</span></figcaption>
+        <img src="../../ui-audit/screenshots/11-submissions.png" width="1440" height="900" alt="The Submissions list as it is today: ten rows of 61 px, a button on every row">
+      </figure>
+      <figure>
+        <figcaption><span>Proposed (1440 × 900)</span><a class="open" href="#view=submissions">Open at full size</a></figcaption>
+        <div class="fit" id="fit-submissions">
+          <div class="frame dense" id="frame-submissions">
+            <div class="app">
+              <aside class="sidebar" data-role="Super Admin" data-current="/submissions"></aside>
+              <main class="main">
+                <div class="page">
+                  <header>
+                    <div class="ph-row">
+                      <div class="ph-title"><h1>Submissions</h1><span class="count">128</span></div>
+                      <div class="ph-actions">
+                        <a class="btn btn-secondary" href="#submissions">Export</a>
+                        <a class="btn btn-primary" href="#submissions"><svg class="i"><use href="#i-plus"/></svg>Manual entry</a>
+                      </div>
+                    </div>
+                    <nav class="tabs" aria-label="Status" style="margin-top:12px">
+                      <a href="#submissions" aria-current="page">All <span class="count">128</span></a>
+                      <a href="#submissions">Submitted <span class="count">34</span></a>
+                      <a href="#submissions">Needs info <span class="count">6</span></a>
+                      <a href="#submissions">Approved <span class="count">41</span></a>
+                      <a href="#submissions">Enrolled <span class="count">44</span></a>
+                      <a href="#submissions">Rejected <span class="count">3</span></a>
+                    </nav>
+                  </header>
+                  <form class="filters" role="search" style="margin:16px 0 12px" onsubmit="return false">
+                    <label class="filter"><span>Institution</span><select class="select"><option>All institutions</option><option>Raiz Global</option><option>Raiz Learning Centre</option></select></label>
+                    <label class="filter"><span>Type</span><select class="select"><option>All types</option><option>New admission</option><option>Re-registration</option></select></label>
+                    <label class="filter"><span>Sibling</span><select class="select"><option>Any</option><option>Claimed</option><option>Verified</option><option>Not eligible</option><option>No sibling</option></select></label>
+                    <span class="with-icon"><svg class="i"><use href="#i-search"/></svg><input class="input" style="width:300px" aria-label="Search" placeholder="Search name, admission no. or mobile"></span>
+                    <button class="btn btn-secondary">Search</button>
+                    <a class="btn btn-link" href="#submissions" style="margin-left:4px">Clear</a>
+                  </form>
+                  <table class="table" id="subs">
+                    <thead><tr>
+                      <th class="w-check"><input type="checkbox" class="check" aria-label="Select every form that can be approved"></th>
+                      <th>Admission no.</th><th>Student</th><th>Institution</th><th>Type</th><th>Grade</th>
+                      <th>Sibling</th><th>Transport</th><th>Status</th><th>Flags</th>
+                    </tr></thead>
+                    <tbody></tbody>
+                  </table>
+                </div>
+              </main>
+            </div>
+          </div>
+        </div>
+      </figure>
+    </div>
+    <ul class="note">
+      <li>Rows are 36 px on one line: 19 in the first screen, 10 today.</li>
+      <li>The student's name opens the form. The "Open" and "Review" buttons leave the rows.</li>
+      <li>Each filter carries its name; "Clear" shows the whole list again.</li>
+      <li>A status is a dot and a word. A flag shows only when there is one; "+1" holds the rest. "Sibling to verify" is not repeated beside the Sibling column.</li>
+      <li>Grades read "Grade 3" and "KG 1". Nothing to show is one mark, "–".</li>
+      <li>Ticking a row brings "3 selected" and Approve above the table (drawn in section 5). A row that cannot be approved in bulk keeps a greyed tick box that says why.</li>
+    </ul>
+  </section>
+
+  <!-- ============ 2 · A student's fees (Record template) ============ -->
+  <section class="block" id="fees">
+    <h2>2. A student's fees</h2>
+    <p class="lede">The accountant's main screen. The Record template: header, a main column and a summary column.</p>
+    <div class="compare">
+      <figure>
+        <figcaption><span>Today (1440 × 900)</span></figcaption>
+        <img src="../../ui-audit/screenshots/52-student-fees.png" width="1440" height="900" alt="A student's fees as it is today: Collect fee on a line of its own, amounts with no currency">
+      </figure>
+      <figure>
+        <figcaption><span>Proposed (1440 × 900, scrolls)</span><a class="open" href="#view=fees">Open at full size</a></figcaption>
+        <div class="fit" id="fit-fees">
+          <div class="frame dense" id="frame-fees">
+            <div class="app">
+              <aside class="sidebar" data-role="Super Admin" data-current="/fee-collection"></aside>
+              <main class="main">
+                <div class="page record">
+                  <header>
+                    <nav class="crumbs" aria-label="Breadcrumb"><a href="#fees">Fee accounts</a><span>/</span><span aria-current="page">Bilal Haddad</span></nav>
+                    <div class="ph-row">
+                      <div class="ph-title"><h1>Bilal Haddad</h1><span class="badge b-success">Enrolled</span></div>
+                      <div class="ph-actions">
+                        <a class="btn btn-secondary" href="#fees">Statement</a>
+                        <a class="btn btn-primary" href="#view=collect">Collect fee</a>
+                      </div>
+                    </div>
+                    <p class="meta"><span>RZ-2026-034</span><span>Grade 3 A</span><span>Raiz Learning Centre</span><span>New admission</span><span>AY 2026–2027</span></p>
+                  </header>
+
+                  <div class="record-grid">
+                    <div class="record-main">
+                      <div class="terms">
+                        <div class="term">
+                          <p class="meta"><span>Term 1</span><span>Apr–Jun</span></p>
+                          <p class="fig">AED 3,990</p>
+                          <dl class="kv"><dt>Paid</dt><dd>AED 3,990</dd></dl>
+                          <span class="badge b-success">Paid</span>
+                        </div>
+                        <div class="term">
+                          <p class="meta"><span>Term 2</span><span>Sep–Dec</span></p>
+                          <p class="fig">AED 3,920</p>
+                          <dl class="kv"><dt>Paid</dt><dd>AED 1,220</dd><dt>Pending</dt><dd class="strong">AED 2,700</dd></dl>
+                          <span class="badge b-warning">Part paid</span>
+                        </div>
+                        <div class="term">
+                          <p class="meta"><span>Term 3</span><span>Jan–Mar</span></p>
+                          <p class="fig">AED 2,940</p>
+                          <dl class="kv"><dt>Paid</dt><dd>AED 0</dd><dt>Due from</dt><dd>1 Jan 2027</dd></dl>
+                          <span class="subtle">Not due</span>
+                        </div>
+                      </div>
+
+                      <section class="box">
+                        <div class="box-h">
+                          <h2>Fee lines and months</h2>
+                          <span class="unit">Amounts in AED</span>
+                          <button type="button" class="btn btn-icon" role="switch" aria-checked="false" aria-label="Unlock Fee lines and months" title="Unlock to change"><svg class="i"><use href="#i-lock"/></svg></button>
+                        </div>
+                        <div class="box-b">
+                          <table class="table in-box grid">
+                            <thead>
+                              <tr><th class="term-h" colspan="2"></th><th class="term-h t-start" colspan="3">Term 1</th><th class="term-h t-start" colspan="4">Term 2</th><th class="term-h t-start" colspan="3">Term 3</th><th class="term-h t-start"></th></tr>
+                              <tr><th>Particular</th><th>Charged</th>
+                                <th class="num t-start">Apr</th><th class="num">May</th><th class="num">Jun</th>
+                                <th class="num t-start">Sep</th><th class="num">Oct</th><th class="num">Nov</th><th class="num">Dec</th>
+                                <th class="num t-start">Jan</th><th class="num">Feb</th><th class="num">Mar</th>
+                                <th class="num t-start">Year</th></tr>
+                            </thead>
+                            <tbody>
+                              <tr><td>Registration fee</td><td class="muted">One-time, Term 1</td><td class="num t-start" colspan="3">200</td><td class="t-start" colspan="4"></td><td class="t-start" colspan="3"></td><td class="num t-start">200</td></tr>
+                              <tr><td>Books &amp; activity fee</td><td class="muted">One-time, Term 1</td><td class="num t-start" colspan="3">500</td><td class="t-start" colspan="4"></td><td class="t-start" colspan="3"></td><td class="num t-start">500</td></tr>
+                              <tr><td>Uniform fee</td><td class="muted">One-time, Term 1</td><td class="num t-start" colspan="3">350</td><td class="t-start" colspan="4"></td><td class="t-start" colspan="3"></td><td class="num t-start">350</td></tr>
+                              <tr><td>Transportation fee</td><td class="muted">Monthly, AED 330</td>
+                                <td class="num t-start">330</td><td class="num">330</td><td class="num">330</td>
+                                <td class="num t-start">330</td><td class="num">330</td><td class="num">330</td><td class="num">330</td>
+                                <td class="num t-start">330</td><td class="num">330</td><td class="num">330</td>
+                                <td class="num t-start">3,300</td></tr>
+                              <tr><td>Tuition fee</td><td class="muted">Monthly</td>
+                                <td class="num t-start">650</td><td class="num">650</td><td class="num">650</td>
+                                <td class="num t-start">650</td><td class="num">650</td><td class="num">650</td><td class="num">650</td>
+                                <td class="num t-start">650</td><td class="num">650</td><td class="num">650</td>
+                                <td class="num t-start">6,500</td></tr>
+                              <tr class="total"><td colspan="2">Term total</td><td class="num t-start" colspan="3">3,990</td><td class="num t-start" colspan="4">3,920</td><td class="num t-start" colspan="3">2,940</td><td class="num t-start">10,850</td></tr>
+                            </tbody>
+                          </table>
+                        </div>
+                      </section>
+
+                      <section class="box">
+                        <div class="box-h">
+                          <h2>Discounts</h2>
+                          <span class="unit"></span>
+                          <button type="button" class="btn btn-icon" role="switch" aria-checked="false" aria-label="Unlock Discounts" title="Unlock to change"><svg class="i"><use href="#i-lock"/></svg></button>
+                        </div>
+                        <div class="box-b pad"><p class="muted" style="font-size:14px">No discounts.</p></div>
+                      </section>
+                    </div>
+
+                    <aside class="record-side">
+                      <div class="sunken" style="display:grid;gap:8px">
+                        <p class="muted">Year</p>
+                        <p class="fig">AED 10,850</p>
+                        <dl class="kv"><dt>Paid</dt><dd>AED 5,210</dd><dt>Pending</dt><dd class="strong">AED 2,700</dd><dt>Not yet due</dt><dd>AED 2,940</dd></dl>
+                      </div>
+                      <dl class="dl" style="padding:0 16px">
+                        <dt>Father</dt><dd>Sami Haddad</dd>
+                        <dt>Mobile</dt><dd>+971 50 000 0134</dd>
+                        <dt>Transport</dt><dd>Baniyas</dd>
+                      </dl>
+                    </aside>
+                  </div>
+                  <div class="record-wide">
+                      <section class="section">
+                        <h2>Payments</h2>
+                        <table class="table in-box" id="payments">
+                          <thead><tr><th>Date</th><th>Receipt no.</th><th>Method</th><th>Reference</th><th>Paid to</th><th class="num">Amount (AED)</th><th></th></tr></thead>
+                          <tbody>
+                            <tr><td>14 Sep 2026</td><td><a class="row-link" href="#fees">RLC-T2-2026-0131</a></td><td>POS</td><td>448210</td><td><span class="muted">Term 2</span> 810</td><td class="num">810</td><td class="num"><a class="btn btn-link" style="color:var(--danger-text)" href="#fees">Cancel receipt</a></td></tr>
+                            <tr><td>6 Apr 2026</td><td><a class="row-link" href="#fees">RLC-T1-2026-0007</a></td><td>Account transfer</td><td>TRF-55102</td><td><span class="meta" style="margin:0;color:inherit;flex-wrap:nowrap"><span><span class="muted">Term 1</span> 1,990</span><span><span class="muted">Term 2</span> 410</span></span></td><td class="num">2,400</td><td class="num"><a class="btn btn-link" style="color:var(--danger-text)" href="#fees">Cancel receipt</a></td></tr>
+                            <tr><td>2 Apr 2026</td><td><a class="row-link" href="#fees">RLC-T1-2026-0003</a></td><td>Cash</td><td><span class="empty" aria-label="None">–</span></td><td><span class="muted">Term 1</span> 2,000</td><td class="num">2,000</td><td class="num"><a class="btn btn-link" style="color:var(--danger-text)" href="#fees">Cancel receipt</a></td></tr>
+                            <tr class="total"><td colspan="5">Paid this year</td><td class="num">5,210</td><td></td></tr>
+                          </tbody>
+                        </table>
+                      </section>
+
+                      <section class="section">
+                        <h2>Activity</h2>
+                        <ol class="activity">
+                          <li><span style="font-weight:500">Unlocked and changed</span><span class="muted">Demo Super Admin, 28 Mar 2026, 11:20</span><span class="muted">Uniform fee: from AED 400 to AED 350</span></li>
+                        </ol>
+                      </section>
+                  </div>
+                </div>
+              </main>
+            </div>
+          </div>
+        </div>
+      </figure>
+    </div>
+    <ul class="note">
+      <li>"Collect fee" is the one main action, in the header beside "Statement". A breadcrumb leads back to Fee accounts.</li>
+      <li>Money outside a table reads "AED 2,700"; inside a table the figures line up on the right and each total sits under what it adds.</li>
+      <li>The year's figures stay in view on the right: Paid, Pending, Not yet due.</li>
+      <li>Payments use the full width and no longer scroll sideways. The receipt number opens the receipt.</li>
+      <li>The lock switch stays small and unlabelled; pointing at it says "Unlock to change".</li>
+    </ul>
+  </section>
+
+  <!-- ============ 3 · Collect fee (Form template) ============ -->
+  <section class="block" id="collect">
+    <h2>3. Collect fee</h2>
+    <p class="lede">The money form. The Form template: one form column, a summary that stays in view, Save and Cancel together.</p>
+    <div class="compare">
+      <figure>
+        <figcaption><span>Today (1440 × 900)</span></figcaption>
+        <img src="../../ui-audit/screenshots/54-collect-fee.png" width="1440" height="900" alt="Collect fee as it is today: wide fields, the balance as grey text, Save last on the page">
+      </figure>
+      <figure>
+        <figcaption><span>Proposed (1440 × 900)</span><a class="open" href="#view=collect">Open at full size</a></figcaption>
+        <div class="fit" id="fit-collect">
+          <div class="frame dense" id="frame-collect">
+            <div class="app">
+              <aside class="sidebar" data-role="Super Admin" data-current="/fee-collection"></aside>
+              <main class="main">
+                <div class="page form">
+                  <header>
+                    <nav class="crumbs" aria-label="Breadcrumb"><a href="#collect">Fee accounts</a><span>/</span><a href="#view=fees">Bilal Haddad</a><span>/</span><span aria-current="page">Collect fee</span></nav>
+                    <div class="ph-row"><div class="ph-title"><h1>Collect fee</h1></div></div>
+                  </header>
+                  <form class="form-grid" onsubmit="return false">
+                    <div class="form-col">
+                      <div class="form-row">
+                        <div class="field" style="width:240px">
+                          <label for="amount">Amount (AED) <span class="req" aria-hidden="true">*</span></label>
+                          <input id="amount" class="input md" inputmode="numeric" autocomplete="off" required value="3000">
+                        </div>
+                        <div class="field" style="width:200px">
+                          <label for="received">Received on <span class="req" aria-hidden="true">*</span></label>
+                          <span class="with-icon end"><input id="received" class="input md" style="width:100%" required value="1 Dec 2026" readonly><svg class="i"><use href="#i-calendar"/></svg></span>
+                        </div>
+                      </div>
+                      <fieldset class="field" style="border:0;margin:0;padding:0">
+                        <legend class="label" style="padding:0;margin-bottom:4px;font-weight:500">Payment method <span class="req" aria-hidden="true">*</span></legend>
+                        <div><span class="seg">
+                          <label><input type="radio" name="method" checked>POS</label>
+                          <label><input type="radio" name="method">Cash</label>
+                          <label><input type="radio" name="method">Nomod</label>
+                          <label><input type="radio" name="method">Account transfer</label>
+                          <label><input type="radio" name="method">Other</label>
+                        </span></div>
+                      </fieldset>
+                      <div class="field" style="width:320px">
+                        <label for="reference">Reference <span class="req" aria-hidden="true">*</span></label>
+                        <input id="reference" class="input md" autocomplete="off" required value="448377">
+                      </div>
+                      <div class="field">
+                        <label for="note">Note</label>
+                        <input id="note" class="input md" autocomplete="off">
+                      </div>
+                    </div>
+
+                    <aside class="summary sunken" id="collect-summary">
+                      <div>
+                        <p style="font-weight:500">Bilal Haddad</p>
+                        <p class="meta" style="margin:0;font-size:12px;line-height:16px"><span>RZ-2026-034</span><span>Grade 3 A</span></p>
+                      </div>
+                      <hr>
+                      <div class="pair">
+                        <div id="pending"><span>Pending</span><p class="fig">AED 2,700</p></div>
+                        <div id="year-balance"><span>Year balance</span><p class="fig">AED 5,640</p></div>
+                      </div>
+                      <hr>
+                      <div>
+                        <p style="font-weight:500">This payment <button type="button" class="hint" aria-label="How a payment is shared out" title="It pays the oldest unpaid term first; anything more goes to the next term."><svg class="i s"><use href="#i-help"/></svg></button></p>
+                        <table class="table" style="margin-top:4px">
+                          <thead><tr><th>Term</th><th class="num">To pay (AED)</th><th class="num">Payment (AED)</th></tr></thead>
+                          <tbody>
+                            <tr><td>Term 1 <span class="subtle" style="margin-left:6px">Paid</span></td><td class="num">0</td><td class="num">0</td></tr>
+                            <tr><td>Term 2 <span class="ok" style="margin-left:6px"><svg class="i s"><use href="#i-check"/></svg>Paid in full</span></td><td class="num">2,700</td><td class="num strong">2,700</td></tr>
+                            <tr><td>Term 3 <span class="subtle" style="margin-left:6px">Due 1 Jan 2027</span></td><td class="num">2,940</td><td class="num strong">300</td></tr>
+                            <tr class="total"><td>Total</td><td></td><td class="num">3,000</td></tr>
+                          </tbody>
+                        </table>
+                      </div>
+                      <div class="actions">
+                        <button class="btn md btn-primary" id="save">Save payment</button>
+                        <a class="btn md btn-secondary" href="#view=fees">Cancel</a>
+                      </div>
+                    </aside>
+                  </form>
+                </div>
+              </main>
+            </div>
+          </div>
+        </div>
+      </figure>
+    </div>
+    <ul class="note">
+      <li>Pending and Year balance are the largest figures on the screen, beside the form. Today they are one grey sentence.</li>
+      <li>Save payment and Cancel sit together and stay in view on a small laptop (1366 × 768).</li>
+      <li>The date reads "1 Dec 2026", never "12/01/2026".</li>
+      <li>The red star follows the rule: Reference has it for every method but Cash; Note gets it for Other. The two grey sentences that said so leave.</li>
+      <li>The payment method is one joined control, opening on the same choice as today. The title is said once.</li>
+      <li>The cursor starts in Amount when the page opens.</li>
+      <li>"This payment" still fills in as the amount is typed; the "?" holds the one sentence of help.</li>
+    </ul>
+  </section>
+
+  <!-- ============ 4 · The sidebar per role ============ -->
+  <section class="block" id="sidebars">
+    <h2>4. The sidebar, per role</h2>
+    <p class="lede">Grouped by task, one name per screen, an icon per link (Q15 A). Each role sees exactly the pages it may open today; no page, address or permission changes.</p>
+    <div class="sidebars" id="frame-sidebars">
+      <figure><figcaption>Super Admin</figcaption><aside class="sidebar dense" data-role="Super Admin" data-current="/submissions"></aside></figure>
+      <figure><figcaption>Admission Officer</figcaption><aside class="sidebar dense" data-role="Admission Officer" data-current="/submissions"></aside></figure>
+      <figure><figcaption>Academic Coordinator</figcaption><aside class="sidebar dense" data-role="Academic Coordinator" data-current="/allocate"></aside></figure>
+      <figure><figcaption>Accountant (the menu open)</figcaption><aside class="sidebar dense" data-role="Accountant" data-current="/fee-collection" data-menu></aside></figure>
+    </div>
+    <h3>Names: today and proposed</h3>
+    <table class="spec-table" style="max-width:760px">
+      <thead><tr><th>Page</th><th>Today</th><th>Proposed</th><th>Group</th></tr></thead>
+      <tbody>
+        <tr><td><code>/dashboard</code></td><td>Dashboard</td><td>Dashboard</td><td class="muted">(none)</td></tr>
+        <tr><td><code>/submissions</code></td><td>Submissions</td><td>Submissions</td><td>Admissions</td></tr>
+        <tr><td><code>/allocate</code></td><td>"To allocate" (Super Admin), "Submissions" (Coordinator)</td><td>Allocation</td><td>Academics</td></tr>
+        <tr><td><code>/divisions</code></td><td>Divisions</td><td>Divisions</td><td>Academics</td></tr>
+        <tr><td><code>/students</code></td><td>Students</td><td>Students</td><td>Academics</td></tr>
+        <tr><td><code>/fee-collection</code></td><td>Fee collection: Students</td><td>Fee accounts</td><td>Finance</td></tr>
+        <tr><td><code>/fee-collection/payments</code></td><td>Fee collection: Payments log</td><td>Payments</td><td>Finance</td></tr>
+        <tr><td><code>/masters</code></td><td>Masters</td><td>Masters</td><td>Settings</td></tr>
+        <tr><td><code>/masters/fees</code></td><td>Fees</td><td>Fee structure</td><td>Settings</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <!-- ============ 5 · Specimen ============ -->
+  <section class="block" id="specimen">
+    <h2>5. The system</h2>
+    <p class="lede">What the three screens are built from: the plan's §4 to §6.</p>
+
+    <h3>Type: six steps</h3>
+    <table class="spec-table">
+      <thead><tr><th>Step</th><th>Staff screens: Inter</th><th>Size / line</th><th>Parent form and sign-in: Poppins</th><th>Size / line</th><th>Used for</th></tr></thead>
+      <tbody>
+        <tr><td><code>text-xs</code></td><td class="dense" style="font:500 12px/16px Inter">Admission no.</td><td class="muted">12 / 16</td><td class="comfortable" style="font-size:13px;line-height:18px">As on the Emirates ID</td><td class="muted">13 / 18</td><td class="muted">table headers, hints, tags, counts, breadcrumbs</td></tr>
+        <tr><td><code>text-sm</code></td><td class="dense" style="font:400 13px/20px Inter">Raiz Learning Centre</td><td class="muted">13 / 20</td><td class="comfortable" style="font-size:14px;line-height:20px;font-weight:500">Student's full name</td><td class="muted">14 / 20</td><td class="muted">table cells, controls, labels, values, sidebar links</td></tr>
+        <tr><td><code>text-base</code></td><td class="dense" style="font:400 14px/20px Inter">No student matches.</td><td class="muted">14 / 20</td><td class="comfortable" style="font-size:16px;line-height:24px">Thank you. We have your form.</td><td class="muted">16 / 24</td><td class="muted">prose: dialogs, alerts, empty states</td></tr>
+        <tr><td><code>text-lg</code></td><td class="dense" style="font:600 16px/24px Inter">Fee lines and months</td><td class="muted">16 / 24</td><td class="comfortable" style="font-size:18px;line-height:26px;font-weight:600">Student details</td><td class="muted">18 / 26</td><td class="muted">section titles, dialog titles</td></tr>
+        <tr><td><code>text-xl</code></td><td class="dense" style="font:600 20px/28px Inter">Submissions</td><td class="muted">20 / 28</td><td class="comfortable" style="font-size:24px;line-height:32px;font-weight:600">Admission form</td><td class="muted">24 / 32</td><td class="muted">the page title</td></tr>
+        <tr><td><code>text-2xl</code></td><td class="dense fig">AED 10,850</td><td class="muted">24 / 32</td><td class="comfortable" style="font-size:28px;line-height:36px;font-weight:600">2027–2028</td><td class="muted">28 / 36</td><td class="muted">stat figures, the key amounts on a money screen</td></tr>
+      </tbody>
+    </table>
+    <p class="muted" style="margin-top:8px">Weights 400, 500 and 600 only. No capitals, no letter spacing. Figures are tabular: <span class="dense">1,111,111</span> and <span class="dense">8,888,888</span> are the same width.</p>
+
+    <h3>Colour roles</h3>
+    <div class="swatches" id="swatches"></div>
+    <div class="roles" id="roles"></div>
+
+    <h3>Every status, flag and chip</h3>
+    <p class="muted" style="margin-bottom:8px">One badge draws every status: a 6 px dot in the role's colour and the word in ink. Red is kept for what is refused, failed or blocks.</p>
+    <div class="two dense" id="statuses"></div>
+
+    <h3>Controls: 32 px and 36 px</h3>
+    <div class="controls dense">
+      <div><span class="cap">32 px: filter bars, table rows</span>
+        <input class="input" value="Aisha Rahman" style="width:160px" aria-label="Text input, 32 px">
+        <select class="select" aria-label="Select, 32 px"><option>All institutions</option></select>
+        <span class="with-icon end"><input class="input" value="1 Dec 2026" readonly style="width:132px" aria-label="Date field, 32 px"><svg class="i"><use href="#i-calendar"/></svg></span>
+        <button class="btn btn-primary">Primary</button><button class="btn btn-secondary">Secondary</button><button class="btn btn-ghost">Ghost</button><button class="btn btn-danger">Cancel receipt</button><a class="btn btn-link" href="#specimen">Link</a>
+        <button class="btn btn-icon" aria-label="Search"><svg class="i"><use href="#i-search"/></svg></button>
+      </div>
+      <div><span class="cap">36 px: forms</span>
+        <input class="input md" value="Aisha Rahman" style="width:160px" aria-label="Text input, 36 px">
+        <select class="select md" aria-label="Select, 36 px"><option>Grade 3</option></select>
+        <span class="with-icon end"><input class="input md" value="1 Dec 2026" readonly style="width:132px" aria-label="Date field, 36 px"><svg class="i"><use href="#i-calendar"/></svg></span>
+        <button class="btn md btn-primary">Save payment</button><button class="btn md btn-secondary">Cancel</button>
+      </div>
+      <div><span class="cap">Choices</span>
+        <label class="choice"><input type="checkbox" class="check" checked>Sibling verified</label>
+        <label class="choice"><input type="checkbox" class="check">Transport</label>
+        <label class="choice"><input type="radio" class="radio" name="spec-r" checked>New admission</label>
+        <label class="choice"><input type="radio" class="radio" name="spec-r">Re-registration</label>
+        <span class="seg"><label><input type="radio" name="spec-s" checked>POS</label><label><input type="radio" name="spec-s">Cash</label><label><input type="radio" name="spec-s">Account transfer</label></span>
+      </div>
+      <div><span class="cap">The lock switch, and its tooltip</span>
+        <button type="button" class="btn btn-icon" role="switch" aria-checked="false" aria-label="Unlock Student"><svg class="i"><use href="#i-lock"/></svg></button>
+        <span class="tip">Unlock to change</span>
+      </div>
+      <div><span class="cap">Tabs with counts</span>
+        <nav class="tabs" aria-label="Example tabs" style="min-width:420px"><a href="#specimen" aria-current="page">All <span class="count">128</span></a><a href="#specimen">Pending <span class="count">31</span></a><a href="#specimen">Fully paid <span class="count">97</span></a></nav>
+      </div>
+      <div><span class="cap">A required field, a hint, an error</span>
+        <div class="field" style="width:220px"><label>Reference <span class="req" aria-hidden="true">*</span></label><input class="input md" style="border-color:var(--danger)" aria-invalid="true" aria-label="Reference"><span style="font-size:12px;line-height:16px;color:var(--danger-text)">Add the reference for this payment.</span></div>
+        <div class="field" style="width:220px"><label>Emirates ID</label><input class="input md" placeholder="784-2019-1234567-1" aria-label="Emirates ID"><span class="subtle" style="font-size:12px;line-height:16px">As printed on the card</span></div>
+      </div>
+      <div><span class="cap">Notes, by tone</span>
+        <span class="alert info">The form is waiting for the officer.</span>
+        <span class="alert warning">Division A now has 26 students for 25 places.</span>
+        <span class="alert success">Approved. Admission letter v1 is ready.</span>
+        <span class="alert danger">That is more than the balance left for this year.</span>
+      </div>
+    </div>
+
+    <h3>A table: 32 px header, 36 px rows</h3>
+    <div class="dense" style="max-width:900px">
+      <div class="bulk" style="margin-bottom:8px"><span>2 selected</span><button class="btn btn-primary">Approve</button></div>
+      <table class="table in-box">
+        <thead><tr><th class="w-check"><input type="checkbox" class="check" aria-label="Select all"></th><th>Admission no.</th><th>Student</th><th>Class</th><th>Status</th><th>Admitted</th><th class="num">Year fee (AED)</th></tr></thead>
+        <tbody>
+          <tr class="selected"><td><input type="checkbox" class="check" checked aria-label="Select Zayd Mansoor"></td><td>RZ-2027-045</td><td><a class="row-link" href="#specimen">Zayd Mansoor</a></td><td>Grade 2</td><td><span class="badge b-info">Approved</span></td><td>28 Nov 2026</td><td class="num">9,850</td></tr>
+          <tr class="selected"><td><input type="checkbox" class="check" checked aria-label="Select Noor Abdallah"></td><td>RZ-2027-044</td><td><a class="row-link" href="#specimen">Noor Abdallah</a></td><td>Grade 7</td><td><span class="badge b-info">Approved</span></td><td>27 Nov 2026</td><td class="num">8,250</td></tr>
+          <tr><td><input type="checkbox" class="check" disabled aria-label="Select Sara Qureshi" title="Already enrolled"></td><td>RZ-2027-043</td><td><a class="row-link" href="#specimen">Sara Qureshi</a></td><td>Grade 4 B</td><td><span class="badge b-success">Enrolled</span></td><td>24 Nov 2026</td><td class="num">10,850</td></tr>
+          <tr><td><input type="checkbox" class="check" disabled aria-label="Select Leo Fernandes" title="Withdrawn"></td><td>RZ-2027-037</td><td><a class="row-link" href="#specimen">Leo Fernandes</a></td><td>Grade 8</td><td><span class="badge">Withdrawn</span></td><td>19 Nov 2026</td><td class="num"><span class="empty" aria-label="None">–</span></td></tr>
+          <tr class="total"><td></td><td colspan="5">Total</td><td class="num">28,950</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>
+
+<script>
+// The sidebar (plan §3 decision 14). CAN copies the seven permissions app/(staff)/layout.tsx reads, per role, from
+// lib/authz/index.ts as it stood on 1 Dec 2026: each role gets exactly the links it may open today.
+const CAN = {
+  "Super Admin": ["application.review", "enrolment.allocate", "division.manage", "student.unlock.details", "masters.manage", "fee.read", "payment.log"],
+  "Admission Officer": ["application.review", "student.unlock.details", "fee.read"],
+  "Academic Coordinator": ["enrolment.allocate", "division.manage", "student.unlock.details"],
+  "Accountant": ["fee.read", "payment.log"],
+};
+const NAV = [
+  { href: "/dashboard", label: "Dashboard", icon: "layout-dashboard", any: ["application.review", "enrolment.allocate"] },
+  { group: "Admissions", href: "/submissions", label: "Submissions", icon: "inbox", any: ["application.review"] },
+  { group: "Academics", href: "/allocate", label: "Allocation", icon: "list-checks", any: ["enrolment.allocate"] },
+  { group: "Academics", href: "/divisions", label: "Divisions", icon: "rows-3", any: ["division.manage"] },
+  { group: "Academics", href: "/students", label: "Students", icon: "graduation-cap", any: ["student.unlock.details"] },
+  { group: "Finance", href: "/fee-collection", label: "Fee accounts", icon: "wallet", any: ["fee.read"] },
+  { group: "Finance", href: "/fee-collection/payments", label: "Payments", icon: "receipt", any: ["payment.log"] },
+  { group: "Settings", href: "/masters", label: "Masters", icon: "settings", any: ["masters.manage"] },
+  { group: "Settings", href: "/masters/fees", label: "Fee structure", icon: "table-2", any: ["masters.manage"] },
+];
+const icon = (name, cls = "i") => `<svg class="${cls}" aria-hidden="true"><use href="#i-${name}"/></svg>`;
+for (const el of document.querySelectorAll(".sidebar")) {
+  const role = el.dataset.role, may = CAN[role];
+  let group, html = `<img class="logo" src="assets/logo-white.png" alt="Raiz Learning Centre" width="104" height="35"><nav aria-label="Main">`;
+  for (const l of NAV.filter((l) => l.any.some((a) => may.includes(a)))) {
+    if (l.group && l.group !== group) html += `<p class="group">${l.group}</p>`;
+    group = l.group;
+    html += `<a href="#sidebars"${l.href === el.dataset.current ? ' aria-current="page"' : ""}>${icon(l.icon)}${l.label}</a>`;
+  }
+  const name = `Demo ${role}`;
+  html += `</nav><div class="who">${"menu" in el.dataset ? `<div class="menu"><a href="#sidebars">${icon("log-out")}Sign out</a></div>` : ""}
+    <button type="button" aria-label="Account menu"><span><span class="name">${name}</span><span class="role">${role}</span></span>${icon("chevrons-up-down")}</button></div>`;
+  el.innerHTML = html;
+}
+
+// Submissions: fictional rows, already in the display formats of §5.
+// [admission no., student, institution, type, grade, sibling [role, word], transport, status [role, word], flags]
+const RLC = "Raiz Learning Centre", RG = "Raiz Global", NEW = "New", RE = "Re-registration";
+const SUB = ["info", "Submitted"], NEED = ["warning", "Needs info"], APP = ["info", "Approved"], ENR = ["success", "Enrolled"];
+const SUBS = [
+  ["", "Maryam Al Noor", RLC, NEW, "Grade 1", ["warning", "Claimed"], "Baniyas", SUB, [["danger", "Emirates ID expired"], ["neutral", "Photo missing"]]],
+  ["", "Yusuf Karim", RLC, NEW, "Grade 3", null, "", SUB, []],
+  ["", "Hana Siddiqui", RG, NEW, "KG 1", ["success", "Verified"], "Mussafah", SUB, [["neutral", "Photo missing"]]],
+  ["RZ-2027-046", "Adam Farouk", RLC, RE, "Grade 5", null, "Baniyas", SUB, []],
+  ["", "Layla Hassan", RG, NEW, "Pre-KG", null, "", NEED, [["neutral", "Photo missing"]]],
+  ["RZ-2027-045", "Zayd Mansoor", RLC, NEW, "Grade 2", ["success", "Verified"], "Al Shamkha", APP, []],
+  ["RZ-2027-044", "Noor Abdallah", RLC, NEW, "Grade 7", ["neutral", "Not eligible"], "", APP, []],
+  ["RG-2027-018", "Ibrahim Saleh", RG, NEW, "KG 2", null, "Khalifa City", APP, []],
+  ["RZ-2027-043", "Sara Qureshi", RLC, RE, "Grade 4", ["success", "Verified"], "Baniyas", ENR, []],
+  ["RZ-2027-042", "Omar Rahman", RLC, RE, "Grade 9", null, "", ENR, []],
+  ["RZ-2027-041", "Aisha Rahman", RLC, RE, "Grade 6", ["success", "Verified"], "", ENR, []],
+  ["RG-2027-017", "Riya Menon", RG, NEW, "KG 1", null, "Mussafah", ENR, []],
+  ["", "Khalid Nasser", RLC, NEW, "Grade 3", null, "", ["danger", "Rejected"], [["danger", "Possible duplicate"]]],
+  ["RZ-2027-040", "Fatima Zahra", RLC, NEW, "Grade 1", ["warning", "Claimed"], "Baniyas", SUB, []],
+  ["RZ-2027-039", "Dania Yousef", RLC, NEW, "Grade 2", null, "Al Shamkha", APP, []],
+  ["RG-2027-016", "Hamza Idris", RG, NEW, "KG 2", ["success", "Verified"], "", APP, []],
+  ["RZ-2027-038", "Lina Haddad", RLC, RE, "Grade 8", null, "Khalifa City", ENR, []],
+  ["RZ-2027-037", "Leo Fernandes", RLC, NEW, "Grade 8", null, "", ["neutral", "Withdrawn"], []],
+  ["RZ-2027-036", "Meera Pillai", RLC, NEW, "Grade 5", ["neutral", "Not eligible"], "Mussafah", APP, []],
+  ["RG-2027-015", "Rayan Mathew", RG, NEW, "Pre-KG", null, "Khalifa City", ENR, []],
+  ["RZ-2027-035", "Zara Iqbal", RLC, RE, "Grade 3", null, "Baniyas", ENR, []],
+  ["RZ-2027-034", "Salma Chaudhry", RLC, NEW, "Grade 6", ["warning", "Claimed"], "", SUB, [["neutral", "Photo missing"]]],
+  ["RG-2027-014", "Nabil Okafor", RG, NEW, "KG 1", null, "Mussafah", APP, []],
+  ["RZ-2027-033", "Idris Qasim", RLC, NEW, "Grade 4", null, "Al Shamkha", ENR, []],
+];
+const EMPTY = `<span class="empty" aria-label="None">–</span>`;
+const badge = (b) => (b ? `<span class="badge b-${b[0]}">${b[1]}</span>` : EMPTY);
+document.querySelector("#subs tbody").innerHTML = SUBS.map(([no, name, inst, type, grade, sib, area, status, flags]) => {
+  // drawn only: the app's own rule decides which rows bulk approval takes (a confirmed number, no open flag)
+  const why = status !== SUB ? "Not waiting for approval" : !no ? "The admission number is not confirmed"
+    : sib && sib[1] === "Claimed" ? "The sibling is not verified" : flags.some((f) => f[0] === "danger") ? flags[0][1] : "";
+  const rest = flags.slice(1).map((f) => f[1]).join(", ");
+  return `<tr><td><input type="checkbox" class="check" aria-label="Select ${name}"${why ? ` disabled title="${why}"` : ""}></td>
+    <td>${no || EMPTY}</td><td><a class="row-link" href="#submissions">${name}</a></td><td>${inst}</td><td>${type}</td><td>${grade}</td>
+    <td>${badge(sib)}</td><td>${area || EMPTY}</td><td>${badge(status)}</td>
+    <td>${flags.length ? badge(flags[0]) + (rest ? `<span class="more" title="${rest}">+${flags.length - 1}</span>` : "") : ""}</td></tr>`;
+}).join("");
+
+// Colour roles (§4.4) and the five status roles.
+const COLOURS = [
+  ["Ink", "--foreground", "#18181b", "17.7:1 on white", "text, values"],
+  ["Secondary", "--muted-foreground", "#52525b", "7.7:1", "labels, table headers"],
+  ["Tertiary", "--subtle-foreground", "#6b6b76", "5.3:1", "hints, placeholders, the empty mark"],
+  ["Hairline", "--border", "#e0e0e4", "decoration", "box and row lines"],
+  ["Control edge", "--input", "#8a8a94", "3.4:1", "input, select, tick box edges"],
+  ["Sunken", "--muted", "#f7f7f8", "", "summary panels, a totals row"],
+  ["Hover, selected", "--accent", "#f1f1f3", "", "a hovered menu item, the selected row"],
+  ["Brand", "--primary", "#6e4099", "7.4:1", "the one main action per view, links, the focus ring"],
+  ["Sidebar", "--sidebar", "#2e1a47", "links 8.6:1", "the staff sidebar"],
+  ["Sidebar, current link", "", "#875bb7", "3:1 on the sidebar", "white text in weight 600"],
+];
+document.getElementById("swatches").innerHTML = COLOURS.map(([n, t, v, c, u]) =>
+  `<div class="swatch"><i style="background:${v}"></i><div><b>${n}</b><span>${[t, v, c].filter(Boolean).join(", ")}</span><span>${u}</span></div></div>`).join("");
+const ROLES = [
+  ["neutral", "nothing to do, or closed without fault", "Completed"],
+  ["info", "in progress, waiting for the office's next step", "Submitted"],
+  ["warning", "waiting on someone, or needs a look", "Needs info"],
+  ["success", "reached its goal", "Enrolled"],
+  ["danger", "refused, failed, or blocks", "Rejected"],
+];
+document.getElementById("roles").innerHTML = ROLES.map(([r, means, word]) =>
+  `<div class="swatch"><i style="background:var(--${r}-soft);display:grid;place-items:center;border-color:transparent"><b style="width:12px;height:12px;border-radius:50%;background:var(--${r})"></b></i>
+   <div class="dense"><span class="badge b-${r}" style="font-weight:500">${word}</span><span>${r}: ${means}</span></div></div>`).join("");
+
+// §4.5: every status, flag and chip, with its role and how it is drawn.
+const B = (role, word) => `<span class="badge b-${role}">${word}</span>`, T = (w) => `<span class="tag">${w}</span>`;
+const STATUS = [
+  ["Application, enrolment", [["Submitted", "info", B("info", "Submitted")], ["Needs info", "warning", B("warning", "Needs info")], ["Approved", "info", B("info", "Approved")], ["Enrolled", "success", B("success", "Enrolled")], ["Completed", "neutral", B("neutral", "Completed")], ["Rejected", "danger", B("danger", "Rejected")], ["Withdrawn", "neutral", B("neutral", "Withdrawn")]]],
+  ["Student", [["Active", "success", B("success", "Active")], ["Alumni", "neutral", B("neutral", "Alumni")], ["Withdrawn", "neutral", B("neutral", "Withdrawn")]]],
+  ["Flag", [["Emirates ID expired", "danger", B("danger", "Emirates ID expired")], ["Possible duplicate", "danger", B("danger", "Possible duplicate")], ["Sibling to verify", "warning", B("warning", "Sibling to verify")], ["Photo missing", "neutral", B("neutral", "Photo missing")]]],
+  ["Term", [["Paid", "success", B("success", "Paid")], ["Part paid", "warning", B("warning", "Part paid")], ["Unpaid", "neutral", B("neutral", "Unpaid")], ["Overpaid", "info", B("info", "Overpaid")], ["Not due", "neutral", `<span class="subtle">Not due</span>`], ["A term with nothing in it", "", EMPTY]]],
+  ["Sibling result (list column)", [["Verified", "success", B("success", "Verified")], ["Not eligible", "neutral", B("neutral", "Not eligible")], ["Claimed", "warning", B("warning", "Claimed")]]],
+  ["Checks", [["Unique, Valid, Pass", "success", B("success", "Unique") + " &nbsp; " + B("success", "Valid") + " &nbsp; " + B("success", "Pass")], ["Taken, Expired", "danger", B("danger", "Taken") + " &nbsp; " + B("danger", "Expired")]]],
+  ["Sibling search", [["Active", "success", B("success", "Active")], ["Not active", "neutral", B("neutral", "Not active")]]],
+  ["Payment", [["Cancelled", "neutral", B("neutral", "Cancelled") + ` <span class="subtle">&nbsp; the row muted, the amount readable</span>`]]],
+  ["Header facts", [["Sibling verified", "success", B("success", "Sibling verified")], ["Institution, admission type, grade, year", "", `<span class="muted">Raiz Learning Centre · Grade 3 A · New admission · AY 2027–2028</span>`]]],
+  ["Table cells", [["Admission type", "", "New &nbsp; Re-registration"]]],
+  ["Empty, drawn as a warning today", [["Not assigned (class teacher), no division", "", EMPTY], ["Photo pending (cards)", "neutral", B("neutral", "Photo missing")]]],
+  ["Facts", [["Current year, main, inactive, a full division, added", "", [T("Current"), T("Main"), T("Inactive"), T("Full"), T("Added")].join(" ")], ["Generated", "", "Generated &nbsp; 24 generated"]]],
+  ["Counts", [["Tab counts, a count beside a title", "", `<span class="count">3</span> &nbsp; <span class="count">128</span>`]]],
+  ["Dashboard counters", [["Four coloured left edges", "", `<span class="muted">none: stat tiles carry no colour</span>`]]],
+];
+document.getElementById("statuses").innerHTML = STATUS.map(([what, rows]) =>
+  `<table class="spec-table" style="margin-bottom:16px"><thead><tr><th style="width:42%">${what}</th><th style="width:16%">Role</th><th>Drawn as</th></tr></thead><tbody>${
+    rows.map(([v, r, d]) => `<tr><td class="muted">${v}</td><td class="muted">${r}</td><td>${d}</td></tr>`).join("")}</tbody></table>`).join("");
+
+// One screen alone at the window's own size (#view=submissions, #view=fees, #view=collect; ?view= works too),
+// or the side-by-side view with each drawing scaled to its column. Esc or Back returns.
+const fits = [...document.querySelectorAll(".fit")];
+const fit = () => fits.forEach((b) => b.firstElementChild && (b.firstElementChild.style.zoom = b.clientWidth / 1440));
+function route() {
+  const view = (location.hash.match(/^#view=([a-z]+)/) || [])[1] || new URLSearchParams(location.search).get("view");
+  for (const f of document.querySelectorAll("body > .frame")) document.getElementById("fit-" + f.id.slice(6)).append(f);
+  const frame = view && document.getElementById("frame-" + view);
+  if (frame) {
+    document.body.dataset.view = view;
+    frame.style.zoom = "";
+    document.body.append(frame);
+  } else {
+    delete document.body.dataset.view;
+    fit();
+  }
+}
+addEventListener("hashchange", route);
+addEventListener("resize", () => document.body.dataset.view || fit());
+addEventListener("keydown", (e) => e.key === "Escape" && document.body.dataset.view && (location.hash = "#" + document.body.dataset.view));
+route();
+</script>
+</body>
+</html>

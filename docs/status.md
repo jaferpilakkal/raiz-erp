@@ -1,4 +1,7 @@
-_Last updated: 1 Dec 2026, 20:40 UAE (an app session: the UI redesign's plan written, `docs/plans/ui-redesign.md`,
+_Last updated: 1 Dec 2026, 21:35 UAE (an app session: UI redesign stage 0 drawn, `PRODUCT.md` and
+`docs/design/redesign/`, PR #104; the owner is asked to approve the direction, Q17; stage 1 waits for the answer)._
+
+_Earlier: 1 Dec 2026, 20:40 UAE (an app session: the UI redesign's plan written, `docs/plans/ui-redesign.md`,
 with ADR-037; the owner answered Q12 to Q15, all A, and approved the plan, Q16 A; stage 0, the mock-ups, is next)._
 
 _Earlier: 1 Dec 2026, 19:50 UAE (an app session: the owner approved the UI audit, "Approve, plan it"; ADR-036, the
@@ -250,9 +253,17 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
   mocked screens for the owner), 1 tokens and the design system, 2 the display formats, 3 and 4 the components, 5 the
   app shell, 6 lists, 7 and 8 records, 9 forms, 10 settings, 11 the dashboard, 12 the parent form and sign-in, 13
   close-out. Written on the owner's four answers as settled; the sidebar's regrouping (section E of
-  `06-out-of-scope.md`) is in scope by Q15 A. **Approved by the owner** (Q16, WhatsApp, 1 Dec 2026 20:30 UAE, word for word: "All as recommeded, A for all questions"). Next: stage 0, the
-  three mocked screens, in a session of its own; stage 1 waits for the owner's approval of the direction. Seven points the approval also covers are
+  `06-out-of-scope.md`) is in scope by Q15 A. **Approved by the owner** (Q16, WhatsApp, 1 Dec 2026 20:30 UAE, word for word: "All as recommeded, A for all questions"). Seven points the approval also covers are
   listed in the plan's §2; the other items of `06-out-of-scope.md` B to G are listed once, as optional, in its §13.
+  The plan's PR [#103](https://github.com/jaferpilakkal/raiz-erp/pull/103) merged as `af186fc` (20:52 UAE); CI on
+  `main` and the smoke test green; docs only, no live check.
+  **Stage 0 is drawn** (branch `claude/ui-redesign-stage0`, PR
+  [#104](https://github.com/jaferpilakkal/raiz-erp/pull/104), docs only, no source file changed): `PRODUCT.md`;
+  `docs/design/redesign/index.html` with the Submissions list, a student's fees and Collect fee, each beside its
+  audit capture, the sidebar of the four roles and a specimen of the system; five captures beside it. Measured:
+  Submissions shows 19 rows in 1440 x 900 (10 today); on Collect fee Pending, Year balance and Save payment are in
+  view together at 1366 x 768; nothing scrolls sideways. Tasks 0.1 to 0.3 are ticked. **Waiting for the owner**:
+  Q17, approve the direction (below). Stage 1 (tokens, the design system) starts only on that answer.
 - **Printed documents' redesign** (the owner, 30 Nov 2026: before the UAT and go-live, every PDF gets a professional
   design; branch `claude/doc-redesign-740779`, a side session holding the lease as `owner-20261130T1312Z`): the plan
   `docs/plans/doc-redesign.md`; the owner approved the direction "Register" (Q-D1, 21:03 UAE: "build as drawn", after a
@@ -445,10 +456,11 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
    name), built on staging first (ADR-030). The payments import (B12) before the first real receipt. The client
    answers the blueprint's questions (§9) for next year's portals.
 
-5. **UI redesign, stage 0** (`docs/plans/ui-redesign.md`; the owner approved the plan, Q16 A, 1 Dec 2026): `PRODUCT.md`
-   and three mocked screens in the new system (the Submissions list, a student's fees, Collect fee) with the sidebar
-   of all four roles, then the owner's approval of the direction; stage 1 (tokens, the design system) only after it.
-   Each stage's captures run in a cloud session.
+5. **UI redesign, stage 1** (`docs/plans/ui-redesign.md`: tokens, two densities, Inter, the lint ratchet, the design
+   system rewritten), in a session of its own, **only once the owner has answered Q17** (the direction drawn in stage
+   0, `docs/design/redesign/`). On "A" start it; on "B" redraw what the owner names first. To look at the page:
+   `preview_start` a static server on `docs/` (`python -m http.server`), then `/design/redesign/index.html`; the
+   app's file preview shows it without its fonts and images. Each stage's captures run in a cloud session.
 
 ## Decisions pending from the user
 1. **Zoho SMTP** (client): the mailbox is `office@raizlearning.ae` (30 Nov 2026); B2, the super admin's invites and
@@ -460,6 +472,13 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
    claude.ai/code settings.
 4. **Autopilot's WhatsApp** (owner, 25 Nov 2026): the number is in both runners' prompts (not the repo); the owner
    writes to the business number daily so WhatsApp's 24-hour window stays open (no template, no wallet credit).
+5. **Q17** (1 Dec 2026; UI redesign, stage 0): the new look is drawn before anything is built: three screens (the
+   Submissions list, a student's fees, Collect fee) and the sidebar of the four roles, in `docs/design/redesign/`
+   (pictures `submissions.png`, `student-fees.png`, `collect-fee.png`, `sidebars.png`). Do you approve the
+   direction? **A)** Approve the direction: stage 1 starts (tokens and the design system; the screens themselves
+   change in the later stages). **B)** Changes first: say what to change; the drawings are redone before
+   anything is built. Recommended: A, because the drawings follow the plan you approved value for value, and each
+   later stage still shows its own screens before it merges. Reply `Q17 A` or `Q17 B`.
 Answered: **Q16** (the UI redesign's plan, `docs/plans/ui-redesign.md`), the owner on WhatsApp, 1 Dec 2026 20:30
 UAE, word for word: "All as recommeded, A for all questions" (A: approve the plan; the message also repeats A for Q12 to Q15). Stage 0 (the
 direction's mock-ups) is next; the owner approves the direction before stage 1.

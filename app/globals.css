@@ -247,11 +247,17 @@
     min-height: 2.25rem; /* 36 px */
     font-size: 0.8125rem;
   }
+  /* inputClass pads 8 px above and below: a 16 px line keeps a one-line control at 36 px, not 38 */
+  [data-density="dense"] input:not([type="checkbox"], [type="radio"], [type="file"], [type="hidden"]),
+  [data-density="dense"] select {
+    line-height: 1rem;
+  }
   @media (width < 40rem) {
     [data-density="dense"] input:not([type="checkbox"], [type="radio"], [type="file"], [type="hidden"]),
     [data-density="dense"] select,
     [data-density="dense"] textarea {
       font-size: 1rem; /* an iPhone zooms in on anything smaller */
+      line-height: 1.25rem;
     }
   }
   input[type="checkbox"],

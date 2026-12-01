@@ -107,6 +107,9 @@ describe("design tokens", () => {
     const dn = css.match(/\n {2}\[data-density="dense"\] textarea \{([^}]*)\}/)?.[1] ?? "";
     expect(dn).toMatch(/min-height:\s*2\.25rem/);
     expect(dn).toMatch(/font-size:\s*0\.8125rem/);
+    // inputClass's py-2 (16 px) and two 1 px borders: a 16 px line keeps a one-line control at 36 px, not 38
+    const line = css.match(/\n {2}\[data-density="dense"\] select \{([^}]*)\}/)?.[1] ?? "";
+    expect(line).toMatch(/line-height:\s*1rem/);
     expect(css).toMatch(/@media \(width < 40rem\)\s*\{\s*\[data-density="dense"\][^{]*\{[^}]*font-size:\s*1rem/);
     expect(css).toMatch(/\[data-density="dense"\] \{[^}]*font-variant-numeric:\s*tabular-nums/);
   });

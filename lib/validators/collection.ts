@@ -29,16 +29,17 @@ export function parseCollectionFilters(
   return Object.fromEntries(Object.entries(f).filter(([, v]) => v !== undefined));
 }
 
+// digits only, as the fee screens: "1e3", "0x3E8", "1622.0" and 100.5 are refused (ADR-005). One string schema, a
+// number read as its digits, so a refusal says why (a union only said "Invalid input": UAT finding F5).
 const amountField = z
-  .union([
-    z.number().int("Whole dirhams only, like 350"),
-    // digits only, as the fee screens: "1e3", "0x3E8" and "1622.0" are refused (ADR-005)
+  .preprocess(
+    (v) => (typeof v === "number" ? String(v) : v),
     z
       .string({ error: "Enter an amount in whole dirhams" })
       .trim()
       .regex(/^\d{1,7}$/, "Whole dirhams only, like 350")
       .transform(Number),
-  ])
+  )
   .pipe(z.number().min(1, "Enter an amount").max(9_999_999, "That is too large"));
 const modeField = z.enum(["pos", "cash", "nomod", "account_transfer", "other"]);
 const referenceField = z.string().trim().max(100, "Keep the reference under 100 characters").default("");

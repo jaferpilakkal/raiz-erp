@@ -18,6 +18,14 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### UAT finding F5, the message for an amount with fils: branch `claude/amount-message`
+
+- **Found**: by the UAT run, 1 Dec 2026 (step 61): "100.50" on Collect fee was refused, but only as "Invalid input",
+  because the amount schema was a union (number or digits) and zod reports a failed union generically.
+- **Fix**: one string schema, a typed number read as its digits first, so the refusal says "Whole dirhams only, like
+  350" (collect and refund share it). Test first: a validator unit test with "100.50" and 100.5.
+- **Commits**: the fix, its test, this entry.
+
 ### PC run 1 Dec 2026 afternoon: live checks on the client's domain, branch `claude/autopilot-pc-20261201`
 
 - **Run**: `pc-20261201T1013Z` (14:13 UAE). Lease expired (`pc-20261201T0917Z`, until 13:44 UAE); taken.

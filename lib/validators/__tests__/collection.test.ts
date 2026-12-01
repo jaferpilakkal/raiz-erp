@@ -31,6 +31,12 @@ describe("collectInput amount", () => {
     for (const bad of ["1e3", "0x3E8", "1622.0", "-5", "", "0", "10000000", "1,622", 1.5, 0])
       expect(collectInput.safeParse({ ...ok, amount: bad }).success, String(bad)).toBe(false);
   });
+  it("says why a fils amount is refused, not just 'Invalid input' (UAT finding F5)", () => {
+    for (const fils of ["100.50", 100.5])
+      expect(collectInput.safeParse({ ...ok, amount: fils }).error?.issues[0]?.message).toBe(
+        "Whole dirhams only, like 350",
+      );
+  });
 });
 
 describe("feeLinesInput and discountInput", () => {

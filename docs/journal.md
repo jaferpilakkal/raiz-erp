@@ -18,6 +18,28 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### PC run 1 Dec 2026 afternoon: live checks on the client's domain, branch `claude/autopilot-pc-20261201`
+
+- **Run**: `pc-20261201T1013Z` (14:13 UAE). Lease expired (`pc-20261201T0917Z`, until 13:44 UAE); taken.
+- **Replies**: the owner, 13:56 UAE, to the sign-in problem: "Signed in at app.raizlearning.ae / The real domain".
+  Checked that the domain serves the same Vercel app before using it; no question was open.
+- **Build**: nothing; every plan is merged; M15 waits for go-live.
+- **Open PR**: #93 (the last run's records) conflicted with #92's records; `main` merged in, both entries kept.
+- **Live check**: passed, one flaw at 375 px on the Letter tab (status, "Live site signed in again"). A fictional
+  payment saved for Livecheck Amal Example (RLC-T1-2027-0005), which the wipe removes.
+- **Follow-up**: `claude/letter-phone-width`, its own PR.
+
+### PC run 1 Dec 2026: live site still signed out, branch `claude/autopilot-pc-20261201`
+
+- **Run**: `pc-20261201T0917Z` (13:17 UAE). Lease expired (`cloud-20261201T0835Z`, until 12:44 UAE); taken.
+- **Replies**: none open; no owner message since Q11 (answered in an app session).
+- **Build**: nothing; every plan in progress is merged; M15 waits for go-live.
+- **Live check**: not run. The app's browser shows the sign-in page, so the checks of #89 (a letter and a card sheet),
+  #87 (screen 10, the main institution) and M12/M14 (a saved payment) stay pending. The owner was sent one WhatsApp
+  line asking to sign in again (13:24 UAE; the window was open).
+- **Open PR**: #92 (a side session's, `approved`), left to Auto-merge.
+- **Commits**: these records.
+
 ### The Letter tab at narrow widths: branch `claude/letter-view-width`
 
 - **Asked**: the live check of #89 (ADR-034), 1 Dec 2026 12:45 UAE, by the documents' side session after the owner's

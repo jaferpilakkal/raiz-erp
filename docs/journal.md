@@ -27,7 +27,10 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 - **Open PR**: #93 (the last run's records) conflicted with #92's records; `main` merged in, both entries kept.
 - **Live check**: passed, one flaw at 375 px on the Letter tab (status, "Live site signed in again"). A fictional
   payment saved for Livecheck Amal Example (RLC-T1-2027-0005), which the wipe removes.
-- **Follow-up**: `claude/letter-phone-width`, its own PR.
+- **Follow-up**: [#94](https://github.com/jaferpilakkal/raiz-erp/pull/94) (`claude/letter-phone-width`): the letter
+  e2e spec passed locally (the first cold run timed out on the PDF download, after the new assertions passed); CI,
+  e2e and Codex round 1 clean; `approved` by the run; merged `7ed958c`; CI on `main` and smoke green. Live check 15:20
+  UAE: passed at 375 px.
 
 ### PC run 1 Dec 2026: live site still signed out, branch `claude/autopilot-pc-20261201`
 

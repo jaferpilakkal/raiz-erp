@@ -1,4 +1,6 @@
-_Last updated: 30 Nov 2026, 22:15 UAE (a side session: the printed documents' redesign built after the owner's Q-D1)._
+_Last updated: 1 Dec 2026, 04:55 UAE (cloud run `cloud-20261201T0036Z`: GitHub billing reset, #89 and #87 merged; `main_institution`'s `db-push` waits for the owner, Q11)._
+
+_Earlier: 30 Nov 2026, 22:15 UAE (a side session: the printed documents' redesign built after the owner's Q-D1)._
 
 _Earlier: 30 Nov 2026, 21:05 UAE (PC run `pc-20261130T1657Z`: nothing to build; the app's browser is signed out of the live site, so the saved-payment live check of M12 and M14 stays pending; the owner was asked on WhatsApp to sign in again)._
 
@@ -210,8 +212,18 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
   `refund-letter-v2`, `credit-note-v2` (the older ids print in the new layout until the go-live wipe, ADR-035), the
   Letter tab, card previews and term statement to match, "Sep" not "Sept". PR
   [#89](https://github.com/jaferpilakkal/raiz-erp/pull/89): unit 683, integration 424, e2e of the touched screens
-  green locally. After merge: the live check (a letter and a card sheet of the test data), then the UAT (G1 of
+  green locally. **Merged** 1 Dec 2026 as `40d007b` (04:37 UAE, once GitHub's billing reset, run `cloud-20261201T0036Z`
+  re-ran Auto-merge); CI on `main` and the smoke test green; no migrations. After merge: the live check (a letter and a card sheet of the test data), then the UAT (G1 of
   `docs/plans/uat-e2e.md`). After the go-live wipe: remove the older template ids' aliases (ADR-035).
+- **UAT finding F1, the main institution** (PR [#87](https://github.com/jaferpilakkal/raiz-erp/pull/87)): merged 1 Dec
+  2026 as `5a9c7e7` (04:44 UAE) after `main` was merged in (`be168e0`, the journal kept both sides) and Codex passed
+  it; CI on `main` and the smoke test green. `db-push` dry run 46548380951 lists exactly `main_institution`. **Not
+  applied:** its one `UPDATE` rewrites existing rows (`is_main` of the two institutions), which §11 step 5 makes a
+  stop and §3 reserves for the owner; asked as Q11 (below). Once the owner agrees in an app session: apply, then a dry
+  run "up to date".
+- **GitHub billing** (30 Nov 22:38 UAE to 1 Dec 04:00 UAE): Auto-merge's jobs were refused ("recent account payments
+  have failed …"); the owner, 30 Nov 22:44 UTC: "Try after 23:59 pm utc today since the monthly billing cycle resets.
+  So it will work". It did: the re-runs at 00:37 UTC started.
 - **Live site signed out** (30 Nov 2026, 21:05 UAE, run `pc-20261130T1657Z`): the app's browser shows the sign-in
   page, so the pending live check (M12 and M14: a saved payment, once the TRN is set) cannot run. The owner was sent
   one WhatsApp line asking to sign in again as super admin in the Claude app's browser (the 24-hour window had closed;
@@ -349,6 +361,9 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
    answers the blueprint's questions (§9) for next year's portals.
 
 ## Decisions pending from the user
+0. **Q11** (1 Dec 2026, 04:55 UAE): may the agent push migration `main_institution` to production (one `UPDATE`
+   making Raiz Learning Centre the main institution instead of Raiz Global, the fix for UAT finding F1)? It rewrites
+   existing rows, so it needs the owner's yes in a Claude app session, not WhatsApp (§11). Recommended: yes.
 1. **Zoho SMTP** (client): the mailbox is `office@raizlearning.ae` (30 Nov 2026); B2, the super admin's invites and
    M15 (receipts and the letter emailed to parents) wait for its region and an app-specific password in Supabase.
    Production plans are decided (18 Nov 2026: free tiers on the client's accounts, risk accepted).

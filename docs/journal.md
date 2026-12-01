@@ -18,6 +18,18 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### Cloud run 1 Dec 2026: the merges after GitHub's billing reset, branch `claude/autopilot-cloud-20261201`
+
+- **Run**: `cloud-20261201T0036Z` (04:36 UAE). Lease free (the last cloud run had released it).
+- **Billing**: the owner, 30 Nov 22:44 UTC on WhatsApp: "Try after 23:59 pm utc today since the monthly billing cycle
+  resets. So it will work". Auto-merge runs 46510696528 (#89) and 46529231448 (#87) re-run at 00:37 UTC: both started.
+- **#89** merged as `40d007b`. **#87** lost the race ("Base branch was modified"), then conflicted in
+  `docs/journal.md`; `main` merged into `claude/main-institution` keeping both entries (`be168e0`, pre-commit clean:
+  684 unit), Codex asked again ("Didn't find any major issues", `be168e0`), CI green; merged as `5a9c7e7`. CI on
+  `main` (46546694050 and the run for `5a9c7e7`) and the smoke test green on both.
+- **db-push**: dry run 46548380951 lists exactly `20261130184138_main_institution.sql`. Not applied: an `UPDATE` of
+  existing rows is a stop (§11 step 5); Q11 sent to the owner.
+
 ### UAT finding F1, the main institution: branch `claude/main-institution`
 
 - **Found**: by the UAT run (pre-flight, screen 10), 30 Nov 2026: the Institutions list marks Raiz Global "main". The

@@ -4,7 +4,8 @@ import { layoutRows, splitFees, type LetterRow, type LetterSnapshot } from "@/li
 export type LetterUrls = { letterhead: string | null; logo: string | null; photo: string | null };
 
 // letter-3's frame on screen (lib/documents/pdf/frame.tsx): purple capitals over a deep rule, ruled rows, the left
-// half's labels wider than the right's, amounts right-aligned under "AED"
+// half's labels wider than the right's, amounts right-aligned under "AED". Two fields to a row only when the letter
+// itself is wide (a container query, @xl = 36rem, inside its padding): beside the version box on a 1024 px screen it is about 450 px.
 const Sec = ({ children }: { children: React.ReactNode }) => (
   <h3 className="mt-4 flex border-b border-brand-deep pb-0.5 text-[10px] font-semibold tracking-[0.12em] text-primary uppercase">
     {children}
@@ -14,8 +15,8 @@ const row = "flex border-b border-border py-1";
 const label = "shrink-0 pr-2 text-[10px] text-muted-foreground";
 
 const Field = ({ r, right = false }: { r: LetterRow; right?: boolean }) => (
-  <div className={`flex min-w-0 ${r.wide ? "sm:col-span-2" : ""}`}>
-    <span className={`${label} ${right ? "w-[6.75rem]" : "w-[9.5rem]"}`}>{r.label}</span>
+  <div className={`flex min-w-0 ${r.wide ? "@xl:col-span-2" : ""}`}>
+    <span className={`${label} w-[9.5rem] ${right ? "@xl:w-[6.75rem]" : ""}`}>{r.label}</span>
     <span className="min-w-0 break-words">{r.value}</span>
   </div>
 );
@@ -25,7 +26,7 @@ export function LetterView({ snap, urls }: { snap: LetterSnapshot; urls: LetterU
   const [admission, ...rest] = snap.sections;
   const fees = splitFees(snap.fees);
   return (
-    <article className="rounded-xl border bg-white p-4 text-xs shadow-sm sm:p-8" data-testid="letter">
+    <article className="@container rounded-xl border bg-white p-4 text-xs shadow-sm sm:p-8" data-testid="letter">
       {urls.letterhead ? (
         <img
           src={urls.letterhead}
@@ -67,7 +68,7 @@ export function LetterView({ snap, urls }: { snap: LetterSnapshot; urls: LetterU
         <section key={sec.title}>
           <Sec>{sec.title}</Sec>
           {layoutRows(sec.rows).map(([a, b], i) => (
-            <div key={i} className={`${row} grid gap-x-4 gap-y-1 sm:grid-cols-2`}>
+            <div key={i} className={`${row} grid gap-x-4 gap-y-1 @xl:grid-cols-2`}>
               <Field r={a} />
               {b && <Field r={b} right />}
             </div>
@@ -76,14 +77,14 @@ export function LetterView({ snap, urls }: { snap: LetterSnapshot; urls: LetterU
       ))}
 
       <Sec>
-        <span className="grid flex-1 gap-x-4 sm:grid-cols-2">
+        <span className="grid flex-1 gap-x-4 @xl:grid-cols-2">
           <span className="flex">
             <span className="flex-1">Fee particulars</span>AED
           </span>
-          <span className="hidden justify-end sm:flex">AED</span>
+          <span className="hidden justify-end @xl:flex">AED</span>
         </span>
       </Sec>
-      <div className="grid gap-x-4 sm:grid-cols-2">
+      <div className="grid gap-x-4 @xl:grid-cols-2">
         {[fees.left, fees.right].map((col, i) => (
           <div key={i}>
             {col.map((l) => (

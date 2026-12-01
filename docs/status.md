@@ -1,4 +1,8 @@
-_Last updated: 1 Dec 2026, 13:25 UAE (PC run `pc-20261201T0917Z`: nothing to build; the live site still signed out, the owner asked again on WhatsApp)._
+_Last updated: 1 Dec 2026, 14:35 UAE (PC run `pc-20261201T1013Z`: signed in again on the client's domain; the pending live checks passed; one phone-width flaw on the Letter tab, fixed on `claude/letter-phone-width`)._
+
+_Earlier: 1 Dec 2026, 13:30 UAE (the documents' side session: #89's live check passed; the Letter tab's narrow layout fixed on `claude/letter-view-width`)._
+
+_Earlier: 1 Dec 2026, 13:25 UAE (PC run `pc-20261201T0917Z`: nothing to build; the live site still signed out, the owner asked again on WhatsApp)._
 
 _Earlier: 1 Dec 2026, 11:30 UAE (an app session: the owner's "Yes to Q11"; `main_institution` pushed to production)._
 
@@ -217,20 +221,33 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
   Letter tab, card previews and term statement to match, "Sep" not "Sept". PR
   [#89](https://github.com/jaferpilakkal/raiz-erp/pull/89): unit 683, integration 424, e2e of the touched screens
   green locally. **Merged** 1 Dec 2026 as `40d007b` (04:37 UAE, once GitHub's billing reset, run `cloud-20261201T0036Z`
-  re-ran Auto-merge); CI on `main` and the smoke test green; no migrations. After merge: the live check (a letter and a card sheet of the test data), then the UAT (G1 of
-  `docs/plans/uat-e2e.md`). After the go-live wipe: remove the older template ids' aliases (ADR-035).
+  re-ran Auto-merge); CI on `main` and the smoke test green; no migrations. **Live check, 1 Dec 12:45 UAE: passed**
+  (read only, signed in as super admin): two test letters made before the redesign serve in it (200, one page, Poppins
+  Tabular, no Helvetica), the 3-A and GRADE-2 card sheets (ID and OT, one page each, the white mark traced in), the
+  card previews. One screen flaw: at a 1024 px window the Letter tab's preview is about 450 px wide and its paired rows
+  broke dates and phone numbers mid-number; fixed on `claude/letter-view-width` (two fields to a row only when the
+  letter itself is 36 rem wide). Next: the UAT (G1 of `docs/plans/uat-e2e.md`). After the go-live wipe: remove the
+  older template ids' aliases (ADR-035).
 - **UAT finding F1, the main institution** (PR [#87](https://github.com/jaferpilakkal/raiz-erp/pull/87)): merged 1 Dec
   2026 as `5a9c7e7` (04:44 UAE) after `main` was merged in (`be168e0`, the journal kept both sides) and Codex passed
   it; CI on `main` and the smoke test green. `db-push` dry run 46548380951 lists exactly `main_institution`. **Applied** after the
   owner's "Yes to Q11" (an app session, 1 Dec 2026): runs 46598131702 dry (only `main_institution`),
-  46598243056 apply, 46598337094 "up to date" (11:24–11:27 UAE). Screen 10 not yet looked at on the live site.
+  46598243056 apply, 46598337094 "up to date" (11:24–11:27 UAE). Screen 10 on the live site, 1 Dec 14:20 UAE (run `pc-20261201T1013Z`): Raiz Learning Centre marked "main". Live check passed.
 - **GitHub billing** (30 Nov 22:38 UAE to 1 Dec 04:00 UAE): Auto-merge's jobs were refused ("recent account payments
   have failed …"); the owner, 30 Nov 22:44 UTC: "Try after 23:59 pm utc today since the monthly billing cycle resets.
   So it will work". It did: the re-runs at 00:37 UTC started.
-- **Live site signed out** (30 Nov 2026, 21:05 UAE, run `pc-20261130T1657Z`): the app's browser shows the sign-in
-  page, so the pending live check (M12 and M14: a saved payment, once the TRN is set) cannot run. The owner was sent
-  one WhatsApp line asking to sign in again as super admin in the Claude app's browser (the 24-hour window had closed;
-  the send returned an id, delivery not confirmed). The next PC run tries again once signed in. Still signed out on 1 Dec, 13:20 UAE (run `pc-20261201T0917Z`); the line was sent again (window open). Pending with it: #89's letter and card sheet, #87's screen 10.
+- **Live site signed in again, on the client's domain** (1 Dec 2026): the owner, WhatsApp 13:56 UAE: "Signed in at
+  app.raizlearning.ae / The real domain". `app.raizlearning.ae` serves the same Vercel app (checked: Vercel headers,
+  the same data); the app's browser is signed in there as super admin, so live checks now use it (`raiz-erp-six.vercel.app`
+  stays signed out). **Live check, 14:15–14:30 UAE (run `pc-20261201T1013Z`): passed, one flaw.** #92: the Letter
+  tab at 1024 px one field to a row, dates whole; at 1440 px two to a row. #87: screen 10 marks Raiz Learning Centre
+  "main". M12 and M14, pending since 27 Nov: the test TRN is set (UAT), so a fictional 1,000 cash payment for
+  "Livecheck Amal Example" saved as receipt RLC-T1-2027-0005 (Term 1, the receipt's PDF served 200, the payments log
+  row and F2's Paid figures right); the UAT had already run a refund (RLC-CN-2027-0001) and a cancel (RLC-CN-2027-0002)
+  on production today, so they were not repeated. Short round (dashboard, submissions, an application, students, fee
+  collection's Students) loads with no console error. **Flaw**: at 375 px the Letter tab's admission block (values
+  beside the photo box) broke "27-11-2026" and "NEW ADMISSION" mid-word and clipped the email; fixed on
+  `claude/letter-phone-width` (labels narrower below a 24 rem letter, values wrap anywhere, an e2e assertion at 375 px).
 - **UAT end to end** (branch `claude/uat-e2e-plan-5a3a40`): the plan `docs/plans/uat-e2e.md` is written; the agent runs
   it in the app's browser pane once the document redesign is live (G1) and the owner says the client's settings on
   screens 10 and 11 are in (G2). Needed from the owner first: three addresses for the staff invites (step 42).

@@ -18,6 +18,17 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### PC run 1 Dec 2026 afternoon: live checks on the client's domain, branch `claude/autopilot-pc-20261201`
+
+- **Run**: `pc-20261201T1013Z` (14:13 UAE). Lease expired (`pc-20261201T0917Z`, until 13:44 UAE); taken.
+- **Replies**: the owner, 13:56 UAE, to the sign-in problem: "Signed in at app.raizlearning.ae / The real domain".
+  Checked that the domain serves the same Vercel app before using it; no question was open.
+- **Build**: nothing; every plan is merged; M15 waits for go-live.
+- **Open PR**: #93 (the last run's records) conflicted with #92's records; `main` merged in, both entries kept.
+- **Live check**: passed, one flaw at 375 px on the Letter tab (status, "Live site signed in again"). A fictional
+  payment saved for Livecheck Amal Example (RLC-T1-2027-0005), which the wipe removes.
+- **Follow-up**: `claude/letter-phone-width`, its own PR.
+
 ### PC run 1 Dec 2026: live site still signed out, branch `claude/autopilot-pc-20261201`
 
 - **Run**: `pc-20261201T0917Z` (13:17 UAE). Lease expired (`cloud-20261201T0835Z`, until 12:44 UAE); taken.
@@ -28,6 +39,31 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   line asking to sign in again (13:24 UAE; the window was open).
 - **Open PR**: #92 (a side session's, `approved`), left to Auto-merge.
 - **Commits**: these records.
+
+### The Letter tab at narrow widths: branch `claude/letter-view-width`
+
+- **Asked**: the live check of #89 (ADR-034), 1 Dec 2026 12:45 UAE, by the documents' side session after the owner's
+  "billing is now done": #89 was already merged (`40d007b`) by run `cloud-20261201T0036Z`.
+- **Live check** (production, read only, the app's browser signed in as super admin): test letters made before the
+  redesign (older template ids) serve in the new layout: 200, one page, Poppins Tabular embedded, no Helvetica. The
+  card sheets of divisions 3-A and GRADE-2 (ID and OT): 200, one page, Poppins, the white mark present (the new file is
+  traced into the function). The card previews and the Letter tab render; the one console 404 was the check's own
+  request for an empty division's sheet. **Found**: at a 1024 px window the Letter tab's preview is 451 px wide, and its
+  two fields to a row (a viewport breakpoint) left values about 50 px, breaking "15-01-2018" and phone numbers
+  mid-number; the old view had the same squeeze with narrower labels.
+- **Fix**: `LetterView` is a container (`@container`); two fields to a row, the right half's narrower labels, the
+  wide rows' span and the fee halves only from `@xl` (36 rem inside its padding). One column below it, every value on
+  one line.
+- **Lease**: held by the cloud run `cloud-20261201T0835Z` (until 10:08 UTC); an owner session takes no lease from a
+  cloud run (§11), and this branch touches only `LetterView` and the records.
+- **Verified**: a local production build: the Letter tab at 1024 px one column (one 385.6 px track), at 1440 px two
+  halves as on paper, at 375 px no sideways scroll, no console error; the letter e2e spec 2 passed (its first run on
+  the cold server missed a 5 s wait).
+- **PR**: [#92](https://github.com/jaferpilakkal/raiz-erp/pull/92). **Codex** round 1 on `93bd5b7`: one P1, no test
+  told the container layout from the viewport one; added to `tests/e2e/letter.spec.ts`: at a 1024 px window the date of
+  birth is one line, at 1440 px "Date of birth" and "Gender" share a row. The old classes fail the first (the live
+  site at 1024 px showed "15-01-2018" over three lines). Locally the new assertions passed; the spec's later steps were
+  flaky with and without them (a busy PC; CI runs the full e2e).
 
 ### Q11: `main_institution` to production, branch `claude/trusting-ramanujan-mthgle`
 

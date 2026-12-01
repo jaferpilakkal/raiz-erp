@@ -236,7 +236,7 @@ About 1102 words of always-visible text are in the rows that can leave the scree
 | 3 | `app/(staff)/dashboard/page.tsx:192` | `/dashboard` | {20} of {34} shown · All forms awaiting approval | KEEP | "View all (34)" link in the card footer |
 | 4 | `app/(staff)/submissions/page.tsx:82` | `/submissions` | Form saved. Reference {ref}. | TOAST | now a full-width inline banner |
 | 5 | `app/(staff)/submissions/page.tsx:206` | `/submissions` | No forms match. | EMPTY STATE | add "Clear filters" |
-| 6 | `app/(staff)/submissions/page.tsx:213` | `/submissions` | Showing the newest 200 forms. Narrow the filters, or export to get every row. | KEEP | until the list has pages; then a count "1–50 of 312" |
+| 6 | `app/(staff)/submissions/page.tsx:213` | `/submissions` | Showing the newest 1000 forms. Narrow the filters, or export to get every row. | KEEP | until the list has pages; then a count "1–50 of 312" |
 | 7 | `app/(staff)/allocate/page.tsx:96` | `/allocate` | No approved students are waiting for a division. | EMPTY STATE | ok |
 | 8 | `app/(staff)/allocate/page.tsx:117-120` | `/allocate (dialog)` | Division {A} now has {26} students for {25} places. | KEEP | a warning at the moment it matters |
 | 9 | `app/(staff)/allocate/page.tsx:122` | `/allocate (dialog)` | Enrolled. The ID card and OT card are ready to print. | KEEP | this is the success message that makes the dashed box above redundant |
@@ -248,7 +248,7 @@ About 1102 words of always-visible text are in the rows that can leave the scree
 | 15 | `app/(staff)/divisions/page.tsx:355-357` | `/divisions` | Create a division to see its record and roll. | EMPTY STATE | a dashed box; use the one empty-state style |
 | 16 | `app/(staff)/divisions/[id]/cards/page.tsx:17` | `/divisions/[id]/cards` | No students allocated yet. | EMPTY STATE | ok |
 | 17 | `app/(staff)/students/page.tsx:217` | `/students` | No students match. | EMPTY STATE | add "Clear filters" |
-| 18 | `app/(staff)/students/page.tsx:224-226` | `/students` | Showing the first 200. Narrow the filters, or Export for every row. | KEEP | until the list has pages |
+| 18 | `app/(staff)/students/page.tsx:224-226` | `/students` | Showing the first 1000. Narrow the filters, or Export for every row. | KEEP | until the list has pages |
 | 19 | `app/(staff)/students/page.tsx:294` | `/students` | {Completed}: no further status change for this year. | KEEP | ok |
 | 20 | `app/(staff)/applications/[id]/page.tsx:74-78` | `/applications/[id]` | On student: {name} — Not this child? | KEEP | a conditional warning |
 | 21 | `app/(staff)/applications/[id]/header.tsx:79-86` | `/applications/[id]` | Info requested: {note} / Rejected: {reason} | KEEP | status banners |

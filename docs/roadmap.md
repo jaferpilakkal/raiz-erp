@@ -324,21 +324,28 @@ first, production only after it is built and tested end to end (the owner, 27 No
 term totals match the client's sheet for every student; the smoke test covers fee collection.
 **Tests.** carry-over script dry run and its report; smoke test.
 
-## UI-R — UI redesign of both portals  (after the audit of 1 Dec 2026; timing: Q12)
+## UI-R — UI redesign of both portals  (after the audit of 1 Dec 2026; before go-live, Q12 A; plan: `docs/plans/ui-redesign.md`)
 **Objective.** The staff portal reads as a professional back-office product: dense, calm, consistent. No rule,
-permission, flow, route or data changes (ADR-036).
-**Prerequisites.** The audit (`docs/ui-audit/`, #99); the owner's answers to Q12 to Q15; the plan
-`docs/plans/ui-redesign.md`, written in a fresh session.
-**Scope.** In stages, each its own PR and able to ship alone: (1) the foundation: tokens for density, surfaces and
-colour roles, the typeface, `docs/design-system.md` rewritten; (2) the display-format layer; (3) the component set
-(page header, filter bar, table, field and inputs, badge, tooltip, toast, confirm dialog); (4) the app shell; (5) the
-screens by template: lists, records, forms, settings, the dashboard; (6) the parent form's copy.
-**Done means** (targets the plan may refine; measured with `docs/ui-audit/tools/` against the audit). Always-visible
-helper strings from 112 to about 25; no raw grade name, seat fraction, number template or amount without a currency on
-a screen; median list row 40 px or less and at least 16 rows in the first 1440 x 900 screen; amounts right-aligned in
-tabular digits; one page header, one table, one badge and one field component; Impeccable's critique above 32/40.
+permission, flow, route or data changes (ADR-036). It ships before go-live: the client's UAT and go-live follow its
+last stage (the owner, Q12 A).
+**Prerequisites.** The audit (`docs/ui-audit/`, #99); the plan, approved by the owner (Q16, 1 Dec 2026); then the
+owner's approval of the direction (stage 0). Q12 to Q15 are answered, all A (ADR-036): before go-live, Inter on the staff screens, "AED
+2,700", the sidebar grouped by task.
+**Scope.** Fourteen stages, each its own PR and able to ship alone (the plan's §9): (0) the direction: three
+mocked screens for the owner; (1) the foundation: tokens for two densities, surfaces and colour roles, the typeface,
+`docs/design-system.md` rewritten; (2) the display-format layer, applied on every screen; (3) components for status
+and feedback (badge, tooltip, toast, the app's own unlock dialog); (4) components for forms and structure (field and
+inputs, date field, table, page header, filter bar); (5) the app shell, its sidebar regrouped by task; (6) lists; (7) and (8) records; (9) forms;
+(10) settings; (11) the dashboard; (12) the parent form and sign-in; (13) close-out and the final measurements.
+**Done means** (refined by the plan, whose §11 is the full table; measured with `docs/ui-audit/tools/` against the
+audit). Always-visible helper strings from 112 to 25 or fewer; no raw grade name, seat fraction, number template or
+amount without a currency on a screen; median list row 40 px or less and 18 rows or more in the first 1440 x 900
+screen of each big list; amounts right-aligned in tabular digits; two control heights on staff screens; one page
+header, one table, one badge and one field component; no browser confirm box; Impeccable's audit 17/20 or better and
+its critique 33/40 or better.
 **Tests.** The unit, integration and e2e suites green with what they assert unchanged; a unit test for each
-formatter; the capture script run before and after each stage.
+formatter and a contract test for each component; the capture script run for each stage; in every PR the proof that
+no logic file changed (the plan's §10, ADR-037).
 
 ## Milestone notes (append one line when a milestone completes)
 - **M0** (12 Nov 2026, branch `m0-skeleton`): done means met locally (each role reaches its shell; typed `out_of_scope` / `forbidden` errors; `withActor` write logs the actor; a write without an actor is still logged with a null actor and the guard test forbids `db()` writes in actions/workflows; RLS on, zero policies, anon Data API 401; no-"edit" lint). ADR-009 verified: the Supabase CLI ignores drizzle's `meta/` folder inside `supabase/migrations`. Deviations: local stack on ports 443xx (54321–54327 used by another local project; 553xx falls in a Windows Hyper-V excluded range); Next 16 scaffold defaults `cacheComponents`/`partialPrefetching` turned off and `agentRules: false` (keeps one agent instruction file); e2e runs against `next build && next start`; shadcn init with `-b radix` (CLI now defaults to Base UI). Officer owns `enrolment.changeStatus` (assumption added to requirements §5).

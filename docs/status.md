@@ -1,4 +1,4 @@
-_Last updated: 1 Dec 2026, 14:35 UAE (PC run `pc-20261201T1013Z`: signed in again on the client's domain; the pending live checks passed; one phone-width flaw on the Letter tab, fixed on `claude/letter-phone-width`)._
+_Last updated: 1 Dec 2026, 14:35 UAE (PC run `pc-20261201T1013Z`: signed in again on the client's domain; the pending live checks passed; the Letter tab's phone-width flaw fixed by #94, live 15:20 UAE)._
 
 _Earlier: 1 Dec 2026, 13:30 UAE (the documents' side session: #89's live check passed; the Letter tab's narrow layout fixed on `claude/letter-view-width`)._
 
@@ -246,8 +246,10 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
   row and F2's Paid figures right); the UAT had already run a refund (RLC-CN-2027-0001) and a cancel (RLC-CN-2027-0002)
   on production today, so they were not repeated. Short round (dashboard, submissions, an application, students, fee
   collection's Students) loads with no console error. **Flaw**: at 375 px the Letter tab's admission block (values
-  beside the photo box) broke "27-11-2026" and "NEW ADMISSION" mid-word and clipped the email; fixed on
-  `claude/letter-phone-width` (labels narrower below a 24 rem letter, values wrap anywhere, an e2e assertion at 375 px).
+  beside the photo box) broke "27-11-2026" and "NEW ADMISSION" mid-word and clipped the email; fixed by
+  [#94](https://github.com/jaferpilakkal/raiz-erp/pull/94) (labels narrower below a 24 rem letter, values wrap anywhere,
+  an e2e assertion at 375 px): CI, e2e and Codex clean, merged as `7ed958c`; CI on `main` and the smoke test green; no
+  migrations. Live check, 15:20 UAE: at 375 px the date, "NEW ADMISSION" and the email are whole; no console error.
 - **UAT end to end** (branch `claude/uat-e2e-plan-5a3a40`): the plan `docs/plans/uat-e2e.md` is written; the agent runs
   it in the app's browser pane once the document redesign is live (G1) and the owner says the client's settings on
   screens 10 and 11 are in (G2). Needed from the owner first: three addresses for the staff invites (step 42).

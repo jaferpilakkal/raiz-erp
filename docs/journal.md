@@ -18,6 +18,20 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### UI redesign, Q17 answered (the direction approved): branch `claude/records-q17`
+
+- **Asked**: the owner answered Q17 in the app session that drew stage 0, 1 Dec 2026 22:13 UAE, word for word (the
+  reply button under the three pictures): "Q17 A: approve". A: approve the direction; stage 1 may start.
+- **Branch**: `claude/records-q17` from `main` at `c27b31c`. When the answer came, the PC run `pc-20261201T1809Z`
+  held the lease on `claude/records-104` (#105, the same status and journal lines), so the session waited for #105
+  to merge (22:26 UAE) and for the lease's release (22:32 UAE), then took it as `owner-20261201T1833Z` (22:34 UAE).
+- **Commits**: (1) status (Q17 answered, stage 0 complete, stage 1 next), the plan (task 0.4 ticked, the answer word
+  for word), the roadmap's UI-R prerequisite, the facts after the push of #104 in its entry, this entry;
+  `CLAUDE.md`'s documentation map (one row named the plan a second time; it names the direction now).
+- **Checks**: docs only; pre-commit (lint, typecheck, unit tests) green.
+- **PR**: [#106](https://github.com/jaferpilakkal/raiz-erp/pull/106), docs only. Stage 1 is not started by this
+  session: it is a session of its own (the plan's "one stage per session").
+
 ### Records: #104 merged (PC run `pc-20261201T1809Z`): branch `claude/records-104`
 
 - **Asked**: the autopilot loop (`docs/workflow.md` §11). The lease `owner-20261201T1655Z` had run out (21:38 UAE);
@@ -55,9 +69,16 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   it. The Collect fee summary needed 400 px for its table (368 px drawn first). Two demo names were cut in the
   sidebar's user block: the initials circle left and the name wraps. A backslash lost in a shell heredoc broke the
   page's "one screen alone" route once; the pattern is `[a-z]+` now.
-- **PR**: [#104](https://github.com/jaferpilakkal/raiz-erp/pull/104), docs only.
+- **PR**: [#104](https://github.com/jaferpilakkal/raiz-erp/pull/104), docs only. **CI** and **Codex** on the only
+  push (`b6cab6f`): `check` and `e2e` green, no findings (Codex's thumbs-up at 21:26 UAE). **Approved**: the label
+  added by the session at 21:31 UAE. **Merged**: `71b7151`, 21:31 UAE; the facts after the merge are in the entry
+  above. The app declined to switch on Auto-fix for the PR (its permission check), so the checks were watched with
+  one `gh pr checks --watch`.
 - **Owner**: Q17 (approve the direction: A approve, B changes first) written in status with this commit; sent on
-  WhatsApp after the push.
+  WhatsApp at 21:25 UAE, as text only: the WhatsApp tool takes a picture only from a public https link, the
+  repository is private, and putting the client's mock-ups at a public link was not the session's to decide. The
+  three pictures were shown to the owner in the app session instead, and the message says so. The answer: the
+  entry "Q17 answered" above.
 
 ### UI redesign, the plan: branch `claude/ui-redesign-plan-80e9cc`
 

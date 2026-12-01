@@ -5,7 +5,14 @@ import type { FeePlan } from "@/lib/fees";
 import { isDue, monthFigures, MONTHS_OF_TERM, type Term } from "@/lib/fees/terms";
 import { dirhamsInWords, formatAed, formatDate, formatFils } from "@/lib/format";
 
-export const RECEIPT_TEMPLATE = "receipt-v1";
+export const RECEIPT_TEMPLATE = "receipt-v2"; // the documents' frame (plan doc-redesign), 1 Dec 2026
+/**
+ * The ids a receipt may carry. receipt-v1 is on test receipts only (production holds test data, wiped before go-live)
+ * and prints in the current layout.
+ * shortcut: receipt-v1 renders as receipt-v2 until the go-live wipe (runbook B11); from then on a layout change keeps
+ * its old renderer, as money documents never change (ADR-026).
+ */
+export const RECEIPT_TEMPLATES = ["receipt-v1", RECEIPT_TEMPLATE];
 
 export type Text = string | null;
 export type PaymentMode = "pos" | "cash" | "nomod" | "account_transfer" | "other";

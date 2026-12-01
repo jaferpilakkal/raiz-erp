@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dirhamsInWords, formatFils } from "../format";
+import { dirhamsInWords, formatDate, formatFils } from "../format";
 
 describe("dirhamsInWords", () => {
   it.each([
@@ -25,4 +25,14 @@ describe("formatFils", () => {
     [100, "1.00"],
     [0, "0.00"],
   ])("%i", (f, s) => expect(formatFils(f)).toBe(s));
+});
+
+describe("formatDate", () => {
+  it.each([
+    ["2027-09-07", "7 Sep 2027"], // the runtime's en-GB says "Sept" on some Node versions
+    ["2028-01-01", "1 Jan 2028"],
+    ["2027-11-15", "15 Nov 2027"],
+    ["2027-06-30", "30 Jun 2027"],
+    ["2027-12-31T20:00:00Z", "31 Dec 2027"],
+  ])("%s", (iso, out) => expect(formatDate(iso)).toBe(out));
 });

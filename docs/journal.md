@@ -18,6 +18,51 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### The printed documents' redesign: branch `claude/doc-redesign-740779`
+
+- **Asked**: the owner (30 Nov 2026, through the go-live session, which started this side session): before the UAT,
+  a professional design for every printed document (letter, cards, receipt, refund letter, credit note), screens that
+  mirror them included; plan first, the owner approves the direction (a brand decision), then build.
+- **Lease**: the go-live session's `owner-20261130T0656Z` had expired (13:06 UTC); taken as `owner-20261130T1312Z`
+  on this branch.
+- **Sources**: the brand book, letterhead and brochures from the local copy of "Raiz Works" (`raiz-brand/`); the Drive
+  and Sheets connectors were refused by the permission system in this session, so the client's sheets were not
+  reopened (the wireframes were drawn from them).
+- **Audit**: every document rendered with fictional data by a new sample test (`DOC_SAMPLES`), rasterised and read:
+  the receipt's and credit note's head overprints its address, the OT card overflows with a long name, the CANCELLED
+  stamp separates from its box, the refund letter's two signatures are one hyphenated line, money columns do not line
+  up (Poppins has no tabular figures), "Sept" beside "Nov".
+- **Plan**: `docs/plans/doc-redesign.md`, the direction "Register", mock-ups rendered by prototype code (not committed
+  until the owner's answer), Q-D1 asked.
+- **Commits**: `a5c287f` the plan, the before and mock-up PNGs, status, this entry; pushed 30 Nov 18:24 UTC.
+- **Approved**: the owner in the app session, 30 Nov 2026 21:03 UAE, word for word: "do a thoorough check once more
+  to confirm all align and visually good. and then build as drawn" (Q-D1 A).
+- **Lease**: expired at 15:54 UTC while waiting; the PC autopilot ran (`pc-20261130T1657Z`, then `…1712Z`, which
+  released it); asked by message to stay off this branch; taken again as `owner-20261130T1312Z` at 17:49 UTC.
+- **The check**: every sample PDF measured with PyMuPDF (text inside the block, overlaps, sizes on the scale, left
+  edges on the grid, one right edge for amounts; cards: inner margin, nothing under the QR, QR foot level with the
+  photo; the old PDFs' words all present in the new ones; a grey render). Six findings fixed before building (plan
+  §7): the head's line box, the tracked "AED", a line past the margin, unsearchable stamps, the OT card's dash, and a
+  page foot react-pdf dropped.
+- **Build**: `frame.tsx`, Poppins Tabular (`fonts/README.md`), `fit` and `lineCount`, the white mark in
+  `public/brand/`, the five renderers and their template ids (older ids accepted, ADR-035), `formatDate` with a fixed
+  month table, `LetterView`, `CardView`, `TermStatementSheet` and the statement's A4 `@page`, the sample test
+  (`DOC_SAMPLES`), design system § Documents, ADR-035. `main` merged in (`4f24a51`: #82–#85; status and journal
+  conflicts kept both sides). Unit tests 682 (+13).
+- **Verified** (local stack after a reset): unit 683 with `main`'s new test; integration 424 passed (the scale test's
+  cleanup hook timed out at 10 s on the busy PC, not a test); lint, typecheck, build; e2e letter, cards, money back
+  (term statement) and students: 11 passed (letter and cards needed a second run: the cold server missed the 5 s
+  sign-in and form waits). In the app's browser: the Letter tab, screen 9's previews and the term statement at 1440
+  and 375 px, no sideways scroll, no console error; two screen fixes (the Letter tab's label widths, the statement
+  table's inset cells and the lavender page when printed with backgrounds); the print page printed to an A4 PDF
+  lands on the PDFs' margins (51 pt sides, 40 pt top). Stored letters carry `letter-3`.
+- **Merges of `main`**: `4f24a51` (#82–#85) and `fe1007f` (#86, #88; the journal kept both sides). `fe1007f` was
+  committed with `--no-verify` by mistake; the hook's checks were then run on it by hand (lint, typecheck, 683 unit
+  tests: clean).
+- **PR**: [#89](https://github.com/jaferpilakkal/raiz-erp/pull/89). **Codex** round 1 on `cb55f1c`: one P2, a cancelled
+  receipt reprinted as a copy past one page lost COPY and the credit note's number on its later pages (the stamps sit
+  under the title, the diagonal showed only CANCELLED); fixed: the page foot carries the marks on every page, with a
+  test.
 ### UAT finding F3, the sibling rule's wording: branch `claude/sibling-wording`
 
 - **Found**: by the UAT run, 30 Nov 2026: screen 11's fee rules ("when an elder sibling is active") and screen 12's

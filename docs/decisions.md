@@ -978,3 +978,34 @@ waiting for the owner's try (the delay this removes).
 test data only until go-live, when the wipe clears it (it keeps divisions, so the check creates none). The session can
 expire: the check then waits and the owner is asked to sign in again. The browser pane is shared with the owner's own
 use of it. Not yet proven: that a scheduled run gets the built-in browser; the first PC run that tries records it.
+
+## ADR-035 — Printed documents: one frame, tabular figures, the older template ids print in it until the wipe
+**Status:** Accepted (the owner, 30 Nov 2026: "build as drawn") · **Date:** 30 Nov 2026 · amends ADR-008's practice
+for the test data only
+
+**Context.** Before the UAT and go-live the owner asked for a professional design of every printed document
+(`docs/plans/doc-redesign.md`). The audit found four different heads on five A4 documents, an institution name that
+overprinted its address on the receipt and credit note, an OT card that overflowed, a CANCELLED stamp that came apart,
+money columns that did not line up (Poppins ships no tabular figures), and "Sept" beside "Nov".
+
+**Decision.** One frame for every A4 document (`lib/documents/pdf/frame.tsx`): 14 / 18 / 14 mm margins, a grid of
+halves and quarters, the head drawn after Raiz's letterhead, a five-size type scale, ruled rows, amounts under "AED" in
+**Poppins Tabular** (Poppins with its ten digits made one width, `lib/documents/pdf/fonts/README.md`). A word wider than
+its box is set smaller (`fit`), never broken with a false hyphen; text breaks at spaces only. COPY and CANCELLED are a
+stamp under the title and a pale diagonal on every page; a receipt past one page carries its number and "Page n of m".
+The cards keep the band and ribbon, with the photo, the name across and the QR bottom-aligned (`card-3`). New
+documents carry `letter-3`, `card-3`, `receipt-v2`, `refund-letter-v2`, `credit-note-v2`; snapshots are untouched, so
+no document gets a new version and no total moves. `formatDate` uses a fixed month table.
+
+**The older ids** (`letter-1`, `letter-2`, `card-1`, `card-2`, `receipt-v1`, `refund-letter-v1`, `credit-note-v1`)
+render in the new layout instead of keeping their old renderers. Safe because no document was ever issued to a family:
+production holds test data only and the go-live wipe (runbook B11) removes every one of them. Each place says so with a
+`shortcut:` comment; after go-live a layout change keeps its old renderer beside the new one (ADR-008, ADR-026).
+
+**Alternatives.** Keeping the old renderers for test documents (about 600 lines kept alive for data the wipe deletes);
+refusing the old ids (the live site's test letters and cards would stop printing before the wipe); a second typeface
+for figures (the owner chose Poppins only); per-glyph boxes for tabular figures (breaks a PDF reader's copy and search).
+
+**Risks.** The derived font is a Modified Version under the OFL, renamed; Poppins declares no Reserved Font Name. The
+fit and line counts use Poppins Regular's advance widths copied into `brand.ts`: a different Poppins file would need
+them read again. After the wipe the aliases are dead code until removed (a status item).

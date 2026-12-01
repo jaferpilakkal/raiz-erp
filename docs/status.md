@@ -1,6 +1,6 @@
-# Status
+_Last updated: 30 Nov 2026, 22:15 UAE (a side session: the printed documents' redesign built after the owner's Q-D1)._
 
-_Last updated: 30 Nov 2026, 21:05 UAE (PC run `pc-20261130T1657Z`: nothing to build; the app's browser is signed out of the live site, so the saved-payment live check of M12 and M14 stays pending; the owner was asked on WhatsApp to sign in again)._
+_Earlier: 30 Nov 2026, 21:05 UAE (PC run `pc-20261130T1657Z`: nothing to build; the app's browser is signed out of the live site, so the saved-payment live check of M12 and M14 stays pending; the owner was asked on WhatsApp to sign in again)._
 
 _Earlier: 30 Nov 2026, evening UAE (the UAT end-to-end plan written; earlier: go-live today, the go-live day order, the M15 plan)._
 
@@ -203,6 +203,15 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
   [#55](https://github.com/jaferpilakkal/raiz-erp/pull/55) (`28142a0`); the docs as this branch's PR.
 
 ## In progress
+- **Printed documents' redesign** (the owner, 30 Nov 2026: before the UAT and go-live, every PDF gets a professional
+  design; branch `claude/doc-redesign-740779`, a side session holding the lease as `owner-20261130T1312Z`): the plan
+  `docs/plans/doc-redesign.md`; the owner approved the direction "Register" (Q-D1, 21:03 UAE: "build as drawn", after a
+  thorough check); built: the A4 frame, Poppins Tabular for amounts, `letter-3`, `card-3`, `receipt-v2`,
+  `refund-letter-v2`, `credit-note-v2` (the older ids print in the new layout until the go-live wipe, ADR-035), the
+  Letter tab, card previews and term statement to match, "Sep" not "Sept". PR
+  [#89](https://github.com/jaferpilakkal/raiz-erp/pull/89): unit 683, integration 424, e2e of the touched screens
+  green locally. After merge: the live check (a letter and a card sheet of the test data), then the UAT (G1 of
+  `docs/plans/uat-e2e.md`). After the go-live wipe: remove the older template ids' aliases (ADR-035).
 - **Live site signed out** (30 Nov 2026, 21:05 UAE, run `pc-20261130T1657Z`): the app's browser shows the sign-in
   page, so the pending live check (M12 and M14: a saved payment, once the TRN is set) cannot run. The owner was sent
   one WhatsApp line asking to sign in again as super admin in the Claude app's browser (the 24-hour window had closed;

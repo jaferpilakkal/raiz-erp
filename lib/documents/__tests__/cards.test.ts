@@ -101,27 +101,33 @@ describe("the print sheet: A4, 8 cards per page (requirements §4.9)", () => {
   );
 });
 
-// The brand pass (20 Nov 2026) is card-2; a card made before it keeps printing as card-1 (ADR-008).
+// The "Register" redesign (1 Dec 2026) is card-3; card-1 and card-2 are on test cards only and print in it until the
+// go-live wipe (plan doc-redesign §5).
 describe("card templates", () => {
-  const one = async (template: string) =>
+  const sheet = async (template: string, snaps = [buildIdCard(facts({ photoPath: null }))]) =>
     (
       await renderCardsPdf(
-        [{ snap: buildIdCard(facts({ photoPath: null })), photo: null, qr: await qrPng("RZ-2024-118"), template }],
+        await Promise.all(snaps.map(async (snap) => ({ snap, photo: null, qr: await qrPng(snap.qr), template }))),
         "x",
       )
     ).toString("latin1");
   const images = (pdf: string) => pdf.match(/\/Subtype\s*\/Image/g)?.length ?? 0;
 
-  it("card-2 prints in Poppins with the root mark beside the QR; card-1 stays Helvetica with the QR only", async () => {
-    const [brand, first] = [await one("card-2"), await one("card-1")];
-    expect(CARD_TEMPLATE).toBe("card-2");
-    expect(brand).toMatch(/\/BaseFont\s*\/[A-Z]{6}\+Poppins-SemiBold/);
-    expect(images(brand)).toBeGreaterThan(images(first)); // the mark (a PNG with alpha also adds its mask)
-    expect(first).toMatch(/\/BaseFont\s*\/Helvetica-Bold/);
-    expect(first).not.toMatch(/Poppins/);
+  it("card-3 prints in Poppins with the white root mark in the band; the older ids print it too", async () => {
+    expect(CARD_TEMPLATE).toBe("card-3");
+    const doc = await sheet("card-3");
+    expect(doc).toMatch(/\/BaseFont\s*\/[A-Z]{6}\+Poppins-SemiBold/);
+    expect(images(doc)).toBeGreaterThan(1); // the QR and the mark (whose alpha adds a mask)
+    for (const old of ["card-1", "card-2"]) expect(images(await sheet(old))).toBe(images(doc));
+  }, 20_000);
+
+  it("a 39-character name and an empty area keep both cards on one sheet", async () => {
+    const long = facts({ studentName: "Mohammed Abdulrahman Al Example Hashimi", areaName: null });
+    const doc = await sheet("card-3", [buildIdCard(long), buildOtCard(long)]);
+    expect(doc.match(/\/Type\s*\/Page\b/g)).toHaveLength(1);
   }, 20_000);
 
   it("refuses a template it has no renderer for", async () => {
-    await expect(one("card-0")).rejects.toThrow("No renderer for template card-0");
+    await expect(sheet("card-0")).rejects.toThrow("No renderer for template card-0");
   });
 });

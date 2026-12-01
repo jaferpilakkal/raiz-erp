@@ -13,12 +13,12 @@ import { CARD_TEMPLATES, renderCardsPdf } from "./pdf/cards";
 import { renderCreditNotePdf, renderRefundLetterPdf } from "./pdf/refund";
 import { renderReceiptPdf } from "./pdf/receipt";
 import {
-  CREDIT_NOTE_TEMPLATE,
-  REFUND_LETTER_TEMPLATE,
+  CREDIT_NOTE_TEMPLATES,
+  REFUND_LETTER_TEMPLATES,
   type CreditNoteSnapshot,
   type RefundLetterSnapshot,
 } from "./refund";
-import { RECEIPT_TEMPLATE, type ReceiptSnapshot } from "./receipt";
+import { RECEIPT_TEMPLATES, type ReceiptSnapshot } from "./receipt";
 import { LETTER_TEMPLATES, renderLetterPdf } from "./pdf/letter";
 
 /** Money documents are read under fee collection's rule (ADR-028), never under `document.read`. */
@@ -83,7 +83,7 @@ export async function receiptPdf(
   copy: boolean,
   cancelled: { creditNoteNo: string } | null = null,
 ) {
-  if (templateVersion !== RECEIPT_TEMPLATE) throw new Error(`No renderer for template ${templateVersion}`);
+  if (!RECEIPT_TEMPLATES.includes(templateVersion)) throw new Error(`No renderer for template ${templateVersion}`);
   return renderReceiptPdf(snap, await image("institution-assets", snap.institution.logo), copy, cancelled);
 }
 
@@ -112,14 +112,14 @@ export async function moneyPdf(doc: MoneyDoc, copy: boolean, exec?: Tx): Promise
   }
   if (doc.kind === "refund_letter") {
     const snap = doc.snapshot as RefundLetterSnapshot;
-    if (doc.templateVersion !== REFUND_LETTER_TEMPLATE)
+    if (!REFUND_LETTER_TEMPLATES.includes(doc.templateVersion))
       throw new Error(`No renderer for template ${doc.templateVersion}`);
     const pdf = await renderRefundLetterPdf(snap, await image("institution-assets", snap.institution.logo), copy);
     return { pdf, name: file("refund-letter", snap.creditNoteNo) };
   }
   if (doc.kind === "credit_note") {
     const snap = doc.snapshot as CreditNoteSnapshot;
-    if (doc.templateVersion !== CREDIT_NOTE_TEMPLATE)
+    if (!CREDIT_NOTE_TEMPLATES.includes(doc.templateVersion))
       throw new Error(`No renderer for template ${doc.templateVersion}`);
     const pdf = await renderCreditNotePdf(snap, await image("institution-assets", snap.institution.logo), copy);
     return { pdf, name: file("credit-note", snap.creditNoteNo) };

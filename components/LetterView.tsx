@@ -3,57 +3,61 @@ import { layoutRows, splitFees, type LetterRow, type LetterSnapshot } from "@/li
 
 export type LetterUrls = { letterhead: string | null; logo: string | null; photo: string | null };
 
-const Pair = ({ r, strong = false }: { r: LetterRow; strong?: boolean }) => (
-  <>
-    <span className={`text-[11px] ${strong ? "font-semibold text-primary" : "text-muted-foreground"}`}>{r.label}</span>
-    <span
-      className={`min-h-4 border-b border-dotted border-neutral-300 ${strong ? "font-semibold text-primary" : ""} ${r.wide ? "sm:col-span-3" : ""}`}
-    >
-      {r.value}
-    </span>
-  </>
-);
-const grid = "grid grid-cols-[8rem_1fr] items-center gap-x-2 gap-y-1 py-0.5 sm:grid-cols-[9rem_1fr_8rem_1fr]";
-const Sec = ({ title }: { title: string }) => (
-  <h3 className="mt-4 mb-1 border-b border-brand-green pb-0.5 text-[10px] font-semibold tracking-widest text-brand-deep uppercase">
-    {title}
+// letter-3's frame on screen (lib/documents/pdf/frame.tsx): purple capitals over a deep rule, ruled rows, the left
+// half's labels wider than the right's, amounts right-aligned under "AED"
+const Sec = ({ children }: { children: React.ReactNode }) => (
+  <h3 className="mt-4 flex border-b border-brand-deep pb-0.5 text-[10px] font-semibold tracking-[0.12em] text-primary uppercase">
+    {children}
   </h3>
 );
+const row = "flex border-b border-border py-1";
+const label = "shrink-0 pr-2 text-[10px] text-muted-foreground";
 
-/** Screen 7: the letter as printed, from its stored snapshot (the PDF renders the same snapshot). */
+const Field = ({ r, right = false }: { r: LetterRow; right?: boolean }) => (
+  <div className={`flex min-w-0 ${r.wide ? "sm:col-span-2" : ""}`}>
+    <span className={`${label} ${right ? "w-[6.75rem]" : "w-[9.5rem]"}`}>{r.label}</span>
+    <span className="min-w-0 break-words">{r.value}</span>
+  </div>
+);
+
+/** Screen 7: the letter as printed (letter-3), from its stored snapshot (the PDF renders the same snapshot). */
 export function LetterView({ snap, urls }: { snap: LetterSnapshot; urls: LetterUrls }) {
   const [admission, ...rest] = snap.sections;
   const fees = splitFees(snap.fees);
   return (
-    <article className="rounded-xl border bg-white p-4 text-xs shadow-sm sm:p-6" data-testid="letter">
+    <article className="rounded-xl border bg-white p-4 text-xs shadow-sm sm:p-8" data-testid="letter">
       {urls.letterhead ? (
         <img
           src={urls.letterhead}
           alt={`${snap.institution.name} letterhead`}
-          className="mb-2 max-h-24 w-full object-contain"
+          className="mb-3 max-h-24 w-full object-contain object-left"
         />
       ) : (
-        <div className="mb-2 flex items-center gap-3">
-          {urls.logo && <img src={urls.logo} alt="" className="h-11 w-11 object-contain" />}
+        <div className="mb-3 flex items-end justify-between gap-4 border-b-2 border-primary pb-2">
           <div>
             <div className="text-base font-semibold text-brand-deep">{snap.institution.name}</div>
-            {snap.institution.address && <div className="text-muted-foreground">{snap.institution.address}</div>}
+            {snap.institution.address && (
+              <div className="text-[10px] text-muted-foreground">{snap.institution.address}</div>
+            )}
           </div>
+          {urls.logo && <img src={urls.logo} alt="" className="h-11 max-w-44 object-contain object-right" />}
         </div>
       )}
-      <h2 className="my-2 text-center text-sm font-semibold tracking-wider text-primary">{snap.title}</h2>
+      <h2 className="mb-3 text-lg font-semibold tracking-wide text-primary">{snap.title}</h2>
 
-      <Sec title={admission.title} />
-      <div className="flex gap-3">
-        <div className="grid flex-1 grid-cols-[8rem_1fr] items-center gap-x-2 gap-y-1 sm:grid-cols-[9rem_1fr]">
+      <Sec>{admission.title}</Sec>
+      <div className="flex gap-4">
+        <div className="min-w-0 flex-1">
           {admission.rows.map((r) => (
-            <Pair key={r.label} r={r} />
+            <div key={r.label} className={row}>
+              <Field r={r} />
+            </div>
           ))}
         </div>
         {urls.photo ? (
-          <img src={urls.photo} alt="Photo of student" className="h-24 w-20 shrink-0 border object-cover" />
+          <img src={urls.photo} alt="Photo of student" className="aspect-[4/5] w-20 shrink-0 object-cover" />
         ) : (
-          <div className="grid h-24 w-20 shrink-0 place-items-center border border-dashed text-center text-[10px] text-muted-foreground">
+          <div className="grid aspect-[4/5] w-20 shrink-0 place-items-center border text-center text-[10px] text-muted-foreground">
             Photo of student
           </div>
         )}
@@ -61,39 +65,47 @@ export function LetterView({ snap, urls }: { snap: LetterSnapshot; urls: LetterU
 
       {rest.map((sec) => (
         <section key={sec.title}>
-          <Sec title={sec.title} />
-          {layoutRows(sec.rows).map((line, i) => (
-            <div key={i} className={grid}>
-              {line.map((r) => (
-                <Pair key={r.label} r={r} />
-              ))}
+          <Sec>{sec.title}</Sec>
+          {layoutRows(sec.rows).map(([a, b], i) => (
+            <div key={i} className={`${row} grid gap-x-4 gap-y-1 sm:grid-cols-2`}>
+              <Field r={a} />
+              {b && <Field r={b} right />}
             </div>
           ))}
         </section>
       ))}
 
-      <Sec title="Fee particulars" />
-      <div className="grid items-start gap-x-2 sm:grid-cols-2">
-        <div className="grid grid-cols-[8rem_1fr] items-center gap-x-2 gap-y-1 sm:grid-cols-[9rem_1fr]">
-          {fees.left.map((r) => (
-            <Pair key={r.label} r={r} />
-          ))}
-        </div>
-        <div className="grid grid-cols-[8rem_1fr] items-center gap-x-2 gap-y-1">
-          {fees.right.map((r) => (
-            <Pair key={r.label} r={r} strong={r.label === "Total fee"} />
-          ))}
-        </div>
+      <Sec>
+        <span className="grid flex-1 gap-x-4 sm:grid-cols-2">
+          <span className="flex">
+            <span className="flex-1">Fee particulars</span>AED
+          </span>
+          <span className="hidden justify-end sm:flex">AED</span>
+        </span>
+      </Sec>
+      <div className="grid gap-x-4 sm:grid-cols-2">
+        {[fees.left, fees.right].map((col, i) => (
+          <div key={i}>
+            {col.map((l) => (
+              <div
+                key={l.label}
+                className={`${row} justify-between gap-2 ${l.label === "Total fee" ? "border-t border-t-foreground font-semibold text-brand-deep" : ""}`}
+              >
+                <span>{l.label}</span>
+                <span className="tabular-nums">{l.value}</span>
+              </div>
+            ))}
+          </div>
+        ))}
       </div>
-      {fees.discounts.length > 0 && (
-        <div className="mt-1 grid grid-cols-[8rem_1fr] items-center gap-x-2 gap-y-1 sm:grid-cols-[9rem_1fr]">
-          {fees.discounts.map((r) => (
-            <Pair key={r.label} r={r} />
-          ))}
+      {fees.discounts.map((d) => (
+        <div key={d.label} className={row}>
+          <span className="w-[9.5rem] shrink-0 pr-2">{d.label}</span>
+          <span>{d.value}</span>
         </div>
-      )}
+      ))}
 
-      <div className="mt-8 grid grid-cols-2 gap-8 text-[11px] text-muted-foreground">
+      <div className="mt-10 grid grid-cols-2 gap-4 text-[10px] text-muted-foreground">
         <div className="border-t border-foreground pt-1">Signature (parent)</div>
         <div className="border-t border-foreground pt-1">Signature (admission office)</div>
       </div>

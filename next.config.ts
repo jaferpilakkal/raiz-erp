@@ -15,7 +15,7 @@ const nextConfig: NextConfig = {
   outputFileTracingIncludes: Object.fromEntries(
     ["/api/documents/[id]", "/api/divisions/[id]/cards/[kind]"].map((r) => [
       r,
-      ["./lib/documents/pdf/fonts/*.ttf", "./app/icon.png"],
+      ["./lib/documents/pdf/fonts/*.ttf", "./public/brand/mark-white.png", "./app/icon.png"],
     ]),
   ),
   turbopack: {

@@ -149,13 +149,43 @@ Each of the eight portals after admissions starts from this list, so it looks li
 
 ## Documents (PDFs)
 
-The letter and the cards are drawn by `@react-pdf/renderer`, which does not read these styles, so
-`lib/documents/pdf/brand.ts` registers Poppins from the TTFs in `lib/documents/pdf/fonts/` (SIL OFL) and holds the
-brand colours and the root mark (`app/icon.png`). The current templates are `letter-2` and `card-2`: Poppins, purple
-headings, a yellow-and-green rule, and on the cards the mark on a deep-purple band (the mark, not a wordmark, because
-one card design serves both institutions). Old versions keep their template (ADR-008): `letter-1` and `card-1` still
-render in the earlier grey Helvetica look, and an unknown template is refused before rendering. The on-screen previews
-(`LetterView`, `CardView`) mirror the print and are exempt from the 13 px floor.
+Every printed document is drawn by `@react-pdf/renderer`, which reads none of these styles, on one frame (direction
+"Register", `docs/plans/doc-redesign.md`, ADR-035). Where it lives:
+
+| What | File |
+|---|---|
+| Fonts (Poppins, Poppins Tabular for amounts), colours, the type scale, `fit`, `lineCount` | `lib/documents/pdf/brand.ts`, `lib/documents/pdf/fonts/` |
+| The A4 frame: margins and grid, head, title row, section heads, ruled rows, money box, signatures, COPY and CANCELLED, the page foot | `lib/documents/pdf/frame.tsx` |
+| Letter, receipt, refund letter and credit note, cards | `letter.tsx`, `receipt.tsx`, `refund.tsx`, `cards.tsx` beside it |
+| Every document rendered with fictional data, to look at a change | `DOC_SAMPLES=<folder> pnpm vitest run lib/documents/__tests__/samples.test.ts` |
+
+- **Page.** A4, margins 14 mm top and foot, 18 mm left and right: a 174 mm text block in halves (18 pt gutter) and
+  quarters. Everything starts on the left edge, the half, a quarter or ends on the right edge.
+- **Head.** The institution's name (12 pt semibold, deep purple) and address (and TRN on money documents) left, the logo
+  right (34 pt high), a 1.5 pt purple rule under both, as Raiz's letterhead draws it. An uploaded letterhead replaces
+  it on the letter, at most 66 pt high.
+- **Title row.** The title (14 pt semibold purple, tracked) on the left half; the number and date as label-over-value
+  in the right half's quarters; COPY or CANCELLED as an outlined stamp under the title.
+- **Type.** Labels and captions 7.5 pt grey; data 8.5 pt ink (line 1.25); prose and key totals 10 pt; institution
+  12 pt; title 14 pt. Section heads 7.5 pt semibold purple capitals over a 0.75 pt deep-purple rule. Amounts in
+  Poppins Tabular, right-aligned under "AED". Text breaks at spaces only; a single word too wide for its box is set
+  smaller (`fit`, never below 6.5 pt).
+- **Rows.** 0.5 pt hairlines (`#d4cce0`) between rows; a total has a 0.75 pt ink rule above it and is semibold.
+- **Colour in black and white.** Nothing is told by colour alone: purple prints dark grey, green and yellow light grey
+  (logo and the cards' ribbon only), red (CANCELLED only) dark grey.
+- **Marks.** COPY: the stamp and a 7 % ink diagonal on every page. CANCELLED: a red stamp with the credit note's number
+  and a 13 % red diagonal. Drawn at render, never stored (P2.11). A document past one page prints its number and
+  "Page n of m" at the foot.
+- **Cards** (CR80, 85.6 × 54 mm, 8 to an A4 sheet at 100 %, a 0.4 pt keyline to cut on): a 7.5 mm deep-purple band
+  with the white root mark (`public/brand/mark-white.png`) and the header; the yellow-and-green ribbon; the photo
+  25 × 31.25 mm; the name across the full width (11 pt, 8.5 pt when it would take three lines); the other facts beside
+  a 17 mm QR whose foot lines up with the photo's; an empty value prints "–".
+- **Templates.** A layout change bumps the template id; old documents keep printing as they were made (ADR-008). The
+  current ids are `letter-3`, `card-3`, `receipt-v2`, `refund-letter-v2`, `credit-note-v2`; the older ids, on test
+  data only, print in them until the go-live wipe (ADR-035).
+- **Screens that mirror paper.** The Letter tab (`LetterView`), the card previews (`CardView`) and the term statement
+  (`TermStatementSheet`, printed from `app/print/statement` on A4 with the same margins) follow the frame; they are
+  exempt from the 13 px floor.
 
 ## Checking a change
 

@@ -1,7 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { vatSplit } from "@/lib/fees/terms";
 import { renderCreditNotePdf, renderRefundLetterPdf } from "../pdf/refund";
-import { buildCreditNoteSnapshot, buildRefundSnapshot, type RefundLetterFacts } from "../refund";
+import {
+  buildCreditNoteSnapshot,
+  buildRefundSnapshot,
+  CREDIT_NOTE_TEMPLATES,
+  REFUND_LETTER_TEMPLATES,
+  type RefundLetterFacts,
+} from "../refund";
 
 // Daniel Joseph (fictional), KG-1 · A at Raiz Global: 760 of Term 2 transport not used, refunded by transfer.
 const institution = {
@@ -104,6 +110,10 @@ describe("refund PDFs", () => {
       await renderCreditNotePdf(note, null, true),
     ]) {
       expect(buf.subarray(0, 4).toString()).toBe("%PDF");
+      expect(buf.toString("latin1").match(/\/Type\s*\/Page\b/g)).toHaveLength(1);
     }
+    // the v1 ids are on test documents only and print in the v2 layout until the go-live wipe (plan doc-redesign §5)
+    expect(REFUND_LETTER_TEMPLATES).toEqual(["refund-letter-v1", "refund-letter-v2"]);
+    expect(CREDIT_NOTE_TEMPLATES).toEqual(["credit-note-v1", "credit-note-v2"]);
   }, 30000);
 });

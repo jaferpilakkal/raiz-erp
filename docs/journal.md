@@ -18,6 +18,19 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### UAT end to end, the results: branch `claude/uat-e2e-results`
+
+- **Asked**: the brief of 30 Nov 2026 (plan and run a UAT-like test of both portals on the live site, each step's
+  result written down, real bugs fixed through small PRs of their own). Plan: [#83](https://github.com/jaferpilakkal/raiz-erp/pull/83).
+- **Run**: 30 Nov 21:40 UAE to 1 Dec 15:15 UAE on `app.raizlearning.ae` (super admin) and `raiz-erp-six.vercel.app`
+  (the role accounts and the parent), the app's browser pane; the lock switch's question in the owner's Chrome, the
+  owner clicking OK (the pane closes it, and answering it by script was refused). The owner on WhatsApp: UAT Q1 "C"
+  (a made-up TRN and bank), Q3 "B" (unlocks in one sitting), Q4 "A" (keep "Fully paid" as built).
+- **Results**: 79 pass, 2 failed and fixed (14, 22), 1 blocked (67, M15), 1 skipped (77), 5 not run here. Findings
+  F1–F5: #87, #86, #88, #96, #97. Observations O1–O8, left as built. Q-F7 to the owner.
+- **Commits**: the results into `docs/plans/uat-e2e.md`, status, the go-live B8 warning about the made-up TRN and
+  bank, this entry (with #96's merge).
+
 ### UAT finding F4, a discount's name printed twice: branch `claude/discount-label`
 
 - **Found**: by the UAT run, 1 Dec 2026 (step 22): the officer discount typed as "Staff child discount" (the
@@ -27,6 +40,8 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   letter lines (and so receipts), F2's Discounts box and the activity log. Test first: a fee-engine unit test (both
   branches; the engine keeps its 100% coverage). Letters and receipts already issued keep their stored text.
 - **Commits**: the fix, its test, this entry.
+- **PR**: [#96](https://github.com/jaferpilakkal/raiz-erp/pull/96), label `approved`; CI check and e2e green; Codex
+  clean. **Merged** 1 Dec 2026 as `8d99202` (15:33 UAE); CI on `main` and the smoke test green; no migrations.
 
 ### PC run 1 Dec 2026 afternoon: live checks on the client's domain, branch `claude/autopilot-pc-20261201`
 

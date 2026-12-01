@@ -1,4 +1,7 @@
-_Last updated: 1 Dec 2026, 18:15 UAE (an app session: the UI quality audit written, `docs/ui-audit/`; waiting for the owner's approval before a redesign plan)._
+_Last updated: 1 Dec 2026, 18:50 UAE (cloud run `cloud-20261201T1436Z`: #97 (UAT F5) merged; Q-F7 answered "F7 A" and
+recorded; the UI redesign still waits for the owner)._
+
+_Earlier: 1 Dec 2026, 18:15 UAE (an app session: the UI quality audit written, `docs/ui-audit/`; waiting for the owner's approval before a redesign plan)._
 
 _Earlier: 1 Dec 2026, 16:00 UAE (the UAT end to end run: results written in `docs/plans/uat-e2e.md`; findings F1–F4 merged, F5 in review)._
 
@@ -225,8 +228,8 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
   Evidence: 56 captures at 1440 x 900 with measurements on the branch `claude/ui-quality-audit-shots` (`38a4cbf`),
   made by a cloud session because the PC could not finish a build (364 MB of memory free). Tools: Impeccable
   (detector on source and on the rendered pages, its audit 14/20, its critique by an isolated sub-agent: 26/40), the
-  Dashboard Design checklists, Playwright in the cloud. The PR is opened from this branch after this commit (docs
-  only, no migrations). **Waiting for the owner**: approval before any redesign plan, and the five decisions in
+  Dashboard Design checklists, Playwright in the cloud. Merged as [#99](https://github.com/jaferpilakkal/raiz-erp/pull/99)
+  (`5435423`, 17:56 UAE; docs only, no migrations). **Waiting for the owner**: approval before any redesign plan, and the five decisions in
   `docs/ui-audit/06-out-of-scope.md` A1 to A5 (may wireframe annotations leave the screen; may the design system's
   rules change; the staff portal's typeface; decimals on money; one density or two).
 - **Printed documents' redesign** (the owner, 30 Nov 2026: before the UAT and go-live, every PDF gets a professional
@@ -276,13 +279,14 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
   ([#88](https://github.com/jaferpilakkal/raiz-erp/pull/88), live); F4 a discount named "… discount" printed the word
   twice ([#96](https://github.com/jaferpilakkal/raiz-erp/pull/96), merged as `8d99202`, CI on `main` and the smoke
   test green, no migrations); F5 an amount with fils refused as "Invalid input"
-  ([#97](https://github.com/jaferpilakkal/raiz-erp/pull/97), in review). Eight observations (O1–O8) left as built.
+  ([#97](https://github.com/jaferpilakkal/raiz-erp/pull/97), merged as `59acd8c` at 18:44 UAE after `main` was merged in
+  and Codex passed it, no migrations). Eight observations (O1–O8) left as built.
   The money documents were checked in the redesigned layout (live from 1 Dec 04:37 UAE), the letters and cards in the
   old one: those are repeated in the new layout. **Test settings on production**: a made-up TRN (100000000000003 RLC,
   100000000000004 RZG) and bank ("UAT TEST BANK (replace before go-live)") on screen 10 (the owner, UAT Q1 C); the
   school's real ones replace them before go-live (`docs/runbooks/go-live.md` B8). Staff access was put back as found;
-  the accountant account "UAT Accountant Example" (the school's accountant mailbox) stays. Open for the owner: Q-F7
-  ("Total in" on the payments log is net of refunds; keep it, or show the gross receipts too).
+  the accountant account "UAT Accountant Example" (the school's accountant mailbox) stays. Q-F7 ("Total in" on the
+  payments log is net of refunds): the owner, "F7 A", kept as built; `docs/runbooks/uat.md` step 71 corrected.
 - **M10** (PR [#54](https://github.com/jaferpilakkal/raiz-erp/pull/54)): merged 26 Nov 2026 as `482af61`; its five
   migrations pushed to production by the owner's `db-push` (runs 45840675682 dry, 45840826883 apply, 26 Nov); the
   owner answered Q1 "Q1 OK" (26 Nov 15:40 UTC). Done.
@@ -425,10 +429,10 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
    claude.ai/code settings.
 4. **Autopilot's WhatsApp** (owner, 25 Nov 2026): the number is in both runners' prompts (not the repo); the owner
    writes to the business number daily so WhatsApp's 24-hour window stays open (no template, no wallet credit).
-5. **Q-F7, the payments log's "Total in"** (UAT step 71): it is the money in less refunds (built so, M14 decision 9);
-   `docs/runbooks/uat.md` expects the gross receipts. Keep it and correct uat.md, or show both. Asked on WhatsApp.
 5. **UI redesign** (the owner, 1 Dec 2026): approve the audit in `docs/ui-audit/` before a redesign is planned, and
    settle its decisions A1 to A5 (`docs/ui-audit/06-out-of-scope.md`).
+Answered: **Q-F7** (the payments log's "Total in", UAT step 71), the owner on WhatsApp, 1 Dec 2026 16:17 UAE, word
+for word: "F7 A" (A: keep it as built, money in less refunds; correct the UAT sheet). `docs/runbooks/uat.md` corrected.
 Answered: **Q11** (`main_institution` to production), the owner in an app session, 1 Dec 2026, word for word:
 "Yes to Q11, push main_institution". Pushed (above).
 Answered: **Q10** (PR #76, three Codex rounds done), the owner on WhatsApp, 29 Nov 2026 13:40 UAE, word for

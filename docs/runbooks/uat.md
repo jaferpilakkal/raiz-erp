@@ -251,8 +251,8 @@ Pending is 0 until the year starts; payments are still taken, against Term 1 fir
 71. Accountant: Payments log (F6). — Filters From, To, Mode, Taken by; totals by mode and "Total in … refunds … other";
     rows newest first with date, number, student, adm. no., grade · div., For (term), mode, reference, amount, taken by.
     The cancelled receipt stays listed, struck through, with its credit note number and reason, and counts in no
-    total; the refund shows as a row; the carry does not appear. "Total in" equals the receipts of steps 62, 64 and 70
-    less the cancelled one.
+    total; the refund shows as a row; the carry does not appear. "Total in" is the money the school holds: the receipts
+    of steps 62, 64 and 70 less the cancelled one, less step 69's refund (the owner, Q-F7 A, 1 Dec 2026).
 72. Mode = Cash, then Taken by = yourself. — Only those rows remain and the totals follow.
 73. "Export CSV". — It downloads and opens in Excel: every column of the table plus VAT and amount before VAT (step
     62's receipt: 47.62 and 952.38); the cancelled receipt and the refund are rows.

@@ -498,7 +498,8 @@ the new document versions; O4 screen 5 keeps "Photo missing" after a photo is ad
 phones begin with an apostrophe in Excel (the formula guard); O6 a term card says "Not due" while overpaid before its
 due date; O7 the refund letter does not open by itself after Record refund; O8 the payments log opens on today only.
 Questions for the owner: Q-F7 "Total in" on the payments log is net of refunds (built so, M14 decision 9) while
-uat.md expects the gross receipts: keep it and correct uat.md, or show both?
+uat.md expects the gross receipts: keep it and correct uat.md, or show both? Answered: the owner on WhatsApp, 1 Dec
+2026 16:17 UAE, word for word: "F7 A" (A: keep it as built; `docs/runbooks/uat.md` step 71 corrected).
 
 
 ## Summary (after the run)

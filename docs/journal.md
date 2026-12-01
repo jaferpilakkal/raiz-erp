@@ -18,6 +18,15 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### Records: UAT F5 merged, Q-F7 answered: branch `claude/records-qf7`
+
+- **Run**: cloud run `cloud-20261201T1436Z` (the lease from 18:36 UAE, the owner's own lease having run out).
+- **#97 (F5)**: it had a conflict in this journal after #99 merged; `main` merged in (`4cdf0e0`, both entries kept),
+  `@codex review` asked: no findings; CI `check` and `e2e` green; Auto-merge merged it as `59acd8c` (18:44 UAE). No
+  migrations, so no `db-push`.
+- **Q-F7**: the owner on WhatsApp, 1 Dec 2026 16:17 UAE, word for word: "F7 A". Recorded in status and
+  `docs/plans/uat-e2e.md`; `docs/runbooks/uat.md` step 71 now expects "Total in" net of the refund.
+
 ### UAT finding F5, the message for an amount with fils: branch `claude/amount-message`
 
 - **Found**: by the UAT run, 1 Dec 2026 (step 61): "100.50" on Collect fee was refused, but only as "Invalid input",

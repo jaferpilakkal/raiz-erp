@@ -18,6 +18,15 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### Q11: `main_institution` to production, branch `claude/trusting-ramanujan-mthgle`
+
+- **Asked**: the owner, 1 Dec 2026, in an app session: "Yes to Q11, push main_institution".
+- **Before it**: the lease free (released by `cloud-20261201T0436Z`, 08:36 UAE); taken as `owner-20261201T0620Z`.
+- **Done**: `db-push` through the workflow only: run 46598131702 dry, "Would push" exactly
+  `20261130184138_main_institution.sql`; 46598243056 apply; 46598337094 "Remote database is up to date"
+  (11:24–11:27 UAE). Not done: a look at screen 10 on the live site (the app's browser is signed out).
+- **Commits**: these records.
+
 ### Cloud run 1 Dec 2026: the merges after GitHub's billing reset, branch `claude/autopilot-cloud-20261201`
 
 - **Run**: `cloud-20261201T0036Z` (04:36 UAE). Lease free (the last cloud run had released it).

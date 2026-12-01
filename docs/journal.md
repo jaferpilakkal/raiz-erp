@@ -18,6 +18,38 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### UI redesign, stage 0 (the direction): branch `claude/ui-redesign-stage0`
+
+- **Asked**: the plan's stage 0 (`docs/plans/ui-redesign.md` §9, tasks 0.1 to 0.4), handed by the plan's session to
+  a session of its own once the owner had approved the plan (Q16 A). Docs and static mock-ups only.
+- **Plan**: read the plan's §4 to §8, ADR-036 and ADR-037, the audit's summary and three captures, the first design
+  pass's page (`docs/design/directions/`); write `PRODUCT.md`; draw one static page with the three screens, the four
+  sidebars and a specimen; measure it; capture it; record; ask the owner.
+- **Branch**: `claude/ui-redesign-stage0` from `main` at `af186fc` (#103 merged). The lease taken as
+  `owner-20261201T1655Z` at 20:56 UAE (the plan session's had run out at 20:48 UAE).
+- **Commits**: (1) `PRODUCT.md` (Impeccable's product record, schema 1); `docs/design/redesign/index.html` (inline
+  CSS on the plan's §4 tokens, Inter and Poppins from Google Fonts, the icons' paths copied from the installed
+  `lucide-react` 1.72.0, fictional data), `assets/logo-white.png` (a copy of `public/brand/`), five captures; the
+  plan's tasks 0.1 to 0.3 ticked with their numbers and an "As drawn" list; `CLAUDE.md`'s documentation map; status
+  (Q17) and this entry.
+- **Checks**: no file under `app/`, `components/`, `lib/` or `tests/` changed. The page was measured in the app's
+  browser pane (served by `python -m http.server` on `docs/`, the way the first design pass's page was; the pane
+  shows a local file only as a snapshot without its fonts and images) and again by Playwright's Chromium on the
+  plain file, with the same numbers: Submissions 19 full rows in 1440 x 900 (row 36 px, header 32 px, no row
+  buttons); Collect fee at 1366 x 768: Pending and Year balance at 185 to 237 px, Save payment at 486 to 522 px, no
+  scrolling; no sideways scroll and no element wider than its box on the three screens; Inter 400, 500 and 600
+  loaded. `impeccable context` reads `PRODUCT.md` with no finding. Pre-commit (prettier on `PRODUCT.md`, lint,
+  typecheck, unit tests) green.
+- **Found while drawing**: the installed Impeccable no longer reads a `## Register` heading (it reports one as
+  deprecated), so the register is written under "Brand Commitments". With a 320 px summary column the fee account's
+  Payments table was 59 px wider than the main column: Payments and Activity now span the page, as task 8.2 words
+  it. The Collect fee summary needed 400 px for its table (368 px drawn first). Two demo names were cut in the
+  sidebar's user block: the initials circle left and the name wraps. A backslash lost in a shell heredoc broke the
+  page's "one screen alone" route once; the pattern is `[a-z]+` now.
+- **PR**: [#104](https://github.com/jaferpilakkal/raiz-erp/pull/104), docs only.
+- **Owner**: Q17 (approve the direction: A approve, B changes first) written in status with this commit; sent on
+  WhatsApp after the push.
+
 ### UI redesign, the plan: branch `claude/ui-redesign-plan-80e9cc`
 
 - **Asked**: the owner's "Approve, plan it" (1 Dec 2026); the session that made the audit handed the plan to a
@@ -56,6 +88,9 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   `02-findings.md` named in the plan (150 of 150).
 - **PR**: [#103](https://github.com/jaferpilakkal/raiz-erp/pull/103), docs only. **CI** and **Codex** on the first
   push (`9addee1`): `check` and `e2e` green, no findings.
+- **Merged** (written by the next branch): `af186fc`, 1 Dec 2026 20:52 UAE, label `approved`, `check` and `e2e`
+  green on the last commit. **After merge**: CI on `main` and the production smoke test green; docs only, so no
+  migrations and no live check.
 
 ### UI redesign, plan-ready: branch `claude/ui-redesign-ready`
 

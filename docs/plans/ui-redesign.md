@@ -2,8 +2,8 @@
 
 **Asked** (the owner, 1 Dec 2026): the UI "looks amateur" and must become a professional back-office product. The
 audit (`docs/ui-audit/`, PR #99) is approved, word for word: "Approve, plan it". This is the plan. **Status: approved by the owner** (Q16,
-WhatsApp, 1 Dec 2026 20:30 UAE, word for word: "All as recommeded, A for all questions"). Stage 0 is next; stage 1 waits for the owner's approval of
-the direction.
+WhatsApp, 1 Dec 2026 20:30 UAE, word for word: "All as recommeded, A for all questions"). Stage 0 is drawn (`docs/design/redesign/`, `PRODUCT.md`,
+PR #104) and the owner is asked to approve the direction (Q17, 1 Dec 2026); stage 1 waits for that answer.
 
 **Sources.** ADR-036 (the ground rules) and ADR-018; the roadmap's UI-R; the audit: `03-root-causes.md` (the nine
 rules, this plan's backbone), `02-findings.md` (156 findings), `01-helper-text.md` (158 strings), `04-summary.md`,
@@ -69,7 +69,7 @@ Two more, added by this plan (ADR-037):
 approve the plan; the same message repeats A for Q12 to Q15).
 
 **To ask when it is ready.** The direction (stage 0): three mocked screens for the owner's approval before the
-foundation is built. It gets the next free question number at that time.
+foundation is built. **Asked as Q17** on 1 Dec 2026 (`docs/status.md`): A) approve the direction, B) changes first.
 
 **What the approval of this plan also covers**, because each sits close to the line between look and behaviour and the
 owner should see it named:
@@ -476,18 +476,51 @@ did in `docs/design/directions/`.
 
 **Files.** `docs/design/redesign/index.html` (static, self-contained), `docs/design/redesign/*.png`, `PRODUCT.md`.
 
-- [ ] 0.1 `PRODUCT.md`: who uses each portal and how often, the register (a dense, calm, daily-use admin tool), the
+- [x] 0.1 `PRODUCT.md`: who uses each portal and how often, the register (a dense, calm, daily-use admin tool), the
   references (Linear, Stripe Dashboard, Vercel, Notion's admin) and what it must not be (bold, distinctive,
-  marketing). *Check*: Impeccable's `shape` reads it without asking for the register.
-- [ ] 0.2 The mock-up page: a specimen (the type steps, the colour roles, §4.5's table drawn, controls, a table) and
+  marketing). *Check*: Impeccable's `shape` reads it without asking for the register. *Done 1 Dec 2026*: `impeccable
+  context` resolves it (`productPath: PRODUCT.md`, platform `web`) with no finding. The installed Impeccable has
+  retired the `## Register` heading (it now reports one as deprecated and picks a mode per surface), so the register
+  is written under "Brand Commitments" and the staff portal is named an Operate surface under "Operating Context".
+- [x] 0.2 The mock-up page: a specimen (the type steps, the colour roles, §4.5's table drawn, controls, a table) and
   three screens at 1440 px with fictional data: **the Submissions list**, **a student's fees**, **Collect fee**, each
   beside its screenshot from the audit. *Check*: opened in the app's browser pane; Submissions shows 18 rows or more
-  in 1440 x 900; on Collect fee the amount due, the balance and Save are visible together at 1366 x 768.
-- [ ] 0.3 The sidebar of all four roles as Q15 A groups and names it (§3 decision 14), on the same page. *Check*:
-  each role shows exactly the links it may open today, under the new groups and names.
+  in 1440 x 900; on Collect fee the amount due, the balance and Save are visible together at 1366 x 768. *Done 1 Dec
+  2026*, measured in the app's browser pane and again by Playwright on the plain file: Submissions 19 full rows in
+  1440 x 900 (row 36 px, header 32 px, first row at 196 px, 0 row buttons); Collect fee at 1366 x 768: Pending and
+  Year balance at 185 to 237 px, Save payment at 486 to 522 px, the page does not scroll; at 1440 x 900 Save's top
+  is at 486 px and the amount field is 240 px wide; on a student's fees the Payments table is as wide as its
+  section (1152 px) and each term total shares its last month's right edge; on all three screens no sideways
+  scroll and no element wider than its box. Captures: `submissions.png`, `student-fees.png` (the whole page, 1440 x
+  1177), `collect-fee.png`, `collect-fee-1366x768.png`.
+- [x] 0.3 The sidebar of all four roles as Q15 A groups and names it (§3 decision 14), on the same page. *Check*:
+  each role shows exactly the links it may open today, under the new groups and names. *Done 1 Dec 2026*, from the
+  seven permissions `app/(staff)/layout.tsx` reads (`lib/authz/index.ts`): Super Admin: Dashboard; Admissions
+  (Submissions); Academics (Allocation, Divisions, Students); Finance (Fee accounts, Payments); Settings (Masters,
+  Fee structure). Admission Officer: Dashboard; Admissions (Submissions); Academics (Students); Finance (Fee
+  accounts). Academic Coordinator: Dashboard; Academics (Allocation, Divisions, Students). Accountant: Finance (Fee
+  accounts, Payments). Capture: `sidebars.png`.
 - [ ] 0.4 Ask the owner (a question with the next free number; three images on WhatsApp, the page in the app
   session): approve the direction, or say what to change. *Check*: the answer recorded word for word in status and
-  here. Stage 1 starts only then.
+  here. Stage 1 starts only then. *Asked 1 Dec 2026 as Q17*; no answer yet.
+
+**As drawn** (choices the plan left open, made in the drawings; the stages build them unless the owner says
+otherwise):
+
+- A filter is one 32 px box holding its name and its select ("Institution", then "All institutions"); the search
+  field carries a search icon; "Clear" is a link at the bar's end.
+- The fee account: the three terms are one box of three cells; the year's figures are the sunken panel of the
+  summary column, with the father's name, mobile and the transport area as labelled facts under it; Payments and
+  Activity span the page under the two columns (in the 808 px main column the Payments table was 59 px too wide).
+- In the fee grid the months sit under their term, a one-time amount sits at the right edge of its term's months,
+  where the term total also sits, and the unit is said once ("Amounts in AED").
+- In Payments the receipt number is the row's link to the receipt (today a separate "PDF" link); "Cancel receipt"
+  is the one quiet action at the row's end.
+- Collect fee: a 528 px form column and a 400 px summary; "This payment" is a small table (Term, To pay, Payment)
+  whose first cell says "Paid", "Paid in full" with a tick, or "Due 1 Jan 2027".
+- The sidebar's user block has no initials circle, so a 28-character name wraps instead of being cut; the menu
+  with "Sign out" opens above it.
+- Not drawn: an unlocked section, a dialog, a toast, the 375 px width. They come with their stages.
 
 ### Stage 1 · Foundation: tokens and the design system
 

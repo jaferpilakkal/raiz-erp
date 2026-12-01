@@ -2,8 +2,9 @@
 
 **Asked** (the owner, 1 Dec 2026): the UI "looks amateur" and must become a professional back-office product. The
 audit (`docs/ui-audit/`, PR #99) is approved, word for word: "Approve, plan it". This is the plan. **Status: approved by the owner** (Q16,
-WhatsApp, 1 Dec 2026 20:30 UAE, word for word: "All as recommeded, A for all questions"). Stage 0 is drawn (`docs/design/redesign/`, `PRODUCT.md`,
-PR #104) and the owner is asked to approve the direction (Q17, 1 Dec 2026); stage 1 waits for that answer.
+WhatsApp, 1 Dec 2026 20:30 UAE, word for word: "All as recommeded, A for all questions"). Stage 0 is done: drawn (`docs/design/redesign/`, `PRODUCT.md`,
+PR #104) and **the direction approved by the owner** (Q17 A, in the app, 1 Dec 2026 22:13 UAE, word for word: "Q17 A: approve"). Stage 1 is
+next.
 
 **Sources.** ADR-036 (the ground rules) and ADR-018; the roadmap's UI-R; the audit: `03-root-causes.md` (the nine
 rules, this plan's backbone), `02-findings.md` (156 findings), `01-helper-text.md` (158 strings), `04-summary.md`,
@@ -69,7 +70,8 @@ Two more, added by this plan (ADR-037):
 approve the plan; the same message repeats A for Q12 to Q15).
 
 **To ask when it is ready.** The direction (stage 0): three mocked screens for the owner's approval before the
-foundation is built. **Asked as Q17** on 1 Dec 2026 (`docs/status.md`): A) approve the direction, B) changes first.
+foundation is built. **Answered: Q17 A**, the owner in the app session that drew stage 0, 1 Dec 2026 22:13 UAE, word for word (the reply button under the
+three pictures): "Q17 A: approve". The direction is approved (A: approve the direction; B was: changes first).
 
 **What the approval of this plan also covers**, because each sits close to the line between look and behaviour and the
 owner should see it named:
@@ -500,9 +502,12 @@ did in `docs/design/directions/`.
   Fee structure). Admission Officer: Dashboard; Admissions (Submissions); Academics (Students); Finance (Fee
   accounts). Academic Coordinator: Dashboard; Academics (Allocation, Divisions, Students). Accountant: Finance (Fee
   accounts, Payments). Capture: `sidebars.png`.
-- [ ] 0.4 Ask the owner (a question with the next free number; three images on WhatsApp, the page in the app
+- [x] 0.4 Ask the owner (a question with the next free number; three images on WhatsApp, the page in the app
   session): approve the direction, or say what to change. *Check*: the answer recorded word for word in status and
-  here. Stage 1 starts only then. *Asked 1 Dec 2026 as Q17*; no answer yet.
+  here. Stage 1 starts only then. *Asked 1 Dec 2026 as Q17*: on WhatsApp at 21:25 UAE as text, the three pictures in
+  the app session (the WhatsApp tool takes a picture only from a public link and the repository is private).
+  *Answered*: the owner in the app session that drew stage 0, 1 Dec 2026 22:13 UAE, word for word (the reply button under the
+  three pictures): "Q17 A: approve". A: the direction is approved; stage 1 may start.
 
 **As drawn** (choices the plan left open, made in the drawings; the stages build them unless the owner says
 otherwise):

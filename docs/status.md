@@ -1,4 +1,7 @@
-_Last updated: 1 Dec 2026, 22:40 UAE (an app session: the owner approved the UI redesign's direction, Q17 A; stage 0
+_Last updated: 2 Dec 2026, 00:55 UAE (PC run `pc-20261201T2014Z`: UI redesign stage 1 built, PR #107; its cloud
+captures are owed before `approved`)._
+
+_Earlier: 1 Dec 2026, 22:40 UAE (an app session: the owner approved the UI redesign's direction, Q17 A; stage 0
 is complete; stage 1, the foundation, is next)._
 
 _Earlier: 1 Dec 2026, 22:15 UAE (PC run `pc-20261201T1809Z`: #104 (stage 0) merged as `71b7151`, CI on `main` and
@@ -275,6 +278,14 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
   below; recorded by PR [#106](https://github.com/jaferpilakkal/raiz-erp/pull/106)). Tasks 0.1 to 0.4 are ticked:
   stage 0 is complete. Next: stage 1 (tokens, two densities, Inter, the lint ratchet, the design system rewritten),
   in a session of its own.
+  **Stage 1 is built** (PC run `pc-20261201T2014Z`, branch `claude/ui-redesign-stage1`, PR
+  [#107](https://github.com/jaferpilakkal/raiz-erp/pull/107), commit `e15a1bf`): tasks 1.1 to 1.7 ticked (tokens,
+  two densities, Inter, base rules, `scripts/design-scale.mjs` with 48 files still to migrate,
+  `docs/design-system.md` rewritten, the audit tools). The §10 proof is clean (no logic file, route or dependency;
+  58 e2e tests and 592 `expect(` before and after). **Owed before `approved`**: the plan's §9 cloud captures (build,
+  e2e, `capture.sh` at 1440 x 900 and 375 px, §11's stage-1 numbers), which this PC cannot run (1.9 GB free) and
+  a PC run cannot start a cloud session for; the next cloud run does them on the branch and posts the numbers on
+  the PR. Then `approved`, the merge, and the live check.
 - **Printed documents' redesign** (the owner, 30 Nov 2026: before the UAT and go-live, every PDF gets a professional
   design; branch `claude/doc-redesign-740779`, a side session holding the lease as `owner-20261130T1312Z`): the plan
   `docs/plans/doc-redesign.md`; the owner approved the direction "Register" (Q-D1, 21:03 UAE: "build as drawn", after a
@@ -467,7 +478,7 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
    name), built on staging first (ADR-030). The payments import (B12) before the first real receipt. The client
    answers the blueprint's questions (§9) for next year's portals.
 
-5. **UI redesign, stage 1** (`docs/plans/ui-redesign.md`: tokens, two densities, Inter, the lint ratchet, the design
+5. **UI redesign, stage 1** (built, PR #107: the cloud captures are owed, see In progress; earlier: `docs/plans/ui-redesign.md`: tokens, two densities, Inter, the lint ratchet, the design
    system rewritten), in a session of its own. **It may start: the owner approved the direction** (Q17 A, 1 Dec
    2026). The drawings in `docs/design/redesign/` and the plan's "As drawn" list are what the stages build. To look at
    the page:

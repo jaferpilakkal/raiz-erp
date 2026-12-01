@@ -18,6 +18,25 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### UI redesign, stage 1 (the foundation), PC run `pc-20261201T2014Z`: branch `claude/ui-redesign-stage1`
+
+- **Asked**: the autopilot loop (`docs/workflow.md` §11), stage 1 of `docs/plans/ui-redesign.md` (status "Next").
+  The lease `pc-20261201T1913Z` had run out (23:20 UAE); taken at 00:16 UAE on 2 Dec. That run had started stage
+  1 with two workers but pushed nothing; its worktree held no changes, so stage 1 started again from `main` at
+  `7fe7b5c`.
+- **Built** by three worker subagents (sonnet), read and checked here: 1.1 to 1.4 (tokens, densities, Inter, base
+  rules; every §4.4 hex met its floor unchanged), 1.5 and 1.7 (`scripts/design-scale.mjs`, the pending list of 48
+  files, `scan.mjs --summary`, `shots.mjs --375`, `assertions.mjs`), 1.6 (`docs/design-system.md`).
+- **Incident**: the first commit's pre-commit hook ran the new design-scale test with the hook's `GIT_DIR` set; its
+  `git init` in a temp folder then wrote `core.bare = true` into the shared `.git/config`, which broke the main
+  checkout and every worktree. Restored (`core.bare = false`; the main checkout's status as before; the failing
+  `git add` never ran, so no index was touched). The test now runs git and the script without any `GIT_*`
+  variable.
+- **Commit**: `e15a1bf` (pre-commit: lint, typecheck, unit tests green). **Proof** (§10): nothing under logic,
+  data, schema or `app/api`; no route change; lockfile unchanged; 58 tests and 592 `expect(` on both sides.
+- **PR**: [#107](https://github.com/jaferpilakkal/raiz-erp/pull/107). Not run on the PC: the build, e2e and the
+  captures (§3 decision 16); owed by a cloud run before `approved`.
+
 ### UI redesign, Q17 answered (the direction approved): branch `claude/records-q17`
 
 - **Asked**: the owner answered Q17 in the app session that drew stage 0, 1 Dec 2026 22:13 UAE, word for word (the

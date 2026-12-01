@@ -1,4 +1,4 @@
-_Last updated: 1 Dec 2026, 17:10 UAE (an app session: the UI quality audit started on `claude/ui-quality-audit`)._
+_Last updated: 1 Dec 2026, 18:15 UAE (an app session: the UI quality audit written, `docs/ui-audit/`; waiting for the owner's approval before a redesign plan)._
 
 _Earlier: 1 Dec 2026, 16:00 UAE (the UAT end to end run: results written in `docs/plans/uat-e2e.md`; findings F1–F4 merged, F5 in review)._
 
@@ -217,11 +217,18 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
   [#55](https://github.com/jaferpilakkal/raiz-erp/pull/55) (`28142a0`); the docs as this branch's PR.
 
 ## In progress
-- **UI quality audit** (the owner, 1 Dec 2026; branch `claude/ui-quality-audit`, an app session holding the lease as
-  `owner-20261201T1227Z`): audit only, no code changed; outputs in `docs/ui-audit/`. Done: `00-inventory.md`,
-  `01-helper-text.md`, the capture scripts in `docs/ui-audit/tools/`. Running: a cloud session captures every route
-  (screenshots and measurements) to the branch `claude/ui-quality-audit-shots`. Next: `02-findings.md`,
-  `03-root-causes.md`, `04-summary.md`, `06-out-of-scope.md`, then the owner's approval before any redesign plan.
+- **UI quality audit** (the owner, 1 Dec 2026; branch `claude/ui-quality-audit`, an app session): audit only, no code
+  changed. **Done**: `docs/ui-audit/` files 00 to 06 (the frontend inventory; 158 helper strings with a verdict each,
+  112 of them always on screen and 70 of those copied word for word from the wireframes' annotations; 156 findings
+  with file and line, 70 High; nine root causes with an app-wide rule each; every instance listed; the rule, default
+  and structure suggestions kept apart in `06-out-of-scope.md`), 18 screenshots and the scripts that measured them.
+  Evidence: 56 captures at 1440 x 900 with measurements on the branch `claude/ui-quality-audit-shots` (`38a4cbf`),
+  made by a cloud session because the PC could not finish a build (364 MB of memory free). Tools: Impeccable
+  (detector on source and on the rendered pages, its audit 14/20, its critique by an isolated sub-agent: 26/40), the
+  Dashboard Design checklists, Playwright in the cloud. The PR is opened from this branch after this commit (docs
+  only, no migrations). **Waiting for the owner**: approval before any redesign plan, and the five decisions in
+  `docs/ui-audit/06-out-of-scope.md` A1 to A5 (may wireframe annotations leave the screen; may the design system's
+  rules change; the staff portal's typeface; decimals on money; one density or two).
 - **Printed documents' redesign** (the owner, 30 Nov 2026: before the UAT and go-live, every PDF gets a professional
   design; branch `claude/doc-redesign-740779`, a side session holding the lease as `owner-20261130T1312Z`): the plan
   `docs/plans/doc-redesign.md`; the owner approved the direction "Register" (Q-D1, 21:03 UAE: "build as drawn", after a
@@ -420,6 +427,8 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
    writes to the business number daily so WhatsApp's 24-hour window stays open (no template, no wallet credit).
 5. **Q-F7, the payments log's "Total in"** (UAT step 71): it is the money in less refunds (built so, M14 decision 9);
    `docs/runbooks/uat.md` expects the gross receipts. Keep it and correct uat.md, or show both. Asked on WhatsApp.
+5. **UI redesign** (the owner, 1 Dec 2026): approve the audit in `docs/ui-audit/` before a redesign is planned, and
+   settle its decisions A1 to A5 (`docs/ui-audit/06-out-of-scope.md`).
 Answered: **Q11** (`main_institution` to production), the owner in an app session, 1 Dec 2026, word for word:
 "Yes to Q11, push main_institution". Pushed (above).
 Answered: **Q10** (PR #76, three Codex rounds done), the owner on WhatsApp, 29 Nov 2026 13:40 UAE, word for

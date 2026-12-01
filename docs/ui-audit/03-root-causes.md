@@ -175,7 +175,7 @@ should be a tooltip or a toast had nowhere to go except the page (this feeds RC1
 
 | | |
 |---|---|
-| Instances | 16 duplicate sets (P11); 40 native selects, 12 native date inputs, 31 native radios and checkboxes; 1 browser `confirm()` behind 23 lock switches; 39 tables with no table component; 20 hand-written empty states; 0 tooltips |
+| Instances | 17 duplicate sets (P11); 40 native selects, 12 native date inputs, 31 native radios and checkboxes; 1 browser `confirm()` behind 23 lock switches; 39 tables with no table component; 20 hand-written empty states; 0 tooltips |
 | Most affected | `components/Field.tsx`, `components/Card.tsx`, `components/StatusBadge.tsx`, `components/ActionForm.tsx`, `components/LockSection.tsx`, every page file |
 | Findings | all of P11; P7.1–P7.4, P7.8, P7.10; P8.6–P8.12 |
 

@@ -49,6 +49,7 @@ The wireframes draw none of these; the lists work without them at today's sizes.
 | D4 | `submissions/page.tsx:102-134`; `students/page.tsx:126-161` | Two lists need a "Search" button; three reload on change. | Unify on apply-at-once. (Presentation of the filter bar is in scope; the changed trigger is behaviour.) |
 | D5 | `students/page.tsx:231-238` | The opened student renders under the list on the same URL (`?open=`). | A student detail route, or a side panel. A new route is structure (section E). |
 | D6 | every list | Rows are opened by a button. Making the whole row a link is presentation, but keyboard and screen-reader behaviour changes with it. | Whole-row link with the name as the accessible link. |
+| D7 | `dashboard/page.tsx:142-156` | The "oldest first" queue has no date or age column. | A "Submitted" or "Waiting" column. It shows data the app already has, but the wireframe does not draw it. |
 
 ## E. Navigation and structure
 

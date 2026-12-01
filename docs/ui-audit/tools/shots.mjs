@@ -9,7 +9,8 @@ const BASE = process.env.BASE_URL || "http://localhost:3100";
 const OUT = process.argv[2] || "docs/ui-audit/evidence";
 const PASSWORD = process.env.SEED_PASSWORD;
 const E = process.env;
-for (const d of ["shots", "full", "html"]) mkdirSync(path.join(OUT, d), { recursive: true });
+const MONEY = OUT === "--money"; // capture.sh's first call: make the money data, capture nothing
+if (!MONEY) for (const d of ["shots", "full", "html"]) mkdirSync(path.join(OUT, d), { recursive: true });
 
 /* global document, getComputedStyle, innerHeight, scrollY, NodeFilter, fetch */
 const measure = () => {
@@ -176,6 +177,78 @@ async function session(email) {
   return { ctx, page };
 }
 
+// The e2e money specs delete their payments when they finish, so the fee screens would be captured empty. A few
+// payments are made here through the app's own screens, on that suite's leftover "Moneyback" students (transport
+// from Baniyas, 330 a month), the way tests/e2e/money-back.spec.ts does: a receipt cancelled, an overpaid term
+// refunded, one carried, one left overpaid, and a part payment in cash.
+if (MONEY) {
+  const [cancelled, refunded, carried, overpaid, part] = (E.MONEY_IDS || "").split(",");
+  const { page } = await session("admin@raiz.test");
+  page.setDefaultTimeout(30000);
+  const figure = async (loc) => Number((await loc.textContent()).replace(/\D/g, ""));
+  // without an amount: what the term still owes (nothing when it is paid, so a second run does not pay twice)
+  const pay = async (id, term, amount, mode = "POS") => {
+    await page.goto(`${BASE}/fee-collection/${id}`);
+    const card = page.getByTestId(`term-${term}`);
+    amount ??= (await figure(card.locator("p").nth(1))) - (await figure(card.locator("dd").first()));
+    if (amount <= 0) return;
+    await page.goto(`${BASE}/fee-collection/${id}/collect`);
+    await page.getByLabel("Amount (AED)").fill(String(amount));
+    await page.getByRole("radio", { name: mode }).check();
+    if (mode !== "Cash") await page.getByLabel("Reference").fill(`AUDIT-${term}`);
+    await page.getByRole("button", { name: "Save payment" }).click();
+    await page.waitForURL(/\?receipt=/);
+  };
+  // Terms 1 and 2 paid, then a Term 2 month of transport unticked (the last one still ticked: the e2e suite leaves
+  // December unticked on some of these students): Term 2 is overpaid by 330
+  const overpay = async (id) => {
+    await pay(id, 1);
+    await pay(id, 2);
+    await page.goto(`${BASE}/fee-collection/${id}`);
+    await page.getByRole("switch", { name: "Unlock Fee lines and months" }).click();
+    await page.getByRole("checkbox", { name: /^Transportation fee (Sep|Oct|Nov|Dec)$/, checked: true }).last().uncheck();
+    await page.getByLabel(/^Reason/).fill("family away in December");
+    await page.getByTestId("fee-lines").getByRole("button", { name: "Save" }).click();
+    await page.getByTestId("overpaid-2").waitFor();
+  };
+  const step = async (name, id, fn) => {
+    if (!id) return console.log("skip money", name, "(no student left for it)");
+    try {
+      await fn(id);
+      console.log("ok   money", name, id);
+    } catch (e) {
+      console.log("FAIL money", name, String(e).slice(0, 300));
+    }
+  };
+  await step("cancelled receipt", cancelled, async (id) => {
+    await pay(id, 1);
+    await page.goto(`${BASE}/fee-collection/${id}`);
+    await page.getByTestId("cancel-receipt").click();
+    await page.getByLabel("Reason").fill("keyed against the wrong student");
+    await page.getByRole("button", { name: "Cancel receipt" }).click();
+    await page.getByTestId("cancelled-note").waitFor();
+  });
+  await step("refund", refunded, async (id) => {
+    await overpay(id);
+    await page.getByTestId("refund-2").click();
+    await page.getByRole("radio", { name: /transfer/i }).check();
+    await page.getByLabel("Reference").fill("AUDIT-RF");
+    await page.getByLabel("Reason").fill("family left in December");
+    await page.getByRole("button", { name: "Record refund" }).click();
+    await page.getByTestId("refund-row").waitFor();
+  });
+  await step("carry", carried, async (id) => {
+    await overpay(id);
+    await page.getByTestId("carry-2").click();
+    await page.getByTestId("carry-2-yes").click();
+    await page.getByTestId("carry-row").first().waitFor();
+  });
+  await step("overpaid", overpaid, overpay);
+  await step("part payment", part, (id) => pay(id, 1, 1000, "Cash"));
+  await browser.close();
+  process.exit(0);
+}
+
 async function cap(page, name, url, prep) {
   try {
     if (url) await page.goto(BASE + url, { waitUntil: "networkidle", timeout: 45000 });
@@ -288,7 +361,12 @@ const unlockBy = (label) => async (page) => {
     if (E.PAYMENT) await cap(page, "59-cancel-receipt-dialog", `/fee-collection/${f2}?cancel=${E.PAYMENT}`);
   }
   await page.goto(BASE + "/fee-collection?payment=overpaid", { waitUntil: "networkidle" });
-  const over = await firstHref(page, /^\/fee-collection\/[0-9a-f-]+$/);
+  let over = await firstHref(page, /^\/fee-collection\/[0-9a-f-]+$/);
+  // the list shows a term as overpaid only once it is due: before the year starts, capture.sh's candidate stands in
+  if (!over && E.OVERPAID) {
+    await page.goto(`${BASE}/fee-collection/${E.OVERPAID}`, { waitUntil: "networkidle" });
+    if (await page.locator('[data-testid^="overpaid-"]').count()) over = `/fee-collection/${E.OVERPAID}`;
+  }
   if (over) {
     await cap(page, "60-student-fees-overpaid", over);
     const refund = await firstHref(page, /\?refund=\d$/);

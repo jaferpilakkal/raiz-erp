@@ -1,4 +1,7 @@
-_Last updated: 1 Dec 2026, 19:25 UAE (PC run `pc-20261201T1514Z`: #100 merged after Auto-merge re-ran; #97 (UAT F5)
+_Last updated: 1 Dec 2026, 19:50 UAE (an app session: the owner approved the UI audit, "Approve, plan it"; ADR-036, the
+roadmap's UI-R and Q12 to Q15 written; the redesign plan goes to a fresh session)._
+
+_Earlier: 1 Dec 2026, 19:25 UAE (PC run `pc-20261201T1514Z`: #100 merged after Auto-merge re-ran; #97 (UAT F5)
 live check passed; nothing else to build, the UI redesign waits for the owner)._
 
 _Earlier: 1 Dec 2026, 18:50 UAE (cloud run `cloud-20261201T1436Z`: #97 (UAT F5) merged; Q-F7 answered "F7 A" and
@@ -222,19 +225,23 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
   secrets), with a small GitHub budget until the monthly reset. Merged as
   [#55](https://github.com/jaferpilakkal/raiz-erp/pull/55) (`28142a0`); the docs as this branch's PR.
 
+- **UI quality audit** (1 Dec 2026, an app session with a cloud session for the captures; journal "UI quality audit"):
+  audit only, no code changed. `docs/ui-audit/` files 00 to 06: 158 helper strings with a verdict each (112 always on
+  screen, 70 of those copied from the wireframes' annotations); 156 findings with file and line (70 High); nine root
+  causes with an app-wide rule each; measured on 52 staff screens at 1440 x 900: 93% of text at 13 or 14 px, median
+  table row 61 px, no tabular figures in Poppins. Impeccable's audit 14/20 and critique 26/40. Evidence (56 captures)
+  on the branch `claude/ui-quality-audit-shots` (`38a4cbf`), not merged. Merged as
+  [#99](https://github.com/jaferpilakkal/raiz-erp/pull/99) (`5435423`, 17:56 UAE); Codex clean; no migrations.
+
 ## In progress
-- **UI quality audit** (the owner, 1 Dec 2026; branch `claude/ui-quality-audit`, an app session): audit only, no code
-  changed. **Done**: `docs/ui-audit/` files 00 to 06 (the frontend inventory; 158 helper strings with a verdict each,
-  112 of them always on screen and 70 of those copied word for word from the wireframes' annotations; 156 findings
-  with file and line, 70 High; nine root causes with an app-wide rule each; every instance listed; the rule, default
-  and structure suggestions kept apart in `06-out-of-scope.md`), 18 screenshots and the scripts that measured them.
-  Evidence: 56 captures at 1440 x 900 with measurements on the branch `claude/ui-quality-audit-shots` (`38a4cbf`),
-  made by a cloud session because the PC could not finish a build (364 MB of memory free). Tools: Impeccable
-  (detector on source and on the rendered pages, its audit 14/20, its critique by an isolated sub-agent: 26/40), the
-  Dashboard Design checklists, Playwright in the cloud. Merged as [#99](https://github.com/jaferpilakkal/raiz-erp/pull/99)
-  (`5435423`, 17:56 UAE; docs only, no migrations). **Waiting for the owner**: approval before any redesign plan, and the five decisions in
-  `docs/ui-audit/06-out-of-scope.md` A1 to A5 (may wireframe annotations leave the screen; may the design system's
-  rules change; the staff portal's typeface; decimals on money; one density or two).
+- **UI redesign** (the owner, 1 Dec 2026). The audit (`docs/ui-audit/`, merged as
+  [#99](https://github.com/jaferpilakkal/raiz-erp/pull/99), `5435423`) is **approved**: the owner in the app, 1 Dec
+  2026, word for word: "Approve, plan it". Plan-ready on branch `claude/ui-redesign-ready`: ADR-036 (visual only;
+  wireframe annotations are not screen content; the design system is rewritten; two densities; foundation first),
+  the roadmap's UI-R, Q12 to Q15 below (asked on WhatsApp). **Next**: the plan `docs/plans/ui-redesign.md`, written
+  in a fresh session (the conversation that made the audit is long), from the inputs named under Next. The plan is
+  written on the recommended answers and marked where an answer would change it; nothing is built before the owner
+  approves the plan.
 - **Printed documents' redesign** (the owner, 30 Nov 2026: before the UAT and go-live, every PDF gets a professional
   design; branch `claude/doc-redesign-740779`, a side session holding the lease as `owner-20261130T1312Z`): the plan
   `docs/plans/doc-redesign.md`; the owner approved the direction "Register" (Q-D1, 21:03 UAE: "build as drawn", after a
@@ -424,6 +431,12 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
    name), built on staging first (ADR-030). The payments import (B12) before the first real receipt. The client
    answers the blueprint's questions (§9) for next year's portals.
 
+5. **UI redesign plan** (a fresh session): write `docs/plans/ui-redesign.md` (one checkbox per task with its check)
+   from `docs/ui-audit/03-root-causes.md` (the nine rules), `02-findings.md`, `01-helper-text.md`,
+   `04-summary.md` (the ten worst screens, what was not covered), `05-instances.md`, `06-out-of-scope.md`,
+   ADR-036 and ADR-018 in `docs/decisions.md`, the roadmap's UI-R, `docs/design-system.md` (to be replaced) and
+   the answers to Q12 to Q15. Then the owner's approval of the plan before anything is built.
+
 ## Decisions pending from the user
 1. **Zoho SMTP** (client): the mailbox is `office@raizlearning.ae` (30 Nov 2026); B2, the super admin's invites and
    M15 (receipts and the letter emailed to parents) wait for its region and an app-specific password in Supabase.
@@ -434,8 +447,18 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
    claude.ai/code settings.
 4. **Autopilot's WhatsApp** (owner, 25 Nov 2026): the number is in both runners' prompts (not the repo); the owner
    writes to the business number daily so WhatsApp's 24-hour window stays open (no template, no wallet credit).
-5. **UI redesign** (the owner, 1 Dec 2026): approve the audit in `docs/ui-audit/` before a redesign is planned, and
-   settle its decisions A1 to A5 (`docs/ui-audit/06-out-of-scope.md`).
+5. **UI redesign, Q12 to Q15** (asked on WhatsApp, 1 Dec 2026; ADR-036):
+   - **Q12** When does the redesign go live? A) before go-live, in stages (go-live and the client's UAT wait for
+     it); B) go live on today's look, redesign after, on staging first. Recommended: A (production holds only test
+     data, and the client's UAT and staff training would otherwise happen on screens about to change).
+   - **Q13** The typeface on staff screens. A) Inter for the staff screens' text and numbers, Poppins kept on
+     sign-in, the parent form and every printed document; B) Poppins everywhere, with the fixed-width digits the
+     documents already use. Recommended: A (Poppins is wide in tables, so names wrap; both are free).
+   - **Q14** Money on screen. A) "AED 2,700"; B) "AED 2,700.00". Recommended: A (every fee is whole dirhams, as on
+     the letter and the receipt; the only fils are the VAT lines of a receipt).
+   - **Q15** The sidebar. A) grouped by task: Admissions, Academics, Finance, Settings, each screen with one name
+     (the two "Students" become "Students" and "Fee accounts"; same pages, same permissions); B) today's order,
+     restyled only. Recommended: A.
 Answered: **Q-F7** (the payments log's "Total in", UAT step 71), the owner on WhatsApp, 1 Dec 2026 16:17 UAE, word
 for word: "F7 A" (A: keep it as built, money in less refunds; correct the UAT sheet). `docs/runbooks/uat.md` corrected.
 Answered: **Q11** (`main_institution` to production), the owner in an app session, 1 Dec 2026, word for word:

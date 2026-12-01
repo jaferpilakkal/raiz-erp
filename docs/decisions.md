@@ -1009,3 +1009,49 @@ for figures (the owner chose Poppins only); per-glyph boxes for tabular figures 
 **Risks.** The derived font is a Modified Version under the OFL, renamed; Poppins declares no Reserved Font Name. The
 fit and line counts use Poppins Regular's advance widths copied into `brand.ts`: a different Poppins file would need
 them read again. After the wipe the aliases are dead code until removed (a status item).
+
+## ADR-036 — UI redesign: visual only, annotations are not content, two densities
+**Status:** Accepted (the owner, 1 Dec 2026, in an app session after reading the audit: "Approve, plan it"); four
+choices open, Q12 to Q15 · **Date:** 1 Dec 2026 · amends ADR-018
+
+**Context.** On 1 Dec 2026 the owner called the UI amateur and asked for an audit from which a professional
+back-office redesign could be planned (`docs/ui-audit/`, #99). The audit found the build technically sound
+(Impeccable's audit 14/20, colours from tokens, accessible basics) and nine missing rules behind 156 findings: 70 of
+the 112 always-visible helper strings are the wireframes' annotations built as text; sizes chosen for a parent's phone
+run the staff's desktop screens (16 px inputs, 61 px table rows); no layer formats a value before it is shown; one
+white rounded card is the only layout tool. Its file 06 asked five things before a plan (A1 to A5).
+
+**Decision.**
+1. **Scope: UI and visual only** (the owner's brief): typography, spacing, colours, surfaces, component styling,
+   table density, icons, copy wording, the formatting of displayed values, and how an existing rule is presented. No
+   change to a business rule, a validation, a status or its transitions, a permission, a route, the data model or an
+   API.
+2. **A wireframe's annotations are not screen content** (A1). A wireframe still decides a screen's fields, options,
+   actions, their order and the flows (ADR-018, unchanged). Its notes on what a step does, its rules tables and its
+   worked examples are notes to the builder. An explanatory sentence on a screen is one of six things, or it leaves
+   the screen: a field hint, a tooltip, a condition the UI shows, an inline error, feedback after an action, an empty
+   state (`docs/ui-audit/03-root-causes.md`, RC1). The rule a note described stays enforced in code and tested.
+3. **The design system is rewritten** (A2). Direction A "Roots" stays as the brand: Raiz purple, the logo, the ribbon
+   on sign-in. The scale, the surfaces, the status colours and the component set change; `docs/design-system.md` is
+   replaced by the redesign's first stage.
+4. **Two densities** (A5). The parent form keeps phone sizes (16 px controls, 44 px targets). The staff portal gets a
+   dense desktop scale; its screens must still not break at 375 px.
+5. **Foundation first.** Tokens, a display-format layer and a component set come before any screen; screens then
+   change by composition, one page template at a time (RC2, RC6, RC8).
+6. **The lock switch and the ban on the word "edit" stay** (CLAUDE.md). The redesign may give the switch a tooltip and
+   a clearer unlocked state.
+7. **Nothing from `docs/ui-audit/06-out-of-scope.md` B to G** (defaults, confirmations, sorting, pages, a flag
+   filter, new routes, data renames) is part of the redesign unless the owner picks the item.
+8. **Acceptance is measured.** The audit's scripts (`docs/ui-audit/tools/`) run again after each stage and the
+   numbers are compared with the audit's.
+
+**Open, asked on WhatsApp on 1 Dec 2026.** Q12: before or after go-live. Q13: the staff portal's typeface (A3; the
+owner chose "Poppins only" for the printed documents on 30 Nov, ADR-035). Q14: decimals on money (A4). Q15: the
+sidebar's grouping (06, section E).
+
+**Alternatives.** Fixing screens one by one (repeats the nine causes on every screen); a new look only (leaves the
+helper text, the raw values and the page structure); changing rules together with the look (the owner ruled it out).
+
+**Risks.** The e2e tests find elements by their text and labels, so every copy change updates the tests in the same
+PR, and no assertion about behaviour may be weakened to get a pass. Removing a note removes a reminder of its rule:
+the rule's test must exist first. A redesign before go-live moves the go-live date (Q12).

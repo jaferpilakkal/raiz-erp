@@ -1,8 +1,9 @@
 # Plan: UI redesign of both portals (UI-R)
 
 **Asked** (the owner, 1 Dec 2026): the UI "looks amateur" and must become a professional back-office product. The
-audit (`docs/ui-audit/`, PR #99) is approved, word for word: "Approve, plan it". This is the plan. **Status: waiting
-for the owner's approval (Q16); nothing is built before it.**
+audit (`docs/ui-audit/`, PR #99) is approved, word for word: "Approve, plan it". This is the plan. **Status: approved by the owner** (Q16,
+WhatsApp, 1 Dec 2026 20:30 UAE, word for word: "All as recommeded, A for all questions"). Stage 0 is next; stage 1 waits for the owner's approval of
+the direction.
 
 **Sources.** ADR-036 (the ground rules) and ADR-018; the roadmap's UI-R; the audit: `03-root-causes.md` (the nine
 rules, this plan's backbone), `02-findings.md` (156 findings), `01-helper-text.md` (158 strings), `04-summary.md`,
@@ -64,10 +65,13 @@ Two more, added by this plan (ADR-037):
 | **Q14** money | A: "AED 2,700": whole dirhams, no decimals | §5 (`formatMoney`), task 2.1. The VAT lines of a receipt keep their fils |
 | **Q15** sidebar | A: grouped by task (Admissions, Academics, Finance, Settings); each screen has one name; the two "Students" become "Students" and "Fee accounts"; same pages, same permissions | §3 decision 14, §8's glossary, tasks 5.1 to 5.3. The regrouping of `06-out-of-scope.md` section E (E1 to E3) is therefore in scope; the rest of B to G stays out |
 
+**The plan itself (Q16)** is approved: the owner on WhatsApp, 1 Dec 2026 20:30 UAE, word for word: "All as recommeded, A for all questions" (A:
+approve the plan; the same message repeats A for Q12 to Q15).
+
 **To ask when it is ready.** The direction (stage 0): three mocked screens for the owner's approval before the
 foundation is built. It gets the next free question number at that time.
 
-**What approving this plan also approves**, because each sits close to the line between look and behaviour and the
+**What the approval of this plan also covers**, because each sits close to the line between look and behaviour and the
 owner should see it named:
 
 1. On Fee accounts (F1) the "Payment" filter and the four tabs set the same thing; the filter leaves, the tabs stay
@@ -1035,7 +1039,6 @@ item the owner picks becomes a small PR of its own, after the stage named; "Sugg
 
 ## 14. Not settled here
 
-- **Q16**: the owner's approval of this plan. Nothing is built before it.
 - **The direction**: the owner approves the three mock-ups (stage 0) before stage 1.
 - **The exact hex values** of §4.4 are proposals; stage 1's contrast test fixes them. The roles do not move.
 - **Unlocked states and refusals not captured by the audit** (`04-summary.md`, "What was not covered"): each stage

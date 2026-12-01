@@ -1,5 +1,5 @@
 _Last updated: 1 Dec 2026, 20:40 UAE (an app session: the UI redesign's plan written, `docs/plans/ui-redesign.md`,
-with ADR-037; the owner answered Q12 to Q15, all A; Q16 asks the owner to approve the plan)._
+with ADR-037; the owner answered Q12 to Q15, all A, and approved the plan, Q16 A; stage 0, the mock-ups, is next)._
 
 _Earlier: 1 Dec 2026, 19:50 UAE (an app session: the owner approved the UI audit, "Approve, plan it"; ADR-036, the
 roadmap's UI-R and Q12 to Q15 written; the redesign plan goes to a fresh session)._
@@ -250,8 +250,8 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
   mocked screens for the owner), 1 tokens and the design system, 2 the display formats, 3 and 4 the components, 5 the
   app shell, 6 lists, 7 and 8 records, 9 forms, 10 settings, 11 the dashboard, 12 the parent form and sign-in, 13
   close-out. Written on the owner's four answers as settled; the sidebar's regrouping (section E of
-  `06-out-of-scope.md`) is in scope by Q15 A. **Waiting for
-  the owner's approval of the plan (Q16)**; nothing is built before it. Seven points the approval also covers are
+  `06-out-of-scope.md`) is in scope by Q15 A. **Approved by the owner** (Q16, WhatsApp, 1 Dec 2026 20:30 UAE, word for word: "All as recommeded, A for all questions"). Next: stage 0, the
+  three mocked screens, in a session of its own; stage 1 waits for the owner's approval of the direction. Seven points the approval also covers are
   listed in the plan's §2; the other items of `06-out-of-scope.md` B to G are listed once, as optional, in its §13.
 - **Printed documents' redesign** (the owner, 30 Nov 2026: before the UAT and go-live, every PDF gets a professional
   design; branch `claude/doc-redesign-740779`, a side session holding the lease as `owner-20261130T1312Z`): the plan
@@ -445,7 +445,7 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
    name), built on staging first (ADR-030). The payments import (B12) before the first real receipt. The client
    answers the blueprint's questions (§9) for next year's portals.
 
-5. **UI redesign, stage 0** (`docs/plans/ui-redesign.md`, once the owner has approved the plan, Q16): `PRODUCT.md`
+5. **UI redesign, stage 0** (`docs/plans/ui-redesign.md`; the owner approved the plan, Q16 A, 1 Dec 2026): `PRODUCT.md`
    and three mocked screens in the new system (the Submissions list, a student's fees, Collect fee) with the sidebar
    of all four roles, then the owner's approval of the direction; stage 1 (tokens, the design system) only after it.
    Each stage's captures run in a cloud session.
@@ -460,12 +460,9 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
    claude.ai/code settings.
 4. **Autopilot's WhatsApp** (owner, 25 Nov 2026): the number is in both runners' prompts (not the repo); the owner
    writes to the business number daily so WhatsApp's 24-hour window stays open (no template, no wallet credit).
-5. **UI redesign plan, Q16** (asked on WhatsApp, 1 Dec 2026 20:24 UAE): approve the plan `docs/plans/ui-redesign.md`? Fourteen
-   small releases: mock-ups of three screens for the owner's OK; the foundation (sizes, colours, type, values shown
-   as words and money); the building blocks (tables, forms, status marks, the app's own unlock box, the sidebar); the
-   screens (lists, records, forms, settings, the dashboard, the parent form); the final measurements against the
-   audit. No rule, permission or data changes. A) approve; B) changes first. Recommended: A. Nothing is built before
-   the answer.
+Answered: **Q16** (the UI redesign's plan, `docs/plans/ui-redesign.md`), the owner on WhatsApp, 1 Dec 2026 20:30
+UAE, word for word: "All as recommeded, A for all questions" (A: approve the plan; the message also repeats A for Q12 to Q15). Stage 0 (the
+direction's mock-ups) is next; the owner approves the direction before stage 1.
 Answered: **Q12 to Q15** (UI redesign; ADR-036 points 9 to 12), the owner in the app session that made the audit, 1
 Dec 2026 19:55 UAE, word for word: "Q12 A, Q13 A, Q14 A, Q15 A" (that session relayed it to the plan's session at 20:32 UAE). Q12 A: the
 redesign goes live before go-live, in stages; go-live and the client's UAT wait for it. Q13 A: Inter for the staff

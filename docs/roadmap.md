@@ -328,8 +328,8 @@ term totals match the client's sheet for every student; the smoke test covers fe
 **Objective.** The staff portal reads as a professional back-office product: dense, calm, consistent. No rule,
 permission, flow, route or data changes (ADR-036). It ships before go-live: the client's UAT and go-live follow its
 last stage (the owner, Q12 A).
-**Prerequisites.** The audit (`docs/ui-audit/`, #99); the owner's approval of the plan (Q16) and then of the
-direction (stage 0). Q12 to Q15 are answered, all A (ADR-036): before go-live, Inter on the staff screens, "AED
+**Prerequisites.** The audit (`docs/ui-audit/`, #99); the plan, approved by the owner (Q16, 1 Dec 2026); then the
+owner's approval of the direction (stage 0). Q12 to Q15 are answered, all A (ADR-036): before go-live, Inter on the staff screens, "AED
 2,700", the sidebar grouped by task.
 **Scope.** Fourteen stages, each its own PR and able to ship alone (the plan's §9): (0) the direction: three
 mocked screens for the owner; (1) the foundation: tokens for two densities, surfaces and colour roles, the typeface,

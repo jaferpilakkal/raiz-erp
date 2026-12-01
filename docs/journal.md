@@ -33,7 +33,10 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   19:55 UAE, word for word: "Q12 A, Q13 A, Q14 A, Q15 A". That session relayed it at 20:32 UAE. Recorded in status and ADR-036
   (points 9 to 12); the plan rewritten on the four answers as settled: the "if B" variants and the question marks on
   tasks removed, the sidebar's regrouping (`06-out-of-scope.md` E1 to E3) in scope, the client's UAT and go-live
-  after the last stage. Only Q16 is open.
+  after the last stage.
+- **Approved**: the owner on WhatsApp, 1 Dec 2026 20:30 UAE, word for word: "All as recommeded, A for all questions": Q16 A, the plan is approved,
+  and A again for Q12 to Q15. Read at 20:43 UAE; recorded in status, the plan and the roadmap. Nothing is built in
+  this session: stage 0 (the mock-ups) is the next session's.
 - **Checked while planning**: the contrast of every proposed colour, computed (the sidebar's current link needs
   `#875bb7` to reach 3:1; today's is 1.34:1); `nextNumber` already serves the credit note, so its next number can be
   shown without a change under `lib/db`; F1's "Pending" and F2's "Due now" are one figure (`pendingOf`), so they
@@ -48,10 +51,11 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   (`/submissions/new`) moves from stage 9 to stage 12, since it is the parent's form and takes the dense style only
   once that form is on the new field component; two checks and four small facts corrected; the owner's answers to
   Q12 to Q15 recorded, with ADR-036, the roadmap, status and the plan brought into line; the PR's number and Q16's
-  time recorded.
+  time recorded: `9df68d8`. (3) the owner's approval of the plan (Q16 A) recorded.
 - **Checks**: docs only; pre-commit (lint, typecheck, 685 unit tests) green; a script found every finding id of
   `02-findings.md` named in the plan (150 of 150).
-- **PR**: [#103](https://github.com/jaferpilakkal/raiz-erp/pull/103), docs only.
+- **PR**: [#103](https://github.com/jaferpilakkal/raiz-erp/pull/103), docs only. **CI** and **Codex** on the first
+  push (`9addee1`): `check` and `e2e` green, no findings.
 
 ### UI redesign, plan-ready: branch `claude/ui-redesign-ready`
 

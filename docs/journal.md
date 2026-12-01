@@ -24,7 +24,48 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   because the amount schema was a union (number or digits) and zod reports a failed union generically.
 - **Fix**: one string schema, a typed number read as its digits first, so the refusal says "Whole dirhams only, like
   350" (collect and refund share it). Test first: a validator unit test with "100.50" and 100.5.
-- **Commits**: the fix, its test, this entry; `main` merged in after #96 (the journal kept both entries).
+- **Commits**: the fix, its test, this entry; `main` merged in after #96 and again after #99 (the journal kept every
+  entry).
+
+### UI quality audit: branch `claude/ui-quality-audit`
+
+- **Asked**: the owner's brief of 1 Dec 2026, in an app session: audit the whole frontend for UI quality (helper text,
+  copy, raw values, type, surfaces, colour, tables, forms, layout, navigation, component consistency). Audit only, no
+  code changed; outputs in `docs/ui-audit/`; tools required: Impeccable, the Dashboard Design skills, Playwright
+  screenshots at 1440 x 900; then stop for the owner's approval before any redesign plan.
+- **Plan**: read every file under `app/` and `components/` (79 files, 8,438 lines); count mechanically
+  (`docs/ui-audit/tools/scan.mjs`); screenshot and measure every route on the local stack (`tools/capture.sh`,
+  `tools/shots.mjs`); write files 00 to 04 and 06.
+- **Branch**: `claude/ui-quality-audit` from `main` at `82eecc4`; the lease held as `owner-20261201T1227Z`.
+- **Commits**: (1) `9f13ffd` the inventory, the helper-text table, the capture scripts. The PC had 364 MB of memory
+  free and the local build did not finish in ten minutes, so on the owner's word ("can you proceed in cloud") the
+  app, the e2e suite (for data) and the captures ran in a cloud session (environment `raiz-erp`); the writing stayed
+  in the app session, where Impeccable and the Dashboard Design skills are installed. (2) `3460066` the findings
+  P2 to P12, the nine root causes, the instance lists, the out-of-scope suggestions. (3) the measured values merged
+  in, the summary, 18 screenshots, the cloud session's fixes to the capture scripts.
+- **Cloud capture**: branch `claude/ui-quality-audit-shots`, `38a4cbf`: 56 captures at 1440 x 900 (52 staff screens
+  as super admin, officer, coordinator and accountant; 4 public), each with its measurements; the e2e money specs
+  delete their payments, so the session made a few through the app's own screens first. Not merged; kept as evidence.
+- **Result**: 158 helper strings (112 always visible, 87 of those can leave the screen, 70 come from the wireframes);
+  156 findings (70 High, 55 Med, 13 Low, 17 duplicate component sets, 1 positive); measured: 93% of staff text at 13
+  or 14 px, median table row 61 px, 8 to 10 rows per screen, no tabular figures in Poppins, 448 row buttons on the
+  captures. Impeccable: 1 finding on source and 171 on the rendered pages (each rule checked), audit 14/20, critique 26/40 with ten findings of its own.
+  Citations checked by script: 1,000 file references resolve.
+- **Checks**: docs only; pre-commit (lint, typecheck, 685 unit tests) green on each commit; no migrations.
+- **Open**: the owner's approval before a redesign plan; decisions A1 to A5 in `docs/ui-audit/06-out-of-scope.md`.
+
+### UAT end to end, the results: branch `claude/uat-e2e-results`
+
+- **Asked**: the brief of 30 Nov 2026 (plan and run a UAT-like test of both portals on the live site, each step's
+  result written down, real bugs fixed through small PRs of their own). Plan: [#83](https://github.com/jaferpilakkal/raiz-erp/pull/83).
+- **Run**: 30 Nov 21:40 UAE to 1 Dec 15:15 UAE on `app.raizlearning.ae` (super admin) and `raiz-erp-six.vercel.app`
+  (the role accounts and the parent), the app's browser pane; the lock switch's question in the owner's Chrome, the
+  owner clicking OK (the pane closes it, and answering it by script was refused). The owner on WhatsApp: UAT Q1 "C"
+  (a made-up TRN and bank), Q3 "B" (unlocks in one sitting), Q4 "A" (keep "Fully paid" as built).
+- **Results**: 79 pass, 2 failed and fixed (14, 22), 1 blocked (67, M15), 1 skipped (77), 5 not run here. Findings
+  F1–F5: #87, #86, #88, #96, #97. Observations O1–O8, left as built. Q-F7 to the owner.
+- **Commits**: the results into `docs/plans/uat-e2e.md`, status, the go-live B8 warning about the made-up TRN and
+  bank, this entry (with #96's merge).
 
 ### UAT finding F4, a discount's name printed twice: branch `claude/discount-label`
 
@@ -35,6 +76,8 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   letter lines (and so receipts), F2's Discounts box and the activity log. Test first: a fee-engine unit test (both
   branches; the engine keeps its 100% coverage). Letters and receipts already issued keep their stored text.
 - **Commits**: the fix, its test, this entry.
+- **PR**: [#96](https://github.com/jaferpilakkal/raiz-erp/pull/96), label `approved`; CI check and e2e green; Codex
+  clean. **Merged** 1 Dec 2026 as `8d99202` (15:33 UAE); CI on `main` and the smoke test green; no migrations.
 
 ### PC run 1 Dec 2026 afternoon: live checks on the client's domain, branch `claude/autopilot-pc-20261201`
 

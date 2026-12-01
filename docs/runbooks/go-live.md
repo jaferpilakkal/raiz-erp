@@ -161,6 +161,10 @@ Previews must never reach production: set these for the Production environment o
         affects the next number only; the counter restarts each academic year; the UAT's wipe restarts numbering at
         the First number.
       - The agent reads the record back with the client ("Next: …") and writes nothing here.
+      - **The agent's UAT left made-up values here** (1 Dec 2026, the owner's UAT Q1 C): TRN 100000000000003
+        (Raiz Learning Centre) and 100000000000004 (Raiz Global), bank "UAT TEST BANK (replace before go-live)",
+        accounts 0000000001 and 0000000002, IBAN AE36 0000 0000 0000 0000 001. Every one is replaced with the
+        school's before the client's UAT; the wipe does not touch settings.
 
 ## B9. E2e on the production configuration — owner and session
 - [ ] A fictional staff account; the e2e journey against the production address with fictional data only.

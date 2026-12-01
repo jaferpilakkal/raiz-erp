@@ -27,7 +27,13 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   recommended answers to Q12 to Q15; record; ask the owner to approve it. No source file changed.
 - **Branch**: `claude/ui-redesign-plan-80e9cc`, cut from `claude/ui-redesign-ready` (#102, open at the time). The
   lease taken as `owner-20261201T1546Z` at 19:47 UAE, the PC run's having run out.
-- **WhatsApp**: Q12 to Q15 went out at 19:39 UAE; read at 19:47 UAE and again before the push: no reply yet.
+- **WhatsApp**: Q12 to Q15 went out at 19:39 UAE; read at 19:47, 20:10 and 20:25 UAE: no reply there. Q16 (approve
+  the plan) sent at 20:24 UAE, once the question was in status and pushed.
+- **Answers**: the owner answered Q12 to Q15 in the app session that made the audit, not on WhatsApp: 1 Dec 2026
+  19:55 UAE, word for word: "Q12 A, Q13 A, Q14 A, Q15 A". That session relayed it at 20:32 UAE. Recorded in status and ADR-036
+  (points 9 to 12); the plan rewritten on the four answers as settled: the "if B" variants and the question marks on
+  tasks removed, the sidebar's regrouping (`06-out-of-scope.md` E1 to E3) in scope, the client's UAT and go-live
+  after the last stage. Only Q16 is open.
 - **Checked while planning**: the contrast of every proposed colour, computed (the sidebar's current link needs
   `#875bb7` to reach 3:1; today's is 1.34:1); `nextNumber` already serves the credit note, so its next number can be
   shown without a change under `lib/db`; F1's "Pending" and F2's "Due now" are one figure (`pendingOf`), so they
@@ -38,8 +44,14 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 - **Commits**: (1) the plan (fourteen stages; the type, spacing, surface and colour system with every status
   assigned to a role; 18 formatter rows; 26 component rows; five templates; the glossary; the numbers per stage; the
   proof each PR carries), ADR-037, the roadmap's UI-R (stages and refined targets), CLAUDE.md's map, status (Q16)
-  and this entry.
-- **Checks**: docs only; pre-commit (lint, typecheck, unit tests) green.
+  and this entry: `f124562`; `main` merged in (`9addee1`: #102 and #101). (2) a proofreading pass: manual entry
+  (`/submissions/new`) moves from stage 9 to stage 12, since it is the parent's form and takes the dense style only
+  once that form is on the new field component; two checks and four small facts corrected; the owner's answers to
+  Q12 to Q15 recorded, with ADR-036, the roadmap, status and the plan brought into line; the PR's number and Q16's
+  time recorded.
+- **Checks**: docs only; pre-commit (lint, typecheck, 685 unit tests) green; a script found every finding id of
+  `02-findings.md` named in the plan (150 of 150).
+- **PR**: [#103](https://github.com/jaferpilakkal/raiz-erp/pull/103), docs only.
 
 ### UI redesign, plan-ready: branch `claude/ui-redesign-ready`
 

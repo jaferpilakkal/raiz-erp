@@ -324,16 +324,18 @@ first, production only after it is built and tested end to end (the owner, 27 No
 term totals match the client's sheet for every student; the smoke test covers fee collection.
 **Tests.** carry-over script dry run and its report; smoke test.
 
-## UI-R — UI redesign of both portals  (after the audit of 1 Dec 2026; timing: Q12; plan: `docs/plans/ui-redesign.md`)
+## UI-R — UI redesign of both portals  (after the audit of 1 Dec 2026; before go-live, Q12 A; plan: `docs/plans/ui-redesign.md`)
 **Objective.** The staff portal reads as a professional back-office product: dense, calm, consistent. No rule,
-permission, flow, route or data changes (ADR-036).
+permission, flow, route or data changes (ADR-036). It ships before go-live: the client's UAT and go-live follow its
+last stage (the owner, Q12 A).
 **Prerequisites.** The audit (`docs/ui-audit/`, #99); the owner's approval of the plan (Q16) and then of the
-direction (stage 0); the answers to Q12 to Q15 (the plan assumes A for each and marks what B would change).
+direction (stage 0). Q12 to Q15 are answered, all A (ADR-036): before go-live, Inter on the staff screens, "AED
+2,700", the sidebar grouped by task.
 **Scope.** Fourteen stages, each its own PR and able to ship alone (the plan's §9): (0) the direction: three
 mocked screens for the owner; (1) the foundation: tokens for two densities, surfaces and colour roles, the typeface,
 `docs/design-system.md` rewritten; (2) the display-format layer, applied on every screen; (3) components for status
 and feedback (badge, tooltip, toast, the app's own unlock dialog); (4) components for forms and structure (field and
-inputs, date field, table, page header, filter bar); (5) the app shell; (6) lists; (7) and (8) records; (9) forms;
+inputs, date field, table, page header, filter bar); (5) the app shell, its sidebar regrouped by task; (6) lists; (7) and (8) records; (9) forms;
 (10) settings; (11) the dashboard; (12) the parent form and sign-in; (13) close-out and the final measurements.
 **Done means** (refined by the plan, whose §11 is the full table; measured with `docs/ui-audit/tools/` against the
 audit). Always-visible helper strings from 112 to 25 or fewer; no raw grade name, seat fraction, number template or

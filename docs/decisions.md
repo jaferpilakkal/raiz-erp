@@ -1011,8 +1011,8 @@ fit and line counts use Poppins Regular's advance widths copied into `brand.ts`:
 them read again. After the wipe the aliases are dead code until removed (a status item).
 
 ## ADR-036 — UI redesign: visual only, annotations are not content, two densities
-**Status:** Accepted (the owner, 1 Dec 2026, in an app session after reading the audit: "Approve, plan it"); four
-choices open, Q12 to Q15 · **Date:** 1 Dec 2026 · amends ADR-018
+**Status:** Accepted (the owner, 1 Dec 2026, in an app session after reading the audit: "Approve, plan it"; the four
+choices it left open settled the same evening: "Q12 A, Q13 A, Q14 A, Q15 A") · **Date:** 1 Dec 2026 · amends ADR-018
 
 **Context.** On 1 Dec 2026 the owner called the UI amateur and asked for an audit from which a professional
 back-office redesign could be planned (`docs/ui-audit/`, #99). The audit found the build technically sound
@@ -1045,16 +1045,25 @@ white rounded card is the only layout tool. Its file 06 asked five things before
 8. **Acceptance is measured.** The audit's scripts (`docs/ui-audit/tools/`) run again after each stage and the
    numbers are compared with the audit's.
 
-**Open, asked on WhatsApp on 1 Dec 2026.** Q12: before or after go-live. Q13: the staff portal's typeface (A3; the
-owner chose "Poppins only" for the printed documents on 30 Nov, ADR-035). Q14: decimals on money (A4). Q15: the
-sidebar's grouping (06, section E).
+**Settled by the owner** (asked on WhatsApp on 1 Dec 2026 as Q12 to Q15; answered in the app session that made the
+audit, 1 Dec 2026 19:55 UAE, word for word: "Q12 A, Q13 A, Q14 A, Q15 A").
+9. **The redesign ships before go-live**, in stages; go-live and the client's UAT wait for it (Q12 A).
+10. **The staff screens are set in Inter** (tables, forms, amounts). Poppins stays on sign-in, the parent form and
+    every printed document. This reverses "Poppins only" (the owner, 30 Nov 2026) for the staff screens only: the
+    documents keep Poppins and ADR-035 is unchanged (Q13 A; the audit's A3).
+11. **Money on screen is "AED 2,700"**: the currency and whole dirhams, no decimals. The VAT lines of a receipt keep
+    their fils (Q14 A; A4).
+12. **The sidebar is regrouped by task**: Admissions, Academics, Finance, Settings. Each screen has one name; the two
+    "Students" become "Students" and "Fee accounts"; same pages, same permissions (Q15 A). So the regrouping of
+    `docs/ui-audit/06-out-of-scope.md` section E (E1 to E3) is in scope; the rest of sections B to G stays out
+    (point 7).
 
 **Alternatives.** Fixing screens one by one (repeats the nine causes on every screen); a new look only (leaves the
 helper text, the raw values and the page structure); changing rules together with the look (the owner ruled it out).
 
 **Risks.** The e2e tests find elements by their text and labels, so every copy change updates the tests in the same
 PR, and no assertion about behaviour may be weakened to get a pass. Removing a note removes a reminder of its rule:
-the rule's test must exist first. A redesign before go-live moves the go-live date (Q12).
+the rule's test must exist first. The redesign comes before go-live (Q12 A), so the go-live date moves by its length.
 
 ## ADR-037 — UI redesign: how it is built, and how "nothing else changed" is shown
 **Status:** Accepted (the lead, 1 Dec 2026; technical, made with the plan `docs/plans/ui-redesign.md`; the owner may

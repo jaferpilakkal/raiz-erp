@@ -19,9 +19,9 @@ of ADR-036 point 5. One checkbox per task with its check; tick a task in the com
 `docs/status.md` names the first unticked one. One stage per session (`docs/workflow.md` §2, §11); a stage's session
 may break its tasks down further (`superpowers:writing-plans`), but may not add scope.
 
-**Written on the recommended answers** to Q12 to Q15 (A for each; none answered when this was written, 1 Dec 2026
-20:10 UAE). A task that an answer would change carries its mark: **[Q12]**, **[Q13]**, **[Q14]**, **[Q15]**; §2 says
-what each "B" changes.
+**Q12 to Q15 are answered**: the owner, in the app, 1 Dec 2026 19:55 UAE, word for word: "Q12 A, Q13 A, Q14 A, Q15 A"
+(ADR-036). The redesign ships before go-live, in stages; staff screens are set in Inter; money reads "AED 2,700"; the
+sidebar is grouped by task with one name per screen. The plan is written on these as settled (§2).
 
 ---
 
@@ -39,7 +39,8 @@ what each "B" changes.
    at 375 px.
 5. Foundation first: tokens, the display-format layer, the component set, the app shell, then screens by template.
 6. The lock switch and the ban on the word "edit" stay (`pnpm lint` enforces the word).
-7. Nothing from `06-out-of-scope.md` B to G is in scope. Those items are listed once, in §13, for the owner to pick.
+7. Nothing from `06-out-of-scope.md` B to G is in scope, except what the owner has picked: the sidebar's regrouping
+   (section E, E1 to E3; Q15 A). The other items are listed once, in §13, for the owner to pick.
 8. Acceptance is measured with `docs/ui-audit/tools/` against the audit's numbers.
 
 Two more, added by this plan (ADR-037):
@@ -53,14 +54,15 @@ Two more, added by this plan (ADR-037):
 
 ## 2. Owner decisions
 
-**Open, asked on WhatsApp on 1 Dec 2026** (`docs/status.md`, Decisions pending). The plan assumes A for each.
+**Answered** by the owner in the app, 1 Dec 2026 19:55 UAE, word for word: "Q12 A, Q13 A, Q14 A, Q15 A" (recorded in
+`docs/status.md` and ADR-036).
 
-| Question | A (assumed) | If the owner answers B |
+| Question | The answer | Where it lands in this plan |
 |---|---|---|
-| **Q12** when | Before go-live, in stages | §12, order B: staging first, three batches on production. No task's content changes |
-| **Q13** typeface | Inter on staff screens; Poppins on sign-in, the parent form and documents | Task 1.3 changes: Poppins stays everywhere and the staff portal's digits come from "Poppins Tabular", the documents' own fixed-width cut (`lib/documents/pdf/fonts/`, OFL), loaded with `next/font/local`. The mock-ups (stage 0) show both. Expect more cut-off names in tables: Poppins is the wider face |
-| **Q14** money | "AED 2,700" | Task 2.1 changes one function and its tests: "AED 2,700.00". Money columns get about 24 px wider |
-| **Q15** sidebar | Grouped by task, one name per screen | Tasks 5.1 and 5.2 shrink to a restyle: today's links, order and names stay, with icons and a clear current link. P10.1, P10.2, P10.6 and P10.7 stay open, and the screen names in §8's glossary revert |
+| **Q12** when | A: before go-live, in stages; go-live and the client's UAT wait for it | §12: the stages reach production one by one; the client's UAT starts after stage 13 |
+| **Q13** typeface | A: Inter for the staff screens (tables, forms, amounts); Poppins stays on sign-in, the parent form and every printed document | §4.1, task 1.3. It reverses "Poppins only" for the staff screens only; the documents keep Poppins (ADR-035 unchanged) |
+| **Q14** money | A: "AED 2,700": whole dirhams, no decimals | §5 (`formatMoney`), task 2.1. The VAT lines of a receipt keep their fils |
+| **Q15** sidebar | A: grouped by task (Admissions, Academics, Finance, Settings); each screen has one name; the two "Students" become "Students" and "Fee accounts"; same pages, same permissions | §3 decision 14, §8's glossary, tasks 5.1 to 5.3. The regrouping of `06-out-of-scope.md` section E (E1 to E3) is therefore in scope; the rest of B to G stays out |
 
 **To ask when it is ready.** The direction (stage 0): three mocked screens for the owner's approval before the
 foundation is built. It gets the next free question number at that time.
@@ -71,8 +73,8 @@ owner should see it named:
 1. On Fee accounts (F1) the "Payment" filter and the four tabs set the same thing; the filter leaves, the tabs stay
    (P7.21). No function is lost.
 2. Filter bars get a "Clear" link (the list with no filter). It is a link, not a new rule (P7.10).
-3. Under Q15 A the coordinator's "Submissions" (the owner's choice of 23 Nov 2026) is named "Allocation" for every
-   role, as Q15 A's "one name per screen" says. The mock-ups show the sidebar of all four roles before it is built.
+3. With Q15 A's "one name per screen", the coordinator's "Submissions" (the owner's choice of 23 Nov 2026) becomes
+   "Allocation" for every role. The mock-ups show the sidebar of all four roles before it is built.
 4. The opened student stays under the list on `/students` (same address), with its own header first. A page of its
    own is §13, D5.
 5. A row's name becomes its one link; the "Open" and "Review" buttons leave the rows (P7.2). The row itself is not
@@ -119,7 +121,7 @@ owner should see it named:
     markup and ARIA; behaviour that needs a browser is covered by the e2e suite.
 13. **Help longer than a sentence goes behind a `?`** that opens a popover (`Help`). No help drawer is built: the
     audit's eight "help drawer" strings fit a popover each.
-14. **The sidebar under Q15 A**: Dashboard; Admissions (Submissions); Academics (Allocation, Divisions, Students);
+14. **The sidebar (Q15 A)**: Dashboard; Admissions (Submissions); Academics (Allocation, Divisions, Students);
     Finance (Fee accounts, Payments); Settings (Masters, Fee structure). Allocation sits with the coordinator's other
     work and Fee structure with settings (`06-out-of-scope.md` E1, E2). Addresses do not change: Fee structure is
     still `/masters/fees`.
@@ -141,7 +143,7 @@ The hex values are proposals: stage 1's contrast test decides the last digit, ne
 
 ### 4.1 Type
 
-Staff screens: **Inter** [Q13], with tabular figures on every number. Sign-in, the parent form and documents:
+Staff screens: **Inter** (Q13 A), with tabular figures on every number. Sign-in, the parent form and documents:
 Poppins. Six steps, set per density; no other size class is allowed (document previews keep their print sizes).
 
 | Step | Dense (staff) size / line | Comfortable (parent form, sign-in) | Weight | Used for |
@@ -267,8 +269,8 @@ nothing (P6.4, P7.5).
 ### 4.7 Icons
 
 `lucide-react` only: 16 px (14 px beside 12 px text), stroke 1.75, hidden from screen readers beside text, with a
-name and a tooltip when alone. One per sidebar link (proposed, the stage checks each exists in the installed
-version): Dashboard `LayoutDashboard`, Submissions `Inbox`, Allocation `ListChecks`, Divisions `Rows3`, Students
+name and a tooltip when alone. One per sidebar link (each exists in the installed version, checked 1 Dec
+2026): Dashboard `LayoutDashboard`, Submissions `Inbox`, Allocation `ListChecks`, Divisions `Rows3`, Students
 `GraduationCap`, Fee accounts `Wallet`, Payments `Receipt`, Masters `Settings`, Fee structure `Table2`. The typed
 glyphs go: "⚙" (with its boxes), "→" and "←" (a chevron icon, or a breadcrumb), "✕" (`X`), "↺" (`RotateCcw`), "🔍"
 (`Search`), "+" (`Plus` in an "Add …" button), "×" ("10 months").
@@ -277,7 +279,7 @@ glyphs go: "⚙" (with its boxes), "→" and "←" (a chevron icon, or a breadcr
 
 ## 5. The display-format layer
 
-One module, `lib/format.ts` (existing functions keep their outputs byte for byte), and three display components in
+One module, `lib/format.ts` (existing functions keep their outputs byte for byte), and four display components in
 `components/ui/`. The rule (RC2): no component prints a raw value. Every row below gets a unit test with exactly
 these inputs and outputs.
 
@@ -288,7 +290,7 @@ these inputs and outputs.
 | `formatYear(label)` | `2027-2028` | "2027–2028" (en dash); with `{ ay: true }` "AY 2027–2028" |
 | `formatAdmissionType(type)` | `new` · `re_registration` | "New admission" · "Re-registration"; with `{ short: true }`, for a column headed "Type": "New" · "Re-registration" |
 | `formatSeats(allocated, capacity)` | (2, 25) · (25, 25) · (26, 25) | "2 of 25" · "25 of 25" · "26 of 25"; `isFull(25, 25)` is true and draws the tag "Full" |
-| `formatMoney(n)` **[Q14]** | 2700 · 0 · −500 · 1234567 | "AED 2,700" · "AED 0" · "−AED 500" (a real minus sign) · "AED 1,234,567" |
+| `formatMoney(n)` (Q14 A) | 2700 · 0 · −500 · 1234567 | "AED 2,700" · "AED 0" · "−AED 500" (a real minus sign) · "AED 1,234,567" |
 | `<Money value>` | 2700 · none | "AED 2,700" in tabular digits, never wrapping; `bare` gives "2,700" for a column headed "(AED)"; none gives the empty mark |
 | `<Money fils>` (VAT lines only) | 154476 | "AED 1,544.76" (from `formatFils`, unchanged) |
 | `formatDate(iso)` (exists) | `2026-12-01` | "1 Dec 2026" |
@@ -356,7 +358,7 @@ Every staff route declares one (RC6). Width is the template's, not one value for
 | **List** | header (title, count, actions) · scope and filter bar · table · bulk bar above the table once a row is ticked | full | `/submissions`, `/allocate`, `/students` (the list), `/fee-collection`, `/fee-collection/payments` |
 | **Record** | header (breadcrumb, name, key facts, status, actions) · tabs · a main column and a 320 px summary column | 1200 px | `/applications/[id]` and its Fees, Letter and Activity tabs; `/students?open=…` (the opened student); `/fee-collection/[enrolmentId]` and `/statement`; `/divisions` and `/divisions/[id]/cards` |
 | **Form** | header · one form column of 480 to 560 px · a summary that stays in view · Save and Cancel together, always visible | 960 px | `/fee-collection/[enrolmentId]/collect`, `/submissions/new`; the same rules inside a dialog (refund, cancel receipt) and inside a settings section (Invite staff) |
-| **Settings** | header · sub-navigation (tabs) · full-width sections, label left and value right | 960 px (the fee table may use the full width) | `/masters` and its five tabs, `/masters/fees` |
+| **Settings** | header · sub-navigation (tabs) · full-width sections, label left and value right | 960 px (the fee table may use the full width) | `/masters` and its five other tabs, `/masters/fees` |
 | **Dashboard** | header · a row of stat tiles · work queues | 1200 px | `/dashboard` |
 
 Outside the five, unchanged in structure: the sign-in pages (`AuthShell`), the parent pages (`/apply`,
@@ -396,15 +398,15 @@ Outside the five, unchanged in structure: the sign-in pages (`AuthShell`), the p
 |---|---|---|
 | How money was paid | "Payment method" (column: "Method"); a refund's: "Refund method". The values are the receipt's: Cash, POS, Account transfer and the rest | "Mode", "Paid back by", "Payment" as a filter's name |
 | A bank payment | "Account transfer", as the receipt prints it; in Masters the section is "Bank account" | "Bank" as a field name |
-| `/allocate` **[Q15]** | "Allocation" (sidebar, title, links); the dashboard's tile: "Awaiting allocation" | "To allocate", "Submissions" (coordinator), "Waiting for a division", "Approved, no division yet", "step 3 queue" |
-| `/students` and `/fee-collection` **[Q15]** | "Students" and "Fee accounts" | two links called "Students", "Students & status" |
-| The three "Fees" **[Q15]** | `/masters/fees`: "Fee structure"; an application's tab: "Fees"; the link to a student's fee page: "Fee account" | "Fees" for the settings screen, "Open fees" |
+| `/allocate` | "Allocation" (sidebar, title, links); the dashboard's tile: "Awaiting allocation" | "To allocate", "Submissions" (coordinator), "Waiting for a division", "Approved, no division yet", "step 3 queue" |
+| `/students` and `/fee-collection` | "Students" and "Fee accounts" | two links called "Students", "Students & status" |
+| The three "Fees" | `/masters/fees`: "Fee structure"; an application's tab: "Fees"; the link to a student's fee page: "Fee account" | "Fees" for the settings screen, "Open fees" |
 | Admission type | "New admission", "Re-registration" (in a column headed "Type": "New", "Re-registration") | "Re-reg", lower-case forms |
 | Admission number | "Admission number"; in table headers and tight labels "Admission no." | "Adm. no.", "admission no.", "Existing admission number" |
 | The school unit | "Institution" | "centre", "Raiz institution" |
-| Due and not yet paid, today | "Pending" (the column, the tab and the export already say it) | "Due now", "pending 2,700" in a sentence |
+| Due and not yet paid, today | "Pending" (the list's column and tab already say it; the two screens show one figure) | "Due now", "pending 2,700" in a sentence |
 | Not yet due | "Not yet due" | "Still to come" |
-| Left to pay this year | "Year balance" | "year balance" in a sentence, "balance left"; "Nothing left to pay this year." becomes the status "Paid in full" |
+| Left to pay this year | "Year balance"; at zero the page still says "Nothing left to pay this year." | "year balance" in a sentence, "balance left" |
 | A term paid, a student with nothing due | "Paid" (a term); "Fully paid" (the tab, as agreed in the UAT's Q4) | no change: two levels, two words |
 | No photo | "Photo missing" (the flag and the export say it) | "Photo pending", "Photo uploaded: No" |
 | Transport | "Transport" | "Transportation required?", "Transportation fee" as a choice's label, "Transport zones" stays as a section name |
@@ -435,10 +437,10 @@ stage that owns its screen (the row numbers are Part A's).
 | 6 Lists | `/submissions`, `/allocate`, `/fee-collection`, `/students` (the list) | 6 | 106 |
 | 7 Records A | `/applications/[id]`, its Fees and Letter tabs | 19 | 87 |
 | 8 Records B | `/students` (the record), `/fee-collection/[id]` and its dialogs, `/divisions`, the cards | 16 | 71 |
-| 9 Forms | `/fee-collection/[id]/collect`, `/submissions/new` | 5 | 66 |
-| 10 Settings | `/masters` and its tabs, `/masters/fees` | 27 | 39 |
-| 11 Dashboard | `/dashboard` | 5 | 34 |
-| 12 Parent form | `/apply`, the shared form | 9 | 25 |
+| 9 Forms | `/fee-collection/[id]/collect` | 4 | 67 |
+| 10 Settings | `/masters` and its tabs, `/masters/fees` | 27 | 40 |
+| 11 Dashboard | `/dashboard` | 5 | 35 |
+| 12 Parent form | `/apply`, `/submissions/new` (the shared form) | 10 | 25 |
 
 Part B's 46 strings (already shown only when relevant) take the shared styles as their screens are done: 24 become
 `EmptyState`, 2 a `Toast`, 3 an inline error; the rest stay.
@@ -477,15 +479,15 @@ did in `docs/design/directions/`.
   three screens at 1440 px with fictional data: **the Submissions list**, **a student's fees**, **Collect fee**, each
   beside its screenshot from the audit. *Check*: opened in the app's browser pane; Submissions shows 18 rows or more
   in 1440 x 900; on Collect fee the amount due, the balance and Save are visible together at 1366 x 768.
-- [ ] 0.3 The sidebar of all four roles, in both forms **[Q15]**; a switch for Inter or Poppins **[Q13]** and for
-  "AED 2,700" or "AED 2,700.00" **[Q14]**. *Check*: each switch redraws all three screens.
+- [ ] 0.3 The sidebar of all four roles as Q15 A groups and names it (§3 decision 14), on the same page. *Check*:
+  each role shows exactly the links it may open today, under the new groups and names.
 - [ ] 0.4 Ask the owner (a question with the next free number; three images on WhatsApp, the page in the app
   session): approve the direction, or say what to change. *Check*: the answer recorded word for word in status and
   here. Stage 1 starts only then.
 
 ### Stage 1 · Foundation: tokens and the design system
 
-**Closes.** P3.7 **[Q13]**, P4.1 **[Q13]**, P4.2, P4.3, P4.8, P5.2, P5.3 (the base rule), P5.7, P6.5 (neutrals),
+**Closes.** P3.7, P4.1, P4.2, P4.3, P4.8, P5.2, P5.3 (the base rule), P5.7, P6.5 (neutrals),
 P6.11, P7.4, P7.15, P12.1 (the rules that prescribed it), P12.8. P6.10, the one good finding, is kept: the colour guard
 stays in `pnpm lint`.
 **Files.** `app/globals.css`, `app/layout.tsx`, `app/(staff)/layout.tsx`, `app/(public)/layout.tsx`,
@@ -501,7 +503,7 @@ migrated, `package.json` (the `lint` script), `docs/ui-audit/tools/` (three smal
 - [ ] 1.2 Two densities: `data-density` on the three layouts; the global input rule (16 px, 40 px) moves under
   `comfortable`; `dense` gets 13 px and 36 px, and 16 px text below 640 px. *Check*: a unit test reads the CSS for
   both blocks; in the capture, staff inputs measure 36 px and the parent form's 44 px or more.
-- [ ] 1.3 The typeface **[Q13]**: Inter through `next/font` as the staff portal's UI face, Poppins kept for the
+- [ ] 1.3 The typeface (Q13 A): Inter through `next/font` as the staff portal's UI face, Poppins kept for the
   public and sign-in layouts; `font-variant-numeric: tabular-nums` on staff numbers. *Check*: the font-wiring test
   (no variable refers to itself; staff resolves to Inter, public to Poppins); measured in the capture: ten "1"s and
   ten "8"s are the same width.
@@ -533,7 +535,7 @@ P2.11.
 `correct`, `division-moves`, `divisions`, `fees`, `masters`, `review`, `students` (grade and class names); `collect`,
 `fee-changes`, `fee-collection`, `money-back`, `accountant` (amounts asserted as whole text).
 
-- [ ] 2.1 The formatters of §5 **[Q14 for `formatMoney`]**, test first: one unit test per row of §5's table, plus
+- [ ] 2.1 The formatters of §5, test first: one unit test per row of §5's table, plus
   the existing tests of `formatAed`, `formatFils`, `formatDate` unchanged and green. *Check*: `pnpm test`; coverage
   of `lib/format.ts` 100%.
 - [ ] 2.2 `Money`, `DateText`, `Empty`, `NumberFormat`. *Check*: a `renderToStaticMarkup` test each (the text, the
@@ -580,8 +582,8 @@ button read the toast instead (same words, `role="status"`). Status words do not
   the eight raw buttons and five link styles use it. *Check*: `button.test.ts` extended; capture: buttons measure 32
   or 36 px.
 - [ ] 3.7 `Alert` replaces the tinted note boxes that stay (warnings, a decision already made). The dashed "⚙" boxes
-  are not restyled here: stages 6 to 8 remove them with their text. *Check*: `scan.mjs`: 0 dashed borders outside
-  `EmptyState`.
+  are not restyled here: stages 6 to 8 remove them with their text. *Check*: `scan.mjs`: 0 tinted boxes written by
+  hand (a status fill on a `div`) outside `components/ui/`.
 
 **Targets.** Badge implementations 1 (5 and 8 hand-written pills today). `window.confirm` 0 (1, behind 23 switches).
 Statuses sharing red: Rejected only (Rejected and Withdrawn today). Shadow tokens 2 (4 shadows today; the last
@@ -593,8 +595,8 @@ hand-written one goes with its screen).
 P11.11 (staff forms).
 **Files.** `components/ui/` `field.tsx`, `input.tsx`, `select.tsx`, `date-field.tsx`, `checkbox.tsx`, `radio.tsx`,
 `segmented-control.tsx`, `file-input.tsx`, `tabs.tsx`, `empty-state.tsx`, `page-header.tsx`, `meta-list.tsx`,
-`section.tsx`, `scope-bar.tsx`, `filter-bar.tsx`, `table.tsx`, `description-list.tsx`; removed: `components/Field.tsx`
-(its `PhoneInput` moves), `NavTabs.tsx`; every staff file that uses `inputClass`, `sel`, a native date input, a tab
+`section.tsx`, `scope-bar.tsx`, `filter-bar.tsx`, `table.tsx`, `description-list.tsx`; removed: `NavTabs.tsx`;
+`components/Field.tsx` shrinks to what the parent form still uses until stage 12; every staff file that uses `inputClass`, `sel`, a native date input, a tab
 row or a hand-written empty state (about 30). No layout changes: each swap is one for one.
 **e2e.** Expected: none. Labels keep their text (the asterisk is hidden from the accessibility tree), selects stay
 selects, and a date is still typed into the same input. Any spec that breaks is fixed by its locator, never by its
@@ -620,20 +622,20 @@ showing the PC's own format: 0 (12). Hand-written empty states 0 (20). Tab imple
 
 ### Stage 5 · The app shell
 
-**Closes.** P2.7, P3.16, P4.5, P4.6, P5.8, P9.1, P9.8, P9.9, P10.1 to P10.8 **[Q15]**, P11.5, P12.12; the page titles
+**Closes.** P2.7, P3.16, P4.5, P4.6, P5.8, P9.1, P9.8, P9.9, P10.1 to P10.8, P11.5, P12.12; the page titles
 of P2.1a and P2.6.
 **Files.** `components/StaffNav.tsx`, `app/(staff)/layout.tsx`, every staff `page.tsx` and `header.tsx` for its
 header (20 files), `docs/runbooks/uat.md` (screen names).
 **e2e.** `login` (the links per role), `accountant` (the sidebar's two links and the page title), `allocate` (the
 "To allocate" link), `students` (the "Students" link), `masters`; any spec that finds a page by its heading.
 
-- [ ] 5.1 The sidebar **[Q15]**: the groups and names of §3 decision 14, an icon per link, the current link filled
+- [ ] 5.1 The sidebar (Q15 A): the groups and names of §3 decision 14, an icon per link, the current link filled
   and in 600, the yellow edge gone. What each role may open is read from the same permission table as today.
   *Check*: e2e, per role, the exact list of links and that each opens the same address as before; the unit tests of
   `lib/authz` untouched and green.
 - [ ] 5.2 The user block: name and role on two lines that fit 28 characters, sign out in a small menu. *Check*:
   capture with the 28-character seed name: not cut off.
-- [ ] 5.3 `PageHeader` on every staff page with §8's titles **[Q15 for the screen names]**: noun titles, said once,
+- [ ] 5.3 `PageHeader` on every staff page with §8's titles: noun titles, said once,
   the role name no longer the dashboard's title, facts in the meta line, a breadcrumb on every page below a list.
   *Check*: `scan.mjs`: 0 hand-typed H1 strings (15 today); e2e: from a record, the breadcrumb returns to its list.
 - [ ] 5.4 Widths by template (§7) in the layout. *Check*: capture: the Collect fee page's column is 960 px or less;
@@ -744,11 +746,11 @@ figures 0. Struck-through amounts 0.
 
 ### Stage 9 · Forms
 
-**Closes.** P2.8, P8.1, P8.2, P8.3, P8.4 (how it looks; the default is §13, B1), P8.16, P8.23 (the amount); helper-text
-rows 9, 68 to 72.
+**Closes.** P2.8, P8.1, P8.2, P8.3, P8.4 (how it looks; the default is §13, B1), P8.23 (the amount); helper-text
+rows 68 to 72.
 **Files.** `app/(staff)/fee-collection/[enrolmentId]/collect/page.tsx`, `components/CollectForm.tsx`,
-`app/(staff)/submissions/new/page.tsx`, `lib/actions/collection.ts` (one message's wording).
-**e2e.** `collect`; `admission` (manual entry).
+`lib/actions/collection.ts` (one message's wording).
+**e2e.** `collect`.
 
 - [ ] 9.1 Collect fee in the Form template: the form column (amount focused on arrival, "Payment method" as a
   `SegmentedControl` with the same option selected as today, reference and note with asterisks that follow the
@@ -761,10 +763,11 @@ rows 9, 68 to 72.
 - [ ] 9.3 The refusal "Set the TRN on screen 10 first." becomes "Add the institution's TRN in Masters before taking
   payments.", with a link beside it on the page. *Check*: the diff under `lib/actions/` is that one string. No test
   expects the old words today (checked 1 Dec 2026); if one does by then, only its expected words change.
-- [ ] 9.4 Manual entry in the staff form style: the same fields and sections as the parent's form, dense controls,
-  none of the parent's explanations. *Check*: e2e `admission`: a manual entry saves the same record.
 
-**Targets.** Always-visible helper strings 66. On Collect fee: fields 320 px or less (535), Save visible without
+Manual entry (`/submissions/new`) is a Form too, but it is the parent's form shown to staff: it is done with that
+form, in stage 12.
+
+**Targets.** Always-visible helper strings 67. On Collect fee: fields 320 px or less (535), Save visible without
 scrolling at 1366 x 768 (top at 678 of 900 today), 0 grey sentences carrying an amount.
 
 ### Stage 10 · Settings
@@ -791,7 +794,7 @@ P8.14, P8.22, P9.2, P9.3, P11.10, P11.17 (fee structure), P12.4; helper-text row
   rules" card and the sibling example behind one `Help`, "Copy fees from…" as a labelled control. *Check*: rows 98 to
   107 done; the fee engine's golden tests untouched and green.
 
-**Targets.** Always-visible helper strings 39. Templates shown as the value 0 (3). Paragraphs shown twice 0. Half-width
+**Targets.** Always-visible helper strings 40. Templates shown as the value 0 (3). Paragraphs shown twice 0. Half-width
 grids 0 on these pages.
 
 ### Stage 11 · Dashboard
@@ -806,14 +809,15 @@ to 6.
   queue" and the three restating notes gone, "Oldest 12 days" kept. *Check*: e2e: the same counts and the same forms
   in the queue.
 
-**Targets.** Always-visible helper strings 34. Counters with a coloured edge 0 (4).
+**Targets.** Always-visible helper strings 35. Counters with a coloured edge 0 (4).
 
 ### Stage 12 · The parent form and sign-in
 
-**Closes.** P8.6 (the parent form), P11.11 (the parent form); helper-text rows 10 to 20; rows 21, 22 and 109 to 111
-are kept and restyled.
-**Files.** `components/AdmissionForm.tsx`, `app/(public)/apply/page.tsx`, `apply/done/page.tsx`, `app/login/page.tsx`,
-`app/forgot-password/form.tsx`, `app/set-password/form.tsx`, `components/AuthShell.tsx`.
+**Closes.** P8.6 (the parent form), P8.16, P11.11 (the parent form); helper-text rows 9 and 10 to 20; rows 21, 22
+and 109 to 111 are kept and restyled.
+**Files.** `components/AdmissionForm.tsx`, `components/Field.tsx` (removed), `app/(public)/apply/page.tsx`,
+`apply/done/page.tsx`, `app/(staff)/submissions/new/page.tsx`, `app/login/page.tsx`, `app/forgot-password/form.tsx`,
+`app/set-password/form.tsx`, `components/AuthShell.tsx`.
 **e2e.** `helpers.ts` (`fillForm`'s labels), `admission`, `passwords`, `login`.
 
 - [ ] 12.1 The form on `Field` in the comfortable density (44 px controls, 16 px text): about 35 asterisks, no
@@ -825,6 +829,10 @@ are kept and restyled.
   the ribbon and the brand line stay. *Check*: e2e `login`, `passwords`.
 - [ ] 12.3 At 375 px: every target 44 px, no zoom on focus, no sideways scroll. *Check*: capture at 375 px of
   `/apply`, `/apply/done`, `/login`.
+- [ ] 12.4 Manual entry: the same form inside the staff layout takes the dense sizes by itself (the density
+  attribute); the parent's explanations are not shown to staff, and the page's subtitle goes. Same fields, same
+  sections, same rules. *Check*: e2e `admission`: a manual entry saves the same record; capture: its controls
+  measure 36 px.
 
 **Targets.** Always-visible helper strings 25. Required fields without a mark 0 (62 across the product at the start).
 
@@ -909,7 +917,7 @@ audit did. The audit's value is the start; the stage is where the number must be
 | Weight 500 as a share of staff text | 42% | 15% or less | 13 | `shots.mjs` |
 | Arbitrary font sizes · hand-typed H1 strings | 25 · 15 | 0 outside paper mirrors · 0 | 13 · 5 | `scan.mjs` |
 | Control heights on staff screens | 6 (32 to 47 px) | 2 (32, 36 px) | 4 | `shots.mjs` |
-| Corners | 9.6, 12, 16.8 px and pills | 4, 6, 8 px; round only avatar, dot, count | 1 | `shots.mjs` |
+| Corners | 9.6, 12, 16.8 px and pills | 4, 6, 8 px (stage 1); round only avatar, dot, count (stage 3) | 1 · 3 | `shots.mjs` |
 | Padding utilities · half-step spacings | 52 · 120 | 12 or fewer · 0 outside `components/ui/` | 13 | `scan.mjs` |
 | Box variants · shadows | 16 · 4 | 3 (box, sunken, floating) · 2 | 13 | `scan.mjs` |
 | Badge implementations · hand-written pills | 5 · 8 | 1 · 0 | 3 | `scan.mjs` |
@@ -938,20 +946,15 @@ These refine the roadmap's UI-R targets: 16 rows becomes 18; "about 25" helper s
 
 ## 12. Order, size and risks
 
-### Order against go-live [Q12]
+### Order against go-live (Q12 A)
 
-**A · before go-live (assumed).** The stages run in order, each merged, deployed and live-checked on production,
-which holds only test data. The owner's own go-live steps (`docs/runbooks/go-live.md`, steps 1 to 7) carry on
-alongside; they do not depend on the look. The client's UAT (step 8) starts after stage 13, so the client tests and
-is trained on the final screens; `docs/runbooks/uat.md` is brought up to date by each stage that renames something.
-The agent's own UAT pass (`docs/plans/uat-e2e.md`) is repeated once, after stage 13. Go-live moves by the length of
-the redesign. M15 (emails) is independent and may be built in between.
-
-**B · after go-live.** Go-live happens on today's screens. Then every change goes to staging first (ADR-030), so
-staging (runbook B13) must exist before stage 1 merges. The stages are built in the same order and reach production
-in three batches, so that staff meet three changes, not fourteen: (1) stages 1 to 4, the look changes and nothing
-moves; (2) stages 5 to 8, names, the sidebar, lists and records; (3) stages 9 to 13. Each batch comes with a one-page
-"what changed" note for staff. Live checks on production may no longer write test data.
+The redesign ships before go-live. The stages run in order, each merged, deployed and live-checked on production,
+which holds only test data. The owner's own go-live steps (`docs/runbooks/go-live.md`, steps 1 to 7: the accounts,
+the secrets, backups, the super admin, the masters) do not depend on the look and may carry on alongside. The
+client's UAT (step 8) and everything after it (the wipe, the carry-over, the real staff accounts, sign-off) wait for
+stage 13, so the client tests and is trained on the final screens; `docs/runbooks/uat.md` is brought up to date by
+each stage that renames something. The agent's own UAT pass (`docs/plans/uat-e2e.md`) is repeated once, after stage
+13. Go-live moves by the length of the redesign. M15 (emails) is independent and may be built in between.
 
 ### Pull requests and their size
 
@@ -965,14 +968,14 @@ one before it. Sizes are rough: files touched and changed lines, tests included.
 | 2 Format layer | app | 45 | 600 | mechanical; 15 specs' texts |
 | 3 Components A | app | 45 | 1,000 | the lock dialog touches 11 specs |
 | 4 Components B | app | 45 | 1,400 | the largest component PR; no layout change |
-| 5 App shell | app | 28 | 600 | names change **[Q15]** |
+| 5 App shell | app | 28 | 600 | the sidebar regrouped, screens renamed (Q15 A) |
 | 6 Lists | app | 14 | 900 | the most visible gain |
 | 7 Records A | app | 16 | 1,000 | |
 | 8 Records B | app | 14 | 1,300 | may be split in two: student and division; fee account |
-| 9 Forms | app | 6 | 500 | the money form |
+| 9 Forms | app | 4 | 400 | the money form |
 | 10 Settings | app | 11 | 900 | |
 | 11 Dashboard | app | 3 | 250 | |
-| 12 Parent form, sign-in | app | 10 | 450 | |
+| 12 Parent form, sign-in | app | 12 | 550 | manual entry comes with the shared form |
 | 13 Close-out | app | 15 | 300 | mostly deletions and records |
 
 At the pace of the last milestones (one to two PRs a day with CI, Codex and the cloud capture), about 8 to 12
@@ -992,7 +995,7 @@ working days of runs, not counting the wait for the direction's approval or for 
 | A screen label differs from the wireframe and a later review flags it | The list of meant differences in `docs/design-system.md`, kept by each stage |
 | Something printed or exported changes by accident | Rule 9; the proof's first command covers `lib/documents`, `lib/applications`, `app/api`; their tests are untouched |
 | The redesign and go-live work collide on the same branch or lease | One stage, one branch, one lease holder at a time (`docs/workflow.md` §11); stages are small |
-| Q13 B: Poppins is wide, so names are cut off more often | The mock-ups show it before the choice; the full name is always in the cell's tooltip |
+| Go-live waits for the redesign (Q12 A) | The stages are small and ship one by one; the owner's go-live steps 1 to 7 carry on alongside; no scope is added to a stage |
 
 ---
 
@@ -1018,8 +1021,7 @@ item the owner picks becomes a small PR of its own, after the stage named; "Sugg
 | D5 | A page of its own for a student (or a side panel) | 8 | yes: it finishes P7.16 and P9.4 |
 | D6 | The whole row opens the record | 6 | yes |
 | D7 | A "Waiting" column on the dashboard's queue | 11 | yes |
-| E1, E2 | Where Allocation and Fee structure sit in the sidebar | 5 | in this plan under Q15 A (decision 14); the mock-ups show it |
-| E3 | "Allocation" as the one name for every role | 5 | in this plan under Q15 A (§2, point 3) |
+| E1, E2, E3 | The sidebar's regrouping: Allocation under Academics, Fee structure under Settings, "Allocation" as the one name for every role | 5 | **in scope**, by the owner's Q15 A (§3 decision 14, task 5.1); listed here only because the audit filed it under E |
 | E4 | Fee structure as a tab of Masters; a 404 and an error page inside the shell (P9.11) | 5 | the two pages: yes |
 | F1 | A labelled lock button ("Unlock") instead of the unlabelled switch | 3 | no: the switch is a product rule the client agreed |
 | G1 | Renaming the grades in the data ("Grade 3" on the letter and cards too) | | not before go-live |
@@ -1033,9 +1035,8 @@ item the owner picks becomes a small PR of its own, after the stage named; "Sugg
 
 ## 14. Not settled here
 
-- **Q12 to Q15**: no answer yet. The plan follows A for each and marks what B would change (§2).
+- **Q16**: the owner's approval of this plan. Nothing is built before it.
 - **The direction**: the owner approves the three mock-ups (stage 0) before stage 1.
 - **The exact hex values** of §4.4 are proposals; stage 1's contrast test fixes them. The roles do not move.
-- **Icon names** (§4.7) are checked against the installed `lucide-react` in stage 5.
 - **Unlocked states and refusals not captured by the audit** (`04-summary.md`, "What was not covered"): each stage
   captures the ones on its screens; stage 13 walks the keyboard.

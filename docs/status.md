@@ -1,4 +1,6 @@
-_Last updated: 1 Dec 2026, 14:35 UAE (PC run `pc-20261201T1013Z`: signed in again on the client's domain; the pending live checks passed; the Letter tab's phone-width flaw fixed by #94, live 15:20 UAE)._
+_Last updated: 1 Dec 2026, 16:00 UAE (the UAT end to end run: results written in `docs/plans/uat-e2e.md`; findings F1–F4 merged, F5 in review)._
+
+_Earlier: 1 Dec 2026, 14:35 UAE (PC run `pc-20261201T1013Z`: signed in again on the client's domain; the pending live checks passed; the Letter tab's phone-width flaw fixed by #94, live 15:20 UAE)._
 
 _Earlier: 1 Dec 2026, 13:30 UAE (the documents' side session: #89's live check passed; the Letter tab's narrow layout fixed on `claude/letter-view-width`)._
 
@@ -250,9 +252,23 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
   [#94](https://github.com/jaferpilakkal/raiz-erp/pull/94) (labels narrower below a 24 rem letter, values wrap anywhere,
   an e2e assertion at 375 px): CI, e2e and Codex clean, merged as `7ed958c`; CI on `main` and the smoke test green; no
   migrations. Live check, 15:20 UAE: at 375 px the date, "NEW ADMISSION" and the email are whole; no console error.
-- **UAT end to end** (branch `claude/uat-e2e-plan-5a3a40`): the plan `docs/plans/uat-e2e.md` is written; the agent runs
-  it in the app's browser pane once the document redesign is live (G1) and the owner says the client's settings on
-  screens 10 and 11 are in (G2). Needed from the owner first: three addresses for the staff invites (step 42).
+- **UAT end to end** (plan PR [#83](https://github.com/jaferpilakkal/raiz-erp/pull/83); results on branch
+  `claude/uat-e2e-results`): run 30 Nov – 1 Dec 2026 on the live site with fictional data, the owner signing in and
+  clicking OK on each lock switch question; results under each step of `docs/plans/uat-e2e.md`. Of the 88 steps: 79
+  pass, 2 failed and are fixed (14, 22), 1 blocked (67, needs M15), 1 skipped (77), 5 not run here (5, 8, 30, 85, 88:
+  the client's or the owner's). Findings: F1 Raiz Learning Centre is the main institution
+  ([#87](https://github.com/jaferpilakkal/raiz-erp/pull/87), live); F2 CSV exports start with a byte-order mark for
+  Excel ([#86](https://github.com/jaferpilakkal/raiz-erp/pull/86), live); F3 "elder sibling" wording
+  ([#88](https://github.com/jaferpilakkal/raiz-erp/pull/88), live); F4 a discount named "… discount" printed the word
+  twice ([#96](https://github.com/jaferpilakkal/raiz-erp/pull/96), merged as `8d99202`, CI on `main` and the smoke
+  test green, no migrations); F5 an amount with fils refused as "Invalid input"
+  ([#97](https://github.com/jaferpilakkal/raiz-erp/pull/97), in review). Eight observations (O1–O8) left as built.
+  The money documents were checked in the redesigned layout (live from 1 Dec 04:37 UAE), the letters and cards in the
+  old one: those are repeated in the new layout. **Test settings on production**: a made-up TRN (100000000000003 RLC,
+  100000000000004 RZG) and bank ("UAT TEST BANK (replace before go-live)") on screen 10 (the owner, UAT Q1 C); the
+  school's real ones replace them before go-live (`docs/runbooks/go-live.md` B8). Staff access was put back as found;
+  the accountant account "UAT Accountant Example" (the school's accountant mailbox) stays. Open for the owner: Q-F7
+  ("Total in" on the payments log is net of refunds; keep it, or show the gross receipts too).
 - **M10** (PR [#54](https://github.com/jaferpilakkal/raiz-erp/pull/54)): merged 26 Nov 2026 as `482af61`; its five
   migrations pushed to production by the owner's `db-push` (runs 45840675682 dry, 45840826883 apply, 26 Nov); the
   owner answered Q1 "Q1 OK" (26 Nov 15:40 UTC). Done.
@@ -378,7 +394,10 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
    today for staff invites, only M15 waits: the order is `docs/runbooks/go-live.md` § "Go-live
    day", steps 1–12, with the owner in an app session. The autopilot is switched off (issue #52) before the wipe,
    until staging exists.
-3. **After go-live:** B13 staging, then B2's Zoho SMTP and **M15** (`docs/plans/M15.md`, Q1 to ask: the sender's
+3. **Before the client's UAT** (`docs/runbooks/uat.md`): the school's real TRN and bank replace the UAT's made-up
+   ones on screen 10, with the licences, addresses, logos and letterheads (B8); the letter and card checks of
+   `docs/plans/uat-e2e.md` repeated in the redesigned layout.
+4. **After go-live:** B13 staging, then B2's Zoho SMTP and **M15** (`docs/plans/M15.md`, Q1 to ask: the sender's
    name), built on staging first (ADR-030). The payments import (B12) before the first real receipt. The client
    answers the blueprint's questions (§9) for next year's portals.
 
@@ -392,6 +411,8 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
    claude.ai/code settings.
 4. **Autopilot's WhatsApp** (owner, 25 Nov 2026): the number is in both runners' prompts (not the repo); the owner
    writes to the business number daily so WhatsApp's 24-hour window stays open (no template, no wallet credit).
+5. **Q-F7, the payments log's "Total in"** (UAT step 71): it is the money in less refunds (built so, M14 decision 9);
+   `docs/runbooks/uat.md` expects the gross receipts. Keep it and correct uat.md, or show both. Asked on WhatsApp.
 Answered: **Q11** (`main_institution` to production), the owner in an app session, 1 Dec 2026, word for word:
 "Yes to Q11, push main_institution". Pushed (above).
 Answered: **Q10** (PR #76, three Codex rounds done), the owner on WhatsApp, 29 Nov 2026 13:40 UAE, word for

@@ -1,4 +1,6 @@
-_Last updated: 1 Dec 2026, 11:30 UAE (an app session: the owner's "Yes to Q11"; `main_institution` pushed to production)._
+_Last updated: 1 Dec 2026, 13:25 UAE (PC run `pc-20261201T0917Z`: nothing to build; the live site still signed out, the owner asked again on WhatsApp)._
+
+_Earlier: 1 Dec 2026, 11:30 UAE (an app session: the owner's "Yes to Q11"; `main_institution` pushed to production)._
 
 _Earlier: 1 Dec 2026, 04:55 UAE (cloud run `cloud-20261201T0036Z`: GitHub billing reset, #89 and #87 merged; `main_institution`'s `db-push` waits for the owner, Q11)._
 
@@ -228,7 +230,7 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
 - **Live site signed out** (30 Nov 2026, 21:05 UAE, run `pc-20261130T1657Z`): the app's browser shows the sign-in
   page, so the pending live check (M12 and M14: a saved payment, once the TRN is set) cannot run. The owner was sent
   one WhatsApp line asking to sign in again as super admin in the Claude app's browser (the 24-hour window had closed;
-  the send returned an id, delivery not confirmed). The next PC run tries again once signed in.
+  the send returned an id, delivery not confirmed). The next PC run tries again once signed in. Still signed out on 1 Dec, 13:20 UAE (run `pc-20261201T0917Z`); the line was sent again (window open). Pending with it: #89's letter and card sheet, #87's screen 10.
 - **UAT end to end** (branch `claude/uat-e2e-plan-5a3a40`): the plan `docs/plans/uat-e2e.md` is written; the agent runs
   it in the app's browser pane once the document redesign is live (G1) and the owner says the client's settings on
   screens 10 and 11 are in (G2). Needed from the owner first: three addresses for the staff invites (step 42).

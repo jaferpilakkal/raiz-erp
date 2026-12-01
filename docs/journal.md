@@ -18,6 +18,17 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### PC run 1 Dec 2026: live site still signed out, branch `claude/autopilot-pc-20261201`
+
+- **Run**: `pc-20261201T0917Z` (13:17 UAE). Lease expired (`cloud-20261201T0835Z`, until 12:44 UAE); taken.
+- **Replies**: none open; no owner message since Q11 (answered in an app session).
+- **Build**: nothing; every plan in progress is merged; M15 waits for go-live.
+- **Live check**: not run. The app's browser shows the sign-in page, so the checks of #89 (a letter and a card sheet),
+  #87 (screen 10, the main institution) and M12/M14 (a saved payment) stay pending. The owner was sent one WhatsApp
+  line asking to sign in again (13:24 UAE; the window was open).
+- **Open PR**: #92 (a side session's, `approved`), left to Auto-merge.
+- **Commits**: these records.
+
 ### Q11: `main_institution` to production, branch `claude/trusting-ramanujan-mthgle`
 
 - **Asked**: the owner, 1 Dec 2026, in an app session: "Yes to Q11, push main_institution".

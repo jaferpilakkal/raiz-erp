@@ -1,0 +1,61 @@
+#!/bin/bash
+# UI audit: capture every route of the LOCAL app (local Supabase stack, seed users, the e2e suite's leftover data).
+# Never point this at a remote database. Run from the repo root once the app is built:
+#   pnpm db:reset && pnpm build && pnpm e2e ; bash docs/ui-audit/tools/capture.sh
+# Output: docs/ui-audit/evidence/{shots,full,html,metrics.json}
+set -u
+OUT="${1:-docs/ui-audit/evidence}"
+DB="docker exec -i supabase_db_raiz-erp psql -U postgres -At"
+q() { $DB -c "$1" | head -1 | tr -d '\r'; }
+
+# the local seed password, read from the project's own fixture (never typed here)
+SEED_PASSWORD=$(grep -o 'PASSWORD = "[^"]*"' tests/e2e/helpers.ts | cut -d'"' -f2)
+export SEED_PASSWORD
+
+# a fictional accountant for the local stack, made the way supabase/seed.sql makes the other staff
+$DB -v pw="$SEED_PASSWORD" <<'SQL' >/dev/null
+insert into auth.users (instance_id, id, aud, role, email, encrypted_password, email_confirmed_at,
+                        raw_app_meta_data, raw_user_meta_data, created_at, updated_at,
+                        confirmation_token, recovery_token, email_change, email_change_token_new)
+values ('00000000-0000-0000-0000-000000000000', 'ffffffff-ffff-4fff-8fff-ffffffffffff', 'authenticated',
+        'authenticated', 'accountant@raiz.test', extensions.crypt(:'pw', extensions.gen_salt('bf')), now(),
+        '{"provider":"email","providers":["email"]}', '{}', now(), now(), '', '', '', '')
+on conflict do nothing;
+insert into auth.identities (id, user_id, provider_id, provider, identity_data, last_sign_in_at, created_at, updated_at)
+select gen_random_uuid(), u.id, u.id::text, 'email',
+       jsonb_build_object('sub', u.id::text, 'email', u.email, 'email_verified', true), now(), now(), now()
+from auth.users u where u.email = 'accountant@raiz.test'
+  and not exists (select 1 from auth.identities i where i.user_id = u.id);
+insert into public.user_profile (user_id, full_name, role)
+values ('ffffffff-ffff-4fff-8fff-ffffffffffff', 'Demo Accountant Example Name', 'accountant') on conflict do nothing;
+insert into public.staff_access (user_id, institution_id)
+select 'ffffffff-ffff-4fff-8fff-ffffffffffff', id from public.institution on conflict do nothing;
+SQL
+export ACCOUNTANT_EMAIL=accountant@raiz.test
+
+# the app on port 3100 (the e2e port); start the built app when nothing answers there
+if ! curl -sf -o /dev/null http://localhost:3100/login; then
+  (pnpm start --port 3100 >/tmp/raiz-start.log 2>&1 &)
+  for _ in $(seq 60); do curl -sf -o /dev/null http://localhost:3100/login && break; sleep 2; done
+fi
+
+# The e2e money specs delete their payments, refunds and receipts when they finish. While the local database has no
+# payment, make a few through the app's own screens (shots.mjs --money) on that suite's leftover "Moneyback" students.
+if [ "$(q "select count(*) from payment")" = 0 ]; then
+  MONEY_IDS=$($DB -c "select e.id from enrolment e join application a on a.id = e.application_id where a.student_name like 'Moneyback %' and e.status = 'approved' order by a.student_name limit 5" | tr -d '\r' | paste -sd, -)
+  MONEY_IDS="$MONEY_IDS" node docs/ui-audit/tools/shots.mjs --money
+fi
+
+APP_APPROVED=$(q "select a.id from application a join enrolment e on e.application_id = a.id where a.status = 'approved' and e.status = 'approved' and exists (select 1 from document d where d.enrolment_id = e.id and d.kind = 'admission_letter') order by a.submitted_at desc limit 1")
+ENROLLED=$(q "select e.id from enrolment e where e.status = 'enrolled' and e.division_id is not null and e.application_id is not null order by e.allocated_at desc nulls last limit 1")
+DIVROW=$(q "select d.id || ' ' || d.institution_id || ' ' || d.grade_id from division d order by (select count(*) from enrolment e where e.division_id = d.id) desc limit 1")
+PAYROW=$(q "select p.enrolment_id || ' ' || p.id || ' ' || d.id from payment p join document d on d.payment_id = p.id and d.kind = 'receipt' where p.cancelled_at is null order by p.created_at desc limit 1")
+# a student whose fees were lowered after paying and who has had no carry or refund since: F2 shows the term overpaid.
+# F1's Overpaid tab cannot find them before the year starts (a term that is not due shows as "Not due" there).
+OVERPAID=$(q "select n.enrolment_id from fee_change_note n where not exists (select 1 from refund r where r.enrolment_id = n.enrolment_id) and not exists (select 1 from term_entry t where t.enrolment_id = n.enrolment_id and t.kind = 'carry_out') and exists (select 1 from payment p where p.enrolment_id = n.enrolment_id and p.cancelled_at is null) order by n.created_at limit 1")
+export APP_APPROVED ENROLLED OVERPAID
+export DIVISION=$(echo "$DIVROW" | cut -d' ' -f1) DIV_INST=$(echo "$DIVROW" | cut -d' ' -f2) DIV_GRADE=$(echo "$DIVROW" | cut -d' ' -f3)
+export PAID_ENROLMENT=$(echo "$PAYROW" | cut -d' ' -f1) PAYMENT=$(echo "$PAYROW" | cut -d' ' -f2) RECEIPT_DOC=$(echo "$PAYROW" | cut -d' ' -f3)
+echo "approved=$APP_APPROVED enrolled=$ENROLLED division=$DIVISION paid=$PAID_ENROLMENT overpaid=$OVERPAID"
+
+node docs/ui-audit/tools/shots.mjs "$OUT"

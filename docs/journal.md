@@ -18,6 +18,33 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### UI quality audit: branch `claude/ui-quality-audit`
+
+- **Asked**: the owner's brief of 1 Dec 2026, in an app session: audit the whole frontend for UI quality (helper text,
+  copy, raw values, type, surfaces, colour, tables, forms, layout, navigation, component consistency). Audit only, no
+  code changed; outputs in `docs/ui-audit/`; tools required: Impeccable, the Dashboard Design skills, Playwright
+  screenshots at 1440 x 900; then stop for the owner's approval before any redesign plan.
+- **Plan**: read every file under `app/` and `components/` (79 files, 8,438 lines); count mechanically
+  (`docs/ui-audit/tools/scan.mjs`); screenshot and measure every route on the local stack (`tools/capture.sh`,
+  `tools/shots.mjs`); write files 00 to 04 and 06.
+- **Branch**: `claude/ui-quality-audit` from `main` at `82eecc4`; the lease held as `owner-20261201T1227Z`.
+- **Commits**: (1) `9f13ffd` the inventory, the helper-text table, the capture scripts. The PC had 364 MB of memory
+  free and the local build did not finish in ten minutes, so on the owner's word ("can you proceed in cloud") the
+  app, the e2e suite (for data) and the captures ran in a cloud session (environment `raiz-erp`); the writing stayed
+  in the app session, where Impeccable and the Dashboard Design skills are installed. (2) `3460066` the findings
+  P2 to P12, the nine root causes, the instance lists, the out-of-scope suggestions. (3) the measured values merged
+  in, the summary, 18 screenshots, the cloud session's fixes to the capture scripts.
+- **Cloud capture**: branch `claude/ui-quality-audit-shots`, `38a4cbf`: 56 captures at 1440 x 900 (52 staff screens
+  as super admin, officer, coordinator and accountant; 4 public), each with its measurements; the e2e money specs
+  delete their payments, so the session made a few through the app's own screens first. Not merged; kept as evidence.
+- **Result**: 158 helper strings (112 always visible, 87 of those can leave the screen, 70 come from the wireframes);
+  156 findings (70 High, 55 Med, 13 Low, 17 duplicate component sets, 1 positive); measured: 93% of staff text at 13
+  or 14 px, median table row 61 px, 8 to 10 rows per screen, no tabular figures in Poppins, 448 row buttons on the
+  captures. Impeccable: 1 finding on source and 171 on the rendered pages (each rule checked), audit 14/20, critique 26/40 with ten findings of its own.
+  Citations checked by script: 1,000 file references resolve.
+- **Checks**: docs only; pre-commit (lint, typecheck, 685 unit tests) green on each commit; no migrations.
+- **Open**: the owner's approval before a redesign plan; decisions A1 to A5 in `docs/ui-audit/06-out-of-scope.md`.
+
 ### UAT end to end, the results: branch `claude/uat-e2e-results`
 
 - **Asked**: the brief of 30 Nov 2026 (plan and run a UAT-like test of both portals on the live site, each step's

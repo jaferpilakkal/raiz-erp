@@ -110,6 +110,7 @@ Playwright · GitHub Actions (CI's `check` and `e2e` on Avrea's runners, ADR-032
 | How every screen looks: colours, type, components, app shell | `docs/design-system.md` |
 | What the UI looked like before the design system, measured | `docs/ui-audit.md` |
 | The UI quality audit of 1 Dec 2026 (start at `04-summary.md`) and the redesign's ground rules (ADR-036) | `docs/ui-audit/` |
+| The UI redesign's plan: fourteen stages, the proposed system, the numbers each stage must meet (ADR-037) | `docs/plans/ui-redesign.md` |
 | How all nine portals fit together: shared data and owners, cross-portal flows, build order, open decisions | `docs/blueprint.md` |
 | Phase 2 — Fee collection: the wireframe v0.4, agreed by the owner for the client on 24 Nov 2026 | `docs/wireframes/raiz-fee-wireframe.html` |
 | Out of Phase 1 | `docs/deferred-items.md` |

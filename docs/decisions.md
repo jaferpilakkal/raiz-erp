@@ -1055,3 +1055,41 @@ helper text, the raw values and the page structure); changing rules together wit
 **Risks.** The e2e tests find elements by their text and labels, so every copy change updates the tests in the same
 PR, and no assertion about behaviour may be weakened to get a pass. Removing a note removes a reminder of its rule:
 the rule's test must exist first. A redesign before go-live moves the go-live date (Q12).
+
+## ADR-037 — UI redesign: how it is built, and how "nothing else changed" is shown
+**Status:** Accepted (the lead, 1 Dec 2026; technical, made with the plan `docs/plans/ui-redesign.md`; the owner may
+overrule) · **Date:** 1 Dec 2026 · builds on ADR-036
+
+**Context.** ADR-036 says what the redesign may change: how the product looks and reads, never how it works. The plan
+needed decisions on how to build that and how each pull request proves it, and they will outlast the plan: later
+portals are built on the same parts.
+
+**Decision.**
+1. **Exports and printed documents are outside the redesign.** No string that reaches a CSV file or a PDF changes.
+   Display formatting lives in `lib/format.ts` and `components/ui/`; the functions that feed exports and documents
+   (`formatAed`, the label maps, the joined labels the read functions return) are not changed. Where a word is
+   printed on a document or written into an export, the screens use that word. A screen that mirrors paper (the
+   letter, the cards, the statement) shows what the paper prints.
+2. **Native form controls stay native elements, restyled** (select, checkbox, radio, date, file): server actions
+   read the same `FormData`, phones keep their own pickers, and the tests' locators hold. Radix (already installed)
+   only for what has no native element: tooltip, popover, toast. Dialogs stay on the native `<dialog>`. The redesign
+   adds no dependency.
+3. **Density is an attribute.** `data-density="dense"` on the staff layout and `"comfortable"` on the public and
+   sign-in layouts; type steps, control heights and the UI typeface are CSS variables set per density.
+4. **A lint ratchet for the design scale** (`scripts/design-scale.mjs`, beside the colour guard): off-scale classes
+   and raw values are refused in `app/` and `components/`, with a list of files not yet migrated that may only
+   shrink and is deleted at the end.
+5. **Every redesign PR carries its proof**: no file changed under `lib/workflows`, `lib/db`, `lib/authz`,
+   `lib/fees`, `lib/validators`, `lib/documents`, `lib/applications`, `supabase/`, `tests/integration` or
+   `app/api`; no route added, removed or renamed; the lockfile unchanged; and, per e2e spec, no fewer tests and no
+   fewer expectations than on `main`. An e2e spec may change its locators and the copy they match, never what it
+   asserts about behaviour.
+
+**Alternatives.** A styled select and calendar from the component kit (a different DOM, so every form and every test
+that picks an option is rewritten, and phones lose their own pickers). Formatting inside the read functions (changes
+what the CSV exports contain). A permanent CI job for the proof (it would refuse the next feature that touches a
+workflow; the proof belongs to these PRs only).
+
+**Consequences.** A grade reads "Grade 3" on screen and prints as it is stored on the letter and the cards until the
+data itself is renamed (`docs/ui-audit/06-out-of-scope.md` G1). Two refusal messages in workflow files keep their
+wording until a follow-up of their own (the plan's §13, H3).

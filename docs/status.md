@@ -1,4 +1,7 @@
-_Last updated: 1 Dec 2026, 19:50 UAE (an app session: the owner approved the UI audit, "Approve, plan it"; ADR-036, the
+_Last updated: 1 Dec 2026, 20:40 UAE (an app session: the UI redesign's plan written, `docs/plans/ui-redesign.md`,
+with ADR-037; Q16 asks the owner to approve it; Q12 to Q15 still open)._
+
+_Earlier: 1 Dec 2026, 19:50 UAE (an app session: the owner approved the UI audit, "Approve, plan it"; ADR-036, the
 roadmap's UI-R and Q12 to Q15 written; the redesign plan goes to a fresh session)._
 
 _Earlier: 1 Dec 2026, 18:50 UAE (cloud run `cloud-20261201T1436Z`: #97 (UAT F5) merged; Q-F7 answered "F7 A" and
@@ -235,10 +238,15 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
   [#99](https://github.com/jaferpilakkal/raiz-erp/pull/99), `5435423`) is **approved**: the owner in the app, 1 Dec
   2026, word for word: "Approve, plan it". Plan-ready on branch `claude/ui-redesign-ready`: ADR-036 (visual only;
   wireframe annotations are not screen content; the design system is rewritten; two densities; foundation first),
-  the roadmap's UI-R, Q12 to Q15 below (asked on WhatsApp). **Next**: the plan `docs/plans/ui-redesign.md`, written
-  in a fresh session (the conversation that made the audit is long), from the inputs named under Next. The plan is
-  written on the recommended answers and marked where an answer would change it; nothing is built before the owner
-  approves the plan.
+  the roadmap's UI-R, Q12 to Q15 below (asked on WhatsApp, 19:39 UAE; no reply when the plan was finished).
+  **The plan is written** (a fresh session, branch `claude/ui-redesign-plan-80e9cc`, docs only):
+  `docs/plans/ui-redesign.md`, with ADR-037 (exports and documents untouched; native controls restyled; density as
+  an attribute; a lint ratchet; the proof each PR carries). Fourteen stages, each its own PR: 0 the direction (three
+  mocked screens for the owner), 1 tokens and the design system, 2 the display formats, 3 and 4 the components, 5 the
+  app shell, 6 lists, 7 and 8 records, 9 forms, 10 settings, 11 the dashboard, 12 the parent form and sign-in, 13
+  close-out. Written on answer A to each of Q12 to Q15, with every task an answer would change marked. **Waiting for
+  the owner's approval of the plan (Q16)**; nothing is built before it. Seven points the approval also covers are
+  listed in the plan's §2; the items of `06-out-of-scope.md` B to G are listed once, as optional, in its §13.
 - **Printed documents' redesign** (the owner, 30 Nov 2026: before the UAT and go-live, every PDF gets a professional
   design; branch `claude/doc-redesign-740779`, a side session holding the lease as `owner-20261130T1312Z`): the plan
   `docs/plans/doc-redesign.md`; the owner approved the direction "Register" (Q-D1, 21:03 UAE: "build as drawn", after a
@@ -426,11 +434,10 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
    name), built on staging first (ADR-030). The payments import (B12) before the first real receipt. The client
    answers the blueprint's questions (§9) for next year's portals.
 
-5. **UI redesign plan** (a fresh session): write `docs/plans/ui-redesign.md` (one checkbox per task with its check)
-   from `docs/ui-audit/03-root-causes.md` (the nine rules), `02-findings.md`, `01-helper-text.md`,
-   `04-summary.md` (the ten worst screens, what was not covered), `05-instances.md`, `06-out-of-scope.md`,
-   ADR-036 and ADR-018 in `docs/decisions.md`, the roadmap's UI-R, `docs/design-system.md` (to be replaced) and
-   the answers to Q12 to Q15. Then the owner's approval of the plan before anything is built.
+5. **UI redesign, stage 0** (`docs/plans/ui-redesign.md`, once the owner has approved the plan, Q16): `PRODUCT.md`
+   and three mocked screens in the new system (the Submissions list, a student's fees, Collect fee) with the sidebar
+   of all four roles, then the owner's approval of the direction; stage 1 (tokens, the design system) only after it.
+   Each stage's captures run in a cloud session; an answer "B" to any of Q12 to Q15 changes the tasks the plan marks.
 
 ## Decisions pending from the user
 1. **Zoho SMTP** (client): the mailbox is `office@raizlearning.ae` (30 Nov 2026); B2, the super admin's invites and
@@ -454,6 +461,12 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
    - **Q15** The sidebar. A) grouped by task: Admissions, Academics, Finance, Settings, each screen with one name
      (the two "Students" become "Students" and "Fee accounts"; same pages, same permissions); B) today's order,
      restyled only. Recommended: A.
+6. **UI redesign plan, Q16** (asked on WhatsApp, 1 Dec 2026): approve the plan `docs/plans/ui-redesign.md`? Fourteen
+   small releases: mock-ups of three screens for the owner's OK; the foundation (sizes, colours, type, values shown
+   as words and money); the building blocks (tables, forms, status marks, the app's own unlock box, the sidebar); the
+   screens (lists, records, forms, settings, the dashboard, the parent form); the final measurements against the
+   audit. No rule, permission or data changes. A) approve; B) changes first. Recommended: A. Nothing is built before
+   the answer.
 Answered: **Q-F7** (the payments log's "Total in", UAT step 71), the owner on WhatsApp, 1 Dec 2026 16:17 UAE, word
 for word: "F7 A" (A: keep it as built, money in less refunds; correct the UAT sheet). `docs/runbooks/uat.md` corrected.
 Answered: **Q11** (`main_institution` to production), the owner in an app session, 1 Dec 2026, word for word:

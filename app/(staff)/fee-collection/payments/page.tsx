@@ -40,7 +40,13 @@ export default async function PaymentsLogPage({
   ];
   // A cancelled receipt and the cancellation entry are muted, not struck through: the amount stays readable
   const mute = (r: LogRow, node: ReactNode) =>
-    r.cancelled || r.kind === "cancellation" ? <span className="text-muted-foreground">{node}</span> : node;
+    r.cancelled || r.kind === "cancellation" ? (
+      <span className="text-muted-foreground" data-cancelled={r.cancelled || undefined}>
+        {node}
+      </span>
+    ) : (
+      node
+    );
   const nowrap = (r: LogRow, node: ReactNode) => mute(r, <span className="whitespace-nowrap">{node}</span>);
   const columns: Column<LogRow>[] = [
     { key: "date", header: "Date", type: "date", cell: (r) => mute(r, <DateText value={r.date} />) },

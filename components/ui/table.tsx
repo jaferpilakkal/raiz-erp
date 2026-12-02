@@ -177,6 +177,7 @@ function RowBox<R>({ r, select, label }: { r: R; select: SelectSpec<R>; label: s
     <Tooltip content={why}>
       <span tabIndex={0} className="inline-flex size-6 items-center justify-center rounded-sm">
         {box}
+        <span className="sr-only">{why}</span>
       </span>
     </Tooltip>
   );

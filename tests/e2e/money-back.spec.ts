@@ -261,7 +261,13 @@ for (const [size, viewport, carry, refund, cancel] of [
 
     await page.goto("/fee-collection/payments");
     const log = page.getByTestId("payments-log");
-    await expect(log.locator("tr").filter({ hasText: no }).filter({ hasText: "Cancelled" }).first()).toBeVisible(); // muted, with its badge
+    await expect(
+      log
+        .locator("tr")
+        .filter({ has: page.locator("[data-cancelled]") })
+        .filter({ hasText: no })
+        .first(),
+    ).toBeVisible(); // the receipt's own row, muted
     await expect(log).toContainText("Cancelled");
     await expect(log).toContainText("keyed against the wrong student");
     expect(await overflow(page)).toBeLessThanOrEqual(0);

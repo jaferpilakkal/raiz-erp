@@ -241,8 +241,9 @@ export default async function StudentsPage({
                 <span className="inline-flex items-center gap-1.5">
                   {r.feeHint && (
                     <Tooltip content={r.feeHint}>
-                      <span tabIndex={0} aria-label={r.feeHint} className="cursor-help text-primary">
-                        ●
+                      <span tabIndex={0} className="cursor-help text-primary">
+                        <span aria-hidden="true">●</span>
+                        <span className="sr-only">{r.feeHint}</span>
                       </span>
                     </Tooltip>
                   )}

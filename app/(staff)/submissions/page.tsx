@@ -207,25 +207,27 @@ export default async function SubmissionsPage({
         </Field>
         <Button variant="secondary">Search</Button>
       </FilterBar>
-      <Table
-        label="Submissions"
-        rows={rows}
-        rowId={(r) => r.id}
-        rowLabel={(r) => r.studentName}
-        select={
-          canApprove
-            ? {
-                form: "bulk-approve",
-                name: (r) => `approve.${r.id}`,
-                allLabel: "Select every form that can be approved",
-                blocked: blockedReason,
-              }
-            : undefined
-        }
-        bulk={<ActionForm id="bulk-approve" action={bulkApproveAction} submit="Approve" />}
-        columns={columns}
-        empty={<EmptyState centered>No forms match.</EmptyState>}
-      />
+      <div data-testid="submissions" className="min-w-0 overflow-x-auto">
+        <Table
+          label="Submissions"
+          rows={rows}
+          rowId={(r) => r.id}
+          rowLabel={(r) => r.studentName}
+          select={
+            canApprove
+              ? {
+                  form: "bulk-approve",
+                  name: (r) => `approve.${r.id}`,
+                  allLabel: "Select every form that can be approved",
+                  blocked: blockedReason,
+                }
+              : undefined
+          }
+          bulk={<ActionForm id="bulk-approve" action={bulkApproveAction} submit="Approve" />}
+          columns={columns}
+          empty={<EmptyState centered>No forms match.</EmptyState>}
+        />
+      </div>
       {rows.length === LIST_CAP && (
         <p className="text-sm text-muted-foreground">
           Showing the newest {LIST_CAP} forms. Narrow the filters, or export to get every row.

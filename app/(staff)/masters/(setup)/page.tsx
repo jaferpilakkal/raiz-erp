@@ -172,6 +172,7 @@ export default async function InstitutionsPage({ searchParams }: { searchParams:
                 </Field>
                 <NumberSetting
                   formatName="admissionNoFormat"
+                  kind="admissionNo"
                   formatLabel="Admission number format"
                   formatDefault={sel?.admissionNoFormat ?? DEFAULT_ADMISSION_NO_FORMAT}
                   startName="admissionNoStart"
@@ -180,7 +181,6 @@ export default async function InstitutionsPage({ searchParams }: { searchParams:
                   term={1}
                   floor={1}
                   next={nextNo}
-                  exact={false}
                   helpLabel="admission number format"
                   help={
                     <ul className="list-disc space-y-1 pl-4">
@@ -269,6 +269,7 @@ export default async function InstitutionsPage({ searchParams }: { searchParams:
                   </Field>
                   <NumberSetting
                     formatName="receiptNoFormat"
+                    kind="receipt"
                     formatLabel="Receipt number format"
                     formatDefault={sel.receiptNoFormat}
                     startName="receiptNoStart"
@@ -277,12 +278,12 @@ export default async function InstitutionsPage({ searchParams }: { searchParams:
                     term={term}
                     floor={floorOf("receipt")}
                     next={nextReceipt}
-                    exact
                     helpLabel="receipt number format"
                     help={<NumberHelp term />}
                   />
                   <NumberSetting
                     formatName="creditNoteFormat"
+                    kind="creditNote"
                     formatLabel="Credit note format"
                     formatDefault={sel.creditNoteFormat}
                     startName="creditNoteStart"
@@ -291,7 +292,6 @@ export default async function InstitutionsPage({ searchParams }: { searchParams:
                     term={term}
                     floor={floorOf("credit_note")}
                     next={nextCredit}
-                    exact
                     helpLabel="credit note format"
                     help={<NumberHelp term={false} />}
                   />

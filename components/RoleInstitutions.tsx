@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Field } from "@/components/ui/field";
 import { Select } from "@/components/ui/select";
@@ -23,6 +23,15 @@ export function RoleInstitutions({
 }) {
   const [role, setRole] = useState(defaultRole);
   const all = role === "super_admin";
+  const box = useRef<HTMLFieldSetElement>(null);
+  // a refused or sent ActionForm resets its fields; the role select goes back to its default, so the boxes follow
+  useEffect(() => {
+    const form = box.current?.form;
+    if (!form) return;
+    const onReset = () => setRole(defaultRole);
+    form.addEventListener("reset", onReset);
+    return () => form.removeEventListener("reset", onReset);
+  }, [defaultRole]);
   return (
     <>
       <Field label="Role">
@@ -34,7 +43,7 @@ export function RoleInstitutions({
           ))}
         </Select>
       </Field>
-      <fieldset className="col-span-full flex flex-col gap-1 text-sm">
+      <fieldset ref={box} className="col-span-full flex flex-col gap-1 text-sm">
         <legend className="mb-1 font-medium">Institutions</legend>
         {all && <p>All institutions</p>}
         <div className={all ? "hidden" : "flex flex-wrap gap-x-5"}>

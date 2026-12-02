@@ -4,13 +4,15 @@ import { useState, type ReactNode } from "react";
 import { Field } from "@/components/ui/field";
 import { Help } from "@/components/ui/help";
 import { Input } from "@/components/ui/input";
-import { renderNumber } from "@/lib/applications/admission-no";
+import { creditNoteFormat, receiptNoFormat, renderNumber } from "@/lib/applications/admission-no";
+
+const SCHEMA = { receipt: receiptNoFormat, creditNote: creditNoteFormat };
 
 /**
  * A number format and its first number behind the switch, with the number the format will give next shown live under
- * the format (plan §5). Unchanged, it is the server's own "next". Changed, it is worked out here: a receipt's or credit
- * note's counter does not depend on the format, so that is exact (`exact`); an admission number's counter counts the
- * numbers already given in the new format, which only the server knows, so it is shown as an example.
+ * the format (plan §5). Unchanged, it is the server's own "next". Changed, a receipt's or credit note's next number is
+ * worked out here, only for a format the server would accept (their counter does not depend on the format); an
+ * admission number's counter depends on the numbers already given, which only the server knows, so nothing is shown.
  */
 export function NumberSetting({
   formatName,
@@ -22,7 +24,7 @@ export function NumberSetting({
   term,
   floor,
   next,
-  exact,
+  kind,
   helpLabel,
   help,
 }: {
@@ -39,7 +41,8 @@ export function NumberSetting({
   floor: number;
   /** The next number for the saved format and first number; null when none is left. */
   next: string | null;
-  exact: boolean;
+  /** Receipts and credit notes are previewed while changed; an admission number only as saved. */
+  kind: "receipt" | "creditNote" | "admissionNo";
   helpLabel: string;
   help: ReactNode;
 }) {
@@ -52,7 +55,11 @@ export function NumberSetting({
       ? null
       : !changed
         ? (next ?? "No numbers left in this format: set a longer one.")
-        : (renderNumber(norm, yearStart, term, Math.max(floor, Number(start) || 1)) ?? "No valid number yet");
+        : kind === "admissionNo"
+          ? null
+          : SCHEMA[kind].safeParse(norm).success
+            ? (renderNumber(norm, yearStart, term, Math.max(floor, Number(start) || 1)) ?? "No valid number yet")
+            : "No valid number yet";
   return (
     <>
       <Field
@@ -60,11 +67,7 @@ export function NumberSetting({
         required
         hint={
           <span className="inline-flex items-center gap-2">
-            {preview != null && (
-              <span data-testid={`${formatName}-next`}>
-                {exact || !changed ? "Next" : "Example"}: {preview}
-              </span>
-            )}
+            {preview != null && <span data-testid={`${formatName}-next`}>Next: {preview}</span>}
             <Help label={helpLabel}>{help}</Help>
           </span>
         }

@@ -272,7 +272,7 @@ export default async function FeesPage({ searchParams }: { searchParams: Promise
         onSave={saveFeeTableAction.bind(null, inst.id, year.id)}
         view={
           <div className="overflow-x-auto">
-            <table className={wide} data-testid="fee-table">
+            <table className={wide} data-testid="fee-table" aria-label="AED per grade">
               {unitCaption}
               <thead>{header}</thead>
               <tbody>
@@ -300,7 +300,7 @@ export default async function FeesPage({ searchParams }: { searchParams: Promise
         }
         fields={
           <div className="overflow-x-auto">
-            <table className={`${wide} [&_tr:hover]:bg-transparent`}>
+            <table className={`${wide} [&_tr:hover]:bg-transparent`} aria-label="AED per grade">
               {unitCaption}
               <thead>{header}</thead>
               <tbody>
@@ -388,7 +388,7 @@ export default async function FeesPage({ searchParams }: { searchParams: Promise
               <Radio className="mr-5" label="One-time" name="chargeBasis" value="one_time" defaultChecked />
               <Radio className="mr-5" label="Monthly (10 months)" name="chargeBasis" value="monthly" />
             </fieldset>
-            <fieldset className="text-sm">
+            <fieldset className="text-sm" aria-label="Applies to">
               <legend className="mb-1 flex items-center gap-2 font-medium">
                 Applies to
                 <Hint label="who pays a fee type">

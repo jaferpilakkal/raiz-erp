@@ -39,6 +39,8 @@ test("a coordinator renames a division (screen 9 prints the new name) and moves 
     await form.getByLabel("Capacity").fill("25");
     await form.getByRole("button", { name: "Create division" }).click();
     await expect(page.getByRole("status").filter({ hasText: `Division ${division} created.` })).toBeVisible(); // the toast
+    // the toast is raised as the action returns, a moment before React resets the form: wait for the reset
+    await expect(form.getByLabel("Division")).toHaveValue("");
   }
   await page.getByRole("link", { name: `Open ${first}` }).click();
   const queue = page.getByTestId("queue");

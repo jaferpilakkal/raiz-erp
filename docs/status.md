@@ -1,5 +1,5 @@
-_Last updated: 2 Dec 2026, 09:35 UAE (cloud run `cloud-20261202T0436Z`: UI redesign stage 3 built on
-`claude/ui-redesign-stage3`, its PR in review)._
+_Last updated: 2 Dec 2026, 09:50 UAE (cloud run `cloud-20261202T0436Z`: UI redesign stage 3 merged as `75fb737`
+(#111); CI on `main` and the smoke test green; the live check is owed on the PC; stage 4 next)._
 
 _Earlier: 2 Dec 2026, 07:10 UAE (cloud run `cloud-20261202T0236Z`: UI redesign stage 2 built and merged as
 `9a726a9` (#109))._
@@ -322,8 +322,11 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
   and feedback), in a run of its own. Open on the stage: `docs/ui-audit/07-progress.md` does not exist yet (stage 1 did not create it); month columns of the fee
   lines show bare amounts under month headers, only "Year (AED)" names the currency.
   **Stage 3 is built** (cloud run `cloud-20261202T0436Z`, branch `claude/ui-redesign-stage3`): tasks 3.1 to 3.7
-  ticked (journal); captures at 1440 and 375 px met the targets; full e2e 68 passed. Next: the PR's CI and Codex,
-  `approved`, the merge; the live check on the PC: status badges, the app's unlock dialog, toasts, button sizes.
+  ticked (journal). PR [#111](https://github.com/jaferpilakkal/raiz-erp/pull/111): captures 54 of 54 routes at both
+  sizes, 0 too wide; Codex clean on the third round; **merged** as `75fb737` (09:39 UAE); CI on `main` and the smoke
+  test green; no migrations. **Owed**: the live check (§2) on the PC: status badges, the app's unlock dialog (Unlock /
+  Cancel, focus back on the switch), toasts after a workflow button, button sizes, "+n" flags opening their list.
+  Next: stage 4 (components B: forms and structure), in a run of its own.
   Tool note: `shots.mjs`'s tabular probe measures `<body>`, outside the density wrapper (fix in a later stage).
   Cloud note: the env's Playwright browser is build 1243 and the project wants 1254; a local symlink in
   `/opt/pw-browsers` made it run (no repo change).

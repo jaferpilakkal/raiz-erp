@@ -1,6 +1,8 @@
-_Last updated: 2 Dec 2026, 14:45 UAE (cloud run `cloud-20261202T1036Z`: #116 (the tooltip test's fix and stage 5's
-records) merged as `ecef380` at 13:32 UAE; CI on `main` (run 46852004819) and the smoke test green; stage 6 (lists)
-started on `claude/ui-redesign-stage6`)._
+_Last updated: 2 Dec 2026, 15:20 UAE (cloud run `cloud-20261202T1036Z`: UI redesign stage 6 (lists) merged as
+`057046b` (#117) at 15:13 UAE; no migrations; CI on `main` (run 46869034712) and the smoke test (46869173975) green;
+the live check is owed on the PC; stage 7 next)._
+
+_Earlier: 2 Dec 2026, 14:45 UAE (cloud run `cloud-20261202T1036Z`: #116 merged as `ecef380`; stage 6 started)._
 
 _Earlier: 2 Dec 2026, 13:40 UAE (cloud run `cloud-20261202T0836Z`: UI redesign stage 5 (the app shell) merged as
 `3024dda` (#115); no migrations; CI on `main` red once on the lock switch's tooltip test (a focus race), fixed on
@@ -356,7 +358,17 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
   holds (`toPass`), 8 of 8 locally, on `claude/records-115`. **Owed**: the live check (§2) on the PC: the sidebar's
   groups, icons and current link per role, the account menu and Sign out, page titles and breadcrumbs, the menu at
   375 px. The fix merged as `ecef380` (#116, 13:32 UAE); CI on `main` and the smoke test green.
-  **Stage 6 started** (cloud run `cloud-20261202T1036Z`, branch `claude/ui-redesign-stage6`): first unticked task 6.1.
+  **Stage 6 is built** (cloud run `cloud-20261202T1036Z`, branch `claude/ui-redesign-stage6`): tasks 6.1 to 6.7
+  ticked (journal): the five lists in `Table` (rows 36 px, Allocation 40; 18 or more rows in view; the name the
+  row's link; 0 buttons in rows but Allocation's ghost "Allocate"), labelled filter bars, the bulk bar ("2 selected"),
+  Allocation's row pattern, Fee accounts' find box and Payments' summary row, `helper-text.mjs` (87 on `main`, 81
+  now). Captures 56 of 56 at both sizes, 0 too wide; e2e 71 passed, 615 → 617 `expect(`. PR
+  [#117](https://github.com/jaferpilakkal/raiz-erp/pull/117): Codex clean on the first round, CI green;
+  **merged** as `057046b` (15:13 UAE); no migrations; CI on `main` and the smoke test green. **Owed**: the live
+  check (§2) on the PC: the five lists' rows, links and filter labels, ticking a form on Submissions (the bar and
+  "n selected"), a blocked box's tooltip, Allocation's "Allocate", Fee accounts' find box focused on arrival,
+  Payments' summary and a cancelled row. Left: the Payments log shows no amount for a cancelled receipt (the data
+  gives none). Next: stage 7 (records A: the application), in a run of its own.
   Cloud note: the env's Playwright browser is build 1243 and the project wants 1254; a local symlink in
   `/opt/pw-browsers` made it run (no repo change).
 - **Printed documents' redesign** (the owner, 30 Nov 2026: before the UAT and go-live, every PDF gets a professional

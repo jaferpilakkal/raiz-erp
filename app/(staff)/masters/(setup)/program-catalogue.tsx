@@ -3,7 +3,8 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { cardTable } from "@/components/Card";
 import { LockSection } from "@/components/LockSection";
-import { Empty } from "@/components/ui/empty";
+import { NameList } from "@/components/ui/name-list";
+import { AddRow } from "@/components/AddRow";
 import { saveProgramsAction } from "@/lib/actions/masters";
 import { unlockAction } from "@/lib/actions/unlock";
 import { db } from "@/lib/db/client";
@@ -48,16 +49,13 @@ export async function ProgramCatalogue() {
               <tr key={p.id} className="border-t">
                 <td className="font-medium">{p.name}</td>
                 <td>
-                  {grades
-                    .filter((g) => g.programId === p.id)
-                    .map((g) => formatGrade(g.name))
-                    .join(", ") || <Empty />}
+                  <NameList
+                    names={grades.filter((g) => g.programId === p.id).map((g) => formatGrade(g.name))}
+                    noun="grade"
+                  />
                 </td>
                 <td>
-                  {insts
-                    .filter((i) => runs(p.id, i.id))
-                    .map((i) => i.name)
-                    .join(", ") || <Empty />}
+                  <NameList names={insts.filter((i) => runs(p.id, i.id)).map((i) => i.name)} noun="institution" />
                 </td>
               </tr>
             ))}
@@ -66,6 +64,12 @@ export async function ProgramCatalogue() {
       }
       fields={
         <table className={`${cardTable} [&_tr:hover]:bg-transparent`}>
+          <thead>
+            <tr>
+              <th>Program</th>
+              <th>Run by</th>
+            </tr>
+          </thead>
           <tbody>
             {programs.map((p) => (
               <tr key={p.id}>
@@ -75,12 +79,18 @@ export async function ProgramCatalogue() {
                 <td>{runBy(`runBy.${p.id}`, p.id)}</td>
               </tr>
             ))}
-            <tr>
-              <td>
-                <Input name="newProgram.name" placeholder="+ Program" aria-label="New program" />
-              </td>
-              <td>{runBy("newProgram.runBy")}</td>
-            </tr>
+            <AddRow
+              label="Add program"
+              colSpan={2}
+              cells={
+                <>
+                  <td>
+                    <Input name="newProgram.name" aria-label="New program" />
+                  </td>
+                  <td>{runBy("newProgram.runBy")}</td>
+                </>
+              }
+            />
           </tbody>
         </table>
       }

@@ -13,16 +13,16 @@ test("super admin adds a fee type column and an amount; each section relocks on 
   await page.goto(`/masters/fees?inst=${RLC}`);
 
   const name = `Club ${Date.now()}`; // selected fee type: no student pays it until an officer adds it
-  const types = section(page, /^Fee types/);
+  const types = section(page, /^Fee types$/);
   await unlock(page, types);
   await types.getByLabel("Name").fill(name);
-  await types.getByLabel("Monthly (× 10)").check();
+  await types.getByLabel("Monthly (10 months)").check();
   await types.getByLabel(/Selected students only/).check();
   await types.getByRole("button", { name: "Save" }).click();
   await expect(types.getByRole("switch")).toHaveAttribute("aria-checked", "false");
   await expect(types.getByRole("cell", { name, exact: true })).toBeVisible();
 
-  const fees = section(page, /AED per grade/);
+  const fees = section(page, /^Fees by grade$/);
   await expect(fees.getByRole("columnheader", { name: new RegExp(name) })).toBeVisible();
   await unlock(page, fees);
   await fees.getByLabel(`${name} Grade 9`).fill("50");
@@ -36,7 +36,7 @@ test("super admin adds a fee type column and an amount; each section relocks on 
 test("an amount that is not whole dirhams is refused and the section stays unlocked", async ({ page }) => {
   await signIn(page, "admin@raiz.test");
   await page.goto(`/masters/fees?inst=${RLC}`);
-  const fees = section(page, /AED per grade/);
+  const fees = section(page, /^Fees by grade$/);
   await unlock(page, fees);
   await fees.getByLabel("Tuition New admission Grade 1").fill("6,500");
   await fees.getByRole("button", { name: "Save" }).click();
@@ -68,7 +68,7 @@ test("super admin sets a logo and letterhead behind the switch; an SVG is refuse
 
   await unlock(page, inst);
   // screen 10: "or create a new program here" leads to the catalogue's + Program row on the same page
-  await expect(inst.getByRole("link", { name: "program catalogue" })).toHaveAttribute("href", "#program-catalogue");
+  await expect(inst.getByRole("link", { name: "Manage programs" })).toHaveAttribute("href", "#program-catalogue");
   await inst.locator('input[name="letterhead"]').setInputFiles({
     name: "letterhead.svg",
     mimeType: "image/svg+xml",
@@ -93,10 +93,10 @@ test("the Receipts box: RLC's TRN and IBAN behind the switch, each institution's
 }) => {
   await signIn(page, "admin@raiz.test");
   await page.goto(`/masters?id=${RZG}`);
-  await expect(section(page, /^Raiz Global · Receipts$/)).toContainText(/RZG-T[1-3]-2027-0001/);
+  await expect(section(page, /^Receipts$/)).toContainText(/RZG-T[1-3]-2027-0001/);
 
   await page.goto(`/masters?id=${RLC}`);
-  const box = section(page, /^Raiz Learning Centre · Receipts$/);
+  const box = section(page, /^Receipts$/);
   await expect(box).toContainText(/RLC-T[1-3]-2027-0001/);
   await unlock(page, box);
   const format = box.getByLabel(/^Receipt number format/);
@@ -106,7 +106,7 @@ test("the Receipts box: RLC's TRN and IBAN behind the switch, each institution's
   await expect(box.getByRole("switch")).toHaveAttribute("aria-checked", "true");
 
   await format.fill("RLC-T{T}-{YYYY}-{NNNN}");
-  await box.getByLabel("TRN (15 digits)").fill("100 2345 6789 0003"); // fictional, as F7's example
+  await box.getByLabel("TRN").fill("100 2345 6789 0003"); // fictional, as F7's example
   await box.getByLabel("IBAN").fill("AE07 0331 2345 6789 0123 456"); // the standard example IBAN
   await box.getByRole("button", { name: "Save" }).click();
   await expect(box.getByRole("switch")).toHaveAttribute("aria-checked", "false");
@@ -118,5 +118,7 @@ test("the Receipts box: RLC's TRN and IBAN behind the switch, each institution's
 test("Staff access offers the Accountant role", async ({ page }) => {
   await signIn(page, "admin@raiz.test");
   await page.goto("/masters/staff");
-  await expect(page.getByLabel("Role", { exact: true }).locator("option", { hasText: "Accountant" })).toHaveCount(1);
+  await expect(
+    page.getByRole("combobox", { name: "Role", exact: true }).locator("option", { hasText: "Accountant" }),
+  ).toHaveCount(1);
 });

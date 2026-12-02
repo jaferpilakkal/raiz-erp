@@ -19,7 +19,10 @@ export function DescriptionList({
   return (
     <dl className={`grid gap-x-6 gap-y-3 ${inline ? "grid-cols-1" : COLS[columns]}`}>
       {items.map(({ label, value }) => (
-        <div key={label} className={inline ? "grid grid-cols-[12rem_1fr] gap-4" : "flex flex-col gap-1"}>
+        <div
+          key={label}
+          className={inline ? "grid grid-cols-1 gap-1 sm:grid-cols-[12rem_1fr] sm:gap-4" : "flex flex-col gap-1"}
+        >
           <dt className="text-xs font-medium text-muted-foreground">{label}</dt>
           <dd className="text-sm">{value == null || value === "" ? <Empty /> : value}</dd>
         </div>

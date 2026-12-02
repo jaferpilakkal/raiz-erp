@@ -13,6 +13,7 @@ import type { ActionResult } from "@/lib/actions/auth";
 import { today } from "@/lib/db/applications";
 import type { Parent, RecordData } from "@/lib/db/students";
 import type { Section } from "@/lib/validators/review";
+import { DescriptionList } from "@/components/ui/description-list";
 import { Empty } from "@/components/ui/empty";
 import { formatDate, formatPhone } from "@/lib/format";
 
@@ -29,7 +30,6 @@ export const Val = ({ label, children, wide }: { label: string; children: ReactN
 );
 /** The grid of a locked record's values. */
 export const recordGrid = "grid grid-cols-1 gap-x-6 gap-y-4 text-[0.9375rem]";
-const Grid = ({ children }: { children: ReactNode }) => <dl className={`${recordGrid} sm:grid-cols-3`}>{children}</dl>;
 const Input = (p: Omit<React.InputHTMLAttributes<HTMLInputElement>, "size"> & { label: string; name: string }) => {
   const { label, type, ...rest } = p;
   return (
@@ -96,18 +96,20 @@ export function RecordSections({
       <LockSection
         title={title}
         closed={closed}
+        grid
         onUnlock={unlock(who)}
         onSave={save(who)}
         view={
-          <dl className={`${recordGrid} sm:grid-cols-2`}>
-            <Val label="Name" wide>
-              {v("Name")}
-            </Val>
-            <Val label="Profession">{v("Profession")}</Val>
-            <Val label="Mobile">{v("Mobile") && formatPhone(v("Mobile")!)}</Val>
-            <Val label="WhatsApp">{v("Whatsapp") && formatPhone(v("Whatsapp")!)}</Val>
-            <Val label="Email">{v("Email")}</Val>
-          </dl>
+          <DescriptionList
+            columns={2}
+            items={[
+              { label: "Name", value: v("Name") },
+              { label: "Profession", value: v("Profession") },
+              { label: "Mobile", value: v("Mobile") && formatPhone(v("Mobile")!) },
+              { label: "WhatsApp", value: v("Whatsapp") && formatPhone(v("Whatsapp")!) },
+              { label: "Email", value: v("Email") },
+            ]}
+          />
         }
         fields={
           <>
@@ -128,30 +130,37 @@ export function RecordSections({
       <LockSection
         title="Student"
         closed={closed}
+        grid
         onUnlock={unlock("student")}
         onSave={save("student")}
         view={
-          <Grid>
-            <Val label="Name">{r.studentName}</Val>
-            <Val label="Date of birth">{formatDate(r.dob)}</Val>
-            <Val label="Gender">{r.gender === "girl" ? "Girl" : "Boy"}</Val>
-            <Val label="Nationality & state">{r.nationalityState}</Val>
-            <Val label="Emirates ID">{r.emiratesId}</Val>
-            <Val label="Valid to">
-              {r.emiratesIdValidTo && (
-                <>
-                  {formatDate(r.emiratesIdValidTo)}{" "}
-                  <Badge role={idValid ? CHECK_ROLE.Valid : CHECK_ROLE.Expired}>{idValid ? "Valid" : "Expired"}</Badge>
-                </>
-              )}
-            </Val>
-            <Val label="Mobile">{r.mobile && formatPhone(r.mobile)}</Val>
-            <Val label="WhatsApp">{r.whatsapp && formatPhone(r.whatsapp)}</Val>
-            <Val label="Email">{r.email}</Val>
-          </Grid>
+          <DescriptionList
+            columns={3}
+            items={[
+              { label: "Name", value: r.studentName },
+              { label: "Date of birth", value: formatDate(r.dob) },
+              { label: "Gender", value: r.gender === "girl" ? "Girl" : "Boy" },
+              { label: "Nationality & state", value: r.nationalityState },
+              { label: "Emirates ID", value: r.emiratesId },
+              {
+                label: "Valid to",
+                value: r.emiratesIdValidTo && (
+                  <>
+                    {formatDate(r.emiratesIdValidTo)}{" "}
+                    <Badge role={idValid ? CHECK_ROLE.Valid : CHECK_ROLE.Expired}>
+                      {idValid ? "Valid" : "Expired"}
+                    </Badge>
+                  </>
+                ),
+              },
+              { label: "Mobile", value: r.mobile && formatPhone(r.mobile) },
+              { label: "WhatsApp", value: r.whatsapp && formatPhone(r.whatsapp) },
+              { label: "Email", value: r.email },
+            ]}
+          />
         }
         fields={
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+          <>
             {version}
             <Input label="Name" name="studentName" defaultValue={r.studentName} required />
             <Input label="Date of birth" name="dob" type="date" defaultValue={r.dob} required />
@@ -172,7 +181,7 @@ export function RecordSections({
             <Phone label="Mobile" name="mobile" value={r.mobile} required />
             <Phone label="WhatsApp" name="whatsapp" value={r.whatsapp} />
             <Input label="Email" name="email" type="email" defaultValue={r.email ?? ""} required />
-          </div>
+          </>
         }
       />
       <div className="grid gap-5 sm:grid-cols-2">
@@ -182,25 +191,27 @@ export function RecordSections({
       <LockSection
         title="Previous school · medical · residence"
         closed={closed}
+        grid
         onUnlock={unlock("school")}
         onSave={save("school")}
         view={
-          <Grid>
-            <Val label="Previous school">{r.previousSchool}</Val>
-            <Val label="Completed class">{r.completedClass}</Val>
-            <Val label="Country of school">{r.schoolCountry}</Val>
-            <Val label="Curriculum">{r.curriculum}</Val>
-            <Val label="Area">{r.areaName}</Val>
-            <Val label="Villa details">{r.villaDetails}</Val>
-            <Val label="Transport">{yesNo(r.transportOptIn)}</Val>
-            <Val label="Drop / pickup point">{r.pickupPoint}</Val>
-            <Val label="Medical information" wide>
-              {r.medicalInfo}
-            </Val>
-          </Grid>
+          <DescriptionList
+            columns={3}
+            items={[
+              { label: "Previous school", value: r.previousSchool },
+              { label: "Completed class", value: r.completedClass },
+              { label: "Country of school", value: r.schoolCountry },
+              { label: "Curriculum", value: r.curriculum },
+              { label: "Area", value: r.areaName },
+              { label: "Villa details", value: r.villaDetails },
+              { label: "Transport", value: yesNo(r.transportOptIn) },
+              { label: "Drop / pickup point", value: r.pickupPoint },
+              { label: "Medical information", value: r.medicalInfo },
+            ]}
+          />
         }
         fields={
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+          <>
             {version}
             <Input label="Previous school" name="previousSchool" defaultValue={r.previousSchool ?? ""} />
             <Input label="Completed class" name="completedClass" defaultValue={r.completedClass ?? ""} />
@@ -233,10 +244,10 @@ export function RecordSections({
             {(transport === "asked" || r.transportOptIn) && (
               <Input label="Drop / pickup point" name="pickupPoint" defaultValue={r.pickupPoint ?? ""} />
             )}
-            <Field label="Medical information">
+            <Field label="Medical information" className="col-span-full">
               <Textarea name="medicalInfo" defaultValue={r.medicalInfo ?? ""} rows={2} />
             </Field>
-          </div>
+          </>
         }
       />
     </>

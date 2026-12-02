@@ -4,7 +4,7 @@ import { formatDateTime } from "@/lib/format";
 import { ReviewHeader } from "../header";
 import { loadReview } from "../load";
 
-/** Activity log tab: the form's change_log, its fee changes and letter versions, oldest first, old → new (ADR-004). */
+/** Activity log tab: the form's change_log, its fee changes and letter versions, oldest first, From and To (ADR-004). */
 export default async function ActivityPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const { review } = await loadReview(id);
@@ -25,11 +25,16 @@ export default async function ActivityPage({ params }: { params: Promise<{ id: s
               </span>
             </div>
             {e.changes.length > 0 && (
-              <ul className="mt-2.5 grid gap-1 border-t pt-2.5">
+              <ul className="mt-2.5 grid gap-2 border-t pt-2.5">
                 {e.changes.map((c) => (
                   <li key={c.label}>
-                    <span className="text-muted-foreground">{c.label}:</span>{" "}
-                    <s className="text-muted-foreground">{c.from}</s> → {c.to}
+                    <div className="font-medium">{c.label}</div>
+                    <dl className="mt-1 grid grid-cols-[3rem_1fr] gap-x-3 gap-y-0.5">
+                      <dt className="text-muted-foreground">From</dt>
+                      <dd className="text-muted-foreground">{c.from}</dd>
+                      <dt className="text-muted-foreground">To</dt>
+                      <dd>{c.to}</dd>
+                    </dl>
                   </li>
                 ))}
               </ul>

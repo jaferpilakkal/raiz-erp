@@ -62,7 +62,7 @@ export async function submitForm(browser: Browser, spec: string, label: string, 
 export async function confirmFromList(page: Page, name: string) {
   await page.goto(`/submissions?q=${encodeURIComponent(name)}`);
   await page.getByRole("link", { name, exact: true }).click();
-  await page.getByRole("button", { name: "Continue to fees →" }).click();
+  await page.getByRole("button", { name: "Confirm and continue" }).first().click();
   await expect(page).toHaveURL(/\/applications\/[0-9a-f-]+\/fees$/);
   return page.url();
 }

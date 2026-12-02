@@ -8,6 +8,8 @@ export type ColumnType = "text" | "numeric" | "money" | "date" | "status" | "act
 export type Column<R> = {
   key: string;
   header: string;
+  /** A `Hint` beside the header, for what the column means. */
+  hint?: ReactNode;
   type?: ColumnType;
   cell: (row: R) => ReactNode;
 };
@@ -96,7 +98,16 @@ export function Table<R>({
                 scope="col"
                 className={`sticky top-0 z-10 border-b border-border bg-background px-3 py-0 text-xs font-medium text-muted-foreground ${ALIGN[c.type ?? "text"]}`}
               >
-                {c.type === "money" ? `${c.header} (AED)` : c.header}
+                {c.hint ? (
+                  <span className="inline-flex items-center gap-1.5">
+                    {c.type === "money" ? `${c.header} (AED)` : c.header}
+                    {c.hint}
+                  </span>
+                ) : c.type === "money" ? (
+                  `${c.header} (AED)`
+                ) : (
+                  c.header
+                )}
               </th>
             ))}
           </tr>

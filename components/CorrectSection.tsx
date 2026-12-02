@@ -1,11 +1,13 @@
 "use client";
 
+import { Info } from "lucide-react";
 import { useState, type ComponentProps } from "react";
 import { Checkbox } from "@/components/ui/checkbox";
 import type { ActionResult } from "@/lib/actions/auth";
 import { Alert } from "@/components/ui/alert";
 import { Money } from "@/components/ui/money";
 import { EmptyState } from "@/components/ui/empty-state";
+import { Tooltip } from "@/components/ui/tooltip";
 import type { CorrectPreview, CorrectResult } from "@/lib/workflows/correct";
 import { cardTable } from "./Card";
 import { LockSection } from "./LockSection";
@@ -30,6 +32,7 @@ export function CorrectSection({
   return (
     <LockSection
       {...rest}
+      grid
       onUnlock={() => {
         setPreview(null);
         return onUnlock();
@@ -41,7 +44,7 @@ export function CorrectSection({
       }}
       fields={
         <div
-          className="flex flex-col gap-4"
+          className="contents"
           // another grade or type makes other fees: the shown ones no longer apply
           onChange={(e) => {
             const name = (e.target as HTMLInputElement).name;
@@ -59,7 +62,7 @@ export function CorrectSection({
 
 function FeeCheck({ p }: { p: CorrectPreview }) {
   return (
-    <div className="flex flex-col gap-3 border-t pt-3 text-sm" data-testid="fee-check">
+    <div className="col-span-full flex flex-col gap-3 border-t pt-3 text-sm" data-testid="fee-check">
       <p className="font-medium">The new fees</p>
       {p.lines.length > 0 ? (
         <div className="overflow-x-auto">
@@ -77,9 +80,18 @@ function FeeCheck({ p }: { p: CorrectPreview }) {
                   <td>
                     {l.label}
                     {l.byHand && (
-                      <span className="block text-xs text-muted-foreground">
-                        Set by hand; the sheet&apos;s figure now
-                      </span>
+                      <>
+                        {" "}
+                        <Tooltip content="Set by hand; the sheet's figure now">
+                          <button
+                            type="button"
+                            aria-label="Set by hand; the sheet's figure now"
+                            className="inline-grid align-middle text-status-warning-text"
+                          >
+                            <Info aria-hidden="true" className="size-4" />
+                          </button>
+                        </Tooltip>
+                      </>
                     )}
                   </td>
                   <td className={num}>

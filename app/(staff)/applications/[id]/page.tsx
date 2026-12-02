@@ -9,6 +9,7 @@ import { OfficerConfirmForm } from "@/components/OfficerConfirmForm";
 import { RecordSections, recordGrid, Val, type Section } from "@/components/RecordSections";
 import { SiblingCheck } from "@/components/SiblingCheck";
 import { Badge } from "@/components/ui/badge";
+import { Hint } from "@/components/ui/help";
 import { CHECK_ROLE } from "@/components/ui/status-roles";
 import {
   confirmAction,
@@ -127,7 +128,7 @@ export default async function ReviewPage({ params }: { params: Promise<{ id: str
               )
             }
             fields={
-              <Field label="Photo (JPEG, PNG or WebP, up to 2 MB)" required>
+              <Field label="Photo" required>
                 <FileInput name="photo" accept="image/jpeg,image/png,image/webp" required />
                 <input type="hidden" name="version" value={r.version} />
               </Field>
@@ -140,6 +141,7 @@ export default async function ReviewPage({ params }: { params: Promise<{ id: str
           {open && confirmed ? (
             <LockSection
               title="Officer confirms"
+              grid
               onUnlock={unlockAction.bind(null, "application", "confirm", r.id)}
               onSave={saveConfirmAction.bind(null, r.id)}
               view={confirmView}
@@ -161,7 +163,17 @@ export default async function ReviewPage({ params }: { params: Promise<{ id: str
             </Card>
           )}
 
-          <Card title="Sibling verification">
+          <Card
+            title={
+              <span className="flex items-center gap-2">
+                Sibling verification
+                <Hint label="Sibling verification">
+                  Applies when the sibling joined Raiz earlier and is active; age is not checked. Not in the search?
+                  Choose Verified without picking anyone: it is recorded as checked by hand.
+                </Hint>
+              </span>
+            }
+          >
             <SiblingCheck
               formId={r.id}
               claimText={r.siblingClaimed ? r.siblingClaimText : null}
@@ -171,24 +183,29 @@ export default async function ReviewPage({ params }: { params: Promise<{ id: str
             />
           </Card>
 
-          <Card title="Checks">
-            <table className="w-full text-sm [&_tr:hover]:bg-transparent" data-testid="checks">
-              <tbody>
-                {checks.map((c) => (
-                  <tr key={c.key} className="border-t first:border-t-0">
-                    <td className="px-0 py-2">{c.label}</td>
-                    <td className="px-0 py-2 text-right">
-                      <Badge role={CHECK_ROLE[c.value as keyof typeof CHECK_ROLE] ?? (c.ok ? "success" : "warning")}>
-                        {c.value}
-                      </Badge>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-            <p className="mt-3 text-xs text-muted-foreground">
-              These warn rather than block, except a duplicate admission number.
-            </p>
+          <Card
+            title={
+              <span className="flex items-center gap-2">
+                Checks
+                <Hint label="Checks">These warn rather than block, except a duplicate admission number.</Hint>
+              </span>
+            }
+          >
+            <ul className="flex flex-col" data-testid="checks">
+              {checks.map((c) => (
+                <li
+                  key={c.key}
+                  className="flex items-center justify-between gap-3 border-t py-2 text-sm first:border-t-0"
+                >
+                  <span>{c.label}</span>
+                  <span>
+                    <Badge role={CHECK_ROLE[c.value as keyof typeof CHECK_ROLE] ?? (c.ok ? "success" : "warning")}>
+                      {c.value}
+                    </Badge>
+                  </span>
+                </li>
+              ))}
+            </ul>
           </Card>
         </div>
       </div>

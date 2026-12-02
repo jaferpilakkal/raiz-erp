@@ -14,8 +14,9 @@ test("Approve generates letter v1; a fee change behind the switch makes v2 and k
   await signIn(page, "officer.lc@raiz.test");
   const feesUrl = await confirmFromList(page, name);
   await expect(page.getByRole("link", { name: "Letter", exact: true })).toHaveCount(0); // not a link before approval
-  await expect(page.getByTestId("on-approve")).toContainText("Admission letter is generated automatically");
   await page.getByRole("button", { name: "Approve" }).click();
+  // the letter comes from approval: the toast names it (it replaced the "On Approve" box)
+  await expect(page.getByRole("status").filter({ hasText: "Approved. Admission letter v1 is ready." })).toBeVisible();
   await expect(page.getByTestId("review-status")).toHaveText("Approved");
 
   await page.getByRole("link", { name: "Letter", exact: true }).click();

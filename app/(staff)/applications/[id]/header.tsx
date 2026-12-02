@@ -81,7 +81,7 @@ export function ReviewHeader({
                     <LinkPending />
                   </Link>
                 )}
-                {open && showContinue && <Button form="officer-confirm">Continue to fees →</Button>}
+                {open && showContinue && <Button form="officer-confirm">Confirm and continue</Button>}
                 {/* once confirmed; before that, Continue on the Details tab is the way on */}
                 {open && !showContinue && r.admissionNo && (
                   <Link prefetch={false} href={`/applications/${r.id}/fees`} className={buttonVariants()}>

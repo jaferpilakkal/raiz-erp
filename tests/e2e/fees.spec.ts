@@ -32,6 +32,7 @@ test("Continue opens the Fees tab; a fee and a discount change behind the switch
   await fees.getByRole("button", { name: "Save" }).click();
   await expect(fees.getByRole("switch")).toHaveAttribute("aria-checked", "false");
   await expect(lines.getByRole("row", { name: /Uniform fee/ })).toContainText("standard 350");
+  await expect(lines.getByRole("row", { name: /Uniform fee/ }).locator("s")).toHaveText("350"); // the old figure, struck through
   await expect(page.getByTestId("total-fee")).toHaveText("7,200");
 
   // fils are refused: the section stays unlocked, the box is marked, the message has focus
@@ -44,6 +45,21 @@ test("Continue opens the Fees tab; a fee and a discount change behind the switch
   await expect(fees.getByLabel("Uniform fee amount")).not.toHaveAttribute("aria-invalid");
   await expect(fees.getByRole("switch")).toHaveAttribute("aria-checked", "true");
   await fees.getByRole("button", { name: "Cancel" }).click();
+
+  // the remove control and its undo: marked, undone, marked again, saved; then kept again from the saved state
+  await unlock(page, fees);
+  await fees.getByRole("button", { name: "Remove Books & activity fee" }).click();
+  await fees.getByRole("button", { name: "Keep Books & activity fee" }).click(); // undo before saving
+  await expect(fees.getByRole("button", { name: "Remove Books & activity fee" })).toBeVisible();
+  await fees.getByRole("button", { name: "Remove Books & activity fee" }).click();
+  await fees.getByRole("button", { name: "Save" }).click();
+  await expect(fees.getByRole("switch")).toHaveAttribute("aria-checked", "false");
+  await expect(page.getByTestId("total-fee")).toHaveText("6,700"); // 7,200 − 500
+  await unlock(page, fees);
+  await fees.getByRole("button", { name: "Keep Books & activity fee" }).click();
+  await fees.getByRole("button", { name: "Save" }).click();
+  await expect(fees.getByRole("switch")).toHaveAttribute("aria-checked", "false");
+  await expect(page.getByTestId("total-fee")).toHaveText("7,200");
 
   const discounts = section(page, "Discounts");
   await unlock(page, discounts);
@@ -69,13 +85,40 @@ test("Continue opens the Fees tab; a fee and a discount change behind the switch
   await fees.getByRole("button", { name: "Cancel" }).click();
   await page.setViewportSize({ width: 1280, height: 800 });
 
-  await expect(page.getByTestId("on-approve")).toContainText("stops following the fee structure");
   await page.getByRole("button", { name: "Approve" }).click();
+  // the toast says what approval made (it replaced the "On Approve" box)
+  await expect(page.getByRole("status").filter({ hasText: "Approved. Admission letter v1 is ready." })).toBeVisible();
   await expect(page.getByTestId("review-status")).toHaveText("Approved");
   await expect(page.getByRole("button", { name: "Approve" })).toHaveCount(0);
   await expect(page.getByTestId("total-fee")).toHaveText("6,775"); // the frozen plan, same figures
   await page.getByRole("link", { name: "Activity log" }).click();
   await expect(page.getByTestId("activity")).toContainText("Approved");
+  await signOut(page);
+});
+
+test("before the number and date are confirmed, Approve is disabled with its reason and a way to Details", async ({
+  page,
+  browser,
+}) => {
+  const name = await parentSubmits(browser, "Unconfirmed");
+  await signIn(page, "officer.lc@raiz.test");
+  await page.goto(`/submissions?q=${encodeURIComponent(name)}`);
+  await page.getByRole("link", { name, exact: true }).click();
+  await page.getByRole("link", { name: "Fees", exact: true }).click();
+  await expect(page).toHaveURL(/\/applications\/[0-9a-f-]+\/fees$/);
+  const approve = page.getByRole("button", { name: "Approve" });
+  await expect(approve).toBeDisabled();
+  await expect(approve).toHaveAccessibleDescription(
+    /Confirm the admission number and date on Details before approving\./,
+  );
+  await page.getByRole("link", { name: "Go to Details" }).click();
+  await expect(page).toHaveURL(/\/applications\/[0-9a-f-]+$/);
+  await page.getByRole("button", { name: "Confirm and continue" }).first().click();
+  await expect(page).toHaveURL(/\/applications\/[0-9a-f-]+\/fees$/);
+  await expect(approve).toBeEnabled();
+  await expect(page.getByText("Confirm the admission number and date on Details before approving.")).toHaveCount(0);
+  await approve.click();
+  await expect(page.getByTestId("review-status")).toHaveText("Approved");
   await signOut(page);
 });
 
@@ -128,7 +171,9 @@ test("a photo added on screen 5 clears Photo missing, so bulk approve takes the 
   await expect(photo.getByRole("switch")).toHaveAttribute("aria-checked", "false");
   const img = photo.getByRole("img", { name: `Photo of ${name}` });
   await expect.poll(() => img.evaluate((i: HTMLImageElement) => i.naturalWidth)).toBeGreaterThan(0); // the private bucket served it
-  await expect(page.getByTestId("checks").getByRole("row", { name: /Photo uploaded/ })).toContainText("Yes");
+  await expect(page.getByTestId("checks").getByRole("listitem").filter({ hasText: "Photo uploaded" })).toContainText(
+    "Yes",
+  );
 
   await page.goto(list);
   await expect(row).not.toContainText("Photo missing");

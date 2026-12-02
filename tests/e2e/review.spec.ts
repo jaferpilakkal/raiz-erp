@@ -32,7 +32,7 @@ async function openFromList(page: Page, name: string) {
 
 const section = (page: Page, title: string) =>
   page.locator("section", { has: page.getByRole("heading", { name: title, exact: true }) });
-const continueToFees = (page: Page) => page.getByRole("button", { name: "Continue to fees →" }).click();
+const continueToFees = (page: Page) => page.getByRole("button", { name: "Confirm and continue" }).first().click();
 /** A confirmation that succeeds opens the Fees tab (M5); these tests carry on from Details. */
 async function backToDetails(page: Page) {
   await expect(page).toHaveURL(/\/fees$/);
@@ -59,13 +59,27 @@ test("the officer opens a form from the queue, confirms it, and a correction beh
   await expect(confirm.getByLabel("Admission number")).toHaveValue(/^RZ-2027-\d{3,}$/);
   await expect(confirm.getByLabel("Admission date")).toHaveValue(dubaiToday());
   const no = await confirm.getByLabel("Admission number").inputValue();
+  // "Next free" fills the box (it saves nothing); re-registration hides it, as that keeps the existing number
+  const nextFree = confirm.getByRole("button", { name: `Next free: ${no}` });
+  await confirm.getByLabel("Admission number").fill("RZ-2027-999");
+  await nextFree.click();
+  await expect(confirm.getByLabel("Admission number")).toHaveValue(no);
+  await expect(confirm.getByLabel("Admission number")).toBeFocused();
+  await confirm.getByLabel("Re-registration").check();
+  await expect(nextFree).toHaveCount(0);
+  await expect(confirm).toContainText("Re-registration keeps the existing number.");
+  await confirm.getByLabel("New admission").check();
+  await expect(nextFree).toBeVisible();
   await continueToFees(page);
   await backToDetails(page);
   await expect(page.getByTestId("officer-confirms")).toContainText(no);
+  await expect(page.getByTestId("officer-confirms")).toContainText("New admission"); // the type as saved
   await expect(page.getByTestId("officer-confirms")).toContainText("Unique");
-  await expect(page.getByRole("button", { name: "Continue to fees →" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Confirm and continue" })).toHaveCount(0);
   // the checks panel warns (no photo was uploaded) without stopping anything
-  await expect(page.getByTestId("checks").getByRole("row", { name: /Photo uploaded/ })).toContainText("No");
+  await expect(page.getByTestId("checks").getByRole("listitem").filter({ hasText: "Photo uploaded" })).toContainText(
+    "No",
+  );
 
   // a correction behind the lock switch
   const father = section(page, "Father");
@@ -81,9 +95,18 @@ test("the officer opens a form from the queue, confirms it, and a correction beh
   // the activity log has it, with old and new value and who
   await page.getByRole("link", { name: "Activity log" }).click();
   const entry = page.getByTestId("activity").getByRole("listitem").filter({ hasText: "Unlocked and changed" });
-  await expect(entry).toContainText("Father's profession: — → Engineer");
+  // each change: its label, then From and To (`li li`: the change rows inside an entry)
+  const change = (label: string) =>
+    page
+      .getByTestId("activity")
+      .locator("li li")
+      .filter({ has: page.getByText(label, { exact: true }) });
+  await expect(entry.locator("li").filter({ hasText: "Father's profession" }).locator("dd")).toHaveText([
+    "—",
+    "Engineer",
+  ]);
   await expect(entry).toContainText("Demo Officer (Learning Centre)");
-  await expect(page.getByTestId("activity")).toContainText(`Admission number: — → ${no}`);
+  await expect(change("Admission number").locator("dd")).toHaveText(["—", no]);
   await expect(page.getByTestId("activity")).toContainText("Submitted by the parent");
   await signOut(page);
 });
@@ -266,7 +289,9 @@ test("a Raiz Global officer finds a Raiz Learning Centre sibling; other staff ca
   await hit.getByRole("radio").check();
   await page.getByRole("button", { name: "Verified: apply 10%" }).click();
   await expect(page.getByTestId("sibling-verdict")).toHaveText("Verified: Omar Rahman (RZ-2023-044)");
-  await expect(page.getByTestId("checks").getByRole("row", { name: /Sibling claim/ })).toContainText("Verified");
+  await expect(page.getByTestId("checks").getByRole("listitem").filter({ hasText: "Sibling claim" })).toContainText(
+    "Verified",
+  );
   // screen 6's header: the "admission no · institution · grade" pill (no number until confirmed) and the tag
   await page.goto(`${url}/fees`);
   // MetaList draws the separators; still no admission number before it is confirmed

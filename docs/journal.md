@@ -50,6 +50,8 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   timing was untested (its timers now live in the store, `holdToast`, `resumeToast`, `dismissToast`, tested with
   fake timers: expiry, hold and let go, Dismiss); the flags behind "+n" were reachable only by hover ("+n" is now a
   button that opens the full list, by click, tap or keyboard). The affected e2e specs pass (23).
+  Codex round 2 (`0030d9c`): leaving with the pointer restarted the clock while focus was still inside (and the
+  other way round); hover and focus now hold a toast separately, and it resumes only when neither does (test added).
 
 ### UI redesign, stage 2 (the display formats), cloud run `cloud-20261202T0236Z`: branch `claude/ui-redesign-stage2`
 

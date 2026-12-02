@@ -65,10 +65,10 @@ describe("Toast lifecycle", () => {
     vi.useFakeTimers();
     const id = toast("Division A created.");
     vi.advanceTimersByTime(4000);
-    holdToast(id);
+    holdToast(id, "hover");
     vi.advanceTimersByTime(60_000);
     expect(shown(id)).toBe(true);
-    resumeToast(id);
+    resumeToast(id, "hover");
     vi.advanceTimersByTime(TOAST_MS - 1);
     expect(shown(id)).toBe(true);
     vi.advanceTimersByTime(1);
@@ -83,10 +83,28 @@ describe("Toast lifecycle", () => {
     dismissToast(id);
     expect(shown(id)).toBe(false);
     expect(shown(other)).toBe(true);
-    resumeToast(id);
+    resumeToast(id, "focus");
     vi.advanceTimersByTime(TOAST_MS);
     expect(shown(id)).toBe(false);
     expect(shown(other)).toBe(false);
+    vi.useRealTimers();
+  });
+
+  it("stays while focus is still inside after the pointer leaves, and the other way round", () => {
+    vi.useFakeTimers();
+    const id = toast("Status updated.");
+    holdToast(id, "focus");
+    holdToast(id, "hover");
+    resumeToast(id, "hover"); // the pointer leaves; the Dismiss button still has focus
+    vi.advanceTimersByTime(60_000);
+    expect(shown(id)).toBe(true);
+    holdToast(id, "hover");
+    resumeToast(id, "focus"); // focus leaves; the pointer is still on it
+    vi.advanceTimersByTime(60_000);
+    expect(shown(id)).toBe(true);
+    resumeToast(id, "hover"); // neither now
+    vi.advanceTimersByTime(TOAST_MS);
+    expect(shown(id)).toBe(false);
     vi.useRealTimers();
   });
 });

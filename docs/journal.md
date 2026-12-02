@@ -42,6 +42,14 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 - **Left**: an application's page marks no sidebar link (none matches `/applications/…`), as before; the Activity
   tab's name, "← Details", "Open fees" and titles with a middle dot belong to stages 6 to 10.
 - **Proof** (§10): no logic, data, route or dependency file changed.
+- **PR** [#115](https://github.com/jaferpilakkal/raiz-erp/pull/115): Codex round 1 on `4a0f513`: no findings; CI
+  `check` and `e2e` green. Labelled `approved` (§11 step 4); Auto-merge merged it as `3024dda` at 13:09 UAE. No
+  migrations, so no `db-push`. The smoke test green (run 46848313672).
+- **Red on `main`**: CI run 46848181600's `e2e`, 66 passed and 1 failed: `review.spec.ts`'s "Unlock to change"
+  tooltip not found after the refused unlock, the race #114 had patched with a blur before the focus. Focus still
+  moves late there (the dialog hands it back, the alert takes it), closing the tooltip; the check now leaves and
+  focuses the switch until the tooltip holds (`expect(…).toPass`, same assertions). 8 of 8 locally. Branch
+  `claude/records-115` with these records. Docker stopped mid-run again (restarted with `setsid`).
 
 ### UI redesign, stage 4 (components B: forms and structure), cloud run `cloud-20261202T0636Z`: branch `claude/ui-redesign-stage4`
 

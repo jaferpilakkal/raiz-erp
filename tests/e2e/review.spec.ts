@@ -107,11 +107,13 @@ test("the lock switch asks once and records who unlocked: a Cancel relocks and t
 
   // the switch has a tooltip on keyboard focus, announced through aria-describedby (the name stays "Unlock Father")
   const toggle = father.getByRole("switch");
-  // focus may already be back on the switch after the refused unlock (and the click closed its tooltip); leave it
-  // first, so focusing it is a real focus event
-  await toggle.blur();
-  await toggle.focus();
-  await expect(page.getByRole("tooltip")).toHaveText("Unlock to change");
+  // after the refused unlock, focus settles late (the dialog hands it back to the switch, the alert takes it), and a
+  // late move closes the tooltip; leave the switch and focus it again until the focus holds (red on main twice)
+  await expect(async () => {
+    await toggle.blur();
+    await toggle.focus();
+    await expect(page.getByRole("tooltip")).toHaveText("Unlock to change", { timeout: 1000 });
+  }).toPass({ timeout: 10000 });
   const describedBy = await toggle.getAttribute("aria-describedby");
   expect(describedBy).toBeTruthy();
   await expect(page.locator(`[id="${describedBy}"]`)).toHaveText("Unlock to change");

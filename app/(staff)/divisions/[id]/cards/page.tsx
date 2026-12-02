@@ -62,15 +62,13 @@ export default async function CardsPage({ params }: { params: Promise<{ id: stri
 
         <div className="grid min-w-0 gap-5">
           <Card
-            title={
-              <span className="flex items-center gap-2">
-                Division {s.name}
-                <Hint label="card updates">
-                  Kept current automatically. A card generated without a photo shows a placeholder and regenerates when
-                  the photo is uploaded. Changing a printed detail (name, division, parent, area) regenerates the card
-                  too.
-                </Hint>
-              </span>
+            title={`Division ${s.name}`}
+            hint={
+              <Hint label="card updates">
+                Kept current automatically. A card generated without a photo shows a placeholder and regenerates when
+                the photo is uploaded. Changing a printed detail (name, division, parent, area) regenerates the card
+                too.
+              </Hint>
             }
             testId="card-counts"
             className="text-sm"
@@ -94,14 +92,10 @@ export default async function CardsPage({ params }: { params: Promise<{ id: stri
             {s.roll.length > 0 && (
               <div className="mt-4 flex flex-wrap gap-2 border-t pt-4">
                 <Tooltip content="A4, 8 per sheet">
-                  <span className="inline-flex">
-                    <PrintButton href={`/api/divisions/${s.id}/cards/id`} label="Print ID cards" />
-                  </span>
+                  <PrintButton href={`/api/divisions/${s.id}/cards/id`} label="Print ID cards" />
                 </Tooltip>
                 <Tooltip content="A4, 8 per sheet">
-                  <span className="inline-flex">
-                    <PrintButton href={`/api/divisions/${s.id}/cards/ot`} label="Print OT cards" variant="secondary" />
-                  </span>
+                  <PrintButton href={`/api/divisions/${s.id}/cards/ot`} label="Print OT cards" variant="secondary" />
                 </Tooltip>
               </div>
             )}

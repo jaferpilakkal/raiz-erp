@@ -1,5 +1,6 @@
 "use client";
 
+import type { ComponentProps } from "react";
 import { Button, buttonVariants } from "@/components/ui/button";
 
 /** Prints a PDF or page without leaving the page: loads it in an invisible frame, then opens the print dialog. */
@@ -7,7 +8,8 @@ export function PrintButton({
   href,
   variant = "primary",
   label = "Print",
-}: {
+  ...rest
+}: Omit<ComponentProps<typeof Button>, "variant" | "onClick"> & {
   href: string;
   variant?: NonNullable<Parameters<typeof buttonVariants>[0]>["variant"];
   label?: string;
@@ -20,7 +22,7 @@ export function PrintButton({
     document.body.append(frame);
   }
   return (
-    <Button type="button" variant={variant} onClick={print}>
+    <Button {...rest} type="button" variant={variant} onClick={print}>
       {label}
     </Button>
   );

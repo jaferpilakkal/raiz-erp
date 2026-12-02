@@ -19,10 +19,11 @@ export function CarryButton({ enrolmentId, term, amount }: { enrolmentId: string
   const router = useRouter();
   const [asking, setAsking] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [pending, setPending] = useState(false);
   const opener = useRef<HTMLButtonElement>(null);
   return (
     <>
-      <Button ref={opener} onClick={() => setAsking(true)} data-testid={`carry-${term}`}>
+      <Button ref={opener} pending={pending} onClick={() => setAsking(true)} data-testid={`carry-${term}`}>
         Carry to Term {term + 1}
       </Button>
       {error && (
@@ -39,9 +40,14 @@ export function CarryButton({ enrolmentId, term, amount }: { enrolmentId: string
         returnFocus={opener}
         onConfirm={async () => {
           setError(null);
-          const r = await carryAction({ enrolmentId, term, amount });
-          if (!r.ok) setError(r.error.message);
-          router.refresh(); // also after a refusal, so the box shows today's figure
+          setPending(true);
+          try {
+            const r = await carryAction({ enrolmentId, term, amount });
+            if (!r.ok) setError(r.error.message);
+          } finally {
+            setPending(false);
+            router.refresh(); // also after a refusal, so the box shows today's figure
+          }
         }}
       >
         <p>

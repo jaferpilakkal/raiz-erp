@@ -70,7 +70,7 @@ export default async function DivisionsPage({
     <Page template="record" className="grid gap-5">
       <PageHeader title="Divisions" meta={s.year && <MetaList>{formatYear(s.year.label, { ay: true })}</MetaList>} />
       <PickerForm data-testid="pickers">
-        <ScopeBar label="Institution and grade">
+        <ScopeBar label="Scope">
           {s.institutions.length > 1 && (
             <Select className="w-auto" name="institution" defaultValue={inst?.id} aria-label="Institution">
               {s.institutions.map((i) => (
@@ -177,14 +177,12 @@ export default async function DivisionsPage({
               testId="queue"
               title={
                 <span className="flex items-center justify-between gap-2">
-                  <span className="flex items-center gap-2">
-                    Approved, no division yet
-                    <Hint label="allocation">
-                      Status becomes Enrolled. ID card and OT card generated for each student.
-                    </Hint>
-                  </span>
+                  Approved, no division yet
                   <span className="text-sm font-normal text-muted-foreground">{formatGrade(grade.name)}</span>
                 </span>
+              }
+              hint={
+                <Hint label="allocation">Status becomes Enrolled. ID card and OT card generated for each student.</Hint>
               }
             >
               <div className="overflow-x-auto">

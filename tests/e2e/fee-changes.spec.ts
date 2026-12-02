@@ -189,7 +189,7 @@ for (const [size, viewport, acc, off] of [
     await expect(
       page.getByText("This student is approved. Fees and discounts are kept in Fee collection."),
     ).toBeVisible();
-    await expect(page.getByRole("link", { name: "Fee account" })).toHaveAttribute(
+    await expect(page.getByRole("link", { name: "Fee account", exact: true })).toHaveAttribute(
       "href",
       `/fee-collection/${enrolment}`,
     );

@@ -333,7 +333,13 @@ function Unlocked({
 
       {paymentsStarted && (
         <Field label="Reason" required>
-          <Input name="reason" value={reason} maxLength={300} onChange={(e) => setReason(e.target.value)} />
+          <Input
+            name="reason"
+            aria-required="true"
+            value={reason}
+            maxLength={300}
+            onChange={(e) => setReason(e.target.value)}
+          />
         </Field>
       )}
     </div>
@@ -388,7 +394,7 @@ export function DiscountForm({
           {paymentsStarted && (
             <div className="sm:col-span-3">
               <Field label="Reason" required>
-                <Input name="reason" maxLength={300} />
+                <Input name="reason" aria-required="true" maxLength={300} />
               </Field>
             </div>
           )}

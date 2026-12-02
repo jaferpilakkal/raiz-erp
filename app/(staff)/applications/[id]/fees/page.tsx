@@ -410,7 +410,7 @@ export default async function FeesPage({ params }: { params: Promise<{ id: strin
                         href={`/fee-collection/${enrolmentId}`}
                         className={buttonVariants({ variant: "link" })}
                       >
-                        Open fees
+                        Fee account
                         <LinkPending />
                       </Link>
                     </>

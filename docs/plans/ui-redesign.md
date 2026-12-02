@@ -766,22 +766,22 @@ own header; a page of its own is §13, D5); helper-text rows 24 to 28, 31 to 36,
 **e2e.** `students`, `division-moves`, `divisions`, `cards`, `fee-collection`, `fee-changes`, `money-back`, `correct`
 and `letter` (the "Open fees" link becomes "Fee account").
 
-- [ ] 8.1 The opened student: its header first (name, admission number, both statuses, Change status as an action),
+- [x] 8.1 The opened student: its header first (name, admission number, both statuses, Change status as an action),
   then the sections; the two status diagrams and the note about the sibling check move behind one `Help`; the
-  rationale sentence goes. *Check*: e2e `students`: every status change allowed and refused as before.
-- [ ] 8.2 The fee account (F2): "Collect fee" primary and "Statement" secondary in the header; the facts as a meta
+  rationale sentence goes. *Check*: e2e `students`: every status change allowed and refused as before. *Done 2 Dec 2026*: the header first (name, both statuses, one `Help` "status changes" holding the two diagrams and the sibling note, a `MetaList` with admission number, institution, class and year, "Change status" as a link to its box under the same rule); the rationale sentence gone; "Photo" with its limits as the field's hint; `record-title` on the header block.
+- [x] 8.2 The fee account (F2): "Collect fee" primary and "Statement" secondary in the header; the facts as a meta
   line; the term and year tiles with `Money` at 24 px; the fee grid with every figure right-aligned and totals under
   what they add; Payments at full width, Activity under it. *Check*: capture: the Payments table does not scroll
-  sideways at 1440 px; totals share their column's right edge.
-- [ ] 8.3 The fee lines and discounts behind the switch: the instructions go, the reason's asterisk follows the
-  rule, one remove control. *Check*: e2e `fee-changes`: the same saves and refusals.
-- [ ] 8.4 Carry, refund and cancel receipt: one way out and one confirm in each dialog ("Keep receipt", "Cancel
+  sideways at 1440 px; totals share their column's right edge. *Done 2 Dec 2026*: "Statement" secondary beside "Collect fee"; the facts in one `MetaList`; the grid's figures and totals right-aligned; Payments full width, Activity under it; cancelled rows muted (the receipt number keeps its strike, which `money-back` reads).
+- [x] 8.3 The fee lines and discounts behind the switch: the instructions go, the reason's asterisk follows the
+  rule, one remove control. *Check*: e2e `fee-changes`: the same saves and refusals. *Done 2 Dec 2026*: the two instruction paragraphs gone; "+ Add fee" with a `Hint`; "Reason" marked required (and `aria-required`) only once payments have started, the server still refusing an empty one; one remove icon with a tooltip and undo per one-time row; field names unchanged.
+- [x] 8.4 Carry, refund and cancel receipt: one way out and one confirm in each dialog ("Keep receipt", "Cancel
   receipt" in red); the consequences stay in the dialog; limits become inline errors. *Check*: e2e `money-back`: the
-  same money moves, the same documents made.
-- [ ] 8.5 Divisions: the scope bar, the divisions list beside the selected division's record and roll, the bulk bar
+  same money moves, the same documents made. *Done 2 Dec 2026*: carry asks in `ConfirmDialog` (Back / Carry, pending until saved); refund keeps the dialog's Close as its one way out, the limit an inline error ("At most AED x, the overpaid amount."), the reference's mark following the mode; cancel: "Keep receipt" and the red "Cancel receipt", the dialog's Close hidden (`Dialog`'s opt-in `closeButton`).
+- [x] 8.5 Divisions: the scope bar, the divisions list beside the selected division's record and roll, the bulk bar
   above its checkboxes; the cards page with a breadcrumb, titles "ID card (student)" and "OT card (parent)", the
   print layout on the Print buttons' tooltips. *Check*: e2e `divisions`, `division-moves`, `cards` unchanged in what
-  they assert.
+  they assert. *Done 2 Dec 2026*: `ScopeBar` ("Scope") with the pickers; the list and queue beside the record and roll as `Table`s; the queue's `select` with `BulkBar`; the record a `DescriptionList`; cards titled "ID card (student)" / "OT card (parent)", "A4, 8 per sheet" a tooltip on each Print button (`PrintButton` passes props through); the "⚙" boxes now `Hint`s beside the titles (`Card`'s opt-in `hint`).
 
 **Targets.** Always-visible helper strings 71. The Payments table's sideways scroll at 1440 px: none. Centred
 figures 0. Struck-through amounts 0.

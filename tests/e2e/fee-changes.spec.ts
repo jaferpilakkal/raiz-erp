@@ -184,12 +184,15 @@ for (const [size, viewport, acc, off] of [
     await expect(page.getByTestId("fee-note")).toContainText("added museum visit (120)");
     expect(await overflow(page)).toBeLessThanOrEqual(0);
 
-    // screen 6 after approval: Open fees, no switch
+    // screen 6 after approval: Fee account, no switch
     await page.goto(`/applications/${app}/fees`);
     await expect(
       page.getByText("This student is approved. Fees and discounts are kept in Fee collection."),
     ).toBeVisible();
-    await expect(page.getByRole("link", { name: "Open fees" })).toHaveAttribute("href", `/fee-collection/${enrolment}`);
+    await expect(page.getByRole("link", { name: "Fee account", exact: true })).toHaveAttribute(
+      "href",
+      `/fee-collection/${enrolment}`,
+    );
     await expect(page.getByRole("switch")).toHaveCount(0);
     expect(await page.locator("main, body").first().innerText()).not.toMatch(/\bedit/i);
     expect(await overflow(page)).toBeLessThanOrEqual(0);

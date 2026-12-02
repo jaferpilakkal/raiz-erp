@@ -1,6 +1,6 @@
 "use client";
 
-import { X } from "lucide-react";
+import { RotateCcw, Trash2 } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
@@ -17,6 +17,8 @@ import { Empty } from "@/components/ui/empty";
 import { Money } from "@/components/ui/money";
 import { formatMoney } from "@/lib/format";
 import { Button } from "@/components/ui/button";
+import { Hint } from "@/components/ui/help";
+import { Tooltip } from "@/components/ui/tooltip";
 
 const MONTHS = ["Apr", "May", "Jun", "Sep", "Oct", "Nov", "Dec", "Jan", "Feb", "Mar"];
 const SPANS = [3, 4, 3];
@@ -130,10 +132,6 @@ function Unlocked({
 
   return (
     <div className="grid gap-4">
-      <p className={small}>
-        Each month is a tick box and each amount a box. One-time lines can be removed; tuition can&apos;t be removed,
-        only its months unticked. The totals move as you tick.
-      </p>
       <div className="overflow-x-auto">
         <table className={cardTable}>
           <thead>
@@ -141,7 +139,7 @@ function Unlocked({
               <th className="text-left">Particular</th>
               <th className="text-left">Charged</th>
               {MONTHS.map((m) => (
-                <th key={m} className="px-1.5 text-center">
+                <th key={m} className="px-1.5 text-right">
                   {m}
                 </th>
               ))}
@@ -182,22 +180,24 @@ function Unlocked({
                           </span>
                         )}
                         {oneTime && (
-                          <Button
-                            type="button"
-                            variant="icon"
-                            size="icon"
-                            aria-label={s.removed ? `Put ${r.label} back` : `Remove ${r.label}`}
-                            onClick={() => set(r.id, { removed: !s.removed })}
-                          >
-                            {s.removed ? "↺" : <X aria-hidden="true" className="size-4" />}
-                          </Button>
+                          <Tooltip content={s.removed ? "Put this fee back" : "Remove this fee"}>
+                            <Button
+                              type="button"
+                              variant="icon"
+                              size="icon"
+                              aria-label={s.removed ? `Put ${r.label} back` : `Remove ${r.label}`}
+                              onClick={() => set(r.id, { removed: !s.removed })}
+                            >
+                              {s.removed ? <RotateCcw aria-hidden="true" /> : <Trash2 aria-hidden="true" />}
+                            </Button>
+                          </Tooltip>
                         )}
                       </span>
                     )}
                   </td>
                   {oneTime
                     ? SPANS.map((span, i) => (
-                        <td key={i} colSpan={span} className="px-1.5 text-center">
+                        <td key={i} colSpan={span} className="px-1.5 text-right">
                           {r.term === i + 1 && !s.removed ? (
                             <Money value={Number(dirhams.test(s.amount) ? s.amount : r.amount)} bare />
                           ) : (
@@ -206,13 +206,15 @@ function Unlocked({
                         </td>
                       ))
                     : MONTHS.map((m, i) => (
-                        <td key={m} className="px-1.5 text-center">
-                          <Checkbox
-                            aria-label={`${r.label} ${m}`}
-                            checked={!!(s.mask & (1 << i))}
-                            onChange={() => set(r.id, { mask: s.mask ^ (1 << i) })}
-                          />
-                          <span className={`block ${small}`}>
+                        <td key={m} className="px-1.5">
+                          <div className="grid justify-items-end gap-0.5">
+                            <Checkbox
+                              aria-label={`${r.label} ${m}`}
+                              checked={!!(s.mask & (1 << i))}
+                              onChange={() => set(r.id, { mask: s.mask ^ (1 << i) })}
+                            />
+                          </div>
+                          <span className={`block text-right ${small}`}>
                             {s.mask & (1 << i) ? <Money value={figures[i] ?? 0} bare /> : ""}
                           </span>
                         </td>
@@ -227,7 +229,7 @@ function Unlocked({
               <td className="py-1.5">Term total</td>
               <td />
               {SPANS.map((span, i) => (
-                <td key={i} colSpan={span} className="px-1.5 text-center" data-testid={`open-term-${i + 1}`}>
+                <td key={i} colSpan={span} className="px-1.5 text-right" data-testid={`open-term-${i + 1}`}>
                   <Money value={now.terms[i]!} bare />
                   {now.terms[i] !== before.terms[i] && (
                     <span className={`block font-normal ${small}`}>
@@ -246,7 +248,12 @@ function Unlocked({
 
       {add ? (
         <fieldset className="grid gap-3 rounded-lg border p-3 sm:grid-cols-3">
-          <legend className="px-1 text-sm font-medium">+ Add fee · for this student only</legend>
+          <legend className="px-1 text-sm font-medium">
+            <span className="inline-flex items-center gap-1.5">
+              + Add fee
+              <Hint label="Add fee">For this student only.</Hint>
+            </span>
+          </legend>
           <Field label="Particular">
             <Select
               value={add.type === "transport" ? "transport" : "particular"}
@@ -309,10 +316,6 @@ function Unlocked({
               </Field>
             </>
           )}
-          <p className={`${small} sm:col-span-3`}>
-            One-time: the current term. Monthly: ticked from the current month to March. The totals above do not show it
-            until it is saved.
-          </p>
           <Button type="button" variant="link" className="justify-self-start" onClick={() => setAdd(null)}>
             Do not add
           </Button>
@@ -329,8 +332,14 @@ function Unlocked({
       )}
 
       {paymentsStarted && (
-        <Field label="Reason (payments have started, so it is needed)">
-          <Input name="reason" value={reason} maxLength={300} onChange={(e) => setReason(e.target.value)} />
+        <Field label="Reason" required>
+          <Input
+            name="reason"
+            aria-required="true"
+            value={reason}
+            maxLength={300}
+            onChange={(e) => setReason(e.target.value)}
+          />
         </Field>
       )}
     </div>
@@ -384,8 +393,8 @@ export function DiscountForm({
           </Field>
           {paymentsStarted && (
             <div className="sm:col-span-3">
-              <Field label="Reason (payments have started, so it is needed)">
-                <Input name="reason" maxLength={300} />
+              <Field label="Reason" required>
+                <Input name="reason" aria-required="true" maxLength={300} />
               </Field>
             </div>
           )}

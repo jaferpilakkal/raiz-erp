@@ -6,53 +6,55 @@ import { Field } from "@/components/ui/field";
 import { DateField } from "@/components/ui/date-field";
 import { Input, Textarea } from "@/components/ui/input";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ActionForm } from "@/components/ActionForm";
 import { Button, buttonVariants } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { cancelReceiptAction, carryAction, refundAction } from "@/lib/actions/collection";
 import { Money } from "@/components/ui/money";
+import { formatMoney } from "@/lib/format";
 
-/** "Carry to Term 3": asks once ("Carry 760 from Term 2 to Term 3?"), then saves. */
+/** "Carry to Term 3": asks once ("Carry AED 760 from Term 2 to Term 3?") in a dialog, then saves. */
 export function CarryButton({ enrolmentId, term, amount }: { enrolmentId: string; term: 1 | 2; amount: number }) {
   const router = useRouter();
   const [asking, setAsking] = useState(false);
-  const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  if (!asking)
-    return (
-      <Button onClick={() => setAsking(true)} data-testid={`carry-${term}`}>
+  const [pending, setPending] = useState(false);
+  const opener = useRef<HTMLButtonElement>(null);
+  return (
+    <>
+      <Button ref={opener} pending={pending} onClick={() => setAsking(true)} data-testid={`carry-${term}`}>
         Carry to Term {term + 1}
       </Button>
-    );
-  return (
-    <div className="grid gap-2" role="group" aria-label="Confirm carry">
-      <p className="text-sm font-medium">
-        Carry <Money value={amount} /> from Term {term} to Term {term + 1}?
-      </p>
-      <div className="flex flex-wrap gap-2">
-        <Button
-          pending={pending}
-          data-testid={`carry-${term}-yes`}
-          onClick={async () => {
-            setPending(true);
-            const r = await carryAction({ enrolmentId, term, amount });
-            setPending(false);
-            if (!r.ok) setError(r.error.message);
-            router.refresh(); // also after a refusal, so the box shows today's figure
-          }}
-        >
-          Carry
-        </Button>
-        <Button variant="secondary" onClick={() => setAsking(false)}>
-          Back
-        </Button>
-      </div>
       {error && (
         <p role="alert" className="text-sm font-medium text-destructive">
           {error}
         </p>
       )}
-    </div>
+      <ConfirmDialog
+        open={asking}
+        onOpenChange={setAsking}
+        title={`Carry to Term ${term + 1}?`}
+        confirm="Carry"
+        cancel="Back"
+        returnFocus={opener}
+        onConfirm={async () => {
+          setError(null);
+          setPending(true);
+          try {
+            const r = await carryAction({ enrolmentId, term, amount });
+            if (!r.ok) setError(r.error.message);
+          } finally {
+            setPending(false);
+            router.refresh(); // also after a refusal, so the box shows today's figure
+          }
+        }}
+      >
+        <p>
+          Carry <Money value={amount} /> from Term {term} to Term {term + 1}?
+        </p>
+      </ConfirmDialog>
+    </>
   );
 }
 
@@ -79,6 +81,19 @@ export function RefundForm({
   const [refundedOn, setRefundedOn] = useState(today);
   const [reference, setReference] = useState("");
   const [reason, setReason] = useState("");
+  // the limit speaks when it is crossed, not before: an inline error, and the form will not submit while it stands
+  const n = Number(amount);
+  const amountError =
+    amount.trim() === ""
+      ? undefined
+      : !/^\d+$/.test(amount.trim()) || n < 1
+        ? "Enter a whole number of dirhams."
+        : n > overpaid
+          ? `At most ${formatMoney(overpaid)}, the overpaid amount.`
+          : undefined;
+  useEffect(() => {
+    (document.getElementById("refund-amount") as HTMLInputElement | null)?.setCustomValidity(amountError ?? "");
+  }, [amountError]);
   return (
     <ActionForm
       submit="Record refund"
@@ -93,7 +108,7 @@ export function RefundForm({
         <input type="hidden" name="enrolmentId" value={enrolmentId} />
         <input type="hidden" name="term" value={term} />
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="Amount (AED)" htmlFor="refund-amount" required>
+          <Field label="Amount (AED)" htmlFor="refund-amount" required error={amountError}>
             <Input
               id="refund-amount"
               name="amount"
@@ -103,9 +118,6 @@ export function RefundForm({
               value={amount}
               onChange={(e) => setAmount(e.target.value)}
             />
-            <span className="text-xs text-muted-foreground">
-              Up to the overpaid <Money value={overpaid} />
-            </span>
           </Field>
           <Field label="Date" htmlFor="refund-date" required>
             <DateField
@@ -143,7 +155,6 @@ export function RefundForm({
             value={reference}
             onChange={(e) => setReference(e.target.value)}
           />
-          <span className="text-xs text-muted-foreground">Needed for every mode except Cash</span>
         </Field>
         <Field label="Reason" htmlFor="refund-reason" required>
           <Textarea
@@ -156,9 +167,6 @@ export function RefundForm({
             onChange={(e) => setReason(e.target.value)}
           />
         </Field>
-        <Link href={closeHref} className={`${buttonVariants({ variant: "link" })} order-last self-start`}>
-          Cancel
-        </Link>
       </div>
     </ActionForm>
   );
@@ -200,7 +208,7 @@ export function CancelReceiptForm({
           />
         </Field>
         <Link href={closeHref} className={`${buttonVariants({ variant: "link" })} order-last self-start`}>
-          Back
+          Keep receipt
         </Link>
       </div>
     </ActionForm>

@@ -173,11 +173,10 @@ for (const [size, viewport, carry, refund, cancel] of [
     expect(await overflow(page)).toBeLessThanOrEqual(0);
 
     await page.getByTestId("carry-2").click();
-    await expect(page.getByRole("group", { name: "Confirm carry" })).toContainText(
-      "Carry AED 330 from Term 2 to Term 3?",
-    );
+    const confirm = page.getByRole("alertdialog");
+    await expect(confirm).toContainText("Carry AED 330 from Term 2 to Term 3?");
     expect(await overflow(page)).toBeLessThanOrEqual(0);
-    await page.getByTestId("carry-2-yes").click();
+    await confirm.getByRole("button", { name: "Carry", exact: true }).click();
     await expect(page.getByTestId("overpaid-2")).toHaveCount(0);
     await expect(page.getByTestId("carry-row")).toHaveCount(2);
     await expect(page.getByTestId("payments")).toContainText("Carried to Term 3");
@@ -207,6 +206,18 @@ for (const [size, viewport, carry, refund, cancel] of [
     await page.getByRole("radio", { name: /transfer/i }).check();
     await page.getByLabel("Reference").fill(`RF-${RUN}`);
     await page.getByLabel("Reason").fill("family left in December");
+    // above the overpaid: an inline error, and the form does not submit while it stands
+    const amount = page.getByLabel("Amount (AED)");
+    await amount.fill("331");
+    await expect(page.getByText("At most AED 330, the overpaid amount.")).toBeVisible();
+    expect(await amount.evaluate((el: HTMLInputElement) => el.validity.valid)).toBe(false);
+    await page.getByRole("button", { name: "Record refund" }).click();
+    await expect(page).toHaveURL(/[?&]refund=2/);
+    await expect(page.getByTestId("refund-row")).toHaveCount(0);
+    // corrected: the error and the block clear
+    await amount.fill("330");
+    await expect(page.getByText("At most AED 330, the overpaid amount.")).toHaveCount(0);
+    expect(await amount.evaluate((el: HTMLInputElement) => el.validity.valid)).toBe(true);
     expect(await overflow(page)).toBeLessThanOrEqual(0);
     await page.getByRole("button", { name: "Record refund" }).click();
     await expect(page).toHaveURL(new RegExp(`/fee-collection/${enrolment}$`));

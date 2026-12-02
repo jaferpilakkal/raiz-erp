@@ -37,7 +37,15 @@ test("allocating generates both cards; screen 9 previews them and prints each ki
   await page.getByRole("link", { name: `Open ${division}` }).click();
 
   const queue = page.getByTestId("queue");
-  await expect(queue).toContainText("ID card and OT card generated for each student.");
+  // the note is on its hint now; a late focus move (the page settling) can close the tooltip, so focus until it holds
+  const hint = queue.getByRole("button", { name: "About allocation" });
+  await expect(async () => {
+    await hint.blur();
+    await hint.focus();
+    await expect(page.getByRole("tooltip").first()).toContainText("ID card and OT card generated for each student.", {
+      timeout: 1000,
+    });
+  }).toPass({ timeout: 10000 });
   await page.getByLabel(`Select ${withPhoto}`).check();
   await page.getByLabel(`Select ${noPhoto}`).check();
   await queue.locator('select[name="divisionId"]').selectOption({ label: division });

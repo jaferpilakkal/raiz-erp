@@ -30,6 +30,8 @@ import { statusChoices } from "@/lib/workflows/transitions";
 import { Badge } from "@/components/ui/badge";
 import { FilterBar } from "@/components/ui/filter-bar";
 import { Table } from "@/components/ui/table";
+import { Help } from "@/components/ui/help";
+import { MetaList } from "@/components/ui/meta-list";
 import { Tooltip } from "@/components/ui/tooltip";
 import { STATUS_ROLE } from "@/components/ui/status-roles";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -294,12 +296,59 @@ async function Opened({
   const choices = statusChoices(o.enrolment.status);
   const save = (section: Section) => saveRecordAction.bind(null, id, section);
   const unlock = (section: Section) => unlockAction.bind(null, "enrolment", section, id);
-  const who = `${o.record.studentName} · ${formatYear(o.yearLabel, { ay: true })}`;
   return (
     <div id="student" className="grid scroll-mt-4 gap-5" data-testid="opened">
-      <div className="grid gap-5 md:grid-cols-2">
-        {canChange && (
-          <Box title="Change status" right={who} testId="change-status">
+      <header className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
+        <div className="flex min-w-0 flex-col gap-1" data-testid="record-title">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <h2 className="text-xl font-semibold">{o.record.studentName}</h2>
+            {enrolmentTag(o.enrolment.status)}
+            {studentTag(o.student.status)}
+            <Help label="status changes">
+              <div className="grid gap-3">
+                <div>
+                  <p className="font-medium">Enrolment status (per year)</p>
+                  <Moves
+                    rows={[
+                      ["Submitted", "Approved · Needs info · Rejected"],
+                      ["Needs info", "Approved · Rejected"],
+                      ["Approved", "Enrolled (by allocation) · Withdrawn"],
+                      ["Enrolled", "Completed · Withdrawn"],
+                    ]}
+                  />
+                </div>
+                <div>
+                  <p className="font-medium">Student status (lifelong)</p>
+                  <Moves
+                    rows={[
+                      ["Active", "Withdrawn · Alumni"],
+                      ["Withdrawn", "Active (rejoins)"],
+                    ]}
+                  />
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  <b>Active</b> is what the sibling check looks for: a sibling who joined Raiz earlier must be an active
+                  student for the 10% to apply (age is not checked).
+                </p>
+              </div>
+            </Help>
+          </div>
+          <MetaList>
+            <span>{o.student.admissionNo}</span>
+            <span>{o.institutionName}</span>
+            <span>{klassText(o.klass)}</span>
+            <span>{formatYear(o.yearLabel, { ay: true })}</span>
+          </MetaList>
+        </div>
+        {canChange && choices.length > 0 && (
+          <a href="#change-status" className={buttonVariants({ variant: "secondary" })}>
+            Change status
+          </a>
+        )}
+      </header>
+      {canChange && (
+        <div id="change-status" className="scroll-mt-4 md:max-w-lg">
+          <Box title="Change status" testId="change-status">
             {choices.length ? (
               <ActionForm action={changeStatusAction} submit="Update status" primary>
                 <input type="hidden" name="id" value={id} />
@@ -321,52 +370,16 @@ async function Opened({
                     <DateField name="effectiveDate" defaultValue={today()} required />
                   </Field>
                   <Field label="Reason">
-                    <Textarea name="reason" rows={2} placeholder="Required for withdrawn" />
+                    <Textarea name="reason" rows={2} />
                   </Field>
                 </div>
               </ActionForm>
             ) : (
               <p className="text-sm">{STATUS_LABEL[o.enrolment.status]}: no further status change for this year.</p>
             )}
-            <p className="mt-4 text-xs text-muted-foreground">
-              Status changes are a normal action (the client&apos;s &ldquo;update student status&rdquo;), so they
-              aren&apos;t behind the switch.
-            </p>
-          </Box>
-        )}
-        <div className="grid content-start gap-5">
-          <Box title="Enrolment status" right="per year">
-            <Moves
-              rows={[
-                ["Submitted", "Approved · Needs info · Rejected"],
-                ["Needs info", "Approved · Rejected"],
-                ["Approved", "Enrolled (by allocation) · Withdrawn"],
-                ["Enrolled", "Completed · Withdrawn"],
-              ]}
-            />
-          </Box>
-          <Box title="Student status" right="lifelong">
-            <Moves
-              rows={[
-                ["Active", "Withdrawn · Alumni"],
-                ["Withdrawn", "Active (rejoins)"],
-              ]}
-            />
-            <p className="mt-3 text-xs text-muted-foreground">
-              <b>Active</b> is what the sibling check looks for: a sibling who joined Raiz earlier must be an active
-              student for the 10% to apply (age is not checked).
-            </p>
           </Box>
         </div>
-      </div>
-
-      <h2 className="mt-2 text-xl font-semibold" data-testid="record-title">
-        {o.record.studentName}{" "}
-        <span className="text-sm font-normal text-muted-foreground">
-          {o.student.admissionNo} · {o.institutionName} · {klassText(o.klass)} · {enrolmentTag(o.enrolment.status)}{" "}
-          {studentTag(o.student.status)}
-        </span>
-      </h2>
+      )}
       <LockSection
         title="Photo"
         onUnlock={unlockAction.bind(null, "enrolment", "photo", id)}
@@ -382,7 +395,7 @@ async function Opened({
           )
         }
         fields={
-          <Field label="Photo (JPEG, PNG or WebP, up to 2 MB)" required>
+          <Field label="Photo" required hint="JPEG, PNG or WebP, up to 2 MB">
             <FileInput name="photo" accept="image/jpeg,image/png,image/webp" required />
           </Field>
         }

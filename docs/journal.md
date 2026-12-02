@@ -18,6 +18,42 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### UI redesign, stage 8 (records B: the student, the fee account, the division), cloud run `cloud-20261202T1637Z`: branch `claude/ui-redesign-stage8`
+
+- **Asked**: the autopilot loop (§11), stage 8 of `docs/plans/ui-redesign.md` (status "Next"). The lease
+  `cloud-20261202T1436Z` had run out; taken at 20:37 UAE. #120 (stage 7's records) had merged as `d81043f`. No
+  question open; no new WhatsApp reply. "Stage 8 started" sent at 20:41 UAE.
+- **Environment**: Docker's stale pid file again (removed, `dockerd` started by hand); Playwright's browser build
+  symlinked again (1254 to 1243), locally.
+- **Built** by four worker subagents (sonnet) on disjoint files, read and checked here, in `f4e611a`: 8.1 (the
+  student's header first, one `Help` for the two status diagrams and the sibling note, "Photo" with its limits as a
+  hint), 8.2 and 8.3 (F2: "Statement" beside "Collect fee", one meta line, right-aligned figures and totals, Payments
+  full width with Activity under it; the fee lines' instructions gone, "Reason" marked required only once payments
+  have started, one remove icon with undo; "Open fees" becomes "Fee account"), 8.4 (carry in `ConfirmDialog`, the
+  refund limit an inline error, cancel: "Keep receipt" and the red "Cancel receipt"), 8.5 (`ScopeBar`, the list
+  beside the record and roll as `Table`s, the queue's `BulkBar`, the card titles, "A4, 8 per sheet" on the Print
+  buttons' tooltips, the "⚙" boxes as `Hint`s). Here: `record-title` on the header block instead of a hidden copy of
+  the class; `Dialog`'s opt-in `closeButton` so cancel has one way out.
+- **Review**: a `superpowers:code-reviewer` subagent on `f4e611a`: no critical or important finding; every form
+  posts what it posted, the refund limit refuses nothing the server accepts. Fixed in `4daaf91`: carry shows its
+  pending state until saved; `PrintButton` passes props through so the tooltip lands on the button; `Card`'s opt-in
+  `hint` keeps the `Hint` out of the heading's name; "Reason" `aria-required`. Left: the withdrawal reason has no
+  mark (required only for one choice; the server's refusal names it).
+- **e2e**: the first run, 8 failed: the scope bar's name "Institution and grade" matched `getByLabel("Grade")` (now
+  "Scope"), and "Fee account" matched the sidebar's "Fee accounts" (`exact: true`). Then 71 of 72, `cards` once on
+  the hint's tooltip (a late focus move, as on `review`): it now focuses until the tooltip holds; 4 of 4 repeats
+  passed. 60 tests, 637 `expect(` before and after.
+- **Captures** (`capture.sh`, 56 routes at 1440 and at 375 px): 0 pages too wide at either; a student's fees: no
+  sideways scroll at 1440 (the target), no centred figure. Helper strings 70 → 57 (target 71; rows 26, 27, 31 to
+  34, 36, 62 to 65, 73, 74 gone; 24, 28, 35 inside a `Hint` or `Help`). "⚙" on these pages 0.
+- **Left**: the divisions list keeps an "Open" button per row (the stage's text asks for none to go).
+- **Proof** (§10): no logic, data, route or dependency file changed.
+- **PR** [#121](https://github.com/jaferpilakkal/raiz-erp/pull/121), opened as a draft and marked ready. CI `check`
+  and `e2e` green on `296428c`. Codex round 1: test the refund's new client-side limit (added in `7634d98`: 331 shows
+  the inline error, keeps the input invalid and records nothing; 330 clears both and the refund is recorded).
+  GitHub fired no `pull_request` run for that push in 30 minutes; a dispatched CI run passed `check` (its `e2e` runs
+  only on PR events), so the next push carries the records.
+
 ### UI redesign, stage 7 (records A: the application), cloud run `cloud-20261202T1237Z`: branch `claude/ui-redesign-stage7`
 
 - **Asked**: the autopilot loop (§11), stage 7 of `docs/plans/ui-redesign.md` (status "Next"). The lease

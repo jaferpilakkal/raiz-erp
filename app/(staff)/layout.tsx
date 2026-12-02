@@ -1,4 +1,5 @@
 import { LogOut } from "lucide-react";
+import { Toaster } from "@/components/ui/toast";
 import { StaffNav, type NavLink } from "@/components/StaffNav";
 import { logoutAction } from "@/lib/actions/auth";
 import { requireUser } from "@/lib/auth";
@@ -47,6 +48,7 @@ export default async function StaffLayout({ children }: { children: React.ReactN
       <main id="content" className="min-w-0 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
         <div className="mx-auto max-w-7xl">{children}</div>
       </main>
+      <Toaster />
     </div>
   );
 }

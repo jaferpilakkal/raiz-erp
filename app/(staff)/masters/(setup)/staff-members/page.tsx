@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { cardTable } from "@/components/Card";
 import { inputClass } from "@/components/Field";
 import { LockSection } from "@/components/LockSection";
+import { Tag } from "@/components/ui/tag";
 import { saveStaffMembersAction } from "@/lib/actions/masters";
 import { unlockAction } from "@/lib/actions/unlock";
 import { requireUser } from "@/lib/auth";
@@ -30,8 +31,7 @@ export default async function StaffMembersPage() {
           <ul className="divide-y text-sm" data-testid={`staff-members-${i.shortCode}`}>
             {own.map((m) => (
               <li key={m.id} className={`py-2 ${m.isActive ? "font-medium" : "text-muted-foreground"}`}>
-                {m.fullName}
-                {!m.isActive && " · inactive"}
+                {m.fullName} {!m.isActive && <Tag>Inactive</Tag>}
               </li>
             ))}
             {!own.length && <li className="py-2 text-muted-foreground">No staff members yet</li>}

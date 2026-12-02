@@ -318,6 +318,8 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
   as "Grade 3", amounts as "AED 2,700", the empty mark "–", screen 10's numbers. Next: stage 3 (components A: status
   and feedback), in a run of its own. Open on the stage: `docs/ui-audit/07-progress.md` does not exist yet (stage 1 did not create it); month columns of the fee
   lines show bare amounts under month headers, only "Year (AED)" names the currency.
+  **Stage 3 in progress** (cloud run `cloud-20261202T0436Z`, branch `claude/ui-redesign-stage3`): 3.1 to 3.5 and
+  3.7 built; next: 3.6 (`Button`), then the full e2e, the captures and the PR.
   Tool note: `shots.mjs`'s tabular probe measures `<body>`, outside the density wrapper (fix in a later stage).
   Cloud note: the env's Playwright browser is build 1243 and the project wants 1254; a local symlink in
   `/opt/pw-browsers` made it run (no repo change).

@@ -1,5 +1,5 @@
 import { expect, test, type Browser, type Page } from "@playwright/test";
-import { fillForm, signIn, signOut } from "./helpers";
+import { fillForm, signIn, signOut, unlock } from "./helpers";
 
 // Screen 5 (M4). Forms are submitted through the public form, so every run starts from fresh, fictional data.
 const RUN = Date.now().toString(36);
@@ -45,7 +45,6 @@ test("the officer opens a form from the queue, confirms it, and a correction beh
   browser,
 }) => {
   const name = await parentSubmits(browser, "Raiz Learning Centre", "Queue");
-  page.on("dialog", (d) => d.accept()); // "Unlock this section?"
   await signIn(page, "officer.lc@raiz.test");
 
   await page
@@ -71,7 +70,7 @@ test("the officer opens a form from the queue, confirms it, and a correction beh
   // a correction behind the lock switch
   const father = section(page, "Father");
   await expect(father.getByRole("switch")).toHaveAttribute("aria-checked", "false");
-  await father.getByRole("switch").click();
+  await unlock(page, father);
   await expect(father.getByRole("switch")).toHaveAttribute("aria-checked", "true");
   await father.getByLabel("Profession").fill("Engineer");
   await father.getByRole("button", { name: "Save" }).click();
@@ -100,23 +99,37 @@ test("the lock switch asks once and records who unlocked: a Cancel relocks and t
 
   // an unlock that cannot be recorded is not granted: the section stays locked and says why
   await page.route(url, (r) => (r.request().method() === "POST" ? r.abort() : r.fallback()));
-  page.once("dialog", (d) => d.accept());
-  await father.getByRole("switch").click();
+  await unlock(page, father);
   await expect(father.getByRole("alert")).toContainText("Not unlocked: the unlock could not be recorded.");
   await expect(father.getByRole("switch")).toHaveAttribute("aria-checked", "false");
   await expect(father.getByRole("textbox")).toHaveCount(0);
   await page.unroute(url);
 
-  // asks once, in the agreed words; opens once the server has recorded it; Cancel relocks
-  const asked: string[] = [];
-  page.once("dialog", (d) => {
-    asked.push(d.message());
-    void d.accept();
-  });
-  await father.getByRole("switch").click();
+  // the switch has a tooltip on keyboard focus, announced through aria-describedby (the name stays "Unlock Father")
+  const toggle = father.getByRole("switch");
+  await toggle.focus();
+  await expect(page.getByRole("tooltip")).toHaveText("Unlock to change");
+  const describedBy = await toggle.getAttribute("aria-describedby");
+  expect(describedBy).toBeTruthy();
+  await expect(page.locator(`[id="${describedBy}"]`)).toHaveText("Unlock to change");
+
+  // asks every time, in the agreed words; the way out keeps it locked and records nothing
+  await toggle.click();
+  const asking = page.getByRole("alertdialog");
+  await expect(asking).toContainText("Unlock this section?");
+  await expect(asking).toContainText("Changes are recorded with your name.");
+  await asking.getByRole("button", { name: "Cancel", exact: true }).click();
+  await expect(asking).toBeHidden();
+  await expect(toggle).toHaveAttribute("aria-checked", "false");
+  await expect(father.getByRole("textbox")).toHaveCount(0);
+
+  // opens once the server has recorded it; Cancel relocks
+  await toggle.click();
+  await expect(asking).toContainText("Unlock this section?");
+  await expect(asking).toContainText("Changes are recorded with your name.");
+  await asking.getByRole("button", { name: "Unlock", exact: true }).click();
   await expect(father.getByRole("switch")).toHaveAttribute("aria-checked", "true");
   await expect(father.getByLabel("Name")).toBeFocused();
-  expect(asked).toEqual(["Unlock this section? Changes are recorded with your name."]);
   await father.getByRole("button", { name: "Cancel" }).click();
   await expect(father.getByRole("switch")).toHaveAttribute("aria-checked", "false");
   await expect(father.getByRole("textbox")).toHaveCount(0);
@@ -134,12 +147,11 @@ test("a Save whose request fails says so, keeps what was typed and the section o
   browser,
 }) => {
   const name = await parentSubmits(browser, "Raiz Learning Centre", "SaveFails");
-  page.on("dialog", (d) => d.accept()); // "Unlock this section?"
   await signIn(page, "officer.lc@raiz.test");
   const url = await openFromList(page, name);
 
   const father = section(page, "Father");
-  await father.getByRole("switch").click();
+  await unlock(page, father);
   await father.getByLabel("Profession").fill("Pilot");
   // the save never reaches the server (connection lost): the server action's promise rejects
   await page.route(url, (r) => (r.request().method() === "POST" ? r.abort() : r.fallback()));
@@ -163,7 +175,6 @@ test("a duplicate admission number is the one hard stop; a refused save keeps th
 }) => {
   const first = await parentSubmits(browser, "Raiz Learning Centre", "First");
   const second = await parentSubmits(browser, "Raiz Learning Centre", "Second");
-  page.on("dialog", (d) => d.accept());
   await signIn(page, "officer.lc@raiz.test");
 
   await openFromList(page, first);
@@ -193,7 +204,7 @@ test("a duplicate admission number is the one hard stop; a refused save keeps th
 
   // a save the server refuses: the section stays unlocked, the field is marked, the message has focus
   const mother = section(page, "Mother");
-  await mother.getByRole("switch").click();
+  await unlock(page, mother);
   await mother.getByLabel("Mobile").fill("050 000");
   await mother.getByRole("button", { name: "Save" }).click();
   await expect(mother.getByRole("alert")).toContainText("UAE mobile");

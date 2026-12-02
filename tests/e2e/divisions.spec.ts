@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { confirmFromList, RUN, signIn, signOut, submitForm } from "./helpers";
+import { confirmFromList, RUN, signIn, signOut, submitForm, unlock } from "./helpers";
 
 // Screen 8 (M7): the coordinator creates a division and enrols a cohort in one action.
 test.describe.configure({ mode: "serial" });
@@ -18,7 +18,6 @@ test("a coordinator creates a division, allocates two of three; the roll and the
   ];
   const teacher = `E2E ${RUN} Teacher`;
   const division = `Division${RUN}`; // one long word: it must scroll inside its table, not widen the page at 375 px
-  page.on("dialog", (d) => d.accept()); // "Unlock this section?"
 
   // the super admin keeps the class teachers (Masters → Staff members)
   await signIn(page, "admin@raiz.test");
@@ -26,7 +25,7 @@ test("a coordinator creates a division, allocates two of three; the roll and the
   const lc = page.locator("section").filter({
     has: page.getByRole("heading", { name: "Raiz Learning Centre · staff members" }),
   });
-  await lc.getByRole("switch").click();
+  await unlock(page, lc);
   await lc.getByLabel("New staff member").fill(teacher);
   await lc.getByRole("button", { name: "Save" }).click();
   await expect(page.getByTestId("staff-members-RLC")).toContainText(teacher);
@@ -55,7 +54,7 @@ test("a coordinator creates a division, allocates two of three; the roll and the
   await form.getByLabel("Capacity").fill("25");
   await form.getByLabel("Class teacher").selectOption({ label: teacher });
   await form.getByRole("button", { name: "Create division" }).click();
-  await expect(form).toContainText(`Division ${division} created.`);
+  await expect(page.getByRole("status").filter({ hasText: `Division ${division} created.` })).toBeVisible(); // the toast
   await page.getByRole("link", { name: `Open ${division}` }).click();
 
   const queue = page.getByTestId("queue");
@@ -64,7 +63,7 @@ test("a coordinator creates a division, allocates two of three; the roll and the
   await page.getByLabel(`Select ${names[1]}`).check();
   await queue.locator('select[name="divisionId"]').selectOption({ label: division });
   await queue.getByRole("button", { name: "Allocate" }).click();
-  await expect(queue).toContainText(`Allocated 2 to ${division}.`);
+  await expect(page.getByRole("status").filter({ hasText: `Allocated 2 to ${division}.` })).toBeVisible(); // the toast
   await expect(queue).not.toContainText(names[0]);
   await expect(queue).toContainText(names[2]); // the third stays Approved, waiting
 
@@ -77,7 +76,7 @@ test("a coordinator creates a division, allocates two of three; the roll and the
   await expect(roll).not.toContainText(names[2]);
 
   // the division record sits behind the switch and relocks on save
-  await record.getByRole("switch").click();
+  await unlock(page, record);
   await record.getByLabel("Capacity").fill("30");
   await record.getByRole("button", { name: "Save" }).click();
   await expect(record.getByTestId("capacity")).toHaveText("2 of 30 allocated");

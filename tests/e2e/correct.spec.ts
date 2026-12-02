@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { confirmFromList, RUN, signIn, signOut, submitForm } from "./helpers";
+import { confirmFromList, RUN, signIn, signOut, submitForm, unlock } from "./helpers";
 
 // Owner decision, 23 Nov 2026 ("Option A", ADR-023): an approved student's grade is corrected behind "Officer
 // confirms"' switch on screen 5; the new fees are shown before saving, and an Enrolled student goes back to screen 8's
@@ -12,7 +12,6 @@ test("an officer corrects an Enrolled student's grade: checks the new fees, and 
 }) => {
   const name = await submitForm(browser, "Correct", "A"); // Raiz Learning Centre, GRADE-3
   const divisionName = `Cr${RUN}`;
-  page.on("dialog", (d) => d.accept()); // "Unlock this section?"
 
   await signIn(page, "officer.lc@raiz.test");
   const review = (await confirmFromList(page, name)).replace(/\/fees$/, "");
@@ -34,20 +33,20 @@ test("an officer corrects an Enrolled student's grade: checks the new fees, and 
   await form.getByLabel("Division").fill(divisionName);
   await form.getByLabel("Capacity").fill("25");
   await form.getByRole("button", { name: "Create division" }).click();
-  await expect(form).toContainText(`Division ${divisionName} created.`);
+  await expect(page.getByRole("status").filter({ hasText: `Division ${divisionName} created.` })).toBeVisible(); // the toast
   await page.getByRole("link", { name: `Open ${divisionName}` }).click();
   const queue = page.getByTestId("queue");
   await page.getByLabel(`Select ${name}`).check();
   await queue.locator('select[name="divisionId"]').selectOption({ label: divisionName });
   await queue.getByRole("button", { name: "Allocate" }).click();
-  await expect(queue).toContainText(`Allocated 1 to ${divisionName}.`);
+  await expect(page.getByRole("status").filter({ hasText: `Allocated 1 to ${divisionName}.` })).toBeVisible(); // the toast
   await signOut(page);
 
   // screen 5: GRADE-3 → GRADE-7; the first Save answers with the new fees
   await signIn(page, "officer.lc@raiz.test");
   await page.goto(review);
   const confirm = page.locator("section").filter({ has: page.getByRole("heading", { name: "Officer confirms" }) });
-  await confirm.getByRole("switch", { name: "Unlock Officer confirms" }).click();
+  await unlock(page, "Officer confirms");
   await expect(confirm.locator('input[name="admissionNo"]')).toHaveCount(0); // a number is for life
   await confirm.locator('select[name="gradeId"]').selectOption({ label: "Raiz Junior Scholar · Grade 7" });
   await confirm.getByRole("button", { name: "Save" }).click();
@@ -67,11 +66,10 @@ test("an officer corrects an Enrolled student's grade: checks the new fees, and 
   const tick = check.getByLabel("I have checked the new fees");
   await tick.check();
   const other = await (await browser.newContext()).newPage();
-  other.on("dialog", (d) => d.accept());
   await signIn(other, "admin@raiz.test");
   await other.goto(`${review}/fees`);
   await other.getByRole("link", { name: "Open fees" }).click();
-  await other.getByRole("switch", { name: "Unlock Fee lines and months" }).click();
+  await unlock(other, "Fee lines and months");
   await other.getByRole("button", { name: "+ Add fee" }).click();
   await other.locator('input[name="add.label"]').fill("School trip");
   await other.locator('select[name="add.basis"]').selectOption("one_time");

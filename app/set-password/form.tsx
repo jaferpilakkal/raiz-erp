@@ -2,6 +2,7 @@
 
 import { useActionState } from "react";
 import { setPasswordAction } from "@/lib/actions/auth";
+import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 
 export function SetPasswordForm() {
@@ -30,9 +31,9 @@ export function SetPasswordForm() {
         />
       </label>
       {state && !state.ok && (
-        <p role="alert" className="rounded-lg bg-status-closed-soft px-3 py-2 text-sm text-status-closed">
+        <Alert tone="danger" refusal>
           {state.error.message}
-        </p>
+        </Alert>
       )}
       <Button size="lg" pending={pending}>
         Set password

@@ -21,7 +21,8 @@ import { academicYears, classChoices, enrolmentScope, studentRecord, studentsLis
 import { signedUrl } from "@/lib/documents/read";
 import { parseStudentFilters } from "@/lib/validators/students";
 import { statusChoices } from "@/lib/workflows/transitions";
-import { chip, StatusBadge } from "@/components/StatusBadge";
+import { Badge } from "@/components/ui/badge";
+import { STATUS_ROLE } from "@/components/ui/status-roles";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Empty } from "@/components/ui/empty";
 import { Money } from "@/components/ui/money";
@@ -30,9 +31,10 @@ import { formatAdmissionType, formatClass, formatGrade, formatYear } from "@/lib
 const sel = "rounded-lg border px-3 py-1.5";
 /** A student's "GRADE-3 · A" as "Grade 3 A"; with no division ("GRADE-3 · none"), "Grade 3". */
 const klassText = (k: string) => (k.endsWith(" · none") ? formatGrade(k.slice(0, -7)) : formatClass(k));
-const tag = (text: string) => <span className={chip("parent")}>{text}</span>;
-const enrolmentTag = (s: keyof typeof STATUS_LABEL) => <StatusBadge status={s} />;
-const studentTag = (s: keyof typeof STUDENT_STATUS_LABEL) => <StatusBadge status={s} />;
+const enrolmentTag = (s: keyof typeof STATUS_LABEL) => <Badge role={STATUS_ROLE[s]}>{STATUS_LABEL[s]}</Badge>;
+const studentTag = (s: keyof typeof STUDENT_STATUS_LABEL) => (
+  <Badge role={STATUS_ROLE[s]}>{STUDENT_STATUS_LABEL[s]}</Badge>
+);
 const Box = ({
   title,
   right,
@@ -187,7 +189,7 @@ export default async function StudentsPage({
             {rows.map((r) => (
               <tr
                 key={r.id}
-                className="border-t aria-[current=true]:bg-status-office-soft/60"
+                className="border-t aria-[current=true]:bg-accent"
                 aria-current={r.id === opened?.enrolment.id ? "true" : undefined}
               >
                 <td className="whitespace-nowrap">{r.admissionNo}</td>
@@ -344,7 +346,9 @@ async function Opened({
             // eslint-disable-next-line @next/next/no-img-element -- a 5-minute signed URL; next/image would cache it
             <img src={photo} alt={`Photo of ${o.record.studentName}`} className="h-32 w-auto rounded-lg border" />
           ) : (
-            <p className="text-sm">{tag("Photo pending")}</p>
+            <p className="text-sm">
+              <Badge role="neutral">Photo pending</Badge>
+            </p>
           )
         }
         fields={

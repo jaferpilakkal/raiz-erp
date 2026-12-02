@@ -5,7 +5,6 @@ import { Card, cardTable } from "@/components/Card";
 import { CardView } from "@/components/CardView";
 import { LinkPending } from "@/components/LinkPending";
 import { PrintButton } from "@/components/PrintButton";
-import { chip } from "@/components/StatusBadge";
 import { buttonVariants } from "@/components/ui/button";
 import { requireUser } from "@/lib/auth";
 import { authorize } from "@/lib/authz";
@@ -14,7 +13,6 @@ import { qrPng, type CardSnapshot } from "@/lib/documents/cards";
 import { signedUrl } from "@/lib/documents/read";
 import { formatGrade, formatYear } from "@/lib/format";
 
-const tag = (tone: "g" | "y", text: string) => <span className={chip(tone === "g" ? "ok" : "parent")}>{text}</span>;
 const none = <p className="text-sm text-muted-foreground">No students allocated yet.</p>;
 const qrUrl = async (snap: CardSnapshot) => `data:image/png;base64,${(await qrPng(snap.qr)).toString("base64")}`;
 
@@ -80,15 +78,15 @@ export default async function CardsPage({ params }: { params: Promise<{ id: stri
               <tbody>
                 <tr className="border-t first:border-t-0">
                   <td>ID cards</td>
-                  <td className="text-right">{tag("g", `${s.generated.id} generated`)}</td>
+                  <td className="text-right">{s.generated.id} generated</td>
                 </tr>
                 <tr className="border-t">
                   <td>OT cards</td>
-                  <td className="text-right">{tag("g", `${s.generated.ot} generated`)}</td>
+                  <td className="text-right">{s.generated.ot} generated</td>
                 </tr>
                 <tr className="border-t">
                   <td>Photo pending</td>
-                  <td className="text-right">{tag("y", String(s.photoPending))}</td>
+                  <td className="text-right">{s.photoPending}</td>
                 </tr>
               </tbody>
             </table>
@@ -109,7 +107,7 @@ export default async function CardsPage({ params }: { params: Promise<{ id: stri
               </div>
             )}
           </Card>
-          <p className="rounded-xl border border-dashed border-primary/40 bg-status-office-soft/50 p-4 text-xs text-status-office">
+          <p className="rounded-xl border border-dashed border-primary/40 bg-muted p-4 text-xs text-primary">
             <b>⚙ Kept current automatically.</b> A card generated without a photo shows a placeholder and regenerates
             when the photo is uploaded. Changing a printed detail (name, division, parent, area) regenerates the card
             too.

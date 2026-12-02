@@ -50,7 +50,7 @@ export default async function StaffAccessPage({ searchParams }: { searchParams: 
             </thead>
             <tbody>
               {staff.map((s) => (
-                <tr key={s.userId} className={`border-t ${s.userId === sel?.userId ? "bg-status-office-soft/60" : ""}`}>
+                <tr key={s.userId} className={`border-t ${s.userId === sel?.userId ? "bg-accent" : ""}`}>
                   <td>
                     <Link
                       prefetch={false}

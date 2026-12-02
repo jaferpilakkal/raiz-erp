@@ -608,22 +608,22 @@ which clicks the switch and confirms in the app's dialog: `cards`, `correct`, `d
 `fee-changes`, `fees`, `letter`, `masters`, `money-back`, `review`, `students`. Specs that read "Done." beside a
 button read the toast instead (same words, `role="status"`). Status words do not change, so their assertions do not.
 
-- [ ] 3.1 `Badge`, `Tag`, `Count` with §4.5 as data: one map from every status, flag, term state and check to its
+- [x] 3.1 `Badge`, `Tag`, `Count` with §4.5 as data: one map from every status, flag, term state and check to its
   role. *Check*: a unit test that every value of `STATUS_LABEL`, `STUDENT_STATUS_LABEL`, `FLAG_LABEL` and `TermState`
   has a role, and that Rejected is the only application status on `danger`.
-- [ ] 3.2 Every status, chip and pill in the app drawn by them; the hand-written grey pills become plain text.
+- [x] 3.2 Every status, chip and pill in the app drawn by them; the hand-written grey pills become plain text.
   *Check*: `scan.mjs`: 0 uses of the old status tokens outside `components/ui/`; the old tokens deleted.
-- [ ] 3.3 `Tooltip`, `Hint`, `Help` (Radix, already installed). *Check*: e2e: the lock switch's tooltip appears on
+- [x] 3.3 `Tooltip`, `Hint`, `Help` (Radix, already installed). *Check*: e2e: the lock switch's tooltip appears on
   keyboard focus and is announced (`aria-describedby`).
-- [ ] 3.4 `ConfirmDialog`; the lock switch asks in it, same words, every time; unlock is still recorded (ADR-021).
+- [x] 3.4 `ConfirmDialog`; the lock switch asks in it, same words, every time; unlock is still recorded (ADR-021).
   *Check*: the existing e2e steps (confirm unlocks, cancel keeps it locked) pass through the helper; the integration
   test of `recordUnlock` untouched and green.
-- [ ] 3.5 `Toast`; `ActionForm` reports success in it and a refusal in an `Alert` that takes focus. *Check*: e2e: a
+- [x] 3.5 `Toast`; `ActionForm` reports success in it and a refusal in an `Alert` that takes focus. *Check*: e2e: a
   workflow button's result is read from the toast; a refused action still focuses its message.
 - [ ] 3.6 `Button` resized (32 and 36 px), variants renamed, `danger` for what cancels or rejects, one link style;
   the eight raw buttons and five link styles use it. *Check*: `button.test.ts` extended; capture: buttons measure 32
   or 36 px.
-- [ ] 3.7 `Alert` replaces the tinted note boxes that stay (warnings, a decision already made). The dashed "⚙" boxes
+- [x] 3.7 `Alert` replaces the tinted note boxes that stay (warnings, a decision already made). The dashed "⚙" boxes
   are not restyled here: stages 6 to 8 remove them with their text. *Check*: `scan.mjs`: 0 tinted boxes written by
   hand (a status fill on a `div`) outside `components/ui/`.
 

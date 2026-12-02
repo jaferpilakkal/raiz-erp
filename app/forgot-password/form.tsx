@@ -2,6 +2,7 @@
 
 import { useActionState } from "react";
 import { forgotPasswordAction } from "@/lib/actions/auth";
+import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 
 export function ForgotPasswordForm() {
@@ -25,9 +26,9 @@ export function ForgotPasswordForm() {
         />
       </label>
       {state && !state.ok && (
-        <p role="alert" className="rounded-lg bg-status-closed-soft px-3 py-2 text-sm text-status-closed">
+        <Alert tone="danger" refusal>
           {state.error.message}
-        </p>
+        </Alert>
       )}
       <Button size="lg" pending={pending}>
         Send a link

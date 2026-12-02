@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { confirmFromList, RUN, signIn, signOut, submitForm } from "./helpers";
+import { confirmFromList, RUN, signIn, signOut, submitForm, unlock } from "./helpers";
 
 // Owner decision, 23 Nov 2026 (ADR-022): a division is renamed behind its record's switch (screen 8), and an Enrolled
 // student moves to another division of the grade behind the student record's switch (screen 12).
@@ -15,7 +15,6 @@ test("a coordinator renames a division (screen 9 prints the new name) and moves 
   const stays = await submitForm(browser, "Moves", "A");
   const moves = await submitForm(browser, "Moves", "B");
   const [first, second, renamed] = [`Mv${RUN}-1`, `Mv${RUN}-2`, `Mv${RUN}-R`];
-  page.on("dialog", (d) => d.accept()); // "Unlock this section?"
 
   await signIn(page, "officer.lc@raiz.test");
   for (const name of [stays, moves]) {
@@ -39,7 +38,7 @@ test("a coordinator renames a division (screen 9 prints the new name) and moves 
     await form.getByLabel("Division").fill(division);
     await form.getByLabel("Capacity").fill("25");
     await form.getByRole("button", { name: "Create division" }).click();
-    await expect(form).toContainText(`Division ${division} created.`);
+    await expect(page.getByRole("status").filter({ hasText: `Division ${division} created.` })).toBeVisible(); // the toast
   }
   await page.getByRole("link", { name: `Open ${first}` }).click();
   const queue = page.getByTestId("queue");
@@ -47,11 +46,11 @@ test("a coordinator renames a division (screen 9 prints the new name) and moves 
   await page.getByLabel(`Select ${moves}`).check();
   await queue.locator('select[name="divisionId"]').selectOption({ label: first });
   await queue.getByRole("button", { name: "Allocate" }).click();
-  await expect(queue).toContainText(`Allocated 2 to ${first}.`);
+  await expect(page.getByRole("status").filter({ hasText: `Allocated 2 to ${first}.` })).toBeVisible(); // the toast
 
   // the rename: behind the division record's switch, relocked on save
   const record = page.getByTestId("division-record");
-  await record.getByRole("switch").click();
+  await unlock(page, record);
   await record.getByLabel("Division", { exact: true }).fill(renamed);
   await record.getByRole("button", { name: "Save" }).click();
   await expect(record.getByRole("heading", { name: `Division ${renamed}` })).toBeVisible();
@@ -74,7 +73,7 @@ test("a coordinator renames a division (screen 9 prints the new name) and moves 
     .locator("section")
     .filter({ has: page.getByRole("heading", { name: "Division", exact: true }) });
   await expect(division).toContainText(`Grade 3 ${renamed}`);
-  await division.getByRole("switch").click();
+  await unlock(page, division);
   await division.getByRole("combobox", { name: "Division", exact: true }).selectOption({ label: second });
   await division.getByRole("button", { name: "Save" }).click();
   await expect(division).toContainText(`Grade 3 ${second}`);

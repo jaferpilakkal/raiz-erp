@@ -9,6 +9,7 @@ import { recordGrid, Val } from "@/components/RecordSections";
 import { buttonVariants } from "@/components/ui/button";
 import { Empty } from "@/components/ui/empty";
 import { NumberFormat } from "@/components/ui/number-format";
+import { Tag } from "@/components/ui/tag";
 import { saveInstitutionAction, saveReceiptSettingsAction } from "@/lib/actions/masters";
 import { unlockAction } from "@/lib/actions/unlock";
 import { DEFAULT_ADMISSION_NO_FORMAT } from "@/lib/applications/admission-no";
@@ -71,7 +72,7 @@ export default async function InstitutionsPage({ searchParams }: { searchParams:
             </thead>
             <tbody>
               {insts.map((i) => (
-                <tr key={i.id} className={`border-t ${i.id === sel?.id ? "bg-status-office-soft/60" : ""}`}>
+                <tr key={i.id} className={`border-t ${i.id === sel?.id ? "bg-accent" : ""}`}>
                   <td>
                     <Link
                       prefetch={false}
@@ -81,7 +82,11 @@ export default async function InstitutionsPage({ searchParams }: { searchParams:
                       {i.name}
                       <LinkPending />
                     </Link>
-                    {i.isMain && <span className="ml-2 text-xs text-muted-foreground">main</span>}
+                    {i.isMain && (
+                      <span className="ml-2">
+                        <Tag>Main</Tag>
+                      </span>
+                    )}
                   </td>
                   <td>
                     {runs(i.id)

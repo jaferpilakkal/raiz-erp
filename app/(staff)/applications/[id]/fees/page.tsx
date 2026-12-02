@@ -8,6 +8,8 @@ import { recordGrid, Val } from "@/components/RecordSections";
 import { buttonVariants } from "@/components/ui/button";
 import { Empty } from "@/components/ui/empty";
 import { Money } from "@/components/ui/money";
+import { Alert } from "@/components/ui/alert";
+import { Tag } from "@/components/ui/tag";
 import { approveAction, saveDiscountAction, saveFeesAction } from "@/lib/actions/review";
 import { unlockAction } from "@/lib/actions/unlock";
 import { sameChild } from "@/lib/applications/admission-no";
@@ -25,7 +27,6 @@ import { loadReview } from "../load";
 const BASIS = { one_time: "One-time", monthly: "Monthly × 10", termly: "3 terms" } as const;
 const note = "block text-xs text-muted-foreground";
 const num = "text-right whitespace-nowrap";
-const parentTint = "rounded-lg bg-status-parent-soft px-4 py-3 text-sm text-status-parent";
 const off = (d: { percent: number; flatAmount: number }) => formatDiscount(d.percent, d.flatAmount);
 
 /** Screen 6: the student's own fee list, discounts, tuition worked out, the yearly table, and Approve. */
@@ -70,10 +71,12 @@ export default async function FeesPage({ params }: { params: Promise<{ id: strin
           {version}
           <input type="hidden" name="fees" value={feeFingerprint(res)} />
           {askLink && (
-            <label className="flex items-center gap-2 rounded-lg bg-status-parent-soft px-3 py-2 text-status-parent">
-              <input type="checkbox" name="confirmLink" />
-              Same child as {owner.fullName} (the name or date of birth differs)
-            </label>
+            <Alert tone="warning">
+              <label className="flex items-center gap-2">
+                <input type="checkbox" name="confirmLink" />
+                Same child as {owner.fullName} (the name or date of birth differs)
+              </label>
+            </Alert>
           )}
         </ActionForm>
       )}
@@ -84,10 +87,12 @@ export default async function FeesPage({ params }: { params: Promise<{ id: strin
     return (
       <div className="grid gap-4">
         <ReviewHeader review={r} actions={actions} />
-        <p role="status" className={parentTint}>
-          There are no fees for {formatGrade(r.gradeName)} at {r.institutionName} this year yet. Set them up in Masters
-          → Fees.
-        </p>
+        <Alert tone="warning">
+          <p role="status">
+            There are no fees for {formatGrade(r.gradeName)} at {r.institutionName} this year yet. Set them up in
+            Masters → Fees.
+          </p>
+        </Alert>
       </div>
     );
 
@@ -100,17 +105,21 @@ export default async function FeesPage({ params }: { params: Promise<{ id: strin
     <div className="grid gap-4">
       <ReviewHeader review={r} actions={actions} />
       {(res.warnings.length > 0 || noTransportRate) && (
-        <ul role="status" className={parentTint}>
-          {res.warnings.includes("percent_over_100") && <li>The discounts add up to more than 100%: tuition is 0.</li>}
-          {res.warnings.includes("discount_exceeds_tuition") && (
-            <li>The discounts come to more than the tuition: tuition is 0.</li>
-          )}
-          {noTransportRate && (
-            <li>
-              {r.institutionName} has no transport rate for {r.areaName} this year, so there is no transport line.
-            </li>
-          )}
-        </ul>
+        <Alert tone="warning">
+          <ul role="status">
+            {res.warnings.includes("percent_over_100") && (
+              <li>The discounts add up to more than 100%: tuition is 0.</li>
+            )}
+            {res.warnings.includes("discount_exceeds_tuition") && (
+              <li>The discounts come to more than the tuition: tuition is 0.</li>
+            )}
+            {noTransportRate && (
+              <li>
+                {r.institutionName} has no transport rate for {r.areaName} this year, so there is no transport line.
+              </li>
+            )}
+          </ul>
+        </Alert>
       )}
       <div className="grid gap-5 lg:grid-cols-3">
         <div className="grid content-start gap-5 lg:col-span-2">
@@ -184,7 +193,11 @@ export default async function FeesPage({ params }: { params: Promise<{ id: strin
                           {l.label}
                           {l.kind === "transport" && <span className={note}>{l.area}</span>}
                           {l.kind === "tuition" && <span className={note}>annual, before discounts</span>}
-                          {l.added && <span className={note}>added</span>}
+                          {l.added && (
+                            <span className="block">
+                              <Tag>Added</Tag>
+                            </span>
+                          )}
                         </td>
                         <td className="text-xs whitespace-nowrap text-muted-foreground">{BASIS[l.basis]}</td>
                         <td className={num}>
@@ -392,10 +405,10 @@ export default async function FeesPage({ params }: { params: Promise<{ id: strin
 
           {open ? (
             <section
-              className="rounded-xl border border-dashed border-primary/40 bg-status-office-soft/50 p-5 text-sm"
+              className="rounded-xl border border-dashed border-primary/40 bg-muted p-5 text-sm"
               data-testid="on-approve"
             >
-              <h2 className="mb-2 text-base font-semibold text-status-office">⚙ On Approve</h2>
+              <h2 className="mb-2 text-base font-semibold text-primary">⚙ On Approve</h2>
               <ul className="list-disc space-y-1 pl-5">
                 <li>The fee list stops following the fee structure</li>
                 <li>
@@ -407,12 +420,14 @@ export default async function FeesPage({ params }: { params: Promise<{ id: strin
                 </li>
               </ul>
               {!r.admissionNo && (
-                <p className={`mt-3 ${parentTint}`}>Confirm the admission number on Details before approving.</p>
+                <Alert tone="warning" className="mt-3">
+                  Confirm the admission number on Details before approving.
+                </Alert>
               )}
             </section>
           ) : (
             r.status === "approved" && (
-              <p className="rounded-xl border bg-status-ok-soft p-5 text-sm text-status-ok">
+              <Alert tone="success">
                 This student is approved. Fees and discounts are kept in Fee collection.
                 {enrolmentId && (
                   <>
@@ -427,7 +442,7 @@ export default async function FeesPage({ params }: { params: Promise<{ id: strin
                     </Link>
                   </>
                 )}
-              </p>
+              </Alert>
             )
           )}
 

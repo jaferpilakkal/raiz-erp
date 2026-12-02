@@ -3,11 +3,14 @@
 import Link from "next/link";
 import { useState } from "react";
 import { LinkPending } from "@/components/LinkPending";
-import { chip, StatusBadge, type Tone } from "@/components/StatusBadge";
+import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
-import { Empty } from "@/components/ui/empty";
+import { STATUS_ROLE } from "@/components/ui/status-roles";
+import { TermBadge } from "@/components/ui/term-badge";
 import { Money } from "@/components/ui/money";
 import { matchesStudent } from "@/lib/applications/find";
+import { STATUS_LABEL } from "@/lib/applications/labels";
+import type { TermState } from "@/lib/fees/terms";
 import { formatClass, formatMoney } from "@/lib/format";
 
 export type FindRow = {
@@ -17,14 +20,9 @@ export type FindRow = {
   institutionName: string;
   grade: string; // "GRADE-4 · B"
   withdrawn: boolean;
-  terms: { state: string }[];
+  terms: { state: TermState }[];
   pending: number;
 };
-
-const TONE: Record<string, Tone> = { Paid: "ok", "Part paid": "parent", Unpaid: "closed", Overpaid: "enrolled" };
-export const TermChip = ({ state }: { state: string }) => (
-  <span className={chip(TONE[state] ?? "done")}>{state === "—" ? <Empty /> : state}</span>
-);
 
 /**
  * F1's find box and table. The rows came from the server once; the box narrows them in the browser, so no query
@@ -92,14 +90,14 @@ export function StudentFind({ rows, multi }: { rows: FindRow[]; multi: boolean }
             {shown.map((r) => (
               <tr key={r.id} className="border-t">
                 <td className="font-medium">
-                  {r.studentName} {r.withdrawn && <StatusBadge status="withdrawn" />}
+                  {r.studentName} {r.withdrawn && <Badge role={STATUS_ROLE.withdrawn}>{STATUS_LABEL.withdrawn}</Badge>}
                 </td>
                 <td className="whitespace-nowrap">{r.admissionNo}</td>
                 {multi && <td>{r.institutionName}</td>}
                 <td className="whitespace-nowrap">{formatClass(r.grade)}</td>
                 {r.terms.map((t, i) => (
                   <td key={i}>
-                    <TermChip state={t.state} />
+                    <TermBadge state={t.state} />
                   </td>
                 ))}
                 <td className="text-right font-medium">

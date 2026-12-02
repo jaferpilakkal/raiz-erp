@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import { PickerForm } from "@/components/PickerForm";
-import { tag } from "@/components/RecordSections";
+import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { DateText } from "@/components/ui/date-text";
 import { Empty } from "@/components/ui/empty";
@@ -115,7 +115,7 @@ export default async function PaymentsLogPage({
                 <td className="whitespace-nowrap">{r.no}</td>
                 {r.kind === "cancellation" ? (
                   <td colSpan={5}>
-                    <span className={tag(false)}>Cancelled</span> {r.note?.replace(/^Cancelled · /, "")}
+                    <Badge role="neutral">Cancelled</Badge> {r.note?.replace(/^Cancelled · /, "")}
                   </td>
                 ) : (
                   <>

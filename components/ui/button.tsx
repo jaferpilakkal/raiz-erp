@@ -12,11 +12,11 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        default: "border-transparent bg-primary text-primary-foreground hover:bg-status-office",
+        default: "border-transparent bg-primary text-primary-foreground hover:bg-primary-hover",
         outline: "border-input bg-card text-foreground hover:border-primary hover:text-primary",
         secondary: "border-transparent bg-secondary text-secondary-foreground hover:bg-border",
         ghost: "border-transparent text-foreground hover:bg-muted",
-        destructive: "border-destructive/40 bg-card text-destructive hover:bg-status-closed-soft",
+        destructive: "border-destructive/40 bg-card text-destructive hover:bg-status-danger-soft",
         link: "border-transparent px-0 text-primary underline underline-offset-4 hover:no-underline",
       },
       size: {

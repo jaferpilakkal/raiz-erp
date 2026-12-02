@@ -2,6 +2,7 @@
 
 import { useState, type ComponentProps } from "react";
 import type { ActionResult } from "@/lib/actions/auth";
+import { Alert } from "@/components/ui/alert";
 import { Money } from "@/components/ui/money";
 import type { CorrectPreview, CorrectResult } from "@/lib/workflows/correct";
 import { cardTable } from "./Card";
@@ -118,10 +119,10 @@ function FeeCheck({ p }: { p: CorrectPreview }) {
         </table>
       </div>
       {p.division && (
-        <p className="rounded-lg bg-status-parent-soft px-3 py-2 text-status-parent">
+        <Alert tone="warning">
           {p.division} is a division of the old grade: the student goes back to Approved, no division yet, and is
           allocated again. The ID and OT cards printed so far are kept as old versions.
-        </p>
+        </Alert>
       )}
       <input type="hidden" name="fees" value={p.fees} />
       <label className="flex min-h-10 items-center gap-2.5 font-medium">

@@ -49,6 +49,8 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   test "Next free"'s fill and its hiding on re-registration (added, `af58ca2`); round 3: test Approve disabled
   before confirmation, its reason and the way to Details (added, `6e47bd2`). 60 tests, 637 `expect(`. Docker stopped
   mid-run again (restarted; `supabase stop`, then `start`). **Stopped** at three rounds (§10); Q19 sent at 17:15 UAE.
+- **Q19 A** (the owner on WhatsApp, 2 Dec 2026 17:33 UAE, word for word: "Q19 A"). Cloud run
+  `cloud-20261202T1436Z` (lease taken 18:36 UAE) recorded it and asked Codex for a fourth round on the head.
 
 ### UI redesign, stage 6 (lists), cloud run `cloud-20261202T1036Z`: branch `claude/ui-redesign-stage6`
 

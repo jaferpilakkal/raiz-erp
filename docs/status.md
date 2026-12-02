@@ -1,4 +1,7 @@
-_Last updated: 2 Dec 2026, 17:15 UAE (cloud run `cloud-20261202T1237Z`: UI redesign stage 7 (records A: the
+_Last updated: 2 Dec 2026, 18:40 UAE (cloud run `cloud-20261202T1436Z`: Q19 A recorded; Codex asked for a fourth
+round on PR #119)._
+
+_Earlier: 2 Dec 2026, 17:15 UAE (cloud run `cloud-20261202T1237Z`: UI redesign stage 7 (records A: the
 application) built, PR #119; stopped after three Codex rounds, each finding a missing e2e check, all three added;
 Q19 asks the owner for a fourth round)._
 
@@ -384,8 +387,9 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
   strings 81 → 70. PR [#119](https://github.com/jaferpilakkal/raiz-erp/pull/119): CI `check` and `e2e` green on
   `6681880`; Codex's three rounds each asked for one more e2e check (the fee line's remove and undo, "Next free"'s
   fill, Approve disabled before confirmation), all added (`c81a8b3`, `af58ca2`, `6e47bd2`; 60 tests, 617 → 637
-  `expect(`). **Stopped** at three rounds (workflow §10): Q19 asks the owner for a fourth. On "Q19 A": `@codex
-  review` on the head; clean and CI green: `approved`, the merge, the live check on the PC.
+  `expect(`). **Stopped** at three rounds (workflow §10); **Q19 A** (the owner, 17:33 UAE): cloud run
+  `cloud-20261202T1436Z` asked Codex for a fourth round on the head. Next: clean and CI green: `approved`, the
+  merge, the live check on the PC.
 - **Printed documents' redesign** (the owner, 30 Nov 2026: before the UAT and go-live, every PDF gets a professional
   design; branch `claude/doc-redesign-740779`, a side session holding the lease as `owner-20261130T1312Z`): the plan
   `docs/plans/doc-redesign.md`; the owner approved the direction "Register" (Q-D1, 21:03 UAE: "build as drawn", after a
@@ -588,9 +592,6 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
    app's file preview shows it without its fonts and images. Each stage's captures run in a cloud session.
 
 ## Decisions pending from the user
-0. **Q19** (asked 2 Dec 2026, 17:15 UAE): PR #119 (UI redesign stage 7) after three Codex rounds, each asking for
-   one more e2e check, all three added and passing. A) ask Codex for a fourth review, then merge when it and CI are
-   green (recommended: tests only were added after round 1); B) wait for the owner in a Claude app session.
 1. **Zoho SMTP** (client): the mailbox is `office@raizlearning.ae` (30 Nov 2026); B2, the super admin's invites and
    M15 (receipts and the letter emailed to parents) wait for its region and an app-specific password in Supabase.
    Production plans are decided (18 Nov 2026: free tiers on the client's accounts, risk accepted).
@@ -600,6 +601,8 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
    claude.ai/code settings.
 4. **Autopilot's WhatsApp** (owner, 25 Nov 2026): the number is in both runners' prompts (not the repo); the owner
    writes to the business number daily so WhatsApp's 24-hour window stays open (no template, no wallet credit).
+Answered: **Q19** (PR #119 after three Codex rounds, each asking for one more e2e check: ask Codex for a fourth
+round, then merge when it and CI are green), the owner on WhatsApp, 2 Dec 2026 17:33 UAE, word for word: "Q19 A".
 Answered: **Q18** (PR #107 after three Codex rounds: fix the previews' face and ask for a fourth round), the owner on
 WhatsApp, 2 Dec 2026 03:18 UAE, word for word: "Yes" (the only open question: Q18 A).
 Answered: **Q17** (the UI redesign's direction: three screens and the sidebar of the four roles drawn in

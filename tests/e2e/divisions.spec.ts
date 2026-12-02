@@ -70,7 +70,7 @@ test("a coordinator creates a division, allocates two of three; the roll and the
 
   const record = page.getByTestId("division-record");
   await expect(record).toContainText(teacher);
-  await expect(record.getByTestId("capacity")).toHaveText("25 · 2 allocated");
+  await expect(record.getByTestId("capacity")).toHaveText("2 of 25 allocated");
   const roll = page.getByTestId("roll");
   await expect(roll).toContainText(names[0]);
   await expect(roll).toContainText(names[1]);
@@ -80,7 +80,7 @@ test("a coordinator creates a division, allocates two of three; the roll and the
   await record.getByRole("switch").click();
   await record.getByLabel("Capacity").fill("30");
   await record.getByRole("button", { name: "Save" }).click();
-  await expect(record.getByTestId("capacity")).toHaveText("30 · 2 allocated");
+  await expect(record.getByTestId("capacity")).toHaveText("2 of 30 allocated");
   await expect(record.getByRole("switch")).toHaveAttribute("aria-checked", "false");
 
   await page.getByRole("button", { name: "Print class list" }).click();

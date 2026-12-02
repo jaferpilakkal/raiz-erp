@@ -28,8 +28,7 @@ import { Money } from "@/components/ui/money";
 import { formatAdmissionType, formatClass, formatGrade, formatYear } from "@/lib/format";
 
 const sel = "rounded-lg border px-3 py-1.5";
-/** A student's "GRADE-3 · A" as "Grade 3 A"; with no division, "Grade 3 –". */
-// lib/db/students joins "GRADE-3 · none" when there is no division: show the grade alone
+/** A student's "GRADE-3 · A" as "Grade 3 A"; with no division ("GRADE-3 · none"), "Grade 3". */
 const klassText = (k: string) => (k.endsWith(" · none") ? formatGrade(k.slice(0, -7)) : formatClass(k));
 const tag = (text: string) => <span className={chip("parent")}>{text}</span>;
 const enrolmentTag = (s: keyof typeof STATUS_LABEL) => <StatusBadge status={s} />;

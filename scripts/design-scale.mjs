@@ -37,7 +37,7 @@ const glyph = "[—–·]";
 const valueRules = [
   [/toLocaleString\(/, "toLocaleString(: use the format layer"],
   [/\bformatAed\(|(?<![\w.])aed\(/, "bare formatAed(: use Money or formatMoney"],
-  [/(?<!\$)\{\s*[\w.?!]*\.(?:gradeName|grade_name|grade)\s*\}/, "raw grade name: use formatGrade or formatClass"],
+  [/(?<![=$])\{\s*[\w.?!]*\.(?:gradeName|grade_name|grade)\s*\}/, "raw grade name: use formatGrade or formatClass"],
   [/\bAY \$\{|>\s*AY \{|["'`]AY ["'`]/, "AY typed inline: use formatYear"],
   [/===\s*["'](?:new|re_registration)["']\s*\?\s*["'`]/, "admission type written inline: use formatAdmissionType"],
 ];

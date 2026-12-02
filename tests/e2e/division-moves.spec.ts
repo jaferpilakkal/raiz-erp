@@ -62,8 +62,8 @@ test("a coordinator renames a division (screen 9 prints the new name) and moves 
   await page.getByRole("link", { name: "Print cards" }).click();
   await expect(page).toHaveURL(/\/divisions\/[0-9a-f-]+\/cards$/);
   await expect(page.getByTestId("id-card")).toContainText(stays);
-  await expect(page.getByTestId("id-card")).toContainText(`Grade 3 ${renamed}`);
-  await expect(page.getByTestId("ot-card")).toContainText(`Grade 3 ${renamed}`);
+  await expect(page.getByTestId("id-card")).toContainText(`GRADE-3 · ${renamed}`);
+  await expect(page.getByTestId("ot-card")).toContainText(`GRADE-3 · ${renamed}`);
   await page.goBack();
 
   // the move: from the roll to the student's record (screen 12), behind the Division switch

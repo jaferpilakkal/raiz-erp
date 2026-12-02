@@ -351,36 +351,38 @@ export default async function FeesPage({ params }: { params: Promise<{ id: strin
 
         <div className="grid content-start gap-5">
           <Card title="Yearly fee details" testId="yearly">
-            <table className={`${cardTable} [&_td]:px-1.5 [&_th]:px-1.5`}>
-              <thead>
-                <tr>
-                  <th>When</th>
-                  <th className="text-right">Tuition (AED)</th>
-                  <th className="text-right">Monthly fees (AED)</th>
-                  <th className="text-right">Total (AED)</th>
-                </tr>
-              </thead>
-              <tbody>
-                {res.yearly.map((y) => (
-                  <tr key={y.when} className={`border-t ${y.when === "Year" ? "font-semibold" : ""}`}>
-                    <td>
-                      {y.when}
-                      {y.when === "On admission" && <span className={note}>one-time fees</span>}
-                      {y.when.startsWith("Term") && <span className={note}>{y.months} months</span>}
-                    </td>
-                    <td className={num}>
-                      <Money value={y.tuition} bare />
-                    </td>
-                    <td className={num}>
-                      <Money value={y.monthly} bare />
-                    </td>
-                    <td className={num}>
-                      <Money value={y.total} bare />
-                    </td>
+            <div className="overflow-x-auto">
+              <table className={`${cardTable} [&_td]:px-1.5 [&_th]:px-1.5`}>
+                <thead>
+                  <tr>
+                    <th>When</th>
+                    <th className="text-right">Tuition (AED)</th>
+                    <th className="text-right">Monthly fees (AED)</th>
+                    <th className="text-right">Total (AED)</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {res.yearly.map((y) => (
+                    <tr key={y.when} className={`border-t ${y.when === "Year" ? "font-semibold" : ""}`}>
+                      <td>
+                        {y.when}
+                        {y.when === "On admission" && <span className={note}>one-time fees</span>}
+                        {y.when.startsWith("Term") && <span className={note}>{y.months} months</span>}
+                      </td>
+                      <td className={num}>
+                        <Money value={y.tuition} bare />
+                      </td>
+                      <td className={num}>
+                        <Money value={y.monthly} bare />
+                      </td>
+                      <td className={num}>
+                        <Money value={y.total} bare />
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
             {monthly.length > 0 && (
               <p className="mt-3 text-xs text-muted-foreground">
                 Monthly fees = {monthly.map((l) => `${l.label} ${formatMoney(l.amount)}`).join(" + ")}, per month.

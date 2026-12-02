@@ -582,14 +582,14 @@ P2.11.
   of `lib/format.ts` 100%.
 - [x] 2.2 `Money`, `DateText`, `Empty`, `NumberFormat`. *Check*: a `renderToStaticMarkup` test each (the text, the
   `<time>` element, the screen-reader word for empty).
-- [ ] 2.3 Grades, classes, years, admission types and seats through their formatters at all 37 + 13 + 9 + 3 sites.
+- [x] 2.3 Grades, classes, years, admission types and seats through their formatters at all 37 + 13 + 9 + 3 sites.
   *Check*: `scan.mjs`: 0 raw grade sites, 0 inline type ternaries, 0 inline "AY".
-- [ ] 2.4 Money through `Money` at the 71 lines and the 4 bypasses; column headers carry "(AED)". *Check*: `scan.mjs`:
+- [x] 2.4 Money through `Money` at the 71 lines and the 4 bypasses; column headers carry "(AED)". *Check*: `scan.mjs`:
   0 `toLocaleString` and 0 bare `formatAed` under `app/` and `components/` outside `components/ui/` and the paper
   mirrors.
-- [ ] 2.5 Empty values through `Empty`; the two ISO dates through `formatDate`; phone, TRN and IBAN grouped; the
+- [x] 2.5 Empty values through `Empty`; the two ISO dates through `formatDate`; phone, TRN and IBAN grouped; the
   Transport cell shows the area only. *Check*: `scan.mjs`: 1 empty mark (9 today).
-- [ ] 2.6 The lint rules for raw values switched on for the whole app (no file left on the list for them). *Check*:
+- [x] 2.6 The lint rules for raw values switched on for the whole app (no file left on the list for them). *Check*:
   `pnpm lint`; a raw `{x.gradeName}` added by hand fails it.
 
 **Targets.** Raw grade names on screen 0 (37 sites); money lines without a currency 0 (71); ways to show "nothing" 1

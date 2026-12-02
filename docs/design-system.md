@@ -368,6 +368,12 @@ skip link to it.
 - The empty value is "–" (an en dash, muted, read out as "None"), the mark the ID and OT cards already print. An
   empty list of flags or tags shows nothing.
 - Where a word is also printed on a document or written into a CSV file, the screens use that word.
+- Names that differ from the wireframes' text (the wireframes show the stored value; paper and CSV keep it):
+  - Grade names are "Grade 7", "KG 1", "Pre-KG", not `GRADE-7`, `KG-1`, `PRE-KG`; the grade select on the parent form too.
+  - A class is "Grade 7 A", not "GRADE-7 · A" (the ID and OT cards still print "GRADE-7 · A").
+  - The Type column says "Re-registration", not "Re-reg"; "New" stays.
+  - Seats read "2 of 25" ("2 of 25 allocated"), not "2/25" or "25 · 2".
+  - Every empty value is the one mark "–", not "—", "none", "Not assigned" or "Not uploaded yet".
 - The word "edit" stays out, in every form (`pnpm lint`, `scripts/no-edit-wording.mjs`).
 - Help: a sentence a user needs before acting is a `Hint`; longer is a `Help` popover; a limit is said under the
   field when it is broken, not before; a condition is shown by the UI (the asterisk that follows the rule, a disabled

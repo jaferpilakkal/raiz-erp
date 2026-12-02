@@ -18,6 +18,27 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### UI redesign, stage 2 (the display formats), cloud run `cloud-20261202T0236Z`: branch `claude/ui-redesign-stage2`
+
+- **Asked**: the autopilot loop (§11), stage 2 of `docs/plans/ui-redesign.md` (status "Next"). The lease
+  `cloud-20261202T0036Z` had run out; taken at 06:36 UAE. No question open, so no WhatsApp reply to read.
+- **Built** by worker subagents (sonnet), read and checked here: 2.1 and 2.2 (`d4d19d3`: the formatters of §5 with a
+  unit test per row, `lib/format.ts` at 100% coverage; `Money`, `DateText`, `Empty`, `NumberFormat` with
+  `renderToStaticMarkup` tests); 2.3 to 2.5 (`8c4f22b`, two workers on disjoint files: admissions and finance) and
+  2.6 (the raw-value rules in `scripts/design-scale.mjs`, held for every file outside `components/ui/` and the paper
+  mirrors, listed or not, with tests; `scan.mjs --summary` counts raw grades, type ternaries, inline "AY" and typed
+  empty words). Left as decided: the teacher select's "Not assigned" option (an option cannot hold the mark), the
+  Activity log's texts from `lib/db/review.ts` (no `lib/` file changes), the paper mirrors. Screen 10 now reads the
+  credit note's next number as well (`nextNumber`, a read).
+- **Review**: a `superpowers:code-reviewer` subagent (money on screen): no behaviour, value, export or PDF change; two
+  e2e edits wrong (a card is a paper mirror and keeps "GRADE-3 · X"; screen 6's discounts now read "−AED 325").
+  The full e2e run (61 passed, 4 failed) showed those two, two seat texts, and screen 6 at 375 px scrolling 13 px
+  (the yearly table's "(AED)" headers): the table now scrolls inside its card as the fee lines do. Fixed in
+  `53109ec`; the four specs pass again.
+- **Proof** (§10): no logic, data, route or dependency file changed; e2e 58 tests and 592 `expect(` on `main` and
+  on the branch. Scan: `toLocaleString` 0, raw grades 0, type ternaries 0, inline "AY" 0; bare `formatAed` only in
+  `TermStatementSheet` (a paper mirror).
+
 ### UI redesign, stage 1: Q18 A, the previews keep the printed face, cloud run `cloud-20261202T0036Z`: branch `claude/ui-redesign-stage1`
 
 - **Asked**: Q18 (three Codex rounds on #107; the third found the document previews in the dense Inter steps). The

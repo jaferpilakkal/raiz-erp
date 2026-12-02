@@ -53,6 +53,10 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   the inline error, keeps the input invalid and records nothing; 330 clears both and the refund is recorded).
   GitHub fired no `pull_request` run for that push in 30 minutes; a dispatched CI run passed `check` (its `e2e` runs
   only on PR events), so the next push carries the records.
+- **Merged**: GitHub's events ran about 35 minutes late (the `pull_request` run for `e0b800d` began at 22:08 UAE,
+  Codex's round 2 at 22:07). Codex round 2 on `e0b800d`: no findings; CI `check` and `e2e` green; `approved` added at
+  22:16 UAE; Auto-merge merged it as `92d2a03` (22:20 UAE). No migrations, so no `db-push`. CI on `main` (run
+  46938870935) and the smoke test (46940556037) green. The live check is owed on the PC. "Stage 8 done" sent.
 
 ### UI redesign, stage 7 (records A: the application), cloud run `cloud-20261202T1237Z`: branch `claude/ui-redesign-stage7`
 

@@ -38,6 +38,10 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 - **Proof** (§10): no logic, data, route or dependency file changed; e2e 58 tests and 592 `expect(` on `main` and
   on the branch. Scan: `toLocaleString` 0, raw grades 0, type ternaries 0, inline "AY" 0; bare `formatAed` only in
   `TermStatementSheet` (a paper mirror).
+- **PR** [#109](https://github.com/jaferpilakkal/raiz-erp/pull/109). Codex round 1 (`dcd0c77`): a division name may
+  hold " · ", so `formatClass` now splits a joined label at the first one only (test added). Cloud captures on
+  `dcd0c77`: 56 of 56 routes at 1440 and 375 px; at 375 px Fee structure scrolled 2 px (the transport zones' "(AED)"
+  headers): that table now scrolls inside its card; re-measured 0 on Fee structure and screen 6.
 
 ### UI redesign, stage 1: Q18 A, the previews keep the printed face, cloud run `cloud-20261202T0036Z`: branch `claude/ui-redesign-stage1`
 

@@ -371,28 +371,30 @@ export default async function FeesPage({ searchParams }: { searchParams: Promise
           onSave={saveTransportAction.bind(null, inst.id, year.id)}
           view={
             priced.length ? (
-              <table className={cardTable}>
-                <thead>
-                  <tr>
-                    <th className="text-left">Area</th>
-                    <th className={cell}>Per month (AED)</th>
-                    <th className={cell}>Per year (×10) (AED)</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {priced.map((a) => (
-                    <tr key={a.id} className="border-t">
-                      <td>{a.name}</td>
-                      <td className={cell}>
-                        <Money value={rateOf(a.id)!} bare />
-                      </td>
-                      <td className={cell}>
-                        <Money value={rateOf(a.id)! * 10} bare />
-                      </td>
+              <div className="overflow-x-auto">
+                <table className={cardTable}>
+                  <thead>
+                    <tr>
+                      <th className="text-left">Area</th>
+                      <th className={cell}>Per month (AED)</th>
+                      <th className={cell}>Per year (×10) (AED)</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody>
+                    {priced.map((a) => (
+                      <tr key={a.id} className="border-t">
+                        <td>{a.name}</td>
+                        <td className={cell}>
+                          <Money value={rateOf(a.id)!} bare />
+                        </td>
+                        <td className={cell}>
+                          <Money value={rateOf(a.id)! * 10} bare />
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             ) : (
               <p className="text-sm text-muted-foreground">No transport zones for this centre and year.</p>
             )

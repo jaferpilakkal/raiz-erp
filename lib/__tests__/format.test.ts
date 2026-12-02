@@ -69,6 +69,7 @@ describe("the display-format layer (plan §5)", () => {
     expect(formatClass("GRADE-3", "A")).toBe("Grade 3 A");
     expect(formatClass("KG-1")).toBe("KG 1");
     expect(formatClass("KG-1", null)).toBe("KG 1");
+    expect(formatClass("GRADE-3 · A · Morning")).toBe("Grade 3 A · Morning"); // a division name may hold " · "
     expect(formatClass("GRADE-4 \u00b7 B")).toBe("Grade 4 B");
   });
 

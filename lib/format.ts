@@ -73,7 +73,8 @@ export function formatGrade(name: string): string {
 export function formatClass(grade: string, division?: string | null): string {
   let g = grade;
   let d = division;
-  if (d === undefined && g.includes(" · ")) [g, d] = g.split(" · ") as [string, string];
+  const at = g.indexOf(" · ");
+  if (d === undefined && at >= 0) [g, d] = [g.slice(0, at), g.slice(at + 3)]; // a division name may hold " · " too
   return d ? `${formatGrade(g)} ${d}` : formatGrade(g);
 }
 

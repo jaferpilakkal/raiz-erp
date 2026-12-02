@@ -1,4 +1,7 @@
-_Last updated: 2 Dec 2026, 18:55 UAE (cloud run `cloud-20261202T1436Z`: Q19 A; UI redesign stage 7 merged as
+_Last updated: 2 Dec 2026, 21:00 UAE (cloud run `cloud-20261202T1637Z`: UI redesign stage 8 (records B) built on
+`claude/ui-redesign-stage8`, PR opened; review loop next)._
+
+_Earlier: 2 Dec 2026, 18:55 UAE (cloud run `cloud-20261202T1436Z`: Q19 A; UI redesign stage 7 merged as
 `5ac5ee2` (#119) after a clean fourth Codex round; no migrations; CI on `main` and the smoke test green; the live
 check is owed on the PC; stage 8 next)._
 
@@ -396,6 +399,10 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
   the sibling search icon, the fee lines with Approve disabled until confirmed and its toast, the letter's Print and
   the activity's From and To. Next: stage 8 (records B: the student, the fee account, the division), in a run of its
   own.
+  **Stage 8 is built** (cloud run `cloud-20261202T1637Z`, branch `claude/ui-redesign-stage8`): tasks 8.1 to 8.5
+  ticked (journal). e2e 72 passed; captures 56 of 56 at both sizes, 0 too wide; a student's fees do not scroll
+  sideways at 1440; helper strings 70 → 57. In review on its PR. Next: the review loop, `approved`, the merge; then
+  stage 9 (forms), in a run of its own.
 - **Printed documents' redesign** (the owner, 30 Nov 2026: before the UAT and go-live, every PDF gets a professional
   design; branch `claude/doc-redesign-740779`, a side session holding the lease as `owner-20261130T1312Z`): the plan
   `docs/plans/doc-redesign.md`; the owner approved the direction "Register" (Q-D1, 21:03 UAE: "build as drawn", after a
@@ -588,7 +595,7 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
    name), built on staging first (ADR-030). The payments import (B12) before the first real receipt. The client
    answers the blueprint's questions (§9) for next year's portals.
 
-5. **UI redesign, stage 7 in review, then stage 8** (records B; stage 6 merged as `057046b`). Earlier: stage 5 (the app shell; `docs/plans/ui-redesign.md`). Stage 4 merged as `40bfeb6` (live check
+5. **UI redesign, stage 8 in review, then stage 9** (forms; stage 7 merged as `5ac5ee2`). Earlier: stage 5 (the app shell; `docs/plans/ui-redesign.md`). Stage 4 merged as `40bfeb6` (live check
    owed on the PC). Earlier: stage 3 merged as `75fb737`; stage 2 merged as
    `9a726a9` (live check owed on the PC). Earlier, **stage 1** (merged as `438145c`; earlier: `docs/plans/ui-redesign.md`: tokens, two densities, Inter, the lint ratchet, the design
    system rewritten), in a session of its own. **It may start: the owner approved the direction** (Q17 A, 1 Dec

@@ -3,9 +3,9 @@ import { cn } from "cn";
 
 // A labelled control (docs/plans/ui-redesign.md §6): the label above, a required mark exactly when `required`, a hint
 // and an error under it. The label wraps its control, so it names the control with or without an `id`. The mark is
-// hidden from assistive technology and from the label's name. A hint and an error reach the control through
-// `aria-describedby`, and an error also sets `aria-invalid`. `required` here only draws the mark: put `required` on the
-// control too, which is what the browser and the server check.
+// outside the label and hidden from assistive technology, so the label's name is its text alone. A hint and an error
+// reach the control through `aria-describedby`, and an error also sets `aria-invalid`. `required` here only draws the
+// mark: put `required` on the control too, which is what the browser and the server check.
 function Field({
   label,
   htmlFor,
@@ -36,26 +36,26 @@ function Field({
         })
       : children;
 
+  // The label wraps its control but not the mark: e2e and assistive technology read the label's text exactly as
+  // written. `display: contents` lets the mark sit in the label's row of the grid while staying outside the element.
   return (
-    <div data-slot="field" className={cn("flex flex-col gap-1", className)}>
-      <label htmlFor={htmlFor} className="flex flex-col gap-1 text-sm">
-        <span className="font-medium">
-          {label}
-          {required && (
-            <span aria-hidden="true" className="ml-1 text-destructive">
-              *
-            </span>
-          )}
-        </span>
-        {control}
+    <div data-slot="field" className={cn("grid grid-cols-[auto_1fr] gap-y-1 text-sm", className)}>
+      <label htmlFor={htmlFor} className="contents">
+        <span className="col-start-1 row-start-1 font-medium">{label}</span>
+        <span className="col-span-2 row-start-2 flex flex-col gap-1">{control}</span>
       </label>
+      {required && (
+        <span aria-hidden="true" className="col-start-2 row-start-1 ml-1 text-destructive">
+          *
+        </span>
+      )}
       {hint && (
-        <p id={hintId} className="text-xs text-muted-foreground">
+        <p id={hintId} className="col-span-2 text-xs text-muted-foreground">
           {hint}
         </p>
       )}
       {error && (
-        <p id={errorId} className="text-xs text-destructive">
+        <p id={errorId} className="col-span-2 text-xs text-destructive">
           {error}
         </p>
       )}

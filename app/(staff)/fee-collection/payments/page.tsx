@@ -47,13 +47,13 @@ export default async function PaymentsLogPage({
       <PickerForm className="flex flex-wrap items-center gap-2" role="search">
         <label className="flex items-center gap-2 text-sm">
           From
-          <DateField name="from" defaultValue={f.from} max={f.to} />
+          <DateField className="w-auto" name="from" defaultValue={f.from} max={f.to} />
         </label>
         <label className="flex items-center gap-2 text-sm">
           To
-          <DateField name="to" defaultValue={f.to} min={f.from} />
+          <DateField className="w-auto" name="to" defaultValue={f.to} min={f.from} />
         </label>
-        <Select name="mode" defaultValue={f.mode ?? ""} aria-label="Mode">
+        <Select className="w-auto" name="mode" defaultValue={f.mode ?? ""} aria-label="Mode">
           <option value="">Mode · all</option>
           {PAYMENT_MODES.map((m) => (
             <option key={m} value={m}>
@@ -61,7 +61,7 @@ export default async function PaymentsLogPage({
             </option>
           ))}
         </Select>
-        <Select name="by" defaultValue={f.takenBy ?? ""} aria-label="Taken by">
+        <Select className="w-auto" name="by" defaultValue={f.takenBy ?? ""} aria-label="Taken by">
           <option value="">Taken by · all</option>
           {takers.map((t) => (
             <option key={t.id} value={t.id}>

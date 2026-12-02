@@ -103,7 +103,7 @@ export default async function SubmissionsPage({
       <form className="flex flex-wrap gap-2" role="search">
         {f.status && <input type="hidden" name="status" value={f.status} />}
         {multi && (
-          <Select name="institution" defaultValue={f.institutionId ?? ""} aria-label="Institution">
+          <Select className="w-auto" name="institution" defaultValue={f.institutionId ?? ""} aria-label="Institution">
             <option value="">Institution · all mine</option>
             {institutions.map((i) => (
               <option key={i.id} value={i.id}>
@@ -112,12 +112,12 @@ export default async function SubmissionsPage({
             ))}
           </Select>
         )}
-        <Select name="type" defaultValue={f.type ?? ""} aria-label="Type">
+        <Select className="w-auto" name="type" defaultValue={f.type ?? ""} aria-label="Type">
           <option value="">Type · all</option>
           <option value="new">New</option>
           <option value="re_registration">Re-registration</option>
         </Select>
-        <Select name="sibling" defaultValue={f.sibling ?? ""} aria-label="Sibling">
+        <Select className="w-auto" name="sibling" defaultValue={f.sibling ?? ""} aria-label="Sibling">
           <option value="">Sibling · any</option>
           <option value="claimed">Claimed, to verify</option>
           <option value="verified">Verified</option>

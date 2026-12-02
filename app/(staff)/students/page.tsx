@@ -118,7 +118,13 @@ export default async function StudentsPage({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-semibold sm:text-[1.625rem]">Students &amp; status</h1>
         <div className="flex flex-wrap gap-2">
-          <Select name="year" form="student-filters" defaultValue={yearId} aria-label="Academic year">
+          <Select
+            className="w-auto"
+            name="year"
+            form="student-filters"
+            defaultValue={yearId}
+            aria-label="Academic year"
+          >
             {years.map((y) => (
               <option key={y.id} value={y.id}>
                 {formatYear(y.label, { ay: true })}
@@ -136,7 +142,7 @@ export default async function StudentsPage({
       </div>
       <form id="student-filters" className="flex flex-wrap gap-2" role="search">
         {multi && (
-          <Select name="institution" defaultValue={f.institutionId ?? ""} aria-label="Institution">
+          <Select className="w-auto" name="institution" defaultValue={f.institutionId ?? ""} aria-label="Institution">
             <option value="">Institution · all mine</option>
             {institutions.map((i) => (
               <option key={i.id} value={i.id}>
@@ -145,7 +151,7 @@ export default async function StudentsPage({
             ))}
           </Select>
         )}
-        <Select name="class" defaultValue={cls} aria-label="Grade · division">
+        <Select className="w-auto" name="class" defaultValue={cls} aria-label="Grade · division">
           <option value="">Grade · division · all</option>
           {classes.map((c) => (
             <option key={c.value} value={c.value}>
@@ -153,7 +159,7 @@ export default async function StudentsPage({
             </option>
           ))}
         </Select>
-        <Select name="status" defaultValue={f.status ?? ""} aria-label="Status">
+        <Select className="w-auto" name="status" defaultValue={f.status ?? ""} aria-label="Status">
           <option value="">Status · all</option>
           {(["approved", "enrolled", "completed", "withdrawn"] as const).map((s) => (
             <option key={s} value={s}>

@@ -68,7 +68,7 @@ export default async function AllocatePage({ searchParams }: { searchParams: Pro
                     {r.divisions.length ? (
                       <ActionForm action={allocateOneAction} submit="Allocate" primary>
                         <input type="hidden" name={`enrolment.${r.id}`} value="on" />
-                        <Select name="divisionId" aria-label={`Division for ${r.name}`}>
+                        <Select className="w-auto" name="divisionId" aria-label={`Division for ${r.name}`}>
                           {r.divisions.map((d) => (
                             <option key={d.id} value={d.id}>
                               {d.name} · {formatSeats(d.allocated, d.capacity)}

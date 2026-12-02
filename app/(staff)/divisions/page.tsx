@@ -68,7 +68,7 @@ export default async function DivisionsPage({
         <h1 className="mr-2 text-2xl font-semibold sm:text-[1.625rem]">Divisions</h1>
         <PickerForm className="flex flex-wrap items-center gap-2" data-testid="pickers">
           {s.institutions.length > 1 && (
-            <Select name="institution" defaultValue={inst?.id} aria-label="Institution">
+            <Select className="w-auto" name="institution" defaultValue={inst?.id} aria-label="Institution">
               {s.institutions.map((i) => (
                 <option key={i.id} value={i.id}>
                   {i.name}
@@ -78,7 +78,7 @@ export default async function DivisionsPage({
           )}
           {s.institutions.length === 1 && <span className="font-medium">{inst?.name}</span>}
           {s.grades.length > 0 && (
-            <Select name="grade" defaultValue={grade?.id} aria-label="Grade">
+            <Select className="w-auto" name="grade" defaultValue={grade?.id} aria-label="Grade">
               {s.grades.map((g) => (
                 <option key={g.id} value={g.id}>
                   {formatGrade(g.name)}
@@ -225,7 +225,7 @@ export default async function DivisionsPage({
                   <ActionForm id="allocate" action={allocateAction} submit="Allocate" primary>
                     <label className="flex items-center gap-2">
                       <span className={quiet}>Move selected to</span>
-                      <Select name="divisionId" defaultValue={d?.id}>
+                      <Select className="w-auto" name="divisionId" defaultValue={d?.id}>
                         {s.divisions.map((x) => (
                           <option key={x.id} value={x.id}>
                             {x.name}

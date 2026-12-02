@@ -22,9 +22,10 @@ describe("Field", () => {
     expect(html(field({ label: "Name" }, h(Input, { name: "name" })))).toMatch(/<label[^>]*>.*<input /);
   });
 
-  it("draws the asterisk exactly when required, hidden from assistive technology", () => {
+  it("draws the asterisk exactly when required, outside the label and hidden from assistive technology", () => {
     const on = html(field({ label: "Name", required: true }, h(Input, { required: true })));
-    expect(on).toContain('<span aria-hidden="true" class="ml-1 text-destructive">*</span>');
+    // outside the <label>: e2e's getByLabel("Name", { exact: true }) reads aria-hidden text too
+    expect(on).toMatch(/<\/label><span aria-hidden="true" class="[^"]*text-destructive">\*<\/span>/);
     expect(html(field({ label: "Name" }, h(Input)))).not.toContain("*");
   });
 
@@ -32,8 +33,8 @@ describe("Field", () => {
     const out = html(field({ label: "Phone", hint: "Without the code", error: "Too short" }, h(Input, { name: "p" })));
     const describedBy = out.match(/<input[^>]*aria-describedby="([^"]+)"/)?.[1] ?? "";
     const [hintId, errorId] = describedBy.split(" ");
-    expect(out).toContain(`<p id="${hintId}" class="text-xs text-muted-foreground">Without the code</p>`);
-    expect(out).toContain(`<p id="${errorId}" class="text-xs text-destructive">Too short</p>`);
+    expect(out).toContain(`<p id="${hintId}" class="col-span-2 text-xs text-muted-foreground">Without the code</p>`);
+    expect(out).toContain(`<p id="${errorId}" class="col-span-2 text-xs text-destructive">Too short</p>`);
     expect(out).toMatch(/<input[^>]*aria-invalid="true"/);
   });
 
@@ -113,9 +114,11 @@ describe("DateField", () => {
     expect(out).toContain('required=""');
   });
 
-  it("an empty value shows no text and the field is still there", () => {
-    const out = html(h(DateField, { name: "on" }));
-    expect(out).toContain(`<span aria-hidden="true" class="truncate"></span>`);
-    expect(out).toContain('type="date"');
+  it("an empty value shows the native input itself, so typing is seen; a date hides it behind the text", () => {
+    const empty = html(h(DateField, { name: "on" }));
+    expect(empty).toContain(`<span aria-hidden="true" class="truncate invisible"></span>`);
+    expect(empty).toMatch(/<input type="date"[^>]*class="(?![^"]*opacity-0)[^"]*"/);
+    const dated = html(h(DateField, { name: "on", defaultValue: "2026-12-01" }));
+    expect(dated).toMatch(/<input type="date"[^>]*class="[^"]*opacity-0/);
   });
 });

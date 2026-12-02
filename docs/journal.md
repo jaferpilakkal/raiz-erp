@@ -42,7 +42,14 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   the spec now waits for the field to empty (`2d5fe1f`, one `expect(` added), 1 of 1 since.
 - **Captures**: 54 of 54 routes at 1440 and at 375 px, 0 too wide. Staff inputs and selects 36 px, but manual entry
   (the parent form's fields, stage 9). Collect fee shows "2 Dec 2026". `docs/ui-audit/07-progress.md` has the column.
-- **Proof** (§10): no logic, data, route or dependency file changed; e2e 58 tests and 604 → 605 `expect(`.
+- **Proof** (§10): no logic, data, route or dependency file changed; e2e 58 tests and 604 → 607 `expect(`.
+- **PR** [#113](https://github.com/jaferpilakkal/raiz-erp/pull/113). Codex round 1 (`d74ad9f`): the date's reset
+  fix had no regression test (the unit tests never run its effect). `students.spec.ts`'s withdrawal now picks 5 Nov
+  2026, is refused, and checks the input is back to its default and the box shows that date; it fails without the
+  reset listener ("5 Nov 2026" shown) and passes with it (`feef1ac`). Docker stopped mid-run in the cloud and was
+  started again (`setsid`). CI `check` and `e2e` green on `d74ad9f` and `feef1ac`.
+- **Review and merge**: Codex round 2 on `feef1ac`: "Didn't find any major issues". Labelled `approved` (§11 step 4);
+  Auto-merge merged it as `40bfeb6` at 11:22 UAE. No migrations, so no `db-push`. The live check is the PC's.
 
 ### UI redesign, stage 3 (components A: status and feedback), cloud run `cloud-20261202T0436Z`: branch `claude/ui-redesign-stage3`
 

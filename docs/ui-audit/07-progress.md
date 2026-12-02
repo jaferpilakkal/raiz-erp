@@ -13,7 +13,7 @@ One column per stage (`docs/plans/ui-redesign.md` §9 and §11). Stages 1 and 2 
 | Staff buttons at 32 or 36 px | | 152 of 153 (the 44 px one: the parent form's Save, reused for manual entry; stage 9) | unchanged |
 | Pages wider than the window at 375 px (0) | | 0 of 54 | 0 of 54 |
 | Shadow classes (2 tokens) | 4 | 7 classes in the scan (stage 3 left the hand-written ones on their screens) | 8 classes in the scan (this stage adds none; the count moved with the deleted files) |
-| e2e: tests · `expect(` (never down) | | 58 → 58 · 592 → 604 | 58 → 58 · 604 → 605 |
+| e2e: tests · `expect(` (never down) | | 58 → 58 · 592 → 604 | 58 → 58 · 604 → 607 |
 | Staff inputs and selects at 32 or 36 px (2 heights; six from 32 to 47) | | | 36 px everywhere at 1440, but manual entry (the parent form's fields, 41 and 42 px; stage 9); a date's box is 36 px, its native input inside 34 |
 | `<select` · `inputClass` · native date inputs under `app/(staff)` (0 · 0 · 0) | | | 0 · 0 · 0 (the scan's 3 native dates: `DateField` itself and the parent form) |
 | Dates shown in the PC's own format (0; 12) | 12 | | 0: Collect fee shows "2 Dec 2026" |

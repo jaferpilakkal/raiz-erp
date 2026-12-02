@@ -1,4 +1,7 @@
-_Last updated: 2 Dec 2026, 09:50 UAE (cloud run `cloud-20261202T0436Z`: UI redesign stage 3 merged as `75fb737`
+_Last updated: 2 Dec 2026, 11:45 UAE (cloud run `cloud-20261202T0636Z`: UI redesign stage 4 built on
+`claude/ui-redesign-stage4`, PR open, review loop running)._
+
+_Earlier: 2 Dec 2026, 09:50 UAE (cloud run `cloud-20261202T0436Z`: UI redesign stage 3 merged as `75fb737`
 (#111); CI on `main` and the smoke test green; the live check is owed on the PC; stage 4 next)._
 
 _Earlier: 2 Dec 2026, 07:10 UAE (cloud run `cloud-20261202T0236Z`: UI redesign stage 2 built and merged as
@@ -327,6 +330,10 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
   test green; no migrations. **Owed**: the live check (§2) on the PC: status badges, the app's unlock dialog (Unlock /
   Cancel, focus back on the switch), toasts after a workflow button, button sizes, "+n" flags opening their list.
   Next: stage 4 (components B: forms and structure), in a run of its own.
+  **Stage 4 is built** (cloud run `cloud-20261202T0636Z`, branch `claude/ui-redesign-stage4`): tasks 4.1 to 4.5
+  ticked (journal). Captures 54 of 54 routes at both sizes, 0 too wide; e2e 58 tests, 604 → 605 `expect(`. Next:
+  the PR's review loop, `approved`, the merge; then the live check on the PC (form fields at 36 px, dates as
+  "2 Dec 2026", the date box after a refused status change, tabs, empty states).
   Tool note: `shots.mjs`'s tabular probe measures `<body>`, outside the density wrapper (fix in a later stage).
   Cloud note: the env's Playwright browser is build 1243 and the project wants 1254; a local symlink in
   `/opt/pw-browsers` made it run (no repo change).
@@ -522,7 +529,8 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
    name), built on staging first (ADR-030). The payments import (B12) before the first real receipt. The client
    answers the blueprint's questions (§9) for next year's portals.
 
-5. **UI redesign, stage 3** (components A: status and feedback; `docs/plans/ui-redesign.md`). Stage 2 merged as
+5. **UI redesign, stage 4** (components B: forms and structure; `docs/plans/ui-redesign.md`), in review; then stage 5
+   (the app shell). Earlier: stage 3 merged as `75fb737`; stage 2 merged as
    `9a726a9` (live check owed on the PC). Earlier, **stage 1** (merged as `438145c`; earlier: `docs/plans/ui-redesign.md`: tokens, two densities, Inter, the lint ratchet, the design
    system rewritten), in a session of its own. **It may start: the owner approved the direction** (Q17 A, 1 Dec
    2026). The drawings in `docs/design/redesign/` and the plan's "As drawn" list are what the stages build. To look at

@@ -1,6 +1,6 @@
 import { asc } from "drizzle-orm";
+import { Input } from "@/components/ui/input";
 import { cardTable } from "@/components/Card";
-import { inputClass } from "@/components/Field";
 import { LockSection } from "@/components/LockSection";
 import { saveGradesAction } from "@/lib/actions/masters";
 import { unlockAction } from "@/lib/actions/unlock";
@@ -8,6 +8,7 @@ import { formatGrade } from "@/lib/format";
 import { db } from "@/lib/db/client";
 import { grade, program } from "@/lib/db/schema";
 import { Tag } from "@/components/ui/tag";
+import { EmptyState } from "@/components/ui/empty-state";
 
 /** A grade name means the same thing everywhere within its program (requirements §4.1). */
 export default async function GradesPage() {
@@ -31,7 +32,7 @@ export default async function GradesPage() {
               ))}
             </p>
           ) : (
-            <p className="text-sm text-muted-foreground">No grades yet</p>
+            <EmptyState>No grades yet</EmptyState>
           )
         }
         fields={
@@ -46,38 +47,26 @@ export default async function GradesPage() {
               {own.map((g) => (
                 <tr key={g.id}>
                   <td>
-                    <input
-                      name={`name.${g.id}`}
-                      defaultValue={g.name}
-                      aria-label="Grade"
-                      required
-                      className={inputClass}
-                    />
+                    <Input name={`name.${g.id}`} defaultValue={g.name} aria-label="Grade" required />
                   </td>
                   <td>
-                    <input
+                    <Input
                       name={`sequence.${g.id}`}
                       defaultValue={g.sequence}
                       aria-label="Order"
                       type="number"
                       min={1}
-                      className={`${inputClass} w-20!`}
+                      className="w-20"
                     />
                   </td>
                 </tr>
               ))}
               <tr>
                 <td>
-                  <input name="newGrade.name" placeholder="+ Grade" aria-label="New grade" className={inputClass} />
+                  <Input name="newGrade.name" placeholder="+ Grade" aria-label="New grade" />
                 </td>
                 <td>
-                  <input
-                    name="newGrade.sequence"
-                    aria-label="New grade order"
-                    type="number"
-                    min={1}
-                    className={`${inputClass} w-20!`}
-                  />
+                  <Input name="newGrade.sequence" aria-label="New grade order" type="number" min={1} className="w-20" />
                 </td>
               </tr>
             </tbody>

@@ -6,6 +6,7 @@ import { CardView } from "@/components/CardView";
 import { LinkPending } from "@/components/LinkPending";
 import { PrintButton } from "@/components/PrintButton";
 import { buttonVariants } from "@/components/ui/button";
+import { EmptyState } from "@/components/ui/empty-state";
 import { requireUser } from "@/lib/auth";
 import { authorize } from "@/lib/authz";
 import { cardsScreen } from "@/lib/db/divisions";
@@ -13,7 +14,7 @@ import { qrPng, type CardSnapshot } from "@/lib/documents/cards";
 import { signedUrl } from "@/lib/documents/read";
 import { formatGrade, formatYear } from "@/lib/format";
 
-const none = <p className="text-sm text-muted-foreground">No students allocated yet.</p>;
+const none = <EmptyState>No students allocated yet.</EmptyState>;
 const qrUrl = async (snap: CardSnapshot) => `data:image/png;base64,${(await qrPng(snap.qr)).toString("base64")}`;
 
 /**

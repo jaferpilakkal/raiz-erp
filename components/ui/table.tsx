@@ -1,0 +1,136 @@
+import type { ReactNode } from "react";
+import { Money } from "@/components/ui/money";
+
+export type ColumnType = "text" | "numeric" | "money" | "date" | "status" | "actions";
+
+export type Column<R> = {
+  key: string;
+  header: string;
+  type?: ColumnType;
+  cell: (row: R) => ReactNode;
+};
+
+const ALIGN: Record<ColumnType, string> = {
+  text: "text-left",
+  numeric: "text-right tabular-nums",
+  money: "text-right tabular-nums",
+  date: "text-left whitespace-nowrap",
+  status: "text-left whitespace-nowrap",
+  actions: "text-right whitespace-nowrap",
+};
+
+/**
+ * The one table (plan §6): 32 px header (sticky), 36 px rows, 40 px when a row holds a control (a selection box or an
+ * actions column). A `money` column is right-aligned and its header says "(AED)", and a plain number (or null) in it is drawn by `<Money bare />`.
+ * `selected` ticks rows and shows the bulk bar above, only while something is selected. `totals` is a row of cells by
+ * column key. With no rows it shows `empty` instead of the table. Selection boxes are native checkboxes named
+ * "select" so a form can submit them; the page decides what a selection does through `bulk`.
+ */
+export function Table<R>({
+  label,
+  columns,
+  rows,
+  rowId,
+  rowLabel,
+  selected,
+  bulk,
+  totals,
+  empty,
+}: {
+  label: string;
+  columns: Column<R>[];
+  rows: R[];
+  rowId: (row: R) => string;
+  rowLabel?: (row: R) => string;
+  selected?: string[];
+  bulk?: ReactNode;
+  totals?: Record<string, ReactNode>;
+  empty: ReactNode;
+}) {
+  if (rows.length === 0) return <>{empty}</>;
+  const selectable = selected !== undefined;
+  const picked = new Set(selected);
+  const rowH = selectable || columns.some((c) => c.type === "actions") ? "h-10" : "h-9";
+  return (
+    <div className="flex flex-col gap-2">
+      {picked.size > 0 && (
+        <div
+          role="region"
+          aria-label="Selection"
+          className="flex min-h-10 items-center gap-4 rounded-md bg-accent px-3 text-sm"
+        >
+          <span className="font-medium tabular-nums">{picked.size} selected</span>
+          {bulk}
+        </div>
+      )}
+      <table className="w-full border-collapse text-sm" aria-label={label}>
+        <thead>
+          <tr className="h-8">
+            {selectable && (
+              <th scope="col" className="sticky top-0 z-10 w-8 border-b border-border bg-background px-2">
+                <span className="sr-only">Select</span>
+              </th>
+            )}
+            {columns.map((c) => (
+              <th
+                key={c.key}
+                scope="col"
+                className={`sticky top-0 z-10 border-b border-border bg-background px-3 text-xs font-medium text-muted-foreground ${ALIGN[c.type ?? "text"]}`}
+              >
+                {c.type === "money" ? `${c.header} (AED)` : c.header}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((r) => {
+            const id = rowId(r);
+            const on = picked.has(id);
+            return (
+              <tr
+                key={id}
+                aria-selected={selectable ? on : undefined}
+                className={`${rowH} border-b border-border ${on ? "bg-accent" : ""}`}
+              >
+                {selectable && (
+                  <td className="w-8 px-2">
+                    <input
+                      type="checkbox"
+                      name="select"
+                      value={id}
+                      defaultChecked={on}
+                      aria-label={rowLabel ? `Select ${rowLabel(r)}` : "Select row"}
+                    />
+                  </td>
+                )}
+                {columns.map((c) => {
+                  const v = c.cell(r);
+                  return (
+                    <td key={c.key} className={`px-3 ${ALIGN[c.type ?? "text"]}`}>
+                      {c.type === "money" && (typeof v === "number" || v == null) ? <Money value={v} bare /> : v}
+                    </td>
+                  );
+                })}
+              </tr>
+            );
+          })}
+        </tbody>
+        {totals && (
+          <tfoot>
+            <tr className="h-9 bg-muted font-semibold">
+              {selectable && <td />}
+              {columns.map((c) => (
+                <td key={c.key} className={`px-3 ${ALIGN[c.type ?? "text"]}`}>
+                  {totals[c.key]}
+                </td>
+              ))}
+            </tr>
+          </tfoot>
+        )}
+      </table>
+      <p className="text-xs text-subtle-foreground tabular-nums">
+        {rows.length === 1 ? "1 row" : `${rows.length} rows`}
+      </p>
+    </div>
+  );
+}

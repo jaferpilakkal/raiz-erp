@@ -1,8 +1,11 @@
 import Link from "next/link";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Field } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
+import { Select } from "@/components/ui/select";
 import { notFound } from "next/navigation";
 import { ActionForm } from "@/components/ActionForm";
 import { Card, cardTable } from "@/components/Card";
-import { Field, inputClass } from "@/components/Field";
 import { LinkPending } from "@/components/LinkPending";
 import { LockSection } from "@/components/LockSection";
 import { PickerForm } from "@/components/PickerForm";
@@ -12,6 +15,7 @@ import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { Empty } from "@/components/ui/empty";
 import { Tag } from "@/components/ui/tag";
+import { EmptyState } from "@/components/ui/empty-state";
 import { allocateAction, createDivisionAction, saveDivisionAction } from "@/lib/actions/divisions";
 import { unlockAction } from "@/lib/actions/unlock";
 import { requireUser } from "@/lib/auth";
@@ -19,9 +23,7 @@ import { can } from "@/lib/authz";
 import { divisionScreen } from "@/lib/db/divisions";
 import { formatAdmissionType, formatGrade, formatSeats, formatYear, isFull } from "@/lib/format";
 
-const sel = "rounded-lg border px-3 py-1.5";
 const num = "text-right";
-const empty = "py-6 text-center text-muted-foreground";
 const quiet = "text-muted-foreground";
 const one = (v: string | string[] | undefined) => (typeof v === "string" ? v : undefined);
 
@@ -66,23 +68,23 @@ export default async function DivisionsPage({
         <h1 className="mr-2 text-2xl font-semibold sm:text-[1.625rem]">Divisions</h1>
         <PickerForm className="flex flex-wrap items-center gap-2" data-testid="pickers">
           {s.institutions.length > 1 && (
-            <select name="institution" defaultValue={inst?.id} aria-label="Institution" className={sel}>
+            <Select className="w-auto" name="institution" defaultValue={inst?.id} aria-label="Institution">
               {s.institutions.map((i) => (
                 <option key={i.id} value={i.id}>
                   {i.name}
                 </option>
               ))}
-            </select>
+            </Select>
           )}
           {s.institutions.length === 1 && <span className="font-medium">{inst?.name}</span>}
           {s.grades.length > 0 && (
-            <select name="grade" defaultValue={grade?.id} aria-label="Grade" className={sel}>
+            <Select className="w-auto" name="grade" defaultValue={grade?.id} aria-label="Grade">
               {s.grades.map((g) => (
                 <option key={g.id} value={g.id}>
                   {formatGrade(g.name)}
                 </option>
               ))}
-            </select>
+            </Select>
           )}
         </PickerForm>
         {s.year && (
@@ -91,13 +93,13 @@ export default async function DivisionsPage({
       </div>
 
       {!inst || !s.year || !grade ? (
-        <p className={quiet}>
+        <EmptyState>
           {!inst
             ? "No institution assigned yet."
             : !s.year
               ? "No academic year is current."
               : "This centre runs no grades yet."}
-        </p>
+        </EmptyState>
       ) : (
         <>
           <Card title={`${formatGrade(grade.name)} divisions`} testId="divisions">
@@ -136,8 +138,8 @@ export default async function DivisionsPage({
                   ))}
                   {!s.divisions.length && (
                     <tr>
-                      <td colSpan={5} className={empty}>
-                        No divisions in {formatGrade(grade.name)} yet.
+                      <td colSpan={5}>
+                        <EmptyState centered>No divisions in {formatGrade(grade.name)} yet.</EmptyState>
                       </td>
                     </tr>
                   )}
@@ -155,16 +157,16 @@ export default async function DivisionsPage({
                   submit="Create division"
                   primary
                 >
-                  <Field label="Division">
-                    <input name="name" required maxLength={40} placeholder="A" className={`${inputClass} w-20!`} />
+                  <Field label="Division" required>
+                    <Input name="name" required maxLength={40} placeholder="A" className="w-20" />
                   </Field>
-                  <Field label="Capacity">
-                    <input name="capacity" type="number" min={1} max={999} required className={`${inputClass} w-24!`} />
+                  <Field label="Capacity" required>
+                    <Input name="capacity" type="number" min={1} max={999} required className="w-24" />
                   </Field>
                   <Field label="Class teacher">
-                    <select name="classTeacherId" defaultValue="" className={sel}>
+                    <Select name="classTeacherId" defaultValue="">
                       {teacherOptions(active)}
-                    </select>
+                    </Select>
                   </Field>
                 </ActionForm>
               </div>
@@ -197,12 +199,7 @@ export default async function DivisionsPage({
                     {s.queue.map((q) => (
                       <tr key={q.id} className="border-t">
                         <td>
-                          <input
-                            type="checkbox"
-                            form="allocate"
-                            name={`enrolment.${q.id}`}
-                            aria-label={`Select ${q.name}`}
-                          />
+                          <Checkbox form="allocate" name={`enrolment.${q.id}`} aria-label={`Select ${q.name}`} />
                         </td>
                         <td className="whitespace-nowrap">{q.admissionNo}</td>
                         <td className="font-medium">{q.name}</td>
@@ -215,8 +212,8 @@ export default async function DivisionsPage({
                     ))}
                     {!s.queue.length && (
                       <tr>
-                        <td colSpan={4} className={empty}>
-                          No approved students are waiting for a division.
+                        <td colSpan={4}>
+                          <EmptyState centered>No approved students are waiting for a division.</EmptyState>
                         </td>
                       </tr>
                     )}
@@ -228,13 +225,13 @@ export default async function DivisionsPage({
                   <ActionForm id="allocate" action={allocateAction} submit="Allocate" primary>
                     <label className="flex items-center gap-2">
                       <span className={quiet}>Move selected to</span>
-                      <select name="divisionId" defaultValue={d?.id} className={sel}>
+                      <Select className="w-auto" name="divisionId" defaultValue={d?.id}>
                         {s.divisions.map((x) => (
                           <option key={x.id} value={x.id}>
                             {x.name}
                           </option>
                         ))}
-                      </select>
+                      </Select>
                     </label>
                   </ActionForm>
                 </div>
@@ -270,23 +267,23 @@ export default async function DivisionsPage({
                   }
                   fields={
                     <div className="grid grid-cols-2 gap-4">
-                      <Field label="Division">
-                        <input name="name" required maxLength={40} defaultValue={d.name} className={inputClass} />
+                      <Field label="Division" required>
+                        <Input name="name" required maxLength={40} defaultValue={d.name} />
                       </Field>
                       <Field label="Class teacher">
-                        <select name="classTeacherId" defaultValue={d.classTeacherId ?? ""} className={sel}>
+                        <Select name="classTeacherId" defaultValue={d.classTeacherId ?? ""}>
                           {teacherOptions(recordTeachers)}
-                        </select>
+                        </Select>
                       </Field>
-                      <Field label="Capacity">
-                        <input
+                      <Field label="Capacity" required>
+                        <Input
                           name="capacity"
                           type="number"
                           min={1}
                           max={999}
                           required
                           defaultValue={d.capacity}
-                          className={`${inputClass} w-24!`}
+                          className="w-24"
                         />
                       </Field>
                     </div>
@@ -329,8 +326,8 @@ export default async function DivisionsPage({
                         ))}
                         {!s.roll.length && (
                           <tr>
-                            <td colSpan={3} className={empty}>
-                              No students allocated yet.
+                            <td colSpan={3}>
+                              <EmptyState centered>No students allocated yet.</EmptyState>
                             </td>
                           </tr>
                         )}
@@ -351,9 +348,7 @@ export default async function DivisionsPage({
                 </Card>
               </div>
             ) : (
-              <p className={`rounded-xl border border-dashed p-5 text-sm ${quiet}`}>
-                Create a division to see its record and roll.
-              </p>
+              <EmptyState>Create a division to see its record and roll.</EmptyState>
             )}
           </div>
         </>

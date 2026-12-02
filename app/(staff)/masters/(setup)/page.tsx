@@ -1,8 +1,11 @@
 import { asc } from "drizzle-orm";
+import { Checkbox } from "@/components/ui/checkbox";
+import { FileInput } from "@/components/ui/file-input";
+import { Field } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Card, cardTable } from "@/components/Card";
-import { choiceClass, Field, fileClass, inputClass, legendClass } from "@/components/Field";
 import { LinkPending } from "@/components/LinkPending";
 import { LockSection } from "@/components/LockSection";
 import { recordGrid, Val } from "@/components/RecordSections";
@@ -132,50 +135,52 @@ export default async function InstitutionsPage({ searchParams }: { searchParams:
             }
             fields={
               <div className="grid grid-cols-2 gap-4">
-                <Field label="Name">
-                  <input name="name" defaultValue={sel?.name} required className={inputClass} />
+                <Field label="Name" required>
+                  <Input name="name" defaultValue={sel?.name} required />
                 </Field>
-                <Field label="Short code">
-                  <input name="shortCode" defaultValue={sel?.shortCode} required className={inputClass} />
+                <Field label="Short code" required>
+                  <Input name="shortCode" defaultValue={sel?.shortCode} required />
                 </Field>
                 <Field label="Trade licence no.">
-                  <input name="tradeLicenceNo" defaultValue={sel?.tradeLicenceNo ?? ""} className={inputClass} />
+                  <Input name="tradeLicenceNo" defaultValue={sel?.tradeLicenceNo ?? ""} />
                 </Field>
                 <Field label="Address">
-                  <input name="address" defaultValue={sel?.address ?? ""} className={inputClass} />
+                  <Input name="address" defaultValue={sel?.address ?? ""} />
                 </Field>
-                <Field label="Admission number format ({YYYY} or {YY} for the year, {NNN} for the counter)">
-                  <input
+                <Field label="Admission number format ({YYYY} or {YY} for the year, {NNN} for the counter)" required>
+                  <Input
                     name="admissionNoFormat"
                     defaultValue={sel?.admissionNoFormat ?? DEFAULT_ADMISSION_NO_FORMAT}
                     required
                     spellCheck={false}
-                    className={inputClass}
                   />
                 </Field>
-                <Field label="First number (the counter starts here; numbers already given never change)">
-                  <input
+                <Field label="First number (the counter starts here; numbers already given never change)" required>
+                  <Input
                     name="admissionNoStart"
                     type="number"
                     min={1}
                     max={999999}
                     defaultValue={sel?.admissionNoStart ?? 1}
                     required
-                    className={inputClass}
                   />
                 </Field>
                 <Field label="Logo (JPEG, PNG or WebP, up to 2 MB)">
-                  <input type="file" name="logo" accept="image/png,image/jpeg,image/webp" className={fileClass} />
+                  <FileInput name="logo" accept="image/png,image/jpeg,image/webp" />
                 </Field>
                 <Field label="Letterhead (printed at the top of the admission letter)">
-                  <input type="file" name="letterhead" accept="image/png,image/jpeg,image/webp" className={fileClass} />
+                  <FileInput name="letterhead" accept="image/png,image/jpeg,image/webp" />
                 </Field>
                 <fieldset className="col-span-2 text-sm">
-                  <legend className={legendClass}>Programs run here</legend>
+                  <legend className="mb-1 text-sm font-medium">Programs run here</legend>
                   {programs.map((p) => (
-                    <label key={p.id} className={choiceClass}>
-                      <input type="checkbox" name={`programs.${p.id}`} defaultChecked={ran.includes(p)} /> {p.name}
-                    </label>
+                    <Checkbox
+                      key={p.id}
+                      className="mr-5"
+                      label={p.name}
+                      name={`programs.${p.id}`}
+                      defaultChecked={ran.includes(p)}
+                    />
                   ))}
                   <p className="mt-1 text-xs text-muted-foreground">
                     Or create a new program in the{" "}
@@ -226,62 +231,48 @@ export default async function InstitutionsPage({ searchParams }: { searchParams:
               fields={
                 <div className="grid grid-cols-2 gap-4">
                   <Field label="TRN (15 digits)">
-                    <input name="trn" defaultValue={sel.trn ?? ""} inputMode="numeric" className={inputClass} />
+                    <Input name="trn" defaultValue={sel.trn ?? ""} inputMode="numeric" />
                   </Field>
                   <p className="self-end pb-2 text-sm text-muted-foreground">
                     VAT 5%, included in every fee, tuition too
                   </p>
-                  <Field label="Receipt number format ({T} for the term)">
-                    <input
-                      name="receiptNoFormat"
-                      defaultValue={sel.receiptNoFormat}
-                      required
-                      spellCheck={false}
-                      className={inputClass}
-                    />
+                  <Field label="Receipt number format ({T} for the term)" required>
+                    <Input name="receiptNoFormat" defaultValue={sel.receiptNoFormat} required spellCheck={false} />
                   </Field>
-                  <Field label="First number">
-                    <input
+                  <Field label="First number" required>
+                    <Input
                       name="receiptNoStart"
                       type="number"
                       min={1}
                       max={999999}
                       defaultValue={sel.receiptNoStart}
                       required
-                      className={inputClass}
                     />
                   </Field>
-                  <Field label="Credit note format">
-                    <input
-                      name="creditNoteFormat"
-                      defaultValue={sel.creditNoteFormat}
-                      required
-                      spellCheck={false}
-                      className={inputClass}
-                    />
+                  <Field label="Credit note format" required>
+                    <Input name="creditNoteFormat" defaultValue={sel.creditNoteFormat} required spellCheck={false} />
                   </Field>
-                  <Field label="First number">
-                    <input
+                  <Field label="First number" required>
+                    <Input
                       name="creditNoteStart"
                       type="number"
                       min={1}
                       max={999999}
                       defaultValue={sel.creditNoteStart}
                       required
-                      className={inputClass}
                     />
                   </Field>
                   <Field label="Bank">
-                    <input name="bankName" defaultValue={sel.bankName ?? ""} className={inputClass} />
+                    <Input name="bankName" defaultValue={sel.bankName ?? ""} />
                   </Field>
                   <Field label="Account name">
-                    <input name="bankAccountName" defaultValue={sel.bankAccountName ?? ""} className={inputClass} />
+                    <Input name="bankAccountName" defaultValue={sel.bankAccountName ?? ""} />
                   </Field>
                   <Field label="Account no.">
-                    <input name="bankAccountNo" defaultValue={sel.bankAccountNo ?? ""} className={inputClass} />
+                    <Input name="bankAccountNo" defaultValue={sel.bankAccountNo ?? ""} />
                   </Field>
                   <Field label="IBAN">
-                    <input name="iban" defaultValue={sel.iban ?? ""} spellCheck={false} className={inputClass} />
+                    <Input name="iban" defaultValue={sel.iban ?? ""} spellCheck={false} />
                   </Field>
                   <p className="col-span-2 text-xs text-muted-foreground">{NUMBER_NOTE}</p>
                 </div>

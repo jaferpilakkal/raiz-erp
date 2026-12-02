@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import sharp from "sharp";
+import { formatDate } from "../../lib/format";
 import { confirmFromList, fillForm, RUN, signIn, signOut, submitForm, unlock } from "./helpers";
 
 // Screen 12 (M9a): the students list, Change status, and the student record behind the switch with its photo.
@@ -34,9 +35,15 @@ test("an officer withdraws an approved student: reason required, both statuses f
   const box = page.getByTestId("change-status");
   await expect(box).toContainText("Approved");
   await expect(box.getByLabel("New status").locator("option")).toHaveText(["Withdrawn"]);
+  const date = box.getByLabel("Effective date");
+  const today = await date.inputValue();
+  await date.fill("2026-11-05"); // a date other than the default, then a refused submit
   await box.getByRole("button", { name: "Update status" }).click();
   await expect(box.getByRole("alert")).toHaveText("Write the reason for the withdrawal");
   await expect(box.getByRole("alert")).toBeFocused(); // a refusal takes focus
+  // the refusal resets the form: the date sent is the default again, and the box shows that date, not the one picked
+  await expect(date).toHaveValue(today);
+  await expect(box.locator("[data-slot=date-field]")).toHaveText(formatDate(today));
   await box.getByLabel("Reason").fill("Family moved abroad");
   await box.getByRole("button", { name: "Update status" }).click();
   await expect(page.getByRole("status").filter({ hasText: "Status updated." })).toBeVisible(); // read from the toast

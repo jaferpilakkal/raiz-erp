@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { PrintButton } from "@/components/PrintButton";
 import { TermStatementSheet } from "@/components/TermStatementSheet";
 import { buttonVariants } from "@/components/ui/button";
+import { Tabs } from "@/components/ui/tabs";
 import { requireUser } from "@/lib/auth";
 import { today } from "@/lib/db/applications";
 import { termStatement } from "@/lib/db/statement";
@@ -44,19 +45,10 @@ export default async function StatementPage({
           <PrintButton href={`/print/statement/${p.data.id}?term=${p.data.term}`} label="Print" />
         </div>
       </div>
-      <nav className="flex flex-wrap gap-2 text-sm" aria-label="Terms">
-        {[1, 2, 3].map((n) =>
-          n === p.data.term ? (
-            <span key={n} className="rounded-lg border bg-card px-3 py-1.5 font-medium" aria-current="page">
-              Term {n}
-            </span>
-          ) : (
-            <Link key={n} href={`${base}?term=${n}`} className="rounded-lg border px-3 py-1.5 hover:bg-muted">
-              Term {n}
-            </Link>
-          ),
-        )}
-      </nav>
+      <Tabs
+        label="Terms"
+        items={[1, 2, 3].map((n) => ({ href: `${base}?term=${n}`, label: `Term ${n}`, current: n === p.data.term }))}
+      />
       <div className="max-w-2xl">
         <TermStatementSheet s={s} logo={logo} printed={printed} />
       </div>

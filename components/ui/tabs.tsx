@@ -1,0 +1,68 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import type { ReactNode } from "react";
+import { LinkPending } from "@/components/LinkPending";
+import { Count } from "@/components/ui/count";
+
+export type TabItem = {
+  /** A null href draws the tab without a link: a step that is not open yet. */
+  href: string | null;
+  label: ReactNode;
+  /** A number after the label, in the `Count` style. */
+  count?: ReactNode;
+  /** Whether this is the current tab. Left out, the current path decides (the tab whose href equals it). */
+  current?: boolean;
+};
+
+const TAB =
+  "-mb-px inline-flex items-center gap-1.5 border-b-[3px] border-transparent px-3.5 py-2.5 font-medium whitespace-nowrap text-muted-foreground hover:text-foreground aria-[current=page]:border-primary aria-[current=page]:text-foreground";
+// a step not open yet is an inactive control, which WCAG 1.4.3 exempts from the contrast minimum
+const INACTIVE = "px-3.5 py-2.5 font-medium whitespace-nowrap text-neutral-400"; // design-colours: allow
+
+/**
+ * A row of tabs, each a link; the current one carries `aria-current="page"`. The row wraps rather than scrolls, so it
+ * never grows a scrollbar of its own.
+ */
+export function Tabs({
+  items,
+  label,
+  className = "",
+  testId,
+}: {
+  items: TabItem[];
+  label?: string;
+  className?: string;
+  testId?: string;
+}) {
+  const path = usePathname();
+  return (
+    <nav aria-label={label} data-testid={testId} className={`flex flex-wrap gap-x-1 border-b text-sm ${className}`}>
+      {items.map((t, i) =>
+        t.href ? (
+          <Link
+            prefetch={false}
+            key={t.href + i}
+            href={t.href}
+            aria-current={(t.current ?? path === t.href) ? "page" : undefined}
+            className={TAB}
+          >
+            {t.label}
+            {t.count !== undefined && (
+              <>
+                {" "}
+                <Count>{t.count}</Count>
+              </>
+            )}
+            <LinkPending />
+          </Link>
+        ) : (
+          <span key={i} aria-disabled="true" className={INACTIVE}>
+            {t.label}
+          </span>
+        ),
+      )}
+    </nav>
+  );
+}

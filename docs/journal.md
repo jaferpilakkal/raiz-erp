@@ -18,6 +18,32 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### UI redesign, stage 4 (components B: forms and structure), cloud run `cloud-20261202T0636Z`: branch `claude/ui-redesign-stage4`
+
+- **Asked**: the autopilot loop (§11), stage 4 of `docs/plans/ui-redesign.md` (status "Next"). The lease
+  `cloud-20261202T0436Z` had run out; taken at 10:36 UAE. No question open; no new WhatsApp reply. "Stage 4
+  started" sent at 10:40 UAE.
+- **Environment**: Docker's stale pid file again (removed, `dockerd` started by hand); Playwright's browser build
+  symlinked again (1254 to 1243), locally.
+- **Built** by three worker subagents (sonnet), read and checked here: 4.1 to 4.3 (`Field`, `Input`, `Textarea`,
+  `Select`, `Checkbox`, `Radio`, `FileInput`, `DateField`; every staff form uses them; `components/Field.tsx` keeps only
+  what the parent form uses) and 4.5 (`PageHeader`, `MetaList`, `Section`, `ScopeBar`, `FilterBar`, `Table`,
+  `DescriptionList`, `SegmentedControl`, built and tested, not yet on a page) in `b3030dc`; 4.4 (`Tabs`, `EmptyState`;
+  `NavTabs` deleted; seven tab rows and twenty empty states, same words) in `f389d27`.
+- **Review**: a `superpowers:code-reviewer` subagent on `b3030dc`. Fixed in `a3414df`: `DateField` kept showing the
+  picked date after a refused `ActionForm` reset its input to today (Change status would then save today's date
+  unseen); it now reads the date back on the form's reset and when its default changes, checked in the browser
+  (refused withdrawal: box and value both 2 Dec 2026). The native input shows itself while focused or empty, so a
+  typed day is seen. Filter-bar selects and dates had taken the full row (`w-full`); they keep their own width.
+- **e2e**: first full run 67 of 68: `getByLabel("Division", { exact: true })` did not match, because Playwright reads
+  an `aria-hidden` asterisk as label text. The mark now sits outside the `<label>` (a grid with `display: contents`),
+  so the label's name is its text for e2e and for screen readers alike. Second run 67 of 68: division-moves filled the
+  second division's name in the moment between stage 3's toast (raised as the action returns) and React's form reset;
+  the spec now waits for the field to empty (`2d5fe1f`, one `expect(` added), 1 of 1 since.
+- **Captures**: 54 of 54 routes at 1440 and at 375 px, 0 too wide. Staff inputs and selects 36 px, but manual entry
+  (the parent form's fields, stage 9). Collect fee shows "2 Dec 2026". `docs/ui-audit/07-progress.md` has the column.
+- **Proof** (§10): no logic, data, route or dependency file changed; e2e 58 tests and 604 → 605 `expect(`.
+
 ### UI redesign, stage 3 (components A: status and feedback), cloud run `cloud-20261202T0436Z`: branch `claude/ui-redesign-stage3`
 
 - **Asked**: the autopilot loop (§11), stage 3 of `docs/plans/ui-redesign.md` (status "Next"). The lease

@@ -1,9 +1,9 @@
 "use client";
 
 import type { ActionResult } from "@/lib/actions/auth";
+import { Textarea } from "@/components/ui/input";
 import { buttonVariants } from "@/components/ui/button";
 import { ActionForm } from "./ActionForm";
-import { inputClass } from "./Field";
 
 /** A workflow button that needs a note first (Request info, Reject): opens a small form under the button. */
 export function ReasonAction({
@@ -28,7 +28,7 @@ export function ReasonAction({
         <ActionForm action={action} submit={label} danger={name === "reason"}>
           <label className="flex w-full flex-col gap-1.5">
             <span className="font-medium">{prompt}</span>
-            <textarea name={name} required maxLength={1000} rows={3} className={inputClass} />
+            <Textarea name={name} required maxLength={1000} rows={3} />
           </label>
         </ActionForm>
       </div>

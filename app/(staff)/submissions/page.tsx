@@ -1,16 +1,19 @@
 import { notFound } from "next/navigation";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Input } from "@/components/ui/input";
+import { Select } from "@/components/ui/select";
 import Link from "next/link";
 import { ActionForm } from "@/components/ActionForm";
 import { LinkPending } from "@/components/LinkPending";
-import { TAB, TAB_ROW } from "@/components/NavTabs";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
-import { Count } from "@/components/ui/count";
 import { Empty } from "@/components/ui/empty";
 import { Flags } from "@/components/ui/flags";
 import { SIBLING_RESULT_ROLE, STATUS_ROLE } from "@/components/ui/status-roles";
 import { SelectAll } from "@/components/SelectAll";
+import { Tabs } from "@/components/ui/tabs";
+import { EmptyState } from "@/components/ui/empty-state";
 import { bulkApproveAction } from "@/lib/actions/review";
 import { parseFilters } from "@/lib/applications/filters";
 import { isReference } from "@/lib/applications/reference";
@@ -30,7 +33,6 @@ const TAB_LABEL = {
   enrolled: "Enrolled",
   rejected: "Rejected",
 };
-const sel = "rounded-lg border px-3 py-1.5";
 /** Bulk approve takes only forms with a confirmed number and no open flags (requirements §6 Q2); the server re-checks. */
 const bulkReady = (r: ApplicationRow) => OPEN_STATUSES.includes(r.status) && r.admissionNo !== null && !r.flags.length;
 
@@ -89,50 +91,45 @@ export default async function SubmissionsPage({
           </p>
         </Alert>
       )}
-      <nav aria-label="Status" className={TAB_ROW}>
-        {STATUS_TABS.map((t) => (
-          <Link
-            prefetch={false}
-            key={t}
-            href={`/submissions?${qs({ status: t === "all" ? undefined : t })}`}
-            aria-current={(f.status ?? "all") === t ? "page" : undefined}
-            className={TAB}
-          >
-            {TAB_LABEL[t]} <Count>{counts[t]}</Count>
-            <LinkPending />
-          </Link>
-        ))}
-      </nav>
+      <Tabs
+        label="Status"
+        items={STATUS_TABS.map((t) => ({
+          href: `/submissions?${qs({ status: t === "all" ? undefined : t })}`,
+          label: TAB_LABEL[t],
+          count: counts[t],
+          current: (f.status ?? "all") === t,
+        }))}
+      />
       <form className="flex flex-wrap gap-2" role="search">
         {f.status && <input type="hidden" name="status" value={f.status} />}
         {multi && (
-          <select name="institution" defaultValue={f.institutionId ?? ""} aria-label="Institution" className={sel}>
+          <Select className="w-auto" name="institution" defaultValue={f.institutionId ?? ""} aria-label="Institution">
             <option value="">Institution · all mine</option>
             {institutions.map((i) => (
               <option key={i.id} value={i.id}>
                 {i.name}
               </option>
             ))}
-          </select>
+          </Select>
         )}
-        <select name="type" defaultValue={f.type ?? ""} aria-label="Type" className={sel}>
+        <Select className="w-auto" name="type" defaultValue={f.type ?? ""} aria-label="Type">
           <option value="">Type · all</option>
           <option value="new">New</option>
           <option value="re_registration">Re-registration</option>
-        </select>
-        <select name="sibling" defaultValue={f.sibling ?? ""} aria-label="Sibling" className={sel}>
+        </Select>
+        <Select className="w-auto" name="sibling" defaultValue={f.sibling ?? ""} aria-label="Sibling">
           <option value="">Sibling · any</option>
           <option value="claimed">Claimed, to verify</option>
           <option value="verified">Verified</option>
           <option value="not_eligible">Not eligible</option>
           <option value="none">No sibling</option>
-        </select>
-        <input
+        </Select>
+        <Input
           name="q"
           defaultValue={f.q ?? ""}
           placeholder="Name, admission no., mobile"
           aria-label="Search"
-          className={`${sel} min-w-0 flex-[1_1_14rem]`}
+          className="min-w-0 flex-[1_1_14rem]"
         />
         <Button variant="secondary">Search</Button>
       </form>
@@ -165,8 +162,7 @@ export default async function SubmissionsPage({
                 <tr key={r.id} className="border-t">
                   {canApprove && (
                     <td>
-                      <input
-                        type="checkbox"
+                      <Checkbox
                         form="bulk-approve"
                         name={`approve.${r.id}`}
                         disabled={!bulkReady(r)}
@@ -214,8 +210,8 @@ export default async function SubmissionsPage({
               ))}
               {!rows.length && (
                 <tr>
-                  <td colSpan={11} className="py-8 text-center text-muted-foreground">
-                    No forms match.
+                  <td colSpan={11}>
+                    <EmptyState centered>No forms match.</EmptyState>
                   </td>
                 </tr>
               )}

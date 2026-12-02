@@ -1,5 +1,11 @@
 import type { ReactNode } from "react";
-import { Field, inputClass, localPhone, PhoneInput } from "@/components/Field";
+import { Radio } from "@/components/ui/radio";
+import { DateField } from "@/components/ui/date-field";
+import { Input as Control, Textarea } from "@/components/ui/input";
+import { Select } from "@/components/ui/select";
+import { localPhone, PhoneInput } from "@/components/Field";
+import { Field } from "@/components/ui/field";
+import { inputVariants } from "@/components/ui/input";
 import { LockSection } from "@/components/LockSection";
 import { Badge } from "@/components/ui/badge";
 import { CHECK_ROLE } from "@/components/ui/status-roles";
@@ -24,11 +30,11 @@ export const Val = ({ label, children, wide }: { label: string; children: ReactN
 /** The grid of a locked record's values. */
 export const recordGrid = "grid grid-cols-1 gap-x-6 gap-y-4 text-[0.9375rem]";
 const Grid = ({ children }: { children: ReactNode }) => <dl className={`${recordGrid} sm:grid-cols-3`}>{children}</dl>;
-const Input = (p: React.InputHTMLAttributes<HTMLInputElement> & { label: string; name: string }) => {
-  const { label, ...rest } = p;
+const Input = (p: Omit<React.InputHTMLAttributes<HTMLInputElement>, "size"> & { label: string; name: string }) => {
+  const { label, type, ...rest } = p;
   return (
-    <Field label={label}>
-      <input {...rest} className={inputClass} />
+    <Field label={label} required={p.required}>
+      {type === "date" ? <DateField {...rest} /> : <Control type={type} {...rest} />}
     </Field>
   );
 };
@@ -44,8 +50,14 @@ const Phone = ({
   value: string | null;
   required?: boolean;
 }) => (
-  <Field label={label} htmlFor={`phone-${name}`}>
-    <PhoneInput id={`phone-${name}`} name={name} defaultValue={localPhone(value)} required={required} />
+  <Field label={label} htmlFor={`phone-${name}`} required={required}>
+    <PhoneInput
+      id={`phone-${name}`}
+      name={name}
+      defaultValue={localPhone(value)}
+      required={required}
+      className={inputVariants()}
+    />
   </Field>
 );
 const yesNo = (v: boolean) => (v ? "Yes" : "No");
@@ -144,10 +156,10 @@ export function RecordSections({
             <Input label="Name" name="studentName" defaultValue={r.studentName} required />
             <Input label="Date of birth" name="dob" type="date" defaultValue={r.dob} required />
             <Field label="Gender">
-              <select name="gender" defaultValue={r.gender} className={inputClass}>
+              <Select name="gender" defaultValue={r.gender}>
                 <option value="girl">Girl</option>
                 <option value="boy">Boy</option>
-              </select>
+              </Select>
             </Field>
             <Input
               label="Nationality & state"
@@ -195,26 +207,22 @@ export function RecordSections({
             <Input label="Country of school" name="schoolCountry" defaultValue={r.schoolCountry ?? ""} />
             <Input label="Curriculum" name="curriculum" defaultValue={r.curriculum ?? ""} />
             <Field label="Area">
-              <select name="areaId" defaultValue={r.areaId ?? ""} className={inputClass}>
+              <Select name="areaId" defaultValue={r.areaId ?? ""}>
                 {!r.areaId && <option value="">Choose an area</option>}
                 {areaChoices.map((a) => (
                   <option key={a.id} value={a.id}>
                     {a.name}
                   </option>
                 ))}
-              </select>
+              </Select>
             </Field>
             <Input label="Villa details" name="villaDetails" defaultValue={r.villaDetails ?? ""} required />
             {transport === "asked" ? (
               <fieldset className="flex flex-col gap-1.5 text-sm">
                 <legend className="mb-1.5 font-medium">Transport</legend>
                 <div className="flex gap-6">
-                  <label className="flex min-h-10 items-center gap-2.5">
-                    <input type="radio" name="transportOptIn" value="yes" defaultChecked={r.transportOptIn} /> Yes
-                  </label>
-                  <label className="flex min-h-10 items-center gap-2.5">
-                    <input type="radio" name="transportOptIn" value="no" defaultChecked={!r.transportOptIn} /> No
-                  </label>
+                  <Radio label="Yes" name="transportOptIn" value="yes" defaultChecked={r.transportOptIn} />
+                  <Radio label="No" name="transportOptIn" value="no" defaultChecked={!r.transportOptIn} />
                 </div>
               </fieldset>
             ) : (
@@ -226,7 +234,7 @@ export function RecordSections({
               <Input label="Drop / pickup point" name="pickupPoint" defaultValue={r.pickupPoint ?? ""} />
             )}
             <Field label="Medical information">
-              <textarea name="medicalInfo" defaultValue={r.medicalInfo ?? ""} rows={2} className={inputClass} />
+              <Textarea name="medicalInfo" defaultValue={r.medicalInfo ?? ""} rows={2} />
             </Field>
           </div>
         }

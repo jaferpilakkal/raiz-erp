@@ -3,6 +3,8 @@ import { redirect } from "next/navigation";
 import { LinkPending } from "@/components/LinkPending";
 import { buttonVariants } from "@/components/ui/button";
 import { Flags } from "@/components/ui/flags";
+import { Tabs } from "@/components/ui/tabs";
+import { EmptyState } from "@/components/ui/empty-state";
 import { parseFilters } from "@/lib/applications/filters";
 import { requireUser } from "@/lib/auth";
 import { visibleInstitutions } from "@/lib/auth/profile";
@@ -33,8 +35,6 @@ const Fact = ({ label, n }: { label: string; n: number }) => (
 );
 
 const QUEUE = 20; // the awaiting list shows this many, oldest first, and says so when there are more
-const pillLink =
-  "rounded-full border border-input bg-card px-3 py-1 text-sm font-medium hover:border-primary aria-[current=page]:border-primary aria-[current=page]:bg-primary aria-[current=page]:text-primary-foreground";
 
 export default async function DashboardPage({
   searchParams,
@@ -75,20 +75,15 @@ export default async function DashboardPage({
               Admissions · {formatYear(data.year, { ay: true })}
             </h2>
             {multi && (
-              <nav aria-label="Institution" className="flex flex-wrap gap-2" data-testid="institution-filter">
-                {choices.map(([id, label]) => (
-                  <Link
-                    prefetch={false}
-                    key={id ?? "all"}
-                    href={id ? `/dashboard?institution=${id}` : "/dashboard"}
-                    aria-current={id === institutionId ? "page" : undefined}
-                    className={pillLink}
-                  >
-                    {label}
-                    <LinkPending />
-                  </Link>
-                ))}
-              </nav>
+              <Tabs
+                label="Institution"
+                testId="institution-filter"
+                items={choices.map(([id, label]) => ({
+                  href: id ? `/dashboard?institution=${id}` : "/dashboard",
+                  label,
+                  current: id === institutionId,
+                }))}
+              />
             )}
           </div>
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
@@ -149,8 +144,8 @@ export default async function DashboardPage({
                       ))}
                       {!queue.length && (
                         <tr>
-                          <td colSpan={6} className="py-6 text-center text-muted-foreground">
-                            Nothing is waiting for approval.
+                          <td colSpan={6}>
+                            <EmptyState centered>Nothing is waiting for approval.</EmptyState>
                           </td>
                         </tr>
                       )}

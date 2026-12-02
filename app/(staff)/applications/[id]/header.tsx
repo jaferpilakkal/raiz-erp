@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { ActionForm } from "@/components/ActionForm";
 import { LinkPending } from "@/components/LinkPending";
-import { NavTabs } from "@/components/NavTabs";
+import { Tabs } from "@/components/ui/tabs";
 import { ReasonAction } from "@/components/ReasonAction";
 import { infoReceivedAction, rejectAction, requestInfoAction } from "@/lib/actions/review";
 import { Alert } from "@/components/ui/alert";
@@ -85,12 +85,13 @@ export function ReviewHeader({
       </div>
       {r.status === "needs_info" && r.needsInfoNote && <Alert tone="warning">Info requested: {r.needsInfoNote}</Alert>}
       {r.status === "rejected" && r.rejectionReason && <Alert tone="danger">Rejected: {r.rejectionReason}</Alert>}
-      <NavTabs
-        tabs={[
-          [`/applications/${r.id}`, "Details"],
-          [`/applications/${r.id}/fees`, "Fees"],
-          [r.status === "approved" ? `/applications/${r.id}/letter` : null, "Letter"], // generated on approval
-          [`/applications/${r.id}/activity`, "Activity log"],
+      <Tabs
+        className="mb-5"
+        items={[
+          { href: `/applications/${r.id}`, label: "Details" },
+          { href: `/applications/${r.id}/fees`, label: "Fees" },
+          { href: r.status === "approved" ? `/applications/${r.id}/letter` : null, label: "Letter" }, // generated on approval
+          { href: `/applications/${r.id}/activity`, label: "Activity log" },
         ]}
       />
     </>

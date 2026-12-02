@@ -1,8 +1,11 @@
 import { asc } from "drizzle-orm";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Field } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
+import { Select } from "@/components/ui/select";
 import Link from "next/link";
 import { ActionForm } from "@/components/ActionForm";
 import { Card, cardTable } from "@/components/Card";
-import { choiceClass, Field, inputClass, legendClass } from "@/components/Field";
 import { LinkPending } from "@/components/LinkPending";
 import { Empty } from "@/components/ui/empty";
 import { LockSection } from "@/components/LockSection";
@@ -31,11 +34,7 @@ export default async function StaffAccessPage({ searchParams }: { searchParams: 
       : insts.filter((i) => access.some((a) => a.userId === u.userId && a.institutionId === i.id));
   const sel = staff.find((s) => s.userId === user) ?? staff[0];
   const institutionBoxes = (box: (id: string) => { name: string; value: string; defaultChecked: boolean }) =>
-    insts.map((i) => (
-      <label key={i.id} className={choiceClass}>
-        <input type="checkbox" {...box(i.id)} /> {i.name}
-      </label>
-    ));
+    insts.map((i) => <Checkbox key={i.id} className="mr-5" label={i.name} {...box(i.id)} />);
 
   return (
     <>
@@ -93,16 +92,16 @@ export default async function StaffAccessPage({ searchParams }: { searchParams: 
             fields={
               <div className="grid gap-4">
                 <Field label="Role">
-                  <select name="role" defaultValue={sel.role} className={inputClass}>
+                  <Select name="role" defaultValue={sel.role}>
                     {ROLES.map(([value, label]) => (
                       <option key={value} value={value}>
                         {label}
                       </option>
                     ))}
-                  </select>
+                  </Select>
                 </Field>
                 <fieldset className="text-sm">
-                  <legend className={legendClass}>Institutions (a super admin works in all)</legend>
+                  <legend className="mb-1 text-sm font-medium">Institutions (a super admin works in all)</legend>
                   {institutionBoxes((id) => ({
                     name: `institutions.${id}`,
                     value: "on",
@@ -117,28 +116,28 @@ export default async function StaffAccessPage({ searchParams }: { searchParams: 
 
       <Card title="Invite staff">
         <ActionForm action={inviteStaffAction} submit="Send invite">
-          <input
+          <Input
             name="email"
             type="email"
             placeholder="Email"
             aria-label="Email"
             required
-            className={`${inputClass} min-w-0 flex-[1_1_14rem]`}
+            className="min-w-0 flex-[1_1_14rem]"
           />
-          <input
+          <Input
             name="fullName"
             placeholder="Full name"
             aria-label="Full name"
             required
-            className={`${inputClass} min-w-0 flex-[1_1_14rem]`}
+            className="min-w-0 flex-[1_1_14rem]"
           />
-          <select name="role" aria-label="Role" className={`${inputClass} w-auto!`}>
+          <Select name="role" aria-label="Role" className="w-auto">
             {ROLES.map(([value, label]) => (
               <option key={value} value={value}>
                 {label}
               </option>
             ))}
-          </select>
+          </Select>
           {institutionBoxes((id) => ({ name: "institutionIds", value: id, defaultChecked: false }))}
         </ActionForm>
       </Card>

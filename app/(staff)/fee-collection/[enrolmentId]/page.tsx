@@ -15,6 +15,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { DateText } from "@/components/ui/date-text";
 import { Empty } from "@/components/ui/empty";
 import { Money } from "@/components/ui/money";
+import { EmptyState } from "@/components/ui/empty-state";
 import type { PlanRow } from "@/lib/applications/fee-plan";
 import { STATUS_LABEL } from "@/lib/applications/labels";
 import { requireUser } from "@/lib/auth";
@@ -171,7 +172,7 @@ export default async function StudentFeesPage({
           ))}
         </ul>
       ) : (
-        <p className="text-sm text-muted-foreground">No discounts.</p>
+        <EmptyState>No discounts.</EmptyState>
       )}
     </>
   );
@@ -204,7 +205,9 @@ export default async function StudentFeesPage({
               <LinkPending />
             </Link>
           ) : (
-            <p className="mt-3 text-sm text-muted-foreground">Nothing left to pay this year.</p>
+            <div className="mt-3">
+              <EmptyState>Nothing left to pay this year.</EmptyState>
+            </div>
           ))}
         <p className="mt-3">
           <Link
@@ -481,7 +484,7 @@ export default async function StudentFeesPage({
               </table>
             </div>
           ) : (
-            <p className="text-sm text-muted-foreground">No payments yet.</p>
+            <EmptyState>No payments yet.</EmptyState>
           )}
         </Card>
         <Card title="Activity" testId="activity">
@@ -508,7 +511,7 @@ export default async function StudentFeesPage({
               ))}
             </ol>
           ) : (
-            <p className="text-sm text-muted-foreground">No activity yet.</p>
+            <EmptyState>No activity yet.</EmptyState>
           )}
         </Card>
       </div>

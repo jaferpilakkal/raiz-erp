@@ -1,6 +1,10 @@
 import type { ReactNode } from "react";
+import { Radio } from "@/components/ui/radio";
+import { DateField } from "@/components/ui/date-field";
+import { Input } from "@/components/ui/input";
+import { Select } from "@/components/ui/select";
 import { formatAdmissionType, formatGrade } from "@/lib/format";
-import { Field, inputClass } from "./Field";
+import { Field } from "@/components/ui/field";
 
 export type GradeChoice = { id: string; programName: string; gradeName: string };
 
@@ -27,30 +31,29 @@ export function ConfirmFields(p: {
     <>
       <input type="hidden" name="version" value={p.version} />
       <Field label="Program · grade">
-        <select name="gradeId" defaultValue={p.gradeId} aria-invalid={bad("gradeId")} className={inputClass}>
+        <Select name="gradeId" defaultValue={p.gradeId} aria-invalid={bad("gradeId")}>
           {p.grades.map((g) => (
             <option key={g.id} value={g.id}>
               {g.programName} · {formatGrade(g.gradeName)}
             </option>
           ))}
-        </select>
+        </Select>
       </Field>
       <fieldset className="flex flex-col gap-1 text-sm" aria-invalid={bad("admissionType")}>
         <legend className="mb-1 font-medium">Admission type</legend>
         <div className="flex flex-wrap gap-x-6">
-          <label className="flex min-h-10 items-center gap-2.5">
-            <input type="radio" name="admissionType" value="new" defaultChecked={p.admissionType === "new"} />
-            {formatAdmissionType("new")}
-          </label>
-          <label className="flex min-h-10 items-center gap-2.5">
-            <input
-              type="radio"
-              name="admissionType"
-              value="re_registration"
-              defaultChecked={p.admissionType === "re_registration"}
-            />
-            {formatAdmissionType("re_registration")}
-          </label>
+          <Radio
+            label={formatAdmissionType("new")}
+            name="admissionType"
+            value="new"
+            defaultChecked={p.admissionType === "new"}
+          />
+          <Radio
+            label={formatAdmissionType("re_registration")}
+            name="admissionType"
+            value="re_registration"
+            defaultChecked={p.admissionType === "re_registration"}
+          />
         </div>
         <span className="text-xs text-muted-foreground">
           From the form. Re-registration waives the registration fee and uses the re-registration tuition rate.
@@ -67,14 +70,13 @@ export function ConfirmFields(p: {
       ) : (
         <>
           <Field label="Admission number">
-            <input
+            <Input
               name="admissionNo"
               defaultValue={p.admissionNo}
               autoCapitalize="characters"
               autoComplete="off"
               spellCheck={false}
               aria-invalid={bad("admissionNo")}
-              className={inputClass}
             />
           </Field>
           {p.numberNote && <p className="-mt-2">{p.numberNote}</p>}
@@ -91,13 +93,7 @@ export function ConfirmFields(p: {
         </>
       )}
       <Field label="Admission date">
-        <input
-          type="date"
-          name="admissionDate"
-          defaultValue={p.admissionDate}
-          aria-invalid={bad("admissionDate")}
-          className={inputClass}
-        />
+        <DateField name="admissionDate" defaultValue={p.admissionDate} aria-invalid={bad("admissionDate")} />
       </Field>
     </>
   );

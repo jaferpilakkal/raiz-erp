@@ -1,10 +1,13 @@
 "use client";
 
 import Link from "next/link";
+import { Radio } from "@/components/ui/radio";
+import { Field } from "@/components/ui/field";
+import { DateField } from "@/components/ui/date-field";
+import { Input, Textarea } from "@/components/ui/input";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { ActionForm } from "@/components/ActionForm";
-import { Field, inputClass } from "@/components/Field";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { cancelReceiptAction, carryAction, refundAction } from "@/lib/actions/collection";
 import { Money } from "@/components/ui/money";
@@ -90,8 +93,8 @@ export function RefundForm({
         <input type="hidden" name="enrolmentId" value={enrolmentId} />
         <input type="hidden" name="term" value={term} />
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="Amount (AED)" htmlFor="refund-amount">
-            <input
+          <Field label="Amount (AED)" htmlFor="refund-amount" required>
+            <Input
               id="refund-amount"
               name="amount"
               inputMode="numeric"
@@ -99,22 +102,19 @@ export function RefundForm({
               required
               value={amount}
               onChange={(e) => setAmount(e.target.value)}
-              className={inputClass}
             />
             <span className="text-xs text-muted-foreground">
               Up to the overpaid <Money value={overpaid} />
             </span>
           </Field>
-          <Field label="Date" htmlFor="refund-date">
-            <input
+          <Field label="Date" htmlFor="refund-date" required>
+            <DateField
               id="refund-date"
               name="refundedOn"
-              type="date"
               required
               max={today}
               value={refundedOn}
               onChange={(e) => setRefundedOn(e.target.value)}
-              className={inputClass}
             />
           </Field>
         </div>
@@ -122,21 +122,19 @@ export function RefundForm({
           <legend className="mb-1 text-sm font-medium">Paid back by</legend>
           <div className="flex flex-wrap gap-x-5">
             {modes.map(([value, label]) => (
-              <label key={value} className="inline-flex min-h-10 items-center gap-2">
-                <input
-                  type="radio"
-                  name="mode"
-                  value={value}
-                  checked={mode === value}
-                  onChange={() => setMode(value)}
-                />
-                {label}
-              </label>
+              <Radio
+                key={value}
+                label={label}
+                name="mode"
+                value={value}
+                checked={mode === value}
+                onChange={() => setMode(value)}
+              />
             ))}
           </div>
         </fieldset>
-        <Field label="Reference" htmlFor="refund-reference">
-          <input
+        <Field label="Reference" htmlFor="refund-reference" required={mode !== "cash"}>
+          <Input
             id="refund-reference"
             name="reference"
             autoComplete="off"
@@ -144,12 +142,11 @@ export function RefundForm({
             required={mode !== "cash"}
             value={reference}
             onChange={(e) => setReference(e.target.value)}
-            className={inputClass}
           />
           <span className="text-xs text-muted-foreground">Needed for every mode except Cash</span>
         </Field>
-        <Field label="Reason" htmlFor="refund-reason">
-          <textarea
+        <Field label="Reason" htmlFor="refund-reason" required>
+          <Textarea
             id="refund-reason"
             name="reason"
             required
@@ -157,7 +154,6 @@ export function RefundForm({
             rows={2}
             value={reason}
             onChange={(e) => setReason(e.target.value)}
-            className={inputClass}
           />
         </Field>
         <Link href={closeHref} className={`${buttonVariants({ variant: "link" })} order-last self-start`}>
@@ -192,8 +188,8 @@ export function CancelReceiptForm({
     >
       <div className="grid w-full gap-4">
         <input type="hidden" name="paymentId" value={paymentId} />
-        <Field label="Reason" htmlFor="cancel-reason">
-          <textarea
+        <Field label="Reason" htmlFor="cancel-reason" required>
+          <Textarea
             id="cancel-reason"
             name="reason"
             required
@@ -201,7 +197,6 @@ export function CancelReceiptForm({
             rows={2}
             value={reason}
             onChange={(e) => setReason(e.target.value)}
-            className={inputClass}
           />
         </Field>
         <Link href={closeHref} className={`${buttonVariants({ variant: "link" })} order-last self-start`}>

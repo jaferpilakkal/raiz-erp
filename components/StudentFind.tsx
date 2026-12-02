@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { Input } from "@/components/ui/input";
 import { useState } from "react";
 import { LinkPending } from "@/components/LinkPending";
 import { Badge } from "@/components/ui/badge";
@@ -8,6 +9,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { STATUS_ROLE } from "@/components/ui/status-roles";
 import { TermBadge } from "@/components/ui/term-badge";
 import { Money } from "@/components/ui/money";
+import { EmptyState } from "@/components/ui/empty-state";
 import { matchesStudent } from "@/lib/applications/find";
 import { STATUS_LABEL } from "@/lib/applications/labels";
 import type { TermState } from "@/lib/fees/terms";
@@ -37,14 +39,13 @@ export function StudentFind({ rows, multi }: { rows: FindRow[]; multi: boolean }
         <label htmlFor="find" className="mb-1 block text-sm font-medium">
           Find a student
         </label>
-        <input
+        <Input
           id="find"
           type="search"
           autoComplete="off"
           value={q}
           onChange={(e) => setQ(e.target.value)}
           placeholder="Name or admission no."
-          className="w-full rounded-lg border px-3 py-2"
         />
         {q.trim() && (
           <ul
@@ -64,7 +65,11 @@ export function StudentFind({ rows, multi }: { rows: FindRow[]; multi: boolean }
                 </Link>
               </li>
             ))}
-            {!shown.length && <li className="px-3 py-2 text-sm text-muted-foreground">No student matches.</li>}
+            {!shown.length && (
+              <li className="px-3 py-2">
+                <EmptyState>No student matches.</EmptyState>
+              </li>
+            )}
           </ul>
         )}
       </div>
@@ -118,8 +123,8 @@ export function StudentFind({ rows, multi }: { rows: FindRow[]; multi: boolean }
             ))}
             {!shown.length && (
               <tr>
-                <td colSpan={multi ? 9 : 8} className="py-8 text-center text-muted-foreground">
-                  No students match.
+                <td colSpan={multi ? 9 : 8}>
+                  <EmptyState centered>No students match.</EmptyState>
                 </td>
               </tr>
             )}

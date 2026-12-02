@@ -18,6 +18,26 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### UI redesign, stage 10 (settings: Masters and Fee structure), cloud run `cloud-20261202T2237Z`: branch `claude/ui-redesign-stage10`
+
+- **Asked**: the autopilot loop (§11), stage 10 of `docs/plans/ui-redesign.md` (status "Next"). The lease
+  `cloud-20261202T2036Z` had run out; taken at 02:37 UAE. #124 (stage 9's records) already merged. No question open;
+  no new WhatsApp reply. "Stage 10 started" sent at 02:45 UAE.
+- **Environment**: `dockerd` could not start its own containerd (a stale pid); `containerd` started by hand and
+  `dockerd --containerd=/run/containerd/containerd.sock`. Playwright's browser build symlinked (1254 to 1243).
+- **Built** by a worker subagent (sonnet), read and checked here, in `44c6306`: 10.1 to 10.5 (plan notes). New
+  components `AddRow`, `NumberSetting`, `RoleInstitutions`, `ui/name-list`; `Help` takes `wide`; `DescriptionList`'s
+  inline layout stacks below 640 px. Every form posts the same field names and values (hidden blank rows post empty
+  strings as the visible ones did; a super admin's institution boxes stay in the form, hidden).
+- **Review**: a `superpowers:code-reviewer` subagent on `44c6306`: no form posts anything new. Fixed in `5fa3eb6`: the
+  live "Next" preview only for a format the server accepts; no admission-number preview while it is changed (it
+  could show a number lower than the one the server gives); the role's institution boxes follow a form reset; the
+  two `Hint`s out of the fieldset's and the table's accessible names. Left: unlocking a section whose only input is a
+  hidden "Add …" row puts focus nowhere; the Masters page reads the counters itself (a read only).
+- **Measured** on the built app: e2e 73 passed, 61 → 61 tests, 649 → 649 `expect(`; captures 56 of 56 at 1440 and
+  375, 0 too wide; helper strings that leave 53 → 26.
+- **Proof** (§10): no logic, data, route or dependency file changed; nothing under `lib/` changed.
+
 ### UI redesign, stage 9 (forms: Collect fee), cloud run `cloud-20261202T2036Z`: branch `claude/ui-redesign-stage9`
 
 - **Asked**: the autopilot loop (§11), stage 9 of `docs/plans/ui-redesign.md` (status "Next"). The lease

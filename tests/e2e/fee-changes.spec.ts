@@ -1,7 +1,7 @@
 import { createClient } from "@supabase/supabase-js";
 import { expect, test, type Browser, type Page } from "@playwright/test";
 import postgres from "postgres";
-import { fillForm, PASSWORD, RUN, signIn } from "./helpers";
+import { fillForm, PASSWORD, RUN, signIn, unlock } from "./helpers";
 
 // M13 task 9: F2's fee lines behind the switch (accountant after a payment, officer before a division) and screen 6
 // closed after approval. Fictional students submitted through the public form with transport (Baniyas, 330 a month).
@@ -52,11 +52,6 @@ const idsOf = async (name: string) =>
     await sql<{ enrolment: string; app: string }[]>`select e.id as enrolment, a.id as app from enrolment e
       join application a on a.id = e.application_id where a.student_name = ${name}`
   )[0]!;
-
-const unlock = async (page: Page, section: string) => {
-  page.once("dialog", (d) => void d.accept());
-  await page.getByRole("switch", { name: `Unlock ${section}` }).click();
-};
 
 test.beforeAll(async ({ browser }) => {
   test.setTimeout(300_000);
@@ -133,7 +128,7 @@ for (const [size, viewport, acc, off] of [
     await page.getByLabel("Reference").fill(`CHG-${RUN}`);
     await page.getByRole("button", { name: "Save payment" }).click();
     await expect(page).toHaveURL(/\?receipt=/);
-    await page.getByRole("button", { name: "Done" }).click();
+    await page.getByRole("button", { name: "Close", exact: true }).click();
     await expect(page.getByTestId("payment")).toHaveCount(1);
 
     const term2 = num(await page.getByTestId("term-2").locator("p").nth(1).textContent());

@@ -32,7 +32,7 @@ afterEach(() => rmSync(dir, { recursive: true, force: true }));
 describe("design-scale", () => {
   it("passes on-scale classes, rounded-full, shadow-none, components/ui and the allow marker", () => {
     put("components/Fine.tsx", `<p className="gap-2 px-3 rounded-lg rounded-full shadow-none text-sm">AED 2,700</p>`);
-    put("components/ui/Any.tsx", `<p className="px-2.5 shadow-sm rounded-2xl text-[10px]" />`);
+    put("components/ui/Any.tsx", `<p className="px-2.5 shadow-sm rounded-2xl text-[10px] bg-status-info-soft" />`);
     put("components/Marked.tsx", `const x = "px-2.5"; // design-scale: allow (a paper mirror)`);
     expect(run()).toEqual({ ok: true, out: "" });
   });
@@ -51,6 +51,17 @@ describe("design-scale", () => {
     ["a bare formatAed", `<td>{formatAed(r.total)}</td>`, "bare formatAed("],
     ["AY typed inline", "<p>{`AY ${year.label}`}</p>", "AY typed inline"],
     ["an inline admission type", `<td>{r.type === "new" ? "New" : "Re-reg"}</td>`, "admission type written inline"],
+    ["an old status token", `<p className="bg-muted text-status-ok" />`, "old status token"],
+    [
+      "an old status token in a CSS variable",
+      `box-shadow: 0 0 0 3px var(--color-status-office-soft);`,
+      "old status token",
+    ],
+    [
+      "a status fill written by hand",
+      `<p className="rounded-lg bg-status-warning-soft px-4" />`,
+      "status fill written by hand",
+    ],
   ])("refuses %s, naming the file and line", (_, line, message) => {
     put("components/Planted.tsx", `// fine\n${line}`);
     const r = run();

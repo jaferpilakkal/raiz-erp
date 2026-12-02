@@ -2,11 +2,11 @@
 // Run from the repo root: node docs/ui-audit/tools/scan.mjs > scan.json   (--summary: the static numbers of
 // docs/plans/ui-redesign.md §11 as one table)
 import { execSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 
 const files = execSync("git ls-files app components", { encoding: "utf8" })
   .split("\n")
-  .filter((f) => /\.(tsx|ts|css)$/.test(f) && !/\.test\./.test(f));
+  .filter((f) => /\.(tsx|ts|css)$/.test(f) && !/\.test\./.test(f) && existsSync(f));
 
 const count = Object.create(null);
 const sites = Object.create(null);
@@ -83,6 +83,11 @@ for (const f of files) {
       if (/rounded-md bg-muted/.test(code)) bump("dup", "pill rounded-md bg-muted", f, n);
       if (/chip\(/.test(code)) bump("dup", "chip()", f, n);
       if (/tag\(/.test(code)) bump("dup", "tag()", f, n);
+      if (!/(^|\/)components\/ui\//.test(f)) {
+        if (/status-(?:office|parent|ok|enrolled|closed|done)\b/.test(code)) bump("status", "old token", f, n);
+        if (/\bbg-status-(?:neutral|info|warning|success|danger|office|parent|ok|enrolled|closed|done)-soft\b/.test(code))
+          bump("status", "tinted box", f, n);
+      }
       if (/<StatusBadge\b/.test(code)) bump("dup", "StatusBadge", f, n);
       if (/text-2xl font-semibold sm:text-\[1\.625rem\]/.test(code)) bump("dup", "h1 class string", f, n);
       if (/text-xs text-muted-foreground/.test(code)) bump("helper", "text-xs muted", f, n);
@@ -112,6 +117,8 @@ const rows = [
   ["Inline card classes + <Card>", sum("surface", (k) => k === "inline card classes" || k === "Card")],
   ["Hand-written pills", sum("dup", (k) => k.startsWith("pill "))],
   ["Badge implementations (StatusBadge, chip(), tag())", ["StatusBadge", "chip()", "tag()"].filter((k) => count.dup?.[k]).length],
+  ["Old status tokens outside components/ui (0)", sum("status", (k) => k === "old token")],
+  ["Hand-written tinted boxes outside components/ui (0)", sum("status", (k) => k === "tinted box")],
   ["Raw <table> (table component: 0)", sum("native", (k) => k === "table")],
   ["Middle dots typed", `${sum("glyph", (k) => k === "middot")} in ${fileCount("glyph", "middot")} files`],
   ["Gear · arrows (→ ←) · typed dashes (— –)", [sum("glyph", (k) => k === "gear"), sum("glyph", (k) => /^arrow/.test(k)), sum("glyph", (k) => /dash$/.test(k))].join(" · ")],

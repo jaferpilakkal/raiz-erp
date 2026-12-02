@@ -4,12 +4,13 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import type { ActionResult } from "@/lib/actions/auth";
 import { searchSiblingsAction, siblingVerdictAction } from "@/lib/actions/review";
 import type { SiblingHit } from "@/lib/db/review";
+import { Alert } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Empty } from "@/components/ui/empty";
+import { CHECK_ROLE } from "@/components/ui/status-roles";
 import { formatGrade } from "@/lib/format";
 import { inputClass } from "./Field";
-
-const tag = "rounded-md px-2 py-0.5 text-xs font-medium whitespace-nowrap";
 
 /**
  * Sibling verification (screen 5): the parent's claim, a search across every institution (five fields per row) and the
@@ -32,7 +33,7 @@ export function SiblingCheck({
   const [hits, setHits] = useState<SiblingHit[] | null>(null);
   const [problem, setProblem] = useState<{ message: string; at: number } | null>(null);
   const [pending, start] = useTransition();
-  const alert = useRef<HTMLParagraphElement>(null);
+  const alert = useRef<HTMLDivElement>(null);
 
   useEffect(() => alert.current?.focus(), [problem]);
 
@@ -44,15 +45,12 @@ export function SiblingCheck({
         Parent says: {claimText ? <b>{claimText}</b> : <span className="text-muted-foreground">no elder sibling.</span>}
       </p>
       {verdict && (
-        <p
-          data-testid="sibling-verdict"
-          className={`rounded-lg px-3 py-2 font-medium ${verdict === "verified" ? "bg-status-ok-soft text-status-ok" : "bg-status-done-soft text-status-done"}`}
-        >
+        <Alert tone={verdict === "verified" ? "success" : "neutral"} testId="sibling-verdict" className="font-medium">
           {verdict === "verified" ? "Verified" : "Not eligible"}
           {sibling
             ? `: ${sibling.fullName} (${sibling.admissionNo})`
             : verdict === "verified" && ": checked by hand, not in the system"}
-        </p>
+        </Alert>
       )}
       {!closed && (
         <>
@@ -76,7 +74,7 @@ export function SiblingCheck({
               placeholder="🔍 Search all institutions"
               className={`${inputClass} min-w-0 flex-1`}
             />
-            <Button variant="outline" disabled={pending}>
+            <Button variant="secondary" disabled={pending} className="self-center">
               Search
             </Button>
           </form>
@@ -105,11 +103,9 @@ export function SiblingCheck({
                           </span>
                         </span>
                       </span>
-                      <span
-                        className={`${tag} ${h.active ? "bg-status-ok-soft text-status-ok" : "bg-status-done-soft text-status-done"}`}
-                      >
+                      <Badge role={h.active ? CHECK_ROLE.Active : CHECK_ROLE["Not active"]}>
                         {h.active ? "Active" : "Not active"}
-                      </span>
+                      </Badge>
                     </label>
                   ))}
                 </fieldset>
@@ -117,18 +113,18 @@ export function SiblingCheck({
                 <p className="text-muted-foreground">No student matches.</p>
               ))}
             <div className="flex flex-wrap gap-2">
-              <Button variant="outline" name="verdict" value="verified" disabled={pending}>
+              <Button variant="secondary" name="verdict" value="verified" disabled={pending}>
                 Verified: apply 10%
               </Button>
-              <Button variant="outline" name="verdict" value="not_eligible" disabled={pending}>
+              <Button variant="secondary" name="verdict" value="not_eligible" disabled={pending}>
                 Not eligible
               </Button>
             </div>
           </form>
           {problem && (
-            <p ref={alert} key={problem.at} tabIndex={-1} role="alert" className="font-medium text-destructive">
+            <Alert ref={alert} key={problem.at} tone="danger" refusal className="font-medium">
               {problem.message}
-            </p>
+            </Alert>
           )}
           <p className="text-xs text-muted-foreground">
             Applies when the sibling joined Raiz <b>earlier</b> and is <b>active</b>; age is not checked. Not in the

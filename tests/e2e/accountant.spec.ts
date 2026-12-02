@@ -67,7 +67,7 @@ for (const [size, viewport] of [
     await invite.getByLabel("Role").selectOption({ label: "Accountant" });
     await invite.getByLabel("Raiz Learning Centre").check();
     await invite.getByRole("button", { name: "Send invite" }).click();
-    await expect(invite.getByRole("status")).toBeVisible();
+    await expect(page.getByRole("status").filter({ hasText: "Done." })).toBeVisible(); // the toast
     await signOut(page);
     const ctx = await browser.newContext({ viewport }); // the accountant at this size
     page = await ctx.newPage();

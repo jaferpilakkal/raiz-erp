@@ -1,9 +1,8 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { FlagTags } from "@/components/FlagTags";
 import { LinkPending } from "@/components/LinkPending";
-import type { Tone } from "@/components/StatusBadge";
 import { buttonVariants } from "@/components/ui/button";
+import { Flags } from "@/components/ui/flags";
 import { parseFilters } from "@/lib/applications/filters";
 import { requireUser } from "@/lib/auth";
 import { visibleInstitutions } from "@/lib/auth/profile";
@@ -11,30 +10,8 @@ import { can, ROLE_LABEL } from "@/lib/authz";
 import { dashboardData, listApplications } from "@/lib/db/applications";
 import { formatAdmissionType, formatGrade, formatYear } from "@/lib/format";
 
-// each counter's edge is its status colour (docs/design-system.md → Status)
-const EDGE: Record<Tone, string> = {
-  office: "border-l-status-office",
-  parent: "border-l-status-parent",
-  ok: "border-l-status-ok",
-  enrolled: "border-l-status-enrolled",
-  closed: "border-l-status-closed",
-  done: "border-l-status-done",
-};
-
-const Kpi = ({
-  label,
-  value,
-  note,
-  tone,
-  testId,
-}: {
-  label: string;
-  value: number;
-  note: string;
-  tone: Tone;
-  testId?: string;
-}) => (
-  <div className={`flex flex-col rounded-xl border border-l-4 bg-card px-4 py-3.5 ${EDGE[tone]}`} data-testid={testId}>
+const Kpi = ({ label, value, note, testId }: { label: string; value: number; note: string; testId?: string }) => (
+  <div className="flex flex-col rounded-xl border bg-card px-4 py-3.5" data-testid={testId}>
     <div className="text-sm font-medium text-muted-foreground">{label}</div>
     {/* pushed down, so the numbers line up when a label takes two lines */}
     <div data-value className="tnum mt-auto pt-1 text-3xl font-semibold">
@@ -119,23 +96,15 @@ export default async function DashboardPage({
               label="Submitted · awaiting approval"
               value={data.counts.submitted}
               note={data.oldestDays === null ? "none waiting" : `oldest ${data.oldestDays} days`}
-              tone="office"
             />
-            <Kpi label="Needs info" value={data.counts.needs_info} note="waiting on parent" tone="parent" />
+            <Kpi label="Needs info" value={data.counts.needs_info} note="waiting on parent" />
             <Kpi
               label="Approved · awaiting division"
               value={data.counts.approved}
               note="step 3 queue"
-              tone="ok"
               testId="kpi-approved"
             />
-            <Kpi
-              label="Enrolled"
-              value={data.counts.enrolled}
-              note="cards generated"
-              tone="enrolled"
-              testId="kpi-enrolled"
-            />
+            <Kpi label="Enrolled" value={data.counts.enrolled} note="cards generated" testId="kpi-enrolled" />
           </div>
           <div className="grid gap-5 lg:grid-cols-3">
             {canReview && (
@@ -163,14 +132,14 @@ export default async function DashboardPage({
                           <td>{formatAdmissionType(r.admissionType, { short: true })}</td>
                           <td className="whitespace-nowrap">{formatGrade(r.gradeName)}</td>
                           <td>
-                            <FlagTags flags={r.flags} />
+                            <Flags flags={r.flags} />
                           </td>
                           <td className="text-right">
                             <Link
                               prefetch={false}
                               href={`/applications/${r.id}`}
                               aria-label={`Open ${r.studentName}`}
-                              className={buttonVariants({ variant: "outline", size: "sm" })}
+                              className={buttonVariants({ variant: "secondary", size: "sm" })}
                             >
                               Open
                               <LinkPending />
@@ -194,7 +163,7 @@ export default async function DashboardPage({
                     <Link
                       prefetch={false}
                       href={`/submissions?status=submitted${institutionId ? `&institution=${institutionId}` : ""}`}
-                      className="font-medium text-primary underline-offset-4 hover:underline"
+                      className={buttonVariants({ variant: "link" })}
                     >
                       All forms awaiting approval
                       <LinkPending />

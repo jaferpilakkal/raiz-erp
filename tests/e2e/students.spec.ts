@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import sharp from "sharp";
-import { confirmFromList, fillForm, RUN, signIn, signOut, submitForm } from "./helpers";
+import { confirmFromList, fillForm, RUN, signIn, signOut, submitForm, unlock } from "./helpers";
 
 // Screen 12 (M9a): the students list, Change status, and the student record behind the switch with its photo.
 test.describe.configure({ mode: "serial" });
@@ -36,8 +36,10 @@ test("an officer withdraws an approved student: reason required, both statuses f
   await expect(box.getByLabel("New status").locator("option")).toHaveText(["Withdrawn"]);
   await box.getByRole("button", { name: "Update status" }).click();
   await expect(box.getByRole("alert")).toHaveText("Write the reason for the withdrawal");
+  await expect(box.getByRole("alert")).toBeFocused(); // a refusal takes focus
   await box.getByLabel("Reason").fill("Family moved abroad");
   await box.getByRole("button", { name: "Update status" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "Status updated." })).toBeVisible(); // read from the toast
   await expect(box).toContainText("Withdrawn: no further status change for this year.");
   await expect(row(page, name)).toContainText("Withdrawn");
   await expect(row(page, name).getByText("Withdrawn")).toHaveCount(2); // enrolment and student
@@ -60,7 +62,6 @@ test("a coordinator opens a student from the roll, renames them and adds a photo
   const first = await submitForm(browser, "Students", "A"); // first on the roll, no photo
   const second = await submitForm(browser, "Students", "B", true);
   const division = `Students${RUN}`;
-  page.on("dialog", (d) => d.accept());
 
   await signIn(page, "officer.lc@raiz.test");
   for (const n of [first, second]) await approve(page, n);
@@ -80,7 +81,7 @@ test("a coordinator opens a student from the roll, renames them and adds a photo
   for (const n of [first, second]) await page.getByLabel(`Select ${n}`).check();
   await queue.locator('select[name="divisionId"]').selectOption({ label: division });
   await queue.getByRole("button", { name: "Allocate" }).click();
-  await expect(queue).toContainText(`Allocated 2 to ${division}.`);
+  await expect(page.getByRole("status").filter({ hasText: `Allocated 2 to ${division}.` })).toBeVisible(); // the toast
   const divisionUrl = page.url();
 
   await page.getByTestId("roll").getByRole("link", { name: first }).click();
@@ -93,14 +94,14 @@ test("a coordinator opens a student from the roll, renames them and adds a photo
   const lock = (title: string) =>
     page.locator("section[data-unlocked]", { has: page.getByRole("heading", { name: title, exact: true }) });
   const student = lock("Student");
-  await student.getByRole("switch").click();
+  await unlock(page, student);
   await student.getByLabel("Name").fill(renamed);
   await student.getByRole("button", { name: "Save" }).click();
   await expect(page.getByTestId("record-title")).toContainText(renamed);
   await expect(student.getByRole("switch")).toHaveAttribute("aria-checked", "false"); // relocked
 
   const photo = lock("Photo");
-  await photo.getByRole("switch").click();
+  await unlock(page, photo);
   const png = await sharp({ create: { width: 300, height: 300, channels: 3, background: "#654" } })
     .png()
     .toBuffer();
@@ -109,7 +110,7 @@ test("a coordinator opens a student from the roll, renames them and adds a photo
   await expect(photo.getByRole("img", { name: `Photo of ${renamed}` })).toBeVisible();
 
   // opening another student mid-unlock drops the unsaved form and relocks every section (Codex, PR #13 round 1)
-  await student.getByRole("switch").click();
+  await unlock(page, student);
   await student.getByLabel("Name").fill("Typed for the wrong child");
   await page.getByRole("link", { name: `Open ${second}` }).click();
   await expect(page.getByTestId("record-title")).toContainText(second);

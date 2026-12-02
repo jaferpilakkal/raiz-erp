@@ -8,6 +8,7 @@ import { collectAction } from "@/lib/actions/collection";
 import { allocate } from "@/lib/fees/terms";
 import { DateText } from "@/components/ui/date-text";
 import { Money } from "@/components/ui/money";
+import { buttonVariants } from "@/components/ui/button";
 
 type TermFigures = { n: 1 | 2 | 3; total: number; due: boolean; dueFrom: string; owed: number };
 
@@ -168,7 +169,7 @@ export function CollectForm({
         </p>
         <Link
           href={`/fee-collection/${enrolmentId}`}
-          className="order-last self-start text-sm font-medium text-primary hover:underline"
+          className={`${buttonVariants({ variant: "link" })} order-last self-start`}
         >
           Cancel
         </Link>

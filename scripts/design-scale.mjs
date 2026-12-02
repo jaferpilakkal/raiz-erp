@@ -8,7 +8,8 @@
 // Raw values (plan stage 2, RC2) are refused in every file, listed or not, outside components/ui/ and the paper
 // mirrors (LetterView, CardView, TermStatementSheet, app/print/), which print what the paper prints: a grade name
 // printed as stored, a bare formatAed( (use Money), toLocaleString(, "AY" typed before a year, an inline admission-type
-// ternary.
+// ternary; (stage 3) an old status token (status-office, -parent, -ok, -enrolled, -closed, -done) and a status
+// fill written by hand (bg-status-<role>-soft): a status is drawn by Badge, a note by Alert.
 // A line that must break a rule says `design-scale: allow` and why.
 import { execFileSync } from "node:child_process";
 import { readdirSync, readFileSync, statSync } from "node:fs";
@@ -40,6 +41,12 @@ const valueRules = [
   [/(?<![=$])\{\s*[\w.?!]*\.(?:gradeName|grade_name|grade)\s*\}/, "raw grade name: use formatGrade or formatClass"],
   [/\bAY \$\{|>\s*AY \{|["'`]AY ["'`]/, "AY typed inline: use formatYear"],
   [/===\s*["'](?:new|re_registration)["']\s*\?\s*["'`]/, "admission type written inline: use formatAdmissionType"],
+  // stage 3: a status is drawn by Badge, a note by Alert (plan 4.5, 6)
+  [
+    /status-(?:office|parent|ok|enrolled|closed|done)\b/,
+    "old status token: draw a status with Badge, a note with Alert",
+  ],
+  [/\bbg-status-(?:neutral|info|warning|success|danger)-soft\b/, "status fill written by hand: use Alert"],
 ];
 const MIRRORS = /(^|\/)(components\/(LetterView|CardView|TermStatementSheet)\.tsx|app\/print\/)/;
 const textRules = [

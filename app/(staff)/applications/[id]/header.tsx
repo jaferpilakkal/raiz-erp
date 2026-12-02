@@ -5,13 +5,16 @@ import { LinkPending } from "@/components/LinkPending";
 import { NavTabs } from "@/components/NavTabs";
 import { ReasonAction } from "@/components/ReasonAction";
 import { infoReceivedAction, rejectAction, requestInfoAction } from "@/lib/actions/review";
-import { chip, StatusBadge } from "@/components/StatusBadge";
+import { Alert } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
+import { STATUS_ROLE } from "@/components/ui/status-roles";
+import { STATUS_LABEL } from "@/lib/applications/labels";
 import { Button, buttonVariants } from "@/components/ui/button";
 import type { Review } from "@/lib/db/review";
 import { formatAdmissionType, formatGrade } from "@/lib/format";
 import { OPEN_STATUSES } from "@/lib/workflows/transitions";
 
-const pill = "rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium whitespace-nowrap text-muted-foreground";
+const pill = "text-sm whitespace-nowrap text-muted-foreground";
 
 /**
  * Screens 5 and 6's top bar and tabs: who, where, status, and the workflow buttons (ordinary buttons, not behind the
@@ -41,8 +44,10 @@ export function ReviewHeader({
             : r.institutionName}
         </span>
         <span className={pill}>{formatAdmissionType(r.admissionType)}</span>
-        {actions && r.siblingVerdict === "verified" && <span className={chip("ok")}>Sibling verified</span>}
-        <StatusBadge status={r.listStatus} testId="review-status" />
+        {actions && r.siblingVerdict === "verified" && <Badge role="success">Sibling verified</Badge>}
+        <Badge role={STATUS_ROLE[r.listStatus]} testId="review-status">
+          {STATUS_LABEL[r.listStatus]}
+        </Badge>
         <div className="ml-auto flex flex-wrap justify-end gap-2">
           {actions ?? (
             <>
@@ -78,16 +83,8 @@ export function ReviewHeader({
           )}
         </div>
       </div>
-      {r.status === "needs_info" && r.needsInfoNote && (
-        <p className="rounded-lg bg-status-parent-soft px-4 py-3 text-sm text-status-parent">
-          Info requested: {r.needsInfoNote}
-        </p>
-      )}
-      {r.status === "rejected" && r.rejectionReason && (
-        <p className="rounded-lg bg-status-closed-soft px-4 py-3 text-sm text-status-closed">
-          Rejected: {r.rejectionReason}
-        </p>
-      )}
+      {r.status === "needs_info" && r.needsInfoNote && <Alert tone="warning">Info requested: {r.needsInfoNote}</Alert>}
+      {r.status === "rejected" && r.rejectionReason && <Alert tone="danger">Rejected: {r.rejectionReason}</Alert>}
       <NavTabs
         tabs={[
           [`/applications/${r.id}`, "Details"],

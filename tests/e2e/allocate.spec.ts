@@ -34,7 +34,7 @@ test("a coordinator allocates a new student from Submissions; the row leaves the
   await form.getByLabel("Division").fill(division);
   await form.getByLabel("Capacity").fill("25");
   await form.getByRole("button", { name: "Create division" }).click();
-  await expect(form).toContainText(`Division ${division} created.`);
+  await expect(page.getByRole("status").filter({ hasText: `Division ${division} created.` })).toBeVisible(); // the toast
 
   await page.getByRole("link", { name: "Submissions" }).click();
   await row.getByLabel(`Division for ${name}`).selectOption({ label: `${division} · 0 of 25` });
@@ -65,7 +65,7 @@ test("a coordinator allocates a new student from Submissions; the row leaves the
   expect(box.x).toBeGreaterThanOrEqual(0);
   expect(box.x + box.width).toBeLessThanOrEqual(375);
   await page.setViewportSize({ width: 1280, height: 800 });
-  await dialog.getByRole("button", { name: "Done" }).click();
+  await dialog.getByRole("button", { name: "Close", exact: true }).click();
   await expect(dialog).toBeHidden();
   await expect(page).toHaveURL(/\/allocate$/);
   await expect(list).not.toContainText(name);

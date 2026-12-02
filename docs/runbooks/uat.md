@@ -91,7 +91,7 @@ a "parent" on a phone; the owner runs the script of section P. **Where:** the pr
     teacher (step 8). Divisions stay after the wipe: create only real ones. — It is listed.
 31. "Submissions" (the coordinator's list of students waiting for a division, every grade): in the first student's
     row pick that division, Allocate. — The row leaves the list and the "Allocated" dialog shows the student and
-    "Grade 7 · Division A · 1 of …"; Print ID card and Print OT card each print this student's card; Done closes it.
+    "Grade 7 · Division A · 1 of …"; Print ID card and Print OT card each print this student's card; Close closes it.
     Status Enrolled; the ID card and the OT card (also on screen 9) print "GRADE-7 · A", the QR reads the admission
     number.
 32. Open the division: its record shows Class teacher and the seats ("Capacity" and "n of N allocated"). Unlock it, set Capacity to 1, Save.

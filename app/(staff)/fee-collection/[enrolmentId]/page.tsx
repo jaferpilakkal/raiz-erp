@@ -7,13 +7,16 @@ import { Dialog } from "@/components/Dialog";
 import { DiscountForm, FeeLinesForm } from "@/components/FeeLinesForm";
 import { CancelReceiptForm, CarryButton, RefundForm } from "@/components/MoneyBack";
 import { LinkPending } from "@/components/LinkPending";
-import { StatusBadge } from "@/components/StatusBadge";
-import { TermChip } from "@/components/StudentFind";
+import { Alert } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
+import { STATUS_ROLE } from "@/components/ui/status-roles";
+import { TermBadge } from "@/components/ui/term-badge";
 import { buttonVariants } from "@/components/ui/button";
 import { DateText } from "@/components/ui/date-text";
 import { Empty } from "@/components/ui/empty";
 import { Money } from "@/components/ui/money";
 import type { PlanRow } from "@/lib/applications/fee-plan";
+import { STATUS_LABEL } from "@/lib/applications/labels";
 import { requireUser } from "@/lib/auth";
 import { authorize } from "@/lib/authz";
 import { today } from "@/lib/db/applications";
@@ -25,7 +28,7 @@ import { formatAdmissionType, formatClass, formatDiscount, formatMoney, formatPh
 
 const MONTHS = ["Apr", "May", "Jun", "Sep", "Oct", "Nov", "Dec", "Jan", "Feb", "Mar"];
 const SPANS = [3, 4, 3]; // the months of Terms 1, 2 and 3
-const pill = "rounded-md bg-muted px-2 py-0.5 text-xs font-medium whitespace-nowrap";
+const meta = "text-sm text-muted-foreground";
 /** Only what the client form prices with (no dates or audit columns cross to the browser). */
 const forClient = (r: PlanRow): PlanRow => ({
   id: r.id,
@@ -184,11 +187,11 @@ export default async function StudentFeesPage({
         </p>
         <h1 className="text-2xl font-semibold sm:text-[1.625rem]">{h.studentName}</h1>
         <div className="mt-2 flex flex-wrap items-center gap-2">
-          <span className={pill}>{h.admissionNo}</span>
-          <span className={pill}>{formatClass(h.grade)}</span>
-          <span className={pill}>{h.institutionName}</span>
-          <span className={pill}>{formatYear(h.yearLabel, { ay: true })}</span>
-          <StatusBadge status={h.status} />
+          <span className={meta}>{h.admissionNo}</span>
+          <span className={meta}>{formatClass(h.grade)}</span>
+          <span className={meta}>{h.institutionName}</span>
+          <span className={meta}>{formatYear(h.yearLabel, { ay: true })}</span>
+          <Badge role={STATUS_ROLE[h.status]}>{STATUS_LABEL[h.status]}</Badge>
         </div>
         {canCollect &&
           (balance > 0 ? (
@@ -206,7 +209,7 @@ export default async function StudentFeesPage({
         <p className="mt-3">
           <Link
             href={`/fee-collection/${enrolmentId}/statement?term=${fees.currentTerm}`}
-            className="text-sm font-medium text-primary hover:underline"
+            className={buttonVariants({ variant: "link" })}
             data-testid="print-statement"
           >
             Print term statement
@@ -249,7 +252,7 @@ export default async function StudentFeesPage({
               )}
             </dl>
             <div>
-              <TermChip state={t.state} />
+              <TermBadge state={t.state} />
             </div>
           </div>
         ))}
@@ -276,11 +279,7 @@ export default async function StudentFeesPage({
       </div>
 
       {overpaidTerms.map((t) => (
-        <div
-          key={t.n}
-          className="grid gap-3 rounded-xl border bg-status-parent-soft p-5"
-          data-testid={`overpaid-${t.n}`}
-        >
+        <Alert key={t.n} tone="warning" className="grid gap-3" testId={`overpaid-${t.n}`}>
           <h2 className="text-base font-semibold">
             Overpaid <Money value={t.overpaid} /> · Term {t.n}
           </h2>
@@ -289,14 +288,14 @@ export default async function StudentFeesPage({
             {canRefund && (
               <Link
                 href={`${back}?refund=${t.n}`}
-                className={buttonVariants({ variant: "outline" })}
+                className={buttonVariants({ variant: "secondary" })}
                 data-testid={`refund-${t.n}`}
               >
                 Refund
               </Link>
             )}
           </div>
-        </div>
+        </Alert>
       ))}
 
       {canAdjust ? (
@@ -392,7 +391,7 @@ export default async function StudentFeesPage({
                               // a plain link: a prefetch would count as a download (each serve is recorded)
                               <a
                                 href={`/api/documents/${p.documentId}?via=download`}
-                                className="text-primary hover:underline"
+                                className={buttonVariants({ variant: "link" })}
                               >
                                 PDF
                               </a>
@@ -400,7 +399,7 @@ export default async function StudentFeesPage({
                             {canRefund && !p.cancelled && (
                               <Link
                                 href={`${back}?cancel=${p.id}`}
-                                className="ml-3 text-destructive hover:underline"
+                                className={`${buttonVariants({ variant: "danger", size: "sm" })} ml-3`}
                                 data-testid="cancel-receipt"
                               >
                                 Cancel
@@ -415,7 +414,7 @@ export default async function StudentFeesPage({
                               {p.cancelled.creditNoteId && (
                                 <a
                                   href={`/api/documents/${p.cancelled.creditNoteId}?via=download`}
-                                  className="ml-2 text-primary hover:underline"
+                                  className={`${buttonVariants({ variant: "link" })} ml-2`}
                                 >
                                   Credit note
                                 </a>
@@ -452,7 +451,7 @@ export default async function StudentFeesPage({
                           {m!.kind === "refund" && m!.letterId && (
                             <a
                               href={`/api/documents/${m!.letterId}?via=download`}
-                              className="text-primary hover:underline"
+                              className={buttonVariants({ variant: "link" })}
                             >
                               Refund letter
                             </a>
@@ -460,7 +459,7 @@ export default async function StudentFeesPage({
                           {m!.kind === "refund" && m!.creditNoteId && (
                             <a
                               href={`/api/documents/${m!.creditNoteId}?via=download`}
-                              className="ml-3 text-primary hover:underline"
+                              className={`${buttonVariants({ variant: "link" })} ml-3`}
                             >
                               Credit note
                             </a>
@@ -564,7 +563,7 @@ export default async function StudentFeesPage({
             </a>
             <a
               href={`/api/documents/${shown.documentId}?via=download`}
-              className={buttonVariants({ variant: "outline" })}
+              className={buttonVariants({ variant: "secondary" })}
             >
               Download
             </a>

@@ -9,6 +9,7 @@ import { recordGrid, Val } from "@/components/RecordSections";
 import { buttonVariants } from "@/components/ui/button";
 import { Empty } from "@/components/ui/empty";
 import { NumberFormat } from "@/components/ui/number-format";
+import { Tag } from "@/components/ui/tag";
 import { saveInstitutionAction, saveReceiptSettingsAction } from "@/lib/actions/masters";
 import { unlockAction } from "@/lib/actions/unlock";
 import { DEFAULT_ADMISSION_NO_FORMAT } from "@/lib/applications/admission-no";
@@ -71,17 +72,17 @@ export default async function InstitutionsPage({ searchParams }: { searchParams:
             </thead>
             <tbody>
               {insts.map((i) => (
-                <tr key={i.id} className={`border-t ${i.id === sel?.id ? "bg-status-office-soft/60" : ""}`}>
+                <tr key={i.id} className={`border-t ${i.id === sel?.id ? "bg-accent" : ""}`}>
                   <td>
-                    <Link
-                      prefetch={false}
-                      href={`?id=${i.id}`}
-                      className="font-medium text-primary underline-offset-4 hover:underline"
-                    >
+                    <Link prefetch={false} href={`?id=${i.id}`} className={buttonVariants({ variant: "link" })}>
                       {i.name}
                       <LinkPending />
                     </Link>
-                    {i.isMain && <span className="ml-2 text-xs text-muted-foreground">main</span>}
+                    {i.isMain && (
+                      <span className="ml-2">
+                        <Tag>Main</Tag>
+                      </span>
+                    )}
                   </td>
                   <td>
                     {runs(i.id)
@@ -92,7 +93,7 @@ export default async function InstitutionsPage({ searchParams }: { searchParams:
               ))}
             </tbody>
           </table>
-          <Link prefetch={false} href="?id=new" className={`mt-4 ${buttonVariants({ variant: "outline" })}`}>
+          <Link prefetch={false} href="?id=new" className={`mt-4 ${buttonVariants({ variant: "secondary" })}`}>
             + Institution
             <LinkPending />
           </Link>
@@ -178,10 +179,7 @@ export default async function InstitutionsPage({ searchParams }: { searchParams:
                   ))}
                   <p className="mt-1 text-xs text-muted-foreground">
                     Or create a new program in the{" "}
-                    <a
-                      href="#program-catalogue"
-                      className="font-medium text-primary underline-offset-4 hover:underline"
-                    >
+                    <a href="#program-catalogue" className={buttonVariants({ variant: "link" })}>
                       program catalogue
                     </a>{" "}
                     below: switch it on, fill + Program and tick this institution.

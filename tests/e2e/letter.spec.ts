@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
-import { confirmFromList, signIn, signOut, submitForm } from "./helpers";
+import { confirmFromList, signIn, signOut, submitForm, unlock } from "./helpers";
 
 // Screen 7 (M6): the letter comes from approval, regenerates on a printed change, and only staff with scope get it.
 test.describe.configure({ mode: "serial" });
@@ -11,7 +11,6 @@ let letterTab = "";
 
 test("Approve generates letter v1; a fee change behind the switch makes v2 and keeps v1", async ({ page, browser }) => {
   const name = await submitForm(browser, "Letter", "Approve", true);
-  page.on("dialog", (d) => d.accept()); // "Unlock this section?"
   await signIn(page, "officer.lc@raiz.test");
   const feesUrl = await confirmFromList(page, name);
   await expect(page.getByRole("link", { name: "Letter", exact: true })).toHaveCount(0); // not a link before approval
@@ -67,7 +66,7 @@ test("Approve generates letter v1; a fee change behind the switch makes v2 and k
   // the uniform changes after approval: the letter regenerates as v2, v1 stays downloadable
   await page.goto(feesUrl);
   await page.getByRole("link", { name: "Open fees" }).click(); // screen 6 is closed after approval: F2 holds the fees
-  await page.getByRole("switch", { name: "Unlock Fee lines and months" }).click();
+  await unlock(page, "Fee lines and months");
   await page.getByLabel("Uniform fee amount").fill("0");
   const lines = page.getByTestId("fee-lines");
   await lines.getByRole("button", { name: "Save" }).click(); // no payment yet: no reason, and the letter goes to v2

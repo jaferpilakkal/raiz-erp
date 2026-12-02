@@ -15,7 +15,6 @@ test("allocating generates both cards; screen 9 previews them and prints each ki
   const withPhoto = await submitForm(browser, "Cards", "B", true);
   const noPhoto = await submitForm(browser, "Cards", "A");
   const division = `Cards${RUN}`;
-  page.on("dialog", (d) => d.accept());
 
   await signIn(page, "officer.lc@raiz.test");
   for (const name of [withPhoto, noPhoto]) {
@@ -34,7 +33,7 @@ test("allocating generates both cards; screen 9 previews them and prints each ki
   await form.getByLabel("Division").fill(division);
   await form.getByLabel("Capacity").fill("25");
   await form.getByRole("button", { name: "Create division" }).click();
-  await expect(form).toContainText(`Division ${division} created.`);
+  await expect(page.getByRole("status").filter({ hasText: `Division ${division} created.` })).toBeVisible(); // the toast
   await page.getByRole("link", { name: `Open ${division}` }).click();
 
   const queue = page.getByTestId("queue");
@@ -43,7 +42,7 @@ test("allocating generates both cards; screen 9 previews them and prints each ki
   await page.getByLabel(`Select ${noPhoto}`).check();
   await queue.locator('select[name="divisionId"]').selectOption({ label: division });
   await queue.getByRole("button", { name: "Allocate" }).click();
-  await expect(queue).toContainText(`Allocated 2 to ${division}.`);
+  await expect(page.getByRole("status").filter({ hasText: `Allocated 2 to ${division}.` })).toBeVisible(); // the toast
   await expect(page.getByTestId("roll")).toContainText("Photo pending");
 
   await page.getByRole("link", { name: "Print cards" }).click();

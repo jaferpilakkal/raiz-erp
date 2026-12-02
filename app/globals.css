@@ -31,6 +31,7 @@
   --color-popover: var(--popover);
   --color-popover-foreground: var(--popover-foreground);
   --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
   --color-primary-foreground: var(--primary-foreground);
   --color-secondary: var(--secondary);
   --color-secondary-foreground: var(--secondary-foreground);
@@ -75,19 +76,6 @@
   --color-status-danger-dot: var(--status-danger-dot);
   --color-status-danger-text: var(--status-danger-text);
   --color-status-danger-soft: var(--status-danger-soft);
-  /* old status names: aliases until stage 3 removes their last use */
-  --color-status-office: var(--status-info-text);
-  --color-status-office-soft: var(--status-info-soft);
-  --color-status-parent: var(--status-warning-text);
-  --color-status-parent-soft: var(--status-warning-soft);
-  --color-status-ok: var(--status-success-text);
-  --color-status-ok-soft: var(--status-success-soft);
-  --color-status-enrolled: var(--status-info-text);
-  --color-status-enrolled-soft: var(--status-info-soft);
-  --color-status-closed: var(--status-danger-text);
-  --color-status-closed-soft: var(--status-danger-soft);
-  --color-status-done: var(--status-neutral-text);
-  --color-status-done-soft: var(--status-neutral-soft);
 
   /* true-grey neutrals: no purple tint */
   --color-neutral-50: oklch(0.985 0 0);

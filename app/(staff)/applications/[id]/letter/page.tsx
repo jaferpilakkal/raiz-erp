@@ -1,7 +1,6 @@
 import { Card } from "@/components/Card";
 import { LetterView } from "@/components/LetterView";
 import { PrintButton } from "@/components/PrintButton";
-import { tag } from "@/components/RecordSections";
 import { buttonVariants } from "@/components/ui/button";
 import { lettersOf } from "@/lib/db/documents";
 import type { LetterSnapshot } from "@/lib/documents/letter";
@@ -10,7 +9,7 @@ import { formatDateTime } from "@/lib/format";
 import { ReviewHeader } from "../header";
 import { loadReview } from "../load";
 
-const btn = buttonVariants({ variant: "outline" });
+const btn = buttonVariants({ variant: "secondary" });
 const panel = "rounded-xl border bg-card p-5 text-sm";
 const WHY = {
   approval: "on approval",
@@ -57,9 +56,7 @@ export default async function LetterPage({ params }: { params: Promise<{ id: str
           <Card title="Letter" testId="letter-box" className="text-sm">
             <dl className="grid grid-cols-[6rem_1fr] gap-y-2.5">
               <dt className="text-muted-foreground">Status</dt>
-              <dd>
-                <span className={tag(true)}>Generated</span>
-              </dd>
+              <dd>Generated</dd>
               <dt className="text-muted-foreground">Generated</dt>
               <dd>
                 automatically {WHY[cur.reason]}
@@ -81,7 +78,7 @@ export default async function LetterPage({ params }: { params: Promise<{ id: str
               <a href={`${pdf(cur)}?download=1`} className={btn}>
                 Download PDF
               </a>
-              <PrintButton href={pdf(cur)} className={btn} />
+              <PrintButton href={pdf(cur)} variant="secondary" />
             </div>
           </Card>
 
@@ -101,7 +98,7 @@ export default async function LetterPage({ params }: { params: Promise<{ id: str
                       <a
                         href={`${pdf(d)}?download=1`}
                         aria-label={`Download v${d.version} as PDF`}
-                        className="font-medium text-primary underline underline-offset-4"
+                        className={buttonVariants({ variant: "link" })}
                       >
                         PDF
                       </a>
@@ -112,7 +109,7 @@ export default async function LetterPage({ params }: { params: Promise<{ id: str
             </table>
           </Card>
 
-          <p className="rounded-xl border border-dashed border-primary/40 bg-status-office-soft/50 p-5 text-sm">
+          <p className="rounded-xl border border-dashed border-primary/40 bg-muted p-5 text-sm">
             <b>⚙ Regenerates itself.</b> If any printed detail or fee changes after approval, the letter is generated
             again as a new version, and the earlier versions stay here.
           </p>

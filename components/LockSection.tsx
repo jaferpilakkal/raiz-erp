@@ -2,7 +2,10 @@
 
 import { Lock, LockOpen } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { Tooltip } from "@/components/ui/tooltip";
 import type { ActionResult } from "@/lib/actions/auth";
 
 type Props = {
@@ -45,9 +48,11 @@ export function LockSection({
   const [unlocked, setUnlocked] = useState(false);
   const [saving, setSaving] = useState(false);
   const [unlocking, setUnlocking] = useState(false);
+  const [asking, setAsking] = useState(false); // the unlock question is open
   const [error, setError] = useState<Failure | null>(null);
   const [notice, setNotice] = useState<string | null>(null); // a save's warning (a move over capacity), once saved
   const form = useRef<HTMLFormElement>(null);
+  const switchRef = useRef<HTMLButtonElement>(null);
   const alert = useRef<HTMLDivElement>(null);
 
   // leaving the page relocks (component unmounts); also relock if the tab is hidden for navigation
@@ -77,9 +82,12 @@ export function LockSection({
     setError(null);
   }
 
-  async function toggle() {
+  function toggle() {
     if (unlocked) return relock();
-    if (!window.confirm(confirmText)) return;
+    setAsking(true); // asked every time, in the agreed words; `unlock` runs only once it is confirmed
+  }
+
+  async function unlock() {
     setError(null);
     setNotice(null);
     setUnlocking(true);
@@ -102,14 +110,14 @@ export function LockSection({
     setNotice(result.message ?? null);
   }
 
+  // "Unlock this section? Changes are recorded with your name." is one sentence of question, one of what will happen
+  const cut = confirmText.indexOf("? ");
+  const question = cut < 0 ? confirmText : confirmText.slice(0, cut + 1);
+  const consequence = cut < 0 ? null : confirmText.slice(cut + 2);
+
   const details = error ? Object.values(error.fields ?? {}).filter((m) => m !== error.message) : [];
   const alertBox = error && (
-    <div
-      ref={alert}
-      tabIndex={-1}
-      role="alert"
-      className="rounded-lg bg-status-closed-soft px-4 py-3 text-sm text-status-closed"
-    >
+    <Alert tone="danger" refusal ref={alert}>
       <p>
         {error.message}
         {error.suggestion && ` Next free now: ${error.suggestion}.`}
@@ -121,41 +129,55 @@ export function LockSection({
           ))}
         </ul>
       )}
-    </div>
+    </Alert>
   );
   return (
     <section
-      className="rounded-xl border bg-card p-5 data-[unlocked=true]:border-primary/60 data-[unlocked=true]:shadow-[0_0_0_3px_var(--color-status-office-soft)]"
+      className="rounded-lg border bg-card p-5 data-[unlocked=true]:border-primary data-[unlocked=true]:ring-1 data-[unlocked=true]:ring-primary"
       data-unlocked={unlocked}
     >
       <div className="mb-4 flex min-h-9 items-center justify-between gap-2">
         <h2 className="text-base font-semibold">{title}</h2>
         {!closed && (
-          <button
-            type="button"
-            role="switch"
-            aria-checked={unlocked}
-            aria-label={`Unlock ${title}`}
-            aria-busy={unlocking}
-            disabled={unlocking}
-            onClick={toggle}
-            className="grid size-9 place-items-center rounded-lg border border-border bg-card text-muted-foreground hover:border-primary hover:text-primary aria-checked:border-primary aria-checked:text-primary"
-          >
-            {unlocked ? (
-              <LockOpen aria-hidden="true" className="size-4" />
-            ) : (
-              <Lock aria-hidden="true" className="size-4" />
-            )}
-          </button>
+          <Tooltip content={unlocked ? "Lock this section" : "Unlock to change"}>
+            <Button
+              type="button"
+              variant="icon"
+              size="icon"
+              ref={switchRef}
+              role="switch"
+              aria-checked={unlocked}
+              aria-label={`Unlock ${title}`}
+              aria-busy={unlocking}
+              disabled={unlocking}
+              onClick={toggle}
+            >
+              {unlocked ? (
+                <LockOpen aria-hidden="true" className="size-4" />
+              ) : (
+                <Lock aria-hidden="true" className="size-4" />
+              )}
+            </Button>
+          </Tooltip>
         )}
       </div>
+      <ConfirmDialog
+        open={asking}
+        onOpenChange={setAsking}
+        title={question}
+        confirm="Unlock"
+        onConfirm={unlock}
+        returnFocus={switchRef}
+      >
+        {consequence}
+      </ConfirmDialog>
       {open ? (
         <form ref={form} onSubmit={submit} className="flex flex-col gap-4">
           {fields}
           {alertBox}
-          <div className="flex gap-2">
+          <div className="-mx-5 -mb-5 flex gap-2 rounded-b-lg border-t bg-muted px-5 py-3">
             <Button pending={saving}>Save</Button>
-            <Button type="button" variant="outline" onClick={relock}>
+            <Button type="button" variant="secondary" onClick={relock}>
               Cancel
             </Button>
           </div>
@@ -164,9 +186,9 @@ export function LockSection({
         <>
           {alertBox && <div className="mb-4">{alertBox}</div>}
           {notice && (
-            <p role="status" className="mb-4 rounded-lg bg-status-parent-soft px-4 py-3 text-sm text-status-parent">
-              {notice}
-            </p>
+            <div role="status" className="mb-4">
+              <Alert tone="warning">{notice}</Alert>
+            </div>
           )}
           {view}
         </>

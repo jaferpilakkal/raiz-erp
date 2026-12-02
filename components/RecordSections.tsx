@@ -1,16 +1,14 @@
 import type { ReactNode } from "react";
 import { Field, inputClass, localPhone, PhoneInput } from "@/components/Field";
 import { LockSection } from "@/components/LockSection";
-import { chip } from "@/components/StatusBadge";
+import { Badge } from "@/components/ui/badge";
+import { CHECK_ROLE } from "@/components/ui/status-roles";
 import type { ActionResult } from "@/lib/actions/auth";
 import { today } from "@/lib/db/applications";
 import type { Parent, RecordData } from "@/lib/db/students";
 import type { Section } from "@/lib/validators/review";
 import { Empty } from "@/components/ui/empty";
 import { formatDate, formatPhone } from "@/lib/format";
-
-/** A small chip: green for a good answer, red for one to act on (docs/design-system.md → Status). */
-export const tag = (ok: boolean) => chip(ok ? "ok" : "closed");
 
 const empty = (v: ReactNode) => v === null || v === undefined || v === "";
 
@@ -131,7 +129,7 @@ export function RecordSections({
               {r.emiratesIdValidTo && (
                 <>
                   {formatDate(r.emiratesIdValidTo)}{" "}
-                  <span className={tag(idValid)}>{idValid ? "Valid" : "Expired"}</span>
+                  <Badge role={idValid ? CHECK_ROLE.Valid : CHECK_ROLE.Expired}>{idValid ? "Valid" : "Expired"}</Badge>
                 </>
               )}
             </Val>

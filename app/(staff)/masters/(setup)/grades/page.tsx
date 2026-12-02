@@ -7,6 +7,7 @@ import { unlockAction } from "@/lib/actions/unlock";
 import { formatGrade } from "@/lib/format";
 import { db } from "@/lib/db/client";
 import { grade, program } from "@/lib/db/schema";
+import { Tag } from "@/components/ui/tag";
 
 /** A grade name means the same thing everywhere within its program (requirements §4.1). */
 export default async function GradesPage() {
@@ -26,9 +27,7 @@ export default async function GradesPage() {
           own.length ? (
             <p className="flex flex-wrap gap-2">
               {own.map((g) => (
-                <span key={g.id} className="rounded-full bg-muted px-3 py-1 text-sm font-medium">
-                  {formatGrade(g.name)}
-                </span>
+                <Tag key={g.id}>{formatGrade(g.name)}</Tag>
               ))}
             </p>
           ) : (

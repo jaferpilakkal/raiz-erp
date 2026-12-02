@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import sharp from "sharp";
-import { signIn } from "./helpers";
+import { signIn, unlock } from "./helpers";
 
 const RZG = "11111111-1111-4111-8111-111111111111";
 const RLC = "22222222-2222-4222-8222-222222222222";
@@ -9,13 +9,12 @@ const section = (page: Page, title: RegExp) =>
   page.locator("section", { has: page.getByRole("heading", { name: title }) });
 
 test("super admin adds a fee type column and an amount; each section relocks on save", async ({ page }) => {
-  page.on("dialog", (d) => d.accept()); // "Unlock this section?"
   await signIn(page, "admin@raiz.test");
   await page.goto(`/masters/fees?inst=${RLC}`);
 
   const name = `Club ${Date.now()}`; // selected fee type: no student pays it until an officer adds it
   const types = section(page, /^Fee types/);
-  await types.getByRole("switch").click();
+  await unlock(page, types);
   await types.getByLabel("Name").fill(name);
   await types.getByLabel("Monthly (× 10)").check();
   await types.getByLabel(/Selected students only/).check();
@@ -25,7 +24,7 @@ test("super admin adds a fee type column and an amount; each section relocks on 
 
   const fees = section(page, /AED per grade/);
   await expect(fees.getByRole("columnheader", { name: new RegExp(name) })).toBeVisible();
-  await fees.getByRole("switch").click();
+  await unlock(page, fees);
   await fees.getByLabel(`${name} Grade 9`).fill("50");
   await fees.getByRole("button", { name: "Save" }).click();
   await expect(fees.getByRole("switch")).toHaveAttribute("aria-checked", "false");
@@ -35,11 +34,10 @@ test("super admin adds a fee type column and an amount; each section relocks on 
 });
 
 test("an amount that is not whole dirhams is refused and the section stays unlocked", async ({ page }) => {
-  page.on("dialog", (d) => d.accept());
   await signIn(page, "admin@raiz.test");
   await page.goto(`/masters/fees?inst=${RLC}`);
   const fees = section(page, /AED per grade/);
-  await fees.getByRole("switch").click();
+  await unlock(page, fees);
   await fees.getByLabel("Tuition New admission Grade 1").fill("6,500");
   await fees.getByRole("button", { name: "Save" }).click();
   await expect(fees.getByRole("alert")).toHaveText("Whole dirhams only");
@@ -58,7 +56,6 @@ test("an academic coordinator cannot open masters", async ({ page }) => {
 });
 
 test("super admin sets a logo and letterhead behind the switch; an SVG is refused", async ({ page }) => {
-  page.on("dialog", (d) => d.accept());
   await signIn(page, "admin@raiz.test");
   await page.goto(`/masters?id=${RZG}`);
   const inst = section(page, /^Raiz Global$/);
@@ -69,7 +66,7 @@ test("super admin sets a logo and letterhead behind the switch; an SVG is refuse
     .toBuffer();
   expect(png.length).toBeGreaterThan(1.8 * 1024 * 1024);
 
-  await inst.getByRole("switch").click();
+  await unlock(page, inst);
   // screen 10: "or create a new program here" leads to the catalogue's + Program row on the same page
   await expect(inst.getByRole("link", { name: "program catalogue" })).toHaveAttribute("href", "#program-catalogue");
   await inst.locator('input[name="letterhead"]').setInputFiles({
@@ -94,7 +91,6 @@ test("super admin sets a logo and letterhead behind the switch; an SVG is refuse
 test("the Receipts box: RLC's TRN and IBAN behind the switch, each institution's Next, a format in use refused", async ({
   page,
 }) => {
-  page.on("dialog", (d) => d.accept());
   await signIn(page, "admin@raiz.test");
   await page.goto(`/masters?id=${RZG}`);
   await expect(section(page, /^Raiz Global · Receipts$/)).toContainText(/RZG-T[1-3]-2027-0001/);
@@ -102,7 +98,7 @@ test("the Receipts box: RLC's TRN and IBAN behind the switch, each institution's
   await page.goto(`/masters?id=${RLC}`);
   const box = section(page, /^Raiz Learning Centre · Receipts$/);
   await expect(box).toContainText(/RLC-T[1-3]-2027-0001/);
-  await box.getByRole("switch").click();
+  await unlock(page, box);
   const format = box.getByLabel(/^Receipt number format/);
   await format.fill("RZG-T{T}-{YYYY}-{NNN}");
   await box.getByRole("button", { name: "Save" }).click();

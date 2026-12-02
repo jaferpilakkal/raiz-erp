@@ -3,9 +3,10 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
+import { dialogSurface } from "@/components/ui/confirm-dialog";
 
 /**
- * A modal the page shows from its URL (docs/design-system.md → Dialogs): it opens when rendered, and Done or Esc goes
+ * A modal the page shows from its URL (docs/design-system.md → Dialogs): it opens when rendered, and Close or Esc goes
  * to `closeHref`, the URL without it. The native <dialog> keeps focus inside and the page behind inert.
  */
 export function Dialog({ title, closeHref, children }: { title: string; closeHref: string; children: ReactNode }) {
@@ -20,15 +21,15 @@ export function Dialog({ title, closeHref, children }: { title: string; closeHre
       ref={ref}
       aria-labelledby={titleId}
       onClose={() => router.replace(closeHref, { scroll: false })}
-      className="m-auto w-[min(28rem,calc(100%-2rem))] rounded-xl border bg-card p-5 text-foreground shadow-xl backdrop:bg-foreground/40"
+      className={`m-auto w-[min(28rem,calc(100%-2rem))] ${dialogSurface} backdrop:bg-foreground/40`}
     >
       <h2 id={titleId} className="mb-3 text-lg font-semibold">
         {title}
       </h2>
       {children}
       <div className="mt-5 flex justify-end border-t pt-4">
-        <Button variant="outline" onClick={() => ref.current?.close()}>
-          Done
+        <Button variant="secondary" onClick={() => ref.current?.close()}>
+          Close
         </Button>
       </div>
     </dialog>

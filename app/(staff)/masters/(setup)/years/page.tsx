@@ -1,7 +1,7 @@
 import { asc } from "drizzle-orm";
 import { cardTable } from "@/components/Card";
 import { choiceClass, inputClass } from "@/components/Field";
-import { chip } from "@/components/StatusBadge";
+import { Tag } from "@/components/ui/tag";
 import { LockSection } from "@/components/LockSection";
 import { saveYearsAction } from "@/lib/actions/masters";
 import { unlockAction } from "@/lib/actions/unlock";
@@ -37,7 +37,7 @@ export default async function YearsPage() {
                 <td>
                   <DateText value={y.endDate} />
                 </td>
-                <td>{y.isCurrent && <span className={chip("ok")}>Current</span>}</td>
+                <td>{y.isCurrent && <Tag>Current</Tag>}</td>
               </tr>
             ))}
           </tbody>

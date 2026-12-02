@@ -1,7 +1,7 @@
 import { createClient } from "@supabase/supabase-js";
 import { expect, test, type Browser, type BrowserContext, type Page } from "@playwright/test";
 import postgres from "postgres";
-import { fillForm, PASSWORD, RUN, signIn } from "./helpers";
+import { fillForm, PASSWORD, RUN, signIn, unlock } from "./helpers";
 
 // M14 task 9: money back on F2 and F6. Fictional students with transport (Baniyas, 330 a month) submitted through the
 // public form and approved by the officer. Each is paid Terms 1 and 2 by the accountant, who then unticks December
@@ -84,7 +84,7 @@ async function payTerm(page: Page, enrolment: string, term: 1 | 2) {
   await page.getByRole("button", { name: "Save payment" }).click();
   await expect(page).toHaveURL(/\?receipt=/);
   const no = (await page.getByTestId("receipt-no").textContent())!.trim();
-  await page.getByRole("button", { name: "Done" }).click();
+  await page.getByRole("button", { name: "Close", exact: true }).click();
   return no;
 }
 
@@ -94,8 +94,7 @@ async function overpay(browser: Browser, viewport: { width: number; height: numb
   await payTerm(page, enrolment, 1);
   await payTerm(page, enrolment, 2);
   await page.goto(`/fee-collection/${enrolment}`);
-  page.once("dialog", (d) => void d.accept());
-  await page.getByRole("switch", { name: "Unlock Fee lines and months" }).click();
+  await unlock(page, "Fee lines and months");
   await page.getByLabel("Transportation fee Dec").uncheck();
   await page.getByLabel(/^Reason/).fill("family away in December");
   const lines = page.getByTestId("fee-lines");

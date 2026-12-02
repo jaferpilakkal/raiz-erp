@@ -139,7 +139,7 @@ for (const [size, viewport, who] of [
     const pdf = await page.request.get(href!);
     expect(pdf.status()).toBe(200);
     expect(pdf.headers()["content-type"]).toContain("application/pdf");
-    await page.getByRole("button", { name: "Done" }).click();
+    await page.getByRole("button", { name: "Close", exact: true }).click();
     await expect(page).toHaveURL(/\/fee-collection\/[0-9a-f-]{36}$/);
 
     // F2: Term 1 paid, the payment row, the activity
@@ -175,7 +175,7 @@ test("the officer collects for a student without a division", async ({ page }) =
   await page.getByRole("radio", { name: "Cash" }).check();
   await page.getByRole("button", { name: "Save payment" }).click();
   await expect(page.getByTestId("receipt-no")).toContainText(/^RLC-T\d-\d{4}-\d{4}$/);
-  await page.getByRole("button", { name: "Done" }).click();
+  await page.getByRole("button", { name: "Close", exact: true }).click();
   await expect(page.getByTestId("payment")).toHaveCount(2);
   await signOut(page);
 });

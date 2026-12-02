@@ -13,6 +13,7 @@ import { unlockAction } from "@/lib/actions/unlock";
 import { ROLE_LABEL } from "@/lib/authz";
 import { db } from "@/lib/db/client";
 import { institution, staffAccess, userProfile } from "@/lib/db/schema";
+import { buttonVariants } from "@/components/ui/button";
 
 const ROLES = Object.entries(ROLE_LABEL);
 
@@ -50,13 +51,9 @@ export default async function StaffAccessPage({ searchParams }: { searchParams: 
             </thead>
             <tbody>
               {staff.map((s) => (
-                <tr key={s.userId} className={`border-t ${s.userId === sel?.userId ? "bg-status-office-soft/60" : ""}`}>
+                <tr key={s.userId} className={`border-t ${s.userId === sel?.userId ? "bg-accent" : ""}`}>
                   <td>
-                    <Link
-                      prefetch={false}
-                      href={`?user=${s.userId}`}
-                      className="font-medium text-primary underline-offset-4 hover:underline"
-                    >
+                    <Link prefetch={false} href={`?user=${s.userId}`} className={buttonVariants({ variant: "link" })}>
                       {s.fullName}
                       <LinkPending />
                     </Link>

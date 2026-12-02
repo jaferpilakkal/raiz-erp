@@ -1,4 +1,4 @@
-import { expect, type Browser, type Page } from "@playwright/test";
+import { expect, type Browser, type Locator, type Page } from "@playwright/test";
 import sharp from "sharp";
 
 // Fictional local seed users (supabase/seed.sql). Run after `pnpm db:reset`.
@@ -64,4 +64,15 @@ export async function confirmFromList(page: Page, name: string) {
   await page.getByRole("button", { name: "Continue to fees →" }).click();
   await expect(page).toHaveURL(/\/applications\/[0-9a-f-]+\/fees$/);
   return page.url();
+}
+
+/**
+ * Switches a section on: clicks its lock switch and confirms in the app's dialog ("Unlock this section?"). `section`
+ * is the section's name (the switch's "Unlock <name>") or a locator that holds exactly one switch.
+ */
+export async function unlock(page: Page, section: string | Locator) {
+  const toggle =
+    typeof section === "string" ? page.getByRole("switch", { name: `Unlock ${section}` }) : section.getByRole("switch");
+  await toggle.click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Unlock", exact: true }).click();
 }

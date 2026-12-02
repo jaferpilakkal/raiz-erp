@@ -439,10 +439,7 @@ export default async function FeesPage({ searchParams }: { searchParams: Promise
             </table>
           }
         />
-        <section
-          className="min-w-0 rounded-xl border border-status-ok/30 bg-status-ok-soft p-5"
-          data-testid="sibling-example"
-        >
+        <section className="min-w-0 rounded-xl border bg-muted p-5" data-testid="sibling-example">
           <h2 className="mb-4 text-base font-semibold">How the sibling discount works in your sheet</h2>
           <div className="overflow-x-auto rounded-lg border">
             <table className="w-full text-sm">

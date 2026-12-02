@@ -5,6 +5,7 @@ import { Card, cardTable } from "@/components/Card";
 import { Dialog } from "@/components/Dialog";
 import { LinkPending } from "@/components/LinkPending";
 import { PrintButton } from "@/components/PrintButton";
+import { Alert } from "@/components/ui/alert";
 import { buttonVariants } from "@/components/ui/button";
 import { allocateOneAction } from "@/lib/actions/divisions";
 import { requireUser } from "@/lib/auth";
@@ -35,9 +36,7 @@ export default async function AllocatePage({ searchParams }: { searchParams: Pro
       <div className="flex flex-wrap items-center gap-3">
         <h1 className="mr-2 text-2xl font-semibold sm:text-[1.625rem]">Waiting for a division</h1>
         {year && (
-          <span className="rounded-full bg-muted px-3 py-1 text-sm font-medium text-muted-foreground">
-            {formatYear(year.label, { ay: true })}
-          </span>
+          <span className="text-sm font-medium text-muted-foreground">{formatYear(year.label, { ay: true })}</span>
         )}
       </div>
       <Card title={`Approved, no division yet · ${rows.length}`} testId="allocate">
@@ -61,7 +60,7 @@ export default async function AllocatePage({ searchParams }: { searchParams: Pro
                   {multi && <td>{centre(r.institutionId)}</td>}
                   <td className="whitespace-nowrap">{formatGrade(r.grade)}</td>
                   <td>
-                    <span className="rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium text-muted-foreground">
+                    <span className="text-xs text-muted-foreground">
                       {formatAdmissionType(r.admissionType ?? "new", { short: true })}
                     </span>
                   </td>
@@ -82,7 +81,7 @@ export default async function AllocatePage({ searchParams }: { searchParams: Pro
                       <Link
                         prefetch={false}
                         href={`/divisions?${new URLSearchParams({ institution: r.institutionId, grade: r.gradeId })}`}
-                        className="font-medium text-primary underline underline-offset-4 hover:no-underline"
+                        className={buttonVariants({ variant: "link" })}
                       >
                         Create a {formatGrade(r.grade)} division
                         <LinkPending />
@@ -101,7 +100,7 @@ export default async function AllocatePage({ searchParams }: { searchParams: Pro
             </tbody>
           </table>
         </div>
-        <p className="mt-4 rounded-lg border border-dashed border-primary/40 bg-status-office-soft/50 px-3 py-2 text-xs text-status-office">
+        <p className="mt-4 rounded-lg border border-dashed border-primary/40 bg-muted px-3 py-2 text-xs text-primary">
           <b>⚙ On Allocate:</b> status → Enrolled · ID card and OT card generated · the student leaves this list.
         </p>
       </Card>
@@ -115,19 +114,15 @@ export default async function AllocatePage({ searchParams }: { searchParams: Pro
             {formatGrade(done.grade)} · Division {done.division} · {formatSeats(done.allocated, done.capacity)}
           </p>
           {done.allocated > done.capacity && (
-            <p className="mt-3 rounded-lg bg-status-parent-soft px-3 py-2 text-sm text-status-parent">
+            <Alert tone="warning" className="mt-3">
               Division {done.division} now has {done.allocated} students for {done.capacity} place
               {done.capacity === 1 ? "" : "s"}.
-            </p>
+            </Alert>
           )}
           <p className="mt-3 text-sm text-muted-foreground">Enrolled. The ID card and OT card are ready to print.</p>
           <div className="mt-4 flex flex-wrap gap-2">
-            <PrintButton href={`/api/documents/${done.idCard}`} label="Print ID card" className={buttonVariants()} />
-            <PrintButton
-              href={`/api/documents/${done.otCard}`}
-              label="Print OT card"
-              className={buttonVariants({ variant: "outline" })}
-            />
+            <PrintButton href={`/api/documents/${done.idCard}`} label="Print ID card" />
+            <PrintButton href={`/api/documents/${done.otCard}`} label="Print OT card" variant="secondary" />
           </div>
         </Dialog>
       )}

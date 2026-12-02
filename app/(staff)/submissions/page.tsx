@@ -1,17 +1,20 @@
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { ActionForm } from "@/components/ActionForm";
-import { FlagTags } from "@/components/FlagTags";
 import { LinkPending } from "@/components/LinkPending";
 import { TAB, TAB_ROW } from "@/components/NavTabs";
-import { buttonVariants } from "@/components/ui/button";
+import { Alert } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { Count } from "@/components/ui/count";
 import { Empty } from "@/components/ui/empty";
+import { Flags } from "@/components/ui/flags";
+import { SIBLING_RESULT_ROLE, STATUS_ROLE } from "@/components/ui/status-roles";
 import { SelectAll } from "@/components/SelectAll";
 import { bulkApproveAction } from "@/lib/actions/review";
 import { parseFilters } from "@/lib/applications/filters";
 import { isReference } from "@/lib/applications/reference";
-import { siblingLabel } from "@/lib/applications/labels";
-import { StatusBadge } from "@/components/StatusBadge";
+import { siblingLabel, STATUS_LABEL } from "@/lib/applications/labels";
 import { requireUser } from "@/lib/auth";
 import { can } from "@/lib/authz";
 import { visibleInstitutions } from "@/lib/auth/profile";
@@ -68,7 +71,7 @@ export default async function SubmissionsPage({
         <div className="flex gap-2">
           <a
             href={`/api/submissions/export?${qs({})}`}
-            className={buttonVariants({ variant: "outline" })}
+            className={buttonVariants({ variant: "secondary" })}
             data-testid="export"
           >
             Export
@@ -80,9 +83,11 @@ export default async function SubmissionsPage({
         </div>
       </div>
       {added && (
-        <p role="status" className="rounded-lg bg-status-ok-soft px-4 py-3 text-sm text-status-ok">
-          Form saved. Reference <strong>{added}</strong>.
-        </p>
+        <Alert tone="success">
+          <p role="status">
+            Form saved. Reference <strong>{added}</strong>.
+          </p>
+        </Alert>
       )}
       <nav aria-label="Status" className={TAB_ROW}>
         {STATUS_TABS.map((t) => (
@@ -93,10 +98,7 @@ export default async function SubmissionsPage({
             aria-current={(f.status ?? "all") === t ? "page" : undefined}
             className={TAB}
           >
-            {TAB_LABEL[t]}{" "}
-            <span className="tnum min-w-6 rounded-full bg-muted px-1.5 text-center text-xs text-foreground">
-              {counts[t]}
-            </span>
+            {TAB_LABEL[t]} <Count>{counts[t]}</Count>
             <LinkPending />
           </Link>
         ))}
@@ -132,7 +134,7 @@ export default async function SubmissionsPage({
           aria-label="Search"
           className={`${sel} min-w-0 flex-[1_1_14rem]`}
         />
-        <button className={buttonVariants({ variant: "outline" })}>Search</button>
+        <Button variant="secondary">Search</Button>
       </form>
       <div className="overflow-hidden rounded-xl border bg-card">
         <div className="overflow-x-auto">
@@ -177,13 +179,21 @@ export default async function SubmissionsPage({
                   {multi && <td>{r.institutionName}</td>}
                   <td>{formatAdmissionType(r.admissionType, { short: true })}</td>
                   <td className="whitespace-nowrap">{formatGrade(r.gradeName)}</td>
-                  <td>{siblingLabel(r) === "—" ? <Empty /> : siblingLabel(r)}</td>
+                  <td>
+                    {siblingLabel(r) === "—" ? (
+                      <Empty />
+                    ) : (
+                      <Badge role={SIBLING_RESULT_ROLE[siblingLabel(r) as keyof typeof SIBLING_RESULT_ROLE]}>
+                        {siblingLabel(r)}
+                      </Badge>
+                    )}
+                  </td>
                   <td>{r.transportOptIn ? r.areaName : <Empty />}</td>
                   <td>
-                    <StatusBadge status={r.listStatus} />
+                    <Badge role={STATUS_ROLE[r.listStatus]}>{STATUS_LABEL[r.listStatus]}</Badge>
                   </td>
                   <td>
-                    <FlagTags flags={r.flags} />
+                    <Flags flags={r.flags} withoutSibling />
                   </td>
                   <td className="text-right">
                     {/* the wireframe: Review for a form waiting on the officer, Open for the rest */}
@@ -192,7 +202,7 @@ export default async function SubmissionsPage({
                       href={`/applications/${r.id}`}
                       aria-label={`${r.status === "submitted" ? "Review" : "Open"} ${r.studentName}`}
                       className={buttonVariants({
-                        variant: r.status === "submitted" ? "default" : "outline",
+                        variant: r.status === "submitted" ? "primary" : "secondary",
                         size: "sm",
                       })}
                     >

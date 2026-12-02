@@ -4,7 +4,8 @@ import Link from "next/link";
 import { useActionState } from "react";
 import { AuthShell } from "@/components/AuthShell";
 import { loginAction } from "@/lib/actions/auth";
-import { Button } from "@/components/ui/button";
+import { Alert } from "@/components/ui/alert";
+import { Button, buttonVariants } from "@/components/ui/button";
 
 export default function LoginPage() {
   const [state, action, pending] = useActionState(loginAction, undefined);
@@ -32,15 +33,15 @@ export default function LoginPage() {
           />
         </label>
         {state && !state.ok && (
-          <p role="alert" className="rounded-lg bg-status-closed-soft px-3 py-2 text-sm text-status-closed">
+          <Alert tone="danger" refusal>
             {state.error.message}
-          </p>
+          </Alert>
         )}
         <Button size="lg" pending={pending}>
           Sign in
         </Button>
       </form>
-      <Link href="/forgot-password" className="text-sm font-medium text-primary underline underline-offset-4">
+      <Link href="/forgot-password" className={buttonVariants({ variant: "link" })}>
         Forgot password?
       </Link>
     </AuthShell>

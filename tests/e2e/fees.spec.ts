@@ -1,6 +1,6 @@
 import { expect, test, type Browser, type Page } from "@playwright/test";
 import sharp from "sharp";
-import { confirmFromList, RUN, signIn, signOut, submitForm } from "./helpers";
+import { confirmFromList, RUN, signIn, signOut, submitForm, unlock } from "./helpers";
 
 // Screen 6 and bulk approve (M5). Forms come through the public form, so every run starts from fresh, fictional data.
 test.describe.configure({ mode: "serial" });
@@ -16,7 +16,6 @@ test("Continue opens the Fees tab; a fee and a discount change behind the switch
   browser,
 }) => {
   const name = await parentSubmits(browser, "Approve");
-  page.on("dialog", (d) => d.accept()); // "Unlock this section?"
   await signIn(page, "officer.lc@raiz.test");
   await confirmFromList(page, name);
 
@@ -27,7 +26,7 @@ test("Continue opens the Fees tab; a fee and a discount change behind the switch
   await expect(page.getByTestId("total-fee")).toHaveText("7,550");
 
   const fees = section(page, "E2E's fees");
-  await fees.getByRole("switch").click();
+  await unlock(page, fees);
   await expect(fees.getByLabel("Remove Tuition fee")).toHaveCount(0); // tuition has no ✕
   await fees.getByLabel("Uniform fee amount").fill("0");
   await fees.getByRole("button", { name: "Save" }).click();
@@ -36,7 +35,7 @@ test("Continue opens the Fees tab; a fee and a discount change behind the switch
   await expect(page.getByTestId("total-fee")).toHaveText("7,200");
 
   // fils are refused: the section stays unlocked, the box is marked, the message has focus
-  await fees.getByRole("switch").click();
+  await unlock(page, fees);
   await fees.getByLabel("Books & activity fee amount").fill("500.50");
   await fees.getByRole("button", { name: "Save" }).click();
   await expect(fees.getByRole("alert")).toContainText("Whole dirhams only");
@@ -47,7 +46,7 @@ test("Continue opens the Fees tab; a fee and a discount change behind the switch
   await fees.getByRole("button", { name: "Cancel" }).click();
 
   const discounts = section(page, "Discounts");
-  await discounts.getByRole("switch").click();
+  await unlock(page, discounts);
   await discounts.getByLabel("Officer discount").fill("Staff child");
   await discounts.getByLabel("Percent").fill("5");
   await discounts.getByLabel("Flat amount (AED)").fill("100");
@@ -65,7 +64,7 @@ test("Continue opens the Fees tab; a fee and a discount change behind the switch
   // phone width: nothing scrolls sideways, locked or unlocked
   await page.setViewportSize({ width: 375, height: 812 });
   expect(await overflow(page)).toBeLessThanOrEqual(0);
-  await fees.getByRole("switch").click();
+  await unlock(page, fees);
   expect(await overflow(page)).toBeLessThanOrEqual(0);
   await fees.getByRole("button", { name: "Cancel" }).click();
   await page.setViewportSize({ width: 1280, height: 800 });
@@ -105,7 +104,6 @@ test("bulk approve takes only confirmed forms without open flags", async ({ page
 
 test("a photo added on screen 5 clears Photo missing, so bulk approve takes the form", async ({ page, browser }) => {
   const name = await parentSubmits(browser, "Photo");
-  page.on("dialog", (d) => d.accept()); // "Unlock this section?"
   await signIn(page, "officer.lc@raiz.test");
   const form = (await confirmFromList(page, name)).replace(/\/fees$/, "");
   const list = `/submissions?q=${encodeURIComponent(name)}`;
@@ -117,7 +115,7 @@ test("a photo added on screen 5 clears Photo missing, so bulk approve takes the 
   await page.goto(form);
   const photo = section(page, "Photo");
   await expect(photo).toContainText("Photo missing");
-  await photo.getByRole("switch").click();
+  await unlock(page, photo);
   const png = await sharp({ create: { width: 300, height: 360, channels: 3, background: "#654" } })
     .png()
     .toBuffer();

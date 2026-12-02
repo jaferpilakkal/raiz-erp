@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import type { SubmitState } from "@/lib/actions/applications";
 import type { AdmissionOptions } from "@/lib/db/admission-options";
 import { formatAdmissionType, formatGrade } from "@/lib/format";
+import { Alert } from "@/components/ui/alert";
 
 const control = "w-full rounded-lg border bg-card px-3 py-2.5 text-base aria-invalid:border-destructive";
 
@@ -97,7 +98,7 @@ export function AdmissionForm({
   const [transport, setTransport] = useState(v.transportOptIn ?? "no");
 
   // After a refused submit the page is still scrolled to the button; move focus (and the view) to the message.
-  const summary = useRef<HTMLParagraphElement>(null);
+  const summary = useRef<HTMLDivElement>(null);
   useEffect(() => summary.current?.focus(), [state?.nonce]);
   const bad = (name: string) => (err[name] ? true : undefined);
 
@@ -129,15 +130,9 @@ export function AdmissionForm({
     <Errors.Provider value={err}>
       <form key={state?.nonce} action={run} className="grid gap-4">
         {state && (
-          <p
-            ref={summary}
-            tabIndex={-1}
-            role="alert"
-            data-testid="form-error"
-            className="rounded-lg border border-destructive/30 bg-status-closed-soft px-4 py-3 text-sm text-status-closed"
-          >
+          <Alert ref={summary} tone="danger" refusal testId="form-error">
             {state.message}
-          </p>
+          </Alert>
         )}
         {/* honeypot: people never see or tab to it; bots fill every field */}
         <div aria-hidden="true" className="absolute -left-[9999px] h-0 w-0 overflow-hidden">

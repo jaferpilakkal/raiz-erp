@@ -4,9 +4,10 @@ import { CorrectSection } from "@/components/CorrectSection";
 import { Field, fileClass } from "@/components/Field";
 import { LockSection } from "@/components/LockSection";
 import { OfficerConfirmForm } from "@/components/OfficerConfirmForm";
-import { RecordSections, recordGrid, tag, Val, type Section } from "@/components/RecordSections";
+import { RecordSections, recordGrid, Val, type Section } from "@/components/RecordSections";
 import { SiblingCheck } from "@/components/SiblingCheck";
-import { chip } from "@/components/StatusBadge";
+import { Badge } from "@/components/ui/badge";
+import { CHECK_ROLE } from "@/components/ui/status-roles";
 import {
   confirmAction,
   correctAction,
@@ -72,11 +73,7 @@ export default async function ReviewPage({ params }: { params: Promise<{ id: str
   const ownerNote = owner && (
     <span className="text-xs" data-testid="number-owner">
       On student: {owner.fullName}{" "}
-      {!sameChild(owner, { fullName: r.studentName, dob: r.dob }) && (
-        <span className="rounded-md bg-status-parent-soft px-2 py-0.5 font-medium text-status-parent">
-          Not this child?
-        </span>
-      )}
+      {!sameChild(owner, { fullName: r.studentName, dob: r.dob }) && <Badge role="warning">Not this child?</Badge>}
     </span>
   );
 
@@ -91,8 +88,8 @@ export default async function ReviewPage({ params }: { params: Promise<{ id: str
           <>
             {r.admissionNo}{" "}
             {open && (
-              <span className={tag(!conflict)} title={conflict?.message}>
-                {conflict ? "Taken" : "Unique"}
+              <span title={conflict?.message}>
+                <Badge role={conflict ? CHECK_ROLE.Taken : CHECK_ROLE.Unique}>{conflict ? "Taken" : "Unique"}</Badge>
               </span>
             )}
             {ownerNote && <br />}
@@ -123,7 +120,7 @@ export default async function ReviewPage({ params }: { params: Promise<{ id: str
                 <img src={photo} alt={`Photo of ${r.studentName}`} className="h-32 w-auto rounded-lg border" />
               ) : (
                 <p className="text-sm">
-                  <span className={chip("parent")}>Photo missing</span>
+                  <Badge role="neutral">Photo missing</Badge>
                 </p>
               )
             }
@@ -185,15 +182,9 @@ export default async function ReviewPage({ params }: { params: Promise<{ id: str
                   <tr key={c.key} className="border-t first:border-t-0">
                     <td className="px-0 py-2">{c.label}</td>
                     <td className="px-0 py-2 text-right">
-                      <span
-                        className={
-                          c.ok
-                            ? tag(true)
-                            : "rounded-md bg-status-parent-soft px-2 py-0.5 text-xs font-medium whitespace-nowrap text-status-parent"
-                        }
-                      >
+                      <Badge role={CHECK_ROLE[c.value as keyof typeof CHECK_ROLE] ?? (c.ok ? "success" : "warning")}>
                         {c.value}
-                      </span>
+                      </Badge>
                     </td>
                   </tr>
                 ))}

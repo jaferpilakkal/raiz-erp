@@ -4,40 +4,49 @@ import { cn } from "cn";
 import { LoaderCircle } from "lucide-react";
 import { Slot } from "radix-ui";
 
-// shadcn's Button, sized and coloured for the Raiz design system (docs/design-system.md → Buttons). Focus is the
-// global 3 px outline (app/globals.css), so no ring here. Each variant sets its own border colour, so
-// `buttonVariants()` on a Link needs no class merge.
-const buttonVariants = cva(
-  "group/button inline-flex shrink-0 items-center justify-center gap-2 rounded-lg border bg-clip-padding font-medium whitespace-nowrap transition-colors select-none disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+// shadcn's Button, sized and coloured for the Raiz design system (docs/design-system.md → Buttons). Heights follow
+// the plan's §4.6: `sm` 32 px (filter bars, table rows), `md` 36 px (forms, the default), `lg` 44 px (the comfortable
+// density: the parent form and the sign-in screens), `icon` 32 px square. Focus is the global 3 px outline
+// (app/globals.css), so no ring here. Each variant sets its own border colour, so `buttonVariants()` on a Link needs
+// no class merge. `link` is text: it takes no height, ignores `size` and wraps (so `whitespace-nowrap` is per variant).
+const base = cva(
+  "group/button inline-flex shrink-0 items-center justify-center gap-2 rounded-lg border bg-clip-padding font-medium transition-colors select-none disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
   {
     variants: {
       variant: {
-        default: "border-transparent bg-primary text-primary-foreground hover:bg-status-office",
-        outline: "border-input bg-card text-foreground hover:border-primary hover:text-primary",
-        secondary: "border-transparent bg-secondary text-secondary-foreground hover:bg-border",
-        ghost: "border-transparent text-foreground hover:bg-muted",
-        destructive: "border-destructive/40 bg-card text-destructive hover:bg-status-closed-soft",
-        link: "border-transparent px-0 text-primary underline underline-offset-4 hover:no-underline",
+        primary: "whitespace-nowrap border-transparent bg-primary text-primary-foreground hover:bg-primary-hover",
+        secondary: "whitespace-nowrap border-input bg-card text-foreground hover:border-primary hover:text-primary",
+        ghost: "whitespace-nowrap border-transparent text-foreground hover:bg-muted",
+        danger: "whitespace-nowrap border-destructive/40 bg-card text-destructive hover:bg-status-danger-soft",
+        link: "rounded-sm border-transparent px-0 text-sm whitespace-normal text-primary underline underline-offset-4 hover:no-underline",
+        icon: "whitespace-nowrap border-border bg-card text-muted-foreground hover:border-primary hover:text-primary aria-checked:border-primary aria-checked:text-primary",
       },
       size: {
-        default: "min-h-10 px-4 text-sm",
         sm: "min-h-8 px-3 text-sm",
+        md: "min-h-9 px-4 text-sm",
         lg: "min-h-11 px-5 text-base",
-        icon: "size-10",
+        icon: "size-8 px-0",
       },
     },
     defaultVariants: {
-      variant: "default",
-      size: "default",
+      variant: "primary",
+      size: "md",
     },
   },
 );
 
+type ButtonStyle = VariantProps<typeof base>;
+
+function buttonVariants({ variant, size, className }: ButtonStyle & { className?: string } = {}) {
+  // a link is text, so it has no height of its own
+  return base(variant === "link" ? { variant, size: null, className } : { variant, size, className });
+}
+
 /** `pending`: the action is running, so the button is disabled and shows a spinner before its label (ADR-020). */
 function Button({
   className,
-  variant = "default",
-  size = "default",
+  variant = "primary",
+  size = "md",
   asChild = false,
   pending = false,
   disabled,

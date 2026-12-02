@@ -699,27 +699,27 @@ P8.23 (the find box), P9.5, P11.13, P11.16, P11.17 (lists), P12.11; helper-text 
 **e2e.** `helpers.ts` (`confirmFromList` opens a form by its name link), `review` (`openFromList`), `admission`
 (filters and tabs), `allocate`, `students` (the search), `fee-collection`, `accountant`, `fees` (the bulk bar).
 
-- [ ] 6.1 The five lists in `Table`: 36 px rows on one line, the name as the row's link, no button per row, a sticky
+- [x] 6.1 The five lists in `Table`: 36 px rows on one line, the name as the row's link, no button per row, a sticky
   header, the row count in the header ("128"). The "newest 1000" line stays as it is. *Check*: capture: median row
-  40 px or less; rows in the first 1440 x 900 screen 18 or more on each list.
-- [ ] 6.2 `ScopeBar` and `FilterBar`: a visible label on every filter, plain options, what is applied shown, "Clear".
+  40 px or less; rows in the first 1440 x 900 screen 18 or more on each list. *Done 2 Dec 2026*: Submissions, Allocation, Students, Fee accounts and Payments in `Table`; rows 36 px (Allocation 40, its actions column; a selection box fits 36, §4.6), the name the row's link, the count in the header; tabs 36 px; 1440 x 900: Submissions, Students and Fee accounts 18, 19 and 18 rows in view, Payments all 10 of its 10.
+- [x] 6.2 `ScopeBar` and `FilterBar`: a visible label on every filter, plain options, what is applied shown, "Clear".
   Each list keeps its own trigger (a Search button, or reload on change). *Check*: e2e: every filter is found by its
-  label; the same filter values give the same rows as before.
-- [ ] 6.3 The bulk bar above the table, shown once a row is ticked, with the count: "3 selected" and Approve. A row
+  label; the same filter values give the same rows as before. *Done 2 Dec 2026*: every list's filters in `FilterBar` with a visible label, "All …" options, "Showing" and "Clear"; Fee accounts and Payments reload on change (`ReloadOnChange`, the query `PickerForm` built), Submissions and Students keep Search. The same field names and parameters.
+- [x] 6.3 The bulk bar above the table, shown once a row is ticked, with the count: "3 selected" and Approve. A row
   that cannot be ticked says why in a tooltip. *Check*: e2e: the existing bulk-approve steps, the same rows approved
-  and the same rows refused.
-- [ ] 6.4 Flags and the sibling result as §4.5 says. *Check*: capture of Submissions: no row carries more than one
-  named flag; no "none".
-- [ ] 6.5 Allocation: one row pattern (the division in its column, one quiet action at the row's end; a row that
+  and the same rows refused. *Done 2 Dec 2026*: `Table`'s `select`: the bar shows "2 selected" and Approve once a box is ticked (`BulkBar`), stays in view with a refusal; a blocked row's box says why in a tooltip; the same `approve.<id>` boxes; `fees.spec.ts` asserts the bar hidden, then "2 selected".
+- [x] 6.4 Flags and the sibling result as §4.5 says. *Check*: capture of Submissions: no row carries more than one
+  named flag; no "none". *Done 2 Dec 2026*: the existing `Flags` (the most severe by name, "+n", nothing when none) without "Sibling to verify" beside the Sibling column, the sibling result a `Badge`.
+- [x] 6.5 Allocation: one row pattern (the division in its column, one quiet action at the row's end; a row that
   cannot be allocated shows its reason in the same place); the dashed note goes. *Check*: e2e `allocate` unchanged
-  in what it asserts; capture: 0 filled buttons in rows.
-- [ ] 6.6 Fee accounts: the find box in the filter bar and focused on arrival; the duplicate "Payment" select goes,
+  in what it asserts; capture: 0 filled buttons in rows. *Done 2 Dec 2026*: the division select in its column, a ghost "Allocate" at the row's end (`AllocateAction`), "No Grade 3 division yet" and "Create a division" in the same places; the dashed note gone; 0 filled buttons in rows; `allocate.spec.ts` unchanged.
+- [x] 6.6 Fee accounts: the find box in the filter bar and focused on arrival; the duplicate "Payment" select goes,
   the tabs stay with their counts. Payments: one summary row, the total first and larger, refunds its own figure; a
   cancelled payment is a muted row with a badge, its amount readable. *Check*: e2e `fee-collection` and `accountant`:
-  the same counts per tab and the same totals.
-- [ ] 6.7 `docs/ui-audit/tools/helper-text.mjs`: one distinctive phrase for each of the 87 rows of
+  the same counts per tab and the same totals. *Done 2 Dec 2026*: the find box first in the filter bar, focused on arrival, its placeholder "Find a student: name or admission no." (its name stays for screen readers); the "Payment" select gone, the tabs keep their counts; Payments: "Total in" first at 20 px, each mode, then Refunds; a cancelled receipt's row muted with its badge, no line-through.
+- [x] 6.7 `docs/ui-audit/tools/helper-text.mjs`: one distinctive phrase for each of the 87 rows of
   `01-helper-text.md` that leave the screen; it prints how many are still in `app/` and `components/`. *Check*: 87
-  on `main`, 81 on this branch (0 after stage 12).
+  on `main`, 81 on this branch (0 after stage 12). *Done 2 Dec 2026*: 87 on `main`, 81 on this branch (rows 7, 8, 23, 29, 30, 59 gone).
 
 **Targets.** Median list row 40 px or less (61). Rows in the first screen 18 or more (Submissions 10, Students 10,
 Payments 9, Fee accounts 8). Row buttons 0 (448 on the captures). Filters with no visible label 0. Submissions with

@@ -90,8 +90,12 @@ test("bulk approve takes only confirmed forms without open flags", async ({ page
   const box = (n: string) => page.getByLabel(`Select ${n}`);
   await expect(box(unconfirmed)).toBeDisabled();
   await expect(box(noPhoto)).toBeDisabled(); // "Photo missing" is an open flag
+  // the bulk bar shows only once a row is ticked, with the count
+  const bar = page.getByRole("region", { name: "Selection" });
+  await expect(bar).toBeHidden();
   // the header box ticks every row that can be approved, and only those
   await page.getByLabel("Select every form that can be approved").check();
+  await expect(bar).toContainText("2 selected");
   for (const n of ready) await expect(box(n)).toBeChecked();
   for (const n of [unconfirmed, noPhoto]) await expect(box(n)).not.toBeChecked();
   await page.getByRole("button", { name: "Approve", exact: true }).click();

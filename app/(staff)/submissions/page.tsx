@@ -1,7 +1,6 @@
 import { Page } from "@/components/ui/page";
 import { PageHeader } from "@/components/ui/page-header";
 import { notFound } from "next/navigation";
-import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import Link from "next/link";
@@ -9,11 +8,14 @@ import { ActionForm } from "@/components/ActionForm";
 import { LinkPending } from "@/components/LinkPending";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
+import { Field } from "@/components/ui/field";
+import { FilterBar } from "@/components/ui/filter-bar";
+import { Table, type Column } from "@/components/ui/table";
+import { FLAG_LABEL } from "@/lib/applications/flags";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Empty } from "@/components/ui/empty";
 import { Flags } from "@/components/ui/flags";
 import { SIBLING_RESULT_ROLE, STATUS_ROLE } from "@/components/ui/status-roles";
-import { SelectAll } from "@/components/SelectAll";
 import { Tabs } from "@/components/ui/tabs";
 import { EmptyState } from "@/components/ui/empty-state";
 import { bulkApproveAction } from "@/lib/actions/review";
@@ -36,7 +38,20 @@ const TAB_LABEL = {
   rejected: "Rejected",
 };
 /** Bulk approve takes only forms with a confirmed number and no open flags (requirements §6 Q2); the server re-checks. */
-const bulkReady = (r: ApplicationRow) => OPEN_STATUSES.includes(r.status) && r.admissionNo !== null && !r.flags.length;
+const blockedReason = (r: ApplicationRow) =>
+  !OPEN_STATUSES.includes(r.status)
+    ? "Not waiting for approval"
+    : r.admissionNo === null
+      ? "Confirm the admission number first"
+      : r.flags.length
+        ? `Open: ${r.flags.map((x) => FLAG_LABEL[x]).join(", ")}`
+        : null;
+const SIBLING_FILTER = {
+  claimed: "Claimed, to verify",
+  verified: "Verified",
+  not_eligible: "Not eligible",
+  none: "No sibling",
+};
 
 export default async function SubmissionsPage({
   searchParams,
@@ -67,11 +82,54 @@ export default async function SubmissionsPage({
     for (const [k, v] of Object.entries(cur)) if (v) p.set(k, v);
     return p.toString();
   };
+  const applied = [
+    f.institutionId && institutions.find((i) => i.id === f.institutionId)?.name,
+    f.type && formatAdmissionType(f.type),
+    f.sibling && `Sibling: ${SIBLING_FILTER[f.sibling as keyof typeof SIBLING_FILTER] ?? f.sibling}`,
+    f.q && `Search: ${f.q}`,
+  ].filter((x): x is string => !!x);
+  const columns: Column<ApplicationRow>[] = [
+    { key: "adm", header: "Adm. no.", cell: (r) => r.admissionNo ?? r.claimedAdmissionNo ?? <Empty /> },
+    {
+      key: "student",
+      header: "Student",
+      cell: (r) => (
+        <Link prefetch={false} href={`/applications/${r.id}`} className="font-medium text-primary hover:underline">
+          {r.studentName}
+          <LinkPending />
+        </Link>
+      ),
+    },
+    ...(multi ? [{ key: "inst", header: "Institution", cell: (r: ApplicationRow) => r.institutionName }] : []),
+    { key: "type", header: "Type", cell: (r) => formatAdmissionType(r.admissionType, { short: true }) },
+    { key: "grade", header: "Grade", cell: (r) => formatGrade(r.gradeName) },
+    {
+      key: "sibling",
+      header: "Sibling",
+      cell: (r) =>
+        siblingLabel(r) === "—" ? (
+          <Empty />
+        ) : (
+          <Badge role={SIBLING_RESULT_ROLE[siblingLabel(r) as keyof typeof SIBLING_RESULT_ROLE]}>
+            {siblingLabel(r)}
+          </Badge>
+        ),
+    },
+    { key: "transport", header: "Transport", cell: (r) => (r.transportOptIn ? r.areaName : <Empty />) },
+    {
+      key: "status",
+      header: "Status",
+      type: "status",
+      cell: (r) => <Badge role={STATUS_ROLE[r.listStatus]}>{STATUS_LABEL[r.listStatus]}</Badge>,
+    },
+    { key: "flags", header: "Flags", cell: (r) => <Flags flags={r.flags} withoutSibling /> },
+  ];
   const added = isReference(sp.added) ? sp.added : null;
   return (
-    <Page template="list" className="grid gap-5">
+    <Page template="list" className="grid gap-4">
       <PageHeader
         title="Submissions"
+        count={rows.length}
         actions={
           <>
             <a
@@ -104,142 +162,77 @@ export default async function SubmissionsPage({
           current: (f.status ?? "all") === t,
         }))}
       />
-      <form className="flex flex-wrap gap-2" role="search">
+      <FilterBar
+        label="Filter submissions"
+        applied={applied}
+        clearHref={
+          applied.length
+            ? `/submissions?${qs({ institution: undefined, type: undefined, sibling: undefined, q: undefined })}`
+            : undefined
+        }
+        align="end"
+      >
         {f.status && <input type="hidden" name="status" value={f.status} />}
         {multi && (
-          <Select className="w-auto" name="institution" defaultValue={f.institutionId ?? ""} aria-label="Institution">
-            <option value="">Institution · all mine</option>
-            {institutions.map((i) => (
-              <option key={i.id} value={i.id}>
-                {i.name}
+          <Field label="Institution" className="w-48">
+            <Select name="institution" defaultValue={f.institutionId ?? ""}>
+              <option value="">All my institutions</option>
+              {institutions.map((i) => (
+                <option key={i.id} value={i.id}>
+                  {i.name}
+                </option>
+              ))}
+            </Select>
+          </Field>
+        )}
+        <Field label="Type" className="w-44">
+          <Select name="type" defaultValue={f.type ?? ""}>
+            <option value="">All types</option>
+            <option value="new">New</option>
+            <option value="re_registration">Re-registration</option>
+          </Select>
+        </Field>
+        <Field label="Sibling" className="w-48">
+          <Select name="sibling" defaultValue={f.sibling ?? ""}>
+            <option value="">Any</option>
+            {Object.entries(SIBLING_FILTER).map(([v, l]) => (
+              <option key={v} value={v}>
+                {l}
               </option>
             ))}
           </Select>
-        )}
-        <Select className="w-auto" name="type" defaultValue={f.type ?? ""} aria-label="Type">
-          <option value="">Type · all</option>
-          <option value="new">New</option>
-          <option value="re_registration">Re-registration</option>
-        </Select>
-        <Select className="w-auto" name="sibling" defaultValue={f.sibling ?? ""} aria-label="Sibling">
-          <option value="">Sibling · any</option>
-          <option value="claimed">Claimed, to verify</option>
-          <option value="verified">Verified</option>
-          <option value="not_eligible">Not eligible</option>
-          <option value="none">No sibling</option>
-        </Select>
-        <Input
-          name="q"
-          defaultValue={f.q ?? ""}
-          placeholder="Name, admission no., mobile"
-          aria-label="Search"
-          className="min-w-0 flex-[1_1_14rem]"
-        />
+        </Field>
+        <Field label="Search" className="min-w-0 flex-[1_1_14rem]">
+          <Input name="q" defaultValue={f.q ?? ""} placeholder="Search name, admission no. or mobile" />
+        </Field>
         <Button variant="secondary">Search</Button>
-      </form>
-      <div className="overflow-hidden rounded-xl border bg-card">
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm [&_td]:px-2 [&_th]:px-2" data-testid="submissions">
-            <thead>
-              <tr>
-                {canApprove && (
-                  <th>
-                    <SelectAll form="bulk-approve" label="Select every form that can be approved" />
-                  </th>
-                )}
-                <th>Adm. no.</th>
-                <th>Student</th>
-                {multi && <th>Institution</th>}
-                <th>Type</th>
-                <th>Grade</th>
-                <th>Sibling</th>
-                <th>Transport</th>
-                <th>Status</th>
-                <th>Flags</th>
-                <th>
-                  <span className="sr-only">Open</span>
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((r) => (
-                <tr key={r.id} className="border-t">
-                  {canApprove && (
-                    <td>
-                      <Checkbox
-                        form="bulk-approve"
-                        name={`approve.${r.id}`}
-                        disabled={!bulkReady(r)}
-                        aria-label={`Select ${r.studentName}`}
-                      />
-                    </td>
-                  )}
-                  <td className="whitespace-nowrap">{r.admissionNo ?? r.claimedAdmissionNo ?? <Empty />}</td>
-                  <td className="font-medium">{r.studentName}</td>
-                  {multi && <td>{r.institutionName}</td>}
-                  <td>{formatAdmissionType(r.admissionType, { short: true })}</td>
-                  <td className="whitespace-nowrap">{formatGrade(r.gradeName)}</td>
-                  <td>
-                    {siblingLabel(r) === "—" ? (
-                      <Empty />
-                    ) : (
-                      <Badge role={SIBLING_RESULT_ROLE[siblingLabel(r) as keyof typeof SIBLING_RESULT_ROLE]}>
-                        {siblingLabel(r)}
-                      </Badge>
-                    )}
-                  </td>
-                  <td>{r.transportOptIn ? r.areaName : <Empty />}</td>
-                  <td>
-                    <Badge role={STATUS_ROLE[r.listStatus]}>{STATUS_LABEL[r.listStatus]}</Badge>
-                  </td>
-                  <td>
-                    <Flags flags={r.flags} withoutSibling />
-                  </td>
-                  <td className="text-right">
-                    {/* the wireframe: Review for a form waiting on the officer, Open for the rest */}
-                    <Link
-                      prefetch={false}
-                      href={`/applications/${r.id}`}
-                      aria-label={`${r.status === "submitted" ? "Review" : "Open"} ${r.studentName}`}
-                      className={buttonVariants({
-                        variant: r.status === "submitted" ? "primary" : "secondary",
-                        size: "sm",
-                      })}
-                    >
-                      {r.status === "submitted" ? "Review" : "Open"}
-                      <LinkPending />
-                    </Link>
-                  </td>
-                </tr>
-              ))}
-              {!rows.length && (
-                <tr>
-                  <td colSpan={11}>
-                    <EmptyState centered>No forms match.</EmptyState>
-                  </td>
-                </tr>
-              )}
-              {rows.length === LIST_CAP && (
-                <tr>
-                  <td colSpan={11} className="text-muted-foreground">
-                    Showing the newest {LIST_CAP} forms. Narrow the filters, or export to get every row.
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
-        {canApprove && (
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-t bg-muted/40 px-4 py-3 text-sm">
-            <span className="font-medium text-muted-foreground">With selected:</span>
-            <ActionForm id="bulk-approve" action={bulkApproveAction} submit="Approve" />
-            <span className="text-xs text-muted-foreground">
-              enabled only for rows with a confirmed admission number and no open flags, such as an unverified sibling
-              or expired ID
-            </span>
-          </div>
-        )}
+      </FilterBar>
+      <div data-testid="submissions" className="min-w-0 overflow-x-auto">
+        <Table
+          label="Submissions"
+          rows={rows}
+          rowId={(r) => r.id}
+          rowLabel={(r) => r.studentName}
+          select={
+            canApprove
+              ? {
+                  form: "bulk-approve",
+                  name: (r) => `approve.${r.id}`,
+                  allLabel: "Select every form that can be approved",
+                  blocked: blockedReason,
+                }
+              : undefined
+          }
+          bulk={<ActionForm id="bulk-approve" action={bulkApproveAction} submit="Approve" />}
+          columns={columns}
+          empty={<EmptyState centered>No forms match.</EmptyState>}
+        />
       </div>
+      {rows.length === LIST_CAP && (
+        <p className="text-sm text-muted-foreground">
+          Showing the newest {LIST_CAP} forms. Narrow the filters, or export to get every row.
+        </p>
+      )}
     </Page>
   );
 }

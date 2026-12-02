@@ -3,7 +3,11 @@ import { PageHeader } from "@/components/ui/page-header";
 import { notFound } from "next/navigation";
 import { DateField } from "@/components/ui/date-field";
 import { Select } from "@/components/ui/select";
-import { PickerForm } from "@/components/PickerForm";
+import { ReloadOnChange } from "@/components/ReloadOnChange";
+import { Field } from "@/components/ui/field";
+import { FilterBar } from "@/components/ui/filter-bar";
+import { Table, type Column } from "@/components/ui/table";
+import type { ReactNode } from "react";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { DateText } from "@/components/ui/date-text";
@@ -13,7 +17,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { requireUser } from "@/lib/auth";
 import { can } from "@/lib/authz";
 import { today } from "@/lib/db/applications";
-import { MODE_LABEL, PAYMENT_MODES, paymentsLog, termsLabel } from "@/lib/db/payments";
+import { MODE_LABEL, type LogRow, PAYMENT_MODES, paymentsLog, termsLabel } from "@/lib/db/payments";
 import { formatClass } from "@/lib/format";
 import { parsePaymentsFilters } from "@/lib/validators/payments";
 
@@ -30,11 +34,66 @@ export default async function PaymentsLogPage({
   const qs = new URLSearchParams({ from: f.from, to: f.to });
   if (f.mode) qs.set("mode", f.mode);
   if (f.takenBy) qs.set("by", f.takenBy);
+  const applied = [
+    ...(f.mode ? [MODE_LABEL[f.mode]] : []),
+    ...(f.takenBy ? [takers.find((t) => t.id === f.takenBy)?.name ?? "Taken by"] : []),
+  ];
+  // A cancelled receipt and the cancellation entry are muted, not struck through: the amount stays readable
+  const mute = (r: LogRow, node: ReactNode) =>
+    r.cancelled || r.kind === "cancellation" ? (
+      <span className="text-muted-foreground" data-cancelled={r.cancelled || undefined}>
+        {node}
+      </span>
+    ) : (
+      node
+    );
+  const nowrap = (r: LogRow, node: ReactNode) => mute(r, <span className="whitespace-nowrap">{node}</span>);
+  const columns: Column<LogRow>[] = [
+    { key: "date", header: "Date", type: "date", cell: (r) => mute(r, <DateText value={r.date} />) },
+    { key: "no", header: "No.", cell: (r) => nowrap(r, r.no) },
+    { key: "student", header: "Student", cell: (r) => nowrap(r, <span className="font-medium">{r.studentName}</span>) },
+    { key: "adm", header: "Adm. no.", cell: (r) => nowrap(r, r.admissionNo) },
+    { key: "grade", header: "Grade · div.", cell: (r) => nowrap(r, formatClass(r.grade)) },
+    { key: "for", header: "For", cell: (r) => nowrap(r, r.terms.length ? termsLabel(r.terms) : <Empty />) },
+    { key: "mode", header: "Mode", cell: (r) => nowrap(r, MODE_LABEL[r.mode]) },
+    {
+      key: "ref",
+      header: "Reference",
+      cell: (r) =>
+        mute(
+          r,
+          <span className="whitespace-nowrap">
+            {r.kind !== "cancellation" && (r.reference || <Empty />)}
+            {r.note && (
+              <>
+                {r.kind !== "cancellation" && " "}
+                <Badge role="neutral">Cancelled</Badge> {r.note.replace(/^Cancelled · /, "")}
+              </>
+            )}
+          </span>,
+        ),
+    },
+    {
+      key: "amount",
+      header: "Amount",
+      type: "money",
+      cell: (r) =>
+        r.amount !== null && r.amount < 0 ? (
+          <>
+            −<Money value={Math.abs(r.amount)} bare />
+          </>
+        ) : (
+          r.amount
+        ),
+    },
+    { key: "by", header: "Taken by", cell: (r) => nowrap(r, r.takenBy) },
+  ];
 
   return (
-    <Page template="list" className="grid gap-5">
+    <Page template="list" className="grid gap-4">
       <PageHeader
         title="Payments"
+        count={rows.length}
         actions={
           <a
             href={`/api/fee-collection/payments/export?${qs}`}
@@ -45,112 +104,68 @@ export default async function PaymentsLogPage({
           </a>
         }
       />
-      <PickerForm className="flex flex-wrap items-center gap-2" role="search">
-        <label className="flex items-center gap-2 text-sm">
-          From
-          <DateField className="w-auto" name="from" defaultValue={f.from} max={f.to} />
-        </label>
-        <label className="flex items-center gap-2 text-sm">
-          To
-          <DateField className="w-auto" name="to" defaultValue={f.to} min={f.from} />
-        </label>
-        <Select className="w-auto" name="mode" defaultValue={f.mode ?? ""} aria-label="Mode">
-          <option value="">Mode · all</option>
-          {PAYMENT_MODES.map((m) => (
-            <option key={m} value={m}>
-              {MODE_LABEL[m]}
-            </option>
-          ))}
-        </Select>
-        <Select className="w-auto" name="by" defaultValue={f.takenBy ?? ""} aria-label="Taken by">
-          <option value="">Taken by · all</option>
-          {takers.map((t) => (
-            <option key={t.id} value={t.id}>
-              {t.name}
-            </option>
-          ))}
-        </Select>
-      </PickerForm>
+      <ReloadOnChange>
+        <FilterBar label="Payments" applied={applied} clearHref="/fee-collection/payments">
+          <Field label="From">
+            <DateField className="w-auto" name="from" defaultValue={f.from} max={f.to} />
+          </Field>
+          <Field label="To">
+            <DateField className="w-auto" name="to" defaultValue={f.to} min={f.from} />
+          </Field>
+          <Field label="Mode">
+            <Select className="w-auto" name="mode" defaultValue={f.mode ?? ""}>
+              <option value="">All</option>
+              {PAYMENT_MODES.map((m) => (
+                <option key={m} value={m}>
+                  {MODE_LABEL[m]}
+                </option>
+              ))}
+            </Select>
+          </Field>
+          <Field label="Taken by">
+            <Select className="w-auto" name="by" defaultValue={f.takenBy ?? ""}>
+              <option value="">All</option>
+              {takers.map((t) => (
+                <option key={t.id} value={t.id}>
+                  {t.name}
+                </option>
+              ))}
+            </Select>
+          </Field>
+        </FilterBar>
+      </ReloadOnChange>
 
-      <dl className="flex flex-wrap gap-3" data-testid="payments-totals">
+      <dl className="flex flex-wrap items-baseline gap-x-8 gap-y-2" data-testid="payments-totals">
+        <div>
+          <dt className="text-xs text-muted-foreground">Total in</dt>
+          <dd className="text-xl font-semibold">
+            <Money value={totals.total} />
+          </dd>
+        </div>
         {PAYMENT_MODES.map((m) => (
-          <div key={m} className="min-w-28 rounded-xl border bg-card px-4 py-2">
+          <div key={m}>
             <dt className="text-xs text-muted-foreground">{MODE_LABEL[m]}</dt>
-            <dd className="font-semibold">
+            <dd className="font-medium">
               <Money value={totals.byMode[m]} />
             </dd>
           </div>
         ))}
-        <div className="min-w-28 rounded-xl border bg-card px-4 py-2">
-          <dt className="text-xs text-muted-foreground">Total in</dt>
-          <dd className="font-semibold">
-            <Money value={totals.total} />
-          </dd>
-          <dd className="text-xs text-muted-foreground">
-            refunds <Money value={totals.refunds} />
+        <div>
+          <dt className="text-xs text-muted-foreground">Refunds</dt>
+          <dd className="font-medium">
+            <Money value={totals.refunds} />
           </dd>
         </div>
       </dl>
 
-      <div className="relative min-w-0 overflow-x-auto rounded-xl border bg-card">
-        <table className="w-full text-sm [&_td]:px-2.5 [&_th]:px-2.5" data-testid="payments-log">
-          <thead>
-            <tr>
-              <th>Date</th>
-              <th>No.</th>
-              <th>Student</th>
-              <th>Adm. no.</th>
-              <th>Grade · div.</th>
-              <th>For</th>
-              <th>Mode</th>
-              <th>Reference</th>
-              <th className="text-right">Amount (AED)</th>
-              <th>Taken by</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((r) => (
-              <tr key={r.key} className={`border-t ${r.cancelled ? "text-muted-foreground line-through" : ""}`}>
-                <td className="whitespace-nowrap">
-                  <DateText value={r.date} />
-                </td>
-                <td className="whitespace-nowrap">{r.no}</td>
-                {r.kind === "cancellation" ? (
-                  <td colSpan={5}>
-                    <Badge role="neutral">Cancelled</Badge> {r.note?.replace(/^Cancelled · /, "")}
-                  </td>
-                ) : (
-                  <>
-                    <td className="font-medium">{r.studentName}</td>
-                    <td className="whitespace-nowrap">{r.admissionNo}</td>
-                    <td className="whitespace-nowrap">{formatClass(r.grade)}</td>
-                    <td className="whitespace-nowrap">{r.terms.length ? termsLabel(r.terms) : <Empty />}</td>
-                    <td className="whitespace-nowrap">{MODE_LABEL[r.mode]}</td>
-                  </>
-                )}
-                {r.kind === "cancellation" ? <td /> : <td>{r.reference || <Empty />}</td>}
-                <td className="text-right font-medium">
-                  {r.amount === null ? (
-                    ""
-                  ) : (
-                    <>
-                      {r.amount < 0 ? "−" : ""}
-                      <Money value={Math.abs(r.amount)} bare />
-                    </>
-                  )}
-                </td>
-                <td>{r.takenBy}</td>
-              </tr>
-            ))}
-            {!rows.length && (
-              <tr>
-                <td colSpan={10}>
-                  <EmptyState centered>Nothing in this period.</EmptyState>
-                </td>
-              </tr>
-            )}
-          </tbody>
-        </table>
+      <div className="min-w-0 overflow-x-auto" data-testid="payments-log">
+        <Table
+          label="Payments"
+          columns={columns}
+          rows={rows}
+          rowId={(r) => r.key}
+          empty={<EmptyState centered>Nothing in this period.</EmptyState>}
+        />
       </div>
     </Page>
   );

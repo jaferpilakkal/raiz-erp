@@ -4,14 +4,14 @@ import { PageHeader } from "@/components/ui/page-header";
 import Link from "next/link";
 import { Select } from "@/components/ui/select";
 import { notFound } from "next/navigation";
-import { ActionForm } from "@/components/ActionForm";
-import { Card, cardTable } from "@/components/Card";
+import { AllocateAction } from "@/components/AllocateAction";
 import { Dialog } from "@/components/Dialog";
 import { LinkPending } from "@/components/LinkPending";
 import { PrintButton } from "@/components/PrintButton";
 import { Alert } from "@/components/ui/alert";
 import { buttonVariants } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
+import { Table } from "@/components/ui/table";
 import { allocateOneAction } from "@/lib/actions/divisions";
 import { requireUser } from "@/lib/auth";
 import { can } from "@/lib/authz";
@@ -31,81 +31,80 @@ export default async function AllocatePage({ searchParams }: { searchParams: Pro
     allocationQueue(user),
     typeof allocated === "string" ? allocatedStudent(user, allocated) : null,
   ]);
+  type Row = (typeof rows)[number];
   const multi = institutions.length > 1;
   const centre = (id: string) => institutions.find((i) => i.id === id)?.name;
 
   return (
-    <Page template="list" className="grid gap-5">
+    <Page template="list" className="grid gap-4">
       <PageHeader
         title="Allocation"
         count={rows.length}
         meta={year && <MetaList>{formatYear(year.label, { ay: true })}</MetaList>}
       />
-      <Card title={`Approved, no division yet · ${rows.length}`} testId="allocate">
-        <div className="overflow-x-auto">
-          <table className={cardTable}>
-            <thead>
-              <tr>
-                <th>Adm. no.</th>
-                <th>Student</th>
-                {multi && <th>Institution</th>}
-                <th>Grade</th>
-                <th>Type</th>
-                <th>Division</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((r) => (
-                <tr key={r.id} className="border-t">
-                  <td className="whitespace-nowrap">{r.admissionNo}</td>
-                  <td className="font-medium">{r.name}</td>
-                  {multi && <td>{centre(r.institutionId)}</td>}
-                  <td className="whitespace-nowrap">{formatGrade(r.grade)}</td>
-                  <td>
-                    <span className="text-xs text-muted-foreground">
-                      {formatAdmissionType(r.admissionType ?? "new", { short: true })}
-                    </span>
-                  </td>
-                  <td>
-                    {r.divisions.length ? (
-                      <ActionForm action={allocateOneAction} submit="Allocate" primary>
-                        <input type="hidden" name={`enrolment.${r.id}`} value="on" />
-                        <Select className="w-auto" name="divisionId" aria-label={`Division for ${r.name}`}>
-                          {r.divisions.map((d) => (
-                            <option key={d.id} value={d.id}>
-                              {d.name} · {formatSeats(d.allocated, d.capacity)}
-                              {isFull(d.allocated, d.capacity) ? " · Full" : ""}
-                            </option>
-                          ))}
-                        </Select>
-                      </ActionForm>
-                    ) : (
-                      <Link
-                        prefetch={false}
-                        href={`/divisions?${new URLSearchParams({ institution: r.institutionId, grade: r.gradeId })}`}
-                        className={buttonVariants({ variant: "link" })}
-                      >
-                        Create a {formatGrade(r.grade)} division
-                        <LinkPending />
-                      </Link>
-                    )}
-                  </td>
-                </tr>
-              ))}
-              {!rows.length && (
-                <tr>
-                  <td colSpan={multi ? 6 : 5}>
-                    <EmptyState centered>No approved students are waiting for a division.</EmptyState>
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
-        <p className="mt-4 rounded-lg border border-dashed border-primary/40 bg-muted px-3 py-2 text-xs text-primary">
-          <b>⚙ On Allocate:</b> status → Enrolled · ID card and OT card generated · the student leaves this list.
-        </p>
-      </Card>
+      <div data-testid="allocate" className="min-w-0 overflow-x-auto lg:overflow-visible">
+        <Table
+          label="Approved students waiting for a division"
+          rows={rows}
+          rowId={(r) => r.id}
+          empty={<EmptyState centered>No approved students are waiting for a division.</EmptyState>}
+          columns={[
+            { key: "no", header: "Adm. no.", type: "date", cell: (r) => r.admissionNo },
+            { key: "name", header: "Student", cell: (r) => <span className="font-medium">{r.name}</span> },
+            ...(multi ? [{ key: "inst", header: "Institution", cell: (r: Row) => centre(r.institutionId) }] : []),
+            { key: "grade", header: "Grade", type: "date", cell: (r) => formatGrade(r.grade) },
+            {
+              key: "type",
+              header: "Type",
+              cell: (r) => (
+                <span className="text-muted-foreground">
+                  {formatAdmissionType(r.admissionType ?? "new", { short: true })}
+                </span>
+              ),
+            },
+            {
+              key: "division",
+              header: "Division",
+              cell: (r) =>
+                r.divisions.length ? (
+                  <Select
+                    className="w-auto"
+                    name="divisionId"
+                    form={`allocate-${r.id}`}
+                    aria-label={`Division for ${r.name}`}
+                  >
+                    {r.divisions.map((d) => (
+                      <option key={d.id} value={d.id}>
+                        {d.name} · {formatSeats(d.allocated, d.capacity)}
+                        {isFull(d.allocated, d.capacity) ? " · Full" : ""}
+                      </option>
+                    ))}
+                  </Select>
+                ) : (
+                  <span className="text-muted-foreground">No {formatGrade(r.grade)} division yet</span>
+                ),
+            },
+            {
+              key: "action",
+              header: "Action",
+              type: "actions",
+              cell: (r) =>
+                r.divisions.length ? (
+                  <AllocateAction id={`allocate-${r.id}`} enrolmentId={r.id} action={allocateOneAction} />
+                ) : (
+                  <Link
+                    prefetch={false}
+                    href={`/divisions?${new URLSearchParams({ institution: r.institutionId, grade: r.gradeId })}`}
+                    className={buttonVariants({ variant: "link" })}
+                  >
+                    Create a division
+                    <LinkPending />
+                  </Link>
+                ),
+            },
+          ]}
+        />
+      </div>
       {done && (
         <Dialog title="Allocated" closeHref="/allocate">
           <p className="font-medium">

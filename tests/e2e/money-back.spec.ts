@@ -42,7 +42,7 @@ async function submitNamed(browser: Browser, name: string) {
 
 async function approve(page: Page, name: string) {
   await page.goto(`/submissions?q=${encodeURIComponent(name)}`);
-  await page.getByRole("link", { name: `Review ${name}` }).click();
+  await page.getByRole("link", { name, exact: true }).click();
   await page.getByRole("button", { name: "Continue to fees →" }).click();
   await expect(page).toHaveURL(/\/applications\/[0-9a-f-]+\/fees$/);
   await page.getByRole("button", { name: "Approve" }).click();
@@ -261,7 +261,13 @@ for (const [size, viewport, carry, refund, cancel] of [
 
     await page.goto("/fee-collection/payments");
     const log = page.getByTestId("payments-log");
-    await expect(log.locator("tr.line-through").filter({ hasText: no }).first()).toBeVisible(); // struck through
+    await expect(
+      log
+        .locator("tr")
+        .filter({ has: page.locator("[data-cancelled]") })
+        .filter({ hasText: no })
+        .first(),
+    ).toBeVisible(); // the receipt's own row, muted
     await expect(log).toContainText("Cancelled");
     await expect(log).toContainText("keyed against the wrong student");
     expect(await overflow(page)).toBeLessThanOrEqual(0);

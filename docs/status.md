@@ -1,4 +1,8 @@
-_Last updated: 2 Dec 2026, 13:40 UAE (cloud run `cloud-20261202T0836Z`: UI redesign stage 5 (the app shell) merged as
+_Last updated: 2 Dec 2026, 14:45 UAE (cloud run `cloud-20261202T1036Z`: #116 (the tooltip test's fix and stage 5's
+records) merged as `ecef380` at 13:32 UAE; CI on `main` (run 46852004819) and the smoke test green; stage 6 (lists)
+started on `claude/ui-redesign-stage6`)._
+
+_Earlier: 2 Dec 2026, 13:40 UAE (cloud run `cloud-20261202T0836Z`: UI redesign stage 5 (the app shell) merged as
 `3024dda` (#115); no migrations; CI on `main` red once on the lock switch's tooltip test (a focus race), fixed on
 `claude/records-115`; the live check is owed on the PC; stage 6 next)._
 
@@ -351,7 +355,8 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
   `review.spec.ts`'s tooltip check, the same focus race #114 had patched; the check now retries the focus until it
   holds (`toPass`), 8 of 8 locally, on `claude/records-115`. **Owed**: the live check (§2) on the PC: the sidebar's
   groups, icons and current link per role, the account menu and Sign out, page titles and breadcrumbs, the menu at
-  375 px. Next: stage 6 (lists), in a run of its own.
+  375 px. The fix merged as `ecef380` (#116, 13:32 UAE); CI on `main` and the smoke test green.
+  **Stage 6 started** (cloud run `cloud-20261202T1036Z`, branch `claude/ui-redesign-stage6`): first unticked task 6.1.
   Cloud note: the env's Playwright browser is build 1243 and the project wants 1254; a local symlink in
   `/opt/pw-browsers` made it run (no repo change).
 - **Printed documents' redesign** (the owner, 30 Nov 2026: before the UAT and go-live, every PDF gets a professional

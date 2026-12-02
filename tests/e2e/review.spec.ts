@@ -23,9 +23,9 @@ async function parentSubmits(browser: Browser, institution: "Raiz Global" | "Rai
 }
 
 /** Opens a form from the submissions list (the Review / Open button); returns its URL. */
-async function openFromList(page: Page, name: string, button: "Review" | "Open" = "Review") {
+async function openFromList(page: Page, name: string) {
   await page.goto(`/submissions?q=${encodeURIComponent(name)}`);
-  await page.getByRole("link", { name: `${button} ${name}` }).click();
+  await page.getByRole("link", { name, exact: true }).click();
   await expect(page.getByRole("heading", { name, level: 1 })).toBeVisible();
   return page.url();
 }

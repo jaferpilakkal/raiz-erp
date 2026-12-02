@@ -18,6 +18,35 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### UI redesign, stage 6 (lists), cloud run `cloud-20261202T1036Z`: branch `claude/ui-redesign-stage6`
+
+- **Asked**: the autopilot loop (§11), stage 6 of `docs/plans/ui-redesign.md` (status "Next"). The lease
+  `cloud-20261202T0836Z` had run out; taken at 14:36 UAE. #116 had merged as `ecef380`; CI on `main` and the smoke
+  test green. No question open.
+- **Environment**: Docker up from the start; Playwright's browser build symlinked again (1254 to 1243), locally.
+- **Built** by four worker subagents (sonnet) on disjoint files, read and checked here: Submissions (6.1 to 6.4:
+  `Table`'s new `select` with `BulkBar`, the blocked box's reason in a tooltip, labelled `FilterBar`), Allocation and
+  Students (6.1, 6.2, 6.5: `AllocateAction`, a ghost "Allocate" at the row's end, the fee hint a marker with a
+  tooltip), Fee accounts and Payments (6.1, 6.2, 6.6: `ReloadOnChange` rebuilding `PickerForm`'s query inside
+  `FilterBar`, the find box first, the summary row, cancelled rows muted), and 6.7 (`helper-text.mjs`: 87 on `main`)
+  in `01c6ec8`. Here: the placeholders and the find box's visible label, so rows 7, 29, 30 and 59 leave (81).
+- **Review**: a `superpowers:code-reviewer` subagent on `01c6ec8`. Fixed in `4e0d2ff`: Submissions had lost
+  `data-testid="submissions"` (the first e2e run: 2 failed, 8 did not run, in `admission` and `fees`); a refused bulk
+  approve resets the form, so the bar hid its own refusal (it now stays while it holds an alert, and recounts on
+  reset); `money-back.spec.ts`'s new locator also matched the cancellation entry (now the receipt's own row,
+  `data-cancelled`); the fee hint and the blocked box read their text to screen readers.
+- **Measured** (a probe on the built app, the e2e data): rows were 42 to 53 px (the base `td` padding around a
+  control) and 14 to 17 in view; `Table`'s cells and headers drop the base padding, a selection box fits a 36 px row
+  (§4.6: a 24 px target; 40 px stays for an actions column), tabs 43 to 36 px (§4.6), the list pages 16 px apart
+  (`5b401e2`). Now: rows 36 px (Allocation 40); in view Submissions 18, Students 19, Fee accounts 18, Payments all
+  10; Submissions 2,209 px for 53 forms; 0 buttons in rows but Allocation's ghost one; 0 pages too wide.
+- **e2e**: 71 passed after the review fixes; `fees.spec.ts` asserts the bar hidden, then "2 selected": 59 tests,
+  615 → 617 `expect(`.
+- **Left**: the Payments log gives a cancelled receipt no amount (`lib/db/payments.ts` sets it null so totals skip
+  it), so its row shows the empty mark; showing the amount needs a data change outside this stage's rule. Fee
+  accounts' find box has no visible label by helper-text row 59 (placeholder and screen-reader name instead).
+- **Proof** (§10): no logic, data, route or dependency file changed.
+
 ### UI redesign, stage 5 (the app shell), cloud run `cloud-20261202T0836Z`: branch `claude/ui-redesign-stage5`
 
 - **Asked**: the autopilot loop (§11), stage 5 of `docs/plans/ui-redesign.md` (status "Next"). The lease

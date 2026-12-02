@@ -17,9 +17,9 @@ export type TabItem = {
 };
 
 const TAB =
-  "-mb-px inline-flex items-center gap-1.5 border-b-[3px] border-transparent px-3.5 py-2.5 font-medium whitespace-nowrap text-muted-foreground hover:text-foreground aria-[current=page]:border-primary aria-[current=page]:text-foreground";
+  "-mb-px inline-flex items-center gap-1.5 border-b-[3px] border-transparent h-9 px-3.5 font-medium whitespace-nowrap text-muted-foreground hover:text-foreground aria-[current=page]:border-primary aria-[current=page]:text-foreground";
 // a step not open yet is an inactive control, which WCAG 1.4.3 exempts from the contrast minimum
-const INACTIVE = "px-3.5 py-2.5 font-medium whitespace-nowrap text-neutral-400"; // design-colours: allow
+const INACTIVE = "inline-flex h-9 items-center px-3.5 font-medium whitespace-nowrap text-neutral-400"; // design-colours: allow
 
 /**
  * A row of tabs, each a link; the current one carries `aria-current="page"`. The row wraps rather than scrolls, so it

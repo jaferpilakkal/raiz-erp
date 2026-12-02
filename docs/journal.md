@@ -48,6 +48,11 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   34, 36, 62 to 65, 73, 74 gone; 24, 28, 35 inside a `Hint` or `Help`). "⚙" on these pages 0.
 - **Left**: the divisions list keeps an "Open" button per row (the stage's text asks for none to go).
 - **Proof** (§10): no logic, data, route or dependency file changed.
+- **PR** [#121](https://github.com/jaferpilakkal/raiz-erp/pull/121), opened as a draft and marked ready. CI `check`
+  and `e2e` green on `296428c`. Codex round 1: test the refund's new client-side limit (added in `7634d98`: 331 shows
+  the inline error, keeps the input invalid and records nothing; 330 clears both and the refund is recorded).
+  GitHub fired no `pull_request` run for that push in 30 minutes; a dispatched CI run passed `check` (its `e2e` runs
+  only on PR events), so the next push carries the records.
 
 ### UI redesign, stage 7 (records A: the application), cloud run `cloud-20261202T1237Z`: branch `claude/ui-redesign-stage7`
 

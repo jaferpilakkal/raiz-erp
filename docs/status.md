@@ -1,5 +1,6 @@
-_Last updated: 2 Dec 2026, 18:40 UAE (cloud run `cloud-20261202T1436Z`: Q19 A recorded; Codex asked for a fourth
-round on PR #119)._
+_Last updated: 2 Dec 2026, 18:55 UAE (cloud run `cloud-20261202T1436Z`: Q19 A; UI redesign stage 7 merged as
+`5ac5ee2` (#119) after a clean fourth Codex round; no migrations; CI on `main` and the smoke test green; the live
+check is owed on the PC; stage 8 next)._
 
 _Earlier: 2 Dec 2026, 17:15 UAE (cloud run `cloud-20261202T1237Z`: UI redesign stage 7 (records A: the
 application) built, PR #119; stopped after three Codex rounds, each finding a missing e2e check, all three added;
@@ -388,8 +389,13 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
   `6681880`; Codex's three rounds each asked for one more e2e check (the fee line's remove and undo, "Next free"'s
   fill, Approve disabled before confirmation), all added (`c81a8b3`, `af58ca2`, `6e47bd2`; 60 tests, 617 → 637
   `expect(`). **Stopped** at three rounds (workflow §10); **Q19 A** (the owner, 17:33 UAE): cloud run
-  `cloud-20261202T1436Z` asked Codex for a fourth round on the head. Next: clean and CI green: `approved`, the
-  merge, the live check on the PC.
+  `cloud-20261202T1436Z` asked Codex for a fourth round on the head. Codex's fourth round on `8a83982`: no findings;
+  CI `check` and `e2e` green; labelled `approved`; **merged** as `5ac5ee2` (18:45 UAE); no migrations; CI on `main`
+  (run 46906308882) and the smoke test (46906495239) green. **Owed**: the live check (§2) on the PC: an
+  application's header and "Confirm and continue", locked sections as lists and the unlocked grid, the checks and
+  the sibling search icon, the fee lines with Approve disabled until confirmed and its toast, the letter's Print and
+  the activity's From and To. Next: stage 8 (records B: the student, the fee account, the division), in a run of its
+  own.
 - **Printed documents' redesign** (the owner, 30 Nov 2026: before the UAT and go-live, every PDF gets a professional
   design; branch `claude/doc-redesign-740779`, a side session holding the lease as `owner-20261130T1312Z`): the plan
   `docs/plans/doc-redesign.md`; the owner approved the direction "Register" (Q-D1, 21:03 UAE: "build as drawn", after a

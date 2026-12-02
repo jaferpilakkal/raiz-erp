@@ -96,6 +96,32 @@ test("Continue opens the Fees tab; a fee and a discount change behind the switch
   await signOut(page);
 });
 
+test("before the number and date are confirmed, Approve is disabled with its reason and a way to Details", async ({
+  page,
+  browser,
+}) => {
+  const name = await parentSubmits(browser, "Unconfirmed");
+  await signIn(page, "officer.lc@raiz.test");
+  await page.goto(`/submissions?q=${encodeURIComponent(name)}`);
+  await page.getByRole("link", { name, exact: true }).click();
+  await page.getByRole("link", { name: "Fees", exact: true }).click();
+  await expect(page).toHaveURL(/\/applications\/[0-9a-f-]+\/fees$/);
+  const approve = page.getByRole("button", { name: "Approve" });
+  await expect(approve).toBeDisabled();
+  await expect(approve).toHaveAccessibleDescription(
+    /Confirm the admission number and date on Details before approving\./,
+  );
+  await page.getByRole("link", { name: "Go to Details" }).click();
+  await expect(page).toHaveURL(/\/applications\/[0-9a-f-]+$/);
+  await page.getByRole("button", { name: "Confirm and continue" }).first().click();
+  await expect(page).toHaveURL(/\/applications\/[0-9a-f-]+\/fees$/);
+  await expect(approve).toBeEnabled();
+  await expect(page.getByText("Confirm the admission number and date on Details before approving.")).toHaveCount(0);
+  await approve.click();
+  await expect(page.getByTestId("review-status")).toHaveText("Approved");
+  await signOut(page);
+});
+
 test("bulk approve takes only confirmed forms without open flags", async ({ page, browser }) => {
   const ready = [await parentSubmits(browser, "Bulk", true), await parentSubmits(browser, "Bulk", true)];
   const unconfirmed = await parentSubmits(browser, "Bulk", true);

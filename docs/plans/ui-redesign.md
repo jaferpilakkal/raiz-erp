@@ -794,17 +794,26 @@ rows 68 to 72.
 `lib/actions/collection.ts` (one message's wording).
 **e2e.** `collect`.
 
-- [ ] 9.1 Collect fee in the Form template: the form column (amount focused on arrival, "Payment method" as a
+- [x] 9.1 Collect fee in the Form template: the form column (amount focused on arrival, "Payment method" as a
   `SegmentedControl` with the same option selected as today, reference and note with asterisks that follow the
   method, the date as "1 Dec 2026") and beside it a summary that stays in view: the student, Pending and Year
   balance as the largest figures, this payment's split, Save payment and Cancel together. *Check*: capture: Save's
   top above 600 px at 1440 x 900 and in view at 1366 x 768; the amount field 320 px wide or less; e2e `collect`: the
-  same receipts for the same inputs.
-- [ ] 9.2 The four helper strings go as their rows say; "more than the balance" stays the inline error it is.
+  same receipts for the same inputs. *Done 2 Dec 2026*: the form column (520 px) and a 320 px summary, sticky
+  from 1024 px, holding the student, Pending and Year balance at 20 px, "This payment" with its `Hint`, Save payment
+  and Cancel (in that tab order, `ActionForm`'s opt-in `after`); the fields join the summary's form by `form=`;
+  "Payment method" a `SegmentedControl` (POS selected, wraps at 375 px) mirrored into the same `mode` field. Measured
+  on the built app: Save's top at 453 px at 1440 x 900 and at 1366 x 768; the amount field 320 px and focused;
+  e2e `collect` 3 of 3.
+- [x] 9.2 The four helper strings go as their rows say; "more than the balance" stays the inline error it is.
   *Check*: the rule-test table (reference required unless Cash; note required for Other; over the balance refused).
-- [ ] 9.3 The refusal "Set the TRN on screen 10 first." becomes "Add the institution's TRN in Masters before taking
+  *Done 2 Dec 2026*: rows 68 (sentence 2 now the `Hint` beside "This payment"), 69, 70 and 72 gone; 71 kept with a
+  tick; the marks follow the method on the label and the input; `helper-text.mjs` 57 → 53.
+- [x] 9.3 The refusal "Set the TRN on screen 10 first." becomes "Add the institution's TRN in Masters before taking
   payments.", with a link beside it on the page. *Check*: the diff under `lib/actions/` is that one string. No test
-  expects the old words today (checked 1 Dec 2026); if one does by then, only its expected words change.
+  expects the old words today (checked 1 Dec 2026); if one does by then, only its expected words change. *Done 2 Dec
+  2026*: that one string; the link ("Open Masters") is `ActionForm`'s opt-in `refusalLinks`, given only to those
+  who may open Masters (super admin), since `/masters` is a 404 for the collecting roles.
 
 Manual entry (`/submissions/new`) is a Form too, but it is the parent's form shown to staff: it is done with that
 form, in stage 12.

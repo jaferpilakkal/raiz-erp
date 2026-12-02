@@ -31,3 +31,8 @@ One column per stage (`docs/plans/ui-redesign.md` §9 and §11). Stages 1 and 2 
 | Filters with no visible label (0) | every filter | | | | 0 (Fee accounts' find box carries its name in its placeholder and for screen readers, helper-text row 59) |
 | Submissions with 53 forms (2,300 px or less; 3,559) | 3,559 | | | | 2,209 px (2,461 with 60 forms) |
 | Always-visible helper strings that leave (`helper-text.mjs`; 0 after stage 12) | 87 | | | | 81 |
+
+**Stage 9** (Collect fee, PR from `claude/ui-redesign-stage9`; measured on the built app after the e2e suite): Save
+payment's top at 453 px at 1440 x 900 and at 1366 x 768 (678 in the audit; target above 600 and in view); the amount
+field 320 px (535; target 320 or less); 0 grey sentences carrying an amount; helper strings that leave 57 → 53; pages
+too wide 0 of 56 at 1440 and at 375; e2e 60 → 60 tests, 644 → 645 `expect(`.

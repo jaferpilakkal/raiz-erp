@@ -32,6 +32,7 @@ test("Continue opens the Fees tab; a fee and a discount change behind the switch
   await fees.getByRole("button", { name: "Save" }).click();
   await expect(fees.getByRole("switch")).toHaveAttribute("aria-checked", "false");
   await expect(lines.getByRole("row", { name: /Uniform fee/ })).toContainText("standard 350");
+  await expect(lines.getByRole("row", { name: /Uniform fee/ }).locator("s")).toHaveText("350"); // the old figure, struck through
   await expect(page.getByTestId("total-fee")).toHaveText("7,200");
 
   // fils are refused: the section stays unlocked, the box is marked, the message has focus
@@ -69,8 +70,9 @@ test("Continue opens the Fees tab; a fee and a discount change behind the switch
   await fees.getByRole("button", { name: "Cancel" }).click();
   await page.setViewportSize({ width: 1280, height: 800 });
 
-  await expect(page.getByTestId("on-approve")).toContainText("stops following the fee structure");
   await page.getByRole("button", { name: "Approve" }).click();
+  // the toast says what approval made (it replaced the "On Approve" box)
+  await expect(page.getByRole("status").filter({ hasText: "Approved. Admission letter v1 is ready." })).toBeVisible();
   await expect(page.getByTestId("review-status")).toHaveText("Approved");
   await expect(page.getByRole("button", { name: "Approve" })).toHaveCount(0);
   await expect(page.getByTestId("total-fee")).toHaveText("6,775"); // the frozen plan, same figures

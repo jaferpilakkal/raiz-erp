@@ -2,11 +2,12 @@
 
 import { useEffect, useRef, useState, useTransition, type ComponentProps } from "react";
 import type { ActionResult } from "@/lib/actions/auth";
+import { Button } from "@/components/ui/button";
 import { ConfirmFields } from "./ConfirmFields";
 
 /**
- * Officer confirms, before the first Continue. "Continue to fees →" in the top bar submits this form
- * (form="officer-confirm"). Only a duplicate admission number is refused; the checks panel warns.
+ * Officer confirms, before the first Continue. "Confirm and continue" in the top bar and the same button at the foot
+ * of this panel submit this form (form="officer-confirm"). Only a duplicate admission number is refused; the checks panel warns.
  */
 export function OfficerConfirmForm({
   action,
@@ -35,7 +36,11 @@ export function OfficerConfirmForm({
         start(async () => setState(await action(undefined, data)));
       }}
     >
-      <ConfirmFields {...fields} errors={err?.fields} />
+      <div className="@container">
+        <div className="grid grid-cols-1 gap-4 @min-[480px]:grid-cols-2">
+          <ConfirmFields {...fields} errors={err?.fields} />
+        </div>
+      </div>
       {err && (
         <p
           ref={alert}
@@ -48,6 +53,9 @@ export function OfficerConfirmForm({
           {err.suggestion && ` Next free now: ${err.suggestion}.`}
         </p>
       )}
+      <div className="-mx-5 -mb-5 flex gap-2 rounded-b-lg border-t bg-muted px-5 py-3">
+        <Button pending={pending}>Confirm and continue</Button>
+      </div>
     </form>
   );
 }

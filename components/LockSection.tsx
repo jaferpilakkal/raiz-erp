@@ -21,6 +21,8 @@ type Props = {
   confirmText?: string;
   /** A decided record: shown without the switch. */
   closed?: boolean;
+  /** Lay the fields out in the form grid (one column up to 480 px, two above); a section with its own layout leaves it off. */
+  grid?: boolean;
 };
 
 type Failure = Extract<ActionResult, { ok: false }>["error"];
@@ -44,6 +46,7 @@ export function LockSection({
   onUnlock,
   confirmText = "Unlock this section? Changes are recorded with your name.",
   closed = false,
+  grid = false,
 }: Props) {
   const [unlocked, setUnlocked] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -133,7 +136,7 @@ export function LockSection({
   );
   return (
     <section
-      className="rounded-lg border bg-card p-5 data-[unlocked=true]:border-primary data-[unlocked=true]:ring-1 data-[unlocked=true]:ring-primary"
+      className="min-w-0 rounded-lg border bg-card p-5 data-[unlocked=true]:border-l-4 data-[unlocked=true]:border-l-primary"
       data-unlocked={unlocked}
     >
       <div className="mb-4 flex min-h-9 items-center justify-between gap-2">
@@ -173,7 +176,13 @@ export function LockSection({
       </ConfirmDialog>
       {open ? (
         <form ref={form} onSubmit={submit} className="flex flex-col gap-4">
-          {fields}
+          {grid ? (
+            <div className="@container">
+              <div className="grid grid-cols-1 gap-4 @min-[480px]:grid-cols-2">{fields}</div>
+            </div>
+          ) : (
+            fields
+          )}
           {alertBox}
           <div className="-mx-5 -mb-5 flex gap-2 rounded-b-lg border-t bg-muted px-5 py-3">
             <Button pending={saving}>Save</Button>

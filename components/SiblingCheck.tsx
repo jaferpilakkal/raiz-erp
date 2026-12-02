@@ -1,5 +1,6 @@
 "use client";
 
+import { Search } from "lucide-react";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { Radio } from "@/components/ui/radio";
 import { Input } from "@/components/ui/input";
@@ -69,13 +70,19 @@ export function SiblingCheck({
               });
             }}
           >
-            <Input
-              name="q"
-              type="search"
-              aria-label="Search all institutions"
-              placeholder="🔍 Search all institutions"
-              className="min-w-0 flex-1"
-            />
+            <span className="relative min-w-0 flex-1">
+              <Search
+                aria-hidden="true"
+                className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
+              />
+              <Input
+                name="q"
+                type="search"
+                aria-label="Search all institutions"
+                placeholder="Search all institutions"
+                className="w-full pl-9"
+              />
+            </span>
             <Button variant="secondary" disabled={pending} className="self-center">
               Search
             </Button>
@@ -112,7 +119,10 @@ export function SiblingCheck({
                   ))}
                 </fieldset>
               ) : (
-                <EmptyState>No student matches.</EmptyState>
+                <EmptyState>
+                  No student matches. Not in the search? Choose <b>Verified</b> without picking anyone: it is recorded
+                  as checked by hand.
+                </EmptyState>
               ))}
             <div className="flex flex-wrap gap-2">
               <Button variant="secondary" name="verdict" value="verified" disabled={pending}>
@@ -128,10 +138,6 @@ export function SiblingCheck({
               {problem.message}
             </Alert>
           )}
-          <p className="text-xs text-muted-foreground">
-            Applies when the sibling joined Raiz <b>earlier</b> and is <b>active</b>; age is not checked. Not in the
-            search? Choose <b>Verified</b> without picking anyone: it is recorded as checked by hand.
-          </p>
         </>
       )}
     </div>

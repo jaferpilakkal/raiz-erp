@@ -1,4 +1,9 @@
-import type { ReactNode } from "react";
+"use client";
+
+import { Lock } from "lucide-react";
+import { useRef, useState, type ReactNode } from "react";
+import { Hint } from "@/components/ui/help";
+import { Tooltip } from "@/components/ui/tooltip";
 import { Radio } from "@/components/ui/radio";
 import { DateField } from "@/components/ui/date-field";
 import { Input } from "@/components/ui/input";
@@ -27,6 +32,9 @@ export function ConfirmFields(p: {
   errors?: Record<string, string>;
 }) {
   const bad = (n: string) => (p.errors?.[n] ? true : undefined);
+  // the number hint follows the type picked: a new admission is offered the next free number, a re-registration keeps its own
+  const [type, setType] = useState(p.admissionType);
+  const no = useRef<HTMLInputElement>(null);
   return (
     <>
       <input type="hidden" name="version" value={p.version} />
@@ -39,8 +47,20 @@ export function ConfirmFields(p: {
           ))}
         </Select>
       </Field>
-      <fieldset className="flex flex-col gap-1 text-sm" aria-invalid={bad("admissionType")}>
-        <legend className="mb-1 font-medium">Admission type</legend>
+      <fieldset
+        className="flex flex-col gap-1 text-sm"
+        aria-invalid={bad("admissionType")}
+        onChange={(e) => {
+          const t = e.target as unknown as HTMLInputElement;
+          if (t.name === "admissionType") setType(t.value as "new" | "re_registration");
+        }}
+      >
+        <legend className="mb-1 flex items-center gap-2 font-medium">
+          Admission type
+          <Hint label="Admission type">
+            From the form. Re-registration waives the registration fee and uses the re-registration tuition rate.
+          </Hint>
+        </legend>
         <div className="flex flex-wrap gap-x-6">
           <Radio
             label={formatAdmissionType("new")}
@@ -55,16 +75,22 @@ export function ConfirmFields(p: {
             defaultChecked={p.admissionType === "re_registration"}
           />
         </div>
-        <span className="text-xs text-muted-foreground">
-          From the form. Re-registration waives the registration fee and uses the re-registration tuition rate.
-        </span>
       </fieldset>
       {p.numberFixed ? (
         // after approval the number is the student's for life (ADR-023): shown, never sent
         <div className="flex flex-col gap-1.5 text-sm">
           <span className="font-medium">Admission number</span>
-          <span>
-            {p.admissionNo} <span className="text-xs text-muted-foreground">(for life: it stays as approved)</span>
+          <span className="inline-flex items-center gap-1.5">
+            {p.admissionNo}
+            <Tooltip content="For life: it stays as approved.">
+              <button
+                type="button"
+                aria-label="Admission number is for life"
+                className="inline-grid text-muted-foreground"
+              >
+                <Lock aria-hidden="true" className="size-3.5" />
+              </button>
+            </Tooltip>
           </span>
         </div>
       ) : (
@@ -72,7 +98,9 @@ export function ConfirmFields(p: {
           <Field label="Admission number">
             <Input
               name="admissionNo"
+              ref={no}
               defaultValue={p.admissionNo}
+              placeholder={type === "new" && p.suggestion ? `Next free: ${p.suggestion}` : undefined}
               autoCapitalize="characters"
               autoComplete="off"
               spellCheck={false}
@@ -80,16 +108,25 @@ export function ConfirmFields(p: {
             />
           </Field>
           {p.numberNote && <p className="-mt-2">{p.numberNote}</p>}
-          <p className="-mt-2 text-xs text-muted-foreground">
-            Re-registration keeps the existing number. For a new admission,{" "}
-            {p.suggestion ? (
-              <>
-                next free: <b>{p.suggestion}</b>.
-              </>
-            ) : (
-              "this institution's number format has no numbers left: set a longer one in Masters, or type a number."
-            )}
-          </p>
+          {type === "re_registration" ? (
+            <p className="-mt-2 text-xs text-muted-foreground">Re-registration keeps the existing number.</p>
+          ) : p.suggestion ? (
+            <button
+              type="button"
+              className="-mt-2 self-start text-xs text-primary underline underline-offset-4 hover:no-underline"
+              onClick={() => {
+                if (!no.current) return;
+                no.current.value = p.suggestion!;
+                no.current.focus();
+              }}
+            >
+              Next free: <b>{p.suggestion}</b>
+            </button>
+          ) : (
+            <p className="-mt-2 text-xs text-destructive">
+              This institution&apos;s number format has no numbers left: set a longer one in Masters, or type a number.
+            </p>
+          )}
         </>
       )}
       <Field label="Admission date">

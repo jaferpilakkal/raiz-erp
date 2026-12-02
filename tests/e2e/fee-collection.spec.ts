@@ -52,7 +52,7 @@ async function approve(page: Page, name: string, date?: string) {
   await page.goto(`/submissions?q=${encodeURIComponent(name)}`);
   await page.getByRole("link", { name, exact: true }).click();
   if (date) await page.getByLabel("Admission date").fill(date);
-  await page.getByRole("button", { name: "Continue to fees →" }).click();
+  await page.getByRole("button", { name: "Confirm and continue" }).first().click();
   await expect(page).toHaveURL(/\/applications\/[0-9a-f-]+\/fees$/);
   await page.getByRole("button", { name: "Approve" }).click();
   await expect(page.getByTestId("review-status")).toHaveText("Approved");

@@ -1,19 +1,20 @@
 import { Page } from "@/components/ui/page";
 import Link from "next/link";
-import { Checkbox } from "@/components/ui/checkbox";
+import type { ReactNode } from "react";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { Select } from "@/components/ui/select";
-import { ActionForm } from "@/components/ActionForm";
-import { Card, cardTable } from "@/components/Card";
+import { ApproveAction } from "@/components/ApproveAction";
+import { AddFeeFields, FeeLineRow } from "@/components/FeeLineFields";
 import { LinkPending } from "@/components/LinkPending";
 import { LockSection } from "@/components/LockSection";
-import { recordGrid, Val } from "@/components/RecordSections";
 import { buttonVariants } from "@/components/ui/button";
-import { Empty } from "@/components/ui/empty";
 import { Money } from "@/components/ui/money";
 import { Alert } from "@/components/ui/alert";
 import { Tag } from "@/components/ui/tag";
+import { DescriptionList } from "@/components/ui/description-list";
+import { Hint } from "@/components/ui/help";
+import { Section } from "@/components/ui/section";
+import { Table } from "@/components/ui/table";
 import { approveAction, saveDiscountAction, saveFeesAction } from "@/lib/actions/review";
 import { unlockAction } from "@/lib/actions/unlock";
 import { sameChild } from "@/lib/applications/admission-no";
@@ -23,14 +24,14 @@ import { feesEnrolmentId } from "@/lib/db/collection";
 import { getFeeView } from "@/lib/db/fee-plan";
 import { numberOwner } from "@/lib/db/review";
 import { SIBLING_DISCOUNT } from "@/lib/fees";
+import { Checkbox } from "@/components/ui/checkbox";
 import { formatAdmissionType, formatDiscount, formatGrade, formatMoney } from "@/lib/format";
 import { OPEN_STATUSES } from "@/lib/workflows/transitions";
 import { ReviewHeader } from "../header";
 import { loadReview } from "../load";
 
 const BASIS = { one_time: "One-time", monthly: "Monthly × 10", termly: "3 terms" } as const;
-const note = "block text-xs text-muted-foreground";
-const num = "text-right whitespace-nowrap";
+const note = "text-xs text-muted-foreground";
 const off = (d: { percent: number; flatAmount: number }) => formatDiscount(d.percent, d.flatAmount);
 
 /** Screen 6: the student's own fee list, discounts, tuition worked out, the yearly table, and Approve. */
@@ -64,27 +65,10 @@ export default async function FeesPage({ params }: { params: Promise<{ id: strin
           : "No claim";
 
   const actions = (
-    <>
-      <Link prefetch={false} href={`/applications/${r.id}`} className={buttonVariants({ variant: "secondary" })}>
-        ← Details
-        <LinkPending />
-      </Link>
-      {canApprove && r.admissionNo && res && (
-        <ActionForm action={approveAction.bind(null, r.id)} submit="Approve" primary>
-          {/* what this page shows: approval refuses fees that changed since */}
-          {version}
-          <input type="hidden" name="fees" value={feeFingerprint(res)} />
-          {askLink && (
-            <Alert tone="warning">
-              <Checkbox
-                name="confirmLink"
-                label={`Same child as ${owner.fullName} (the name or date of birth differs)`}
-              />
-            </Alert>
-          )}
-        </ActionForm>
-      )}
-    </>
+    <Link prefetch={false} href={`/applications/${r.id}`} className={buttonVariants({ variant: "secondary" })}>
+      ← Details
+      <LinkPending />
+    </Link>
   );
 
   if (!res)
@@ -104,6 +88,25 @@ export default async function FeesPage({ params }: { params: Promise<{ id: strin
   const percents = v.discounts.filter((d) => d.percent > 0);
   const monthly = res.lines.filter((l) => l.basis === "monthly");
   const noTransportRate = r.transportOptIn && !v.plan?.frozenAt && !v.live?.transport;
+  // the server refuses Approve until the admission number and date are confirmed (approveApplication, "not_confirmed")
+  const unconfirmed = !r.admissionNo || !r.admissionDate;
+  const discountHint = (
+    <Hint label="discounts">
+      Tuition only. Percents add up; a flat amount then comes off tuition, split 30/40/30. Every discount given prints
+      on the letter under its name; one left at 0% and AED 0 prints nothing.
+    </Hint>
+  );
+  const changeSibling = (
+    <>
+      {sibling}{" "}
+      <Link href={`/applications/${r.id}`} className="text-sm font-normal text-primary underline underline-offset-4">
+        Change on Details
+      </Link>
+    </>
+  );
+  type Line = (typeof res.lines)[number];
+  const when = (w: string, months: number | null) =>
+    w.startsWith("Term") ? `${w} (${months} months)` : w === "On admission" ? `${w} (one-time fees)` : w;
 
   return (
     <Page template="record" className="grid gap-4">
@@ -133,24 +136,25 @@ export default async function FeesPage({ params }: { params: Promise<{ id: strin
             onUnlock={unlockAction.bind(null, "application", "discount", r.id)}
             onSave={saveDiscountAction.bind(null, r.id)}
             view={
-              <>
-                <dl className={`${recordGrid} sm:grid-cols-3`} data-testid="discounts">
-                  <Val label="Sibling">{sibling}</Val>
-                  <Val label="Officer discount">{officer?.name ?? <Empty />}</Val>
-                  <Val label="Amount">{officer ? off(officer) : <Empty />}</Val>
-                </dl>
-                <p className="mt-4 text-xs text-muted-foreground">
-                  Tuition only. Percents add up; a flat amount then comes off tuition, split 30/40/30. Every discount
-                  given prints on the letter under its name; one left at 0% and AED 0 prints nothing.
-                </p>
-              </>
+              <div data-testid="discounts" className="flex items-start justify-between gap-4">
+                <DescriptionList
+                  columns={3}
+                  items={[
+                    { label: "Sibling", value: sibling },
+                    { label: "Officer discount", value: officer?.name },
+                    { label: "Amount", value: officer ? off(officer) : null },
+                  ]}
+                />
+                {discountHint}
+              </div>
             }
             fields={
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
                 {version}
-                <dl className={`${recordGrid} sm:col-span-3`}>
-                  <Val label="Sibling (follows the verdict on Details)">{sibling}</Val>
-                </dl>
+                <div className="flex items-start justify-between gap-4 sm:col-span-3">
+                  <DescriptionList items={[{ label: "Sibling", value: changeSibling }]} />
+                  {discountHint}
+                </div>
                 <Field label="Officer discount">
                   <Input name="name" defaultValue={officer?.name ?? ""} maxLength={60} />
                 </Field>
@@ -170,72 +174,80 @@ export default async function FeesPage({ params }: { params: Promise<{ id: strin
             onUnlock={unlockAction.bind(null, "application", "fees", r.id)}
             onSave={saveFeesAction.bind(null, r.id)}
             view={
-              <div className="overflow-x-auto">
-                <table className={cardTable} data-testid="fee-lines">
-                  <thead>
-                    <tr>
-                      <th>Particular</th>
-                      <th>Charged</th>
-                      <th className="text-right">Amount (AED)</th>
-                      <th className="text-right">Letter prints (AED)</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {res.lines.map((l) => (
-                      <tr key={l.key} className="border-t align-top">
-                        <td>
+              <div className="overflow-x-auto" data-testid="fee-lines">
+                <Table<Line>
+                  label="Fee lines"
+                  rows={res.lines}
+                  rowId={(l) => l.key}
+                  empty={null}
+                  columns={[
+                    {
+                      key: "particular",
+                      header: "Particular",
+                      hint: (
+                        <Hint label={`${first}'s fee list`}>
+                          This list is {first}&apos;s own copy, made from the fee structure; changing it changes {first}{" "}
+                          only. Lines nobody changed follow the fee structure until approval. After approval the list is
+                          kept in Fee collection.
+                        </Hint>
+                      ),
+                      cell: (l) => (
+                        <span className="inline-flex items-center gap-2">
                           {l.label}
                           {l.kind === "transport" && <span className={note}>{l.area}</span>}
-                          {l.kind === "tuition" && <span className={note}>annual, before discounts</span>}
-                          {l.added && (
-                            <span className="block">
-                              <Tag>Added</Tag>
-                            </span>
-                          )}
-                        </td>
-                        <td className="text-xs whitespace-nowrap text-muted-foreground">{BASIS[l.basis]}</td>
-                        <td className={num}>
-                          <Money value={l.amount} bare />
-                          {l.standardAmount !== null && l.amount !== l.standardAmount && (
-                            <span className={note}>
-                              standard <Money value={l.standardAmount} bare />
-                            </span>
-                          )}
-                        </td>
-                        <td className={num}>
-                          {l.kind === "tuition" ? (
-                            <>
-                              {t.terms.map((n, i) => (
-                                <span key={i}>
-                                  {i > 0 && " · "}
-                                  <Money value={n} bare />
-                                </span>
-                              ))}
-                              <br />
-                              <b>
-                                <Money value={t.net} bare />
-                              </b>
-                            </>
-                          ) : l.basis === "monthly" ? (
-                            <>
-                              <Money value={l.annual} bare /> / year
-                            </>
-                          ) : (
+                          {l.added && <Tag>Added</Tag>}
+                        </span>
+                      ),
+                    },
+                    { key: "charged", header: "Charged", cell: (l) => <span className={note}>{BASIS[l.basis]}</span> },
+                    {
+                      key: "amount",
+                      header: "Amount",
+                      type: "money",
+                      hint: <Hint label="the amount">Tuition is the annual figure, before discounts.</Hint>,
+                      cell: (l) =>
+                        l.standardAmount !== null && l.amount !== l.standardAmount ? (
+                          <span className="inline-flex items-baseline gap-2">
+                            <span className="sr-only">standard </span>
+                            <s className="text-muted-foreground">
+                              <Money value={l.standardAmount} bare />
+                            </s>
                             <Money value={l.amount} bare />
-                          )}
-                        </td>
-                      </tr>
-                    ))}
-                    <tr className="border-t-2 border-foreground/15 font-semibold">
-                      <td>Total fee</td>
-                      <td />
-                      <td />
-                      <td className={num} data-testid="total-fee">
+                          </span>
+                        ) : (
+                          <Money value={l.amount} bare />
+                        ),
+                    },
+                    {
+                      key: "letter",
+                      header: "Letter prints (AED)",
+                      type: "numeric",
+                      cell: (l) =>
+                        l.kind === "tuition" ? (
+                          t.terms.map((n, i) => (
+                            <span key={i}>
+                              {i > 0 && " · "}
+                              <Money value={n} bare />
+                            </span>
+                          ))
+                        ) : l.basis === "monthly" ? (
+                          <>
+                            <Money value={l.annual} bare /> / year
+                          </>
+                        ) : (
+                          <Money value={l.amount} bare />
+                        ),
+                    },
+                  ]}
+                  totals={{
+                    particular: "Total fee",
+                    letter: (
+                      <span data-testid="total-fee">
                         <Money value={res.totals.year} bare />
-                      </td>
-                    </tr>
-                  </tbody>
-                </table>
+                      </span>
+                    ),
+                  }}
+                />
               </div>
             }
             fields={
@@ -243,213 +255,164 @@ export default async function FeesPage({ params }: { params: Promise<{ id: strin
                 {version}
                 <ul className="grid gap-2.5">
                   {v.lines.map((l) => (
-                    <li key={l.key} className="flex flex-wrap items-center gap-2 text-sm">
-                      <span className={`min-w-40 flex-1 ${l.removed ? "text-muted-foreground line-through" : ""}`}>
-                        {l.label} <span className="text-xs text-muted-foreground">{BASIS[l.basis]}</span>
-                      </span>
-                      <input type="hidden" name={`shown.${l.key}`} value={l.amount} />
-                      <Input
-                        name={`amount.${l.key}`}
-                        defaultValue={l.amount}
-                        inputMode="numeric"
-                        required
-                        aria-label={`${l.label} amount`}
-                        className="w-28 text-right"
-                      />
-                      {l.kind === "tuition" ? (
-                        <span className="w-10" />
-                      ) : (
-                        <Checkbox
-                          className="min-h-10 w-10 justify-center gap-1"
-                          label="✕"
-                          name={`remove.${l.key}`}
-                          defaultChecked={l.removed}
-                          aria-label={`Remove ${l.label}`}
-                        />
-                      )}
-                    </li>
+                    <FeeLineRow
+                      key={l.key}
+                      lineKey={l.key}
+                      label={l.label}
+                      basis={BASIS[l.basis]}
+                      amount={l.amount}
+                      removed={l.removed}
+                      tuition={l.kind === "tuition"}
+                    />
                   ))}
                 </ul>
-                <details className="text-sm">
-                  <summary className="w-fit rounded-md font-medium text-primary">+ Add fee</summary>
-                  <div className="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-2">
-                    <Field label="Fee">
-                      <Select name="addType" defaultValue="">
-                        <option value="">Choose…</option>
-                        {v.addable.map((ft) => (
-                          <option key={ft.key} value={ft.key}>
-                            {ft.label} ({BASIS[ft.basis]}, {formatMoney(ft.amount)})
-                          </option>
-                        ))}
-                        <option value="one_off">One-off fee</option>
-                      </Select>
-                    </Field>
-                    <Field label="Name of a one-off fee">
-                      <Input name="addLabel" maxLength={60} />
-                    </Field>
-                    <Field label="A one-off fee is charged">
-                      <Select name="addBasis" defaultValue="one_time">
-                        <option value="one_time">One-time</option>
-                        <option value="monthly">Monthly × 10</option>
-                      </Select>
-                    </Field>
-                    <Field label="Amount (blank: the fee type's own)">
-                      <Input name="addAmount" inputMode="numeric" />
-                    </Field>
-                  </div>
-                </details>
+                <AddFeeFields options={v.addable} basisLabels={BASIS} />
               </>
             }
           />
 
-          <Card title="Tuition worked out" testId="tuition">
-            <table className={cardTable}>
-              <tbody>
-                <tr>
-                  <td>
-                    Tuition in the list above{" "}
-                    <span className="text-xs text-muted-foreground">
-                      ({formatGrade(r.gradeName)} {formatAdmissionType(r.admissionType).toLowerCase()} rate)
-                    </span>
-                  </td>
-                  <td className={num}>
-                    <Money value={t.annual} />
-                  </td>
-                </tr>
-                {t.percentAmount > 0 && (
-                  <tr>
-                    <td>
-                      {percents.map((d) => `${d.name} ${d.percent}%`).join(" + ")}
-                      {percents.length > 1 && ` = ${t.totalPercent}%`}
-                    </td>
-                    <td className={num}>
-                      −<Money value={t.percentAmount} />
-                    </td>
-                  </tr>
-                )}
-                {v.discounts
-                  .filter((d) => d.flatAmount > 0)
-                  .map((d) => (
-                    <tr key={d.id}>
-                      <td>Flat discount, {d.name}</td>
-                      <td className={num}>
-                        −<Money value={d.flatAmount} />
-                      </td>
-                    </tr>
-                  ))}
-                <tr className="border-t-2 border-foreground/15 font-semibold">
-                  <td>Tuition fee</td>
-                  <td className={num}>
-                    <Money value={t.net} />
-                  </td>
-                </tr>
-                <tr>
-                  <td className="text-xs text-muted-foreground">
-                    Split 30% / 40% / 30%, whole dirhams. Term 3 takes any remainder so the terms add up.
-                  </td>
-                  <td className={num}>{t.terms.map((n) => formatMoney(n)).join(" · ")}</td>
-                </tr>
-              </tbody>
-            </table>
-          </Card>
+          <div data-testid="tuition">
+            <Section title="Tuition worked out" surface="boxed">
+              <Table<{ key: string; label: ReactNode; amount: number; minus: boolean }>
+                label="Tuition worked out"
+                rowId={(x) => x.key}
+                empty={null}
+                rows={[
+                  {
+                    key: "annual",
+                    label: (
+                      <>
+                        Tuition in the list above{" "}
+                        <span className={note}>
+                          ({formatGrade(r.gradeName)} {formatAdmissionType(r.admissionType).toLowerCase()} rate)
+                        </span>
+                      </>
+                    ),
+                    amount: t.annual,
+                    minus: false,
+                  },
+                  ...(t.percentAmount > 0
+                    ? [
+                        {
+                          key: "percent",
+                          label:
+                            percents.map((d) => `${d.name} ${d.percent}%`).join(" + ") +
+                            (percents.length > 1 ? ` = ${t.totalPercent}%` : ""),
+                          amount: t.percentAmount,
+                          minus: true,
+                        },
+                      ]
+                    : []),
+                  ...v.discounts
+                    .filter((d) => d.flatAmount > 0)
+                    .map((d) => ({
+                      key: `flat.${d.id}`,
+                      label: `Flat discount, ${d.name}`,
+                      amount: d.flatAmount,
+                      minus: true,
+                    })),
+                ]}
+                columns={[
+                  { key: "label", header: "Step", cell: (x) => x.label },
+                  {
+                    key: "amount",
+                    header: "Amount",
+                    type: "numeric",
+                    cell: (x) => (
+                      <>
+                        {x.minus && "−"}
+                        <Money value={x.amount} />
+                      </>
+                    ),
+                  },
+                ]}
+                totals={{ label: "Tuition fee", amount: <Money value={t.net} /> }}
+              />
+              <p className="mt-3 flex items-center gap-2 text-sm">
+                <span className={note}>Three terms</span>
+                <span className="tabular-nums">{t.terms.map((n) => formatMoney(n)).join(" · ")}</span>
+                <Hint label="the terms">
+                  Split 30% / 40% / 30%, whole dirhams. Term 3 takes any remainder so the terms add up.
+                </Hint>
+              </p>
+            </Section>
+          </div>
         </div>
 
-        <div className="grid content-start gap-5">
-          <Card title="Yearly fee details" testId="yearly">
-            <div className="overflow-x-auto">
-              <table className={`${cardTable} [&_td]:px-1.5 [&_th]:px-1.5`}>
-                <thead>
-                  <tr>
-                    <th>When</th>
-                    <th className="text-right">Tuition (AED)</th>
-                    <th className="text-right">Monthly fees (AED)</th>
-                    <th className="text-right">Total (AED)</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {res.yearly.map((y) => (
-                    <tr key={y.when} className={`border-t ${y.when === "Year" ? "font-semibold" : ""}`}>
-                      <td>
-                        {y.when}
-                        {y.when === "On admission" && <span className={note}>one-time fees</span>}
-                        {y.when.startsWith("Term") && <span className={note}>{y.months} months</span>}
-                      </td>
-                      <td className={num}>
-                        <Money value={y.tuition} bare />
-                      </td>
-                      <td className={num}>
-                        <Money value={y.monthly} bare />
-                      </td>
-                      <td className={num}>
-                        <Money value={y.total} bare />
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-            {monthly.length > 0 && (
-              <p className="mt-3 text-xs text-muted-foreground">
-                Monthly fees = {monthly.map((l) => `${l.label} ${formatMoney(l.amount)}`).join(" + ")}, per month.
-              </p>
-            )}
-          </Card>
-
-          {open ? (
-            <section
-              className="rounded-xl border border-dashed border-primary/40 bg-muted p-5 text-sm"
-              data-testid="on-approve"
-            >
-              <h2 className="mb-2 text-base font-semibold text-primary">⚙ On Approve</h2>
-              <ul className="list-disc space-y-1 pl-5">
-                <li>The fee list stops following the fee structure</li>
-                <li>
-                  Admission letter is generated automatically with these exact amounts and a line for each discount
-                  given
-                </li>
-                <li>
-                  Status → <b>Approved</b>; the student joins the step 3 queue
-                </li>
-              </ul>
-              {!r.admissionNo && (
-                <Alert tone="warning" className="mt-3">
-                  Confirm the admission number on Details before approving.
+        <div className="grid content-start gap-5 lg:sticky lg:top-4">
+          <Section title="Summary" surface="boxed">
+            <div className="grid gap-4">
+              <div className="flex items-baseline justify-between gap-3">
+                <span className="text-sm text-muted-foreground">Total fee</span>
+                <span className="text-xl font-semibold">
+                  <Money value={res.totals.year} />
+                </span>
+              </div>
+              <div data-testid="yearly" className="overflow-x-auto">
+                <Table<(typeof res.yearly)[number]>
+                  label="Yearly fee details"
+                  rowId={(y) => y.when}
+                  empty={null}
+                  rows={res.yearly}
+                  columns={[
+                    { key: "when", header: "When", cell: (y) => when(y.when, y.months) },
+                    { key: "tuition", header: "Tuition", type: "money", cell: (y) => y.tuition },
+                    {
+                      key: "monthly",
+                      header: "Monthly fees",
+                      type: "money",
+                      hint:
+                        monthly.length > 0 ? (
+                          <Hint label="monthly fees">
+                            Monthly fees = {monthly.map((l) => `${l.label} ${formatMoney(l.amount)}`).join(" + ")}, per
+                            month.
+                          </Hint>
+                        ) : undefined,
+                      cell: (y) => y.monthly,
+                    },
+                    { key: "total", header: "Total", type: "money", cell: (y) => y.total },
+                  ]}
+                />
+              </div>
+              {canApprove && res && (
+                <ApproveAction
+                  action={approveAction.bind(null, r.id)}
+                  blocked={unconfirmed ? "Confirm the admission number and date on Details before approving." : null}
+                  detailsHref={`/applications/${r.id}`}
+                >
+                  {/* what this page shows: approval refuses fees that changed since */}
+                  {version}
+                  <input type="hidden" name="fees" value={feeFingerprint(res)} />
+                  {askLink && (
+                    <Alert tone="warning">
+                      <Checkbox
+                        name="confirmLink"
+                        label={`Same child as ${owner.fullName} (the name or date of birth differs)`}
+                      />
+                    </Alert>
+                  )}
+                </ApproveAction>
+              )}
+              {!open && r.status === "approved" && (
+                <Alert tone="success">
+                  This student is approved. Fees and discounts are kept in Fee collection.
+                  {enrolmentId && (
+                    <>
+                      {" "}
+                      <Link
+                        prefetch={false}
+                        href={`/fee-collection/${enrolmentId}`}
+                        className={buttonVariants({ variant: "link" })}
+                      >
+                        Open fees
+                        <LinkPending />
+                      </Link>
+                    </>
+                  )}
                 </Alert>
               )}
-            </section>
-          ) : (
-            r.status === "approved" && (
-              <Alert tone="success">
-                This student is approved. Fees and discounts are kept in Fee collection.
-                {enrolmentId && (
-                  <>
-                    {" "}
-                    <Link
-                      prefetch={false}
-                      href={`/fee-collection/${enrolmentId}`}
-                      className={buttonVariants({ variant: "link" })}
-                    >
-                      Open fees
-                      <LinkPending />
-                    </Link>
-                  </>
-                )}
-              </Alert>
-            )
-          )}
-
-          <Card title={`Changing ${first}'s fees changes ${first} only`}>
-            <p className="text-sm">
-              The list is {first}&apos;s own copy, made from the fee structure. No other student reads from it.
-            </p>
-            <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-muted-foreground">
-              <li>Lines nobody changed keep following the fee structure until approval.</li>
-              <li>
-                Changed and added lines are {first}&apos;s alone; a later fee-structure change never overwrites them.
-              </li>
-              <li>After approval the list is kept in Fee collection.</li>
-            </ul>
-          </Card>
+            </div>
+          </Section>
         </div>
       </div>
     </Page>

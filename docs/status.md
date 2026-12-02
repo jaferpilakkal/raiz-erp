@@ -1,5 +1,5 @@
-_Last updated: 2 Dec 2026, 07:00 UAE (cloud run `cloud-20261202T0236Z`: UI redesign stage 2 built on
-`claude/ui-redesign-stage2`, tasks 2.1 to 2.6 ticked; PR opened; its cloud captures and Codex's review next)._
+_Last updated: 2 Dec 2026, 07:10 UAE (cloud run `cloud-20261202T0236Z`: UI redesign stage 2 built and merged as
+`9a726a9` (#109); CI on `main` and the smoke test green; the live check is owed on the PC; stage 3 next)._
 
 _Earlier: 2 Dec 2026, 04:55 UAE (cloud run `cloud-20261202T0036Z`: Q18 A; the previews keep the printed
 face; #107 (stage 1) merged as `438145c`, CI on `main` and the smoke test green; the live check is owed on the PC)._
@@ -312,8 +312,11 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
   sign-in in Poppins, the Letter tab, a card preview and a term statement in Poppins at the print sizes. Next:
   stage 2 (the display formats, `docs/plans/ui-redesign.md`), in a run of its own.
   **Stage 2 is built** (cloud run `cloud-20261202T0236Z`, branch `claude/ui-redesign-stage2`): tasks 2.1 to 2.6
-  ticked (journal). Next: the PR's CI and Codex, the stage's cloud captures (§9), then `approved`. Open on the
-  stage: `docs/ui-audit/07-progress.md` does not exist yet (stage 1 did not create it); month columns of the fee
+  ticked (journal). PR [#109](https://github.com/jaferpilakkal/raiz-erp/pull/109): cloud captures 56 of 56 routes
+  at both sizes, none wider than the window after one fix; Codex clean on the second round; **merged** as `9a726a9`
+  (07:06 UAE); CI on `main` and the smoke test green; no migrations. **Owed**: the live check (§2) on the PC: grades
+  as "Grade 3", amounts as "AED 2,700", the empty mark "–", screen 10's numbers. Next: stage 3 (components A: status
+  and feedback), in a run of its own. Open on the stage: `docs/ui-audit/07-progress.md` does not exist yet (stage 1 did not create it); month columns of the fee
   lines show bare amounts under month headers, only "Year (AED)" names the currency.
   Tool note: `shots.mjs`'s tabular probe measures `<body>`, outside the density wrapper (fix in a later stage).
   Cloud note: the env's Playwright browser is build 1243 and the project wants 1254; a local symlink in
@@ -510,7 +513,8 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
    name), built on staging first (ADR-030). The payments import (B12) before the first real receipt. The client
    answers the blueprint's questions (§9) for next year's portals.
 
-5. **UI redesign, stage 2** (built, its PR in review; see In progress), then stage 3. Earlier, **stage 1** (merged as `438145c`; earlier: `docs/plans/ui-redesign.md`: tokens, two densities, Inter, the lint ratchet, the design
+5. **UI redesign, stage 3** (components A: status and feedback; `docs/plans/ui-redesign.md`). Stage 2 merged as
+   `9a726a9` (live check owed on the PC). Earlier, **stage 1** (merged as `438145c`; earlier: `docs/plans/ui-redesign.md`: tokens, two densities, Inter, the lint ratchet, the design
    system rewritten), in a session of its own. **It may start: the owner approved the direction** (Q17 A, 1 Dec
    2026). The drawings in `docs/design/redesign/` and the plan's "As drawn" list are what the stages build. To look at
    the page:

@@ -735,23 +735,23 @@ P12.2 (this stage's strings), P12.5; helper-text rows 37 to 58 and 108.
 **e2e.** `helpers.ts` and the six specs that press "Continue to fees →" (they go through the helper), `review`,
 `fees`, `letter`, `correct`.
 
-- [ ] 7.1 The Record header: breadcrumb to Submissions, the student's name, the meta line, the status, the actions.
+- [x] 7.1 The Record header: breadcrumb to Submissions, the student's name, the meta line, the status, the actions.
   "Continue to fees →" becomes "Confirm and continue" and is repeated at the foot of the panel it saves. *Check*:
-  e2e: the same save, the same next page.
-- [ ] 7.2 Locked sections as `DescriptionList`; unlocked: the brand edge, fields in the form grid (one column to
+  e2e: the same save, the same next page. *Done 2 Dec 2026*: `PageHeader` already held the breadcrumb, name, meta line and status; "Confirm and continue" in the header and again at the foot of Officer confirms (both submit `officer-confirm`); seven specs press the first.
+- [x] 7.2 Locked sections as `DescriptionList`; unlocked: the brand edge, fields in the form grid (one column to
   480 px, two above), Save and Cancel in the section's foot. *Check*: e2e `review`: every lock-switch save as
-  before; capture of one unlocked section.
-- [ ] 7.3 Details: the checks as a list with badges and a `Hint` on the title; the sibling search with a search icon
-  and its rule behind a `Hint`. *Check*: rows 37 to 43 done; the rule-test table in the PR.
-- [ ] 7.4 Fees: the fee lines in `Table` with one total row; one remove control (an icon button with a tooltip and
+  before; capture of one unlocked section. *Done 2 Dec 2026*: locked sections as `DescriptionList`; unlocked: a 4 px brand edge, `LockSection`'s opt-in `grid` (a container query: one column to 480 px, two above), Save and Cancel in the foot; the same fields and actions. Capture: `32-students-record-unlocked`.
+- [x] 7.3 Details: the checks as a list with badges and a `Hint` on the title; the sibling search with a search icon
+  and its rule behind a `Hint`. *Check*: rows 37 to 43 done; the rule-test table in the PR. *Done 2 Dec 2026*: the checks a list with badges and a `Hint` on "Checks"; Admission type's `Hint`, a lock marker on a number for life, "Next free: …" as placeholder and a one-click fill; the sibling search with a search icon, its rule (with the hand check) behind a `Hint`. Rows 37, 40, 42, 43 gone; 38, 39, 41 and 108 now inside a `Hint` (the tool still finds the sentence).
+- [x] 7.4 Fees: the fee lines in `Table` with one total row; one remove control (an icon button with a tooltip and
   an undo state); the summary column holds the total, the yearly split and Approve. Approve is shown disabled with
   its reason and a link to Details until the admission number is confirmed; the server's rule is unchanged. *Check*:
-  e2e `fees`: approve allowed and refused in the same cases; rows 44 to 55 done.
-- [ ] 7.5 The "On Approve" box goes; a toast after approval says what was made ("Approved. Admission letter v1 is
+  e2e `fees`: approve allowed and refused in the same cases; rows 44 to 55 done. *Done 2 Dec 2026*: the fee lines in `Table` with one total row (the net tuition under its terms, as drawn); one remove icon with a tooltip and an undo state (`FeeLineFields`); the summary holds the total, the yearly split and Approve; Approve disabled with "Confirm the admission number and date on Details before approving." and a link, on `!admissionNo || !admissionDate`, the server's `not_confirmed` rule. Rows 45, 46, 49, 54, 55 gone; 44, 51, 53 inside a `Hint`.
+- [x] 7.5 The "On Approve" box goes; a toast after approval says what was made ("Approved. Admission letter v1 is
   ready."). No confirmation is added (§13, C1). *Check*: e2e reads the toast; the letter is still made in the same
-  transaction (integration test untouched).
-- [ ] 7.6 Letter: Print as the main action, Download beside it, version rows keep their links; Activity: "From" and
-  "To" instead of an arrow. *Check*: e2e `letter`: the same file from each link.
+  transaction (integration test untouched). *Done 2 Dec 2026*: the box gone; `ApproveAction` raises "Approved. Admission letter v1 is ready." (`fees.spec.ts` and `letter.spec.ts` read it); the action and the workflow untouched.
+- [x] 7.6 Letter: Print as the main action, Download beside it, version rows keep their links; Activity: "From" and
+  "To" instead of an arrow. *Check*: e2e `letter`: the same file from each link. *Done 2 Dec 2026*: Print first (primary), Download PDF beside it, the version links unchanged; "Generated": "On approval, <date, time>"; the letterhead "Uploaded"/"None" with a `Hint`; the "⚙" note a `Hint` on Versions; Activity shows each change's label, then From and To (`review.spec.ts` reads both values).
 
 **Targets.** Always-visible helper strings 87. "⚙" on these pages 0. Sentence titles on these pages 0.
 

@@ -18,6 +18,33 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### UI redesign, stage 7 (records A: the application), cloud run `cloud-20261202T1237Z`: branch `claude/ui-redesign-stage7`
+
+- **Asked**: the autopilot loop (§11), stage 7 of `docs/plans/ui-redesign.md` (status "Next"). The lease
+  `cloud-20261202T1036Z` had run out; taken at 16:37 UAE. #118 (stage 6's records) had merged as `0b5e0c8`; CI on
+  `main` and the smoke test green. No question open; no new WhatsApp reply. "Stage 7 started" sent at 16:43 UAE.
+- **Environment**: Docker's stale pid file again (`/run/docker/containerd/containerd.pid` named a kernel thread;
+  removed, `dockerd` started by hand); the first `supabase start` met a port in TIME_WAIT and passed a minute later;
+  Playwright's browser build symlinked again (1254 to 1243), locally.
+- **Built** by three worker subagents (sonnet) on disjoint files, read and checked here: 7.1 to 7.3 (the header's
+  "Confirm and continue", repeated at the foot of Officer confirms; locked sections as `DescriptionList`;
+  `LockSection`'s opt-in `grid` and brand edge; the checks list; `ConfirmFields` a client component for "Next free";
+  the sibling search icon; Hints), 7.4 and 7.5 (`FeeLineFields`, `ApproveAction`, `Table`'s optional column `hint`,
+  the toast), 7.6 (letter and activity) in `1ce951d`. Here: `review.spec.ts`'s activity checks read the From and To
+  values (`dd`: "—", then the new value), `letter.spec.ts` reads the toast where it read the "On Approve" box.
+- **Review**: a `superpowers:code-reviewer` subagent on `1ce951d`: the form fields, hidden inputs and actions
+  unchanged; Approve's disabled rule is the server's `not_confirmed` rule; "v1" is always true on approval. Fixed in
+  `03d1ac5`: the checks found as list items (a `listitem` takes no name from its content: the first e2e run, 2
+  failed, 6 did not run), the net tuition under its three terms again (as screen 6 draws it), the number's notes in
+  one grid cell, the fee type's own amount as money in the placeholder, the hand check back in the sibling Hint.
+- **e2e**: 71 passed. 59 tests, 617 → 618 `expect(` (`fees.spec.ts` checks the struck-through standard figure).
+- **Captures** (`capture.sh`, 56 routes at 1440 and at 375 px): 0 pages too wide at either. Helper strings 81 → 70
+  by `helper-text.mjs` (rows 37, 40, 42, 43, 45, 46, 49, 54 to 56 and 58 gone; 38, 39, 41, 44, 51, 53, 57 and 108
+  now inside a `Hint`, which the tool still counts). "⚙" on these pages 0.
+- **Left**: the Fees summary's narrow "When" column wraps "On admission (one-time fees)" over four lines at 1440;
+  the stage-13 close-out or stage 8's fee account may widen it. `LockSection` titles take no `Hint` yet.
+- **Proof** (§10): no logic, data, route or dependency file changed.
+
 ### UI redesign, stage 6 (lists), cloud run `cloud-20261202T1036Z`: branch `claude/ui-redesign-stage6`
 
 - **Asked**: the autopilot loop (§11), stage 6 of `docs/plans/ui-redesign.md` (status "Next"). The lease

@@ -1,4 +1,7 @@
-_Last updated: 2 Dec 2026, 15:20 UAE (cloud run `cloud-20261202T1036Z`: UI redesign stage 6 (lists) merged as
+_Last updated: 2 Dec 2026, 17:05 UAE (cloud run `cloud-20261202T1237Z`: UI redesign stage 7 (records A: the
+application) built on `claude/ui-redesign-stage7`, every task ticked, e2e 71 passed; its PR is open for review)._
+
+_Earlier: 2 Dec 2026, 15:20 UAE (cloud run `cloud-20261202T1036Z`: UI redesign stage 6 (lists) merged as
 `057046b` (#117) at 15:13 UAE; no migrations; CI on `main` (run 46869034712) and the smoke test (46869173975) green;
 the live check is owed on the PC; stage 7 next)._
 
@@ -371,6 +374,13 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
   gives none). Next: stage 7 (records A: the application), in a run of its own.
   Cloud note: the env's Playwright browser is build 1243 and the project wants 1254; a local symlink in
   `/opt/pw-browsers` made it run (no repo change).
+  **Stage 7 is built** (cloud run `cloud-20261202T1237Z`, branch `claude/ui-redesign-stage7`): tasks 7.1 to 7.6
+  ticked (journal): the record header's "Confirm and continue" (also at the foot of Officer confirms), locked
+  sections as description lists, the unlocked grid with a brand edge, the checks list, the sibling search icon, the
+  fee lines in `Table` with Approve in the summary (disabled with its reason until the number and date are
+  confirmed), the approval toast "Approved. Admission letter v1 is ready.", the letter's Print first and the
+  activity's From and To. e2e 71 passed, 617 → 618 `expect(`; captures 56 routes at both sizes, 0 too wide; helper
+  strings 81 → 70. Its PR is open; then `approved`, the merge, and the live check on the PC.
 - **Printed documents' redesign** (the owner, 30 Nov 2026: before the UAT and go-live, every PDF gets a professional
   design; branch `claude/doc-redesign-740779`, a side session holding the lease as `owner-20261130T1312Z`): the plan
   `docs/plans/doc-redesign.md`; the owner approved the direction "Register" (Q-D1, 21:03 UAE: "build as drawn", after a
@@ -563,7 +573,7 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
    name), built on staging first (ADR-030). The payments import (B12) before the first real receipt. The client
    answers the blueprint's questions (§9) for next year's portals.
 
-5. **UI redesign, stage 5** (the app shell; `docs/plans/ui-redesign.md`). Stage 4 merged as `40bfeb6` (live check
+5. **UI redesign, stage 7 in review, then stage 8** (records B; stage 6 merged as `057046b`). Earlier: stage 5 (the app shell; `docs/plans/ui-redesign.md`). Stage 4 merged as `40bfeb6` (live check
    owed on the PC). Earlier: stage 3 merged as `75fb737`; stage 2 merged as
    `9a726a9` (live check owed on the PC). Earlier, **stage 1** (merged as `438145c`; earlier: `docs/plans/ui-redesign.md`: tokens, two densities, Inter, the lint ratchet, the design
    system rewritten), in a session of its own. **It may start: the owner approved the direction** (Q17 A, 1 Dec

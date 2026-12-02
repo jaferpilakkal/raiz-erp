@@ -46,6 +46,10 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   it), so its row shows the empty mark; showing the amount needs a data change outside this stage's rule. Fee
   accounts' find box has no visible label by helper-text row 59 (placeholder and screen-reader name instead).
 - **Proof** (§10): no logic, data, route or dependency file changed.
+- **PR** [#117](https://github.com/jaferpilakkal/raiz-erp/pull/117), opened as a draft and marked ready. Codex
+  round 1 on `71b28c0`: no findings; CI `check` and `e2e` green. Labelled `approved` (§11 step 4); Auto-merge
+  merged it as `057046b` at 15:13 UAE. No migrations, so no `db-push`. CI on `main` (run 46869034712) and the smoke
+  test (46869173975) green. The live check is the PC's.
 
 ### UI redesign, stage 5 (the app shell), cloud run `cloud-20261202T0836Z`: branch `claude/ui-redesign-stage5`
 

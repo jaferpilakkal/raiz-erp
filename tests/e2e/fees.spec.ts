@@ -46,6 +46,21 @@ test("Continue opens the Fees tab; a fee and a discount change behind the switch
   await expect(fees.getByRole("switch")).toHaveAttribute("aria-checked", "true");
   await fees.getByRole("button", { name: "Cancel" }).click();
 
+  // the remove control and its undo: marked, undone, marked again, saved; then kept again from the saved state
+  await unlock(page, fees);
+  await fees.getByRole("button", { name: "Remove Books & activity fee" }).click();
+  await fees.getByRole("button", { name: "Keep Books & activity fee" }).click(); // undo before saving
+  await expect(fees.getByRole("button", { name: "Remove Books & activity fee" })).toBeVisible();
+  await fees.getByRole("button", { name: "Remove Books & activity fee" }).click();
+  await fees.getByRole("button", { name: "Save" }).click();
+  await expect(fees.getByRole("switch")).toHaveAttribute("aria-checked", "false");
+  await expect(page.getByTestId("total-fee")).toHaveText("6,700"); // 7,200 − 500
+  await unlock(page, fees);
+  await fees.getByRole("button", { name: "Keep Books & activity fee" }).click();
+  await fees.getByRole("button", { name: "Save" }).click();
+  await expect(fees.getByRole("switch")).toHaveAttribute("aria-checked", "false");
+  await expect(page.getByTestId("total-fee")).toHaveText("7,200");
+
   const discounts = section(page, "Discounts");
   await unlock(page, discounts);
   await discounts.getByLabel("Officer discount").fill("Staff child");

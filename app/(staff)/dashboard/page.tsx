@@ -6,6 +6,9 @@ import { Flags } from "@/components/ui/flags";
 import { Tabs } from "@/components/ui/tabs";
 import { EmptyState } from "@/components/ui/empty-state";
 import { parseFilters } from "@/lib/applications/filters";
+import { MetaList } from "@/components/ui/meta-list";
+import { Page } from "@/components/ui/page";
+import { PageHeader } from "@/components/ui/page-header";
 import { requireUser } from "@/lib/auth";
 import { visibleInstitutions } from "@/lib/auth/profile";
 import { can, ROLE_LABEL } from "@/lib/authz";
@@ -61,13 +64,25 @@ export default async function DashboardPage({
     ...institutions.map((i): [string, string] => [i.id, i.name]),
   ];
   return (
-    <section data-testid="dashboard-shell" data-role={user.role} className="grid gap-5">
-      <div>
-        <h1 className="text-2xl font-semibold sm:text-[1.625rem]">{ROLE_LABEL[user.role]}</h1>
-        <p className="text-muted-foreground" data-testid="dashboard-institutions">
-          {institutions.map((i) => i.name).join(" · ") || "No institution assigned yet"}
-        </p>
-      </div>
+    <Page template="dashboard" data-testid="dashboard-shell" data-role={user.role} className="grid gap-5">
+      <PageHeader
+        title="Dashboard"
+        meta={
+          <div data-testid="dashboard-institutions">
+            {institutions.length ? (
+              <MetaList>
+                {ROLE_LABEL[user.role]}
+                {institutions.map((i) => i.name)}
+              </MetaList>
+            ) : (
+              <MetaList>
+                {ROLE_LABEL[user.role]}
+                No institution assigned yet
+              </MetaList>
+            )}
+          </div>
+        }
+      />
       {data && (
         <>
           <div className="-mb-2 flex flex-wrap items-center gap-2">
@@ -189,6 +204,6 @@ export default async function DashboardPage({
           </div>
         </>
       )}
-    </section>
+    </Page>
   );
 }

@@ -15,8 +15,64 @@ for (const u of users) {
     await page.fill('input[name="password"]', PASSWORD);
     await page.click('button:has-text("Sign in")');
     await expect(page.getByTestId("dashboard-shell")).toHaveAttribute("data-role", u.role);
+    await page.getByTestId("account-menu").click();
     await page.click('button:has-text("Sign out")');
     await expect(page).toHaveURL(/\/login/);
+  });
+}
+
+// the sidebar per role: the exact links, their groups and where each goes (Q15 A, docs/plans/ui-redesign.md §3.14)
+const sidebars = [
+  {
+    email: "admin@raiz.test",
+    headings: ["Admissions", "Academics", "Finance", "Settings"],
+    links: [
+      ["Dashboard", "/dashboard"],
+      ["Submissions", "/submissions"],
+      ["Allocation", "/allocate"],
+      ["Divisions", "/divisions"],
+      ["Students", "/students"],
+      ["Fee accounts", "/fee-collection"],
+      ["Payments", "/fee-collection/payments"],
+      ["Masters", "/masters"],
+      ["Fee structure", "/masters/fees"],
+    ],
+  },
+  {
+    email: "officer.lc@raiz.test",
+    headings: ["Admissions", "Academics", "Finance"],
+    links: [
+      ["Dashboard", "/dashboard"],
+      ["Submissions", "/submissions"],
+      ["Students", "/students"],
+      ["Fee accounts", "/fee-collection"],
+    ],
+  },
+  {
+    email: "coordinator@raiz.test",
+    headings: ["Academics"],
+    links: [
+      ["Dashboard", "/dashboard"],
+      ["Allocation", "/allocate"],
+      ["Divisions", "/divisions"],
+      ["Students", "/students"],
+    ],
+  },
+];
+
+for (const s of sidebars) {
+  test(`the sidebar of ${s.email} lists exactly its links, groups and addresses`, async ({ page }) => {
+    await page.goto("/login");
+    await page.fill('input[name="email"]', s.email);
+    await page.fill('input[name="password"]', PASSWORD);
+    await page.click('button:has-text("Sign in")');
+    await expect(page.getByTestId("dashboard-shell")).toBeVisible();
+    const nav = page.getByRole("navigation", { name: "Main" });
+    await expect(nav.getByRole("link")).toHaveText(s.links.map(([label]) => label!));
+    for (const [label, href] of s.links) {
+      await expect(nav.getByRole("link", { name: label, exact: true })).toHaveAttribute("href", href!);
+    }
+    await expect(nav.locator("p")).toHaveText(s.headings);
   });
 }
 
@@ -53,6 +109,7 @@ test.describe("on a phone", () => {
 
     await menu.click();
     await expect(main.getByRole("link", { name: "Submissions" })).toHaveAttribute("aria-current", "page");
+    await page.getByTestId("account-menu").click();
     await page.getByRole("button", { name: "Sign out" }).click();
     await expect(page).toHaveURL(/\/login/);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);

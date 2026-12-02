@@ -224,6 +224,7 @@ if (MONEY) {
     await pay(id, 2);
     await page.goto(`${BASE}/fee-collection/${id}`);
     await page.getByRole("switch", { name: "Unlock Fee lines and months" }).click();
+    await page.getByRole("alertdialog").getByRole("button", { name: "Unlock", exact: true }).click(); // the app asks first (stage 3)
     await page.getByRole("checkbox", { name: /^Transportation fee (Sep|Oct|Nov|Dec)$/, checked: true }).last().uncheck();
     await page.getByLabel(/^Reason/).fill("family away in December");
     await page.getByTestId("fee-lines").getByRole("button", { name: "Save" }).click();
@@ -299,6 +300,7 @@ const firstHref = (page, re) =>
 const unlockBy = (label) => async (page) => {
   const sw = label ? page.locator(`button[role="switch"][aria-label="${label}"]`) : page.locator('button[role="switch"]');
   await sw.first().click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Unlock", exact: true }).click(); // the app asks first (stage 3)
   await page.waitForSelector('section[data-unlocked="true"] form', { timeout: 15000 });
   await page.locator('section[data-unlocked="true"]').first().scrollIntoViewIfNeeded();
 };
@@ -353,6 +355,7 @@ const unlockBy = (label) => async (page) => {
   await cap(page, "41-masters-institution-unlocked", "/masters", unlockBy());
   await cap(page, "42-masters-receipts-unlocked", "/masters", async (p) => {
     await p.locator('button[role="switch"]').nth(1).click();
+    await p.getByRole("alertdialog").getByRole("button", { name: "Unlock", exact: true }).click();
     await p.waitForSelector('section[data-unlocked="true"] form', { timeout: 15000 });
     await p.locator('section[data-unlocked="true"]').first().scrollIntoViewIfNeeded();
   });

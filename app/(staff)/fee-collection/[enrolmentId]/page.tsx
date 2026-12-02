@@ -18,6 +18,9 @@ import { Money } from "@/components/ui/money";
 import { EmptyState } from "@/components/ui/empty-state";
 import type { PlanRow } from "@/lib/applications/fee-plan";
 import { STATUS_LABEL } from "@/lib/applications/labels";
+import { MetaList } from "@/components/ui/meta-list";
+import { Page } from "@/components/ui/page";
+import { PageHeader } from "@/components/ui/page-header";
 import { requireUser } from "@/lib/auth";
 import { authorize } from "@/lib/authz";
 import { today } from "@/lib/db/applications";
@@ -29,7 +32,6 @@ import { formatAdmissionType, formatClass, formatDiscount, formatMoney, formatPh
 
 const MONTHS = ["Apr", "May", "Jun", "Sep", "Oct", "Nov", "Dec", "Jan", "Feb", "Mar"];
 const SPANS = [3, 4, 3]; // the months of Terms 1, 2 and 3
-const meta = "text-sm text-muted-foreground";
 /** Only what the client form prices with (no dates or audit columns cross to the browser). */
 const forClient = (r: PlanRow): PlanRow => ({
   id: r.id,
@@ -178,50 +180,49 @@ export default async function StudentFeesPage({
   );
 
   return (
-    <section className="grid gap-5">
-      <div>
-        <p className="text-sm font-medium text-muted-foreground">
-          <Link href="/fee-collection" className="hover:underline">
-            Fee collection
-          </Link>{" "}
-          › Students › {h.studentName}
-        </p>
-        <h1 className="text-2xl font-semibold sm:text-[1.625rem]">{h.studentName}</h1>
-        <div className="mt-2 flex flex-wrap items-center gap-2">
-          <span className={meta}>{h.admissionNo}</span>
-          <span className={meta}>{formatClass(h.grade)}</span>
-          <span className={meta}>{h.institutionName}</span>
-          <span className={meta}>{formatYear(h.yearLabel, { ay: true })}</span>
-          <Badge role={STATUS_ROLE[h.status]}>{STATUS_LABEL[h.status]}</Badge>
-        </div>
-        {canCollect &&
-          (balance > 0 ? (
-            <Link
-              href={`/fee-collection/${enrolmentId}/collect`}
-              className={`${buttonVariants()} mt-3`}
-              data-testid="collect-fee"
-            >
-              Collect fee
-              <LinkPending />
-            </Link>
-          ) : (
-            <div className="mt-3">
-              <EmptyState>Nothing left to pay this year.</EmptyState>
-            </div>
-          ))}
-        <p className="mt-3">
-          <Link
-            href={`/fee-collection/${enrolmentId}/statement?term=${fees.currentTerm}`}
-            className={buttonVariants({ variant: "link" })}
-            data-testid="print-statement"
-          >
-            Print term statement
-          </Link>
-        </p>
-        <p className="mt-3 text-sm text-muted-foreground">
-          {h.fatherName ? `Father ${h.fatherName}${h.fatherPhone ? ` · ${formatPhone(h.fatherPhone)}` : ""} · ` : ""}
-          {formatAdmissionType(h.admissionType)} · Transport: {h.transportArea ?? <Empty />}
-        </p>
+    <Page template="record" className="grid gap-5">
+      <div className="grid gap-3">
+        <PageHeader
+          title={h.studentName}
+          breadcrumb={[{ label: "Fee accounts", href: "/fee-collection" }, { label: h.studentName }]}
+          status={<Badge role={STATUS_ROLE[h.status]}>{STATUS_LABEL[h.status]}</Badge>}
+          meta={
+            <MetaList>
+              {h.admissionNo}
+              {formatClass(h.grade)}
+              {h.institutionName}
+              {formatYear(h.yearLabel, { ay: true })}
+            </MetaList>
+          }
+          actions={
+            <>
+              {canCollect && balance > 0 && (
+                <Link
+                  href={`/fee-collection/${enrolmentId}/collect`}
+                  className={buttonVariants()}
+                  data-testid="collect-fee"
+                >
+                  Collect fee
+                  <LinkPending />
+                </Link>
+              )}
+              <Link
+                href={`/fee-collection/${enrolmentId}/statement?term=${fees.currentTerm}`}
+                className={buttonVariants({ variant: "secondary" })}
+                data-testid="print-statement"
+              >
+                Print term statement
+              </Link>
+            </>
+          }
+        />
+        {canCollect && balance <= 0 && <EmptyState>Nothing left to pay this year.</EmptyState>}
+        <MetaList>
+          {h.fatherName ? `Father ${h.fatherName}` : null}
+          {h.fatherName && h.fatherPhone ? formatPhone(h.fatherPhone) : null}
+          {formatAdmissionType(h.admissionType)}
+          <>Transport: {h.transportArea ?? <Empty />}</>
+        </MetaList>
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4" data-testid="terms">
@@ -573,6 +574,6 @@ export default async function StudentFeesPage({
           </div>
         </Dialog>
       )}
-    </section>
+    </Page>
   );
 }

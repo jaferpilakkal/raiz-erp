@@ -81,13 +81,13 @@ for (const [size, viewport] of [
       await page.getByLabel("The same password again").fill(PASS);
       await page.click('button:has-text("Set password")');
 
-      // the start page: Fee collection › Students, and a sidebar with nothing else
+      // the start page: Fee accounts, and a sidebar with nothing else
       await expect(page).toHaveURL(/\/fee-collection$/);
-      await expect(page.getByRole("heading", { name: "Students", level: 1 })).toBeVisible();
+      await expect(page.getByRole("heading", { name: "Fee accounts", level: 1 })).toBeVisible();
       await expect(page.getByTestId("fee-students")).toBeVisible(); // the approved form above is in the list
       const nav = await mainNav(page);
-      await expect(nav).toContainText("Fee collection");
-      await expect(nav.getByRole("link")).toHaveText(["Students", "Payments log"]);
+      await expect(nav).toContainText("Finance");
+      await expect(nav.getByRole("link")).toHaveText(["Fee accounts", "Payments"]);
       expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(
         0,
       );
@@ -125,8 +125,8 @@ test("an officer sees Fee collection › Students beside the admission links; a 
   await signIn(page, "officer.lc@raiz.test");
   let nav = await mainNav(page);
   await expect(nav.getByRole("link", { name: "Submissions" })).toBeVisible();
-  await expect(nav.locator('a[href="/fee-collection"]')).toHaveText("Students");
-  await expect(nav).toContainText("Fee collection");
+  await expect(nav.locator('a[href="/fee-collection"]')).toHaveText("Fee accounts");
+  await expect(nav).toContainText("Finance");
   await signOut(page);
 
   await signIn(page, "coordinator@raiz.test");

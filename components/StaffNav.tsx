@@ -1,14 +1,43 @@
 "use client";
 
-import { Menu, X } from "lucide-react";
+import {
+  ChevronsUpDown,
+  GraduationCap,
+  Inbox,
+  LayoutDashboard,
+  ListChecks,
+  Menu,
+  Receipt,
+  Rows3,
+  Settings,
+  Table2,
+  Wallet,
+  X,
+  type LucideIcon,
+} from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Fragment, useState, type ReactNode } from "react";
+import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
 import { LinkPending } from "@/components/LinkPending";
 
-/** A sidebar link; links of one `group` sit together under its heading (a portal's pages, e.g. Fee collection). */
-export type NavLink = { href: string; label: string; group?: string };
+// one icon per link (docs/design-system.md → Icons); the layout is a server component, so it names the icon
+const ICONS = {
+  dashboard: LayoutDashboard,
+  submissions: Inbox,
+  allocation: ListChecks,
+  divisions: Rows3,
+  students: GraduationCap,
+  "fee-accounts": Wallet,
+  payments: Receipt,
+  masters: Settings,
+  "fee-structure": Table2,
+} satisfies Record<string, LucideIcon>;
+
+export type NavIcon = keyof typeof ICONS;
+
+/** A sidebar link; links of one `group` sit together under its heading (Admissions, Academics, Finance, Settings). */
+export type NavLink = { href: string; label: string; icon: NavIcon; group?: string };
 
 /**
  * The staff frame's sidebar (docs/design-system.md → App shell): deep purple, the white logo, the links the role may
@@ -55,42 +84,31 @@ export function StaffNav({
         className={`${open ? "flex" : "hidden"} flex-col gap-6 px-4 pb-4 lg:flex lg:flex-1 lg:px-0 lg:pb-0`}
       >
         <nav aria-label="Main" className="flex flex-col gap-1">
-          {links.map((l, i) => (
-            <Fragment key={l.href}>
-              {l.group && l.group !== links[i - 1]?.group && (
-                <p className="mt-4 px-3 pb-1 text-xs first:mt-0 font-semibold tracking-wide text-sidebar-foreground uppercase">
-                  {l.group}
-                </p>
-              )}
-              <Link
-                prefetch={false}
-                href={l.href}
-                onClick={() => setOpen(false)}
-                aria-label={l.group ? `${l.group}: ${l.label}` : undefined} // two links may share a label
-                aria-current={l.href === current ? "page" : undefined}
-                className="rounded-lg px-3 py-2.5 text-sm font-medium text-sidebar-foreground hover:bg-sidebar-accent aria-[current=page]:bg-sidebar-accent aria-[current=page]:text-sidebar-accent-foreground aria-[current=page]:shadow-[inset_3px_0_0_var(--color-brand-yellow)]"
-              >
-                {l.label}
-                <LinkPending />
-              </Link>
-            </Fragment>
-          ))}
+          {links.map((l, i) => {
+            const Icon = ICONS[l.icon];
+            return (
+              <Fragment key={l.href}>
+                {l.group && l.group !== links[i - 1]?.group && (
+                  <p className="mt-4 px-3 pb-1 text-xs first:mt-0 font-semibold tracking-wide text-sidebar-foreground uppercase">
+                    {l.group}
+                  </p>
+                )}
+                <Link
+                  prefetch={false}
+                  href={l.href}
+                  onClick={() => setOpen(false)}
+                  aria-current={l.href === current ? "page" : undefined}
+                  className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-sidebar-foreground hover:bg-sidebar-accent aria-[current=page]:bg-sidebar-current aria-[current=page]:font-semibold aria-[current=page]:text-white aria-[current=page]:hover:bg-sidebar-current"
+                >
+                  <Icon aria-hidden="true" className="size-4 shrink-0" />
+                  {l.label}
+                  <LinkPending />
+                </Link>
+              </Fragment>
+            );
+          })}
         </nav>
-        <div className="mt-auto flex flex-col gap-3 border-t border-sidebar-border pt-4 text-sm">
-          <div className="flex items-center gap-3">
-            <span
-              aria-hidden="true"
-              className="grid size-9 shrink-0 place-items-center rounded-full bg-brand-yellow text-xs font-semibold text-brand-deep"
-            >
-              {initials(name)}
-            </span>
-            <span className="min-w-0">
-              <span className="block truncate font-medium text-white">{name}</span>
-              <span className="block truncate text-xs">{role}</span>
-            </span>
-          </div>
-          {signOut}
-        </div>
+        <AccountMenu name={name} role={role} signOut={signOut} />
       </div>
     </aside>
   );
@@ -103,3 +121,61 @@ const initials = (name: string) =>
     .slice(0, 2)
     .map((w) => w[0]!.toUpperCase())
     .join("");
+
+/** Who is signed in: name and role (they wrap, never cut off); the button opens a small menu holding Sign out. */
+function AccountMenu({ name, role, signOut }: { name: string; role: string; signOut: ReactNode }) {
+  const [open, setOpen] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      setOpen(false);
+      trigger.current?.focus();
+    };
+    const onDown = (e: MouseEvent) => {
+      if (!box.current?.contains(e.target as Node)) setOpen(false);
+    };
+    document.addEventListener("keydown", onKey);
+    document.addEventListener("mousedown", onDown);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.removeEventListener("mousedown", onDown);
+    };
+  }, [open]);
+
+  return (
+    <div ref={box} className="relative mt-auto border-t border-sidebar-border pt-4 text-sm">
+      <div
+        id="account-menu"
+        hidden={!open}
+        className="absolute inset-x-0 bottom-full mb-2 rounded-lg border border-sidebar-border bg-sidebar p-2 shadow-lg"
+      >
+        {signOut}
+      </div>
+      <button
+        ref={trigger}
+        type="button"
+        data-testid="account-menu"
+        aria-expanded={open}
+        aria-controls="account-menu"
+        onClick={() => setOpen(!open)}
+        className="flex w-full items-center gap-3 rounded-lg px-2 py-2 text-left hover:bg-sidebar-accent"
+      >
+        <span
+          aria-hidden="true"
+          className="grid size-9 shrink-0 place-items-center rounded-full bg-brand-yellow text-xs font-semibold text-brand-deep"
+        >
+          {initials(name)}
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block [overflow-wrap:anywhere] font-medium text-white">{name}</span>
+          <span className="block text-xs">{role}</span>
+        </span>
+        <ChevronsUpDown aria-hidden="true" className="size-4 shrink-0" />
+      </button>
+    </div>
+  );
+}

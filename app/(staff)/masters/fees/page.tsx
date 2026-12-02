@@ -1,3 +1,5 @@
+import { Page } from "@/components/ui/page";
+import { PageHeader } from "@/components/ui/page-header";
 import { and, asc, eq, inArray } from "drizzle-orm";
 import { Radio } from "@/components/ui/radio";
 import { Field } from "@/components/ui/field";
@@ -141,9 +143,9 @@ export default async function FeesPage({ searchParams }: { searchParams: Promise
   );
 
   return (
-    <div className="flex flex-col gap-5">
+    <Page template="list" className="flex flex-col gap-5">
+      <PageHeader title="Fee structure" />
       <div className="flex flex-wrap items-center gap-3">
-        <h1 className="mr-1 text-2xl font-semibold sm:text-[1.625rem]">Fees</h1>
         <Tabs
           label="Academic year"
           className="border-b-0"
@@ -462,6 +464,6 @@ export default async function FeesPage({ searchParams }: { searchParams: Promise
           </p>
         </section>
       </div>
-    </div>
+    </Page>
   );
 }

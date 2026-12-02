@@ -1,3 +1,4 @@
+import { Page } from "@/components/ui/page";
 import Link from "next/link";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Field } from "@/components/ui/field";
@@ -88,7 +89,7 @@ export default async function FeesPage({ params }: { params: Promise<{ id: strin
 
   if (!res)
     return (
-      <div className="grid gap-4">
+      <Page template="record" className="grid gap-4">
         <ReviewHeader review={r} actions={actions} />
         <Alert tone="warning">
           <p role="status">
@@ -96,7 +97,7 @@ export default async function FeesPage({ params }: { params: Promise<{ id: strin
             Masters → Fees.
           </p>
         </Alert>
-      </div>
+      </Page>
     );
 
   const t = res.tuition;
@@ -105,7 +106,7 @@ export default async function FeesPage({ params }: { params: Promise<{ id: strin
   const noTransportRate = r.transportOptIn && !v.plan?.frozenAt && !v.live?.transport;
 
   return (
-    <div className="grid gap-4">
+    <Page template="record" className="grid gap-4">
       <ReviewHeader review={r} actions={actions} />
       {(res.warnings.length > 0 || noTransportRate) && (
         <Alert tone="warning">
@@ -451,6 +452,6 @@ export default async function FeesPage({ params }: { params: Promise<{ id: strin
           </Card>
         </div>
       </div>
-    </div>
+    </Page>
   );
 }

@@ -45,12 +45,14 @@ test("forgot password: a reset link lets an officer choose a new password, and t
     await expect(page.getByText("do not match")).toBeVisible();
     await setPassword(page, NEW_PASSWORD);
     await expect(page.getByTestId("dashboard-shell")).toBeVisible();
+    await page.getByTestId("account-menu").click();
     await page.click('button:has-text("Sign out")');
 
     await signInWith(page, email, PASSWORD);
     await expect(page.getByText("Email or password is incorrect.")).toBeVisible();
     await signInWith(page, email, NEW_PASSWORD);
     await expect(page.getByTestId("dashboard-shell")).toBeVisible();
+    await page.getByTestId("account-menu").click();
     await page.click('button:has-text("Sign out")');
 
     // the link worked once
@@ -77,6 +79,7 @@ test("an invited staff member sets a password from the invite link and signs in"
     await expect(page.getByText(email)).toBeVisible();
     await setPassword(page, NEW_PASSWORD);
     await expect(page.getByTestId("dashboard-shell")).toHaveAttribute("data-role", "admission_officer");
+    await page.getByTestId("account-menu").click();
     await page.click('button:has-text("Sign out")');
     await signInWith(page, email, NEW_PASSWORD);
     await expect(page.getByTestId("dashboard-shell")).toBeVisible();

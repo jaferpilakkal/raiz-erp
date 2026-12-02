@@ -1,9 +1,13 @@
+import { Page } from "@/components/ui/page";
+import { PageHeader } from "@/components/ui/page-header";
 import { Tabs } from "@/components/ui/tabs";
 
 export default function SetupLayout({ children }: { children: React.ReactNode }) {
   return (
-    <>
-      <h1 className="mb-3 text-2xl font-semibold sm:text-[1.625rem]">Masters</h1>
+    <Page template="settings">
+      <div className="mb-3">
+        <PageHeader title="Masters" />
+      </div>
       <Tabs
         className="mb-5"
         items={[
@@ -16,6 +20,6 @@ export default function SetupLayout({ children }: { children: React.ReactNode })
         ]}
       />
       <div className="flex flex-col gap-5">{children}</div>
-    </>
+    </Page>
   );
 }

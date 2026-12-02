@@ -671,18 +671,18 @@ header (20 files), `docs/runbooks/uat.md` (screen names).
 **e2e.** `login` (the links per role), `accountant` (the sidebar's two links and the page title), `allocate` (the
 "To allocate" link), `students` (the "Students" link), `masters`; any spec that finds a page by its heading.
 
-- [ ] 5.1 The sidebar (Q15 A): the groups and names of §3 decision 14, an icon per link, the current link filled
+- [x] 5.1 The sidebar (Q15 A): the groups and names of §3 decision 14, an icon per link, the current link filled
   and in 600, the yellow edge gone. What each role may open is read from the same permission table as today.
   *Check*: e2e, per role, the exact list of links and that each opens the same address as before; the unit tests of
   `lib/authz` untouched and green.
-- [ ] 5.2 The user block: name and role on two lines that fit 28 characters, sign out in a small menu. *Check*:
+- [x] 5.2 The user block: name and role on two lines that fit 28 characters, sign out in a small menu. *Check*:
   capture with the 28-character seed name: not cut off.
-- [ ] 5.3 `PageHeader` on every staff page with §8's titles: noun titles, said once,
+- [x] 5.3 `PageHeader` on every staff page with §8's titles: noun titles, said once,
   the role name no longer the dashboard's title, facts in the meta line, a breadcrumb on every page below a list.
   *Check*: `scan.mjs`: 0 hand-typed H1 strings (15 today); e2e: from a record, the breadcrumb returns to its list.
-- [ ] 5.4 Widths by template (§7) in the layout. *Check*: capture: the Collect fee page's column is 960 px or less;
+- [x] 5.4 Widths by template (§7) in the layout. *Check*: capture: the Collect fee page's column is 960 px or less;
   lists use the full width.
-- [ ] 5.5 Below 1024 px the sidebar still folds into the top bar with its Menu button. *Check*: capture at 375 px:
+- [x] 5.5 Below 1024 px the sidebar still folds into the top bar with its Menu button. *Check*: capture at 375 px:
   the menu opens, every link is reachable, nothing scrolls sideways.
 
 **Targets.** Links with the same name 0 (2). Names for the `/allocate` screen 1 (6). Icons per link 1 (0). The

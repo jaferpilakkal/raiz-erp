@@ -3,6 +3,8 @@ import { notFound } from "next/navigation";
 import { PrintButton } from "@/components/PrintButton";
 import { TermStatementSheet } from "@/components/TermStatementSheet";
 import { buttonVariants } from "@/components/ui/button";
+import { Page } from "@/components/ui/page";
+import { PageHeader } from "@/components/ui/page-header";
 import { Tabs } from "@/components/ui/tabs";
 import { requireUser } from "@/lib/auth";
 import { today } from "@/lib/db/applications";
@@ -32,19 +34,23 @@ export default async function StatementPage({
   const base = `/fee-collection/${p.data.id}/statement`;
 
   return (
-    <section className="grid gap-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <p className="text-sm font-medium text-muted-foreground">Fee collection</p>
-          <h1 className="text-2xl font-semibold sm:text-[1.625rem]">Term statement</h1>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <Link href={`/fee-collection/${p.data.id}`} className={buttonVariants({ variant: "secondary" })}>
-            Back to fees
-          </Link>
-          <PrintButton href={`/print/statement/${p.data.id}?term=${p.data.term}`} label="Print" />
-        </div>
-      </div>
+    <Page template="record" className="grid gap-5">
+      <PageHeader
+        title="Term statement"
+        breadcrumb={[
+          { label: "Fee accounts", href: "/fee-collection" },
+          { label: s.student.name, href: `/fee-collection/${p.data.id}` },
+          { label: "Term statement" },
+        ]}
+        actions={
+          <>
+            <Link href={`/fee-collection/${p.data.id}`} className={buttonVariants({ variant: "secondary" })}>
+              Back to fees
+            </Link>
+            <PrintButton href={`/print/statement/${p.data.id}?term=${p.data.term}`} label="Print" />
+          </>
+        }
+      />
       <Tabs
         label="Terms"
         items={[1, 2, 3].map((n) => ({ href: `${base}?term=${n}`, label: `Term ${n}`, current: n === p.data.term }))}
@@ -52,6 +58,6 @@ export default async function StatementPage({
       <div className="max-w-2xl">
         <TermStatementSheet s={s} logo={logo} printed={printed} />
       </div>
-    </section>
+    </Page>
   );
 }

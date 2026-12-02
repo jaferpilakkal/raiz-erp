@@ -1,4 +1,7 @@
-_Last updated: 2 Dec 2026, 11:30 UAE (cloud run `cloud-20261202T0636Z`: UI redesign stage 4 merged as `40bfeb6`
+_Last updated: 2 Dec 2026, 13:20 UAE (cloud run `cloud-20261202T0836Z`: UI redesign stage 5 (the app shell) built on
+`claude/ui-redesign-stage5`, PR opened; Codex and CI next)._
+
+_Earlier: 2 Dec 2026, 11:30 UAE (cloud run `cloud-20261202T0636Z`: UI redesign stage 4 merged as `40bfeb6`
 (#113); no migrations; the live check is owed on the PC; stage 5 next)._
 
 _Earlier: 2 Dec 2026, 11:05 UAE (the same run: stage 4 built, PR #113 opened)._
@@ -338,6 +341,11 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
   (11:22 UAE); no migrations. **Owed**: the live check (§2) on the PC: form fields at 36 px, dates as "2 Dec 2026",
   the date box after a refused status change, tabs, empty states. Next: stage 5 (the app shell), in a run of its own.
   Tool note: `shots.mjs`'s tabular probe measures `<body>`, outside the density wrapper (fix in a later stage).
+  **Stage 5 is built** (cloud run `cloud-20261202T0836Z`, branch `claude/ui-redesign-stage5`): tasks 5.1 to 5.5
+  ticked (journal): the sidebar in four groups with an icon per link (Allocation, Fee accounts, Payments, Fee
+  structure), the account menu holding Sign out, `PageHeader` on every staff page with a breadcrumb below each
+  list, widths by template. Captures 54 of 54 at both sizes, 0 too wide; e2e 71 passed, 58 → 59 tests and 607 → 614
+  `expect(`. Next: the PR's Codex review and CI, `approved`, the merge; then the live check (PC) and stage 6.
   Cloud note: the env's Playwright browser is build 1243 and the project wants 1254; a local symlink in
   `/opt/pw-browsers` made it run (no repo change).
 - **Printed documents' redesign** (the owner, 30 Nov 2026: before the UAT and go-live, every PDF gets a professional

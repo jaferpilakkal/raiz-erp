@@ -131,6 +131,12 @@ for (const [size, viewport] of [
 
     await expect(page).toHaveURL(/\/fee-collection\/[0-9a-f-]{36}$/);
     await expect(page.getByRole("heading", { name: names.imran, level: 1 })).toBeVisible();
+    // the breadcrumb is the way back to the list
+    await page.getByRole("navigation", { name: "Breadcrumb" }).getByRole("link", { name: "Fee accounts" }).click();
+    await expect(page).toHaveURL(/\/fee-collection$/);
+    await expect(page.getByRole("heading", { name: "Fee accounts", level: 1 })).toBeVisible();
+    await page.goBack();
+    await expect(page.getByRole("heading", { name: names.imran, level: 1 })).toBeVisible();
     for (const n of [1, 2, 3]) await expect(page.getByTestId(`term-${n}`)).toContainText(`Term ${n}`);
     await expect(page.getByTestId("year-box")).toContainText("Still to come");
     const tuition = page.getByTestId("fee-line").filter({ hasText: "Tuition fee" });

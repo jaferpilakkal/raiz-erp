@@ -267,7 +267,8 @@ test("a Raiz Global officer finds a Raiz Learning Centre sibling; other staff ca
   await expect(page.getByTestId("checks").getByRole("row", { name: /Sibling claim/ })).toContainText("Verified");
   // screen 6's header: the "admission no · institution · grade" pill (no number until confirmed) and the tag
   await page.goto(`${url}/fees`);
-  await expect(page.getByTestId("review-pill")).toHaveText("Raiz Global · KG 1");
+  // MetaList draws the separators; still no admission number before it is confirmed
+  await expect(page.getByTestId("review-pill")).toHaveText(/^Raiz Global·KG 1·(New admission|Re-registration)$/);
   await expect(page.getByTestId("review-top")).toContainText("Sibling verified");
   await signOut(page);
 

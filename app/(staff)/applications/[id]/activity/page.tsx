@@ -1,3 +1,4 @@
+import { Page } from "@/components/ui/page";
 import { activityLog, REASON_LABEL } from "@/lib/db/review";
 import { formatDateTime } from "@/lib/format";
 import { ReviewHeader } from "../header";
@@ -9,7 +10,7 @@ export default async function ActivityPage({ params }: { params: Promise<{ id: s
   const { review } = await loadReview(id);
   const entries = await activityLog(review.id);
   return (
-    <div className="grid gap-4">
+    <Page template="record" className="grid gap-4">
       <ReviewHeader review={review} showContinue={false} />
       <ol className="grid gap-3 text-sm" data-testid="activity">
         {entries.map((e, i) => (
@@ -36,6 +37,6 @@ export default async function ActivityPage({ params }: { params: Promise<{ id: s
           </li>
         ))}
       </ol>
-    </div>
+    </Page>
   );
 }

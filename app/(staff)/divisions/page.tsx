@@ -1,3 +1,6 @@
+import { MetaList } from "@/components/ui/meta-list";
+import { Page } from "@/components/ui/page";
+import { PageHeader } from "@/components/ui/page-header";
 import Link from "next/link";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Field } from "@/components/ui/field";
@@ -63,9 +66,9 @@ export default async function DivisionsPage({
   );
 
   return (
-    <section className="grid gap-5">
+    <Page template="record" className="grid gap-5">
+      <PageHeader title="Divisions" meta={s.year && <MetaList>{formatYear(s.year.label, { ay: true })}</MetaList>} />
       <div className="flex flex-wrap items-center gap-3">
-        <h1 className="mr-2 text-2xl font-semibold sm:text-[1.625rem]">Divisions</h1>
         <PickerForm className="flex flex-wrap items-center gap-2" data-testid="pickers">
           {s.institutions.length > 1 && (
             <Select className="w-auto" name="institution" defaultValue={inst?.id} aria-label="Institution">
@@ -87,9 +90,6 @@ export default async function DivisionsPage({
             </Select>
           )}
         </PickerForm>
-        {s.year && (
-          <span className="text-sm font-medium text-muted-foreground">{formatYear(s.year.label, { ay: true })}</span>
-        )}
       </div>
 
       {!inst || !s.year || !grade ? (
@@ -353,6 +353,6 @@ export default async function DivisionsPage({
           </div>
         </>
       )}
-    </section>
+    </Page>
   );
 }

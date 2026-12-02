@@ -18,6 +18,31 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### UI redesign, stage 5 (the app shell), cloud run `cloud-20261202T0836Z`: branch `claude/ui-redesign-stage5`
+
+- **Asked**: the autopilot loop (§11), stage 5 of `docs/plans/ui-redesign.md` (status "Next"). The lease
+  `cloud-20261202T0636Z` had run out; taken at 12:36 UAE. #114 (stage 4's records) had merged; CI on `main` and the
+  smoke test green. No question open; no new WhatsApp reply. "Stage 5 started" sent at 12:45 UAE.
+- **Environment**: Docker's stale pid file again (removed, `dockerd` started by hand); Playwright's browser build
+  symlinked again (1254 to 1243), locally.
+- **Built** by two worker subagents (sonnet) on disjoint files, read and checked here: 5.1, 5.2, 5.5 (`StaffNav`:
+  Dashboard; Admissions: Submissions; Academics: Allocation, Divisions, Students; Finance: Fee accounts, Payments;
+  Settings: Masters, Fee structure; a lucide icon per link; the current link `--sidebar-current`, 3:1 against the
+  sidebar, white at 600, the yellow edge gone; the same `can[…]` checks; an account menu with the name and role on two
+  lines and Sign out, Escape and an outside click close it; e2e signs out through it) and 5.3, 5.4 (`PageHeader` on
+  every staff page, noun titles, a breadcrumb below each list, facts in `MetaList`; a `Page` wrapper sets the
+  template's width: lists full, records and the dashboard 1200 px, Collect fee and Masters 960 px).
+- **e2e**: `login.spec.ts` asserts each role's exact links and addresses; `fee-collection.spec.ts` checks the
+  breadcrumb returns to Fee accounts; `review.spec.ts`'s header line, now drawn by `MetaList` with the admission type,
+  is still matched whole (no admission number before it is confirmed). Full run 71 passed; 58 → 59 tests,
+  607 → 614 `expect(`.
+- **Captures**: `shots.mjs` had not learnt stage 3's unlock dialog (the six unlocked-state shots timed out); it now
+  confirms the dialog. 54 of 54 routes at 1440 and at 375 px, 0 too wide; every staff H1 20 px / 600; the
+  28-character name whole on two lines. `docs/ui-audit/07-progress.md` has the column.
+- **Left**: an application's page marks no sidebar link (none matches `/applications/…`), as before; the Activity
+  tab's name, "← Details", "Open fees" and titles with a middle dot belong to stages 6 to 10.
+- **Proof** (§10): no logic, data, route or dependency file changed.
+
 ### UI redesign, stage 4 (components B: forms and structure), cloud run `cloud-20261202T0636Z`: branch `claude/ui-redesign-stage4`
 
 - **Asked**: the autopilot loop (§11), stage 4 of `docs/plans/ui-redesign.md` (status "Next"). The lease

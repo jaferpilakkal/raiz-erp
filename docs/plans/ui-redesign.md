@@ -577,10 +577,10 @@ P2.11.
 `correct`, `division-moves`, `divisions`, `fees`, `masters`, `review`, `students` (grade and class names); `collect`,
 `fee-changes`, `fee-collection`, `money-back`, `accountant` (amounts asserted as whole text).
 
-- [ ] 2.1 The formatters of §5, test first: one unit test per row of §5's table, plus
+- [x] 2.1 The formatters of §5, test first: one unit test per row of §5's table, plus
   the existing tests of `formatAed`, `formatFils`, `formatDate` unchanged and green. *Check*: `pnpm test`; coverage
   of `lib/format.ts` 100%.
-- [ ] 2.2 `Money`, `DateText`, `Empty`, `NumberFormat`. *Check*: a `renderToStaticMarkup` test each (the text, the
+- [x] 2.2 `Money`, `DateText`, `Empty`, `NumberFormat`. *Check*: a `renderToStaticMarkup` test each (the text, the
   `<time>` element, the screen-reader word for empty).
 - [ ] 2.3 Grades, classes, years, admission types and seats through their formatters at all 37 + 13 + 9 + 3 sites.
   *Check*: `scan.mjs`: 0 raw grade sites, 0 inline type ternaries, 0 inline "AY".

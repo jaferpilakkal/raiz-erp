@@ -54,3 +54,66 @@ export const formatDateTime = (d: Date) =>
     hour12: false,
     timeZone: env().APP_TIMEZONE,
   });
+
+// ---- The display-format layer (docs/plans/ui-redesign.md §5): no screen prints a raw value. ----
+
+/** The one mark for "nothing" (an en dash); `<Empty />` draws it. */
+export const EMPTY = "–";
+
+/** "GRADE-3" → "Grade 3", "KG-1" → "KG 1", "PRE-KG" → "Pre-KG"; any other name is shown as stored. */
+export function formatGrade(name: string): string {
+  const grade = /^GRADE-(\d+)$/.exec(name);
+  if (grade) return `Grade ${grade[1]}`;
+  const kg = /^KG-(\d+)$/.exec(name);
+  if (kg) return `KG ${kg[1]}`;
+  return name === "PRE-KG" ? "Pre-KG" : name;
+}
+
+/** (GRADE-3, A) → "Grade 3 A"; (KG-1, none) → "KG 1"; the joined label "GRADE-4 · B" → "Grade 4 B". */
+export function formatClass(grade: string, division?: string | null): string {
+  let g = grade;
+  let d = division;
+  if (d === undefined && g.includes(" · ")) [g, d] = g.split(" · ") as [string, string];
+  return d ? `${formatGrade(g)} ${d}` : formatGrade(g);
+}
+
+/** "2027-2028" → "2027–2028" (en dash); with `ay` "AY 2027–2028". */
+export function formatYear(label: string, opts: { ay?: boolean } = {}): string {
+  const text = label.replace("-", "–");
+  return opts.ay ? `AY ${text}` : text;
+}
+
+/** "new" → "New admission" ("New" with `short`, for a column headed "Type"); "re_registration" → "Re-registration". */
+export function formatAdmissionType(type: string, opts: { short?: boolean } = {}): string {
+  if (type === "new") return opts.short ? "New" : "New admission";
+  return type === "re_registration" ? "Re-registration" : type;
+}
+
+/** (2, 25) → "2 of 25". */
+export const formatSeats = (allocated: number, capacity: number) => `${allocated} of ${capacity}`;
+
+/** A division with no seat left (draws the tag "Full"). */
+export const isFull = (allocated: number, capacity: number) => allocated >= capacity;
+
+/** Whole dirhams with the currency: 2700 → "AED 2,700"; −500 → "−AED 500" (a real minus sign, U+2212). */
+export const formatMoney = (n: number) => (n < 0 ? `−AED ${formatAed(-n)}` : `AED ${formatAed(n)}`);
+
+/** Phones are stored as "+971" + number. UAE mobile "+971500000000" → "+971 50 000 0000"; landline with a one-digit
+ *  area code "+97125551234" → "+971 2 555 1234"; anything else as stored. */
+export function formatPhone(stored: string): string {
+  const mobile = /^\+971(5\d)(\d{3})(\d{4})$/.exec(stored);
+  if (mobile) return `+971 ${mobile[1]} ${mobile[2]} ${mobile[3]}`;
+  const land = /^\+971([2-9])(\d{3})(\d{4})$/.exec(stored);
+  return land ? `+971 ${land[1]} ${land[2]} ${land[3]}` : stored;
+}
+
+/** 15 digits → "100 0000 0000 0003"; anything else as stored. */
+export const formatTrn = (trn: string) =>
+  /^\d{15}$/.test(trn) ? trn.replace(/^(\d{3})(\d{4})(\d{4})(\d{4})$/, "$1 $2 $3 $4") : trn;
+
+/** "AE070331234567890123456" → "AE07 0331 2345 6789 0123 456". */
+export const formatIban = (iban: string) => iban.replace(/\s+/g, "").replace(/(.{4})(?=.)/g, "$1 ");
+
+/** (10, 100) → "10% + AED 100"; (10, 0) → "10%"; (0, 100) → "AED 100"; none given → EMPTY. The text the inline builders gave. */
+export const formatDiscount = (percent: number, flat: number) =>
+  [percent > 0 && `${percent}%`, flat > 0 && `AED ${formatAed(flat)}`].filter(Boolean).join(" + ") || EMPTY;

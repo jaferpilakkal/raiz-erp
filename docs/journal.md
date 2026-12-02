@@ -18,6 +18,13 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### UI redesign, stage 6 (lists), cloud run `cloud-20261202T1036Z`: branch `claude/ui-redesign-stage6`
+
+- **Asked**: the autopilot loop (§11), stage 6 of `docs/plans/ui-redesign.md` (status "Next"). The lease
+  `cloud-20261202T0836Z` had run out; taken at 14:36 UAE. #116 had merged as `ecef380`; CI on `main` and the smoke
+  test green. No question open.
+- **Environment**: Docker up from the start; Playwright's browser build symlinked again (1254 to 1243), locally.
+
 ### UI redesign, stage 5 (the app shell), cloud run `cloud-20261202T0836Z`: branch `claude/ui-redesign-stage5`
 
 - **Asked**: the autopilot loop (§11), stage 5 of `docs/plans/ui-redesign.md` (status "Next"). The lease

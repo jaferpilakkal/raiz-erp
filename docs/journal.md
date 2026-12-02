@@ -43,6 +43,13 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   field 320 px and focused on arrival; e2e 72 passed, 60 → 60 tests, 644 → 645 `expect(`; captures 56 of 56 at 1440
   and 375, 0 too wide; helper strings that leave 57 → 53.
 - **Proof** (§10): no logic, data, route or dependency file changed; under `lib/` only the named string.
+- **PR** [#123](https://github.com/jaferpilakkal/raiz-erp/pull/123), opened as a draft and marked ready. Codex round 1
+  (on `9528e9a`): test the missing-TRN refusal and its role-dependent link; added in `dc32b2b` (Raiz Global's TRN
+  cleared for the run and restored: an officer is refused without the link, the super admin's refusal links to
+  `/masters`, no payment recorded; 61 tests, 649 `expect(`). CI's `e2e` on `9528e9a` failed on the runner's port
+  clash (`44324` in use) before any test ran, as #122's `check` had; green on `dc32b2b`. Codex round 2 clean;
+  labelled `approved`; **merged** by Auto-merge as `6c4abd6` (01:22 UAE). No migrations, so no `db-push`. CI on
+  `main` and the smoke test green. The live check is owed on the PC.
 
 ### UI redesign, stage 8 (records B: the student, the fee account, the division), cloud run `cloud-20261202T1637Z`: branch `claude/ui-redesign-stage8`
 

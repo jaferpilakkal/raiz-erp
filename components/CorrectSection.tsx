@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type ComponentProps } from "react";
+import { Checkbox } from "@/components/ui/checkbox";
 import type { ActionResult } from "@/lib/actions/auth";
 import { Alert } from "@/components/ui/alert";
 import { Money } from "@/components/ui/money";
@@ -125,9 +126,7 @@ function FeeCheck({ p }: { p: CorrectPreview }) {
         </Alert>
       )}
       <input type="hidden" name="fees" value={p.fees} />
-      <label className="flex min-h-10 items-center gap-2.5 font-medium">
-        <input type="checkbox" name="checked" />I have checked the new fees
-      </label>
+      <Checkbox className="min-h-10 font-medium" name="checked" label="I have checked the new fees" />
     </div>
   );
 }

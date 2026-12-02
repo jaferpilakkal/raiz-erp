@@ -1,10 +1,14 @@
 import Link from "next/link";
+import { FileInput } from "@/components/ui/file-input";
+import { Field } from "@/components/ui/field";
+import { DateField } from "@/components/ui/date-field";
+import { Input, Textarea } from "@/components/ui/input";
+import { Select } from "@/components/ui/select";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 import { z } from "zod";
 import { ActionForm } from "@/components/ActionForm";
 import { Card, cardTable } from "@/components/Card";
-import { Field, fileClass, inputClass } from "@/components/Field";
 import { LinkPending } from "@/components/LinkPending";
 import { LockSection } from "@/components/LockSection";
 import { RecordSections, recordGrid, Val, type Section } from "@/components/RecordSections";
@@ -28,7 +32,6 @@ import { Empty } from "@/components/ui/empty";
 import { Money } from "@/components/ui/money";
 import { formatAdmissionType, formatClass, formatGrade, formatYear } from "@/lib/format";
 
-const sel = "rounded-lg border px-3 py-1.5";
 /** A student's "GRADE-3 · A" as "Grade 3 A"; with no division ("GRADE-3 · none"), "Grade 3". */
 const klassText = (k: string) => (k.endsWith(" · none") ? formatGrade(k.slice(0, -7)) : formatClass(k));
 const enrolmentTag = (s: keyof typeof STATUS_LABEL) => <Badge role={STATUS_ROLE[s]}>{STATUS_LABEL[s]}</Badge>;
@@ -114,13 +117,13 @@ export default async function StudentsPage({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-semibold sm:text-[1.625rem]">Students &amp; status</h1>
         <div className="flex flex-wrap gap-2">
-          <select name="year" form="student-filters" defaultValue={yearId} aria-label="Academic year" className={sel}>
+          <Select name="year" form="student-filters" defaultValue={yearId} aria-label="Academic year">
             {years.map((y) => (
               <option key={y.id} value={y.id}>
                 {formatYear(y.label, { ay: true })}
               </option>
             ))}
-          </select>
+          </Select>
           <a
             href={`/api/students/export?${qs({})}`}
             className={buttonVariants({ variant: "secondary" })}
@@ -132,37 +135,37 @@ export default async function StudentsPage({
       </div>
       <form id="student-filters" className="flex flex-wrap gap-2" role="search">
         {multi && (
-          <select name="institution" defaultValue={f.institutionId ?? ""} aria-label="Institution" className={sel}>
+          <Select name="institution" defaultValue={f.institutionId ?? ""} aria-label="Institution">
             <option value="">Institution · all mine</option>
             {institutions.map((i) => (
               <option key={i.id} value={i.id}>
                 {i.name}
               </option>
             ))}
-          </select>
+          </Select>
         )}
-        <select name="class" defaultValue={cls} aria-label="Grade · division" className={sel}>
+        <Select name="class" defaultValue={cls} aria-label="Grade · division">
           <option value="">Grade · division · all</option>
           {classes.map((c) => (
             <option key={c.value} value={c.value}>
               {formatClass(c.label)}
             </option>
           ))}
-        </select>
-        <select name="status" defaultValue={f.status ?? ""} aria-label="Status" className={sel}>
+        </Select>
+        <Select name="status" defaultValue={f.status ?? ""} aria-label="Status">
           <option value="">Status · all</option>
           {(["approved", "enrolled", "completed", "withdrawn"] as const).map((s) => (
             <option key={s} value={s}>
               {STATUS_LABEL[s]}
             </option>
           ))}
-        </select>
-        <input
+        </Select>
+        <Input
           name="q"
           defaultValue={f.q ?? ""}
           placeholder="Name or admission no."
           aria-label="Search"
-          className={`${sel} min-w-0 flex-[1_1_14rem]`}
+          className="min-w-0 flex-[1_1_14rem]"
         />
         <Button variant="secondary">Search</Button>
       </form>
@@ -279,19 +282,19 @@ async function Opened({
                     <span className="py-1 font-normal">{STATUS_LABEL[o.enrolment.status]}</span>
                   </Field>
                   <Field label="New status">
-                    <select name="status" className={inputClass}>
+                    <Select name="status">
                       {choices.map((s) => (
                         <option key={s} value={s}>
                           {STATUS_LABEL[s]}
                         </option>
                       ))}
-                    </select>
+                    </Select>
                   </Field>
-                  <Field label="Effective date">
-                    <input type="date" name="effectiveDate" defaultValue={today()} required className={inputClass} />
+                  <Field label="Effective date" required>
+                    <DateField name="effectiveDate" defaultValue={today()} required />
                   </Field>
                   <Field label="Reason">
-                    <textarea name="reason" rows={2} placeholder="Required for withdrawn" className={inputClass} />
+                    <Textarea name="reason" rows={2} placeholder="Required for withdrawn" />
                   </Field>
                 </div>
               </ActionForm>
@@ -352,8 +355,8 @@ async function Opened({
           )
         }
         fields={
-          <Field label="Photo (JPEG, PNG or WebP, up to 2 MB)">
-            <input type="file" name="photo" accept="image/jpeg,image/png,image/webp" required className={fileClass} />
+          <Field label="Photo (JPEG, PNG or WebP, up to 2 MB)" required>
+            <FileInput name="photo" accept="image/jpeg,image/png,image/webp" required />
           </Field>
         }
       />
@@ -370,13 +373,13 @@ async function Opened({
           fields={
             <Field label="Division">
               <input type="hidden" name="version" value={o.enrolment.version} />
-              <select name="divisionId" defaultValue={o.enrolment.divisionId ?? ""} className={`${inputClass} w-fit`}>
+              <Select name="divisionId" defaultValue={o.enrolment.divisionId ?? ""} className="w-fit">
                 {divisions.map((d) => (
                   <option key={d.id} value={d.id}>
                     {d.name}
                   </option>
                 ))}
-              </select>
+              </Select>
             </Field>
           }
         />

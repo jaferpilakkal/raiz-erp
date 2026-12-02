@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Select } from "@/components/ui/select";
 import { notFound } from "next/navigation";
 import { LinkPending } from "@/components/LinkPending";
 import { TAB, TAB_ROW } from "@/components/NavTabs";
@@ -14,7 +15,6 @@ import { academicYears, classChoices } from "@/lib/db/students";
 import { formatClass, formatGrade, formatYear } from "@/lib/format";
 import { parseCollectionFilters } from "@/lib/validators/collection";
 
-const sel = "rounded-lg border px-3 py-1.5";
 const TABS: [PaymentFilter, string][] = [
   ["pending", "Pending"],
   ["paid", "Fully paid"],
@@ -80,53 +80,53 @@ export default async function FeeCollectionPage({
         </a>
       </div>
       <PickerForm className="flex flex-wrap gap-2" role="search">
-        <select name="year" defaultValue={yearId} aria-label="Academic year" className={sel}>
+        <Select name="year" defaultValue={yearId} aria-label="Academic year">
           {years.map((y) => (
             <option key={y.id} value={y.id}>
               {formatYear(y.label, { ay: true })}
             </option>
           ))}
-        </select>
+        </Select>
         {multi && (
-          <select name="institution" defaultValue={f.institutionId ?? ""} aria-label="Institution" className={sel}>
+          <Select name="institution" defaultValue={f.institutionId ?? ""} aria-label="Institution">
             <option value="">Institution · all mine</option>
             {institutions.map((i) => (
               <option key={i.id} value={i.id}>
                 {i.name}
               </option>
             ))}
-          </select>
+          </Select>
         )}
-        <select name="grade" defaultValue={f.gradeId ?? ""} aria-label="Grade" className={sel}>
+        <Select name="grade" defaultValue={f.gradeId ?? ""} aria-label="Grade">
           <option value="">Grade · all</option>
           {grades.map((g) => (
             <option key={g.id} value={g.id}>
               {formatGrade(g.name)}
             </option>
           ))}
-        </select>
-        <select name="division" defaultValue={divisionId ?? ""} aria-label="Division" className={sel}>
+        </Select>
+        <Select name="division" defaultValue={divisionId ?? ""} aria-label="Division">
           <option value="">Division · all</option>
           {divisions.map((d) => (
             <option key={d.id} value={d.id}>
               {formatClass(d.label)}
             </option>
           ))}
-        </select>
-        <select name="payment" defaultValue={payment} aria-label="Payment" className={sel}>
+        </Select>
+        <Select name="payment" defaultValue={payment} aria-label="Payment">
           <option value="all">Payment · all</option>
           <option value="pending">Pending</option>
           <option value="paid">Fully paid</option>
           <option value="overpaid">Overpaid</option>
-        </select>
-        <select name="term" defaultValue={f.term?.toString() ?? ""} aria-label="Term" className={sel}>
+        </Select>
+        <Select name="term" defaultValue={f.term?.toString() ?? ""} aria-label="Term">
           <option value="">Term · all</option>
           {[1, 2, 3].map((t) => (
             <option key={t} value={t}>
               Term {t}
             </option>
           ))}
-        </select>
+        </Select>
       </PickerForm>
 
       <nav aria-label="Payment" className={TAB_ROW}>

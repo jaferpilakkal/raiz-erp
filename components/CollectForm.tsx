@@ -1,9 +1,12 @@
 "use client";
 
 import Link from "next/link";
+import { Radio } from "@/components/ui/radio";
+import { Field } from "@/components/ui/field";
+import { DateField } from "@/components/ui/date-field";
+import { Input } from "@/components/ui/input";
 import { useState } from "react";
 import { ActionForm } from "@/components/ActionForm";
-import { Field, inputClass } from "@/components/Field";
 import { collectAction } from "@/lib/actions/collection";
 import { allocate } from "@/lib/fees/terms";
 import { DateText } from "@/components/ui/date-text";
@@ -45,8 +48,8 @@ export function CollectForm({
       <div className="grid w-full gap-4">
         <input type="hidden" name="enrolmentId" value={enrolmentId} />
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="Amount (AED)" htmlFor="amount">
-            <input
+          <Field label="Amount (AED)" htmlFor="amount" required>
+            <Input
               id="amount"
               name="amount"
               inputMode="numeric"
@@ -54,19 +57,16 @@ export function CollectForm({
               required
               value={typed}
               onChange={(e) => setTyped(e.target.value)}
-              className={inputClass}
             />
           </Field>
-          <Field label="Received on" htmlFor="receivedOn">
-            <input
+          <Field label="Received on" htmlFor="receivedOn" required>
+            <DateField
               id="receivedOn"
               name="receivedOn"
-              type="date"
               required
               value={receivedOn}
               onChange={(e) => setReceivedOn(e.target.value)}
               max={today}
-              className={inputClass}
             />
           </Field>
         </div>
@@ -74,22 +74,20 @@ export function CollectForm({
           <legend className="mb-1 text-sm font-medium">Mode</legend>
           <div className="flex flex-wrap gap-x-5">
             {modes.map(([value, label]) => (
-              <label key={value} className="inline-flex min-h-10 items-center gap-2">
-                <input
-                  type="radio"
-                  name="mode"
-                  value={value}
-                  checked={mode === value}
-                  onChange={() => setMode(value)}
-                />
-                {label}
-              </label>
+              <Radio
+                key={value}
+                label={label}
+                name="mode"
+                value={value}
+                checked={mode === value}
+                onChange={() => setMode(value)}
+              />
             ))}
           </div>
         </fieldset>
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="Reference" htmlFor="reference">
-            <input
+          <Field label="Reference" htmlFor="reference" required={mode !== "cash"}>
+            <Input
               id="reference"
               name="reference"
               autoComplete="off"
@@ -97,12 +95,11 @@ export function CollectForm({
               value={reference}
               onChange={(e) => setReference(e.target.value)}
               required={mode !== "cash"}
-              className={inputClass}
             />
             <span className="text-xs text-muted-foreground">Needed for every mode except Cash</span>
           </Field>
-          <Field label="Note" htmlFor="note">
-            <input
+          <Field label="Note" htmlFor="note" required={mode === "other"}>
+            <Input
               id="note"
               name="note"
               autoComplete="off"
@@ -110,7 +107,6 @@ export function CollectForm({
               value={note}
               onChange={(e) => setNote(e.target.value)}
               required={mode === "other"}
-              className={inputClass}
             />
             <span className="text-xs text-muted-foreground">optional; needed for Other</span>
           </Field>

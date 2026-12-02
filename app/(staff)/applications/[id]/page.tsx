@@ -1,7 +1,8 @@
 import { Card } from "@/components/Card";
+import { FileInput } from "@/components/ui/file-input";
+import { Field } from "@/components/ui/field";
 import { ConfirmFields } from "@/components/ConfirmFields";
 import { CorrectSection } from "@/components/CorrectSection";
-import { Field, fileClass } from "@/components/Field";
 import { LockSection } from "@/components/LockSection";
 import { OfficerConfirmForm } from "@/components/OfficerConfirmForm";
 import { RecordSections, recordGrid, Val, type Section } from "@/components/RecordSections";
@@ -125,14 +126,8 @@ export default async function ReviewPage({ params }: { params: Promise<{ id: str
               )
             }
             fields={
-              <Field label="Photo (JPEG, PNG or WebP, up to 2 MB)">
-                <input
-                  type="file"
-                  name="photo"
-                  accept="image/jpeg,image/png,image/webp"
-                  required
-                  className={fileClass}
-                />
+              <Field label="Photo (JPEG, PNG or WebP, up to 2 MB)" required>
+                <FileInput name="photo" accept="image/jpeg,image/png,image/webp" required />
                 <input type="hidden" name="version" value={r.version} />
               </Field>
             }

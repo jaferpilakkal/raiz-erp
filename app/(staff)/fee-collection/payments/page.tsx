@@ -1,4 +1,6 @@
 import { notFound } from "next/navigation";
+import { DateField } from "@/components/ui/date-field";
+import { Select } from "@/components/ui/select";
 import { PickerForm } from "@/components/PickerForm";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
@@ -11,8 +13,6 @@ import { today } from "@/lib/db/applications";
 import { MODE_LABEL, PAYMENT_MODES, paymentsLog, termsLabel } from "@/lib/db/payments";
 import { formatClass } from "@/lib/format";
 import { parsePaymentsFilters } from "@/lib/validators/payments";
-
-const sel = "rounded-lg border px-3 py-1.5";
 
 /** Fee collection › Payments log (F6): From, To, Mode, Taken by as URL parameters, totals by mode, the table, Export CSV. */
 export default async function PaymentsLogPage({
@@ -46,28 +46,28 @@ export default async function PaymentsLogPage({
       <PickerForm className="flex flex-wrap items-center gap-2" role="search">
         <label className="flex items-center gap-2 text-sm">
           From
-          <input type="date" name="from" defaultValue={f.from} max={f.to} className={sel} />
+          <DateField name="from" defaultValue={f.from} max={f.to} />
         </label>
         <label className="flex items-center gap-2 text-sm">
           To
-          <input type="date" name="to" defaultValue={f.to} min={f.from} className={sel} />
+          <DateField name="to" defaultValue={f.to} min={f.from} />
         </label>
-        <select name="mode" defaultValue={f.mode ?? ""} aria-label="Mode" className={sel}>
+        <Select name="mode" defaultValue={f.mode ?? ""} aria-label="Mode">
           <option value="">Mode · all</option>
           {PAYMENT_MODES.map((m) => (
             <option key={m} value={m}>
               {MODE_LABEL[m]}
             </option>
           ))}
-        </select>
-        <select name="by" defaultValue={f.takenBy ?? ""} aria-label="Taken by" className={sel}>
+        </Select>
+        <Select name="by" defaultValue={f.takenBy ?? ""} aria-label="Taken by">
           <option value="">Taken by · all</option>
           {takers.map((t) => (
             <option key={t.id} value={t.id}>
               {t.name}
             </option>
           ))}
-        </select>
+        </Select>
       </PickerForm>
 
       <dl className="flex flex-wrap gap-3" data-testid="payments-totals">

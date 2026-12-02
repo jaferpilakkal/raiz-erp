@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState, useTransition } from "react";
+import { Radio } from "@/components/ui/radio";
+import { Input } from "@/components/ui/input";
 import type { ActionResult } from "@/lib/actions/auth";
 import { searchSiblingsAction, siblingVerdictAction } from "@/lib/actions/review";
 import type { SiblingHit } from "@/lib/db/review";
@@ -10,7 +12,6 @@ import { Button } from "@/components/ui/button";
 import { Empty } from "@/components/ui/empty";
 import { CHECK_ROLE } from "@/components/ui/status-roles";
 import { formatGrade } from "@/lib/format";
-import { inputClass } from "./Field";
 
 /**
  * Sibling verification (screen 5): the parent's claim, a search across every institution (five fields per row) and the
@@ -67,12 +68,12 @@ export function SiblingCheck({
               });
             }}
           >
-            <input
+            <Input
               name="q"
               type="search"
               aria-label="Search all institutions"
               placeholder="🔍 Search all institutions"
-              className={`${inputClass} min-w-0 flex-1`}
+              className="min-w-0 flex-1"
             />
             <Button variant="secondary" disabled={pending} className="self-center">
               Search
@@ -93,7 +94,7 @@ export function SiblingCheck({
                   {hits.map((h) => (
                     <label key={h.admissionNo} className="flex items-center justify-between gap-2 border-t py-2">
                       <span className="flex items-center gap-2.5">
-                        <input type="radio" name="siblingAdmissionNo" value={h.admissionNo} />
+                        <Radio name="siblingAdmissionNo" value={h.admissionNo} />
                         <span>
                           {h.fullName}
                           <br />

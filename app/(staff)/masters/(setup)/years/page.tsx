@@ -1,6 +1,8 @@
 import { asc } from "drizzle-orm";
+import { Radio } from "@/components/ui/radio";
+import { DateField } from "@/components/ui/date-field";
+import { Input } from "@/components/ui/input";
 import { cardTable } from "@/components/Card";
-import { choiceClass, inputClass } from "@/components/Field";
 import { Tag } from "@/components/ui/tag";
 import { LockSection } from "@/components/LockSection";
 import { saveYearsAction } from "@/lib/actions/masters";
@@ -49,53 +51,28 @@ export default async function YearsPage() {
             {years.map((y) => (
               <tr key={y.id}>
                 <td>
-                  <input
-                    name={`label.${y.id}`}
-                    defaultValue={y.label}
-                    aria-label="Year"
-                    required
-                    className={inputClass}
-                  />
+                  <Input name={`label.${y.id}`} defaultValue={y.label} aria-label="Year" required />
                 </td>
                 <td>
-                  <input
-                    name={`startDate.${y.id}`}
-                    defaultValue={y.startDate}
-                    aria-label="Starts"
-                    type="date"
-                    className={inputClass}
-                  />
+                  <DateField name={`startDate.${y.id}`} defaultValue={y.startDate} aria-label="Starts" />
                 </td>
                 <td>
-                  <input
-                    name={`endDate.${y.id}`}
-                    defaultValue={y.endDate}
-                    aria-label="Ends"
-                    type="date"
-                    className={inputClass}
-                  />
+                  <DateField name={`endDate.${y.id}`} defaultValue={y.endDate} aria-label="Ends" />
                 </td>
                 <td>
-                  <label className={choiceClass}>
-                    <input type="radio" name="current" value={y.id} defaultChecked={y.isCurrent} /> Current
-                  </label>
+                  <Radio className="mr-5" label="Current" name="current" value={y.id} defaultChecked={y.isCurrent} />
                 </td>
               </tr>
             ))}
             <tr>
               <td>
-                <input
-                  name="newYear.label"
-                  placeholder="+ Year, e.g. 2028-2029"
-                  aria-label="New year"
-                  className={inputClass}
-                />
+                <Input name="newYear.label" placeholder="+ Year, e.g. 2028-2029" aria-label="New year" />
               </td>
               <td>
-                <input name="newYear.startDate" aria-label="New year starts" type="date" className={inputClass} />
+                <DateField name="newYear.startDate" aria-label="New year starts" />
               </td>
               <td>
-                <input name="newYear.endDate" aria-label="New year ends" type="date" className={inputClass} />
+                <DateField name="newYear.endDate" aria-label="New year ends" />
               </td>
               <td />
             </tr>

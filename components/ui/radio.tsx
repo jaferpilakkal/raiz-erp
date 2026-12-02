@@ -1,0 +1,28 @@
+import * as React from "react";
+import { cn } from "cn";
+
+// The native element, 16 px, in a 24 px target with its label beside it. `className` goes to the target, the rest to
+// the input. Without a label (one of a group) the input carries its own `aria-label`.
+const box = "size-4 shrink-0 accent-primary disabled:opacity-50";
+
+function Radio({
+  label,
+  className,
+  ...props
+}: Omit<React.ComponentProps<"input">, "type"> & { label?: React.ReactNode }) {
+  // no label: the input is named by its own aria-label, so it has no label element (a label may not nest)
+  if (label == null)
+    return (
+      <span data-slot="radio" className={cn("inline-flex size-6 items-center justify-center", className)}>
+        <input type="radio" className={box} {...props} />
+      </span>
+    );
+  return (
+    <label data-slot="radio" className={cn("inline-flex min-h-6 items-center gap-2 text-sm", className)}>
+      <input type="radio" className={box} {...props} />
+      <span>{label}</span>
+    </label>
+  );
+}
+
+export { Radio };

@@ -1,9 +1,12 @@
 import { and, asc, eq, inArray } from "drizzle-orm";
+import { Radio } from "@/components/ui/radio";
+import { Field } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
+import { Select } from "@/components/ui/select";
 import Link from "next/link";
 import { Fragment } from "react";
 import { ActionForm } from "@/components/ActionForm";
 import { Card, cardTable } from "@/components/Card";
-import { choiceClass, Field, inputClass, legendClass } from "@/components/Field";
 import { LinkPending } from "@/components/LinkPending";
 import { LockSection } from "@/components/LockSection";
 import { TAB, TAB_ROW } from "@/components/NavTabs";
@@ -38,7 +41,6 @@ const sub = "text-xs font-normal text-muted-foreground";
 const hint = "mt-3 text-xs text-muted-foreground";
 // the fee table has many columns: a little less room per cell, and the grade column stays on one line
 const wide = `${cardTable} [&_td]:px-2 [&_th]:px-2 [&_td:first-child]:whitespace-nowrap [&_td:first-child]:font-medium`;
-const amountInput = `${inputClass} w-20! text-right`;
 // screen 11's worked example from the client's FEE QUOTATIONS sheet; the fee engine works out the terms (its goldens)
 const SIBLING_EXAMPLE = [
   ["Grades 1–6, new", 6500],
@@ -158,7 +160,7 @@ export default async function FeesPage({ searchParams }: { searchParams: Promise
         {insts.length > 1 && (
           <div className="ml-auto">
             <ActionForm action={copyFeesAction.bind(null, inst.id, year.id)} submit="Copy from another centre">
-              <select name="fromInstitutionId" aria-label="Copy from" className={`${inputClass} w-auto!`}>
+              <Select name="fromInstitutionId" aria-label="Copy from" className="w-auto">
                 {insts
                   .filter((i) => i.id !== inst.id)
                   .map((i) => (
@@ -166,7 +168,7 @@ export default async function FeesPage({ searchParams }: { searchParams: Promise
                       {i.name}
                     </option>
                   ))}
-              </select>
+              </Select>
             </ActionForm>
           </div>
         )}
@@ -230,23 +232,23 @@ export default async function FeesPage({ searchParams }: { searchParams: Promise
                     <td>{formatGrade(g.name)}</td>
                     {types.map((ft) => (
                       <td key={ft.id} className={cell}>
-                        <input
+                        <Input
                           name={`amount.${ft.id}.${g.id}`}
                           defaultValue={amountOf(ft.id, g.id) ?? ""}
                           aria-label={`${ft.name} ${formatGrade(g.name)}`}
                           inputMode="numeric"
-                          className={amountInput}
+                          className="w-20 text-right"
                         />
                       </td>
                     ))}
                     {(["annualNew", "annualRereg"] as const).map((k) => (
                       <td key={k} className={cell}>
-                        <input
+                        <Input
                           name={`tuition.${g.id}.${k}`}
                           defaultValue={tuitionOf(g.id)?.[k] ?? ""}
                           aria-label={`Tuition ${formatAdmissionType(k === "annualNew" ? "new" : "re_registration")} ${formatGrade(g.name)}`}
                           inputMode="numeric"
-                          className={amountInput}
+                          className="w-20 text-right"
                         />
                       </td>
                     ))}
@@ -298,27 +300,29 @@ export default async function FeesPage({ searchParams }: { searchParams: Promise
           fields={
             <div className="grid gap-4">
               <h3 className="font-semibold text-primary">+ New fee type</h3>
-              <Field label="Name">
-                <input name="name" placeholder="e.g. Lab fee" required className={inputClass} />
+              <Field label="Name" required>
+                <Input name="name" placeholder="e.g. Lab fee" required />
               </Field>
               <fieldset className="text-sm">
-                <legend className={legendClass}>Charged</legend>
-                <label className={choiceClass}>
-                  <input type="radio" name="chargeBasis" value="one_time" defaultChecked /> One-time
-                </label>
-                <label className={choiceClass}>
-                  <input type="radio" name="chargeBasis" value="monthly" /> Monthly (× 10)
-                </label>
+                <legend className="mb-1 text-sm font-medium">Charged</legend>
+                <Radio className="mr-5" label="One-time" name="chargeBasis" value="one_time" defaultChecked />
+                <Radio className="mr-5" label="Monthly (× 10)" name="chargeBasis" value="monthly" />
               </fieldset>
               <fieldset className="text-sm">
-                <legend className={legendClass}>Applies to</legend>
-                <label className={choiceClass}>
-                  <input type="radio" name="appliesTo" value="all_in_grade" defaultChecked /> All students in the grade
-                </label>
-                <label className={choiceClass}>
-                  <input type="radio" name="appliesTo" value="selected" /> Selected students only (officer adds it to a
-                  student&apos;s fees)
-                </label>
+                <legend className="mb-1 text-sm font-medium">Applies to</legend>
+                <Radio
+                  className="mr-5"
+                  label="All students in the grade"
+                  name="appliesTo"
+                  value="all_in_grade"
+                  defaultChecked
+                />
+                <Radio
+                  className="mr-5"
+                  label="Selected students only (officer adds it to a student's fees)"
+                  name="appliesTo"
+                  value="selected"
+                />
               </fieldset>
               <p className="text-xs text-muted-foreground">
                 It appears as a new column above; enter an amount for each grade it applies to.
@@ -412,26 +416,26 @@ export default async function FeesPage({ searchParams }: { searchParams: Promise
                   <tr key={a.id}>
                     <td>{a.name}</td>
                     <td className={cell}>
-                      <input
+                      <Input
                         name={`monthly.${a.id}`}
                         defaultValue={rateOf(a.id) ?? ""}
                         aria-label={`${a.name} per month`}
                         inputMode="numeric"
-                        className={amountInput}
+                        className="w-20 text-right"
                       />
                     </td>
                   </tr>
                 ))}
                 <tr>
                   <td>
-                    <input name="newArea.name" placeholder="+ Area" aria-label="New area" className={inputClass} />
+                    <Input name="newArea.name" placeholder="+ Area" aria-label="New area" />
                   </td>
                   <td className={cell}>
-                    <input
+                    <Input
                       name="newArea.monthly"
                       aria-label="New area per month"
                       inputMode="numeric"
-                      className={amountInput}
+                      className="w-20 text-right"
                     />
                   </td>
                 </tr>

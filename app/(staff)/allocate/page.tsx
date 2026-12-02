@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Select } from "@/components/ui/select";
 import { notFound } from "next/navigation";
 import { ActionForm } from "@/components/ActionForm";
 import { Card, cardTable } from "@/components/Card";
@@ -12,8 +13,6 @@ import { requireUser } from "@/lib/auth";
 import { can } from "@/lib/authz";
 import { allocatedStudent, allocationQueue } from "@/lib/db/divisions";
 import { formatAdmissionType, formatGrade, formatSeats, formatYear, isFull } from "@/lib/format";
-
-const sel = "rounded-lg border px-3 py-1.5";
 
 /**
  * Every approved student waiting for a division, across grades, each allocated from its own row (owner, 23 Nov 2026).
@@ -68,14 +67,14 @@ export default async function AllocatePage({ searchParams }: { searchParams: Pro
                     {r.divisions.length ? (
                       <ActionForm action={allocateOneAction} submit="Allocate" primary>
                         <input type="hidden" name={`enrolment.${r.id}`} value="on" />
-                        <select name="divisionId" aria-label={`Division for ${r.name}`} className={sel}>
+                        <Select name="divisionId" aria-label={`Division for ${r.name}`}>
                           {r.divisions.map((d) => (
                             <option key={d.id} value={d.id}>
                               {d.name} · {formatSeats(d.allocated, d.capacity)}
                               {isFull(d.allocated, d.capacity) ? " · Full" : ""}
                             </option>
                           ))}
-                        </select>
+                        </Select>
                       </ActionForm>
                     ) : (
                       <Link

@@ -1,7 +1,8 @@
 import { asc } from "drizzle-orm";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Input } from "@/components/ui/input";
 import { notFound } from "next/navigation";
 import { cardTable } from "@/components/Card";
-import { inputClass } from "@/components/Field";
 import { LockSection } from "@/components/LockSection";
 import { Tag } from "@/components/ui/tag";
 import { saveStaffMembersAction } from "@/lib/actions/masters";
@@ -49,32 +50,16 @@ export default async function StaffMembersPage() {
               {own.map((m) => (
                 <tr key={m.id}>
                   <td>
-                    <input
-                      name={`name.${m.id}`}
-                      defaultValue={m.fullName}
-                      aria-label="Name"
-                      required
-                      className={inputClass}
-                    />
+                    <Input name={`name.${m.id}`} defaultValue={m.fullName} aria-label="Name" required />
                   </td>
                   <td>
-                    <input
-                      type="checkbox"
-                      name={`active.${m.id}`}
-                      defaultChecked={m.isActive}
-                      aria-label={`${m.fullName} active`}
-                    />
+                    <Checkbox name={`active.${m.id}`} defaultChecked={m.isActive} aria-label={`${m.fullName} active`} />
                   </td>
                 </tr>
               ))}
               <tr>
                 <td colSpan={2}>
-                  <input
-                    name="newMember.name"
-                    placeholder="+ Staff member"
-                    aria-label="New staff member"
-                    className={inputClass}
-                  />
+                  <Input name="newMember.name" placeholder="+ Staff member" aria-label="New staff member" />
                 </td>
               </tr>
             </tbody>

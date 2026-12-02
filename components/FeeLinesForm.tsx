@@ -1,9 +1,12 @@
 "use client";
 
 import { X } from "lucide-react";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Field } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
+import { Select } from "@/components/ui/select";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { cardTable } from "@/components/Card";
-import { Field, inputClass } from "@/components/Field";
 import { LockSection } from "@/components/LockSection";
 import { feeLinesAction, discountAction } from "@/lib/actions/collection";
 import { unlockAction } from "@/lib/actions/unlock";
@@ -164,14 +167,14 @@ function Unlocked({
                     ) : (
                       <span className="flex items-center gap-1.5">
                         <span className={small}>{oneTime ? `One-time · Term ${r.term}` : "Monthly"}</span>
-                        <input
+                        <Input
                           aria-label={`${r.label} amount`}
                           name={`amount-${n}`}
                           value={s.amount}
                           inputMode="numeric"
                           disabled={s.removed}
                           onChange={(e) => set(r.id, { amount: e.target.value })}
-                          className={`${inputClass} w-20! px-2! py-1!`}
+                          className="w-20 px-2 py-1"
                         />
                         {std !== null && (
                           <span className={small}>
@@ -204,12 +207,10 @@ function Unlocked({
                       ))
                     : MONTHS.map((m, i) => (
                         <td key={m} className="px-1.5 text-center">
-                          <input
-                            type="checkbox"
+                          <Checkbox
                             aria-label={`${r.label} ${m}`}
                             checked={!!(s.mask & (1 << i))}
                             onChange={() => set(r.id, { mask: s.mask ^ (1 << i) })}
-                            className="size-4"
                           />
                           <span className={`block ${small}`}>
                             {s.mask & (1 << i) ? <Money value={figures[i] ?? 0} bare /> : ""}
@@ -247,7 +248,7 @@ function Unlocked({
         <fieldset className="grid gap-3 rounded-lg border p-3 sm:grid-cols-3">
           <legend className="px-1 text-sm font-medium">+ Add fee · for this student only</legend>
           <Field label="Particular">
-            <select
+            <Select
               value={add.type === "transport" ? "transport" : "particular"}
               onChange={(e) =>
                 setAdd(
@@ -256,59 +257,54 @@ function Unlocked({
                     : { type: "particular", label: "", basis: "", amount: "" },
                 )
               }
-              className={inputClass}
             >
               <option value="particular">Another fee (name it)</option>
               {free.length > 0 && <option value="transport">Transportation fee</option>}
-            </select>
+            </Select>
           </Field>
           {add.type === "transport" ? (
             <Field label="Area">
-              <select
+              <Select
                 name="add.areaId"
                 value={add.areaId}
                 onChange={(e) => setAdd({ type: "transport", areaId: e.target.value })}
-                className={inputClass}
               >
                 {free.map((z) => (
                   <option key={z.id} value={z.id}>
                     {z.name} · {formatMoney(z.monthly)} a month
                   </option>
                 ))}
-              </select>
+              </Select>
             </Field>
           ) : (
             <>
               <Field label="Name">
-                <input
+                <Input
                   name="add.label"
                   value={add.label}
                   maxLength={60}
                   onChange={(e) => setAdd({ ...add, label: e.target.value })}
-                  className={inputClass}
                 />
               </Field>
               <Field label="Charged">
-                <select
+                <Select
                   name="add.basis"
                   value={add.basis}
                   onChange={(e) => setAdd({ ...add, basis: e.target.value as "one_time" | "monthly" })}
-                  className={inputClass}
                 >
                   <option value="" disabled>
                     Choose
                   </option>
                   <option value="one_time">One-time</option>
                   <option value="monthly">Monthly</option>
-                </select>
+                </Select>
               </Field>
               <Field label="Amount (AED)">
-                <input
+                <Input
                   name="add.amount"
                   value={add.amount}
                   inputMode="numeric"
                   onChange={(e) => setAdd({ ...add, amount: e.target.value })}
-                  className={inputClass}
                 />
               </Field>
             </>
@@ -334,13 +330,7 @@ function Unlocked({
 
       {paymentsStarted && (
         <Field label="Reason (payments have started, so it is needed)">
-          <input
-            name="reason"
-            value={reason}
-            maxLength={300}
-            onChange={(e) => setReason(e.target.value)}
-            className={inputClass}
-          />
+          <Input name="reason" value={reason} maxLength={300} onChange={(e) => setReason(e.target.value)} />
         </Field>
       )}
     </div>
@@ -384,18 +374,18 @@ export function DiscountForm({
             Sibling: {sibling ? `${sibling.percent}% on tuition fee, as it was verified` : <Empty />}
           </p>
           <Field label="Officer discount">
-            <input name="name" defaultValue={officer?.name ?? ""} maxLength={60} className={inputClass} />
+            <Input name="name" defaultValue={officer?.name ?? ""} maxLength={60} />
           </Field>
           <Field label="Percent">
-            <input name="percent" defaultValue={officer?.percent ?? 0} inputMode="numeric" className={inputClass} />
+            <Input name="percent" defaultValue={officer?.percent ?? 0} inputMode="numeric" />
           </Field>
           <Field label="Flat amount (AED)">
-            <input name="flat" defaultValue={officer?.flat ?? 0} inputMode="numeric" className={inputClass} />
+            <Input name="flat" defaultValue={officer?.flat ?? 0} inputMode="numeric" />
           </Field>
           {paymentsStarted && (
             <div className="sm:col-span-3">
               <Field label="Reason (payments have started, so it is needed)">
-                <input name="reason" maxLength={300} className={inputClass} />
+                <Input name="reason" maxLength={300} />
               </Field>
             </div>
           )}

@@ -1,7 +1,10 @@
 import Link from "next/link";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Field } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
+import { Select } from "@/components/ui/select";
 import { ActionForm } from "@/components/ActionForm";
 import { Card, cardTable } from "@/components/Card";
-import { Field, inputClass } from "@/components/Field";
 import { LinkPending } from "@/components/LinkPending";
 import { LockSection } from "@/components/LockSection";
 import { recordGrid, Val } from "@/components/RecordSections";
@@ -72,10 +75,10 @@ export default async function FeesPage({ params }: { params: Promise<{ id: strin
           <input type="hidden" name="fees" value={feeFingerprint(res)} />
           {askLink && (
             <Alert tone="warning">
-              <label className="flex items-center gap-2">
-                <input type="checkbox" name="confirmLink" />
-                Same child as {owner.fullName} (the name or date of birth differs)
-              </label>
+              <Checkbox
+                name="confirmLink"
+                label={`Same child as ${owner.fullName} (the name or date of birth differs)`}
+              />
             </Alert>
           )}
         </ActionForm>
@@ -148,23 +151,13 @@ export default async function FeesPage({ params }: { params: Promise<{ id: strin
                   <Val label="Sibling (follows the verdict on Details)">{sibling}</Val>
                 </dl>
                 <Field label="Officer discount">
-                  <input name="name" defaultValue={officer?.name ?? ""} maxLength={60} className={inputClass} />
+                  <Input name="name" defaultValue={officer?.name ?? ""} maxLength={60} />
                 </Field>
                 <Field label="Percent">
-                  <input
-                    name="percent"
-                    defaultValue={officer?.percent ?? 0}
-                    inputMode="numeric"
-                    className={inputClass}
-                  />
+                  <Input name="percent" defaultValue={officer?.percent ?? 0} inputMode="numeric" />
                 </Field>
                 <Field label="Flat amount (AED)">
-                  <input
-                    name="flat"
-                    defaultValue={officer?.flatAmount ?? 0}
-                    inputMode="numeric"
-                    className={inputClass}
-                  />
+                  <Input name="flat" defaultValue={officer?.flatAmount ?? 0} inputMode="numeric" />
                 </Field>
               </div>
             }
@@ -254,26 +247,24 @@ export default async function FeesPage({ params }: { params: Promise<{ id: strin
                         {l.label} <span className="text-xs text-muted-foreground">{BASIS[l.basis]}</span>
                       </span>
                       <input type="hidden" name={`shown.${l.key}`} value={l.amount} />
-                      <input
+                      <Input
                         name={`amount.${l.key}`}
                         defaultValue={l.amount}
                         inputMode="numeric"
                         required
                         aria-label={`${l.label} amount`}
-                        className={`${inputClass} w-28! text-right`}
+                        className="w-28 text-right"
                       />
                       {l.kind === "tuition" ? (
                         <span className="w-10" />
                       ) : (
-                        <label className="flex min-h-10 w-10 items-center justify-center gap-1">
-                          <input
-                            type="checkbox"
-                            name={`remove.${l.key}`}
-                            defaultChecked={l.removed}
-                            aria-label={`Remove ${l.label}`}
-                          />
-                          ✕
-                        </label>
+                        <Checkbox
+                          className="min-h-10 w-10 justify-center gap-1"
+                          label="✕"
+                          name={`remove.${l.key}`}
+                          defaultChecked={l.removed}
+                          aria-label={`Remove ${l.label}`}
+                        />
                       )}
                     </li>
                   ))}
@@ -282,7 +273,7 @@ export default async function FeesPage({ params }: { params: Promise<{ id: strin
                   <summary className="w-fit rounded-md font-medium text-primary">+ Add fee</summary>
                   <div className="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <Field label="Fee">
-                      <select name="addType" defaultValue="" className={inputClass}>
+                      <Select name="addType" defaultValue="">
                         <option value="">Choose…</option>
                         {v.addable.map((ft) => (
                           <option key={ft.key} value={ft.key}>
@@ -290,19 +281,19 @@ export default async function FeesPage({ params }: { params: Promise<{ id: strin
                           </option>
                         ))}
                         <option value="one_off">One-off fee</option>
-                      </select>
+                      </Select>
                     </Field>
                     <Field label="Name of a one-off fee">
-                      <input name="addLabel" maxLength={60} className={inputClass} />
+                      <Input name="addLabel" maxLength={60} />
                     </Field>
                     <Field label="A one-off fee is charged">
-                      <select name="addBasis" defaultValue="one_time" className={inputClass}>
+                      <Select name="addBasis" defaultValue="one_time">
                         <option value="one_time">One-time</option>
                         <option value="monthly">Monthly × 10</option>
-                      </select>
+                      </Select>
                     </Field>
                     <Field label="Amount (blank: the fee type's own)">
-                      <input name="addAmount" inputMode="numeric" className={inputClass} />
+                      <Input name="addAmount" inputMode="numeric" />
                     </Field>
                   </div>
                 </details>

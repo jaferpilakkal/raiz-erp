@@ -644,17 +644,17 @@ row or a hand-written empty state (about 30). No layout changes: each swap is on
 selects, and a date is still typed into the same input. Any spec that breaks is fixed by its locator, never by its
 expectation.
 
-- [ ] 4.1 `Field`, `Input`, `Textarea`, `Select`, `Checkbox`, `Radio`, `FileInput`. *Check*: `renderToStaticMarkup`
+- [x] 4.1 `Field`, `Input`, `Textarea`, `Select`, `Checkbox`, `Radio`, `FileInput`. *Check*: `renderToStaticMarkup`
   tests: label wired to the control, the asterisk present exactly when `required`, hint and error wired through
   `aria-describedby`, `aria-invalid` on refusal.
-- [ ] 4.2 The staff forms use them, one for one: `inputClass`, `sel` and the inline strings go. *Check*: `scan.mjs`:
+- [x] 4.2 The staff forms use them, one for one: `inputClass`, `sel` and the inline strings go. *Check*: `scan.mjs`:
   0 `<select` and 0 `inputClass` under `app/(staff)`; capture: inputs and selects 32 or 36 px; every required
   control on a staff screen has its asterisk.
-- [ ] 4.3 `DateField` at the 12 date inputs. *Check*: capture of Collect fee on 1 December shows "1 Dec 2026", never
+- [x] 4.3 `DateField` at the 12 date inputs. *Check*: capture of Collect fee on 1 December shows "1 Dec 2026", never
   "12/01/2026"; e2e still fills dates as ISO.
 - [ ] 4.4 `Tabs` and `EmptyState` replace `NavTabs`, the hand-typed tab rows and the 20 empty states. *Check*: on a
   Windows browser the tab row has no scrollbar (`scrollHeight` equals `clientHeight`).
-- [ ] 4.5 `PageHeader`, `MetaList`, `Section`, `ScopeBar`, `FilterBar`, `Table`, `DescriptionList`, `SegmentedControl`
+- [x] 4.5 `PageHeader`, `MetaList`, `Section`, `ScopeBar`, `FilterBar`, `Table`, `DescriptionList`, `SegmentedControl`
   built and tested, first used in stages 5 to 9. *Check*: `renderToStaticMarkup` tests for each contract in §6: a
   `money` column is right-aligned with "(AED)" in its header; the bulk bar renders only with a selection; the
   header's actions follow the title in the DOM.

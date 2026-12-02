@@ -1,4 +1,7 @@
 import { notFound } from "next/navigation";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Input } from "@/components/ui/input";
+import { Select } from "@/components/ui/select";
 import Link from "next/link";
 import { ActionForm } from "@/components/ActionForm";
 import { LinkPending } from "@/components/LinkPending";
@@ -30,7 +33,6 @@ const TAB_LABEL = {
   enrolled: "Enrolled",
   rejected: "Rejected",
 };
-const sel = "rounded-lg border px-3 py-1.5";
 /** Bulk approve takes only forms with a confirmed number and no open flags (requirements §6 Q2); the server re-checks. */
 const bulkReady = (r: ApplicationRow) => OPEN_STATUSES.includes(r.status) && r.admissionNo !== null && !r.flags.length;
 
@@ -106,33 +108,33 @@ export default async function SubmissionsPage({
       <form className="flex flex-wrap gap-2" role="search">
         {f.status && <input type="hidden" name="status" value={f.status} />}
         {multi && (
-          <select name="institution" defaultValue={f.institutionId ?? ""} aria-label="Institution" className={sel}>
+          <Select name="institution" defaultValue={f.institutionId ?? ""} aria-label="Institution">
             <option value="">Institution · all mine</option>
             {institutions.map((i) => (
               <option key={i.id} value={i.id}>
                 {i.name}
               </option>
             ))}
-          </select>
+          </Select>
         )}
-        <select name="type" defaultValue={f.type ?? ""} aria-label="Type" className={sel}>
+        <Select name="type" defaultValue={f.type ?? ""} aria-label="Type">
           <option value="">Type · all</option>
           <option value="new">New</option>
           <option value="re_registration">Re-registration</option>
-        </select>
-        <select name="sibling" defaultValue={f.sibling ?? ""} aria-label="Sibling" className={sel}>
+        </Select>
+        <Select name="sibling" defaultValue={f.sibling ?? ""} aria-label="Sibling">
           <option value="">Sibling · any</option>
           <option value="claimed">Claimed, to verify</option>
           <option value="verified">Verified</option>
           <option value="not_eligible">Not eligible</option>
           <option value="none">No sibling</option>
-        </select>
-        <input
+        </Select>
+        <Input
           name="q"
           defaultValue={f.q ?? ""}
           placeholder="Name, admission no., mobile"
           aria-label="Search"
-          className={`${sel} min-w-0 flex-[1_1_14rem]`}
+          className="min-w-0 flex-[1_1_14rem]"
         />
         <Button variant="secondary">Search</Button>
       </form>
@@ -165,8 +167,7 @@ export default async function SubmissionsPage({
                 <tr key={r.id} className="border-t">
                   {canApprove && (
                     <td>
-                      <input
-                        type="checkbox"
+                      <Checkbox
                         form="bulk-approve"
                         name={`approve.${r.id}`}
                         disabled={!bulkReady(r)}

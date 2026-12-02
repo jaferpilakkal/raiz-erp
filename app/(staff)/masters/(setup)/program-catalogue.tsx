@@ -1,6 +1,7 @@
 import { asc } from "drizzle-orm";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Input } from "@/components/ui/input";
 import { cardTable } from "@/components/Card";
-import { choiceClass, inputClass } from "@/components/Field";
 import { LockSection } from "@/components/LockSection";
 import { Empty } from "@/components/ui/empty";
 import { saveProgramsAction } from "@/lib/actions/masters";
@@ -20,10 +21,13 @@ export async function ProgramCatalogue() {
   const runs = (p: string, i: string) => links.some((l) => l.programId === p && l.institutionId === i);
   const runBy = (prefix: string, programId?: string) =>
     insts.map((i) => (
-      <label key={i.id} className={`${choiceClass} whitespace-nowrap`}>
-        <input type="checkbox" name={`${prefix}.${i.id}`} defaultChecked={!!programId && runs(programId, i.id)} />{" "}
-        {i.name}
-      </label>
+      <Checkbox
+        key={i.id}
+        className="mr-5 whitespace-nowrap"
+        label={i.name}
+        name={`${prefix}.${i.id}`}
+        defaultChecked={!!programId && runs(programId, i.id)}
+      />
     ));
   return (
     <LockSection
@@ -66,20 +70,14 @@ export async function ProgramCatalogue() {
             {programs.map((p) => (
               <tr key={p.id}>
                 <td>
-                  <input
-                    name={`name.${p.id}`}
-                    defaultValue={p.name}
-                    aria-label="Program"
-                    className={inputClass}
-                    required
-                  />
+                  <Input name={`name.${p.id}`} defaultValue={p.name} aria-label="Program" required />
                 </td>
                 <td>{runBy(`runBy.${p.id}`, p.id)}</td>
               </tr>
             ))}
             <tr>
               <td>
-                <input name="newProgram.name" placeholder="+ Program" aria-label="New program" className={inputClass} />
+                <Input name="newProgram.name" placeholder="+ Program" aria-label="New program" />
               </td>
               <td>{runBy("newProgram.runBy")}</td>
             </tr>

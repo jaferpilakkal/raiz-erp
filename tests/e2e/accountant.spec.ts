@@ -64,10 +64,25 @@ for (const [size, viewport] of [
     const invite = page.locator("section", { has: page.getByRole("heading", { name: "Invite staff" }) });
     await invite.getByLabel("Email").fill(email);
     await invite.getByLabel("Full name").fill(`Example Accountant ${viewport.width}`);
+    // the first role is Super Admin, who works in every institution: no boxes, "All institutions"
+    const boxes = invite.getByRole("group", { name: "Institutions" });
+    await expect(invite.getByLabel("Role")).toHaveValue("super_admin");
+    await expect(boxes.getByText("All institutions")).toBeVisible();
+    await expect(invite.getByLabel("Raiz Learning Centre")).toBeHidden();
     await invite.getByLabel("Role").selectOption({ label: "Accountant" });
+    await expect(boxes.getByText("All institutions")).toBeHidden();
     await invite.getByLabel("Raiz Learning Centre").check();
+    // back to Super Admin and on again: the box keeps its tick, so what is posted is what was chosen
+    await invite.getByLabel("Role").selectOption({ label: "Super Admin" });
+    await expect(invite.getByLabel("Raiz Learning Centre")).toBeHidden();
+    await invite.getByLabel("Role").selectOption({ label: "Accountant" });
+    await expect(invite.getByLabel("Raiz Learning Centre")).toBeChecked();
     await invite.getByRole("button", { name: "Send invite" }).click();
     await expect(page.getByRole("status").filter({ hasText: "Done." })).toBeVisible(); // the toast
+    // the sent form resets to its first role, and the boxes follow it
+    await expect(invite.getByLabel("Role")).toHaveValue("super_admin");
+    await expect(boxes.getByText("All institutions")).toBeVisible();
+    await expect(invite.getByLabel("Raiz Learning Centre")).toBeHidden();
     await signOut(page);
     const ctx = await browser.newContext({ viewport }); // the accountant at this size
     page = await ctx.newPage();

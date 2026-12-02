@@ -1,5 +1,6 @@
-_Last updated: 2 Dec 2026, 13:20 UAE (cloud run `cloud-20261202T0836Z`: UI redesign stage 5 (the app shell) built on
-`claude/ui-redesign-stage5`, PR opened; Codex and CI next)._
+_Last updated: 2 Dec 2026, 13:40 UAE (cloud run `cloud-20261202T0836Z`: UI redesign stage 5 (the app shell) merged as
+`3024dda` (#115); no migrations; CI on `main` red once on the lock switch's tooltip test (a focus race), fixed on
+`claude/records-115`; the live check is owed on the PC; stage 6 next)._
 
 _Earlier: 2 Dec 2026, 11:30 UAE (cloud run `cloud-20261202T0636Z`: UI redesign stage 4 merged as `40bfeb6`
 (#113); no migrations; the live check is owed on the PC; stage 5 next)._
@@ -345,7 +346,12 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
   ticked (journal): the sidebar in four groups with an icon per link (Allocation, Fee accounts, Payments, Fee
   structure), the account menu holding Sign out, `PageHeader` on every staff page with a breadcrumb below each
   list, widths by template. Captures 54 of 54 at both sizes, 0 too wide; e2e 71 passed, 58 → 59 tests and 607 → 614
-  `expect(`. Next: the PR's Codex review and CI, `approved`, the merge; then the live check (PC) and stage 6.
+  `expect(`. PR [#115](https://github.com/jaferpilakkal/raiz-erp/pull/115): Codex clean on the first round, CI green;
+  **merged** as `3024dda` (13:09 UAE); no migrations; the smoke test green. CI on `main` (run 46848181600) red on
+  `review.spec.ts`'s tooltip check, the same focus race #114 had patched; the check now retries the focus until it
+  holds (`toPass`), 8 of 8 locally, on `claude/records-115`. **Owed**: the live check (§2) on the PC: the sidebar's
+  groups, icons and current link per role, the account menu and Sign out, page titles and breadcrumbs, the menu at
+  375 px. Next: stage 6 (lists), in a run of its own.
   Cloud note: the env's Playwright browser is build 1243 and the project wants 1254; a local symlink in
   `/opt/pw-browsers` made it run (no repo change).
 - **Printed documents' redesign** (the owner, 30 Nov 2026: before the UAT and go-live, every PDF gets a professional

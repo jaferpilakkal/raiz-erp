@@ -52,6 +52,9 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   button that opens the full list, by click, tap or keyboard). The affected e2e specs pass (23).
   Codex round 2 (`0030d9c`): leaving with the pointer restarted the clock while focus was still inside (and the
   other way round); hover and focus now hold a toast separately, and it resumes only when neither does (test added).
+- **Review and merge**: Codex round 3 on `52ef0a6`: "Didn't find any major issues". CI `check` and `e2e` green;
+  labelled `approved` (§11 step 4); Auto-merge merged it as `75fb737` at 09:39 UAE. CI on `main` (run 46818698611)
+  and the smoke test (run 46818801543) green. No migrations, so no `db-push`. The live check is the PC's.
 
 ### UI redesign, stage 2 (the display formats), cloud run `cloud-20261202T0236Z`: branch `claude/ui-redesign-stage2`
 

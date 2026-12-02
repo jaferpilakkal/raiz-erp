@@ -1,5 +1,8 @@
-_Last updated: 2 Dec 2026, 07:10 UAE (cloud run `cloud-20261202T0236Z`: UI redesign stage 2 built and merged as
-`9a726a9` (#109); CI on `main` and the smoke test green; the live check is owed on the PC; stage 3 next)._
+_Last updated: 2 Dec 2026, 09:50 UAE (cloud run `cloud-20261202T0436Z`: UI redesign stage 3 built on
+`claude/ui-redesign-stage3`, its PR in review)._
+
+_Earlier: 2 Dec 2026, 07:10 UAE (cloud run `cloud-20261202T0236Z`: UI redesign stage 2 built and merged as
+`9a726a9` (#109))._
 
 _Earlier: 2 Dec 2026, 04:55 UAE (cloud run `cloud-20261202T0036Z`: Q18 A; the previews keep the printed
 face; #107 (stage 1) merged as `438145c`, CI on `main` and the smoke test green; the live check is owed on the PC)._
@@ -318,8 +321,9 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
   as "Grade 3", amounts as "AED 2,700", the empty mark "–", screen 10's numbers. Next: stage 3 (components A: status
   and feedback), in a run of its own. Open on the stage: `docs/ui-audit/07-progress.md` does not exist yet (stage 1 did not create it); month columns of the fee
   lines show bare amounts under month headers, only "Year (AED)" names the currency.
-  **Stage 3 in progress** (cloud run `cloud-20261202T0436Z`, branch `claude/ui-redesign-stage3`): 3.1 to 3.5 and
-  3.7 and 3.6 built; next: the review fixes, the full e2e, the captures and the PR.
+  **Stage 3 is built** (cloud run `cloud-20261202T0436Z`, branch `claude/ui-redesign-stage3`): tasks 3.1 to 3.7
+  ticked (journal); captures at 1440 and 375 px met the targets; full e2e 68 passed. Next: the PR's CI and Codex,
+  `approved`, the merge; the live check on the PC: status badges, the app's unlock dialog, toasts, button sizes.
   Tool note: `shots.mjs`'s tabular probe measures `<body>`, outside the density wrapper (fix in a later stage).
   Cloud note: the env's Playwright browser is build 1243 and the project wants 1254; a local symlink in
   `/opt/pw-browsers` made it run (no repo change).

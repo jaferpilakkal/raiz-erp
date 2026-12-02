@@ -374,6 +374,7 @@ skip link to it.
   - The Type column says "Re-registration", not "Re-reg"; "New" stays.
   - Seats read "2 of 25" ("2 of 25 allocated"), not "2/25" or "25 · 2".
   - Every empty value is the one mark "–", not "—", "none", "Not assigned" or "Not uploaded yet".
+  - A dialog closes with "Close", not "Done"; the lock switch asks in the app's own dialog ("Unlock" / "Cancel"), the same words as before.
 - The word "edit" stays out, in every form (`pnpm lint`, `scripts/no-edit-wording.mjs`).
 - Help: a sentence a user needs before acting is a `Hint`; longer is a `Help` popover; a limit is said under the
   field when it is broken, not before; a condition is shown by the UI (the asterisk that follows the rule, a disabled

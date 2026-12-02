@@ -18,6 +18,35 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### UI redesign, stage 3 (components A: status and feedback), cloud run `cloud-20261202T0436Z`: branch `claude/ui-redesign-stage3`
+
+- **Asked**: the autopilot loop (§11), stage 3 of `docs/plans/ui-redesign.md` (status "Next"). The lease
+  `cloud-20261202T0236Z` had run out; taken at 08:36 UAE. No question open; no new WhatsApp reply. Stage 2's "done"
+  message had not gone out; sent with stage 3's "started" (08:45 UAE).
+- **Environment**: Docker had not started (stale containerd pid file); started by hand. Playwright's browser build
+  symlinked again (1254 to 1243), locally.
+- **Built** by three worker subagents (sonnet), read and checked here: 3.1, 3.2, 3.7 (`Badge`, `Tag`, `Count`,
+  `Alert`, §4.5 as data in `components/ui/status-roles.ts`; every status, chip and tinted note drawn by them;
+  `StatusBadge`, `FlagTags` and the old status tokens deleted; two new held rules in `design-scale.mjs`) and 3.3 to
+  3.5 (`Tooltip`, `Hint`, `Help`, `ConfirmDialog`, `Toast`; the lock switch asks in the app's dialog, same words;
+  `ActionForm` success in a toast, a refusal in an `Alert` that takes focus; e2e `unlock(page, section)`) in
+  `a25063e`; 3.6 (`Button` at 32 and 36 px, variants `primary`, `secondary`, `ghost`, `danger`, `link`, `icon`;
+  `danger` on Reject and Cancel receipt) in `4e46558`. Fixed here: a save's capacity warning kept its amber tone.
+- **Review**: a `superpowers:code-reviewer` subagent on `a25063e`: behaviour kept (unlock recorded once per
+  confirm, never on Cancel; money values untouched). Fixed in `c0712d6`: focus returns to the switch after the
+  question; toasts sit in a standing live region (without a role, so a page's own status stays the only one); the
+  flags cell names every flag to a screen reader; the invite test reads its toast by text.
+- **Captures**: 54 routes at 1440 and 375 px. First pass: Staff access scrolled 56 px at 375 px (link-style
+  buttons inherited `whitespace-nowrap`) and the sibling Search stretched to 38 px; fixed, re-measured 0 too wide,
+  staff buttons 32 or 36 px but one (the parent form's Save, reused for manual entry, 44 px; stage 9).
+  `docs/ui-audit/07-progress.md` started.
+- **Left, as decided**: "Photo pending" keeps its word (two specs assert it; §4.5's "Photo missing" waits for the
+  stage that rewrites those screens); bulk Allocate's over-capacity warning now leaves with its toast after 5 s
+  (the action joins it into the success message, and `lib/actions` does not change in this plan); the sidebar's
+  Sign out and Menu buttons wait for stage 5; `lg` (44 px) kept for the comfortable density until stage 12.
+- **Proof** (§10): no logic, data, route or dependency file changed; e2e 58 tests and 592 → 604 `expect(`.
+  Full e2e 68 passed locally.
+
 ### UI redesign, stage 2 (the display formats), cloud run `cloud-20261202T0236Z`: branch `claude/ui-redesign-stage2`
 
 - **Asked**: the autopilot loop (§11), stage 2 of `docs/plans/ui-redesign.md` (status "Next"). The lease

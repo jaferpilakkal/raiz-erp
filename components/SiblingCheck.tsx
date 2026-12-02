@@ -74,7 +74,7 @@ export function SiblingCheck({
               placeholder="🔍 Search all institutions"
               className={`${inputClass} min-w-0 flex-1`}
             />
-            <Button variant="secondary" disabled={pending}>
+            <Button variant="secondary" disabled={pending} className="self-center">
               Search
             </Button>
           </form>

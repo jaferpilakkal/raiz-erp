@@ -32,7 +32,7 @@ import type { ActionResult } from "./auth";
 const MESSAGE: Record<CollectCode, string> = {
   out_of_scope: "This student is not available to you.",
   invalid: "Received on cannot be after today.",
-  no_trn: "Set the TRN on screen 10 first.",
+  no_trn: "Add the institution's TRN in Masters before taking payments.",
   over_balance: "That is more than the balance left for this year.",
   no_numbers_left: "The receipt numbers for this year are used up. Set a longer format on screen 10.",
 };

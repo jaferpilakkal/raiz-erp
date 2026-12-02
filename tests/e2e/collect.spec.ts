@@ -172,7 +172,8 @@ test("the officer collects for a student without a division", async ({ page }) =
   expect((await page.goto(`/fee-collection/${id}`))?.status()).toBe(200);
   await page.getByTestId("collect-fee").click();
   await page.getByLabel("Amount (AED)").fill("100");
-  await page.getByRole("radio", { name: "Cash" }).check();
+  await page.getByRole("group", { name: "Payment method" }).getByText("Cash", { exact: true }).click();
+  await expect(page.getByRole("radio", { name: "Cash" })).toBeChecked();
   await page.getByRole("button", { name: "Save payment" }).click();
   await expect(page.getByTestId("receipt-no")).toContainText(/^RLC-T\d-\d{4}-\d{4}$/);
   await page.getByRole("button", { name: "Close", exact: true }).click();

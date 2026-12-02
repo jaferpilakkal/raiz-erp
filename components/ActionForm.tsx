@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useActionState, useEffect, useRef, type ReactNode } from "react";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -14,6 +15,8 @@ export function ActionForm({
   id,
   primary = false,
   danger = false,
+  className = "flex flex-wrap items-center gap-2 text-sm",
+  refusalLinks,
 }: {
   action: (prev: ActionResult | undefined, form: FormData) => Promise<ActionResult>;
   submit: string;
@@ -23,6 +26,10 @@ export function ActionForm({
   primary?: boolean;
   /** The button rejects or cancels something: drawn in red. */
   danger?: boolean;
+  /** Replaces the form's layout classes (a summary column, say). */
+  className?: string;
+  /** A link shown with a refusal of that code, to where it is put right (F3's missing TRN → Masters). */
+  refusalLinks?: Record<string, { href: string; label: string }>;
 }) {
   // the toast is raised when the action returns, not from an effect: a successful action often revalidates the page
   // and removes this very form, and an effect would never run
@@ -34,7 +41,7 @@ export function ActionForm({
   const alert = useRef<HTMLDivElement>(null);
   useEffect(() => alert.current?.focus(), [state]); // a refusal takes focus, so it is heard and seen
   return (
-    <form id={id} action={run} className="flex flex-wrap items-center gap-2 text-sm">
+    <form id={id} action={run} className={className}>
       {children}
       <Button variant={danger ? "danger" : primary ? "primary" : "secondary"} pending={pending}>
         {submit}
@@ -42,6 +49,14 @@ export function ActionForm({
       {state?.ok === false && (
         <Alert tone="danger" refusal ref={alert}>
           {state.error.message}
+          {refusalLinks?.[state.error.code] && (
+            <>
+              {" "}
+              <Link href={refusalLinks[state.error.code]!.href} className="font-medium underline">
+                {refusalLinks[state.error.code]!.label}
+              </Link>
+            </>
+          )}
         </Alert>
       )}
     </form>

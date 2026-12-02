@@ -17,6 +17,7 @@ export function ActionForm({
   danger = false,
   className = "flex flex-wrap items-center gap-2 text-sm",
   refusalLinks,
+  after,
 }: {
   action: (prev: ActionResult | undefined, form: FormData) => Promise<ActionResult>;
   submit: string;
@@ -30,6 +31,8 @@ export function ActionForm({
   className?: string;
   /** A link shown with a refusal of that code, to where it is put right (F3's missing TRN → Masters). */
   refusalLinks?: Record<string, { href: string; label: string }>;
+  /** Drawn and tabbed to after the submit button (a Cancel link beside Save). */
+  after?: ReactNode;
 }) {
   // the toast is raised when the action returns, not from an effect: a successful action often revalidates the page
   // and removes this very form, and an effect would never run
@@ -46,6 +49,7 @@ export function ActionForm({
       <Button variant={danger ? "danger" : primary ? "primary" : "secondary"} pending={pending}>
         {submit}
       </Button>
+      {after}
       {state?.ok === false && (
         <Alert tone="danger" refusal ref={alert}>
           {state.error.message}

@@ -31,6 +31,7 @@ export function CollectForm({
   balance,
   dueNow,
   modes,
+  mastersLink,
 }: {
   enrolmentId: string;
   studentName: string;
@@ -39,6 +40,8 @@ export function CollectForm({
   balance: number;
   dueNow: number;
   modes: [string, string][];
+  /** Only for those who may open Masters: the missing-TRN refusal links there. */
+  mastersLink: boolean;
 }) {
   const [typed, setTyped] = useState("");
   const [mode, setMode] = useState("pos");
@@ -83,7 +86,7 @@ export function CollectForm({
           <span className="font-medium" aria-hidden="true">
             Payment method
           </span>
-          <div className="overflow-x-auto">
+          <div>
             <SegmentedControl
               name="mode-picker"
               legend="Payment method"
@@ -126,8 +129,13 @@ export function CollectForm({
         action={collectAction}
         submit="Save payment"
         primary
-        refusalLinks={{ no_trn: { href: "/masters", label: "Open Masters" } }}
-        className="flex flex-wrap items-center gap-2 rounded-xl border bg-card p-5 text-sm lg:sticky lg:top-6 [&>a]:order-2 [&>button]:order-1 [&>div[role=alert]]:order-3 [&>div[role=alert]]:basis-full"
+        refusalLinks={mastersLink ? { no_trn: { href: "/masters", label: "Open Masters" } } : undefined}
+        after={
+          <Link href={`/fee-collection/${enrolmentId}`} className={buttonVariants({ variant: "link" })}>
+            Cancel
+          </Link>
+        }
+        className="flex flex-wrap items-center gap-2 rounded-xl border bg-card p-5 text-sm lg:sticky lg:top-6 [&>div[role=alert]]:basis-full"
       >
         <input type="hidden" name="enrolmentId" value={enrolmentId} />
         <input type="hidden" name="mode" value={mode} />
@@ -207,9 +215,6 @@ export function CollectForm({
             )}
           </div>
         </div>
-        <Link href={`/fee-collection/${enrolmentId}`} className={buttonVariants({ variant: "link" })}>
-          Cancel
-        </Link>
       </ActionForm>
     </div>
   );

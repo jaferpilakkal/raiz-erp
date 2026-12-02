@@ -52,6 +52,7 @@ export function LockSection({
   const [error, setError] = useState<Failure | null>(null);
   const [notice, setNotice] = useState<string | null>(null); // a save's warning (a move over capacity), once saved
   const form = useRef<HTMLFormElement>(null);
+  const switchRef = useRef<HTMLButtonElement>(null);
   const alert = useRef<HTMLDivElement>(null);
 
   // leaving the page relocks (component unmounts); also relock if the tab is hidden for navigation
@@ -143,6 +144,7 @@ export function LockSection({
               type="button"
               variant="icon"
               size="icon"
+              ref={switchRef}
               role="switch"
               aria-checked={unlocked}
               aria-label={`Unlock ${title}`}
@@ -159,7 +161,14 @@ export function LockSection({
           </Tooltip>
         )}
       </div>
-      <ConfirmDialog open={asking} onOpenChange={setAsking} title={question} confirm="Unlock" onConfirm={unlock}>
+      <ConfirmDialog
+        open={asking}
+        onOpenChange={setAsking}
+        title={question}
+        confirm="Unlock"
+        onConfirm={unlock}
+        returnFocus={switchRef}
+      >
         {consequence}
       </ConfirmDialog>
       {open ? (

@@ -13,7 +13,20 @@ export function Flags({ flags, withoutSibling = false }: { flags: Flag[]; withou
   return (
     <span className="inline-flex items-center gap-2" title={shown.map((f) => FLAG_LABEL[f]).join(", ")}>
       <Badge role={FLAG_ROLE[shown[0]]}>{FLAG_LABEL[shown[0]]}</Badge>
-      {rest > 0 && <span className="text-xs text-muted-foreground tabular-nums">+{rest}</span>}
+      {rest > 0 && (
+        <>
+          <span aria-hidden="true" className="text-xs text-muted-foreground tabular-nums">
+            +{rest}
+          </span>
+          <span className="sr-only">
+            ,{" "}
+            {shown
+              .slice(1)
+              .map((f) => FLAG_LABEL[f])
+              .join(", ")}
+          </span>
+        </>
+      )}
     </span>
   );
 }

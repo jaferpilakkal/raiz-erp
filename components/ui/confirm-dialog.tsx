@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactNode } from "react";
+import type { ReactNode, RefObject } from "react";
 import { AlertDialog } from "radix-ui";
 import { Button } from "@/components/ui/button";
 
@@ -20,6 +20,7 @@ export function ConfirmDialog({
   cancel = "Cancel",
   danger = false,
   onConfirm,
+  returnFocus,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -30,12 +31,18 @@ export function ConfirmDialog({
   cancel?: string;
   danger?: boolean;
   onConfirm: () => void;
+  /** Where focus goes when the dialog closes: it has no trigger of its own, so Radix would drop it on <body>. */
+  returnFocus?: RefObject<HTMLElement | null>;
 }) {
   return (
     <AlertDialog.Root open={open} onOpenChange={onOpenChange}>
       <AlertDialog.Portal>
         <AlertDialog.Overlay className="fixed inset-0 z-50 bg-foreground/40" />
         <AlertDialog.Content
+          onCloseAutoFocus={(e) => {
+            e.preventDefault();
+            returnFocus?.current?.focus();
+          }}
           className={`fixed top-1/2 left-1/2 z-50 w-[min(28rem,calc(100%-2rem))] -translate-x-1/2 -translate-y-1/2 ${dialogSurface}`}
         >
           <AlertDialog.Title className="text-lg font-semibold">{title}</AlertDialog.Title>

@@ -121,6 +121,7 @@ test("the lock switch asks once and records who unlocked: a Cancel relocks and t
   await asking.getByRole("button", { name: "Cancel", exact: true }).click();
   await expect(asking).toBeHidden();
   await expect(toggle).toHaveAttribute("aria-checked", "false");
+  await expect(toggle).toBeFocused(); // focus comes back to the switch
   await expect(father.getByRole("textbox")).toHaveCount(0);
 
   // opens once the server has recorded it; Cancel relocks

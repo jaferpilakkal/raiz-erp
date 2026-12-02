@@ -39,7 +39,10 @@ describe("Hint and Help", () => {
 describe("Toast", () => {
   it("leaves after 5 seconds, and shows nothing until something is said", () => {
     expect(TOAST_MS).toBe(5000);
-    expect(renderToStaticMarkup(createElement(Toaster, null))).not.toContain('role="status"');
+    const empty = renderToStaticMarkup(createElement(Toaster, null));
+    expect(empty).toContain('aria-live="polite"'); // the live region is there before any toast
+    expect(empty).not.toContain("Dismiss");
+    expect(empty).not.toContain('role="status"');
     expect(() => toast("Done.")).not.toThrow();
   });
 });

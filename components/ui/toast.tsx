@@ -68,7 +68,11 @@ export function Toaster() {
     () => none,
   );
   return (
-    <div className="pointer-events-none fixed right-4 bottom-4 z-50 flex max-w-[calc(100vw-2rem)] flex-col items-end gap-2">
+    // the live region is always there (no role, so it is not a second "status" on the page): a toast added to it is announced
+    <div
+      aria-live="polite"
+      className="pointer-events-none fixed right-4 bottom-4 z-50 flex max-w-[calc(100vw-2rem)] flex-col items-end gap-2"
+    >
       {list.map((i) => (
         <ToastItem key={i.id} item={i} />
       ))}

@@ -126,7 +126,7 @@ export default async function SubmissionsPage({
   ];
   const added = isReference(sp.added) ? sp.added : null;
   return (
-    <Page template="list" className="grid gap-5">
+    <Page template="list" className="grid gap-4">
       <PageHeader
         title="Submissions"
         count={rows.length}

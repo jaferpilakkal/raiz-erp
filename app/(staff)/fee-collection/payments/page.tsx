@@ -90,7 +90,7 @@ export default async function PaymentsLogPage({
   ];
 
   return (
-    <Page template="list" className="grid gap-5">
+    <Page template="list" className="grid gap-4">
       <PageHeader
         title="Payments"
         count={rows.length}

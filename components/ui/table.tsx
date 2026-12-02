@@ -29,8 +29,8 @@ const ALIGN: Record<ColumnType, string> = {
 };
 
 /**
- * The one table (plan §6): 32 px header (sticky), 36 px rows, 40 px when a row holds a control (a selection box or an
- * actions column). A `money` column is right-aligned and its header says "(AED)", and a plain number (or null) in it is drawn by `<Money bare />`.
+ * The one table (plan §6): 32 px header (sticky), 36 px rows, 40 px when a row holds a control (an actions column; a
+ * selection box's 24 px target fits the 36 px row, §4.6). A `money` column is right-aligned and its header says "(AED)", and a plain number (or null) in it is drawn by `<Money bare />`.
  * `selected` ticks rows and shows the bulk bar above, only while something is selected. `totals` is a row of cells by
  * column key. With no rows it shows `empty` instead of the table. Selection boxes are native checkboxes named
  * "select" so a form can submit them; the page decides what a selection does through `bulk`.
@@ -64,7 +64,7 @@ export function Table<R>({
   if (rows.length === 0) return <>{empty}</>;
   const selectable = selected !== undefined || select !== undefined;
   const picked = new Set(selected);
-  const rowH = selectable || columns.some((c) => c.type === "actions") ? "h-10" : "h-9";
+  const rowH = columns.some((c) => c.type === "actions") ? "h-10" : "h-9";
   return (
     <div className="flex flex-col gap-2">
       {select && <BulkBar form={select.form}>{bulk}</BulkBar>}
@@ -82,7 +82,7 @@ export function Table<R>({
         <thead>
           <tr className="h-8">
             {selectable && (
-              <th scope="col" className="sticky top-0 z-10 w-8 border-b border-border bg-background px-2">
+              <th scope="col" className="sticky top-0 z-10 w-8 border-b border-border bg-background px-2 py-0">
                 {select ? (
                   <SelectAll form={select.form} label={select.allLabel} />
                 ) : (
@@ -94,7 +94,7 @@ export function Table<R>({
               <th
                 key={c.key}
                 scope="col"
-                className={`sticky top-0 z-10 border-b border-border bg-background px-3 text-xs font-medium text-muted-foreground ${ALIGN[c.type ?? "text"]}`}
+                className={`sticky top-0 z-10 border-b border-border bg-background px-3 py-0 text-xs font-medium text-muted-foreground ${ALIGN[c.type ?? "text"]}`}
               >
                 {c.type === "money" ? `${c.header} (AED)` : c.header}
               </th>
@@ -112,7 +112,7 @@ export function Table<R>({
                 className={`${rowH} border-b border-border ${on ? "bg-accent" : ""}`}
               >
                 {selectable && (
-                  <td className="w-8 px-2">
+                  <td className="w-8 px-2 py-0">
                     {select ? (
                       <RowBox r={r} select={select} label={rowLabel ? `Select ${rowLabel(r)}` : "Select row"} />
                     ) : (
@@ -129,7 +129,7 @@ export function Table<R>({
                 {columns.map((c) => {
                   const v = c.cell(r);
                   return (
-                    <td key={c.key} className={`px-3 ${ALIGN[c.type ?? "text"]}`}>
+                    <td key={c.key} className={`px-3 py-0 ${ALIGN[c.type ?? "text"]}`}>
                       {c.type === "money" && (typeof v === "number" || v == null) ? <Money value={v} bare /> : v}
                     </td>
                   );
@@ -143,7 +143,7 @@ export function Table<R>({
             <tr className="h-9 bg-muted font-semibold">
               {selectable && <td />}
               {columns.map((c) => (
-                <td key={c.key} className={`px-3 ${ALIGN[c.type ?? "text"]}`}>
+                <td key={c.key} className={`px-3 py-0 ${ALIGN[c.type ?? "text"]}`}>
                   {totals[c.key]}
                 </td>
               ))}

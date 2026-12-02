@@ -128,7 +128,7 @@ export default async function StudentsPage({
   ].filter((a): a is string => !!a);
 
   return (
-    <Page template="list" className="grid gap-5">
+    <Page template="list" className="grid gap-4">
       <PageHeader
         title="Students"
         count={rows.length}

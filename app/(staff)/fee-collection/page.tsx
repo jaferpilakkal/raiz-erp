@@ -65,7 +65,7 @@ export default async function FeeCollectionPage({
   };
 
   return (
-    <Page template="list" className="grid gap-5">
+    <Page template="list" className="grid gap-4">
       <PageHeader
         title="Fee accounts"
         count={rows.length}

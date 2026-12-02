@@ -36,7 +36,7 @@ export default async function AllocatePage({ searchParams }: { searchParams: Pro
   const centre = (id: string) => institutions.find((i) => i.id === id)?.name;
 
   return (
-    <Page template="list" className="grid gap-5">
+    <Page template="list" className="grid gap-4">
       <PageHeader
         title="Allocation"
         count={rows.length}

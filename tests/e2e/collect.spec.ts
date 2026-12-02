@@ -20,7 +20,7 @@ let rlc = "";
 
 const overflow = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
 const num = (s: string | null) => Number((s ?? "").replace(/[^\d]/g, ""));
-const aed = (n: number) => n.toLocaleString("en-US");
+const aed = (n: number) => `AED ${n.toLocaleString("en-US")}`;
 
 async function signInAccountant(page: Page) {
   await page.goto("/login");
@@ -125,7 +125,7 @@ for (const [size, viewport, who] of [
     await page.getByRole("radio", { name: "POS" }).check();
     await page.getByLabel("Reference").fill(`POS-${RUN}`);
     await expect(page.getByTestId("share-1")).toHaveText(aed(total));
-    await expect(page.getByTestId("share-2")).toHaveText("0");
+    await expect(page.getByTestId("share-2")).toHaveText("AED 0");
     await expect(page.getByTestId("this-payment")).toContainText("clears it");
     expect(await overflow(page)).toBeLessThanOrEqual(0);
     await page.getByRole("button", { name: "Save payment" }).click();

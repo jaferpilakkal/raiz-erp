@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { formatAdmissionType, formatGrade } from "@/lib/format";
 import { Field, inputClass } from "./Field";
 
 export type GradeChoice = { id: string; programName: string; gradeName: string };
@@ -29,7 +30,7 @@ export function ConfirmFields(p: {
         <select name="gradeId" defaultValue={p.gradeId} aria-invalid={bad("gradeId")} className={inputClass}>
           {p.grades.map((g) => (
             <option key={g.id} value={g.id}>
-              {g.programName} · {g.gradeName}
+              {g.programName} · {formatGrade(g.gradeName)}
             </option>
           ))}
         </select>
@@ -39,7 +40,7 @@ export function ConfirmFields(p: {
         <div className="flex flex-wrap gap-x-6">
           <label className="flex min-h-10 items-center gap-2.5">
             <input type="radio" name="admissionType" value="new" defaultChecked={p.admissionType === "new"} />
-            New admission
+            {formatAdmissionType("new")}
           </label>
           <label className="flex min-h-10 items-center gap-2.5">
             <input
@@ -48,7 +49,7 @@ export function ConfirmFields(p: {
               value="re_registration"
               defaultChecked={p.admissionType === "re_registration"}
             />
-            Re-registration
+            {formatAdmissionType("re_registration")}
           </label>
         </div>
         <span className="text-xs text-muted-foreground">

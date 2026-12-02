@@ -7,6 +7,8 @@ import { LinkPending } from "@/components/LinkPending";
 import { LockSection } from "@/components/LockSection";
 import { recordGrid, Val } from "@/components/RecordSections";
 import { buttonVariants } from "@/components/ui/button";
+import { Empty } from "@/components/ui/empty";
+import { NumberFormat } from "@/components/ui/number-format";
 import { saveInstitutionAction, saveReceiptSettingsAction } from "@/lib/actions/masters";
 import { unlockAction } from "@/lib/actions/unlock";
 import { DEFAULT_ADMISSION_NO_FORMAT } from "@/lib/applications/admission-no";
@@ -18,6 +20,7 @@ import { nextNumber } from "@/lib/db/numbers";
 import { suggestAdmissionNo } from "@/lib/db/review";
 import { institution, institutionProgram, program } from "@/lib/db/schema";
 import { signedUrl } from "@/lib/documents/read";
+import { formatIban, formatTrn } from "@/lib/format";
 import { ProgramCatalogue } from "./program-catalogue";
 
 const Asset = ({ url, alt }: { url: string | null; alt: string }) =>
@@ -25,7 +28,7 @@ const Asset = ({ url, alt }: { url: string | null; alt: string }) =>
     // eslint-disable-next-line @next/next/no-img-element -- a private image through a 5-minute signed URL
     <img src={url} alt={alt} className="max-h-12 max-w-full rounded-md border object-contain" />
   ) : (
-    <span className="font-normal text-muted-foreground">Not uploaded yet</span>
+    <Empty />
   );
 
 // F7's note on the receipt and credit-note formats
@@ -47,11 +50,12 @@ export default async function InstitutionsPage({ searchParams }: { searchParams:
   const sel = id === "new" ? undefined : (insts.find((i) => i.id === id) ?? insts[0]);
   const ran = sel ? runs(sel.id) : [];
   const year = await currentYear();
-  const [logoUrl, letterheadUrl, nextNo, nextReceipt] = await Promise.all([
+  const [logoUrl, letterheadUrl, nextNo, nextReceipt, nextCredit] = await Promise.all([
     signedUrl("institution-assets", sel?.logoPath ?? null),
     signedUrl("institution-assets", sel?.letterheadPath ?? null),
     sel && year ? suggestAdmissionNo(year.id, sel.id) : null,
     sel && year ? nextNumber(sel.id, "receipt", year.id, today()) : null,
+    sel && year ? nextNumber(sel.id, "credit_note", year.id, today()) : null,
   ]);
 
   return (
@@ -82,7 +86,7 @@ export default async function InstitutionsPage({ searchParams }: { searchParams:
                   <td>
                     {runs(i.id)
                       .map((p) => p.name)
-                      .join(", ") || "—"}
+                      .join(", ") || <Empty />}
                   </td>
                 </tr>
               ))}
@@ -108,14 +112,11 @@ export default async function InstitutionsPage({ searchParams }: { searchParams:
                   <Val label="Address">{sel.address}</Val>
                   <Val label="Programs run here">{ran.map((p) => p.name).join(", ")}</Val>
                   <Val label="Admission numbers">
-                    <span>
-                      {sel.admissionNoFormat}, first number {sel.admissionNoStart}
-                      {year && (
-                        <span className="block font-normal text-muted-foreground">
-                          {nextNo ? `Next free: ${nextNo}` : "No numbers left in this format: set a longer one."}
-                        </span>
-                      )}
-                    </span>
+                    {year ? (
+                      <NumberFormat next={nextNo} template={sel.admissionNoFormat} first={sel.admissionNoStart} />
+                    ) : (
+                      `${sel.admissionNoFormat}, first number ${sel.admissionNoStart}`
+                    )}
                   </Val>
                   <Val label="Logo">
                     <Asset url={logoUrl} alt={`${sel.name} logo`} />
@@ -198,26 +199,27 @@ export default async function InstitutionsPage({ searchParams }: { searchParams:
               view={
                 <>
                   <dl className={`${recordGrid} grid-cols-2`}>
-                    <Val label="TRN">{sel.trn}</Val>
+                    <Val label="TRN">{sel.trn ? formatTrn(sel.trn) : null}</Val>
                     <Val label="VAT">5%, included in every fee, tuition too</Val>
                     <Val label="Receipt number format">
-                      <span>
-                        {sel.receiptNoFormat}, first number {sel.receiptNoStart}
-                        {year && (
-                          <span className="block font-normal text-muted-foreground">
-                            {nextReceipt ? `Next: ${nextReceipt}` : "No numbers left in this format: set a longer one."}
-                          </span>
-                        )}
-                      </span>
+                      {year ? (
+                        <NumberFormat next={nextReceipt} template={sel.receiptNoFormat} first={sel.receiptNoStart} />
+                      ) : (
+                        `${sel.receiptNoFormat}, first number ${sel.receiptNoStart}`
+                      )}
                     </Val>
                     <Val label="Credit note format">
-                      {sel.creditNoteFormat}, first number {sel.creditNoteStart}
+                      {year ? (
+                        <NumberFormat next={nextCredit} template={sel.creditNoteFormat} first={sel.creditNoteStart} />
+                      ) : (
+                        `${sel.creditNoteFormat}, first number ${sel.creditNoteStart}`
+                      )}
                     </Val>
                     <Val label="Bank · account name">
                       {[sel.bankName, sel.bankAccountName].filter(Boolean).join(" · ")}
                     </Val>
                     <Val label="Account no. · IBAN">
-                      {[sel.bankAccountNo, sel.iban?.replace(/(.{4})(?!$)/g, "$1 ")].filter(Boolean).join(" · ")}
+                      {[sel.bankAccountNo, sel.iban ? formatIban(sel.iban) : null].filter(Boolean).join(" · ")}
                     </Val>
                   </dl>
                   <p className="mt-4 text-xs text-muted-foreground">{NUMBER_NOTE}</p>

@@ -47,6 +47,10 @@ describe("design-scale", () => {
     ["a typed dash in JSX text", `<p>Fee — due</p>`, "typed dash or dot in JSX text"],
     ["a typed dot between tags", `<p><b>A</b> · <b>B</b></p>`, "typed dash or dot in JSX text"],
     ["a typed dot in a string child", `<p>{" · "}</p>`, "typed dash or dot in JSX text"],
+    ["a raw grade name", `<td>{x.gradeName}</td>`, "raw grade name"],
+    ["a bare formatAed", `<td>{formatAed(r.total)}</td>`, "bare formatAed("],
+    ["AY typed inline", "<p>{`AY ${year.label}`}</p>", "AY typed inline"],
+    ["an inline admission type", `<td>{r.type === "new" ? "New" : "Re-reg"}</td>`, "admission type written inline"],
   ])("refuses %s, naming the file and line", (_, line, message) => {
     put("components/Planted.tsx", `// fine\n${line}`);
     const r = run();
@@ -65,6 +69,21 @@ describe("design-scale", () => {
     const r = run();
     expect(r.ok).toBe(false);
     expect(r.out).toContain("is clean now");
+  });
+
+  it("holds a listed file to the raw-value rules; the paper mirrors may print raw values", () => {
+    put("components/Old.tsx", `<p className="px-2.5" />`);
+    put(LIST, `["components/Old.tsx"]`);
+    git(dir, "add", "-A");
+    git(dir, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", "x");
+    put("components/TermStatementSheet.tsx", `<td>{formatAed(s.total)}</td>`);
+    put("app/print/divisions/page.tsx", `<p>{list.grade}</p>`);
+    expect(run()).toEqual({ ok: true, out: "" });
+    put("components/Old.tsx", `<p className="px-2.5">{x.gradeName}</p>`);
+    const r = run();
+    expect(r.ok).toBe(false);
+    expect(r.out).toContain("components/Old.tsx:1: raw grade name");
+    expect(r.out).not.toContain("half-step");
   });
 
   it("fails when a file is added to the list (the list may only shrink)", () => {

@@ -5,7 +5,10 @@ import { useState } from "react";
 import { LinkPending } from "@/components/LinkPending";
 import { chip, StatusBadge, type Tone } from "@/components/StatusBadge";
 import { buttonVariants } from "@/components/ui/button";
+import { Empty } from "@/components/ui/empty";
+import { Money } from "@/components/ui/money";
 import { matchesStudent } from "@/lib/applications/find";
+import { formatClass, formatMoney } from "@/lib/format";
 
 export type FindRow = {
   id: string;
@@ -19,7 +22,9 @@ export type FindRow = {
 };
 
 const TONE: Record<string, Tone> = { Paid: "ok", "Part paid": "parent", Unpaid: "closed", Overpaid: "enrolled" };
-export const TermChip = ({ state }: { state: string }) => <span className={chip(TONE[state] ?? "done")}>{state}</span>;
+export const TermChip = ({ state }: { state: string }) => (
+  <span className={chip(TONE[state] ?? "done")}>{state === "—" ? <Empty /> : state}</span>
+);
 
 /**
  * F1's find box and table. The rows came from the server once; the box narrows them in the browser, so no query
@@ -54,8 +59,8 @@ export function StudentFind({ rows, multi }: { rows: FindRow[]; multi: boolean }
                 <Link prefetch={false} href={`/fee-collection/${r.id}`} className="block px-3 py-2 hover:bg-muted">
                   <span className="font-medium">{r.studentName}</span>
                   <span className="block text-xs text-muted-foreground">
-                    {r.admissionNo} · {r.grade} ·{" "}
-                    {r.pending ? `pending ${r.pending.toLocaleString("en-US")}` : "nothing pending"}
+                    {r.admissionNo} · {formatClass(r.grade)} ·{" "}
+                    {r.pending ? `pending ${formatMoney(r.pending)}` : "nothing pending"}
                   </span>
                   <LinkPending />
                 </Link>
@@ -77,7 +82,7 @@ export function StudentFind({ rows, multi }: { rows: FindRow[]; multi: boolean }
               <th>Term 1</th>
               <th>Term 2</th>
               <th>Term 3</th>
-              <th className="text-right">Pending</th>
+              <th className="text-right">Pending (AED)</th>
               <th>
                 <span className="sr-only">Open</span>
               </th>
@@ -91,13 +96,15 @@ export function StudentFind({ rows, multi }: { rows: FindRow[]; multi: boolean }
                 </td>
                 <td className="whitespace-nowrap">{r.admissionNo}</td>
                 {multi && <td>{r.institutionName}</td>}
-                <td className="whitespace-nowrap">{r.grade}</td>
+                <td className="whitespace-nowrap">{formatClass(r.grade)}</td>
                 {r.terms.map((t, i) => (
                   <td key={i}>
                     <TermChip state={t.state} />
                   </td>
                 ))}
-                <td className="text-right font-medium">{r.pending.toLocaleString("en-US")}</td>
+                <td className="text-right font-medium">
+                  <Money value={r.pending} bare />
+                </td>
                 <td>
                   <Link
                     prefetch={false}

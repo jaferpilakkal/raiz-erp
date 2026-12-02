@@ -5,16 +5,18 @@ import { FlagTags } from "@/components/FlagTags";
 import { LinkPending } from "@/components/LinkPending";
 import { TAB, TAB_ROW } from "@/components/NavTabs";
 import { buttonVariants } from "@/components/ui/button";
+import { Empty } from "@/components/ui/empty";
 import { SelectAll } from "@/components/SelectAll";
 import { bulkApproveAction } from "@/lib/actions/review";
 import { parseFilters } from "@/lib/applications/filters";
 import { isReference } from "@/lib/applications/reference";
-import { siblingLabel, transportLabel } from "@/lib/applications/labels";
+import { siblingLabel } from "@/lib/applications/labels";
 import { StatusBadge } from "@/components/StatusBadge";
 import { requireUser } from "@/lib/auth";
 import { can } from "@/lib/authz";
 import { visibleInstitutions } from "@/lib/auth/profile";
 import { LIST_CAP, listApplications, statusCounts, STATUS_TABS, type ApplicationRow } from "@/lib/db/applications";
+import { formatAdmissionType, formatGrade } from "@/lib/format";
 import { OPEN_STATUSES } from "@/lib/workflows/transitions";
 
 const TAB_LABEL = {
@@ -170,13 +172,13 @@ export default async function SubmissionsPage({
                       />
                     </td>
                   )}
-                  <td className="whitespace-nowrap">{r.admissionNo ?? r.claimedAdmissionNo ?? "—"}</td>
+                  <td className="whitespace-nowrap">{r.admissionNo ?? r.claimedAdmissionNo ?? <Empty />}</td>
                   <td className="font-medium">{r.studentName}</td>
                   {multi && <td>{r.institutionName}</td>}
-                  <td>{r.admissionType === "new" ? "New" : "Re-reg"}</td>
-                  <td className="whitespace-nowrap">{r.gradeName}</td>
-                  <td>{siblingLabel(r)}</td>
-                  <td>{transportLabel(r)}</td>
+                  <td>{formatAdmissionType(r.admissionType, { short: true })}</td>
+                  <td className="whitespace-nowrap">{formatGrade(r.gradeName)}</td>
+                  <td>{siblingLabel(r) === "—" ? <Empty /> : siblingLabel(r)}</td>
+                  <td>{r.transportOptIn ? r.areaName : <Empty />}</td>
                   <td>
                     <StatusBadge status={r.listStatus} />
                   </td>

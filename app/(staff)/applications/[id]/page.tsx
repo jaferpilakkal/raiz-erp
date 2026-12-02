@@ -21,7 +21,7 @@ import { today } from "@/lib/db/applications";
 import { db } from "@/lib/db/client";
 import { activeAreas, gradeChoices, numberConflict, numberOwner, suggestAdmissionNo } from "@/lib/db/review";
 import { signedUrl } from "@/lib/documents/read";
-import { formatDate } from "@/lib/format";
+import { formatAdmissionType, formatDate, formatGrade } from "@/lib/format";
 import { OPEN_STATUSES } from "@/lib/workflows/transitions";
 import { feesEnrolmentId } from "@/lib/db/collection";
 import { ReviewHeader } from "./header";
@@ -83,9 +83,9 @@ export default async function ReviewPage({ params }: { params: Promise<{ id: str
   const confirmView = (
     <dl className={`${recordGrid} sm:grid-cols-2`} data-testid="officer-confirms">
       <Val label="Program · grade">
-        {r.programName} · {r.gradeName}
+        {r.programName} · {formatGrade(r.gradeName)}
       </Val>
-      <Val label="Admission type">{r.admissionType === "new" ? "New admission" : "Re-registration"}</Val>
+      <Val label="Admission type">{formatAdmissionType(r.admissionType)}</Val>
       <Val label="Admission number">
         {r.admissionNo && (
           <>

@@ -1,5 +1,24 @@
-import { describe, expect, it } from "vitest";
-import { dirhamsInWords, formatDate, formatFils } from "../format";
+import { describe, expect, it, vi } from "vitest";
+
+vi.mock("@/lib/env", () => ({ env: () => ({ APP_TIMEZONE: "Asia/Dubai" }) }));
+import {
+  EMPTY,
+  dirhamsInWords,
+  formatAdmissionType,
+  formatClass,
+  formatDate,
+  formatDateTime,
+  formatDiscount,
+  formatFils,
+  formatGrade,
+  formatIban,
+  formatMoney,
+  formatPhone,
+  formatSeats,
+  formatTrn,
+  formatYear,
+  isFull,
+} from "../format";
 
 describe("dirhamsInWords", () => {
   it.each([
@@ -35,4 +54,79 @@ describe("formatDate", () => {
     ["2027-06-30", "30 Jun 2027"],
     ["2027-12-31T20:00:00Z", "31 Dec 2027"],
   ])("%s", (iso, out) => expect(formatDate(iso)).toBe(out));
+});
+
+describe("the display-format layer (plan §5)", () => {
+  it.each([
+    ["GRADE-3", "Grade 3"],
+    ["KG-1", "KG 1"],
+    ["PRE-KG", "Pre-KG"],
+    ["GRADE-10", "Grade 10"],
+    ["Nursery", "Nursery"],
+  ])("formatGrade %s", (i, o) => expect(formatGrade(i)).toBe(o));
+
+  it("formatClass", () => {
+    expect(formatClass("GRADE-3", "A")).toBe("Grade 3 A");
+    expect(formatClass("KG-1")).toBe("KG 1");
+    expect(formatClass("KG-1", null)).toBe("KG 1");
+    expect(formatClass("GRADE-3 · A · Morning")).toBe("Grade 3 A · Morning"); // a division name may hold " · "
+    expect(formatClass("GRADE-4 \u00b7 B")).toBe("Grade 4 B");
+  });
+
+  it("formatYear", () => {
+    expect(formatYear("2027-2028")).toBe("2027\u20132028");
+    expect(formatYear("2027-2028", { ay: true })).toBe("AY 2027\u20132028");
+  });
+
+  it("formatAdmissionType", () => {
+    expect(formatAdmissionType("new")).toBe("New admission");
+    expect(formatAdmissionType("re_registration")).toBe("Re-registration");
+    expect(formatAdmissionType("new", { short: true })).toBe("New");
+    expect(formatAdmissionType("re_registration", { short: true })).toBe("Re-registration");
+    expect(formatAdmissionType("other")).toBe("other");
+  });
+
+  it("formatSeats and isFull", () => {
+    expect(formatSeats(2, 25)).toBe("2 of 25");
+    expect(formatSeats(25, 25)).toBe("25 of 25");
+    expect(formatSeats(26, 25)).toBe("26 of 25");
+    expect(isFull(25, 25)).toBe(true);
+    expect(isFull(26, 25)).toBe(true);
+    expect(isFull(2, 25)).toBe(false);
+  });
+
+  it.each([
+    [2700, "AED 2,700"],
+    [0, "AED 0"],
+    [-500, "\u2212AED 500"],
+    [1234567, "AED 1,234,567"],
+  ])("formatMoney %i", (n, o) => expect(formatMoney(n)).toBe(o));
+
+  it("formatPhone", () => {
+    expect(formatPhone("+971500000000")).toBe("+971 50 000 0000");
+    expect(formatPhone("+97125551234")).toBe("+971 2 555 1234");
+    expect(formatPhone("+447700900123")).toBe("+447700900123");
+  });
+
+  it("formatTrn", () => {
+    expect(formatTrn("100000000000003")).toBe("100 0000 0000 0003");
+    expect(formatTrn("12345")).toBe("12345");
+  });
+
+  it("formatIban", () => {
+    expect(formatIban("AE070331234567890123456")).toBe("AE07 0331 2345 6789 0123 456");
+    expect(formatIban("AE07 0331 2345 6789 0123 456")).toBe("AE07 0331 2345 6789 0123 456");
+  });
+
+  it("formatDiscount, the text the three inline builders gave", () => {
+    expect(formatDiscount(10, 100)).toBe("10% + AED 100");
+    expect(formatDiscount(10, 0)).toBe("10%");
+    expect(formatDiscount(0, 100)).toBe("AED 100");
+    expect(formatDiscount(0, 0)).toBe(EMPTY);
+  });
+
+  it("EMPTY is an en dash; formatDateTime shows UAE time", () => {
+    expect(EMPTY).toBe("\u2013");
+    expect(formatDateTime(new Date("2026-11-14T09:05:00Z"))).toBe("14 Nov 2026, 13:05");
+  });
 });

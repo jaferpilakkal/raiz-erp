@@ -26,10 +26,10 @@ test("super admin adds a fee type column and an amount; each section relocks on 
   const fees = section(page, /AED per grade/);
   await expect(fees.getByRole("columnheader", { name: new RegExp(name) })).toBeVisible();
   await fees.getByRole("switch").click();
-  await fees.getByLabel(`${name} GRADE-9`).fill("50");
+  await fees.getByLabel(`${name} Grade 9`).fill("50");
   await fees.getByRole("button", { name: "Save" }).click();
   await expect(fees.getByRole("switch")).toHaveAttribute("aria-checked", "false");
-  const grade9 = page.getByTestId("fee-table").getByRole("row", { name: /GRADE-9/ });
+  const grade9 = page.getByTestId("fee-table").getByRole("row", { name: /Grade 9/ });
   await expect(grade9).toContainText("50");
   await expect(grade9).toContainText("6,800");
 });
@@ -40,13 +40,13 @@ test("an amount that is not whole dirhams is refused and the section stays unloc
   await page.goto(`/masters/fees?inst=${RLC}`);
   const fees = section(page, /AED per grade/);
   await fees.getByRole("switch").click();
-  await fees.getByLabel("Tuition new GRADE-1").fill("6,500");
+  await fees.getByLabel("Tuition New admission Grade 1").fill("6,500");
   await fees.getByRole("button", { name: "Save" }).click();
   await expect(fees.getByRole("alert")).toHaveText("Whole dirhams only");
   await expect(fees.getByRole("switch")).toHaveAttribute("aria-checked", "true");
   await fees.getByRole("button", { name: "Cancel" }).click();
   await expect(fees.getByRole("switch")).toHaveAttribute("aria-checked", "false");
-  await expect(page.getByTestId("fee-table").getByRole("row", { name: /GRADE-1\b/ })).toContainText("6,500");
+  await expect(page.getByTestId("fee-table").getByRole("row", { name: /Grade 1\b/ })).toContainText("6,500");
 });
 
 test("an academic coordinator cannot open masters", async ({ page }) => {
@@ -97,11 +97,11 @@ test("the Receipts box: RLC's TRN and IBAN behind the switch, each institution's
   page.on("dialog", (d) => d.accept());
   await signIn(page, "admin@raiz.test");
   await page.goto(`/masters?id=${RZG}`);
-  await expect(section(page, /^Raiz Global · Receipts$/)).toContainText(/Next: RZG-T[1-3]-2027-0001/);
+  await expect(section(page, /^Raiz Global · Receipts$/)).toContainText(/RZG-T[1-3]-2027-0001/);
 
   await page.goto(`/masters?id=${RLC}`);
   const box = section(page, /^Raiz Learning Centre · Receipts$/);
-  await expect(box).toContainText(/Next: RLC-T[1-3]-2027-0001/);
+  await expect(box).toContainText(/RLC-T[1-3]-2027-0001/);
   await box.getByRole("switch").click();
   const format = box.getByLabel(/^Receipt number format/);
   await format.fill("RZG-T{T}-{YYYY}-{NNN}");
@@ -114,9 +114,9 @@ test("the Receipts box: RLC's TRN and IBAN behind the switch, each institution's
   await box.getByLabel("IBAN").fill("AE07 0331 2345 6789 0123 456"); // the standard example IBAN
   await box.getByRole("button", { name: "Save" }).click();
   await expect(box.getByRole("switch")).toHaveAttribute("aria-checked", "false");
-  await expect(box).toContainText("100234567890003");
+  await expect(box).toContainText("100 2345 6789 0003");
   await expect(box).toContainText("AE07 0331 2345 6789 0123 456");
-  await expect(box).toContainText(/Next: RLC-T[1-3]-2027-0001/);
+  await expect(box).toContainText(/RLC-T[1-3]-2027-0001/);
 });
 
 test("Staff access offers the Accountant role", async ({ page }) => {

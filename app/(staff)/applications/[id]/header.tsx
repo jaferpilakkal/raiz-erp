@@ -8,6 +8,7 @@ import { infoReceivedAction, rejectAction, requestInfoAction } from "@/lib/actio
 import { chip, StatusBadge } from "@/components/StatusBadge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import type { Review } from "@/lib/db/review";
+import { formatAdmissionType, formatGrade } from "@/lib/format";
 import { OPEN_STATUSES } from "@/lib/workflows/transitions";
 
 const pill = "rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium whitespace-nowrap text-muted-foreground";
@@ -35,9 +36,11 @@ export function ReviewHeader({
       <div className="flex flex-wrap items-center gap-2.5" data-testid="review-top">
         <h1 className="mr-1 text-2xl font-semibold sm:text-[1.625rem]">{r.studentName}</h1>
         <span className={pill} data-testid="review-pill">
-          {actions ? [r.admissionNo, r.institutionName, r.gradeName].filter(Boolean).join(" · ") : r.institutionName}
+          {actions
+            ? [r.admissionNo, r.institutionName, formatGrade(r.gradeName)].filter(Boolean).join(" · ")
+            : r.institutionName}
         </span>
-        <span className={pill}>{r.admissionType === "new" ? "New admission" : "Re-registration"}</span>
+        <span className={pill}>{formatAdmissionType(r.admissionType)}</span>
         {actions && r.siblingVerdict === "verified" && <span className={chip("ok")}>Sibling verified</span>}
         <StatusBadge status={r.listStatus} testId="review-status" />
         <div className="ml-auto flex flex-wrap justify-end gap-2">

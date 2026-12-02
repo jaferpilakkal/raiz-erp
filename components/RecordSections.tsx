@@ -6,7 +6,8 @@ import type { ActionResult } from "@/lib/actions/auth";
 import { today } from "@/lib/db/applications";
 import type { Parent, RecordData } from "@/lib/db/students";
 import type { Section } from "@/lib/validators/review";
-import { formatDate } from "@/lib/format";
+import { Empty } from "@/components/ui/empty";
+import { formatDate, formatPhone } from "@/lib/format";
 
 /** A small chip: green for a good answer, red for one to act on (docs/design-system.md → Status). */
 export const tag = (ok: boolean) => chip(ok ? "ok" : "closed");
@@ -18,7 +19,7 @@ export const Val = ({ label, children, wide }: { label: string; children: ReactN
   <div className={wide ? "sm:col-span-full" : undefined}>
     <dt className="text-xs text-muted-foreground">{label}</dt>
     <dd className={`mt-0.5 break-words ${empty(children) ? "text-muted-foreground" : "font-medium"}`}>
-      {empty(children) ? "—" : children}
+      {empty(children) ? <Empty /> : children}
     </dd>
   </div>
 );
@@ -93,8 +94,8 @@ export function RecordSections({
               {v("Name")}
             </Val>
             <Val label="Profession">{v("Profession")}</Val>
-            <Val label="Mobile">{v("Mobile")}</Val>
-            <Val label="WhatsApp">{v("Whatsapp")}</Val>
+            <Val label="Mobile">{v("Mobile") && formatPhone(v("Mobile")!)}</Val>
+            <Val label="WhatsApp">{v("Whatsapp") && formatPhone(v("Whatsapp")!)}</Val>
             <Val label="Email">{v("Email")}</Val>
           </dl>
         }
@@ -134,8 +135,8 @@ export function RecordSections({
                 </>
               )}
             </Val>
-            <Val label="Mobile">{r.mobile}</Val>
-            <Val label="WhatsApp">{r.whatsapp}</Val>
+            <Val label="Mobile">{r.mobile && formatPhone(r.mobile)}</Val>
+            <Val label="WhatsApp">{r.whatsapp && formatPhone(r.whatsapp)}</Val>
             <Val label="Email">{r.email}</Val>
           </Grid>
         }

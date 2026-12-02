@@ -5,6 +5,7 @@ import { PhoneInput } from "@/components/Field";
 import { Button } from "@/components/ui/button";
 import type { SubmitState } from "@/lib/actions/applications";
 import type { AdmissionOptions } from "@/lib/db/admission-options";
+import { formatAdmissionType, formatGrade } from "@/lib/format";
 
 const control = "w-full rounded-lg border bg-card px-3 py-2.5 text-base aria-invalid:border-destructive";
 
@@ -192,7 +193,7 @@ export function AdmissionForm({
               <option value="">Choose…</option>
               {grades.map((g) => (
                 <option key={g.id} value={g.id}>
-                  {g.name}
+                  {formatGrade(g.name)}
                 </option>
               ))}
             </select>
@@ -209,7 +210,7 @@ export function AdmissionForm({
                   onChange={() => setType("new")}
                   className="mt-0.5 size-5"
                 />
-                New admission
+                {formatAdmissionType("new")}
               </label>
               <label className="flex items-start gap-3 py-2">
                 <input
@@ -220,7 +221,7 @@ export function AdmissionForm({
                   onChange={() => setType("re_registration")}
                   className="mt-0.5 size-5"
                 />
-                Re-registration (already studying at Raiz)
+                {formatAdmissionType("re_registration")} (already studying at Raiz)
               </label>
             </div>
           </G>

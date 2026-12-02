@@ -22,10 +22,10 @@ a "parent" on a phone; the owner runs the script of section P. **Where:** the pr
 
 ## A. Masters (super admin)
 1. Screen 10 (sidebar Masters): both institutions with licence, address, logo, letterhead (Institutions tab); AY
-   2027–2028 current (Academic years); grades PRE-KG … KG-2 (Raiz Buds) and GRADE-1 … GRADE-9 (Raiz Junior Scholar)
-   (Grades). — Matches the school.
-2. Institutions, each one: "Admission numbers" shows the format and first number agreed at go-live B8, and "Next
-   free: …" in that format. — Matches the school's numbering.
+   2027–2028 current (Academic years); grades Pre-KG … KG 2 (Raiz Buds) and Grade 1 … Grade 9 (Raiz Junior Scholar)
+   (Grades; the names Masters stores, PRE-KG … GRADE-9, show formatted here). — Matches the school.
+2. Institutions, each one: "Admission numbers" shows the next number in that format on line 1, and the format with "starts at N" (the
+   first number agreed at go-live B8) on line 2. — Matches the school's numbering.
 3. Lock switch, on one institution: click the 🔒 and answer Cancel to the question. — It stays locked. Click it again,
    OK. — The fields open. Press Cancel under them. — Locked again, nothing changed. Unlock once more, change nothing,
    open the Programs tab and come back. — Locked.
@@ -44,13 +44,13 @@ a "parent" on a phone; the owner runs the script of section P. **Where:** the pr
    are never deleted, only switched off: enter the school's real class teachers, for step 30.)
 
 ## B. The parent's form (phone, no login)
-9. Open `/apply`, fill a Raiz Junior Scholar GRADE-7 form for a fictional child, with a photo, transport Baniyas,
+9. Open `/apply`, fill a Raiz Junior Scholar Grade 7 form for a fictional child, with a photo, transport Baniyas,
    sibling claimed; type the mobile without its code (the picker beside it shows UAE +971). Submit. — A reference is
    shown.
-10. Submit a second form for a Raiz Buds KG-1 child, no photo, no transport. — A reference is shown.
-11. A third form: Raiz Junior Scholar GRADE-7, "Re-registration (already studying at Raiz)", "Existing admission
+10. Submit a second form for a Raiz Buds KG 1 child, no photo, no transport. — A reference is shown.
+11. A third form: Raiz Junior Scholar Grade 7, "Re-registration (already studying at Raiz)", "Existing admission
     number" `OLD-0042` (invented), no photo, no sibling, no transport. — A reference is shown.
-12. A fourth form: Raiz Junior Scholar GRADE-3, New admission, with a photo, no sibling, no transport. — A reference
+12. A fourth form: Raiz Junior Scholar Grade 3, New admission, with a photo, no sibling, no transport. — A reference
     is shown.
 
 ## C. Review and verify (officer)
@@ -68,7 +68,7 @@ a "parent" on a phone; the owner runs the script of section P. **Where:** the pr
     Verified adds the 10% sibling line on the Fees tab. Age is not checked.
 19. Request info on the second form, then "Info received". — Needs info, then back in the queue.
 20. Open the third form. — Admission type Re-registration, Admission number prefilled `OLD-0042`. Confirm it;
-    "Continue to fees →". — Registration 0 with no discount line; Tuition 6,300 (GRADE-7 re-registration, not the
+    "Continue to fees →". — Registration 0 with no discount line; Tuition 6,300 (Grade 7 re-registration, not the
     new 6,800); terms 1,890 · 2,520 · 1,890.
 21. Confirm the fourth form (next free number).
 
@@ -85,16 +85,16 @@ a "parent" on a phone; the owner runs the script of section P. **Where:** the pr
 28. Tick the fourth form; under the table, "With selected: Approve". — Approved with its letter.
 
 ## E. Divisions and cards (coordinator)
-29. Screen 8 (Divisions): pick Raiz Learning Centre, then GRADE-7 (each pick reloads; the grades are that
-    institution's). — The two approved GRADE-7 students wait under "Approved, no division yet".
-30. "+ New division in GRADE-7": the school's real division named without the grade (e.g. A), its capacity and class
+29. Screen 8 (Divisions): pick Raiz Learning Centre, then Grade 7 (each pick reloads; the grades are that
+    institution's). — The two approved Grade 7 students wait under "Approved, no division yet".
+30. "+ New division in Grade 7": the school's real division named without the grade (e.g. A), its capacity and class
     teacher (step 8). Divisions stay after the wipe: create only real ones. — It is listed.
 31. "Submissions" (the coordinator's list of students waiting for a division, every grade): in the first student's
     row pick that division, Allocate. — The row leaves the list and the "Allocated" dialog shows the student and
-    "GRADE-7 · Division A · 1/…"; Print ID card and Print OT card each print this student's card; Done closes it.
+    "Grade 7 · Division A · 1 of …"; Print ID card and Print OT card each print this student's card; Done closes it.
     Status Enrolled; the ID card and the OT card (also on screen 9) print "GRADE-7 · A", the QR reads the admission
     number.
-32. Open the division: its record shows Class teacher and "Capacity · allocated". Unlock it, set Capacity to 1, Save.
+32. Open the division: its record shows Class teacher and the seats ("Capacity" and "n of N allocated"). Unlock it, set Capacity to 1, Save.
     Allocate the second student (`OLD-0042`) into it here on screen 8. — Allowed, with a warning: "A now has 2 students for 1
     place." (A full division warns; it never refuses.) Unlock again, set the real capacity back, Save.
 33. Rename it: unlock the division's record, change Division to a test name (e.g. Z), Save. — The divisions
@@ -104,29 +104,29 @@ a "parent" on a phone; the owner runs the script of section P. **Where:** the pr
 
 ## F. Students and status (officer, coordinator)
 35. Screen 12 (Students): filter by year, grade and status; search by name and by admission number; Export. — The CSV
-    opens; the re-registration shows type "Re-reg" and number `OLD-0042`.
+    opens; the re-registration shows type "Re-registration" and number `OLD-0042`.
 36. Open an enrolled student, change the father's name behind the switch. — The letter and the OT
     card get a new version.
 37. Add a photo for the `OLD-0042` student, who has none. — "Photo pending" disappears; the ID card shows
     the photo.
-38. As the coordinator, with the school's second real GRADE-7 division created as in step 30 (skip this step if
-    there is only one): open a GRADE-7 student from the division's roll, unlock Division, choose the other
-    division, Save. — The record says "GRADE-7 · B"; the student is on B's roll and no longer on A's; screen 9's
+38. As the coordinator, with the school's second real Grade 7 division created as in step 30 (skip this step if
+    there is only one): open a Grade 7 student from the division's roll, unlock Division, choose the other
+    division, Save. — The record says "Grade 7 B"; the student is on B's roll and no longer on A's; screen 9's
     cards print B (a new version). Signed in as an officer, the same student shows no Division section.
 39. Change status, officer:
-    - The GRADE-3 student (Approved, no division): New status Withdrawn, no reason, "Update status". — Refused:
+    - The Grade 3 student (Approved, no division): New status Withdrawn, no reason, "Update status". — Refused:
       "Write the reason for the withdrawal". With a reason and an effective date. — Enrolment and student say
       Withdrawn; no new letter.
     - An Enrolled student: New status Completed, "Update status". — Enrolment Completed; the student stays Active.
-40. Grade correction after approval, officer: open an Enrolled GRADE-7 student's form (screen 4, its name), unlock
-    "Officer confirms", choose GRADE-8, Save. — Not saved yet: "Check the new fees below…" and a table of the lines
-    that move (the uniform, 350 on GRADE-7's sheet, 400 on GRADE-8's; a figure set by hand is marked) and the totals
+40. Grade correction after approval, officer: open an Enrolled Grade 7 student's form (screen 4, its name), unlock
+    "Officer confirms", choose Grade 8, Save. — Not saved yet: "Check the new fees below…" and a table of the lines
+    that move (the uniform, 350 on Grade 7's sheet, 400 on Grade 8's; a figure set by hand is marked) and the totals
     On admission, Terms 1–3 and Year, now and new; it says the division is given up. The admission number is shown,
     not offered. Tick "I have checked the new fees", Save. — "Saved. The student is back in Approved, no division
-    yet"; the Fees tab shows GRADE-8's figures, the Letter tab a new version printing GRADE-8 (the old one kept). As
-    the coordinator: screen 8, GRADE-8. — The student waits under "Approved, no division yet". If the school has a
-    GRADE-8 division, allocate them to it. — The ID and OT cards print GRADE-8 (new versions; the GRADE-7 ones kept).
-    Then, as the officer, correct the grade back to GRADE-7 the same way and allocate them to their division again.
+    yet"; the Fees tab shows Grade 8's figures, the Letter tab a new version printing GRADE-8 (the old one kept). As
+    the coordinator: screen 8, Grade 8. — The student waits under "Approved, no division yet". If the school has a
+    Grade 8 division, allocate them to it. — The ID and OT cards print GRADE-8 (new versions; the GRADE-7 ones kept).
+    Then, as the officer, correct the grade back to Grade 7 the same way and allocate them to their division again.
 
 ## G. Carry-over (officer)
 41. A pupil already issued a letter before the system: screen 4 → "+ Manual entry" with the details; on screen 5
@@ -156,14 +156,14 @@ a "parent" on a phone; the owner runs the script of section P. **Where:** the pr
 ## J. Fee collection settings (super admin)
 49. Screen 10 (sidebar Masters), Institutions tab, one institution: its "Receipts" box shows TRN, "VAT 5%, included in
     every fee, tuition too", Receipt number format, Credit note format, "Bank · account name" and "Account no. ·
-    IBAN", as entered at go-live B8, and "Next: …" in the receipt format. — Matches B8.
+    IBAN", as entered at go-live B8, the TRN grouped as "100 2345 6789 0003" and the IBAN in groups of 4, and the receipt and credit note numbers each with the next real number on line 1 and the format with "starts at N" on line 2. — Matches B8.
 50. Unlock the Receipts box (OK to the question). Try each, then Save: a receipt format with no year token (e.g.
     `RLC-T{T}-{NNNN}`); a credit note format equal to the receipt format; a TRN of 14 digits. — Each is refused with a
     message at its field, nothing is saved. Press Cancel. — Locked, unchanged. (These settings stay after the wipe: in
     this UAT change one only to put it back, as steps 85 and 88 say.)
 
 ## K. Find and fees (accountant)
-*Before this section:* approve the second form (Raiz Buds KG-1) as in steps 22–23, so both institutions have a
+*Before this section:* approve the second form (Raiz Buds KG 1) as in steps 22–23, so both institutions have a
 student in fee collection. The accountant needs an account for both institutions: the owner makes one with
 `create-staff --role accountant --institutions RZG,RLC` (go-live B10), or the super admin invites one with the role
 Accountant (needs SMTP). If this UAT runs before 1 April 2027 no term is due yet: every term reads "Not due" and
@@ -172,18 +172,18 @@ Pending is 0 until the year starts; payments are still taken, against Term 1 fir
 51. Sign in as the accountant. — The sidebar has a "Fee collection" group with Students and Payments log; no Masters,
     Submissions or Divisions. Add `/masters` after the address. — "This page could not be found."
 52. Fee collection → Students (F1). — Academic year 2027–2028; the list holds every approved student of both
-    institutions, with the GRADE-3 student (step 39) marked Withdrawn; per row Adm. no., Institution, Grade · div.,
-    Term 1, Term 2, Term 3 (each Not due · Unpaid · Part paid · Paid · Overpaid, "—" for a term with nothing to pay)
+    institutions, with the Grade 3 student (step 39) marked Withdrawn; per row Adm. no., Institution, Grade · div.,
+    Term 1, Term 2, Term 3 (each Not due · Unpaid · Part paid · Paid · Overpaid, "–" for a term with nothing to pay)
     and Pending, with Open. Tabs show counts: Pending · Fully paid · Overpaid · All. The Institution filter shows (this
     accountant has two).
 53. The find box: type the first letters of a student's family name, one letter at a time. — The suggestions narrow
     with each letter; each shows name, admission number, grade and division, and pending. Type the last digits of an
     admission number, then capital letters. — The student is found both ways. Pick one. — F2 opens.
 54. Back on F1, filters Grade, Payment (All · Pending · Fully paid · Overpaid), Term, and Institution = Raiz Global. —
-    The list narrows each time; with Raiz Global only the KG-1 student is left.
+    The list narrows each time; with Raiz Global only the KG 1 student is left.
 55. "Export CSV" above the list. — A CSV downloads and opens in Excel: one row per listed student with admission
     number, grade and division, the parents' phone numbers, and each term's total, paid and pending.
-56. Open the first student (F2, Enrolled, GRADE-7). — The header shows name, admission number, "GRADE-7 · A", the
+56. Open the first student (F2, Enrolled, Grade 7). — The header shows name, admission number, "Grade 7 A", the
     institution, AY 2027–2028 and the status, with "Print term statement" and "Collect fee". Three term cards show
     Total, Paid, Pending and their state; the year follows; "Fee lines and months 🔒" has the ten month columns, every
     monthly line (tuition, transport) ticked, and a Term total row. With nothing unticked the terms equal the letter's
@@ -259,18 +259,18 @@ Pending is 0 until the year starts; payments are still taken, against Term 1 fir
 
 ## O. Who sees what
 74. Super admin, Staff access: the accountant's name, unlock, untick Raiz Global under Institutions, Save. After a
-    reload the accountant opens Fee collection. — Only Raiz Learning Centre students; no Institution filter; the KG-1
+    reload the accountant opens Fee collection. — Only Raiz Learning Centre students; no Institution filter; the KG 1
     student is not found by the find box; the Payments log lists Raiz Learning Centre receipts only. Tick Raiz Global
     again, Save.
 75. Accountant: on a payment row there is no Cancel, on an overpaid term no Refund, and `/masters` is not found (no
     Receipts box). — "This page could not be found."
 76. Officer of Raiz Global (step 45 grants a second institution; use the account of step 42 or a test account): open
-    the KG-1 application's Fees tab and press "Open fees". — F2 of that student. Fee collection → Students lists only
-    the approved students of the officer's institutions who have no division, so not the GRADE-7 students. Collect
+    the KG 1 application's Fees tab and press "Open fees". — F2 of that student. Fee collection → Students lists only
+    the approved students of the officer's institutions who have no division, so not the Grade 7 students. Collect
     500, Cash. — A receipt is made. Unlock the fee lines, untick a month, Save with a reason. — Saved. There is no
     "Carry to Term 2" button on an overpaid term, no Cancel on a payment row, and no Payments log in the sidebar. Add
     `/fee-collection/payments` after the address. — "This page could not be found."
-77. If Raiz Global has a KG-1 division: the coordinator allocates the KG-1 student to it; the officer reloads
+77. If Raiz Global has a KG 1 division: the coordinator allocates the KG 1 student to it; the officer reloads
     Fee collection → Students. — The student has left the officer's list, and its fee page opens "This page could not
     be found." for the officer. The accountant still sees it. (Skip if there is no such division.)
 78. Coordinator: the sidebar has no Fee collection. Add `/fee-collection`, then `/fee-collection/payments`, after the
@@ -283,14 +283,14 @@ secret key), typed in a PowerShell window and cleared afterwards. The file holds
 the repository.
 
 79. Copy `ops/import-payments-template.csv` to `uat-import.csv` outside the repository and fill three rows, using the
-    `OLD-0042` student twice and the KG-1 student once (their admission numbers are on screen 12). Columns
+    `OLD-0042` student twice and the KG 1 student once (their admission numbers are on screen 12). Columns
     `admission_no, receipt_no, received_on (YYYY-MM-DD, today or earlier, not before 1 April 2026), amount (whole AED),
     mode (pos · cash · nomod · account_transfer · other), reference, note`:
     ```
     admission_no,receipt_no,received_on,amount,mode,reference,note
     OLD-0042,UAT-0001,<a date last week>,500,cash,,
     OLD-0042,UAT-0002,<a date this week>,300,account_transfer,TRF 000123,
-    <the KG-1 admission number>,UAT-0003,<a date this week>,<its Term 1 total on F2>,other,,Paid at the office desk
+    <the KG 1 admission number>,UAT-0003,<a date this week>,<its Term 1 total on F2>,other,,Paid at the office desk
     ```
     Make a second file `uat-import-bad.csv` from it with four faults: an admission number nobody has, `UAT-0001`
     twice, the mode `cheque`, a date next year.
@@ -311,17 +311,17 @@ the repository.
 83. Add `--apply 3`. — The report again, then "Applied 3 imported payments." Run the same line a second time. —
     Refused for every row ("Receipt UAT-0001 is already in the system."), nothing duplicated.
 84. On screen, the `OLD-0042` student's F2: Payments lists UAT-0001 and UAT-0002 with their dates, modes and
-    references, no PDF, the oldest term paid first, the year's pending lower by 800. The KG-1 student's Term 1 is
+    references, no PDF, the oldest term paid first, the year's pending lower by 800. The KG 1 student's Term 1 is
     Paid. The Payments log lists all three under their original numbers, in the totals by mode, and the CSV has them
     with no VAT split (the sheet's tax invoice holds it). The next receipt number on screen 10 has not moved.
 85. Screen 10, Receipts box of the institution of the `OLD-0042` student: unlock, set First number as the report's last
-    line says (one above the highest imported number's counter), Save. — Saved; note what "Next: …" shows (numbers
+    line says (one above the highest imported number's counter), Save. — Saved; note the next number it shows (numbers
     were already taken this year in this UAT). Put First number back to B8's value and Save.
 86. Super admin, `OLD-0042` F2, row UAT-0002: Cancel, Reason "Typed 300 instead of 30", "Cancel receipt". — The row is
     marked cancelled and keeps its number; no credit note number is made (the sheet's tax invoice is not ours to
     reverse); the 300 leaves the terms; the Payments log shows it cancelled with no credit note, and the next credit
     note number in the series is unchanged. The accountant sees no Cancel on that row.
-87. Super admin, KG-1 student: unlock the fee lines, untick one tuition month with a reason, Save. — Term 1 is
+87. Super admin, KG 1 student: unlock the fee lines, untick one tuition month with a reason, Save. — Term 1 is
     Overpaid, by money that came from the sheet. "Refund" the overpaid, as in step 69. — Allowed: the refund letter
     prints with a credit note number from the series, the VAT split as usual.
 

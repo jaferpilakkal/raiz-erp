@@ -54,6 +54,12 @@ for (const f of files) {
       if (/#[0-9a-fA-F]{3,8}\b/.test(code) && !f.endsWith(".css")) bump("hex", "tsx", f, n);
       if (/toLocaleString\(/.test(code)) bump("format", "toLocaleString", f, n);
       if (/formatAed|\baed\(/.test(code)) bump("format", "formatAed", f, n);
+      if (!/(^|\/)(components\/(LetterView|CardView|TermStatementSheet)\.tsx|app\/print\/)/.test(f)) {
+        if (/(?<!\$)\{\s*[\w.?!]*\.(?:gradeName|grade_name|grade)\s*\}/.test(code)) bump("raw", "grade", f, n);
+        if (/===\s*["'](?:new|re_registration)["']\s*\?\s*["'`]/.test(code)) bump("raw", "type ternary", f, n);
+        if (/\bAY \$\{|>\s*AY \{|["'`]AY ["'`]/.test(code)) bump("raw", "AY inline", f, n);
+        if (/["'`>]\s*(?:—|none|Not assigned|Not uploaded yet|Not given)\s*["'`<]/.test(code)) bump("raw", "empty text", f, n);
+      }
       if (/formatDate\(/.test(code)) bump("format", "formatDate", f, n);
       if (/formatDateTime\(/.test(code)) bump("format", "formatDateTime", f, n);
       if (/type="date"/.test(code)) bump("native", "date", f, n);
@@ -114,6 +120,8 @@ const rows = [
   ["Native date fields", sum("native", (k) => k === "date")],
   ["toLocaleString( bypasses", sum("format", (k) => k === "toLocaleString")],
   ["formatAed render lines", sum("format", (k) => k === "formatAed")],
+  ["Raw grade sites · inline type ternaries · inline AY (paper mirrors apart)", ["grade", "type ternary", "AY inline"].map((k) => count.raw?.[k] ?? 0).join(" · ")],
+  ["Typed empty words (—, none, Not assigned …), a proxy", count.raw?.["empty text"] ?? 0],
   ["Raw <button> with hand-written classes", sum("button", (k) => k === "raw<button>")],
   ["Helper strings (text-xs/sm muted), a proxy", sum("helper")],
   ["Raw colour classes (white, black, palette)", sum("rawColour")],
@@ -121,4 +129,4 @@ const rows = [
 const w = Math.max(...rows.map((r) => r[0].length));
 console.log(`${files.length} files in app/ and components/`);
 for (const [k, v] of rows) console.log(`${k.padEnd(w)}  ${v}`);
-console.log("Not scanned here: raw grade names, money without a currency, ways to show nothing (audit 37 / 71 / 9).");
+console.log("Not scanned here: money without a currency (audit 71; the lint refuses a bare formatAed since stage 2).");

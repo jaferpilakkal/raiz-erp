@@ -7,6 +7,8 @@ import { saveYearsAction } from "@/lib/actions/masters";
 import { unlockAction } from "@/lib/actions/unlock";
 import { db } from "@/lib/db/client";
 import { academicYear } from "@/lib/db/schema";
+import { DateText } from "@/components/ui/date-text";
+import { formatYear } from "@/lib/format";
 
 export default async function YearsPage() {
   const years = await db().select().from(academicYear).orderBy(asc(academicYear.startDate));
@@ -28,9 +30,13 @@ export default async function YearsPage() {
           <tbody>
             {years.map((y) => (
               <tr key={y.id} className="border-t">
-                <td className="font-medium">{y.label}</td>
-                <td>{y.startDate}</td>
-                <td>{y.endDate}</td>
+                <td className="font-medium">{formatYear(y.label)}</td>
+                <td>
+                  <DateText value={y.startDate} />
+                </td>
+                <td>
+                  <DateText value={y.endDate} />
+                </td>
                 <td>{y.isCurrent && <span className={chip("ok")}>Current</span>}</td>
               </tr>
             ))}

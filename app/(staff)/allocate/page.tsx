@@ -10,6 +10,7 @@ import { allocateOneAction } from "@/lib/actions/divisions";
 import { requireUser } from "@/lib/auth";
 import { can } from "@/lib/authz";
 import { allocatedStudent, allocationQueue } from "@/lib/db/divisions";
+import { formatAdmissionType, formatGrade, formatSeats, formatYear, isFull } from "@/lib/format";
 
 const sel = "rounded-lg border px-3 py-1.5";
 
@@ -35,7 +36,7 @@ export default async function AllocatePage({ searchParams }: { searchParams: Pro
         <h1 className="mr-2 text-2xl font-semibold sm:text-[1.625rem]">Waiting for a division</h1>
         {year && (
           <span className="rounded-full bg-muted px-3 py-1 text-sm font-medium text-muted-foreground">
-            AY {year.label.replace("-", "–")}
+            {formatYear(year.label, { ay: true })}
           </span>
         )}
       </div>
@@ -58,10 +59,10 @@ export default async function AllocatePage({ searchParams }: { searchParams: Pro
                   <td className="whitespace-nowrap">{r.admissionNo}</td>
                   <td className="font-medium">{r.name}</td>
                   {multi && <td>{centre(r.institutionId)}</td>}
-                  <td className="whitespace-nowrap">{r.grade}</td>
+                  <td className="whitespace-nowrap">{formatGrade(r.grade)}</td>
                   <td>
                     <span className="rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium text-muted-foreground">
-                      {r.admissionType === "re_registration" ? "Re-reg" : "New"}
+                      {formatAdmissionType(r.admissionType ?? "new", { short: true })}
                     </span>
                   </td>
                   <td>
@@ -71,8 +72,8 @@ export default async function AllocatePage({ searchParams }: { searchParams: Pro
                         <select name="divisionId" aria-label={`Division for ${r.name}`} className={sel}>
                           {r.divisions.map((d) => (
                             <option key={d.id} value={d.id}>
-                              {d.name} · {d.allocated}/{d.capacity}
-                              {d.allocated >= d.capacity ? " full" : ""}
+                              {d.name} · {formatSeats(d.allocated, d.capacity)}
+                              {isFull(d.allocated, d.capacity) ? " · Full" : ""}
                             </option>
                           ))}
                         </select>
@@ -83,7 +84,7 @@ export default async function AllocatePage({ searchParams }: { searchParams: Pro
                         href={`/divisions?${new URLSearchParams({ institution: r.institutionId, grade: r.gradeId })}`}
                         className="font-medium text-primary underline underline-offset-4 hover:no-underline"
                       >
-                        Create a {r.grade} division
+                        Create a {formatGrade(r.grade)} division
                         <LinkPending />
                       </Link>
                     )}
@@ -111,7 +112,7 @@ export default async function AllocatePage({ searchParams }: { searchParams: Pro
             <span className="font-normal whitespace-nowrap text-muted-foreground">· {done.admissionNo}</span>
           </p>
           <p className="text-sm">
-            {done.grade} · Division {done.division} · {done.allocated}/{done.capacity}
+            {formatGrade(done.grade)} · Division {done.division} · {formatSeats(done.allocated, done.capacity)}
           </p>
           {done.allocated > done.capacity && (
             <p className="mt-3 rounded-lg bg-status-parent-soft px-3 py-2 text-sm text-status-parent">

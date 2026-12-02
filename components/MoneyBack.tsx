@@ -7,7 +7,7 @@ import { ActionForm } from "@/components/ActionForm";
 import { Field, inputClass } from "@/components/Field";
 import { Button } from "@/components/ui/button";
 import { cancelReceiptAction, carryAction, refundAction } from "@/lib/actions/collection";
-import { formatAed } from "@/lib/format";
+import { Money } from "@/components/ui/money";
 
 /** "Carry to Term 3": asks once ("Carry 760 from Term 2 to Term 3?"), then saves. */
 export function CarryButton({ enrolmentId, term, amount }: { enrolmentId: string; term: 1 | 2; amount: number }) {
@@ -24,7 +24,7 @@ export function CarryButton({ enrolmentId, term, amount }: { enrolmentId: string
   return (
     <div className="grid gap-2" role="group" aria-label="Confirm carry">
       <p className="text-sm font-medium">
-        Carry {formatAed(amount)} from Term {term} to Term {term + 1}?
+        Carry <Money value={amount} /> from Term {term} to Term {term + 1}?
       </p>
       <div className="flex flex-wrap gap-2">
         <Button
@@ -101,7 +101,9 @@ export function RefundForm({
               onChange={(e) => setAmount(e.target.value)}
               className={inputClass}
             />
-            <span className="text-xs text-muted-foreground">Up to the overpaid {formatAed(overpaid)}</span>
+            <span className="text-xs text-muted-foreground">
+              Up to the overpaid <Money value={overpaid} />
+            </span>
           </Field>
           <Field label="Date" htmlFor="refund-date">
             <input

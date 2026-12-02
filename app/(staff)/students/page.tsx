@@ -23,8 +23,13 @@ import { parseStudentFilters } from "@/lib/validators/students";
 import { statusChoices } from "@/lib/workflows/transitions";
 import { chip, StatusBadge } from "@/components/StatusBadge";
 import { Button, buttonVariants } from "@/components/ui/button";
+import { Empty } from "@/components/ui/empty";
+import { Money } from "@/components/ui/money";
+import { formatAdmissionType, formatClass, formatGrade, formatYear } from "@/lib/format";
 
 const sel = "rounded-lg border px-3 py-1.5";
+/** A student's "GRADE-3 · A" as "Grade 3 A"; with no division ("GRADE-3 · none"), "Grade 3". */
+const klassText = (k: string) => (k.endsWith(" · none") ? formatGrade(k.slice(0, -7)) : formatClass(k));
 const tag = (text: string) => <span className={chip("parent")}>{text}</span>;
 const enrolmentTag = (s: keyof typeof STATUS_LABEL) => <StatusBadge status={s} />;
 const studentTag = (s: keyof typeof STUDENT_STATUS_LABEL) => <StatusBadge status={s} />;
@@ -110,7 +115,7 @@ export default async function StudentsPage({
           <select name="year" form="student-filters" defaultValue={yearId} aria-label="Academic year" className={sel}>
             {years.map((y) => (
               <option key={y.id} value={y.id}>
-                AY {y.label}
+                {formatYear(y.label, { ay: true })}
               </option>
             ))}
           </select>
@@ -138,7 +143,7 @@ export default async function StudentsPage({
           <option value="">Grade · division · all</option>
           {classes.map((c) => (
             <option key={c.value} value={c.value}>
-              {c.label}
+              {formatClass(c.label)}
             </option>
           ))}
         </select>
@@ -170,7 +175,7 @@ export default async function StudentsPage({
               {multi && <th>Institution</th>}
               <th>Grade · division</th>
               <th>Type</th>
-              <th className="text-right">Fee</th>
+              <th className="text-right">Fee (AED)</th>
               <th>Enrolment</th>
               <th>Student</th>
               <th>
@@ -188,12 +193,10 @@ export default async function StudentsPage({
                 <td className="whitespace-nowrap">{r.admissionNo}</td>
                 <td className="font-medium">{r.studentName}</td>
                 {multi && <td>{r.institutionName}</td>}
-                <td>
-                  {r.gradeName} · {r.divisionName ?? tag("none")}
-                </td>
-                <td>{r.admissionType === "new" ? "New" : r.admissionType === "re_registration" ? "Re-reg" : "—"}</td>
+                <td>{formatClass(r.gradeName, r.divisionName)}</td>
+                <td>{r.admissionType ? formatAdmissionType(r.admissionType, { short: true }) : <Empty />}</td>
                 <td className="text-right">
-                  {r.fee === null ? "—" : r.fee.toLocaleString("en-US")}
+                  <Money value={r.fee} bare />
                   {r.feeHint && <span className="block text-xs text-muted-foreground">{r.feeHint}</span>}
                 </td>
                 <td>{enrolmentTag(r.enrolmentStatus)}</td>
@@ -259,7 +262,7 @@ async function Opened({
   const choices = statusChoices(o.enrolment.status);
   const save = (section: Section) => saveRecordAction.bind(null, id, section);
   const unlock = (section: Section) => unlockAction.bind(null, "enrolment", section, id);
-  const who = `${o.record.studentName} · AY ${o.yearLabel}`;
+  const who = `${o.record.studentName} · ${formatYear(o.yearLabel, { ay: true })}`;
   return (
     <div id="student" className="grid scroll-mt-4 gap-5" data-testid="opened">
       <div className="grid gap-5 md:grid-cols-2">
@@ -328,7 +331,7 @@ async function Opened({
       <h2 className="mt-2 text-xl font-semibold" data-testid="record-title">
         {o.record.studentName}{" "}
         <span className="text-sm font-normal text-muted-foreground">
-          {o.student.admissionNo} · {o.institutionName} · {o.klass} · {enrolmentTag(o.enrolment.status)}{" "}
+          {o.student.admissionNo} · {o.institutionName} · {klassText(o.klass)} · {enrolmentTag(o.enrolment.status)}{" "}
           {studentTag(o.student.status)}
         </span>
       </h2>
@@ -357,7 +360,7 @@ async function Opened({
           onSave={moveDivisionAction.bind(null, id)}
           view={
             <dl className={recordGrid}>
-              <Val label="Grade · division">{o.klass}</Val>
+              <Val label="Grade · division">{klassText(o.klass)}</Val>
             </dl>
           }
           fields={

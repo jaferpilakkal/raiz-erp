@@ -28,7 +28,7 @@ test("an officer corrects an Enrolled student's grade: checks the new fees, and 
     await page.waitForURL(/grade=/); // a picker reloads the page on change
     await expect(page.getByTestId("divisions")).toContainText(`${grade} divisions`);
   };
-  await show("GRADE-3");
+  await show("Grade 3");
   const form = page.getByTestId("new-division");
   if (!(await form.getByLabel("Division").isVisible())) await form.getByText("+ New division").click();
   await form.getByLabel("Division").fill(divisionName);
@@ -49,7 +49,7 @@ test("an officer corrects an Enrolled student's grade: checks the new fees, and 
   const confirm = page.locator("section").filter({ has: page.getByRole("heading", { name: "Officer confirms" }) });
   await confirm.getByRole("switch", { name: "Unlock Officer confirms" }).click();
   await expect(confirm.locator('input[name="admissionNo"]')).toHaveCount(0); // a number is for life
-  await confirm.locator('select[name="gradeId"]').selectOption({ label: "Raiz Junior Scholar · GRADE-7" });
+  await confirm.locator('select[name="gradeId"]').selectOption({ label: "Raiz Junior Scholar · Grade 7" });
   await confirm.getByRole("button", { name: "Save" }).click();
   const check = confirm.getByTestId("fee-check");
   await expect(confirm.getByRole("alert")).toContainText("Check the new fees");
@@ -87,11 +87,11 @@ test("an officer corrects an Enrolled student's grade: checks the new fees, and 
   await tick.check();
   await confirm.getByRole("button", { name: "Save" }).click();
   await expect(confirm.getByRole("status")).toContainText("back in Approved, no division yet");
-  await expect(confirm.getByTestId("officer-confirms")).toContainText("GRADE-7");
+  await expect(confirm.getByTestId("officer-confirms")).toContainText("Grade 7");
   await signOut(page);
 
   // screen 8: the student waits under GRADE-7's "Approved, no division yet"
   await signIn(page, "coordinator@raiz.test");
-  await show("GRADE-7");
+  await show("Grade 7");
   await expect(page.getByTestId("queue")).toContainText(name);
 });

@@ -8,6 +8,7 @@ import { formatGrade } from "@/lib/format";
 import { db } from "@/lib/db/client";
 import { grade, program } from "@/lib/db/schema";
 import { Tag } from "@/components/ui/tag";
+import { EmptyState } from "@/components/ui/empty-state";
 
 /** A grade name means the same thing everywhere within its program (requirements §4.1). */
 export default async function GradesPage() {
@@ -31,7 +32,7 @@ export default async function GradesPage() {
               ))}
             </p>
           ) : (
-            <p className="text-sm text-muted-foreground">No grades yet</p>
+            <EmptyState>No grades yet</EmptyState>
           )
         }
         fields={

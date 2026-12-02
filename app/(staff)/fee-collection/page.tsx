@@ -1,11 +1,9 @@
-import Link from "next/link";
 import { Select } from "@/components/ui/select";
 import { notFound } from "next/navigation";
-import { LinkPending } from "@/components/LinkPending";
-import { TAB, TAB_ROW } from "@/components/NavTabs";
 import { PickerForm } from "@/components/PickerForm";
 import { StudentFind } from "@/components/StudentFind";
 import { buttonVariants } from "@/components/ui/button";
+import { Tabs } from "@/components/ui/tabs";
 import { requireUser } from "@/lib/auth";
 import { visibleInstitutions } from "@/lib/auth/profile";
 import { can } from "@/lib/authz";
@@ -129,20 +127,14 @@ export default async function FeeCollectionPage({
         </Select>
       </PickerForm>
 
-      <nav aria-label="Payment" className={TAB_ROW}>
-        {TABS.map(([key, label]) => (
-          <Link
-            prefetch={false}
-            key={key}
-            href={`/fee-collection?${qs({ payment: key })}`}
-            aria-current={payment === key ? "page" : undefined}
-            className={TAB}
-          >
-            {label} · {counts[key]}
-            <LinkPending />
-          </Link>
-        ))}
-      </nav>
+      <Tabs
+        label="Payment"
+        items={TABS.map(([key, label]) => ({
+          href: `/fee-collection?${qs({ payment: key })}`,
+          label: `${label} · ${counts[key]}`,
+          current: payment === key,
+        }))}
+      />
 
       <StudentFind
         multi={multi}

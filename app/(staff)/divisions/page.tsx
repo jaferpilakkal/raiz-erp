@@ -15,6 +15,7 @@ import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { Empty } from "@/components/ui/empty";
 import { Tag } from "@/components/ui/tag";
+import { EmptyState } from "@/components/ui/empty-state";
 import { allocateAction, createDivisionAction, saveDivisionAction } from "@/lib/actions/divisions";
 import { unlockAction } from "@/lib/actions/unlock";
 import { requireUser } from "@/lib/auth";
@@ -23,7 +24,6 @@ import { divisionScreen } from "@/lib/db/divisions";
 import { formatAdmissionType, formatGrade, formatSeats, formatYear, isFull } from "@/lib/format";
 
 const num = "text-right";
-const empty = "py-6 text-center text-muted-foreground";
 const quiet = "text-muted-foreground";
 const one = (v: string | string[] | undefined) => (typeof v === "string" ? v : undefined);
 
@@ -93,13 +93,13 @@ export default async function DivisionsPage({
       </div>
 
       {!inst || !s.year || !grade ? (
-        <p className={quiet}>
+        <EmptyState>
           {!inst
             ? "No institution assigned yet."
             : !s.year
               ? "No academic year is current."
               : "This centre runs no grades yet."}
-        </p>
+        </EmptyState>
       ) : (
         <>
           <Card title={`${formatGrade(grade.name)} divisions`} testId="divisions">
@@ -138,8 +138,8 @@ export default async function DivisionsPage({
                   ))}
                   {!s.divisions.length && (
                     <tr>
-                      <td colSpan={5} className={empty}>
-                        No divisions in {formatGrade(grade.name)} yet.
+                      <td colSpan={5}>
+                        <EmptyState centered>No divisions in {formatGrade(grade.name)} yet.</EmptyState>
                       </td>
                     </tr>
                   )}
@@ -212,8 +212,8 @@ export default async function DivisionsPage({
                     ))}
                     {!s.queue.length && (
                       <tr>
-                        <td colSpan={4} className={empty}>
-                          No approved students are waiting for a division.
+                        <td colSpan={4}>
+                          <EmptyState centered>No approved students are waiting for a division.</EmptyState>
                         </td>
                       </tr>
                     )}
@@ -326,8 +326,8 @@ export default async function DivisionsPage({
                         ))}
                         {!s.roll.length && (
                           <tr>
-                            <td colSpan={3} className={empty}>
-                              No students allocated yet.
+                            <td colSpan={3}>
+                              <EmptyState centered>No students allocated yet.</EmptyState>
                             </td>
                           </tr>
                         )}
@@ -348,9 +348,7 @@ export default async function DivisionsPage({
                 </Card>
               </div>
             ) : (
-              <p className={`rounded-xl border border-dashed p-5 text-sm ${quiet}`}>
-                Create a division to see its record and roll.
-              </p>
+              <EmptyState>Create a division to see its record and roll.</EmptyState>
             )}
           </div>
         </>

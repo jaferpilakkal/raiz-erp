@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { cardTable } from "@/components/Card";
 import { LockSection } from "@/components/LockSection";
 import { Tag } from "@/components/ui/tag";
+import { EmptyState } from "@/components/ui/empty-state";
 import { saveStaffMembersAction } from "@/lib/actions/masters";
 import { unlockAction } from "@/lib/actions/unlock";
 import { requireUser } from "@/lib/auth";
@@ -35,7 +36,11 @@ export default async function StaffMembersPage() {
                 {m.fullName} {!m.isActive && <Tag>Inactive</Tag>}
               </li>
             ))}
-            {!own.length && <li className="py-2 text-muted-foreground">No staff members yet</li>}
+            {!own.length && (
+              <li className="py-2">
+                <EmptyState>No staff members yet</EmptyState>
+              </li>
+            )}
           </ul>
         }
         fields={

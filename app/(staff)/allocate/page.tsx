@@ -8,6 +8,7 @@ import { LinkPending } from "@/components/LinkPending";
 import { PrintButton } from "@/components/PrintButton";
 import { Alert } from "@/components/ui/alert";
 import { buttonVariants } from "@/components/ui/button";
+import { EmptyState } from "@/components/ui/empty-state";
 import { allocateOneAction } from "@/lib/actions/divisions";
 import { requireUser } from "@/lib/auth";
 import { can } from "@/lib/authz";
@@ -91,8 +92,8 @@ export default async function AllocatePage({ searchParams }: { searchParams: Pro
               ))}
               {!rows.length && (
                 <tr>
-                  <td colSpan={multi ? 6 : 5} className="py-6 text-center text-muted-foreground">
-                    No approved students are waiting for a division.
+                  <td colSpan={multi ? 6 : 5}>
+                    <EmptyState centered>No approved students are waiting for a division.</EmptyState>
                   </td>
                 </tr>
               )}

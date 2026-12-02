@@ -30,6 +30,7 @@ import { STATUS_ROLE } from "@/components/ui/status-roles";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Empty } from "@/components/ui/empty";
 import { Money } from "@/components/ui/money";
+import { EmptyState } from "@/components/ui/empty-state";
 import { formatAdmissionType, formatClass, formatGrade, formatYear } from "@/lib/format";
 
 /** A student's "GRADE-3 · A" as "Grade 3 A"; with no division ("GRADE-3 · none"), "Grade 3". */
@@ -221,8 +222,8 @@ export default async function StudentsPage({
             ))}
             {!rows.length && (
               <tr>
-                <td colSpan={9} className="py-8 text-center text-muted-foreground">
-                  No students match.
+                <td colSpan={9}>
+                  <EmptyState centered>No students match.</EmptyState>
                 </td>
               </tr>
             )}

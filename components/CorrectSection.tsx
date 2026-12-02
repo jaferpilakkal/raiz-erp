@@ -5,6 +5,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import type { ActionResult } from "@/lib/actions/auth";
 import { Alert } from "@/components/ui/alert";
 import { Money } from "@/components/ui/money";
+import { EmptyState } from "@/components/ui/empty-state";
 import type { CorrectPreview, CorrectResult } from "@/lib/workflows/correct";
 import { cardTable } from "./Card";
 import { LockSection } from "./LockSection";
@@ -93,7 +94,7 @@ function FeeCheck({ p }: { p: CorrectPreview }) {
           </table>
         </div>
       ) : (
-        <p className="text-muted-foreground">No fee line changes.</p>
+        <EmptyState>No fee line changes.</EmptyState>
       )}
       <div className="overflow-x-auto">
         <table className={table} data-testid="fee-check-totals">

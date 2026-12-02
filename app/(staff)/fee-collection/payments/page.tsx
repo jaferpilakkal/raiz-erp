@@ -7,6 +7,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { DateText } from "@/components/ui/date-text";
 import { Empty } from "@/components/ui/empty";
 import { Money } from "@/components/ui/money";
+import { EmptyState } from "@/components/ui/empty-state";
 import { requireUser } from "@/lib/auth";
 import { can } from "@/lib/authz";
 import { today } from "@/lib/db/applications";
@@ -142,8 +143,8 @@ export default async function PaymentsLogPage({
             ))}
             {!rows.length && (
               <tr>
-                <td colSpan={10} className="py-8 text-center text-muted-foreground">
-                  Nothing in this period.
+                <td colSpan={10}>
+                  <EmptyState centered>Nothing in this period.</EmptyState>
                 </td>
               </tr>
             )}

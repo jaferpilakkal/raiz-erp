@@ -33,7 +33,6 @@
   "components/ConfirmFields.tsx",
   "components/FeeLinesForm.tsx",
   "components/LetterView.tsx",
-  "components/NavTabs.tsx",
   "components/ReasonAction.tsx",
   "components/RecordSections.tsx",
   "components/SiblingCheck.tsx",

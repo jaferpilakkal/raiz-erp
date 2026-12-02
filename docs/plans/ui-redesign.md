@@ -652,7 +652,7 @@ expectation.
   control on a staff screen has its asterisk.
 - [x] 4.3 `DateField` at the 12 date inputs. *Check*: capture of Collect fee on 1 December shows "1 Dec 2026", never
   "12/01/2026"; e2e still fills dates as ISO.
-- [ ] 4.4 `Tabs` and `EmptyState` replace `NavTabs`, the hand-typed tab rows and the 20 empty states. *Check*: on a
+- [x] 4.4 `Tabs` and `EmptyState` replace `NavTabs`, the hand-typed tab rows and the 20 empty states. *Check*: on a
   Windows browser the tab row has no scrollbar (`scrollHeight` equals `clientHeight`).
 - [x] 4.5 `PageHeader`, `MetaList`, `Section`, `ScopeBar`, `FilterBar`, `Table`, `DescriptionList`, `SegmentedControl`
   built and tested, first used in stages 5 to 9. *Check*: `renderToStaticMarkup` tests for each contract in §6: a

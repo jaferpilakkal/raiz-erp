@@ -11,6 +11,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Empty } from "@/components/ui/empty";
 import { CHECK_ROLE } from "@/components/ui/status-roles";
+import { EmptyState } from "@/components/ui/empty-state";
 import { formatGrade } from "@/lib/format";
 
 /**
@@ -111,7 +112,7 @@ export function SiblingCheck({
                   ))}
                 </fieldset>
               ) : (
-                <p className="text-muted-foreground">No student matches.</p>
+                <EmptyState>No student matches.</EmptyState>
               ))}
             <div className="flex flex-wrap gap-2">
               <Button variant="secondary" name="verdict" value="verified" disabled={pending}>

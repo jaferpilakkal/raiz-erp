@@ -5,15 +5,15 @@ import { Select } from "@/components/ui/select";
 import Link from "next/link";
 import { ActionForm } from "@/components/ActionForm";
 import { LinkPending } from "@/components/LinkPending";
-import { TAB, TAB_ROW } from "@/components/NavTabs";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
-import { Count } from "@/components/ui/count";
 import { Empty } from "@/components/ui/empty";
 import { Flags } from "@/components/ui/flags";
 import { SIBLING_RESULT_ROLE, STATUS_ROLE } from "@/components/ui/status-roles";
 import { SelectAll } from "@/components/SelectAll";
+import { Tabs } from "@/components/ui/tabs";
+import { EmptyState } from "@/components/ui/empty-state";
 import { bulkApproveAction } from "@/lib/actions/review";
 import { parseFilters } from "@/lib/applications/filters";
 import { isReference } from "@/lib/applications/reference";
@@ -91,20 +91,15 @@ export default async function SubmissionsPage({
           </p>
         </Alert>
       )}
-      <nav aria-label="Status" className={TAB_ROW}>
-        {STATUS_TABS.map((t) => (
-          <Link
-            prefetch={false}
-            key={t}
-            href={`/submissions?${qs({ status: t === "all" ? undefined : t })}`}
-            aria-current={(f.status ?? "all") === t ? "page" : undefined}
-            className={TAB}
-          >
-            {TAB_LABEL[t]} <Count>{counts[t]}</Count>
-            <LinkPending />
-          </Link>
-        ))}
-      </nav>
+      <Tabs
+        label="Status"
+        items={STATUS_TABS.map((t) => ({
+          href: `/submissions?${qs({ status: t === "all" ? undefined : t })}`,
+          label: TAB_LABEL[t],
+          count: counts[t],
+          current: (f.status ?? "all") === t,
+        }))}
+      />
       <form className="flex flex-wrap gap-2" role="search">
         {f.status && <input type="hidden" name="status" value={f.status} />}
         {multi && (
@@ -215,8 +210,8 @@ export default async function SubmissionsPage({
               ))}
               {!rows.length && (
                 <tr>
-                  <td colSpan={11} className="py-8 text-center text-muted-foreground">
-                    No forms match.
+                  <td colSpan={11}>
+                    <EmptyState centered>No forms match.</EmptyState>
                   </td>
                 </tr>
               )}

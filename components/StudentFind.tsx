@@ -9,6 +9,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { STATUS_ROLE } from "@/components/ui/status-roles";
 import { TermBadge } from "@/components/ui/term-badge";
 import { Money } from "@/components/ui/money";
+import { EmptyState } from "@/components/ui/empty-state";
 import { matchesStudent } from "@/lib/applications/find";
 import { STATUS_LABEL } from "@/lib/applications/labels";
 import type { TermState } from "@/lib/fees/terms";
@@ -64,7 +65,11 @@ export function StudentFind({ rows, multi }: { rows: FindRow[]; multi: boolean }
                 </Link>
               </li>
             ))}
-            {!shown.length && <li className="px-3 py-2 text-sm text-muted-foreground">No student matches.</li>}
+            {!shown.length && (
+              <li className="px-3 py-2">
+                <EmptyState>No student matches.</EmptyState>
+              </li>
+            )}
           </ul>
         )}
       </div>
@@ -118,8 +123,8 @@ export function StudentFind({ rows, multi }: { rows: FindRow[]; multi: boolean }
             ))}
             {!shown.length && (
               <tr>
-                <td colSpan={multi ? 9 : 8} className="py-8 text-center text-muted-foreground">
-                  No students match.
+                <td colSpan={multi ? 9 : 8}>
+                  <EmptyState centered>No students match.</EmptyState>
                 </td>
               </tr>
             )}

@@ -3,15 +3,14 @@ import { Radio } from "@/components/ui/radio";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
-import Link from "next/link";
 import { Fragment } from "react";
 import { ActionForm } from "@/components/ActionForm";
 import { Card, cardTable } from "@/components/Card";
-import { LinkPending } from "@/components/LinkPending";
 import { LockSection } from "@/components/LockSection";
-import { TAB, TAB_ROW } from "@/components/NavTabs";
 import { Empty } from "@/components/ui/empty";
 import { Money } from "@/components/ui/money";
+import { Tabs } from "@/components/ui/tabs";
+import { EmptyState } from "@/components/ui/empty-state";
 import { addFeeTypeAction, copyFeesAction, saveFeeTableAction, saveTransportAction } from "@/lib/actions/masters";
 import { unlockAction } from "@/lib/actions/unlock";
 import { db } from "@/lib/db/client";
@@ -145,18 +144,15 @@ export default async function FeesPage({ searchParams }: { searchParams: Promise
     <div className="flex flex-col gap-5">
       <div className="flex flex-wrap items-center gap-3">
         <h1 className="mr-1 text-2xl font-semibold sm:text-[1.625rem]">Fees</h1>
-        {years.map((y) => (
-          <Link
-            prefetch={false}
-            key={y.id}
-            href={href(inst.id, y.id)}
-            aria-current={y.id === year.id ? "page" : undefined}
-            className="rounded-full border border-input bg-card px-3 py-1 text-sm font-medium hover:border-primary aria-[current=page]:border-primary aria-[current=page]:bg-primary aria-[current=page]:text-white"
-          >
-            {formatYear(y.label, { ay: true })}
-            <LinkPending />
-          </Link>
-        ))}
+        <Tabs
+          label="Academic year"
+          className="border-b-0"
+          items={years.map((y) => ({
+            href: href(inst.id, y.id),
+            label: formatYear(y.label, { ay: true }),
+            current: y.id === year.id,
+          }))}
+        />
         {insts.length > 1 && (
           <div className="ml-auto">
             <ActionForm action={copyFeesAction.bind(null, inst.id, year.id)} submit="Copy from another centre">
@@ -174,20 +170,10 @@ export default async function FeesPage({ searchParams }: { searchParams: Promise
         )}
       </div>
 
-      <nav aria-label="Institution" className={TAB_ROW}>
-        {insts.map((i) => (
-          <Link
-            prefetch={false}
-            key={i.id}
-            href={href(i.id, year.id)}
-            aria-current={i.id === inst.id ? "page" : undefined}
-            className={TAB}
-          >
-            {i.name}
-            <LinkPending />
-          </Link>
-        ))}
-      </nav>
+      <Tabs
+        label="Institution"
+        items={insts.map((i) => ({ href: href(i.id, year.id), label: i.name, current: i.id === inst.id }))}
+      />
 
       <LockSection
         key={`fees-${inst.id}-${year.id}`}
@@ -400,7 +386,7 @@ export default async function FeesPage({ searchParams }: { searchParams: Promise
                 </table>
               </div>
             ) : (
-              <p className="text-sm text-muted-foreground">No transport zones for this centre and year.</p>
+              <EmptyState>No transport zones for this centre and year.</EmptyState>
             )
           }
           fields={

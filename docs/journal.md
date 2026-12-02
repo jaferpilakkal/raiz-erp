@@ -42,6 +42,9 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   hold " · ", so `formatClass` now splits a joined label at the first one only (test added). Cloud captures on
   `dcd0c77`: 56 of 56 routes at 1440 and 375 px; at 375 px Fee structure scrolled 2 px (the transport zones' "(AED)"
   headers): that table now scrolls inside its card; re-measured 0 on Fee structure and screen 6.
+- **Review and merge**: Codex round 2 on `b4d6c44`: "Didn't find any major issues". CI `check` and `e2e` green;
+  labelled `approved` (§11 step 4); Auto-merge merged it as `9a726a9` at 07:06 UAE. CI on `main` (run 46800091953)
+  and the smoke test (run 46800212798) green. No migrations, so no `db-push`. The live check is the PC's.
 
 ### UI redesign, stage 1: Q18 A, the previews keep the printed face, cloud run `cloud-20261202T0036Z`: branch `claude/ui-redesign-stage1`
 

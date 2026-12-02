@@ -27,7 +27,7 @@ test("allocating generates both cards; screen 9 previews them and prints each ki
 
   await signIn(page, "coordinator@raiz.test");
   await page.goto("/divisions");
-  await page.getByLabel("Grade").selectOption({ label: "GRADE-3" });
+  await page.getByLabel("Grade").selectOption({ label: "Grade 3" });
   await page.waitForURL(/grade=/); // a picker reloads the page on change
   const form = page.getByTestId("new-division");
   await form.getByText("+ New division").click();

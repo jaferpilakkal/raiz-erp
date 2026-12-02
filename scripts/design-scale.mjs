@@ -5,6 +5,10 @@
 //  - a listed file with no violation left fails (remove it from the list);
 //  - a file in the list that is not in the list on main (origin/main, else main) fails. When git has no main (a fresh
 //    clone of one branch, the very first commit of the list) that check is skipped.
+// Raw values (plan stage 2, RC2) are refused in every file, listed or not, outside components/ui/ and the paper
+// mirrors (LetterView, CardView, TermStatementSheet, app/print/), which print what the paper prints: a grade name
+// printed as stored, a bare formatAed( (use Money), toLocaleString(, "AY" typed before a year, an inline admission-type
+// ternary.
 // A line that must break a rule says `design-scale: allow` and why.
 import { execFileSync } from "node:child_process";
 import { readdirSync, readFileSync, statSync } from "node:fs";
@@ -30,21 +34,31 @@ const classRules = [
   ],
 ];
 const glyph = "[—–·]";
-const textRules = [
+const valueRules = [
   [/toLocaleString\(/, "toLocaleString(: use the format layer"],
+  [/\bformatAed\(|(?<![\w.])aed\(/, "bare formatAed(: use Money or formatMoney"],
+  [/(?<!\$)\{\s*[\w.?!]*\.(?:gradeName|grade_name|grade)\s*\}/, "raw grade name: use formatGrade or formatClass"],
+  [/\bAY \$\{|>\s*AY \{|["'`]AY ["'`]/, "AY typed inline: use formatYear"],
+  [/===\s*["'](?:new|re_registration)["']\s*\?\s*["'`]/, "admission type written inline: use formatAdmissionType"],
+];
+const MIRRORS = /(^|\/)(components\/(LetterView|CardView|TermStatementSheet)\.tsx|app\/print\/)/;
+const textRules = [
   [new RegExp(String.raw`(?<![=-])>[^<>{}]*${glyph}`), "typed dash or dot in JSX text"],
   [new RegExp(String.raw`\{\s*["'\`][^"'\`]*${glyph}[^"'\`]*["'\`]\s*\}`), "typed dash or dot in JSX text"],
   [new RegExp(String.raw`^\s*[^<>{}=;"\`/*]*${glyph}[^<>{}=;"\`]*$`), "typed dash or dot in JSX text"],
 ];
 
-export function violations(text) {
+export function violations(text, { values = true, scale = true } = {}) {
   const out = [];
   text.split("\n").forEach((line, i) => {
     if (line.includes("design-scale: allow") || /^\s*(\/\/|\*|\/\*|\{\/\*|import |export )/.test(line)) return;
     const found = new Set();
-    for (const tok of line.split(/[\s"'`{}$]+/))
-      for (const [re, why] of classRules) if (re.test(tok)) found.add(`${tok}: ${why}`);
-    for (const [re, why] of textRules) if (re.test(line)) found.add(why);
+    if (scale) {
+      for (const tok of line.split(/[\s"'`{}$]+/))
+        for (const [re, why] of classRules) if (re.test(tok)) found.add(`${tok}: ${why}`);
+      for (const [re, why] of textRules) if (re.test(line)) found.add(why);
+    }
+    if (values) for (const [re, why] of valueRules) if (re.test(line)) found.add(why);
     for (const f of found) out.push([i + 1, f]);
   });
   return out;
@@ -76,9 +90,12 @@ const all = roots.flatMap((r) => {
 const regenerate = process.argv.includes("--list"); // prints today's violators as the list, for the first run only
 const dirty = [];
 for (const f of all) {
-  const v = violations(readFileSync(f, "utf8"));
+  const text = readFileSync(f, "utf8");
+  const v = violations(text, { values: !MIRRORS.test(f) });
   if (v.length) dirty.push(f);
-  if (v.length && !pending.has(f) && !regenerate) for (const [n, why] of v) report(`${f}:${n}: ${why}`);
+  // a listed file is still held to the raw-value rules
+  const shown = pending.has(f) ? violations(text, { scale: false, values: !MIRRORS.test(f) }) : v;
+  if (!regenerate) for (const [n, why] of shown) report(`${f}:${n}: ${why}`);
   if (!v.length && pending.has(f)) report(`${f}: is clean now: remove it from ${LIST}`);
 }
 if (regenerate) {

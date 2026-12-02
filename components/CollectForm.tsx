@@ -6,7 +6,8 @@ import { ActionForm } from "@/components/ActionForm";
 import { Field, inputClass } from "@/components/Field";
 import { collectAction } from "@/lib/actions/collection";
 import { allocate } from "@/lib/fees/terms";
-import { formatAed, formatDate } from "@/lib/format";
+import { DateText } from "@/components/ui/date-text";
+import { Money } from "@/components/ui/money";
 
 type TermFigures = { n: 1 | 2 | 3; total: number; due: boolean; dueFrom: string; owed: number };
 
@@ -122,11 +123,23 @@ export function CollectForm({
                 {terms.map((t, i) => (
                   <tr key={t.n} className="border-t">
                     <td className="py-1.5 pr-3">
-                      Term {t.n} · {t.owed > 0 && t.due ? `pending ${formatAed(t.owed)}` : formatAed(t.owed)}
-                      {!t.due && <span className="text-muted-foreground"> · due {formatDate(t.dueFrom)}</span>}
+                      Term {t.n} ·{" "}
+                      {t.owed > 0 && t.due ? (
+                        <>
+                          pending <Money value={t.owed} />
+                        </>
+                      ) : (
+                        <Money value={t.owed} />
+                      )}
+                      {!t.due && (
+                        <span className="text-muted-foreground">
+                          {" "}
+                          · due <DateText value={t.dueFrom} />
+                        </span>
+                      )}
                     </td>
                     <td className="py-1.5 text-right font-medium" data-testid={`share-${t.n}`}>
-                      {formatAed(split[i]!)}
+                      <Money value={split[i]!} />
                     </td>
                     <td className="py-1.5 pl-3 text-xs whitespace-nowrap text-muted-foreground">
                       {split[i]! > 0 && split[i] === t.owed ? "clears it" : ""}
@@ -135,7 +148,9 @@ export function CollectForm({
                 ))}
                 <tr className="border-t font-medium">
                   <td className="py-1.5">Total</td>
-                  <td className="py-1.5 text-right">{formatAed(over ? 0 : amount)}</td>
+                  <td className="py-1.5 text-right">
+                    <Money value={over ? 0 : amount} />
+                  </td>
                   <td />
                 </tr>
               </tbody>
@@ -148,7 +163,8 @@ export function CollectForm({
           )}
         </div>
         <p className="text-sm text-muted-foreground">
-          Due now {formatAed(dueNow)} · year balance {formatAed(balance)}. More than the year&apos;s balance is refused.
+          Due now <Money value={dueNow} /> · year balance <Money value={balance} />. More than the year&apos;s balance
+          is refused.
         </p>
         <Link
           href={`/fee-collection/${enrolmentId}`}

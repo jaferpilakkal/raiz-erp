@@ -10,6 +10,9 @@ import { LinkPending } from "@/components/LinkPending";
 import { StatusBadge } from "@/components/StatusBadge";
 import { TermChip } from "@/components/StudentFind";
 import { buttonVariants } from "@/components/ui/button";
+import { DateText } from "@/components/ui/date-text";
+import { Empty } from "@/components/ui/empty";
+import { Money } from "@/components/ui/money";
 import type { PlanRow } from "@/lib/applications/fee-plan";
 import { requireUser } from "@/lib/auth";
 import { authorize } from "@/lib/authz";
@@ -18,11 +21,10 @@ import { studentFees } from "@/lib/db/collection";
 import { REASON_LABEL } from "@/lib/db/review";
 import { MODE } from "@/lib/documents/receipt";
 import { discountLabel } from "@/lib/fees";
-import { formatAed, formatDate, formatDateTime } from "@/lib/format";
+import { formatAdmissionType, formatClass, formatDiscount, formatMoney, formatPhone, formatYear } from "@/lib/format";
 
 const MONTHS = ["Apr", "May", "Jun", "Sep", "Oct", "Nov", "Dec", "Jan", "Feb", "Mar"];
 const SPANS = [3, 4, 3]; // the months of Terms 1, 2 and 3
-const TYPE = { new: "New admission", re_registration: "Re-registration" } as const;
 const pill = "rounded-md bg-muted px-2 py-0.5 text-xs font-medium whitespace-nowrap";
 /** Only what the client form prices with (no dates or audit columns cross to the browser). */
 const forClient = (r: PlanRow): PlanRow => ({
@@ -42,7 +44,12 @@ const forClient = (r: PlanRow): PlanRow => ({
   term: r.term,
 });
 /** An amount with its sign: −760 (a real minus), +760. */
-const signed = (n: number) => (n < 0 ? `−${formatAed(-n)}` : `+${formatAed(n)}`);
+const signed = (n: number) => (
+  <>
+    {n < 0 ? "−" : "+"}
+    <Money value={Math.abs(n)} bare />
+  </>
+);
 const KPI = "grid content-start gap-2 rounded-xl border bg-card p-5";
 
 /**
@@ -97,7 +104,7 @@ export default async function StudentFeesPage({
                 {m}
               </th>
             ))}
-            <th className="text-right">Year</th>
+            <th className="text-right">Year (AED)</th>
           </tr>
         </thead>
         <tbody>
@@ -106,7 +113,9 @@ export default async function StudentFeesPage({
               <td className="py-1.5 pr-3">
                 {l.label}
                 {l.overridden && l.standardAmount !== null && (
-                  <span className="ml-1.5 text-xs text-muted-foreground">standard {formatAed(l.standardAmount)}</span>
+                  <span className="ml-1.5 text-xs text-muted-foreground">
+                    standard <Money value={l.standardAmount} />
+                  </span>
                 )}
               </td>
               <td className="py-1.5 pr-3 text-xs whitespace-nowrap text-muted-foreground">
@@ -114,20 +123,22 @@ export default async function StudentFeesPage({
                   ? `One-time · Term ${l.term}`
                   : l.kind === "tuition"
                     ? "Monthly"
-                    : `Monthly · ${formatAed(l.amount)}`}
+                    : `Monthly · ${formatMoney(l.amount)}`}
               </td>
               {l.basis === "one_time"
                 ? SPANS.map((span, i) => (
                     <td key={i} colSpan={span} className="px-1.5 text-center">
-                      {l.term === i + 1 ? formatAed(l.amount) : ""}
+                      {l.term === i + 1 ? <Money value={l.amount} bare /> : ""}
                     </td>
                   ))
                 : l.figures.map((m, i) => (
                     <td key={i} className="px-1.5 text-right">
-                      {m === null ? "" : formatAed(m)}
+                      {m === null ? "" : <Money value={m} bare />}
                     </td>
                   ))}
-              <td className="py-1.5 pl-3 text-right font-medium">{formatAed(l.annual)}</td>
+              <td className="py-1.5 pl-3 text-right font-medium">
+                <Money value={l.annual} bare />
+              </td>
             </tr>
           ))}
           <tr className="border-t font-medium">
@@ -135,10 +146,12 @@ export default async function StudentFeesPage({
             <td />
             {SPANS.map((span, i) => (
               <td key={i} colSpan={span} className="px-1.5 text-center">
-                {formatAed(terms[i]!.total)}
+                <Money value={terms[i]!.total} bare />
               </td>
             ))}
-            <td className="py-1.5 pl-3 text-right">{formatAed(year.total)}</td>
+            <td className="py-1.5 pl-3 text-right">
+              <Money value={year.total} bare />
+            </td>
           </tr>
         </tbody>
       </table>
@@ -150,9 +163,7 @@ export default async function StudentFeesPage({
         <ul className="grid gap-1 text-sm">
           {discounts.map((d) => (
             <li key={d.kind}>
-              {discountLabel(d.name)}:{" "}
-              {[d.percent > 0 && `${d.percent}%`, d.flat > 0 && `AED ${formatAed(d.flat)}`].filter(Boolean).join(" + ")}{" "}
-              on tuition fee
+              {discountLabel(d.name)}: {formatDiscount(d.percent, d.flat)} on tuition fee
             </li>
           ))}
         </ul>
@@ -174,9 +185,9 @@ export default async function StudentFeesPage({
         <h1 className="text-2xl font-semibold sm:text-[1.625rem]">{h.studentName}</h1>
         <div className="mt-2 flex flex-wrap items-center gap-2">
           <span className={pill}>{h.admissionNo}</span>
-          <span className={pill}>{h.grade}</span>
+          <span className={pill}>{formatClass(h.grade)}</span>
           <span className={pill}>{h.institutionName}</span>
-          <span className={pill}>AY {h.yearLabel}</span>
+          <span className={pill}>{formatYear(h.yearLabel, { ay: true })}</span>
           <StatusBadge status={h.status} />
         </div>
         {canCollect &&
@@ -202,8 +213,8 @@ export default async function StudentFeesPage({
           </Link>
         </p>
         <p className="mt-3 text-sm text-muted-foreground">
-          {h.fatherName ? `Father ${h.fatherName}${h.fatherPhone ? ` · ${h.fatherPhone}` : ""} · ` : ""}
-          {TYPE[h.admissionType]} · Transport: {h.transportArea ?? "none"}
+          {h.fatherName ? `Father ${h.fatherName}${h.fatherPhone ? ` · ${formatPhone(h.fatherPhone)}` : ""} · ` : ""}
+          {formatAdmissionType(h.admissionType)} · Transport: {h.transportArea ?? <Empty />}
         </p>
       </div>
 
@@ -213,19 +224,27 @@ export default async function StudentFeesPage({
             <p className="text-sm text-muted-foreground">
               Term {t.n} · {t.months}
             </p>
-            <p className="text-2xl font-semibold">{formatAed(t.total)}</p>
+            <p className="text-2xl font-semibold">
+              <Money value={t.total} />
+            </p>
             <dl className="grid grid-cols-2 gap-x-3 text-sm">
               <dt>Paid</dt>
-              <dd className="text-right">{formatAed(t.paid)}</dd>
+              <dd className="text-right">
+                <Money value={t.paid} />
+              </dd>
               {t.due ? (
                 <>
                   <dt>Pending</dt>
-                  <dd className="text-right font-medium">{formatAed(Math.max(t.total - t.paid, 0))}</dd>
+                  <dd className="text-right font-medium">
+                    <Money value={Math.max(t.total - t.paid, 0)} />
+                  </dd>
                 </>
               ) : (
                 <>
                   <dt>Due from</dt>
-                  <dd className="text-right">{formatDate(t.dueFrom)}</dd>
+                  <dd className="text-right">
+                    <DateText value={t.dueFrom} />
+                  </dd>
                 </>
               )}
             </dl>
@@ -236,14 +255,22 @@ export default async function StudentFeesPage({
         ))}
         <div className={`${KPI} bg-muted/40`} data-testid="year-box">
           <p className="text-sm text-muted-foreground">Year</p>
-          <p className="text-2xl font-semibold">{formatAed(year.total)}</p>
+          <p className="text-2xl font-semibold">
+            <Money value={year.total} />
+          </p>
           <dl className="grid grid-cols-2 gap-x-3 text-sm">
             <dt>Paid</dt>
-            <dd className="text-right">{formatAed(year.paid)}</dd>
+            <dd className="text-right">
+              <Money value={year.paid} />
+            </dd>
             <dt>Due now</dt>
-            <dd className="text-right font-medium">{formatAed(year.dueNow)}</dd>
+            <dd className="text-right font-medium">
+              <Money value={year.dueNow} />
+            </dd>
             <dt>Still to come</dt>
-            <dd className="text-right">{formatAed(year.toCome)}</dd>
+            <dd className="text-right">
+              <Money value={year.toCome} />
+            </dd>
           </dl>
         </div>
       </div>
@@ -255,7 +282,7 @@ export default async function StudentFeesPage({
           data-testid={`overpaid-${t.n}`}
         >
           <h2 className="text-base font-semibold">
-            Overpaid {formatAed(t.overpaid)} · Term {t.n}
+            Overpaid <Money value={t.overpaid} /> · Term {t.n}
           </h2>
           <div className="flex flex-wrap items-start gap-2">
             {canCarry && t.n < 3 && <CarryButton enrolmentId={enrolmentId} term={t.n as 1 | 2} amount={t.overpaid} />}
@@ -324,7 +351,7 @@ export default async function StudentFeesPage({
                     <th className="text-left">Mode</th>
                     <th className="text-left">Reference</th>
                     <th className="text-left">Paid to</th>
-                    <th className="text-right">Amount</th>
+                    <th className="text-right">Amount (AED)</th>
                     <th />
                   </tr>
                 </thead>
@@ -333,7 +360,9 @@ export default async function StudentFeesPage({
                     p ? (
                       <Fragment key={p.id}>
                         <tr className="border-t" data-testid="payment">
-                          <td className="py-1.5 pr-3 whitespace-nowrap">{formatDate(p.receivedOn)}</td>
+                          <td className="py-1.5 pr-3 whitespace-nowrap">
+                            <DateText value={p.receivedOn} />
+                          </td>
                           <td className="py-1.5 pr-3 whitespace-nowrap">
                             {p.cancelled ? <s>{p.receiptNo}</s> : p.receiptNo}
                           </td>
@@ -341,16 +370,22 @@ export default async function StudentFeesPage({
                             {p.cancelled ? <s>{MODE[p.mode]}</s> : MODE[p.mode]}
                           </td>
                           <td className="py-1.5 pr-3">
-                            {p.cancelled ? <s>{p.reference || "—"}</s> : p.reference || "—"}
+                            {p.cancelled ? <s>{p.reference || <Empty />}</s> : p.reference || <Empty />}
                           </td>
                           <td className="py-1.5 pr-3 whitespace-nowrap">
                             {(() => {
-                              const paidTo = p.terms.map((t) => `Term ${t.term} ${formatAed(t.amount)}`).join(" · ");
+                              const paidTo = p.terms.map((t) => `Term ${t.term} ${formatMoney(t.amount)}`).join(" · ");
                               return p.cancelled ? <s>{paidTo}</s> : paidTo;
                             })()}
                           </td>
                           <td className="py-1.5 pr-3 text-right">
-                            {p.cancelled ? <s>{formatAed(p.amount)}</s> : formatAed(p.amount)}
+                            {p.cancelled ? (
+                              <s>
+                                <Money value={p.amount} bare />
+                              </s>
+                            ) : (
+                              <Money value={p.amount} bare />
+                            )}
                           </td>
                           <td className="py-1.5 text-right whitespace-nowrap">
                             {p.documentId && (
@@ -395,12 +430,16 @@ export default async function StudentFeesPage({
                         className="border-t"
                         data-testid={m!.kind === "refund" ? "refund-row" : "carry-row"}
                       >
-                        <td className="py-1.5 pr-3 whitespace-nowrap">{formatDate(m!.on)}</td>
                         <td className="py-1.5 pr-3 whitespace-nowrap">
-                          {m!.kind === "refund" ? m!.creditNoteNo : "—"}
+                          <DateText value={m!.on} />
                         </td>
-                        <td className="py-1.5 pr-3 whitespace-nowrap">{m!.kind === "refund" ? MODE[m!.mode] : "—"}</td>
-                        <td className="py-1.5 pr-3">{(m!.kind === "refund" && m!.reference) || "—"}</td>
+                        <td className="py-1.5 pr-3 whitespace-nowrap">
+                          {m!.kind === "refund" ? m!.creditNoteNo : <Empty />}
+                        </td>
+                        <td className="py-1.5 pr-3 whitespace-nowrap">
+                          {m!.kind === "refund" ? MODE[m!.mode] : <Empty />}
+                        </td>
+                        <td className="py-1.5 pr-3">{(m!.kind === "refund" && m!.reference) || <Empty />}</td>
                         <td className="py-1.5 pr-3 whitespace-nowrap">
                           {m!.kind === "refund"
                             ? `Refund · Term ${m!.term}`
@@ -434,7 +473,9 @@ export default async function StudentFeesPage({
                     <td colSpan={5} className="py-1.5">
                       Paid this year
                     </td>
-                    <td className="py-1.5 pr-3 text-right">{formatAed(paidThisYear)}</td>
+                    <td className="py-1.5 pr-3 text-right">
+                      <Money value={paidThisYear} bare />
+                    </td>
                     <td />
                   </tr>
                 </tbody>
@@ -455,7 +496,7 @@ export default async function StudentFeesPage({
                     <div className="flex flex-wrap justify-between gap-2">
                       <span className="font-medium">{a.title ?? REASON_LABEL[a.reason ?? ""] ?? "Changed"}</span>
                       <span className="text-muted-foreground">
-                        {a.actorName ?? "System"} · {formatDateTime(a.at)}
+                        {a.actorName ?? "System"} · <DateText value={a.at} />
                       </span>
                     </div>
                   )}
@@ -490,8 +531,8 @@ export default async function StudentFeesPage({
           closeHref={back}
         >
           <p className="text-sm" data-testid="cancel-facts">
-            {h.studentName} · {formatDate(cancelling.receivedOn)} · {MODE[cancelling.mode]} ·{" "}
-            {formatAed(cancelling.amount)}
+            {h.studentName} · <DateText value={cancelling.receivedOn} /> · {MODE[cancelling.mode]} ·{" "}
+            <Money value={cancelling.amount} />
           </p>
           <p className="mt-1 mb-3 text-sm text-muted-foreground">
             {cancelling.imported
@@ -507,10 +548,10 @@ export default async function StudentFeesPage({
             {shown.receiptNo}
           </p>
           <p className="text-sm">
-            {formatAed(shown.amount)} · {MODE[shown.mode]} · {formatDate(shown.receivedOn)}
+            <Money value={shown.amount} /> · {MODE[shown.mode]} · <DateText value={shown.receivedOn} />
           </p>
           <p className="mt-1 text-sm text-muted-foreground">
-            Paid to {shown.terms.map((t) => `Term ${t.term} ${formatAed(t.amount)}`).join(" · ")}
+            Paid to {shown.terms.map((t) => `Term ${t.term} ${formatMoney(t.amount)}`).join(" · ")}
           </p>
           <div className="mt-4 flex flex-wrap gap-2">
             <a

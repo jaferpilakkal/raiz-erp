@@ -68,7 +68,7 @@ test("a coordinator opens a student from the roll, renames them and adds a photo
 
   await signIn(page, "coordinator@raiz.test");
   await page.goto("/divisions");
-  await page.getByLabel("Grade").selectOption({ label: "GRADE-3" });
+  await page.getByLabel("Grade").selectOption({ label: "Grade 3" });
   await page.waitForURL(/grade=/); // a picker reloads the page on change
   const form = page.getByTestId("new-division");
   await form.getByText("+ New division").click();
@@ -85,7 +85,7 @@ test("a coordinator opens a student from the roll, renames them and adds a photo
 
   await page.getByTestId("roll").getByRole("link", { name: first }).click();
   await expect(page.getByTestId("record-title")).toContainText(first);
-  await expect(page.getByTestId("record-title")).toContainText(`GRADE-3 · ${division}`);
+  await expect(page.getByTestId("record-title")).toContainText(`Grade 3 ${division}`);
   await expect(page.getByTestId("change-status")).toHaveCount(0); // officers change status
   await expect(page.getByTestId("opened")).toContainText("Photo pending");
 

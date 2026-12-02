@@ -4,6 +4,7 @@ import { inputClass } from "@/components/Field";
 import { LockSection } from "@/components/LockSection";
 import { saveGradesAction } from "@/lib/actions/masters";
 import { unlockAction } from "@/lib/actions/unlock";
+import { formatGrade } from "@/lib/format";
 import { db } from "@/lib/db/client";
 import { grade, program } from "@/lib/db/schema";
 
@@ -26,7 +27,7 @@ export default async function GradesPage() {
             <p className="flex flex-wrap gap-2">
               {own.map((g) => (
                 <span key={g.id} className="rounded-full bg-muted px-3 py-1 text-sm font-medium">
-                  {g.name}
+                  {formatGrade(g.name)}
                 </span>
               ))}
             </p>

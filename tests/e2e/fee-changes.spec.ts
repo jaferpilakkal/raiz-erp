@@ -25,6 +25,7 @@ let rlc = "";
 const overflow = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
 const num = (s: string | null) => Number((s ?? "").replace(/[^\d]/g, ""));
 const aed = (n: number) => n.toLocaleString("en-US");
+const money = (n: number) => `AED ${aed(n)}`;
 
 async function submitNamed(browser: Browser, name: string) {
   const ctx = await browser.newContext({ extraHTTPHeaders: { "x-forwarded-for": `e2e-changes-${RUN}-${name}` } });
@@ -149,7 +150,7 @@ for (const [size, viewport, acc, off] of [
     await page.getByLabel(/^Reason/).fill("family away in December");
     await lines.getByRole("button", { name: "Save" }).click();
     await expect(lines.getByRole("button", { name: "Save" })).toHaveCount(0, { timeout: 30_000 }); // relocked: saved
-    await expect(page.getByTestId("term-2").locator("p").nth(1)).toHaveText(aed(term2 - 330));
+    await expect(page.getByTestId("term-2").locator("p").nth(1)).toHaveText(money(term2 - 330));
     await expect(page.getByTestId("fee-note")).toContainText("unticked December transport (330)");
     await expect(page.getByTestId("fee-note")).toContainText("reason: family away in December");
     await expect(page.getByTestId("fee-note")).toContainText(`Term 2 ${aed(term2)} → ${aed(term2 - 330)}`);

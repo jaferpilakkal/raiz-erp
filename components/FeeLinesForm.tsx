@@ -10,7 +10,9 @@ import { unlockAction } from "@/lib/actions/unlock";
 import { feeInput, lineKey, type PlanRow } from "@/lib/applications/fee-plan";
 import { computeFeePlan, type AdmissionType, type Discount } from "@/lib/fees";
 import { monthFigures } from "@/lib/fees/terms";
-import { formatAed } from "@/lib/format";
+import { Empty } from "@/components/ui/empty";
+import { Money } from "@/components/ui/money";
+import { formatMoney } from "@/lib/format";
 
 const MONTHS = ["Apr", "May", "Jun", "Sep", "Oct", "Nov", "Dec", "Jan", "Feb", "Mar"];
 const SPANS = [3, 4, 3];
@@ -139,7 +141,7 @@ function Unlocked({
                   {m}
                 </th>
               ))}
-              <th className="text-right">Year</th>
+              <th className="text-right">Year (AED)</th>
             </tr>
           </thead>
           <tbody>
@@ -170,7 +172,11 @@ function Unlocked({
                           onChange={(e) => set(r.id, { amount: e.target.value })}
                           className={`${inputClass} w-20! px-2! py-1!`}
                         />
-                        {std !== null && <span className={small}>standard {formatAed(std)}</span>}
+                        {std !== null && (
+                          <span className={small}>
+                            standard <Money value={std} />
+                          </span>
+                        )}
                         {oneTime && (
                           <button
                             type="button"
@@ -187,9 +193,11 @@ function Unlocked({
                   {oneTime
                     ? SPANS.map((span, i) => (
                         <td key={i} colSpan={span} className="px-1.5 text-center">
-                          {r.term === i + 1 && !s.removed
-                            ? formatAed(Number(dirhams.test(s.amount) ? s.amount : r.amount))
-                            : ""}
+                          {r.term === i + 1 && !s.removed ? (
+                            <Money value={Number(dirhams.test(s.amount) ? s.amount : r.amount)} bare />
+                          ) : (
+                            ""
+                          )}
                         </td>
                       ))
                     : MONTHS.map((m, i) => (
@@ -202,11 +210,13 @@ function Unlocked({
                             className="size-4"
                           />
                           <span className={`block ${small}`}>
-                            {s.mask & (1 << i) ? formatAed(figures[i] ?? 0) : ""}
+                            {s.mask & (1 << i) ? <Money value={figures[i] ?? 0} bare /> : ""}
                           </span>
                         </td>
                       ))}
-                  <td className="py-1.5 pl-3 text-right font-medium">{formatAed(line?.annual ?? 0)}</td>
+                  <td className="py-1.5 pl-3 text-right font-medium">
+                    <Money value={line?.annual ?? 0} bare />
+                  </td>
                 </tr>
               );
             })}
@@ -215,13 +225,17 @@ function Unlocked({
               <td />
               {SPANS.map((span, i) => (
                 <td key={i} colSpan={span} className="px-1.5 text-center" data-testid={`open-term-${i + 1}`}>
-                  {formatAed(now.terms[i]!)}
+                  <Money value={now.terms[i]!} bare />
                   {now.terms[i] !== before.terms[i] && (
-                    <span className={`block font-normal ${small}`}>was {formatAed(before.terms[i]!)}</span>
+                    <span className={`block font-normal ${small}`}>
+                      was <Money value={before.terms[i]!} bare />
+                    </span>
                   )}
                 </td>
               ))}
-              <td className="py-1.5 pl-3 text-right">{formatAed(now.terms.reduce((a, b) => a + b, 0))}</td>
+              <td className="py-1.5 pl-3 text-right">
+                <Money value={now.terms.reduce((a, b) => a + b, 0)} bare />
+              </td>
             </tr>
           </tbody>
         </table>
@@ -256,7 +270,7 @@ function Unlocked({
               >
                 {free.map((z) => (
                   <option key={z.id} value={z.id}>
-                    {z.name} · {formatAed(z.monthly)} a month
+                    {z.name} · {formatMoney(z.monthly)} a month
                   </option>
                 ))}
               </select>
@@ -368,7 +382,7 @@ export function DiscountForm({
       fields={
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
           <p className="text-sm sm:col-span-3">
-            Sibling: {sibling ? `${sibling.percent}% on tuition fee, as it was verified` : "none"}
+            Sibling: {sibling ? `${sibling.percent}% on tuition fee, as it was verified` : <Empty />}
           </p>
           <Field label="Officer discount">
             <input name="name" defaultValue={officer?.name ?? ""} maxLength={60} className={inputClass} />

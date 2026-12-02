@@ -28,9 +28,9 @@ test("a coordinator renames a division (screen 9 prints the new name) and moves 
   await signIn(page, "coordinator@raiz.test");
   const showGrade3 = async () => {
     await page.goto("/divisions");
-    await page.getByLabel("Grade").selectOption({ label: "GRADE-3" });
+    await page.getByLabel("Grade").selectOption({ label: "Grade 3" });
     await page.waitForURL(/grade=/); // a picker reloads the page on change
-    await expect(page.getByTestId("divisions")).toContainText("GRADE-3 divisions");
+    await expect(page.getByTestId("divisions")).toContainText("Grade 3 divisions");
   };
   await showGrade3();
   for (const division of [first, second]) {
@@ -62,8 +62,8 @@ test("a coordinator renames a division (screen 9 prints the new name) and moves 
   await page.getByRole("link", { name: "Print cards" }).click();
   await expect(page).toHaveURL(/\/divisions\/[0-9a-f-]+\/cards$/);
   await expect(page.getByTestId("id-card")).toContainText(stays);
-  await expect(page.getByTestId("id-card")).toContainText(`GRADE-3 · ${renamed}`);
-  await expect(page.getByTestId("ot-card")).toContainText(`GRADE-3 · ${renamed}`);
+  await expect(page.getByTestId("id-card")).toContainText(`Grade 3 ${renamed}`);
+  await expect(page.getByTestId("ot-card")).toContainText(`Grade 3 ${renamed}`);
   await page.goBack();
 
   // the move: from the roll to the student's record (screen 12), behind the Division switch
@@ -73,11 +73,11 @@ test("a coordinator renames a division (screen 9 prints the new name) and moves 
     .getByTestId("opened")
     .locator("section")
     .filter({ has: page.getByRole("heading", { name: "Division", exact: true }) });
-  await expect(division).toContainText(`GRADE-3 · ${renamed}`);
+  await expect(division).toContainText(`Grade 3 ${renamed}`);
   await division.getByRole("switch").click();
   await division.getByRole("combobox", { name: "Division", exact: true }).selectOption({ label: second });
   await division.getByRole("button", { name: "Save" }).click();
-  await expect(division).toContainText(`GRADE-3 · ${second}`);
+  await expect(division).toContainText(`Grade 3 ${second}`);
   await expect(division.getByRole("switch")).toHaveAttribute("aria-checked", "false");
 
   await page.setViewportSize({ width: 375, height: 800 });
@@ -99,6 +99,6 @@ test("a coordinator renames a division (screen 9 prints the new name) and moves 
   await signIn(page, "officer.lc@raiz.test");
   await page.goto(`/students?q=${encodeURIComponent(moves)}`);
   await page.getByRole("link", { name: `Open ${moves}` }).click();
-  await expect(page.getByTestId("record-title")).toContainText(`GRADE-3 · ${second}`);
+  await expect(page.getByTestId("record-title")).toContainText(`Grade 3 ${second}`);
   await expect(page.getByRole("heading", { name: "Division", exact: true })).toHaveCount(0);
 });

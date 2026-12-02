@@ -4,6 +4,7 @@ import { ActionForm } from "@/components/ActionForm";
 import { Card, cardTable } from "@/components/Card";
 import { choiceClass, Field, inputClass, legendClass } from "@/components/Field";
 import { LinkPending } from "@/components/LinkPending";
+import { Empty } from "@/components/ui/empty";
 import { LockSection } from "@/components/LockSection";
 import { recordGrid, Val } from "@/components/RecordSections";
 import { inviteStaffAction } from "@/lib/actions/auth";
@@ -66,7 +67,7 @@ export default async function StaffAccessPage({ searchParams }: { searchParams: 
                       ? "All"
                       : worksIn(s)
                           .map((i) => i.name)
-                          .join(", ") || "—"}
+                          .join(", ") || <Empty />}
                   </td>
                 </tr>
               ))}

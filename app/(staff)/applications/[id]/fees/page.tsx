@@ -6,6 +6,8 @@ import { LinkPending } from "@/components/LinkPending";
 import { LockSection } from "@/components/LockSection";
 import { recordGrid, Val } from "@/components/RecordSections";
 import { buttonVariants } from "@/components/ui/button";
+import { Empty } from "@/components/ui/empty";
+import { Money } from "@/components/ui/money";
 import { approveAction, saveDiscountAction, saveFeesAction } from "@/lib/actions/review";
 import { unlockAction } from "@/lib/actions/unlock";
 import { sameChild } from "@/lib/applications/admission-no";
@@ -15,7 +17,7 @@ import { feesEnrolmentId } from "@/lib/db/collection";
 import { getFeeView } from "@/lib/db/fee-plan";
 import { numberOwner } from "@/lib/db/review";
 import { SIBLING_DISCOUNT } from "@/lib/fees";
-import { formatAed as aed } from "@/lib/format";
+import { formatAdmissionType, formatDiscount, formatGrade, formatMoney } from "@/lib/format";
 import { OPEN_STATUSES } from "@/lib/workflows/transitions";
 import { ReviewHeader } from "../header";
 import { loadReview } from "../load";
@@ -24,8 +26,7 @@ const BASIS = { one_time: "One-time", monthly: "Monthly × 10", termly: "3 terms
 const note = "block text-xs text-muted-foreground";
 const num = "text-right whitespace-nowrap";
 const parentTint = "rounded-lg bg-status-parent-soft px-4 py-3 text-sm text-status-parent";
-const off = (d: { percent: number; flatAmount: number }) =>
-  [d.percent > 0 && `${d.percent}%`, d.flatAmount > 0 && `AED ${aed(d.flatAmount)}`].filter(Boolean).join(" + ") || "—";
+const off = (d: { percent: number; flatAmount: number }) => formatDiscount(d.percent, d.flatAmount);
 
 /** Screen 6: the student's own fee list, discounts, tuition worked out, the yearly table, and Approve. */
 export default async function FeesPage({ params }: { params: Promise<{ id: string }> }) {
@@ -84,7 +85,8 @@ export default async function FeesPage({ params }: { params: Promise<{ id: strin
       <div className="grid gap-4">
         <ReviewHeader review={r} actions={actions} />
         <p role="status" className={parentTint}>
-          There are no fees for {r.gradeName} at {r.institutionName} this year yet. Set them up in Masters → Fees.
+          There are no fees for {formatGrade(r.gradeName)} at {r.institutionName} this year yet. Set them up in Masters
+          → Fees.
         </p>
       </div>
     );
@@ -121,8 +123,8 @@ export default async function FeesPage({ params }: { params: Promise<{ id: strin
               <>
                 <dl className={`${recordGrid} sm:grid-cols-3`} data-testid="discounts">
                   <Val label="Sibling">{sibling}</Val>
-                  <Val label="Officer discount">{officer?.name ?? "—"}</Val>
-                  <Val label="Amount">{officer ? off(officer) : "—"}</Val>
+                  <Val label="Officer discount">{officer?.name ?? <Empty />}</Val>
+                  <Val label="Amount">{officer ? off(officer) : <Empty />}</Val>
                 </dl>
                 <p className="mt-4 text-xs text-muted-foreground">
                   Tuition only. Percents add up; a flat amount then comes off tuition, split 30/40/30. Every discount
@@ -171,8 +173,8 @@ export default async function FeesPage({ params }: { params: Promise<{ id: strin
                     <tr>
                       <th>Particular</th>
                       <th>Charged</th>
-                      <th className="text-right">Amount</th>
-                      <th className="text-right">Letter prints</th>
+                      <th className="text-right">Amount (AED)</th>
+                      <th className="text-right">Letter prints (AED)</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -186,22 +188,33 @@ export default async function FeesPage({ params }: { params: Promise<{ id: strin
                         </td>
                         <td className="text-xs whitespace-nowrap text-muted-foreground">{BASIS[l.basis]}</td>
                         <td className={num}>
-                          {aed(l.amount)}
+                          <Money value={l.amount} bare />
                           {l.standardAmount !== null && l.amount !== l.standardAmount && (
-                            <span className={note}>standard {aed(l.standardAmount)}</span>
+                            <span className={note}>
+                              standard <Money value={l.standardAmount} bare />
+                            </span>
                           )}
                         </td>
                         <td className={num}>
                           {l.kind === "tuition" ? (
                             <>
-                              {t.terms.map(aed).join(" · ")}
+                              {t.terms.map((n, i) => (
+                                <span key={i}>
+                                  {i > 0 && " · "}
+                                  <Money value={n} bare />
+                                </span>
+                              ))}
                               <br />
-                              <b>{aed(t.net)}</b>
+                              <b>
+                                <Money value={t.net} bare />
+                              </b>
                             </>
                           ) : l.basis === "monthly" ? (
-                            `${aed(l.annual)} / year`
+                            <>
+                              <Money value={l.annual} bare /> / year
+                            </>
                           ) : (
-                            aed(l.amount)
+                            <Money value={l.amount} bare />
                           )}
                         </td>
                       </tr>
@@ -211,7 +224,7 @@ export default async function FeesPage({ params }: { params: Promise<{ id: strin
                       <td />
                       <td />
                       <td className={num} data-testid="total-fee">
-                        {aed(res.totals.year)}
+                        <Money value={res.totals.year} bare />
                       </td>
                     </tr>
                   </tbody>
@@ -260,7 +273,7 @@ export default async function FeesPage({ params }: { params: Promise<{ id: strin
                         <option value="">Choose…</option>
                         {v.addable.map((ft) => (
                           <option key={ft.key} value={ft.key}>
-                            {ft.label} ({BASIS[ft.basis]}, {aed(ft.amount)})
+                            {ft.label} ({BASIS[ft.basis]}, {formatMoney(ft.amount)})
                           </option>
                         ))}
                         <option value="one_off">One-off fee</option>
@@ -291,10 +304,12 @@ export default async function FeesPage({ params }: { params: Promise<{ id: strin
                   <td>
                     Tuition in the list above{" "}
                     <span className="text-xs text-muted-foreground">
-                      ({r.gradeName} {r.admissionType === "new" ? "new admission" : "re-registration"} rate)
+                      ({formatGrade(r.gradeName)} {formatAdmissionType(r.admissionType).toLowerCase()} rate)
                     </span>
                   </td>
-                  <td className={num}>{aed(t.annual)}</td>
+                  <td className={num}>
+                    <Money value={t.annual} />
+                  </td>
                 </tr>
                 {t.percentAmount > 0 && (
                   <tr>
@@ -302,7 +317,9 @@ export default async function FeesPage({ params }: { params: Promise<{ id: strin
                       {percents.map((d) => `${d.name} ${d.percent}%`).join(" + ")}
                       {percents.length > 1 && ` = ${t.totalPercent}%`}
                     </td>
-                    <td className={num}>−{aed(t.percentAmount)}</td>
+                    <td className={num}>
+                      −<Money value={t.percentAmount} />
+                    </td>
                   </tr>
                 )}
                 {v.discounts
@@ -310,18 +327,22 @@ export default async function FeesPage({ params }: { params: Promise<{ id: strin
                   .map((d) => (
                     <tr key={d.id}>
                       <td>Flat discount, {d.name}</td>
-                      <td className={num}>−{aed(d.flatAmount)}</td>
+                      <td className={num}>
+                        −<Money value={d.flatAmount} />
+                      </td>
                     </tr>
                   ))}
                 <tr className="border-t-2 border-foreground/15 font-semibold">
                   <td>Tuition fee</td>
-                  <td className={num}>{aed(t.net)}</td>
+                  <td className={num}>
+                    <Money value={t.net} />
+                  </td>
                 </tr>
                 <tr>
                   <td className="text-xs text-muted-foreground">
                     Split 30% / 40% / 30%, whole dirhams. Term 3 takes any remainder so the terms add up.
                   </td>
-                  <td className={num}>{t.terms.map(aed).join(" · ")}</td>
+                  <td className={num}>{t.terms.map((n) => formatMoney(n)).join(" · ")}</td>
                 </tr>
               </tbody>
             </table>
@@ -334,9 +355,9 @@ export default async function FeesPage({ params }: { params: Promise<{ id: strin
               <thead>
                 <tr>
                   <th>When</th>
-                  <th className="text-right">Tuition</th>
-                  <th className="text-right">Monthly fees</th>
-                  <th className="text-right">Total</th>
+                  <th className="text-right">Tuition (AED)</th>
+                  <th className="text-right">Monthly fees (AED)</th>
+                  <th className="text-right">Total (AED)</th>
                 </tr>
               </thead>
               <tbody>
@@ -347,16 +368,22 @@ export default async function FeesPage({ params }: { params: Promise<{ id: strin
                       {y.when === "On admission" && <span className={note}>one-time fees</span>}
                       {y.when.startsWith("Term") && <span className={note}>{y.months} months</span>}
                     </td>
-                    <td className={num}>{y.tuition === null ? "—" : aed(y.tuition)}</td>
-                    <td className={num}>{y.monthly === null ? "—" : aed(y.monthly)}</td>
-                    <td className={num}>{aed(y.total)}</td>
+                    <td className={num}>
+                      <Money value={y.tuition} bare />
+                    </td>
+                    <td className={num}>
+                      <Money value={y.monthly} bare />
+                    </td>
+                    <td className={num}>
+                      <Money value={y.total} bare />
+                    </td>
                   </tr>
                 ))}
               </tbody>
             </table>
             {monthly.length > 0 && (
               <p className="mt-3 text-xs text-muted-foreground">
-                Monthly fees = {monthly.map((l) => `${l.label} ${aed(l.amount)}`).join(" + ")}, per month.
+                Monthly fees = {monthly.map((l) => `${l.label} ${formatMoney(l.amount)}`).join(" + ")}, per month.
               </p>
             )}
           </Card>

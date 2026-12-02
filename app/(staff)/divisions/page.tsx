@@ -10,11 +10,13 @@ import { PrintButton } from "@/components/PrintButton";
 import { SelectAll } from "@/components/SelectAll";
 import { chip } from "@/components/StatusBadge";
 import { buttonVariants } from "@/components/ui/button";
+import { Empty } from "@/components/ui/empty";
 import { allocateAction, createDivisionAction, saveDivisionAction } from "@/lib/actions/divisions";
 import { unlockAction } from "@/lib/actions/unlock";
 import { requireUser } from "@/lib/auth";
 import { can } from "@/lib/authz";
 import { divisionScreen } from "@/lib/db/divisions";
+import { formatAdmissionType, formatGrade, formatSeats, formatYear, isFull } from "@/lib/format";
 
 const sel = "rounded-lg border px-3 py-1.5";
 const num = "text-right";
@@ -77,7 +79,7 @@ export default async function DivisionsPage({
             <select name="grade" defaultValue={grade?.id} aria-label="Grade" className={sel}>
               {s.grades.map((g) => (
                 <option key={g.id} value={g.id}>
-                  {g.name}
+                  {formatGrade(g.name)}
                 </option>
               ))}
             </select>
@@ -85,7 +87,7 @@ export default async function DivisionsPage({
         </PickerForm>
         {s.year && (
           <span className="rounded-full bg-muted px-3 py-1 text-sm font-medium text-muted-foreground">
-            AY {s.year.label.replace("-", "–")}
+            {formatYear(s.year.label, { ay: true })}
           </span>
         )}
       </div>
@@ -100,7 +102,7 @@ export default async function DivisionsPage({
         </p>
       ) : (
         <>
-          <Card title={`${grade.name} divisions`} testId="divisions">
+          <Card title={`${formatGrade(grade.name)} divisions`} testId="divisions">
             <div className="overflow-x-auto">
               <table className={cardTable}>
                 <thead>
@@ -118,7 +120,7 @@ export default async function DivisionsPage({
                   {s.divisions.map((x) => (
                     <tr key={x.id} className={`border-t ${x.id === d?.id ? "bg-status-office-soft/60" : ""}`}>
                       <td className="font-medium">{x.name}</td>
-                      <td>{x.teacher ?? tag("y", "Not assigned")}</td>
+                      <td>{x.teacher ?? <Empty />}</td>
                       <td className={num}>{x.allocated}</td>
                       <td className={num}>{x.capacity}</td>
                       <td className="text-right">
@@ -137,7 +139,7 @@ export default async function DivisionsPage({
                   {!s.divisions.length && (
                     <tr>
                       <td colSpan={5} className={empty}>
-                        No divisions in {grade.name} yet.
+                        No divisions in {formatGrade(grade.name)} yet.
                       </td>
                     </tr>
                   )}
@@ -147,7 +149,7 @@ export default async function DivisionsPage({
             {/* a division belongs to its grade: it is named "A", and prints as "GRADE-7 · A" (owner, 23 Nov 2026) */}
             <details className="mt-4 border-t pt-3 text-sm" data-testid="new-division">
               <summary className="w-fit list-none rounded-md py-1 font-medium text-primary [&::-webkit-details-marker]:hidden">
-                + New division in {grade.name}
+                + New division in {formatGrade(grade.name)}
               </summary>
               <div className="mt-3">
                 <ActionForm
@@ -177,7 +179,7 @@ export default async function DivisionsPage({
               title={
                 <span className="flex justify-between gap-2">
                   Approved, no division yet{" "}
-                  <span className="text-sm font-normal text-muted-foreground">{grade.name}</span>
+                  <span className="text-sm font-normal text-muted-foreground">{formatGrade(grade.name)}</span>
                 </span>
               }
             >
@@ -208,7 +210,7 @@ export default async function DivisionsPage({
                         <td className="font-medium">{q.name}</td>
                         <td>
                           <span className="rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium text-muted-foreground">
-                            {q.admissionType === "re_registration" ? "Re-reg" : "New"}
+                            {formatAdmissionType(q.admissionType ?? "new", { short: true })}
                           </span>
                         </td>
                       </tr>
@@ -257,12 +259,15 @@ export default async function DivisionsPage({
                     <dl className="grid grid-cols-2 gap-x-6 gap-y-4 text-[0.9375rem]">
                       <div>
                         <dt className="text-xs text-muted-foreground">Class teacher</dt>
-                        <dd className="mt-0.5 font-medium">{d.teacher ?? tag("y", "Not assigned")}</dd>
+                        <dd className="mt-0.5 font-medium">{d.teacher ?? <Empty />}</dd>
                       </div>
                       <div>
                         <dt className="text-xs text-muted-foreground">Capacity</dt>
                         <dd className="mt-0.5 font-medium" data-testid="capacity">
-                          {d.capacity} · {d.allocated} allocated
+                          {formatSeats(d.allocated, d.capacity)} allocated
+                          {isFull(d.allocated, d.capacity) && (
+                            <span className="text-xs text-muted-foreground"> · Full</span>
+                          )}
                         </dd>
                       </div>
                     </dl>
@@ -316,11 +321,13 @@ export default async function DivisionsPage({
                               </Link>
                             </td>
                             <td>
-                              {r.cards === "photo_pending"
-                                ? tag("y", "Photo pending")
-                                : r.cards === "generated"
-                                  ? tag("g", "Generated")
-                                  : "—"}
+                              {r.cards === "photo_pending" ? (
+                                tag("y", "Photo pending")
+                              ) : r.cards === "generated" ? (
+                                tag("g", "Generated")
+                              ) : (
+                                <Empty />
+                              )}
                             </td>
                           </tr>
                         ))}

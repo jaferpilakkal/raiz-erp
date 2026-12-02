@@ -1,3 +1,4 @@
+import { Empty } from "@/components/ui/empty";
 import { FLAG_LABEL, type Flag } from "@/lib/applications/flags";
 
 // two tones (docs/design-system.md → Status): amber to look at, red to act on
@@ -11,7 +12,7 @@ const TONE: Record<Flag, string> = {
 };
 
 export function FlagTags({ flags }: { flags: Flag[] }) {
-  if (!flags.length) return <span className="text-muted-foreground">none</span>;
+  if (!flags.length) return <Empty />;
   return (
     <span className="flex flex-wrap gap-1">
       {flags.map((f) => (

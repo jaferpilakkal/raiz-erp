@@ -11,6 +11,7 @@ import { can } from "@/lib/authz";
 import { today } from "@/lib/db/applications";
 import { collectionList, type PaymentFilter } from "@/lib/db/collection";
 import { academicYears, classChoices } from "@/lib/db/students";
+import { formatClass, formatGrade, formatYear } from "@/lib/format";
 import { parseCollectionFilters } from "@/lib/validators/collection";
 
 const sel = "rounded-lg border px-3 py-1.5";
@@ -82,7 +83,7 @@ export default async function FeeCollectionPage({
         <select name="year" defaultValue={yearId} aria-label="Academic year" className={sel}>
           {years.map((y) => (
             <option key={y.id} value={y.id}>
-              AY {y.label}
+              {formatYear(y.label, { ay: true })}
             </option>
           ))}
         </select>
@@ -100,7 +101,7 @@ export default async function FeeCollectionPage({
           <option value="">Grade · all</option>
           {grades.map((g) => (
             <option key={g.id} value={g.id}>
-              {g.name}
+              {formatGrade(g.name)}
             </option>
           ))}
         </select>
@@ -108,7 +109,7 @@ export default async function FeeCollectionPage({
           <option value="">Division · all</option>
           {divisions.map((d) => (
             <option key={d.id} value={d.id}>
-              {d.label}
+              {formatClass(d.label)}
             </option>
           ))}
         </select>

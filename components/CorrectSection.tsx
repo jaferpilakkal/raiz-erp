@@ -2,7 +2,7 @@
 
 import { useState, type ComponentProps } from "react";
 import type { ActionResult } from "@/lib/actions/auth";
-import { formatAed as aed } from "@/lib/format";
+import { Money } from "@/components/ui/money";
 import type { CorrectPreview, CorrectResult } from "@/lib/workflows/correct";
 import { cardTable } from "./Card";
 import { LockSection } from "./LockSection";
@@ -10,7 +10,6 @@ import { LockSection } from "./LockSection";
 const num = "text-right whitespace-nowrap";
 // the right column is narrow at lg: compact cells, and a table that still does not fit scrolls inside the card
 const table = `${cardTable} [&_td]:px-1.5 [&_th]:px-1.5`;
-const amount = (n: number | null) => (n === null ? "—" : aed(n));
 
 /**
  * "Officer confirms" after approval (ADR-023): the record behind its switch. A grade or type change answers with the
@@ -65,8 +64,8 @@ function FeeCheck({ p }: { p: CorrectPreview }) {
             <thead>
               <tr>
                 <th>Per year</th>
-                <th className="text-right">Now</th>
-                <th className="text-right">New</th>
+                <th className="text-right">Now (AED)</th>
+                <th className="text-right">New (AED)</th>
               </tr>
             </thead>
             <tbody>
@@ -80,8 +79,12 @@ function FeeCheck({ p }: { p: CorrectPreview }) {
                       </span>
                     )}
                   </td>
-                  <td className={num}>{amount(l.before)}</td>
-                  <td className={num}>{amount(l.after)}</td>
+                  <td className={num}>
+                    <Money value={l.before} bare />
+                  </td>
+                  <td className={num}>
+                    <Money value={l.after} bare />
+                  </td>
                 </tr>
               ))}
             </tbody>
@@ -95,16 +98,20 @@ function FeeCheck({ p }: { p: CorrectPreview }) {
           <thead>
             <tr>
               <th>Total</th>
-              <th className="text-right">Now</th>
-              <th className="text-right">New</th>
+              <th className="text-right">Now (AED)</th>
+              <th className="text-right">New (AED)</th>
             </tr>
           </thead>
           <tbody>
             {p.yearly.map((y) => (
               <tr key={y.when} className={y.when === "Year" ? "font-semibold" : undefined}>
                 <td>{y.when}</td>
-                <td className={num}>{aed(y.before)}</td>
-                <td className={num}>{aed(y.after)}</td>
+                <td className={num}>
+                  <Money value={y.before} bare />
+                </td>
+                <td className={num}>
+                  <Money value={y.after} bare />
+                </td>
               </tr>
             ))}
           </tbody>

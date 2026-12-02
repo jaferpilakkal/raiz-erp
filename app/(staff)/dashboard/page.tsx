@@ -9,6 +9,7 @@ import { requireUser } from "@/lib/auth";
 import { visibleInstitutions } from "@/lib/auth/profile";
 import { can, ROLE_LABEL } from "@/lib/authz";
 import { dashboardData, listApplications } from "@/lib/db/applications";
+import { formatAdmissionType, formatGrade, formatYear } from "@/lib/format";
 
 // each counter's edge is its status colour (docs/design-system.md → Status)
 const EDGE: Record<Tone, string> = {
@@ -94,7 +95,7 @@ export default async function DashboardPage({
         <>
           <div className="-mb-2 flex flex-wrap items-center gap-2">
             <h2 className="mr-1 text-sm font-semibold text-muted-foreground">
-              Admissions · AY {data.year.replace("-", "–")}
+              Admissions · {formatYear(data.year, { ay: true })}
             </h2>
             {multi && (
               <nav aria-label="Institution" className="flex flex-wrap gap-2" data-testid="institution-filter">
@@ -159,8 +160,8 @@ export default async function DashboardPage({
                         <tr key={r.id} className="border-t">
                           <td className="font-medium">{r.studentName}</td>
                           {multi && <td>{r.institutionName}</td>}
-                          <td>{r.admissionType === "new" ? "New" : "Re-reg"}</td>
-                          <td className="whitespace-nowrap">{r.gradeName}</td>
+                          <td>{formatAdmissionType(r.admissionType, { short: true })}</td>
+                          <td className="whitespace-nowrap">{formatGrade(r.gradeName)}</td>
                           <td>
                             <FlagTags flags={r.flags} />
                           </td>

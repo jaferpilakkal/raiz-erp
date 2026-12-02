@@ -244,7 +244,7 @@ test("a Raiz Global officer finds a Raiz Learning Centre sibling; other staff ca
   await page.getByRole("button", { name: "Search" }).click();
   const hit = page.getByTestId("sibling-hits").locator("label", { hasText: "RZ-2023-044" });
   await expect(hit).toContainText("Omar Rahman");
-  await expect(hit).toContainText("GRADE-9 · Raiz Learning Centre");
+  await expect(hit).toContainText("Grade 9 · Raiz Learning Centre");
   await expect(hit).toContainText("Active");
   await hit.getByRole("radio").check();
   await page.getByRole("button", { name: "Verified: apply 10%" }).click();
@@ -252,7 +252,7 @@ test("a Raiz Global officer finds a Raiz Learning Centre sibling; other staff ca
   await expect(page.getByTestId("checks").getByRole("row", { name: /Sibling claim/ })).toContainText("Verified");
   // screen 6's header: the "admission no · institution · grade" pill (no number until confirmed) and the tag
   await page.goto(`${url}/fees`);
-  await expect(page.getByTestId("review-pill")).toHaveText("Raiz Global · KG-1");
+  await expect(page.getByTestId("review-pill")).toHaveText("Raiz Global · KG 1");
   await expect(page.getByTestId("review-top")).toContainText("Sibling verified");
   await signOut(page);
 

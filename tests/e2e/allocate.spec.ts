@@ -21,15 +21,15 @@ test("a coordinator allocates a new student from Submissions; the row leaves the
   await page.getByRole("link", { name: "Submissions" }).click();
   const list = page.getByTestId("allocate");
   const row = list.getByRole("row", { name: new RegExp(name) });
-  await expect(row).toContainText("GRADE-3");
+  await expect(row).toContainText("Grade 3");
 
   // the division is made under its grade, named without the grade
   await page.goto("/divisions");
-  await page.getByLabel("Grade").selectOption({ label: "GRADE-3" });
+  await page.getByLabel("Grade").selectOption({ label: "Grade 3" });
   await page.waitForURL(/grade=/);
-  await expect(page.getByTestId("divisions")).toContainText("GRADE-3 divisions");
+  await expect(page.getByTestId("divisions")).toContainText("Grade 3 divisions");
   const form = page.getByTestId("new-division");
-  await form.getByText("+ New division in GRADE-3").click();
+  await form.getByText("+ New division in Grade 3").click();
   await expect(form.getByLabel("Division")).toHaveAttribute("placeholder", "A");
   await form.getByLabel("Division").fill(division);
   await form.getByLabel("Capacity").fill("25");
@@ -37,7 +37,7 @@ test("a coordinator allocates a new student from Submissions; the row leaves the
   await expect(form).toContainText(`Division ${division} created.`);
 
   await page.getByRole("link", { name: "Submissions" }).click();
-  await row.getByLabel(`Division for ${name}`).selectOption({ label: `${division} · 0/25` });
+  await row.getByLabel(`Division for ${name}`).selectOption({ label: `${division} · 0 of 25` });
   await page.setViewportSize({ width: 375, height: 800 });
   expect(await overflow(page)).toBeLessThanOrEqual(0);
   await page.setViewportSize({ width: 1280, height: 800 });
@@ -46,7 +46,7 @@ test("a coordinator allocates a new student from Submissions; the row leaves the
   // Owner, 24 Nov 2026: a dialog confirms the allocation and prints this student's own ID and OT cards
   const dialog = page.getByRole("dialog", { name: "Allocated" });
   await expect(dialog).toContainText(name);
-  await expect(dialog).toContainText(`GRADE-3 · Division ${division} · 1/25`);
+  await expect(dialog).toContainText(`Grade 3 · Division ${division} · 1 of 25`);
   const cards: string[] = [];
   for (const button of ["Print ID card", "Print OT card"]) {
     await dialog.getByRole("button", { name: button }).click();
@@ -71,7 +71,7 @@ test("a coordinator allocates a new student from Submissions; the row leaves the
   await expect(list).not.toContainText(name);
 
   await page.goto("/divisions");
-  await page.getByLabel("Grade").selectOption({ label: "GRADE-3" });
+  await page.getByLabel("Grade").selectOption({ label: "Grade 3" });
   await page.waitForURL(/grade=/);
   await page.getByRole("link", { name: `Open ${division}` }).click();
   await expect(page.getByTestId("roll")).toContainText(name);
@@ -92,11 +92,11 @@ test("the grade picker lists the grades of the institution picked; the admin's l
 
   await page.getByLabel("Institution").selectOption({ label: "Raiz Global" });
   await page.waitForURL(/institution=/);
-  await expect(page.getByLabel("Grade")).toContainText("KG-1");
-  await expect(page.getByLabel("Grade")).not.toContainText("GRADE-3");
+  await expect(page.getByLabel("Grade")).toContainText("KG 1");
+  await expect(page.getByLabel("Grade")).not.toContainText("Grade 3");
 
   await page.getByLabel("Institution").selectOption({ label: "Raiz Learning Centre" });
-  await expect(page.getByLabel("Grade")).toContainText("GRADE-3");
-  await expect(page.getByLabel("Grade")).not.toContainText("KG-1");
+  await expect(page.getByLabel("Grade")).toContainText("Grade 3");
+  await expect(page.getByLabel("Grade")).not.toContainText("KG 1");
   await signOut(page);
 });

@@ -2,9 +2,11 @@ import { asc } from "drizzle-orm";
 import { cardTable } from "@/components/Card";
 import { choiceClass, inputClass } from "@/components/Field";
 import { LockSection } from "@/components/LockSection";
+import { Empty } from "@/components/ui/empty";
 import { saveProgramsAction } from "@/lib/actions/masters";
 import { unlockAction } from "@/lib/actions/unlock";
 import { db } from "@/lib/db/client";
+import { formatGrade } from "@/lib/format";
 import { grade, institution, institutionProgram, program } from "@/lib/db/schema";
 
 /** Program catalogue: programs are global and linked to the institutions that run them (requirements §4.1). */
@@ -44,14 +46,14 @@ export async function ProgramCatalogue() {
                 <td>
                   {grades
                     .filter((g) => g.programId === p.id)
-                    .map((g) => g.name)
-                    .join(", ") || "—"}
+                    .map((g) => formatGrade(g.name))
+                    .join(", ") || <Empty />}
                 </td>
                 <td>
                   {insts
                     .filter((i) => runs(p.id, i.id))
                     .map((i) => i.name)
-                    .join(", ") || "—"}
+                    .join(", ") || <Empty />}
                 </td>
               </tr>
             ))}

@@ -12,6 +12,7 @@ import { authorize } from "@/lib/authz";
 import { cardsScreen } from "@/lib/db/divisions";
 import { qrPng, type CardSnapshot } from "@/lib/documents/cards";
 import { signedUrl } from "@/lib/documents/read";
+import { formatGrade, formatYear } from "@/lib/format";
 
 const tag = (tone: "g" | "y", text: string) => <span className={chip(tone === "g" ? "ok" : "parent")}>{text}</span>;
 const none = <p className="text-sm text-muted-foreground">No students allocated yet.</p>;
@@ -41,7 +42,7 @@ export default async function CardsPage({ params }: { params: Promise<{ id: stri
       <div>
         <h1 className="text-2xl font-semibold sm:text-[1.625rem]">ID card &amp; OT card</h1>
         <p className="text-muted-foreground">
-          {s.institution} · AY {s.year.replace("-", "–")} · {s.grade} ·{" "}
+          {s.institution} · {formatYear(s.year, { ay: true })} · {formatGrade(s.grade)} ·{" "}
           <Link
             prefetch={false}
             href={back}

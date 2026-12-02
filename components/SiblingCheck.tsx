@@ -5,6 +5,8 @@ import type { ActionResult } from "@/lib/actions/auth";
 import { searchSiblingsAction, siblingVerdictAction } from "@/lib/actions/review";
 import type { SiblingHit } from "@/lib/db/review";
 import { Button } from "@/components/ui/button";
+import { Empty } from "@/components/ui/empty";
+import { formatGrade } from "@/lib/format";
 import { inputClass } from "./Field";
 
 const tag = "rounded-md px-2 py-0.5 text-xs font-medium whitespace-nowrap";
@@ -98,7 +100,8 @@ export function SiblingCheck({
                           {h.fullName}
                           <br />
                           <span className="text-xs text-muted-foreground">
-                            {h.admissionNo} · {h.gradeName ?? "—"} · {h.institutionName ?? "—"}
+                            {h.admissionNo} · {h.gradeName ? formatGrade(h.gradeName) : <Empty />} ·{" "}
+                            {h.institutionName ?? <Empty />}
                           </span>
                         </span>
                       </span>

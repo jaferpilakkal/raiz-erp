@@ -159,7 +159,7 @@ test("a mid-year joiner's F2: April to September blank on tuition, the one-time 
     for (const month of [2, 3, 4, 5]) await expect(transport.locator("td").nth(month)).toHaveText("");
   await expect(page.getByTestId("fee-line").filter({ hasText: "One-time · Term 2" }).first()).toBeVisible();
   await expect(page.getByTestId("fee-line").filter({ hasText: "One-time · Term 1" })).toHaveCount(0);
-  await expect(page.getByTestId("term-1")).toContainText("—"); // nothing to pay in Term 1
+  await expect(page.getByTestId("term-1")).toContainText("–"); // nothing to pay in Term 1
   await signOut(page);
 });
 

@@ -1,11 +1,14 @@
 import { and, asc, eq, inArray } from "drizzle-orm";
 import Link from "next/link";
+import { Fragment } from "react";
 import { ActionForm } from "@/components/ActionForm";
 import { Card, cardTable } from "@/components/Card";
 import { choiceClass, Field, inputClass, legendClass } from "@/components/Field";
 import { LinkPending } from "@/components/LinkPending";
 import { LockSection } from "@/components/LockSection";
 import { TAB, TAB_ROW } from "@/components/NavTabs";
+import { Empty } from "@/components/ui/empty";
+import { Money } from "@/components/ui/money";
 import { addFeeTypeAction, copyFeesAction, saveFeeTableAction, saveTransportAction } from "@/lib/actions/masters";
 import { unlockAction } from "@/lib/actions/unlock";
 import { db } from "@/lib/db/client";
@@ -22,8 +25,8 @@ import {
   tuitionRate,
 } from "@/lib/db/schema";
 import { SIBLING_DISCOUNT, tuitionBreakdown } from "@/lib/fees";
+import { formatAdmissionType, formatGrade, formatYear } from "@/lib/format";
 
-const n = (v: number) => v.toLocaleString("en-US");
 const CHARGED = { one_time: "One-time", monthly: "Monthly × 10" } as const;
 const APPLIES = {
   new_admissions: "All · new admissions only",
@@ -46,9 +49,18 @@ const Terms = ({ annual, sibling }: { annual: number; sibling?: boolean }) => {
   const t = tuitionBreakdown(annual, sibling ? [SIBLING_DISCOUNT] : []);
   return (
     <>
-      <span className="whitespace-nowrap">{t.terms.map(n).join(" · ")}</span>
+      <span className="whitespace-nowrap">
+        {t.terms.map((x, i) => (
+          <Fragment key={i}>
+            {i > 0 && " · "}
+            <Money value={x} bare />
+          </Fragment>
+        ))}
+      </span>
       <br />
-      <b>{n(t.net)}</b>
+      <b>
+        <Money value={t.net} bare />
+      </b>
     </>
   );
 };
@@ -139,7 +151,7 @@ export default async function FeesPage({ searchParams }: { searchParams: Promise
             aria-current={y.id === year.id ? "page" : undefined}
             className="rounded-full border border-input bg-card px-3 py-1 text-sm font-medium hover:border-primary aria-[current=page]:border-primary aria-[current=page]:bg-primary aria-[current=page]:text-white"
           >
-            AY {y.label}
+            {formatYear(y.label, { ay: true })}
             <LinkPending />
           </Link>
         ))}
@@ -177,7 +189,7 @@ export default async function FeesPage({ searchParams }: { searchParams: Promise
 
       <LockSection
         key={`fees-${inst.id}-${year.id}`}
-        title={`${inst.name} · AY ${year.label} · AED per grade`}
+        title={`${inst.name} · ${formatYear(year.label, { ay: true })} · AED per grade`}
         onUnlock={unlockAction.bind(null, "masters", "fees", inst.id, year.id)}
         onSave={saveFeeTableAction.bind(null, inst.id, year.id)}
         view={
@@ -189,23 +201,23 @@ export default async function FeesPage({ searchParams }: { searchParams: Promise
                   const t = tuitionOf(g.id);
                   return (
                     <tr key={g.id} className="border-t">
-                      <td>{g.name}</td>
+                      <td>{formatGrade(g.name)}</td>
                       {types.map((ft) => {
                         const a = amountOf(ft.id, g.id);
                         return (
                           <td key={ft.id} className={cell}>
-                            {a === undefined ? "—" : n(a)}
+                            {a === undefined ? <Empty /> : <Money value={a} bare />}
                           </td>
                         );
                       })}
-                      <td className={cell}>{t ? n(t.annualNew) : "—"}</td>
-                      <td className={cell}>{t ? n(t.annualRereg) : "—"}</td>
+                      <td className={cell}>{t ? <Money value={t.annualNew} bare /> : <Empty />}</td>
+                      <td className={cell}>{t ? <Money value={t.annualRereg} bare /> : <Empty />}</td>
                     </tr>
                   );
                 })}
               </tbody>
             </table>
-            <p className={hint}>“—” means the fee type doesn&apos;t apply to that grade.</p>
+            <p className={hint}>A dash means the fee type doesn&apos;t apply to that grade.</p>
           </div>
         }
         fields={
@@ -215,13 +227,13 @@ export default async function FeesPage({ searchParams }: { searchParams: Promise
               <tbody>
                 {grades.map((g) => (
                   <tr key={g.id}>
-                    <td>{g.name}</td>
+                    <td>{formatGrade(g.name)}</td>
                     {types.map((ft) => (
                       <td key={ft.id} className={cell}>
                         <input
                           name={`amount.${ft.id}.${g.id}`}
                           defaultValue={amountOf(ft.id, g.id) ?? ""}
-                          aria-label={`${ft.name} ${g.name}`}
+                          aria-label={`${ft.name} ${formatGrade(g.name)}`}
                           inputMode="numeric"
                           className={amountInput}
                         />
@@ -232,7 +244,7 @@ export default async function FeesPage({ searchParams }: { searchParams: Promise
                         <input
                           name={`tuition.${g.id}.${k}`}
                           defaultValue={tuitionOf(g.id)?.[k] ?? ""}
-                          aria-label={`Tuition ${k === "annualNew" ? "new" : "re-registration"} ${g.name}`}
+                          aria-label={`Tuition ${formatAdmissionType(k === "annualNew" ? "new" : "re_registration")} ${formatGrade(g.name)}`}
                           inputMode="numeric"
                           className={amountInput}
                         />
@@ -242,7 +254,7 @@ export default async function FeesPage({ searchParams }: { searchParams: Promise
                 ))}
               </tbody>
             </table>
-            <p className={hint}>Whole dirhams. Leave a box empty for “—”.</p>
+            <p className={hint}>Whole dirhams. Leave a box empty for a dash.</p>
           </div>
         }
       />
@@ -363,16 +375,20 @@ export default async function FeesPage({ searchParams }: { searchParams: Promise
                 <thead>
                   <tr>
                     <th className="text-left">Area</th>
-                    <th className={cell}>Per month</th>
-                    <th className={cell}>Per year (×10)</th>
+                    <th className={cell}>Per month (AED)</th>
+                    <th className={cell}>Per year (×10) (AED)</th>
                   </tr>
                 </thead>
                 <tbody>
                   {priced.map((a) => (
                     <tr key={a.id} className="border-t">
                       <td>{a.name}</td>
-                      <td className={cell}>{n(rateOf(a.id)!)}</td>
-                      <td className={cell}>{n(rateOf(a.id)! * 10)}</td>
+                      <td className={cell}>
+                        <Money value={rateOf(a.id)!} bare />
+                      </td>
+                      <td className={cell}>
+                        <Money value={rateOf(a.id)! * 10} bare />
+                      </td>
                     </tr>
                   ))}
                 </tbody>
@@ -431,8 +447,8 @@ export default async function FeesPage({ searchParams }: { searchParams: Promise
               <thead>
                 <tr>
                   <th>Tuition</th>
-                  <th className={cell}>Standard</th>
-                  <th className={cell}>With sibling</th>
+                  <th className={cell}>Standard (AED)</th>
+                  <th className={cell}>With sibling (AED)</th>
                 </tr>
               </thead>
               <tbody>

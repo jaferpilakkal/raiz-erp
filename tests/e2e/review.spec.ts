@@ -59,9 +59,21 @@ test("the officer opens a form from the queue, confirms it, and a correction beh
   await expect(confirm.getByLabel("Admission number")).toHaveValue(/^RZ-2027-\d{3,}$/);
   await expect(confirm.getByLabel("Admission date")).toHaveValue(dubaiToday());
   const no = await confirm.getByLabel("Admission number").inputValue();
+  // "Next free" fills the box (it saves nothing); re-registration hides it, as that keeps the existing number
+  const nextFree = confirm.getByRole("button", { name: `Next free: ${no}` });
+  await confirm.getByLabel("Admission number").fill("RZ-2027-999");
+  await nextFree.click();
+  await expect(confirm.getByLabel("Admission number")).toHaveValue(no);
+  await expect(confirm.getByLabel("Admission number")).toBeFocused();
+  await confirm.getByLabel("Re-registration").check();
+  await expect(nextFree).toHaveCount(0);
+  await expect(confirm).toContainText("Re-registration keeps the existing number.");
+  await confirm.getByLabel("New admission").check();
+  await expect(nextFree).toBeVisible();
   await continueToFees(page);
   await backToDetails(page);
   await expect(page.getByTestId("officer-confirms")).toContainText(no);
+  await expect(page.getByTestId("officer-confirms")).toContainText("New admission"); // the type as saved
   await expect(page.getByTestId("officer-confirms")).toContainText("Unique");
   await expect(page.getByRole("button", { name: "Confirm and continue" })).toHaveCount(0);
   // the checks panel warns (no photo was uploaded) without stopping anything

@@ -74,7 +74,7 @@ export function SiblingCheck({
               placeholder="🔍 Search all institutions"
               className={`${inputClass} min-w-0 flex-1`}
             />
-            <Button variant="outline" disabled={pending}>
+            <Button variant="secondary" disabled={pending}>
               Search
             </Button>
           </form>
@@ -113,10 +113,10 @@ export function SiblingCheck({
                 <p className="text-muted-foreground">No student matches.</p>
               ))}
             <div className="flex flex-wrap gap-2">
-              <Button variant="outline" name="verdict" value="verified" disabled={pending}>
+              <Button variant="secondary" name="verdict" value="verified" disabled={pending}>
                 Verified: apply 10%
               </Button>
-              <Button variant="outline" name="verdict" value="not_eligible" disabled={pending}>
+              <Button variant="secondary" name="verdict" value="not_eligible" disabled={pending}>
                 Not eligible
               </Button>
             </div>

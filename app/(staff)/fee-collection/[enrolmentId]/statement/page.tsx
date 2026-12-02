@@ -38,14 +38,10 @@ export default async function StatementPage({
           <h1 className="text-2xl font-semibold sm:text-[1.625rem]">Term statement</h1>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Link href={`/fee-collection/${p.data.id}`} className={buttonVariants({ variant: "outline" })}>
+          <Link href={`/fee-collection/${p.data.id}`} className={buttonVariants({ variant: "secondary" })}>
             Back to fees
           </Link>
-          <PrintButton
-            href={`/print/statement/${p.data.id}?term=${p.data.term}`}
-            label="Print"
-            className={buttonVariants()}
-          />
+          <PrintButton href={`/print/statement/${p.data.id}?term=${p.data.term}`} label="Print" />
         </div>
       </div>
       <nav className="flex flex-wrap gap-2 text-sm" aria-label="Terms">

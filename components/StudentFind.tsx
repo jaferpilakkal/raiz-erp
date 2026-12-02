@@ -107,7 +107,7 @@ export function StudentFind({ rows, multi }: { rows: FindRow[]; multi: boolean }
                   <Link
                     prefetch={false}
                     href={`/fee-collection/${r.id}`}
-                    className={buttonVariants({ variant: "outline", size: "sm" })}
+                    className={buttonVariants({ variant: "secondary", size: "sm" })}
                     aria-label={`Open ${r.studentName}`}
                   >
                     Open

@@ -37,7 +37,7 @@ export default async function PaymentsLogPage({
         </div>
         <a
           href={`/api/fee-collection/payments/export?${qs}`}
-          className={buttonVariants({ variant: "outline" })}
+          className={buttonVariants({ variant: "secondary" })}
           data-testid="export"
         >
           Export CSV

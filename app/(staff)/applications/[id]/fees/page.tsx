@@ -61,7 +61,7 @@ export default async function FeesPage({ params }: { params: Promise<{ id: strin
 
   const actions = (
     <>
-      <Link prefetch={false} href={`/applications/${r.id}`} className={buttonVariants({ variant: "outline" })}>
+      <Link prefetch={false} href={`/applications/${r.id}`} className={buttonVariants({ variant: "secondary" })}>
         ← Details
         <LinkPending />
       </Link>
@@ -435,7 +435,7 @@ export default async function FeesPage({ params }: { params: Promise<{ id: strin
                     <Link
                       prefetch={false}
                       href={`/fee-collection/${enrolmentId}`}
-                      className="font-medium underline underline-offset-4"
+                      className={buttonVariants({ variant: "link" })}
                     >
                       Open fees
                       <LinkPending />

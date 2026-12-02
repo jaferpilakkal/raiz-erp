@@ -123,7 +123,7 @@ export default async function StudentsPage({
           </select>
           <a
             href={`/api/students/export?${qs({})}`}
-            className={buttonVariants({ variant: "outline" })}
+            className={buttonVariants({ variant: "secondary" })}
             data-testid="export"
           >
             Export
@@ -164,7 +164,7 @@ export default async function StudentsPage({
           aria-label="Search"
           className={`${sel} min-w-0 flex-[1_1_14rem]`}
         />
-        <Button variant="outline">Search</Button>
+        <Button variant="secondary">Search</Button>
       </form>
 
       {/* min-w-0: a grid item grows to its table unless told it may shrink, so the table could not scroll (M7) */}
@@ -207,7 +207,7 @@ export default async function StudentsPage({
                   <Link
                     prefetch={false}
                     href={`/students?${qs({ open: r.id })}#student`}
-                    className={buttonVariants({ variant: "outline", size: "sm" })}
+                    className={buttonVariants({ variant: "secondary", size: "sm" })}
                     aria-label={`Open ${r.studentName}`}
                   >
                     Open

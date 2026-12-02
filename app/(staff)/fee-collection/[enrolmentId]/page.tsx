@@ -209,7 +209,7 @@ export default async function StudentFeesPage({
         <p className="mt-3">
           <Link
             href={`/fee-collection/${enrolmentId}/statement?term=${fees.currentTerm}`}
-            className="text-sm font-medium text-primary hover:underline"
+            className={buttonVariants({ variant: "link" })}
             data-testid="print-statement"
           >
             Print term statement
@@ -288,7 +288,7 @@ export default async function StudentFeesPage({
             {canRefund && (
               <Link
                 href={`${back}?refund=${t.n}`}
-                className={buttonVariants({ variant: "outline" })}
+                className={buttonVariants({ variant: "secondary" })}
                 data-testid={`refund-${t.n}`}
               >
                 Refund
@@ -391,7 +391,7 @@ export default async function StudentFeesPage({
                               // a plain link: a prefetch would count as a download (each serve is recorded)
                               <a
                                 href={`/api/documents/${p.documentId}?via=download`}
-                                className="text-primary hover:underline"
+                                className={buttonVariants({ variant: "link" })}
                               >
                                 PDF
                               </a>
@@ -399,7 +399,7 @@ export default async function StudentFeesPage({
                             {canRefund && !p.cancelled && (
                               <Link
                                 href={`${back}?cancel=${p.id}`}
-                                className="ml-3 text-destructive hover:underline"
+                                className={`${buttonVariants({ variant: "danger", size: "sm" })} ml-3`}
                                 data-testid="cancel-receipt"
                               >
                                 Cancel
@@ -414,7 +414,7 @@ export default async function StudentFeesPage({
                               {p.cancelled.creditNoteId && (
                                 <a
                                   href={`/api/documents/${p.cancelled.creditNoteId}?via=download`}
-                                  className="ml-2 text-primary hover:underline"
+                                  className={`${buttonVariants({ variant: "link" })} ml-2`}
                                 >
                                   Credit note
                                 </a>
@@ -451,7 +451,7 @@ export default async function StudentFeesPage({
                           {m!.kind === "refund" && m!.letterId && (
                             <a
                               href={`/api/documents/${m!.letterId}?via=download`}
-                              className="text-primary hover:underline"
+                              className={buttonVariants({ variant: "link" })}
                             >
                               Refund letter
                             </a>
@@ -459,7 +459,7 @@ export default async function StudentFeesPage({
                           {m!.kind === "refund" && m!.creditNoteId && (
                             <a
                               href={`/api/documents/${m!.creditNoteId}?via=download`}
-                              className="ml-3 text-primary hover:underline"
+                              className={`${buttonVariants({ variant: "link" })} ml-3`}
                             >
                               Credit note
                             </a>
@@ -563,7 +563,7 @@ export default async function StudentFeesPage({
             </a>
             <a
               href={`/api/documents/${shown.documentId}?via=download`}
-              className={buttonVariants({ variant: "outline" })}
+              className={buttonVariants({ variant: "secondary" })}
             >
               Download
             </a>

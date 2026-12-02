@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Alert } from "@/components/ui/alert";
 import { AuthShell } from "@/components/AuthShell";
 import { ForgotPasswordForm } from "./form";
+import { buttonVariants } from "@/components/ui/button";
 
 export default async function ForgotPasswordPage({ searchParams }: { searchParams: Promise<{ expired?: string }> }) {
   const { expired } = await searchParams;
@@ -13,7 +14,7 @@ export default async function ForgotPasswordPage({ searchParams }: { searchParam
         </Alert>
       )}
       <ForgotPasswordForm />
-      <Link href="/login" className="text-sm font-medium text-primary underline underline-offset-4">
+      <Link href="/login" className={buttonVariants({ variant: "link" })}>
         Back to sign in
       </Link>
     </AuthShell>

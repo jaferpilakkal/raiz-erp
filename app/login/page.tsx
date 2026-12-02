@@ -5,7 +5,7 @@ import { useActionState } from "react";
 import { AuthShell } from "@/components/AuthShell";
 import { loginAction } from "@/lib/actions/auth";
 import { Alert } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 
 export default function LoginPage() {
   const [state, action, pending] = useActionState(loginAction, undefined);
@@ -41,7 +41,7 @@ export default function LoginPage() {
           Sign in
         </Button>
       </form>
-      <Link href="/forgot-password" className="text-sm font-medium text-primary underline underline-offset-4">
+      <Link href="/forgot-password" className={buttonVariants({ variant: "link" })}>
         Forgot password?
       </Link>
     </AuthShell>

@@ -13,6 +13,7 @@ export function ActionForm({
   children,
   id,
   primary = false,
+  danger = false,
 }: {
   action: (prev: ActionResult | undefined, form: FormData) => Promise<ActionResult>;
   submit: string;
@@ -20,6 +21,8 @@ export function ActionForm({
   /** Lets inputs elsewhere on the page join this form (`form="<id>"`), like screen 4's row checkboxes. */
   id?: string;
   primary?: boolean;
+  /** The button rejects or cancels something: drawn in red. */
+  danger?: boolean;
 }) {
   // the toast is raised when the action returns, not from an effect: a successful action often revalidates the page
   // and removes this very form, and an effect would never run
@@ -33,7 +36,7 @@ export function ActionForm({
   return (
     <form id={id} action={run} className="flex flex-wrap items-center gap-2 text-sm">
       {children}
-      <Button variant={primary ? "default" : "outline"} pending={pending}>
+      <Button variant={danger ? "danger" : primary ? "primary" : "secondary"} pending={pending}>
         {submit}
       </Button>
       {state?.ok === false && (

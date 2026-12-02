@@ -41,11 +41,7 @@ export default async function CardsPage({ params }: { params: Promise<{ id: stri
         <h1 className="text-2xl font-semibold sm:text-[1.625rem]">ID card &amp; OT card</h1>
         <p className="text-muted-foreground">
           {s.institution} · {formatYear(s.year, { ay: true })} · {formatGrade(s.grade)} ·{" "}
-          <Link
-            prefetch={false}
-            href={back}
-            className="font-medium text-primary underline underline-offset-4 hover:no-underline"
-          >
+          <Link prefetch={false} href={back} className={buttonVariants({ variant: "link" })}>
             Division {s.name}
             <LinkPending />
           </Link>
@@ -94,16 +90,8 @@ export default async function CardsPage({ params }: { params: Promise<{ id: stri
             <p className="font-medium">A4 · 8 per sheet</p>
             {s.roll.length > 0 && (
               <div className="mt-4 flex flex-wrap gap-2 border-t pt-4">
-                <PrintButton
-                  href={`/api/divisions/${s.id}/cards/id`}
-                  label="Print ID cards"
-                  className={buttonVariants()}
-                />
-                <PrintButton
-                  href={`/api/divisions/${s.id}/cards/ot`}
-                  label="Print OT cards"
-                  className={buttonVariants({ variant: "outline" })}
-                />
+                <PrintButton href={`/api/divisions/${s.id}/cards/id`} label="Print ID cards" />
+                <PrintButton href={`/api/divisions/${s.id}/cards/ot`} label="Print OT cards" variant="secondary" />
               </div>
             )}
           </Card>

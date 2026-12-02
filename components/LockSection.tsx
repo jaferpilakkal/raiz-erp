@@ -139,22 +139,23 @@ export function LockSection({
         <h2 className="text-base font-semibold">{title}</h2>
         {!closed && (
           <Tooltip content={unlocked ? "Lock this section" : "Unlock to change"}>
-            <button
+            <Button
               type="button"
+              variant="icon"
+              size="icon"
               role="switch"
               aria-checked={unlocked}
               aria-label={`Unlock ${title}`}
               aria-busy={unlocking}
               disabled={unlocking}
               onClick={toggle}
-              className="grid size-9 place-items-center rounded-lg border border-border bg-card text-muted-foreground hover:border-primary hover:text-primary aria-checked:border-primary aria-checked:text-primary"
             >
               {unlocked ? (
                 <LockOpen aria-hidden="true" className="size-4" />
               ) : (
                 <Lock aria-hidden="true" className="size-4" />
               )}
-            </button>
+            </Button>
           </Tooltip>
         )}
       </div>
@@ -167,7 +168,7 @@ export function LockSection({
           {alertBox}
           <div className="-mx-5 -mb-5 flex gap-2 rounded-b-lg border-t bg-muted px-5 py-3">
             <Button pending={saving}>Save</Button>
-            <Button type="button" variant="outline" onClick={relock}>
+            <Button type="button" variant="secondary" onClick={relock}>
               Cancel
             </Button>
           </div>

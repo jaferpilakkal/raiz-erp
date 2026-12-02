@@ -44,10 +44,10 @@ export function ConfirmDialog({
           </AlertDialog.Description>
           <div className="mt-5 flex justify-end gap-2">
             <AlertDialog.Cancel asChild>
-              <Button variant="outline">{cancel}</Button>
+              <Button variant="secondary">{cancel}</Button>
             </AlertDialog.Cancel>
             <AlertDialog.Action asChild>
-              <Button variant={danger ? "destructive" : "default"} onClick={onConfirm}>
+              <Button variant={danger ? "danger" : "primary"} onClick={onConfirm}>
                 {confirm}
               </Button>
             </AlertDialog.Action>

@@ -73,7 +73,7 @@ export default async function FeeCollectionPage({
         </div>
         <a
           href={`/api/fee-collection/export?${qs()}`}
-          className={buttonVariants({ variant: "outline" })}
+          className={buttonVariants({ variant: "secondary" })}
           data-testid="export"
         >
           Export CSV

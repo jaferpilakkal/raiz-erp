@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { ActionForm } from "@/components/ActionForm";
 import { Field, inputClass } from "@/components/Field";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { cancelReceiptAction, carryAction, refundAction } from "@/lib/actions/collection";
 import { Money } from "@/components/ui/money";
 
@@ -40,7 +40,7 @@ export function CarryButton({ enrolmentId, term, amount }: { enrolmentId: string
         >
           Carry
         </Button>
-        <Button variant="outline" onClick={() => setAsking(false)}>
+        <Button variant="secondary" onClick={() => setAsking(false)}>
           Back
         </Button>
       </div>
@@ -160,7 +160,7 @@ export function RefundForm({
             className={inputClass}
           />
         </Field>
-        <Link href={closeHref} className="order-last self-start text-sm font-medium text-primary hover:underline">
+        <Link href={closeHref} className={`${buttonVariants({ variant: "link" })} order-last self-start`}>
           Cancel
         </Link>
       </div>
@@ -183,6 +183,7 @@ export function CancelReceiptForm({
   return (
     <ActionForm
       submit={imported ? "Cancel payment" : "Cancel receipt"}
+      danger
       action={async (_prev, form) => {
         const r = await cancelReceiptAction(Object.fromEntries(form));
         if (r.ok) router.replace(closeHref, { scroll: false });
@@ -203,7 +204,7 @@ export function CancelReceiptForm({
             className={inputClass}
           />
         </Field>
-        <Link href={closeHref} className="order-last self-start text-sm font-medium text-primary hover:underline">
+        <Link href={closeHref} className={`${buttonVariants({ variant: "link" })} order-last self-start`}>
           Back
         </Link>
       </div>

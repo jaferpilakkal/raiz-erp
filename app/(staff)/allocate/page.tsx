@@ -81,7 +81,7 @@ export default async function AllocatePage({ searchParams }: { searchParams: Pro
                       <Link
                         prefetch={false}
                         href={`/divisions?${new URLSearchParams({ institution: r.institutionId, grade: r.gradeId })}`}
-                        className="font-medium text-primary underline underline-offset-4 hover:no-underline"
+                        className={buttonVariants({ variant: "link" })}
                       >
                         Create a {formatGrade(r.grade)} division
                         <LinkPending />
@@ -121,12 +121,8 @@ export default async function AllocatePage({ searchParams }: { searchParams: Pro
           )}
           <p className="mt-3 text-sm text-muted-foreground">Enrolled. The ID card and OT card are ready to print.</p>
           <div className="mt-4 flex flex-wrap gap-2">
-            <PrintButton href={`/api/documents/${done.idCard}`} label="Print ID card" className={buttonVariants()} />
-            <PrintButton
-              href={`/api/documents/${done.otCard}`}
-              label="Print OT card"
-              className={buttonVariants({ variant: "outline" })}
-            />
+            <PrintButton href={`/api/documents/${done.idCard}`} label="Print ID card" />
+            <PrintButton href={`/api/documents/${done.otCard}`} label="Print OT card" variant="secondary" />
           </div>
         </Dialog>
       )}

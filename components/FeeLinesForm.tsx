@@ -13,6 +13,7 @@ import { monthFigures } from "@/lib/fees/terms";
 import { Empty } from "@/components/ui/empty";
 import { Money } from "@/components/ui/money";
 import { formatMoney } from "@/lib/format";
+import { Button } from "@/components/ui/button";
 
 const MONTHS = ["Apr", "May", "Jun", "Sep", "Oct", "Nov", "Dec", "Jan", "Feb", "Mar"];
 const SPANS = [3, 4, 3];
@@ -178,14 +179,15 @@ function Unlocked({
                           </span>
                         )}
                         {oneTime && (
-                          <button
+                          <Button
                             type="button"
+                            variant="icon"
+                            size="icon"
                             aria-label={s.removed ? `Put ${r.label} back` : `Remove ${r.label}`}
                             onClick={() => set(r.id, { removed: !s.removed })}
-                            className="grid size-8 place-items-center rounded-lg border text-muted-foreground hover:border-primary hover:text-primary"
                           >
                             {s.removed ? "↺" : <X aria-hidden="true" className="size-4" />}
-                          </button>
+                          </Button>
                         )}
                       </span>
                     )}
@@ -315,22 +317,19 @@ function Unlocked({
             One-time: the current term. Monthly: ticked from the current month to March. The totals above do not show it
             until it is saved.
           </p>
-          <button
-            type="button"
-            className="justify-self-start text-sm text-primary hover:underline"
-            onClick={() => setAdd(null)}
-          >
+          <Button type="button" variant="link" className="justify-self-start" onClick={() => setAdd(null)}>
             Do not add
-          </button>
+          </Button>
         </fieldset>
       ) : (
-        <button
+        <Button
           type="button"
-          className="justify-self-start rounded-lg border px-3 py-2 text-sm font-medium hover:border-primary hover:text-primary"
+          variant="secondary"
+          className="justify-self-start"
           onClick={() => setAdd({ type: "particular", label: "", basis: "", amount: "" })}
         >
           + Add fee
-        </button>
+        </Button>
       )}
 
       {paymentsStarted && (

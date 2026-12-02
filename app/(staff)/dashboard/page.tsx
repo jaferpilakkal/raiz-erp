@@ -139,7 +139,7 @@ export default async function DashboardPage({
                               prefetch={false}
                               href={`/applications/${r.id}`}
                               aria-label={`Open ${r.studentName}`}
-                              className={buttonVariants({ variant: "outline", size: "sm" })}
+                              className={buttonVariants({ variant: "secondary", size: "sm" })}
                             >
                               Open
                               <LinkPending />
@@ -163,7 +163,7 @@ export default async function DashboardPage({
                     <Link
                       prefetch={false}
                       href={`/submissions?status=submitted${institutionId ? `&institution=${institutionId}` : ""}`}
-                      className="font-medium text-primary underline-offset-4 hover:underline"
+                      className={buttonVariants({ variant: "link" })}
                     >
                       All forms awaiting approval
                       <LinkPending />

@@ -126,7 +126,7 @@ export default async function DivisionsPage({
                           prefetch={false}
                           href={href(x.id)}
                           aria-label={`Open ${x.name}`}
-                          className={buttonVariants({ variant: "outline", size: "sm" })}
+                          className={buttonVariants({ variant: "secondary", size: "sm" })}
                         >
                           Open
                           <LinkPending />
@@ -310,7 +310,7 @@ export default async function DivisionsPage({
                               <Link
                                 prefetch={false}
                                 href={`/students?open=${r.enrolmentId}#student`}
-                                className="font-medium text-primary underline underline-offset-4 hover:no-underline"
+                                className={buttonVariants({ variant: "link" })}
                               >
                                 {r.name}
                                 <LinkPending />
@@ -338,15 +338,11 @@ export default async function DivisionsPage({
                     </table>
                   </div>
                   <div className="mt-4 flex flex-wrap gap-2 border-t pt-4">
-                    <PrintButton
-                      href={`/print/divisions/${d.id}`}
-                      label="Print class list"
-                      className={buttonVariants({ variant: "outline" })}
-                    />
+                    <PrintButton href={`/print/divisions/${d.id}`} label="Print class list" variant="secondary" />
                     <Link
                       prefetch={false}
                       href={`/divisions/${d.id}/cards`}
-                      className={buttonVariants({ variant: "outline" })}
+                      className={buttonVariants({ variant: "secondary" })}
                     >
                       Print cards
                       <LinkPending />

@@ -20,12 +20,12 @@ export function ReasonAction({
   return (
     <details className="relative">
       <summary
-        className={`${buttonVariants({ variant: name === "reason" ? "destructive" : "outline" })} list-none [&::-webkit-details-marker]:hidden`}
+        className={`${buttonVariants({ variant: name === "reason" ? "danger" : "secondary" })} list-none [&::-webkit-details-marker]:hidden`}
       >
         {label}
       </summary>
       <div className="mt-2 rounded-xl border bg-card p-4 shadow-lg sm:absolute sm:right-0 sm:z-10 sm:w-80">
-        <ActionForm action={action} submit={label}>
+        <ActionForm action={action} submit={label} danger={name === "reason"}>
           <label className="flex w-full flex-col gap-1.5">
             <span className="font-medium">{prompt}</span>
             <textarea name={name} required maxLength={1000} rows={3} className={inputClass} />

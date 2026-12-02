@@ -28,7 +28,7 @@ export function Dialog({ title, closeHref, children }: { title: string; closeHre
       </h2>
       {children}
       <div className="mt-5 flex justify-end border-t pt-4">
-        <Button variant="outline" onClick={() => ref.current?.close()}>
+        <Button variant="secondary" onClick={() => ref.current?.close()}>
           Close
         </Button>
       </div>

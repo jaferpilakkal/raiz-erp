@@ -9,7 +9,7 @@ import { formatDateTime } from "@/lib/format";
 import { ReviewHeader } from "../header";
 import { loadReview } from "../load";
 
-const btn = buttonVariants({ variant: "outline" });
+const btn = buttonVariants({ variant: "secondary" });
 const panel = "rounded-xl border bg-card p-5 text-sm";
 const WHY = {
   approval: "on approval",
@@ -78,7 +78,7 @@ export default async function LetterPage({ params }: { params: Promise<{ id: str
               <a href={`${pdf(cur)}?download=1`} className={btn}>
                 Download PDF
               </a>
-              <PrintButton href={pdf(cur)} className={btn} />
+              <PrintButton href={pdf(cur)} variant="secondary" />
             </div>
           </Card>
 
@@ -98,7 +98,7 @@ export default async function LetterPage({ params }: { params: Promise<{ id: str
                       <a
                         href={`${pdf(d)}?download=1`}
                         aria-label={`Download v${d.version} as PDF`}
-                        className="font-medium text-primary underline underline-offset-4"
+                        className={buttonVariants({ variant: "link" })}
                       >
                         PDF
                       </a>

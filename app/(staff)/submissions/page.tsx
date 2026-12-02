@@ -5,7 +5,7 @@ import { LinkPending } from "@/components/LinkPending";
 import { TAB, TAB_ROW } from "@/components/NavTabs";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
-import { buttonVariants } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Count } from "@/components/ui/count";
 import { Empty } from "@/components/ui/empty";
 import { Flags } from "@/components/ui/flags";
@@ -71,7 +71,7 @@ export default async function SubmissionsPage({
         <div className="flex gap-2">
           <a
             href={`/api/submissions/export?${qs({})}`}
-            className={buttonVariants({ variant: "outline" })}
+            className={buttonVariants({ variant: "secondary" })}
             data-testid="export"
           >
             Export
@@ -134,7 +134,7 @@ export default async function SubmissionsPage({
           aria-label="Search"
           className={`${sel} min-w-0 flex-[1_1_14rem]`}
         />
-        <button className={buttonVariants({ variant: "outline" })}>Search</button>
+        <Button variant="secondary">Search</Button>
       </form>
       <div className="overflow-hidden rounded-xl border bg-card">
         <div className="overflow-x-auto">
@@ -202,7 +202,7 @@ export default async function SubmissionsPage({
                       href={`/applications/${r.id}`}
                       aria-label={`${r.status === "submitted" ? "Review" : "Open"} ${r.studentName}`}
                       className={buttonVariants({
-                        variant: r.status === "submitted" ? "default" : "outline",
+                        variant: r.status === "submitted" ? "primary" : "secondary",
                         size: "sm",
                       })}
                     >

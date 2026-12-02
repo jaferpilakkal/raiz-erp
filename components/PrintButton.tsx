@@ -1,13 +1,15 @@
 "use client";
 
+import { Button, buttonVariants } from "@/components/ui/button";
+
 /** Prints a PDF or page without leaving the page: loads it in an invisible frame, then opens the print dialog. */
 export function PrintButton({
   href,
-  className,
+  variant = "primary",
   label = "Print",
 }: {
   href: string;
-  className?: string;
+  variant?: NonNullable<Parameters<typeof buttonVariants>[0]>["variant"];
   label?: string;
 }) {
   function print() {
@@ -18,8 +20,8 @@ export function PrintButton({
     document.body.append(frame);
   }
   return (
-    <button type="button" onClick={print} className={className}>
+    <Button type="button" variant={variant} onClick={print}>
       {label}
-    </button>
+    </Button>
   );
 }

@@ -620,7 +620,7 @@ button read the toast instead (same words, `role="status"`). Status words do not
   test of `recordUnlock` untouched and green.
 - [x] 3.5 `Toast`; `ActionForm` reports success in it and a refusal in an `Alert` that takes focus. *Check*: e2e: a
   workflow button's result is read from the toast; a refused action still focuses its message.
-- [ ] 3.6 `Button` resized (32 and 36 px), variants renamed, `danger` for what cancels or rejects, one link style;
+- [x] 3.6 `Button` resized (32 and 36 px), variants renamed, `danger` for what cancels or rejects, one link style;
   the eight raw buttons and five link styles use it. *Check*: `button.test.ts` extended; capture: buttons measure 32
   or 36 px.
 - [x] 3.7 `Alert` replaces the tinted note boxes that stay (warnings, a decision already made). The dashed "⚙" boxes

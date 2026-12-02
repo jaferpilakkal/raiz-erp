@@ -22,7 +22,7 @@ export function SegmentedControl({
   return (
     <fieldset className="m-0 min-w-0 border-0 p-0">
       <legend className="sr-only">{legend}</legend>
-      <div className="inline-flex overflow-hidden rounded-md border border-input">
+      <div className="inline-flex flex-wrap overflow-hidden rounded-md border border-input">
         {options.map((o) => (
           <label
             key={o.value}

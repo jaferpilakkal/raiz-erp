@@ -6,7 +6,6 @@
   "app/(staff)/applications/[id]/fees/page.tsx",
   "app/(staff)/applications/[id]/letter/page.tsx",
   "app/(staff)/dashboard/page.tsx",
-  "app/(staff)/fee-collection/[enrolmentId]/collect/page.tsx",
   "app/(staff)/fee-collection/[enrolmentId]/page.tsx",
   "app/(staff)/masters/(setup)/grades/page.tsx",
   "app/(staff)/masters/(setup)/page.tsx",

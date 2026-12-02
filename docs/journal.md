@@ -18,6 +18,32 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### UI redesign, stage 9 (forms: Collect fee), cloud run `cloud-20261202T2036Z`: branch `claude/ui-redesign-stage9`
+
+- **Asked**: the autopilot loop (§11), stage 9 of `docs/plans/ui-redesign.md` (status "Next"). The lease
+  `cloud-20261202T1637Z` had run out; taken at 00:36 UAE. #122 (stage 8's records): its CI `check` had failed on a
+  runner's port clash (`44322` already in use, infra); the failed job re-run, green, Codex clean, labelled
+  `approved`, merged as `05dee89`. No question open; no new WhatsApp reply. "Stage 9 started" sent at 00:41 UAE.
+- **Environment**: Docker's stale pid files again (`/var/run/docker.pid` and containerd's, whose pid a kernel thread
+  had taken; removed, `dockerd` started by hand); Playwright's browser build symlinked (1254 to 1243), locally. A
+  capture run against a `next start` left over from an earlier build served pages without their CSS (12 pages "too
+  wide" at 375, on `main` too); with every old server stopped, 0 of 56 at both sizes.
+- **Built** by a worker subagent (sonnet), read and checked here, in `3d72786`: 9.1 (the form column and a sticky
+  320 px summary with the student, Pending and Year balance, the split, Save payment and Cancel; the fields join the
+  summary's form by `form=`; "Payment method" a `SegmentedControl` mirrored into the same `mode` field), 9.2 (rows
+  68, 69, 70, 72 gone; sentence 2 of 68 a `Hint`), 9.3 (the one string in `lib/actions/collection.ts`). Here: the
+  e2e step for Cash clicks the option in the "Payment method" group and asserts it checked, instead of the worker's
+  `check({ force: true })`.
+- **Review**: a `superpowers:code-reviewer` subagent on `3d72786`: every field posts what it posted. Fixed in
+  `44ecd31`: the "Open Masters" link only for those who may open Masters (it is a 404 for accountants and
+  officers); Cancel after Save in the tab order (`ActionForm`'s opt-in `after`, not CSS `order`); the method control
+  wraps at 375 px. Left: below 1024 px the summary follows the form and does not stick (the task's checks name the
+  two laptop sizes).
+- **Measured** on the built app: Save's top at 453 px at 1440 x 900 and at 1366 x 768 (678 in the audit); the amount
+  field 320 px and focused on arrival; e2e 72 passed, 60 → 60 tests, 644 → 645 `expect(`; captures 56 of 56 at 1440
+  and 375, 0 too wide; helper strings that leave 57 → 53.
+- **Proof** (§10): no logic, data, route or dependency file changed; under `lib/` only the named string.
+
 ### UI redesign, stage 8 (records B: the student, the fee account, the division), cloud run `cloud-20261202T1637Z`: branch `claude/ui-redesign-stage8`
 
 - **Asked**: the autopilot loop (§11), stage 8 of `docs/plans/ui-redesign.md` (status "Next"). The lease

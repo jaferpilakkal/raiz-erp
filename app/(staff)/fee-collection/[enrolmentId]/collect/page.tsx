@@ -1,6 +1,5 @@
 import { notFound } from "next/navigation";
 import { z } from "zod";
-import { Card } from "@/components/Card";
 import { CollectForm } from "@/components/CollectForm";
 import { MetaList } from "@/components/ui/meta-list";
 import { Page } from "@/components/ui/page";
@@ -31,20 +30,16 @@ export default async function CollectPage({ params }: { params: Promise<{ enrolm
         ]}
         meta={<MetaList>{owed.admissionNo}</MetaList>}
       />
-      <p className="text-sm text-muted-foreground">
-        Type what the parent pays and how. It pays the oldest unpaid term first; anything more flows into the next term.
-        Saving the payment creates the receipt.
-      </p>
-      <Card title={`Collect fee · ${owed.studentName} · ${owed.admissionNo}`} testId="collect">
-        <CollectForm
-          enrolmentId={id.data}
-          today={now}
-          terms={owed.terms}
-          balance={owed.balance}
-          dueNow={owed.dueNow}
-          modes={Object.entries(MODE)}
-        />
-      </Card>
+      <CollectForm
+        enrolmentId={id.data}
+        studentName={owed.studentName}
+        today={now}
+        terms={owed.terms}
+        balance={owed.balance}
+        dueNow={owed.dueNow}
+        modes={Object.entries(MODE)}
+        mastersLink={authorize(user, "masters.manage").ok}
+      />
     </Page>
   );
 }

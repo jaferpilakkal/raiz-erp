@@ -14,6 +14,9 @@ const admin = createClient(process.env.SUPABASE_URL!, process.env.SUPABASE_SECRE
 const sql = postgres(process.env.DATABASE_URL!);
 const EMAIL = `collect-accountant-${RUN}@example.com`;
 const names = { acc: `Collect Amna ${RUN}`, off: `Collect Bilal ${RUN}` };
+const noTrnName = `Collect Dana ${RUN}`; // Raiz Global, whose TRN this run clears
+let rzgTrn: string | null = null;
+let rzg = "";
 let userId = "";
 let trn: string | null = null;
 let rlc = "";
@@ -31,10 +34,14 @@ async function signInAccountant(page: Page) {
 }
 
 async function submitNamed(browser: Browser, name: string) {
+  await submitNamedAt(browser, name, "Raiz Learning Centre");
+}
+
+async function submitNamedAt(browser: Browser, name: string, institution: "Raiz Global" | "Raiz Learning Centre") {
   const ctx = await browser.newContext({ extraHTTPHeaders: { "x-forwarded-for": `e2e-collect-${RUN}-${name}` } });
   const page = await ctx.newPage();
   await page.goto("/apply");
-  await fillForm(page, name, "Raiz Learning Centre");
+  await fillForm(page, name, institution);
   await page.getByRole("button", { name: "Submit admission form" }).click();
   await expect(page.getByTestId("reference")).toBeVisible();
   await ctx.close();
@@ -58,6 +65,15 @@ const enrolmentOf = async (name: string) =>
 test.beforeAll(async ({ browser }) => {
   test.setTimeout(300_000);
   for (const n of Object.values(names)) await submitNamed(browser, n);
+  await submitNamedAt(browser, noTrnName, "Raiz Global");
+  const zg = await browser.newPage();
+  await signIn(zg, "officer@raiz.test");
+  await approve(zg, noTrnName);
+  await zg.close();
+  [{ trn: rzgTrn, id: rzg }] = await sql<
+    { trn: string | null; id: string }[]
+  >`select trn, id from institution where short_code = 'RZG'`;
+  await sql`update institution set trn = null where id = ${rzg}`;
   const lc = await browser.newPage();
   await signIn(lc, "officer.lc@raiz.test");
   for (const n of Object.values(names)) await approve(lc, n);
@@ -96,6 +112,7 @@ test.afterAll(async () => {
     await sql`delete from user_profile where user_id = ${userId}`;
     await admin.auth.admin.deleteUser(userId);
   }
+  if (rzg) await sql`update institution set trn = ${rzgTrn} where id = ${rzg}`;
   if (rlc) {
     await sql`delete from number_counter where institution_id = ${rlc}`; // masters.spec expects the first number next
     await sql`update institution set trn = ${trn} where id = ${rlc}`;
@@ -172,10 +189,35 @@ test("the officer collects for a student without a division", async ({ page }) =
   expect((await page.goto(`/fee-collection/${id}`))?.status()).toBe(200);
   await page.getByTestId("collect-fee").click();
   await page.getByLabel("Amount (AED)").fill("100");
-  await page.getByRole("radio", { name: "Cash" }).check();
+  await page.getByRole("group", { name: "Payment method" }).getByText("Cash", { exact: true }).click();
+  await expect(page.getByRole("radio", { name: "Cash" })).toBeChecked();
   await page.getByRole("button", { name: "Save payment" }).click();
   await expect(page.getByTestId("receipt-no")).toContainText(/^RLC-T\d-\d{4}-\d{4}$/);
   await page.getByRole("button", { name: "Close", exact: true }).click();
   await expect(page.getByTestId("payment")).toHaveCount(2);
   await signOut(page);
+});
+
+test("without the institution's TRN Save payment is refused; only the super admin gets the link to Masters", async ({
+  page,
+}) => {
+  const id = await enrolmentOf(noTrnName);
+  const refusal = () =>
+    page.getByRole("alert").filter({ hasText: "Add the institution's TRN in Masters before taking payments." });
+  const refuse = async () => {
+    await page.goto(`/fee-collection/${id}/collect`);
+    await page.getByLabel("Amount (AED)").fill("100");
+    await page.getByRole("group", { name: "Payment method" }).getByText("Cash", { exact: true }).click();
+    await page.getByRole("button", { name: "Save payment" }).click();
+    await expect(refusal()).toBeVisible();
+  };
+  await signIn(page, "officer@raiz.test");
+  await refuse();
+  await expect(page.getByRole("link", { name: "Open Masters" })).toHaveCount(0);
+  await signOut(page);
+  await signIn(page, "admin@raiz.test");
+  await refuse();
+  await expect(refusal().getByRole("link", { name: "Open Masters" })).toHaveAttribute("href", "/masters");
+  await signOut(page);
+  expect((await sql`select 1 from payment where enrolment_id = ${id}`).length).toBe(0);
 });

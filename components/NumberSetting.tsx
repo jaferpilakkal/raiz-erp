@@ -8,6 +8,29 @@ import { creditNoteFormat, receiptNoFormat, renderNumber } from "@/lib/applicati
 
 const SCHEMA = { receipt: receiptNoFormat, creditNote: creditNoteFormat };
 
+type Kind = "receipt" | "creditNote" | "admissionNo";
+
+/** What shows after "Next:" under a number format, or null for nothing (see `NumberSetting`). */
+export function numberPreview(p: {
+  kind: Kind;
+  format: string;
+  start: string;
+  formatDefault: string;
+  startDefault: number;
+  yearStart: number | null;
+  term: number;
+  floor: number;
+  next: string | null;
+}): string | null {
+  if (p.yearStart == null) return null;
+  const norm = p.format.trim().toUpperCase();
+  if (norm === p.formatDefault && Number(p.start) === p.startDefault)
+    return p.next ?? "No numbers left in this format: set a longer one.";
+  if (p.kind === "admissionNo") return null;
+  if (!SCHEMA[p.kind].safeParse(norm).success) return "No valid number yet";
+  return renderNumber(norm, p.yearStart, p.term, Math.max(p.floor, Number(p.start) || 1)) ?? "No valid number yet";
+}
+
 /**
  * A number format and its first number behind the switch, with the number the format will give next shown live under
  * the format (plan §5). Unchanged, it is the server's own "next". Changed, a receipt's or credit note's next number is
@@ -42,24 +65,13 @@ export function NumberSetting({
   /** The next number for the saved format and first number; null when none is left. */
   next: string | null;
   /** Receipts and credit notes are previewed while changed; an admission number only as saved. */
-  kind: "receipt" | "creditNote" | "admissionNo";
+  kind: Kind;
   helpLabel: string;
   help: ReactNode;
 }) {
   const [format, setFormat] = useState(formatDefault);
   const [start, setStart] = useState(String(startDefault));
-  const norm = format.trim().toUpperCase();
-  const changed = norm !== formatDefault || Number(start) !== startDefault;
-  const preview =
-    yearStart == null
-      ? null
-      : !changed
-        ? (next ?? "No numbers left in this format: set a longer one.")
-        : kind === "admissionNo"
-          ? null
-          : SCHEMA[kind].safeParse(norm).success
-            ? (renderNumber(norm, yearStart, term, Math.max(floor, Number(start) || 1)) ?? "No valid number yet")
-            : "No valid number yet";
+  const preview = numberPreview({ kind, format, start, formatDefault, startDefault, yearStart, term, floor, next });
   return (
     <>
       <Field

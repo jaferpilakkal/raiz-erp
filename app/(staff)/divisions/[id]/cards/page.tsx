@@ -3,6 +3,8 @@ import { z } from "zod";
 import { Card, cardTable } from "@/components/Card";
 import { CardView } from "@/components/CardView";
 import { PrintButton } from "@/components/PrintButton";
+import { Hint } from "@/components/ui/help";
+import { Tooltip } from "@/components/ui/tooltip";
 import { MetaList } from "@/components/ui/meta-list";
 import { Page } from "@/components/ui/page";
 import { PageHeader } from "@/components/ui/page-header";
@@ -51,27 +53,28 @@ export default async function CardsPage({ params }: { params: Promise<{ id: stri
       />
 
       <div className="grid items-start gap-5 lg:grid-cols-3">
-        <Card
-          title={
-            <span className="flex justify-between">
-              ID card <span className="text-sm font-normal text-muted-foreground">student</span>
-            </span>
-          }
-        >
+        <Card title="ID card (student)">
           {idCard && idQr ? <CardView snap={idCard} photo={photo} qr={idQr} testId="id-card" /> : none}
         </Card>
-        <Card
-          title={
-            <span className="flex justify-between">
-              OT card <span className="text-sm font-normal text-muted-foreground">parent</span>
-            </span>
-          }
-        >
+        <Card title="OT card (parent)">
           {ot && otQr ? <CardView snap={ot} photo={null} qr={otQr} testId="ot-card" /> : none}
         </Card>
 
         <div className="grid min-w-0 gap-5">
-          <Card title={`Division ${s.name}`} testId="card-counts" className="text-sm">
+          <Card
+            title={
+              <span className="flex items-center gap-2">
+                Division {s.name}
+                <Hint label="card updates">
+                  Kept current automatically. A card generated without a photo shows a placeholder and regenerates when
+                  the photo is uploaded. Changing a printed detail (name, division, parent, area) regenerates the card
+                  too.
+                </Hint>
+              </span>
+            }
+            testId="card-counts"
+            className="text-sm"
+          >
             <table className={`${cardTable} [&_tr:hover]:bg-transparent`}>
               <tbody>
                 <tr className="border-t first:border-t-0">
@@ -88,20 +91,21 @@ export default async function CardsPage({ params }: { params: Promise<{ id: stri
                 </tr>
               </tbody>
             </table>
-            <p className="mt-4 text-xs text-muted-foreground">Print layout</p>
-            <p className="font-medium">A4 · 8 per sheet</p>
             {s.roll.length > 0 && (
               <div className="mt-4 flex flex-wrap gap-2 border-t pt-4">
-                <PrintButton href={`/api/divisions/${s.id}/cards/id`} label="Print ID cards" />
-                <PrintButton href={`/api/divisions/${s.id}/cards/ot`} label="Print OT cards" variant="secondary" />
+                <Tooltip content="A4, 8 per sheet">
+                  <span className="inline-flex">
+                    <PrintButton href={`/api/divisions/${s.id}/cards/id`} label="Print ID cards" />
+                  </span>
+                </Tooltip>
+                <Tooltip content="A4, 8 per sheet">
+                  <span className="inline-flex">
+                    <PrintButton href={`/api/divisions/${s.id}/cards/ot`} label="Print OT cards" variant="secondary" />
+                  </span>
+                </Tooltip>
               </div>
             )}
           </Card>
-          <p className="rounded-xl border border-dashed border-primary/40 bg-muted p-4 text-xs text-primary">
-            <b>⚙ Kept current automatically.</b> A card generated without a photo shows a placeholder and regenerates
-            when the photo is uploaded. Changing a printed detail (name, division, parent, area) regenerates the card
-            too.
-          </p>
         </div>
       </div>
     </Page>

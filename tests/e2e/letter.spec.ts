@@ -66,7 +66,7 @@ test("Approve generates letter v1; a fee change behind the switch makes v2 and k
 
   // the uniform changes after approval: the letter regenerates as v2, v1 stays downloadable
   await page.goto(feesUrl);
-  await page.getByRole("link", { name: "Open fees" }).click(); // screen 6 is closed after approval: F2 holds the fees
+  await page.getByRole("link", { name: "Fee account" }).click(); // screen 6 is closed after approval: F2 holds the fees
   await unlock(page, "Fee lines and months");
   await page.getByLabel("Uniform fee amount").fill("0");
   const lines = page.getByTestId("fee-lines");

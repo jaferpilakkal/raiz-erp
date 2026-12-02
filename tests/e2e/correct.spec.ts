@@ -68,7 +68,7 @@ test("an officer corrects an Enrolled student's grade: checks the new fees, and 
   const other = await (await browser.newContext()).newPage();
   await signIn(other, "admin@raiz.test");
   await other.goto(`${review}/fees`);
-  await other.getByRole("link", { name: "Open fees" }).click();
+  await other.getByRole("link", { name: "Fee account" }).click();
   await unlock(other, "Fee lines and months");
   await other.getByRole("button", { name: "+ Add fee" }).click();
   await other.locator('input[name="add.label"]').fill("School trip");

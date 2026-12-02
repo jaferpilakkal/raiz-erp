@@ -77,7 +77,7 @@ export function ReviewHeader({
                 )}
                 {feesHref && (
                   <Link prefetch={false} href={feesHref} className={buttonVariants()}>
-                    Open fees
+                    Fee account
                     <LinkPending />
                   </Link>
                 )}

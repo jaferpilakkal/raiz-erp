@@ -173,11 +173,10 @@ for (const [size, viewport, carry, refund, cancel] of [
     expect(await overflow(page)).toBeLessThanOrEqual(0);
 
     await page.getByTestId("carry-2").click();
-    await expect(page.getByRole("group", { name: "Confirm carry" })).toContainText(
-      "Carry AED 330 from Term 2 to Term 3?",
-    );
+    const confirm = page.getByRole("alertdialog");
+    await expect(confirm).toContainText("Carry AED 330 from Term 2 to Term 3?");
     expect(await overflow(page)).toBeLessThanOrEqual(0);
-    await page.getByTestId("carry-2-yes").click();
+    await confirm.getByRole("button", { name: "Carry", exact: true }).click();
     await expect(page.getByTestId("overpaid-2")).toHaveCount(0);
     await expect(page.getByTestId("carry-row")).toHaveCount(2);
     await expect(page.getByTestId("payments")).toContainText("Carried to Term 3");

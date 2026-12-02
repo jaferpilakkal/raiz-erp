@@ -9,7 +9,18 @@ import { dialogSurface } from "@/components/ui/confirm-dialog";
  * A modal the page shows from its URL (docs/design-system.md → Dialogs): it opens when rendered, and Close or Esc goes
  * to `closeHref`, the URL without it. The native <dialog> keeps focus inside and the page behind inert.
  */
-export function Dialog({ title, closeHref, children }: { title: string; closeHref: string; children: ReactNode }) {
+export function Dialog({
+  title,
+  closeHref,
+  children,
+  closeButton = true,
+}: {
+  title: string;
+  closeHref: string;
+  children: ReactNode;
+  /** false when the content holds its own way out (one way out per dialog); Esc still closes */
+  closeButton?: boolean;
+}) {
   const ref = useRef<HTMLDialogElement>(null);
   const router = useRouter();
   const titleId = useId();
@@ -27,11 +38,13 @@ export function Dialog({ title, closeHref, children }: { title: string; closeHre
         {title}
       </h2>
       {children}
-      <div className="mt-5 flex justify-end border-t pt-4">
-        <Button variant="secondary" onClick={() => ref.current?.close()}>
-          Close
-        </Button>
-      </div>
+      {closeButton && (
+        <div className="mt-5 flex justify-end border-t pt-4">
+          <Button variant="secondary" onClick={() => ref.current?.close()}>
+            Close
+          </Button>
+        </div>
+      )}
     </dialog>
   );
 }

@@ -133,7 +133,7 @@ export default async function StudentFeesPage({
               </td>
               {l.basis === "one_time"
                 ? SPANS.map((span, i) => (
-                    <td key={i} colSpan={span} className="px-1.5 text-center">
+                    <td key={i} colSpan={span} className="px-1.5 text-right">
                       {l.term === i + 1 ? <Money value={l.amount} bare /> : ""}
                     </td>
                   ))
@@ -151,7 +151,7 @@ export default async function StudentFeesPage({
             <td className="py-1.5">Term total</td>
             <td />
             {SPANS.map((span, i) => (
-              <td key={i} colSpan={span} className="px-1.5 text-center">
+              <td key={i} colSpan={span} className="px-1.5 text-right">
                 <Money value={terms[i]!.total} bare />
               </td>
             ))}
@@ -192,6 +192,10 @@ export default async function StudentFeesPage({
               {formatClass(h.grade)}
               {h.institutionName}
               {formatYear(h.yearLabel, { ay: true })}
+              {h.fatherName ? `Father ${h.fatherName}` : null}
+              {h.fatherName && h.fatherPhone ? formatPhone(h.fatherPhone) : null}
+              {formatAdmissionType(h.admissionType)}
+              <>Transport: {h.transportArea ?? <Empty />}</>
             </MetaList>
           }
           actions={
@@ -211,18 +215,12 @@ export default async function StudentFeesPage({
                 className={buttonVariants({ variant: "secondary" })}
                 data-testid="print-statement"
               >
-                Print term statement
+                Statement
               </Link>
             </>
           }
         />
         {canCollect && balance <= 0 && <EmptyState>Nothing left to pay this year.</EmptyState>}
-        <MetaList>
-          {h.fatherName ? `Father ${h.fatherName}` : null}
-          {h.fatherName && h.fatherPhone ? formatPhone(h.fatherPhone) : null}
-          {formatAdmissionType(h.admissionType)}
-          <>Transport: {h.transportArea ?? <Empty />}</>
-        </MetaList>
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4" data-testid="terms">
@@ -342,7 +340,7 @@ export default async function StudentFeesPage({
         </Card>
       )}
 
-      <div className="grid gap-5 lg:grid-cols-2">
+      <div className="grid gap-5">
         <Card title="Payments" testId="payments">
           {ledger.length ? (
             <div className="overflow-x-auto">
@@ -370,22 +368,26 @@ export default async function StudentFeesPage({
                             {p.cancelled ? <s>{p.receiptNo}</s> : p.receiptNo}
                           </td>
                           <td className="py-1.5 pr-3 whitespace-nowrap">
-                            {p.cancelled ? <s>{MODE[p.mode]}</s> : MODE[p.mode]}
+                            {p.cancelled ? <span className="text-muted-foreground">{MODE[p.mode]}</span> : MODE[p.mode]}
                           </td>
                           <td className="py-1.5 pr-3">
-                            {p.cancelled ? <s>{p.reference || <Empty />}</s> : p.reference || <Empty />}
+                            {p.cancelled ? (
+                              <span className="text-muted-foreground">{p.reference || <Empty />}</span>
+                            ) : (
+                              p.reference || <Empty />
+                            )}
                           </td>
                           <td className="py-1.5 pr-3 whitespace-nowrap">
                             {(() => {
                               const paidTo = p.terms.map((t) => `Term ${t.term} ${formatMoney(t.amount)}`).join(" · ");
-                              return p.cancelled ? <s>{paidTo}</s> : paidTo;
+                              return p.cancelled ? <span className="text-muted-foreground">{paidTo}</span> : paidTo;
                             })()}
                           </td>
                           <td className="py-1.5 pr-3 text-right">
                             {p.cancelled ? (
-                              <s>
+                              <span className="text-muted-foreground">
                                 <Money value={p.amount} bare />
-                              </s>
+                              </span>
                             ) : (
                               <Money value={p.amount} bare />
                             )}
@@ -505,7 +507,7 @@ export default async function StudentFeesPage({
                   )}
                   {a.changes.map((c) => (
                     <p key={c.label} className="text-muted-foreground">
-                      {c.label}: <s>{c.from}</s> → {c.to}
+                      {c.label}: {c.from} → {c.to}
                     </p>
                   ))}
                 </li>
@@ -532,6 +534,7 @@ export default async function StudentFeesPage({
         <Dialog
           title={`Cancel ${cancelling.imported ? "payment" : "receipt"} ${cancelling.receiptNo}`}
           closeHref={back}
+          closeButton={false}
         >
           <p className="text-sm" data-testid="cancel-facts">
             {h.studentName} · <DateText value={cancelling.receivedOn} /> · {MODE[cancelling.mode]} ·{" "}

@@ -18,6 +18,7 @@ export function TermStatementSheet({ s, logo, printed }: { s: TermStatement; log
   ];
   return (
     <article
+      data-density="comfortable"
       className="rounded-xl border bg-white p-6 text-sm print:rounded-none print:border-0 print:p-0"
       data-testid="statement"
     >

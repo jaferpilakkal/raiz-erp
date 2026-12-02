@@ -18,6 +18,50 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### UI redesign, stage 1: Q18 A, the previews keep the printed face, cloud run `cloud-20261202T0036Z`: branch `claude/ui-redesign-stage1`
+
+- **Asked**: Q18 (three Codex rounds on #107; the third found the document previews in the dense Inter steps). The
+  owner on WhatsApp, 2 Dec 2026 03:18 UAE, word for word: "Yes" (the only open question, so Q18 A: fix it, ask
+  Codex for a fourth round, then merge).
+- **Fix**: the comfortable type steps (Poppins, the larger steps, proportional digits) now sit on
+  `:root, [data-density="comfortable"]`, and `LetterView`, `CardView` and `TermStatementSheet` carry
+  `data-density="comfortable"`, so inside the staff portal they reset to the face and sizes of the print pages.
+  The `[data-density]` font rule moved into the base layer, so a preview's own `text-xs` on the same element still
+  wins. Unit test: the three components carry the attribute, the comfortable block resolves to Poppins, the rule is
+  layered. Typecheck, lint, 707 unit green. Not run here: e2e and the captures (Docker did not start in this
+  session); CI's e2e is the full run.
+
+### UI redesign, stage 1: cloud captures, cloud run `cloud-20261201T2305Z`: branch `claude/ui-redesign-stage1`
+
+- **Asked**: the autopilot loop (§11). The PC lease `pc-20261201T2113Z` ran out at 02:45 UAE (last write 01:15);
+  taken at 03:05 UAE. No new WhatsApp reply.
+- **Environment**: Docker had not started (a stale pid file); started by hand. Playwright wanted browser build 1254
+  and the environment has 1243: symlinked locally.
+- **Checked** on `011d9cb`: `pnpm e2e` 68 passed; `capture.sh` 56 routes at 1440 x 900 and 375 px; every
+  stage-1 target met (numbers on the PR). The §10 proof is clean.
+- **Codex**: three rounds (`e15a1bf`, `8c5963a`, `011d9cb`). The third round's finding (the document previews take
+  the dense face and sizes) is real, as the capture shows. That is the §10 limit: stopped, and Q18 was sent to the
+  owner on WhatsApp at 03:19 UAE. `approved` is not added.
+
+### UI redesign, stage 1 (the foundation), PC run `pc-20261201T2014Z`: branch `claude/ui-redesign-stage1`
+
+- **Asked**: the autopilot loop (`docs/workflow.md` §11), stage 1 of `docs/plans/ui-redesign.md` (status "Next").
+  The lease `pc-20261201T1913Z` had run out (23:20 UAE); taken at 00:16 UAE on 2 Dec. That run had started stage
+  1 with two workers but pushed nothing; its worktree held no changes, so stage 1 started again from `main` at
+  `7fe7b5c`.
+- **Built** by three worker subagents (sonnet), read and checked here: 1.1 to 1.4 (tokens, densities, Inter, base
+  rules; every §4.4 hex met its floor unchanged), 1.5 and 1.7 (`scripts/design-scale.mjs`, the pending list of 48
+  files, `scan.mjs --summary`, `shots.mjs --375`, `assertions.mjs`), 1.6 (`docs/design-system.md`).
+- **Incident**: the first commit's pre-commit hook ran the new design-scale test with the hook's `GIT_DIR` set; its
+  `git init` in a temp folder then wrote `core.bare = true` into the shared `.git/config`, which broke the main
+  checkout and every worktree. Restored (`core.bare = false`; the main checkout's status as before; the failing
+  `git add` never ran, so no index was touched). The test now runs git and the script without any `GIT_*`
+  variable.
+- **Commit**: `e15a1bf` (pre-commit: lint, typecheck, unit tests green). **Proof** (§10): nothing under logic,
+  data, schema or `app/api`; no route change; lockfile unchanged; 58 tests and 592 `expect(` on both sides.
+- **PR**: [#107](https://github.com/jaferpilakkal/raiz-erp/pull/107). Not run on the PC: the build, e2e and the
+  captures (§3 decision 16); owed by a cloud run before `approved`.
+
 ### UI redesign, Q17 answered (the direction approved): branch `claude/records-q17`
 
 - **Asked**: the owner answered Q17 in the app session that drew stage 0, 1 Dec 2026 22:13 UAE, word for word (the

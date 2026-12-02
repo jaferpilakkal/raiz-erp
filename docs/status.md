@@ -1,4 +1,13 @@
-_Last updated: 1 Dec 2026, 22:40 UAE (an app session: the owner approved the UI redesign's direction, Q17 A; stage 0
+_Last updated: 2 Dec 2026, 04:45 UAE (cloud run `cloud-20261202T0036Z`: Q18 A recorded; the previews keep the
+printed face; Codex asked for a fourth round on #107)._
+
+_Earlier: 2 Dec 2026, 03:20 UAE (cloud run `cloud-20261201T2305Z`: stage 1's cloud captures done, every
+stage-1 target met; stopped at three Codex rounds on #107; Q18 asked)._
+
+_Earlier: 2 Dec 2026, 00:55 UAE (PC run `pc-20261201T2014Z`: UI redesign stage 1 built, PR #107; its cloud
+captures are owed before `approved`)._
+
+_Earlier: 1 Dec 2026, 22:40 UAE (an app session: the owner approved the UI redesign's direction, Q17 A; stage 0
 is complete; stage 1, the foundation, is next)._
 
 _Earlier: 1 Dec 2026, 22:15 UAE (PC run `pc-20261201T1809Z`: #104 (stage 0) merged as `71b7151`, CI on `main` and
@@ -275,6 +284,29 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
   below; recorded by PR [#106](https://github.com/jaferpilakkal/raiz-erp/pull/106)). Tasks 0.1 to 0.4 are ticked:
   stage 0 is complete. Next: stage 1 (tokens, two densities, Inter, the lint ratchet, the design system rewritten),
   in a session of its own.
+  **Stage 1 is built** (PC run `pc-20261201T2014Z`, branch `claude/ui-redesign-stage1`, PR
+  [#107](https://github.com/jaferpilakkal/raiz-erp/pull/107), commit `e15a1bf`): tasks 1.1 to 1.7 ticked (tokens,
+  two densities, Inter, base rules, `scripts/design-scale.mjs` with 48 files still to migrate,
+  `docs/design-system.md` rewritten, the audit tools). The §10 proof is clean (no logic file, route or dependency;
+  58 e2e tests and 592 `expect(` before and after). **Owed before `approved`**: the plan's §9 cloud captures (build,
+  e2e, `capture.sh` at 1440 x 900 and 375 px, §11's stage-1 numbers), which this PC cannot run (1.9 GB free) and
+  a PC run cannot start a cloud session for; the next cloud run does them on the branch and posts the numbers on
+  the PR. Then `approved`, the merge, and the live check.
+  **Cloud captures done** (cloud run `cloud-20261201T2305Z`, 03:15 UAE, on `011d9cb`; numbers on the PR,
+  [comment](https://github.com/jaferpilakkal/raiz-erp/pull/107#issuecomment-7329142084)): e2e 68 passed; 56 of
+  56 routes at 1440 and at 375 px; staff text at 12 or 13 px 92.7%; 0 controls with a corner of 9 px or more;
+  tabular digits and Inter inside `main`, Poppins on sign-in; 0 pages too wide; no row hover. **Stopped**: Codex's
+  third round (on `011d9cb`) found that the document previews (`LetterView`, `CardView`, `TermStatementSheet`)
+  inherit the dense Inter and smaller type steps while the PDFs keep Poppins, which the capture confirms (the Letter
+  tab: 105 text elements, all Inter). Three rounds is §10's limit, so **Q18** asks the owner whether to fix it and
+  request a fourth round. Next, on "Q18 A": the previews keep the comfortable font and steps (one CSS rule or the
+  attribute on the three components), the unit test for it, push, `@codex review`, then `approved` once green.
+  **Q18 A** (the owner on WhatsApp, 2 Dec 2026 03:18 UAE, word for word: "Yes"): fixed by cloud run
+  `cloud-20261202T0036Z` (the previews carry `data-density="comfortable"`, journal), pushed, Codex asked for a
+  fourth round. Next: `approved` once CI and Codex are green, the merge, the live check.
+  Tool note: `shots.mjs`'s tabular probe measures `<body>`, outside the density wrapper (fix in a later stage).
+  Cloud note: the env's Playwright browser is build 1243 and the project wants 1254; a local symlink in
+  `/opt/pw-browsers` made it run (no repo change).
 - **Printed documents' redesign** (the owner, 30 Nov 2026: before the UAT and go-live, every PDF gets a professional
   design; branch `claude/doc-redesign-740779`, a side session holding the lease as `owner-20261130T1312Z`): the plan
   `docs/plans/doc-redesign.md`; the owner approved the direction "Register" (Q-D1, 21:03 UAE: "build as drawn", after a
@@ -467,7 +499,7 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
    name), built on staging first (ADR-030). The payments import (B12) before the first real receipt. The client
    answers the blueprint's questions (§9) for next year's portals.
 
-5. **UI redesign, stage 1** (`docs/plans/ui-redesign.md`: tokens, two densities, Inter, the lint ratchet, the design
+5. **UI redesign, stage 1** (built, PR #107: the cloud captures are owed, see In progress; earlier: `docs/plans/ui-redesign.md`: tokens, two densities, Inter, the lint ratchet, the design
    system rewritten), in a session of its own. **It may start: the owner approved the direction** (Q17 A, 1 Dec
    2026). The drawings in `docs/design/redesign/` and the plan's "As drawn" list are what the stages build. To look at
    the page:
@@ -484,6 +516,8 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
    claude.ai/code settings.
 4. **Autopilot's WhatsApp** (owner, 25 Nov 2026): the number is in both runners' prompts (not the repo); the owner
    writes to the business number daily so WhatsApp's 24-hour window stays open (no template, no wallet credit).
+Answered: **Q18** (PR #107 after three Codex rounds: fix the previews' face and ask for a fourth round), the owner on
+WhatsApp, 2 Dec 2026 03:18 UAE, word for word: "Yes" (the only open question: Q18 A).
 Answered: **Q17** (the UI redesign's direction: three screens and the sidebar of the four roles drawn in
 `docs/design/redesign/`, before anything is built), the owner in the app session that drew stage 0, 1 Dec 2026 22:13 UAE, word for word (the reply button under the
 three pictures): "Q17 A: approve" (A: approve the direction; stage 1 starts. B was: changes first). Asked on WhatsApp at 21:25 UAE as

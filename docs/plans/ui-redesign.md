@@ -538,27 +538,27 @@ stays in `pnpm lint`.
 migrated, `package.json` (the `lint` script), `docs/ui-audit/tools/` (three small additions).
 **e2e.** None expected: no word on any screen changes.
 
-- [ ] 1.1 The tokens of §4 in `app/globals.css`: neutrals, brand, the five status roles, radius 4 / 6 / 8, two
+- [x] 1.1 The tokens of §4 in `app/globals.css`: neutrals, brand, the five status roles, radius 4 / 6 / 8, two
   shadows, the six type steps as variables per density. The old status tokens stay as aliases until stage 3 removes
   their last use. *Check*: the unit test computes WCAG contrast for every pair in §4.4 and fails under its floor
   (text 4.5:1, control edges and dots 3:1).
-- [ ] 1.2 Two densities: `data-density` on the three layouts; the global input rule (16 px, 40 px) moves under
+- [x] 1.2 Two densities: `data-density` on the three layouts; the global input rule (16 px, 40 px) moves under
   `comfortable`; `dense` gets 13 px and 36 px, and 16 px text below 640 px. *Check*: a unit test reads the CSS for
   both blocks; in the capture, staff inputs measure 36 px and the parent form's 44 px or more.
-- [ ] 1.3 The typeface (Q13 A): Inter through `next/font` as the staff portal's UI face, Poppins kept for the
+- [x] 1.3 The typeface (Q13 A): Inter through `next/font` as the staff portal's UI face, Poppins kept for the
   public and sign-in layouts; `font-variant-numeric: tabular-nums` on staff numbers. *Check*: the font-wiring test
   (no variable refers to itself; staff resolves to Inter, public to Poppins); measured in the capture: ten "1"s and
   ten "8"s are the same width.
-- [ ] 1.4 Base rules: the global row hover and the filled table header go; table cells 8 px and a 36 px row; body
+- [x] 1.4 Base rules: the global row hover and the filled table header go; table cells 8 px and a 36 px row; body
   line height by step. *Check*: capture: no row changes colour under the mouse on a table with no link.
-- [ ] 1.5 `scripts/design-scale.mjs` in `pnpm lint`: refuses, outside `components/ui/`, an arbitrary font size, a
+- [x] 1.5 `scripts/design-scale.mjs` in `pnpm lint`: refuses, outside `components/ui/`, an arbitrary font size, a
   half-step spacing, `rounded-xl` and larger, a shadow class, `toLocaleString(`, a typed "—", "–" or "·" in JSX text;
   files not yet migrated are listed and the list may only shrink. *Check*: its unit test (each rule on a fixture;
   adding a file to the list fails).
-- [ ] 1.6 `docs/design-system.md` rewritten from §4 to §8 (principles, tokens, roles, the status table, templates,
+- [x] 1.6 `docs/design-system.md` rewritten from §4 to §8 (principles, tokens, roles, the status table, templates,
   copy rules, the new portal checklist); the documents' section kept as it is. *Check*: every file and token it
   names exists.
-- [ ] 1.7 Tools: `scan.mjs --summary` prints §11's static numbers as one table; `shots.mjs` also records elements
+- [x] 1.7 Tools: `scan.mjs --summary` prints §11's static numbers as one table; `shots.mjs` also records elements
   wider than their box and runs at 375 px; `assertions.mjs` prints, per e2e spec, the count of tests and of
   `expect(` for two git refs. *Check*: each run once against `main`; the numbers match the audit's.
 

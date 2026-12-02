@@ -30,6 +30,7 @@ export function CardView({
   const facts = id ? rest : [...rest.filter((r) => r.label !== "Parent"), ...rest.filter((r) => r.label === "Parent")];
   return (
     <div
+      data-density="comfortable"
       className="flex aspect-[85.6/54] w-full max-w-sm flex-col border border-border bg-white text-xs"
       data-testid={testId}
     >

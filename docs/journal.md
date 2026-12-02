@@ -30,6 +30,10 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   wins. Unit test: the three components carry the attribute, the comfortable block resolves to Poppins, the rule is
   layered. Typecheck, lint, 707 unit green. Not run here: e2e and the captures (Docker did not start in this
   session); CI's e2e is the full run.
+- **Review and merge**: `@codex review` at 04:39 UAE; Codex's fourth round on `1bedf6b`: "Didn't find any major
+  issues". CI `check` and `e2e` green; labelled `approved` (§11 step 4: Q18 A covered the fourth round and the
+  merge); Auto-merge merged it as `438145c` at 04:44 UAE. CI on `main` (run 46781461280) and the smoke test (run
+  46781567186) green. No migrations. The live check is the PC's.
 
 ### UI redesign, stage 1: cloud captures, cloud run `cloud-20261201T2305Z`: branch `claude/ui-redesign-stage1`
 

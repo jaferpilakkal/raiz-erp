@@ -1,5 +1,5 @@
-_Last updated: 2 Dec 2026, 04:45 UAE (cloud run `cloud-20261202T0036Z`: Q18 A recorded; the previews keep the
-printed face; Codex asked for a fourth round on #107)._
+_Last updated: 2 Dec 2026, 04:55 UAE (cloud run `cloud-20261202T0036Z`: Q18 A; the previews keep the printed
+face; #107 (stage 1) merged as `438145c`, CI on `main` and the smoke test green; the live check is owed on the PC)._
 
 _Earlier: 2 Dec 2026, 03:20 UAE (cloud run `cloud-20261201T2305Z`: stage 1's cloud captures done, every
 stage-1 target met; stopped at three Codex rounds on #107; Q18 asked)._
@@ -303,7 +303,11 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
   attribute on the three components), the unit test for it, push, `@codex review`, then `approved` once green.
   **Q18 A** (the owner on WhatsApp, 2 Dec 2026 03:18 UAE, word for word: "Yes"): fixed by cloud run
   `cloud-20261202T0036Z` (the previews carry `data-density="comfortable"`, journal), pushed, Codex asked for a
-  fourth round. Next: `approved` once CI and Codex are green, the merge, the live check.
+  fourth round. Codex's fourth round on `1bedf6b`: no findings; CI `check` and `e2e` green; labelled `approved`;
+  **merged** as `438145c` (04:44 UAE); CI on `main` and the smoke test green; no migrations, so no `db-push`.
+  **Owed**: the live check (§2) on the PC: the staff screens in Inter at the dense steps, the parent form and
+  sign-in in Poppins, the Letter tab, a card preview and a term statement in Poppins at the print sizes. Next:
+  stage 2 (the display formats, `docs/plans/ui-redesign.md`), in a run of its own.
   Tool note: `shots.mjs`'s tabular probe measures `<body>`, outside the density wrapper (fix in a later stage).
   Cloud note: the env's Playwright browser is build 1243 and the project wants 1254; a local symlink in
   `/opt/pw-browsers` made it run (no repo change).

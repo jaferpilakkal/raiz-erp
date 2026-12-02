@@ -1,4 +1,7 @@
-_Last updated: 2 Dec 2026, 03:20 UAE (cloud run `cloud-20261201T2305Z`: stage 1's cloud captures done, every
+_Last updated: 2 Dec 2026, 04:45 UAE (cloud run `cloud-20261202T0036Z`: Q18 A recorded; the previews keep the
+printed face; Codex asked for a fourth round on #107)._
+
+_Earlier: 2 Dec 2026, 03:20 UAE (cloud run `cloud-20261201T2305Z`: stage 1's cloud captures done, every
 stage-1 target met; stopped at three Codex rounds on #107; Q18 asked)._
 
 _Earlier: 2 Dec 2026, 00:55 UAE (PC run `pc-20261201T2014Z`: UI redesign stage 1 built, PR #107; its cloud
@@ -298,6 +301,9 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
   tab: 105 text elements, all Inter). Three rounds is §10's limit, so **Q18** asks the owner whether to fix it and
   request a fourth round. Next, on "Q18 A": the previews keep the comfortable font and steps (one CSS rule or the
   attribute on the three components), the unit test for it, push, `@codex review`, then `approved` once green.
+  **Q18 A** (the owner on WhatsApp, 2 Dec 2026 03:18 UAE, word for word: "Yes"): fixed by cloud run
+  `cloud-20261202T0036Z` (the previews carry `data-density="comfortable"`, journal), pushed, Codex asked for a
+  fourth round. Next: `approved` once CI and Codex are green, the merge, the live check.
   Tool note: `shots.mjs`'s tabular probe measures `<body>`, outside the density wrapper (fix in a later stage).
   Cloud note: the env's Playwright browser is build 1243 and the project wants 1254; a local symlink in
   `/opt/pw-browsers` made it run (no repo change).
@@ -501,10 +507,6 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
    app's file preview shows it without its fonts and images. Each stage's captures run in a cloud session.
 
 ## Decisions pending from the user
-0. **Q18** (2 Dec 2026, 03:20 UAE, WhatsApp): PR #107 (stage 1) has had three Codex rounds; the third found that
-   the on-screen document previews take the staff face (Inter) and smaller sizes, while the printed documents keep
-   Poppins. A) fix it (the previews keep the printed face and sizes) and ask Codex for a fourth round, then merge;
-   B) wait for the owner in an app session. Recommended: A.
 1. **Zoho SMTP** (client): the mailbox is `office@raizlearning.ae` (30 Nov 2026); B2, the super admin's invites and
    M15 (receipts and the letter emailed to parents) wait for its region and an app-specific password in Supabase.
    Production plans are decided (18 Nov 2026: free tiers on the client's accounts, risk accepted).
@@ -514,6 +516,8 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
    claude.ai/code settings.
 4. **Autopilot's WhatsApp** (owner, 25 Nov 2026): the number is in both runners' prompts (not the repo); the owner
    writes to the business number daily so WhatsApp's 24-hour window stays open (no template, no wallet credit).
+Answered: **Q18** (PR #107 after three Codex rounds: fix the previews' face and ask for a fourth round), the owner on
+WhatsApp, 2 Dec 2026 03:18 UAE, word for word: "Yes" (the only open question: Q18 A).
 Answered: **Q17** (the UI redesign's direction: three screens and the sidebar of the four roles drawn in
 `docs/design/redesign/`, before anything is built), the owner in the app session that drew stage 0, 1 Dec 2026 22:13 UAE, word for word (the reply button under the
 three pictures): "Q17 A: approve" (A: approve the direction; stage 1 starts. B was: changes first). Asked on WhatsApp at 21:25 UAE as

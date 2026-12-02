@@ -15,7 +15,8 @@ function block(selector: string): Record<string, string> {
   const body = css.slice(css.indexOf("{", at) + 1, css.indexOf("\n}", at));
   return Object.fromEntries([...body.matchAll(/(--[\w-]+):\s*([^;]+);/g)].map((m) => [m[1], m[2].trim()]));
 }
-const root = block(":root");
+const comfortable = block(':root,\n[data-density="comfortable"]');
+const root = { ...block(":root"), ...comfortable };
 const dense = block('[data-density="dense"]');
 
 /** Follow `var(--x)` through the declarations to the name it ends at; a name that refers to itself fails. */
@@ -51,6 +52,17 @@ describe("design tokens", () => {
     expect(layout).toMatch(/Poppins\(\{[^}]*variable:\s*"--font-poppins"/);
     expect(layout).toMatch(/Inter\(\{[^}]*variable:\s*"--font-inter"/);
     expect(layout).toContain("${inter.variable}");
+  });
+
+  it("the document previews inside the staff portal keep the printed face and sizes (comfortable, not dense)", () => {
+    expect(resolveVar(comfortable["--font-ui"], root)).toBe("--font-poppins");
+    expect(comfortable["--step-xs"]).toBe("0.8125rem");
+    for (const file of ["LetterView", "CardView", "TermStatementSheet"])
+      expect(readFileSync(resolve(__dirname, `../../components/${file}.tsx`), "utf8"), file).toContain(
+        'data-density="comfortable"',
+      );
+    // unlayered, [data-density]'s font-size would beat the preview's own text-xs on the same element
+    expect(css).toMatch(/@layer base \{\s*(\/\*[^*]*\*\/\s*)?\[data-density\] \{/);
   });
 
   it("text roles are 4.5:1 or better on white, and on the sunken tint where used", () => {

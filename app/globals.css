@@ -161,8 +161,12 @@
   /* the only two shadows: what floats */
   --shadow-menu: 0 4px 12px rgb(0 0 0 / 0.1);
   --shadow-dialog: 0 16px 48px rgb(0 0 0 / 0.2);
+}
 
-  /* type steps, size / line height: comfortable (parent form, sign-in) is the default, dense (staff) overrides */
+/* type steps, size / line height: comfortable (parent form, sign-in, and the document previews inside the staff
+   portal, which mirror the printed paper) is the default; dense (staff) overrides */
+:root,
+[data-density="comfortable"] {
   --font-ui: var(--font-poppins);
   --step-xs: 0.8125rem;
   --step-xs-lh: 1.125rem;
@@ -176,6 +180,7 @@
   --step-xl-lh: 2rem;
   --step-2xl: 1.75rem;
   --step-2xl-lh: 2.25rem;
+  font-variant-numeric: normal;
 }
 
 /* the staff portal: Inter, tabular figures, smaller steps */
@@ -196,13 +201,13 @@
   font-variant-numeric: tabular-nums;
 }
 
-[data-density] {
-  font-family: var(--font-ui), ui-sans-serif, system-ui, sans-serif;
-  font-size: var(--step-base);
-  line-height: var(--step-base-lh);
-}
-
 @layer base {
+  /* in the base layer, so a type utility on the same element (a preview's text-xs) still wins */
+  [data-density] {
+    font-family: var(--font-ui), ui-sans-serif, system-ui, sans-serif;
+    font-size: var(--step-base);
+    line-height: var(--step-base-lh);
+  }
   * {
     @apply border-border;
   }

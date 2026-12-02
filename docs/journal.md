@@ -18,6 +18,19 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### UI redesign, stage 1: Q18 A, the previews keep the printed face, cloud run `cloud-20261202T0036Z`: branch `claude/ui-redesign-stage1`
+
+- **Asked**: Q18 (three Codex rounds on #107; the third found the document previews in the dense Inter steps). The
+  owner on WhatsApp, 2 Dec 2026 03:18 UAE, word for word: "Yes" (the only open question, so Q18 A: fix it, ask
+  Codex for a fourth round, then merge).
+- **Fix**: the comfortable type steps (Poppins, the larger steps, proportional digits) now sit on
+  `:root, [data-density="comfortable"]`, and `LetterView`, `CardView` and `TermStatementSheet` carry
+  `data-density="comfortable"`, so inside the staff portal they reset to the face and sizes of the print pages.
+  The `[data-density]` font rule moved into the base layer, so a preview's own `text-xs` on the same element still
+  wins. Unit test: the three components carry the attribute, the comfortable block resolves to Poppins, the rule is
+  layered. Typecheck, lint, 707 unit green. Not run here: e2e and the captures (Docker did not start in this
+  session); CI's e2e is the full run.
+
 ### UI redesign, stage 1: cloud captures, cloud run `cloud-20261201T2305Z`: branch `claude/ui-redesign-stage1`
 
 - **Asked**: the autopilot loop (§11). The PC lease `pc-20261201T2113Z` ran out at 02:45 UAE (last write 01:15);

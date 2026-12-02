@@ -27,7 +27,11 @@ export function LetterView({ snap, urls }: { snap: LetterSnapshot; urls: LetterU
   const [admission, ...rest] = snap.sections;
   const fees = splitFees(snap.fees);
   return (
-    <article className="@container rounded-xl border bg-white p-4 text-xs shadow-sm sm:p-8" data-testid="letter">
+    <article
+      data-density="comfortable"
+      className="@container rounded-xl border bg-white p-4 text-xs shadow-sm sm:p-8"
+      data-testid="letter"
+    >
       {urls.letterhead ? (
         <img
           src={urls.letterhead}

@@ -37,6 +37,13 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 - **Measured** on the built app: e2e 73 passed, 61 → 61 tests, 649 → 649 `expect(`; captures 56 of 56 at 1440 and
   375, 0 too wide; helper strings that leave 53 → 26.
 - **Proof** (§10): no logic, data, route or dependency file changed; nothing under `lib/` changed.
+- **PR** [#125](https://github.com/jaferpilakkal/raiz-erp/pull/125), opened as a draft and marked ready. Codex round 1
+  (on `102489c`): test the live number preview; it became a pure `numberPreview` with
+  `lib/__tests__/number-preview.test.ts` (`56f14ec`). Round 2: test the role's institution boxes; the accountant
+  e2e now asserts "All institutions" for Super Admin, the boxes for Accountant, the tick kept across a switch and the
+  reset after sending; also the hidden "Add staff member" row and `NameList` (`1f306f5`; 649 → 660 `expect(`).
+  Round 3 clean; CI `check` and `e2e` green; labelled `approved`; **merged** by Auto-merge as `faee592` (03:21 UAE).
+  No migrations, so no `db-push`. The live check is owed on the PC.
 
 ### UI redesign, stage 9 (forms: Collect fee), cloud run `cloud-20261202T2036Z`: branch `claude/ui-redesign-stage9`
 

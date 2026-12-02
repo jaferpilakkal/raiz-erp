@@ -44,6 +44,11 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 - **Left**: the Fees summary's narrow "When" column wraps "On admission (one-time fees)" over four lines at 1440;
   the stage-13 close-out or stage 8's fee account may widen it. `LockSection` titles take no `Hint` yet.
 - **Proof** (§10): no logic, data, route or dependency file changed.
+- **PR** [#119](https://github.com/jaferpilakkal/raiz-erp/pull/119), opened as a draft and marked ready. CI `check`
+  and `e2e` green on `6681880`. Codex round 1: test the fee line's remove and undo (added, `c81a8b3`); round 2:
+  test "Next free"'s fill and its hiding on re-registration (added, `af58ca2`); round 3: test Approve disabled
+  before confirmation, its reason and the way to Details (added, `6e47bd2`). 60 tests, 637 `expect(`. Docker stopped
+  mid-run again (restarted; `supabase stop`, then `start`). **Stopped** at three rounds (§10); Q19 sent at 17:15 UAE.
 
 ### UI redesign, stage 6 (lists), cloud run `cloud-20261202T1036Z`: branch `claude/ui-redesign-stage6`
 

@@ -1,5 +1,6 @@
-_Last updated: 2 Dec 2026, 17:05 UAE (cloud run `cloud-20261202T1237Z`: UI redesign stage 7 (records A: the
-application) built on `claude/ui-redesign-stage7`, every task ticked, e2e 71 passed; its PR is open for review)._
+_Last updated: 2 Dec 2026, 17:15 UAE (cloud run `cloud-20261202T1237Z`: UI redesign stage 7 (records A: the
+application) built, PR #119; stopped after three Codex rounds, each finding a missing e2e check, all three added;
+Q19 asks the owner for a fourth round)._
 
 _Earlier: 2 Dec 2026, 15:20 UAE (cloud run `cloud-20261202T1036Z`: UI redesign stage 6 (lists) merged as
 `057046b` (#117) at 15:13 UAE; no migrations; CI on `main` (run 46869034712) and the smoke test (46869173975) green;
@@ -380,7 +381,11 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
   fee lines in `Table` with Approve in the summary (disabled with its reason until the number and date are
   confirmed), the approval toast "Approved. Admission letter v1 is ready.", the letter's Print first and the
   activity's From and To. e2e 71 passed, 617 → 618 `expect(`; captures 56 routes at both sizes, 0 too wide; helper
-  strings 81 → 70. Its PR is open; then `approved`, the merge, and the live check on the PC.
+  strings 81 → 70. PR [#119](https://github.com/jaferpilakkal/raiz-erp/pull/119): CI `check` and `e2e` green on
+  `6681880`; Codex's three rounds each asked for one more e2e check (the fee line's remove and undo, "Next free"'s
+  fill, Approve disabled before confirmation), all added (`c81a8b3`, `af58ca2`, `6e47bd2`; 60 tests, 617 → 637
+  `expect(`). **Stopped** at three rounds (workflow §10): Q19 asks the owner for a fourth. On "Q19 A": `@codex
+  review` on the head; clean and CI green: `approved`, the merge, the live check on the PC.
 - **Printed documents' redesign** (the owner, 30 Nov 2026: before the UAT and go-live, every PDF gets a professional
   design; branch `claude/doc-redesign-740779`, a side session holding the lease as `owner-20261130T1312Z`): the plan
   `docs/plans/doc-redesign.md`; the owner approved the direction "Register" (Q-D1, 21:03 UAE: "build as drawn", after a
@@ -583,6 +588,9 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
    app's file preview shows it without its fonts and images. Each stage's captures run in a cloud session.
 
 ## Decisions pending from the user
+0. **Q19** (asked 2 Dec 2026, 17:15 UAE): PR #119 (UI redesign stage 7) after three Codex rounds, each asking for
+   one more e2e check, all three added and passing. A) ask Codex for a fourth review, then merge when it and CI are
+   green (recommended: tests only were added after round 1); B) wait for the owner in a Claude app session.
 1. **Zoho SMTP** (client): the mailbox is `office@raizlearning.ae` (30 Nov 2026); B2, the super admin's invites and
    M15 (receipts and the letter emailed to parents) wait for its region and an app-specific password in Supabase.
    Production plans are decided (18 Nov 2026: free tiers on the client's accounts, risk accepted).

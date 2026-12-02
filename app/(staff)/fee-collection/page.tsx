@@ -1,8 +1,8 @@
 import { Page } from "@/components/ui/page";
 import { PageHeader } from "@/components/ui/page-header";
+import { Field } from "@/components/ui/field";
 import { Select } from "@/components/ui/select";
 import { notFound } from "next/navigation";
-import { PickerForm } from "@/components/PickerForm";
 import { StudentFind } from "@/components/StudentFind";
 import { buttonVariants } from "@/components/ui/button";
 import { Tabs } from "@/components/ui/tabs";
@@ -68,6 +68,7 @@ export default async function FeeCollectionPage({
     <Page template="list" className="grid gap-5">
       <PageHeader
         title="Fee accounts"
+        count={rows.length}
         actions={
           <a
             href={`/api/fee-collection/export?${qs()}`}
@@ -78,67 +79,82 @@ export default async function FeeCollectionPage({
           </a>
         }
       />
-      <PickerForm className="flex flex-wrap gap-2" role="search">
-        <Select className="w-auto" name="year" defaultValue={yearId} aria-label="Academic year">
-          {years.map((y) => (
-            <option key={y.id} value={y.id}>
-              {formatYear(y.label, { ay: true })}
-            </option>
-          ))}
-        </Select>
-        {multi && (
-          <Select className="w-auto" name="institution" defaultValue={f.institutionId ?? ""} aria-label="Institution">
-            <option value="">Institution · all mine</option>
-            {institutions.map((i) => (
-              <option key={i.id} value={i.id}>
-                {i.name}
-              </option>
-            ))}
-          </Select>
-        )}
-        <Select className="w-auto" name="grade" defaultValue={f.gradeId ?? ""} aria-label="Grade">
-          <option value="">Grade · all</option>
-          {grades.map((g) => (
-            <option key={g.id} value={g.id}>
-              {formatGrade(g.name)}
-            </option>
-          ))}
-        </Select>
-        <Select className="w-auto" name="division" defaultValue={divisionId ?? ""} aria-label="Division">
-          <option value="">Division · all</option>
-          {divisions.map((d) => (
-            <option key={d.id} value={d.id}>
-              {formatClass(d.label)}
-            </option>
-          ))}
-        </Select>
-        <Select className="w-auto" name="payment" defaultValue={payment} aria-label="Payment">
-          <option value="all">Payment · all</option>
-          <option value="pending">Pending</option>
-          <option value="paid">Fully paid</option>
-          <option value="overpaid">Overpaid</option>
-        </Select>
-        <Select className="w-auto" name="term" defaultValue={f.term?.toString() ?? ""} aria-label="Term">
-          <option value="">Term · all</option>
-          {[1, 2, 3].map((t) => (
-            <option key={t} value={t}>
-              Term {t}
-            </option>
-          ))}
-        </Select>
-      </PickerForm>
-
-      <Tabs
-        label="Payment"
-        items={TABS.map(([key, label]) => ({
-          href: `/fee-collection?${qs({ payment: key })}`,
-          label: `${label} · ${counts[key]}`,
-          current: payment === key,
-        }))}
-      />
-
       <StudentFind
         multi={multi}
+        applied={[
+          ...(f.institutionId ? [institutions.find((i) => i.id === f.institutionId)?.name ?? "Institution"] : []),
+          ...(f.gradeId && gradeName ? [formatGrade(gradeName)] : []),
+          ...(divisionId ? [formatClass(divisions.find((d) => d.id === divisionId)?.label ?? "")] : []),
+          ...(f.term ? [`Term ${f.term}`] : []),
+        ]}
+        clearHref={`/fee-collection?${qs({ institution: undefined, grade: undefined, division: undefined, term: undefined })}`}
+        filters={
+          <>
+            <Field label="Academic year">
+              <Select className="w-auto" name="year" defaultValue={yearId}>
+                {years.map((y) => (
+                  <option key={y.id} value={y.id}>
+                    {formatYear(y.label, { ay: true })}
+                  </option>
+                ))}
+              </Select>
+            </Field>
+            {multi && (
+              <Field label="Institution">
+                <Select className="w-auto" name="institution" defaultValue={f.institutionId ?? ""}>
+                  <option value="">All mine</option>
+                  {institutions.map((i) => (
+                    <option key={i.id} value={i.id}>
+                      {i.name}
+                    </option>
+                  ))}
+                </Select>
+              </Field>
+            )}
+            <Field label="Grade">
+              <Select className="w-auto" name="grade" defaultValue={f.gradeId ?? ""}>
+                <option value="">All</option>
+                {grades.map((g) => (
+                  <option key={g.id} value={g.id}>
+                    {formatGrade(g.name)}
+                  </option>
+                ))}
+              </Select>
+            </Field>
+            <Field label="Division">
+              <Select className="w-auto" name="division" defaultValue={divisionId ?? ""}>
+                <option value="">All</option>
+                {divisions.map((d) => (
+                  <option key={d.id} value={d.id}>
+                    {formatClass(d.label)}
+                  </option>
+                ))}
+              </Select>
+            </Field>
+            <Field label="Term">
+              <Select className="w-auto" name="term" defaultValue={f.term?.toString() ?? ""}>
+                <option value="">All</option>
+                {[1, 2, 3].map((t) => (
+                  <option key={t} value={t}>
+                    Term {t}
+                  </option>
+                ))}
+              </Select>
+            </Field>
+            {/* the tabs below carry the payment filter; a form field keeps it when another filter reloads the page */}
+            {f.payment && <input type="hidden" name="payment" value={f.payment} />}
+          </>
+        }
+        tabs={
+          <Tabs
+            label="Payment"
+            items={TABS.map(([key, label]) => ({
+              href: `/fee-collection?${qs({ payment: key })}`,
+              label: `${label} · ${counts[key]}`,
+              current: payment === key,
+            }))}
+          />
+        }
         rows={rows.map((r) => ({
           id: r.id,
           studentName: r.studentName,

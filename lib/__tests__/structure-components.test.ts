@@ -95,6 +95,23 @@ describe("Table", () => {
     expect(out).toContain("sticky");
     expect(out).toContain("2 rows");
   });
+  it("with `select`: row boxes join the bulk form, a blocked row's box is disabled, the bar is hidden until a tick", () => {
+    const out = html(Table, {
+      ...base,
+      bulk: "Approve",
+      select: {
+        form: "bulk",
+        name: (r: Row) => `approve.${r.id}`,
+        allLabel: "All",
+        blocked: (r: Row) => (r.id === "b" ? "Why" : null),
+      },
+    });
+    expect(out).toContain('form="bulk"');
+    expect(out).toContain('name="approve.a"');
+    expect(out).toMatch(/<input[^>]*disabled[^>]*name="approve.b"|<input[^>]*name="approve.b"[^>]*disabled/);
+    expect(out).toMatch(/hidden=""[^>]*>|<div role="region"[^>]*hidden/);
+    expect(out).toContain("0 selected");
+  });
   it("renders the bulk bar only with a selection", () => {
     expect(html(Table, { ...base, selected: [], bulk: "Approve" })).not.toContain("Selection");
     const out = html(Table, { ...base, selected: ["a"], bulk: "Approve" });

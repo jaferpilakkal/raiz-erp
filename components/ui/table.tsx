@@ -1,5 +1,7 @@
 import type { ReactNode } from "react";
+import { BulkBar, SelectAll } from "@/components/SelectAll";
 import { Money } from "@/components/ui/money";
+import { Tooltip } from "@/components/ui/tooltip";
 
 export type ColumnType = "text" | "numeric" | "money" | "date" | "status" | "actions";
 
@@ -8,6 +10,13 @@ export type Column<R> = {
   header: string;
   type?: ColumnType;
   cell: (row: R) => ReactNode;
+};
+
+export type SelectSpec<R> = {
+  form: string;
+  name: (row: R) => string;
+  allLabel: string;
+  blocked?: (row: R) => string | null;
 };
 
 const ALIGN: Record<ColumnType, string> = {
@@ -25,6 +34,9 @@ const ALIGN: Record<ColumnType, string> = {
  * `selected` ticks rows and shows the bulk bar above, only while something is selected. `totals` is a row of cells by
  * column key. With no rows it shows `empty` instead of the table. Selection boxes are native checkboxes named
  * "select" so a form can submit them; the page decides what a selection does through `bulk`.
+ * `select` is the client-side form of the same thing for a list whose boxes belong to a form elsewhere (`bulk` holds
+ * that form): the header box ticks every box that can be ticked, the bar shows as soon as one is ticked, and a row
+ * that `blocked` answers with a reason shows a disabled box that says why in a tooltip.
  */
 export function Table<R>({
   label,
@@ -36,6 +48,7 @@ export function Table<R>({
   bulk,
   totals,
   empty,
+  select,
 }: {
   label: string;
   columns: Column<R>[];
@@ -46,14 +59,16 @@ export function Table<R>({
   bulk?: ReactNode;
   totals?: Record<string, ReactNode>;
   empty: ReactNode;
+  select?: SelectSpec<R>;
 }) {
   if (rows.length === 0) return <>{empty}</>;
-  const selectable = selected !== undefined;
+  const selectable = selected !== undefined || select !== undefined;
   const picked = new Set(selected);
   const rowH = selectable || columns.some((c) => c.type === "actions") ? "h-10" : "h-9";
   return (
     <div className="flex flex-col gap-2">
-      {picked.size > 0 && (
+      {select && <BulkBar form={select.form}>{bulk}</BulkBar>}
+      {!select && picked.size > 0 && (
         <div
           role="region"
           aria-label="Selection"
@@ -68,7 +83,11 @@ export function Table<R>({
           <tr className="h-8">
             {selectable && (
               <th scope="col" className="sticky top-0 z-10 w-8 border-b border-border bg-background px-2">
-                <span className="sr-only">Select</span>
+                {select ? (
+                  <SelectAll form={select.form} label={select.allLabel} />
+                ) : (
+                  <span className="sr-only">Select</span>
+                )}
               </th>
             )}
             {columns.map((c) => (
@@ -94,13 +113,17 @@ export function Table<R>({
               >
                 {selectable && (
                   <td className="w-8 px-2">
-                    <input
-                      type="checkbox"
-                      name="select"
-                      value={id}
-                      defaultChecked={on}
-                      aria-label={rowLabel ? `Select ${rowLabel(r)}` : "Select row"}
-                    />
+                    {select ? (
+                      <RowBox r={r} select={select} label={rowLabel ? `Select ${rowLabel(r)}` : "Select row"} />
+                    ) : (
+                      <input
+                        type="checkbox"
+                        name="select"
+                        value={id}
+                        defaultChecked={on}
+                        aria-label={rowLabel ? `Select ${rowLabel(r)}` : "Select row"}
+                      />
+                    )}
                   </td>
                 )}
                 {columns.map((c) => {
@@ -132,5 +155,29 @@ export function Table<R>({
         {rows.length === 1 ? "1 row" : `${rows.length} rows`}
       </p>
     </div>
+  );
+}
+
+function RowBox<R>({ r, select, label }: { r: R; select: SelectSpec<R>; label: string }) {
+  const why = select.blocked?.(r) ?? null;
+  const box = (
+    <input
+      type="checkbox"
+      form={select.form}
+      name={select.name(r)}
+      disabled={why !== null}
+      aria-label={label}
+      className="size-4 accent-primary disabled:opacity-50"
+    />
+  );
+  // a disabled box takes no hover or focus, so its wrapper carries the tooltip and is the keyboard stop
+  return why === null ? (
+    box
+  ) : (
+    <Tooltip content={why}>
+      <span tabIndex={0} className="inline-flex size-6 items-center justify-center rounded-sm">
+        {box}
+      </span>
+    </Tooltip>
   );
 }

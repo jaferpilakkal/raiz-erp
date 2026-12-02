@@ -50,7 +50,7 @@ async function submitNamed(browser: Browser, name: string, institution: "Raiz Gl
 /** The officer confirms the form (with `date` when given) and approves it. */
 async function approve(page: Page, name: string, date?: string) {
   await page.goto(`/submissions?q=${encodeURIComponent(name)}`);
-  await page.getByRole("link", { name: `Review ${name}` }).click();
+  await page.getByRole("link", { name, exact: true }).click();
   if (date) await page.getByLabel("Admission date").fill(date);
   await page.getByRole("button", { name: "Continue to fees →" }).click();
   await expect(page).toHaveURL(/\/applications\/[0-9a-f-]+\/fees$/);

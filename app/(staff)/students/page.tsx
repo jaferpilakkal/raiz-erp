@@ -28,6 +28,9 @@ import { signedUrl } from "@/lib/documents/read";
 import { parseStudentFilters } from "@/lib/validators/students";
 import { statusChoices } from "@/lib/workflows/transitions";
 import { Badge } from "@/components/ui/badge";
+import { FilterBar } from "@/components/ui/filter-bar";
+import { Table } from "@/components/ui/table";
+import { Tooltip } from "@/components/ui/tooltip";
 import { STATUS_ROLE } from "@/components/ui/status-roles";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Empty } from "@/components/ui/empty";
@@ -107,6 +110,7 @@ export default async function StudentsPage({
     openStudent(),
   ]);
   const multi = institutions.length > 1;
+  type Row = (typeof rows)[number];
   const cls = f.divisionId ? `division:${f.divisionId}` : f.gradeId ? `grade:${f.gradeId}` : "";
   const qs = (over: Record<string, string | undefined>) => {
     const p = new URLSearchParams();
@@ -115,132 +119,143 @@ export default async function StudentsPage({
     return p.toString();
   };
 
+  const classLabel = classes.find((c) => c.value === cls)?.label;
+  const applied = [
+    f.institutionId && institutions.find((i) => i.id === f.institutionId)?.name,
+    classLabel && formatClass(classLabel),
+    f.status && STATUS_LABEL[f.status as keyof typeof STATUS_LABEL],
+    f.q && `“${f.q}”`,
+  ].filter((a): a is string => !!a);
+
   return (
     <Page template="list" className="grid gap-5">
       <PageHeader
         title="Students"
+        count={rows.length}
         actions={
-          <>
-            <Select
-              className="w-auto"
-              name="year"
-              form="student-filters"
-              defaultValue={yearId}
-              aria-label="Academic year"
-            >
-              {years.map((y) => (
-                <option key={y.id} value={y.id}>
-                  {formatYear(y.label, { ay: true })}
-                </option>
-              ))}
-            </Select>
-            <a
-              href={`/api/students/export?${qs({})}`}
-              className={buttonVariants({ variant: "secondary" })}
-              data-testid="export"
-            >
-              Export
-            </a>
-          </>
+          <a
+            href={`/api/students/export?${qs({})}`}
+            className={buttonVariants({ variant: "secondary" })}
+            data-testid="export"
+          >
+            Export
+          </a>
         }
       />
-      <form id="student-filters" className="flex flex-wrap gap-2" role="search">
-        {multi && (
-          <Select className="w-auto" name="institution" defaultValue={f.institutionId ?? ""} aria-label="Institution">
-            <option value="">Institution · all mine</option>
-            {institutions.map((i) => (
-              <option key={i.id} value={i.id}>
-                {i.name}
+      <FilterBar
+        label="Student filters"
+        applied={applied}
+        clearHref={`/students?${new URLSearchParams({ year: yearId })}`}
+      >
+        <Field label="Academic year">
+          <Select className="w-auto" name="year" defaultValue={yearId}>
+            {years.map((y) => (
+              <option key={y.id} value={y.id}>
+                {formatYear(y.label, { ay: true })}
               </option>
             ))}
           </Select>
+        </Field>
+        {multi && (
+          <Field label="Institution">
+            <Select className="w-auto" name="institution" defaultValue={f.institutionId ?? ""}>
+              <option value="">All institutions</option>
+              {institutions.map((i) => (
+                <option key={i.id} value={i.id}>
+                  {i.name}
+                </option>
+              ))}
+            </Select>
+          </Field>
         )}
-        <Select className="w-auto" name="class" defaultValue={cls} aria-label="Grade · division">
-          <option value="">Grade · division · all</option>
-          {classes.map((c) => (
-            <option key={c.value} value={c.value}>
-              {formatClass(c.label)}
-            </option>
-          ))}
-        </Select>
-        <Select className="w-auto" name="status" defaultValue={f.status ?? ""} aria-label="Status">
-          <option value="">Status · all</option>
-          {(["approved", "enrolled", "completed", "withdrawn"] as const).map((s) => (
-            <option key={s} value={s}>
-              {STATUS_LABEL[s]}
-            </option>
-          ))}
-        </Select>
-        <Input
-          name="q"
-          defaultValue={f.q ?? ""}
-          placeholder="Name or admission no."
-          aria-label="Search"
-          className="min-w-0 flex-[1_1_14rem]"
-        />
-        <Button variant="secondary">Search</Button>
-      </form>
-
-      {/* min-w-0: a grid item grows to its table unless told it may shrink, so the table could not scroll (M7) */}
-      <div className="relative min-w-0 overflow-x-auto rounded-xl border bg-card">
-        <table className="w-full text-sm [&_td]:px-2.5 [&_th]:px-2.5" data-testid="students">
-          <thead>
-            <tr>
-              <th>Adm. no.</th>
-              <th>Student</th>
-              {multi && <th>Institution</th>}
-              <th>Grade · division</th>
-              <th>Type</th>
-              <th className="text-right">Fee (AED)</th>
-              <th>Enrolment</th>
-              <th>Student</th>
-              <th>
-                <span className="sr-only">Open</span>
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((r) => (
-              <tr
-                key={r.id}
-                className="border-t aria-[current=true]:bg-accent"
-                aria-current={r.id === opened?.enrolment.id ? "true" : undefined}
-              >
-                <td className="whitespace-nowrap">{r.admissionNo}</td>
-                <td className="font-medium">{r.studentName}</td>
-                {multi && <td>{r.institutionName}</td>}
-                <td>{formatClass(r.gradeName, r.divisionName)}</td>
-                <td>{r.admissionType ? formatAdmissionType(r.admissionType, { short: true }) : <Empty />}</td>
-                <td className="text-right">
-                  <Money value={r.fee} bare />
-                  {r.feeHint && <span className="block text-xs text-muted-foreground">{r.feeHint}</span>}
-                </td>
-                <td>{enrolmentTag(r.enrolmentStatus)}</td>
-                <td>{studentTag(r.studentStatus)}</td>
-                <td>
-                  <Link
-                    prefetch={false}
-                    href={`/students?${qs({ open: r.id })}#student`}
-                    className={buttonVariants({ variant: "secondary", size: "sm" })}
-                    aria-label={`Open ${r.studentName}`}
-                  >
-                    Open
-                    <LinkPending />
-                  </Link>
-                </td>
-              </tr>
+        <Field label="Grade · division">
+          <Select className="w-auto" name="class" defaultValue={cls}>
+            <option value="">All grades and divisions</option>
+            {classes.map((c) => (
+              <option key={c.value} value={c.value}>
+                {formatClass(c.label)}
+              </option>
             ))}
-            {!rows.length && (
-              <tr>
-                <td colSpan={9}>
-                  <EmptyState centered>No students match.</EmptyState>
-                </td>
-              </tr>
-            )}
-          </tbody>
-        </table>
+          </Select>
+        </Field>
+        <Field label="Status">
+          <Select className="w-auto" name="status" defaultValue={f.status ?? ""}>
+            <option value="">All statuses</option>
+            {(["approved", "enrolled", "completed", "withdrawn"] as const).map((s) => (
+              <option key={s} value={s}>
+                {STATUS_LABEL[s]}
+              </option>
+            ))}
+          </Select>
+        </Field>
+        <Field label="Search" className="min-w-0 flex-[1_1_14rem]">
+          <Input name="q" defaultValue={f.q ?? ""} placeholder="Search name or admission no." />
+        </Field>
+        <Button variant="secondary" className="self-end">
+          Search
+        </Button>
+      </FilterBar>
+
+      {/* min-w-0: a grid item grows to its table unless told it may shrink; from lg the header sticks to the page */}
+      <div className="min-w-0 overflow-x-auto lg:overflow-visible" data-testid="students">
+        <Table
+          label="Students"
+          rows={rows}
+          rowId={(r) => r.id}
+          empty={<EmptyState centered>No students match.</EmptyState>}
+          columns={[
+            { key: "no", header: "Adm. no.", type: "date", cell: (r) => r.admissionNo },
+            {
+              key: "name",
+              header: "Student",
+              cell: (r) => (
+                <Link
+                  prefetch={false}
+                  href={`/students?${qs({ open: r.id })}#student`}
+                  className="font-medium text-primary underline-offset-4 hover:underline"
+                  aria-label={`Open ${r.studentName}`}
+                  aria-current={r.id === opened?.enrolment.id ? "true" : undefined}
+                >
+                  {r.studentName}
+                  <LinkPending />
+                </Link>
+              ),
+            },
+            ...(multi ? [{ key: "inst", header: "Institution", cell: (r: Row) => r.institutionName }] : []),
+            {
+              key: "class",
+              header: "Grade · division",
+              type: "date",
+              cell: (r) => formatClass(r.gradeName, r.divisionName),
+            },
+            {
+              key: "type",
+              header: "Type",
+              cell: (r) => (r.admissionType ? formatAdmissionType(r.admissionType, { short: true }) : <Empty />),
+            },
+            {
+              key: "fee",
+              header: "Fee",
+              type: "money",
+              cell: (r) => (
+                <span className="inline-flex items-center gap-1.5">
+                  {r.feeHint && (
+                    <Tooltip content={r.feeHint}>
+                      <span tabIndex={0} aria-label={r.feeHint} className="cursor-help text-primary">
+                        ●
+                      </span>
+                    </Tooltip>
+                  )}
+                  <Money value={r.fee} bare />
+                </span>
+              ),
+            },
+            { key: "enrolment", header: "Enrolment", type: "status", cell: (r) => enrolmentTag(r.enrolmentStatus) },
+            { key: "student", header: "Student status", type: "status", cell: (r) => studentTag(r.studentStatus) },
+          ]}
+        />
         {rows.length === LIST_CAP && (
-          <p className="border-t px-4 py-3 text-xs text-muted-foreground">
+          <p className="mt-2 text-xs text-muted-foreground">
             Showing the first {LIST_CAP}. Narrow the filters, or Export for every row.
           </p>
         )}

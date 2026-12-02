@@ -18,8 +18,8 @@ export function Hint({ label, children }: { label: string; children: ReactNode }
   );
 }
 
-/** A `?` that opens a popover on click, for help longer than a sentence. Esc or a click outside closes it. */
-export function Help({ label, children }: { label: string; children: ReactNode }) {
+/** A `?` that opens a popover on click, for help longer than a sentence (`wide` for one that holds a table). Esc or a click outside closes it. */
+export function Help({ label, children, wide = false }: { label: string; children: ReactNode; wide?: boolean }) {
   return (
     <Popover.Root>
       <Popover.Trigger asChild>
@@ -32,7 +32,7 @@ export function Help({ label, children }: { label: string; children: ReactNode }
           side="bottom"
           align="start"
           sideOffset={6}
-          className="z-50 w-80 max-w-[calc(100vw-2rem)] rounded-lg border bg-popover p-4 text-sm text-popover-foreground shadow-[var(--shadow-menu)]"
+          className={`z-50 ${wide ? "w-[34rem]" : "w-80"} max-w-[calc(100vw-2rem)] rounded-lg border bg-popover p-4 text-sm text-popover-foreground shadow-[var(--shadow-menu)]`}
         >
           {children}
         </Popover.Content>

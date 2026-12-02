@@ -829,21 +829,21 @@ P8.14, P8.22, P9.2, P9.3, P11.10, P11.17 (fee structure), P12.4; helper-text row
 `years/`, `staff/`, `staff-members/` pages; `app/(staff)/masters/fees/page.tsx`.
 **e2e.** `masters`.
 
-- [ ] 10.1 Masters in the Settings template: tabs as sub-navigation, full-width sections, label left and value
+- [x] 10.1 Masters in the Settings template: tabs as sub-navigation, full-width sections, label left and value
   right, one value per line; the institutions list beside one institution's sections. *Check*: capture of
-  Institutions: no value wraps; no half of the page empty.
-- [ ] 10.2 Number formats shown with `NumberFormat` (the next number first, the credit note's too); the 61-word
+  Institutions: no value wraps; no half of the page empty. *Done 3 Dec 2026*: the Settings template (960 px) with the tabs as sub-navigation; Institutions is a 14 rem list (name, "Main" tag, "1 program" with the names in a tooltip, "Add institution") beside the institution's two sections, each a `DescriptionList` with the label left and one value per line (Bank name, Account name, Account no. and IBAN now four lines; the section is titled "Receipts", no dot in a title); Staff access a full-width table and the person's section under it; the lists of names in a cell are `NameList` (up to three tags, else "9 grades" with the names in a tooltip); `DescriptionList`'s inline layout stacks below 640 px. Measured at 1440 x 900 and 375 px: 0 of 7 pages wider than the window, no value wraps on Institutions.
+- [x] 10.2 Number formats shown with `NumberFormat` (the next number first, the credit note's too); the 61-word
   paragraph, shown twice today, becomes one `Help`; the unlocked form previews the next number live. The formats and
   the numbering rules are untouched. *Check*: rows 77, 79, 86 to 91 done; the integration tests of `takeNumber`
-  untouched and green.
-- [ ] 10.3 Adding a row is an "Add …" button that shows the same blank row; lists of names in a cell become tags or
-  a count with the names in a tooltip. *Check*: e2e `masters`: the same rows added.
-- [ ] 10.4 Invite staff as a form with labels: Email, Full name, Role, Institutions, and a primary "Send invite";
+  untouched and green. *Done 3 Dec 2026*: `NumberSetting` (a client component) shows "Next: RLC-T1-2027-0001" under each format (admission number, receipt, credit note: the credit note's too), live while a receipt's or credit note's format or first number is typed, and only for a format the server accepts ("No valid number yet" otherwise; their counter does not depend on the format); an admission number's preview is the saved one only, hidden while it is changed (its counter depends on numbers already given, which only the server knows; review fix); the 61-word paragraph is one `Help` ("receipt number format", the same words in the section and its form, reworded into four lines), the credit note and admission number each have their own; VAT a disabled field with no `name`; "First number" and "TRN" plain labels; the no-year fallbacks that printed the template are gone. No file under `lib/` changed; `takeNumber`'s integration tests untouched. `helper-text.mjs` rows 77, 79, 86 to 91 gone.
+- [x] 10.3 Adding a row is an "Add …" button that shows the same blank row; lists of names in a cell become tags or
+  a count with the names in a tooltip. *Check*: e2e `masters`: the same rows added. *Done 3 Dec 2026*: `AddRow` ("Add grade", "Add year", "Add program", "Add staff member", "Add area") shows the blank row; its inputs are in the form from the start (hidden until pressed), so every save posts the same field names, empty or filled, as before; the row's first control takes focus. The names that were in a cell are `NameList` (10.1). e2e `masters` unchanged in what it asserts; `divisions` gained the step that presses "Add staff member" (the route to the field changed).
+- [x] 10.4 Invite staff as a form with labels: Email, Full name, Role, Institutions, and a primary "Send invite";
   for a super admin the boxes read "All institutions". The role that is selected first stays as it is today.
-  *Check*: e2e `masters`: the same invite.
-- [ ] 10.5 Fee structure: the scope bar (institution, year), the unit as a caption ("AED per grade"), the "Fee
+  *Check*: e2e `masters`: the same invite. *Done 3 Dec 2026*: Invite staff is a `Section` with a form of labelled fields (Email and Full name starred, Role, Institutions) and a primary "Send invite"; `RoleInstitutions` (shared with the Staff access section) replaces the boxes by "All institutions" for a super admin and keeps them in the form, hidden (the server ignores them for that role, so the post is the same). The role selected first is the same as today (the first of `ROLE_LABEL`, Super Admin: §13, B2). e2e `accountant` (desktop and 375 px) the same invite.
+- [x] 10.5 Fee structure: the scope bar (institution, year), the unit as a caption ("AED per grade"), the "Fee
   rules" card and the sibling example behind one `Help`, "Copy fees from…" as a labelled control. *Check*: rows 98 to
-  107 done; the fee engine's golden tests untouched and green.
+  107 done; the fee engine's golden tests untouched and green. *Done 3 Dec 2026*: the settings template; `PickerForm` and `ScopeBar` with labelled "Institution" and "Academic year" selects (same `inst` and `year` query), "Copy fees from" with its select and a "Copy" button; the table is "Fees by grade" with "AED per grade" as its caption and the dash's meaning in a `Hint`; the nine rules and the sibling example (no longer "your sheet") in one wide `Help` beside the title; "Monthly (10 months)" for "Monthly × 10", "New admissions only" for "All · new admissions only", "All students" with a `Hint` for the tuition row, "Selected students only" with its note in the legend's `Hint`, "Per year (10 months, AED)", "Add area"; Fee types and Transport zones full width. Rows 98 to 107 done; `lib/fees` untouched.
 
 **Targets.** Always-visible helper strings 40. Templates shown as the value 0 (3). Paragraphs shown twice 0. Half-width
 grids 0 on these pages.

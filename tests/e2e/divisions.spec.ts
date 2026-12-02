@@ -23,9 +23,12 @@ test("a coordinator creates a division, allocates two of three; the roll and the
   await signIn(page, "admin@raiz.test");
   await page.goto("/masters/staff-members");
   const lc = page.locator("section").filter({
-    has: page.getByRole("heading", { name: "Raiz Learning Centre · staff members" }),
+    has: page.getByRole("heading", { name: "Raiz Learning Centre staff members" }),
   });
   await unlock(page, lc);
+  await expect(lc.getByLabel("New staff member")).toBeHidden(); // the blank row waits for "Add staff member"
+  await lc.getByRole("button", { name: "Add staff member" }).click();
+  await expect(lc.getByLabel("New staff member")).toBeFocused();
   await lc.getByLabel("New staff member").fill(teacher);
   await lc.getByRole("button", { name: "Save" }).click();
   await expect(page.getByTestId("staff-members-RLC")).toContainText(teacher);

@@ -31,16 +31,16 @@ a "parent" on a phone; the owner runs the script of section P. **Where:** the pr
    open the Programs tab and come back. — Locked.
 4. Screen 11 (sidebar Settings → Fee structure): each grade's registration, books, uniform and tuition (new and re-registration), and the
    transport zones, against the FEE QUOTATIONS sheet. — Every figure matches.
-5. Fees → "Transport zones · Raiz Learning Centre": unlock, change Baniyas's "Per month" from 330 to 331, Save. — "Per
-   year (×10)" shows 3,310. Set it back to 330 and Save. — 3,300 again. (Add an area with "+ Area" only if the school
+5. Fees → pick Raiz Learning Centre under "Institution" → "Transport zones": unlock, change Baniyas's "Per month" from 330 to 331, Save. — "Per
+   year (10 months, AED)" shows 3,310. Set it back to 330 and Save. — 3,300 again. (Add an area with "Add area" only if the school
    really serves it: a new area's name stays on the parent form's list for good, even after its rate is cleared.)
-6. Fees → "Fee types · …": unlock. — "+ New fee type" offers Name, Charged (One-time · Monthly (× 10)) and Applies to
-   (All students in the grade · Selected students only). Add one only if the school charges it: a fee type cannot be
+6. Fees → "Fee types": unlock. — "New fee type" offers Name, Charged (One-time or Monthly (10 months)) and Applies to
+   (All students in the grade or Selected students only). Add one only if the school charges it: a fee type cannot be
    removed afterwards. Otherwise press Cancel.
-7. Fees, top right: "Copy from another centre" with the other institution chosen. — Refused: "This centre already has
+7. Fees, beside the Institution and Academic year pickers: "Copy fees from" with the other institution chosen, then "Copy". — Refused: "This centre already has
    fees for this year." Nothing changes (it copies only into a centre with no fees for that year).
-8. Masters → Staff members: unlock one centre's list, type a real class teacher's name in "+ Staff member", Save. —
-   The name is listed. Unlock, untick its Active box, Save. — Listed as "· inactive". Tick it again and Save. (Names
+8. Masters → Staff members: unlock one centre's list, press "Add staff member" and type a real class teacher's name, Save. —
+   The name is listed. Unlock, untick its Active box, Save. — Listed with an "Inactive" tag. Tick it again and Save. (Names
    are never deleted, only switched off: enter the school's real class teachers, for step 30.)
 
 ## B. The parent's form (phone, no login)
@@ -140,8 +140,7 @@ a "parent" on a phone; the owner runs the script of section P. **Where:** the pr
 43. **Needs SMTP.** On the sign-in page, "Forgot password?" with that staff member's email. — A reset email arrives;
     its link sets a new password; the old one no longer works.
 44. An officer of one institution cannot open the other's forms (search a known name). — Nothing is found.
-45. Staff access: click the officer's name, unlock, tick the other institution under "Institutions (a super admin
-    works in all)", Save. — After a reload the officer sees both institutions' forms. Untick it, Save. — After a
+45. Staff access: click the officer's name, unlock, tick the other institution under "Institutions", Save. — After a reload the officer sees both institutions' forms. Untick it, Save. — After a
     reload the officer sees only their own again.
 46. Signed in as an officer: the sidebar shows Dashboard, Submissions, Students and Fee accounts, no Masters or Fee structure. Add `/masters`
     after the address. — "This page could not be found."
@@ -155,8 +154,8 @@ a "parent" on a phone; the owner runs the script of section P. **Where:** the pr
 
 ## J. Fee collection settings (super admin)
 49. Screen 10 (sidebar Settings → Masters), Institutions tab, one institution: its "Receipts" box shows TRN, "VAT 5%, included in
-    every fee, tuition too", Receipt number format, Credit note format, "Bank · account name" and "Account no. ·
-    IBAN", as entered at go-live B8, the TRN grouped as "100 2345 6789 0003" and the IBAN in groups of 4, and the receipt and credit note numbers each with the next real number on line 1 and the format with "starts at N" on line 2. — Matches B8.
+    all fees", Receipt number format, Credit note format, "Bank name", "Account name", "Account no." and
+    "IBAN", one value per line, as entered at go-live B8, the TRN grouped as "100 2345 6789 0003" and the IBAN in groups of 4, and the receipt and credit note numbers each with the next real number on line 1 and the format with "starts at N" on line 2. — Matches B8.
 50. Unlock the Receipts box (OK to the question). Try each, then Save: a receipt format with no year token (e.g.
     `RLC-T{T}-{NNNN}`); a credit note format equal to the receipt format; a TRN of 14 digits. — Each is refused with a
     message at its field, nothing is saved. Press Cancel. — Locked, unchanged. (These settings stay after the wipe: in

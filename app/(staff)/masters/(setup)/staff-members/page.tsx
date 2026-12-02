@@ -4,6 +4,7 @@ import { Input } from "@/components/ui/input";
 import { notFound } from "next/navigation";
 import { cardTable } from "@/components/Card";
 import { LockSection } from "@/components/LockSection";
+import { AddRow } from "@/components/AddRow";
 import { Tag } from "@/components/ui/tag";
 import { EmptyState } from "@/components/ui/empty-state";
 import { saveStaffMembersAction } from "@/lib/actions/masters";
@@ -26,7 +27,7 @@ export default async function StaffMembersPage() {
     return (
       <LockSection
         key={i.id}
-        title={`${i.name} · staff members`}
+        title={`${i.name} staff members`}
         onUnlock={unlockAction.bind(null, "masters", "staff_members", i.id)}
         onSave={saveStaffMembersAction.bind(null, i.id)}
         view={
@@ -62,11 +63,15 @@ export default async function StaffMembersPage() {
                   </td>
                 </tr>
               ))}
-              <tr>
-                <td colSpan={2}>
-                  <Input name="newMember.name" placeholder="+ Staff member" aria-label="New staff member" />
-                </td>
-              </tr>
+              <AddRow
+                label="Add staff member"
+                colSpan={2}
+                cells={
+                  <td colSpan={2}>
+                    <Input name="newMember.name" aria-label="New staff member" />
+                  </td>
+                }
+              />
             </tbody>
           </table>
         }

@@ -7,6 +7,7 @@ import { unlockAction } from "@/lib/actions/unlock";
 import { formatGrade } from "@/lib/format";
 import { db } from "@/lib/db/client";
 import { grade, program } from "@/lib/db/schema";
+import { AddRow } from "@/components/AddRow";
 import { Tag } from "@/components/ui/tag";
 import { EmptyState } from "@/components/ui/empty-state";
 
@@ -21,7 +22,7 @@ export default async function GradesPage() {
     return (
       <LockSection
         key={p.id}
-        title={`${p.name} · grades`}
+        title={`${p.name} grades`}
         onUnlock={unlockAction.bind(null, "masters", "grades", p.id)}
         onSave={saveGradesAction.bind(null, p.id)}
         view={
@@ -61,14 +62,26 @@ export default async function GradesPage() {
                   </td>
                 </tr>
               ))}
-              <tr>
-                <td>
-                  <Input name="newGrade.name" placeholder="+ Grade" aria-label="New grade" />
-                </td>
-                <td>
-                  <Input name="newGrade.sequence" aria-label="New grade order" type="number" min={1} className="w-20" />
-                </td>
-              </tr>
+              <AddRow
+                label="Add grade"
+                colSpan={2}
+                cells={
+                  <>
+                    <td>
+                      <Input name="newGrade.name" aria-label="New grade" />
+                    </td>
+                    <td>
+                      <Input
+                        name="newGrade.sequence"
+                        aria-label="New grade order"
+                        type="number"
+                        min={1}
+                        className="w-20"
+                      />
+                    </td>
+                  </>
+                }
+              />
             </tbody>
           </table>
         }

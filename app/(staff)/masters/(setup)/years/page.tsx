@@ -3,6 +3,7 @@ import { Radio } from "@/components/ui/radio";
 import { DateField } from "@/components/ui/date-field";
 import { Input } from "@/components/ui/input";
 import { cardTable } from "@/components/Card";
+import { AddRow } from "@/components/AddRow";
 import { Tag } from "@/components/ui/tag";
 import { LockSection } from "@/components/LockSection";
 import { saveYearsAction } from "@/lib/actions/masters";
@@ -47,6 +48,14 @@ export default async function YearsPage() {
       }
       fields={
         <table className={`${cardTable} [&_tr:hover]:bg-transparent`}>
+          <thead>
+            <tr>
+              <th>Year</th>
+              <th>Starts</th>
+              <th>Ends</th>
+              <th>Current</th>
+            </tr>
+          </thead>
           <tbody>
             {years.map((y) => (
               <tr key={y.id}>
@@ -64,18 +73,24 @@ export default async function YearsPage() {
                 </td>
               </tr>
             ))}
-            <tr>
-              <td>
-                <Input name="newYear.label" placeholder="+ Year, e.g. 2028-2029" aria-label="New year" />
-              </td>
-              <td>
-                <DateField name="newYear.startDate" aria-label="New year starts" />
-              </td>
-              <td>
-                <DateField name="newYear.endDate" aria-label="New year ends" />
-              </td>
-              <td />
-            </tr>
+            <AddRow
+              label="Add year"
+              colSpan={4}
+              cells={
+                <>
+                  <td>
+                    <Input name="newYear.label" placeholder="2028-2029" aria-label="New year" />
+                  </td>
+                  <td>
+                    <DateField name="newYear.startDate" aria-label="New year starts" />
+                  </td>
+                  <td>
+                    <DateField name="newYear.endDate" aria-label="New year ends" />
+                  </td>
+                  <td />
+                </>
+              }
+            />
           </tbody>
         </table>
       }

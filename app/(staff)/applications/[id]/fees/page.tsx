@@ -224,12 +224,18 @@ export default async function FeesPage({ params }: { params: Promise<{ id: strin
                       type: "numeric",
                       cell: (l) =>
                         l.kind === "tuition" ? (
-                          t.terms.map((n, i) => (
-                            <span key={i}>
-                              {i > 0 && " · "}
-                              <Money value={n} bare />
-                            </span>
-                          ))
+                          <>
+                            {t.terms.map((n, i) => (
+                              <span key={i}>
+                                {i > 0 && " · "}
+                                <Money value={n} bare />
+                              </span>
+                            ))}
+                            <br />
+                            <b>
+                              <Money value={t.net} bare />
+                            </b>
+                          </>
                         ) : l.basis === "monthly" ? (
                           <>
                             <Money value={l.annual} bare /> / year

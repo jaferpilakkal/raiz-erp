@@ -168,7 +168,8 @@ export default async function ReviewPage({ params }: { params: Promise<{ id: str
               <span className="flex items-center gap-2">
                 Sibling verification
                 <Hint label="Sibling verification">
-                  Applies when the sibling joined Raiz earlier and is active; age is not checked.
+                  Applies when the sibling joined Raiz earlier and is active; age is not checked. Not in the search?
+                  Choose Verified without picking anyone: it is recorded as checked by hand.
                 </Hint>
               </span>
             }

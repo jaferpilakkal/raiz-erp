@@ -130,7 +130,9 @@ test("a photo added on screen 5 clears Photo missing, so bulk approve takes the 
   await expect(photo.getByRole("switch")).toHaveAttribute("aria-checked", "false");
   const img = photo.getByRole("img", { name: `Photo of ${name}` });
   await expect.poll(() => img.evaluate((i: HTMLImageElement) => i.naturalWidth)).toBeGreaterThan(0); // the private bucket served it
-  await expect(page.getByTestId("checks").getByRole("row", { name: /Photo uploaded/ })).toContainText("Yes");
+  await expect(page.getByTestId("checks").getByRole("listitem").filter({ hasText: "Photo uploaded" })).toContainText(
+    "Yes",
+  );
 
   await page.goto(list);
   await expect(row).not.toContainText("Photo missing");

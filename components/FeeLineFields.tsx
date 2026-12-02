@@ -96,7 +96,7 @@ export function AddFeeFields({ options, basisLabels }: { options: Addable[]; bas
           </Select>
         </Field>
         <Field label="Amount">
-          <Input name="addAmount" inputMode="numeric" placeholder={own === undefined ? undefined : String(own)} />
+          <Input name="addAmount" inputMode="numeric" placeholder={own === undefined ? undefined : formatMoney(own)} />
         </Field>
       </div>
     </details>

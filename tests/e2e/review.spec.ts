@@ -65,7 +65,9 @@ test("the officer opens a form from the queue, confirms it, and a correction beh
   await expect(page.getByTestId("officer-confirms")).toContainText("Unique");
   await expect(page.getByRole("button", { name: "Confirm and continue" })).toHaveCount(0);
   // the checks panel warns (no photo was uploaded) without stopping anything
-  await expect(page.getByTestId("checks").getByRole("listitem", { name: /Photo uploaded/ })).toContainText("No");
+  await expect(page.getByTestId("checks").getByRole("listitem").filter({ hasText: "Photo uploaded" })).toContainText(
+    "No",
+  );
 
   // a correction behind the lock switch
   const father = section(page, "Father");
@@ -275,7 +277,9 @@ test("a Raiz Global officer finds a Raiz Learning Centre sibling; other staff ca
   await hit.getByRole("radio").check();
   await page.getByRole("button", { name: "Verified: apply 10%" }).click();
   await expect(page.getByTestId("sibling-verdict")).toHaveText("Verified: Omar Rahman (RZ-2023-044)");
-  await expect(page.getByTestId("checks").getByRole("listitem", { name: /Sibling claim/ })).toContainText("Verified");
+  await expect(page.getByTestId("checks").getByRole("listitem").filter({ hasText: "Sibling claim" })).toContainText(
+    "Verified",
+  );
   // screen 6's header: the "admission no · institution · grade" pill (no number until confirmed) and the tag
   await page.goto(`${url}/fees`);
   // MetaList draws the separators; still no admission number before it is confirmed

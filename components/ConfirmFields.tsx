@@ -94,7 +94,8 @@ export function ConfirmFields(p: {
           </span>
         </div>
       ) : (
-        <>
+        // one grid cell: the notes stay under the number box in a two-column grid
+        <div className="flex flex-col gap-2">
           <Field label="Admission number">
             <Input
               name="admissionNo"
@@ -107,13 +108,13 @@ export function ConfirmFields(p: {
               aria-invalid={bad("admissionNo")}
             />
           </Field>
-          {p.numberNote && <p className="-mt-2">{p.numberNote}</p>}
+          {p.numberNote && <p>{p.numberNote}</p>}
           {type === "re_registration" ? (
-            <p className="-mt-2 text-xs text-muted-foreground">Re-registration keeps the existing number.</p>
+            <p className="text-xs text-muted-foreground">Re-registration keeps the existing number.</p>
           ) : p.suggestion ? (
             <button
               type="button"
-              className="-mt-2 self-start text-xs text-primary underline underline-offset-4 hover:no-underline"
+              className="self-start text-xs text-primary underline underline-offset-4 hover:no-underline"
               onClick={() => {
                 if (!no.current) return;
                 no.current.value = p.suggestion!;
@@ -123,11 +124,11 @@ export function ConfirmFields(p: {
               Next free: <b>{p.suggestion}</b>
             </button>
           ) : (
-            <p className="-mt-2 text-xs text-destructive">
+            <p className="text-xs text-destructive">
               This institution&apos;s number format has no numbers left: set a longer one in Masters, or type a number.
             </p>
           )}
-        </>
+        </div>
       )}
       <Field label="Admission date">
         <DateField name="admissionDate" defaultValue={p.admissionDate} aria-invalid={bad("admissionDate")} />

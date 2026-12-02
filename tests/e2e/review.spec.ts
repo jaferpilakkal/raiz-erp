@@ -107,6 +107,9 @@ test("the lock switch asks once and records who unlocked: a Cancel relocks and t
 
   // the switch has a tooltip on keyboard focus, announced through aria-describedby (the name stays "Unlock Father")
   const toggle = father.getByRole("switch");
+  // focus may already be back on the switch after the refused unlock (and the click closed its tooltip); leave it
+  // first, so focusing it is a real focus event
+  await toggle.blur();
   await toggle.focus();
   await expect(page.getByRole("tooltip")).toHaveText("Unlock to change");
   const describedBy = await toggle.getAttribute("aria-describedby");

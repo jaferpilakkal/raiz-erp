@@ -1,3 +1,6 @@
+import { MetaList } from "@/components/ui/meta-list";
+import { Page } from "@/components/ui/page";
+import { PageHeader } from "@/components/ui/page-header";
 import Link from "next/link";
 import { Select } from "@/components/ui/select";
 import { notFound } from "next/navigation";
@@ -32,13 +35,12 @@ export default async function AllocatePage({ searchParams }: { searchParams: Pro
   const centre = (id: string) => institutions.find((i) => i.id === id)?.name;
 
   return (
-    <section className="grid gap-5">
-      <div className="flex flex-wrap items-center gap-3">
-        <h1 className="mr-2 text-2xl font-semibold sm:text-[1.625rem]">Waiting for a division</h1>
-        {year && (
-          <span className="text-sm font-medium text-muted-foreground">{formatYear(year.label, { ay: true })}</span>
-        )}
-      </div>
+    <Page template="list" className="grid gap-5">
+      <PageHeader
+        title="Allocation"
+        count={rows.length}
+        meta={year && <MetaList>{formatYear(year.label, { ay: true })}</MetaList>}
+      />
       <Card title={`Approved, no division yet · ${rows.length}`} testId="allocate">
         <div className="overflow-x-auto">
           <table className={cardTable}>
@@ -126,6 +128,6 @@ export default async function AllocatePage({ searchParams }: { searchParams: Pro
           </div>
         </Dialog>
       )}
-    </section>
+    </Page>
   );
 }

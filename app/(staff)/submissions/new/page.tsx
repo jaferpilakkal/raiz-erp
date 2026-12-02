@@ -1,4 +1,6 @@
 import { notFound } from "next/navigation";
+import { Page } from "@/components/ui/page";
+import { PageHeader } from "@/components/ui/page-header";
 import { AdmissionForm } from "@/components/AdmissionForm";
 import { submitManualApplicationAction } from "@/lib/actions/applications";
 import { requireUser } from "@/lib/auth";
@@ -10,14 +12,15 @@ export default async function ManualEntryPage() {
   if (!can[user.role].has("application.review")) notFound();
   const options = await admissionOptions(institutionsFor(user));
   return (
-    <section className="grid max-w-4xl gap-4">
-      <div>
-        <h1 className="text-2xl font-semibold sm:text-[1.625rem]">Manual entry</h1>
-        <p className="text-muted-foreground">
-          The office fills the same form for a family. It is recorded as a manual entry.
-        </p>
-      </div>
+    <Page template="form" className="grid gap-4">
+      <PageHeader
+        title="Manual entry"
+        breadcrumb={[{ label: "Submissions", href: "/submissions" }, { label: "Manual entry" }]}
+      />
+      <p className="text-muted-foreground">
+        The office fills the same form for a family. It is recorded as a manual entry.
+      </p>
       <AdmissionForm action={submitManualApplicationAction} options={options} submitLabel="Save form" />
-    </section>
+    </Page>
   );
 }

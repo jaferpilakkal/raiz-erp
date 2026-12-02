@@ -2,6 +2,8 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { ActionForm } from "@/components/ActionForm";
 import { LinkPending } from "@/components/LinkPending";
+import { MetaList } from "@/components/ui/meta-list";
+import { PageHeader } from "@/components/ui/page-header";
 import { Tabs } from "@/components/ui/tabs";
 import { ReasonAction } from "@/components/ReasonAction";
 import { infoReceivedAction, rejectAction, requestInfoAction } from "@/lib/actions/review";
@@ -13,8 +15,6 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import type { Review } from "@/lib/db/review";
 import { formatAdmissionType, formatGrade } from "@/lib/format";
 import { OPEN_STATUSES } from "@/lib/workflows/transitions";
-
-const pill = "text-sm whitespace-nowrap text-muted-foreground";
 
 /**
  * Screens 5 and 6's top bar and tabs: who, where, status, and the workflow buttons (ordinary buttons, not behind the
@@ -36,52 +36,63 @@ export function ReviewHeader({
   const open = OPEN_STATUSES.includes(r.status);
   return (
     <>
-      <div className="flex flex-wrap items-center gap-2.5" data-testid="review-top">
-        <h1 className="mr-1 text-2xl font-semibold sm:text-[1.625rem]">{r.studentName}</h1>
-        <span className={pill} data-testid="review-pill">
-          {actions
-            ? [r.admissionNo, r.institutionName, formatGrade(r.gradeName)].filter(Boolean).join(" · ")
-            : r.institutionName}
-        </span>
-        <span className={pill}>{formatAdmissionType(r.admissionType)}</span>
-        {actions && r.siblingVerdict === "verified" && <Badge role="success">Sibling verified</Badge>}
-        <Badge role={STATUS_ROLE[r.listStatus]} testId="review-status">
-          {STATUS_LABEL[r.listStatus]}
-        </Badge>
-        <div className="ml-auto flex flex-wrap justify-end gap-2">
-          {actions ?? (
+      <div data-testid="review-top">
+        <PageHeader
+          title={r.studentName}
+          breadcrumb={[{ label: "Submissions", href: "/submissions" }, { label: r.studentName }]}
+          status={
             <>
-              {r.status === "submitted" && (
-                <ReasonAction
-                  label="Request info"
-                  prompt="What is missing?"
-                  name="note"
-                  action={requestInfoAction.bind(null, r.id)}
-                />
-              )}
-              {r.status === "needs_info" && (
-                <ActionForm action={infoReceivedAction.bind(null, r.id)} submit="Info received" />
-              )}
-              {open && (
-                <ReasonAction label="Reject" prompt="Reason" name="reason" action={rejectAction.bind(null, r.id)} />
-              )}
-              {feesHref && (
-                <Link prefetch={false} href={feesHref} className={buttonVariants()}>
-                  Open fees
-                  <LinkPending />
-                </Link>
-              )}
-              {open && showContinue && <Button form="officer-confirm">Continue to fees →</Button>}
-              {/* once confirmed; before that, Continue on the Details tab is the way on */}
-              {open && !showContinue && r.admissionNo && (
-                <Link prefetch={false} href={`/applications/${r.id}/fees`} className={buttonVariants()}>
-                  Continue to fees →
-                  <LinkPending />
-                </Link>
-              )}
+              <Badge role={STATUS_ROLE[r.listStatus]} testId="review-status">
+                {STATUS_LABEL[r.listStatus]}
+              </Badge>
+              {actions && r.siblingVerdict === "verified" && <Badge role="success">Sibling verified</Badge>}
             </>
-          )}
-        </div>
+          }
+          meta={
+            <div data-testid="review-pill">
+              <MetaList>
+                {r.admissionNo}
+                {r.institutionName}
+                {formatGrade(r.gradeName)}
+                {formatAdmissionType(r.admissionType)}
+              </MetaList>
+            </div>
+          }
+          actions={
+            actions ?? (
+              <>
+                {r.status === "submitted" && (
+                  <ReasonAction
+                    label="Request info"
+                    prompt="What is missing?"
+                    name="note"
+                    action={requestInfoAction.bind(null, r.id)}
+                  />
+                )}
+                {r.status === "needs_info" && (
+                  <ActionForm action={infoReceivedAction.bind(null, r.id)} submit="Info received" />
+                )}
+                {open && (
+                  <ReasonAction label="Reject" prompt="Reason" name="reason" action={rejectAction.bind(null, r.id)} />
+                )}
+                {feesHref && (
+                  <Link prefetch={false} href={feesHref} className={buttonVariants()}>
+                    Open fees
+                    <LinkPending />
+                  </Link>
+                )}
+                {open && showContinue && <Button form="officer-confirm">Continue to fees →</Button>}
+                {/* once confirmed; before that, Continue on the Details tab is the way on */}
+                {open && !showContinue && r.admissionNo && (
+                  <Link prefetch={false} href={`/applications/${r.id}/fees`} className={buttonVariants()}>
+                    Continue to fees →
+                    <LinkPending />
+                  </Link>
+                )}
+              </>
+            )
+          }
+        />
       </div>
       {r.status === "needs_info" && r.needsInfoNote && <Alert tone="warning">Info requested: {r.needsInfoNote}</Alert>}
       {r.status === "rejected" && r.rejectionReason && <Alert tone="danger">Rejected: {r.rejectionReason}</Alert>}

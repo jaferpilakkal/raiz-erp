@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import { DescriptionList } from "@/components/ui/description-list";
 import { FilterBar } from "@/components/ui/filter-bar";
 import { MetaList } from "@/components/ui/meta-list";
+import { Page } from "@/components/ui/page";
 import { PageHeader } from "@/components/ui/page-header";
 import { ScopeBar } from "@/components/ui/scope-bar";
 import { Section } from "@/components/ui/section";
@@ -27,6 +28,16 @@ describe("PageHeader", () => {
     expect(out.indexOf("Breadcrumb")).toBeLessThan(out.indexOf("<h1"));
     expect(out.indexOf("<h1")).toBeLessThan(out.indexOf("Export"));
     expect(out).toContain('aria-current="page"');
+  });
+});
+
+describe("Page", () => {
+  it("gives each template its width: lists full, records and the dashboard 1200 px, forms and settings 960 px", () => {
+    expect(html(Page, { template: "list" }, "x")).not.toContain("max-w-");
+    expect(html(Page, { template: "record" }, "x")).toContain("max-w-[1200px]");
+    expect(html(Page, { template: "dashboard" }, "x")).toContain("max-w-[1200px]");
+    expect(html(Page, { template: "form" }, "x")).toContain("max-w-[960px]");
+    expect(html(Page, { template: "settings", className: "grid" }, "x")).toContain("max-w-[960px]");
   });
 });
 

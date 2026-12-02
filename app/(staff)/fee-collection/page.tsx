@@ -1,3 +1,5 @@
+import { Page } from "@/components/ui/page";
+import { PageHeader } from "@/components/ui/page-header";
 import { Select } from "@/components/ui/select";
 import { notFound } from "next/navigation";
 import { PickerForm } from "@/components/PickerForm";
@@ -63,20 +65,19 @@ export default async function FeeCollectionPage({
   };
 
   return (
-    <section className="grid gap-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <p className="text-sm font-medium text-muted-foreground">Fee collection</p>
-          <h1 className="text-2xl font-semibold sm:text-[1.625rem]">Students</h1>
-        </div>
-        <a
-          href={`/api/fee-collection/export?${qs()}`}
-          className={buttonVariants({ variant: "secondary" })}
-          data-testid="export"
-        >
-          Export CSV
-        </a>
-      </div>
+    <Page template="list" className="grid gap-5">
+      <PageHeader
+        title="Fee accounts"
+        actions={
+          <a
+            href={`/api/fee-collection/export?${qs()}`}
+            className={buttonVariants({ variant: "secondary" })}
+            data-testid="export"
+          >
+            Export CSV
+          </a>
+        }
+      />
       <PickerForm className="flex flex-wrap gap-2" role="search">
         <Select className="w-auto" name="year" defaultValue={yearId} aria-label="Academic year">
           {years.map((y) => (
@@ -149,6 +150,6 @@ export default async function FeeCollectionPage({
           pending: r.pending,
         }))}
       />
-    </section>
+    </Page>
   );
 }

@@ -1,3 +1,5 @@
+import { Page } from "@/components/ui/page";
+import { PageHeader } from "@/components/ui/page-header";
 import Link from "next/link";
 import { FileInput } from "@/components/ui/file-input";
 import { Field } from "@/components/ui/field";
@@ -114,32 +116,34 @@ export default async function StudentsPage({
   };
 
   return (
-    <section className="grid gap-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-semibold sm:text-[1.625rem]">Students &amp; status</h1>
-        <div className="flex flex-wrap gap-2">
-          <Select
-            className="w-auto"
-            name="year"
-            form="student-filters"
-            defaultValue={yearId}
-            aria-label="Academic year"
-          >
-            {years.map((y) => (
-              <option key={y.id} value={y.id}>
-                {formatYear(y.label, { ay: true })}
-              </option>
-            ))}
-          </Select>
-          <a
-            href={`/api/students/export?${qs({})}`}
-            className={buttonVariants({ variant: "secondary" })}
-            data-testid="export"
-          >
-            Export
-          </a>
-        </div>
-      </div>
+    <Page template="list" className="grid gap-5">
+      <PageHeader
+        title="Students"
+        actions={
+          <>
+            <Select
+              className="w-auto"
+              name="year"
+              form="student-filters"
+              defaultValue={yearId}
+              aria-label="Academic year"
+            >
+              {years.map((y) => (
+                <option key={y.id} value={y.id}>
+                  {formatYear(y.label, { ay: true })}
+                </option>
+              ))}
+            </Select>
+            <a
+              href={`/api/students/export?${qs({})}`}
+              className={buttonVariants({ variant: "secondary" })}
+              data-testid="export"
+            >
+              Export
+            </a>
+          </>
+        }
+      />
       <form id="student-filters" className="flex flex-wrap gap-2" role="search">
         {multi && (
           <Select className="w-auto" name="institution" defaultValue={f.institutionId ?? ""} aria-label="Institution">
@@ -251,7 +255,7 @@ export default async function StudentsPage({
           canMove={authorize(user, "enrolment.allocate", opened.enrolment).ok && opened.enrolment.status === "enrolled"}
         />
       )}
-    </section>
+    </Page>
   );
 }
 

@@ -13,6 +13,7 @@ export async function signIn(page: Page, email: string) {
 }
 
 export async function signOut(page: Page) {
+  await page.getByTestId("account-menu").click(); // Sign out is in the account menu
   await page.click('button:has-text("Sign out")');
   await expect(page).toHaveURL(/\/login/);
 }

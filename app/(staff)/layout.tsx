@@ -9,19 +9,39 @@ export default async function StaffLayout({ children }: { children: React.ReactN
   const user = await requireUser();
   const may = can[user.role];
   const links = [
-    (may.has("application.review") || may.has("enrolment.allocate")) && { href: "/dashboard", label: "Dashboard" },
-    may.has("application.review") && { href: "/submissions", label: "Submissions" },
-    // the coordinator's "Submissions" (owner, 23 Nov 2026); the officers' Submissions keep that name for the admin
-    may.has("enrolment.allocate") && {
-      href: "/allocate",
-      label: may.has("application.review") ? "To allocate" : "Submissions",
+    (may.has("application.review") || may.has("enrolment.allocate")) && {
+      href: "/dashboard",
+      label: "Dashboard",
+      icon: "dashboard",
     },
-    may.has("division.manage") && { href: "/divisions", label: "Divisions" },
-    may.has("student.unlock.details") && { href: "/students", label: "Students" },
-    may.has("masters.manage") && { href: "/masters", label: "Masters" },
-    may.has("masters.manage") && { href: "/masters/fees", label: "Fees" },
-    may.has("fee.read") && { href: "/fee-collection", label: "Students", group: "Fee collection" },
-    may.has("payment.log") && { href: "/fee-collection/payments", label: "Payments log", group: "Fee collection" },
+    may.has("application.review") && {
+      href: "/submissions",
+      label: "Submissions",
+      icon: "submissions",
+      group: "Admissions",
+    },
+    may.has("enrolment.allocate") && { href: "/allocate", label: "Allocation", icon: "allocation", group: "Academics" },
+    may.has("division.manage") && { href: "/divisions", label: "Divisions", icon: "divisions", group: "Academics" },
+    may.has("student.unlock.details") && {
+      href: "/students",
+      label: "Students",
+      icon: "students",
+      group: "Academics",
+    },
+    may.has("fee.read") && { href: "/fee-collection", label: "Fee accounts", icon: "fee-accounts", group: "Finance" },
+    may.has("payment.log") && {
+      href: "/fee-collection/payments",
+      label: "Payments",
+      icon: "payments",
+      group: "Finance",
+    },
+    may.has("masters.manage") && { href: "/masters", label: "Masters", icon: "masters", group: "Settings" },
+    may.has("masters.manage") && {
+      href: "/masters/fees",
+      label: "Fee structure",
+      icon: "fee-structure",
+      group: "Settings",
+    },
   ].filter((l): l is NavLink => Boolean(l));
 
   return (
@@ -38,7 +58,7 @@ export default async function StaffLayout({ children }: { children: React.ReactN
         role={ROLE_LABEL[user.role]}
         signOut={
           <form action={logoutAction}>
-            <button className="inline-flex items-center gap-2 rounded-lg border border-sidebar-border px-3 py-1.5 font-medium text-white hover:bg-sidebar-accent">
+            <button className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-sm font-medium text-white hover:bg-sidebar-accent">
               <LogOut aria-hidden="true" className="size-4" />
               Sign out
             </button>
@@ -46,7 +66,7 @@ export default async function StaffLayout({ children }: { children: React.ReactN
         }
       />
       <main id="content" className="min-w-0 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
-        <div className="mx-auto max-w-7xl">{children}</div>
+        {children}
       </main>
       <Toaster />
     </div>

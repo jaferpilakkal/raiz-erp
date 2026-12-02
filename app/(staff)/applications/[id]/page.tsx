@@ -1,3 +1,4 @@
+import { Page } from "@/components/ui/page";
 import { Card } from "@/components/Card";
 import { FileInput } from "@/components/ui/file-input";
 import { Field } from "@/components/ui/field";
@@ -105,7 +106,7 @@ export default async function ReviewPage({ params }: { params: Promise<{ id: str
   const correctable = r.status === "approved" && (r.listStatus === "approved" || r.listStatus === "enrolled");
 
   return (
-    <div className="grid gap-4">
+    <Page template="record" className="grid gap-4">
       <ReviewHeader review={r} showContinue={!confirmed} feesHref={enrolmentId && `/fee-collection/${enrolmentId}`} />
       <div className="grid gap-5 lg:grid-cols-3">
         <div className="grid content-start gap-5 lg:col-span-2">
@@ -191,6 +192,6 @@ export default async function ReviewPage({ params }: { params: Promise<{ id: str
           </Card>
         </div>
       </div>
-    </div>
+    </Page>
   );
 }

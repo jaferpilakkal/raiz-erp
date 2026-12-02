@@ -1,3 +1,4 @@
+import { Page } from "@/components/ui/page";
 import { Card } from "@/components/Card";
 import { LetterView } from "@/components/LetterView";
 import { PrintButton } from "@/components/PrintButton";
@@ -28,14 +29,14 @@ export default async function LetterPage({ params }: { params: Promise<{ id: str
   const versions = await lettersOf(r.id);
   if (!versions.length)
     return (
-      <div className="grid gap-4">
+      <Page template="record" className="grid gap-4">
         <ReviewHeader review={r} />
         <p className={panel} data-testid="no-letter">
           {r.status === "approved"
             ? "This form was approved before admission letters were generated, so it has no letter."
             : "The admission letter is generated when the form is approved."}
         </p>
-      </div>
+      </Page>
     );
   const [cur] = versions;
   const snap = cur.snapshot as LetterSnapshot;
@@ -47,7 +48,7 @@ export default async function LetterPage({ params }: { params: Promise<{ id: str
   const pdf = (d: { id: string }) => `/api/documents/${d.id}`;
 
   return (
-    <div className="grid gap-4">
+    <Page template="record" className="grid gap-4">
       <ReviewHeader review={r} />
       <div className="grid items-start gap-5 lg:grid-cols-[2fr_1fr]">
         <LetterView snap={snap} urls={{ letterhead, logo, photo }} />
@@ -115,6 +116,6 @@ export default async function LetterPage({ params }: { params: Promise<{ id: str
           </p>
         </div>
       </div>
-    </div>
+    </Page>
   );
 }

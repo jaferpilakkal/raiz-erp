@@ -21,7 +21,7 @@ a "parent" on a phone; the owner runs the script of section P. **Where:** the pr
 "Unlock this section? Changes are recorded with your name."; OK opens the fields, with Save and Cancel under them.
 
 ## A. Masters (super admin)
-1. Screen 10 (sidebar Masters): both institutions with licence, address, logo, letterhead (Institutions tab); AY
+1. Screen 10 (sidebar Settings → Masters): both institutions with licence, address, logo, letterhead (Institutions tab); AY
    2027–2028 current (Academic years); grades Pre-KG … KG 2 (Raiz Buds) and Grade 1 … Grade 9 (Raiz Junior Scholar)
    (Grades; the names Masters stores, PRE-KG … GRADE-9, show formatted here). — Matches the school.
 2. Institutions, each one: "Admission numbers" shows the next number in that format on line 1, and the format with "starts at N" (the
@@ -29,7 +29,7 @@ a "parent" on a phone; the owner runs the script of section P. **Where:** the pr
 3. Lock switch, on one institution: click the 🔒 and answer Cancel to the question. — It stays locked. Click it again,
    OK. — The fields open. Press Cancel under them. — Locked again, nothing changed. Unlock once more, change nothing,
    open the Programs tab and come back. — Locked.
-4. Screen 11 (sidebar Fees): each grade's registration, books, uniform and tuition (new and re-registration), and the
+4. Screen 11 (sidebar Settings → Fee structure): each grade's registration, books, uniform and tuition (new and re-registration), and the
    transport zones, against the FEE QUOTATIONS sheet. — Every figure matches.
 5. Fees → "Transport zones · Raiz Learning Centre": unlock, change Baniyas's "Per month" from 330 to 331, Save. — "Per
    year (×10)" shows 3,310. Set it back to 330 and Save. — 3,300 again. (Add an area with "+ Area" only if the school
@@ -143,9 +143,9 @@ a "parent" on a phone; the owner runs the script of section P. **Where:** the pr
 45. Staff access: click the officer's name, unlock, tick the other institution under "Institutions (a super admin
     works in all)", Save. — After a reload the officer sees both institutions' forms. Untick it, Save. — After a
     reload the officer sees only their own again.
-46. Signed in as an officer: the sidebar shows Dashboard, Submissions, Students and Fee collection → Students, no Masters or Fees. Add `/masters`
+46. Signed in as an officer: the sidebar shows Dashboard, Submissions, Students and Fee accounts, no Masters or Fee structure. Add `/masters`
     after the address. — "This page could not be found."
-47. Signed in as the coordinator: the sidebar shows Dashboard, Submissions (the students to allocate), Divisions,
+47. Signed in as the coordinator: the sidebar shows Dashboard, Allocation (the students to allocate), Divisions,
     Students. Add `/submissions`, then
     `/masters`, after the address. — "This page could not be found." both times; there is no Approve button anywhere.
 
@@ -154,7 +154,7 @@ a "parent" on a phone; the owner runs the script of section P. **Where:** the pr
     photo 12 months after rejection by the daily job; not visible in a UAT.)
 
 ## J. Fee collection settings (super admin)
-49. Screen 10 (sidebar Masters), Institutions tab, one institution: its "Receipts" box shows TRN, "VAT 5%, included in
+49. Screen 10 (sidebar Settings → Masters), Institutions tab, one institution: its "Receipts" box shows TRN, "VAT 5%, included in
     every fee, tuition too", Receipt number format, Credit note format, "Bank · account name" and "Account no. ·
     IBAN", as entered at go-live B8, the TRN grouped as "100 2345 6789 0003" and the IBAN in groups of 4, and the receipt and credit note numbers each with the next real number on line 1 and the format with "starts at N" on line 2. — Matches B8.
 50. Unlock the Receipts box (OK to the question). Try each, then Save: a receipt format with no year token (e.g.
@@ -169,9 +169,9 @@ student in fee collection. The accountant needs an account for both institutions
 Accountant (needs SMTP). If this UAT runs before 1 April 2027 no term is due yet: every term reads "Not due" and
 Pending is 0 until the year starts; payments are still taken, against Term 1 first.
 
-51. Sign in as the accountant. — The sidebar has a "Fee collection" group with Students and Payments log; no Masters,
+51. Sign in as the accountant. — The sidebar has a "Finance" group with Fee accounts and Payments; no Masters,
     Submissions or Divisions. Add `/masters` after the address. — "This page could not be found."
-52. Fee collection → Students (F1). — Academic year 2027–2028; the list holds every approved student of both
+52. Finance → Fee accounts (F1). — Academic year 2027–2028; the list holds every approved student of both
     institutions, with the Grade 3 student (step 39) marked Withdrawn; per row Adm. no., Institution, Grade · div.,
     Term 1, Term 2, Term 3 (each Not due · Unpaid · Part paid · Paid · Overpaid, "–" for a term with nothing to pay)
     and Pending, with Open. Tabs show counts: Pending · Fully paid · Overpaid · All. The Institution filter shows (this
@@ -248,7 +248,7 @@ Pending is 0 until the year starts; payments are still taken, against Term 1 fir
     — Its receipt number is the next after the cancelled one's.
 
 ## N. Payments log (accountant, super admin)
-71. Accountant: Payments log (F6). — Filters From, To, Mode, Taken by; totals by mode and "Total in … refunds … other";
+71. Accountant: Finance → Payments (F6). — Filters From, To, Mode, Taken by; totals by mode and "Total in … refunds … other";
     rows newest first with date, number, student, adm. no., grade · div., For (term), mode, reference, amount, taken by.
     The cancelled receipt stays listed, struck through, with its credit note number and reason, and counts in no
     total; the refund shows as a row; the carry does not appear. "Total in" is the money the school holds: the receipts
@@ -265,15 +265,15 @@ Pending is 0 until the year starts; payments are still taken, against Term 1 fir
 75. Accountant: on a payment row there is no Cancel, on an overpaid term no Refund, and `/masters` is not found (no
     Receipts box). — "This page could not be found."
 76. Officer of Raiz Global (step 45 grants a second institution; use the account of step 42 or a test account): open
-    the KG 1 application's Fees tab and press "Open fees". — F2 of that student. Fee collection → Students lists only
+    the KG 1 application's Fees tab and press "Open fees". — F2 of that student. Finance → Fee accounts lists only
     the approved students of the officer's institutions who have no division, so not the Grade 7 students. Collect
     500, Cash. — A receipt is made. Unlock the fee lines, untick a month, Save with a reason. — Saved. There is no
-    "Carry to Term 2" button on an overpaid term, no Cancel on a payment row, and no Payments log in the sidebar. Add
+    "Carry to Term 2" button on an overpaid term, no Cancel on a payment row, and no Payments in the sidebar. Add
     `/fee-collection/payments` after the address. — "This page could not be found."
 77. If Raiz Global has a KG 1 division: the coordinator allocates the KG 1 student to it; the officer reloads
-    Fee collection → Students. — The student has left the officer's list, and its fee page opens "This page could not
+    Finance → Fee accounts. — The student has left the officer's list, and its fee page opens "This page could not
     be found." for the officer. The accountant still sees it. (Skip if there is no such division.)
-78. Coordinator: the sidebar has no Fee collection. Add `/fee-collection`, then `/fee-collection/payments`, after the
+78. Coordinator: the sidebar has no Finance group. Add `/fee-collection`, then `/fee-collection/payments`, after the
     address. — "This page could not be found." both times.
 
 ## P. Carry-over of the sheet's payments (owner runs the script, super admin watches)

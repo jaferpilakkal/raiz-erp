@@ -1,3 +1,5 @@
+import { Page } from "@/components/ui/page";
+import { PageHeader } from "@/components/ui/page-header";
 import { notFound } from "next/navigation";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
@@ -67,23 +69,25 @@ export default async function SubmissionsPage({
   };
   const added = isReference(sp.added) ? sp.added : null;
   return (
-    <section className="grid gap-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-semibold sm:text-[1.625rem]">Submissions</h1>
-        <div className="flex gap-2">
-          <a
-            href={`/api/submissions/export?${qs({})}`}
-            className={buttonVariants({ variant: "secondary" })}
-            data-testid="export"
-          >
-            Export
-          </a>
-          <Link prefetch={false} href="/submissions/new" className={buttonVariants()}>
-            + Manual entry
-            <LinkPending />
-          </Link>
-        </div>
-      </div>
+    <Page template="list" className="grid gap-5">
+      <PageHeader
+        title="Submissions"
+        actions={
+          <>
+            <a
+              href={`/api/submissions/export?${qs({})}`}
+              className={buttonVariants({ variant: "secondary" })}
+              data-testid="export"
+            >
+              Export
+            </a>
+            <Link prefetch={false} href="/submissions/new" className={buttonVariants()}>
+              + Manual entry
+              <LinkPending />
+            </Link>
+          </>
+        }
+      />
       {added && (
         <Alert tone="success">
           <p role="status">
@@ -236,6 +240,6 @@ export default async function SubmissionsPage({
           </div>
         )}
       </div>
-    </section>
+    </Page>
   );
 }

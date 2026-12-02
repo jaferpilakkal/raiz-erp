@@ -18,7 +18,7 @@ test("a coordinator allocates a new student from Submissions; the row leaves the
   await signOut(page);
 
   await signIn(page, "coordinator@raiz.test");
-  await page.getByRole("link", { name: "Submissions" }).click();
+  await page.getByRole("link", { name: "Allocation", exact: true }).click();
   const list = page.getByTestId("allocate");
   const row = list.getByRole("row", { name: new RegExp(name) });
   await expect(row).toContainText("Grade 3");
@@ -36,7 +36,7 @@ test("a coordinator allocates a new student from Submissions; the row leaves the
   await form.getByRole("button", { name: "Create division" }).click();
   await expect(page.getByRole("status").filter({ hasText: `Division ${division} created.` })).toBeVisible(); // the toast
 
-  await page.getByRole("link", { name: "Submissions" }).click();
+  await page.getByRole("link", { name: "Allocation", exact: true }).click();
   await row.getByLabel(`Division for ${name}`).selectOption({ label: `${division} · 0 of 25` });
   await page.setViewportSize({ width: 375, height: 800 });
   expect(await overflow(page)).toBeLessThanOrEqual(0);
@@ -83,11 +83,11 @@ test("a coordinator allocates a new student from Submissions; the row leaves the
   await signOut(page);
 });
 
-test("the grade picker lists the grades of the institution picked; the admin's link is To allocate", async ({
+test("the grade picker lists the grades of the institution picked; the admin's link is Allocation", async ({
   page,
 }) => {
   await signIn(page, "admin@raiz.test");
-  await expect(page.getByRole("link", { name: "To allocate" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Allocation", exact: true })).toBeVisible();
   await page.goto("/divisions");
 
   await page.getByLabel("Institution").selectOption({ label: "Raiz Global" });

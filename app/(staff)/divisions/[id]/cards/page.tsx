@@ -1,11 +1,11 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { z } from "zod";
 import { Card, cardTable } from "@/components/Card";
 import { CardView } from "@/components/CardView";
-import { LinkPending } from "@/components/LinkPending";
 import { PrintButton } from "@/components/PrintButton";
-import { buttonVariants } from "@/components/ui/button";
+import { MetaList } from "@/components/ui/meta-list";
+import { Page } from "@/components/ui/page";
+import { PageHeader } from "@/components/ui/page-header";
 import { EmptyState } from "@/components/ui/empty-state";
 import { requireUser } from "@/lib/auth";
 import { authorize } from "@/lib/authz";
@@ -37,17 +37,18 @@ export default async function CardsPage({ params }: { params: Promise<{ id: stri
   const back = `/divisions?${new URLSearchParams({ institution: s.institutionId, grade: s.gradeId, division: s.id })}`;
 
   return (
-    <section className="grid gap-5">
-      <div>
-        <h1 className="text-2xl font-semibold sm:text-[1.625rem]">ID card &amp; OT card</h1>
-        <p className="text-muted-foreground">
-          {s.institution} · {formatYear(s.year, { ay: true })} · {formatGrade(s.grade)} ·{" "}
-          <Link prefetch={false} href={back} className={buttonVariants({ variant: "link" })}>
-            Division {s.name}
-            <LinkPending />
-          </Link>
-        </p>
-      </div>
+    <Page template="record" className="grid gap-5">
+      <PageHeader
+        title="ID card & OT card"
+        breadcrumb={[{ label: "Divisions", href: back }, { label: `Division ${s.name}` }]}
+        meta={
+          <MetaList>
+            {s.institution}
+            {formatYear(s.year, { ay: true })}
+            {formatGrade(s.grade)}
+          </MetaList>
+        }
+      />
 
       <div className="grid items-start gap-5 lg:grid-cols-3">
         <Card
@@ -103,6 +104,6 @@ export default async function CardsPage({ params }: { params: Promise<{ id: stri
           </p>
         </div>
       </div>
-    </section>
+    </Page>
   );
 }

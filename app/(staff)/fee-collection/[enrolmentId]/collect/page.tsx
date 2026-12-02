@@ -2,6 +2,9 @@ import { notFound } from "next/navigation";
 import { z } from "zod";
 import { Card } from "@/components/Card";
 import { CollectForm } from "@/components/CollectForm";
+import { MetaList } from "@/components/ui/meta-list";
+import { Page } from "@/components/ui/page";
+import { PageHeader } from "@/components/ui/page-header";
 import { requireUser } from "@/lib/auth";
 import { authorize } from "@/lib/authz";
 import { today } from "@/lib/db/applications";
@@ -18,14 +21,20 @@ export default async function CollectPage({ params }: { params: Promise<{ enrolm
   if (!id.success || !owed || !authorize(user, "fee.collect", { institutionId: owed.institutionId }).ok) notFound();
 
   return (
-    <section className="grid gap-5">
-      <div>
-        <h1 className="text-2xl font-semibold sm:text-[1.625rem]">Collect fee</h1>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Type what the parent pays and how. It pays the oldest unpaid term first; anything more flows into the next
-          term. Saving the payment creates the receipt.
-        </p>
-      </div>
+    <Page template="form" className="grid gap-5">
+      <PageHeader
+        title="Collect fee"
+        breadcrumb={[
+          { label: "Fee accounts", href: "/fee-collection" },
+          { label: owed.studentName, href: `/fee-collection/${id.data}` },
+          { label: "Collect fee" },
+        ]}
+        meta={<MetaList>{owed.admissionNo}</MetaList>}
+      />
+      <p className="text-sm text-muted-foreground">
+        Type what the parent pays and how. It pays the oldest unpaid term first; anything more flows into the next term.
+        Saving the payment creates the receipt.
+      </p>
       <Card title={`Collect fee · ${owed.studentName} · ${owed.admissionNo}`} testId="collect">
         <CollectForm
           enrolmentId={id.data}
@@ -36,6 +45,6 @@ export default async function CollectPage({ params }: { params: Promise<{ enrolm
           modes={Object.entries(MODE)}
         />
       </Card>
-    </section>
+    </Page>
   );
 }

@@ -1,0 +1,30 @@
+import type { ReactNode } from "react";
+
+/** The five templates' widths (plan §7): a list uses the full width, a record and the dashboard 1200 px, a form and settings 960 px. */
+export const PAGE_WIDTH = {
+  list: "",
+  record: "max-w-[1200px]",
+  dashboard: "max-w-[1200px]",
+  form: "max-w-[960px]",
+  settings: "max-w-[960px]",
+} as const;
+
+/** The wrapper of a staff page: its template's width, centred. Extra classes (a grid, a gap) go in `className`. */
+export function Page({
+  template,
+  className = "",
+  children,
+  ...rest
+}: {
+  template: keyof typeof PAGE_WIDTH;
+  className?: string;
+  children: ReactNode;
+  "data-testid"?: string;
+  "data-role"?: string;
+}) {
+  return (
+    <div {...rest} className={`mx-auto w-full ${PAGE_WIDTH[template]} ${className}`.trim()}>
+      {children}
+    </div>
+  );
+}

@@ -46,6 +46,10 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   Sign out and Menu buttons wait for stage 5; `lg` (44 px) kept for the comfortable density until stage 12.
 - **Proof** (§10): no logic, data, route or dependency file changed; e2e 58 tests and 592 → 604 `expect(`.
   Full e2e 68 passed locally.
+- **PR** [#111](https://github.com/jaferpilakkal/raiz-erp/pull/111). Codex round 1 (`544b043`): the toast's
+  timing was untested (its timers now live in the store, `holdToast`, `resumeToast`, `dismissToast`, tested with
+  fake timers: expiry, hold and let go, Dismiss); the flags behind "+n" were reachable only by hover ("+n" is now a
+  button that opens the full list, by click, tap or keyboard). The affected e2e specs pass (23).
 
 ### UI redesign, stage 2 (the display formats), cloud run `cloud-20261202T0236Z`: branch `claude/ui-redesign-stage2`
 

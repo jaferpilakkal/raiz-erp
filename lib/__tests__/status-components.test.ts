@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Count } from "@/components/ui/count";
+import { Flags } from "@/components/ui/flags";
 import { CHECK_ROLE, FLAG_ORDER, FLAG_ROLE, ROLES, STATUS_ROLE, TERM_ROLE } from "@/components/ui/status-roles";
 import { Tag } from "@/components/ui/tag";
 import { FLAG_LABEL } from "@/lib/applications/flags";
@@ -93,5 +94,20 @@ describe("Alert", () => {
       expect(html).toContain(`bg-status-${r}-soft`);
       expect(html).toContain(`text-status-${r}-text`);
     }
+  });
+});
+
+describe("Flags cell", () => {
+  it("names the most severe flag and offers the rest behind a button anyone can reach", () => {
+    const html = renderToStaticMarkup(
+      createElement(Flags, { flags: ["photo_missing", "duplicate", "emirates_id_expired"] }),
+    );
+    expect(html).toContain(FLAG_LABEL[FLAG_ORDER[0]]);
+    expect(html).toMatch(/<button[^>]*aria-label="2 more flags"[^>]*>\+2<\/button>/);
+  });
+
+  it("shows nothing without flags, and leaves out Sibling to verify on a list with a Sibling column", () => {
+    expect(renderToStaticMarkup(createElement(Flags, { flags: [] }))).toBe("");
+    expect(renderToStaticMarkup(createElement(Flags, { flags: ["sibling_to_verify"], withoutSibling: true }))).toBe("");
   });
 });

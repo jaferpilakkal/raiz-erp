@@ -1,8 +1,8 @@
 import { createElement as create, type ReactElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { Help, Hint } from "@/components/ui/help";
-import { toast, Toaster, TOAST_MS } from "@/components/ui/toast";
+import { dismissToast, holdToast, resumeToast, toast, Toaster, toastItems, TOAST_MS } from "@/components/ui/toast";
 import { Tooltip } from "@/components/ui/tooltip";
 
 // the components require `children`; the lint rule wants them as arguments, which TypeScript cannot see
@@ -44,5 +44,49 @@ describe("Toast", () => {
     expect(empty).not.toContain("Dismiss");
     expect(empty).not.toContain('role="status"');
     expect(() => toast("Done.")).not.toThrow();
+  });
+});
+
+describe("Toast lifecycle", () => {
+  const shown = (id: number) => toastItems().some((i) => i.id === id);
+
+  it("leaves after 5 seconds", () => {
+    vi.useFakeTimers();
+    const id = toast("Status updated.");
+    expect(shown(id)).toBe(true);
+    vi.advanceTimersByTime(TOAST_MS - 1);
+    expect(shown(id)).toBe(true);
+    vi.advanceTimersByTime(1);
+    expect(shown(id)).toBe(false);
+    vi.useRealTimers();
+  });
+
+  it("stays while held (hover or focus) and gets its 5 seconds again when let go", () => {
+    vi.useFakeTimers();
+    const id = toast("Division A created.");
+    vi.advanceTimersByTime(4000);
+    holdToast(id);
+    vi.advanceTimersByTime(60_000);
+    expect(shown(id)).toBe(true);
+    resumeToast(id);
+    vi.advanceTimersByTime(TOAST_MS - 1);
+    expect(shown(id)).toBe(true);
+    vi.advanceTimersByTime(1);
+    expect(shown(id)).toBe(false);
+    vi.useRealTimers();
+  });
+
+  it("goes at once on Dismiss, and a later let-go brings nothing back", () => {
+    vi.useFakeTimers();
+    const id = toast("Done.");
+    const other = toast("Allocated 2 to A.");
+    dismissToast(id);
+    expect(shown(id)).toBe(false);
+    expect(shown(other)).toBe(true);
+    resumeToast(id);
+    vi.advanceTimersByTime(TOAST_MS);
+    expect(shown(id)).toBe(false);
+    expect(shown(other)).toBe(false);
+    vi.useRealTimers();
   });
 });

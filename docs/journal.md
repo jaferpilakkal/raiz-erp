@@ -18,6 +18,28 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### UI redesign, stage 13 (close-out), cloud run `cloud-20261203T0436Z`: branch `claude/ui-redesign-stage13`
+
+- **Asked**: the autopilot loop (§11), stage 13 of `docs/plans/ui-redesign.md` (status "Next"). Lease taken at 08:36
+  UAE; #130 (stage 12's records) already merged. No question open, no new WhatsApp reply. "Stage 13 started" sent at
+  08:39 UAE.
+- **Environment**: Playwright's browser build symlinked (1254 to 1243); `.env.local` from the local stack.
+- **Built** by worker subagents (sonnet), two side by side per round, read and checked here: `df7b9dc` (the last 21
+  files on the scale, `Card` to `Section`, `<details>` to `Disclosure`, the list and its logic deleted from
+  `design-scale.mjs` with its tests), `2e3cb78` (e2e found: the term cards' label split by `MetaList` and the
+  Allocated dialog's "Division" split from its name; `/apply`'s two institutions one item), `48996f1` (12 padding
+  utilities, dots and arrows out), `f3b1ade` (`Table` gains row test ids, caption, a header's second line, spans,
+  rows after a row, an `AddRow` slot; the last ten tables), `fc16b5b` (`design-scale` read no line starting with
+  `export`, so `recordGrid`'s 15 px went unseen), `748996e` (Badge, Tag, a description list's label and the tile's
+  label at 400, as `docs/design-system.md` says), `ab1f252` (a wide `Table` scrolls sideways below desktop width:
+  three masters pages were too wide at 375 px). A `superpowers:code-reviewer` read the money and settings forms: no
+  defect (same names, values, forms; the add-fee fields still submit while hidden).
+- **Measured** on the built app: e2e 73 passed on a reset database; 61 → 61 tests, 660 → 661 `expect(`; capture 56 of
+  56 routes at 1440 x 900 and 375 px, 0 too wide; the §11 table in `docs/ui-audit/07-progress.md`. Weight 500 at
+  34.4% (43.6% before the Badge change), not the 15% target. Two captures were thrown away: one ran on a server started
+  before the rebuild, one on a server whose CSS the rebuild had replaced (unstyled pages).
+- **Proof** (§10): no logic, data, route or dependency file changed; under `lib/` only the component contract test.
+- **Next**: 13.3 on the PC, 13.4, 13.5, then the PR.
 ### UI redesign, stage 12 (the parent form and sign-in), cloud run `cloud-20261203T0237Z`: branch `claude/ui-redesign-stage12`
 
 - **Asked**: the autopilot loop (§11), stage 12 of `docs/plans/ui-redesign.md` (status "Next"). The lease

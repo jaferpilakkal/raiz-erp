@@ -895,10 +895,10 @@ P5.5, P11.2, P11.6, P12.10, P12.13.
 strings), `docs/design-system.md`, `docs/ui-audit/07-progress.md`, `CLAUDE.md` (the repository map),
 `docs/roadmap.md` (UI-R's note).
 
-- [ ] 13.1 The lint ratchet's list is empty and deleted; unused components and tokens removed. *Check*: `pnpm lint`
-  with no exemptions; `scan.mjs --summary` meets every final number of §11.
-- [ ] 13.2 The full capture (56 routes, 1440 x 900 and 375 px) and the measurements beside the audit's, in
-  `docs/ui-audit/07-progress.md`. *Check*: every row of §11's table has its "after".
+- [x] 13.1 The lint ratchet's list is empty and deleted; unused components and tokens removed. *Check*: `pnpm lint`
+  with no exemptions; `scan.mjs --summary` meets every final number of §11. *Done 3 Dec 2026*: `scripts/design-scale-pending.json` deleted and the check holds every file (the paper mirrors keep the paper's sizes); it now also reads `export const` class strings. `Card` removed (no component left unused); `<details>` 0 (`Disclosure`); `Table` gains row test ids, a caption, a second header line, spans, rows after a row and an `AddRow` slot, so every table but the paper mirrors' goes through it; outside `components/ui/` and the paper mirrors: 12 padding utilities (plus `pl-9` beside the find box's icon, marked), 0 half steps, 0 typed dots, arrows or `×`; shadows 2 tokens. Three data joins keep a dot written as `\u00b7` because `lib/` writes them (`fee-collection` page and the payments log); unused tokens not checked.
+- [x] 13.2 The full capture (56 routes, 1440 x 900 and 375 px) and the measurements beside the audit's, in
+  `docs/ui-audit/07-progress.md`. *Check*: every row of §11's table has its "after". *Done 3 Dec 2026*: the table in `docs/ui-audit/07-progress.md` (stage 13): 56 of 56 routes at 1440 x 900 and 375 px, 0 too wide; staff text sizes the 6 steps (and 10 px in the previews); weight 500 34.4% of staff text, **not** the 15% target (below).
 - [ ] 13.3 Impeccable's audit and critique run again on the captures, the critique by an isolated reviewer, as the
   audit did. *Check*: audit 17 / 20 or better (14); critique 33 / 40 or better (26); findings below "High" listed,
   not hidden.

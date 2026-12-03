@@ -40,3 +40,43 @@ too wide 0 of 56 at 1440 and at 375; e2e 60 → 60 tests, 644 → 645 `expect(`.
 **Stage 10** (Settings, working tree of `claude/ui-redesign-stage10`; measured on the built app with the masters, accountant and divisions specs green and a script that loads each page): helper strings that leave 53 → 26 (`helper-text.mjs`: rows 77 to 83, 85 to 97, 100 to 105 and 107 gone; the plan's 40 counted before stage 9's four); "Add" buttons on 5 of 5 blank rows (grades, years, programs, staff members, areas); templates shown as the value 0 (3: the admission, receipt and credit-note formats now lead with their next number, the credit note's too, live while typed); the 61-word paragraph shown twice 0 (one `Help`); half-width grids on Masters and Fee structure 0 (the Institutions list is a 14 rem column beside the sections; every section full width); pages wider than the window 0 of 7 at 1440 and at 375; middle dots typed in these pages 0 in titles; e2e 61 → 61 tests, 649 → 649 `expect(` (`masters` locators and `divisions`' one added "Add staff member" step only).
 
 **Stage 11** (the dashboard, branch `claude/ui-redesign-stage11`; measured on the built app after the `admission`, `login`, `review` and `divisions` specs, signed in as the super admin, the officer and the coordinator): Impeccable's detector on `app` and `components` 0 findings (side-tab 1 → 0); stat tiles' figures 24 px (were 30), no coloured edge; helper strings that leave 26 → 22 (rows 3 to 6 gone; row 1 kept as the audit's CONDITIONAL says: the institutions show under the title only for a one-institution user); the queue through `Table`, its order an arrow on the Student column; pages wider than the window 0 of 6 at 1440 and at 375; axe-core 0 violations on the 6; e2e 61 → 61 tests, 660 → 660 `expect(`, no spec changed.
+
+**Stage 13** (close-out, branch `claude/ui-redesign-stage13`; measured on the built app after a clean e2e run (73
+passed), `capture.sh` at 1440 x 900 and `shots.mjs --375`, 56 of 56 routes at each; `scan.mjs --summary`). Every row
+of the plan's §11 with its "after":
+
+| Measure (target) | Audit | After stage 13 |
+|---|---|---|
+| Always-visible helper strings (25 or fewer) | 112 | 13 of the 87 that leave (`helper-text.mjs`) |
+| Raw grade names · money without a currency · ways to show "nothing" (0 · 0 · 1) | 37 · 71 · 9 | 0 · 0 (the lint refuses a bare `formatAed`) · 1 (`Empty`) |
+| Seat fractions · number templates shown as the value (0 · 0) | 3 · 3 | 0 · 0 |
+| Native date fields in the PC's format (0) | 12 | 0 |
+| Digits tabular | 320 against 630 px | equal (stage 1, unchanged) |
+| Staff text at 12 or 13 px (90% or more) | 23.5% | 94.8% |
+| Staff text sizes in use (the 6 steps, and 10 px in previews) | 10 | 12, 13, 14, 16, 20, 24, and 10 px in the letter and card previews (18 px only on the letter preview's paper) |
+| Weight 500 as a share of staff text (15% or less) | 42% | **34.4%, not met** (43.6% before this stage's Badge, Tag, label and tile change). What carries it now is what `docs/design-system.md` gives 500: the student's name that opens a row, buttons, form labels, table headers, sidebar links. Meeting 15% means changing that rule; left to 13.3's critique |
+| Arbitrary font sizes · hand-typed H1 strings (0 outside paper mirrors · 0) | 25 · 15 | 0 · 0 |
+| Control heights on staff screens (32, 36 px) | 6 | 32 and 36 px (a date's native input 34 inside its 36 px box; checkboxes and inline links apart) |
+| Corners (4, 6, 8 px; round only avatar, dot, count) | 9.6, 12, 16.8 px and pills | rounded-xl or larger 0 |
+| Padding utilities · half-step spacings (12 or fewer · 0 outside `components/ui/`) | 52 · 120 | 12 outside `components/ui/` and the paper mirrors (+ `pl-9`, marked) · 0 |
+| Box variants · shadows (3 · 2) | 16 · 4 | `Section` boxed, sunken, plain; inline card classes 0 · 2 tokens (menu, dialog) |
+| Badge implementations · hand-written pills (1 · 0) | 5 · 8 | 1 · 0 |
+| Tables through the table component (all, paper mirrors apart) | 0 of 39 | all; raw `<table>` only in `TermStatementSheet` and `app/print/divisions` |
+| Median list row (40 px or less) | 61 px | 36 (Submissions, Students, Fee accounts, Payments), 40 (Allocation) |
+| Rows in the first 1440 x 900 screen (18 or more) | 8 to 10 | Submissions 18, Students 19, Fee accounts 18, Allocation 19 (Payments 9 of 9, all) |
+| Row buttons on lists (0) | 448 | 0 (Allocation: one ghost "Allocate" per row) |
+| Submissions page with 53 forms (2,300 px or less) | 3,559 | 2,281 px (with this run's 58 forms) |
+| Filters with no visible label (0) | every filter | 0 |
+| Middle dots typed in `app/` and `components/` (0 outside `MetaList` and paper mirrors) | 122 in 29 files | 0 (three joins written by `lib/` matched as `·`) |
+| "⚙" · typed arrows · other typed glyphs (0 · 0 · 0) | 5 · 9 · 4 kinds | 0 · 0 · 0 |
+| `window.confirm` · `<details>` used as a control (0 · 0) | 1 · 3 | 0 · 0 (`Disclosure`) |
+| Required fields with a mark (all) | 0 of 62 | all (stages 4 and 12) |
+| Sidebar: duplicate names · icons · current link's fill | 2 · 0 · 1.34:1 | 0 · one per link · 3:1 |
+| Placeholder contrast (4.5:1) | 3.3:1 | 4.5:1 (the design-tokens test) |
+| Collect fee: field width · Save's top | 535 px · 678 of 900 | 320 px · 453 (stage 9, unchanged) |
+| A student's fees: Payments scrolls sideways at 1440 px | yes | no |
+| Pages wider than 375 px · axe-core violations (0 · 0) | 0 · 0 | 0 of 56 at 375 and 0 at 1440 (three were 4 to 54 px too wide at 375 until `Table` scrolled sideways below the desktop width) · axe not run in this pass |
+| Impeccable audit · critique · detector | 14 / 20 · 26 / 40 | task 13.3, on the PC |
+
+e2e: 61 → 61 tests, 660 → 661 `expect(` (`assertions.mjs`). Two of `shots.mjs`'s own money set-ups (a carry, a part
+payment in cash) fail since stages 3 and 9 changed those controls; the screens are captured from the other payments.

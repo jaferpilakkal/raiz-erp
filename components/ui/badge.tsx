@@ -15,7 +15,7 @@ const DOT: Record<Role, string> = {
  */
 export function Badge({ role, children, testId }: { role: Role; children: ReactNode; testId?: string }) {
   return (
-    <span data-testid={testId} className="inline-flex items-center gap-2 text-xs font-medium whitespace-nowrap">
+    <span data-testid={testId} className="inline-flex items-center gap-2 text-xs whitespace-nowrap">
       <span aria-hidden="true" className={`size-2 shrink-0 rounded-full ${DOT[role]}`} />
       {children}
     </span>

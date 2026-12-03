@@ -23,7 +23,7 @@ export function DescriptionList({
           key={label}
           className={inline ? "grid grid-cols-1 gap-1 sm:grid-cols-[12rem_1fr] sm:gap-4" : "flex flex-col gap-1"}
         >
-          <dt className="text-xs font-medium text-muted-foreground">{label}</dt>
+          <dt className="text-xs text-muted-foreground">{label}</dt>
           <dd className="text-sm">{value == null || value === "" ? <Empty /> : value}</dd>
         </div>
       ))}

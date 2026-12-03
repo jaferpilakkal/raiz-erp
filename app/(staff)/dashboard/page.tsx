@@ -20,7 +20,7 @@ import { formatAdmissionType, formatGrade, formatYear } from "@/lib/format";
 
 const Kpi = ({ label, value, note, testId }: { label: string; value: number; note?: string; testId?: string }) => (
   <div className="flex flex-col rounded-lg border bg-card px-4 py-4" data-testid={testId}>
-    <div className="text-sm font-medium text-muted-foreground">{label}</div>
+    <div className="text-sm text-muted-foreground">{label}</div>
     <div data-value className="tnum mt-1 text-2xl font-semibold">
       {value}
     </div>

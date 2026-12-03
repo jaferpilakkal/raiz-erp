@@ -3,6 +3,8 @@
 import { useActionState } from "react";
 import { forgotPasswordAction } from "@/lib/actions/auth";
 import { Alert } from "@/components/ui/alert";
+import { Field } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 
 export function ForgotPasswordForm() {
@@ -15,16 +17,9 @@ export function ForgotPasswordForm() {
     );
   return (
     <form action={action} className="flex flex-col gap-4">
-      <label className="flex flex-col gap-1.5 text-sm font-medium">
-        Email
-        <input
-          name="email"
-          type="email"
-          autoComplete="username"
-          required
-          className="w-full rounded-lg border px-3 py-2.5"
-        />
-      </label>
+      <Field label="Email" required>
+        <Input name="email" type="email" autoComplete="username" required />
+      </Field>
       {state && !state.ok && (
         <Alert tone="danger" refusal>
           {state.error.message}

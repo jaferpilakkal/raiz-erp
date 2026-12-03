@@ -113,8 +113,16 @@ export default async function FeesPage({ params }: { params: Promise<{ id: strin
     </>
   );
   type Line = (typeof res.lines)[number];
-  const when = (w: string, months: number | null) =>
-    w.startsWith("Term") ? `${w} (${months} months)` : w === "On admission" ? `${w} (one-time fees)` : w;
+  // the note under the label keeps the narrow Summary column to one line per figure
+  const when = (w: string, months: number | null) => {
+    const sub = w.startsWith("Term") ? `${months} months` : w === "On admission" ? "one-time fees" : null;
+    return (
+      <span className="grid whitespace-nowrap">
+        {w}
+        {sub && <span className="text-xs text-muted-foreground">{sub}</span>}
+      </span>
+    );
+  };
 
   return (
     <Page template="record" className="grid gap-4">
@@ -136,8 +144,8 @@ export default async function FeesPage({ params }: { params: Promise<{ id: strin
           </ul>
         </Alert>
       )}
-      <div className="grid gap-5 lg:grid-cols-3">
-        <div className="grid content-start gap-5 lg:col-span-2">
+      <div className="grid gap-5 lg:grid-cols-5">
+        <div className="grid content-start gap-5 lg:col-span-3">
           <LockSection
             title="Discounts"
             closed={discountClosed}
@@ -353,7 +361,7 @@ export default async function FeesPage({ params }: { params: Promise<{ id: strin
           </div>
         </div>
 
-        <div className="grid content-start gap-5 lg:sticky lg:top-4">
+        <div className="grid content-start gap-5 lg:sticky lg:top-4 lg:col-span-2">
           <Section title="Summary" surface="boxed">
             <div className="grid gap-4">
               <div className="flex items-baseline justify-between gap-3">

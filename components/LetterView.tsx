@@ -15,10 +15,24 @@ const Sec = ({ children }: { children: React.ReactNode }) => (
 const row = "flex border-b border-border py-1";
 const label = "shrink-0 pr-2 text-[10px] text-muted-foreground";
 
+// a long email breaks before its "@" rather than mid-word (wrap-anywhere only applies where no such break exists)
+const atBreak = (v: string) => {
+  const at = v.indexOf("@");
+  return at > 0 ? (
+    <>
+      {v.slice(0, at)}
+      <wbr />
+      {v.slice(at)}
+    </>
+  ) : (
+    v
+  );
+};
+
 const Field = ({ r, right = false }: { r: LetterRow; right?: boolean }) => (
   <div className={`flex min-w-0 ${r.wide ? "@xl:col-span-2" : ""}`}>
     <span className={`${label} w-[6.75rem] @sm:w-[9.5rem] ${right ? "@xl:w-[6.75rem]" : ""}`}>{r.label}</span>
-    <span className="min-w-0 wrap-anywhere">{r.value}</span>
+    <span className="min-w-0 wrap-anywhere">{atBreak(r.value)}</span>
   </div>
 );
 

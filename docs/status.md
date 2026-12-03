@@ -1,4 +1,6 @@
-_Last updated: 3 Dec 2026, 11:35 UAE (PC run `pc-20261203T0654Z`: stage 13's task 13.3 in part: Impeccable's audit
+_Last updated: 3 Dec 2026, 12:15 UAE (an app session: a full live check with a test student, passed; five visual fixes on `claude/ui-redesign-stage13`)._
+
+_Earlier: 3 Dec 2026, 11:35 UAE (PC run `pc-20261203T0654Z`: stage 13's task 13.3 in part: Impeccable's audit
 16 / 20 (target 17), its detector's one finding (a side-tab on `LockSection`) fixed; the critique waits for the
 stage-13 captures; the owner signed in again ("Done", 11:06 UAE) and the live check of stages 1 to 12 passed at 11:10 UAE)._
 
@@ -324,6 +326,11 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
   [#99](https://github.com/jaferpilakkal/raiz-erp/pull/99) (`5435423`, 17:56 UAE); Codex clean; no migrations.
 
 ## In progress
+- **Full live check with a test student: passed** (an app session, 3 Dec 11:50–12:00 UAE; Livecheck Noor Example from
+  the parent form to a receipt, every figure matched; journal). Its visual fixes (the Fees tab's Summary, a long
+  email on the letter, the Allocate button, Collect fee's methods on a phone, the 404 page) are on
+  `claude/ui-redesign-stage13` and ship with stage 13's PR. From now on a live check means screenshots looked at
+  (workflow §2, the owner).
 - **PC run again** (`pc-20261203T0654Z`, 3 Dec 10:54 UAE; the Problem message of 10:44 UAE is answered by it). The PC
   had 0.8 GB of memory free, so it cannot build the app or capture it. **Stage 13 next steps**: (1) a cloud run captures
   the 16 main routes of the audit's critique (`docs/ui-audit/04-summary.md`) at 1440 x 900 on the built stage-13 app

@@ -18,6 +18,29 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### An app session (the owner, 3 Dec 2026): a full live check with a test student, and its fixes on `claude/ui-redesign-stage13`
+- **Asked** (the owner, word for word): "live check means checking screenshot. not testing", then "conduct a thorough
+  live check (by adding test student details and confirming everuthing works correctly with screenshots", then "Yes,
+  fix them".
+- **Live check, 11:50–12:00 UAE, app.raizlearning.ae, passed**: Livecheck Noor Example (Raiz Learning Centre, Grade 3,
+  new admission, Baniyas transport) through the parent form (reference 4GFU-B5K2), confirm (RZ-2027-008), the fees
+  (AED 10,850 = 200 + 500 + 350 + 3,300 + 6,500), approve (letter v1, screen and PDF), allocation into 3-A (5 of 25,
+  ID and OT card in the division PDFs), a cash payment of AED 1,500 (receipt RLC-T1-2027-0007: term 1 3,990, paid
+  1,500, pending 2,490, VAT 71.43 on 1,428.57), the payments log and the dashboard counts. Every figure matched; no
+  console error. Fictional data, removed by the wipe before go-live.
+- **Fixed** (visual flaws the screenshots showed): the Fees tab's Summary was a third of the record and its yearly
+  table scrolled sideways, cutting off "Monthly fees" (now two fifths, the "(3 months)" notes on a second line); a long
+  email on the Letter tab broke mid-word (now before the "@"); Allocate looked like plain text (now an outlined
+  button); Collect fee's payment method wrapped "Other" onto a broken second line on a phone (stacked below 640 px);
+  an unknown address showed Next.js's black 404 (now "Page not found" in the house style, `app/not-found.tsx`).
+- **Not changed, on purpose**: Masters and Fee structure sit at the settings width (960 px, plan §7); "Photo missing"
+  (the application's flag) and "Photo pending" (the card) are both the wireframe's words; the cards and the receipt
+  print the grade code ("GRADE-3"), as the redesign left documents untouched (ADR-037); a card's silhouette is a seed
+  student's uploaded photo; an empty date field shows the browser's "dd-mm-yyyy", like every date field.
+- **Not verified**: the receipt PDF said COPY the first time it was opened through its print address (the dialog's
+  Print button was not pressed); the fixes were not seen in a browser (the PC cannot build the app); CI's e2e runs them.
+- **Checks**: typecheck, lint, unit tests (814 passed).
+
 ### Autopilot, PC run `pc-20261203T0654Z`: on `claude/ui-redesign-stage13`, task 13.3 in part
 
 - **Asked**: the autopilot loop (§11). Lease taken at 10:55 UAE (the cloud lease had been released). No question open,

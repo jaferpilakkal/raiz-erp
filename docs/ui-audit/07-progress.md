@@ -75,7 +75,7 @@ of the plan's §11 with its "after":
 | Placeholder contrast (4.5:1) | 3.3:1 | 4.5:1 (the design-tokens test) |
 | Collect fee: field width · Save's top | 535 px · 678 of 900 | 320 px · 453 (stage 9, unchanged) |
 | A student's fees: Payments scrolls sideways at 1440 px | yes | no |
-| Pages wider than 375 px · axe-core violations (0 · 0) | 0 · 0 | 0 of 56 at 375 and 0 at 1440 (three were 4 to 54 px too wide at 375 until `Table` scrolled sideways below the desktop width) · axe not run in this pass |
+| Pages wider than 375 px · axe-core violations (0 · 0) | 0 · 0 | 0 of 56 at 375 and 0 at 1440 (three were 4 to 54 px too wide at 375 until `Table` scrolled sideways below the desktop width) · axe-core 0 on the critique's 16 routes at 1440 and 375 (cloud run `cloud-20261203T0836Z`, after the scroll-box fix below) |
 | Impeccable audit · critique · detector | 14 / 20 · 26 / 40 · 1 side-tab, 8 nested cards | audit **16 / 20, not the 17 target** · critique owed (needs the stage-13 captures) · detector 0 static (rendered not run) |
 
 e2e: 61 → 61 tests, 660 → 661 `expect(` (`assertions.mjs`). Two of `shots.mjs`'s own money set-ups (a carry, a part
@@ -108,3 +108,18 @@ measured Lighthouse pass (performance 4). Left to the critique's round, so both 
 Escape, focus back on its button); `Disclosure` folds on Escape with focus back on its button (Request info, Reject,
 New division). e2e checks added in `login.spec.ts` and `review.spec.ts`; CI runs them (the PC cannot build). axe-core
 is still to be re-run with the critique's captures, then accessibility is scored again.
+
+**The critique's captures and axe-core** (cloud run `cloud-20261203T0836Z`, 3 Dec 2026, on the built branch after a
+clean e2e run, 74 passed): `capture.sh` at 1440 x 900, 56 of 56 routes; the critique's 16 main routes (the list in
+`04-summary.md`, same file names as the audit's) committed to `screenshots/stage13/`. axe-core 4.10 (WCAG 2.0 to 2.2
+A and AA, best practice) on those 16 at 1440 x 900 and 375 x 812, signed in as the super admin: first run 6
+violations, all one rule, `scrollable-region-focusable` (serious): a table box that scrolls sideways held nothing a
+keyboard could reach (Application › Fees' yearly table, the Payments log at both widths; Masters › Fees and a student's
+fees at 375). Fixed at the root: `components/ui/scroll-box.tsx` (`ScrollBox`) takes a Tab stop only while it actually
+scrolls, used by `Table` and the 18 page boxes around a table; e2e check in `collect.spec.ts` (no box scrolls without
+a stop, no box that fits has one). After: **0 violations** on the 16 at both widths; `keyboard.mjs` again 0 without
+visible focus, 0 unreachable, 0 off screen on 41 routes, every dialog as before.
+
+For the critique: at 1440 x 900 the Payments log is 1,554 px wide in a 1,144 px box, so Amount and Receipt sit
+beyond its right edge (`62-payments-log.png`), the point the audit's accountant review made.
+

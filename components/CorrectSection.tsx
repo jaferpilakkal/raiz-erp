@@ -10,6 +10,7 @@ import { Tooltip } from "@/components/ui/tooltip";
 import type { CorrectPreview, CorrectResult } from "@/lib/workflows/correct";
 import { Table } from "@/components/ui/table";
 import { LockSection } from "./LockSection";
+import { ScrollBox } from "@/components/ui/scroll-box";
 
 /**
  * "Officer confirms" after approval (ADR-023): the record behind its switch. A grade or type change answers with the
@@ -60,7 +61,7 @@ function FeeCheck({ p }: { p: CorrectPreview }) {
     <div className="col-span-full flex flex-col gap-3 border-t py-3 text-sm" data-testid="fee-check">
       <p className="font-medium">The new fees</p>
       {p.lines.length > 0 ? (
-        <div className="overflow-x-auto">
+        <ScrollBox className="overflow-x-auto">
           <Table
             label="The new fees, per year"
             rows={p.lines}
@@ -94,11 +95,11 @@ function FeeCheck({ p }: { p: CorrectPreview }) {
               { key: "after", header: "New", type: "money", cell: (l) => l.after },
             ]}
           />
-        </div>
+        </ScrollBox>
       ) : (
         <EmptyState>No fee line changes.</EmptyState>
       )}
-      <div className="overflow-x-auto" data-testid="fee-check-totals">
+      <ScrollBox className="overflow-x-auto" data-testid="fee-check-totals">
         <Table
           label="The new fees, totals"
           rows={p.yearly}
@@ -114,7 +115,7 @@ function FeeCheck({ p }: { p: CorrectPreview }) {
             { key: "after", header: "New", type: "money", cell: (y) => y.after },
           ]}
         />
-      </div>
+      </ScrollBox>
       {p.division && (
         <Alert tone="warning">
           {p.division} is a division of the old grade: the student goes back to Approved, no division yet, and is

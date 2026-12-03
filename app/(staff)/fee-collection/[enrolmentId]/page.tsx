@@ -30,6 +30,7 @@ import { REASON_LABEL } from "@/lib/db/review";
 import { MODE } from "@/lib/documents/receipt";
 import { discountLabel } from "@/lib/fees";
 import { formatAdmissionType, formatClass, formatDiscount, formatMoney, formatPhone, formatYear } from "@/lib/format";
+import { ScrollBox } from "@/components/ui/scroll-box";
 
 const MONTHS = ["Apr", "May", "Jun", "Sep", "Oct", "Nov", "Dec", "Jan", "Feb", "Mar"];
 const SPANS = [3, 4, 3]; // the months of Terms 1, 2 and 3
@@ -101,7 +102,7 @@ export default async function StudentFeesPage({
     typeof receipt === "string" ? payments.find((p) => !p.cancelled && p.documentId === receipt) : undefined;
 
   const linesView = (
-    <div className="overflow-x-auto">
+    <ScrollBox className="overflow-x-auto">
       <Table
         label="Fee lines"
         testId="fee-lines"
@@ -175,7 +176,7 @@ export default async function StudentFeesPage({
           year: <Money value={year.total} bare />,
         }}
       />
-    </div>
+    </ScrollBox>
   );
   const discountsView = (
     <>
@@ -362,7 +363,7 @@ export default async function StudentFeesPage({
         <div className="min-w-0" data-testid="payments">
           <Section title="Payments" surface="boxed">
             {ledger.length ? (
-              <div className="overflow-x-auto">
+              <ScrollBox className="overflow-x-auto">
                 <Table
                   label="Payments"
                   hideCount
@@ -534,7 +535,7 @@ export default async function StudentFeesPage({
                     amount: <Money value={paidThisYear} bare />,
                   }}
                 />
-              </div>
+              </ScrollBox>
             ) : (
               <EmptyState>No payments yet.</EmptyState>
             )}

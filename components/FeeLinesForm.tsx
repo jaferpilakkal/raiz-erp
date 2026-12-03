@@ -19,6 +19,7 @@ import { Button } from "@/components/ui/button";
 import { Hint } from "@/components/ui/help";
 import { Table } from "@/components/ui/table";
 import { Tooltip } from "@/components/ui/tooltip";
+import { ScrollBox } from "@/components/ui/scroll-box";
 
 const MONTHS = ["Apr", "May", "Jun", "Sep", "Oct", "Nov", "Dec", "Jan", "Feb", "Mar"];
 const SPANS = [3, 4, 3];
@@ -133,7 +134,7 @@ function Unlocked({
 
   return (
     <div className="grid gap-4">
-      <div className="overflow-x-auto">
+      <ScrollBox className="overflow-x-auto">
         <Table
           label="Fee lines"
           hideCount
@@ -268,7 +269,7 @@ function Unlocked({
             year: <Money value={now.terms.reduce((a, b) => a + b, 0)} bare />,
           }}
         />
-      </div>
+      </ScrollBox>
 
       {add ? (
         <fieldset className="grid gap-3 rounded-lg border p-4 sm:grid-cols-3">

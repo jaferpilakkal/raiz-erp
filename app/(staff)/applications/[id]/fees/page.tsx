@@ -31,6 +31,7 @@ import { formatAdmissionType, formatDiscount, formatGrade, formatMoney } from "@
 import { OPEN_STATUSES } from "@/lib/workflows/transitions";
 import { ReviewHeader } from "../header";
 import { loadReview } from "../load";
+import { ScrollBox } from "@/components/ui/scroll-box";
 
 const BASIS = { one_time: "One-time", monthly: "Monthly, 10 months", termly: "3 terms" } as const;
 const note = "text-xs text-muted-foreground";
@@ -190,7 +191,7 @@ export default async function FeesPage({ params }: { params: Promise<{ id: strin
             onUnlock={unlockAction.bind(null, "application", "fees", r.id)}
             onSave={saveFeesAction.bind(null, r.id)}
             view={
-              <div className="overflow-x-auto" data-testid="fee-lines">
+              <ScrollBox className="overflow-x-auto" data-testid="fee-lines">
                 <Table<Line>
                   label="Fee lines"
                   rows={res.lines}
@@ -270,7 +271,7 @@ export default async function FeesPage({ params }: { params: Promise<{ id: strin
                     ),
                   }}
                 />
-              </div>
+              </ScrollBox>
             }
             fields={
               <>
@@ -370,7 +371,7 @@ export default async function FeesPage({ params }: { params: Promise<{ id: strin
                   <Money value={res.totals.year} />
                 </span>
               </div>
-              <div data-testid="yearly" className="overflow-x-auto">
+              <ScrollBox data-testid="yearly" className="overflow-x-auto">
                 <Table<(typeof res.yearly)[number]>
                   label="Yearly fee details"
                   rowId={(y) => y.when}
@@ -395,7 +396,7 @@ export default async function FeesPage({ params }: { params: Promise<{ id: strin
                     { key: "total", header: "Total", type: "money", cell: (y) => y.total },
                   ]}
                 />
-              </div>
+              </ScrollBox>
               {canApprove && res && (
                 <ApproveAction
                   action={approveAction.bind(null, r.id)}

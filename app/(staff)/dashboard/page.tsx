@@ -17,6 +17,7 @@ import { visibleInstitutions } from "@/lib/auth/profile";
 import { can, ROLE_LABEL } from "@/lib/authz";
 import { dashboardData, listApplications } from "@/lib/db/applications";
 import { formatAdmissionType, formatGrade, formatYear } from "@/lib/format";
+import { ScrollBox } from "@/components/ui/scroll-box";
 
 const Kpi = ({ label, value, note, testId }: { label: string; value: number; note?: string; testId?: string }) => (
   <div className="flex flex-col rounded-lg border bg-card px-4 py-4" data-testid={testId}>
@@ -118,7 +119,7 @@ export default async function DashboardPage({
             {canReview && (
               <div className={`${card} overflow-hidden lg:col-span-2`} data-testid="awaiting">
                 <h2 className={cardTitle}>Awaiting approval</h2>
-                <div className="overflow-x-auto border-t px-3 py-3">
+                <ScrollBox className="overflow-x-auto border-t px-3 py-3">
                   <Table
                     label="Awaiting approval"
                     rows={queue}
@@ -174,7 +175,7 @@ export default async function DashboardPage({
                       },
                     ]}
                   />
-                </div>
+                </ScrollBox>
                 {data.counts.submitted > queue.length && (
                   <p
                     className="flex flex-wrap items-center gap-x-3 border-t px-4 py-3 text-sm text-muted-foreground"

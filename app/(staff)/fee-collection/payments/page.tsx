@@ -20,6 +20,7 @@ import { today } from "@/lib/db/applications";
 import { MODE_LABEL, type LogRow, PAYMENT_MODES, paymentsLog, termsLabel } from "@/lib/db/payments";
 import { formatClass } from "@/lib/format";
 import { parsePaymentsFilters } from "@/lib/validators/payments";
+import { ScrollBox } from "@/components/ui/scroll-box";
 
 /** Fee collection › Payments log (F6): From, To, Mode, Taken by as URL parameters, totals by mode, the table, Export CSV. */
 export default async function PaymentsLogPage({
@@ -158,7 +159,7 @@ export default async function PaymentsLogPage({
         </div>
       </dl>
 
-      <div className="min-w-0 overflow-x-auto" data-testid="payments-log">
+      <ScrollBox className="min-w-0 overflow-x-auto" data-testid="payments-log">
         <Table
           label="Payments"
           columns={columns}
@@ -166,7 +167,7 @@ export default async function PaymentsLogPage({
           rowId={(r) => r.key}
           empty={<EmptyState centered>Nothing in this period.</EmptyState>}
         />
-      </div>
+      </ScrollBox>
     </Page>
   );
 }

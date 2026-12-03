@@ -1,6 +1,7 @@
 import { Fragment, type ReactNode } from "react";
 import { BulkBar, SelectAll } from "@/components/SelectAll";
 import { Money } from "@/components/ui/money";
+import { ScrollBox } from "@/components/ui/scroll-box";
 import { Tooltip } from "@/components/ui/tooltip";
 
 export type ColumnType = "text" | "numeric" | "money" | "date" | "status" | "actions";
@@ -110,7 +111,7 @@ export function Table<R>({
         </div>
       )}
       {/* a narrow screen scrolls a wide table sideways; on desktop no scroll box, so the header stays sticky */}
-      <div className="max-lg:overflow-x-auto">
+      <ScrollBox className="max-lg:overflow-x-auto">
         <table className="w-full border-collapse text-sm" aria-label={label} data-testid={testId}>
           {caption && <caption className="py-2 text-left text-xs text-muted-foreground">{caption}</caption>}
           {!hideHeader && (
@@ -190,7 +191,7 @@ export function Table<R>({
             </tfoot>
           )}
         </table>
-      </div>
+      </ScrollBox>
       {!hideCount && (
         <p className="text-xs text-subtle-foreground tabular-nums">
           {rows.length === 1 ? "1 row" : `${rows.length} rows`}

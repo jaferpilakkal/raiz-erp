@@ -34,6 +34,7 @@ import {
 } from "@/lib/db/schema";
 import { SIBLING_DISCOUNT, tuitionBreakdown } from "@/lib/fees";
 import { formatAdmissionType, formatGrade, formatYear } from "@/lib/format";
+import { ScrollBox } from "@/components/ui/scroll-box";
 
 const CHARGED = { one_time: "One-time", monthly: "Monthly (10 months)" } as const;
 const APPLIES = {
@@ -261,7 +262,7 @@ export default async function FeesPage({ searchParams }: { searchParams: Promise
         onUnlock={unlockAction.bind(null, "masters", "fees", inst.id, year.id)}
         onSave={saveFeeTableAction.bind(null, inst.id, year.id)}
         view={
-          <div className="overflow-x-auto">
+          <ScrollBox className="overflow-x-auto">
             <Table
               label="AED per grade"
               testId="fee-table"
@@ -288,10 +289,10 @@ export default async function FeesPage({ searchParams }: { searchParams: Promise
                 ),
               ]}
             />
-          </div>
+          </ScrollBox>
         }
         fields={
-          <div className="overflow-x-auto">
+          <ScrollBox className="overflow-x-auto">
             <Table
               label="AED per grade"
               caption={unitCaption}
@@ -330,7 +331,7 @@ export default async function FeesPage({ searchParams }: { searchParams: Promise
                 ),
               ]}
             />
-          </div>
+          </ScrollBox>
         }
       />
 

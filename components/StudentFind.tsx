@@ -16,6 +16,7 @@ import { matchesStudent } from "@/lib/applications/find";
 import { STATUS_LABEL } from "@/lib/applications/labels";
 import type { TermState } from "@/lib/fees/terms";
 import { formatClass, formatMoney } from "@/lib/format";
+import { ScrollBox } from "@/components/ui/scroll-box";
 
 export type FindRow = {
   id: string;
@@ -145,7 +146,7 @@ export function StudentFind({
         </FilterBar>
       </ReloadOnChange>
       {tabs}
-      <div className="min-w-0 overflow-x-auto" data-testid="fee-students">
+      <ScrollBox className="min-w-0 overflow-x-auto" data-testid="fee-students">
         <Table
           label="Fee accounts"
           columns={columns}
@@ -153,7 +154,7 @@ export function StudentFind({
           rowId={(r) => r.id}
           empty={<EmptyState centered>No students match.</EmptyState>}
         />
-      </div>
+      </ScrollBox>
     </div>
   );
 }

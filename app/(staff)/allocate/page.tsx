@@ -17,6 +17,7 @@ import { requireUser } from "@/lib/auth";
 import { can } from "@/lib/authz";
 import { allocatedStudent, allocationQueue } from "@/lib/db/divisions";
 import { formatAdmissionType, formatGrade, formatSeats, formatYear, isFull } from "@/lib/format";
+import { ScrollBox } from "@/components/ui/scroll-box";
 
 /**
  * Every approved student waiting for a division, across grades, each allocated from its own row (owner, 23 Nov 2026).
@@ -42,7 +43,7 @@ export default async function AllocatePage({ searchParams }: { searchParams: Pro
         count={rows.length}
         meta={year && <MetaList>{formatYear(year.label, { ay: true })}</MetaList>}
       />
-      <div data-testid="allocate" className="min-w-0 overflow-x-auto lg:overflow-visible">
+      <ScrollBox data-testid="allocate" className="min-w-0 overflow-x-auto lg:overflow-visible">
         <Table
           label="Approved students waiting for a division"
           rows={rows}
@@ -104,7 +105,7 @@ export default async function AllocatePage({ searchParams }: { searchParams: Pro
             },
           ]}
         />
-      </div>
+      </ScrollBox>
       {done && (
         <Dialog title="Allocated" closeHref="/allocate">
           <p className="font-medium">{done.name}</p>

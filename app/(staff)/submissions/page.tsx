@@ -28,6 +28,7 @@ import { visibleInstitutions } from "@/lib/auth/profile";
 import { LIST_CAP, listApplications, statusCounts, STATUS_TABS, type ApplicationRow } from "@/lib/db/applications";
 import { formatAdmissionType, formatGrade } from "@/lib/format";
 import { OPEN_STATUSES } from "@/lib/workflows/transitions";
+import { ScrollBox } from "@/components/ui/scroll-box";
 
 const TAB_LABEL = {
   all: "All",
@@ -207,7 +208,7 @@ export default async function SubmissionsPage({
         </Field>
         <Button variant="secondary">Search</Button>
       </FilterBar>
-      <div data-testid="submissions" className="min-w-0 overflow-x-auto">
+      <ScrollBox data-testid="submissions" className="min-w-0 overflow-x-auto">
         <Table
           label="Submissions"
           rows={rows}
@@ -227,7 +228,7 @@ export default async function SubmissionsPage({
           columns={columns}
           empty={<EmptyState centered>No forms match.</EmptyState>}
         />
-      </div>
+      </ScrollBox>
       {rows.length === LIST_CAP && (
         <p className="text-sm text-muted-foreground">
           Showing the newest {LIST_CAP} forms. Narrow the filters, or export to get every row.

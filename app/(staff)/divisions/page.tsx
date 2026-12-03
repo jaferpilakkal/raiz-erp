@@ -29,6 +29,7 @@ import { requireUser } from "@/lib/auth";
 import { can } from "@/lib/authz";
 import { divisionScreen } from "@/lib/db/divisions";
 import { formatAdmissionType, formatGrade, formatSeats, formatYear, isFull } from "@/lib/format";
+import { ScrollBox } from "@/components/ui/scroll-box";
 
 const quiet = "text-muted-foreground";
 const one = (v: string | string[] | undefined) => (typeof v === "string" ? v : undefined);
@@ -108,7 +109,7 @@ export default async function DivisionsPage({
           <div className="grid min-w-0 gap-5">
             <div className="min-w-0" data-testid="divisions">
               <Section title={`${formatGrade(grade.name)} divisions`} surface="boxed">
-                <div className="overflow-x-auto">
+                <ScrollBox className="overflow-x-auto">
                   <Table
                     label="Divisions"
                     rows={s.divisions}
@@ -148,7 +149,7 @@ export default async function DivisionsPage({
                       },
                     ]}
                   />
-                </div>
+                </ScrollBox>
                 {/* a division belongs to its grade: it is named "A", and prints as "GRADE-7 · A" (owner, 23 Nov 2026) */}
                 <Disclosure
                   label={`New division in ${formatGrade(grade.name)}`}
@@ -193,7 +194,7 @@ export default async function DivisionsPage({
                   </>
                 }
               >
-                <div className="overflow-x-auto">
+                <ScrollBox className="overflow-x-auto">
                   <Table
                     label="Approved students without a division"
                     rows={s.queue}
@@ -241,7 +242,7 @@ export default async function DivisionsPage({
                       },
                     ]}
                   />
-                </div>
+                </ScrollBox>
                 {s.divisions.length === 0 && <p className={`mt-4 text-sm ${quiet}`}>Create a division first.</p>}
               </Section>
             </div>
@@ -297,7 +298,7 @@ export default async function DivisionsPage({
               />
               <div className="min-w-0" data-testid="roll">
                 <Section title="Roll" surface="boxed">
-                  <div className="overflow-x-auto">
+                  <ScrollBox className="overflow-x-auto">
                     <Table
                       label="Roll"
                       rows={s.roll}
@@ -333,7 +334,7 @@ export default async function DivisionsPage({
                         },
                       ]}
                     />
-                  </div>
+                  </ScrollBox>
                   <div className="mt-4 flex flex-wrap gap-2 border-t py-4">
                     <PrintButton href={`/print/divisions/${d.id}`} label="Print class list" variant="secondary" />
                     <Link

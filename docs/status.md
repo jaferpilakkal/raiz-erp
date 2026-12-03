@@ -1,4 +1,6 @@
-_Last updated: 3 Dec 2026, 12:45 UAE (PC run `pc-20261203T0813Z`: the audit's two keyboard gaps closed on `claude/ui-redesign-stage13` with e2e checks; the critique still waits for a cloud run's stage-13 captures; the PC had 1 GB of memory free)._
+_Last updated: 3 Dec 2026, 13:30 UAE (cloud run `cloud-20261203T0836Z`, on the owner's "take the lease": the critique's 16 captures in `docs/ui-audit/screenshots/stage13/`, axe-core 0 after a `ScrollBox` fix, e2e 74 passed; the critique and re-score (13.3) wait for a PC run)._
+
+_Earlier: 3 Dec 2026, 12:45 UAE (PC run `pc-20261203T0813Z`: the audit's two keyboard gaps closed on `claude/ui-redesign-stage13` with e2e checks; the critique still waits for a cloud run's stage-13 captures; the PC had 1 GB of memory free)._
 
 _Earlier: 3 Dec 2026, 12:15 UAE (an app session: a full live check with a test student, passed; five visual fixes on `claude/ui-redesign-stage13`)._
 
@@ -328,6 +330,11 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
   [#99](https://github.com/jaferpilakkal/raiz-erp/pull/99) (`5435423`, 17:56 UAE); Codex clean; no migrations.
 
 ## In progress
+- **Cloud run `cloud-20261203T0836Z`** (3 Dec 13:30 UAE): the stage-13 captures are done: the critique's 16 routes at
+  1440 x 900 in `docs/ui-audit/screenshots/stage13/` (all 56 captured, the rest not committed); axe-core 0 on the 16
+  at 1440 and 375 after `ScrollBox` (a table box that scrolls takes a Tab stop), e2e 74 passed. **Next, on the PC**:
+  Impeccable's critique of those captures by an isolated reviewer and the re-score (13.3; note the Payments log runs
+  past its box at 1440 px), then 13.5 and the PR.
 - **PC run `pc-20261203T0813Z`** (3 Dec 12:13 UAE): the account menu folds when Tab leaves it and `Disclosure` on
   Escape (the audit's two P2 gaps), e2e checks in `login.spec.ts` and `review.spec.ts`, not run here (1 GB free).
   Stage 13 still needs, in order: a cloud run's 16 captures and axe-core on the built branch, the PC's critique and

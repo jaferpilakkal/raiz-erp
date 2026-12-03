@@ -181,7 +181,7 @@ RAIZ ERP.
 7. Every value through the format layer: `Money`, `DateText`, `formatClass`, `formatGrade`, `formatPhone` and the rest;
    an empty value is `Empty`. No `toLocaleString(`, no typed dash or dot.
 8. Type from the six steps only; spacing from 4, 8, 12, 16, 24, 32, 48; radius 4, 6, 8; shadows only on what floats.
-9. Every table is a `Table` in an `overflow-x-auto` box; a list sits straight on the page; money columns are headed
+9. Every table is a `Table` in a `ScrollBox` with `overflow-x-auto` (it takes a Tab stop while it scrolls); a list sits straight on the page; money columns are headed
    "(AED)" with figures only, right-aligned.
 10. Copy follows the Copy section: noun titles, one term per concept, a required mark that follows the rule, no
     build-voice strings.

@@ -40,6 +40,7 @@ import { Empty } from "@/components/ui/empty";
 import { Money } from "@/components/ui/money";
 import { EmptyState } from "@/components/ui/empty-state";
 import { formatAdmissionType, formatClass, formatGrade, formatYear } from "@/lib/format";
+import { ScrollBox } from "@/components/ui/scroll-box";
 
 /** A student's "GRADE-3 A" class key (middle dot between grade and division) as "Grade 3 A"; with no division, "Grade 3". */
 const NONE = " \u00b7 none";
@@ -201,7 +202,7 @@ export default async function StudentsPage({
       </FilterBar>
 
       {/* min-w-0: a grid item grows to its table unless told it may shrink; from lg the header sticks to the page */}
-      <div className="min-w-0 overflow-x-auto lg:overflow-visible" data-testid="students">
+      <ScrollBox className="min-w-0 overflow-x-auto lg:overflow-visible" data-testid="students">
         <Table
           label="Students"
           rows={rows}
@@ -264,7 +265,7 @@ export default async function StudentsPage({
             Showing the first {LIST_CAP}. Narrow the filters, or Export for every row.
           </p>
         )}
-      </div>
+      </ScrollBox>
 
       {/* keyed: opening another student remounts the record, so no unlocked section or typed value carries over */}
       {opened && (

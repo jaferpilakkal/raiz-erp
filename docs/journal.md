@@ -18,6 +18,22 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### Autopilot, cloud run `cloud-20261203T0836Z`: the critique's captures, axe-core, and `ScrollBox`
+- **Asked**: the autopilot loop (§11). At 12:36 UAE the PC run held the lease, so the run stopped; the owner then, in
+  this session, word for word: "take the lease" (the PC run had released it at 12:41 UAE; a normal `take` at 12:46
+  UAE), then "Carry on with the work". No question open, no new WhatsApp reply.
+- **Fixed in the environment**: Docker had not started (a stale `/var/run/docker.pid`); the cloud's Chromium 1243 is
+  older than the repo's Playwright, so the expected 1254 folders were linked to it (nothing committed).
+- **Done**: e2e 74 passed on the branch as the PC left it (its two keyboard checks included). `capture.sh`: 56 of 56;
+  the critique's 16 routes in `docs/ui-audit/screenshots/stage13/`. axe-core: 6 `scrollable-region-focusable`;
+  fixed by `ScrollBox` (a Tab stop only while the box scrolls) in `Table` and the 18 boxes around a table, with an e2e
+  check in `collect.spec.ts`. A first try named the box as a region with the table's label; axe then found
+  `landmark-unique` beside the section of the same name, so the role was dropped.
+- **Checks**: typecheck, lint, e2e 74 passed on the final build; axe-core 0 on the 16 routes at 1440 and 375;
+  `keyboard.mjs` 0 · 0 · 0 on 41 routes. Two e2e runs had reused a stale server (an old build), noticed and redone.
+- **Next**: a PC run: Impeccable's critique of the 16 captures by an isolated reviewer, the re-score (13.3), 13.5, the
+  PR. For it: the Payments log runs past its box at 1440 px.
+
 ### Autopilot, PC run `pc-20261203T0813Z`: on `claude/ui-redesign-stage13`, the audit's two keyboard gaps
 - **Asked**: the autopilot loop (§11). Lease taken at 12:15 UAE (the previous holder had released it). No question
   open, no new WhatsApp reply.

@@ -854,9 +854,9 @@ grids 0 on these pages.
 to 6.
 **Files.** `app/(staff)/dashboard/page.tsx`. **e2e.** `admission`, `login` and `review` where they read the dashboard.
 
-- [ ] 11.1 The Dashboard template: the scope control, a row of plain stat tiles (label, figure at 24 px, one line of
+- [x] 11.1 The Dashboard template: the scope control, a row of plain stat tiles (label, figure at 24 px, one line of
   context), the work queues in `Table`. *Check*: Impeccable's detector on the capture: 0 "side-tab".
-- [ ] 11.2 Rows 1 to 6: "Awaiting approval" as the queue's title, the order as an arrow on its column, "step 3
+- [x] 11.2 Rows 1 to 6: "Awaiting approval" as the queue's title, the order as an arrow on its column, "step 3
   queue" and the three restating notes gone, "Oldest 12 days" kept. *Check*: e2e: the same counts and the same forms
   in the queue.
 

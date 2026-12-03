@@ -18,6 +18,25 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### UI redesign, stage 11 (the dashboard), cloud run `cloud-20261203T0036Z`: branch `claude/ui-redesign-stage11`
+
+- **Asked**: the autopilot loop (§11), stage 11 of `docs/plans/ui-redesign.md` (status "Next"). The lease
+  `cloud-20261202T2237Z` had run out; taken at 04:36 UAE. #126 (stage 10's records) already merged. No question
+  open; no new WhatsApp reply. "Stage 11 started" sent at 04:39 UAE.
+- **Environment**: Docker's stale pid files again (`/var/run/docker.pid`, containerd's); `containerd` and `dockerd
+  --containerd=…` started by hand. Playwright's browser build symlinked (1254 to 1243).
+- **Built** by a worker subagent (sonnet), read and checked here, in `9d6ada0`: 11.1 and 11.2, only
+  `app/(staff)/dashboard/page.tsx`. Tiles "Awaiting approval" (context "Oldest N days", none when nothing waits),
+  "Needs info", "Awaiting allocation", "Enrolled", figures 24 px, no colour; the institution tabs in `ScopeBar`; the
+  queue through `Table`, titled "Awaiting approval", an arrow with "Oldest first" for screen readers on Student; the
+  institutions under the title only for a one-institution user (helper-text row 1, CONDITIONAL). Same queries, same
+  hrefs, same test ids. No review subagent: nothing touches money, authorization, schema or workflows.
+- **Measured** on the built app: e2e `admission`, `login`, `review`, `divisions` 24 passed; 61 → 61 tests, 660 → 660
+  `expect(`, no spec changed; Impeccable's detector on `app` and `components` 0 findings (side-tab 1 → 0); 6
+  captures (super admin, officer, coordinator at 1440 and 375): 0 too wide, axe-core 0 violations; helper strings
+  that leave 26 → 22.
+- **Proof** (§10): no logic, data, route or dependency file changed; nothing under `lib/` changed.
+
 ### UI redesign, stage 10 (settings: Masters and Fee structure), cloud run `cloud-20261202T2237Z`: branch `claude/ui-redesign-stage10`
 
 - **Asked**: the autopilot loop (§11), stage 10 of `docs/plans/ui-redesign.md` (status "Next"). The lease

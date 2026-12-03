@@ -122,7 +122,6 @@ export default async function DashboardPage({
                 <ScrollBox className="overflow-x-auto border-t px-3 py-3">
                   <Table
                     label="Awaiting approval"
-                    hideCount
                     rows={queue}
                     rowId={(r) => r.id}
                     empty={<EmptyState centered>Nothing is waiting for approval.</EmptyState>}

@@ -37,7 +37,6 @@ export default async function YearsPage() {
       fields={
         <Table
           label="Academic years"
-          hideCount
           rows={years}
           rowId={(y) => y.id}
           empty={null}

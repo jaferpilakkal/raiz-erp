@@ -137,7 +137,6 @@ function Unlocked({
       <ScrollBox className="overflow-x-auto">
         <Table
           label="Fee lines"
-          hideCount
           rows={plan.rows.map((r, n) => ({ r, n }))}
           rowId={({ r }) => r.id}
           rowTestId={() => "fee-line-open"}

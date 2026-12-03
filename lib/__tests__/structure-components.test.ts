@@ -90,10 +90,11 @@ describe("Table", () => {
     expect(out).toContain("2,700");
     expect(out).not.toContain("AED 2,700");
   });
-  it("has a sticky header and a row count", () => {
+  it("has a sticky header; the row count only when asked (a list that can be long)", () => {
     const out = html(Table, base);
     expect(out).toContain("sticky");
-    expect(out).toContain("2 rows");
+    expect(out).not.toContain("2 rows");
+    expect(html(Table, { ...base, showCount: true })).toContain("2 rows");
   });
   it("with `select`: row boxes join the bulk form, a blocked row's box is disabled, the bar is hidden until a tick", () => {
     const out = html(Table, {
@@ -142,7 +143,7 @@ describe("Table", () => {
     });
     expect(out).toMatch(/<caption[^>]*>AED per grade/);
     expect(out).toMatch(/Name<span[^>]*>as signed/);
-    const bare = html(Table, { ...base, hideHeader: true, hideCount: true });
+    const bare = html(Table, { ...base, hideHeader: true });
     expect(bare).not.toContain("<thead");
     expect(bare).not.toContain("rows");
     expect(bare).toContain('aria-label="Students"');

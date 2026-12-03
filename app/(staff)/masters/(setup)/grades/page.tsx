@@ -39,7 +39,6 @@ export default async function GradesPage() {
         fields={
           <Table
             label={`${p.name} grades`}
-            hideCount
             rows={own}
             rowId={(g) => g.id}
             empty={null}

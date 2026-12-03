@@ -80,7 +80,6 @@ export default async function CardsPage({ params }: { params: Promise<{ id: stri
             >
               <Table
                 label="Card counts"
-                hideCount
                 rows={[
                   { what: "ID cards", n: `${s.generated.id} generated` },
                   { what: "OT cards", n: `${s.generated.ot} generated` },

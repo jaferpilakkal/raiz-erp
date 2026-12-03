@@ -63,7 +63,7 @@ export function Table<R>({
   testId,
   caption,
   hideHeader,
-  hideCount,
+  showCount,
   rowTestId,
   rowAfter,
   after,
@@ -84,8 +84,8 @@ export function Table<R>({
   caption?: ReactNode;
   /** No header row, for a small split; `label` still names the table. */
   hideHeader?: boolean;
-  /** No "N rows" line. */
-  hideCount?: boolean;
+  /** The "N rows" line, only under a list that can be long (Submissions, Students, Allocation, Fee accounts, Payments). */
+  showCount?: boolean;
   /** `data-testid` of a row. */
   rowTestId?: (row: R) => string | undefined;
   /** Rows (`<tr>`s) drawn right after a row. */
@@ -192,7 +192,7 @@ export function Table<R>({
           )}
         </table>
       </ScrollBox>
-      {!hideCount && (
+      {showCount && (
         <p className="text-xs text-subtle-foreground tabular-nums">
           {rows.length === 1 ? "1 row" : `${rows.length} rows`}
         </p>

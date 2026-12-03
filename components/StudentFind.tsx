@@ -146,6 +146,7 @@ export function StudentFind({
       {tabs}
       <ScrollBox className="min-w-0 overflow-x-auto" data-testid="fee-students">
         <Table
+          showCount
           label="Fee accounts"
           columns={columns}
           rows={shown}

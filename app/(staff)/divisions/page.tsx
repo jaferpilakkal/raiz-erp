@@ -112,7 +112,6 @@ export default async function DivisionsPage({
                 <ScrollBox className="overflow-x-auto">
                   <Table
                     label="Divisions"
-                    hideCount
                     rows={s.divisions}
                     rowId={(x) => x.id}
                     empty={<EmptyState centered>No divisions in {formatGrade(grade.name)} yet.</EmptyState>}
@@ -185,7 +184,6 @@ export default async function DivisionsPage({
                 <ScrollBox className="overflow-x-auto">
                   <Table
                     label="Approved students without a division"
-                    hideCount
                     rows={s.queue}
                     rowId={(q) => q.id}
                     rowLabel={(q) => q.name}
@@ -290,7 +288,6 @@ export default async function DivisionsPage({
                   <ScrollBox className="overflow-x-auto">
                     <Table
                       label="Roll"
-                      hideCount
                       rows={s.roll}
                       rowId={(r) => r.enrolmentId}
                       empty={<EmptyState centered>No students allocated yet.</EmptyState>}

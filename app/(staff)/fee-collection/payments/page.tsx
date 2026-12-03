@@ -87,7 +87,7 @@ export default async function PaymentsLogPage({
           r.amount
         ),
     },
-    { key: "by", header: "Taken by", cell: (r) => mute(r, r.takenBy) },
+    { key: "by", header: "Taken by", cell: (r) => nowrap(r, r.takenBy) },
   ];
 
   return (
@@ -161,6 +161,7 @@ export default async function PaymentsLogPage({
 
       <ScrollBox className="min-w-0 overflow-x-auto" data-testid="payments-log">
         <Table
+          showCount
           label="Payments"
           columns={columns}
           rows={rows}

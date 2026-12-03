@@ -210,6 +210,7 @@ export default async function SubmissionsPage({
       </FilterBar>
       <ScrollBox data-testid="submissions" className="min-w-0 overflow-x-auto">
         <Table
+          showCount
           label="Submissions"
           rows={rows}
           rowId={(r) => r.id}

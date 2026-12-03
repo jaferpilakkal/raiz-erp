@@ -106,7 +106,6 @@ export default async function StudentFeesPage({
       <Table
         label="Fee lines"
         testId="fee-lines"
-        hideCount
         rows={lines}
         rowId={(l) => l.key}
         rowTestId={() => "fee-line"}
@@ -366,7 +365,6 @@ export default async function StudentFeesPage({
               <ScrollBox className="overflow-x-auto">
                 <Table
                   label="Payments"
-                  hideCount
                   rows={ledger}
                   rowId={({ p, m }) => (p ? p.id : m!.id)}
                   rowTestId={({ p, m }) => (p ? "payment" : m!.kind === "refund" ? "refund-row" : "carry-row")}

@@ -166,7 +166,6 @@ export function CollectForm({
             <Table
               label="This payment by term"
               hideHeader
-              hideCount
               rows={terms.map((t, i) => ({ t, share: split[i]! }))}
               rowId={({ t }) => String(t.n)}
               empty={null}

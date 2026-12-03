@@ -47,7 +47,6 @@ export default async function StaffMembersPage() {
         fields={
           <Table
             label={`${i.name} staff members`}
-            hideCount
             rows={own}
             rowId={(m) => m.id}
             empty={null}

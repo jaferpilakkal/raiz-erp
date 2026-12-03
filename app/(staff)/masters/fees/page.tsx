@@ -267,7 +267,6 @@ export default async function FeesPage({ searchParams }: { searchParams: Promise
               label="AED per grade"
               testId="fee-table"
               caption={unitCaption}
-              hideCount
               rows={grades}
               rowId={(g) => g.id}
               empty={null}
@@ -296,7 +295,6 @@ export default async function FeesPage({ searchParams }: { searchParams: Promise
             <Table
               label="AED per grade"
               caption={unitCaption}
-              hideCount
               rows={grades}
               rowId={(g) => g.id}
               empty={null}
@@ -439,7 +437,6 @@ export default async function FeesPage({ searchParams }: { searchParams: Promise
         fields={
           <Table
             label="Transport zones"
-            hideCount
             rows={areas}
             rowId={(a) => a.id}
             empty={null}

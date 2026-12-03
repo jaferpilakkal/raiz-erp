@@ -45,6 +45,7 @@ export default async function AllocatePage({ searchParams }: { searchParams: Pro
       />
       <ScrollBox data-testid="allocate" className="min-w-0 overflow-x-auto lg:overflow-visible">
         <Table
+          showCount
           label="Approved students waiting for a division"
           rows={rows}
           rowId={(r) => r.id}

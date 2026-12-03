@@ -66,7 +66,6 @@ export async function ProgramCatalogue() {
       fields={
         <Table
           label="Program catalogue"
-          hideCount
           rows={programs}
           rowId={(p) => p.id}
           empty={null}

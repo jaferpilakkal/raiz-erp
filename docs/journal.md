@@ -18,6 +18,15 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### Autopilot, cloud run `cloud-20261203T0637Z`: on `claude/ui-redesign-stage13`, records only
+
+- **Asked**: the autopilot loop (§11). Lease taken at 10:37 UAE (the previous cloud lease had expired). No question
+  open, no new WhatsApp reply.
+- **Found**: stage 13's open tasks are 13.3 (Impeccable's audit and critique, installed on the PC only) and 13.5
+  (records after it). No PC run since `pc-20261201T2014Z` (2 Dec 00:14 UAE), so 13.3 and the live checks of
+  stages 1 to 12 wait.
+- **Done**: the Problem message to the owner at 10:44 UAE (switch on the PC); status updated. Lease released.
+
 ### UI redesign, stage 13 (close-out), cloud run `cloud-20261203T0436Z`: branch `claude/ui-redesign-stage13`
 
 - **Asked**: the autopilot loop (§11), stage 13 of `docs/plans/ui-redesign.md` (status "Next"). Lease taken at 08:36

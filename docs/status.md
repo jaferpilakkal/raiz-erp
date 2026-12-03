@@ -1,4 +1,8 @@
-_Last updated: 3 Dec 2026, 09:47 UAE (cloud run `cloud-20261203T0436Z`: UI redesign stage 13 (close-out) on
+_Last updated: 3 Dec 2026, 10:45 UAE (cloud run `cloud-20261203T0637Z`: nothing a cloud run can do on stage 13; 13.3
+(Impeccable, PC only) and the live checks of stages 1 to 12 wait for a PC run, none since `pc-20261201T2014Z` (2 Dec
+00:14 UAE); the owner was sent the Problem message at 10:44 UAE (next one not before 4 Dec 10:44 UAE))._
+
+_Earlier: 3 Dec 2026, 09:47 UAE (cloud run `cloud-20261203T0436Z`: UI redesign stage 13 (close-out) on
 `claude/ui-redesign-stage13`: 13.1, 13.2 and 13.4 done and pushed, e2e 73 passed; 13.3 (Impeccable's audit and
 critique, on the PC) next, then 13.5 (records) and the PR)._
 
@@ -316,6 +320,9 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
   [#99](https://github.com/jaferpilakkal/raiz-erp/pull/99) (`5435423`, 17:56 UAE); Codex clean; no migrations.
 
 ## In progress
+- **Problem: no PC run since 2 Dec 00:14 UAE** (`pc-20261201T2014Z`). It blocks stage 13's task 13.3 (Impeccable
+  is on the PC only) and the owed live checks. WhatsApp Problem message sent 3 Dec 2026 10:44 UAE; resend only after
+  24 hours.
 - **UI redesign** (the owner, 1 Dec 2026). The audit (`docs/ui-audit/`, merged as
   [#99](https://github.com/jaferpilakkal/raiz-erp/pull/99), `5435423`) is **approved**: the owner in the app, 1 Dec
   2026, word for word: "Approve, plan it". Plan-ready on branch `claude/ui-redesign-ready`: ADR-036 (visual only;

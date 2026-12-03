@@ -39,7 +39,11 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   34.4% (43.6% before the Badge change), not the 15% target. Two captures were thrown away: one ran on a server started
   before the rebuild, one on a server whose CSS the rebuild had replaced (unstyled pages).
 - **Proof** (§10): no logic, data, route or dependency file changed; under `lib/` only the component contract test.
-- **Next**: 13.3 on the PC, 13.4, 13.5, then the PR.
+- **13.4** by a worker: `docs/ui-audit/tools/keyboard.mjs`; every route as each role reached by Tab with a visible
+  focus; the dialogs keep and return focus. One fix (`c7803f3`): the account menu now follows its button, so Tab
+  reaches Sign out (verified on a rebuild; `login` e2e 9 passed). `docs/design-system.md` and `CLAUDE.md` updated.
+- **Next**: 13.3 in a PC run (Impeccable is installed there only), 13.5's last records, then the PR. The run ends
+  with the lease released: nothing else in the plan is open that a cloud run can do.
 ### UI redesign, stage 12 (the parent form and sign-in), cloud run `cloud-20261203T0237Z`: branch `claude/ui-redesign-stage12`
 
 - **Asked**: the autopilot loop (§11), stage 12 of `docs/plans/ui-redesign.md` (status "Next"). The lease

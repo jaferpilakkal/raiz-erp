@@ -902,8 +902,8 @@ strings), `docs/design-system.md`, `docs/ui-audit/07-progress.md`, `CLAUDE.md` (
 - [ ] 13.3 Impeccable's audit and critique run again on the captures, the critique by an isolated reviewer, as the
   audit did. *Check*: audit 17 / 20 or better (14); critique 33 / 40 or better (26); findings below "High" listed,
   not hidden.
-- [ ] 13.4 A walk through every screen with the keyboard only (the audit did not cover it). *Check*: every action
-  reachable, focus always visible, dialogs keep and return focus.
+- [x] 13.4 A walk through every screen with the keyboard only (the audit did not cover it). *Check*: every action
+  reachable, focus always visible, dialogs keep and return focus. *Done 3 Dec 2026*: `docs/ui-audit/tools/keyboard.mjs` on the built app, every route as each role at 1440 x 900: 0 elements without a visible focus, 0 unreachable, 0 left off screen; the lock switch's question, the receipt, cancel and Allocated dialogs take focus, keep Tab inside and close on Escape, returning focus to the opener (to the page when opened from a URL). Found and fixed: Sign out sat before its button, so Tab skipped it. Left: the account menu stays open when Tab leaves it (closes on Escape or a click outside); `Disclosure` does not close on Escape.
 - [ ] 13.5 Records: `docs/design-system.md` final, `CLAUDE.md`'s component list, the roadmap's UI-R note, the
   milestone message to the owner. *Check*: links and names resolve.
 

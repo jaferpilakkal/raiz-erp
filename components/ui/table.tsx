@@ -97,7 +97,7 @@ export function Table<R>({
   const picked = new Set(selected);
   const rowH = columns.some((c) => c.type === "actions") ? "h-10" : "h-9";
   return (
-    <div className="flex flex-col gap-2">
+    <div className="flex min-w-0 flex-col gap-2">
       {select && <BulkBar form={select.form}>{bulk}</BulkBar>}
       {!select && picked.size > 0 && (
         <div
@@ -109,85 +109,88 @@ export function Table<R>({
           {bulk}
         </div>
       )}
-      <table className="w-full border-collapse text-sm" aria-label={label} data-testid={testId}>
-        {caption && <caption className="py-2 text-left text-xs text-muted-foreground">{caption}</caption>}
-        {!hideHeader && (
-          <thead>
-            <tr className="h-8">
-              {selectable && (
-                <th scope="col" className="sticky top-0 z-10 w-8 border-b border-border bg-background px-2 py-0">
-                  {select ? (
-                    <SelectAll form={select.form} label={select.allLabel} />
-                  ) : (
-                    <span className="sr-only">Select</span>
-                  )}
-                </th>
-              )}
-              {columns.map((c) => (
-                <th
-                  key={c.key}
-                  scope="col"
-                  className={`sticky top-0 z-10 border-b border-border bg-background px-3 py-0 text-xs font-medium text-muted-foreground ${ALIGN[c.type ?? "text"]}`}
-                >
-                  {c.hint ? (
-                    <span className="inline-flex items-center gap-1.5">
-                      {c.type === "money" ? `${c.header} (AED)` : c.header}
-                      {c.hint}
-                    </span>
-                  ) : c.type === "money" ? (
-                    `${c.header} (AED)`
-                  ) : (
-                    c.header
-                  )}
-                  {c.sub && <span className="block text-xs font-normal text-subtle-foreground">{c.sub}</span>}
-                </th>
-              ))}
-            </tr>
-          </thead>
-        )}
-        <tbody>
-          {rows.map((r) => {
-            const id = rowId(r);
-            const on = picked.has(id);
-            return (
-              <Fragment key={id}>
-                <tr
-                  aria-selected={selectable ? on : undefined}
-                  data-testid={rowTestId?.(r)}
-                  className={`${rowH} border-b border-border ${on ? "bg-accent" : ""}`}
-                >
-                  {selectable && (
-                    <td className="w-8 px-2 py-0">
-                      {select ? (
-                        <RowBox r={r} select={select} label={rowLabel ? `Select ${rowLabel(r)}` : "Select row"} />
-                      ) : (
-                        <input
-                          type="checkbox"
-                          name="select"
-                          value={id}
-                          defaultChecked={on}
-                          aria-label={rowLabel ? `Select ${rowLabel(r)}` : "Select row"}
-                        />
-                      )}
-                    </td>
-                  )}
-                  {cells(columns, (c) => c.cell(r))}
-                </tr>
-                {rowAfter?.(r)}
-              </Fragment>
-            );
-          })}
-          {after}
-        </tbody>
-        {totals && (
-          <tfoot>
-            <tr className="h-9 bg-muted font-semibold">
-              {selectable && <td />}
-              {cells(columns, (c) => totals[c.key], false)}
-            </tr>
-          </tfoot>
-        )}
-      </table>
+      {/* a narrow screen scrolls a wide table sideways; on desktop no scroll box, so the header stays sticky */}
+      <div className="max-lg:overflow-x-auto">
+        <table className="w-full border-collapse text-sm" aria-label={label} data-testid={testId}>
+          {caption && <caption className="py-2 text-left text-xs text-muted-foreground">{caption}</caption>}
+          {!hideHeader && (
+            <thead>
+              <tr className="h-8">
+                {selectable && (
+                  <th scope="col" className="sticky top-0 z-10 w-8 border-b border-border bg-background px-2 py-0">
+                    {select ? (
+                      <SelectAll form={select.form} label={select.allLabel} />
+                    ) : (
+                      <span className="sr-only">Select</span>
+                    )}
+                  </th>
+                )}
+                {columns.map((c) => (
+                  <th
+                    key={c.key}
+                    scope="col"
+                    className={`sticky top-0 z-10 border-b border-border bg-background px-3 py-0 text-xs font-medium text-muted-foreground ${ALIGN[c.type ?? "text"]}`}
+                  >
+                    {c.hint ? (
+                      <span className="inline-flex items-center gap-1.5">
+                        {c.type === "money" ? `${c.header} (AED)` : c.header}
+                        {c.hint}
+                      </span>
+                    ) : c.type === "money" ? (
+                      `${c.header} (AED)`
+                    ) : (
+                      c.header
+                    )}
+                    {c.sub && <span className="block text-xs font-normal text-subtle-foreground">{c.sub}</span>}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+          )}
+          <tbody>
+            {rows.map((r) => {
+              const id = rowId(r);
+              const on = picked.has(id);
+              return (
+                <Fragment key={id}>
+                  <tr
+                    aria-selected={selectable ? on : undefined}
+                    data-testid={rowTestId?.(r)}
+                    className={`${rowH} border-b border-border ${on ? "bg-accent" : ""}`}
+                  >
+                    {selectable && (
+                      <td className="w-8 px-2 py-0">
+                        {select ? (
+                          <RowBox r={r} select={select} label={rowLabel ? `Select ${rowLabel(r)}` : "Select row"} />
+                        ) : (
+                          <input
+                            type="checkbox"
+                            name="select"
+                            value={id}
+                            defaultChecked={on}
+                            aria-label={rowLabel ? `Select ${rowLabel(r)}` : "Select row"}
+                          />
+                        )}
+                      </td>
+                    )}
+                    {cells(columns, (c) => c.cell(r))}
+                  </tr>
+                  {rowAfter?.(r)}
+                </Fragment>
+              );
+            })}
+            {after}
+          </tbody>
+          {totals && (
+            <tfoot>
+              <tr className="h-9 bg-muted font-semibold">
+                {selectable && <td />}
+                {cells(columns, (c) => totals[c.key], false)}
+              </tr>
+            </tfoot>
+          )}
+        </table>
+      </div>
       {!hideCount && (
         <p className="text-xs text-subtle-foreground tabular-nums">
           {rows.length === 1 ? "1 row" : `${rows.length} rows`}

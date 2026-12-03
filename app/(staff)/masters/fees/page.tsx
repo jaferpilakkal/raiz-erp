@@ -8,7 +8,7 @@ import { Select } from "@/components/ui/select";
 import { Fragment } from "react";
 import { ActionForm } from "@/components/ActionForm";
 import { AddRow } from "@/components/AddRow";
-import { cardTable } from "@/components/Card";
+import { Table } from "@/components/ui/table";
 import { PickerForm } from "@/components/PickerForm";
 import { LockSection } from "@/components/LockSection";
 import { Empty } from "@/components/ui/empty";
@@ -41,11 +41,13 @@ const APPLIES = {
   all_in_grade: "All students in the grade",
   selected: "Selected students",
 } as const;
+const rawTable =
+  "w-full text-sm [&_td:first-child]:pl-0 [&_td:last-child]:pr-0 [&_th:first-child]:pl-0 [&_th:last-child]:pr-0 [&_th]:bg-transparent";
 const cell = "text-right";
 const sub = "text-xs font-normal text-muted-foreground";
 const unit = "pb-2 text-left text-xs font-normal text-muted-foreground";
 // the fee table has many columns: a little less room per cell, and the grade column stays on one line
-const wide = `${cardTable} [&_td]:px-2 [&_th]:px-2 [&_td:first-child]:whitespace-nowrap [&_td:first-child]:font-medium`;
+const wide = `${rawTable} [&_td]:px-2 [&_th]:px-2 [&_td:first-child]:whitespace-nowrap [&_td:first-child]:font-medium`;
 // screen 11's worked example from the client's FEE QUOTATIONS sheet; the fee engine works out the terms (its goldens)
 const SIBLING_EXAMPLE = [
   ["Grades 1–6, new", 6500],
@@ -186,30 +188,27 @@ export default async function FeesPage({ searchParams }: { searchParams: Promise
               </section>
               <section className="flex flex-col gap-2" data-testid="sibling-example">
                 <h3 className="font-semibold">How the sibling discount works</h3>
-                <div className="overflow-x-auto rounded-lg border">
-                  <table className="w-full text-sm">
-                    <thead>
-                      <tr>
-                        <th>Tuition</th>
-                        <th className={cell}>Standard (AED)</th>
-                        <th className={cell}>With sibling (AED)</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {SIBLING_EXAMPLE.map(([label, annual]) => (
-                        <tr key={label} className="border-t">
-                          <td>{label}</td>
-                          <td className={cell}>
-                            <Terms annual={annual} />
-                          </td>
-                          <td className={cell}>
-                            <Terms annual={annual} sibling />
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
+                <Table
+                  label="How the sibling discount works"
+                  rows={[...SIBLING_EXAMPLE]}
+                  rowId={([label]) => label}
+                  empty={null}
+                  columns={[
+                    { key: "tuition", header: "Tuition", cell: ([label]) => label },
+                    {
+                      key: "standard",
+                      header: "Standard (AED)",
+                      type: "numeric",
+                      cell: ([, annual]) => <Terms annual={annual} />,
+                    },
+                    {
+                      key: "sibling",
+                      header: "With sibling (AED)",
+                      type: "numeric",
+                      cell: ([, annual]) => <Terms annual={annual} sibling />,
+                    },
+                  ]}
+                />
                 <p>
                   {SIBLING_DISCOUNT.percent}% off each tuition term, applied after the re-registration rate. Books and
                   uniform are unchanged (600 and 350 on the GRADE quotation). The officer discount uses exactly the same
@@ -343,39 +342,41 @@ export default async function FeesPage({ searchParams }: { searchParams: Promise
         onUnlock={unlockAction.bind(null, "masters", "fee_type", inst.id, year.id)}
         onSave={addFeeTypeAction.bind(null, inst.id, year.id)}
         view={
-          <table className={cardTable}>
-            <thead>
-              <tr>
-                <th>Fee type</th>
-                <th>Charged</th>
-                <th>Applies to</th>
-              </tr>
-            </thead>
-            <tbody>
-              {types.map((t) => (
-                <tr key={t.id} className="border-t">
-                  <td className="font-medium">{t.name}</td>
-                  <td>{CHARGED[t.chargeBasis]}</td>
-                  <td>{APPLIES[t.appliesTo]}</td>
-                </tr>
-              ))}
-              <tr className="border-t">
-                <td className="font-medium">Tuition</td>
-                <td>3 terms</td>
-                <td>
+          <Table
+            label="Fee types"
+            rows={[
+              ...types.map((t) => ({
+                id: t.id,
+                name: t.name,
+                charged: CHARGED[t.chargeBasis] as string,
+                applies: <>{APPLIES[t.appliesTo]}</>,
+              })),
+              {
+                id: "tuition",
+                name: "Tuition",
+                charged: "3 terms",
+                applies: (
                   <span className="inline-flex items-center gap-2">
                     All students
                     <Hint label="tuition">Discounts apply to tuition only.</Hint>
                   </span>
-                </td>
-              </tr>
-              <tr className="border-t">
-                <td className="font-medium">Transportation</td>
-                <td>{CHARGED.monthly}</td>
-                <td>Students who opt in</td>
-              </tr>
-            </tbody>
-          </table>
+                ),
+              },
+              {
+                id: "transportation",
+                name: "Transportation",
+                charged: CHARGED.monthly,
+                applies: <>Students who opt in</>,
+              },
+            ]}
+            rowId={(r) => r.id}
+            empty={null}
+            columns={[
+              { key: "name", header: "Fee type", cell: (r) => <span className="font-medium">{r.name}</span> },
+              { key: "charged", header: "Charged", cell: (r) => r.charged },
+              { key: "applies", header: "Applies to", cell: (r) => r.applies },
+            ]}
+          />
         }
         fields={
           <div className="grid max-w-md gap-4">
@@ -416,36 +417,28 @@ export default async function FeesPage({ searchParams }: { searchParams: Promise
         onSave={saveTransportAction.bind(null, inst.id, year.id)}
         view={
           priced.length ? (
-            <div className="overflow-x-auto">
-              <table className={cardTable}>
-                <thead>
-                  <tr>
-                    <th className="text-left">Area</th>
-                    <th className={cell}>Per month (AED)</th>
-                    <th className={cell}>Per year (10 months, AED)</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {priced.map((a) => (
-                    <tr key={a.id} className="border-t">
-                      <td>{a.name}</td>
-                      <td className={cell}>
-                        <Money value={rateOf(a.id)!} bare />
-                      </td>
-                      <td className={cell}>
-                        <Money value={rateOf(a.id)! * 10} bare />
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+            <Table
+              label="Transport zones"
+              rows={priced}
+              rowId={(a) => a.id}
+              empty={null}
+              columns={[
+                { key: "area", header: "Area", cell: (a) => a.name },
+                { key: "month", header: "Per month", type: "money", cell: (a) => rateOf(a.id)! },
+                {
+                  key: "year",
+                  header: "Per year (10 months, AED)",
+                  type: "numeric",
+                  cell: (a) => <Money value={rateOf(a.id)! * 10} bare />,
+                },
+              ]}
+            />
           ) : (
             <EmptyState>No transport zones for this centre and year.</EmptyState>
           )
         }
         fields={
-          <table className={`${cardTable} [&_tr:hover]:bg-transparent`}>
+          <table className={`${rawTable} [&_tr:hover]:bg-transparent`}>
             <thead>
               <tr>
                 <th className="text-left">Area</th>

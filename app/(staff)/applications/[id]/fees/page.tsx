@@ -1,4 +1,5 @@
 import { Page } from "@/components/ui/page";
+import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { Field } from "@/components/ui/field";
@@ -13,6 +14,7 @@ import { Alert } from "@/components/ui/alert";
 import { Tag } from "@/components/ui/tag";
 import { DescriptionList } from "@/components/ui/description-list";
 import { Hint } from "@/components/ui/help";
+import { MetaList } from "@/components/ui/meta-list";
 import { Section } from "@/components/ui/section";
 import { Table } from "@/components/ui/table";
 import { approveAction, saveDiscountAction, saveFeesAction } from "@/lib/actions/review";
@@ -30,7 +32,7 @@ import { OPEN_STATUSES } from "@/lib/workflows/transitions";
 import { ReviewHeader } from "../header";
 import { loadReview } from "../load";
 
-const BASIS = { one_time: "One-time", monthly: "Monthly × 10", termly: "3 terms" } as const;
+const BASIS = { one_time: "One-time", monthly: "Monthly, 10 months", termly: "3 terms" } as const;
 const note = "text-xs text-muted-foreground";
 const off = (d: { percent: number; flatAmount: number }) => formatDiscount(d.percent, d.flatAmount);
 
@@ -65,8 +67,14 @@ export default async function FeesPage({ params }: { params: Promise<{ id: strin
           : "No claim";
 
   const actions = (
-    <Link prefetch={false} href={`/applications/${r.id}`} className={buttonVariants({ variant: "secondary" })}>
-      ← Details
+    <Link
+      prefetch={false}
+      href={`/applications/${r.id}`}
+      aria-label="Back to Details"
+      className={buttonVariants({ variant: "secondary" })}
+    >
+      <ArrowLeft aria-hidden="true" />
+      Details
       <LinkPending />
     </Link>
   );
@@ -225,13 +233,13 @@ export default async function FeesPage({ params }: { params: Promise<{ id: strin
                       cell: (l) =>
                         l.kind === "tuition" ? (
                           <>
-                            {t.terms.map((n, i) => (
-                              <span key={i}>
-                                {i > 0 && " · "}
-                                <Money value={n} bare />
-                              </span>
-                            ))}
-                            <br />
+                            <div className="flex justify-end">
+                              <MetaList>
+                                {t.terms.map((n, i) => (
+                                  <Money key={i} value={n} bare />
+                                ))}
+                              </MetaList>
+                            </div>
                             <b>
                               <Money value={t.net} bare />
                             </b>
@@ -259,7 +267,7 @@ export default async function FeesPage({ params }: { params: Promise<{ id: strin
             fields={
               <>
                 {version}
-                <ul className="grid gap-2.5">
+                <ul className="grid gap-3">
                   {v.lines.map((l) => (
                     <FeeLineRow
                       key={l.key}

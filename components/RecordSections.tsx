@@ -23,7 +23,7 @@ const empty = (v: ReactNode) => v === null || v === undefined || v === "";
 export const Val = ({ label, children, wide }: { label: string; children: ReactNode; wide?: boolean }) => (
   <div className={wide ? "sm:col-span-full" : undefined}>
     <dt className="text-xs text-muted-foreground">{label}</dt>
-    <dd className={`mt-0.5 break-words ${empty(children) ? "text-muted-foreground" : "font-medium"}`}>
+    <dd className={`mt-1 break-words ${empty(children) ? "text-muted-foreground" : "font-medium"}`}>
       {empty(children) ? <Empty /> : children}
     </dd>
   </div>
@@ -65,7 +65,7 @@ const yesNo = (v: boolean) => (v ? "Yes" : "No");
 export type { Section };
 
 /**
- * The Student, Father, Mother and "Previous school · medical · residence" sections, each a record behind the switch.
+ * The Student, Father, Mother and "Previous school, medical and residence" sections, each a record behind the switch.
  * `transport`: screen 5 asks it; the student record shows it (it would change a frozen fee plan, requirements §5).
  */
 export function RecordSections({
@@ -189,7 +189,7 @@ export function RecordSections({
         {parent("mother", "Mother")}
       </div>
       <LockSection
-        title="Previous school · medical · residence"
+        title="Previous school, medical and residence"
         closed={closed}
         grid
         onUnlock={unlock("school")}
@@ -229,8 +229,8 @@ export function RecordSections({
             </Field>
             <Input label="Villa details" name="villaDetails" defaultValue={r.villaDetails ?? ""} required />
             {transport === "asked" ? (
-              <fieldset className="flex flex-col gap-1.5 text-sm">
-                <legend className="mb-1.5 font-medium">Transport</legend>
+              <fieldset className="flex flex-col gap-2 text-sm">
+                <legend className="mb-2 font-medium">Transport</legend>
                 <div className="flex gap-6">
                   <Radio label="Yes" name="transportOptIn" value="yes" defaultChecked={r.transportOptIn} />
                   <Radio label="No" name="transportOptIn" value="no" defaultChecked={!r.transportOptIn} />

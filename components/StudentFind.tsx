@@ -1,5 +1,6 @@
 "use client";
 
+import { MetaList } from "@/components/ui/meta-list";
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import { LinkPending } from "@/components/LinkPending";
@@ -79,7 +80,7 @@ export function StudentFind({
       : []),
     {
       key: "grade",
-      header: "Grade · div.",
+      header: "Grade and div.",
       cell: (r) => <span className="whitespace-nowrap">{formatClass(r.grade)}</span>,
     },
     ...[0, 1, 2].map((i) => ({
@@ -112,7 +113,7 @@ export function StudentFind({
                 <ul
                   aria-label="Suggestions"
                   data-testid="suggestions"
-                  className="absolute inset-x-0 top-full z-20 mt-1 max-h-72 overflow-y-auto rounded-lg border bg-card shadow-md"
+                  className="absolute inset-x-0 top-full z-20 mt-1 max-h-72 overflow-y-auto rounded-lg border bg-card shadow-[var(--shadow-menu)]" // design-scale: allow the suggestions float
                 >
                   {shown.slice(0, 100).map((r) => (
                     <li key={r.id} className="border-t first:border-t-0">
@@ -122,10 +123,11 @@ export function StudentFind({
                         className="block px-3 py-2 hover:bg-muted"
                       >
                         <span className="font-medium">{r.studentName}</span>
-                        <span className="block text-xs text-muted-foreground">
-                          {r.admissionNo} · {formatClass(r.grade)} ·{" "}
+                        <MetaList>
+                          {r.admissionNo}
+                          {formatClass(r.grade)}
                           {r.pending ? `pending ${formatMoney(r.pending)}` : "nothing pending"}
-                        </span>
+                        </MetaList>
                         <LinkPending />
                       </Link>
                     </li>

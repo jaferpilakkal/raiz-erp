@@ -98,7 +98,7 @@ export function StaffNav({
                   href={l.href}
                   onClick={() => setOpen(false)}
                   aria-current={l.href === current ? "page" : undefined}
-                  className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-sidebar-foreground hover:bg-sidebar-accent aria-[current=page]:bg-sidebar-current aria-[current=page]:font-semibold aria-[current=page]:text-white aria-[current=page]:hover:bg-sidebar-current"
+                  className="flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-sidebar-foreground hover:bg-sidebar-accent aria-[current=page]:bg-sidebar-current aria-[current=page]:font-semibold aria-[current=page]:text-white aria-[current=page]:hover:bg-sidebar-current"
                 >
                   <Icon aria-hidden="true" className="size-4 shrink-0" />
                   {l.label}
@@ -151,7 +151,7 @@ function AccountMenu({ name, role, signOut }: { name: string; role: string; sign
       <div
         id="account-menu"
         hidden={!open}
-        className="absolute inset-x-0 bottom-full mb-2 rounded-lg border border-sidebar-border bg-sidebar p-2 shadow-lg"
+        className="absolute inset-x-0 bottom-full mb-2 rounded-lg border border-sidebar-border bg-sidebar p-2 shadow-[var(--shadow-menu)]" // design-scale: allow the account menu floats
       >
         {signOut}
       </div>

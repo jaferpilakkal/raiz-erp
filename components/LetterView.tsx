@@ -29,7 +29,7 @@ export function LetterView({ snap, urls }: { snap: LetterSnapshot; urls: LetterU
   return (
     <article
       data-density="comfortable"
-      className="@container rounded-xl border bg-white p-4 text-xs shadow-sm sm:p-8"
+      className="@container rounded-lg border bg-white p-4 text-xs sm:p-8"
       data-testid="letter"
     >
       {urls.letterhead ? (

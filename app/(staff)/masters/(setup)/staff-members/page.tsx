@@ -2,7 +2,6 @@ import { asc } from "drizzle-orm";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { notFound } from "next/navigation";
-import { cardTable } from "@/components/Card";
 import { LockSection } from "@/components/LockSection";
 import { AddRow } from "@/components/AddRow";
 import { Tag } from "@/components/ui/tag";
@@ -13,6 +12,9 @@ import { requireUser } from "@/lib/auth";
 import { authorize } from "@/lib/authz";
 import { db } from "@/lib/db/client";
 import { institution, staffMember } from "@/lib/db/schema";
+
+const formTable =
+  "w-full text-sm [&_td:first-child]:pl-0 [&_td:last-child]:pr-0 [&_th:first-child]:pl-0 [&_th:last-child]:pr-0 [&_th]:bg-transparent";
 
 /** Class teachers are names without a login, one list per centre (requirements §5); screen 8 picks from them. */
 export default async function StaffMembersPage() {
@@ -45,7 +47,7 @@ export default async function StaffMembersPage() {
           </ul>
         }
         fields={
-          <table className={`${cardTable} [&_tr:hover]:bg-transparent`}>
+          <table className={`${formTable} [&_tr:hover]:bg-transparent`}>
             <thead>
               <tr>
                 <th>Name</th>

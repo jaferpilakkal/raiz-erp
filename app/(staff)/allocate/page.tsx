@@ -107,13 +107,13 @@ export default async function AllocatePage({ searchParams }: { searchParams: Pro
       </div>
       {done && (
         <Dialog title="Allocated" closeHref="/allocate">
-          <p className="font-medium">
-            {done.name}{" "}
-            <span className="font-normal whitespace-nowrap text-muted-foreground">· {done.admissionNo}</span>
-          </p>
-          <p className="text-sm">
-            {formatGrade(done.grade)} · Division {done.division} · {formatSeats(done.allocated, done.capacity)}
-          </p>
+          <p className="font-medium">{done.name}</p>
+          <MetaList>
+            {done.admissionNo}
+            {formatGrade(done.grade)}
+            Division {done.division}
+            {formatSeats(done.allocated, done.capacity)}
+          </MetaList>
           {done.allocated > done.capacity && (
             <Alert tone="warning" className="mt-3">
               Division {done.division} now has {done.allocated} students for {done.capacity} place

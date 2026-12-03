@@ -19,7 +19,7 @@ import { dashboardData, listApplications } from "@/lib/db/applications";
 import { formatAdmissionType, formatGrade, formatYear } from "@/lib/format";
 
 const Kpi = ({ label, value, note, testId }: { label: string; value: number; note?: string; testId?: string }) => (
-  <div className="flex flex-col rounded-xl border bg-card px-4 py-3.5" data-testid={testId}>
+  <div className="flex flex-col rounded-lg border bg-card px-4 py-4" data-testid={testId}>
     <div className="text-sm font-medium text-muted-foreground">{label}</div>
     <div data-value className="tnum pt-1 text-2xl font-semibold">
       {value}
@@ -29,12 +29,12 @@ const Kpi = ({ label, value, note, testId }: { label: string; value: number; not
   </div>
 );
 
-const card = "rounded-xl border bg-card";
+const card = "rounded-lg border bg-card";
 const cardTitle = "px-5 pt-4 pb-3 text-base font-semibold";
 // a list of counts: a line between rows, the number right-aligned
 const facts = "divide-y border-t px-5 text-sm";
 const Fact = ({ label, n }: { label: string; n: number }) => (
-  <div className="flex justify-between gap-4 py-2.5">
+  <div className="flex justify-between gap-4 py-3">
     <dt>{label}</dt>
     <dd className="tnum font-semibold">{n}</dd>
   </div>

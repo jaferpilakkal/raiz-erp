@@ -4,6 +4,8 @@ import { PageHeader } from "@/components/ui/page-header";
 import Link from "next/link";
 import { DescriptionList } from "@/components/ui/description-list";
 import { Field } from "@/components/ui/field";
+import { Section } from "@/components/ui/section";
+import { Plus } from "lucide-react";
 import { Hint } from "@/components/ui/help";
 import { ScopeBar } from "@/components/ui/scope-bar";
 import { Table } from "@/components/ui/table";
@@ -11,7 +13,7 @@ import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { notFound } from "next/navigation";
 import { ActionForm } from "@/components/ActionForm";
-import { Card } from "@/components/Card";
+import { Disclosure } from "@/components/Disclosure";
 import { LinkPending } from "@/components/LinkPending";
 import { LockSection } from "@/components/LockSection";
 import { PickerForm } from "@/components/PickerForm";
@@ -104,54 +106,59 @@ export default async function DivisionsPage({
       ) : (
         <div className="grid items-start gap-5 lg:grid-cols-2">
           <div className="grid min-w-0 gap-5">
-            <Card title={`${formatGrade(grade.name)} divisions`} testId="divisions">
-              <div className="overflow-x-auto">
-                <Table
-                  label="Divisions"
-                  rows={s.divisions}
-                  rowId={(x) => x.id}
-                  empty={<EmptyState centered>No divisions in {formatGrade(grade.name)} yet.</EmptyState>}
-                  columns={[
-                    {
-                      key: "name",
-                      header: "Division",
-                      cell: (x) =>
-                        x.id === d?.id ? (
-                          <span aria-current="true" className="font-semibold text-primary">
-                            {x.name}
-                          </span>
-                        ) : (
-                          <span className="font-medium">{x.name}</span>
+            <div className="min-w-0" data-testid="divisions">
+              <Section title={`${formatGrade(grade.name)} divisions`} surface="boxed">
+                <div className="overflow-x-auto">
+                  <Table
+                    label="Divisions"
+                    rows={s.divisions}
+                    rowId={(x) => x.id}
+                    empty={<EmptyState centered>No divisions in {formatGrade(grade.name)} yet.</EmptyState>}
+                    columns={[
+                      {
+                        key: "name",
+                        header: "Division",
+                        cell: (x) =>
+                          x.id === d?.id ? (
+                            <span aria-current="true" className="font-semibold text-primary">
+                              {x.name}
+                            </span>
+                          ) : (
+                            <span className="font-medium">{x.name}</span>
+                          ),
+                      },
+                      { key: "teacher", header: "Class teacher", cell: (x) => x.teacher ?? <Empty /> },
+                      { key: "allocated", header: "Allocated", type: "numeric", cell: (x) => x.allocated },
+                      { key: "capacity", header: "Capacity", type: "numeric", cell: (x) => x.capacity },
+                      {
+                        key: "open",
+                        header: "Open",
+                        type: "actions",
+                        cell: (x) => (
+                          <Link
+                            prefetch={false}
+                            href={href(x.id)}
+                            aria-label={`Open ${x.name}`}
+                            className={buttonVariants({ variant: "secondary", size: "sm" })}
+                          >
+                            Open
+                            <LinkPending />
+                          </Link>
                         ),
-                    },
-                    { key: "teacher", header: "Class teacher", cell: (x) => x.teacher ?? <Empty /> },
-                    { key: "allocated", header: "Allocated", type: "numeric", cell: (x) => x.allocated },
-                    { key: "capacity", header: "Capacity", type: "numeric", cell: (x) => x.capacity },
-                    {
-                      key: "open",
-                      header: "Open",
-                      type: "actions",
-                      cell: (x) => (
-                        <Link
-                          prefetch={false}
-                          href={href(x.id)}
-                          aria-label={`Open ${x.name}`}
-                          className={buttonVariants({ variant: "secondary", size: "sm" })}
-                        >
-                          Open
-                          <LinkPending />
-                        </Link>
-                      ),
-                    },
-                  ]}
-                />
-              </div>
-              {/* a division belongs to its grade: it is named "A", and prints as "GRADE-7 · A" (owner, 23 Nov 2026) */}
-              <details className="mt-4 border-t pt-3 text-sm" data-testid="new-division">
-                <summary className="w-fit list-none rounded-md py-1 font-medium text-primary [&::-webkit-details-marker]:hidden">
-                  + New division in {formatGrade(grade.name)}
-                </summary>
-                <div className="mt-3">
+                      },
+                    ]}
+                  />
+                </div>
+                {/* a division belongs to its grade: it is named "A", and prints as "GRADE-7 · A" (owner, 23 Nov 2026) */}
+                <Disclosure
+                  label={`New division in ${formatGrade(grade.name)}`}
+                  icon={<Plus aria-hidden="true" />}
+                  variant="ghost"
+                  size="sm"
+                  testId="new-division"
+                  className="mt-4 border-t pt-3 text-sm"
+                  panelClassName="mt-3"
+                >
                   <ActionForm
                     action={createDivisionAction.bind(null, inst.id, grade.id)}
                     submit="Create division"
@@ -169,69 +176,75 @@ export default async function DivisionsPage({
                       </Select>
                     </Field>
                   </ActionForm>
-                </div>
-              </details>
-            </Card>
+                </Disclosure>
+              </Section>
+            </div>
 
-            <Card
-              testId="queue"
-              title={
-                <span className="flex items-center justify-between gap-2">
-                  Approved, no division yet
-                  <span className="text-sm font-normal text-muted-foreground">{formatGrade(grade.name)}</span>
-                </span>
-              }
-              hint={
-                <Hint label="allocation">Status becomes Enrolled. ID card and OT card generated for each student.</Hint>
-              }
-            >
-              <div className="overflow-x-auto">
-                <Table
-                  label="Approved students without a division"
-                  rows={s.queue}
-                  rowId={(q) => q.id}
-                  rowLabel={(q) => q.name}
-                  empty={<EmptyState centered>No approved students are waiting for a division.</EmptyState>}
-                  select={
-                    s.divisions.length > 0
-                      ? { form: "allocate", name: (q) => `enrolment.${q.id}`, allLabel: "Select every student waiting" }
-                      : undefined
-                  }
-                  bulk={
-                    <ActionForm id="allocate" action={allocateAction} submit="Allocate" primary>
-                      <label className="flex items-center gap-2">
-                        <span className={quiet}>Move selected to</span>
-                        <Select className="w-auto" name="divisionId" defaultValue={d?.id}>
-                          {s.divisions.map((x) => (
-                            <option key={x.id} value={x.id}>
-                              {x.name}
-                            </option>
-                          ))}
-                        </Select>
-                      </label>
-                    </ActionForm>
-                  }
-                  columns={[
-                    {
-                      key: "no",
-                      header: "Adm. no.",
-                      cell: (q) => <span className="whitespace-nowrap">{q.admissionNo}</span>,
-                    },
-                    { key: "name", header: "Student", cell: (q) => <span className="font-medium">{q.name}</span> },
-                    {
-                      key: "type",
-                      header: "Type",
-                      cell: (q) => (
-                        <span className="text-xs text-muted-foreground">
-                          {formatAdmissionType(q.admissionType ?? "new", { short: true })}
-                        </span>
-                      ),
-                    },
-                  ]}
-                />
-              </div>
-              {s.divisions.length === 0 && <p className={`mt-4 text-sm ${quiet}`}>Create a division first.</p>}
-            </Card>
+            <div className="min-w-0" data-testid="queue">
+              <Section
+                title="Approved, no division yet"
+                surface="boxed"
+                hint={
+                  <>
+                    <span className="text-sm font-normal text-muted-foreground">{formatGrade(grade.name)}</span>
+                    <Hint label="allocation">
+                      Status becomes Enrolled. ID card and OT card generated for each student.
+                    </Hint>
+                  </>
+                }
+              >
+                <div className="overflow-x-auto">
+                  <Table
+                    label="Approved students without a division"
+                    rows={s.queue}
+                    rowId={(q) => q.id}
+                    rowLabel={(q) => q.name}
+                    empty={<EmptyState centered>No approved students are waiting for a division.</EmptyState>}
+                    select={
+                      s.divisions.length > 0
+                        ? {
+                            form: "allocate",
+                            name: (q) => `enrolment.${q.id}`,
+                            allLabel: "Select every student waiting",
+                          }
+                        : undefined
+                    }
+                    bulk={
+                      <ActionForm id="allocate" action={allocateAction} submit="Allocate" primary>
+                        <label className="flex items-center gap-2">
+                          <span className={quiet}>Move selected to</span>
+                          <Select className="w-auto" name="divisionId" defaultValue={d?.id}>
+                            {s.divisions.map((x) => (
+                              <option key={x.id} value={x.id}>
+                                {x.name}
+                              </option>
+                            ))}
+                          </Select>
+                        </label>
+                      </ActionForm>
+                    }
+                    columns={[
+                      {
+                        key: "no",
+                        header: "Adm. no.",
+                        cell: (q) => <span className="whitespace-nowrap">{q.admissionNo}</span>,
+                      },
+                      { key: "name", header: "Student", cell: (q) => <span className="font-medium">{q.name}</span> },
+                      {
+                        key: "type",
+                        header: "Type",
+                        cell: (q) => (
+                          <span className="text-xs text-muted-foreground">
+                            {formatAdmissionType(q.admissionType ?? "new", { short: true })}
+                          </span>
+                        ),
+                      },
+                    ]}
+                  />
+                </div>
+                {s.divisions.length === 0 && <p className={`mt-4 text-sm ${quiet}`}>Create a division first.</p>}
+              </Section>
+            </div>
           </div>
 
           {d ? (
@@ -282,56 +295,58 @@ export default async function DivisionsPage({
                   </div>
                 }
               />
-              <Card title="Roll" testId="roll">
-                <div className="overflow-x-auto">
-                  <Table
-                    label="Roll"
-                    rows={s.roll}
-                    rowId={(r) => r.enrolmentId}
-                    empty={<EmptyState centered>No students allocated yet.</EmptyState>}
-                    columns={[
-                      { key: "roll", header: "Roll", type: "numeric", cell: (r) => r.roll },
-                      {
-                        key: "name",
-                        header: "Student",
-                        cell: (r) => (
-                          <Link
-                            prefetch={false}
-                            href={`/students?open=${r.enrolmentId}#student`}
-                            className={buttonVariants({ variant: "link" })}
-                          >
-                            {r.name}
-                            <LinkPending />
-                          </Link>
-                        ),
-                      },
-                      {
-                        key: "cards",
-                        header: "Cards",
-                        cell: (r) =>
-                          r.cards === "photo_pending" ? (
-                            <Badge role="neutral">Photo pending</Badge>
-                          ) : r.cards === "generated" ? (
-                            "Generated"
-                          ) : (
-                            <Empty />
+              <div className="min-w-0" data-testid="roll">
+                <Section title="Roll" surface="boxed">
+                  <div className="overflow-x-auto">
+                    <Table
+                      label="Roll"
+                      rows={s.roll}
+                      rowId={(r) => r.enrolmentId}
+                      empty={<EmptyState centered>No students allocated yet.</EmptyState>}
+                      columns={[
+                        { key: "roll", header: "Roll", type: "numeric", cell: (r) => r.roll },
+                        {
+                          key: "name",
+                          header: "Student",
+                          cell: (r) => (
+                            <Link
+                              prefetch={false}
+                              href={`/students?open=${r.enrolmentId}#student`}
+                              className={buttonVariants({ variant: "link" })}
+                            >
+                              {r.name}
+                              <LinkPending />
+                            </Link>
                           ),
-                      },
-                    ]}
-                  />
-                </div>
-                <div className="mt-4 flex flex-wrap gap-2 border-t pt-4">
-                  <PrintButton href={`/print/divisions/${d.id}`} label="Print class list" variant="secondary" />
-                  <Link
-                    prefetch={false}
-                    href={`/divisions/${d.id}/cards`}
-                    className={buttonVariants({ variant: "secondary" })}
-                  >
-                    Print cards
-                    <LinkPending />
-                  </Link>
-                </div>
-              </Card>
+                        },
+                        {
+                          key: "cards",
+                          header: "Cards",
+                          cell: (r) =>
+                            r.cards === "photo_pending" ? (
+                              <Badge role="neutral">Photo pending</Badge>
+                            ) : r.cards === "generated" ? (
+                              "Generated"
+                            ) : (
+                              <Empty />
+                            ),
+                        },
+                      ]}
+                    />
+                  </div>
+                  <div className="mt-4 flex flex-wrap gap-2 border-t pt-4">
+                    <PrintButton href={`/print/divisions/${d.id}`} label="Print class list" variant="secondary" />
+                    <Link
+                      prefetch={false}
+                      href={`/divisions/${d.id}/cards`}
+                      className={buttonVariants({ variant: "secondary" })}
+                    >
+                      Print cards
+                      <LinkPending />
+                    </Link>
+                  </div>
+                </Section>
+              </div>
             </div>
           ) : (
             <EmptyState>Create a division to see its record and roll.</EmptyState>

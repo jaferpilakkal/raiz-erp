@@ -1,12 +1,11 @@
 "use client";
 
-import { RotateCcw, Trash2 } from "lucide-react";
+import { Plus, RotateCcw, Trash2 } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { cardTable } from "@/components/Card";
 import { LockSection } from "@/components/LockSection";
 import { feeLinesAction, discountAction } from "@/lib/actions/collection";
 import { unlockAction } from "@/lib/actions/unlock";
@@ -22,6 +21,8 @@ import { Tooltip } from "@/components/ui/tooltip";
 
 const MONTHS = ["Apr", "May", "Jun", "Sep", "Oct", "Nov", "Dec", "Jan", "Feb", "Mar"];
 const SPANS = [3, 4, 3];
+const feeGrid =
+  "w-full text-sm [&_td:first-child]:pl-0 [&_td:last-child]:pr-0 [&_th:first-child]:pl-0 [&_th:last-child]:pr-0 [&_th]:bg-transparent";
 const small = "text-xs text-muted-foreground";
 const dirhams = /^\d{1,7}$/;
 
@@ -48,7 +49,7 @@ type Plan = {
 const priced = (p: Plan, rows: PlanRow[]) =>
   computeFeePlan(feeInput({ frozen: true, admissionType: p.admissionType, rows, discounts: p.discounts }, null));
 
-/** F2's fee lines behind the switch (plan M13 decision 3): months ticked, amounts, ✕ on one-time rows, + Add fee. */
+/** F2's fee lines behind the switch (plan M13 decision 3): months ticked, amounts, a remove control on one-time rows, Add fee. */
 export function FeeLinesForm({
   view,
   zones,
@@ -133,13 +134,13 @@ function Unlocked({
   return (
     <div className="grid gap-4">
       <div className="overflow-x-auto">
-        <table className={cardTable}>
+        <table className={feeGrid}>
           <thead>
             <tr>
               <th className="text-left">Particular</th>
               <th className="text-left">Charged</th>
               {MONTHS.map((m) => (
-                <th key={m} className="px-1.5 text-right">
+                <th key={m} className="px-2 text-right">
                   {m}
                 </th>
               ))}
@@ -155,15 +156,15 @@ function Unlocked({
               const std = r.standardAmount !== null && Number(s.amount) !== r.standardAmount ? r.standardAmount : null;
               return (
                 <tr key={r.id} className="border-t align-top" data-testid="fee-line-open">
-                  <td className={`py-1.5 pr-3 ${s.removed ? "line-through" : ""}`}>
+                  <td className={`py-2 pr-3 ${s.removed ? "line-through" : ""}`}>
                     {r.label}
-                    {r.areaName && r.kind === "transport" && <span className={`ml-1.5 ${small}`}>{r.areaName}</span>}
+                    {r.areaName && r.kind === "transport" && <span className={`ml-2 ${small}`}>{r.areaName}</span>}
                   </td>
-                  <td className="py-1.5 pr-3 whitespace-nowrap">
+                  <td className="py-2 pr-3 whitespace-nowrap">
                     {r.kind === "tuition" ? (
                       <span className={small}>Monthly</span>
                     ) : (
-                      <span className="flex items-center gap-1.5">
+                      <span className="flex items-center gap-2">
                         <span className={small}>{oneTime ? `One-time · Term ${r.term}` : "Monthly"}</span>
                         <Input
                           aria-label={`${r.label} amount`}
@@ -197,7 +198,7 @@ function Unlocked({
                   </td>
                   {oneTime
                     ? SPANS.map((span, i) => (
-                        <td key={i} colSpan={span} className="px-1.5 text-right">
+                        <td key={i} colSpan={span} className="px-2 text-right">
                           {r.term === i + 1 && !s.removed ? (
                             <Money value={Number(dirhams.test(s.amount) ? s.amount : r.amount)} bare />
                           ) : (
@@ -206,8 +207,8 @@ function Unlocked({
                         </td>
                       ))
                     : MONTHS.map((m, i) => (
-                        <td key={m} className="px-1.5">
-                          <div className="grid justify-items-end gap-0.5">
+                        <td key={m} className="px-2">
+                          <div className="grid justify-items-end gap-1">
                             <Checkbox
                               aria-label={`${r.label} ${m}`}
                               checked={!!(s.mask & (1 << i))}
@@ -219,17 +220,17 @@ function Unlocked({
                           </span>
                         </td>
                       ))}
-                  <td className="py-1.5 pl-3 text-right font-medium">
+                  <td className="py-2 pl-3 text-right font-medium">
                     <Money value={line?.annual ?? 0} bare />
                   </td>
                 </tr>
               );
             })}
             <tr className="border-t font-medium">
-              <td className="py-1.5">Term total</td>
+              <td className="py-2">Term total</td>
               <td />
               {SPANS.map((span, i) => (
-                <td key={i} colSpan={span} className="px-1.5 text-right" data-testid={`open-term-${i + 1}`}>
+                <td key={i} colSpan={span} className="px-2 text-right" data-testid={`open-term-${i + 1}`}>
                   <Money value={now.terms[i]!} bare />
                   {now.terms[i] !== before.terms[i] && (
                     <span className={`block font-normal ${small}`}>
@@ -238,7 +239,7 @@ function Unlocked({
                   )}
                 </td>
               ))}
-              <td className="py-1.5 pl-3 text-right">
+              <td className="py-2 pl-3 text-right">
                 <Money value={now.terms.reduce((a, b) => a + b, 0)} bare />
               </td>
             </tr>
@@ -249,8 +250,8 @@ function Unlocked({
       {add ? (
         <fieldset className="grid gap-3 rounded-lg border p-3 sm:grid-cols-3">
           <legend className="px-1 text-sm font-medium">
-            <span className="inline-flex items-center gap-1.5">
-              + Add fee
+            <span className="inline-flex items-center gap-2">
+              Add fee
               <Hint label="Add fee">For this student only.</Hint>
             </span>
           </legend>
@@ -327,7 +328,8 @@ function Unlocked({
           className="justify-self-start"
           onClick={() => setAdd({ type: "particular", label: "", basis: "", amount: "" })}
         >
-          + Add fee
+          <Plus aria-hidden="true" />
+          Add fee
         </Button>
       )}
 

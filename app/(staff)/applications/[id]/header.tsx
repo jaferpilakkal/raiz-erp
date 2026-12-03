@@ -1,3 +1,4 @@
+import { ArrowRight } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { ActionForm } from "@/components/ActionForm";
@@ -85,7 +86,8 @@ export function ReviewHeader({
                 {/* once confirmed; before that, Continue on the Details tab is the way on */}
                 {open && !showContinue && r.admissionNo && (
                   <Link prefetch={false} href={`/applications/${r.id}/fees`} className={buttonVariants()}>
-                    Continue to fees →
+                    Continue to fees
+                    <ArrowRight aria-hidden="true" className="size-4" />
                     <LinkPending />
                   </Link>
                 )}

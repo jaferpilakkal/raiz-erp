@@ -53,7 +53,7 @@ export default async function PaymentsLogPage({
     { key: "no", header: "No.", cell: (r) => nowrap(r, r.no) },
     { key: "student", header: "Student", cell: (r) => nowrap(r, <span className="font-medium">{r.studentName}</span>) },
     { key: "adm", header: "Adm. no.", cell: (r) => nowrap(r, r.admissionNo) },
-    { key: "grade", header: "Grade · div.", cell: (r) => nowrap(r, formatClass(r.grade)) },
+    { key: "grade", header: "Grade, div.", cell: (r) => nowrap(r, formatClass(r.grade)) },
     { key: "for", header: "For", cell: (r) => nowrap(r, r.terms.length ? termsLabel(r.terms) : <Empty />) },
     { key: "mode", header: "Mode", cell: (r) => nowrap(r, MODE_LABEL[r.mode]) },
     {

@@ -1,7 +1,7 @@
 import { asc } from "drizzle-orm";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
-import { cardTable } from "@/components/Card";
+import { Table } from "@/components/ui/table";
 import { LockSection } from "@/components/LockSection";
 import { NameList } from "@/components/ui/name-list";
 import { AddRow } from "@/components/AddRow";
@@ -10,6 +10,9 @@ import { unlockAction } from "@/lib/actions/unlock";
 import { db } from "@/lib/db/client";
 import { formatGrade } from "@/lib/format";
 import { grade, institution, institutionProgram, program } from "@/lib/db/schema";
+
+const formTable =
+  "w-full text-sm [&_td:first-child]:pl-0 [&_td:last-child]:pr-0 [&_th:first-child]:pl-0 [&_th:last-child]:pr-0 [&_th]:bg-transparent";
 
 /** Program catalogue: programs are global and linked to the institutions that run them (requirements §4.1). */
 export async function ProgramCatalogue() {
@@ -36,34 +39,35 @@ export async function ProgramCatalogue() {
       onUnlock={unlockAction.bind(null, "masters", "programs")}
       onSave={saveProgramsAction}
       view={
-        <table className={cardTable}>
-          <thead>
-            <tr>
-              <th>Program</th>
-              <th>Grades</th>
-              <th>Run by</th>
-            </tr>
-          </thead>
-          <tbody>
-            {programs.map((p) => (
-              <tr key={p.id} className="border-t">
-                <td className="font-medium">{p.name}</td>
-                <td>
-                  <NameList
-                    names={grades.filter((g) => g.programId === p.id).map((g) => formatGrade(g.name))}
-                    noun="grade"
-                  />
-                </td>
-                <td>
-                  <NameList names={insts.filter((i) => runs(p.id, i.id)).map((i) => i.name)} noun="institution" />
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <Table
+          label="Program catalogue"
+          rows={programs}
+          rowId={(p) => p.id}
+          empty={null}
+          columns={[
+            { key: "program", header: "Program", cell: (p) => <span className="font-medium">{p.name}</span> },
+            {
+              key: "grades",
+              header: "Grades",
+              cell: (p) => (
+                <NameList
+                  names={grades.filter((g) => g.programId === p.id).map((g) => formatGrade(g.name))}
+                  noun="grade"
+                />
+              ),
+            },
+            {
+              key: "runBy",
+              header: "Run by",
+              cell: (p) => (
+                <NameList names={insts.filter((i) => runs(p.id, i.id)).map((i) => i.name)} noun="institution" />
+              ),
+            },
+          ]}
+        />
       }
       fields={
-        <table className={`${cardTable} [&_tr:hover]:bg-transparent`}>
+        <table className={`${formTable} [&_tr:hover]:bg-transparent`}>
           <thead>
             <tr>
               <th>Program</th>

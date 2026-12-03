@@ -34,7 +34,8 @@ test("a coordinator renames a division (screen 9 prints the new name) and moves 
   await showGrade3();
   for (const division of [first, second]) {
     const form = page.getByTestId("new-division");
-    if (!(await form.getByLabel("Division").isVisible())) await form.getByText("+ New division").click();
+    if (!(await form.getByLabel("Division").isVisible()))
+      await form.getByRole("button", { name: "New division", expanded: false }).click();
     await form.getByLabel("Division").fill(division);
     await form.getByLabel("Capacity").fill("25");
     await form.getByRole("button", { name: "Create division" }).click();

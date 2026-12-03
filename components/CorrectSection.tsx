@@ -9,12 +9,12 @@ import { Money } from "@/components/ui/money";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Tooltip } from "@/components/ui/tooltip";
 import type { CorrectPreview, CorrectResult } from "@/lib/workflows/correct";
-import { cardTable } from "./Card";
+import { Table } from "@/components/ui/table";
 import { LockSection } from "./LockSection";
 
 const num = "text-right whitespace-nowrap";
 // the right column is narrow at lg: compact cells, and a table that still does not fit scrolls inside the card
-const table = `${cardTable} [&_td]:px-1.5 [&_th]:px-1.5`;
+const table = `w-full text-sm [&_td:first-child]:pl-0 [&_td:last-child]:pr-0 [&_th:first-child]:pl-0 [&_th:last-child]:pr-0 [&_th]:bg-transparent [&_td]:px-2 [&_th]:px-2`;
 
 /**
  * "Officer confirms" after approval (ADR-023): the record behind its switch. A grade or type change answers with the
@@ -66,18 +66,17 @@ function FeeCheck({ p }: { p: CorrectPreview }) {
       <p className="font-medium">The new fees</p>
       {p.lines.length > 0 ? (
         <div className="overflow-x-auto">
-          <table className={table}>
-            <thead>
-              <tr>
-                <th>Per year</th>
-                <th className="text-right">Now (AED)</th>
-                <th className="text-right">New (AED)</th>
-              </tr>
-            </thead>
-            <tbody>
-              {p.lines.map((l) => (
-                <tr key={l.key}>
-                  <td>
+          <Table
+            label="The new fees, per year"
+            rows={p.lines}
+            rowId={(l) => l.key}
+            empty={null}
+            columns={[
+              {
+                key: "label",
+                header: "Per year",
+                cell: (l) => (
+                  <>
                     {l.label}
                     {l.byHand && (
                       <>
@@ -93,17 +92,13 @@ function FeeCheck({ p }: { p: CorrectPreview }) {
                         </Tooltip>
                       </>
                     )}
-                  </td>
-                  <td className={num}>
-                    <Money value={l.before} bare />
-                  </td>
-                  <td className={num}>
-                    <Money value={l.after} bare />
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+                  </>
+                ),
+              },
+              { key: "before", header: "Now", type: "money", cell: (l) => l.before },
+              { key: "after", header: "New", type: "money", cell: (l) => l.after },
+            ]}
+          />
         </div>
       ) : (
         <EmptyState>No fee line changes.</EmptyState>

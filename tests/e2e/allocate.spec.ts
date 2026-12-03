@@ -29,7 +29,7 @@ test("a coordinator allocates a new student from Submissions; the row leaves the
   await page.waitForURL(/grade=/);
   await expect(page.getByTestId("divisions")).toContainText("Grade 3 divisions");
   const form = page.getByTestId("new-division");
-  await form.getByText("+ New division in Grade 3").click();
+  await form.getByRole("button", { name: "New division in Grade 3", expanded: false }).click();
   await expect(form.getByLabel("Division")).toHaveAttribute("placeholder", "A");
   await form.getByLabel("Division").fill(division);
   await form.getByLabel("Capacity").fill("25");
@@ -46,7 +46,8 @@ test("a coordinator allocates a new student from Submissions; the row leaves the
   // Owner, 24 Nov 2026: a dialog confirms the allocation and prints this student's own ID and OT cards
   const dialog = page.getByRole("dialog", { name: "Allocated" });
   await expect(dialog).toContainText(name);
-  await expect(dialog).toContainText(`Grade 3 · Division ${division} · 1 of 25`);
+  // MetaList draws the separators, so each fact is matched on its own
+  for (const fact of ["Grade 3", `Division ${division}`, "1 of 25"]) await expect(dialog).toContainText(fact);
   const cards: string[] = [];
   for (const button of ["Print ID card", "Print OT card"]) {
     await dialog.getByRole("button", { name: button }).click();

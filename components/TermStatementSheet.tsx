@@ -16,10 +16,11 @@ export function TermStatementSheet({ s, logo, printed }: { s: TermStatement; log
     ["Grade", s.student.grade],
     ["Due from", formatDate(s.dueFrom)],
   ];
+  const title = `FEE STATEMENT · TERM ${s.term}`; // design-scale: allow, the paper prints this dot
   return (
     <article
       data-density="comfortable"
-      className="rounded-xl border bg-white p-6 text-sm print:rounded-none print:border-0 print:p-0"
+      className="rounded-lg border bg-white p-6 text-sm print:rounded-none print:border-0 print:p-0"
       data-testid="statement"
     >
       <div className="mb-4 flex items-end justify-between gap-4 border-b-2 border-primary pb-2">
@@ -29,7 +30,7 @@ export function TermStatementSheet({ s, logo, printed }: { s: TermStatement; log
         </div>
         {logo && <img src={logo} alt="" className="h-11 max-w-44 object-contain object-right" />}
       </div>
-      <h2 className="mb-3 text-lg font-semibold tracking-wide text-primary">FEE STATEMENT · TERM {s.term}</h2>
+      <h2 className="mb-3 text-lg font-semibold tracking-wide text-primary">{title}</h2>
       <dl className="grid grid-cols-2 gap-x-4 gap-y-2 sm:grid-cols-4">
         {facts.map(([k, v]) => (
           <div key={k}>

@@ -1,12 +1,13 @@
+import { MetaList } from "@/components/ui/meta-list";
 import { Page } from "@/components/ui/page";
-import { Card } from "@/components/Card";
+import { Section } from "@/components/ui/section";
 import { FileInput } from "@/components/ui/file-input";
 import { Field } from "@/components/ui/field";
 import { ConfirmFields } from "@/components/ConfirmFields";
 import { CorrectSection } from "@/components/CorrectSection";
 import { LockSection } from "@/components/LockSection";
 import { OfficerConfirmForm } from "@/components/OfficerConfirmForm";
-import { RecordSections, recordGrid, Val, type Section } from "@/components/RecordSections";
+import { RecordSections, recordGrid, Val, type Section as RecordSection } from "@/components/RecordSections";
 import { SiblingCheck } from "@/components/SiblingCheck";
 import { Badge } from "@/components/ui/badge";
 import { Hint } from "@/components/ui/help";
@@ -57,8 +58,8 @@ export default async function ReviewPage({ params }: { params: Promise<{ id: str
     ? activeGrades
     : [{ id: r.gradeId, programName: r.programName, gradeName: r.gradeName }, ...activeGrades];
   const checks = computeChecks(r);
-  const save = (section: Section) => saveSectionAction.bind(null, r.id, section);
-  const unlock = (section: Section) => unlockAction.bind(null, "application", section, r.id);
+  const save = (section: RecordSection) => saveSectionAction.bind(null, r.id, section);
+  const unlock = (section: RecordSection) => unlockAction.bind(null, "application", section, r.id);
   const confirmFields = {
     version: r.version,
     grades,
@@ -82,8 +83,11 @@ export default async function ReviewPage({ params }: { params: Promise<{ id: str
 
   const confirmView = (
     <dl className={`${recordGrid} sm:grid-cols-2`} data-testid="officer-confirms">
-      <Val label="Program · grade">
-        {r.programName} · {formatGrade(r.gradeName)}
+      <Val label="Program and grade">
+        <MetaList>
+          {r.programName}
+          {formatGrade(r.gradeName)}
+        </MetaList>
       </Val>
       <Val label="Admission type">{formatAdmissionType(r.admissionType)}</Val>
       <Val label="Admission number">
@@ -158,20 +162,19 @@ export default async function ReviewPage({ params }: { params: Promise<{ id: str
               fields={<ConfirmFields {...confirmFields} numberFixed />}
             />
           ) : (
-            <Card title="Officer confirms">
+            <Section title="Officer confirms" surface="boxed">
               <OfficerConfirmForm action={confirmAction.bind(null, r.id)} {...confirmFields} numberNote={ownerNote} />
-            </Card>
+            </Section>
           )}
 
-          <Card
-            title={
-              <span className="flex items-center gap-2">
-                Sibling verification
-                <Hint label="Sibling verification">
-                  Applies when the sibling joined Raiz earlier and is active; age is not checked. Not in the search?
-                  Choose Verified without picking anyone: it is recorded as checked by hand.
-                </Hint>
-              </span>
+          <Section
+            title="Sibling verification"
+            surface="boxed"
+            hint={
+              <Hint label="Sibling verification">
+                Applies when the sibling joined Raiz earlier and is active; age is not checked. Not in the search?
+                Choose Verified without picking anyone: it is recorded as checked by hand.
+              </Hint>
             }
           >
             <SiblingCheck
@@ -181,15 +184,12 @@ export default async function ReviewPage({ params }: { params: Promise<{ id: str
               sibling={r.sibling}
               closed={!open}
             />
-          </Card>
+          </Section>
 
-          <Card
-            title={
-              <span className="flex items-center gap-2">
-                Checks
-                <Hint label="Checks">These warn rather than block, except a duplicate admission number.</Hint>
-              </span>
-            }
+          <Section
+            title="Checks"
+            surface="boxed"
+            hint={<Hint label="Checks">These warn rather than block, except a duplicate admission number.</Hint>}
           >
             <ul className="flex flex-col" data-testid="checks">
               {checks.map((c) => (
@@ -206,7 +206,7 @@ export default async function ReviewPage({ params }: { params: Promise<{ id: str
                 </li>
               ))}
             </ul>
-          </Card>
+          </Section>
         </div>
       </div>
     </Page>

@@ -150,7 +150,8 @@ export default async function FeeCollectionPage({
             label="Payment"
             items={TABS.map(([key, label]) => ({
               href: `/fee-collection?${qs({ payment: key })}`,
-              label: `${label} · ${counts[key]}`,
+              label,
+              count: counts[key],
               current: payment === key,
             }))}
           />

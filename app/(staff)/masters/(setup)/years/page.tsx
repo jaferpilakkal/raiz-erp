@@ -2,7 +2,7 @@ import { asc } from "drizzle-orm";
 import { Radio } from "@/components/ui/radio";
 import { DateField } from "@/components/ui/date-field";
 import { Input } from "@/components/ui/input";
-import { cardTable } from "@/components/Card";
+import { Table } from "@/components/ui/table";
 import { AddRow } from "@/components/AddRow";
 import { Tag } from "@/components/ui/tag";
 import { LockSection } from "@/components/LockSection";
@@ -13,6 +13,9 @@ import { academicYear } from "@/lib/db/schema";
 import { DateText } from "@/components/ui/date-text";
 import { formatYear } from "@/lib/format";
 
+const formTable =
+  "w-full text-sm [&_td:first-child]:pl-0 [&_td:last-child]:pr-0 [&_th:first-child]:pl-0 [&_th:last-child]:pr-0 [&_th]:bg-transparent";
+
 export default async function YearsPage() {
   const years = await db().select().from(academicYear).orderBy(asc(academicYear.startDate));
   return (
@@ -21,33 +24,21 @@ export default async function YearsPage() {
       onUnlock={unlockAction.bind(null, "masters", "years")}
       onSave={saveYearsAction}
       view={
-        <table className={cardTable}>
-          <thead>
-            <tr>
-              <th>Year</th>
-              <th>Starts</th>
-              <th>Ends</th>
-              <th>Current</th>
-            </tr>
-          </thead>
-          <tbody>
-            {years.map((y) => (
-              <tr key={y.id} className="border-t">
-                <td className="font-medium">{formatYear(y.label)}</td>
-                <td>
-                  <DateText value={y.startDate} />
-                </td>
-                <td>
-                  <DateText value={y.endDate} />
-                </td>
-                <td>{y.isCurrent && <Tag>Current</Tag>}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <Table
+          label="Academic years"
+          rows={years}
+          rowId={(y) => y.id}
+          empty={null}
+          columns={[
+            { key: "year", header: "Year", cell: (y) => <span className="font-medium">{formatYear(y.label)}</span> },
+            { key: "starts", header: "Starts", type: "date", cell: (y) => <DateText value={y.startDate} /> },
+            { key: "ends", header: "Ends", type: "date", cell: (y) => <DateText value={y.endDate} /> },
+            { key: "current", header: "Current", cell: (y) => (y.isCurrent ? <Tag>Current</Tag> : null) },
+          ]}
+        />
       }
       fields={
-        <table className={`${cardTable} [&_tr:hover]:bg-transparent`}>
+        <table className={`${formTable} [&_tr:hover]:bg-transparent`}>
           <thead>
             <tr>
               <th>Year</th>

@@ -1,5 +1,6 @@
 import { Page } from "@/components/ui/page";
-import { Card } from "@/components/Card";
+import { Section } from "@/components/ui/section";
+import { Table } from "@/components/ui/table";
 import { LetterView } from "@/components/LetterView";
 import { PrintButton } from "@/components/PrintButton";
 import { buttonVariants } from "@/components/ui/button";
@@ -13,7 +14,7 @@ import { ReviewHeader } from "../header";
 import { loadReview } from "../load";
 
 const btn = buttonVariants({ variant: "secondary" });
-const panel = "rounded-xl border bg-card p-5 text-sm";
+const panel = "rounded-lg border bg-card p-4 text-sm";
 const WHY = {
   approval: "on approval",
   change: "after a change",
@@ -58,67 +59,77 @@ export default async function LetterPage({ params }: { params: Promise<{ id: str
         <LetterView snap={snap} urls={{ letterhead, logo, photo }} />
 
         <div className="grid gap-5">
-          <Card title="Letter" testId="letter-box" className="text-sm">
-            <DescriptionList
-              items={[
-                { label: "Status", value: "Generated" },
-                { label: "Generated", value: `${cap(WHY[cur.reason])}, ${formatDateTime(cur.generatedAt)}` },
-                {
-                  label: "Version",
-                  value: (
-                    <span data-testid="letter-version" className="font-medium">
-                      v{cur.version}
-                    </span>
-                  ),
-                },
-                {
-                  label: "Letterhead",
-                  value: (
-                    <span className="inline-flex items-center gap-2">
-                      {snap.institution.letterhead ? "Uploaded" : "None"}
-                      <Hint label="letterhead">
-                        {snap.institution.letterhead
-                          ? `${snap.institution.name}, from the institution record`
-                          : "None uploaded; the institution's name and address are printed"}
-                      </Hint>
-                    </span>
-                  ),
-                },
-              ]}
-              columns={2}
-            />
-            <div className="mt-4 flex flex-wrap gap-2">
-              <PrintButton href={pdf(cur)} variant="primary" />
-              <a href={`${pdf(cur)}?download=1`} className={btn}>
-                Download PDF
-              </a>
-            </div>
-          </Card>
+          <div data-testid="letter-box">
+            <Section title="Letter" surface="boxed">
+              <DescriptionList
+                items={[
+                  { label: "Status", value: "Generated" },
+                  { label: "Generated", value: `${cap(WHY[cur.reason])}, ${formatDateTime(cur.generatedAt)}` },
+                  {
+                    label: "Version",
+                    value: (
+                      <span data-testid="letter-version" className="font-medium">
+                        v{cur.version}
+                      </span>
+                    ),
+                  },
+                  {
+                    label: "Letterhead",
+                    value: (
+                      <span className="inline-flex items-center gap-2">
+                        {snap.institution.letterhead ? "Uploaded" : "None"}
+                        <Hint label="letterhead">
+                          {snap.institution.letterhead
+                            ? `${snap.institution.name}, from the institution record`
+                            : "None uploaded; the institution's name and address are printed"}
+                        </Hint>
+                      </span>
+                    ),
+                  },
+                ]}
+                columns={2}
+              />
+              <div className="mt-4 flex flex-wrap gap-2">
+                <PrintButton href={pdf(cur)} variant="primary" />
+                <a href={`${pdf(cur)}?download=1`} className={btn}>
+                  Download PDF
+                </a>
+              </div>
+            </Section>
+          </div>
 
-          <Card
-            title={
-              <span className="inline-flex items-center gap-2">
-                Versions
-                <Hint label="versions">
-                  If any printed detail or fee changes after approval, the letter is generated again as a new version,
-                  and the earlier versions stay here.
-                </Hint>
-              </span>
+          <Section
+            title="Versions"
+            surface="boxed"
+            hint={
+              <Hint label="versions">
+                If any printed detail or fee changes after approval, the letter is generated again as a new version, and
+                the earlier versions stay here.
+              </Hint>
             }
-            className="text-sm"
           >
-            <table
-              className="w-full text-left [&_td:first-child]:pl-0 [&_td:last-child]:pr-0"
-              data-testid="letter-versions"
-            >
-              <tbody>
-                {versions.map((d) => (
-                  <tr key={d.id} className="border-t first:border-t-0">
-                    <td className="font-medium">v{d.version}</td>
-                    <td className="text-muted-foreground">
-                      {formatDateTime(d.generatedAt)}, {WHY[d.reason]}
-                    </td>
-                    <td className="text-right">
+            <div data-testid="letter-versions">
+              <Table
+                label="Letter versions"
+                rows={versions}
+                rowId={(d) => d.id}
+                empty={null}
+                columns={[
+                  { key: "version", header: "Version", cell: (d) => <span className="font-medium">v{d.version}</span> },
+                  {
+                    key: "generated",
+                    header: "Generated",
+                    cell: (d) => (
+                      <span className="text-muted-foreground">
+                        {formatDateTime(d.generatedAt)}, {WHY[d.reason]}
+                      </span>
+                    ),
+                  },
+                  {
+                    key: "pdf",
+                    header: "Download",
+                    type: "actions",
+                    cell: (d) => (
                       <a
                         href={`${pdf(d)}?download=1`}
                         aria-label={`Download v${d.version} as PDF`}
@@ -126,12 +137,12 @@ export default async function LetterPage({ params }: { params: Promise<{ id: str
                       >
                         PDF
                       </a>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </Card>
+                    ),
+                  },
+                ]}
+              />
+            </div>
+          </Section>
         </div>
       </div>
     </Page>

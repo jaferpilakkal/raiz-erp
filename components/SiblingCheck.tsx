@@ -1,5 +1,6 @@
 "use client";
 
+import { MetaList } from "@/components/ui/meta-list";
 import { Search } from "lucide-react";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { Radio } from "@/components/ui/radio";
@@ -101,15 +102,16 @@ export function SiblingCheck({
                   <legend className="sr-only">Choose the sibling</legend>
                   {hits.map((h) => (
                     <label key={h.admissionNo} className="flex items-center justify-between gap-2 border-t py-2">
-                      <span className="flex items-center gap-2.5">
+                      <span className="flex items-center gap-3">
                         <Radio name="siblingAdmissionNo" value={h.admissionNo} />
                         <span>
                           {h.fullName}
                           <br />
-                          <span className="text-xs text-muted-foreground">
-                            {h.admissionNo} · {h.gradeName ? formatGrade(h.gradeName) : <Empty />} ·{" "}
+                          <MetaList>
+                            {h.admissionNo}
+                            {h.gradeName ? formatGrade(h.gradeName) : <Empty />}
                             {h.institutionName ?? <Empty />}
-                          </span>
+                          </MetaList>
                         </span>
                       </span>
                       <Badge role={h.active ? CHECK_ROLE.Active : CHECK_ROLE["Not active"]}>

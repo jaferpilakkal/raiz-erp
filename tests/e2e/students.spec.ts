@@ -53,7 +53,7 @@ test("an officer withdraws an approved student: reason required, both statuses f
 
   await page.goto(`/applications/${formId}/letter`); // M13: no payment yet, so the withdrawal re-issues the letter
   await expect(page.getByTestId("letter-version")).toHaveText("v2");
-  await expect(page.getByTestId("letter-versions").getByRole("row")).toHaveCount(2); // v1 is kept
+  await expect(page.getByTestId("letter-versions").locator("tbody").getByRole("row")).toHaveCount(2); // v1 is kept
 
   const csv = await page.request.get(`/api/students/export?q=${encodeURIComponent(name)}`);
   expect(csv.status()).toBe(200);
@@ -79,7 +79,7 @@ test("a coordinator opens a student from the roll, renames them and adds a photo
   await page.getByLabel("Grade").selectOption({ label: "Grade 3" });
   await page.waitForURL(/grade=/); // a picker reloads the page on change
   const form = page.getByTestId("new-division");
-  await form.getByText("+ New division").click();
+  await form.getByRole("button", { name: "New division", expanded: false }).click();
   await form.getByLabel("Division").fill(division);
   await form.getByLabel("Capacity").fill("25");
   await form.getByRole("button", { name: "Create division" }).click();

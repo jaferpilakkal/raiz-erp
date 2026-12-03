@@ -1,8 +1,9 @@
 import { notFound } from "next/navigation";
 import { z } from "zod";
-import { Card, cardTable } from "@/components/Card";
 import { CardView } from "@/components/CardView";
 import { PrintButton } from "@/components/PrintButton";
+import { Section } from "@/components/ui/section";
+import { Table } from "@/components/ui/table";
 import { Hint } from "@/components/ui/help";
 import { Tooltip } from "@/components/ui/tooltip";
 import { MetaList } from "@/components/ui/meta-list";
@@ -53,53 +54,56 @@ export default async function CardsPage({ params }: { params: Promise<{ id: stri
       />
 
       <div className="grid items-start gap-5 lg:grid-cols-3">
-        <Card title="ID card (student)">
-          {idCard && idQr ? <CardView snap={idCard} photo={photo} qr={idQr} testId="id-card" /> : none}
-        </Card>
-        <Card title="OT card (parent)">
-          {ot && otQr ? <CardView snap={ot} photo={null} qr={otQr} testId="ot-card" /> : none}
-        </Card>
+        <div className="min-w-0">
+          <Section title="ID card (student)" surface="boxed">
+            {idCard && idQr ? <CardView snap={idCard} photo={photo} qr={idQr} testId="id-card" /> : none}
+          </Section>
+        </div>
+        <div className="min-w-0">
+          <Section title="OT card (parent)" surface="boxed">
+            {ot && otQr ? <CardView snap={ot} photo={null} qr={otQr} testId="ot-card" /> : none}
+          </Section>
+        </div>
 
         <div className="grid min-w-0 gap-5">
-          <Card
-            title={`Division ${s.name}`}
-            hint={
-              <Hint label="card updates">
-                Kept current automatically. A card generated without a photo shows a placeholder and regenerates when
-                the photo is uploaded. Changing a printed detail (name, division, parent, area) regenerates the card
-                too.
-              </Hint>
-            }
-            testId="card-counts"
-            className="text-sm"
-          >
-            <table className={`${cardTable} [&_tr:hover]:bg-transparent`}>
-              <tbody>
-                <tr className="border-t first:border-t-0">
-                  <td>ID cards</td>
-                  <td className="text-right">{s.generated.id} generated</td>
-                </tr>
-                <tr className="border-t">
-                  <td>OT cards</td>
-                  <td className="text-right">{s.generated.ot} generated</td>
-                </tr>
-                <tr className="border-t">
-                  <td>Photo pending</td>
-                  <td className="text-right">{s.photoPending}</td>
-                </tr>
-              </tbody>
-            </table>
-            {s.roll.length > 0 && (
-              <div className="mt-4 flex flex-wrap gap-2 border-t pt-4">
-                <Tooltip content="A4, 8 per sheet">
-                  <PrintButton href={`/api/divisions/${s.id}/cards/id`} label="Print ID cards" />
-                </Tooltip>
-                <Tooltip content="A4, 8 per sheet">
-                  <PrintButton href={`/api/divisions/${s.id}/cards/ot`} label="Print OT cards" variant="secondary" />
-                </Tooltip>
-              </div>
-            )}
-          </Card>
+          <div className="min-w-0" data-testid="card-counts">
+            <Section
+              title={`Division ${s.name}`}
+              surface="boxed"
+              hint={
+                <Hint label="card updates">
+                  Kept current automatically. A card generated without a photo shows a placeholder and regenerates when
+                  the photo is uploaded. Changing a printed detail (name, division, parent, area) regenerates the card
+                  too.
+                </Hint>
+              }
+            >
+              <Table
+                label="Card counts"
+                rows={[
+                  { what: "ID cards", n: `${s.generated.id} generated` },
+                  { what: "OT cards", n: `${s.generated.ot} generated` },
+                  { what: "Photo pending", n: String(s.photoPending) },
+                ]}
+                rowId={(r) => r.what}
+                empty={null}
+                columns={[
+                  { key: "what", header: "Cards", cell: (r) => r.what },
+                  { key: "n", header: "Count", type: "numeric", cell: (r) => r.n },
+                ]}
+              />
+              {s.roll.length > 0 && (
+                <div className="mt-4 flex flex-wrap gap-2 border-t pt-4">
+                  <Tooltip content="A4, 8 per sheet">
+                    <PrintButton href={`/api/divisions/${s.id}/cards/id`} label="Print ID cards" />
+                  </Tooltip>
+                  <Tooltip content="A4, 8 per sheet">
+                    <PrintButton href={`/api/divisions/${s.id}/cards/ot`} label="Print OT cards" variant="secondary" />
+                  </Tooltip>
+                </div>
+              )}
+            </Section>
+          </div>
         </div>
       </div>
     </Page>

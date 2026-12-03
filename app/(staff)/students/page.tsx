@@ -1,3 +1,5 @@
+import { ArrowRight } from "lucide-react";
+import { Section } from "@/components/ui/section";
 import { Page } from "@/components/ui/page";
 import { PageHeader } from "@/components/ui/page-header";
 import Link from "next/link";
@@ -10,10 +12,9 @@ import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 import { z } from "zod";
 import { ActionForm } from "@/components/ActionForm";
-import { Card, cardTable } from "@/components/Card";
 import { LinkPending } from "@/components/LinkPending";
 import { LockSection } from "@/components/LockSection";
-import { RecordSections, recordGrid, Val, type Section } from "@/components/RecordSections";
+import { RecordSections, recordGrid, Val, type Section as RecordSection } from "@/components/RecordSections";
 import { changeStatusAction, moveDivisionAction, savePhotoAction, saveRecordAction } from "@/lib/actions/students";
 import { unlockAction } from "@/lib/actions/unlock";
 import { STATUS_LABEL, STUDENT_STATUS_LABEL } from "@/lib/applications/labels";
@@ -57,28 +58,28 @@ const Box = ({
   children: ReactNode;
   testId?: string;
 }) => (
-  <Card
-    testId={testId}
-    title={
-      <span className="flex flex-wrap justify-between gap-2">
-        {title} {right && <span className="text-sm font-normal text-muted-foreground">{right}</span>}
-      </span>
-    }
-  >
-    {children}
-  </Card>
+  <div data-testid={testId}>
+    <Section
+      title={title}
+      surface="boxed"
+      hint={right && <span className="text-sm font-normal text-muted-foreground">{right}</span>}
+    >
+      {children}
+    </Section>
+  </div>
 );
-const Moves = ({ rows }: { rows: [string, string][] }) => (
-  <table className={`${cardTable} [&_tr:hover]:bg-transparent`}>
-    <tbody>
-      {rows.map(([from, to]) => (
-        <tr key={from} className="border-t first:border-t-0">
-          <td className="py-2 whitespace-nowrap text-muted-foreground">{from}</td>
-          <td className="py-2">→ {to}</td>
-        </tr>
-      ))}
-    </tbody>
-  </table>
+const Moves = ({ rows }: { rows: [string, string[]][] }) => (
+  <ul className="grid gap-1">
+    {rows.map(([from, to]) => (
+      <li key={from} className="flex items-baseline gap-3 py-1">
+        <span className="whitespace-nowrap text-muted-foreground">{from}</span>
+        <span className="flex items-baseline gap-2">
+          <ArrowRight className="size-3 shrink-0 self-center" aria-hidden="true" />
+          {to.join(", ")}
+        </span>
+      </li>
+    ))}
+  </ul>
 );
 
 /**
@@ -170,7 +171,7 @@ export default async function StudentsPage({
             </Select>
           </Field>
         )}
-        <Field label="Grade · division">
+        <Field label="Grade and division">
           <Select className="w-auto" name="class" defaultValue={cls}>
             <option value="">All grades and divisions</option>
             {classes.map((c) => (
@@ -226,7 +227,7 @@ export default async function StudentsPage({
             ...(multi ? [{ key: "inst", header: "Institution", cell: (r: Row) => r.institutionName }] : []),
             {
               key: "class",
-              header: "Grade · division",
+              header: "Grade and division",
               type: "date",
               cell: (r) => formatClass(r.gradeName, r.divisionName),
             },
@@ -240,7 +241,7 @@ export default async function StudentsPage({
               header: "Fee",
               type: "money",
               cell: (r) => (
-                <span className="inline-flex items-center gap-1.5">
+                <span className="inline-flex items-center gap-2">
                   {r.feeHint && (
                     <Tooltip content={r.feeHint}>
                       <span tabIndex={0} className="cursor-help text-primary">
@@ -294,8 +295,8 @@ async function Opened({
     canMove ? gradeDivisions(o.enrolment) : [],
   ]);
   const choices = statusChoices(o.enrolment.status);
-  const save = (section: Section) => saveRecordAction.bind(null, id, section);
-  const unlock = (section: Section) => unlockAction.bind(null, "enrolment", section, id);
+  const save = (section: RecordSection) => saveRecordAction.bind(null, id, section);
+  const unlock = (section: RecordSection) => unlockAction.bind(null, "enrolment", section, id);
   return (
     <div id="student" className="grid scroll-mt-4 gap-5" data-testid="opened">
       <header className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
@@ -310,10 +311,10 @@ async function Opened({
                   <p className="font-medium">Enrolment status (per year)</p>
                   <Moves
                     rows={[
-                      ["Submitted", "Approved · Needs info · Rejected"],
-                      ["Needs info", "Approved · Rejected"],
-                      ["Approved", "Enrolled (by allocation) · Withdrawn"],
-                      ["Enrolled", "Completed · Withdrawn"],
+                      ["Submitted", ["Approved", "Needs info", "Rejected"]],
+                      ["Needs info", ["Approved", "Rejected"]],
+                      ["Approved", ["Enrolled (by allocation)", "Withdrawn"]],
+                      ["Enrolled", ["Completed", "Withdrawn"]],
                     ]}
                   />
                 </div>
@@ -321,8 +322,8 @@ async function Opened({
                   <p className="font-medium">Student status (lifelong)</p>
                   <Moves
                     rows={[
-                      ["Active", "Withdrawn · Alumni"],
-                      ["Withdrawn", "Active (rejoins)"],
+                      ["Active", ["Withdrawn", "Alumni"]],
+                      ["Withdrawn", ["Active (rejoins)"]],
                     ]}
                   />
                 </div>
@@ -407,7 +408,7 @@ async function Opened({
           onSave={moveDivisionAction.bind(null, id)}
           view={
             <dl className={recordGrid}>
-              <Val label="Grade · division">{klassText(o.klass)}</Val>
+              <Val label="Grade and division">{klassText(o.klass)}</Val>
             </dl>
           }
           fields={

@@ -135,7 +135,7 @@ export function CollectForm({
             Cancel
           </Link>
         }
-        className="flex flex-wrap items-center gap-2 rounded-xl border bg-card p-5 text-sm lg:sticky lg:top-6 [&>div[role=alert]]:basis-full"
+        className="flex flex-wrap items-center gap-2 rounded-lg border bg-card p-4 text-sm lg:sticky lg:top-6 [&>div[role=alert]]:basis-full"
       >
         <input type="hidden" name="enrolmentId" value={enrolmentId} />
         <input type="hidden" name="mode" value={mode} />
@@ -166,7 +166,7 @@ export function CollectForm({
               <tbody>
                 {terms.map((t, i) => (
                   <tr key={t.n} className="border-t">
-                    <td className="py-1.5 pr-3">
+                    <td className="py-2 pr-3">
                       Term {t.n}
                       <span className="block text-xs text-muted-foreground">
                         {t.owed > 0 && t.due ? (
@@ -184,10 +184,10 @@ export function CollectForm({
                         )}
                       </span>
                     </td>
-                    <td className="py-1.5 text-right font-medium" data-testid={`share-${t.n}`}>
+                    <td className="py-2 text-right font-medium" data-testid={`share-${t.n}`}>
                       <Money value={split[i]!} />
                     </td>
-                    <td className="py-1.5 pl-3 text-xs whitespace-nowrap text-muted-foreground">
+                    <td className="py-2 pl-3 text-xs whitespace-nowrap text-muted-foreground">
                       {split[i]! > 0 && split[i] === t.owed ? (
                         <span className="inline-flex items-center gap-1">
                           <Check aria-hidden="true" className="size-3.5" />
@@ -200,8 +200,8 @@ export function CollectForm({
                   </tr>
                 ))}
                 <tr className="border-t font-medium">
-                  <td className="py-1.5">Total</td>
-                  <td className="py-1.5 text-right">
+                  <td className="py-2">Total</td>
+                  <td className="py-2 text-right">
                     <Money value={over ? 0 : amount} />
                   </td>
                   <td />

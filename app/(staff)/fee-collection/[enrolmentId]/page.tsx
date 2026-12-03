@@ -2,7 +2,6 @@ import Link from "next/link";
 import { Fragment } from "react";
 import { notFound } from "next/navigation";
 import { z } from "zod";
-import { Card, cardTable } from "@/components/Card";
 import { Dialog } from "@/components/Dialog";
 import { DiscountForm, FeeLinesForm } from "@/components/FeeLinesForm";
 import { CancelReceiptForm, CarryButton, RefundForm } from "@/components/MoneyBack";
@@ -20,6 +19,7 @@ import type { PlanRow } from "@/lib/applications/fee-plan";
 import { STATUS_LABEL } from "@/lib/applications/labels";
 import { MetaList } from "@/components/ui/meta-list";
 import { Page } from "@/components/ui/page";
+import { Section } from "@/components/ui/section";
 import { PageHeader } from "@/components/ui/page-header";
 import { requireUser } from "@/lib/auth";
 import { authorize } from "@/lib/authz";
@@ -56,7 +56,10 @@ const signed = (n: number) => (
     <Money value={Math.abs(n)} bare />
   </>
 );
-const KPI = "grid content-start gap-2 rounded-xl border bg-card p-5";
+const KPI = "grid content-start gap-2 rounded-lg border bg-card p-4";
+// the two raw tables below keep their month grid, spanning cells and row hooks, which the data table has no place for
+const rawTable =
+  "w-full text-sm [&_td:first-child]:pl-0 [&_td:last-child]:pr-0 [&_th:first-child]:pl-0 [&_th:last-child]:pr-0 [&_th]:bg-transparent";
 
 /**
  * Fee collection › one student's fees (F2), read-only for now: the terms, the fee lines with their months, discounts,
@@ -100,13 +103,13 @@ export default async function StudentFeesPage({
 
   const linesView = (
     <div className="overflow-x-auto">
-      <table className={cardTable}>
+      <table className={rawTable}>
         <thead>
           <tr>
             <th className="text-left">Particular</th>
             <th className="text-left">Charged</th>
             {MONTHS.map((m) => (
-              <th key={m} className="px-1.5 text-right">
+              <th key={m} className="px-2 text-right">
                 {m}
               </th>
             ))}
@@ -116,15 +119,15 @@ export default async function StudentFeesPage({
         <tbody>
           {lines.map((l) => (
             <tr key={l.key} className="border-t" data-testid="fee-line">
-              <td className="py-1.5 pr-3">
+              <td className="py-2 pr-3">
                 {l.label}
                 {l.overridden && l.standardAmount !== null && (
-                  <span className="ml-1.5 text-xs text-muted-foreground">
+                  <span className="ml-2 text-xs text-muted-foreground">
                     standard <Money value={l.standardAmount} />
                   </span>
                 )}
               </td>
-              <td className="py-1.5 pr-3 text-xs whitespace-nowrap text-muted-foreground">
+              <td className="py-2 pr-3 text-xs whitespace-nowrap text-muted-foreground">
                 {l.basis === "one_time"
                   ? `One-time · Term ${l.term}`
                   : l.kind === "tuition"
@@ -133,29 +136,29 @@ export default async function StudentFeesPage({
               </td>
               {l.basis === "one_time"
                 ? SPANS.map((span, i) => (
-                    <td key={i} colSpan={span} className="px-1.5 text-right">
+                    <td key={i} colSpan={span} className="px-2 text-right">
                       {l.term === i + 1 ? <Money value={l.amount} bare /> : ""}
                     </td>
                   ))
                 : l.figures.map((m, i) => (
-                    <td key={i} className="px-1.5 text-right">
+                    <td key={i} className="px-2 text-right">
                       {m === null ? "" : <Money value={m} bare />}
                     </td>
                   ))}
-              <td className="py-1.5 pl-3 text-right font-medium">
+              <td className="py-2 pl-3 text-right font-medium">
                 <Money value={l.annual} bare />
               </td>
             </tr>
           ))}
           <tr className="border-t font-medium">
-            <td className="py-1.5">Term total</td>
+            <td className="py-2">Term total</td>
             <td />
             {SPANS.map((span, i) => (
-              <td key={i} colSpan={span} className="px-1.5 text-right">
+              <td key={i} colSpan={span} className="px-2 text-right">
                 <Money value={terms[i]!.total} bare />
               </td>
             ))}
-            <td className="py-1.5 pl-3 text-right">
+            <td className="py-2 pl-3 text-right">
               <Money value={year.total} bare />
             </td>
           </tr>
@@ -226,9 +229,12 @@ export default async function StudentFeesPage({
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4" data-testid="terms">
         {terms.map((t) => (
           <div key={t.n} className={KPI} data-testid={`term-${t.n}`}>
-            <p className="text-sm text-muted-foreground">
-              Term {t.n} · {t.months}
-            </p>
+            <div className="text-sm text-muted-foreground">
+              <MetaList>
+                <>Term {t.n}</>
+                {t.months}
+              </MetaList>
+            </div>
             <p className="text-2xl font-semibold">
               <Money value={t.total} />
             </p>
@@ -283,7 +289,7 @@ export default async function StudentFeesPage({
       {overpaidTerms.map((t) => (
         <Alert key={t.n} tone="warning" className="grid gap-3" testId={`overpaid-${t.n}`}>
           <h2 className="text-base font-semibold">
-            Overpaid <Money value={t.overpaid} /> · Term {t.n}
+            Overpaid <Money value={t.overpaid} /> in Term {t.n}
           </h2>
           <div className="flex flex-wrap items-start gap-2">
             {canCarry && t.n < 3 && <CarryButton enrolmentId={enrolmentId} term={t.n as 1 | 2} amount={t.overpaid} />}
@@ -314,9 +320,11 @@ export default async function StudentFeesPage({
           />
         </div>
       ) : (
-        <Card title="Fee lines and months" testId="fee-lines">
-          {linesView}
-        </Card>
+        <div className="min-w-0" data-testid="fee-lines">
+          <Section title="Fee lines and months" surface="boxed">
+            {linesView}
+          </Section>
+        </div>
       )}
 
       {canAdjust ? (
@@ -335,191 +343,203 @@ export default async function StudentFeesPage({
           />
         </div>
       ) : (
-        <Card title="Discounts" testId="discounts">
-          {discountsView}
-        </Card>
+        <div className="min-w-0" data-testid="discounts">
+          <Section title="Discounts" surface="boxed">
+            {discountsView}
+          </Section>
+        </div>
       )}
 
       <div className="grid gap-5">
-        <Card title="Payments" testId="payments">
-          {ledger.length ? (
-            <div className="overflow-x-auto">
-              <table className={cardTable}>
-                <thead>
-                  <tr>
-                    <th className="text-left">Date</th>
-                    <th className="text-left">Receipt no.</th>
-                    <th className="text-left">Mode</th>
-                    <th className="text-left">Reference</th>
-                    <th className="text-left">Paid to</th>
-                    <th className="text-right">Amount (AED)</th>
-                    <th />
-                  </tr>
-                </thead>
-                <tbody>
-                  {ledger.map(({ p, m }) =>
-                    p ? (
-                      <Fragment key={p.id}>
-                        <tr className="border-t" data-testid="payment">
-                          <td className="py-1.5 pr-3 whitespace-nowrap">
-                            <DateText value={p.receivedOn} />
-                          </td>
-                          <td className="py-1.5 pr-3 whitespace-nowrap">
-                            {p.cancelled ? <s>{p.receiptNo}</s> : p.receiptNo}
-                          </td>
-                          <td className="py-1.5 pr-3 whitespace-nowrap">
-                            {p.cancelled ? <span className="text-muted-foreground">{MODE[p.mode]}</span> : MODE[p.mode]}
-                          </td>
-                          <td className="py-1.5 pr-3">
-                            {p.cancelled ? (
-                              <span className="text-muted-foreground">{p.reference || <Empty />}</span>
-                            ) : (
-                              p.reference || <Empty />
-                            )}
-                          </td>
-                          <td className="py-1.5 pr-3 whitespace-nowrap">
-                            {(() => {
-                              const paidTo = p.terms.map((t) => `Term ${t.term} ${formatMoney(t.amount)}`).join(" · ");
-                              return p.cancelled ? <span className="text-muted-foreground">{paidTo}</span> : paidTo;
-                            })()}
-                          </td>
-                          <td className="py-1.5 pr-3 text-right">
-                            {p.cancelled ? (
-                              <span className="text-muted-foreground">
+        <div className="min-w-0" data-testid="payments">
+          <Section title="Payments" surface="boxed">
+            {ledger.length ? (
+              <div className="overflow-x-auto">
+                <table className={rawTable}>
+                  <thead>
+                    <tr>
+                      <th className="text-left">Date</th>
+                      <th className="text-left">Receipt no.</th>
+                      <th className="text-left">Mode</th>
+                      <th className="text-left">Reference</th>
+                      <th className="text-left">Paid to</th>
+                      <th className="text-right">Amount (AED)</th>
+                      <th />
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {ledger.map(({ p, m }) =>
+                      p ? (
+                        <Fragment key={p.id}>
+                          <tr className="border-t" data-testid="payment">
+                            <td className="py-2 pr-3 whitespace-nowrap">
+                              <DateText value={p.receivedOn} />
+                            </td>
+                            <td className="py-2 pr-3 whitespace-nowrap">
+                              {p.cancelled ? <s>{p.receiptNo}</s> : p.receiptNo}
+                            </td>
+                            <td className="py-2 pr-3 whitespace-nowrap">
+                              {p.cancelled ? (
+                                <span className="text-muted-foreground">{MODE[p.mode]}</span>
+                              ) : (
+                                MODE[p.mode]
+                              )}
+                            </td>
+                            <td className="py-2 pr-3">
+                              {p.cancelled ? (
+                                <span className="text-muted-foreground">{p.reference || <Empty />}</span>
+                              ) : (
+                                p.reference || <Empty />
+                              )}
+                            </td>
+                            <td className="py-2 pr-3 whitespace-nowrap">
+                              {(() => {
+                                const paidTo = p.terms
+                                  .map((t) => `Term ${t.term} ${formatMoney(t.amount)}`)
+                                  .join(" · ");
+                                return p.cancelled ? <span className="text-muted-foreground">{paidTo}</span> : paidTo;
+                              })()}
+                            </td>
+                            <td className="py-2 pr-3 text-right">
+                              {p.cancelled ? (
+                                <span className="text-muted-foreground">
+                                  <Money value={p.amount} bare />
+                                </span>
+                              ) : (
                                 <Money value={p.amount} bare />
-                              </span>
-                            ) : (
-                              <Money value={p.amount} bare />
-                            )}
-                          </td>
-                          <td className="py-1.5 text-right whitespace-nowrap">
-                            {p.documentId && (
-                              // a plain link: a prefetch would count as a download (each serve is recorded)
-                              <a
-                                href={`/api/documents/${p.documentId}?via=download`}
-                                className={buttonVariants({ variant: "link" })}
-                              >
-                                PDF
-                              </a>
-                            )}
-                            {canRefund && !p.cancelled && (
-                              <Link
-                                href={`${back}?cancel=${p.id}`}
-                                className={`${buttonVariants({ variant: "danger", size: "sm" })} ml-3`}
-                                data-testid="cancel-receipt"
-                              >
-                                Cancel
-                              </Link>
-                            )}
-                          </td>
-                        </tr>
-                        {p.cancelled && (
-                          <tr data-testid="cancelled-note">
-                            <td colSpan={7} className="pb-1.5 text-xs text-muted-foreground">
-                              Cancelled · {p.cancelled.creditNoteNo || "no credit note"} · {p.cancelled.reason}
-                              {p.cancelled.creditNoteId && (
+                              )}
+                            </td>
+                            <td className="py-2 text-right whitespace-nowrap">
+                              {p.documentId && (
+                                // a plain link: a prefetch would count as a download (each serve is recorded)
                                 <a
-                                  href={`/api/documents/${p.cancelled.creditNoteId}?via=download`}
-                                  className={`${buttonVariants({ variant: "link" })} ml-2`}
+                                  href={`/api/documents/${p.documentId}?via=download`}
+                                  className={buttonVariants({ variant: "link" })}
                                 >
-                                  Credit note
+                                  PDF
                                 </a>
+                              )}
+                              {canRefund && !p.cancelled && (
+                                <Link
+                                  href={`${back}?cancel=${p.id}`}
+                                  className={`${buttonVariants({ variant: "danger", size: "sm" })} ml-3`}
+                                  data-testid="cancel-receipt"
+                                >
+                                  Cancel
+                                </Link>
                               )}
                             </td>
                           </tr>
-                        )}
-                      </Fragment>
+                          {p.cancelled && (
+                            <tr data-testid="cancelled-note">
+                              <td colSpan={7} className="pb-2 text-xs text-muted-foreground">
+                                Cancelled · {p.cancelled.creditNoteNo || "no credit note"} · {p.cancelled.reason}
+                                {p.cancelled.creditNoteId && (
+                                  <a
+                                    href={`/api/documents/${p.cancelled.creditNoteId}?via=download`}
+                                    className={`${buttonVariants({ variant: "link" })} ml-2`}
+                                  >
+                                    Credit note
+                                  </a>
+                                )}
+                              </td>
+                            </tr>
+                          )}
+                        </Fragment>
+                      ) : (
+                        <tr
+                          key={m!.id}
+                          className="border-t"
+                          data-testid={m!.kind === "refund" ? "refund-row" : "carry-row"}
+                        >
+                          <td className="py-2 pr-3 whitespace-nowrap">
+                            <DateText value={m!.on} />
+                          </td>
+                          <td className="py-2 pr-3 whitespace-nowrap">
+                            {m!.kind === "refund" ? m!.creditNoteNo : <Empty />}
+                          </td>
+                          <td className="py-2 pr-3 whitespace-nowrap">
+                            {m!.kind === "refund" ? MODE[m!.mode] : <Empty />}
+                          </td>
+                          <td className="py-2 pr-3">{(m!.kind === "refund" && m!.reference) || <Empty />}</td>
+                          <td className="py-2 pr-3 whitespace-nowrap">
+                            {m!.kind === "refund"
+                              ? `Refund · Term ${m!.term}`
+                              : m!.kind === "carry_out"
+                                ? `Carried to Term ${m!.term + 1}`
+                                : `Carried from Term ${m!.term - 1}`}
+                          </td>
+                          <td className="py-2 pr-3 text-right">{signed(m!.amount)}</td>
+                          <td className="py-2 text-right whitespace-nowrap">
+                            {m!.kind === "refund" && m!.letterId && (
+                              <a
+                                href={`/api/documents/${m!.letterId}?via=download`}
+                                className={buttonVariants({ variant: "link" })}
+                              >
+                                Refund letter
+                              </a>
+                            )}
+                            {m!.kind === "refund" && m!.creditNoteId && (
+                              <a
+                                href={`/api/documents/${m!.creditNoteId}?via=download`}
+                                className={`${buttonVariants({ variant: "link" })} ml-3`}
+                              >
+                                Credit note
+                              </a>
+                            )}
+                          </td>
+                        </tr>
+                      ),
+                    )}
+                    <tr className="border-t font-medium">
+                      <td colSpan={5} className="py-2">
+                        Paid this year
+                      </td>
+                      <td className="py-2 pr-3 text-right">
+                        <Money value={paidThisYear} bare />
+                      </td>
+                      <td />
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            ) : (
+              <EmptyState>No payments yet.</EmptyState>
+            )}
+          </Section>
+        </div>
+        <div className="min-w-0" data-testid="activity">
+          <Section title="Activity" surface="boxed">
+            {activity.length ? (
+              <ol className="grid gap-3 text-sm">
+                {activity.map((a, i) => (
+                  <li key={i}>
+                    {a.text ? (
+                      <p data-testid="fee-note">{a.text}</p>
                     ) : (
-                      <tr
-                        key={m!.id}
-                        className="border-t"
-                        data-testid={m!.kind === "refund" ? "refund-row" : "carry-row"}
-                      >
-                        <td className="py-1.5 pr-3 whitespace-nowrap">
-                          <DateText value={m!.on} />
-                        </td>
-                        <td className="py-1.5 pr-3 whitespace-nowrap">
-                          {m!.kind === "refund" ? m!.creditNoteNo : <Empty />}
-                        </td>
-                        <td className="py-1.5 pr-3 whitespace-nowrap">
-                          {m!.kind === "refund" ? MODE[m!.mode] : <Empty />}
-                        </td>
-                        <td className="py-1.5 pr-3">{(m!.kind === "refund" && m!.reference) || <Empty />}</td>
-                        <td className="py-1.5 pr-3 whitespace-nowrap">
-                          {m!.kind === "refund"
-                            ? `Refund · Term ${m!.term}`
-                            : m!.kind === "carry_out"
-                              ? `Carried to Term ${m!.term + 1}`
-                              : `Carried from Term ${m!.term - 1}`}
-                        </td>
-                        <td className="py-1.5 pr-3 text-right">{signed(m!.amount)}</td>
-                        <td className="py-1.5 text-right whitespace-nowrap">
-                          {m!.kind === "refund" && m!.letterId && (
-                            <a
-                              href={`/api/documents/${m!.letterId}?via=download`}
-                              className={buttonVariants({ variant: "link" })}
-                            >
-                              Refund letter
-                            </a>
-                          )}
-                          {m!.kind === "refund" && m!.creditNoteId && (
-                            <a
-                              href={`/api/documents/${m!.creditNoteId}?via=download`}
-                              className={`${buttonVariants({ variant: "link" })} ml-3`}
-                            >
-                              Credit note
-                            </a>
-                          )}
-                        </td>
-                      </tr>
-                    ),
-                  )}
-                  <tr className="border-t font-medium">
-                    <td colSpan={5} className="py-1.5">
-                      Paid this year
-                    </td>
-                    <td className="py-1.5 pr-3 text-right">
-                      <Money value={paidThisYear} bare />
-                    </td>
-                    <td />
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-          ) : (
-            <EmptyState>No payments yet.</EmptyState>
-          )}
-        </Card>
-        <Card title="Activity" testId="activity">
-          {activity.length ? (
-            <ol className="grid gap-3 text-sm">
-              {activity.map((a, i) => (
-                <li key={i}>
-                  {a.text ? (
-                    <p data-testid="fee-note">{a.text}</p>
-                  ) : (
-                    <div className="flex flex-wrap justify-between gap-2">
-                      <span className="font-medium">{a.title ?? REASON_LABEL[a.reason ?? ""] ?? "Changed"}</span>
-                      <span className="text-muted-foreground">
-                        {a.actorName ?? "System"} · <DateText value={a.at} />
-                      </span>
-                    </div>
-                  )}
-                  {a.changes.map((c) => (
-                    <p key={c.label} className="text-muted-foreground">
-                      {c.label}: {c.from} → {c.to}
-                    </p>
-                  ))}
-                </li>
-              ))}
-            </ol>
-          ) : (
-            <EmptyState>No activity yet.</EmptyState>
-          )}
-        </Card>
+                      <div className="flex flex-wrap justify-between gap-2">
+                        <span className="font-medium">{a.title ?? REASON_LABEL[a.reason ?? ""] ?? "Changed"}</span>
+                        <span className="text-muted-foreground">
+                          {a.actorName ?? "System"} · <DateText value={a.at} />
+                        </span>
+                      </div>
+                    )}
+                    {a.changes.map((c) => (
+                      <p key={c.label} className="text-muted-foreground">
+                        {c.label}: {c.from} → {c.to}
+                      </p>
+                    ))}
+                  </li>
+                ))}
+              </ol>
+            ) : (
+              <EmptyState>No activity yet.</EmptyState>
+            )}
+          </Section>
+        </div>
       </div>
       {refundTerm && refundTerm.overpaid > 0 && (
-        <Dialog title={`Refund · ${h.studentName} · Term ${refundTerm.n}`} closeHref={back}>
+        <Dialog title={`Refund for ${h.studentName}, Term ${refundTerm.n}`} closeHref={back}>
           <RefundForm
             enrolmentId={enrolmentId}
             term={refundTerm.n}
@@ -536,10 +556,14 @@ export default async function StudentFeesPage({
           closeHref={back}
           closeButton={false}
         >
-          <p className="text-sm" data-testid="cancel-facts">
-            {h.studentName} · <DateText value={cancelling.receivedOn} /> · {MODE[cancelling.mode]} ·{" "}
-            <Money value={cancelling.amount} />
-          </p>
+          <div className="text-sm" data-testid="cancel-facts">
+            <MetaList>
+              {h.studentName}
+              <DateText value={cancelling.receivedOn} />
+              {MODE[cancelling.mode]}
+              <Money value={cancelling.amount} />
+            </MetaList>
+          </div>
           <p className="mt-1 mb-3 text-sm text-muted-foreground">
             {cancelling.imported
               ? "A payment carried over from the sheet: it keeps its number, its money leaves the terms, and no credit note is made."
@@ -553,9 +577,13 @@ export default async function StudentFeesPage({
           <p className="font-medium" data-testid="receipt-no">
             {shown.receiptNo}
           </p>
-          <p className="text-sm">
-            <Money value={shown.amount} /> · {MODE[shown.mode]} · <DateText value={shown.receivedOn} />
-          </p>
+          <div className="text-sm">
+            <MetaList>
+              <Money value={shown.amount} />
+              {MODE[shown.mode]}
+              <DateText value={shown.receivedOn} />
+            </MetaList>
+          </div>
           <p className="mt-1 text-sm text-muted-foreground">
             Paid to {shown.terms.map((t) => `Term ${t.term} ${formatMoney(t.amount)}`).join(" · ")}
           </p>

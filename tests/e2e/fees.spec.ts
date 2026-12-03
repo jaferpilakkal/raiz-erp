@@ -22,7 +22,7 @@ test("Continue opens the Fees tab; a fee and a discount change behind the switch
   // GRADE-3 new admission (FEE QUOTATIONS): 200 + 500 + 350 + 6,500
   const lines = page.getByTestId("fee-lines");
   await expect(lines.getByRole("row", { name: /Registration fee/ })).toContainText("200");
-  await expect(lines.getByRole("row", { name: /Tuition fee/ })).toContainText("1,950 · 2,600 · 1,950");
+  await expect(lines.getByRole("row", { name: /Tuition fee/ })).toContainText(/1,950\s*·\s*2,600\s*·\s*1,950/);
   await expect(page.getByTestId("total-fee")).toHaveText("7,550");
 
   const fees = section(page, "E2E's fees");

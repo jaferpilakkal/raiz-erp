@@ -29,7 +29,8 @@ test("an officer corrects an Enrolled student's grade: checks the new fees, and 
   };
   await show("Grade 3");
   const form = page.getByTestId("new-division");
-  if (!(await form.getByLabel("Division").isVisible())) await form.getByText("+ New division").click();
+  if (!(await form.getByLabel("Division").isVisible()))
+    await form.getByRole("button", { name: "New division", expanded: false }).click();
   await form.getByLabel("Division").fill(divisionName);
   await form.getByLabel("Capacity").fill("25");
   await form.getByRole("button", { name: "Create division" }).click();
@@ -70,7 +71,7 @@ test("an officer corrects an Enrolled student's grade: checks the new fees, and 
   await other.goto(`${review}/fees`);
   await other.getByRole("link", { name: "Fee account", exact: true }).click();
   await unlock(other, "Fee lines and months");
-  await other.getByRole("button", { name: "+ Add fee" }).click();
+  await other.getByRole("button", { name: "Add fee" }).click();
   await other.locator('input[name="add.label"]').fill("School trip");
   await other.locator('select[name="add.basis"]').selectOption("one_time");
   await other.locator('input[name="add.amount"]').fill("150");

@@ -1,6 +1,5 @@
 import { asc } from "drizzle-orm";
 import { Input } from "@/components/ui/input";
-import { cardTable } from "@/components/Card";
 import { LockSection } from "@/components/LockSection";
 import { saveGradesAction } from "@/lib/actions/masters";
 import { unlockAction } from "@/lib/actions/unlock";
@@ -10,6 +9,9 @@ import { grade, program } from "@/lib/db/schema";
 import { AddRow } from "@/components/AddRow";
 import { Tag } from "@/components/ui/tag";
 import { EmptyState } from "@/components/ui/empty-state";
+
+const formTable =
+  "w-full text-sm [&_td:first-child]:pl-0 [&_td:last-child]:pr-0 [&_th:first-child]:pl-0 [&_th:last-child]:pr-0 [&_th]:bg-transparent";
 
 /** A grade name means the same thing everywhere within its program (requirements §4.1). */
 export default async function GradesPage() {
@@ -37,7 +39,7 @@ export default async function GradesPage() {
           )
         }
         fields={
-          <table className={`${cardTable} [&_tr:hover]:bg-transparent`}>
+          <table className={`${formTable} [&_tr:hover]:bg-transparent`}>
             <thead>
               <tr>
                 <th>Grade</th>

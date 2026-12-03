@@ -52,7 +52,7 @@ test("a coordinator creates a division, allocates two of three; the roll and the
   await expect(page.getByTestId("divisions")).toContainText("Grade 3 divisions");
 
   const form = page.getByTestId("new-division");
-  await form.getByText("+ New division").click();
+  await form.getByRole("button", { name: "New division", expanded: false }).click();
   await form.getByLabel("Division").fill(division);
   await form.getByLabel("Capacity").fill("25");
   await form.getByLabel("Class teacher").selectOption({ label: teacher });

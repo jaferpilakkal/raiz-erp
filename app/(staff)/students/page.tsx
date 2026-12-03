@@ -41,6 +41,7 @@ import { Money } from "@/components/ui/money";
 import { EmptyState } from "@/components/ui/empty-state";
 import { formatAdmissionType, formatClass, formatGrade, formatYear } from "@/lib/format";
 import { ScrollBox } from "@/components/ui/scroll-box";
+import { PrintButton } from "@/components/PrintButton";
 
 /** A student's "GRADE-3 A" class key (middle dot between grade and division) as "Grade 3 A"; with no division, "Grade 3". */
 const NONE = " \u00b7 none";
@@ -343,11 +344,19 @@ async function Opened({
             <span>{formatYear(o.yearLabel, { ay: true })}</span>
           </MetaList>
         </div>
-        {canChange && choices.length > 0 && (
-          <a href="#change-status" className={buttonVariants({ variant: "secondary" })}>
-            Change status
-          </a>
-        )}
+        <div className="flex flex-wrap gap-2">
+          {o.cards && (
+            <>
+              <PrintButton href={`/api/documents/${o.cards.id}`} label="Print ID card" variant="secondary" />
+              <PrintButton href={`/api/documents/${o.cards.ot}`} label="Print OT card" variant="secondary" />
+            </>
+          )}
+          {canChange && choices.length > 0 && (
+            <a href="#change-status" className={buttonVariants({ variant: "secondary" })}>
+              Change status
+            </a>
+          )}
+        </div>
       </header>
       {canChange && (
         <div id="change-status" className="scroll-mt-4 md:max-w-lg">

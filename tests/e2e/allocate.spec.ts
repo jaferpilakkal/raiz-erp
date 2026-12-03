@@ -80,6 +80,15 @@ test("a coordinator allocates a new student from Submissions; the row leaves the
   await page.waitForURL(/grade=/);
   await page.getByRole("link", { name: division, exact: true }).click();
   await expect(page.getByTestId("roll")).toContainText(name);
+
+  // Q21 A (the owner, 3 Dec 2026): later, the student's record in Students prints the same two cards
+  await page.goto(`/students?q=${encodeURIComponent(name)}`);
+  await page.getByRole("link", { name, exact: true }).click();
+  const opened = page.getByTestId("opened");
+  for (const [i, button] of ["Print ID card", "Print OT card"].entries()) {
+    await opened.getByRole("button", { name: button }).click();
+    await expect(page.locator("iframe#print-frame")).toHaveAttribute("src", cards[i]);
+  }
   await signOut(page);
 
   // a Raiz Global officer: another centre's student's card is the same 404 as an unknown one

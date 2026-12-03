@@ -145,13 +145,6 @@ function AccountMenu({ name, role, signOut }: { name: string; role: string; sign
 
   return (
     <div ref={box} className="relative mt-auto border-t border-sidebar-border py-4 text-sm">
-      <div
-        id="account-menu"
-        hidden={!open}
-        className="absolute inset-x-0 bottom-full mb-2 rounded-lg border border-sidebar-border bg-sidebar p-4 shadow-[var(--shadow-menu)]" // design-scale: allow the account menu floats
-      >
-        {signOut}
-      </div>
       <button
         ref={trigger}
         type="button"
@@ -173,6 +166,13 @@ function AccountMenu({ name, role, signOut }: { name: string; role: string; sign
         </span>
         <ChevronsUpDown aria-hidden="true" className="size-4 shrink-0" />
       </button>
+      <div
+        id="account-menu"
+        hidden={!open}
+        className="absolute inset-x-0 bottom-full mb-2 rounded-lg border border-sidebar-border bg-sidebar p-4 shadow-[var(--shadow-menu)]" // design-scale: allow the account menu floats
+      >
+        {signOut}
+      </div>
     </div>
   );
 }

@@ -122,7 +122,7 @@ export default async function DivisionsPage({
                         cell: (x) => (
                           <Link
                             prefetch={false}
-                            href={href(x.id)}
+                            href={`${href(x.id)}#division`}
                             className={ROW_LINK}
                             aria-current={x.id === d?.id ? "true" : undefined}
                           >
@@ -236,7 +236,8 @@ export default async function DivisionsPage({
           </div>
 
           {d ? (
-            <div className="grid min-w-0 gap-5" data-testid="division-record">
+            // #division: below desktop width the record sits under the list, so opening one scrolls to it (the owner, 3 Dec 2026)
+            <div id="division" className="grid min-w-0 scroll-mt-4 gap-5" data-testid="division-record">
               <LockSection
                 key={d.id}
                 title={`Division ${d.name}`}

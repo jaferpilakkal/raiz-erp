@@ -58,7 +58,13 @@ test("a coordinator creates a division, allocates two of three; the roll and the
   await form.getByLabel("Class teacher").selectOption({ label: teacher });
   await form.getByRole("button", { name: "Create division" }).click();
   await expect(page.getByRole("status").filter({ hasText: `Division ${division} created.` })).toBeVisible(); // the toast
+  // on a phone the record sits under the list: opening a division scrolls to it (the owner, 3 Dec 2026)
+  await page.setViewportSize({ width: 375, height: 800 });
   await page.getByRole("link", { name: division, exact: true }).click();
+  await expect(page).toHaveURL(/#division$/);
+  await expect(page.getByTestId("division-record")).toContainText(`Division ${division}`);
+  await expect(page.getByTestId("division-record")).toBeInViewport();
+  await page.setViewportSize({ width: 1280, height: 800 });
 
   const queue = page.getByTestId("queue");
   for (const name of names) await expect(queue).toContainText(name);

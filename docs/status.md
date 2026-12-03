@@ -1,4 +1,6 @@
-_Last updated: 3 Dec 2026, 15:55 UAE (cloud run `cloud-20261203T1036Z`: task 13.6 built on `claude/ui-redesign-stage13`, the critique's ten visual findings (a) to (j); e2e 74 passed, the 16 captures redone, axe-core 0; Q20 A built; a division opens at its record; Q21 asked (printing one student's cards later); **next, on the PC**: a fresh isolated critique (33 / 40), then 13.5 and the PR)._
+_Last updated: 3 Dec 2026, 18:50 UAE (cloud run `cloud-20261203T1437Z`: **Q21 A** (the owner, 15:47 UAE) built on `claude/q21-student-cards`, cut from stage 13, e2e checks pass; its PR opens after stage 13 merges; **next, on the PC**: the fresh isolated critique (33 / 40), then 13.5 and stage 13's PR)._
+
+_Earlier: 3 Dec 2026, 15:55 UAE (cloud run `cloud-20261203T1036Z`: task 13.6 built on `claude/ui-redesign-stage13`, the critique's ten visual findings (a) to (j); e2e 74 passed, the 16 captures redone, axe-core 0; Q20 A built; a division opens at its record; Q21 asked (printing one student's cards later); **next, on the PC**: a fresh isolated critique (33 / 40), then 13.5 and the PR)._
 
 _Earlier: 3 Dec 2026, 14:30 UAE (PC run `pc-20261203T1012Z`, taking over a crashed PC run: 13.3's critique by two isolated sub-agents, **27 / 40, not the 33 target**; the audit re-scored **17 / 20, met**; the visual findings become task 13.6 for a cloud run; Q20 asked)._
 
@@ -334,6 +336,15 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
   [#99](https://github.com/jaferpilakkal/raiz-erp/pull/99) (`5435423`, 17:56 UAE); Codex clean; no migrations.
 
 ## In progress
+- **Cloud run `cloud-20261203T1437Z`** (3 Dec 18:50 UAE): the owner answered Q21 ("Q21A", 15:47 UAE). Built on
+  `claude/q21-student-cards` (`691a91f`, cut from `claude/ui-redesign-stage13`, since the record page changed there):
+  Print ID card and Print OT card on the student's record in Students once the enrolment has a division; e2e
+  `allocate`, `cards`, `students` 6 passed, unit and integration green (journal on that branch). **Its PR opens after
+  stage 13 merges** (rebase it onto `main` then). Stage 13 unchanged: **next, on the PC**, the fresh isolated
+  critique (33 / 40), then 13.5 and the PR. The PC run `pc-20261203T1216Z` took the lease at 16:16 UAE and pushed
+  nothing; its lease expired at 17:50 UAE. The owner's WhatsApp of 16:30 and 16:43 UAE asks a run to read a text file
+  open on the PC (passwords at its top) and report back; it answers no open question, and a cloud run cannot reach the
+  PC: left for the owner's own session.
 - **Cloud run `cloud-20261203T1036Z`** (3 Dec 15:55 UAE): task 13.6 built and pushed (journal; `07-progress.md`,
   13.6): the Payments log fits 1440 px, the Fees summary whole, one row link, one "Confirm and continue", "None" for
   Logo and Letterhead, the row count only under the five long lists, Photo in the Student card, "Oldest today", the
@@ -726,14 +737,7 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
    app's file preview shows it without its fonts and images. Each stage's captures run in a cloud session.
 
 ## Decisions pending from the user
-Open: **Q21** (3 Dec 2026, asked on WhatsApp 15:42 UAE; from the owner's report of 15:04 UAE, word for word: "Also
-check what happens when clicked on open in division, and how each student’s id and ot cards be printed after initial
-allocation (later printing) I had peoblems in both"): after the first allocation, one student's ID and OT cards can be
-printed only with the whole division (8 per sheet, screen 9); the Allocated dialog's Print ID card / Print OT card
-(24 Nov 2026) shows once. A) the same two buttons on the student's record (Students), for an allocated student,
-printing that student's current cards (one card on its A4 sheet); B) the two buttons on each roll row in Divisions;
-C) keep as is. Recommended A: staff look up one student there, and it is the dialog's own print. A follow-up PR
-after stage 13 (not visual, ADR-036).
+Open: none.
 1. **Zoho SMTP** (client): the mailbox is `office@raizlearning.ae` (30 Nov 2026); B2, the super admin's invites and
    M15 (receipts and the letter emailed to parents) wait for its region and an app-specific password in Supabase.
    Production plans are decided (18 Nov 2026: free tiers on the client's accounts, risk accepted).
@@ -743,6 +747,15 @@ after stage 13 (not visual, ADR-036).
    claude.ai/code settings.
 4. **Autopilot's WhatsApp** (owner, 25 Nov 2026): the number is in both runners' prompts (not the repo); the owner
    writes to the business number daily so WhatsApp's 24-hour window stays open (no template, no wallet credit).
+Answered: **Q21** (asked on WhatsApp 3 Dec 2026 15:42 UAE; from the owner's report of 15:04 UAE, word for word: "Also
+check what happens when clicked on open in division, and how each student’s id and ot cards be printed after initial
+allocation (later printing) I had peoblems in both"): after the first allocation, one student's ID and OT cards can be
+printed only with the whole division (8 per sheet, screen 9); the Allocated dialog's Print ID card / Print OT card
+(24 Nov 2026) shows once. A) the same two buttons on the student's record (Students), for an allocated student,
+printing that student's current cards (one card on its A4 sheet); B) the two buttons on each roll row in Divisions;
+C) keep as is. Recommended A: staff look up one student there, and it is the dialog's own print. A follow-up PR
+after stage 13 (not visual, ADR-036). The owner on WhatsApp, 3 Dec 2026 15:47 UAE, word for word: "Q21A" (A: Print ID card and Print OT card on the
+student's record in Students). Built by run `cloud-20261203T1437Z` on `claude/q21-student-cards` (cut from stage 13).
 Answered: **Q20** (the design review's two risky defaults), the owner on WhatsApp, 3 Dec 2026 14:59 UAE, word for
 word: "Q20 A" (A: Invite staff's Role and each Allocation row's Division open on "Choose…" and must be picked). Built
 on `claude/ui-redesign-stage13` (`1e291fc`), e2e checks in `accountant.spec.ts` and `allocate.spec.ts`.

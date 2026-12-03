@@ -5,7 +5,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { Flags } from "@/components/ui/flags";
 import { ArrowDown } from "lucide-react";
 import { ScopeBar } from "@/components/ui/scope-bar";
-import { Table } from "@/components/ui/table";
+import { ROW_LINK, Table } from "@/components/ui/table";
 import { Tabs } from "@/components/ui/tabs";
 import { EmptyState } from "@/components/ui/empty-state";
 import { parseFilters } from "@/lib/applications/filters";
@@ -16,7 +16,7 @@ import { requireUser } from "@/lib/auth";
 import { visibleInstitutions } from "@/lib/auth/profile";
 import { can, ROLE_LABEL } from "@/lib/authz";
 import { dashboardData, listApplications } from "@/lib/db/applications";
-import { formatAdmissionType, formatGrade, formatYear } from "@/lib/format";
+import { formatAdmissionType, formatGrade, formatYear, oldestNote } from "@/lib/format";
 import { ScrollBox } from "@/components/ui/scroll-box";
 
 const Kpi = ({ label, value, note, testId }: { label: string; value: number; note?: string; testId?: string }) => (
@@ -109,7 +109,7 @@ export default async function DashboardPage({
             <Kpi
               label="Awaiting approval"
               value={data.counts.submitted}
-              note={data.oldestDays === null ? undefined : `Oldest ${data.oldestDays} days`}
+              note={data.oldestDays === null ? undefined : oldestNote(data.oldestDays)}
             />
             <Kpi label="Needs info" value={data.counts.needs_info} />
             <Kpi label="Awaiting allocation" value={data.counts.approved} testId="kpi-approved" />
@@ -122,6 +122,7 @@ export default async function DashboardPage({
                 <ScrollBox className="overflow-x-auto border-t px-3 py-3">
                   <Table
                     label="Awaiting approval"
+                    hideCount
                     rows={queue}
                     rowId={(r) => r.id}
                     empty={<EmptyState centered>Nothing is waiting for approval.</EmptyState>}
@@ -135,7 +136,12 @@ export default async function DashboardPage({
                             <span className="sr-only">Oldest first</span>
                           </span>
                         ),
-                        cell: (r) => <span className="font-medium">{r.studentName}</span>,
+                        cell: (r) => (
+                          <Link prefetch={false} href={`/applications/${r.id}`} className={ROW_LINK}>
+                            {r.studentName}
+                            <LinkPending />
+                          </Link>
+                        ),
                       },
                       ...(multi
                         ? [
@@ -157,22 +163,6 @@ export default async function DashboardPage({
                         cell: (r) => <span className="whitespace-nowrap">{formatGrade(r.gradeName)}</span>,
                       },
                       { key: "flags", header: "Flags", cell: (r) => <Flags flags={r.flags} /> },
-                      {
-                        key: "open",
-                        header: "Open",
-                        type: "actions",
-                        cell: (r) => (
-                          <Link
-                            prefetch={false}
-                            href={`/applications/${r.id}`}
-                            aria-label={`Open ${r.studentName}`}
-                            className={buttonVariants({ variant: "secondary", size: "sm" })}
-                          >
-                            Open
-                            <LinkPending />
-                          </Link>
-                        ),
-                      },
                     ]}
                   />
                 </ScrollBox>

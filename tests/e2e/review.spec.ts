@@ -47,10 +47,7 @@ test("the officer opens a form from the queue, confirms it, and a correction beh
   const name = await parentSubmits(browser, "Raiz Learning Centre", "Queue");
   await signIn(page, "officer.lc@raiz.test");
 
-  await page
-    .getByTestId("awaiting")
-    .getByRole("link", { name: `Open ${name}` })
-    .click();
+  await page.getByTestId("awaiting").getByRole("link", { name: name, exact: true }).click();
   await expect(page.getByRole("heading", { name, level: 1 })).toBeVisible();
   await expect(page.getByTestId("review-status")).toHaveText("Submitted");
 

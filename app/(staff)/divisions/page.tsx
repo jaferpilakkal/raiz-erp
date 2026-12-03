@@ -8,7 +8,7 @@ import { Section } from "@/components/ui/section";
 import { Plus } from "lucide-react";
 import { Hint } from "@/components/ui/help";
 import { ScopeBar } from "@/components/ui/scope-bar";
-import { Table } from "@/components/ui/table";
+import { ROW_LINK, Table } from "@/components/ui/table";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { notFound } from "next/navigation";
@@ -112,6 +112,7 @@ export default async function DivisionsPage({
                 <ScrollBox className="overflow-x-auto">
                   <Table
                     label="Divisions"
+                    hideCount
                     rows={s.divisions}
                     rowId={(x) => x.id}
                     empty={<EmptyState centered>No divisions in {formatGrade(grade.name)} yet.</EmptyState>}
@@ -119,34 +120,21 @@ export default async function DivisionsPage({
                       {
                         key: "name",
                         header: "Division",
-                        cell: (x) =>
-                          x.id === d?.id ? (
-                            <span aria-current="true" className="font-semibold text-primary">
-                              {x.name}
-                            </span>
-                          ) : (
-                            <span className="font-medium">{x.name}</span>
-                          ),
-                      },
-                      { key: "teacher", header: "Class teacher", cell: (x) => x.teacher ?? <Empty /> },
-                      { key: "allocated", header: "Allocated", type: "numeric", cell: (x) => x.allocated },
-                      { key: "capacity", header: "Capacity", type: "numeric", cell: (x) => x.capacity },
-                      {
-                        key: "open",
-                        header: "Open",
-                        type: "actions",
                         cell: (x) => (
                           <Link
                             prefetch={false}
                             href={href(x.id)}
-                            aria-label={`Open ${x.name}`}
-                            className={buttonVariants({ variant: "secondary", size: "sm" })}
+                            className={ROW_LINK}
+                            aria-current={x.id === d?.id ? "true" : undefined}
                           >
-                            Open
+                            {x.name}
                             <LinkPending />
                           </Link>
                         ),
                       },
+                      { key: "teacher", header: "Class teacher", cell: (x) => x.teacher ?? <Empty /> },
+                      { key: "allocated", header: "Allocated", type: "numeric", cell: (x) => x.allocated },
+                      { key: "capacity", header: "Capacity", type: "numeric", cell: (x) => x.capacity },
                     ]}
                   />
                 </ScrollBox>
@@ -197,6 +185,7 @@ export default async function DivisionsPage({
                 <ScrollBox className="overflow-x-auto">
                   <Table
                     label="Approved students without a division"
+                    hideCount
                     rows={s.queue}
                     rowId={(q) => q.id}
                     rowLabel={(q) => q.name}
@@ -301,6 +290,7 @@ export default async function DivisionsPage({
                   <ScrollBox className="overflow-x-auto">
                     <Table
                       label="Roll"
+                      hideCount
                       rows={s.roll}
                       rowId={(r) => r.enrolmentId}
                       empty={<EmptyState centered>No students allocated yet.</EmptyState>}
@@ -313,7 +303,7 @@ export default async function DivisionsPage({
                             <Link
                               prefetch={false}
                               href={`/students?open=${r.enrolmentId}#student`}
-                              className={buttonVariants({ variant: "link" })}
+                              className={ROW_LINK}
                             >
                               {r.name}
                               <LinkPending />

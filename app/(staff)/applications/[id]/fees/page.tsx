@@ -371,7 +371,11 @@ export default async function FeesPage({ params }: { params: Promise<{ id: strin
                   <Money value={res.totals.year} />
                 </span>
               </div>
-              <ScrollBox data-testid="yearly" className="overflow-x-auto">
+              {/* the 320 px column: tight cells and a header that wraps, so no figure or header is cut */}
+              <ScrollBox
+                data-testid="yearly"
+                className="overflow-x-auto [&_td]:px-2 [&_th]:h-auto [&_th]:whitespace-normal [&_th]:px-2 [&_th]:py-1 [&_th]:align-bottom"
+              >
                 <Table<(typeof res.yearly)[number]>
                   label="Yearly fee details"
                   rowId={(y) => y.when}

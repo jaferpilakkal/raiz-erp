@@ -12,7 +12,7 @@ import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { STATUS_ROLE } from "@/components/ui/status-roles";
 import { STATUS_LABEL } from "@/lib/applications/labels";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button";
 import type { Review } from "@/lib/db/review";
 import { formatAdmissionType, formatGrade } from "@/lib/format";
 import { OPEN_STATUSES } from "@/lib/workflows/transitions";
@@ -82,8 +82,7 @@ export function ReviewHeader({
                     <LinkPending />
                   </Link>
                 )}
-                {open && showContinue && <Button form="officer-confirm">Confirm and continue</Button>}
-                {/* once confirmed; before that, Continue on the Details tab is the way on */}
+                {/* once confirmed; before that, the panel's "Confirm and continue" on Details is the way on */}
                 {open && !showContinue && r.admissionNo && (
                   <Link prefetch={false} href={`/applications/${r.id}/fees`} className={buttonVariants()}>
                     Continue to fees

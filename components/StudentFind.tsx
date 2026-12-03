@@ -10,7 +10,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { FilterBar } from "@/components/ui/filter-bar";
 import { Input } from "@/components/ui/input";
 import { STATUS_ROLE } from "@/components/ui/status-roles";
-import { Table, type Column } from "@/components/ui/table";
+import { ROW_LINK, Table, type Column } from "@/components/ui/table";
 import { TermBadge } from "@/components/ui/term-badge";
 import { matchesStudent } from "@/lib/applications/find";
 import { STATUS_LABEL } from "@/lib/applications/labels";
@@ -57,11 +57,7 @@ export function StudentFind({
       header: "Student",
       cell: (r) => (
         <span className="inline-flex items-center gap-2 whitespace-nowrap">
-          <Link
-            prefetch={false}
-            href={`/fee-collection/${r.id}`}
-            className="font-medium text-primary underline underline-offset-4 hover:no-underline"
-          >
+          <Link prefetch={false} href={`/fee-collection/${r.id}`} className={ROW_LINK}>
             {r.studentName}
             <LinkPending />
           </Link>
@@ -96,11 +92,13 @@ export function StudentFind({
     <div className="grid min-w-0 gap-4">
       <ReloadOnChange>
         <FilterBar label="Fee accounts" applied={applied} clearHref={clearHref} align="end">
-          <div className="w-full max-w-xs">
+          <div className="grid w-full max-w-xs gap-1 text-sm">
+            <label htmlFor="find" className="font-medium">
+              Find a student
+            </label>
             <div className="relative">
               <Input
                 id="find"
-                aria-label="Find a student"
                 type="search"
                 autoComplete="off"
                 // the box is for arriving and typing; Enter must not submit the filters' form

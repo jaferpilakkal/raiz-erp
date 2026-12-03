@@ -58,7 +58,7 @@ test("a coordinator creates a division, allocates two of three; the roll and the
   await form.getByLabel("Class teacher").selectOption({ label: teacher });
   await form.getByRole("button", { name: "Create division" }).click();
   await expect(page.getByRole("status").filter({ hasText: `Division ${division} created.` })).toBeVisible(); // the toast
-  await page.getByRole("link", { name: `Open ${division}` }).click();
+  await page.getByRole("link", { name: division, exact: true }).click();
 
   const queue = page.getByTestId("queue");
   for (const name of names) await expect(queue).toContainText(name);

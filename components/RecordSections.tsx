@@ -75,6 +75,7 @@ export function RecordSections({
   unlock,
   closed = false,
   transport,
+  lead,
 }: {
   r: RecordData;
   areas: { id: string; name: string }[];
@@ -82,6 +83,8 @@ export function RecordSections({
   unlock: (section: Section) => () => Promise<ActionResult>;
   closed?: boolean;
   transport: "asked" | "shown";
+  /** A section drawn in the same card, above Student (Details: the photo, so "Photo missing" is not a card of its own). */
+  lead?: ReactNode;
 }) {
   const version = <input type="hidden" name="version" value={r.version} />;
   const idValid = r.emiratesIdValidTo !== null && r.emiratesIdValidTo >= today();
@@ -125,65 +128,70 @@ export function RecordSections({
     );
   };
 
+  const student = (
+    <LockSection
+      title="Student"
+      flat={lead !== undefined}
+      closed={closed}
+      grid
+      onUnlock={unlock("student")}
+      onSave={save("student")}
+      view={
+        <DescriptionList
+          columns={3}
+          items={[
+            { label: "Name", value: r.studentName },
+            { label: "Date of birth", value: formatDate(r.dob) },
+            { label: "Gender", value: r.gender === "girl" ? "Girl" : "Boy" },
+            { label: "Nationality & state", value: r.nationalityState },
+            { label: "Emirates ID", value: r.emiratesId },
+            {
+              label: "Valid to",
+              value: r.emiratesIdValidTo && (
+                <>
+                  {formatDate(r.emiratesIdValidTo)}{" "}
+                  <Badge role={idValid ? CHECK_ROLE.Valid : CHECK_ROLE.Expired}>{idValid ? "Valid" : "Expired"}</Badge>
+                </>
+              ),
+            },
+            { label: "Mobile", value: r.mobile && formatPhone(r.mobile) },
+            { label: "WhatsApp", value: r.whatsapp && formatPhone(r.whatsapp) },
+            { label: "Email", value: r.email },
+          ]}
+        />
+      }
+      fields={
+        <>
+          {version}
+          <Input label="Name" name="studentName" defaultValue={r.studentName} required />
+          <Input label="Date of birth" name="dob" type="date" defaultValue={r.dob} required />
+          <Field label="Gender">
+            <Select name="gender" defaultValue={r.gender}>
+              <option value="girl">Girl</option>
+              <option value="boy">Boy</option>
+            </Select>
+          </Field>
+          <Input label="Nationality & state" name="nationalityState" defaultValue={r.nationalityState ?? ""} required />
+          <Input label="Emirates ID" name="emiratesId" inputMode="numeric" defaultValue={r.emiratesId ?? ""} />
+          <Input label="Valid to" name="emiratesIdValidTo" type="date" defaultValue={r.emiratesIdValidTo ?? ""} />
+          <Phone label="Mobile" name="mobile" value={r.mobile} required />
+          <Phone label="WhatsApp" name="whatsapp" value={r.whatsapp} />
+          <Input label="Email" name="email" type="email" defaultValue={r.email ?? ""} required />
+        </>
+      }
+    />
+  );
+
   return (
     <>
-      <LockSection
-        title="Student"
-        closed={closed}
-        grid
-        onUnlock={unlock("student")}
-        onSave={save("student")}
-        view={
-          <DescriptionList
-            columns={3}
-            items={[
-              { label: "Name", value: r.studentName },
-              { label: "Date of birth", value: formatDate(r.dob) },
-              { label: "Gender", value: r.gender === "girl" ? "Girl" : "Boy" },
-              { label: "Nationality & state", value: r.nationalityState },
-              { label: "Emirates ID", value: r.emiratesId },
-              {
-                label: "Valid to",
-                value: r.emiratesIdValidTo && (
-                  <>
-                    {formatDate(r.emiratesIdValidTo)}{" "}
-                    <Badge role={idValid ? CHECK_ROLE.Valid : CHECK_ROLE.Expired}>
-                      {idValid ? "Valid" : "Expired"}
-                    </Badge>
-                  </>
-                ),
-              },
-              { label: "Mobile", value: r.mobile && formatPhone(r.mobile) },
-              { label: "WhatsApp", value: r.whatsapp && formatPhone(r.whatsapp) },
-              { label: "Email", value: r.email },
-            ]}
-          />
-        }
-        fields={
-          <>
-            {version}
-            <Input label="Name" name="studentName" defaultValue={r.studentName} required />
-            <Input label="Date of birth" name="dob" type="date" defaultValue={r.dob} required />
-            <Field label="Gender">
-              <Select name="gender" defaultValue={r.gender}>
-                <option value="girl">Girl</option>
-                <option value="boy">Boy</option>
-              </Select>
-            </Field>
-            <Input
-              label="Nationality & state"
-              name="nationalityState"
-              defaultValue={r.nationalityState ?? ""}
-              required
-            />
-            <Input label="Emirates ID" name="emiratesId" inputMode="numeric" defaultValue={r.emiratesId ?? ""} />
-            <Input label="Valid to" name="emiratesIdValidTo" type="date" defaultValue={r.emiratesIdValidTo ?? ""} />
-            <Phone label="Mobile" name="mobile" value={r.mobile} required />
-            <Phone label="WhatsApp" name="whatsapp" value={r.whatsapp} />
-            <Input label="Email" name="email" type="email" defaultValue={r.email ?? ""} required />
-          </>
-        }
-      />
+      {lead !== undefined ? (
+        <div className="min-w-0 divide-y overflow-hidden rounded-lg border bg-card">
+          {lead}
+          {student}
+        </div>
+      ) : (
+        student
+      )}
       <div className="grid gap-5 sm:grid-cols-2">
         {parent("father", "Father")}
         {parent("mother", "Mother")}

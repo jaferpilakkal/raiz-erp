@@ -243,3 +243,6 @@ function RowBox<R>({ r, select, label }: { r: R; select: SelectSpec<R>; label: s
     </Tooltip>
   );
 }
+
+/** The one way a list row opens: its name, as a link. */
+export const ROW_LINK = "font-medium text-primary underline-offset-4 hover:underline";

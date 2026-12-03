@@ -35,7 +35,7 @@ test("an officer corrects an Enrolled student's grade: checks the new fees, and 
   await form.getByLabel("Capacity").fill("25");
   await form.getByRole("button", { name: "Create division" }).click();
   await expect(page.getByRole("status").filter({ hasText: `Division ${divisionName} created.` })).toBeVisible(); // the toast
-  await page.getByRole("link", { name: `Open ${divisionName}` }).click();
+  await page.getByRole("link", { name: divisionName, exact: true }).click();
   const queue = page.getByTestId("queue");
   await page.getByLabel(`Select ${name}`).check();
   await queue.locator('select[name="divisionId"]').selectOption({ label: divisionName });

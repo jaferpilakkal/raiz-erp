@@ -118,3 +118,8 @@ export const formatIban = (iban: string) => iban.replace(/\s+/g, "").replace(/(.
 /** (10, 100) → "10% + AED 100"; (10, 0) → "10%"; (0, 100) → "AED 100"; none given → EMPTY. The text the inline builders gave. */
 export const formatDiscount = (percent: number, flat: number) =>
   [percent > 0 && `${percent}%`, flat > 0 && `AED ${formatAed(flat)}`].filter(Boolean).join(" + ") || EMPTY;
+
+/** The dashboard's "Oldest today" / "Oldest 1 day" / "Oldest 5 days" note under Awaiting approval. */
+export function oldestNote(days: number): string {
+  return days <= 0 ? "Oldest today" : `Oldest ${days} ${days === 1 ? "day" : "days"}`;
+}

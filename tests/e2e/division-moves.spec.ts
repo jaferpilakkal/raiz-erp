@@ -43,7 +43,7 @@ test("a coordinator renames a division (screen 9 prints the new name) and moves 
     // the toast is raised as the action returns, a moment before React resets the form: wait for the reset
     await expect(form.getByLabel("Division")).toHaveValue("");
   }
-  await page.getByRole("link", { name: `Open ${first}` }).click();
+  await page.getByRole("link", { name: first, exact: true }).click();
   const queue = page.getByTestId("queue");
   await page.getByLabel(`Select ${stays}`).check();
   await page.getByLabel(`Select ${moves}`).check();
@@ -89,10 +89,10 @@ test("a coordinator renames a division (screen 9 prints the new name) and moves 
 
   // the rolls follow: the student shows in the new division's roll and has left the old one
   await showGrade3();
-  await page.getByRole("link", { name: `Open ${second}` }).click();
+  await page.getByRole("link", { name: second, exact: true }).click();
   await expect(page.getByTestId("roll")).toContainText(moves);
   await expect(page.getByTestId("roll")).not.toContainText(stays);
-  await page.getByRole("link", { name: `Open ${renamed}` }).click();
+  await page.getByRole("link", { name: renamed, exact: true }).click();
   await expect(page.getByTestId("roll")).toContainText(stays);
   await expect(page.getByTestId("roll")).not.toContainText(moves);
   await signOut(page);
@@ -100,7 +100,7 @@ test("a coordinator renames a division (screen 9 prints the new name) and moves 
   // an officer opens the same student: no Division switch (placing a student is the coordinator's step)
   await signIn(page, "officer.lc@raiz.test");
   await page.goto(`/students?q=${encodeURIComponent(moves)}`);
-  await page.getByRole("link", { name: `Open ${moves}` }).click();
+  await page.getByRole("link", { name: moves, exact: true }).click();
   await expect(page.getByTestId("record-title")).toContainText(`Grade 3 ${second}`);
   await expect(page.getByRole("heading", { name: "Division", exact: true })).toHaveCount(0);
 });

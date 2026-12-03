@@ -17,6 +17,7 @@ import {
   formatSeats,
   formatTrn,
   formatYear,
+  oldestNote,
   isFull,
 } from "../format";
 
@@ -128,5 +129,13 @@ describe("the display-format layer (plan §5)", () => {
   it("EMPTY is an en dash; formatDateTime shows UAE time", () => {
     expect(EMPTY).toBe("\u2013");
     expect(formatDateTime(new Date("2026-11-14T09:05:00Z"))).toBe("14 Nov 2026, 13:05");
+  });
+});
+
+describe("oldestNote", () => {
+  it("says today, 1 day, n days", () => {
+    expect(oldestNote(0)).toBe("Oldest today");
+    expect(oldestNote(1)).toBe("Oldest 1 day");
+    expect(oldestNote(4)).toBe("Oldest 4 days");
   });
 });

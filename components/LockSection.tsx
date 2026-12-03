@@ -23,6 +23,8 @@ type Props = {
   closed?: boolean;
   /** Lay the fields out in the form grid (one column up to 480 px, two above); a section with its own layout leaves it off. */
   grid?: boolean;
+  /** Drawn without its own border, to sit inside a card shared with another section (Details: Photo above Student). */
+  flat?: boolean;
 };
 
 type Failure = Extract<ActionResult, { ok: false }>["error"];
@@ -47,6 +49,7 @@ export function LockSection({
   confirmText = "Unlock this section? Changes are recorded with your name.",
   closed = false,
   grid = false,
+  flat = false,
 }: Props) {
   const [unlocked, setUnlocked] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -136,7 +139,11 @@ export function LockSection({
   );
   return (
     <section
-      className="min-w-0 rounded-lg border bg-card p-4 data-[unlocked=true]:border-primary"
+      className={
+        flat
+          ? "min-w-0 p-4 data-[unlocked=true]:bg-accent/30"
+          : "min-w-0 rounded-lg border bg-card p-4 data-[unlocked=true]:border-primary"
+      }
       data-unlocked={unlocked}
     >
       <div className="mb-4 flex min-h-9 items-center justify-between gap-2">

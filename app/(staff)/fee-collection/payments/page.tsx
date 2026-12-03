@@ -52,18 +52,18 @@ export default async function PaymentsLogPage({
   const columns: Column<LogRow>[] = [
     { key: "date", header: "Date", type: "date", cell: (r) => mute(r, <DateText value={r.date} />) },
     { key: "no", header: "No.", cell: (r) => nowrap(r, r.no) },
-    { key: "student", header: "Student", cell: (r) => nowrap(r, <span className="font-medium">{r.studentName}</span>) },
+    { key: "student", header: "Student", cell: (r) => mute(r, <span className="font-medium">{r.studentName}</span>) },
     { key: "adm", header: "Adm. no.", cell: (r) => nowrap(r, r.admissionNo) },
-    { key: "grade", header: "Grade, div.", cell: (r) => nowrap(r, formatClass(r.grade)) },
-    { key: "for", header: "For", cell: (r) => nowrap(r, r.terms.length ? termsLabel(r.terms) : <Empty />) },
-    { key: "mode", header: "Mode", cell: (r) => nowrap(r, MODE_LABEL[r.mode]) },
+    { key: "grade", header: "Grade, div.", cell: (r) => mute(r, formatClass(r.grade)) },
+    { key: "for", header: "For", cell: (r) => mute(r, r.terms.length ? termsLabel(r.terms) : <Empty />) },
+    { key: "mode", header: "Mode", cell: (r) => mute(r, MODE_LABEL[r.mode]) },
     {
       key: "ref",
       header: "Reference",
       cell: (r) =>
         mute(
           r,
-          <span className="whitespace-nowrap">
+          <span className="block min-w-32 max-w-60">
             {r.kind !== "cancellation" && (r.reference || <Empty />)}
             {r.note && (
               <>
@@ -87,7 +87,7 @@ export default async function PaymentsLogPage({
           r.amount
         ),
     },
-    { key: "by", header: "Taken by", cell: (r) => nowrap(r, r.takenBy) },
+    { key: "by", header: "Taken by", cell: (r) => mute(r, r.takenBy) },
   ];
 
   return (

@@ -34,7 +34,7 @@ test("allocating generates both cards; screen 9 previews them and prints each ki
   await form.getByLabel("Capacity").fill("25");
   await form.getByRole("button", { name: "Create division" }).click();
   await expect(page.getByRole("status").filter({ hasText: `Division ${division} created.` })).toBeVisible(); // the toast
-  await page.getByRole("link", { name: `Open ${division}` }).click();
+  await page.getByRole("link", { name: division, exact: true }).click();
 
   const queue = page.getByTestId("queue");
   // the note is on its hint now; a late focus move (the page settling) can close the tooltip, so focus until it holds

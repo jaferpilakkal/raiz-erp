@@ -116,29 +116,39 @@ export default async function ReviewPage({ params }: { params: Promise<{ id: str
       <div className="grid gap-5 lg:grid-cols-3">
         <div className="grid content-start gap-5 lg:col-span-2">
           {/* the form's photo (Q16), as on screen 12; a decided form's photo is the student's */}
-          <LockSection
-            title="Photo"
+          <RecordSections
+            r={r}
+            areas={activeAreaList}
+            save={save}
+            unlock={unlock}
             closed={!open}
-            onSave={savePhotoAction.bind(null, r.id)}
-            onUnlock={unlockAction.bind(null, "application", "photo", r.id)}
-            view={
-              photo ? (
-                // eslint-disable-next-line @next/next/no-img-element -- a 5-minute signed URL; next/image would cache it
-                <img src={photo} alt={`Photo of ${r.studentName}`} className="h-32 w-auto rounded-lg border" />
-              ) : (
-                <p className="text-sm">
-                  <Badge role="neutral">Photo missing</Badge>
-                </p>
-              )
-            }
-            fields={
-              <Field label="Photo" required>
-                <FileInput name="photo" accept="image/jpeg,image/png,image/webp" required />
-                <input type="hidden" name="version" value={r.version} />
-              </Field>
+            transport="asked"
+            lead={
+              <LockSection
+                flat
+                title="Photo"
+                closed={!open}
+                onSave={savePhotoAction.bind(null, r.id)}
+                onUnlock={unlockAction.bind(null, "application", "photo", r.id)}
+                view={
+                  photo ? (
+                    // eslint-disable-next-line @next/next/no-img-element -- a 5-minute signed URL; next/image would cache it
+                    <img src={photo} alt={`Photo of ${r.studentName}`} className="h-32 w-auto rounded-lg border" />
+                  ) : (
+                    <p className="text-sm">
+                      <Badge role="neutral">Photo missing</Badge>
+                    </p>
+                  )
+                }
+                fields={
+                  <Field label="Photo" required>
+                    <FileInput name="photo" accept="image/jpeg,image/png,image/webp" required />
+                    <input type="hidden" name="version" value={r.version} />
+                  </Field>
+                }
+              />
             }
           />
-          <RecordSections r={r} areas={activeAreaList} save={save} unlock={unlock} closed={!open} transport="asked" />
         </div>
 
         <div className="grid content-start gap-5">

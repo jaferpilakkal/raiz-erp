@@ -74,7 +74,7 @@ test("a coordinator allocates a new student from Submissions; the row leaves the
   await page.goto("/divisions");
   await page.getByLabel("Grade", { exact: true }).selectOption({ label: "Grade 3" });
   await page.waitForURL(/grade=/);
-  await page.getByRole("link", { name: `Open ${division}` }).click();
+  await page.getByRole("link", { name: division, exact: true }).click();
   await expect(page.getByTestId("roll")).toContainText(name);
   await signOut(page);
 

@@ -10,7 +10,7 @@ import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Field } from "@/components/ui/field";
 import { FilterBar } from "@/components/ui/filter-bar";
-import { Table, type Column } from "@/components/ui/table";
+import { ROW_LINK, Table, type Column } from "@/components/ui/table";
 import { FLAG_LABEL } from "@/lib/applications/flags";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Empty } from "@/components/ui/empty";
@@ -95,7 +95,7 @@ export default async function SubmissionsPage({
       key: "student",
       header: "Student",
       cell: (r) => (
-        <Link prefetch={false} href={`/applications/${r.id}`} className="font-medium text-primary hover:underline">
+        <Link prefetch={false} href={`/applications/${r.id}`} className={ROW_LINK}>
           {r.studentName}
           <LinkPending />
         </Link>

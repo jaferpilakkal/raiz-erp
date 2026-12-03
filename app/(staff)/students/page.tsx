@@ -30,7 +30,7 @@ import { parseStudentFilters } from "@/lib/validators/students";
 import { statusChoices } from "@/lib/workflows/transitions";
 import { Badge } from "@/components/ui/badge";
 import { FilterBar } from "@/components/ui/filter-bar";
-import { Table } from "@/components/ui/table";
+import { ROW_LINK, Table } from "@/components/ui/table";
 import { Help } from "@/components/ui/help";
 import { MetaList } from "@/components/ui/meta-list";
 import { Tooltip } from "@/components/ui/tooltip";
@@ -217,8 +217,7 @@ export default async function StudentsPage({
                 <Link
                   prefetch={false}
                   href={`/students?${qs({ open: r.id })}#student`}
-                  className="font-medium text-primary underline-offset-4 hover:underline"
-                  aria-label={`Open ${r.studentName}`}
+                  className={ROW_LINK}
                   aria-current={r.id === opened?.enrolment.id ? "true" : undefined}
                 >
                   {r.studentName}

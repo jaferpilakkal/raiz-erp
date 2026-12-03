@@ -27,7 +27,7 @@ export type DivisionInput = z.input<typeof divisionInput>;
 
 /** "Move selected to … Allocate": the ticked rows ({ [enrolmentId]: "on" } from the form, or ids from code). */
 export const allocateInput = z.object({
-  divisionId: id,
+  divisionId: z.uuid("Choose a division"), // an Allocation row opens on "Choose…" (Q20 A)
   enrolment: z
     .union([z.record(id, z.literal("on")).transform((r) => Object.keys(r)), z.array(id)])
     .default([])

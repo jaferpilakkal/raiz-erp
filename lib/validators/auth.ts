@@ -6,7 +6,7 @@ export const loginInput = z.object({ email: z.string().trim().email(), password:
 export const inviteInput = z.object({
   email: z.string().trim().email(),
   fullName: z.string().trim().min(1).max(120),
-  role: z.enum(ROLES),
+  role: z.enum(ROLES, "Choose a role"), // the invite opens on "Choose…" (Q20 A)
   institutionIds: z.array(z.string().uuid()).default([]),
 });
 export type InviteInput = z.infer<typeof inviteInput>;

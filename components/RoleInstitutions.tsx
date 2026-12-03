@@ -18,6 +18,7 @@ export function RoleInstitutions({
   boxes,
 }: {
   roles: [value: string, label: string][];
+  /** "" opens the select on "Choose…" (the invite). */
   defaultRole: string;
   boxes: Box[];
 }) {
@@ -35,7 +36,9 @@ export function RoleInstitutions({
   return (
     <>
       <Field label="Role">
-        <Select name="role" defaultValue={defaultRole} onChange={(e) => setRole(e.target.value)}>
+        <Select name="role" required defaultValue={defaultRole} onChange={(e) => setRole(e.target.value)}>
+          {/* no role chosen for you: a careless Send should not give full access (Q20 A, the owner, 3 Dec 2026) */}
+          {defaultRole === "" && <option value="">Choose…</option>}
           {roles.map(([value, label]) => (
             <option key={value} value={value}>
               {label}

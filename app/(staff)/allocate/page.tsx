@@ -74,7 +74,11 @@ export default async function AllocatePage({ searchParams }: { searchParams: Pro
                     name="divisionId"
                     form={`allocate-${r.id}`}
                     aria-label={`Division for ${r.name}`}
+                    required
+                    defaultValue=""
                   >
+                    {/* no division chosen for you: one click must not allocate and print cards (Q20 A) */}
+                    <option value="">Choose…</option>
                     {r.divisions.map((d) => (
                       <option key={d.id} value={d.id}>
                         {d.name}, {formatSeats(d.allocated, d.capacity)}

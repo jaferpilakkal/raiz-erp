@@ -376,6 +376,7 @@ skip link to it.
   - Every empty value is the one mark "–", not "—", "none", "Not assigned" or "Not uploaded yet".
   - The sidebar says "Allocation" (the wireframe's Submissions for the coordinator), "Fee accounts" (F1's Students), "Payments" (F6's Payments log) and "Fee structure" (screen 11's Fees); sign out is in the account menu under the name.
   - A page is titled by its sidebar name ("Allocation", "Fee accounts", "Payments", "Fee structure"), a record by its name; the role is no longer the dashboard's title ("Dashboard"). Every page below a list has a breadcrumb back to it; widths follow the page template (`components/ui/page.tsx`).
+  - The dashboard's tiles read "Awaiting approval", "Needs info", "Awaiting allocation", "Enrolled" (the wireframe's "Submitted · awaiting approval" and "Approved · awaiting division"); its queue is titled "Awaiting approval", the order an arrow on the Student column.
   - A dialog closes with "Close", not "Done"; the lock switch asks in the app's own dialog ("Unlock" / "Cancel"), the same words as before.
   - Masters: an add action is a button ("Add grade", "Add year", "Add program", "Add staff member", "Add area") that shows the blank row, not a "+ Grade" placeholder; section titles carry no middle dot ("Raiz Learning Centre staff members", "Receipts", "Fees by grade" with the unit "AED per grade" as the table's caption); "Monthly (10 months)", not "Monthly × 10"; a super admin's institutions read "All institutions".
 - The word "edit" stays out, in every form (`pnpm lint`, `scripts/no-edit-wording.mjs`).

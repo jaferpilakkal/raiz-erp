@@ -3,6 +3,9 @@ import { redirect } from "next/navigation";
 import { LinkPending } from "@/components/LinkPending";
 import { buttonVariants } from "@/components/ui/button";
 import { Flags } from "@/components/ui/flags";
+import { ArrowDown } from "lucide-react";
+import { ScopeBar } from "@/components/ui/scope-bar";
+import { Table } from "@/components/ui/table";
 import { Tabs } from "@/components/ui/tabs";
 import { EmptyState } from "@/components/ui/empty-state";
 import { parseFilters } from "@/lib/applications/filters";
@@ -15,14 +18,14 @@ import { can, ROLE_LABEL } from "@/lib/authz";
 import { dashboardData, listApplications } from "@/lib/db/applications";
 import { formatAdmissionType, formatGrade, formatYear } from "@/lib/format";
 
-const Kpi = ({ label, value, note, testId }: { label: string; value: number; note: string; testId?: string }) => (
+const Kpi = ({ label, value, note, testId }: { label: string; value: number; note?: string; testId?: string }) => (
   <div className="flex flex-col rounded-xl border bg-card px-4 py-3.5" data-testid={testId}>
     <div className="text-sm font-medium text-muted-foreground">{label}</div>
-    {/* pushed down, so the numbers line up when a label takes two lines */}
-    <div data-value className="tnum mt-auto pt-1 text-3xl font-semibold">
+    <div data-value className="tnum pt-1 text-2xl font-semibold">
       {value}
     </div>
-    <div className="text-xs text-muted-foreground">{note}</div>
+    {/* always one line tall, so the tiles stay the same height with or without context */}
+    <div className="min-h-4 text-xs text-muted-foreground">{note}</div>
   </div>
 );
 
@@ -72,7 +75,7 @@ export default async function DashboardPage({
             {institutions.length ? (
               <MetaList>
                 {ROLE_LABEL[user.role]}
-                {institutions.map((i) => i.name)}
+                {!multi && institutions[0]?.name}
               </MetaList>
             ) : (
               <MetaList>
@@ -85,11 +88,8 @@ export default async function DashboardPage({
       />
       {data && (
         <>
-          <div className="-mb-2 flex flex-wrap items-center gap-2">
-            <h2 className="mr-1 text-sm font-semibold text-muted-foreground">
-              Admissions · {formatYear(data.year, { ay: true })}
-            </h2>
-            {multi && (
+          {multi && (
+            <ScopeBar label="Scope">
               <Tabs
                 label="Institution"
                 testId="institution-filter"
@@ -99,77 +99,90 @@ export default async function DashboardPage({
                   current: id === institutionId,
                 }))}
               />
-            )}
-          </div>
+            </ScopeBar>
+          )}
+          <h2 className="-mb-2 text-sm font-semibold text-muted-foreground">
+            Admissions {formatYear(data.year, { ay: true })}
+          </h2>
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
             <Kpi
-              label="Submitted · awaiting approval"
+              label="Awaiting approval"
               value={data.counts.submitted}
-              note={data.oldestDays === null ? "none waiting" : `oldest ${data.oldestDays} days`}
+              note={data.oldestDays === null ? undefined : `Oldest ${data.oldestDays} days`}
             />
-            <Kpi label="Needs info" value={data.counts.needs_info} note="waiting on parent" />
-            <Kpi
-              label="Approved · awaiting division"
-              value={data.counts.approved}
-              note="step 3 queue"
-              testId="kpi-approved"
-            />
-            <Kpi label="Enrolled" value={data.counts.enrolled} note="cards generated" testId="kpi-enrolled" />
+            <Kpi label="Needs info" value={data.counts.needs_info} />
+            <Kpi label="Awaiting allocation" value={data.counts.approved} testId="kpi-approved" />
+            <Kpi label="Enrolled" value={data.counts.enrolled} testId="kpi-enrolled" />
           </div>
           <div className="grid gap-5 lg:grid-cols-3">
             {canReview && (
-              <div className={`${card} overflow-hidden lg:col-span-2`}>
-                <h2 className={cardTitle}>Awaiting approval · oldest first</h2>
-                <div className="overflow-x-auto border-t">
-                  <table className="w-full text-sm [&_td]:px-2.5 [&_th]:px-2.5" data-testid="awaiting">
-                    <thead>
-                      <tr>
-                        <th>Student</th>
-                        {multi && <th>Institution</th>}
-                        <th>Type</th>
-                        <th>Grade</th>
-                        <th>Flags</th>
-                        <th>
-                          <span className="sr-only">Open</span>
-                        </th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {queue.map((r) => (
-                        <tr key={r.id} className="border-t">
-                          <td className="font-medium">{r.studentName}</td>
-                          {multi && <td>{r.institutionName}</td>}
-                          <td>{formatAdmissionType(r.admissionType, { short: true })}</td>
-                          <td className="whitespace-nowrap">{formatGrade(r.gradeName)}</td>
-                          <td>
-                            <Flags flags={r.flags} />
-                          </td>
-                          <td className="text-right">
-                            <Link
-                              prefetch={false}
-                              href={`/applications/${r.id}`}
-                              aria-label={`Open ${r.studentName}`}
-                              className={buttonVariants({ variant: "secondary", size: "sm" })}
-                            >
-                              Open
-                              <LinkPending />
-                            </Link>
-                          </td>
-                        </tr>
-                      ))}
-                      {!queue.length && (
-                        <tr>
-                          <td colSpan={6}>
-                            <EmptyState centered>Nothing is waiting for approval.</EmptyState>
-                          </td>
-                        </tr>
-                      )}
-                    </tbody>
-                  </table>
+              <div className={`${card} overflow-hidden lg:col-span-2`} data-testid="awaiting">
+                <h2 className={cardTitle}>Awaiting approval</h2>
+                <div className="overflow-x-auto border-t px-3 py-3">
+                  <Table
+                    label="Awaiting approval"
+                    rows={queue}
+                    rowId={(r) => r.id}
+                    empty={<EmptyState centered>Nothing is waiting for approval.</EmptyState>}
+                    columns={[
+                      {
+                        key: "student",
+                        header: "Student",
+                        hint: (
+                          <span className="inline-flex items-center text-muted-foreground">
+                            <ArrowDown className="size-3" aria-hidden="true" />
+                            <span className="sr-only">Oldest first</span>
+                          </span>
+                        ),
+                        cell: (r) => <span className="font-medium">{r.studentName}</span>,
+                      },
+                      ...(multi
+                        ? [
+                            {
+                              key: "institution",
+                              header: "Institution",
+                              cell: (r: (typeof queue)[number]) => r.institutionName,
+                            },
+                          ]
+                        : []),
+                      {
+                        key: "type",
+                        header: "Type",
+                        cell: (r) => formatAdmissionType(r.admissionType, { short: true }),
+                      },
+                      {
+                        key: "grade",
+                        header: "Grade",
+                        cell: (r) => <span className="whitespace-nowrap">{formatGrade(r.gradeName)}</span>,
+                      },
+                      { key: "flags", header: "Flags", cell: (r) => <Flags flags={r.flags} /> },
+                      {
+                        key: "open",
+                        header: "Open",
+                        type: "actions",
+                        cell: (r) => (
+                          <Link
+                            prefetch={false}
+                            href={`/applications/${r.id}`}
+                            aria-label={`Open ${r.studentName}`}
+                            className={buttonVariants({ variant: "secondary", size: "sm" })}
+                          >
+                            Open
+                            <LinkPending />
+                          </Link>
+                        ),
+                      },
+                    ]}
+                  />
                 </div>
                 {data.counts.submitted > queue.length && (
-                  <p className="border-t px-5 py-3 text-sm text-muted-foreground" data-testid="awaiting-more">
-                    {queue.length} of {data.counts.submitted} shown ·{" "}
+                  <p
+                    className="flex flex-wrap items-center gap-x-3 border-t px-5 py-3 text-sm text-muted-foreground"
+                    data-testid="awaiting-more"
+                  >
+                    <span>
+                      {queue.length} of {data.counts.submitted} shown
+                    </span>
                     <Link
                       prefetch={false}
                       href={`/submissions?status=submitted${institutionId ? `&institution=${institutionId}` : ""}`}

@@ -1,4 +1,4 @@
-_Last updated: 3 Dec 2026, 15:55 UAE (cloud run `cloud-20261203T1036Z`: task 13.6 built on `claude/ui-redesign-stage13`, the critique's ten visual findings (a) to (j); e2e 74 passed, the 16 captures redone, axe-core 0; **next, on the PC**: a fresh isolated critique (33 / 40), then 13.5 and the PR; Q20 still open)._
+_Last updated: 3 Dec 2026, 15:55 UAE (cloud run `cloud-20261203T1036Z`: task 13.6 built on `claude/ui-redesign-stage13`, the critique's ten visual findings (a) to (j); e2e 74 passed, the 16 captures redone, axe-core 0; Q20 A built; a division opens at its record; Q21 asked (printing one student's cards later); **next, on the PC**: a fresh isolated critique (33 / 40), then 13.5 and the PR)._
 
 _Earlier: 3 Dec 2026, 14:30 UAE (PC run `pc-20261203T1012Z`, taking over a crashed PC run: 13.3's critique by two isolated sub-agents, **27 / 40, not the 33 target**; the audit re-scored **17 / 20, met**; the visual findings become task 13.6 for a cloud run; Q20 asked)._
 
@@ -338,8 +338,10 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
   13.6): the Payments log fits 1440 px, the Fees summary whole, one row link, one "Confirm and continue", "None" for
   Logo and Letterhead, the row count only under the five long lists, Photo in the Student card, "Oldest today", the
   find box labelled. e2e 74 passed, axe-core 0 on the 16 at 1440 and 375, the 16 captures in
-  `docs/ui-audit/screenshots/stage13/` redone. **Next, on the PC**: a fresh isolated Impeccable critique of those
-  captures (33 / 40 ticks 13.3 and 13.6), then 13.5 and the PR. Q20 (two behaviour defaults) still unanswered.
+  `docs/ui-audit/screenshots/stage13/` redone. Then **Q20 A** built (`1e291fc`), and from the owner's report (15:04
+  UAE) opening a division now scrolls to its record (`64df54c`; below desktop width it sat under the list, so "Open"
+  looked dead); the other half of the report, printing one student's cards later, is Q21. **Next, on the PC**: a
+  fresh isolated Impeccable critique of the captures (33 / 40 ticks 13.3 and 13.6), then 13.5 and the PR.
 - **PC run `pc-20261203T1012Z`** (3 Dec 14:30 UAE; took over `pc-20261203T0957Z`, which crashed at 14:01 UAE with
   nothing unpushed). Task 13.3 run: Impeccable's critique by two isolated sub-agents (a design review of the 16
   captures; the detector, 0 findings): **27 / 40** ("Acceptable"; the audit's was 26), **not the 33 target**; the
@@ -724,11 +726,14 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
    app's file preview shows it without its fonts and images. Each stage's captures run in a cloud session.
 
 ## Decisions pending from the user
-Open: **Q20** (3 Dec 2026, asked on WhatsApp 14:30 UAE): the design review's two behaviour findings, outside the
-visual-only redesign (ADR-036): Invite staff opens with Role "Super Admin"; each Allocation row opens with a division
-already chosen, so one click allocates. A) both open empty ("Choose…") and must be picked, in stage 13; B) leave
-both. Recommended A: one careless click should not give full access or put a student in the wrong division (cards
-print on it).
+Open: **Q21** (3 Dec 2026, asked on WhatsApp 16:40 UAE; from the owner's report of 15:04 UAE, word for word: "Also
+check what happens when clicked on open in division, and how each student’s id and ot cards be printed after initial
+allocation (later printing) I had peoblems in both"): after the first allocation, one student's ID and OT cards can be
+printed only with the whole division (8 per sheet, screen 9); the Allocated dialog's Print ID card / Print OT card
+(24 Nov 2026) shows once. A) the same two buttons on the student's record (Students), for an allocated student,
+printing that student's current cards (one card on its A4 sheet); B) the two buttons on each roll row in Divisions;
+C) keep as is. Recommended A: staff look up one student there, and it is the dialog's own print. A follow-up PR
+after stage 13 (not visual, ADR-036).
 1. **Zoho SMTP** (client): the mailbox is `office@raizlearning.ae` (30 Nov 2026); B2, the super admin's invites and
    M15 (receipts and the letter emailed to parents) wait for its region and an app-specific password in Supabase.
    Production plans are decided (18 Nov 2026: free tiers on the client's accounts, risk accepted).
@@ -738,6 +743,9 @@ print on it).
    claude.ai/code settings.
 4. **Autopilot's WhatsApp** (owner, 25 Nov 2026): the number is in both runners' prompts (not the repo); the owner
    writes to the business number daily so WhatsApp's 24-hour window stays open (no template, no wallet credit).
+Answered: **Q20** (the design review's two risky defaults), the owner on WhatsApp, 3 Dec 2026 14:59 UAE, word for
+word: "Q20 A" (A: Invite staff's Role and each Allocation row's Division open on "Choose…" and must be picked). Built
+on `claude/ui-redesign-stage13` (`1e291fc`), e2e checks in `accountant.spec.ts` and `allocate.spec.ts`.
 Answered: **Q19** (PR #119 after three Codex rounds, each asking for one more e2e check: ask Codex for a fourth
 round, then merge when it and CI are green), the owner on WhatsApp, 2 Dec 2026 17:33 UAE, word for word: "Q19 A".
 Answered: **Q18** (PR #107 after three Codex rounds: fix the previews' face and ask for a fourth round), the owner on

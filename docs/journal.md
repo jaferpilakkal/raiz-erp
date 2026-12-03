@@ -36,8 +36,20 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   names are now the plain name (7 specs).
 - **Checks**: typecheck, lint, unit 815 passed; e2e 74 passed on the final build (a run that had reused a stale server
   was thrown away); the 16 captures redone; axe-core 4.14 0 violations on the 16 at 1440 and 375.
+- **Q20 A** (the owner, WhatsApp 14:59 UAE, word for word: "Q20 A"): Invite staff's Role and each Allocation row's
+  Division open on "Choose…", required; the validators say "Choose a role" / "Choose a division". `accountant.spec.ts`
+  asserted the old Super Admin default, so its assertion follows the decision; `allocate.spec.ts` checks that Allocate
+  with "Choose…" opens nothing. e2e 11 passed on those specs and `masters`.
+- **The owner's report** (WhatsApp 15:04 UAE, word for word: "Also check what happens when clicked on open in
+  division, and how each student’s id and ot cards be printed after initial allocation (later printing) I had peoblems
+  in both"). Reproduced locally: "Open" only picks the division the record shows; below desktop width the record sits
+  under the list and the page reloads at the top, so nothing seems to happen (with one division nothing changes).
+  Fixed: the link goes to `#division` (as Students' rows go to `#student`), e2e check at 375 px in
+  `divisions.spec.ts`; 5 passed with `division-moves`, `allocate`, `cards`. Later printing: by the 24 Nov decision one
+  student's cards print only from the Allocated dialog, then only the whole division (screen 9); a business choice,
+  asked as **Q21**.
 - **Next**: a PC run: a fresh isolated critique of the new captures (33 / 40 to tick 13.3 and 13.6), then 13.5 and
-  the PR. Q20 still open.
+  the PR. Q21 open.
 
 ### Autopilot, PC run `pc-20261203T1012Z`: stage 13's critique (13.3), 27 / 40
 - **Asked**: the autopilot loop (§11). `take` found `pc-20261203T0957Z` holding the lease; its session had

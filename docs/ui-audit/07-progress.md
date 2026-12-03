@@ -175,3 +175,14 @@ screen; reasons at the point of need; one purple primary, quiet tables, status a
 
 The critique's visual findings become task 13.6 (the plan; wording the wireframes draw stays), built and measured on a cloud run, then a fresh isolated
 critique on the PC.
+
+**Task 13.6: the critique's visual findings** (cloud run `cloud-20261203T1036Z`, 3 Dec 2026, on the built branch).
+(a) Payments log at 1440 x 900: every column in view, Amount and Taken by included, no sideways scroll; text columns
+and cancelled notes wrap. (b) Application › Fees: the Summary's yearly table fits its 320 px column, "Total (AED)" and
+every figure whole. (c) Rows open one way, the name link (`ROW_LINK`); no "Open" button or column left. (d) Widths:
+every staff page on its template (`Page`); the statement keeps its paper-width sheet. (e) One "Confirm and continue"
+on Details (the panel's). (f) Logo and Letterhead read "None" with no file. (g) "N rows" only under Submissions,
+Students, Allocation, Fee accounts and Payments (`Table`'s `showCount`). (h) Photo and Student share one card. (i)
+"Oldest today". (j) Fee accounts' find box labelled "Find a student". Captures redone in `screenshots/stage13/`;
+axe-core 4.14 on the 16 at 1440 and 375: **0 violations**; e2e 74 passed. The fresh isolated critique waits for a PC
+run.

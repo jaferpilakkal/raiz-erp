@@ -18,6 +18,27 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### Autopilot, cloud run `cloud-20261203T1036Z`: task 13.6, the critique's visual findings
+- **Asked**: the autopilot loop (§11). The PC run `pc-20261203T1012Z` had released the lease; `take` at 14:36 UAE. Q20
+  open, no reply on WhatsApp.
+- **Fixed in the environment**: Docker had not started (a stale `/var/run/docker.pid` and containerd pid); Playwright
+  1254 against the image's Chromium 1243, so e2e ran through a local wrapper config setting `executablePath` and the
+  capture scripts through a link to the 1243 headless shell (nothing committed).
+- **Done** (two `sonnet` workers on separate files, checked here): (a) the Payments log wraps its text columns and the
+  cancelled notes, so Amount and Taken by are in view at 1440 px; (b) Application › Fees' Summary table has tight cells
+  and a wrapping header, no figure cut; (c) one way to open a row: the name link (`ROW_LINK` in `table.tsx`), the
+  dashboard's and Divisions' "Open" columns gone; (d) every staff page already used its template's width (the
+  statement sheet keeps its paper width); (e) the header's second "Confirm and continue" removed, the panel's stays;
+  (f) Logo and Letterhead show "None" when no file is set (the captures show the e2e suite's uploaded test images);
+  (g) the row count is opt-in (`showCount`), under the five long lists only; (h) Photo sits in one card with Student
+  (two sections, each its own switch); (i) "Oldest today" / "Oldest 1 day" (`oldestNote`, unit test); (j) Fee
+  accounts' find box has the visible label "Find a student". e2e locators changed, assertions not: the row links'
+  names are now the plain name (7 specs).
+- **Checks**: typecheck, lint, unit 815 passed; e2e 74 passed on the final build (a run that had reused a stale server
+  was thrown away); the 16 captures redone; axe-core 4.14 0 violations on the 16 at 1440 and 375.
+- **Next**: a PC run: a fresh isolated critique of the new captures (33 / 40 to tick 13.3 and 13.6), then 13.5 and
+  the PR. Q20 still open.
+
 ### Autopilot, PC run `pc-20261203T1012Z`: stage 13's critique (13.3), 27 / 40
 - **Asked**: the autopilot loop (§11). `take` found `pc-20261203T0957Z` holding the lease; its session had
   crashed (exit 3221226505, 14:01 UAE), so `takeover`; its worktree was clean and its commits on origin. No open

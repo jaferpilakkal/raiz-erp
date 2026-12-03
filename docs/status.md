@@ -1,4 +1,6 @@
-_Last updated: 3 Dec 2026, 14:30 UAE (PC run `pc-20261203T1012Z`, taking over a crashed PC run: 13.3's critique by two isolated sub-agents, **27 / 40, not the 33 target**; the audit re-scored **17 / 20, met**; the visual findings become task 13.6 for a cloud run; Q20 asked)._
+_Last updated: 3 Dec 2026, 15:55 UAE (cloud run `cloud-20261203T1036Z`: task 13.6 built on `claude/ui-redesign-stage13`, the critique's ten visual findings (a) to (j); e2e 74 passed, the 16 captures redone, axe-core 0; **next, on the PC**: a fresh isolated critique (33 / 40), then 13.5 and the PR; Q20 still open)._
+
+_Earlier: 3 Dec 2026, 14:30 UAE (PC run `pc-20261203T1012Z`, taking over a crashed PC run: 13.3's critique by two isolated sub-agents, **27 / 40, not the 33 target**; the audit re-scored **17 / 20, met**; the visual findings become task 13.6 for a cloud run; Q20 asked)._
 
 _Earlier: 3 Dec 2026, 13:30 UAE (cloud run `cloud-20261203T0836Z`, on the owner's "take the lease": the critique's 16 captures in `docs/ui-audit/screenshots/stage13/`, axe-core 0 after a `ScrollBox` fix, e2e 74 passed; the critique and re-score (13.3) wait for a PC run)._
 
@@ -332,6 +334,12 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
   [#99](https://github.com/jaferpilakkal/raiz-erp/pull/99) (`5435423`, 17:56 UAE); Codex clean; no migrations.
 
 ## In progress
+- **Cloud run `cloud-20261203T1036Z`** (3 Dec 15:55 UAE): task 13.6 built and pushed (journal; `07-progress.md`,
+  13.6): the Payments log fits 1440 px, the Fees summary whole, one row link, one "Confirm and continue", "None" for
+  Logo and Letterhead, the row count only under the five long lists, Photo in the Student card, "Oldest today", the
+  find box labelled. e2e 74 passed, axe-core 0 on the 16 at 1440 and 375, the 16 captures in
+  `docs/ui-audit/screenshots/stage13/` redone. **Next, on the PC**: a fresh isolated Impeccable critique of those
+  captures (33 / 40 ticks 13.3 and 13.6), then 13.5 and the PR. Q20 (two behaviour defaults) still unanswered.
 - **PC run `pc-20261203T1012Z`** (3 Dec 14:30 UAE; took over `pc-20261203T0957Z`, which crashed at 14:01 UAE with
   nothing unpushed). Task 13.3 run: Impeccable's critique by two isolated sub-agents (a design review of the 16
   captures; the detector, 0 findings): **27 / 40** ("Acceptable"; the audit's was 26), **not the 33 target**; the

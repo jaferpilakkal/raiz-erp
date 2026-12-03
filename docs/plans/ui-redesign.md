@@ -912,7 +912,9 @@ strings), `docs/design-system.md`, `docs/ui-audit/07-progress.md`, `CLAUDE.md` (
   Q20; wording the wireframes draw stays ("Fully paid", "Copy from another centre", "Export" and "Export CSV",
   "Photo missing" and "Photo pending"). *Check*: e2e
   green with what it asserts unchanged; the 16 captures again; a fresh isolated critique on the PC 33 / 40 or better;
-  axe-core 0.
+  axe-core 0. *Built, 3 Dec 2026 (cloud run `cloud-20261203T1036Z`)*: (a) to (j) on the branch (`07-progress.md`,
+  13.6), e2e 74 passed with locators only changed, the 16 captures redone, axe-core 0 at 1440 and 375; left: the
+  fresh critique on the PC, then the tick.
 - [x] 13.4 A walk through every screen with the keyboard only (the audit did not cover it). *Check*: every action
   reachable, focus always visible, dialogs keep and return focus. *Done 3 Dec 2026*: `docs/ui-audit/tools/keyboard.mjs` on the built app, every route as each role at 1440 x 900: 0 elements without a visible focus, 0 unreachable, 0 left off screen; the lock switch's question, the receipt, cancel and Allocated dialogs take focus, keep Tab inside and close on Escape, returning focus to the opener (to the page when opened from a URL). Found and fixed: Sign out sat before its button, so Tab skipped it. Left: the account menu stays open when Tab leaves it (closes on Escape or a click outside); `Disclosure` does not close on Escape. Both closed by PC run `pc-20261203T0813Z`, with e2e checks.
 - [ ] 13.5 Records: `docs/design-system.md` final, `CLAUDE.md`'s component list, the roadmap's UI-R note, the

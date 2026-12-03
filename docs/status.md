@@ -1,4 +1,8 @@
-_Last updated: 3 Dec 2026, 04:55 UAE (cloud run `cloud-20261203T0036Z`: UI redesign stage 11 (the dashboard) built on
+_Last updated: 3 Dec 2026, 04:55 UAE (cloud run `cloud-20261203T0036Z`: UI redesign stage 11 (the dashboard) merged as
+`a003dcb` (#127) after a clean first Codex round; no migrations; CI on `main` and the smoke test green; the live check
+is owed on the PC; stage 12 next)._
+
+_Earlier: 3 Dec 2026, 04:55 UAE (cloud run `cloud-20261203T0036Z`: UI redesign stage 11 (the dashboard) built on
 `claude/ui-redesign-stage11`, PR opened; review loop next)._
 
 _Earlier: 3 Dec 2026, 03:30 UAE (cloud run `cloud-20261202T2237Z`: UI redesign stage 10 (settings) merged as
@@ -624,7 +628,7 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
    name), built on staging first (ADR-030). The payments import (B12) before the first real receipt. The client
    answers the blueprint's questions (§9) for next year's portals.
 
-5. **UI redesign, stage 11 in review** (the dashboard, branch `claude/ui-redesign-stage11`; stage 12 next; stage 10 merged as `faee592`; stage 9 merged as `6c4abd6`, stage 8 as `92d2a03`, stage 7 as `5ac5ee2`). Earlier: stage 5 (the app shell; `docs/plans/ui-redesign.md`). Stage 4 merged as `40bfeb6` (live check
+5. **UI redesign, stage 12 next** (the parent form and sign-in; stage 11 merged as `a003dcb`; stage 10 merged as `faee592`; stage 9 merged as `6c4abd6`, stage 8 as `92d2a03`, stage 7 as `5ac5ee2`). Earlier: stage 5 (the app shell; `docs/plans/ui-redesign.md`). Stage 4 merged as `40bfeb6` (live check
    owed on the PC). Earlier: stage 3 merged as `75fb737`; stage 2 merged as
    `9a726a9` (live check owed on the PC). Earlier, **stage 1** (merged as `438145c`; earlier: `docs/plans/ui-redesign.md`: tokens, two densities, Inter, the lint ratchet, the design
    system rewritten), in a session of its own. **It may start: the owner approved the direction** (Q17 A, 1 Dec

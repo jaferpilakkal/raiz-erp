@@ -47,7 +47,7 @@ test("a coordinator creates a division, allocates two of three; the roll and the
   await signIn(page, "coordinator@raiz.test");
   const [approvedBefore, enrolledBefore] = [await kpi(page, "kpi-approved"), await kpi(page, "kpi-enrolled")];
   await page.getByRole("link", { name: "Divisions", exact: true }).click();
-  await page.getByLabel("Grade").selectOption({ label: "Grade 3" });
+  await page.getByLabel("Grade", { exact: true }).selectOption({ label: "Grade 3" });
   await page.waitForURL(/grade=/); // a picker reloads the page on change
   await expect(page.getByTestId("divisions")).toContainText("Grade 3 divisions");
 

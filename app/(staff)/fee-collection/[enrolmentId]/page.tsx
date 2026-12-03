@@ -229,12 +229,9 @@ export default async function StudentFeesPage({
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4" data-testid="terms">
         {terms.map((t) => (
           <div key={t.n} className={KPI} data-testid={`term-${t.n}`}>
-            <div className="text-sm text-muted-foreground">
-              <MetaList>
-                <>Term {t.n}</>
-                {t.months}
-              </MetaList>
-            </div>
+            <p className="text-sm text-muted-foreground">
+              Term {t.n} ({t.months})
+            </p>
             <p className="text-2xl font-semibold">
               <Money value={t.total} />
             </p>

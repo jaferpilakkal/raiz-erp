@@ -111,7 +111,7 @@ export default async function AllocatePage({ searchParams }: { searchParams: Pro
           <MetaList>
             {done.admissionNo}
             {formatGrade(done.grade)}
-            Division {done.division}
+            {`Division ${done.division}`}
             {formatSeats(done.allocated, done.capacity)}
           </MetaList>
           {done.allocated > done.capacity && (

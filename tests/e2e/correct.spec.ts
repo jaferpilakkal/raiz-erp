@@ -23,7 +23,7 @@ test("an officer corrects an Enrolled student's grade: checks the new fees, and 
   await signIn(page, "coordinator@raiz.test");
   const show = async (grade: string) => {
     await page.goto("/divisions");
-    await page.getByLabel("Grade").selectOption({ label: grade });
+    await page.getByLabel("Grade", { exact: true }).selectOption({ label: grade });
     await page.waitForURL(/grade=/); // a picker reloads the page on change
     await expect(page.getByTestId("divisions")).toContainText(`${grade} divisions`);
   };

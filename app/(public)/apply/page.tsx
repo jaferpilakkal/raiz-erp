@@ -15,7 +15,10 @@ export default async function ApplyPage() {
     <main className="mx-auto w-full max-w-4xl p-4 sm:p-8">
       <h1 className="mb-1 text-3xl font-semibold text-brand-deep">Admission Form {year && formatYear(year.label)}</h1>
       <div className="mb-8">
-        <MetaList>Raiz Global Raiz Learning Centre</MetaList>
+        <MetaList>
+          {"Raiz Global"}
+          {"Raiz Learning Centre"}
+        </MetaList>
       </div>
       {year ? (
         <AdmissionForm action={submitPublicApplicationAction} options={options} />

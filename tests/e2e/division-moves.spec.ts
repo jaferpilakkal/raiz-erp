@@ -27,7 +27,7 @@ test("a coordinator renames a division (screen 9 prints the new name) and moves 
   await signIn(page, "coordinator@raiz.test");
   const showGrade3 = async () => {
     await page.goto("/divisions");
-    await page.getByLabel("Grade").selectOption({ label: "Grade 3" });
+    await page.getByLabel("Grade", { exact: true }).selectOption({ label: "Grade 3" });
     await page.waitForURL(/grade=/); // a picker reloads the page on change
     await expect(page.getByTestId("divisions")).toContainText("Grade 3 divisions");
   };

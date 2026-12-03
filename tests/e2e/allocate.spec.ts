@@ -25,7 +25,7 @@ test("a coordinator allocates a new student from Submissions; the row leaves the
 
   // the division is made under its grade, named without the grade
   await page.goto("/divisions");
-  await page.getByLabel("Grade").selectOption({ label: "Grade 3" });
+  await page.getByLabel("Grade", { exact: true }).selectOption({ label: "Grade 3" });
   await page.waitForURL(/grade=/);
   await expect(page.getByTestId("divisions")).toContainText("Grade 3 divisions");
   const form = page.getByTestId("new-division");
@@ -72,7 +72,7 @@ test("a coordinator allocates a new student from Submissions; the row leaves the
   await expect(list).not.toContainText(name);
 
   await page.goto("/divisions");
-  await page.getByLabel("Grade").selectOption({ label: "Grade 3" });
+  await page.getByLabel("Grade", { exact: true }).selectOption({ label: "Grade 3" });
   await page.waitForURL(/grade=/);
   await page.getByRole("link", { name: `Open ${division}` }).click();
   await expect(page.getByTestId("roll")).toContainText(name);
@@ -93,11 +93,11 @@ test("the grade picker lists the grades of the institution picked; the admin's l
 
   await page.getByLabel("Institution").selectOption({ label: "Raiz Global" });
   await page.waitForURL(/institution=/);
-  await expect(page.getByLabel("Grade")).toContainText("KG 1");
-  await expect(page.getByLabel("Grade")).not.toContainText("Grade 3");
+  await expect(page.getByLabel("Grade", { exact: true })).toContainText("KG 1");
+  await expect(page.getByLabel("Grade", { exact: true })).not.toContainText("Grade 3");
 
   await page.getByLabel("Institution").selectOption({ label: "Raiz Learning Centre" });
-  await expect(page.getByLabel("Grade")).toContainText("Grade 3");
-  await expect(page.getByLabel("Grade")).not.toContainText("KG 1");
+  await expect(page.getByLabel("Grade", { exact: true })).toContainText("Grade 3");
+  await expect(page.getByLabel("Grade", { exact: true })).not.toContainText("KG 1");
   await signOut(page);
 });

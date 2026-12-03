@@ -18,7 +18,7 @@ export function ForgotPasswordForm() {
   return (
     <form action={action} className="flex flex-col gap-4">
       <Field label="Email" required>
-        <Input name="email" type="email" autoComplete="username" required />
+        <Input name="email" type="email" autoComplete="username" required className="min-h-11" />
       </Field>
       {state && !state.ok && (
         <Alert tone="danger" refusal>

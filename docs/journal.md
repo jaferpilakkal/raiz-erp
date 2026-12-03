@@ -18,6 +18,24 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### UI redesign, stage 12 (the parent form and sign-in), cloud run `cloud-20261203T0237Z`: branch `claude/ui-redesign-stage12`
+
+- **Asked**: the autopilot loop (§11), stage 12 of `docs/plans/ui-redesign.md` (status "Next"). The lease
+  `cloud-20261203T0036Z` had run out; taken at 06:37 UAE. #128 (stage 11's records) already merged; CI on `main` and
+  the smoke test green. No question open; no new WhatsApp reply. "Stage 12 started" sent at 07:25 UAE.
+- **Environment**: Docker's stale containerd pid file (the pid now a kernel thread) removed, `dockerd` started.
+  Playwright's browser build symlinked (1254 to 1243).
+- **Built** by two worker subagents (sonnet) side by side, read and checked here: 12.2 in `87d3a56` (the sign-in
+  forms), 12.1 and 12.4 in `ad89be5` (the parent form; `components/Field.tsx` removed, `PhoneInput` in its own file;
+  a unit test matching the form's required controls and marks with the schema). Fixed here: `accountant.spec.ts`
+  still filled "The same password again" (the label is now "Confirm password"); the 375 px measure found the sign-in
+  fields at 36 px and the two links at 22 px, raised to 44. No review subagent: nothing touches money,
+  authorization, schema or workflows; the form posts the same names (compared on the diff).
+- **Measured** on the built app: e2e 73 passed (after the locator fix); 61 → 61 tests, 660 → 660 `expect(`; at 375 px
+  `/apply`, `/apply/done`, `/login`, `/forgot-password`: 0 targets under 44 px, 0 text fields under 16 px, 0 too
+  wide; manual entry's controls 36 px with the parent notes hidden; helper strings that leave 22 → 13.
+- **Proof** (§10): no logic, data, route or dependency file changed; under `lib/` only the new test.
+
 ### UI redesign, stage 11 (the dashboard), cloud run `cloud-20261203T0036Z`: branch `claude/ui-redesign-stage11`
 
 - **Asked**: the autopilot loop (§11), stage 11 of `docs/plans/ui-redesign.md` (status "Next"). The lease

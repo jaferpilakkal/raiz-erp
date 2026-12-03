@@ -871,19 +871,19 @@ and 109 to 111 are kept and restyled.
 `app/set-password/form.tsx`, `components/AuthShell.tsx`.
 **e2e.** `helpers.ts` (`fillForm`'s labels), `admission`, `passwords`, `login`.
 
-- [ ] 12.1 The form on `Field` in the comfortable density (44 px controls, 16 px text): about 35 asterisks, no
+- [x] 12.1 The form on `Field` in the comfortable density (44 px controls, 16 px text): about 35 asterisks, no
   "(if known)" or "(if any)", placeholders as rows 12, 15, 16 and 19 say (a real example for the Emirates ID), the
   transport note shown only when transport is chosen, the photo's limit said only when broken. No field, option or
   required rule changes. *Check*: e2e `admission`: the same submissions accepted and refused; a unit test (under
-  `lib/__tests__/`) compares the form's `required` fields with the zod schema's.
-- [ ] 12.2 Sign-in pages: `Input` and `Button`, "Confirm password", the password rule as a hint under its field;
-  the ribbon and the brand line stay. *Check*: e2e `login`, `passwords`.
-- [ ] 12.3 At 375 px: every target 44 px, no zoom on focus, no sideways scroll. *Check*: capture at 375 px of
-  `/apply`, `/apply/done`, `/login`.
-- [ ] 12.4 Manual entry: the same form inside the staff layout takes the dense sizes by itself (the density
+  `lib/__tests__/`) compares the form's `required` fields with the zod schema's. *Done 3 Dec 2026*: `AdmissionForm` on `Field`, `Input`, `Select`, `DateField`, `Radio`, `Checkbox`, `FileInput`; 44 px controls; the mark on the 12 required fields and the admission type (the schema's required set, matched by `lib/__tests__/admission-form.test.ts`); "(if known)", "(if any)", the photo's limit and "NIL if none" gone (the server still turns a blank into NIL; the limit shows when a file is refused); the transport note only with transport Yes; the Emirates ID placeholder `784-2019-1234567-1`. `components/Field.tsx` removed, `PhoneInput` in its own file. Same field names and options; `helper-text.mjs` 22 → 13.
+- [x] 12.2 Sign-in pages: `Input` and `Button`, "Confirm password", the password rule as a hint under its field;
+  the ribbon and the brand line stay. *Check*: e2e `login`, `passwords`. *Done 3 Dec 2026*: the three forms on `Field`, `Input`, `Button`; "Confirm password"; "Use at least 12 characters." under New password; `AuthShell` untouched.
+- [x] 12.3 At 375 px: every target 44 px, no zoom on focus, no sideways scroll. *Check*: capture at 375 px of
+  `/apply`, `/apply/done`, `/login`. *Done 3 Dec 2026*: measured on the built app at 375 px: `/apply`, `/apply/done`, `/login`, `/forgot-password`: 0 targets under 44 px (the sign-in fields and the two links raised to 44), 0 text fields under 16 px, 0 too wide.
+- [x] 12.4 Manual entry: the same form inside the staff layout takes the dense sizes by itself (the density
   attribute); the parent's explanations are not shown to staff, and the page's subtitle goes. Same fields, same
   sections, same rules. *Check*: e2e `admission`: a manual entry saves the same record; capture: its controls
-  measure 36 px.
+  measure 36 px. *Done 3 Dec 2026*: the form's heights follow `data-density`; in the staff frame its controls measure 36 px and the three parent notes (fees, re-registration, transport) are hidden; the page's subtitle gone.
 
 **Targets.** Always-visible helper strings 25. Required fields without a mark 0 (62 across the product at the start).
 

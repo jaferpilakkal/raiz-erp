@@ -93,7 +93,7 @@ for (const [size, viewport] of [
     try {
       await page.goto(`/auth/confirm?token_hash=${data.properties!.hashed_token}&type=invite`);
       await page.getByLabel("New password").fill(PASS);
-      await page.getByLabel("The same password again").fill(PASS);
+      await page.getByLabel("Confirm password").fill(PASS);
       await page.click('button:has-text("Set password")');
 
       // the start page: Fee accounts, and a sidebar with nothing else

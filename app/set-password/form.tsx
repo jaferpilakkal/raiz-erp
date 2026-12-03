@@ -12,10 +12,17 @@ export function SetPasswordForm() {
   return (
     <form action={action} className="flex flex-col gap-4">
       <Field label="New password" required hint="Use at least 12 characters.">
-        <Input name="password" type="password" autoComplete="new-password" minLength={12} required />
+        <Input
+          name="password"
+          type="password"
+          autoComplete="new-password"
+          minLength={12}
+          required
+          className="min-h-11"
+        />
       </Field>
       <Field label="Confirm password" required>
-        <Input name="confirm" type="password" autoComplete="new-password" required />
+        <Input name="confirm" type="password" autoComplete="new-password" required className="min-h-11" />
       </Field>
       {state && !state.ok && (
         <Alert tone="danger" refusal>

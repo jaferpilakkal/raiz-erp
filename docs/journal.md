@@ -18,6 +18,16 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### Autopilot, PC run `pc-20261203T2055Z`: the fresh critique after 13.6, 26 / 40
+
+- **Asked**: the plan (13.3, 13.6): a fresh isolated critique of the 16 captures on the PC; 33 / 40 ticks both.
+- **Run**: lease at 00:55 UAE; one isolated sub-agent (Impeccable's `critique`, Assessment A) on the captures with
+  the product docs only; the detector (B) 0 findings. **26 / 40** (27 in the last round). Its Super Admin finding is
+  stale (captures `718aee3` before Q20 A `1e291fc`). Recorded in `07-progress.md` (13.3 part 3) and the plan.
+- **Asked the owner**: Q22 (ship stage 13 below 33, leftovers in a follow-up, or another round) and Q23 (a paid
+  future term reads "Not due"), on WhatsApp.
+- **Next**: on Q22's answer, 13.5 and stage 13's PR.
+
 ### Autopilot, cloud run `cloud-20261203T1036Z`: task 13.6, the critique's visual findings
 - **Asked**: the autopilot loop (§11). The PC run `pc-20261203T1012Z` had released the lease; `take` at 14:36 UAE. Q20
   open, no reply on WhatsApp.

@@ -1,4 +1,6 @@
-_Last updated: 4 Dec 2026, 00:40 UAE (cloud run `cloud-20261203T2036Z`: nothing a cloud run can do; no new WhatsApp reply, no open PR, no open question; **next, on the PC**: the fresh isolated critique (33 / 40), then 13.5 and stage 13's PR; Q21's PR after it)._
+_Last updated: 4 Dec 2026, 01:05 UAE (PC run `pc-20261203T2055Z`: the fresh isolated critique after 13.6, **26 / 40, the 33 target not met** a second time (27 before); detector 0; Q22 (how stage 13 closes) and Q23 (a paid future term reads "Not due") asked; stage 13's PR waits for Q22)._
+
+_Earlier: 4 Dec 2026, 00:40 UAE (cloud run `cloud-20261203T2036Z`: nothing a cloud run can do; no new WhatsApp reply, no open PR, no open question; **next, on the PC**: the fresh isolated critique (33 / 40), then 13.5 and stage 13's PR; Q21's PR after it)._
 
 _Earlier: 3 Dec 2026, 22:40 UAE (cloud run `cloud-20261203T1836Z`: nothing a cloud run can do; no new WhatsApp reply, no open PR, no open question; **next, on the PC**: the fresh isolated critique (33 / 40), then 13.5 and stage 13's PR; Q21's PR after it)._
 
@@ -47,7 +49,7 @@ _Earlier: 3 Dec 2026, 01:35 UAE (cloud run `cloud-20261202T2036Z`: UI redesign s
 merged as `6c4abd6` (#123) after a clean second Codex round; no migrations; CI on `main` and the smoke test green;
 the live check is owed on the PC; stage 10 next)._
 
-_Earlier: 3 Dec 2026, 01:15 UAE (cloud run `cloud-20261202T2036Z`: #122 (stage 8's records) merged; UI
+_Earlier: 3 Dec 2026, 01:05 UAE (cloud run `cloud-20261202T2036Z`: #122 (stage 8's records) merged; UI
 redesign stage 9 (forms: Collect fee) built on `claude/ui-redesign-stage9`, PR opened; review loop next)._
 
 _Earlier: 2 Dec 2026, 22:50 UAE (cloud run `cloud-20261202T1637Z`: UI redesign stage 8 (records B) merged as
@@ -342,6 +344,12 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
   [#99](https://github.com/jaferpilakkal/raiz-erp/pull/99) (`5435423`, 17:56 UAE); Codex clean; no migrations.
 
 ## In progress
+- **PC run `pc-20261203T2055Z`** (4 Dec 01:05 UAE): the fresh isolated critique of the 16 captures after 13.6:
+  **26 / 40** (27 before), detector 0 (`07-progress.md`, 13.3 part 3). Its Super Admin finding is stale (the captures
+  predate Q20 A). Q22 asks how stage 13 closes; Q23 asks whether a paid future term shows "Paid" instead of "Not due".
+  **Next**: on Q22 A, 13.5 and stage 13's PR (a cloud run can do it), the critique's visual leftovers as a follow-up
+  PR; Q21's PR after stage 13. The PC had 0.2 GB of memory free. The worktree `autopilot-20261203T1216Z` keeps one
+  uncommitted change to `docs/status.md` (Q21's answer, already on origin): nothing to recover.
 - **Cloud run `cloud-20261203T1437Z`** (3 Dec 18:50 UAE): the owner answered Q21 ("Q21A", 15:47 UAE). Built on
   `claude/q21-student-cards` (`691a91f`, cut from `claude/ui-redesign-stage13`, since the record page changed there):
   Print ID card and Print OT card on the student's record in Students once the enrolment has a division; e2e
@@ -743,7 +751,15 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
    app's file preview shows it without its fonts and images. Each stage's captures run in a cloud session.
 
 ## Decisions pending from the user
-Open: none.
+Open (4 Dec 2026, asked on WhatsApp 01:05 UAE):
+- **Q22**: the critique stays short of 33 / 40 after two isolated rounds (27, then 26 after ten visual fixes); the
+  audit met its target (17 / 20). A) ship stage 13 now with the score recorded, and fix the critique's visual
+  leftovers (payments log rows, one page width, Submitted vs Approved colour, faint checkboxes, the chosen division
+  marked) in a short follow-up PR; B) hold stage 13's PR for another round of fixes and a third critique.
+  Recommended: A (most of what is left is wireframe wording or behaviour the redesign may not change).
+- **Q23**: a term not yet due that is already paid in full shows "Not due" (F2), and an overpaid one "Not due" under
+  the Overpaid band, so F1's Overpaid tab misses it. A) show Paid / Overpaid once money covers the term, "Not due"
+  only while nothing is owed and nothing paid; B) keep the wireframe's order. Recommended: A.
 1. **Zoho SMTP** (client): the mailbox is `office@raizlearning.ae` (30 Nov 2026); B2, the super admin's invites and
    M15 (receipts and the letter emailed to parents) wait for its region and an app-specific password in Supabase.
    Production plans are decided (18 Nov 2026: free tiers on the client's accounts, risk accepted).

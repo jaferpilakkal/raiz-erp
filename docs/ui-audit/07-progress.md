@@ -186,3 +186,42 @@ Students, Allocation, Fee accounts and Payments (`Table`'s `showCount`). (h) Pho
 "Oldest today". (j) Fee accounts' find box labelled "Find a student". Captures redone in `screenshots/stage13/`;
 axe-core 4.14 on the 16 at 1440 and 375: **0 violations**; e2e 74 passed. The fresh isolated critique waits for a PC
 run.
+
+**Task 13.3, part 3: the fresh isolated critique after 13.6** (PC run `pc-20261203T2055Z`, 4 Dec 2026, Impeccable's
+`critique` reference). A: one isolated sub-agent judged the 16 captures in `screenshots/stage13/` (as 13.6 left
+them) with `PRODUCT.md`, `design-system.md` and the wireframes, no earlier scores or notes. B: the detector
+(`impeccable detect --json app components`), exit 0, **0 findings**; no browser overlay (production only, PC short
+of memory: 0.2 GB free). **26 / 40, "Acceptable": the target 33 is not met** (27 in part 2).
+
+| # | Heuristic | Part 2 | Now | Its key issue now |
+|---|---|---|---|---|
+| 1 | Visibility of system status | 3 | 3 | A paid or overpaid future term reads "Not due" on a student's fees |
+| 2 | Match with the real world | 3 | 2 | Native mm/dd/yyyy date entry on the parent form; "Fully paid 39" before anything is due; raw number formats on Masters |
+| 3 | User control and freedom | 3 | 3 | No undo seen; carry, refund and cancel give a way back on money |
+| 4 | Consistency and standards | 2 | 2 | Two page left edges (lists vs Masters, Fee structure, Collect fee); Submitted and Approved one blue; "Export" vs "Export CSV" |
+| 5 | Error prevention | 2 | 2 | Invite staff on Super Admin (**stale**: the captures, `718aee3`, predate Q20 A, `1e291fc`, 4 minutes later); Copy fees among the filters |
+| 6 | Recognition rather than recall | 3 | 3 | The purple dot in Students' Fee column without a legend |
+| 7 | Flexibility and efficiency | 2 | 2 | No accelerators; Allocation one row, one select, one button each |
+| 8 | Aesthetic and minimalist design | 3 | 3 | The payments log's rows two to four lines tall since 13.6 (a) made them wrap |
+| 9 | Error recovery | 3 | 3 | Correction paths visible; no error states captured |
+| 10 | Help and documentation | 3 | 3 | "?" hints at the decisions |
+| | **Total** | **27 / 40** | **26 / 40** | |
+
+Per route, worst first: Payments log 22 · Fee accounts 24 · Student fees 25 · Staff access 25 · the parent form 26 ·
+Allocate 26 · Collect fee 27 · Divisions 27 · Application › Fees 27 · Submissions 28 · Masters › Fees 28 · Students 28
+· Masters › Institutions 28 · Application details 28 · Letter 30 · Dashboard 30.
+
+Priority issues: P1 a fully paid or overpaid term that is not yet due reads "Not due" (`termState` checks the date
+first, as requirements Part 2 and wireframe F1/F2 order the states), so F2 shows "Not due" under an "Overpaid" band
+and F1's Overpaid tab counts 0: a rule the wireframe agreed, so the owner's (Q23). P1 Invite staff's Super Admin
+(stale, fixed by Q20 A). P1 the payments log's wrapping rows. P2 the parent form's native date fields; two page
+widths; one blue for Submitted and Approved; header actions change by tab; "Export" vs "Export CSV" (the
+wireframe's); faint row checkboxes on Submissions; Collect fee's "Year balance" against F2's "Still to come" and Save
+in the side card. P3 the Students fee dot without a legend; the chosen division not marked in Divisions' list; the
+Allocation page's repeated buttons; the sibling block's verdict state; raw format tokens on Masters; the Letter's
+versions table wrapping its date; the dashboard's unlabelled institution counts. Not seen: other widths, focus,
+hover, loading, empty and error states, dialogs.
+
+Two isolated rounds (27, then 26 after ten visual fixes) put the critique well short of 33; most of what is left is
+wording the wireframes draw or behaviour ADR-036 keeps out of the redesign. How stage 13 closes is asked (Q22).
+

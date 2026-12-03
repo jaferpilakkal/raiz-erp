@@ -1,4 +1,9 @@
-_Last updated: 3 Dec 2026, 10:45 UAE (cloud run `cloud-20261203T0637Z`: nothing a cloud run can do on stage 13; 13.3
+_Last updated: 3 Dec 2026, 11:35 UAE (PC run `pc-20261203T0654Z`: stage 13's task 13.3 in part: Impeccable's audit
+16 / 20 (target 17), its detector's one finding (a side-tab on `LockSection`) fixed; the critique waits for the
+stage-13 captures; the live site is signed out on both domains, so the live checks of stages 1 to 12 stay pending and
+the owner was asked to sign in again)._
+
+_Earlier: 3 Dec 2026, 10:45 UAE (cloud run `cloud-20261203T0637Z`: nothing a cloud run can do on stage 13; 13.3
 (Impeccable, PC only) and the live checks of stages 1 to 12 wait for a PC run, none since `pc-20261201T2014Z` (2 Dec
 00:14 UAE); the owner was sent the Problem message at 10:44 UAE (next one not before 4 Dec 10:44 UAE))._
 
@@ -320,9 +325,15 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
   [#99](https://github.com/jaferpilakkal/raiz-erp/pull/99) (`5435423`, 17:56 UAE); Codex clean; no migrations.
 
 ## In progress
-- **Problem: no PC run since 2 Dec 00:14 UAE** (`pc-20261201T2014Z`). It blocks stage 13's task 13.3 (Impeccable
-  is on the PC only) and the owed live checks. WhatsApp Problem message sent 3 Dec 2026 10:44 UAE; resend only after
-  24 hours.
+- **PC run again** (`pc-20261203T0654Z`, 3 Dec 10:54 UAE; the Problem message of 10:44 UAE is answered by it). The PC
+  had 0.8 GB of memory free, so it cannot build the app or capture it. **Stage 13 next steps**: (1) a cloud run captures
+  the 16 main routes of the audit's critique (`docs/ui-audit/04-summary.md`) at 1440 x 900 on the built stage-13 app
+  and commits them to `docs/ui-audit/screenshots/stage13/` on `claude/ui-redesign-stage13`; it may also close the two
+  keyboard gaps of the audit (the account menu on Tab-away, `Disclosure` on Escape) with their e2e checks and run
+  axe-core; (2) the next PC run runs Impeccable's critique on those captures by an isolated reviewer, re-scores the
+  audit, ticks 13.3; then 13.5 and the PR. **Live checks of stages 1 to 12**: pending; both `raiz-erp-six.vercel.app`
+  and `app.raizlearning.ae` show the sign-in page in the app's browser; the owner was asked on WhatsApp (11:35 UAE)
+  to sign in again.
 - **UI redesign** (the owner, 1 Dec 2026). The audit (`docs/ui-audit/`, merged as
   [#99](https://github.com/jaferpilakkal/raiz-erp/pull/99), `5435423`) is **approved**: the owner in the app, 1 Dec
   2026, word for word: "Approve, plan it". Plan-ready on branch `claude/ui-redesign-ready`: ADR-036 (visual only;

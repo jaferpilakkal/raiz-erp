@@ -18,6 +18,17 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### Autopilot, PC run `pc-20261203T0654Z`: on `claude/ui-redesign-stage13`, task 13.3 in part
+
+- **Asked**: the autopilot loop (§11). Lease taken at 10:55 UAE (the cloud lease had been released). No question open,
+  no new WhatsApp reply. Old `autopilot-*` worktrees all hold uncommitted
+  files, so none was removed.
+- **Found**: 0.8 GB of memory free, so no build, e2e or captures on the PC. The live site signed out on both domains.
+- **Done**: Impeccable's `audit` on the stage-13 code: 16 / 20 (target 17; `docs/ui-audit/07-progress.md`). Its
+  detector found one side-tab (`LockSection`'s unlocked stripe), now the whole border in primary; detector 0. The
+  critique needs captures no branch holds: a cloud run makes them (status). The owner asked to sign in again.
+- **Not verified**: the `LockSection` change on screen (no build here); CI runs it on the branch.
+
 ### Autopilot, cloud run `cloud-20261203T0637Z`: on `claude/ui-redesign-stage13`, records only
 
 - **Asked**: the autopilot loop (§11). Lease taken at 10:37 UAE (the previous cloud lease had expired). No question

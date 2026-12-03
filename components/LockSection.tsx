@@ -136,7 +136,7 @@ export function LockSection({
   );
   return (
     <section
-      className="min-w-0 rounded-lg border bg-card p-4 data-[unlocked=true]:border-l-4 data-[unlocked=true]:border-l-primary"
+      className="min-w-0 rounded-lg border bg-card p-4 data-[unlocked=true]:border-primary"
       data-unlocked={unlocked}
     >
       <div className="mb-4 flex min-h-9 items-center justify-between gap-2">

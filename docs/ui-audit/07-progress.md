@@ -76,7 +76,30 @@ of the plan's §11 with its "after":
 | Collect fee: field width · Save's top | 535 px · 678 of 900 | 320 px · 453 (stage 9, unchanged) |
 | A student's fees: Payments scrolls sideways at 1440 px | yes | no |
 | Pages wider than 375 px · axe-core violations (0 · 0) | 0 · 0 | 0 of 56 at 375 and 0 at 1440 (three were 4 to 54 px too wide at 375 until `Table` scrolled sideways below the desktop width) · axe not run in this pass |
-| Impeccable audit · critique · detector | 14 / 20 · 26 / 40 | task 13.3, on the PC |
+| Impeccable audit · critique · detector | 14 / 20 · 26 / 40 · 1 side-tab, 8 nested cards | audit **16 / 20, not the 17 target** · critique owed (needs the stage-13 captures) · detector 0 static (rendered not run) |
 
 e2e: 61 → 61 tests, 660 → 661 `expect(` (`assertions.mjs`). Two of `shots.mjs`'s own money set-ups (a carry, a part
 payment in cash) fail since stages 3 and 9 changed those controls; the screens are captured from the other payments.
+
+**Task 13.3, part 1: Impeccable's audit** (PC run `pc-20261203T0654Z`, Impeccable skill as installed on the PC, its
+`audit` reference, on the code of `claude/ui-redesign-stage13`; no build, the PC had 0.8 GB of memory free).
+
+Detector (`impeccable detect --json app components`): one finding, true: `LockSection` marked an unlocked
+section with a 4 px left stripe in primary (a side-tab, banned by Impeccable's floor). Fixed in this run: the whole
+border turns primary instead, the same signal. Detector after: 0. The rendered detector (over captures) is not run.
+
+| # | Dimension | Score | Key finding |
+|---|---|---|---|
+| 1 | Accessibility | 3 | 13.4's keyboard walk is clean and the contrast test holds 4.5:1; left: the account menu stays open when Tab leaves it, `Disclosure` ignores Escape, axe-core not run in this pass |
+| 2 | Performance | 3 | Server-rendered pages, `next/font` for Inter and Poppins, one animation (the link bar), no heavy client library; not measured (no Lighthouse), and record photos are plain `<img>` without `loading="lazy"` |
+| 3 | Responsive | 3 | 0 of 56 routes too wide at 375 px; the parent form and sign-in at 44 px targets; staff controls stay 32 and 36 px on a phone, by the dense register (PRODUCT.md: staff work on desktops) |
+| 4 | Theming | 3 | Colours only from tokens in `globals.css` (two marked exceptions: the theme-color meta and the select's chevron SVG); no dark theme, which the product does not ask for but the rubric's 4 needs |
+| 5 | Implementation integrity | 4 | After the fix: detector 0, one `Table`, one `Badge`, `Section` with three variants, two shadows, no typed glyphs; the system in `docs/design-system.md` is the one on screen |
+| | **Total** | **16 / 20** | "Good" (14 to 17); the target was 17 |
+
+Below "High" (P2 and P3, listed, not hidden): P2 the account menu not closing when focus leaves it; P2 `Disclosure`
+not closing on Escape; P3 record photos without `loading="lazy"`; P3 weight 500 at 34.4% of staff text against the
+15% target (the rule in `docs/design-system.md`, not drift); P3 axe-core not re-run. No P0 or P1.
+
+What would reach 17: closing the two keyboard gaps and re-running axe-core with 0 violations (accessibility 4), or a
+measured Lighthouse pass (performance 4). Left to the critique's round, so both are judged together.

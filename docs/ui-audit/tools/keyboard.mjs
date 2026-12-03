@@ -223,7 +223,7 @@ for (const [who, list] of Object.entries(routes)) {
 // ---- dialogs
 // a modal <dialog> hands Tab to the browser's own controls after its last element: that shows as <body>, not a leak
 const ACTIVE_IN = (sel) => !document.activeElement || document.activeElement === document.body || !!document.activeElement.closest(sel);
-async function dialogCheck(page, name, { open, sel, close = "Escape", opener, expectBack = true }) {
+async function dialogCheck(page, name, { open, sel, close = "Escape", opener }) {
   const r = { name };
   try {
     await open();

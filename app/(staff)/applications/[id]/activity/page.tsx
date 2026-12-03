@@ -26,7 +26,7 @@ export default async function ActivityPage({ params }: { params: Promise<{ id: s
               </MetaList>
             </div>
             {e.changes.length > 0 && (
-              <ul className="mt-3 grid gap-2 border-t pt-3">
+              <ul className="mt-3 grid gap-2 border-t py-3">
                 {e.changes.map((c) => (
                   <li key={c.label}>
                     <div className="font-medium">{c.label}</div>

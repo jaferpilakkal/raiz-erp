@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ArrowRight } from "lucide-react";
 import { Fragment } from "react";
 import { notFound } from "next/navigation";
 import { z } from "zod";
@@ -119,7 +120,7 @@ export default async function StudentFeesPage({
         <tbody>
           {lines.map((l) => (
             <tr key={l.key} className="border-t" data-testid="fee-line">
-              <td className="py-2 pr-3">
+              <td className="py-2 px-3">
                 {l.label}
                 {l.overridden && l.standardAmount !== null && (
                   <span className="ml-2 text-xs text-muted-foreground">
@@ -127,12 +128,12 @@ export default async function StudentFeesPage({
                   </span>
                 )}
               </td>
-              <td className="py-2 pr-3 text-xs whitespace-nowrap text-muted-foreground">
+              <td className="py-2 px-3 text-xs whitespace-nowrap text-muted-foreground">
                 {l.basis === "one_time"
-                  ? `One-time · Term ${l.term}`
+                  ? `One-time, Term ${l.term}`
                   : l.kind === "tuition"
                     ? "Monthly"
-                    : `Monthly · ${formatMoney(l.amount)}`}
+                    : `Monthly, ${formatMoney(l.amount)}`}
               </td>
               {l.basis === "one_time"
                 ? SPANS.map((span, i) => (
@@ -145,7 +146,7 @@ export default async function StudentFeesPage({
                       {m === null ? "" : <Money value={m} bare />}
                     </td>
                   ))}
-              <td className="py-2 pl-3 text-right font-medium">
+              <td className="px-3 py-2 text-right font-medium">
                 <Money value={l.annual} bare />
               </td>
             </tr>
@@ -158,7 +159,7 @@ export default async function StudentFeesPage({
                 <Money value={terms[i]!.total} bare />
               </td>
             ))}
-            <td className="py-2 pl-3 text-right">
+            <td className="px-3 py-2 text-right">
               <Money value={year.total} bare />
             </td>
           </tr>
@@ -369,35 +370,33 @@ export default async function StudentFeesPage({
                       p ? (
                         <Fragment key={p.id}>
                           <tr className="border-t" data-testid="payment">
-                            <td className="py-2 pr-3 whitespace-nowrap">
+                            <td className="py-2 px-3 whitespace-nowrap">
                               <DateText value={p.receivedOn} />
                             </td>
-                            <td className="py-2 pr-3 whitespace-nowrap">
+                            <td className="py-2 px-3 whitespace-nowrap">
                               {p.cancelled ? <s>{p.receiptNo}</s> : p.receiptNo}
                             </td>
-                            <td className="py-2 pr-3 whitespace-nowrap">
+                            <td className="py-2 px-3 whitespace-nowrap">
                               {p.cancelled ? (
                                 <span className="text-muted-foreground">{MODE[p.mode]}</span>
                               ) : (
                                 MODE[p.mode]
                               )}
                             </td>
-                            <td className="py-2 pr-3">
+                            <td className="py-2 px-3">
                               {p.cancelled ? (
                                 <span className="text-muted-foreground">{p.reference || <Empty />}</span>
                               ) : (
                                 p.reference || <Empty />
                               )}
                             </td>
-                            <td className="py-2 pr-3 whitespace-nowrap">
+                            <td className="py-2 px-3 whitespace-nowrap">
                               {(() => {
-                                const paidTo = p.terms
-                                  .map((t) => `Term ${t.term} ${formatMoney(t.amount)}`)
-                                  .join(" · ");
+                                const paidTo = p.terms.map((t) => `Term ${t.term} ${formatMoney(t.amount)}`).join(", ");
                                 return p.cancelled ? <span className="text-muted-foreground">{paidTo}</span> : paidTo;
                               })()}
                             </td>
-                            <td className="py-2 pr-3 text-right">
+                            <td className="py-2 px-3 text-right">
                               {p.cancelled ? (
                                 <span className="text-muted-foreground">
                                   <Money value={p.amount} bare />
@@ -429,16 +428,22 @@ export default async function StudentFeesPage({
                           </tr>
                           {p.cancelled && (
                             <tr data-testid="cancelled-note">
-                              <td colSpan={7} className="pb-2 text-xs text-muted-foreground">
-                                Cancelled · {p.cancelled.creditNoteNo || "no credit note"} · {p.cancelled.reason}
-                                {p.cancelled.creditNoteId && (
-                                  <a
-                                    href={`/api/documents/${p.cancelled.creditNoteId}?via=download`}
-                                    className={`${buttonVariants({ variant: "link" })} ml-2`}
-                                  >
-                                    Credit note
-                                  </a>
-                                )}
+                              <td colSpan={7} className="py-2 text-xs text-muted-foreground">
+                                <div className="flex flex-wrap items-center gap-2">
+                                  <MetaList>
+                                    Cancelled
+                                    {p.cancelled.creditNoteNo || "no credit note"}
+                                    {p.cancelled.reason}
+                                  </MetaList>
+                                  {p.cancelled.creditNoteId && (
+                                    <a
+                                      href={`/api/documents/${p.cancelled.creditNoteId}?via=download`}
+                                      className={buttonVariants({ variant: "link" })}
+                                    >
+                                      Credit note
+                                    </a>
+                                  )}
+                                </div>
                               </td>
                             </tr>
                           )}
@@ -449,24 +454,24 @@ export default async function StudentFeesPage({
                           className="border-t"
                           data-testid={m!.kind === "refund" ? "refund-row" : "carry-row"}
                         >
-                          <td className="py-2 pr-3 whitespace-nowrap">
+                          <td className="py-2 px-3 whitespace-nowrap">
                             <DateText value={m!.on} />
                           </td>
-                          <td className="py-2 pr-3 whitespace-nowrap">
+                          <td className="py-2 px-3 whitespace-nowrap">
                             {m!.kind === "refund" ? m!.creditNoteNo : <Empty />}
                           </td>
-                          <td className="py-2 pr-3 whitespace-nowrap">
+                          <td className="py-2 px-3 whitespace-nowrap">
                             {m!.kind === "refund" ? MODE[m!.mode] : <Empty />}
                           </td>
-                          <td className="py-2 pr-3">{(m!.kind === "refund" && m!.reference) || <Empty />}</td>
-                          <td className="py-2 pr-3 whitespace-nowrap">
+                          <td className="py-2 px-3">{(m!.kind === "refund" && m!.reference) || <Empty />}</td>
+                          <td className="py-2 px-3 whitespace-nowrap">
                             {m!.kind === "refund"
-                              ? `Refund · Term ${m!.term}`
+                              ? `Refund, Term ${m!.term}`
                               : m!.kind === "carry_out"
                                 ? `Carried to Term ${m!.term + 1}`
                                 : `Carried from Term ${m!.term - 1}`}
                           </td>
-                          <td className="py-2 pr-3 text-right">{signed(m!.amount)}</td>
+                          <td className="py-2 px-3 text-right">{signed(m!.amount)}</td>
                           <td className="py-2 text-right whitespace-nowrap">
                             {m!.kind === "refund" && m!.letterId && (
                               <a
@@ -492,7 +497,7 @@ export default async function StudentFeesPage({
                       <td colSpan={5} className="py-2">
                         Paid this year
                       </td>
-                      <td className="py-2 pr-3 text-right">
+                      <td className="py-2 px-3 text-right">
                         <Money value={paidThisYear} bare />
                       </td>
                       <td />
@@ -517,13 +522,17 @@ export default async function StudentFeesPage({
                       <div className="flex flex-wrap justify-between gap-2">
                         <span className="font-medium">{a.title ?? REASON_LABEL[a.reason ?? ""] ?? "Changed"}</span>
                         <span className="text-muted-foreground">
-                          {a.actorName ?? "System"} · <DateText value={a.at} />
+                          <MetaList>
+                            {a.actorName ?? "System"}
+                            <DateText value={a.at} />
+                          </MetaList>
                         </span>
                       </div>
                     )}
                     {a.changes.map((c) => (
                       <p key={c.label} className="text-muted-foreground">
-                        {c.label}: {c.from} → {c.to}
+                        {c.label}: {c.from} <ArrowRight aria-hidden="true" className="inline size-3.5" />
+                        <span className="sr-only">to</span> {c.to}
                       </p>
                     ))}
                   </li>
@@ -582,7 +591,7 @@ export default async function StudentFeesPage({
             </MetaList>
           </div>
           <p className="mt-1 text-sm text-muted-foreground">
-            Paid to {shown.terms.map((t) => `Term ${t.term} ${formatMoney(t.amount)}`).join(" · ")}
+            Paid to {shown.terms.map((t) => `Term ${t.term} ${formatMoney(t.amount)}`).join(", ")}
           </p>
           <div className="mt-4 flex flex-wrap gap-2">
             <a

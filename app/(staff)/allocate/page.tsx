@@ -75,8 +75,8 @@ export default async function AllocatePage({ searchParams }: { searchParams: Pro
                   >
                     {r.divisions.map((d) => (
                       <option key={d.id} value={d.id}>
-                        {d.name} · {formatSeats(d.allocated, d.capacity)}
-                        {isFull(d.allocated, d.capacity) ? " · Full" : ""}
+                        {d.name}, {formatSeats(d.allocated, d.capacity)}
+                        {isFull(d.allocated, d.capacity) ? ", full" : ""}
                       </option>
                     ))}
                   </Select>

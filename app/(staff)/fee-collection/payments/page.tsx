@@ -67,7 +67,7 @@ export default async function PaymentsLogPage({
             {r.note && (
               <>
                 {r.kind !== "cancellation" && " "}
-                <Badge role="neutral">Cancelled</Badge> {r.note.replace(/^Cancelled · /, "")}
+                <Badge role="neutral">Cancelled</Badge> {r.note.replace(/^Cancelled \u00b7 /, "")}
               </>
             )}
           </span>,

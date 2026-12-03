@@ -73,7 +73,7 @@ test("Continue opens the Fees tab; a fee and a discount change behind the switch
   const tuition = page.getByTestId("tuition");
   await expect(tuition.getByRole("row", { name: /Staff child 5%/ })).toContainText("−AED 325");
   await expect(tuition.getByRole("row", { name: /Flat discount, Staff child/ })).toContainText("−AED 100");
-  await expect(tuition).toContainText("AED 1,823 · AED 2,430 · AED 1,822");
+  await expect(tuition).toContainText("AED 1,823, AED 2,430, AED 1,822");
   await expect(page.getByTestId("total-fee")).toHaveText("6,775");
   await expect(page.getByTestId("yearly").getByRole("row", { name: /^Year/ })).toContainText("6,775");
 

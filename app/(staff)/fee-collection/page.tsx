@@ -43,7 +43,7 @@ export default async function FeeCollectionPage({
     .map((c) => ({ id: c.value.slice(6), name: c.label }));
   const gradeName = grades.find((g) => g.id === f.gradeId)?.name;
   const divisions = classes
-    .filter((c) => c.value.startsWith("division:") && (!gradeName || c.label.startsWith(`${gradeName} · `)))
+    .filter((c) => c.value.startsWith("division:") && (!gradeName || c.label.startsWith(`${gradeName} \u00b7 `)))
     .map((c) => ({ id: c.value.slice(9), label: c.label }));
   const divisionId = divisions.some((d) => d.id === f.divisionId) ? f.divisionId : undefined;
   const { rows, counts } = await collectionList(user, { ...f, divisionId, yearId }, today());
@@ -161,7 +161,7 @@ export default async function FeeCollectionPage({
           studentName: r.studentName,
           admissionNo: r.admissionNo,
           institutionName: r.institutionName,
-          grade: r.divisionName ? `${r.gradeName} · ${r.divisionName}` : r.gradeName,
+          grade: r.divisionName ? `${r.gradeName} \u00b7 ${r.divisionName}` : r.gradeName,
           withdrawn: r.status === "withdrawn",
           terms: r.terms.map((t) => ({ state: t.state })),
           pending: r.pending,

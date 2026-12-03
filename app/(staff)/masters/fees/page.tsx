@@ -45,7 +45,7 @@ const rawTable =
   "w-full text-sm [&_td:first-child]:pl-0 [&_td:last-child]:pr-0 [&_th:first-child]:pl-0 [&_th:last-child]:pr-0 [&_th]:bg-transparent";
 const cell = "text-right";
 const sub = "text-xs font-normal text-muted-foreground";
-const unit = "pb-2 text-left text-xs font-normal text-muted-foreground";
+const unit = "py-2 text-left text-xs font-normal text-muted-foreground";
 // the fee table has many columns: a little less room per cell, and the grade column stays on one line
 const wide = `${rawTable} [&_td]:px-2 [&_th]:px-2 [&_td:first-child]:whitespace-nowrap [&_td:first-child]:font-medium`;
 // screen 11's worked example from the client's FEE QUOTATIONS sheet; the fee engine works out the terms (its goldens)

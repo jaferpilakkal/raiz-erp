@@ -156,16 +156,16 @@ function Unlocked({
               const std = r.standardAmount !== null && Number(s.amount) !== r.standardAmount ? r.standardAmount : null;
               return (
                 <tr key={r.id} className="border-t align-top" data-testid="fee-line-open">
-                  <td className={`py-2 pr-3 ${s.removed ? "line-through" : ""}`}>
+                  <td className={`px-3 py-2 ${s.removed ? "line-through" : ""}`}>
                     {r.label}
                     {r.areaName && r.kind === "transport" && <span className={`ml-2 ${small}`}>{r.areaName}</span>}
                   </td>
-                  <td className="py-2 pr-3 whitespace-nowrap">
+                  <td className="px-3 py-2 whitespace-nowrap">
                     {r.kind === "tuition" ? (
                       <span className={small}>Monthly</span>
                     ) : (
                       <span className="flex items-center gap-2">
-                        <span className={small}>{oneTime ? `One-time · Term ${r.term}` : "Monthly"}</span>
+                        <span className={small}>{oneTime ? `One-time, Term ${r.term}` : "Monthly"}</span>
                         <Input
                           aria-label={`${r.label} amount`}
                           name={`amount-${n}`}
@@ -220,7 +220,7 @@ function Unlocked({
                           </span>
                         </td>
                       ))}
-                  <td className="py-2 pl-3 text-right font-medium">
+                  <td className="px-3 py-2 text-right font-medium">
                     <Money value={line?.annual ?? 0} bare />
                   </td>
                 </tr>
@@ -239,7 +239,7 @@ function Unlocked({
                   )}
                 </td>
               ))}
-              <td className="py-2 pl-3 text-right">
+              <td className="px-3 py-2 text-right">
                 <Money value={now.terms.reduce((a, b) => a + b, 0)} bare />
               </td>
             </tr>
@@ -248,8 +248,8 @@ function Unlocked({
       </div>
 
       {add ? (
-        <fieldset className="grid gap-3 rounded-lg border p-3 sm:grid-cols-3">
-          <legend className="px-1 text-sm font-medium">
+        <fieldset className="grid gap-3 rounded-lg border p-4 sm:grid-cols-3">
+          <legend className="px-2 text-sm font-medium">
             <span className="inline-flex items-center gap-2">
               Add fee
               <Hint label="Add fee">For this student only.</Hint>
@@ -279,7 +279,7 @@ function Unlocked({
               >
                 {free.map((z) => (
                   <option key={z.id} value={z.id}>
-                    {z.name} · {formatMoney(z.monthly)} a month
+                    {`${z.name}, ${formatMoney(z.monthly)} a month`}
                   </option>
                 ))}
               </Select>

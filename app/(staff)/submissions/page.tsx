@@ -107,7 +107,7 @@ export default async function SubmissionsPage({
       key: "sibling",
       header: "Sibling",
       cell: (r) =>
-        siblingLabel(r) === "—" ? (
+        siblingLabel(r) === "\u2014" ? (
           <Empty />
         ) : (
           <Badge role={SIBLING_RESULT_ROLE[siblingLabel(r) as keyof typeof SIBLING_RESULT_ROLE]}>

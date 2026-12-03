@@ -59,7 +59,7 @@ export default async function FeesPage({ params }: { params: Promise<{ id: strin
   const officer = v.discounts.find((d) => d.kind === "officer");
   const sibling =
     r.siblingVerdict === "verified"
-      ? `Verified · ${SIBLING_DISCOUNT.percent}%`
+      ? `Verified, ${SIBLING_DISCOUNT.percent}%`
       : r.siblingVerdict === "not_eligible"
         ? "Not eligible"
         : r.siblingClaimed
@@ -86,7 +86,7 @@ export default async function FeesPage({ params }: { params: Promise<{ id: strin
         <Alert tone="warning">
           <p role="status">
             There are no fees for {formatGrade(r.gradeName)} at {r.institutionName} this year yet. Set them up in
-            Masters → Fees.
+            Masters, then Fees.
           </p>
         </Alert>
       </Page>
@@ -344,7 +344,7 @@ export default async function FeesPage({ params }: { params: Promise<{ id: strin
               />
               <p className="mt-3 flex items-center gap-2 text-sm">
                 <span className={note}>Three terms</span>
-                <span className="tabular-nums">{t.terms.map((n) => formatMoney(n)).join(" · ")}</span>
+                <span className="tabular-nums">{t.terms.map((n) => formatMoney(n)).join(", ")}</span>
                 <Hint label="the terms">
                   Split 30% / 40% / 30%, whole dirhams. Term 3 takes any remainder so the terms add up.
                 </Hint>

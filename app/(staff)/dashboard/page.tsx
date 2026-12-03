@@ -21,7 +21,7 @@ import { formatAdmissionType, formatGrade, formatYear } from "@/lib/format";
 const Kpi = ({ label, value, note, testId }: { label: string; value: number; note?: string; testId?: string }) => (
   <div className="flex flex-col rounded-lg border bg-card px-4 py-4" data-testid={testId}>
     <div className="text-sm font-medium text-muted-foreground">{label}</div>
-    <div data-value className="tnum pt-1 text-2xl font-semibold">
+    <div data-value className="tnum mt-1 text-2xl font-semibold">
       {value}
     </div>
     {/* always one line tall, so the tiles stay the same height with or without context */}
@@ -30,9 +30,9 @@ const Kpi = ({ label, value, note, testId }: { label: string; value: number; not
 );
 
 const card = "rounded-lg border bg-card";
-const cardTitle = "px-5 pt-4 pb-3 text-base font-semibold";
+const cardTitle = "px-4 py-3 text-base font-semibold";
 // a list of counts: a line between rows, the number right-aligned
-const facts = "divide-y border-t px-5 text-sm";
+const facts = "divide-y border-t px-4 text-sm";
 const Fact = ({ label, n }: { label: string; n: number }) => (
   <div className="flex justify-between gap-4 py-3">
     <dt>{label}</dt>
@@ -177,7 +177,7 @@ export default async function DashboardPage({
                 </div>
                 {data.counts.submitted > queue.length && (
                   <p
-                    className="flex flex-wrap items-center gap-x-3 border-t px-5 py-3 text-sm text-muted-foreground"
+                    className="flex flex-wrap items-center gap-x-3 border-t px-4 py-3 text-sm text-muted-foreground"
                     data-testid="awaiting-more"
                   >
                     <span>

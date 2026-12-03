@@ -42,7 +42,7 @@ export function ConfirmFields(p: {
         <Select name="gradeId" defaultValue={p.gradeId} aria-invalid={bad("gradeId")}>
           {p.grades.map((g) => (
             <option key={g.id} value={g.id}>
-              {g.programName} · {formatGrade(g.gradeName)}
+              {g.programName}, {formatGrade(g.gradeName)}
             </option>
           ))}
         </Select>

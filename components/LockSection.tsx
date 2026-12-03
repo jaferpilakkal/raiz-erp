@@ -126,7 +126,7 @@ export function LockSection({
         {error.suggestion && ` Next free now: ${error.suggestion}.`}
       </p>
       {details.length > 0 && (
-        <ul className="list-disc pl-5">
+        <ul className="list-disc ml-5">
           {details.map((m) => (
             <li key={m}>{m}</li>
           ))}
@@ -136,7 +136,7 @@ export function LockSection({
   );
   return (
     <section
-      className="min-w-0 rounded-lg border bg-card p-5 data-[unlocked=true]:border-l-4 data-[unlocked=true]:border-l-primary"
+      className="min-w-0 rounded-lg border bg-card p-4 data-[unlocked=true]:border-l-4 data-[unlocked=true]:border-l-primary"
       data-unlocked={unlocked}
     >
       <div className="mb-4 flex min-h-9 items-center justify-between gap-2">
@@ -184,7 +184,7 @@ export function LockSection({
             fields
           )}
           {alertBox}
-          <div className="-mx-5 -mb-5 flex gap-2 rounded-b-lg border-t bg-muted px-5 py-3">
+          <div className="-mx-4 -mb-4 flex gap-2 rounded-b-lg border-t bg-muted px-4 py-3">
             <Button pending={saving}>Save</Button>
             <Button type="button" variant="secondary" onClick={relock}>
               Cancel

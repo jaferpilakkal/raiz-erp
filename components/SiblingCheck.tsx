@@ -81,7 +81,7 @@ export function SiblingCheck({
                 type="search"
                 aria-label="Search all institutions"
                 placeholder="Search all institutions"
-                className="w-full pl-9"
+                className="w-full pl-9" // design-scale: allow room for the search icon
               />
             </span>
             <Button variant="secondary" disabled={pending} className="self-center">

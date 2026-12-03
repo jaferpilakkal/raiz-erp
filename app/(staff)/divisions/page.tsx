@@ -156,7 +156,7 @@ export default async function DivisionsPage({
                   variant="ghost"
                   size="sm"
                   testId="new-division"
-                  className="mt-4 border-t pt-3 text-sm"
+                  className="mt-4 border-t py-3 text-sm"
                   panelClassName="mt-3"
                 >
                   <ActionForm
@@ -334,7 +334,7 @@ export default async function DivisionsPage({
                       ]}
                     />
                   </div>
-                  <div className="mt-4 flex flex-wrap gap-2 border-t pt-4">
+                  <div className="mt-4 flex flex-wrap gap-2 border-t py-4">
                     <PrintButton href={`/print/divisions/${d.id}`} label="Print class list" variant="secondary" />
                     <Link
                       prefetch={false}

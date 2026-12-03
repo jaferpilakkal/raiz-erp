@@ -223,7 +223,7 @@ for (const [size, viewport, carry, refund, cancel] of [
     await expect(page).toHaveURL(new RegExp(`/fee-collection/${enrolment}$`));
     const row = page.getByTestId("refund-row");
     await expect(row).toHaveCount(1);
-    await expect(row).toContainText("Refund · Term 2");
+    await expect(row).toContainText("Refund, Term 2");
     await expect(row).toContainText("−330");
     await expect(page.getByTestId("overpaid-2")).toHaveCount(0);
     expect(await overflow(page)).toBeLessThanOrEqual(0);

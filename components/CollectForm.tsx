@@ -166,7 +166,7 @@ export function CollectForm({
               <tbody>
                 {terms.map((t, i) => (
                   <tr key={t.n} className="border-t">
-                    <td className="py-2 pr-3">
+                    <td className="px-3 py-2">
                       Term {t.n}
                       <span className="block text-xs text-muted-foreground">
                         {t.owed > 0 && t.due ? (
@@ -187,7 +187,7 @@ export function CollectForm({
                     <td className="py-2 text-right font-medium" data-testid={`share-${t.n}`}>
                       <Money value={split[i]!} />
                     </td>
-                    <td className="py-2 pl-3 text-xs whitespace-nowrap text-muted-foreground">
+                    <td className="px-3 py-2 text-xs whitespace-nowrap text-muted-foreground">
                       {split[i]! > 0 && split[i] === t.owed ? (
                         <span className="inline-flex items-center gap-1">
                           <Check aria-hidden="true" className="size-3.5" />

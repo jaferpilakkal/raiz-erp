@@ -49,7 +49,7 @@ test("an officer corrects an Enrolled student's grade: checks the new fees, and 
   const confirm = page.locator("section").filter({ has: page.getByRole("heading", { name: "Officer confirms" }) });
   await unlock(page, "Officer confirms");
   await expect(confirm.locator('input[name="admissionNo"]')).toHaveCount(0); // a number is for life
-  await confirm.locator('select[name="gradeId"]').selectOption({ label: "Raiz Junior Scholar · Grade 7" });
+  await confirm.locator('select[name="gradeId"]').selectOption({ label: "Raiz Junior Scholar, Grade 7" });
   await confirm.getByRole("button", { name: "Save" }).click();
   const check = confirm.getByTestId("fee-check");
   await expect(confirm.getByRole("alert")).toContainText("Check the new fees");

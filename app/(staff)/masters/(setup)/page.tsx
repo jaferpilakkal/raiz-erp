@@ -50,7 +50,7 @@ const TermRule = (
   </li>
 );
 const NumberHelp = ({ term }: { term: boolean }) => (
-  <ul className="list-disc space-y-1 pl-4">
+  <ul className="list-disc space-y-1 ml-4">
     {term && TermRule}
     <li>
       The year is required: {"{YYYY}"} or {"{YY}"}, the academic year.
@@ -183,7 +183,7 @@ export default async function InstitutionsPage({ searchParams }: { searchParams:
                   next={nextNo}
                   helpLabel="admission number format"
                   help={
-                    <ul className="list-disc space-y-1 pl-4">
+                    <ul className="list-disc space-y-1 ml-4">
                       <li>
                         The year is {"{YYYY}"} or {"{YY}"}; the counter is {"{NNN}"}, as many N as digits.
                       </li>

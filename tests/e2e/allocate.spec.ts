@@ -37,7 +37,7 @@ test("a coordinator allocates a new student from Submissions; the row leaves the
   await expect(page.getByRole("status").filter({ hasText: `Division ${division} created.` })).toBeVisible(); // the toast
 
   await page.getByRole("link", { name: "Allocation", exact: true }).click();
-  await row.getByLabel(`Division for ${name}`).selectOption({ label: `${division} · 0 of 25` });
+  await row.getByLabel(`Division for ${name}`).selectOption({ label: `${division}, 0 of 25` });
   await page.setViewportSize({ width: 375, height: 800 });
   expect(await overflow(page)).toBeLessThanOrEqual(0);
   await page.setViewportSize({ width: 1280, height: 800 });

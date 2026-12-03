@@ -2,13 +2,13 @@ import { CircleCheck } from "lucide-react";
 import type { Metadata } from "next";
 import { isReference } from "@/lib/applications/reference";
 
-export const metadata: Metadata = { title: "Form received · Raiz" };
+export const metadata: Metadata = { title: "Form received | Raiz" };
 
 export default async function DonePage({ searchParams }: { searchParams: Promise<{ ref?: string }> }) {
   const ref = (await searchParams).ref;
   return (
-    <main className="mx-auto w-full max-w-xl px-4 py-10 sm:px-8 sm:py-14">
-      <div className="rounded-lg border bg-card p-6 sm:p-8">
+    <main className="mx-auto w-full max-w-xl px-4 py-8 sm:px-6">
+      <div className="rounded-lg border bg-card p-6">
         <CircleCheck aria-hidden="true" className="mb-4 size-10 text-brand-green" />
         <h1 className="mb-4 text-2xl font-semibold text-brand-deep sm:text-3xl">
           Thank you. We have received your form.

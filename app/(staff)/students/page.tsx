@@ -41,8 +41,9 @@ import { Money } from "@/components/ui/money";
 import { EmptyState } from "@/components/ui/empty-state";
 import { formatAdmissionType, formatClass, formatGrade, formatYear } from "@/lib/format";
 
-/** A student's "GRADE-3 · A" as "Grade 3 A"; with no division ("GRADE-3 · none"), "Grade 3". */
-const klassText = (k: string) => (k.endsWith(" · none") ? formatGrade(k.slice(0, -7)) : formatClass(k));
+/** A student's "GRADE-3 A" class key (middle dot between grade and division) as "Grade 3 A"; with no division, "Grade 3". */
+const NONE = " \u00b7 none";
+const klassText = (k: string) => (k.endsWith(NONE) ? formatGrade(k.slice(0, -NONE.length)) : formatClass(k));
 const enrolmentTag = (s: keyof typeof STATUS_LABEL) => <Badge role={STATUS_ROLE[s]}>{STATUS_LABEL[s]}</Badge>;
 const studentTag = (s: keyof typeof STUDENT_STATUS_LABEL) => (
   <Badge role={STATUS_ROLE[s]}>{STUDENT_STATUS_LABEL[s]}</Badge>

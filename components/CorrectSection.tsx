@@ -5,16 +5,11 @@ import { useState, type ComponentProps } from "react";
 import { Checkbox } from "@/components/ui/checkbox";
 import type { ActionResult } from "@/lib/actions/auth";
 import { Alert } from "@/components/ui/alert";
-import { Money } from "@/components/ui/money";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Tooltip } from "@/components/ui/tooltip";
 import type { CorrectPreview, CorrectResult } from "@/lib/workflows/correct";
 import { Table } from "@/components/ui/table";
 import { LockSection } from "./LockSection";
-
-const num = "text-right whitespace-nowrap";
-// the right column is narrow at lg: compact cells, and a table that still does not fit scrolls inside the card
-const table = `w-full text-sm [&_td:first-child]:pl-0 [&_td:last-child]:pr-0 [&_th:first-child]:pl-0 [&_th:last-child]:pr-0 [&_th]:bg-transparent [&_td]:px-2 [&_th]:px-2`;
 
 /**
  * "Officer confirms" after approval (ADR-023): the record behind its switch. A grade or type change answers with the
@@ -62,7 +57,7 @@ export function CorrectSection({
 
 function FeeCheck({ p }: { p: CorrectPreview }) {
   return (
-    <div className="col-span-full flex flex-col gap-3 border-t pt-3 text-sm" data-testid="fee-check">
+    <div className="col-span-full flex flex-col gap-3 border-t py-3 text-sm" data-testid="fee-check">
       <p className="font-medium">The new fees</p>
       {p.lines.length > 0 ? (
         <div className="overflow-x-auto">
@@ -103,29 +98,22 @@ function FeeCheck({ p }: { p: CorrectPreview }) {
       ) : (
         <EmptyState>No fee line changes.</EmptyState>
       )}
-      <div className="overflow-x-auto">
-        <table className={table} data-testid="fee-check-totals">
-          <thead>
-            <tr>
-              <th>Total</th>
-              <th className="text-right">Now (AED)</th>
-              <th className="text-right">New (AED)</th>
-            </tr>
-          </thead>
-          <tbody>
-            {p.yearly.map((y) => (
-              <tr key={y.when} className={y.when === "Year" ? "font-semibold" : undefined}>
-                <td>{y.when}</td>
-                <td className={num}>
-                  <Money value={y.before} bare />
-                </td>
-                <td className={num}>
-                  <Money value={y.after} bare />
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+      <div className="overflow-x-auto" data-testid="fee-check-totals">
+        <Table
+          label="The new fees, totals"
+          rows={p.yearly}
+          rowId={(y) => y.when}
+          empty={null}
+          columns={[
+            {
+              key: "when",
+              header: "Total",
+              cell: (y) => <span className={y.when === "Year" ? "font-semibold" : undefined}>{y.when}</span>,
+            },
+            { key: "before", header: "Now", type: "money", cell: (y) => y.before },
+            { key: "after", header: "New", type: "money", cell: (y) => y.after },
+          ]}
+        />
       </div>
       {p.division && (
         <Alert tone="warning">

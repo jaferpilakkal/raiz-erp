@@ -29,7 +29,7 @@ export const Val = ({ label, children, wide }: { label: string; children: ReactN
   </div>
 );
 /** The grid of a locked record's values. */
-export const recordGrid = "grid grid-cols-1 gap-x-6 gap-y-4 text-[0.9375rem]";
+export const recordGrid = "grid grid-cols-1 gap-x-6 gap-y-4 text-sm";
 const Input = (p: Omit<React.InputHTMLAttributes<HTMLInputElement>, "size"> & { label: string; name: string }) => {
   const { label, type, ...rest } = p;
   return (

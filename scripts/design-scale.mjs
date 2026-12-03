@@ -54,7 +54,7 @@ const textRules = [
 export function violations(text, { values = true, scale = true } = {}) {
   const out = [];
   text.split("\n").forEach((line, i) => {
-    if (line.includes("design-scale: allow") || /^\s*(\/\/|\*|\/\*|\{\/\*|import |export )/.test(line)) return;
+    if (line.includes("design-scale: allow") || /^\s*(\/\/|\*|\/\*|\{\/\*|import |export .* from )/.test(line)) return;
     const found = new Set();
     if (scale) {
       for (const tok of line.split(/[\s"'`{}$]+/))

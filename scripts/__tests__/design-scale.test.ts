@@ -33,6 +33,7 @@ describe("design-scale", () => {
   it.each([
     ["an arbitrary font size", `<p className="md:text-[1.625rem]" />`, "arbitrary font size"],
     ["a half-step spacing", `<p className="px-2.5" />`, "half-step spacing"],
+    ["an exported class string", `export const grid = "gap-4 text-[0.9375rem]";`, "arbitrary font size"],
     ["a negative half-step margin", `<p className="-mt-0.5" />`, "half-step spacing"],
     ["rounded-xl", `<p className="rounded-xl" />`, "radius above 8 px"],
     ["a shadow class", `<p className="hover:shadow-sm" />`, "shadow class"],

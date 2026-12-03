@@ -22,7 +22,7 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 - **Asked**: the autopilot loop (§11), stage 12 of `docs/plans/ui-redesign.md` (status "Next"). The lease
   `cloud-20261203T0036Z` had run out; taken at 06:37 UAE. #128 (stage 11's records) already merged; CI on `main` and
-  the smoke test green. No question open; no new WhatsApp reply. "Stage 12 started" sent at 07:25 UAE.
+  the smoke test green. No question open; no new WhatsApp reply. "Stage 12 started" sent at 06:50 UAE.
 - **Environment**: Docker's stale containerd pid file (the pid now a kernel thread) removed, `dockerd` started.
   Playwright's browser build symlinked (1254 to 1243).
 - **Built** by two worker subagents (sonnet) side by side, read and checked here: 12.2 in `87d3a56` (the sign-in
@@ -35,6 +35,10 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   `/apply`, `/apply/done`, `/login`, `/forgot-password`: 0 targets under 44 px, 0 text fields under 16 px, 0 too
   wide; manual entry's controls 36 px with the parent notes hidden; helper strings that leave 22 → 13.
 - **Proof** (§10): no logic, data, route or dependency file changed; under `lib/` only the new test.
+- **PR** [#129](https://github.com/jaferpilakkal/raiz-erp/pull/129), opened as a draft and marked ready. Codex round 1
+  (on `5ee1951`) clean; CI `check` and `e2e` green; labelled `approved`; **merged** by Auto-merge as `ca22a6c` (06:59
+  UAE). No migrations, so no `db-push`. CI on `main` (run 47024115156) and the smoke test (47024218859) green. The
+  live check is owed on the PC.
 
 ### UI redesign, stage 11 (the dashboard), cloud run `cloud-20261203T0036Z`: branch `claude/ui-redesign-stage11`
 

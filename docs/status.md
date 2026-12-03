@@ -1,5 +1,6 @@
-_Last updated: 3 Dec 2026, 07:35 UAE (cloud run `cloud-20261203T0237Z`: UI redesign stage 12 (the parent form and
-sign-in) built on `claude/ui-redesign-stage12`, tasks 12.1 to 12.4 ticked, PR opened; review loop next)._
+_Last updated: 3 Dec 2026, 07:05 UAE (cloud run `cloud-20261203T0237Z`: UI redesign stage 12 (the parent form and
+sign-in) merged as `ca22a6c` (#129) after a clean first Codex round; no migrations; CI on `main` and the smoke test
+green; the live check is owed on the PC; stage 13 (close-out) next)._
 
 _Earlier: 3 Dec 2026, 04:55 UAE (cloud run `cloud-20261203T0036Z`: UI redesign stage 11 (the dashboard) merged as
 `a003dcb` (#127) after a clean first Codex round; no migrations; CI on `main` and the smoke test green; the live check
@@ -442,7 +443,9 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
   **Stage 12 is built** (cloud run `cloud-20261203T0237Z`, branch `claude/ui-redesign-stage12`): tasks 12.1 to 12.4
   ticked (journal): the parent form on the house fields at 44 px with the required marks, the sign-in pages with
   "Confirm password", manual entry dense. e2e 73 passed; at 375 px 0 targets under 44 px and 0 too wide; helper
-  strings 22 → 13. In review; then the merge, and the live check (§2) owed on the PC: `/apply` on a phone, sign-in,
+  strings 22 → 13. PR [#129](https://github.com/jaferpilakkal/raiz-erp/pull/129): Codex clean on the first round, CI
+  green; **merged** as `ca22a6c` (06:59 UAE); no migrations; CI on `main` and the smoke test green. **Owed**: the live
+  check (§2) on the PC: `/apply` on a phone, sign-in,
   set password, a manual entry. Next after it: stage 13 (close-out).
 - **Printed documents' redesign** (the owner, 30 Nov 2026: before the UAT and go-live, every PDF gets a professional
   design; branch `claude/doc-redesign-740779`, a side session holding the lease as `owner-20261130T1312Z`): the plan
@@ -636,7 +639,7 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
    name), built on staging first (ADR-030). The payments import (B12) before the first real receipt. The client
    answers the blueprint's questions (§9) for next year's portals.
 
-5. **UI redesign, stage 12 in review** (the parent form and sign-in, branch `claude/ui-redesign-stage12`; stage 13 next; stage 11 merged as `a003dcb`; stage 10 merged as `faee592`; stage 9 merged as `6c4abd6`, stage 8 as `92d2a03`, stage 7 as `5ac5ee2`). Earlier: stage 5 (the app shell; `docs/plans/ui-redesign.md`). Stage 4 merged as `40bfeb6` (live check
+5. **UI redesign, stage 13 next** (close-out; stage 12 merged as `ca22a6c`; stage 11 merged as `a003dcb`; stage 10 merged as `faee592`; stage 9 merged as `6c4abd6`, stage 8 as `92d2a03`, stage 7 as `5ac5ee2`). Earlier: stage 5 (the app shell; `docs/plans/ui-redesign.md`). Stage 4 merged as `40bfeb6` (live check
    owed on the PC). Earlier: stage 3 merged as `75fb737`; stage 2 merged as
    `9a726a9` (live check owed on the PC). Earlier, **stage 1** (merged as `438145c`; earlier: `docs/plans/ui-redesign.md`: tokens, two densities, Inter, the lint ratchet, the design
    system rewritten), in a session of its own. **It may start: the owner approved the direction** (Q17 A, 1 Dec

@@ -63,7 +63,7 @@ the old part before that.
 | `FlagTags` | `components/FlagTags.tsx` | stage 3 (`Badge`) |
 | `Card`, `cardTable` | `components/Card.tsx` | stage 6 (`Section`, `Table`) |
 | `NavTabs`, `TAB`, `TAB_ROW` | `components/NavTabs.tsx` | stage 4 (`Tabs`) |
-| `Field`, `inputClass`, `choiceClass`, `legendClass`, `fileClass`, `PhoneInput` | `components/Field.tsx` | stage 4 |
+| `Field`, `inputClass`, `choiceClass`, `legendClass`, `fileClass` | `components/Field.tsx` (removed in stage 12; `PhoneInput` is `components/PhoneInput.tsx`) | stage 4 and 12 |
 | `Val`, `recordGrid` | `components/RecordSections.tsx` | stage 7 (`DescriptionList`) |
 | `LockSection` | `components/LockSection.tsx` | stage 3 and 4 (rebuilt from the new parts; it stays) |
 | `Dialog` | `components/Dialog.tsx` | stage 3 (restyled) |

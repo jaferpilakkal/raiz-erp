@@ -20,7 +20,7 @@ async function signInWith(page: import("@playwright/test").Page, email: string, 
 async function setPassword(page: import("@playwright/test").Page, password: string, confirm = password) {
   await expect(page.getByRole("heading", { name: "Set your password" })).toBeVisible();
   await page.getByLabel("New password").fill(password);
-  await page.getByLabel("The same password again").fill(confirm);
+  await page.getByLabel("Confirm password").fill(confirm);
   await page.click('button:has-text("Set password")');
 }
 

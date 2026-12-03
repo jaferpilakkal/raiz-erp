@@ -14,7 +14,7 @@ export default async function ForgotPasswordPage({ searchParams }: { searchParam
         </Alert>
       )}
       <ForgotPasswordForm />
-      <Link href="/login" className={buttonVariants({ variant: "link" })}>
+      <Link href="/login" className={buttonVariants({ variant: "link", className: "min-h-11" })}>
         Back to sign in
       </Link>
     </AuthShell>

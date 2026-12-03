@@ -1,0 +1,51 @@
+import { createElement as h } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it } from "vitest";
+import { AdmissionForm } from "@/components/AdmissionForm";
+import type { AdmissionOptions } from "@/lib/db/admission-options";
+import { applicationFields } from "@/lib/validators/application";
+
+// The parent form's required fields and its asterisks against the zod schema the server checks (stage 12.1): a field
+// the schema needs must be required in the form and marked, and nothing else may be.
+const options: AdmissionOptions = {
+  institutions: [{ id: "11111111-1111-4111-8111-111111111111", name: "Raiz Global" }],
+  programs: [
+    {
+      id: "33333333-3333-4333-8333-333333333333",
+      name: "Raiz Buds",
+      institutionIds: ["11111111-1111-4111-8111-111111111111"],
+    },
+  ],
+  grades: [
+    { id: "44444444-4444-4444-8444-444444444444", name: "KG-1", programId: "33333333-3333-4333-8333-333333333333" },
+  ],
+  areas: [{ id: "55555555-5555-4555-8555-555555555555", name: "Baniyas" }],
+};
+const html = renderToStaticMarkup(h(AdmissionForm, { action: async () => undefined, options }));
+
+/** The names of the controls that carry `required`. */
+const requiredInForm = new Set(
+  [...html.matchAll(/<(?:input|select|textarea)\b[^>]*>/g)]
+    .map((m) => m[0])
+    .filter((tag) => /\srequired(=|\s|>)/.test(tag))
+    .map((tag) => tag.match(/\sname="([^"]+)"/)?.[1] ?? ""),
+);
+
+/** What the schema refuses when nothing is sent: its required fields. */
+const requiredInSchema = new Set(applicationFields.safeParse({}).error?.issues.map((i) => String(i.path[0])) ?? []);
+
+describe("the admission form against the schema", () => {
+  it("requires exactly the fields the schema requires", () => {
+    expect([...requiredInForm].sort()).toEqual([...requiredInSchema].sort());
+    expect(requiredInSchema.size).toBeGreaterThan(0);
+  });
+
+  it("draws one required mark for each of them, and no other", () => {
+    const marks = html.match(/aria-hidden="true" class="[^"]*text-destructive">\*<\/span>/g) ?? [];
+    expect(marks).toHaveLength(requiredInSchema.size);
+  });
+
+  it("has a control for every schema field it asks (no field added or dropped)", () => {
+    for (const name of requiredInSchema) expect(html).toContain(`name="${name}"`);
+  });
+});

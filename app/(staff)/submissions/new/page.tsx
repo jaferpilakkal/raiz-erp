@@ -17,9 +17,6 @@ export default async function ManualEntryPage() {
         title="Manual entry"
         breadcrumb={[{ label: "Submissions", href: "/submissions" }, { label: "Manual entry" }]}
       />
-      <p className="text-muted-foreground">
-        The office fills the same form for a family. It is recorded as a manual entry.
-      </p>
       <AdmissionForm action={submitManualApplicationAction} options={options} submitLabel="Save form" />
     </Page>
   );

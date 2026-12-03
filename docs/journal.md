@@ -26,7 +26,8 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 - **Found**: 0.8 GB of memory free, so no build, e2e or captures on the PC. The live site signed out on both domains.
 - **Done**: Impeccable's `audit` on the stage-13 code: 16 / 20 (target 17; `docs/ui-audit/07-progress.md`). Its
   detector found one side-tab (`LockSection`'s unlocked stripe), now the whole border in primary; detector 0. The
-  critique needs captures no branch holds: a cloud run makes them (status). The owner asked to sign in again.
+  critique needs captures no branch holds: a cloud run makes them (status). The owner, asked to sign in again at
+  11:03 UAE, replied "Done" (11:06 UAE); **live check of stages 1 to 12: passed** (11:10 UAE; status).
 - **Not verified**: the `LockSection` change on screen (no build here); CI runs it on the branch.
 
 ### Autopilot, cloud run `cloud-20261203T0637Z`: on `claude/ui-redesign-stage13`, records only

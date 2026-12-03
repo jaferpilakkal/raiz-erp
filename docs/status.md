@@ -1,7 +1,6 @@
 _Last updated: 3 Dec 2026, 11:35 UAE (PC run `pc-20261203T0654Z`: stage 13's task 13.3 in part: Impeccable's audit
 16 / 20 (target 17), its detector's one finding (a side-tab on `LockSection`) fixed; the critique waits for the
-stage-13 captures; the live site is signed out on both domains, so the live checks of stages 1 to 12 stay pending and
-the owner was asked to sign in again)._
+stage-13 captures; the owner signed in again ("Done", 11:06 UAE) and the live check of stages 1 to 12 passed at 11:10 UAE)._
 
 _Earlier: 3 Dec 2026, 10:45 UAE (cloud run `cloud-20261203T0637Z`: nothing a cloud run can do on stage 13; 13.3
 (Impeccable, PC only) and the live checks of stages 1 to 12 wait for a PC run, none since `pc-20261201T2014Z` (2 Dec
@@ -331,9 +330,14 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
   and commits them to `docs/ui-audit/screenshots/stage13/` on `claude/ui-redesign-stage13`; it may also close the two
   keyboard gaps of the audit (the account menu on Tab-away, `Disclosure` on Escape) with their e2e checks and run
   axe-core; (2) the next PC run runs Impeccable's critique on those captures by an isolated reviewer, re-scores the
-  audit, ticks 13.3; then 13.5 and the PR. **Live checks of stages 1 to 12**: pending; both `raiz-erp-six.vercel.app`
-  and `app.raizlearning.ae` show the sign-in page in the app's browser; the owner was asked on WhatsApp (11:35 UAE)
-  to sign in again.
+  audit, ticks 13.3; then 13.5 and the PR. **Live check of stages 1 to 12: passed** (11:08–11:14 UAE, `app.raizlearning.ae`, read only, nothing written).
+  The owner was asked at 11:03 UAE to sign in again and replied, word for word, "Done" (11:06 UAE). Walked at the
+  pane's width (about 800 px) and at 375 px: the dashboard (four plain counters, the queue table), Submissions,
+  Students, Fee accounts, Livecheck Amal Example's fee account (term figures "AED 3,000", Paid "AED 1,000"), its
+  Collect fee (method as one row of choices, the summary with Save payment), one application's Details and Letter
+  tabs (the letter preview in Poppins), Masters (tabs, "RZG-T1-2027-0002" as the next number), the parent form at
+  375 px (larger fields, red marks). No error page and no console error on any. Below desktop width the wide tables
+  scroll inside their box, as stage 13 makes them do on the branch.
 - **UI redesign** (the owner, 1 Dec 2026). The audit (`docs/ui-audit/`, merged as
   [#99](https://github.com/jaferpilakkal/raiz-erp/pull/99), `5435423`) is **approved**: the owner in the app, 1 Dec
   2026, word for word: "Approve, plan it". Plan-ready on branch `claude/ui-redesign-ready`: ADR-036 (visual only;

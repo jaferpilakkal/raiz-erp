@@ -1,4 +1,6 @@
-_Last updated: 3 Dec 2026, 22:40 UAE (cloud run `cloud-20261203T1836Z`: nothing a cloud run can do; no new WhatsApp reply, no open PR, no open question; **next, on the PC**: the fresh isolated critique (33 / 40), then 13.5 and stage 13's PR; Q21's PR after it)._
+_Last updated: 4 Dec 2026, 00:40 UAE (cloud run `cloud-20261203T2036Z`: nothing a cloud run can do; no new WhatsApp reply, no open PR, no open question; **next, on the PC**: the fresh isolated critique (33 / 40), then 13.5 and stage 13's PR; Q21's PR after it)._
+
+_Earlier: 3 Dec 2026, 22:40 UAE (cloud run `cloud-20261203T1836Z`: nothing a cloud run can do; no new WhatsApp reply, no open PR, no open question; **next, on the PC**: the fresh isolated critique (33 / 40), then 13.5 and stage 13's PR; Q21's PR after it)._
 
 _Earlier: 3 Dec 2026, 20:40 UAE (cloud run `cloud-20261203T1636Z`: nothing a cloud run can do; no new WhatsApp reply, no open PR, no open question; **next, on the PC**: the fresh isolated critique (33 / 40), then 13.5 and stage 13's PR; Q21's PR after it)._
 

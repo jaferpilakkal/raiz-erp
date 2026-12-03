@@ -726,7 +726,7 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
    app's file preview shows it without its fonts and images. Each stage's captures run in a cloud session.
 
 ## Decisions pending from the user
-Open: **Q21** (3 Dec 2026, asked on WhatsApp 16:40 UAE; from the owner's report of 15:04 UAE, word for word: "Also
+Open: **Q21** (3 Dec 2026, asked on WhatsApp 15:42 UAE; from the owner's report of 15:04 UAE, word for word: "Also
 check what happens when clicked on open in division, and how each student’s id and ot cards be printed after initial
 allocation (later printing) I had peoblems in both"): after the first allocation, one student's ID and OT cards can be
 printed only with the whole division (8 per sheet, screen 9); the Allocated dialog's Print ID card / Print OT card

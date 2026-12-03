@@ -1,7 +1,5 @@
 import type { InputHTMLAttributes } from "react";
-
-/** What the parent admission form (not yet moved to components/ui, stage 12) and its phone box still use. */
-export const inputClass = "w-full rounded-lg border px-3 py-2 aria-invalid:border-destructive";
+import { inputVariants } from "@/components/ui/input";
 
 /** The stored "+971500000000" as typed into a PhoneInput: without the code. */
 export const localPhone = (v: string | null | undefined) => (v ?? "").replace(/^\+971/, "");
@@ -9,10 +7,10 @@ export const localPhone = (v: string | null | undefined) => (v ?? "").replace(/^
 /**
  * A phone typed without its country code, which sits in a picker beside it (owner, 23 Nov 2026). The surrounding
  * label needs `htmlFor` the input's `id`, or it would name the picker. UAE is the only code for now and the picker is
- * not submitted: the server adds +971 (lib/validators/application.ts).
+ * not submitted: the server adds +971 (lib/validators/application.ts). `className` styles both boxes.
  */
 export function PhoneInput({
-  className = inputClass,
+  className = inputVariants(),
   ...input
 }: InputHTMLAttributes<HTMLInputElement> & { id: string }) {
   return (

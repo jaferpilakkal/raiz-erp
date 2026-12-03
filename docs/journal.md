@@ -36,6 +36,10 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   captures (super admin, officer, coordinator at 1440 and 375): 0 too wide, axe-core 0 violations; helper strings
   that leave 26 → 22.
 - **Proof** (§10): no logic, data, route or dependency file changed; nothing under `lib/` changed.
+- **PR** [#127](https://github.com/jaferpilakkal/raiz-erp/pull/127), opened as a draft and marked ready. Codex round 1
+  (on `e3679a8`) clean; CI `check` and `e2e` green; labelled `approved`; **merged** by Auto-merge as `a003dcb` (04:50
+  UAE). No migrations, so no `db-push`. CI on `main` (run 47006537728) and the smoke test (47006627751) green. The
+  live check is owed on the PC.
 
 ### UI redesign, stage 10 (settings: Masters and Fee structure), cloud run `cloud-20261202T2237Z`: branch `claude/ui-redesign-stage10`
 

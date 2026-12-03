@@ -144,7 +144,13 @@ function AccountMenu({ name, role, signOut }: { name: string; role: string; sign
   }, [open]);
 
   return (
-    <div ref={box} className="relative mt-auto border-t border-sidebar-border py-4 text-sm">
+    <div
+      ref={box}
+      className="relative mt-auto border-t border-sidebar-border py-4 text-sm"
+      onBlur={(e) => {
+        if (!box.current?.contains(e.relatedTarget as Node | null)) setOpen(false); // Tab out of the menu folds it
+      }}
+    >
       <button
         ref={trigger}
         type="button"

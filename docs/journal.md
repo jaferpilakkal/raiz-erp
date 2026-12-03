@@ -18,6 +18,16 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### Autopilot, PC run `pc-20261203T0813Z`: on `claude/ui-redesign-stage13`, the audit's two keyboard gaps
+- **Asked**: the autopilot loop (§11). Lease taken at 12:15 UAE (the previous holder had released it). No question
+  open, no new WhatsApp reply.
+- **Found**: 1 GB of memory free, so no build, e2e or captures; the critique (13.3) still needs a cloud run's captures.
+- **Done**: `AccountMenu` (`StaffNav`) folds when focus leaves it; `Disclosure` folds on Escape and returns focus to
+  its button. e2e: "the account menu folds on Escape and when Tab leaves it" (`login.spec.ts`), Escape on Reject's
+  note (`review.spec.ts`).
+- **Checks**: typecheck, lint (design checks ok), unit tests in the pre-commit hook. **Not verified**: the e2e checks
+  (CI runs them with the PR).
+
 ### An app session (the owner, 3 Dec 2026): a full live check with a test student, and its fixes on `claude/ui-redesign-stage13`
 - **Asked** (the owner, word for word): "live check means checking screenshot. not testing", then "conduct a thorough
   live check (by adding test student details and confirming everuthing works correctly with screenshots", then "Yes,

@@ -1,4 +1,6 @@
-_Last updated: 3 Dec 2026, 12:15 UAE (an app session: a full live check with a test student, passed; five visual fixes on `claude/ui-redesign-stage13`)._
+_Last updated: 3 Dec 2026, 12:45 UAE (PC run `pc-20261203T0813Z`: the audit's two keyboard gaps closed on `claude/ui-redesign-stage13` with e2e checks; the critique still waits for a cloud run's stage-13 captures; the PC had 1 GB of memory free)._
+
+_Earlier: 3 Dec 2026, 12:15 UAE (an app session: a full live check with a test student, passed; five visual fixes on `claude/ui-redesign-stage13`)._
 
 _Earlier: 3 Dec 2026, 11:35 UAE (PC run `pc-20261203T0654Z`: stage 13's task 13.3 in part: Impeccable's audit
 16 / 20 (target 17), its detector's one finding (a side-tab on `LockSection`) fixed; the critique waits for the
@@ -326,6 +328,10 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
   [#99](https://github.com/jaferpilakkal/raiz-erp/pull/99) (`5435423`, 17:56 UAE); Codex clean; no migrations.
 
 ## In progress
+- **PC run `pc-20261203T0813Z`** (3 Dec 12:13 UAE): the account menu folds when Tab leaves it and `Disclosure` on
+  Escape (the audit's two P2 gaps), e2e checks in `login.spec.ts` and `review.spec.ts`, not run here (1 GB free).
+  Stage 13 still needs, in order: a cloud run's 16 captures and axe-core on the built branch, the PC's critique and
+  re-score (13.3), 13.5, the PR.
 - **Full live check with a test student: passed** (an app session, 3 Dec 11:50–12:00 UAE; Livecheck Noor Example from
   the parent form to a receipt, every figure matched; journal). Its visual fixes (the Fees tab's Summary, a long
   email on the letter, the Allocate button, Collect fee's methods on a phone, the 404 page) are on

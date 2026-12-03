@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState, type ReactNode } from "react";
+import { useId, useRef, useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 
 /** A button that shows or hides a panel under it (a form that is not needed until asked for). */
@@ -25,9 +25,19 @@ export function Disclosure({
 }) {
   const [open, setOpen] = useState(false);
   const panel = useId();
+  const trigger = useRef<HTMLButtonElement>(null);
   return (
-    <div className={className} data-testid={testId}>
+    <div
+      className={className}
+      data-testid={testId}
+      onKeyDown={(e) => {
+        if (e.key !== "Escape" || !open) return; // Escape folds the panel and returns focus to its button
+        setOpen(false);
+        trigger.current?.focus();
+      }}
+    >
       <Button
+        ref={trigger}
         type="button"
         variant={variant}
         size={size}

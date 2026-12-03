@@ -21,6 +21,30 @@ for (const u of users) {
   });
 }
 
+test("the account menu folds on Escape and when Tab leaves it", async ({ page }) => {
+  await page.goto("/login");
+  await page.fill('input[name="email"]', "officer@raiz.test");
+  await page.fill('input[name="password"]', PASSWORD);
+  await page.click('button:has-text("Sign in")');
+  await expect(page.getByTestId("dashboard-shell")).toBeVisible();
+  const account = page.getByTestId("account-menu");
+  const signOut = page.getByRole("button", { name: "Sign out" });
+
+  await account.click();
+  await expect(account).toHaveAttribute("aria-expanded", "true");
+  await page.keyboard.press("Escape");
+  await expect(account).toHaveAttribute("aria-expanded", "false");
+  await expect(account).toBeFocused(); // focus returns to the button
+
+  await page.keyboard.press("Enter");
+  await expect(account).toHaveAttribute("aria-expanded", "true");
+  await page.keyboard.press("Tab");
+  await expect(signOut).toBeFocused(); // Sign out comes right after its button
+  await page.keyboard.press("Tab");
+  await expect(account).toHaveAttribute("aria-expanded", "false"); // focus left the menu
+  await expect(signOut).toBeHidden();
+});
+
 // the sidebar per role: the exact links, their groups and where each goes (Q15 A, docs/plans/ui-redesign.md §3.14)
 const sidebars = [
   {

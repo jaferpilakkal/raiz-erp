@@ -262,6 +262,11 @@ test("request info, info received, then reject; a decided form shows no switches
 
   const reject = page.getByTestId("reason-reason");
   await reject.getByRole("button", { name: "Reject", expanded: false }).click();
+  await expect(reject.getByLabel("Reason")).toBeVisible();
+  await page.keyboard.press("Escape"); // Escape folds the note and returns focus to its button
+  await expect(reject.getByLabel("Reason")).toBeHidden();
+  await expect(reject.getByRole("button", { name: "Reject", expanded: false })).toBeFocused();
+  await reject.getByRole("button", { name: "Reject", expanded: false }).click();
   await reject.getByLabel("Reason").fill("Applied twice");
   await reject.locator("form").getByRole("button", { name: "Reject" }).click();
   await expect(page.getByTestId("review-status")).toHaveText("Rejected");

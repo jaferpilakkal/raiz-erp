@@ -103,3 +103,8 @@ not closing on Escape; P3 record photos without `loading="lazy"`; P3 weight 500 
 
 What would reach 17: closing the two keyboard gaps and re-running axe-core with 0 violations (accessibility 4), or a
 measured Lighthouse pass (performance 4). Left to the critique's round, so both are judged together.
+
+**The two keyboard gaps closed** (PC run `pc-20261203T0813Z`): the account menu folds when Tab leaves it (and on
+Escape, focus back on its button); `Disclosure` folds on Escape with focus back on its button (Request info, Reject,
+New division). e2e checks added in `login.spec.ts` and `review.spec.ts`; CI runs them (the PC cannot build). axe-core
+is still to be re-run with the critique's captures, then accessibility is scored again.

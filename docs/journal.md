@@ -18,6 +18,21 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### Autopilot, PC run `pc-20261203T1012Z`: stage 13's critique (13.3), 27 / 40
+- **Asked**: the autopilot loop (§11). `take` found `pc-20261203T0957Z` holding the lease; its session had
+  crashed (exit 3221226505, 14:01 UAE), so `takeover`; its worktree was clean and its commits on origin. No open
+  question, no new WhatsApp reply.
+- **Done**: Impeccable's critique, its method as the audit ran it: A, an isolated design review of the 16 captures in
+  `docs/ui-audit/screenshots/stage13/`, without detector output or earlier scores; B, an isolated detector run
+  (`impeccable detect --json app components`, exit 0, 0 findings; the launcher is a shell script, run with `sh`).
+  The browser overlay skipped (production only; no local build). **27 / 40**, target 33 not met; the audit
+  re-scored 17 / 20 (accessibility 4 after the keyboard fixes and axe-core 0). Findings, all levels, in
+  `07-progress.md`. `design-system.md`'s file table lists the components (it still said "only `button.tsx`").
+- **Decided**: 13.3 stays open until a re-run meets 33; the visual findings become task 13.6, built on a cloud run
+  (the PC has 1.5 GB free and cannot build), wording the wireframes draw kept ("Fully paid", "Copy from another
+  centre", "Export" / "Export CSV", "Photo missing" / "Photo pending"). The two behaviour findings asked as Q20.
+- **Checks**: docs only; lint-staged on commit.
+
 ### Autopilot, cloud run `cloud-20261203T0836Z`: the critique's captures, axe-core, and `ScrollBox`
 - **Asked**: the autopilot loop (§11). At 12:36 UAE the PC run held the lease, so the run stopped; the owner then, in
   this session, word for word: "take the lease" (the PC run had released it at 12:41 UAE; a normal `take` at 12:46

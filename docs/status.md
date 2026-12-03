@@ -1,4 +1,6 @@
-_Last updated: 3 Dec 2026, 13:30 UAE (cloud run `cloud-20261203T0836Z`, on the owner's "take the lease": the critique's 16 captures in `docs/ui-audit/screenshots/stage13/`, axe-core 0 after a `ScrollBox` fix, e2e 74 passed; the critique and re-score (13.3) wait for a PC run)._
+_Last updated: 3 Dec 2026, 14:30 UAE (PC run `pc-20261203T1012Z`, taking over a crashed PC run: 13.3's critique by two isolated sub-agents, **27 / 40, not the 33 target**; the audit re-scored **17 / 20, met**; the visual findings become task 13.6 for a cloud run; Q20 asked)._
+
+_Earlier: 3 Dec 2026, 13:30 UAE (cloud run `cloud-20261203T0836Z`, on the owner's "take the lease": the critique's 16 captures in `docs/ui-audit/screenshots/stage13/`, axe-core 0 after a `ScrollBox` fix, e2e 74 passed; the critique and re-score (13.3) wait for a PC run)._
 
 _Earlier: 3 Dec 2026, 12:45 UAE (PC run `pc-20261203T0813Z`: the audit's two keyboard gaps closed on `claude/ui-redesign-stage13` with e2e checks; the critique still waits for a cloud run's stage-13 captures; the PC had 1 GB of memory free)._
 
@@ -330,6 +332,16 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
   [#99](https://github.com/jaferpilakkal/raiz-erp/pull/99) (`5435423`, 17:56 UAE); Codex clean; no migrations.
 
 ## In progress
+- **PC run `pc-20261203T1012Z`** (3 Dec 14:30 UAE; took over `pc-20261203T0957Z`, which crashed at 14:01 UAE with
+  nothing unpushed). Task 13.3 run: Impeccable's critique by two isolated sub-agents (a design review of the 16
+  captures; the detector, 0 findings): **27 / 40** ("Acceptable"; the audit's was 26), **not the 33 target**; the
+  audit re-scored **17 / 20, met**. All findings in `docs/ui-audit/07-progress.md` (13.3 part 2). **Next, on a
+  cloud run**: task 13.6, the critique's visual findings (the Payments log fitting 1440 px with Amount in view,
+  the Fees tab's Summary clipping its figures, one way to open a row, one width rule, one "Confirm and continue",
+  and smaller ones), then the 16 captures again and axe-core; then a fresh isolated critique on the PC, 13.5 and the
+  PR. The two behaviour findings (Invite staff opening on Super Admin, Allocation rows opening with a division
+  chosen) are Q20. The old worktree folder `autopilot-20261203T0957Z` was unregistered but its folder not fully
+  deleted (files in use); nothing in it.
 - **Cloud run `cloud-20261203T0836Z`** (3 Dec 13:30 UAE): the stage-13 captures are done: the critique's 16 routes at
   1440 x 900 in `docs/ui-audit/screenshots/stage13/` (all 56 captured, the rest not committed); axe-core 0 on the 16
   at 1440 and 375 after `ScrollBox` (a table box that scrolls takes a Tab stop), e2e 74 passed. **Next, on the PC**:
@@ -704,6 +716,11 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
    app's file preview shows it without its fonts and images. Each stage's captures run in a cloud session.
 
 ## Decisions pending from the user
+Open: **Q20** (3 Dec 2026, asked on WhatsApp 14:30 UAE): the design review's two behaviour findings, outside the
+visual-only redesign (ADR-036): Invite staff opens with Role "Super Admin"; each Allocation row opens with a division
+already chosen, so one click allocates. A) both open empty ("Choose…") and must be picked, in stage 13; B) leave
+both. Recommended A: one careless click should not give full access or put a student in the wrong division (cards
+print on it).
 1. **Zoho SMTP** (client): the mailbox is `office@raizlearning.ae` (30 Nov 2026); B2, the super admin's invites and
    M15 (receipts and the letter emailed to parents) wait for its region and an app-specific password in Supabase.
    Production plans are decided (18 Nov 2026: free tiers on the client's accounts, risk accepted).

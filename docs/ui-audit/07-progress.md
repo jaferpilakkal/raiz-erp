@@ -123,3 +123,55 @@ visible focus, 0 unreachable, 0 off screen on 41 routes, every dialog as before.
 For the critique: at 1440 x 900 the Payments log is 1,554 px wide in a 1,144 px box, so Amount and Receipt sit
 beyond its right edge (`62-payments-log.png`), the point the audit's accountant review made.
 
+**Task 13.3, part 2: the critique and the re-score** (PC run `pc-20261203T1012Z`, 3 Dec 2026, Impeccable as
+installed on the PC, its `critique` reference). Method: two isolated sub-agents, as Impeccable asks. A, the design
+review, judged the 16 captures in `screenshots/stage13/` without detector output or earlier scores. B ran the static
+detector (`impeccable detect --json app components`): exit 0, **0 findings**. B's browser overlay was skipped: the
+only viewable target is production, where an autopilot run may only look; no local build (the PC is short of memory).
+So the run is partly degraded, as the audit's was.
+
+| # | Heuristic | Audit | Now | Its key issue now |
+|---|---|---|---|---|
+| 1 | Visibility of system status | 3 | 3 | Submitted and Approved share one blue |
+| 2 | Match with the real world | 3 | 3 | "Fully paid 39" before anything is due (the wireframe's word); "Oldest 0 days"; native mm/dd/yyyy date entry |
+| 3 | User control and freedom | 3 | 3 | Copy fees from another institution in one click (drawn in the wireframe) |
+| 4 | Consistency and standards | 2 | 2 | Row links three ways (underlined, plain, "Open" buttons); two page widths; "Confirm and continue" twice on Details |
+| 5 | Error prevention | 3 | 2 | Invite staff opens on Super Admin; Allocation rows open with a division chosen |
+| 6 | Recognition rather than recall | 3 | 3 | Purple dots in Students' Fee column without a legend |
+| 7 | Flexibility and efficiency | 2 | 2 | Search needs its button on Submissions and Students; no shortcuts |
+| 8 | Aesthetic and minimalist design | 2 | 3 | Calm and dense; noise left: row-count footers, a card for "Photo missing" |
+| 9 | Error recovery | 3 | 3 | Approve says why it is greyed out and links to the fix |
+| 10 | Help and documentation | 2 | 3 | The "?" hints sit at the hard decisions |
+| | **Total** | **26 / 40** | **27 / 40** | "Acceptable"; **the target 33 is not met** |
+
+Per route, out of 40, worst first: Payments log 23 · Application › Fees 24 · Masters › Staff access 25 · Allocate 25 ·
+Application details 26 · Collect fee 26 · Fee accounts 27 · Submissions 27 · Divisions 27 · Masters › Fees 27 ·
+Students 28 · Masters › Institutions 28 · Dashboard 29 · Student fees 30 · Letter 30 · the parent form 30.
+
+Its priority issues (P1, none P0):
+1. **Payments log**: Amount and Taken by sit past the right edge at 1440 px; cancelled notes clipped. Visual.
+2. **Application › Fees**: the Summary card clips its own table ("Total (AED", "1,62"): money cut at the moment of
+   approval. Visual.
+3. **Risky defaults**: Invite staff opens on Super Admin; every Allocation row opens with a division chosen; Copy fees
+   in one click. Behaviour, not visual (ADR-036): the first two are Q20; Copy is drawn.
+4. **Fee accounts**: "Fully paid" counts students with nothing due yet; "Overpaid 0" beside a student overpaid in
+   Term 2. The words and counts are the wireframe's (F1); recorded, not changed.
+5. P2 **Consistency**: one way to open a row (the name link), one page width rule, one "Confirm and continue".
+
+Below "High", listed, not hidden (P2, P3): the sibling box shows "Parent says: no elder sibling" beside a verdict, and
+both verdict buttons stay live; Save payment and Cancel sit in Collect fee's summary, Cancel a text link; native date
+inputs in mm/dd/yyyy; Logo and Letterhead as empty squares on Masters; "Photo pending" on Divisions against "Photo
+missing"; Print, Download PDF and the versions' "PDF" (three ways to one file); row-count footers under short tables;
+"Oldest 0 days"; an "Open" header over "Open" buttons; the heading "E2E's fees" (a possessive of the first word); a
+lone "?" on the Discounts card; two-line headers on Masters › Fees; the find box the only filter without a label;
+"−AED 330" under Account transfer reads like an error; "Export" against "Export CSV"; the nationality example
+"Indian, Kerala"; a whole card for "Photo missing". Not seen by the reviewer: error, empty and loading states, 375 px.
+
+What it keeps: a student's fees (the term cards, the overpaid band with its two actions, the month grid) as the best
+screen; reasons at the point of need; one purple primary, quiet tables, status as dot and word.
+
+**The audit re-scored**: accessibility 3 → 4 (the two keyboard gaps closed, axe-core 0 on the 16 routes at 1440 and
+375, `keyboard.mjs` 0 · 0 · 0); the others as part 1. **17 / 20, the target met.**
+
+The critique's visual findings become task 13.6 (the plan; wording the wireframes draw stays), built and measured on a cloud run, then a fresh isolated
+critique on the PC.

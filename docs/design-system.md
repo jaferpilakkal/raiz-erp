@@ -47,7 +47,7 @@ rules in `CLAUDE.md` come first and are not changed by anything below.
 | Scale guard, run by `pnpm lint` | `scripts/design-scale.mjs` (test: `scripts/__tests__/design-scale.test.ts`) |
 | The plan, stage by stage, with the numbers each stage must meet | `docs/plans/ui-redesign.md` |
 | The product register: who uses it, what it must not look like | `PRODUCT.md` |
-| New components (stage 3 and 4), one file each | `components/ui/` (today only `button.tsx`) |
+| The components, one file each | `components/ui/`: `alert`, `badge`, `button`, `checkbox`, `confirm-dialog`, `count`, `date-field`, `date-text`, `description-list`, `empty`, `empty-state`, `field`, `file-input`, `filter-bar`, `flags`, `help`, `input`, `meta-list`, `money`, `name-list`, `number-format`, `page`, `page-header`, `radio`, `scope-bar`, `scroll-box` (a box round a wide table; a Tab stop only while it scrolls), `section`, `segmented-control`, `select`, `status-roles`, `table`, `tabs`, `tag`, `term-badge`, `toast`, `tooltip` |
 
 ### Parts outside `components/ui/` that stay
 

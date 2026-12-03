@@ -11,9 +11,6 @@ import { db } from "@/lib/db/client";
 import { formatGrade } from "@/lib/format";
 import { grade, institution, institutionProgram, program } from "@/lib/db/schema";
 
-const formTable =
-  "w-full text-sm [&_td:first-child]:pl-0 [&_td:last-child]:pr-0 [&_th:first-child]:pl-0 [&_th:last-child]:pr-0 [&_th]:bg-transparent";
-
 /** Program catalogue: programs are global and linked to the institutions that run them (requirements §4.1). */
 export async function ProgramCatalogue() {
   const [programs, insts, links, grades] = await Promise.all([
@@ -67,22 +64,21 @@ export async function ProgramCatalogue() {
         />
       }
       fields={
-        <table className={`${formTable} [&_tr:hover]:bg-transparent`}>
-          <thead>
-            <tr>
-              <th>Program</th>
-              <th>Run by</th>
-            </tr>
-          </thead>
-          <tbody>
-            {programs.map((p) => (
-              <tr key={p.id}>
-                <td>
-                  <Input name={`name.${p.id}`} defaultValue={p.name} aria-label="Program" required />
-                </td>
-                <td>{runBy(`runBy.${p.id}`, p.id)}</td>
-              </tr>
-            ))}
+        <Table
+          label="Program catalogue"
+          hideCount
+          rows={programs}
+          rowId={(p) => p.id}
+          empty={null}
+          columns={[
+            {
+              key: "program",
+              header: "Program",
+              cell: (p) => <Input name={`name.${p.id}`} defaultValue={p.name} aria-label="Program" required />,
+            },
+            { key: "runBy", header: "Run by", cell: (p) => runBy(`runBy.${p.id}`, p.id) },
+          ]}
+          after={
             <AddRow
               label="Add program"
               colSpan={2}
@@ -95,8 +91,8 @@ export async function ProgramCatalogue() {
                 </>
               }
             />
-          </tbody>
-        </table>
+          }
+        />
       }
     />
   );

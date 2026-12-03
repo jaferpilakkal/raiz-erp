@@ -13,9 +13,6 @@ import { academicYear } from "@/lib/db/schema";
 import { DateText } from "@/components/ui/date-text";
 import { formatYear } from "@/lib/format";
 
-const formTable =
-  "w-full text-sm [&_td:first-child]:pl-0 [&_td:last-child]:pr-0 [&_th:first-child]:pl-0 [&_th:last-child]:pr-0 [&_th]:bg-transparent";
-
 export default async function YearsPage() {
   const years = await db().select().from(academicYear).orderBy(asc(academicYear.startDate));
   return (
@@ -38,32 +35,37 @@ export default async function YearsPage() {
         />
       }
       fields={
-        <table className={`${formTable} [&_tr:hover]:bg-transparent`}>
-          <thead>
-            <tr>
-              <th>Year</th>
-              <th>Starts</th>
-              <th>Ends</th>
-              <th>Current</th>
-            </tr>
-          </thead>
-          <tbody>
-            {years.map((y) => (
-              <tr key={y.id}>
-                <td>
-                  <Input name={`label.${y.id}`} defaultValue={y.label} aria-label="Year" required />
-                </td>
-                <td>
-                  <DateField name={`startDate.${y.id}`} defaultValue={y.startDate} aria-label="Starts" />
-                </td>
-                <td>
-                  <DateField name={`endDate.${y.id}`} defaultValue={y.endDate} aria-label="Ends" />
-                </td>
-                <td>
-                  <Radio className="mr-5" label="Current" name="current" value={y.id} defaultChecked={y.isCurrent} />
-                </td>
-              </tr>
-            ))}
+        <Table
+          label="Academic years"
+          hideCount
+          rows={years}
+          rowId={(y) => y.id}
+          empty={null}
+          columns={[
+            {
+              key: "year",
+              header: "Year",
+              cell: (y) => <Input name={`label.${y.id}`} defaultValue={y.label} aria-label="Year" required />,
+            },
+            {
+              key: "starts",
+              header: "Starts",
+              cell: (y) => <DateField name={`startDate.${y.id}`} defaultValue={y.startDate} aria-label="Starts" />,
+            },
+            {
+              key: "ends",
+              header: "Ends",
+              cell: (y) => <DateField name={`endDate.${y.id}`} defaultValue={y.endDate} aria-label="Ends" />,
+            },
+            {
+              key: "current",
+              header: "Current",
+              cell: (y) => (
+                <Radio className="mr-5" label="Current" name="current" value={y.id} defaultChecked={y.isCurrent} />
+              ),
+            },
+          ]}
+          after={
             <AddRow
               label="Add year"
               colSpan={4}
@@ -82,8 +84,8 @@ export default async function YearsPage() {
                 </>
               }
             />
-          </tbody>
-        </table>
+          }
+        />
       }
     />
   );

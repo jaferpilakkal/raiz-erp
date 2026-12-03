@@ -17,12 +17,12 @@ import { Money } from "@/components/ui/money";
 import { formatMoney } from "@/lib/format";
 import { Button } from "@/components/ui/button";
 import { Hint } from "@/components/ui/help";
+import { Table } from "@/components/ui/table";
 import { Tooltip } from "@/components/ui/tooltip";
 
 const MONTHS = ["Apr", "May", "Jun", "Sep", "Oct", "Nov", "Dec", "Jan", "Feb", "Mar"];
 const SPANS = [3, 4, 3];
-const feeGrid =
-  "w-full text-sm [&_td:first-child]:pl-0 [&_td:last-child]:pr-0 [&_th:first-child]:pl-0 [&_th:last-child]:pr-0 [&_th]:bg-transparent";
+const TERM_STARTS = [0, 3, 7]; // the month column each term begins at
 const small = "text-xs text-muted-foreground";
 const dirhams = /^\d{1,7}$/;
 
@@ -134,117 +134,140 @@ function Unlocked({
   return (
     <div className="grid gap-4">
       <div className="overflow-x-auto">
-        <table className={feeGrid}>
-          <thead>
-            <tr>
-              <th className="text-left">Particular</th>
-              <th className="text-left">Charged</th>
-              {MONTHS.map((m) => (
-                <th key={m} className="px-2 text-right">
-                  {m}
-                </th>
-              ))}
-              <th className="text-right">Year (AED)</th>
-            </tr>
-          </thead>
-          <tbody>
-            {plan.rows.map((r, n) => {
-              const s = state[r.id]!;
-              const oneTime = r.chargeBasis === "one_time";
-              const line = lineOf.get(lineKey(r, plan.rows));
-              const figures = line && !oneTime ? monthFigures(line, now.tuition.terms) : [];
-              const std = r.standardAmount !== null && Number(s.amount) !== r.standardAmount ? r.standardAmount : null;
-              return (
-                <tr key={r.id} className="border-t align-top" data-testid="fee-line-open">
-                  <td className={`px-3 py-2 ${s.removed ? "line-through" : ""}`}>
-                    {r.label}
-                    {r.areaName && r.kind === "transport" && <span className={`ml-2 ${small}`}>{r.areaName}</span>}
-                  </td>
-                  <td className="px-3 py-2 whitespace-nowrap">
-                    {r.kind === "tuition" ? (
-                      <span className={small}>Monthly</span>
-                    ) : (
-                      <span className="flex items-center gap-2">
-                        <span className={small}>{oneTime ? `One-time, Term ${r.term}` : "Monthly"}</span>
-                        <Input
-                          aria-label={`${r.label} amount`}
-                          name={`amount-${n}`}
-                          value={s.amount}
-                          inputMode="numeric"
-                          disabled={s.removed}
-                          onChange={(e) => set(r.id, { amount: e.target.value })}
-                          className="w-20 px-2 py-1"
-                        />
-                        {std !== null && (
-                          <span className={small}>
-                            standard <Money value={std} />
-                          </span>
-                        )}
-                        {oneTime && (
-                          <Tooltip content={s.removed ? "Put this fee back" : "Remove this fee"}>
-                            <Button
-                              type="button"
-                              variant="icon"
-                              size="icon"
-                              aria-label={s.removed ? `Put ${r.label} back` : `Remove ${r.label}`}
-                              onClick={() => set(r.id, { removed: !s.removed })}
-                            >
-                              {s.removed ? <RotateCcw aria-hidden="true" /> : <Trash2 aria-hidden="true" />}
-                            </Button>
-                          </Tooltip>
-                        )}
+        <Table
+          label="Fee lines"
+          hideCount
+          rows={plan.rows.map((r, n) => ({ r, n }))}
+          rowId={({ r }) => r.id}
+          rowTestId={() => "fee-line-open"}
+          empty={null}
+          columns={[
+            {
+              key: "particular",
+              header: "Particular",
+              cell: ({ r }) => (
+                <span className={state[r.id]!.removed ? "line-through" : ""}>
+                  {r.label}
+                  {r.areaName && r.kind === "transport" && <span className={`ml-2 ${small}`}>{r.areaName}</span>}
+                </span>
+              ),
+            },
+            {
+              key: "charged",
+              header: "Charged",
+              cell: ({ r, n }) => {
+                const s = state[r.id]!;
+                const oneTime = r.chargeBasis === "one_time";
+                const std =
+                  r.standardAmount !== null && Number(s.amount) !== r.standardAmount ? r.standardAmount : null;
+                return r.kind === "tuition" ? (
+                  <span className={small}>Monthly</span>
+                ) : (
+                  <span className="flex items-center gap-2 whitespace-nowrap">
+                    <span className={small}>{oneTime ? `One-time, Term ${r.term}` : "Monthly"}</span>
+                    <Input
+                      aria-label={`${r.label} amount`}
+                      name={`amount-${n}`}
+                      value={s.amount}
+                      inputMode="numeric"
+                      disabled={s.removed}
+                      onChange={(e) => set(r.id, { amount: e.target.value })}
+                      className="w-20 px-2 py-1"
+                    />
+                    {std !== null && (
+                      <span className={small}>
+                        standard <Money value={std} />
                       </span>
                     )}
-                  </td>
-                  {oneTime
-                    ? SPANS.map((span, i) => (
-                        <td key={i} colSpan={span} className="px-2 text-right">
-                          {r.term === i + 1 && !s.removed ? (
-                            <Money value={Number(dirhams.test(s.amount) ? s.amount : r.amount)} bare />
-                          ) : (
-                            ""
-                          )}
-                        </td>
-                      ))
-                    : MONTHS.map((m, i) => (
-                        <td key={m} className="px-2">
-                          <div className="grid justify-items-end gap-1">
-                            <Checkbox
-                              aria-label={`${r.label} ${m}`}
-                              checked={!!(s.mask & (1 << i))}
-                              onChange={() => set(r.id, { mask: s.mask ^ (1 << i) })}
-                            />
-                          </div>
-                          <span className={`block text-right ${small}`}>
-                            {s.mask & (1 << i) ? <Money value={figures[i] ?? 0} bare /> : ""}
-                          </span>
-                        </td>
-                      ))}
-                  <td className="px-3 py-2 text-right font-medium">
-                    <Money value={line?.annual ?? 0} bare />
-                  </td>
-                </tr>
-              );
-            })}
-            <tr className="border-t font-medium">
-              <td className="py-2">Term total</td>
-              <td />
-              {SPANS.map((span, i) => (
-                <td key={i} colSpan={span} className="px-2 text-right" data-testid={`open-term-${i + 1}`}>
-                  <Money value={now.terms[i]!} bare />
-                  {now.terms[i] !== before.terms[i] && (
-                    <span className={`block font-normal ${small}`}>
-                      was <Money value={before.terms[i]!} bare />
+                    {oneTime && (
+                      <Tooltip content={s.removed ? "Put this fee back" : "Remove this fee"}>
+                        <Button
+                          type="button"
+                          variant="icon"
+                          size="icon"
+                          aria-label={s.removed ? `Put ${r.label} back` : `Remove ${r.label}`}
+                          onClick={() => set(r.id, { removed: !s.removed })}
+                        >
+                          {s.removed ? <RotateCcw aria-hidden="true" /> : <Trash2 aria-hidden="true" />}
+                        </Button>
+                      </Tooltip>
+                    )}
+                  </span>
+                );
+              },
+            },
+            ...MONTHS.map((m, i) => ({
+              key: `m${i}`,
+              header: m,
+              type: "numeric" as const,
+              cell: ({ r }: { r: PlanRow; n: number }) => {
+                const s = state[r.id]!;
+                if (r.chargeBasis === "one_time") {
+                  // a one-time fee sits under its term: one cell across that term's months
+                  const first = TERM_STARTS.indexOf(i);
+                  if (first < 0) return "";
+                  return {
+                    span: SPANS[first]!,
+                    content:
+                      r.term === first + 1 && !s.removed ? (
+                        <Money value={Number(dirhams.test(s.amount) ? s.amount : r.amount)} bare />
+                      ) : (
+                        ""
+                      ),
+                  };
+                }
+                const line = lineOf.get(lineKey(r, plan.rows));
+                const figures = line ? monthFigures(line, now.tuition.terms) : [];
+                return (
+                  <>
+                    <div className="grid justify-items-end gap-1">
+                      <Checkbox
+                        aria-label={`${r.label} ${m}`}
+                        checked={!!(s.mask & (1 << i))}
+                        onChange={() => set(r.id, { mask: s.mask ^ (1 << i) })}
+                      />
+                    </div>
+                    <span className={`block text-right ${small}`}>
+                      {s.mask & (1 << i) ? <Money value={figures[i] ?? 0} bare /> : ""}
                     </span>
-                  )}
-                </td>
-              ))}
-              <td className="px-3 py-2 text-right">
-                <Money value={now.terms.reduce((a, b) => a + b, 0)} bare />
-              </td>
-            </tr>
-          </tbody>
-        </table>
+                  </>
+                );
+              },
+            })),
+            {
+              key: "year",
+              header: "Year (AED)",
+              type: "numeric" as const,
+              cell: ({ r }) => (
+                <span className="font-medium">
+                  <Money value={lineOf.get(lineKey(r, plan.rows))?.annual ?? 0} bare />
+                </span>
+              ),
+            },
+          ]}
+          totals={{
+            particular: "Term total",
+            ...Object.fromEntries(
+              TERM_STARTS.map((start, i) => [
+                `m${start}`,
+                {
+                  span: SPANS[i]!,
+                  content: (
+                    <div data-testid={`open-term-${i + 1}`}>
+                      <Money value={now.terms[i]!} bare />
+                      {now.terms[i] !== before.terms[i] && (
+                        <span className={`block font-normal ${small}`}>
+                          was <Money value={before.terms[i]!} bare />
+                        </span>
+                      )}
+                    </div>
+                  ),
+                },
+              ]),
+            ),
+            year: <Money value={now.terms.reduce((a, b) => a + b, 0)} bare />,
+          }}
+        />
       </div>
 
       {add ? (

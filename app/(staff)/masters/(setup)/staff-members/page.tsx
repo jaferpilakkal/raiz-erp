@@ -4,6 +4,7 @@ import { Input } from "@/components/ui/input";
 import { notFound } from "next/navigation";
 import { LockSection } from "@/components/LockSection";
 import { AddRow } from "@/components/AddRow";
+import { Table } from "@/components/ui/table";
 import { Tag } from "@/components/ui/tag";
 import { EmptyState } from "@/components/ui/empty-state";
 import { saveStaffMembersAction } from "@/lib/actions/masters";
@@ -12,9 +13,6 @@ import { requireUser } from "@/lib/auth";
 import { authorize } from "@/lib/authz";
 import { db } from "@/lib/db/client";
 import { institution, staffMember } from "@/lib/db/schema";
-
-const formTable =
-  "w-full text-sm [&_td:first-child]:pl-0 [&_td:last-child]:pr-0 [&_th:first-child]:pl-0 [&_th:last-child]:pr-0 [&_th]:bg-transparent";
 
 /** Class teachers are names without a login, one list per centre (requirements §5); screen 8 picks from them. */
 export default async function StaffMembersPage() {
@@ -47,24 +45,27 @@ export default async function StaffMembersPage() {
           </ul>
         }
         fields={
-          <table className={`${formTable} [&_tr:hover]:bg-transparent`}>
-            <thead>
-              <tr>
-                <th>Name</th>
-                <th>Active</th>
-              </tr>
-            </thead>
-            <tbody>
-              {own.map((m) => (
-                <tr key={m.id}>
-                  <td>
-                    <Input name={`name.${m.id}`} defaultValue={m.fullName} aria-label="Name" required />
-                  </td>
-                  <td>
-                    <Checkbox name={`active.${m.id}`} defaultChecked={m.isActive} aria-label={`${m.fullName} active`} />
-                  </td>
-                </tr>
-              ))}
+          <Table
+            label={`${i.name} staff members`}
+            hideCount
+            rows={own}
+            rowId={(m) => m.id}
+            empty={null}
+            columns={[
+              {
+                key: "name",
+                header: "Name",
+                cell: (m) => <Input name={`name.${m.id}`} defaultValue={m.fullName} aria-label="Name" required />,
+              },
+              {
+                key: "active",
+                header: "Active",
+                cell: (m) => (
+                  <Checkbox name={`active.${m.id}`} defaultChecked={m.isActive} aria-label={`${m.fullName} active`} />
+                ),
+              },
+            ]}
+            after={
               <AddRow
                 label="Add staff member"
                 colSpan={2}
@@ -74,8 +75,8 @@ export default async function StaffMembersPage() {
                   </td>
                 }
               />
-            </tbody>
-          </table>
+            }
+          />
         }
       />
     );

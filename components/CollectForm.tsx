@@ -14,6 +14,7 @@ import { allocate } from "@/lib/fees/terms";
 import { DateText } from "@/components/ui/date-text";
 import { Money } from "@/components/ui/money";
 import { buttonVariants } from "@/components/ui/button";
+import { Table } from "@/components/ui/table";
 
 type TermFigures = { n: 1 | 2 | 3; total: number; due: boolean; dueFrom: string; owed: number };
 
@@ -162,11 +163,19 @@ export function CollectForm({
                 It pays the oldest unpaid term first; anything more flows into the next term.
               </Hint>
             </div>
-            <table className="w-full text-sm">
-              <tbody>
-                {terms.map((t, i) => (
-                  <tr key={t.n} className="border-t">
-                    <td className="px-3 py-2">
+            <Table
+              label="This payment by term"
+              hideHeader
+              hideCount
+              rows={terms.map((t, i) => ({ t, share: split[i]! }))}
+              rowId={({ t }) => String(t.n)}
+              empty={null}
+              columns={[
+                {
+                  key: "term",
+                  header: "Term",
+                  cell: ({ t }) => (
+                    <>
                       Term {t.n}
                       <span className="block text-xs text-muted-foreground">
                         {t.owed > 0 && t.due ? (
@@ -183,31 +192,36 @@ export function CollectForm({
                           </>
                         )}
                       </span>
-                    </td>
-                    <td className="py-2 text-right font-medium" data-testid={`share-${t.n}`}>
-                      <Money value={split[i]!} />
-                    </td>
-                    <td className="px-3 py-2 text-xs whitespace-nowrap text-muted-foreground">
-                      {split[i]! > 0 && split[i] === t.owed ? (
-                        <span className="inline-flex items-center gap-1">
-                          <Check aria-hidden="true" className="size-3.5" />
-                          clears it
-                        </span>
-                      ) : (
-                        ""
-                      )}
-                    </td>
-                  </tr>
-                ))}
-                <tr className="border-t font-medium">
-                  <td className="py-2">Total</td>
-                  <td className="py-2 text-right">
-                    <Money value={over ? 0 : amount} />
-                  </td>
-                  <td />
-                </tr>
-              </tbody>
-            </table>
+                    </>
+                  ),
+                },
+                {
+                  key: "share",
+                  header: "This payment",
+                  type: "numeric",
+                  cell: ({ t, share }) => (
+                    <span className="font-medium" data-testid={`share-${t.n}`}>
+                      <Money value={share} />
+                    </span>
+                  ),
+                },
+                {
+                  key: "clears",
+                  header: "Clears",
+                  type: "status",
+                  cell: ({ t, share }) =>
+                    share > 0 && share === t.owed ? (
+                      <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
+                        <Check aria-hidden="true" className="size-3.5" />
+                        clears it
+                      </span>
+                    ) : (
+                      ""
+                    ),
+                },
+              ]}
+              totals={{ term: "Total", share: <Money value={over ? 0 : amount} /> }}
+            />
             {over && (
               <p className="mt-2 text-sm font-medium text-destructive" role="status">
                 That is more than the balance left for this year.

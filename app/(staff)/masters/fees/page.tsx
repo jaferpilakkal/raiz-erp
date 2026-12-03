@@ -5,7 +5,7 @@ import { Radio } from "@/components/ui/radio";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
-import { Fragment } from "react";
+import { Fragment, type ReactNode } from "react";
 import { ActionForm } from "@/components/ActionForm";
 import { AddRow } from "@/components/AddRow";
 import { Table } from "@/components/ui/table";
@@ -41,13 +41,6 @@ const APPLIES = {
   all_in_grade: "All students in the grade",
   selected: "Selected students",
 } as const;
-const rawTable =
-  "w-full text-sm [&_td:first-child]:pl-0 [&_td:last-child]:pr-0 [&_th:first-child]:pl-0 [&_th:last-child]:pr-0 [&_th]:bg-transparent";
-const cell = "text-right";
-const sub = "text-xs font-normal text-muted-foreground";
-const unit = "py-2 text-left text-xs font-normal text-muted-foreground";
-// the fee table has many columns: a little less room per cell, and the grade column stays on one line
-const wide = `${rawTable} [&_td]:px-2 [&_th]:px-2 [&_td:first-child]:whitespace-nowrap [&_td:first-child]:font-medium`;
 // screen 11's worked example from the client's FEE QUOTATIONS sheet; the fee engine works out the terms (its goldens)
 const SIBLING_EXAMPLE = [
   ["Grades 1–6, new", 6500],
@@ -121,41 +114,39 @@ export default async function FeesPage({ searchParams }: { searchParams: Promise
     .filter((a) => rateOf(a.id) !== undefined)
     .sort((a, b) => rateOf(a.id)! - rateOf(b.id)! || a.name.localeCompare(b.name));
 
-  const header = (
-    <tr>
-      <th className="text-left">Grade</th>
-      {types.map((t) => (
-        <th key={t.id} className={cell}>
-          {t.name}
-          <br />
-          <span className={sub}>
-            {t.appliesTo === "new_admissions" ? "new only" : CHARGED[t.chargeBasis].toLowerCase()}
-            {t.appliesTo === "selected" && ", selected"}
-          </span>
-        </th>
-      ))}
-      <th className={cell}>
-        Tuition
-        <br />
-        <span className={sub}>new</span>
-      </th>
-      <th className={cell}>
-        Tuition
-        <br />
-        <span className={sub}>re-registration</span>
-      </th>
-    </tr>
-  );
+  // the fee table's columns: a fee type each, then tuition for a new admission and for a re-registration
+  const feeColumns = (
+    fee: (typeId: string, g: (typeof grades)[number]) => ReactNode,
+    tuitionCell: (k: "annualNew" | "annualRereg", g: (typeof grades)[number]) => ReactNode,
+  ) => [
+    ...types.map((t) => ({
+      key: t.id,
+      header: t.name,
+      sub: (
+        <>
+          {t.appliesTo === "new_admissions" ? "new only" : CHARGED[t.chargeBasis].toLowerCase()}
+          {t.appliesTo === "selected" && ", selected"}
+        </>
+      ),
+      type: "numeric" as const,
+      cell: (g: (typeof grades)[number]) => fee(t.id, g),
+    })),
+    ...(["annualNew", "annualRereg"] as const).map((k) => ({
+      key: k,
+      header: "Tuition",
+      sub: k === "annualNew" ? "new" : "re-registration",
+      type: "numeric" as const,
+      cell: (g: (typeof grades)[number]) => tuitionCell(k, g),
+    })),
+  ];
   // what a dash in the fee table means, said once beside the unit
   const unitCaption = (
-    <caption className={unit}>
-      <span className="inline-flex items-center gap-2">
-        AED per grade
-        <Hint label="the dashes">
-          A dash: the fee does not apply to that grade. Leave a box empty for a dash. Whole dirhams only.
-        </Hint>
-      </span>
-    </caption>
+    <span className="inline-flex items-center gap-2">
+      AED per grade
+      <Hint label="the dashes">
+        A dash: the fee does not apply to that grade. Leave a box empty for a dash. Whole dirhams only.
+      </Hint>
+    </span>
   );
   const rules: [string, string][] = [
     ["Year", "10 billable months: Term 1 = 3, Term 2 = 4, Term 3 = 3"],
@@ -271,67 +262,74 @@ export default async function FeesPage({ searchParams }: { searchParams: Promise
         onSave={saveFeeTableAction.bind(null, inst.id, year.id)}
         view={
           <div className="overflow-x-auto">
-            <table className={wide} data-testid="fee-table" aria-label="AED per grade">
-              {unitCaption}
-              <thead>{header}</thead>
-              <tbody>
-                {grades.map((g) => {
-                  const t = tuitionOf(g.id);
-                  return (
-                    <tr key={g.id} className="border-t">
-                      <td>{formatGrade(g.name)}</td>
-                      {types.map((ft) => {
-                        const a = amountOf(ft.id, g.id);
-                        return (
-                          <td key={ft.id} className={cell}>
-                            {a === undefined ? <Empty /> : <Money value={a} bare />}
-                          </td>
-                        );
-                      })}
-                      <td className={cell}>{t ? <Money value={t.annualNew} bare /> : <Empty />}</td>
-                      <td className={cell}>{t ? <Money value={t.annualRereg} bare /> : <Empty />}</td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
+            <Table
+              label="AED per grade"
+              testId="fee-table"
+              caption={unitCaption}
+              hideCount
+              rows={grades}
+              rowId={(g) => g.id}
+              empty={null}
+              columns={[
+                {
+                  key: "grade",
+                  header: "Grade",
+                  cell: (g) => <span className="font-medium whitespace-nowrap">{formatGrade(g.name)}</span>,
+                },
+                ...feeColumns(
+                  (typeId, g) => {
+                    const a = amountOf(typeId, g.id);
+                    return a === undefined ? <Empty /> : <Money value={a} bare />;
+                  },
+                  (k, g) => {
+                    const t = tuitionOf(g.id);
+                    return t ? <Money value={t[k]} bare /> : <Empty />;
+                  },
+                ),
+              ]}
+            />
           </div>
         }
         fields={
           <div className="overflow-x-auto">
-            <table className={`${wide} [&_tr:hover]:bg-transparent`} aria-label="AED per grade">
-              {unitCaption}
-              <thead>{header}</thead>
-              <tbody>
-                {grades.map((g) => (
-                  <tr key={g.id}>
-                    <td>{formatGrade(g.name)}</td>
-                    {types.map((ft) => (
-                      <td key={ft.id} className={cell}>
-                        <Input
-                          name={`amount.${ft.id}.${g.id}`}
-                          defaultValue={amountOf(ft.id, g.id) ?? ""}
-                          aria-label={`${ft.name} ${formatGrade(g.name)}`}
-                          inputMode="numeric"
-                          className="w-20 text-right"
-                        />
-                      </td>
-                    ))}
-                    {(["annualNew", "annualRereg"] as const).map((k) => (
-                      <td key={k} className={cell}>
-                        <Input
-                          name={`tuition.${g.id}.${k}`}
-                          defaultValue={tuitionOf(g.id)?.[k] ?? ""}
-                          aria-label={`Tuition ${formatAdmissionType(k === "annualNew" ? "new" : "re_registration")} ${formatGrade(g.name)}`}
-                          inputMode="numeric"
-                          className="w-20 text-right"
-                        />
-                      </td>
-                    ))}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            <Table
+              label="AED per grade"
+              caption={unitCaption}
+              hideCount
+              rows={grades}
+              rowId={(g) => g.id}
+              empty={null}
+              columns={[
+                {
+                  key: "grade",
+                  header: "Grade",
+                  cell: (g) => <span className="font-medium whitespace-nowrap">{formatGrade(g.name)}</span>,
+                },
+                ...feeColumns(
+                  (typeId, g) => {
+                    const ft = types.find((x) => x.id === typeId)!;
+                    return (
+                      <Input
+                        name={`amount.${ft.id}.${g.id}`}
+                        defaultValue={amountOf(ft.id, g.id) ?? ""}
+                        aria-label={`${ft.name} ${formatGrade(g.name)}`}
+                        inputMode="numeric"
+                        className="w-20 text-right"
+                      />
+                    );
+                  },
+                  (k, g) => (
+                    <Input
+                      name={`tuition.${g.id}.${k}`}
+                      defaultValue={tuitionOf(g.id)?.[k] ?? ""}
+                      aria-label={`Tuition ${formatAdmissionType(k === "annualNew" ? "new" : "re_registration")} ${formatGrade(g.name)}`}
+                      inputMode="numeric"
+                      className="w-20 text-right"
+                    />
+                  ),
+                ),
+              ]}
+            />
           </div>
         }
       />
@@ -438,28 +436,30 @@ export default async function FeesPage({ searchParams }: { searchParams: Promise
           )
         }
         fields={
-          <table className={`${rawTable} [&_tr:hover]:bg-transparent`}>
-            <thead>
-              <tr>
-                <th className="text-left">Area</th>
-                <th className={cell}>Per month (AED)</th>
-              </tr>
-            </thead>
-            <tbody>
-              {areas.map((a) => (
-                <tr key={a.id}>
-                  <td>{a.name}</td>
-                  <td className={cell}>
-                    <Input
-                      name={`monthly.${a.id}`}
-                      defaultValue={rateOf(a.id) ?? ""}
-                      aria-label={`${a.name} per month`}
-                      inputMode="numeric"
-                      className="w-20 text-right"
-                    />
-                  </td>
-                </tr>
-              ))}
+          <Table
+            label="Transport zones"
+            hideCount
+            rows={areas}
+            rowId={(a) => a.id}
+            empty={null}
+            columns={[
+              { key: "area", header: "Area", cell: (a) => a.name },
+              {
+                key: "month",
+                header: "Per month (AED)",
+                type: "numeric",
+                cell: (a) => (
+                  <Input
+                    name={`monthly.${a.id}`}
+                    defaultValue={rateOf(a.id) ?? ""}
+                    aria-label={`${a.name} per month`}
+                    inputMode="numeric"
+                    className="w-20 text-right"
+                  />
+                ),
+              },
+            ]}
+            after={
               <AddRow
                 label="Add area"
                 colSpan={2}
@@ -468,7 +468,7 @@ export default async function FeesPage({ searchParams }: { searchParams: Promise
                     <td>
                       <Input name="newArea.name" aria-label="New area" />
                     </td>
-                    <td className={cell}>
+                    <td className="text-right">
                       <Input
                         name="newArea.monthly"
                         aria-label="New area per month"
@@ -479,8 +479,8 @@ export default async function FeesPage({ searchParams }: { searchParams: Promise
                   </>
                 }
               />
-            </tbody>
-          </table>
+            }
+          />
         }
       />
     </Page>

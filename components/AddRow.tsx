@@ -14,12 +14,12 @@ export function AddRow({ label, colSpan, cells }: { label: string; colSpan: numb
   const row = useRef<HTMLTableRowElement>(null);
   return (
     <>
-      <tr ref={row} hidden={!shown}>
+      <tr ref={row} hidden={!shown} className="border-b border-border [&>td]:px-3 [&>td]:py-1">
         {cells}
       </tr>
       {!shown && (
         <tr>
-          <td colSpan={colSpan}>
+          <td colSpan={colSpan} className="px-2 py-1">
             <Button
               type="button"
               variant="ghost"

@@ -77,7 +77,7 @@ export function StudentFind({
       : []),
     {
       key: "grade",
-      header: "Grade and div.",
+      header: "Grade, div.",
       cell: (r) => <span className="whitespace-nowrap">{formatClass(r.grade)}</span>,
     },
     ...[0, 1, 2].map((i) => ({

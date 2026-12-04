@@ -214,8 +214,7 @@ export default async function FeesPage({ searchParams }: { searchParams: Promise
       <div className="flex flex-wrap items-end gap-x-6 gap-y-3">
         <PickerForm data-testid="pickers">
           <ScopeBar label="Scope">
-            <label className="flex items-center gap-2 text-sm font-medium">
-              Institution
+            <Field label="Institution">
               <Select name="inst" defaultValue={inst.id} className="w-auto">
                 {insts.map((i) => (
                   <option key={i.id} value={i.id}>
@@ -223,9 +222,8 @@ export default async function FeesPage({ searchParams }: { searchParams: Promise
                   </option>
                 ))}
               </Select>
-            </label>
-            <label className="flex items-center gap-2 text-sm font-medium">
-              Academic year
+            </Field>
+            <Field label="Academic year">
               <Select name="year" defaultValue={year.id} className="w-auto">
                 {years.map((y) => (
                   <option key={y.id} value={y.id}>
@@ -233,14 +231,13 @@ export default async function FeesPage({ searchParams }: { searchParams: Promise
                   </option>
                 ))}
               </Select>
-            </label>
+            </Field>
           </ScopeBar>
         </PickerForm>
         {insts.length > 1 && (
           <div className="ml-auto">
             <ActionForm action={copyFeesAction.bind(null, inst.id, year.id)} submit="Copy">
-              <label className="flex items-center gap-2 text-sm font-medium">
-                Copy fees from
+              <Field label="Copy fees from">
                 <Select name="fromInstitutionId" className="w-auto">
                   {insts
                     .filter((i) => i.id !== inst.id)
@@ -250,7 +247,7 @@ export default async function FeesPage({ searchParams }: { searchParams: Promise
                       </option>
                     ))}
                 </Select>
-              </label>
+              </Field>
             </ActionForm>
           </div>
         )}

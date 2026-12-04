@@ -102,7 +102,7 @@ export default async function FeeCollectionPage({
             {multi && (
               <Field label="Institution">
                 <Select className="w-auto" name="institution" defaultValue={f.institutionId ?? ""}>
-                  <option value="">All mine</option>
+                  <option value="">All my institutions</option>
                   {institutions.map((i) => (
                     <option key={i.id} value={i.id}>
                       {i.name}

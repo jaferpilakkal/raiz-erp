@@ -165,7 +165,7 @@ export default async function StudentsPage({
         {multi && (
           <Field label="Institution">
             <Select className="w-auto" name="institution" defaultValue={f.institutionId ?? ""}>
-              <option value="">All institutions</option>
+              <option value="">All my institutions</option>
               {institutions.map((i) => (
                 <option key={i.id} value={i.id}>
                   {i.name}
@@ -174,7 +174,7 @@ export default async function StudentsPage({
             </Select>
           </Field>
         )}
-        <Field label="Grade and division">
+        <Field label="Grade, div.">
           <Select className="w-auto" name="class" defaultValue={cls}>
             <option value="">All grades and divisions</option>
             {classes.map((c) => (
@@ -230,7 +230,7 @@ export default async function StudentsPage({
             ...(multi ? [{ key: "inst", header: "Institution", cell: (r: Row) => r.institutionName }] : []),
             {
               key: "class",
-              header: "Grade and division",
+              header: "Grade, div.",
               type: "date",
               cell: (r) => formatClass(r.gradeName, r.divisionName),
             },
@@ -427,7 +427,7 @@ async function Opened({
           onSave={moveDivisionAction.bind(null, id)}
           view={
             <dl className={recordGrid}>
-              <Val label="Grade and division">{klassText(o.klass)}</Val>
+              <Val label="Grade, div.">{klassText(o.klass)}</Val>
             </dl>
           }
           fields={

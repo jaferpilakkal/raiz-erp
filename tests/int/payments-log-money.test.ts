@@ -242,9 +242,9 @@ describe("F6 with a refund and a cancellation (plan M14 decision 9)", () => {
     expect(mine.filter((r) => r.kind === "payment" && !r.cancelled).map((r) => r.amount)).toEqual(
       expect.arrayContaining([3840, 3920, 3317]),
     );
-    // Nomod: 3,840 + 3,920 + 3,317 in (the cancelled 1,922 counts nowhere), less the 760 refunded
-    expect(totals.byMode.nomod).toBe(3840 + 3920 + 3317 - 760);
-    expect(totals).toMatchObject({ total: 3840 + 3920 + 3317 - 760, refunds: 760 });
+    // Nomod: 3,840 + 3,920 + 3,317 in (the cancelled 1,922 counts nowhere), the 760 refunded is apart
+    expect(totals.byMode.nomod).toBe(3840 + 3920 + 3317);
+    expect(totals).toMatchObject({ received: 3840 + 3920 + 3317, net: 3840 + 3920 + 3317 - 760, refunds: 760 });
   });
 
   it("is newest first: the cancellation (today) ahead of the 2027 rows", async () => {
@@ -257,7 +257,7 @@ describe("F6 with a refund and a cancellation (plan M14 decision 9)", () => {
     const { rows, totals } = await paymentsLog(ACCOUNTANT, RANGE); // RLC: Aisha
     expect(rows.every((r) => r.studentName.startsWith(TAG) && r.kind !== "refund")).toBe(true);
     expect(rows).toHaveLength(3);
-    expect(totals).toMatchObject({ total: 3317, refunds: 0 });
+    expect(totals).toMatchObject({ received: 3317, net: 3317, refunds: 0 });
   });
 
   it("the CSV has the refund (negative, VAT in fils) and the cancellation, and the cancelled receipt without an amount", async () => {

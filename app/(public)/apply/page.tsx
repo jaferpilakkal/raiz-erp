@@ -13,7 +13,7 @@ export default async function ApplyPage() {
   const [year, options] = await Promise.all([currentYear(), admissionOptions()]);
   return (
     <main className="mx-auto w-full max-w-4xl p-4 sm:p-6">
-      <h1 className="mb-1 text-3xl font-semibold text-brand-deep">Admission Form {year && formatYear(year.label)}</h1>
+      <h1 className="mb-1 text-3xl font-semibold text-brand-deep">Admission form {year && formatYear(year.label)}</h1>
       <div className="mb-8">
         <MetaList>
           {"Raiz Global"}

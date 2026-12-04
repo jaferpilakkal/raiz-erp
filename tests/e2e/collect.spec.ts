@@ -149,7 +149,8 @@ for (const [size, viewport, who] of [
     const total = num(await term1.locator("p").nth(1).textContent());
     expect(total).toBeGreaterThan(0);
     await page.getByTestId("collect-fee").click();
-    await expect(page.getByRole("heading", { name: "Collect fee", level: 1 })).toBeVisible();
+    await expect(page.getByRole("heading", { name: who, level: 1 })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Save payment" })).toBeVisible();
     await page.getByLabel("Amount (AED)").fill(String(total));
     await page.getByRole("radio", { name: "POS" }).check();
     await page.getByLabel("Reference").fill(`POS-${RUN}`);
@@ -191,6 +192,7 @@ for (const [size, viewport, who] of [
     await expect(page.getByTestId("payments-log")).toContainText(no);
     await expect(page.getByTestId("payments-log")).toContainText(who);
     await expect(page.getByTestId("payments-totals")).toContainText("POS");
+    await expect(page.getByTestId("payments-totals")).toContainText("Net");
     expect(await overflow(page)).toBeLessThanOrEqual(0);
     await expect.poll(() => unreachable(page)).toEqual([]);
     // and a box that fits takes none

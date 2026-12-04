@@ -25,7 +25,7 @@ test("Continue opens the Fees tab; a fee and a discount change behind the switch
   await expect(lines.getByRole("row", { name: /Tuition fee/ })).toContainText(/1,950\s*·\s*2,600\s*·\s*1,950/);
   await expect(page.getByTestId("total-fee")).toHaveText("7,550");
 
-  const fees = section(page, "E2E's fees");
+  const fees = section(page, "Fee lines");
   await unlock(page, fees);
   await expect(fees.getByLabel("Remove Tuition fee")).toHaveCount(0); // tuition has no ✕
   await fees.getByLabel("Uniform fee amount").fill("0");
@@ -91,7 +91,7 @@ test("Continue opens the Fees tab; a fee and a discount change behind the switch
   await expect(page.getByTestId("review-status")).toHaveText("Approved");
   await expect(page.getByRole("button", { name: "Approve" })).toHaveCount(0);
   await expect(page.getByTestId("total-fee")).toHaveText("6,775"); // the frozen plan, same figures
-  await page.getByRole("link", { name: "Activity log" }).click();
+  await page.getByRole("link", { name: "Activity" }).click();
   await expect(page.getByTestId("activity")).toContainText("Approved");
   await signOut(page);
 });

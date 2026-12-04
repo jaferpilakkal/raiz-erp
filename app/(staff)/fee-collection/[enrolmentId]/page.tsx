@@ -395,7 +395,7 @@ export default async function StudentFeesPage({
                     },
                     {
                       key: "mode",
-                      header: "Mode",
+                      header: "Method",
                       type: "status",
                       cell: ({ p, m }) =>
                         p ? (

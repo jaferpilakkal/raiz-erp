@@ -8,6 +8,7 @@ import { requireUser } from "@/lib/auth";
 import { authorize } from "@/lib/authz";
 import { today } from "@/lib/db/applications";
 import { owedFor } from "@/lib/db/collection";
+import { formatClass } from "@/lib/format";
 import { MODE } from "@/lib/documents/receipt";
 
 /** Fee collection › Collect fee (F3): 404 outside the user's scope or without `fee.collect` for the student's institution. */
@@ -22,17 +23,21 @@ export default async function CollectPage({ params }: { params: Promise<{ enrolm
   return (
     <Page template="form" className="grid gap-5">
       <PageHeader
-        title="Collect fee"
+        title={owed.studentName}
         breadcrumb={[
           { label: "Fee accounts", href: "/fee-collection" },
           { label: owed.studentName, href: `/fee-collection/${id.data}` },
           { label: "Collect fee" },
         ]}
-        meta={<MetaList>{owed.admissionNo}</MetaList>}
+        meta={
+          <MetaList>
+            {owed.admissionNo}
+            {formatClass(owed.grade)}
+          </MetaList>
+        }
       />
       <CollectForm
         enrolmentId={id.data}
-        studentName={owed.studentName}
         today={now}
         terms={owed.terms}
         balance={owed.balance}

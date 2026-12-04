@@ -148,15 +148,16 @@ describe("paymentsLog", () => {
     expect(rows.at(-1)).toMatchObject({ date: D1, amount: 1000, terms: [1], reference: null });
     expect(rows.find((r) => r.amount === 3917)).toMatchObject({ terms: [1, 2], grade: "GRADE-7" });
     expect(totals).toEqual({
-      total: 6417,
+      received: 6417,
+      net: 6417,
       refunds: 0,
       byMode: { cash: 1000, pos: 3917, nomod: 1500, account_transfer: 0, other: 0 },
     });
   });
 
   it("filters by dates, mode and taker", async () => {
-    expect((await paymentsLog(ACCOUNTANT, { from: D1, to: D1 })).totals.total).toBe(1000);
-    expect((await paymentsLog(ACCOUNTANT, { from: D1, to: D2, mode: "nomod" })).totals.total).toBe(1500);
+    expect((await paymentsLog(ACCOUNTANT, { from: D1, to: D1 })).totals.net).toBe(1000);
+    expect((await paymentsLog(ACCOUNTANT, { from: D1, to: D2, mode: "nomod" })).totals.net).toBe(1500);
     const byOther = await paymentsLog(ACCOUNTANT, { from: D1, to: D2, takenBy: COORD_ID });
     expect(byOther.rows.map((r) => r.amount)).toEqual([3917]);
     expect(byOther.takers.map((t) => t.id)).toEqual(expect.arrayContaining([ADMIN_ID, COORD_ID]));

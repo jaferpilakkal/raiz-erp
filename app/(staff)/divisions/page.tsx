@@ -76,7 +76,7 @@ export default async function DivisionsPage({
         <ScopeBar label="Scope">
           {s.institutions.length > 1 && (
             <Field label="Institution">
-              <Select className="w-auto" name="institution" defaultValue={inst?.id}>
+              <Select className="w-auto" name="institution" defaultValue={inst?.id} aria-label="Institution">
                 {s.institutions.map((i) => (
                   <option key={i.id} value={i.id}>
                     {i.name}
@@ -92,7 +92,7 @@ export default async function DivisionsPage({
           )}
           {s.grades.length > 0 && (
             <Field label="Grade">
-              <Select className="w-auto" name="grade" defaultValue={grade?.id}>
+              <Select className="w-auto" name="grade" defaultValue={grade?.id} aria-label="Grade">
                 {s.grades.map((g) => (
                   <option key={g.id} value={g.id}>
                     {formatGrade(g.name)}

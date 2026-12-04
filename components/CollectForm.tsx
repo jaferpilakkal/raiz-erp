@@ -68,7 +68,6 @@ export function CollectForm({
       className="grid grid-cols-[auto_1fr] items-start gap-x-3 gap-y-4 text-sm lg:grid-cols-[auto_auto_1fr_320px] lg:gap-x-3 [&>button]:order-2 [&>button]:justify-self-start lg:[&>button]:col-start-1 lg:[&>button]:row-start-2 [&>div[role=alert]]:order-4 [&>div[role=alert]]:col-span-full lg:[&>div[role=alert]]:col-span-3"
     >
       <input type="hidden" name="enrolmentId" value={enrolmentId} />
-      <input type="hidden" name="mode" value={mode} />
       <div className="order-1 col-span-2 grid gap-4 lg:col-span-3 lg:col-start-1 lg:row-start-1">
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Amount (AED)" htmlFor="amount" required className="sm:col-span-2 sm:max-w-80">
@@ -100,7 +99,7 @@ export function CollectForm({
           </span>
           <div>
             <SegmentedControl
-              name="mode-picker"
+              name="mode"
               legend="Payment method"
               options={modes.map(([value, label]) => ({ value, label }))}
               value={mode}

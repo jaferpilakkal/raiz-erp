@@ -18,6 +18,17 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### Q23 A: a term paid ahead shows Paid, not "Not due"
+
+- **Asked**: Q23 (the fresh critique, 13.3 part 3: a paid or overpaid term not yet due read "Not due", so F1's
+  Overpaid tab missed it). The owner on WhatsApp, 4 Dec 2026 06:26 UAE, word for word: "A for both questions. But
+  make sure the score is achieved eventually".
+- **Change**: `termState` gives "Not due" only while nothing is paid on a term not yet due; money paid ahead shows
+  Part paid, Paid or Overpaid at once. Pending is unchanged (it counts due terms only). Requirements P2.2 updated.
+- **Tests**: unit cases for the three paid-ahead states; `collect.spec.ts` now expects "Paid" on the row (it allowed
+  "Not due"). Local: unit 814 passed, integration 425 passed.
+- **Branch**: `claude/q23-term-state` from `main` (cloud run `cloud-20261204T0236Z`); its PR merges after stage 13's.
+
 ### UI redesign stage 13 (close-out): Q22 A, 13.5, the PR
 
 - **Asked**: the plan's stage 13; Q22 (how it closes below 33 / 40) and Q23 (a paid future term reads "Not due").

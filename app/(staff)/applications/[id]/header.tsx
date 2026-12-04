@@ -19,7 +19,7 @@ import { OPEN_STATUSES } from "@/lib/workflows/transitions";
 
 /**
  * Screens 5 and 6's top bar and tabs: who, where, status, and the workflow buttons (ordinary buttons, not behind the
- * switch). `actions` replaces the Details tab's buttons, as screen 6 draws "← Details" and "Approve" instead; screen 6
+ * switch). `actions` replaces the Details tab's buttons, as screen 6 draws "Approve" instead; screen 6
  * also draws the pill "admission no · institution · grade" and a "Sibling verified" tag.
  */
 export function ReviewHeader({
@@ -103,7 +103,7 @@ export function ReviewHeader({
           { href: `/applications/${r.id}`, label: "Details" },
           { href: `/applications/${r.id}/fees`, label: "Fees" },
           { href: r.status === "approved" ? `/applications/${r.id}/letter` : null, label: "Letter" }, // generated on approval
-          { href: `/applications/${r.id}/activity`, label: "Activity log" },
+          { href: `/applications/${r.id}/activity`, label: "Activity" },
         ]}
       />
     </>

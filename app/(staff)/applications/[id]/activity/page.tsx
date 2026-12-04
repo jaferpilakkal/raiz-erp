@@ -5,7 +5,7 @@ import { formatDateTime } from "@/lib/format";
 import { ReviewHeader } from "../header";
 import { loadReview } from "../load";
 
-/** Activity log tab: the form's change_log, its fee changes and letter versions, oldest first, From and To (ADR-004). */
+/** Activity tab: the form's change_log, its fee changes and letter versions, oldest first, From and To (ADR-004). */
 export default async function ActivityPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const { review } = await loadReview(id);

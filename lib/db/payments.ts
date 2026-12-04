@@ -3,6 +3,7 @@ import { and, eq, gte, inArray, lte, sql, type SQL } from "drizzle-orm";
 import { can, institutionsFor, type AuthUser } from "@/lib/authz";
 import { alias, type PgColumn } from "drizzle-orm/pg-core";
 import { db } from "./client";
+import { logTotals } from "./payments-totals";
 import { division, enrolment, grade, payment, refund, student, termEntry, userProfile } from "./schema";
 
 export type PaymentMode = (typeof payment.$inferSelect)["mode"];
@@ -45,7 +46,8 @@ export type LogRow = {
 /**
  * Five queries however many rows (M14 decision 9): receipts received in the range (cancelled ones too), receipts cancelled
  * in it, refunds, the terms each receipt went to, and the takers for the picker. Money in is the live receipts; a refund
- * leaves its mode; a cancelled receipt counts nowhere; carries are not listed. The mode totals are money in minus refunds.
+ * is listed apart; a cancelled receipt counts nowhere; carries are not listed. The method totals are money in only; `net` is
+ * what came in less the refunds.
  */
 export async function paymentsLog(user: AuthUser, f: PaymentsFilters) {
   if (!user.isActive || !can[user.role].has("payment.log"))
@@ -234,17 +236,7 @@ export async function paymentsLog(user: AuthUser, f: PaymentsFilters) {
     })),
   ].sort((a, b) => (a.date === b.date ? b.at - a.at || b.no.localeCompare(a.no) : a.date < b.date ? 1 : -1));
 
-  const totals = {
-    total: 0,
-    refunds: 0,
-    byMode: Object.fromEntries(PAYMENT_MODES.map((m) => [m, 0])) as Record<PaymentMode, number>,
-  };
-  for (const r of list) {
-    if (r.amount === null) continue; // a cancelled receipt and its cancellation count nowhere
-    totals.total += r.amount;
-    totals.byMode[r.mode] += r.amount;
-    if (r.kind === "refund") totals.refunds -= r.amount;
-  }
+  const totals = logTotals(list, PAYMENT_MODES);
   // `at` only ordered the rows
   return { rows: list.map(({ at, ...r }): LogRow => (void at, r)), totals, takers };
 }

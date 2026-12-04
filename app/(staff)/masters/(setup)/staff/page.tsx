@@ -4,13 +4,12 @@ import { ActionForm } from "@/components/ActionForm";
 import { LinkPending } from "@/components/LinkPending";
 import { LockSection } from "@/components/LockSection";
 import { RoleInstitutions } from "@/components/RoleInstitutions";
-import { buttonVariants } from "@/components/ui/button";
 import { DescriptionList } from "@/components/ui/description-list";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { NameList } from "@/components/ui/name-list";
 import { Section } from "@/components/ui/section";
-import { Table } from "@/components/ui/table";
+import { ROW_LINK, Table } from "@/components/ui/table";
 import { inviteStaffAction } from "@/lib/actions/auth";
 import { saveStaffAccessAction } from "@/lib/actions/masters";
 import { unlockAction } from "@/lib/actions/unlock";
@@ -65,7 +64,7 @@ export default async function StaffAccessPage({ searchParams }: { searchParams: 
                   prefetch={false}
                   href={`?user=${s.userId}`}
                   aria-current={s.userId === sel?.userId ? "true" : undefined}
-                  className={buttonVariants({ variant: "link" })}
+                  className={ROW_LINK}
                 >
                   {s.fullName}
                   <LinkPending />

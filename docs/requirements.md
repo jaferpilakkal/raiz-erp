@@ -285,6 +285,8 @@ Decided by the owner (23 Nov 2026, after the audit):
 Decided by the owner (23 Nov 2026, second list):
 - **Sibling, verified by hand**: the sibling may not be in the system yet, so the officer can record Verified without
   choosing anyone from the search; the search stays. Shown as "Verified: checked by hand, not in the system".
+  Once a verdict is recorded the box shows it, with the search and the verdict buttons behind "Check again" (the
+  owner, Q24 A, 4 Dec 2026).
 - **Sibling, no age check**: the sibling must have joined earlier, not be older; the officer judges it. A sibling
   chosen from the search must still be active (at the verdict and again at approval). Supersedes Q21's answer.
 - **Grade picker follows the institution** on screen 8 (a bug: the grade list kept the old institution's grades).
@@ -492,6 +494,8 @@ covering both.
 ## P2.7 Payments log and settings (F6, F7)
 - Every receipt, refund and cancellation, newest first; filter by dates, mode and who took it; totals by mode; CSV
   with VAT and amount before VAT. Accountants and the super admin, each for their institutions.
+  The summary shows money received by method, refunds, and the period's net total once (received minus refunds);
+  the screens say "Method" (the CSV and the receipt keep "Mode"). The owner, Q24 A, 4 Dec 2026 ("Q24 A").
 - Per institution, behind the switch (screen 10): TRN, bank name, account name, account number, IBAN; **receipt
   number format** and first number; **credit note format** and first number, set as admission numbers are (ADR-019).
   `{T}` in a format is the term of the payment date (P2.11); `{YYYY}` the academic year (a year token is required); the counter restarts each academic year and a number is

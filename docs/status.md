@@ -1,4 +1,8 @@
-_Last updated: 4 Dec 2026, 08:30 UAE (PC run `pc-20261204T0414Z`: 13a.5's fresh isolated critique **27 / 40**, detector 0, the target 33 not met; Q24 asked (how the next round may go); live check of #131 to #134 passed, one finding: the payments log's Taken by cut by 37 px at 1440 on production's data)._
+_Last updated: 4 Dec 2026, 13:45 UAE (cloud run `cloud-20261204T0836Z`: **Q24 A** (the owner, 11:31 UAE) recorded; round 13b built on `claude/autopilot-13b` (13b.1 to 13b.5, e2e 74 passed, the 16 captures in `stage13b/`), PR opened; next: its review loop, then the fourth isolated critique on the PC)._
+
+_Earlier: 4 Dec 2026, 10:40 UAE (cloud run `cloud-20261204T0636Z`: no reply yet to Q24 (asked 08:30 UAE), no open PR, CI on `main` and the smoke test green; round 13b waits for Q24; reminder due after 5 Dec 08:30 UAE)._
+
+_Earlier: 4 Dec 2026, 08:30 UAE (PC run `pc-20261204T0414Z`: 13a.5's fresh isolated critique **27 / 40**, detector 0, the target 33 not met; Q24 asked (how the next round may go); live check of #131 to #134 passed, one finding: the payments log's Taken by cut by 37 px at 1440 on production's data)._
 
 _Earlier: 4 Dec 2026, 07:30 UAE (cloud run `cloud-20261204T0236Z`: Q21 A merged as `e162af8` (#133); the critique follow-up's 13a.1 to 13a.4 built on `claude/ui-critique-followup`, PR opened; next: 13a.5, the captures and a fresh isolated critique (33 / 40))._
 
@@ -358,6 +362,7 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
   [#99](https://github.com/jaferpilakkal/raiz-erp/pull/99) (`5435423`, 17:56 UAE); Codex clean; no migrations.
 
 ## In progress
+- **Cloud run `cloud-20261204T0836Z`** (4 Dec 12:50 UAE): Q24 A recorded; round 13b built on `claude/autopilot-13b`: 13b.1 to 13b.5 ticked, the captures of 13b.6 done (`docs/ui-audit/screenshots/stage13b/`); PR opened. **Next**: its review loop and merge; then, **on the PC**, the fourth fresh isolated critique (13b.6's check, 33 / 40), and the live check of round 13b.
 - **PC run `pc-20261204T0414Z`** (4 Dec 08:30 UAE): took the lease (the cloud run's had expired at 07:33 UAE). #134 (13a.1 to 13a.4) was merged at 07:28 UAE. **13a.5**: the fresh isolated critique of `stage13a/`, **27 / 40**, detector 0 (`07-progress.md`, 13a.5); target not met, so Q24 to the owner. **Live check of #131 to #134** (08:20 UAE, journal), on app.raizlearning.ae: passed, one finding. Next: on Q24's answer, round 13b (plan) on a cloud run (the PC had 1.2 GB free), then a fourth critique on the PC.
 - **Cloud run `cloud-20261204T0236Z`, continued** (4 Dec 07:30 UAE): Q21 A merged as `e162af8` (#133). The critique
   follow-up on `claude/ui-critique-followup` (#134): 13a.1 to 13a.4 built, the 16 captures redone in
@@ -784,7 +789,10 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
    claude.ai/code settings.
 4. **Autopilot's WhatsApp** (owner, 25 Nov 2026): the number is in both runners' prompts (not the repo); the owner
    writes to the business number daily so WhatsApp's 24-hour window stays open (no template, no wallet credit).
-- **Q24** (asked on WhatsApp 4 Dec 2026 08:30 UAE): the fresh isolated critique after the follow-up scored
+Answered: **Q24** (asked on WhatsApp 4 Dec 2026 08:30 UAE), the owner on WhatsApp, 4 Dec 2026 11:31 UAE, word for
+word: "Q24 A". Round 13b (plan, "Stage 13 follow-up 2") builds the visual points and the three changes. The question
+as asked:
+**Q24** (asked on WhatsApp 4 Dec 2026 08:30 UAE): the fresh isolated critique after the follow-up scored
   **27 / 40** (26 before; target 33). A) a second follow-up with the visual points (one filter-bar style and wording,
   Collect fee with the student's name in its title and Save / Cancel under the form, one filled button on a student's
   fees, the payments log's names and Taken by in view on real data, small wording slips) **and** three small changes

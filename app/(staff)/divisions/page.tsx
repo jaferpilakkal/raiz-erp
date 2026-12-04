@@ -75,23 +75,31 @@ export default async function DivisionsPage({
       <PickerForm data-testid="pickers">
         <ScopeBar label="Scope">
           {s.institutions.length > 1 && (
-            <Select className="w-auto" name="institution" defaultValue={inst?.id} aria-label="Institution">
-              {s.institutions.map((i) => (
-                <option key={i.id} value={i.id}>
-                  {i.name}
-                </option>
-              ))}
-            </Select>
+            <Field label="Institution">
+              <Select className="w-auto" name="institution" defaultValue={inst?.id} aria-label="Institution">
+                {s.institutions.map((i) => (
+                  <option key={i.id} value={i.id}>
+                    {i.name}
+                  </option>
+                ))}
+              </Select>
+            </Field>
           )}
-          {s.institutions.length === 1 && <span className="font-medium">{inst?.name}</span>}
+          {s.institutions.length === 1 && (
+            <Field label="Institution">
+              <span className="py-2 font-medium">{inst?.name}</span>
+            </Field>
+          )}
           {s.grades.length > 0 && (
-            <Select className="w-auto" name="grade" defaultValue={grade?.id} aria-label="Grade">
-              {s.grades.map((g) => (
-                <option key={g.id} value={g.id}>
-                  {formatGrade(g.name)}
-                </option>
-              ))}
-            </Select>
+            <Field label="Grade">
+              <Select className="w-auto" name="grade" defaultValue={grade?.id} aria-label="Grade">
+                {s.grades.map((g) => (
+                  <option key={g.id} value={g.id}>
+                    {formatGrade(g.name)}
+                  </option>
+                ))}
+              </Select>
+            </Field>
           )}
         </ScopeBar>
       </PickerForm>

@@ -497,6 +497,7 @@ export async function owedFor(user: AuthUser, enrolmentId: string, today: string
     institutionId: f.header.institutionId,
     studentName: f.header.studentName,
     admissionNo: f.header.admissionNo,
+    grade: f.header.grade,
     terms: f.terms.map((t) => ({
       n: t.n,
       total: t.total,

@@ -6,6 +6,7 @@ import { LinkPending } from "@/components/LinkPending";
 import { LockSection } from "@/components/LockSection";
 import { NumberSetting } from "@/components/NumberSetting";
 import { buttonVariants } from "@/components/ui/button";
+import { ROW_LINK } from "@/components/ui/table";
 import { Checkbox } from "@/components/ui/checkbox";
 import { DescriptionList } from "@/components/ui/description-list";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -103,7 +104,7 @@ export default async function InstitutionsPage({ searchParams }: { searchParams:
                     prefetch={false}
                     href={`?id=${i.id}`}
                     aria-current={i.id === sel?.id ? "true" : undefined}
-                    className={buttonVariants({ variant: "link" })}
+                    className={ROW_LINK}
                   >
                     {i.name}
                     <LinkPending />

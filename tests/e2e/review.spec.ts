@@ -36,7 +36,7 @@ const continueToFees = (page: Page) => page.getByRole("button", { name: "Confirm
 /** A confirmation that succeeds opens the Fees tab (M5); these tests carry on from Details. */
 async function backToDetails(page: Page) {
   await expect(page).toHaveURL(/\/fees$/);
-  await page.getByRole("link", { name: "Back to Details" }).click();
+  await page.getByRole("link", { name: "Details", exact: true }).click();
   await expect(page.getByTestId("officer-confirms")).toBeVisible();
 }
 
@@ -90,7 +90,7 @@ test("the officer opens a form from the queue, confirms it, and a correction beh
   await expect(father.getByRole("textbox")).toHaveCount(0);
 
   // the activity log has it, with old and new value and who
-  await page.getByRole("link", { name: "Activity log" }).click();
+  await page.getByRole("link", { name: "Activity" }).click();
   const entry = page.getByTestId("activity").getByRole("listitem").filter({ hasText: "Unlocked and changed" });
   // each change: its label, then From and To (`li li`: the change rows inside an entry)
   const change = (label: string) =>
@@ -161,7 +161,7 @@ test("the lock switch asks once and records who unlocked: a Cancel relocks and t
   await expect(father.getByRole("textbox")).toHaveCount(0);
 
   // the unlock is on record with who, though nothing was saved; the one that was refused is not
-  await page.getByRole("link", { name: "Activity log" }).click();
+  await page.getByRole("link", { name: "Activity" }).click();
   const entry = page.getByTestId("activity").getByRole("listitem").filter({ hasText: "Father unlocked" });
   await expect(entry).toHaveCount(1);
   await expect(entry).toContainText("Demo Officer (Learning Centre)");
@@ -293,6 +293,11 @@ test("a Raiz Global officer finds a Raiz Learning Centre sibling; other staff ca
   await hit.getByRole("radio").check();
   await page.getByRole("button", { name: "Verified: apply 10%" }).click();
   await expect(page.getByTestId("sibling-verdict")).toHaveText("Verified: Omar Rahman (RZ-2023-044)");
+  // a recorded verdict hides the search and the buttons until "Check again"
+  await expect(page.getByRole("button", { name: "Verified: apply 10%" })).toBeHidden();
+  await expect(page.getByLabel("Search all institutions")).toBeHidden();
+  await page.getByRole("button", { name: "Check again" }).click();
+  await expect(page.getByRole("button", { name: "Verified: apply 10%" })).toBeVisible();
   await expect(page.getByTestId("checks").getByRole("listitem").filter({ hasText: "Sibling claim" })).toContainText(
     "Verified",
   );

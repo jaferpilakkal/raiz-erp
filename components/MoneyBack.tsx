@@ -23,7 +23,13 @@ export function CarryButton({ enrolmentId, term, amount }: { enrolmentId: string
   const opener = useRef<HTMLButtonElement>(null);
   return (
     <>
-      <Button ref={opener} pending={pending} onClick={() => setAsking(true)} data-testid={`carry-${term}`}>
+      <Button
+        variant="secondary"
+        ref={opener}
+        pending={pending}
+        onClick={() => setAsking(true)}
+        data-testid={`carry-${term}`}
+      >
         Carry to Term {term + 1}
       </Button>
       {error && (

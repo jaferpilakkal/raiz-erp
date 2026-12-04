@@ -22,7 +22,7 @@ import { formatClass } from "@/lib/format";
 import { parsePaymentsFilters } from "@/lib/validators/payments";
 import { ScrollBox } from "@/components/ui/scroll-box";
 
-/** Fee collection › Payments log (F6): From, To, Mode, Taken by as URL parameters, totals by mode, the table, Export CSV. */
+/** Fee collection › Payments log (F6): From, To, Method (the `mode` parameter), Taken by as URL parameters, received by method, refunds and net, the table, Export CSV. */
 export default async function PaymentsLogPage({
   searchParams,
 }: {
@@ -60,11 +60,11 @@ export default async function PaymentsLogPage({
   const columns: Column<LogRow>[] = [
     { key: "date", header: "Date", type: "date", cell: (r) => mute(r, <DateText value={r.date} />) },
     { key: "no", header: "No.", cell: (r) => nowrap(r, r.no) },
-    { key: "student", header: "Student", cell: (r) => clip(r, r.studentName, "max-w-28", "font-medium") },
+    { key: "student", header: "Student", cell: (r) => clip(r, r.studentName, "max-w-24", "font-medium") },
     { key: "adm", header: "Adm. no.", cell: (r) => nowrap(r, r.admissionNo) },
     { key: "grade", header: "Grade, div.", cell: (r) => nowrap(r, formatClass(r.grade)) },
     { key: "for", header: "For", cell: (r) => (r.terms.length ? nowrap(r, termsLabel(r.terms)) : <Empty />) },
-    { key: "mode", header: "Mode", cell: (r) => nowrap(r, MODE_LABEL[r.mode]) },
+    { key: "mode", header: "Method", cell: (r) => nowrap(r, MODE_LABEL[r.mode]) },
     {
       key: "ref",
       header: "Reference",
@@ -75,7 +75,7 @@ export default async function PaymentsLogPage({
         const full = [ref, note && `Cancelled ${note}`].filter(Boolean).join(" ");
         return mute(
           r,
-          <span className="flex max-w-24 items-center gap-2" title={full || undefined}>
+          <span className="flex max-w-16 items-center gap-2" title={full || undefined}>
             {/* a cancelled row shows the badge and its reason; its reference stays in the title */}
             {!note && (ref ? <span className="truncate">{ref}</span> : <Empty />)}
             {note && (
@@ -128,7 +128,7 @@ export default async function PaymentsLogPage({
           <Field label="To">
             <DateField className="w-auto" name="to" defaultValue={f.to} min={f.from} />
           </Field>
-          <Field label="Mode">
+          <Field label="Method">
             <Select className="w-auto" name="mode" defaultValue={f.mode ?? ""}>
               <option value="">All</option>
               {PAYMENT_MODES.map((m) => (
@@ -152,12 +152,6 @@ export default async function PaymentsLogPage({
       </ReloadOnChange>
 
       <dl className="flex flex-wrap items-baseline gap-x-8 gap-y-2" data-testid="payments-totals">
-        <div>
-          <dt className="text-xs text-muted-foreground">Total in</dt>
-          <dd className="text-xl font-semibold">
-            <Money value={totals.total} />
-          </dd>
-        </div>
         {PAYMENT_MODES.map((m) => (
           <div key={m}>
             <dt className="text-xs text-muted-foreground">{MODE_LABEL[m]}</dt>
@@ -170,6 +164,12 @@ export default async function PaymentsLogPage({
           <dt className="text-xs text-muted-foreground">Refunds</dt>
           <dd className="font-medium">
             <Money value={totals.refunds} />
+          </dd>
+        </div>
+        <div>
+          <dt className="text-xs text-muted-foreground">Net</dt>
+          <dd className="text-xl font-semibold" data-testid="payments-net">
+            <Money value={totals.net} />
           </dd>
         </div>
       </dl>

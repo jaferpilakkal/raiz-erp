@@ -75,12 +75,12 @@ export default async function DashboardPage({
           <div data-testid="dashboard-institutions">
             {institutions.length ? (
               <MetaList>
-                {ROLE_LABEL[user.role]}
+                {`Signed in as ${ROLE_LABEL[user.role].toLowerCase()}`}
                 {!multi && institutions[0]?.name}
               </MetaList>
             ) : (
               <MetaList>
-                {ROLE_LABEL[user.role]}
+                {`Signed in as ${ROLE_LABEL[user.role].toLowerCase()}`}
                 No institution assigned yet
               </MetaList>
             )}

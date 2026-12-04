@@ -1,5 +1,4 @@
 import { Page } from "@/components/ui/page";
-import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { Field } from "@/components/ui/field";
@@ -67,18 +66,8 @@ export default async function FeesPage({ params }: { params: Promise<{ id: strin
           ? "Claimed, to verify"
           : "No claim";
 
-  const actions = (
-    <Link
-      prefetch={false}
-      href={`/applications/${r.id}`}
-      aria-label="Back to Details"
-      className={buttonVariants({ variant: "secondary" })}
-    >
-      <ArrowLeft aria-hidden="true" />
-      Details
-      <LinkPending />
-    </Link>
-  );
+  // no "← Details" link: the Details tab beside it is the way back; the empty fragment still replaces the default buttons
+  const actions = <></>;
 
   if (!res)
     return (
@@ -186,7 +175,7 @@ export default async function FeesPage({ params }: { params: Promise<{ id: strin
           />
 
           <LockSection
-            title={`${first}'s fees`}
+            title="Fee lines"
             closed={feesClosed}
             onUnlock={unlockAction.bind(null, "application", "fees", r.id)}
             onSave={saveFeesAction.bind(null, r.id)}
@@ -202,7 +191,7 @@ export default async function FeesPage({ params }: { params: Promise<{ id: strin
                       key: "particular",
                       header: "Particular",
                       hint: (
-                        <Hint label={`${first}'s fee list`}>
+                        <Hint label="About the fee list">
                           This list is {first}&apos;s own copy, made from the fee structure; changing it changes {first}{" "}
                           only. Lines nobody changed follow the fee structure until approval. After approval the list is
                           kept in Fee collection.

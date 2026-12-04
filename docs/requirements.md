@@ -213,6 +213,9 @@ Added by engineering (12 Nov 2026):
   mother, previous school · medical · residence) behind the switch, for officers, coordinators and the super admin.
   A change there gives the letter and cards a new version where they print it. Transport and its fee stay as approved
   there: the officer changes the transport line on the Fees tab. A parent can be removed while the other is on record.
+- Later printing of one student's cards (Q21 A, the owner, 3 Dec 2026, word for word: "Q21A"): the student's record
+  on screen 12 has Print ID card and Print OT card once the enrolment has a division, printing that student's current
+  cards, as the Allocated dialog does.
 - Screen 12 (M9a): all three staff roles see the students of their institutions and may export them (audited, as
   `students_csv`); rows are ordered by name. "Grade · division" filters by a grade or by one division. The fee is the
   year total of the student's frozen plan; the hint names "discount" when any discount is given and "differs from

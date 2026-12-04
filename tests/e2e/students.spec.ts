@@ -34,6 +34,7 @@ test("an officer withdraws an approved student: reason required, both statuses f
 
   const box = page.getByTestId("change-status");
   await expect(box).toContainText("Approved");
+  await expect(page.getByRole("button", { name: "Print ID card" })).toHaveCount(0); // no division, no cards (Q21 A)
   await expect(box.getByLabel("New status").locator("option")).toHaveText(["Withdrawn"]);
   const date = box.getByLabel("Effective date");
   const today = await date.inputValue();

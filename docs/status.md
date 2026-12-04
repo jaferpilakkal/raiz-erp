@@ -1,4 +1,6 @@
-_Last updated: 4 Dec 2026, 06:55 UAE (cloud run `cloud-20261204T0236Z`: **UI redesign stage 13 merged as `dce280b` (#131)**, no migrations; Q23 A on `claude/q23-term-state` (#132); next: the critique follow-up (33 / 40), Q21's PR)._
+_Last updated: 4 Dec 2026, 07:10 UAE (cloud run `cloud-20261204T0236Z`: stage 13 merged as `dce280b` (#131), Q23 A merged as `d1c6bb5` (#132), neither with migrations; Q21's branch rebased onto `main` and its PR opened; next: the critique follow-up (33 / 40))._
+
+_Earlier: 4 Dec 2026, 06:55 UAE (cloud run `cloud-20261204T0236Z`: **UI redesign stage 13 merged as `dce280b` (#131)**, no migrations; Q23 A on `claude/q23-term-state` (#132); next: the critique follow-up (33 / 40), Q21's PR)._
 
 _Earlier: 4 Dec 2026, 06:50 UAE (cloud run `cloud-20261204T0236Z`: the owner answered **Q22 A and Q23 A** (06:26 UAE); 13.5 done, stage 13's PR opened; next: its review loop, then the critique follow-up (33 / 40), Q23's fix and Q21's PR)._
 
@@ -355,8 +357,8 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
 - **Cloud run `cloud-20261204T0236Z`** (4 Dec 06:50 UAE): Q22 A and Q23 A recorded. 13.3 and 13.6 closed under Q22 A
   with 26 / 40 recorded; 13.5 done (records); stage 13's PR opened from `claude/ui-redesign-stage13`. **Next, in this
   order**: ~~stage 13's review loop and merge~~ (merged as `dce280b`, #131, 06:44 UAE; Codex clean first round); the critique follow-up (`docs/plans/ui-redesign.md`, "Stage 13
-  follow-up", target 33 / 40, the owner's condition); Q23 A (a term covered by payments shows Paid or Overpaid before
-  its due date; `termState`) as its own PR; Q21's PR (`claude/q21-student-cards`, rebased onto `main`).
+  follow-up", target 33 / 40, the owner's condition); ~~Q23 A~~ (merged as `d1c6bb5`, #132, 06:54 UAE, after Codex round 2's test and an e2e locator fix); ~~Q21's PR~~
+  (`claude/q21-student-cards` rebased onto `main`, integration 426 passed, PR opened).
 - **PC run `pc-20261203T2055Z`** (4 Dec 01:05 UAE): the fresh isolated critique of the 16 captures after 13.6:
   **26 / 40** (27 before), detector 0 (`07-progress.md`, 13.3 part 3). Its Super Admin finding is stale (the captures
   predate Q20 A). Q22 asks how stage 13 closes; Q23 asks whether a paid future term shows "Paid" instead of "Not due".

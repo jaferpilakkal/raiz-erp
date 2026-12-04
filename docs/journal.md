@@ -18,6 +18,22 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### Autopilot, cloud run `cloud-20261203T1437Z`: Q21 A, one student's cards from the record
+- **Asked**: the autopilot loop (§11). `take` at 18:37 UAE (the PC run `pc-20261203T1216Z`'s lease had expired at
+  17:50 UAE; nothing of it on origin). The owner's reply on WhatsApp, 15:47 UAE, word for word: "Q21A".
+- **Fixed in the environment**: Docker again (a stale containerd; started by hand, then `dockerd --containerd`);
+  Playwright run through a local config pointing at the image's Chromium 1243 (not committed).
+- **Branch**: `claude/q21-student-cards`, cut from `claude/ui-redesign-stage13` (the record page changed there); its
+  PR opens after stage 13 merges.
+- **Done**: `studentRecord` returns the enrolment's current ID and OT card ids once it has a division; the record's
+  header in Students shows Print ID card and Print OT card beside Change status (the same `PrintButton` and
+  `/api/documents/[id]` as the Allocated dialog; every role that opens a record has `document.read`). e2e:
+  `allocate.spec.ts` opens the student in Students after allocating and prints the same two cards;
+  `students.spec.ts` checks an Approved student without a division has no print button.
+- **Checks**: typecheck, lint, unit (100% fee engine), integration passed; e2e `allocate`, `cards`, `students` 6
+  passed.
+- **Rebased** onto `main` after #131 and #132 merged (cloud run `cloud-20261204T0236Z`).
+
 ### Q23 A: a term paid ahead shows Paid, not "Not due"
 
 - **Asked**: Q23 (the fresh critique, 13.3 part 3: a paid or overpaid term not yet due read "Not due", so F1's

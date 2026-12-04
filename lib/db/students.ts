@@ -7,6 +7,7 @@ import type { EnrolmentStatus } from "@/lib/workflows/transitions";
 import { escapeLike, LIST_CAP } from "./applications";
 import { engineDiscount, planLineColumns } from "./fee-plan";
 import { db } from "./client";
+import { latestDocument } from "./documents";
 import {
   academicYear,
   area,
@@ -227,7 +228,11 @@ export async function studentRecord(enrolmentId: string) {
     .where(eq(enrolment.id, enrolmentId));
   if (!r) return null;
   const { e, s } = r;
-  const guardians = await db().select().from(guardian).where(eq(guardian.studentId, s.id));
+  const [guardians, idCard, otCard] = await Promise.all([
+    db().select().from(guardian).where(eq(guardian.studentId, s.id)),
+    latestDocument(db(), e.id, "id_card"),
+    latestDocument(db(), e.id, "ot_card"),
+  ]);
   const parent = (relation: "father" | "mother") => {
     const g = guardians.find((x) => x.relation === relation);
     return {
@@ -277,5 +282,7 @@ export async function studentRecord(enrolmentId: string) {
     yearLabel: r.yearLabel,
     institutionName: r.institutionName,
     klass: `${r.gradeName} · ${r.divisionName ?? "none"}`,
+    /** The current ID and OT cards (Q21 A, 3 Dec 2026): set once the enrolment has a division. */
+    cards: e.divisionId && idCard && otCard ? { id: idCard.id, ot: otCard.id } : null,
   };
 }

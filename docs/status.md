@@ -1,4 +1,6 @@
-_Last updated: 4 Dec 2026, 13:45 UAE (cloud run `cloud-20261204T0836Z`: **Q24 A** (the owner, 11:31 UAE) recorded; round 13b built on `claude/autopilot-13b` (13b.1 to 13b.5, e2e 74 passed, the 16 captures in `stage13b/`), PR opened; next: its review loop, then the fourth isolated critique on the PC)._
+_Last updated: 4 Dec 2026, 13:15 UAE (cloud run `cloud-20261204T0836Z`: **round 13b merged as `4a8f9f9` (#136)**, Codex clean first round, no migrations; CI on `main` (run 47303543136) and the smoke test (47303676707) green; **next, on the PC**: the fourth fresh isolated critique of `stage13b/` (33 / 40) and the live check of round 13b)._
+
+_Earlier: 4 Dec 2026, 13:45 UAE (cloud run `cloud-20261204T0836Z`: **Q24 A** (the owner, 11:31 UAE) recorded; round 13b built on `claude/autopilot-13b` (13b.1 to 13b.5, e2e 74 passed, the 16 captures in `stage13b/`), PR opened; next: its review loop, then the fourth isolated critique on the PC)._
 
 _Earlier: 4 Dec 2026, 10:40 UAE (cloud run `cloud-20261204T0636Z`: no reply yet to Q24 (asked 08:30 UAE), no open PR, CI on `main` and the smoke test green; round 13b waits for Q24; reminder due after 5 Dec 08:30 UAE)._
 
@@ -362,7 +364,7 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
   [#99](https://github.com/jaferpilakkal/raiz-erp/pull/99) (`5435423`, 17:56 UAE); Codex clean; no migrations.
 
 ## In progress
-- **Cloud run `cloud-20261204T0836Z`** (4 Dec 12:50 UAE): Q24 A recorded; round 13b built on `claude/autopilot-13b`: 13b.1 to 13b.5 ticked, the captures of 13b.6 done (`docs/ui-audit/screenshots/stage13b/`); PR opened. **Next**: its review loop and merge; then, **on the PC**, the fourth fresh isolated critique (13b.6's check, 33 / 40), and the live check of round 13b.
+- **Cloud run `cloud-20261204T0836Z`** (4 Dec 12:50 UAE): Q24 A recorded; round 13b built on `claude/autopilot-13b`: 13b.1 to 13b.5 ticked, the captures of 13b.6 done (`docs/ui-audit/screenshots/stage13b/`); merged as `4a8f9f9` (#136) at 13:07 UAE. **Next, on the PC**: the fourth fresh isolated critique (13b.6's check, 33 / 40), and the live check of round 13b.
 - **PC run `pc-20261204T0414Z`** (4 Dec 08:30 UAE): took the lease (the cloud run's had expired at 07:33 UAE). #134 (13a.1 to 13a.4) was merged at 07:28 UAE. **13a.5**: the fresh isolated critique of `stage13a/`, **27 / 40**, detector 0 (`07-progress.md`, 13a.5); target not met, so Q24 to the owner. **Live check of #131 to #134** (08:20 UAE, journal), on app.raizlearning.ae: passed, one finding. Next: on Q24's answer, round 13b (plan) on a cloud run (the PC had 1.2 GB free), then a fourth critique on the PC.
 - **Cloud run `cloud-20261204T0236Z`, continued** (4 Dec 07:30 UAE): Q21 A merged as `e162af8` (#133). The critique
   follow-up on `claude/ui-critique-followup` (#134): 13a.1 to 13a.4 built, the 16 captures redone in

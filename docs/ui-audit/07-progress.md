@@ -225,3 +225,7 @@ hover, loading, empty and error states, dialogs.
 Two isolated rounds (27, then 26 after ten visual fixes) put the critique well short of 33; most of what is left is
 wording the wireframes draw or behaviour ADR-036 keeps out of the redesign. How stage 13 closes is asked (Q22).
 
+**Task 13a.5, the captures** (cloud run `cloud-20261204T0236Z`, 4 Dec 2026, after 13a.1 to 13a.4): a fresh local
+database, the built branch, e2e 74 passed, `capture.sh` 56 of 56 routes at 1440 x 900. The critique's 16 are in
+`screenshots/stage13a/` (same names as `stage13/`). Payments log at 1440: table 1144 px in a 1144 px box, every row
+36 px. The fresh isolated critique (target 33 / 40) is owed on the PC.

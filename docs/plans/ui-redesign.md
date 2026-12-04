@@ -218,7 +218,7 @@ From `02-findings.md` P6. One `Badge` draws every row marked "Badge"; nothing el
 
 | What | Value | Today | Role | Drawn as |
 |---|---|---|---|---|
-| Application, enrolment | Submitted | purple pill | info | Badge |
+| Application, enrolment | Submitted | purple pill | neutral (new, nothing done yet; not Approved's blue, 13a.3) | Badge |
 | | Needs info | amber pill | warning | Badge |
 | | Approved | green pill | info | Badge |
 | | Enrolled | blue pill | success | Badge |
@@ -928,14 +928,24 @@ The owner closed stage 13 at 26 / 40 on the condition that 33 is reached eventua
 same rules (ADR-036: no rule, route or data change; wireframe wording stays). From `docs/ui-audit/07-progress.md`,
 13.3 part 3:
 
-- [ ] 13a.1 The payments log's rows one line at 1440 px again, Amount in view (part 3, P1).
-- [ ] 13a.2 One page left edge for every staff page (lists, Masters, Fee structure, Collect fee).
-- [ ] 13a.3 Submitted and Approved in different status roles; Submissions' row checkboxes at 3:1.
-- [ ] 13a.4 The chosen division marked in Divisions' list; the Students fee dot given a legend; raw format tokens on
+- [x] 13a.1 The payments log's rows one line at 1440 px again, Amount in view (part 3, P1).
+- [x] 13a.2 One page left edge for every staff page (lists, Masters, Fee structure, Collect fee).
+- [x] 13a.3 Submitted and Approved in different status roles; Submissions' row checkboxes at 3:1.
+- [x] 13a.4 The chosen division marked in Divisions' list; the Students fee dot given a legend; raw format tokens on
   Masters through the format layer; the Letter's versions table keeps its date on one line; the dashboard's
   institution counts labelled.
+  *Built 4 Dec 2026 (cloud run `cloud-20261204T0236Z`)*: the payments log one line per row (text cut with its whole
+  text in the title, 36 px rows, Amount and Taken by in view at 1440 px); `Page` left-aligned, every template at
+  x = 272 at 1440 px; Submitted neutral, Approved info; row checkboxes with the 3.4:1 control edge; the open division's
+  row `aria-current` and filled; a key under Students' fees for the dot; "Format" before a number template; the
+  Letter's version dates on one line; "Open applications: submitted, needs info or approved" under Your institutions.
 - [ ] 13a.5 The 16 captures again and a fresh isolated critique. *Check*: 33 / 40 or better; if not, the leftovers
   and the score go to the owner.
+  *Captures, 4 Dec 2026 (cloud run `cloud-20261204T0236Z`)*: e2e 74 passed on a fresh local database, then
+  `capture.sh` 56 of 56; the critique's 16 in `docs/ui-audit/screenshots/stage13a/`. The payments log needed one
+  more pass at 1440 px (the table measured 1168 in a 1144 box): narrower Student, Reference and Taken by, and a
+  cancelled row shows its badge with the reason in the title and for screen readers; now 1144 in 1144, rows 36 px.
+  Left: the fresh isolated critique, on the PC.
 
 
 ---

@@ -49,30 +49,45 @@ export default async function PaymentsLogPage({
       node
     );
   const nowrap = (r: LogRow, node: ReactNode) => mute(r, <span className="whitespace-nowrap">{node}</span>);
+  // A long text keeps the row to one line: cut with an ellipsis, the whole text in the title
+  const clip = (r: LogRow, text: string, width: string, className = "") =>
+    mute(
+      r,
+      <span className={`block truncate ${width} ${className}`} title={text}>
+        {text}
+      </span>,
+    );
   const columns: Column<LogRow>[] = [
     { key: "date", header: "Date", type: "date", cell: (r) => mute(r, <DateText value={r.date} />) },
     { key: "no", header: "No.", cell: (r) => nowrap(r, r.no) },
-    { key: "student", header: "Student", cell: (r) => mute(r, <span className="font-medium">{r.studentName}</span>) },
+    { key: "student", header: "Student", cell: (r) => clip(r, r.studentName, "max-w-28", "font-medium") },
     { key: "adm", header: "Adm. no.", cell: (r) => nowrap(r, r.admissionNo) },
-    { key: "grade", header: "Grade, div.", cell: (r) => mute(r, formatClass(r.grade)) },
-    { key: "for", header: "For", cell: (r) => mute(r, r.terms.length ? termsLabel(r.terms) : <Empty />) },
-    { key: "mode", header: "Mode", cell: (r) => mute(r, MODE_LABEL[r.mode]) },
+    { key: "grade", header: "Grade, div.", cell: (r) => nowrap(r, formatClass(r.grade)) },
+    { key: "for", header: "For", cell: (r) => (r.terms.length ? nowrap(r, termsLabel(r.terms)) : <Empty />) },
+    { key: "mode", header: "Mode", cell: (r) => nowrap(r, MODE_LABEL[r.mode]) },
     {
       key: "ref",
       header: "Reference",
-      cell: (r) =>
-        mute(
+      cell: (r) => {
+        // a cancelled receipt shows its reason after the badge; the whole line is the title
+        const note = r.note?.replace(/^Cancelled \u00b7 /, "");
+        const ref = r.kind !== "cancellation" ? r.reference : null;
+        const full = [ref, note && `Cancelled ${note}`].filter(Boolean).join(" ");
+        return mute(
           r,
-          <span className="block min-w-32 max-w-60">
-            {r.kind !== "cancellation" && (r.reference || <Empty />)}
-            {r.note && (
+          <span className="flex max-w-24 items-center gap-2" title={full || undefined}>
+            {/* a cancelled row shows the badge and its reason; its reference stays in the title */}
+            {!note && (ref ? <span className="truncate">{ref}</span> : <Empty />)}
+            {note && (
               <>
-                {r.kind !== "cancellation" && " "}
-                <Badge role="neutral">Cancelled</Badge> {r.note.replace(/^Cancelled \u00b7 /, "")}
+                <Badge role="neutral">Cancelled</Badge>
+                {/* no room for the reason on one line: it is the title on hover, and read out */}
+                <span className="sr-only">{note}</span>
               </>
             )}
           </span>,
-        ),
+        );
+      },
     },
     {
       key: "amount",
@@ -87,7 +102,7 @@ export default async function PaymentsLogPage({
           r.amount
         ),
     },
-    { key: "by", header: "Taken by", cell: (r) => nowrap(r, r.takenBy) },
+    { key: "by", header: "Taken by", cell: (r) => clip(r, r.takenBy, "max-w-24") },
   ];
 
   return (

@@ -1,5 +1,6 @@
 import { Fragment, type ReactNode } from "react";
 import { BulkBar, SelectAll } from "@/components/SelectAll";
+import { box as checkboxClass } from "@/components/ui/checkbox";
 import { Money } from "@/components/ui/money";
 import { ScrollBox } from "@/components/ui/scroll-box";
 import { Tooltip } from "@/components/ui/tooltip";
@@ -65,6 +66,7 @@ export function Table<R>({
   hideHeader,
   showCount,
   rowTestId,
+  rowCurrent,
   rowAfter,
   after,
 }: {
@@ -88,6 +90,8 @@ export function Table<R>({
   showCount?: boolean;
   /** `data-testid` of a row. */
   rowTestId?: (row: R) => string | undefined;
+  /** The row whose record is open elsewhere on the page: marked `aria-current` and drawn selected. */
+  rowCurrent?: (row: R) => boolean;
   /** Rows (`<tr>`s) drawn right after a row. */
   rowAfter?: (row: R) => ReactNode;
   /** Rows (`<tr>`s) drawn at the end of the body; with it the table shows even with no rows. */
@@ -156,8 +160,9 @@ export function Table<R>({
                 <Fragment key={id}>
                   <tr
                     aria-selected={selectable ? on : undefined}
+                    aria-current={rowCurrent?.(r) ? "true" : undefined}
                     data-testid={rowTestId?.(r)}
-                    className={`${rowH} border-b border-border ${on ? "bg-accent" : ""}`}
+                    className={`${rowH} border-b border-border ${on || rowCurrent?.(r) ? "bg-accent" : ""}`}
                   >
                     {selectable && (
                       <td className="w-8 px-2 py-0">
@@ -170,6 +175,7 @@ export function Table<R>({
                             value={id}
                             defaultChecked={on}
                             aria-label={rowLabel ? `Select ${rowLabel(r)}` : "Select row"}
+                            className={checkboxClass}
                           />
                         )}
                       </td>
@@ -228,7 +234,7 @@ function RowBox<R>({ r, select, label }: { r: R; select: SelectSpec<R>; label: s
       name={select.name(r)}
       disabled={why !== null}
       aria-label={label}
-      className="size-4 accent-primary disabled:opacity-50"
+      className={checkboxClass}
     />
   );
   // a disabled box takes no hover or focus, so its wrapper carries the tooltip and is the keyboard stop

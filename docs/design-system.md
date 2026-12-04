@@ -67,7 +67,8 @@ the component set:
 
 ## The five page templates
 
-Every staff route declares one. Width is the template's, not one value for all. Built in stages 5 to 11.
+Every staff route declares one. Width is the template's, not one value for all, but every template starts at the
+same left edge: a narrower page is left-aligned in the content column, never centred (13a.2). Built in stages 5 to 11.
 
 | Template | Structure | Width | Routes |
 |---|---|---|---|

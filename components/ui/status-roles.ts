@@ -10,7 +10,7 @@ export const ROLES: readonly Role[] = ["neutral", "info", "warning", "success", 
 
 /** An application's or enrolment's status, and a student's: one map, the words are the labels' own. */
 export const STATUS_ROLE: Record<keyof typeof STATUS_LABEL | keyof typeof STUDENT_STATUS_LABEL, Role> = {
-  submitted: "info",
+  submitted: "neutral", // new, nothing done yet; Approved keeps info so the two read apart (13a.3)
   needs_info: "warning",
   approved: "info",
   enrolled: "success",

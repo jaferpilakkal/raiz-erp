@@ -114,6 +114,7 @@ export default async function DivisionsPage({
                     label="Divisions"
                     rows={s.divisions}
                     rowId={(x) => x.id}
+                    rowCurrent={(x) => x.id === d?.id}
                     empty={<EmptyState centered>No divisions in {formatGrade(grade.name)} yet.</EmptyState>}
                     columns={[
                       {
@@ -123,7 +124,7 @@ export default async function DivisionsPage({
                           <Link
                             prefetch={false}
                             href={`${href(x.id)}#division`}
-                            className={ROW_LINK}
+                            className={`${ROW_LINK} ${x.id === d?.id ? "font-semibold" : ""}`}
                             aria-current={x.id === d?.id ? "true" : undefined}
                           >
                             {x.name}

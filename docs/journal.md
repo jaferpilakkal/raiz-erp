@@ -18,6 +18,26 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### Autopilot, PC run `pc-20261204T1955Z`: round 13b's critique (13b.6), the live check of #136
+- **Asked**: the autopilot loop (§11). The lease (the cloud run's) had expired; `take` at 00:01 UAE. The scheduler
+  started two PC runs at the same minute (sessions `local_41973cf0…` and `local_615f9eaf…`); this one took the lease,
+  the other was told by message to stop. No new WhatsApp reply; no open PR.
+- **Done**: Impeccable's critique as before: A, one isolated sub-agent judged the 16 captures in
+  `docs/ui-audit/screenshots/stage13b/` with `PRODUCT.md` and `design-system.md`, no earlier scores; B, the detector
+  (`impeccable detect --json app components`, exit 0, 0 findings). **27 / 40**, target 33 not met (four rounds: 27,
+  26, 27, 27). Findings in `07-progress.md`, 13b.6.
+- **Live check of #136, 00:20 UAE: passed** (app.raizlearning.ae, read only, nothing written; screenshots looked at,
+  1440 and 375 px): the payments log from 1 Nov, 15 rows with `RZG-CN-2027-0001`, table 1144 px in its 1144 px box,
+  Taken by in view, Cash 4,620 + POS 4,195 + Other 2,700 − Refunds 930 = Net 10,585; Livecheck Amal Example's fees with
+  one filled Collect fee and "Method" in Payments; Collect fee titled by the name, Save payment and Cancel under the
+  form (both widths); Divisions' labels above; Uma Example's sibling box shows the verdict with the parent's claim;
+  "Activity", no "← Details", "Signed in as super admin". No console error.
+- **Decided**: the score and the leftovers go to the owner (13b.6's rule): Q25.
+- **Ended without releasing**: the session stopped at 00:16 UAE with these records uncommitted and Q25 unsent. PC run
+  `pc-20261204T2017Z` found it not running, took the lease over (§11 Supervisor 2), committed these records, and
+  sent Q25 on WhatsApp at 00:38 UAE.
+- **Checks**: docs only; lint-staged on commit.
+
 ### Autopilot, cloud run `cloud-20261204T0836Z`: Q24 A, round 13b
 
 - **Asked**: Q24 (4 Dec 08:30 UAE); the owner on WhatsApp, 11:31 UAE: "Q24 A".

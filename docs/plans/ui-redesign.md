@@ -976,7 +976,7 @@ critique, target 33 / 40. Same rules as 13a otherwise (ADR-036): no route, permi
 - [x] 13b.5 Wording slips: no possessive of a first name in titles ("E2E's fees"); no "← Details" link beside the
   Details tab; "Activity" one name; number formats on Masters shown through the format layer; the parent form's
   heading in sentence case; the dashboard's subtitle names the role in plain words. *Check*: the captures.
-- [ ] 13b.6 The 16 captures again (`docs/ui-audit/screenshots/stage13b/`), e2e green; records. Then, on the PC, a
+- [x] 13b.6 The 16 captures again (`docs/ui-audit/screenshots/stage13b/`), e2e green; records. Then, on the PC, a
   fresh isolated critique: 33 / 40 ticks it, else the score and leftovers go to the owner.
   *Built 4 Dec 2026 (cloud run `cloud-20261204T0836Z`)*: two `sonnet` workers (13b.1–13b.2; 13b.3–13b.5), checked
   here; a code review of the totals and the sibling box found no issues. The summary: each method (money in only),
@@ -990,6 +990,9 @@ critique, target 33 / 40. Same rules as 13a otherwise (ADR-036): no route, permi
   the grade, read only) change, as 13b.1 and 13b.2 need. *Checks*: unit 821, integration 426, e2e 74 passed on a fresh
   local database; `capture.sh` 56 of 56; the critique's 16 in `docs/ui-audit/screenshots/stage13b/`. Left: the
   fourth isolated critique, on the PC.
+  *Critique, 5 Dec 2026 (PC run `pc-20261204T1955Z`)*: **27 / 40**, detector 0 (`07-progress.md`, round 13b): the
+  target is not met, so the score and the leftovers went to the owner (Q25). The live check of #136 the same night
+  passed (journal).
 
 
 ---

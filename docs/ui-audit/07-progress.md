@@ -271,3 +271,42 @@ score and the leftovers go to the owner (Q24).
 local database, e2e 74 passed, `capture.sh` 56 of 56 at 1440 x 900; the critique's 16 in `screenshots/stage13b/`.
 Payments log: the table fits its box, Taken by in view; the strip reads each method, Refunds, Net (22,740 − 330 =
 22,410 in the capture). The fourth isolated critique (target 33 / 40) is owed on the PC.
+
+**Round 13b (Q24 A), the fourth fresh isolated critique** (PC run `pc-20261204T1955Z`, 5 Dec 2026, Impeccable's
+`critique` reference). A: one isolated sub-agent judged the 16 captures in `screenshots/stage13b/` with `PRODUCT.md`
+and `design-system.md`, no earlier scores or notes. B: the detector (`impeccable detect --json app components`),
+exit 0, **0 findings**. **27 / 40, "Acceptable" (top of the band): the target 33 is not met** (27, 26, 27, 27 in four
+rounds).
+
+| # | Heuristic | 13a.5 | Now | Its key issue now |
+|---|---|---|---|---|
+| 1 | Visibility of system status | 3 | 3 | The greyed Letter tab gives no reason |
+| 2 | Match with the real world | 3 | 3 | Format tokens `RZ-{YYYY}-{NNN}` on Masters; "Charged", "Grade, div." as headers |
+| 3 | User control and freedom | 3 | 3 | "Copy fees from" in Fee structure's filter row, no visible guard |
+| 4 | Consistency and standards | 2 | 2 | A student's fees "Still to come AED 2,940" vs Collect fee's "Year balance AED 2,610" (the AED 330 overpaid, not carried); "Photo pending" vs "Photo missing"; `0` vs `–`; institution as tabs (dashboard) vs a select; names linked on some lists only (Allocation, Payments) |
+| 5 | Error prevention | 3 | 2 | Collect fee opens with POS chosen; the sibling box's "Parent says: no elder sibling" beside a verified sibling, no warning |
+| 6 | Recognition rather than recall | 3 | 3 | Names cut on the payments log at capture width; the Fee column's purple dot on Students has no key |
+| 7 | Flexibility and efficiency | 2 | 2 | Allocation: a select and a button per row, no filter; search needs its button |
+| 8 | Aesthetic and minimalist design | 3 | 3 | "Photo missing" on almost every Flags cell; five "?" on Application › Fees; a column of zeros; a seven-fact meta line |
+| 9 | Error recovery | 2 | 3 | Approve disabled with its reason and a link (no error state captured) |
+| 10 | Help and documentation | 3 | 3 | A lone "?" on Fee structure |
+| | **Total** | **27 / 40** | **27 / 40** | |
+
+Per route, worst first: Allocation 24 · Application › Fees 25 · Students 25 · Masters › Institutions 25 · Payments log
+26 · Fee structure 26 · Student fees 27 · Application details 27 · Divisions 27 · Submissions 28 · Dashboard 28 · Fee
+accounts 28 · Letter 28 · Collect fee 29 · the parent form 30 · Staff access 30.
+
+Priority issues: P1 two figures for what is left this year (F2's "Still to come" vs F3's "Year balance" while an
+overpayment is not yet carried); P1 Collect fee's method opens on POS (receipts never change); P1 the sibling box
+shows the parent's "no elder sibling" beside a verified sibling without a flag; P2 Allocation (filters, linked names,
+one way to allocate); P2 consistency (one photo term, `–` for empty, one institution control, names linked everywhere,
+no middle dots inside values on Application › Fees, "Receipt no." on the log); P2 the payments log (names cut, a
+cancelled row's badge in the Reference column); P3 Masters (a plain example instead of format tokens, `–` for a
+missing logo, "Copy fees from" out of the filter row with a confirmation); P3 the Fee column's dot on Students. Minor:
+the parent form's date as mm/dd/yyyy (the capture's en-US locale), the dashboard subtitle, the Letter's details
+repeating its versions table, "Find a student" label and placeholder alike, Collect fee's empty right side, the
+overpaid band's two actions at equal weight. Not seen: error, loading and empty states, dialogs, 375 px, focus, hover.
+
+The live check of #136 the same night (journal) found the payments log at 1440 on production's data 1144 px in its
+1144 px box, Taken by in view, so the cut names in the capture are the column widths at the fixtures', not overflow.
+The score and the leftovers go to the owner (Q25).

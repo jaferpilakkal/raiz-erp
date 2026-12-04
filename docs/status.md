@@ -1,4 +1,6 @@
-_Last updated: 4 Dec 2026, 22:40 UAE (cloud run `cloud-20261204T1836Z`: nothing a cloud run can do; no new WhatsApp reply, no open PR, no open question, CI on `main` and the smoke test green; **next, on the PC**: the fourth fresh isolated critique of `stage13b/` (33 / 40) and the live check of round 13b)._
+_Last updated: 5 Dec 2026, 00:40 UAE (PC run `pc-20261204T2017Z` took over the lease of `pc-20261204T1955Z`, which ended without releasing or committing, recovered its records and sent Q25 at 00:38 UAE; that run's work: the fourth fresh isolated critique of `stage13b/`, **27 / 40**, detector 0, the target 33 not met; **Q25** asked (how the redesign goes on); live check of round 13b (#136): passed)._
+
+_Earlier: 4 Dec 2026, 22:40 UAE (cloud run `cloud-20261204T1836Z`: nothing a cloud run can do; no new WhatsApp reply, no open PR, no open question, CI on `main` and the smoke test green; **next, on the PC**: the fourth fresh isolated critique of `stage13b/` (33 / 40) and the live check of round 13b)._
 
 _Earlier: 4 Dec 2026, 20:40 UAE (cloud run `cloud-20261204T1636Z`: nothing a cloud run can do; no new WhatsApp reply, no open PR, no open question, CI on `main` and the smoke test green; **next, on the PC**: the fourth fresh isolated critique of `stage13b/` (33 / 40) and the live check of round 13b)._
 
@@ -376,6 +378,8 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
   [#99](https://github.com/jaferpilakkal/raiz-erp/pull/99) (`5435423`, 17:56 UAE); Codex clean; no migrations.
 
 ## In progress
+- **PC run `pc-20261204T2017Z`** (5 Dec 00:40 UAE): `pc-20261204T1955Z` had stopped (session not running) with the lease held and its records uncommitted, and Q25 not sent; took the lease over (§11 Supervisor 2), recovered the records onto `claude/autopilot-13b6` (which also carries six cloud records commits after #137), sent Q25, opened a docs PR. Waiting on Q25.
+- **PC run `pc-20261204T1955Z`** (5 Dec 00:30 UAE): took the lease (the cloud run's had expired). 13b.6: the fourth fresh isolated critique of `stage13b/`, **27 / 40**, detector 0 (`07-progress.md`, round 13b); target not met, so Q25 to the owner. **Live check of #136** (00:20 UAE, journal): passed, nothing written. Next: on Q25's answer, round 13c (a plan and a build, a cloud run can do it) or the next milestone. The scheduler started two PC runs at the same minute; the other was told to stop.
 - **Cloud run `cloud-20261204T0836Z`** (4 Dec 12:50 UAE): Q24 A recorded; round 13b built on `claude/autopilot-13b`: 13b.1 to 13b.5 ticked, the captures of 13b.6 done (`docs/ui-audit/screenshots/stage13b/`); merged as `4a8f9f9` (#136) at 13:07 UAE. **Next, on the PC**: the fourth fresh isolated critique (13b.6's check, 33 / 40), and the live check of round 13b.
 - **PC run `pc-20261204T0414Z`** (4 Dec 08:30 UAE): took the lease (the cloud run's had expired at 07:33 UAE). #134 (13a.1 to 13a.4) was merged at 07:28 UAE. **13a.5**: the fresh isolated critique of `stage13a/`, **27 / 40**, detector 0 (`07-progress.md`, 13a.5); target not met, so Q24 to the owner. **Live check of #131 to #134** (08:20 UAE, journal), on app.raizlearning.ae: passed, one finding. Next: on Q24's answer, round 13b (plan) on a cloud run (the PC had 1.2 GB free), then a fourth critique on the PC.
 - **Cloud run `cloud-20261204T0236Z`, continued** (4 Dec 07:30 UAE): Q21 A merged as `e162af8` (#133). The critique
@@ -803,6 +807,14 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
    claude.ai/code settings.
 4. **Autopilot's WhatsApp** (owner, 25 Nov 2026): the number is in both runners' prompts (not the repo); the owner
    writes to the business number daily so WhatsApp's 24-hour window stays open (no template, no wallet credit).
+**Q25** (asked on WhatsApp 5 Dec 2026 00:38 UAE, by PC run `pc-20261204T2017Z`): the fourth isolated critique after round 13b scored **27 / 40**
+  (27, 26, 27, 27 in four rounds; target 33). The points left (`07-progress.md`, round 13b): a student's fees and
+  Collect fee give two figures for what is left this year while an overpayment is not carried; Collect fee opens with
+  POS chosen; the sibling box shows a parent's claim that differs from the verified sibling without a flag; Allocation
+  without filters or linked names; small consistency points (photo wording, `–` for empty, names linked everywhere,
+  "Receipt no."). A) round 13c with those points (the first three change what F2, F3 and screen 5 show), then a fifth
+  review; B) stop at 27 / 40, recorded as the redesign's final score, and move to the next milestone. Recommended: A
+  (the owner asked that the score be reached; the first two are real risks at the counter).
 Answered: **Q24** (asked on WhatsApp 4 Dec 2026 08:30 UAE), the owner on WhatsApp, 4 Dec 2026 11:31 UAE, word for
 word: "Q24 A". Round 13b (plan, "Stage 13 follow-up 2") builds the visual points and the three changes. The question
 as asked:

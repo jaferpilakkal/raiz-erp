@@ -422,6 +422,8 @@ covering both.
 - Filters: academic year, grade, division, payment (all · pending · fully paid · overpaid), term; institution for
   staff with more than one.
 - Term states: Not due · Unpaid · Part paid · Paid · Overpaid; "—" for a term with nothing to pay.
+  "Not due" only while nothing is paid on a term not yet due; money paid ahead shows as Part paid, Paid or Overpaid
+  at once (the owner, Q23 A, 4 Dec 2026).
 - **Export CSV** of the filtered list for follow-up calls: student, admission number, grade and division, parents'
   phone numbers, each term's total, paid and pending; logged in `export_log` like the Phase 1 exports.
 

@@ -81,8 +81,8 @@ export type TermState = "—" | "Not due" | "Unpaid" | "Part paid" | "Paid" | "O
 export function termState(total: Aed, paid: Aed, due: boolean): TermState {
   // a term a change emptied (a withdrawal) after it was paid: the money can never be owed, so it shows at once
   if (total === 0) return paid > 0 ? "Overpaid" : "—";
-  if (!due) return "Not due";
-  if (paid === 0) return "Unpaid";
+  // money that already covers a term shows before its due date (the owner, Q23 A, 4 Dec 2026)
+  if (paid === 0) return due ? "Unpaid" : "Not due";
   return paid < total ? "Part paid" : paid === total ? "Paid" : "Overpaid";
 }
 

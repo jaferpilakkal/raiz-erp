@@ -18,6 +18,23 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### Q23 A: a term paid ahead shows Paid, not "Not due"
+
+- **Asked**: Q23 (the fresh critique, 13.3 part 3: a paid or overpaid term not yet due read "Not due", so F1's
+  Overpaid tab missed it). The owner on WhatsApp, 4 Dec 2026 06:26 UAE, word for word: "A for both questions. But
+  make sure the score is achieved eventually".
+- **Change**: `termState` gives "Not due" only while nothing is paid on a term not yet due; money paid ahead shows
+  Part paid, Paid or Overpaid at once. Pending is unchanged (it counts due terms only). Requirements P2.2 updated.
+- **Tests**: unit cases for the three paid-ahead states; `collect.spec.ts` now expects "Paid" on the row (it allowed
+  "Not due"). Local: unit 814 passed, integration 425 passed.
+- **Review** (`superpowers:code-reviewer`): an overpaid term not yet due would now put a student in both Fully paid
+  and Overpaid on F1; fixed (`collectionList`'s Fully paid excludes any Overpaid term), with an integration check that
+  Term 3 paid ahead reads Paid and keeps the student in Fully paid (collection tests 18 passed).
+- **Codex round 2** (P1): the paid-ahead check passes without the new Overpaid guard. Added to `fee-lines.test.ts`:
+  Term 3 paid ahead, then January's transport unticked, so Term 3 (not due) reads Overpaid; the student is under
+  Overpaid and not Fully paid. It fails with the guard removed (checked), passes with it (22 passed).
+- **Branch**: `claude/q23-term-state` from `main` (cloud run `cloud-20261204T0236Z`); its PR merges after stage 13's.
+
 ### UI redesign stage 13 (close-out): Q22 A, 13.5, the PR
 
 - **Asked**: the plan's stage 13; Q22 (how it closes below 33 / 40) and Q23 (a paid future term reads "Not due").
@@ -28,7 +45,8 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   `NavTabs` are gone, `ui/` named), the close's numbers in `design-system.md`, the roadmap's UI-R note; the plan
   gains "Stage 13 follow-up" (the critique's leftovers, target 33 / 40). Q23 A is its own PR (a rule change, not
   visual).
-- **PR**: opened from `claude/ui-redesign-stage13` (docs and the stage's earlier commits).
+- **PR**: [#131](https://github.com/jaferpilakkal/raiz-erp/pull/131); CI `check` and `e2e` green, Codex clean on the
+  first round; `approved` added; merged as `dce280b` (06:44 UAE). No migrations.
 
 ### Autopilot, PC run `pc-20261203T2055Z`: the fresh critique after 13.6, 26 / 40
 

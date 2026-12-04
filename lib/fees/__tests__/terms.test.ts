@@ -90,6 +90,10 @@ describe("termState (plan M11, decision 12)", () => {
     [100, 40, true, "Part paid"],
     [100, 100, true, "Paid"],
     [100, 120, true, "Overpaid"],
+    // Q23 A: paid before the term is due
+    [100, 40, false, "Part paid"],
+    [100, 100, false, "Paid"],
+    [100, 120, false, "Overpaid"],
   ] as const)("total %i paid %i due %s → %s", (total, paid, due, state) => {
     expect(termState(total, paid, due)).toBe(state);
   });

@@ -181,10 +181,10 @@ for (const [size, viewport, who] of [
     expect(await overflow(page)).toBeLessThanOrEqual(0);
     await expect.poll(() => unreachable(page)).toEqual([]);
 
-    // F1: Term 1 is paid on the student's row ("Not due" when the year has not reached it)
+    // F1: Term 1 is paid on the student's row, due or not (Q23 A)
     await page.goto(`/fee-collection?q=${encodeURIComponent(who)}`);
     const row = page.getByTestId("fee-students").locator("tr", { hasText: who });
-    await expect(row).toContainText(/Paid|Not due/);
+    await expect(row).toContainText(/\bPaid\b/);
     expect(await overflow(page)).toBeLessThanOrEqual(0);
 
     await page.goto("/fee-collection/payments");

@@ -1,4 +1,6 @@
-_Last updated: 4 Dec 2026, 02:40 UAE (cloud run `cloud-20261203T2236Z`: no reply yet to Q22 or Q23 (asked 01:05 UAE), no open PR, CI on `main` green; stage 13's PR waits for Q22, so nothing for a cloud run; reminder due after 5 Dec 01:05 UAE)._
+_Last updated: 4 Dec 2026, 04:40 UAE (cloud run `cloud-20261204T0035Z`: no reply yet to Q22 or Q23 (asked 01:05 UAE), no open PR, CI on `main` and the smoke test green; stage 13's PR waits for Q22, so nothing for a cloud run; reminder due after 5 Dec 01:05 UAE)._
+
+_Earlier: 4 Dec 2026, 02:40 UAE (cloud run `cloud-20261203T2236Z`: no reply yet to Q22 or Q23 (asked 01:05 UAE), no open PR, CI on `main` green; stage 13's PR waits for Q22, so nothing for a cloud run; reminder due after 5 Dec 01:05 UAE)._
 
 _Earlier: 4 Dec 2026, 01:05 UAE (PC run `pc-20261203T2055Z`: the fresh isolated critique after 13.6, **26 / 40, the 33 target not met** a second time (27 before); detector 0; Q22 (how stage 13 closes) and Q23 (a paid future term reads "Not due") asked; stage 13's PR waits for Q22)._
 

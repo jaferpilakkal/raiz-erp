@@ -18,6 +18,23 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### Autopilot, cloud run `cloud-20261204T2235Z`: round 13c (Q25 A)
+- **Asked**: the autopilot loop (§11). The lease (`pc-20261204T2213Z`) had expired; `take` at 02:35 UAE. No new
+  WhatsApp reply; CI on `main` and the smoke test green; no open PR.
+- **Plan**: `docs/plans/ui-redesign.md`, "Stage 13 follow-up 3", 13c.1 to 13c.7 (written by `pc-20261204T2017Z`).
+- **Branch**: `claude/autopilot-13c`.
+- **Done**: three worker agents built 13c.1 + 13c.2 (`c8b8f6c`), 13c.3 + 13c.4 + 13c.6 (`40cc94a`) and 13c.5
+  (`abcf68a`); each diff read and its checks run here. A review agent (money, the new read on Allocation, the e2e diff)
+  found one thing: F3 named only the first overpaid term (`3dc6291`). The captures showed the payments log 72 px too
+  wide at 1440 px with the new Status column: Student, Method and Taken by now wrap, the table fits its box.
+- **Decided**: 13c.4 links a name only for a role that may open the application (the coordinator keeps plain text,
+  no permission change); the page reads `enrolment.applicationId` for the rows it already has. 13c.6's copy line sits
+  above "Fees by grade" and confirms in `ConfirmDialog`. The Flags unit test now expects `–` (13c.5 asks for it).
+- **Checks**: typecheck, lint, unit 824; e2e 77 passed on a fresh local database; `capture.sh` 56 of 56; the §10
+  proof: only `lib/db` (13c.7's named exception), no route, no lockfile change, e2e 62 to 65 tests, 686 to 713
+  `expect(`.
+- **Not done**: the fifth isolated critique (PC only).
+
 ### Autopilot, PC run `pc-20261204T2017Z`: takeover, #138, Q25 A, round 13c's plan
 - **Asked**: the autopilot loop (§11). The lease was held by `pc-20261204T1955Z`, whose session was not running: taken
   over (Supervisor 2) at 00:23 UAE. Its records were uncommitted and Q25 unsent; recovered onto `claude/autopilot-13b6`

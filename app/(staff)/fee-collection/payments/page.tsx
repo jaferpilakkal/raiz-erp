@@ -49,22 +49,15 @@ export default async function PaymentsLogPage({
       node
     );
   const nowrap = (r: LogRow, node: ReactNode) => mute(r, <span className="whitespace-nowrap">{node}</span>);
-  // A long text keeps the row to one line: cut with an ellipsis, the whole text in the title
-  const clip = (r: LogRow, text: string, width: string, className = "") =>
-    mute(
-      r,
-      <span className={`block truncate ${width} ${className}`} title={text}>
-        {text}
-      </span>,
-    );
+  // Student, Method and Taken by may wrap, so every name is whole and the table fits its box at 1440 px
   const columns: Column<LogRow>[] = [
     { key: "date", header: "Date", type: "date", cell: (r) => mute(r, <DateText value={r.date} />) },
     { key: "no", header: "Receipt no.", cell: (r) => nowrap(r, r.no) },
-    { key: "student", header: "Student", cell: (r) => clip(r, r.studentName, "max-w-36", "font-medium") },
+    { key: "student", header: "Student", cell: (r) => mute(r, <span className="font-medium">{r.studentName}</span>) },
     { key: "adm", header: "Adm. no.", cell: (r) => nowrap(r, r.admissionNo) },
     { key: "grade", header: "Grade, div.", cell: (r) => nowrap(r, formatClass(r.grade)) },
     { key: "for", header: "For", cell: (r) => (r.terms.length ? nowrap(r, termsLabel(r.terms)) : <Empty />) },
-    { key: "mode", header: "Method", cell: (r) => nowrap(r, MODE_LABEL[r.mode]) },
+    { key: "mode", header: "Method", cell: (r) => mute(r, MODE_LABEL[r.mode]) },
     {
       key: "ref",
       header: "Reference",
@@ -112,7 +105,7 @@ export default async function PaymentsLogPage({
           r.amount
         ),
     },
-    { key: "by", header: "Taken by", cell: (r) => clip(r, r.takenBy, "max-w-20") },
+    { key: "by", header: "Taken by", cell: (r) => mute(r, <span className="block min-w-24">{r.takenBy}</span>) },
   ];
 
   return (

@@ -1,4 +1,6 @@
-_Last updated: 5 Dec 2026, 01:50 UAE (PC run `pc-20261204T2109Z` took over the lease of `pc-20261204T2017Z` (session not running); that run had pushed everything (round 13c's plan, `5d20ead`) and handed over by message; no new WhatsApp reply; 0.6 GB free, so **next, a cloud run builds 13c.1 to 13c.7** on `claude/autopilot-13c`, then the fifth critique on the PC)._
+_Last updated: 5 Dec 2026, 04:15 UAE (cloud run `cloud-20261204T2235Z`: **round 13c built** on `claude/autopilot-13c`, 13c.1 to 13c.7, e2e 77 passed, the 16 captures in `stage13c/`; PR opened; next: its review loop, then the fifth isolated critique on the PC)._
+
+_Earlier: 5 Dec 2026, 01:50 UAE (PC run `pc-20261204T2109Z` took over the lease of `pc-20261204T2017Z` (session not running); that run had pushed everything (round 13c's plan, `5d20ead`) and handed over by message; no new WhatsApp reply; 0.6 GB free, so **next, a cloud run builds 13c.1 to 13c.7** on `claude/autopilot-13c`, then the fifth critique on the PC)._
 
 _Earlier: 5 Dec 2026, 01:10 UAE (PC run `pc-20261204T2017Z`: **Q25 A** (the owner, 00:38 UAE) recorded; round 13c planned in `docs/plans/ui-redesign.md` ("Stage 13 follow-up 3") on `claude/autopilot-13c`, not built: the PC had 0.4 GB free, so **next, a cloud run builds 13c.1 to 13c.7**, then the fifth critique on the PC)._
 
@@ -382,6 +384,7 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
   [#99](https://github.com/jaferpilakkal/raiz-erp/pull/99) (`5435423`, 17:56 UAE); Codex clean; no migrations.
 
 ## In progress
+- **Cloud run `cloud-20261204T2235Z`** (5 Dec 04:15 UAE): took the lease (the PC run's had expired); no new WhatsApp reply. Round 13c built on `claude/autopilot-13c` (journal): 13c.1 to 13c.6 by worker agents, a review agent's finding fixed (every overpaid term named), the payments log made to fit 1440 px again; e2e 77 passed, the 16 captures in `docs/ui-audit/screenshots/stage13c/`. PR opened. **Next**: its review loop and merge (no migrations), then **on the PC** the fifth fresh isolated critique (33 / 40) and the live check.
 - **PC run `pc-20261204T2109Z`** (5 Dec 01:50 UAE): lease taken over from `pc-20261204T2017Z` (Supervisor 2); nothing to recover. 0.6 GB free on the PC (the pre-commit unit run timed out once under memory pressure): build left for a cloud run.
 - **PC run `pc-20261204T2017Z`, continued** (5 Dec 01:10 UAE): #138 (the records) merged as `89be9bf`, CI on `main` and the smoke test green. **Q25 A** recorded; round 13c's plan written on `claude/autopilot-13c` (no PR yet). Not built here: 0.4 GB free on the PC. **Next, a cloud run**: build 13c.1 to 13c.7 on that branch (§11 loop), open its PR; then the fifth isolated critique on the PC.
 - **PC run `pc-20261204T2017Z`** (5 Dec 00:40 UAE): `pc-20261204T1955Z` had stopped (session not running) with the lease held and its records uncommitted, and Q25 not sent; took the lease over (§11 Supervisor 2), recovered the records onto `claude/autopilot-13b6` (which also carries six cloud records commits after #137), sent Q25, opened a docs PR. Waiting on Q25.

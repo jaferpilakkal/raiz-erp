@@ -1030,7 +1030,7 @@ so their figures reconcile.
 - [x] 13c.6 Masters › Fee structure: "Copy fees from" leaves the filter row for its own line under the table's title
   and asks once in the app's `Dialog` before copying. Masters' number formats show a plain example
   ("RZG-2027-001") with the tokens in the help text only. *Check*: e2e: copying asks first; cancel copies nothing.
-- [ ] 13c.7 The 16 captures again (`docs/ui-audit/screenshots/stage13c/`), e2e green; records. Then, on the PC, a
+- [x] 13c.7 The 16 captures again (`docs/ui-audit/screenshots/stage13c/`), e2e green; records. Then, on the PC, a
   fresh isolated critique: 33 / 40 ticks it, else the score and leftovers go to the owner.
   Exception to §10's proof check, as 13c.1 needs: `lib/db/collection.ts` may add the overpaid-not-carried figure to
   F2's and F3's reads (read only); no file under `lib/workflows`, `lib/fees` or `supabase` changes.
@@ -1039,6 +1039,13 @@ so their figures reconcile.
   already has (as Masters' pages read in the page), only for a role with `application.review`; the coordinator, who
   may not open an application, keeps the name as plain text (no permission change). 13c.6: the copy line sits above
   "Fees by grade" (not inside `LockSection`'s title) and confirms in `ConfirmDialog`, as `MoneyBack` does.
+  The review (a `superpowers:code-reviewer` agent) found F3's sentence named only the first overpaid term: it now
+  names every one ("Terms 1 and 2"). The captures showed the payments log still 72 px too wide at 1440 px with the new
+  Status column, so Student, Method and Taken by now wrap (every name whole, Taken by at least 96 px) and the table
+  fits its 1144 px box. `shots.mjs --money` picks the method by its label (13c.2); its "carry" step already failed on
+  `main` (no `carry-2-yes`), left as it is. *Checks*: unit 824, e2e 77 passed on a fresh local database;
+  `capture.sh` 56 of 56; the 16 in `docs/ui-audit/screenshots/stage13c/`. Left: the fifth isolated critique, on the
+  PC.
 
 ---
 

@@ -212,7 +212,7 @@ if (MONEY) {
     if (amount <= 0) return;
     await page.goto(`${BASE}/fee-collection/${id}/collect`);
     await page.getByLabel("Amount (AED)").fill(String(amount));
-    await page.getByRole("radio", { name: mode }).check();
+    await page.getByRole("group", { name: "Payment method" }).getByText(mode, { exact: true }).click(); // no method is chosen at first (13c.2)
     if (mode !== "Cash") await page.getByLabel("Reference").fill(`AUDIT-${term}`);
     await page.getByRole("button", { name: "Save payment" }).click();
     await page.waitForURL(/\?receipt=/);

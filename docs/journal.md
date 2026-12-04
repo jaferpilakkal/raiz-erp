@@ -24,6 +24,15 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 - **Plan**: `docs/plans/ui-redesign.md`, "Stage 13 follow-up 2", 13b.1 to 13b.6; recorded in requirements P2.7 and
   the sibling rule.
 - **Branch**: `claude/autopilot-13b`.
+- **Commits**: `91277e3` records; `3959bd2` 13b.1 to 13b.5 (two `sonnet` workers on separate files; a
+  `superpowers:code-reviewer` pass on the totals and the sibling box: no issues, two notes: the proof check's
+  `lib/db` exception and a missing e2e for "Method" and the width); `6c4270c` the e2e for both; `3827603` two
+  regressions the first e2e run found: Collect fee posted `mode-picker` beside `mode` (the strict schema refused it;
+  the radios now carry `mode`) and Divisions' pickers lost their exact names once a label wrapped them (`aria-label`
+  kept).
+- **Environment**: Docker's stale pid removed; e2e through a local, uncommitted config pointing at the image's
+  Chromium 1243, the capture script through a link to its headless shell.
+- **Checks**: unit 821, integration 426, e2e 74 passed on a fresh local database; `capture.sh` 56 of 56.
 
 ### Autopilot, PC run `pc-20261204T0414Z`: 13a.5's critique, the live check of #131 to #134
 

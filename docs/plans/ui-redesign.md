@@ -958,26 +958,38 @@ small changes to what the wireframes draw (the payments summary, "Method", the s
 critique, target 33 / 40. Same rules as 13a otherwise (ADR-036): no route, permission or data change. From
 `docs/ui-audit/07-progress.md`, 13a.5, and the live check of 4 Dec.
 
-- [ ] 13b.1 Payments log (F6): the summary reconciles at a glance: received by method (money in only), Refunds, and
+- [x] 13b.1 Payments log (F6): the summary reconciles at a glance: received by method (money in only), Refunds, and
   the period's net total once (received minus refunds); a refund is no longer counted under its method as well.
   "Method" instead of "Mode" on the screens (the log's filter and column, a student's payments); the CSV and the
   printed receipt keep their wording (money documents, ADR-026). At 1440 px the table fits its box with production's
   widest numbers (`RZG-CN-2027-0001`), Taken by in view. *Check*: unit test of the totals (net = sum of methods −
   refunds); e2e asserts the labels and the table's width at 1440.
-- [ ] 13b.2 Collect fee (F3): the title is the student's name (admission number, grade and division under it); Save
+- [x] 13b.2 Collect fee (F3): the title is the student's name (admission number, grade and division under it); Save
   and Cancel as buttons under the form, not in the side card. A student's fees (F2): one filled button (Collect fee);
   Carry, refund and cancel secondary. *Check*: e2e for the title and the buttons' place.
-- [ ] 13b.3 Filter bars in one style: labels above every control (Fee structure, Divisions included), one wording for
+- [x] 13b.3 Filter bars in one style: labels above every control (Fee structure, Divisions included), one wording for
   the institution option ("All my institutions"), "Grade, div." everywhere, name links styled alike on every list.
   *Check*: e2e on two lists' labels; the captures.
-- [ ] 13b.4 The sibling box (screen 5): once a verdict is recorded it shows the verdict (with the parent's claim);
+- [x] 13b.4 The sibling box (screen 5): once a verdict is recorded it shows the verdict (with the parent's claim);
   the search and the verdict buttons sit behind a "Check again" button (`Disclosure`), so a wrong verdict can still be
   changed. *Check*: e2e: after a verdict the buttons are hidden until "Check again".
-- [ ] 13b.5 Wording slips: no possessive of a first name in titles ("E2E's fees"); no "← Details" link beside the
+- [x] 13b.5 Wording slips: no possessive of a first name in titles ("E2E's fees"); no "← Details" link beside the
   Details tab; "Activity" one name; number formats on Masters shown through the format layer; the parent form's
   heading in sentence case; the dashboard's subtitle names the role in plain words. *Check*: the captures.
 - [ ] 13b.6 The 16 captures again (`docs/ui-audit/screenshots/stage13b/`), e2e green; records. Then, on the PC, a
   fresh isolated critique: 33 / 40 ticks it, else the score and leftovers go to the owner.
+  *Built 4 Dec 2026 (cloud run `cloud-20261204T0836Z`)*: two `sonnet` workers (13b.1–13b.2; 13b.3–13b.5), checked
+  here; a code review of the totals and the sibling box found no issues. The summary: each method (money in only),
+  Refunds, Net (pure `logTotals`, unit-tested); "Method" on the screens; Student and Reference narrower, and e2e
+  writes `RZG-CN-2027-0001` into a row and asserts the table still fits at 1440. Collect fee titled by the name, Save
+  payment and Cancel under the form; Carry secondary. Divisions and Fee structure labels above (`Field`), "All my
+  institutions", "Grade, div.", one name-link style. Sibling box: verdict shown, the rest behind "Check again". The
+  Fees tab's section "Fee lines" (no possessive), no "← Details", "Activity", "Admission form {year}", "Signed in as
+  super admin". Masters' number formats already show an example number; the tokens left are help text, kept.
+  Exception to §10's proof check: `lib/db/payments.ts`, `payments-totals.ts` and `collection.ts` (`owedFor` returns
+  the grade, read only) change, as 13b.1 and 13b.2 need. *Checks*: unit 821, integration 426, e2e 74 passed on a fresh
+  local database; `capture.sh` 56 of 56; the critique's 16 in `docs/ui-audit/screenshots/stage13b/`. Left: the
+  fourth isolated critique, on the PC.
 
 
 ---

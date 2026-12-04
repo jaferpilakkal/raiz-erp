@@ -266,3 +266,8 @@ dashboard subtitle "Super Admin". Not seen: error, empty and loading states, dia
 Three isolated rounds after stage 13's fixes (27, 26, 27) hold at the band's top; the points left are mostly in the
 filter bars, Collect fee's layout and wording the wireframes draw ("Mode", the payments strip, the sibling box). The
 score and the leftovers go to the owner (Q24).
+
+**Round 13b (Q24 A), the captures** (cloud run `cloud-20261204T0836Z`, 4 Dec 2026, after 13b.1 to 13b.5): a fresh
+local database, e2e 74 passed, `capture.sh` 56 of 56 at 1440 x 900; the critique's 16 in `screenshots/stage13b/`.
+Payments log: the table fits its box, Taken by in view; the strip reads each method, Refunds, Net (22,740 − 330 =
+22,410 in the capture). The fourth isolated critique (target 33 / 40) is owed on the PC.

@@ -18,6 +18,18 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### UI redesign stage 13 (close-out): Q22 A, 13.5, the PR
+
+- **Asked**: the plan's stage 13; Q22 (how it closes below 33 / 40) and Q23 (a paid future term reads "Not due").
+- **Answer**: the owner on WhatsApp, 4 Dec 2026 06:26 UAE, word for word: "A for both questions. But make sure the
+  score is achieved eventually".
+- **Run**: cloud run `cloud-20261204T0236Z`, lease taken at 06:36 UAE (the PC run `pc-20261204T0214Z` had released
+  it). 13.3 and 13.6 ticked as closed under Q22 A (26 / 40 recorded); 13.5: `CLAUDE.md`'s map (`StatusBadge` and
+  `NavTabs` are gone, `ui/` named), the close's numbers in `design-system.md`, the roadmap's UI-R note; the plan
+  gains "Stage 13 follow-up" (the critique's leftovers, target 33 / 40). Q23 A is its own PR (a rule change, not
+  visual).
+- **PR**: opened from `claude/ui-redesign-stage13` (docs and the stage's earlier commits).
+
 ### Autopilot, PC run `pc-20261203T2055Z`: the fresh critique after 13.6, 26 / 40
 
 - **Asked**: the plan (13.3, 13.6): a fresh isolated critique of the 16 captures on the PC; 33 / 40 ticks both.

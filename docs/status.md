@@ -1,4 +1,6 @@
-_Last updated: 4 Dec 2026, 04:40 UAE (cloud run `cloud-20261204T0035Z`: no reply yet to Q22 or Q23 (asked 01:05 UAE), no open PR, CI on `main` and the smoke test green; stage 13's PR waits for Q22, so nothing for a cloud run; reminder due after 5 Dec 01:05 UAE)._
+_Last updated: 4 Dec 2026, 06:50 UAE (cloud run `cloud-20261204T0236Z`: the owner answered **Q22 A and Q23 A** (06:26 UAE); 13.5 done, stage 13's PR opened; next: its review loop, then the critique follow-up (33 / 40), Q23's fix and Q21's PR)._
+
+_Earlier: 4 Dec 2026, 04:40 UAE (cloud run `cloud-20261204T0035Z`: no reply yet to Q22 or Q23 (asked 01:05 UAE), no open PR, CI on `main` and the smoke test green; stage 13's PR waits for Q22, so nothing for a cloud run; reminder due after 5 Dec 01:05 UAE)._
 
 _Earlier: 4 Dec 2026, 02:40 UAE (cloud run `cloud-20261203T2236Z`: no reply yet to Q22 or Q23 (asked 01:05 UAE), no open PR, CI on `main` green; stage 13's PR waits for Q22, so nothing for a cloud run; reminder due after 5 Dec 01:05 UAE)._
 
@@ -348,6 +350,11 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
   [#99](https://github.com/jaferpilakkal/raiz-erp/pull/99) (`5435423`, 17:56 UAE); Codex clean; no migrations.
 
 ## In progress
+- **Cloud run `cloud-20261204T0236Z`** (4 Dec 06:50 UAE): Q22 A and Q23 A recorded. 13.3 and 13.6 closed under Q22 A
+  with 26 / 40 recorded; 13.5 done (records); stage 13's PR opened from `claude/ui-redesign-stage13`. **Next, in this
+  order**: stage 13's review loop and merge; the critique follow-up (`docs/plans/ui-redesign.md`, "Stage 13
+  follow-up", target 33 / 40, the owner's condition); Q23 A (a term covered by payments shows Paid or Overpaid before
+  its due date; `termState`) as its own PR; Q21's PR (`claude/q21-student-cards`, rebased onto `main`).
 - **PC run `pc-20261203T2055Z`** (4 Dec 01:05 UAE): the fresh isolated critique of the 16 captures after 13.6:
   **26 / 40** (27 before), detector 0 (`07-progress.md`, 13.3 part 3). Its Super Admin finding is stale (the captures
   predate Q20 A). Q22 asks how stage 13 closes; Q23 asks whether a paid future term shows "Paid" instead of "Not due".
@@ -755,15 +762,6 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
    app's file preview shows it without its fonts and images. Each stage's captures run in a cloud session.
 
 ## Decisions pending from the user
-Open (4 Dec 2026, asked on WhatsApp 01:05 UAE):
-- **Q22**: the critique stays short of 33 / 40 after two isolated rounds (27, then 26 after ten visual fixes); the
-  audit met its target (17 / 20). A) ship stage 13 now with the score recorded, and fix the critique's visual
-  leftovers (payments log rows, one page width, Submitted vs Approved colour, faint checkboxes, the chosen division
-  marked) in a short follow-up PR; B) hold stage 13's PR for another round of fixes and a third critique.
-  Recommended: A (most of what is left is wireframe wording or behaviour the redesign may not change).
-- **Q23**: a term not yet due that is already paid in full shows "Not due" (F2), and an overpaid one "Not due" under
-  the Overpaid band, so F1's Overpaid tab misses it. A) show Paid / Overpaid once money covers the term, "Not due"
-  only while nothing is owed and nothing paid; B) keep the wireframe's order. Recommended: A.
 1. **Zoho SMTP** (client): the mailbox is `office@raizlearning.ae` (30 Nov 2026); B2, the super admin's invites and
    M15 (receipts and the letter emailed to parents) wait for its region and an app-specific password in Supabase.
    Production plans are decided (18 Nov 2026: free tiers on the client's accounts, risk accepted).
@@ -773,6 +771,19 @@ Open (4 Dec 2026, asked on WhatsApp 01:05 UAE):
    claude.ai/code settings.
 4. **Autopilot's WhatsApp** (owner, 25 Nov 2026): the number is in both runners' prompts (not the repo); the owner
    writes to the business number daily so WhatsApp's 24-hour window stays open (no template, no wallet credit).
+Answered: **Q22** and **Q23** (asked on WhatsApp 4 Dec 2026 01:05 UAE), the owner on WhatsApp, 4 Dec 2026 06:26 UAE,
+word for word: "A for both questions. But make sure the score is achieved eventually". Q22 A: stage 13 ships with the
+critique's 26 / 40 recorded; the visual leftovers go to a follow-up that keeps 33 / 40 as its target (plan, "Stage 13
+follow-up"). Q23 A: a term already covered by payments shows Paid (or Overpaid) before its due date; "Not due" only
+while nothing is paid. The questions as asked:
+- **Q22**: the critique stays short of 33 / 40 after two isolated rounds (27, then 26 after ten visual fixes); the
+  audit met its target (17 / 20). A) ship stage 13 now with the score recorded, and fix the critique's visual
+  leftovers (payments log rows, one page width, Submitted vs Approved colour, faint checkboxes, the chosen division
+  marked) in a short follow-up PR; B) hold stage 13's PR for another round of fixes and a third critique.
+  Recommended: A (most of what is left is wireframe wording or behaviour the redesign may not change).
+- **Q23**: a term not yet due that is already paid in full shows "Not due" (F2), and an overpaid one "Not due" under
+  the Overpaid band, so F1's Overpaid tab misses it. A) show Paid / Overpaid once money covers the term, "Not due"
+  only while nothing is owed and nothing paid; B) keep the wireframe's order. Recommended: A.
 Answered: **Q21** (asked on WhatsApp 3 Dec 2026 15:42 UAE; from the owner's report of 15:04 UAE, word for word: "Also
 check what happens when clicked on open in division, and how each student’s id and ot cards be printed after initial
 allocation (later printing) I had peoblems in both"): after the first allocation, one student's ID and OT cards can be

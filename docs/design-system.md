@@ -10,7 +10,10 @@ neutrals, five status roles, one `Badge`, two densities, a display-format layer,
 answers is `docs/ui-audit/` (start at `04-summary.md`); `docs/ui-audit.md` is the older one.
 
 **State of the build.** Done (the UI redesign's stages 1 to 13, `docs/plans/ui-redesign.md`): every staff and public
-screen is built from the parts below, and the lint guards hold every file in `app/` and `components/`. The product
+screen is built from the parts below, and the lint guards hold every file in `app/` and `components/`. Measured at the close (`docs/ui-audit/07-progress.md`):
+Impeccable's audit 17 / 20 (target met); its critique 26 / 40, short of the 33 target, so stage 13 closed with the
+score recorded (the owner, Q22 A, 4 Dec 2026) and the critique's visual leftovers go to a follow-up that keeps 33 as
+its target. The product
 rules in `CLAUDE.md` come first and are not changed by anything below.
 
 ## Principles
@@ -64,8 +67,7 @@ the component set:
 
 ## The five page templates
 
-Every staff route declares one. Width is the template's, not one value for all. **The templates are built stage by
-stage (5 to 11).**
+Every staff route declares one. Width is the template's, not one value for all. Built in stages 5 to 11.
 
 | Template | Structure | Width | Routes |
 |---|---|---|---|

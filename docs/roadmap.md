@@ -491,6 +491,15 @@ no logic file changed (the plan's §10, ADR-037).
   Runbooks: go-live (B1–B12), UAT (26 steps), restore. Totals: 311 unit, 199 integration, 33 e2e. Reviews: code review
   eight of nine fixed, security review nothing at confidence 8 or more. For part B: every step on the client's
   accounts is asked first; B2 waits on the client's Google Workspace.
+- **UI-R** (1–4 Dec 2026, stages 0 to 13, one PR each, by the Autopilot and app sessions; plan
+  `docs/plans/ui-redesign.md`): every staff and public screen rebuilt from one component set (`components/ui/`), five
+  page templates, two densities, Inter on staff screens, the display-format layer; no rule, route or data change
+  (ADR-036). Measured at the close (`docs/ui-audit/07-progress.md`): 56 of 56 routes fit 1440 x 900 and 375 px,
+  axe-core 0, a keyboard walk with nothing unreachable, the lint ratchet's list empty; Impeccable's audit 17 / 20
+  (met); its critique 26 / 40, **short of 33**: closed with the score recorded (the owner, Q22 A, 4 Dec 2026, "A for
+  both questions. But make sure the score is achieved eventually"), the critique's visual leftovers in a follow-up
+  that keeps 33 as its target. Weight 500 is 34.4% of staff text, not the 15% target. Live checks of each stage on the
+  PC.
 - **M14** (28–29 Nov 2026, branch `claude/m14-money-back`, by the Autopilot; plan `docs/plans/M14.md`): done means
   met in tests. Daniel's 760 carried shows in Terms 2 and 3 with no receipt; refunded, it makes the refund letter and
   credit note 723.81 + 36.19; a cancelled receipt keeps its number, prints CANCELLED and its money leaves the term;

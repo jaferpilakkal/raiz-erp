@@ -4,7 +4,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { aisha, daniel, sibling } from "@/tests/factories";
 import type { AuthUser } from "@/lib/authz";
 import { db } from "@/lib/db/client";
-import { studentFees } from "@/lib/db/collection";
+import { collectionList, studentFees } from "@/lib/db/collection";
 import {
   discount,
   division,
@@ -274,6 +274,33 @@ describe("saveFeeLines: unticking months (plan M13 decision 3)", () => {
     expect(f.terms.map((x) => x.total)).toEqual([3840, 3160, 2940]);
     expect(f.terms[1]).toMatchObject({ total: 3160, paid: 3920, state: "Overpaid", overpaid: 760 });
     expect(f.terms.map((x) => x.overpaid)).toEqual([0, 760, 0]);
+    await assertMoneyHeld(id);
+  });
+
+  it("Q23 A: a term overpaid before it is due reads Overpaid, and the student is under Overpaid, not Fully paid", async () => {
+    const id = await pupil("Q23", { withDivision: true });
+    expect(await termTotals(id)).toEqual([3317, 3622, 2716]);
+    expect(await pay(id, 3317, "2027-04-10")).toMatchObject({ ok: true, split: [3317, 0, 0] });
+    expect(await pay(id, 3622, "2027-09-05")).toMatchObject({ ok: true, split: [0, 3622, 0] });
+    expect(await pay(id, 2716, "2027-11-01")).toMatchObject({ ok: true, split: [0, 0, 2716] }); // Term 3 ahead
+    const t = await transport(id);
+    expect(await save(id, { rows: [{ id: t.id, mask: 1023 & ~(1 << 7) }], reason: "away in January" })).toMatchObject({
+      ok: true,
+    });
+    const f = await totals(id);
+    expect(f.terms.map((x) => [x.due, x.state])).toEqual([
+      [true, "Paid"],
+      [true, "Paid"],
+      [false, "Overpaid"],
+    ]);
+    const list = (payment: "paid" | "overpaid") =>
+      collectionList(ACCOUNTANT, { yearId: YEAR, divisionId: div, payment }, TODAY);
+    const overpaid = await list("overpaid");
+    const paid = await list("paid");
+    expect(overpaid.rows.map((r) => r.id)).toContain(id);
+    expect(paid.rows.map((r) => r.id)).not.toContain(id);
+    expect(paid.counts.paid).toBe(paid.rows.length);
+    expect(overpaid.counts.overpaid).toBe(overpaid.rows.length);
     await assertMoneyHeld(id);
   });
 

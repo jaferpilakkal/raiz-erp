@@ -30,6 +30,9 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 - **Review** (`superpowers:code-reviewer`): an overpaid term not yet due would now put a student in both Fully paid
   and Overpaid on F1; fixed (`collectionList`'s Fully paid excludes any Overpaid term), with an integration check that
   Term 3 paid ahead reads Paid and keeps the student in Fully paid (collection tests 18 passed).
+- **Codex round 2** (P1): the paid-ahead check passes without the new Overpaid guard. Added to `fee-lines.test.ts`:
+  Term 3 paid ahead, then January's transport unticked, so Term 3 (not due) reads Overpaid; the student is under
+  Overpaid and not Fully paid. It fails with the guard removed (checked), passes with it (22 passed).
 - **Branch**: `claude/q23-term-state` from `main` (cloud run `cloud-20261204T0236Z`); its PR merges after stage 13's.
 
 ### UI redesign stage 13 (close-out): Q22 A, 13.5, the PR

@@ -27,6 +27,9 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   Part paid, Paid or Overpaid at once. Pending is unchanged (it counts due terms only). Requirements P2.2 updated.
 - **Tests**: unit cases for the three paid-ahead states; `collect.spec.ts` now expects "Paid" on the row (it allowed
   "Not due"). Local: unit 814 passed, integration 425 passed.
+- **Review** (`superpowers:code-reviewer`): an overpaid term not yet due would now put a student in both Fully paid
+  and Overpaid on F1; fixed (`collectionList`'s Fully paid excludes any Overpaid term), with an integration check that
+  Term 3 paid ahead reads Paid and keeps the student in Fully paid (collection tests 18 passed).
 - **Branch**: `claude/q23-term-state` from `main` (cloud run `cloud-20261204T0236Z`); its PR merges after stage 13's.
 
 ### UI redesign stage 13 (close-out): Q22 A, 13.5, the PR

@@ -164,8 +164,9 @@ export async function collectionList(user: AuthUser, f: CollectionFilters, today
   const view = (r: (typeof rows)[number]) => (f.term ? [r.terms[f.term - 1]!] : r.terms);
   const matches = {
     pending: (r: (typeof rows)[number]) => pendingOf(view(r)) > 0,
-    // every due term Paid or "—", and nothing overpaid
-    paid: (r: (typeof rows)[number]) => view(r).every((t) => !t.due || t.state === "Paid" || t.state === "—"),
+    // every due term Paid or "—", and nothing overpaid, due or not (a term paid ahead shows its state, Q23 A)
+    paid: (r: (typeof rows)[number]) =>
+      view(r).every((t) => t.state !== "Overpaid" && (!t.due || t.state === "Paid" || t.state === "—")),
     overpaid: (r: (typeof rows)[number]) => view(r).some((t) => t.state === "Overpaid"),
     all: () => true,
   } satisfies Record<PaymentFilter, (r: (typeof rows)[number]) => boolean>;

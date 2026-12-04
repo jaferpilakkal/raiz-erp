@@ -1,4 +1,6 @@
-_Last updated: 4 Dec 2026, 06:50 UAE (cloud run `cloud-20261204T0236Z`: the owner answered **Q22 A and Q23 A** (06:26 UAE); 13.5 done, stage 13's PR opened; next: its review loop, then the critique follow-up (33 / 40), Q23's fix and Q21's PR)._
+_Last updated: 4 Dec 2026, 06:55 UAE (cloud run `cloud-20261204T0236Z`: **UI redesign stage 13 merged as `dce280b` (#131)**, no migrations; Q23 A on `claude/q23-term-state` (#132); next: the critique follow-up (33 / 40), Q21's PR)._
+
+_Earlier: 4 Dec 2026, 06:50 UAE (cloud run `cloud-20261204T0236Z`: the owner answered **Q22 A and Q23 A** (06:26 UAE); 13.5 done, stage 13's PR opened; next: its review loop, then the critique follow-up (33 / 40), Q23's fix and Q21's PR)._
 
 _Earlier: 4 Dec 2026, 04:40 UAE (cloud run `cloud-20261204T0035Z`: no reply yet to Q22 or Q23 (asked 01:05 UAE), no open PR, CI on `main` and the smoke test green; stage 13's PR waits for Q22, so nothing for a cloud run; reminder due after 5 Dec 01:05 UAE)._
 
@@ -352,7 +354,7 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
 ## In progress
 - **Cloud run `cloud-20261204T0236Z`** (4 Dec 06:50 UAE): Q22 A and Q23 A recorded. 13.3 and 13.6 closed under Q22 A
   with 26 / 40 recorded; 13.5 done (records); stage 13's PR opened from `claude/ui-redesign-stage13`. **Next, in this
-  order**: stage 13's review loop and merge; the critique follow-up (`docs/plans/ui-redesign.md`, "Stage 13
+  order**: ~~stage 13's review loop and merge~~ (merged as `dce280b`, #131, 06:44 UAE; Codex clean first round); the critique follow-up (`docs/plans/ui-redesign.md`, "Stage 13
   follow-up", target 33 / 40, the owner's condition); Q23 A (a term covered by payments shows Paid or Overpaid before
   its due date; `termState`) as its own PR; Q21's PR (`claude/q21-student-cards`, rebased onto `main`).
 - **PC run `pc-20261203T2055Z`** (4 Dec 01:05 UAE): the fresh isolated critique of the 16 captures after 13.6:
@@ -752,7 +754,7 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
    name), built on staging first (ADR-030). The payments import (B12) before the first real receipt. The client
    answers the blueprint's questions (§9) for next year's portals.
 
-5. **UI redesign, stage 13 in progress** on `claude/ui-redesign-stage13` (13.1, 13.2, 13.4 done; 13.3 on the PC next; close-out; stage 12 merged as `ca22a6c`; stage 11 merged as `a003dcb`; stage 10 merged as `faee592`; stage 9 merged as `6c4abd6`, stage 8 as `92d2a03`, stage 7 as `5ac5ee2`). Earlier: stage 5 (the app shell; `docs/plans/ui-redesign.md`). Stage 4 merged as `40bfeb6` (live check
+5. **UI redesign: stages 0 to 13 merged** (stage 13 as `dce280b`, #131, 4 Dec 2026); left: the critique follow-up to 33 / 40 (plan, "Stage 13 follow-up", the owner's condition on Q22 A) and the live checks on the PC. Earlier: stage 12 merged as `ca22a6c`; stage 11 merged as `a003dcb`; stage 10 merged as `faee592`; stage 9 merged as `6c4abd6`, stage 8 as `92d2a03`, stage 7 as `5ac5ee2`). Earlier: stage 5 (the app shell; `docs/plans/ui-redesign.md`). Stage 4 merged as `40bfeb6` (live check
    owed on the PC). Earlier: stage 3 merged as `75fb737`; stage 2 merged as
    `9a726a9` (live check owed on the PC). Earlier, **stage 1** (merged as `438145c`; earlier: `docs/plans/ui-redesign.md`: tokens, two densities, Inter, the lint ratchet, the design
    system rewritten), in a session of its own. **It may start: the owner approved the direction** (Q17 A, 1 Dec

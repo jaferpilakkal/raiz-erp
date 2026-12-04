@@ -42,7 +42,8 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   `NavTabs` are gone, `ui/` named), the close's numbers in `design-system.md`, the roadmap's UI-R note; the plan
   gains "Stage 13 follow-up" (the critique's leftovers, target 33 / 40). Q23 A is its own PR (a rule change, not
   visual).
-- **PR**: opened from `claude/ui-redesign-stage13` (docs and the stage's earlier commits).
+- **PR**: [#131](https://github.com/jaferpilakkal/raiz-erp/pull/131); CI `check` and `e2e` green, Codex clean on the
+  first round; `approved` added; merged as `dce280b` (06:44 UAE). No migrations.
 
 ### Autopilot, PC run `pc-20261203T2055Z`: the fresh critique after 13.6, 26 / 40
 

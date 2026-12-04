@@ -229,3 +229,40 @@ wording the wireframes draw or behaviour ADR-036 keeps out of the redesign. How 
 database, the built branch, e2e 74 passed, `capture.sh` 56 of 56 routes at 1440 x 900. The critique's 16 are in
 `screenshots/stage13a/` (same names as `stage13/`). Payments log at 1440: table 1144 px in a 1144 px box, every row
 36 px. The fresh isolated critique (target 33 / 40) is owed on the PC.
+
+**Task 13a.5, the fresh isolated critique after 13a.1 to 13a.4** (PC run `pc-20261204T0414Z`, 4 Dec 2026,
+Impeccable's `critique` reference). A: one isolated sub-agent judged the 16 captures in `screenshots/stage13a/` with
+`PRODUCT.md` and `design-system.md`, no earlier scores or notes. B: the detector (`impeccable detect --json app
+components`), exit 0, **0 findings**; no browser overlay (production only; the PC had 1.2 GB free). **27 / 40,
+"Acceptable" (top of the band): the target 33 is not met** (26 in part 3).
+
+| # | Heuristic | Part 3 | Now | Its key issue now |
+|---|---|---|---|---|
+| 1 | Visibility of system status | 3 | 3 | The greyed Letter tab gives no reason |
+| 2 | Match with the real world | 2 | 3 | "NIL" as typed; "E2E's fees"; format tokens still shown as tokens; "Account transfer −AED 330" beside "Refunds AED 330" |
+| 3 | User control and freedom | 3 | 3 | Collect fee's Cancel a text link in the summary |
+| 4 | Consistency and standards | 2 | 2 | Filter labels above, inline (Fee structure) or missing (Divisions); "All mine" vs "All my institutions"; "Grade and div." / "Grade, div."; name links underlined on Masters only |
+| 5 | Error prevention | 2 | 3 | Approve gated; Save payment while empty not seen |
+| 6 | Recognition rather than recall | 3 | 3 | Collect fee's title is the admission number, the name only in the side card |
+| 7 | Flexibility and efficiency | 2 | 2 | Search needs its button (Submissions, Students); Allocation one row at a time, no filter |
+| 8 | Aesthetic and minimalist design | 3 | 3 | The term split three times on Application › Fees; a seven-fact meta line on a student's fees |
+| 9 | Error recovery | 3 | 2 | No error state captured (low confidence) |
+| 10 | Help and documentation | 3 | 3 | "?" at the decisions |
+| | **Total** | **26 / 40** | **27 / 40** | |
+
+Per route, worst first: Payments log 25 · Application › Fees 25 · Allocate 26 · Divisions 26 · Application details 26 ·
+Masters › Fees 27 · Masters › Institutions 27 · Student fees 27 · Collect fee 28 · Staff access 28 · Fee accounts 28 ·
+Students 28 · Dashboard 29 · Letter 29 · the parent form 29 · Submissions 30.
+
+Priority issues: P1 the payments log's summary does not reconcile at a glance (a refund as "−AED 330" under Account
+transfer and again under Refunds; the strip and "Mode" are the wireframe's, F6) and names cut at 1440; P1 the filter
+bars three ways (labels above, inline, none; option wording); P1 the sibling box ("Parent says: no elder sibling"
+beside a verified sibling, both verdict buttons live; drawn on screen 5); P2 Collect fee: the student's name not in the
+title, Save and Cancel in the side card; P2 two filled primaries and the amber band on a student's fees (Collect fee,
+Carry to Term 3). Minor: "E2E's fees" (first name made possessive), "← Details" beside the Details tab, "NIL" as typed,
+format tokens, plain grey logo and letterhead squares (the test data's uploaded images), "Activity log" vs "Activity", "Adm. no.", the parent form's Title Case heading and mm/dd/yyyy date, the
+dashboard subtitle "Super Admin". Not seen: error, empty and loading states, dialogs, 375 px, hover and focus.
+
+Three isolated rounds after stage 13's fixes (27, 26, 27) hold at the band's top; the points left are mostly in the
+filter bars, Collect fee's layout and wording the wireframes draw ("Mode", the payments strip, the sibling box). The
+score and the leftovers go to the owner (Q24).

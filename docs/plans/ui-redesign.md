@@ -939,13 +939,17 @@ same rules (ADR-036: no rule, route or data change; wireframe wording stays). Fr
   x = 272 at 1440 px; Submitted neutral, Approved info; row checkboxes with the 3.4:1 control edge; the open division's
   row `aria-current` and filled; a key under Students' fees for the dot; "Format" before a number template; the
   Letter's version dates on one line; "Open applications: submitted, needs info or approved" under Your institutions.
-- [ ] 13a.5 The 16 captures again and a fresh isolated critique. *Check*: 33 / 40 or better; if not, the leftovers
+- [x] 13a.5 The 16 captures again and a fresh isolated critique. *Check*: 33 / 40 or better; if not, the leftovers
   and the score go to the owner.
   *Captures, 4 Dec 2026 (cloud run `cloud-20261204T0236Z`)*: e2e 74 passed on a fresh local database, then
   `capture.sh` 56 of 56; the critique's 16 in `docs/ui-audit/screenshots/stage13a/`. The payments log needed one
   more pass at 1440 px (the table measured 1168 in a 1144 box): narrower Student, Reference and Taken by, and a
   cancelled row shows its badge with the reason in the title and for screen readers; now 1144 in 1144, rows 36 px.
   Left: the fresh isolated critique, on the PC.
+  *Critique, 4 Dec 2026 (PC run `pc-20261204T0414Z`)*: **27 / 40**, detector 0 (`07-progress.md`, 13a.5): the
+  target is not met, so the score and the leftovers went to the owner (Q24). The live check the same morning found the
+  payments log 1181 px in its 1144 px box at 1440 on production's data (receipt numbers such as `RZG-CN-2027-0001` are
+  wider than the fixtures'), "Taken by" cut by 37 px. The next round (13b) waits for Q24.
 
 
 ---

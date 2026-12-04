@@ -152,7 +152,8 @@ for (const [size, viewport, who] of [
     await expect(page.getByRole("heading", { name: who, level: 1 })).toBeVisible();
     await expect(page.getByRole("button", { name: "Save payment" })).toBeVisible();
     await page.getByLabel("Amount (AED)").fill(String(total));
-    await page.getByRole("radio", { name: "POS" }).check();
+    await page.getByRole("group", { name: "Payment method" }).getByText("POS", { exact: true }).click();
+    await expect(page.getByRole("radio", { name: "POS" })).toBeChecked();
     await page.getByLabel("Reference").fill(`POS-${RUN}`);
     await expect(page.getByTestId("share-1")).toHaveText(aed(total));
     await expect(page.getByTestId("share-2")).toHaveText("AED 0");
@@ -215,6 +216,24 @@ for (const [size, viewport, who] of [
     await ctx.close();
   });
 }
+
+test("Collect fee opens with no method chosen and refuses to save until one is picked", async ({ page }) => {
+  const id = await enrolmentOf(names.acc);
+  await signIn(page, "officer.lc@raiz.test");
+  await page.goto(`/fee-collection/${id}/collect`);
+  await expect(page.getByRole("button", { name: "Save payment" })).toBeVisible();
+  const method = page.getByRole("group", { name: "Payment method" });
+  await expect(method.getByRole("radio", { checked: true })).toHaveCount(0);
+  await page.getByLabel("Amount (AED)").fill("100");
+  await page.getByRole("button", { name: "Save payment" }).click();
+  await expect(page.getByRole("alert").filter({ hasText: "Choose a payment method" })).toContainText(
+    "Choose a payment method",
+  );
+  await expect(page).not.toHaveURL(/\?receipt=/);
+  await page.goto(`/fee-collection/${id}`);
+  await expect(page.getByTestId("payment")).toHaveCount(1); // nothing saved
+  await signOut(page);
+});
 
 test("the officer collects for a student without a division", async ({ page }) => {
   const id = await enrolmentOf(names.acc);

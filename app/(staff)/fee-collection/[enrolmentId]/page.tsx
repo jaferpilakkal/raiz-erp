@@ -290,6 +290,14 @@ export default async function StudentFeesPage({
             <dd className="text-right">
               <Money value={year.toCome} />
             </dd>
+            {fees.overpaid > 0 && (
+              <>
+                <dt>Overpaid, not carried</dt>
+                <dd className="text-right" data-testid="year-overpaid">
+                  <Money value={fees.overpaid} />
+                </dd>
+              </>
+            )}
           </dl>
         </div>
       </div>

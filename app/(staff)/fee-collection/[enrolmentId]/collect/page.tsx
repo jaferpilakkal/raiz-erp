@@ -42,6 +42,8 @@ export default async function CollectPage({ params }: { params: Promise<{ enrolm
         terms={owed.terms}
         balance={owed.balance}
         dueNow={owed.dueNow}
+        overpaid={owed.overpaid}
+        overpaidTerm={owed.overpaidTerm}
         modes={Object.entries(MODE)}
         mastersLink={authorize(user, "masters.manage").ok}
       />

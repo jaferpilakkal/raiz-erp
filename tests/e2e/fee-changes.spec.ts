@@ -124,7 +124,8 @@ for (const [size, viewport, acc, off] of [
     const term1 = num(await page.getByTestId("term-1").locator("p").nth(1).textContent());
     await page.goto(`/fee-collection/${enrolment}/collect`);
     await page.getByLabel("Amount (AED)").fill(String(term1));
-    await page.getByRole("radio", { name: "POS" }).check();
+    await page.getByRole("group", { name: "Payment method" }).getByText("POS", { exact: true }).click();
+    await expect(page.getByRole("radio", { name: "POS" })).toBeChecked();
     await page.getByLabel("Reference").fill(`CHG-${RUN}`);
     await page.getByRole("button", { name: "Save payment" }).click();
     await expect(page).toHaveURL(/\?receipt=/);

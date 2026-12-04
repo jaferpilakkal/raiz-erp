@@ -1004,13 +1004,13 @@ show, as Q25 asked. Decisions of this plan (PC run `pc-20261204T2017Z`): the pay
 (`collectPayment` unchanged, money rule); 13c.1 is display only, and both screens name an overpayment not yet carried
 so their figures reconcile.
 
-- [ ] 13c.1 One figure for what is left this year. F3 (Collect fee) keeps "Year balance" (total − paid, the cap the
+- [x] 13c.1 One figure for what is left this year. F3 (Collect fee) keeps "Year balance" (total − paid, the cap the
   workflow applies) and, while a term is overpaid and not carried, shows under it one line "Includes AED n overpaid in
   Term k, not yet carried" (with the link to the student's fees). F2's year box adds, in the same case, a row
   "Overpaid, not carried" with the amount, so Due now + Still to come − overpaid = F3's Year balance. No workflow, cap
   or stored figure changes. *Check*: unit test of the reconciling sum on the fixture with AED 330 overpaid (2,940 −
   330 = 2,610); e2e asserts both lines on an overpaid student.
-- [ ] 13c.2 Collect fee's method opens on "Choose…" (no method chosen; `useState("")`); Save payment refuses with
+- [x] 13c.2 Collect fee's method opens on "Choose…" (no method chosen; `useState("")`); Save payment refuses with
   "Choose a payment method" until one is picked (the zod schema already requires it; the form says it first). *Check*:
   e2e: the form opens with no method checked; saving without one shows the message and saves nothing.
 - [ ] 13c.3 The sibling box (screen 5): when the parent's claim and the recorded verdict disagree (the parent says no

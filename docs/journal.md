@@ -18,6 +18,26 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### Autopilot, PC run `pc-20261204T0414Z`: 13a.5's critique, the live check of #131 to #134
+
+- **Before**: the cloud run `cloud-20261204T0236Z` merged #134 (13a.1 to 13a.4) at 07:28 UAE and its lease expired
+  at 07:33 UAE; CI on `main` and the smoke test green on `f022d79`. No owner reply since 06:26 UAE.
+- **13a.5**: Impeccable's critique, two isolated sub-agents: A judged the 16 captures in `stage13a/` (**27 / 40**),
+  B the detector (exit 0, 0 findings). Target 33 not met (`07-progress.md`, 13a.5); the score and leftovers to the
+  owner as Q24.
+- **Live check, 08:20 UAE: passed, one finding** (app.raizlearning.ae, signed in as super admin; read only, nothing
+  written). Screens looked at: the dashboard ("Open applications: submitted, needs info or approved" under Your
+  institutions), Submissions (Submitted neutral, Approved blue), Divisions (the open division's row filled), Students
+  (the key under the fee dot), Livecheck Noor Example's record (Print ID card and Print OT card, Q21 A), Fee accounts
+  and Bilal Sample's fees (Term 2, due 1 Sep 2027, reads "Part paid", Q23 A), the payments log 1 Nov to 4 Dec (15
+  rows, every row 36 px); at 375 px a student's fees, the record and the dashboard with no sideways scroll; no
+  console errors. Finding: at 1440 the payments log's table is 1181 px in its 1144 px box (production's receipt
+  numbers such as `RZG-CN-2027-0001` are wider than the fixtures'), so Taken by is cut by 37 px; Amount stays in
+  view. Goes into round 13b. (The browser pane's screenshots at an emulated 1440 crop to the pane; widths were
+  measured in the page instead.)
+- **Branch**: `claude/autopilot-13a5`, records only.
+- **Next**: Q24's answer, then round 13b on a cloud run and a fourth critique on the PC.
+
 ### UI redesign, the critique follow-up (Q22 A): 13a.1 to 13a.4
 
 - **Asked**: the plan's "Stage 13 follow-up" (the owner's condition on Q22 A: reach 33 / 40 eventually).

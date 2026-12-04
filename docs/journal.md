@@ -33,7 +33,10 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 - **Checks**: typecheck, lint, unit 824; e2e 77 passed on a fresh local database; `capture.sh` 56 of 56; the §10
   proof: only `lib/db` (13c.7's named exception), no route, no lockfile change, e2e 62 to 65 tests, 686 to 713
   `expect(`.
-- **Not done**: the fifth isolated critique (PC only).
+- **Merged**: [#139](https://github.com/jaferpilakkal/raiz-erp/pull/139): CI `check` and `e2e` green, Codex clean on
+  `dd7b205` (first round), `approved` added, merged as `a373327` at 03:42 UAE; no migrations; CI on `main` (47448852454)
+  and the smoke test (47448956150) green.
+- **Not done**: the fifth isolated critique and the live check (PC only).
 
 ### Autopilot, PC run `pc-20261204T2017Z`: takeover, #138, Q25 A, round 13c's plan
 - **Asked**: the autopilot loop (§11). The lease was held by `pc-20261204T1955Z`, whose session was not running: taken

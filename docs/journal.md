@@ -18,6 +18,20 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### Autopilot, PC run `pc-20261204T2017Z`: takeover, #138, Q25 A, round 13c's plan
+- **Asked**: the autopilot loop (§11). The lease was held by `pc-20261204T1955Z`, whose session was not running: taken
+  over (Supervisor 2) at 00:23 UAE. Its records were uncommitted and Q25 unsent; recovered onto `claude/autopilot-13b6`
+  (with six cloud records commits left after #137), Q25 sent 00:38 UAE. That run woke later and handed over by
+  message, pushing nothing.
+- **Done**: [#138](https://github.com/jaferpilakkal/raiz-erp/pull/138), docs only: CI `check` and `e2e` green, Codex
+  clean on `8493d58`, `approved` added, merged as `89be9bf`; CI on `main` and the smoke test green. The owner answered
+  "Q25 A" at 00:38 UAE. Round 13c planned ("Stage 13 follow-up 3", 13c.1 to 13c.7).
+- **Decided**: 13c.1 is display only: the payment cap stays the year's net balance (`collectPayment` unchanged); F2
+  and F3 both name an overpayment not yet carried, so their figures reconcile. Allocation keeps one way to allocate
+  (the per-row select and button) and gains a filter bar and linked names.
+- **Not done**: the build: the PC had 0.4 GB free, so it goes to a cloud run (memory rule).
+- **Checks**: docs only; lint-staged on commit.
+
 ### Autopilot, PC run `pc-20261204T1955Z`: round 13b's critique (13b.6), the live check of #136
 - **Asked**: the autopilot loop (§11). The lease (the cloud run's) had expired; `take` at 00:01 UAE. The scheduler
   started two PC runs at the same minute (sessions `local_41973cf0…` and `local_615f9eaf…`); this one took the lease,

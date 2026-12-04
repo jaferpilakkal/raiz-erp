@@ -79,7 +79,8 @@ async function payTerm(page: Page, enrolment: string, term: 1 | 2) {
   const total = num(await page.getByTestId(`term-${term}`).locator("p").nth(1).textContent());
   await page.goto(`/fee-collection/${enrolment}/collect`);
   await page.getByLabel("Amount (AED)").fill(String(total));
-  await page.getByRole("radio", { name: "POS" }).check();
+  await page.getByRole("group", { name: "Payment method" }).getByText("POS", { exact: true }).click();
+  await expect(page.getByRole("radio", { name: "POS" })).toBeChecked();
   await page.getByLabel("Reference").fill(`MB-${RUN}-${term}`);
   await page.getByRole("button", { name: "Save payment" }).click();
   await expect(page).toHaveURL(/\?receipt=/);
@@ -170,6 +171,22 @@ for (const [size, viewport, carry, refund, cancel] of [
     const { ctx, page } = await overpay(browser, viewport, enrolment);
     const t3 = num(await page.getByTestId("term-3").locator("dd").first().textContent());
     await expect(page.getByTestId("refund-2")).toHaveCount(0); // refunds are the super admin's
+
+    // one figure for what is left this year (13c.1): F2 names the overpaid, F3 says what its Year balance includes
+    const year = page.getByTestId("year-box");
+    await expect(year).toContainText("Overpaid, not carried");
+    await expect(page.getByTestId("year-overpaid")).toHaveText("AED 330");
+    const dueNow = num(await year.locator("dd").nth(1).textContent());
+    const toCome = num(await year.locator("dd").nth(2).textContent());
+    await page.getByTestId("collect-fee").click();
+    await expect(page.getByRole("button", { name: "Save payment" })).toBeVisible();
+    await expect(page.getByTestId("year-includes-overpaid")).toContainText(
+      "Includes AED 330 overpaid in Term 2, not yet carried",
+    );
+    const balance = num(await page.getByText("Year balance").locator("xpath=following-sibling::dd").textContent());
+    expect(dueNow + toCome - 330).toBe(balance);
+    await page.getByTestId("year-includes-overpaid").getByRole("link").click();
+    await expect(page.getByTestId("overpaid-2")).toBeVisible();
     expect(await overflow(page)).toBeLessThanOrEqual(0);
 
     await page.getByTestId("carry-2").click();

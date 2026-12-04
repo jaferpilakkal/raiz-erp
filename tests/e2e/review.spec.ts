@@ -293,6 +293,10 @@ test("a Raiz Global officer finds a Raiz Learning Centre sibling; other staff ca
   await hit.getByRole("radio").check();
   await page.getByRole("button", { name: "Verified: apply 10%" }).click();
   await expect(page.getByTestId("sibling-verdict")).toHaveText("Verified: Omar Rahman (RZ-2023-044)");
+  // 13c.3: the form claims no elder sibling but one is verified: a warning, not a block
+  await expect(page.getByTestId("sibling-mismatch")).toHaveText(
+    "The parent's form says otherwise: check before approving",
+  );
   // a recorded verdict hides the search and the buttons until "Check again"
   await expect(page.getByRole("button", { name: "Verified: apply 10%" })).toBeHidden();
   await expect(page.getByLabel("Search all institutions")).toBeHidden();

@@ -13,7 +13,6 @@ import { Alert } from "@/components/ui/alert";
 import { Tag } from "@/components/ui/tag";
 import { DescriptionList } from "@/components/ui/description-list";
 import { Hint } from "@/components/ui/help";
-import { MetaList } from "@/components/ui/meta-list";
 import { Section } from "@/components/ui/section";
 import { Table } from "@/components/ui/table";
 import { approveAction, saveDiscountAction, saveFeesAction } from "@/lib/actions/review";
@@ -231,13 +230,14 @@ export default async function FeesPage({ params }: { params: Promise<{ id: strin
                       cell: (l) =>
                         l.kind === "tuition" ? (
                           <>
-                            <div className="flex justify-end">
-                              <MetaList>
-                                {t.terms.map((n, i) => (
-                                  <Money key={i} value={n} bare />
-                                ))}
-                              </MetaList>
-                            </div>
+                            <ul className="grid justify-items-end gap-1">
+                              {t.terms.map((n, i) => (
+                                <li key={i} className="flex items-baseline gap-2">
+                                  <span className={note}>Term {i + 1}</span>
+                                  <Money value={n} bare />
+                                </li>
+                              ))}
+                            </ul>
                             <b>
                               <Money value={t.net} bare />
                             </b>

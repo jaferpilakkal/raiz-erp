@@ -30,6 +30,8 @@ export function CollectForm({
   terms,
   balance,
   dueNow,
+  overpaid,
+  overpaidTerms,
   modes,
   mastersLink,
 }: {
@@ -38,12 +40,15 @@ export function CollectForm({
   terms: TermFigures[];
   balance: number;
   dueNow: number;
+  /** Paid above a term's total and not yet carried (display only; the cap stays the balance). */
+  overpaid: number;
+  overpaidTerms: number[];
   modes: [string, string][];
   /** Only for those who may open Masters: the missing-TRN refusal links there. */
   mastersLink: boolean;
 }) {
   const [typed, setTyped] = useState("");
-  const [mode, setMode] = useState("pos");
+  const [mode, setMode] = useState("");
   // controlled, so a refused save keeps what was typed (React resets a form's uncontrolled fields after its action)
   const [receivedOn, setReceivedOn] = useState(today);
   const [reference, setReference] = useState("");
@@ -51,9 +56,14 @@ export function CollectForm({
   const amount = /^\d{1,7}$/.test(typed.trim()) ? Number(typed) : 0;
   const over = amount > balance;
   const split = amount && !over ? allocate(amount, terms.map((t) => t.owed) as [number, number, number]) : [0, 0, 0];
+  // the form says it first: no method chosen is refused here, as the server's zod check would
+  const save: typeof collectAction = (prev, form) =>
+    mode
+      ? collectAction(prev, form)
+      : Promise.resolve({ ok: false, error: { code: "no_mode", message: "Choose a payment method" } });
   return (
     <ActionForm
-      action={collectAction}
+      action={save}
       submit="Save payment"
       primary
       refusalLinks={mastersLink ? { no_trn: { href: "/masters", label: "Open Masters" } } : undefined}
@@ -108,7 +118,7 @@ export function CollectForm({
           </div>
         </div>
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="Reference" htmlFor="reference" required={mode !== "cash"}>
+          <Field label="Reference" htmlFor="reference" required={mode !== "" && mode !== "cash"}>
             <Input
               id="reference"
               name="reference"
@@ -116,7 +126,7 @@ export function CollectForm({
               maxLength={100}
               value={reference}
               onChange={(e) => setReference(e.target.value)}
-              required={mode !== "cash"}
+              required={mode !== "" && mode !== "cash"}
             />
           </Field>
           <Field label="Note" htmlFor="note" required={mode === "other"}>
@@ -148,6 +158,15 @@ export function CollectForm({
             </dd>
           </div>
         </dl>
+        {overpaid > 0 && (
+          <p className="-mt-2 text-xs text-muted-foreground" data-testid="year-includes-overpaid">
+            Includes <Money value={overpaid} /> overpaid in {overpaidTerms.length > 1 ? "Terms" : "Term"}{" "}
+            {overpaidTerms.join(" and ")}, not yet carried.{" "}
+            <Link href={`/fee-collection/${enrolmentId}`} className="font-medium underline">
+              Open the student&apos;s fees
+            </Link>
+          </p>
+        )}
         <div data-testid="this-payment">
           <div className="mb-1 flex items-center gap-2">
             <p className="text-sm font-medium">This payment</p>

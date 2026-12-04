@@ -18,6 +18,37 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### Autopilot, cloud run `cloud-20261204T2235Z`: round 13c (Q25 A)
+- **Asked**: the autopilot loop (§11). The lease (`pc-20261204T2213Z`) had expired; `take` at 02:35 UAE. No new
+  WhatsApp reply; CI on `main` and the smoke test green; no open PR.
+- **Plan**: `docs/plans/ui-redesign.md`, "Stage 13 follow-up 3", 13c.1 to 13c.7 (written by `pc-20261204T2017Z`).
+- **Branch**: `claude/autopilot-13c`.
+- **Done**: three worker agents built 13c.1 + 13c.2 (`c8b8f6c`), 13c.3 + 13c.4 + 13c.6 (`40cc94a`) and 13c.5
+  (`abcf68a`); each diff read and its checks run here. A review agent (money, the new read on Allocation, the e2e diff)
+  found one thing: F3 named only the first overpaid term (`3dc6291`). The captures showed the payments log 72 px too
+  wide at 1440 px with the new Status column: Student, Method and Taken by now wrap, the table fits its box.
+- **Decided**: 13c.4 links a name only for a role that may open the application (the coordinator keeps plain text,
+  no permission change); the page reads `enrolment.applicationId` for the rows it already has. 13c.6's copy line sits
+  above "Fees by grade" and confirms in `ConfirmDialog`. The Flags unit test now expects `–` (13c.5 asks for it).
+- **Checks**: typecheck, lint, unit 824; e2e 77 passed on a fresh local database; `capture.sh` 56 of 56; the §10
+  proof: only `lib/db` (13c.7's named exception), no route, no lockfile change, e2e 62 to 65 tests, 686 to 713
+  `expect(`.
+- **Not done**: the fifth isolated critique (PC only).
+
+### Autopilot, PC run `pc-20261204T2017Z`: takeover, #138, Q25 A, round 13c's plan
+- **Asked**: the autopilot loop (§11). The lease was held by `pc-20261204T1955Z`, whose session was not running: taken
+  over (Supervisor 2) at 00:23 UAE. Its records were uncommitted and Q25 unsent; recovered onto `claude/autopilot-13b6`
+  (with six cloud records commits left after #137), Q25 sent 00:38 UAE. That run woke later and handed over by
+  message, pushing nothing.
+- **Done**: [#138](https://github.com/jaferpilakkal/raiz-erp/pull/138), docs only: CI `check` and `e2e` green, Codex
+  clean on `8493d58`, `approved` added, merged as `89be9bf`; CI on `main` and the smoke test green. The owner answered
+  "Q25 A" at 00:38 UAE. Round 13c planned ("Stage 13 follow-up 3", 13c.1 to 13c.7).
+- **Decided**: 13c.1 is display only: the payment cap stays the year's net balance (`collectPayment` unchanged); F2
+  and F3 both name an overpayment not yet carried, so their figures reconcile. Allocation keeps one way to allocate
+  (the per-row select and button) and gains a filter bar and linked names.
+- **Not done**: the build: the PC had 0.4 GB free, so it goes to a cloud run (memory rule).
+- **Checks**: docs only; lint-staged on commit.
+
 ### Autopilot, PC run `pc-20261204T1955Z`: round 13b's critique (13b.6), the live check of #136
 - **Asked**: the autopilot loop (§11). The lease (the cloud run's) had expired; `take` at 00:01 UAE. The scheduler
   started two PC runs at the same minute (sessions `local_41973cf0…` and `local_615f9eaf…`); this one took the lease,

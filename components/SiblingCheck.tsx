@@ -28,12 +28,15 @@ export function SiblingCheck({
   verdict,
   sibling,
   closed,
+  claimed = claimText != null,
 }: {
   formId: string;
   claimText: string | null;
   verdict: "verified" | "not_eligible" | null;
   sibling: { fullName: string; admissionNo: string } | null;
   closed: boolean;
+  /** Whether the parent's form names an elder sibling (default: there is claim text). */
+  claimed?: boolean;
 }) {
   const [hits, setHits] = useState<SiblingHit[] | null>(null);
   const [problem, setProblem] = useState<{ message: string; at: number } | null>(null);
@@ -142,6 +145,11 @@ export function SiblingCheck({
           {sibling
             ? `: ${sibling.fullName} (${sibling.admissionNo})`
             : verdict === "verified" && ": checked by hand, not in the system"}
+        </Alert>
+      )}
+      {((verdict === "verified" && !claimed) || (verdict === "not_eligible" && claimed)) && (
+        <Alert tone="warning" testId="sibling-mismatch">
+          The parent&apos;s form says otherwise: check before approving
         </Alert>
       )}
       {!closed &&

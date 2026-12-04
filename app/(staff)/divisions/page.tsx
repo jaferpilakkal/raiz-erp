@@ -322,7 +322,7 @@ export default async function DivisionsPage({
                           header: "Cards",
                           cell: (r) =>
                             r.cards === "photo_pending" ? (
-                              <Badge role="neutral">Photo pending</Badge>
+                              <Badge role="neutral">Photo missing</Badge>
                             ) : r.cards === "generated" ? (
                               "Generated"
                             ) : (

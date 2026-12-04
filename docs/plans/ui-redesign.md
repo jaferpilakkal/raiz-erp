@@ -995,6 +995,58 @@ critique, target 33 / 40. Same rules as 13a otherwise (ADR-036): no route, permi
   passed (journal).
 
 
+### Stage 13 follow-up 3 · Round 13c (Q25 A)
+
+The owner chose Q25 A (5 Dec 2026, 00:38 UAE, word for word: "Q25 A"): one more round with the points the fourth
+critique left (`docs/ui-audit/07-progress.md`, round 13b), then a fifth isolated critique, target 33 / 40. Same rules
+as 13a and 13b (ADR-036): no route, permission or data change; the first three points change what F2, F3 and screen 5
+show, as Q25 asked. Decisions of this plan (PC run `pc-20261204T2017Z`): the payment cap stays the year's net balance
+(`collectPayment` unchanged, money rule); 13c.1 is display only, and both screens name an overpayment not yet carried
+so their figures reconcile.
+
+- [x] 13c.1 One figure for what is left this year. F3 (Collect fee) keeps "Year balance" (total − paid, the cap the
+  workflow applies) and, while a term is overpaid and not carried, shows under it one line "Includes AED n overpaid in
+  Term k, not yet carried" (with the link to the student's fees). F2's year box adds, in the same case, a row
+  "Overpaid, not carried" with the amount, so Due now + Still to come − overpaid = F3's Year balance. No workflow, cap
+  or stored figure changes. *Check*: unit test of the reconciling sum on the fixture with AED 330 overpaid (2,940 −
+  330 = 2,610); e2e asserts both lines on an overpaid student.
+- [x] 13c.2 Collect fee's method opens on "Choose…" (no method chosen; `useState("")`); Save payment refuses with
+  "Choose a payment method" until one is picked (the zod schema already requires it; the form says it first). *Check*:
+  e2e: the form opens with no method checked; saving without one shows the message and saves nothing.
+- [x] 13c.3 The sibling box (screen 5): when the parent's claim and the recorded verdict disagree (the parent says no
+  elder sibling but a sibling is verified, or names one and the verdict is Not eligible), the box shows a warning line
+  "The parent's form says otherwise: check before approving" (`Alert` tone warning), not a block. *Check*: e2e on an
+  application whose form claims no sibling with a verified sibling.
+- [x] 13c.4 Allocation (the coordinator's list): a filter bar in the house style (labels above: Grade, Find by name),
+  filtering the list already loaded; each student's name links to the application, styled as on every other list; the
+  per-row division select and Allocate button stay as they are (one way to allocate). *Check*: e2e: filtering by
+  grade narrows the rows; the name is a link.
+- [x] 13c.5 Consistency: one photo term ("Photo missing" everywhere, Divisions, the cards page and Students
+  included); `–` for an empty value instead of `0` or blank in tables (the Flags cell, Masters' missing logo); "Receipt
+  no." as the payments log's header; no middle dot inside a value on Application › Fees; the payments log's cancelled
+  badge in the Status place, not in Reference, and the Student column wide enough for a full name at 1440 px; a key
+  for the purple dot in the Students list's Fee column (a `Hint`). *Check*: the captures; e2e locators updated per
+  §10's rule.
+- [x] 13c.6 Masters › Fee structure: "Copy fees from" leaves the filter row for its own line under the table's title
+  and asks once in the app's `Dialog` before copying. Masters' number formats show a plain example
+  ("RZG-2027-001") with the tokens in the help text only. *Check*: e2e: copying asks first; cancel copies nothing.
+- [x] 13c.7 The 16 captures again (`docs/ui-audit/screenshots/stage13c/`), e2e green; records. Then, on the PC, a
+  fresh isolated critique: 33 / 40 ticks it, else the score and leftovers go to the owner.
+  Exception to §10's proof check, as 13c.1 needs: `lib/db/collection.ts` may add the overpaid-not-carried figure to
+  F2's and F3's reads (read only); no file under `lib/workflows`, `lib/fees` or `supabase` changes.
+  *Built (cloud run `cloud-20261204T2235Z`)*: 13c.1's sum is `lib/db/year-balance.ts` (`yearBalance`, unit-tested).
+  13c.4: `allocationQueue` carries no application id, so the page reads `enrolment.applicationId` for the rows it
+  already has (as Masters' pages read in the page), only for a role with `application.review`; the coordinator, who
+  may not open an application, keeps the name as plain text (no permission change). 13c.6: the copy line sits above
+  "Fees by grade" (not inside `LockSection`'s title) and confirms in `ConfirmDialog`, as `MoneyBack` does.
+  The review (a `superpowers:code-reviewer` agent) found F3's sentence named only the first overpaid term: it now
+  names every one ("Terms 1 and 2"). The captures showed the payments log still 72 px too wide at 1440 px with the new
+  Status column, so Student, Method and Taken by now wrap (every name whole, Taken by at least 96 px) and the table
+  fits its 1144 px box. `shots.mjs --money` picks the method by its label (13c.2); its "carry" step already failed on
+  `main` (no `carry-2-yes`), left as it is. *Checks*: unit 824, e2e 77 passed on a fresh local database;
+  `capture.sh` 56 of 56; the 16 in `docs/ui-audit/screenshots/stage13c/`. Left: the fifth isolated critique, on the
+  PC.
+
 ---
 
 ## 10. Tests, and the proof that no logic changed

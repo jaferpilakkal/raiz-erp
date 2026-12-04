@@ -96,7 +96,7 @@ test("a coordinator opens a student from the roll, renames them and adds a photo
   await expect(page.getByTestId("record-title")).toContainText(first);
   await expect(page.getByTestId("record-title")).toContainText(`Grade 3 ${division}`);
   await expect(page.getByTestId("change-status")).toHaveCount(0); // officers change status
-  await expect(page.getByTestId("opened")).toContainText("Photo pending");
+  await expect(page.getByTestId("opened")).toContainText("Photo missing");
 
   const renamed = `${first} Renamed`;
   const lock = (title: string) =>
@@ -131,10 +131,10 @@ test("a coordinator opens a student from the roll, renames them and adds a photo
   await page.setViewportSize({ width: 1280, height: 800 });
 
   await page.goto(divisionUrl);
-  await expect(page.getByTestId("roll")).not.toContainText("Photo pending");
+  await expect(page.getByTestId("roll")).not.toContainText("Photo missing");
   await page.getByRole("link", { name: "Print cards" }).click();
   await expect(page.getByTestId("id-card")).toContainText(renamed);
-  await expect(page.getByTestId("card-counts").getByRole("row", { name: /Photo pending/ })).toContainText("0");
+  await expect(page.getByTestId("card-counts").getByRole("row", { name: /Photo missing/ })).toContainText("0");
   await signOut(page);
 
   // another centre's officer: the row is not listed and opening it by id shows nothing

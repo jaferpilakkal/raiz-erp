@@ -1,0 +1,78 @@
+"use client";
+
+import { useRef, useState } from "react";
+import { useRouter } from "next/navigation";
+import { Alert } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { Field } from "@/components/ui/field";
+import { Select } from "@/components/ui/select";
+import { toast } from "@/components/ui/toast";
+import type { ActionResult } from "@/lib/actions/auth";
+
+/** Masters › Fee structure: copy another institution's fees for this year. Asks once, in a dialog, before copying. */
+export function CopyFees({
+  action,
+  from,
+  into,
+}: {
+  action: (prev: ActionResult | undefined, form: FormData) => Promise<ActionResult>;
+  from: { id: string; name: string }[];
+  /** The institution that receives the fees, for the question. */
+  into: string;
+}) {
+  const router = useRouter();
+  const [source, setSource] = useState(from[0]?.id ?? "");
+  const [asking, setAsking] = useState(false);
+  const [pending, setPending] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
+  const opener = useRef<HTMLButtonElement>(null);
+  const name = from.find((i) => i.id === source)?.name ?? "";
+  return (
+    <div className="flex flex-wrap items-end gap-3" data-testid="copy-fees">
+      <Field label="Copy fees from">
+        <Select name="fromInstitutionId" className="w-auto" value={source} onChange={(e) => setSource(e.target.value)}>
+          {from.map((i) => (
+            <option key={i.id} value={i.id}>
+              {i.name}
+            </option>
+          ))}
+        </Select>
+      </Field>
+      <Button variant="secondary" ref={opener} pending={pending} onClick={() => setAsking(true)}>
+        Copy
+      </Button>
+      {problem && (
+        <Alert tone="danger" refusal>
+          {problem}
+        </Alert>
+      )}
+      <ConfirmDialog
+        open={asking}
+        onOpenChange={setAsking}
+        title="Copy fees?"
+        confirm="Copy"
+        cancel="Cancel"
+        returnFocus={opener}
+        onConfirm={async () => {
+          setProblem(null);
+          setPending(true);
+          try {
+            const form = new FormData();
+            form.set("fromInstitutionId", source);
+            const r = await action(undefined, form);
+            if (r.ok) toast(r.message ?? "Done.");
+            else setProblem(r.error.message);
+          } finally {
+            setPending(false);
+            router.refresh();
+          }
+        }}
+      >
+        <p>
+          Copy the fees of {name} into {into} for this year? Nothing is copied if {into} already has fees.
+        </p>
+      </ConfirmDialog>
+    </div>
+  );
+}

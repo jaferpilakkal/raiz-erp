@@ -1,4 +1,5 @@
 // Fee collection reads (Phase 2, M11): who may see whom, and the Students list with each term's state (plan M11 §Design).
+import { yearBalance } from "@/lib/db/year-balance";
 import { and, asc, desc, eq, inArray, sql, type SQL } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { feeInput, type PlanRow } from "@/lib/applications/fee-plan";
@@ -268,6 +269,7 @@ export async function studentFees(user: AuthUser, enrolmentId: string, today: st
     };
   });
   const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0);
+  const { overpaid, overpaidTerms } = yearBalance(terms);
   return {
     header: {
       institutionId: e.institutionId,
@@ -283,6 +285,9 @@ export async function studentFees(user: AuthUser, enrolmentId: string, today: st
       transportArea: plan?.lines.find((l) => l.kind === "transport")?.area ?? null,
     },
     terms,
+    // paid above a term's total and not yet carried or refunded (round 13c.1): read only, the stored figures stay as they are
+    overpaid,
+    overpaidTerms,
     currentTerm: termOf(today, e.yearStart), // F2's "Print term statement" opens this term
     year: {
       total: sum(terms.map((t) => t.total)),
@@ -507,6 +512,8 @@ export async function owedFor(user: AuthUser, enrolmentId: string, today: string
     })),
     balance: f.year.total - f.year.paid,
     dueNow: f.year.dueNow,
+    overpaid: f.overpaid,
+    overpaidTerms: f.overpaidTerms,
   };
 }
 

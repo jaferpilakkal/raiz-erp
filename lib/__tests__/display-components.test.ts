@@ -68,10 +68,10 @@ describe("NumberFormat", () => {
     expect(html).toContain("RLC-T1-2027-0006");
     expect(html).toContain("font-mono");
     expect(html).toContain("text-muted-foreground");
-    expect(text(html)).toBe("RLC-T1-2027-0006RLC-T1-{YYYY}-{NNNN}, starts at 1");
+    expect(text(html)).toBe("RLC-T1-2027-0006Format RLC-T1-{YYYY}-{NNNN}, starts at 1");
   });
   it("no numbers left, no first number", () => {
     const html = renderToStaticMarkup(createElement(NumberFormat, { next: null, template: "X-{N}" }));
-    expect(text(html)).toBe("No numbers left in this format: set a longer one.X-{N}");
+    expect(text(html)).toBe("No numbers left in this format: set a longer one.Format X-{N}");
   });
 });

@@ -1,4 +1,6 @@
-_Last updated: 4 Dec 2026, 07:10 UAE (cloud run `cloud-20261204T0236Z`: stage 13 merged as `dce280b` (#131), Q23 A merged as `d1c6bb5` (#132), neither with migrations; Q21's branch rebased onto `main` and its PR opened; next: the critique follow-up (33 / 40))._
+_Last updated: 4 Dec 2026, 07:30 UAE (cloud run `cloud-20261204T0236Z`: Q21 A merged as `e162af8` (#133); the critique follow-up's 13a.1 to 13a.4 built on `claude/ui-critique-followup`, PR opened; next: 13a.5, the captures and a fresh isolated critique (33 / 40))._
+
+_Earlier: 4 Dec 2026, 07:10 UAE (cloud run `cloud-20261204T0236Z`: stage 13 merged as `dce280b` (#131), Q23 A merged as `d1c6bb5` (#132), neither with migrations; Q21's branch rebased onto `main` and its PR opened; next: the critique follow-up (33 / 40))._
 
 _Earlier: 4 Dec 2026, 06:55 UAE (cloud run `cloud-20261204T0236Z`: **UI redesign stage 13 merged as `dce280b` (#131)**, no migrations; Q23 A on `claude/q23-term-state` (#132); next: the critique follow-up (33 / 40), Q21's PR)._
 
@@ -354,6 +356,10 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
   [#99](https://github.com/jaferpilakkal/raiz-erp/pull/99) (`5435423`, 17:56 UAE); Codex clean; no migrations.
 
 ## In progress
+- **Cloud run `cloud-20261204T0236Z`, continued** (4 Dec 07:30 UAE): Q21 A merged as `e162af8` (#133). The critique
+  follow-up on `claude/ui-critique-followup`: 13a.1 to 13a.4 built (plan, "Stage 13 follow-up"), PR opened. **Next**:
+  13a.5, the 16 captures redone (a cloud run) and a fresh isolated critique (the PC); 33 / 40 ticks it, else the score
+  and leftovers go to the owner.
 - **Cloud run `cloud-20261204T0236Z`** (4 Dec 06:50 UAE): Q22 A and Q23 A recorded. 13.3 and 13.6 closed under Q22 A
   with 26 / 40 recorded; 13.5 done (records); stage 13's PR opened from `claude/ui-redesign-stage13`. **Next, in this
   order**: ~~stage 13's review loop and merge~~ (merged as `dce280b`, #131, 06:44 UAE; Codex clean first round); the critique follow-up (`docs/plans/ui-redesign.md`, "Stage 13

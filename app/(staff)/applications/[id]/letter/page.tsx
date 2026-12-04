@@ -10,6 +10,7 @@ import { lettersOf } from "@/lib/db/documents";
 import type { LetterSnapshot } from "@/lib/documents/letter";
 import { signedUrl } from "@/lib/documents/read";
 import { formatDateTime } from "@/lib/format";
+import { DateText } from "@/components/ui/date-text";
 import { ReviewHeader } from "../header";
 import { loadReview } from "../load";
 
@@ -121,7 +122,7 @@ export default async function LetterPage({ params }: { params: Promise<{ id: str
                     header: "Generated",
                     cell: (d) => (
                       <span className="text-muted-foreground">
-                        {formatDateTime(d.generatedAt)}, {WHY[d.reason]}
+                        <DateText value={d.generatedAt} />, {WHY[d.reason]}
                       </span>
                     ),
                   },

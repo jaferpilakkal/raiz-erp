@@ -18,6 +18,17 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### UI redesign, the critique follow-up (Q22 A): 13a.1 to 13a.4
+
+- **Asked**: the plan's "Stage 13 follow-up" (the owner's condition on Q22 A: reach 33 / 40 eventually).
+- **Before**: #133 (Q21 A) merged as `e162af8` (07:05 UAE) after a clean first Codex round; CI on `main` after #132
+  was red once on the runner (port 44322 already in use when Supabase started), green on its one re-run.
+- **Branch**: `claude/ui-critique-followup` from `main` (cloud run `cloud-20261204T0236Z`).
+- **Done** (one `sonnet` worker, checked here): 13a.1 to 13a.4 as the plan records them. The worker gave Approved the
+  warning role; changed here to Submitted neutral and Approved info, since amber reads as a problem beside Needs info.
+- **Checks**: typecheck, lint, unit 819 passed; e2e (worker, local): collect and fee-collection 11, admission, review,
+  divisions, students, masters, letter and money-back 32 passed. 13a.5 (the captures and a fresh critique) is next.
+
 ### Autopilot, cloud run `cloud-20261203T1437Z`: Q21 A, one student's cards from the record
 - **Asked**: the autopilot loop (§11). `take` at 18:37 UAE (the PC run `pc-20261203T1216Z`'s lease had expired at
   17:50 UAE; nothing of it on origin). The owner's reply on WhatsApp, 15:47 UAE, word for word: "Q21A".

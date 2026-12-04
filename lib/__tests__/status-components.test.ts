@@ -48,6 +48,12 @@ describe("the status table (plan 4.5)", () => {
     expect(STATUS_ROLE.withdrawn).toBe("neutral");
   });
 
+  it("Submitted and Approved are never drawn in one role (the office's step, then the coordinator's)", () => {
+    expect(STATUS_ROLE.submitted).toBe("neutral");
+    expect(STATUS_ROLE.approved).toBe("info");
+    expect(STATUS_ROLE.submitted).not.toBe(STATUS_ROLE.approved);
+  });
+
   it("checks: good values success, taken and expired danger", () => {
     for (const k of ["Unique", "Valid", "Pass"] as const) expect(CHECK_ROLE[k]).toBe("success");
     for (const k of ["Taken", "Expired"] as const) expect(CHECK_ROLE[k]).toBe("danger");

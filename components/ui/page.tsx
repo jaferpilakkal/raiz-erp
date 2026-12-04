@@ -9,7 +9,7 @@ export const PAGE_WIDTH = {
   settings: "max-w-[960px]",
 } as const;
 
-/** The wrapper of a staff page: its template's width, centred. Extra classes (a grid, a gap) go in `className`. */
+/** The wrapper of a staff page: its template's width, left-aligned: every template starts at the same left edge (only the right edge differs). Extra classes (a grid, a gap) go in `className`. */
 export function Page({
   template,
   className = "",
@@ -23,7 +23,7 @@ export function Page({
   "data-role"?: string;
 }) {
   return (
-    <div {...rest} className={`mx-auto w-full ${PAGE_WIDTH[template]} ${className}`.trim()}>
+    <div {...rest} className={`w-full ${PAGE_WIDTH[template]} ${className}`.trim()}>
       {children}
     </div>
   );

@@ -197,6 +197,9 @@ export default async function DashboardPage({
               </div>
               <div className={card}>
                 <h2 className={cardTitle}>Your institutions</h2>
+                <p className="-mt-2 px-4 pb-2 text-xs text-muted-foreground">
+                  Open applications: submitted, needs info or approved
+                </p>
                 <dl className={facts} data-testid="per-institution">
                   {data.perInstitution.map((i) => (
                     <Fact key={i.id} label={i.name} n={i.n} />

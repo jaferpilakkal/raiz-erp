@@ -261,6 +261,14 @@ export default async function StudentsPage({
             { key: "student", header: "Student status", type: "status", cell: (r) => studentTag(r.studentStatus) },
           ]}
         />
+        {rows.some((r) => r.feeHint) && (
+          <p className="mt-2 text-xs text-muted-foreground">
+            <span aria-hidden="true" className="text-primary">
+              ●
+            </span>{" "}
+            beside a fee: it has a discount or differs from the standard fee (hover it for which).
+          </p>
+        )}
         {rows.length === LIST_CAP && (
           <p className="mt-2 text-xs text-muted-foreground">
             Showing the first {LIST_CAP}. Narrow the filters, or Export for every row.

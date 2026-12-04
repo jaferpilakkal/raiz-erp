@@ -10,8 +10,8 @@ export function yearBalance(terms: readonly TermMoney[]) {
     dueNow: terms.filter((t) => t.due).reduce((s, t) => s + owed(t), 0),
     toCome: terms.filter((t) => !t.due).reduce((s, t) => s + owed(t), 0),
     overpaid: over.reduce((s, t) => s + (t.paid - t.total), 0),
-    /** The first term still holding overpaid money, for the sentence that names it. */
-    overpaidTerm: over[0]?.n ?? null,
+    /** The terms still holding overpaid money, for the sentence that names them. */
+    overpaidTerms: over.map((t) => t.n),
     balance: terms.reduce((s, t) => s + t.total - t.paid, 0),
   };
 }

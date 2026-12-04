@@ -31,7 +31,7 @@ export function CollectForm({
   balance,
   dueNow,
   overpaid,
-  overpaidTerm,
+  overpaidTerms,
   modes,
   mastersLink,
 }: {
@@ -42,7 +42,7 @@ export function CollectForm({
   dueNow: number;
   /** Paid above a term's total and not yet carried (display only; the cap stays the balance). */
   overpaid: number;
-  overpaidTerm: number | null;
+  overpaidTerms: number[];
   modes: [string, string][];
   /** Only for those who may open Masters: the missing-TRN refusal links there. */
   mastersLink: boolean;
@@ -160,7 +160,8 @@ export function CollectForm({
         </dl>
         {overpaid > 0 && (
           <p className="-mt-2 text-xs text-muted-foreground" data-testid="year-includes-overpaid">
-            Includes <Money value={overpaid} /> overpaid in Term {overpaidTerm}, not yet carried.{" "}
+            Includes <Money value={overpaid} /> overpaid in {overpaidTerms.length > 1 ? "Terms" : "Term"}{" "}
+            {overpaidTerms.join(" and ")}, not yet carried.{" "}
             <Link href={`/fee-collection/${enrolmentId}`} className="font-medium underline">
               Open the student&apos;s fees
             </Link>

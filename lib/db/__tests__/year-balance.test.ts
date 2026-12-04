@@ -10,7 +10,7 @@ describe("yearBalance", () => {
       { n: 3, total: 1600 + 1070, paid: 0, due: false },
     ]);
     expect(b.overpaid).toBe(330);
-    expect(b.overpaidTerm).toBe(2);
+    expect(b.overpaidTerms).toEqual([2]);
     expect(b.dueNow + b.toCome).toBe(2670);
     expect(b.dueNow + b.toCome - b.overpaid).toBe(b.balance);
   });
@@ -26,6 +26,17 @@ describe("yearBalance", () => {
     expect(b.dueNow + b.toCome - b.overpaid).toBe(2610);
   });
 
+  it("two terms overpaid: both named, both counted", () => {
+    const b = yearBalance([
+      { n: 1, total: 900, paid: 1200, due: true },
+      { n: 2, total: 800, paid: 1000, due: true },
+      { n: 3, total: 1500, paid: 0, due: false },
+    ]);
+    expect(b.overpaid).toBe(500);
+    expect(b.overpaidTerms).toEqual([1, 2]);
+    expect(b.dueNow + b.toCome - b.overpaid).toBe(b.balance);
+  });
+
   it("nothing overpaid: no figure and no term", () => {
     const b = yearBalance([
       { n: 1, total: 500, paid: 200, due: true },
@@ -33,7 +44,7 @@ describe("yearBalance", () => {
       { n: 3, total: 500, paid: 0, due: false },
     ]);
     expect(b.overpaid).toBe(0);
-    expect(b.overpaidTerm).toBeNull();
+    expect(b.overpaidTerms).toEqual([]);
     expect(b.balance).toBe(1300);
   });
 });

@@ -33,6 +33,11 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 - **Environment**: Docker's stale pid removed; e2e through a local, uncommitted config pointing at the image's
   Chromium 1243, the capture script through a link to its headless shell.
 - **Checks**: unit 821, integration 426, e2e 74 passed on a fresh local database; `capture.sh` 56 of 56.
+- **PR**: #136 (opened as records by the run before, retitled); CI `check` and `e2e` green; Codex round 1: no
+  findings on `693d5ae`. **Approved** by the run (`approved`, §11 step 4); **merged** by Auto-merge as `4a8f9f9`,
+  13:07 UAE.
+- **After merge**: no migrations, so no `db-push`; CI on `main` run 47303543136 and the smoke test 47303676707 green.
+  Owed on the PC: the fourth isolated critique (13b.6, 33 / 40) and the live check of round 13b.
 
 ### Autopilot, PC run `pc-20261204T0414Z`: 13a.5's critique, the live check of #131 to #134
 

@@ -941,6 +941,11 @@ same rules (ADR-036: no rule, route or data change; wireframe wording stays). Fr
   Letter's version dates on one line; "Open applications: submitted, needs info or approved" under Your institutions.
 - [ ] 13a.5 The 16 captures again and a fresh isolated critique. *Check*: 33 / 40 or better; if not, the leftovers
   and the score go to the owner.
+  *Captures, 4 Dec 2026 (cloud run `cloud-20261204T0236Z`)*: e2e 74 passed on a fresh local database, then
+  `capture.sh` 56 of 56; the critique's 16 in `docs/ui-audit/screenshots/stage13a/`. The payments log needed one
+  more pass at 1440 px (the table measured 1168 in a 1144 box): narrower Student, Reference and Taken by, and a
+  cancelled row shows its badge with the reason in the title and for screen readers; now 1144 in 1144, rows 36 px.
+  Left: the fresh isolated critique, on the PC.
 
 
 ---

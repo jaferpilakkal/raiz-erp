@@ -60,7 +60,7 @@ export default async function PaymentsLogPage({
   const columns: Column<LogRow>[] = [
     { key: "date", header: "Date", type: "date", cell: (r) => mute(r, <DateText value={r.date} />) },
     { key: "no", header: "No.", cell: (r) => nowrap(r, r.no) },
-    { key: "student", header: "Student", cell: (r) => clip(r, r.studentName, "max-w-36", "font-medium") },
+    { key: "student", header: "Student", cell: (r) => clip(r, r.studentName, "max-w-28", "font-medium") },
     { key: "adm", header: "Adm. no.", cell: (r) => nowrap(r, r.admissionNo) },
     { key: "grade", header: "Grade, div.", cell: (r) => nowrap(r, formatClass(r.grade)) },
     { key: "for", header: "For", cell: (r) => (r.terms.length ? nowrap(r, termsLabel(r.terms)) : <Empty />) },
@@ -75,12 +75,14 @@ export default async function PaymentsLogPage({
         const full = [ref, note && `Cancelled ${note}`].filter(Boolean).join(" ");
         return mute(
           r,
-          <span className="flex max-w-40 items-center gap-2" title={full || undefined}>
-            {r.kind !== "cancellation" && (ref ? <span className="truncate">{ref}</span> : !note && <Empty />)}
+          <span className="flex max-w-24 items-center gap-2" title={full || undefined}>
+            {/* a cancelled row shows the badge and its reason; its reference stays in the title */}
+            {!note && (ref ? <span className="truncate">{ref}</span> : <Empty />)}
             {note && (
               <>
                 <Badge role="neutral">Cancelled</Badge>
-                <span className="truncate">{note}</span>
+                {/* no room for the reason on one line: it is the title on hover, and read out */}
+                <span className="sr-only">{note}</span>
               </>
             )}
           </span>,
@@ -100,7 +102,7 @@ export default async function PaymentsLogPage({
           r.amount
         ),
     },
-    { key: "by", header: "Taken by", cell: (r) => clip(r, r.takenBy, "max-w-32") },
+    { key: "by", header: "Taken by", cell: (r) => clip(r, r.takenBy, "max-w-24") },
   ];
 
   return (

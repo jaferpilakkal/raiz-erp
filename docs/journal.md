@@ -27,7 +27,12 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 - **Done** (one `sonnet` worker, checked here): 13a.1 to 13a.4 as the plan records them. The worker gave Approved the
   warning role; changed here to Submitted neutral and Approved info, since amber reads as a problem beside Needs info.
 - **Checks**: typecheck, lint, unit 819 passed; e2e (worker, local): collect and fee-collection 11, admission, review,
-  divisions, students, masters, letter and money-back 32 passed. 13a.5 (the captures and a fresh critique) is next.
+  divisions, students, masters, letter and money-back 32 passed.
+- **13a.5 captures**: full e2e 74 passed on a fresh database, `capture.sh` 56 of 56, the 16 in
+  `screenshots/stage13a/`. The payments log still scrolled sideways at 1440 (1168 in 1144): Student, Reference and
+  Taken by narrower, a cancelled row's reason moved to its title and screen-reader text (the e2e still reads it);
+  1144 in 1144, rows 36 px; collect, money-back, fee-collection 17 passed. Codex clean on the first commit.
+- **Next**: the fresh isolated critique on the PC (13a.5).
 
 ### Autopilot, cloud run `cloud-20261203T1437Z`: Q21 A, one student's cards from the record
 - **Asked**: the autopilot loop (§11). `take` at 18:37 UAE (the PC run `pc-20261203T1216Z`'s lease had expired at

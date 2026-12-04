@@ -357,9 +357,9 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
 
 ## In progress
 - **Cloud run `cloud-20261204T0236Z`, continued** (4 Dec 07:30 UAE): Q21 A merged as `e162af8` (#133). The critique
-  follow-up on `claude/ui-critique-followup`: 13a.1 to 13a.4 built (plan, "Stage 13 follow-up"), PR opened. **Next**:
-  13a.5, the 16 captures redone (a cloud run) and a fresh isolated critique (the PC); 33 / 40 ticks it, else the score
-  and leftovers go to the owner.
+  follow-up on `claude/ui-critique-followup` (#134): 13a.1 to 13a.4 built, the 16 captures redone in
+  `docs/ui-audit/screenshots/stage13a/`. **Next, on the PC**: the fresh isolated critique (13a.5); 33 / 40 ticks it,
+  else the score and leftovers go to the owner.
 - **Cloud run `cloud-20261204T0236Z`** (4 Dec 06:50 UAE): Q22 A and Q23 A recorded. 13.3 and 13.6 closed under Q22 A
   with 26 / 40 recorded; 13.5 done (records); stage 13's PR opened from `claude/ui-redesign-stage13`. **Next, in this
   order**: ~~stage 13's review loop and merge~~ (merged as `dce280b`, #131, 06:44 UAE; Codex clean first round); the critique follow-up (`docs/plans/ui-redesign.md`, "Stage 13

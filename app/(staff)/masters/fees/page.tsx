@@ -6,7 +6,7 @@ import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { Fragment, type ReactNode } from "react";
-import { ActionForm } from "@/components/ActionForm";
+import { CopyFees } from "@/components/CopyFees";
 import { AddRow } from "@/components/AddRow";
 import { Table } from "@/components/ui/table";
 import { PickerForm } from "@/components/PickerForm";
@@ -234,24 +234,14 @@ export default async function FeesPage({ searchParams }: { searchParams: Promise
             </Field>
           </ScopeBar>
         </PickerForm>
-        {insts.length > 1 && (
-          <div className="ml-auto">
-            <ActionForm action={copyFeesAction.bind(null, inst.id, year.id)} submit="Copy">
-              <Field label="Copy fees from">
-                <Select name="fromInstitutionId" className="w-auto">
-                  {insts
-                    .filter((i) => i.id !== inst.id)
-                    .map((i) => (
-                      <option key={i.id} value={i.id}>
-                        {i.name}
-                      </option>
-                    ))}
-                </Select>
-              </Field>
-            </ActionForm>
-          </div>
-        )}
       </div>
+      {insts.length > 1 && (
+        <CopyFees
+          action={copyFeesAction.bind(null, inst.id, year.id)}
+          from={insts.filter((i) => i.id !== inst.id).map((i) => ({ id: i.id, name: i.name }))}
+          into={inst.name}
+        />
+      )}
 
       <LockSection
         key={`fees-${inst.id}-${year.id}`}

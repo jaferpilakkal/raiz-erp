@@ -122,3 +122,20 @@ test("Staff access offers the Accountant role", async ({ page }) => {
     page.getByRole("combobox", { name: "Role", exact: true }).locator("option", { hasText: "Accountant" }),
   ).toHaveCount(1);
 });
+
+test("Copy fees from asks once in the app's dialog; cancel copies nothing", async ({ page }) => {
+  await signIn(page, "admin@raiz.test");
+  await page.goto(`/masters/fees?inst=${RLC}`);
+  const copy = page.getByTestId("copy-fees");
+  await copy.getByRole("button", { name: "Copy" }).click();
+  const dialog = page.getByRole("alertdialog", { name: "Copy fees?" });
+  await expect(dialog).toContainText("Raiz Global");
+  await dialog.getByRole("button", { name: "Cancel" }).click();
+  await expect(dialog).toBeHidden();
+  await expect(copy.getByRole("alert")).toHaveCount(0); // nothing was sent
+
+  // confirming sends it: this centre already has fees, so it is refused and nothing is copied
+  await copy.getByRole("button", { name: "Copy" }).click();
+  await page.getByRole("alertdialog", { name: "Copy fees?" }).getByRole("button", { name: "Copy" }).click();
+  await expect(copy.getByRole("alert")).toContainText("already has fees");
+});

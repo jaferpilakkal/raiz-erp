@@ -22,6 +22,16 @@ test("a coordinator allocates a new student from Submissions; the row leaves the
   const list = page.getByTestId("allocate");
   const row = list.getByRole("row", { name: new RegExp(name) });
   await expect(row).toContainText("Grade 3");
+  // 13c.4: the filter narrows the list by grade and by name (the coordinator sees the name as text, not a link)
+  const filter = page.getByRole("search", { name: "Filter allocation" });
+  await filter.getByRole("combobox", { name: "Grade", exact: true }).selectOption({ label: "Grade 3" });
+  await filter.getByRole("button", { name: "Search" }).click();
+  await expect(row).toBeVisible();
+  await filter.getByLabel("Find by name").fill(`${name} no such`);
+  await filter.getByRole("button", { name: "Search" }).click();
+  await expect(row).toHaveCount(0);
+  await page.getByRole("link", { name: "Clear" }).click();
+  await expect(row).toBeVisible();
 
   // the division is made under its grade, named without the grade
   await page.goto("/divisions");
@@ -112,5 +122,43 @@ test("the grade picker lists the grades of the institution picked; the admin's l
   await page.getByLabel("Institution").selectOption({ label: "Raiz Learning Centre" });
   await expect(page.getByLabel("Grade", { exact: true })).toContainText("Grade 3");
   await expect(page.getByLabel("Grade", { exact: true })).not.toContainText("KG 1");
+  await signOut(page);
+});
+
+// 13c.4: the filter bar narrows the list already loaded; a name opens the application for those who may review it
+test("the allocation filter narrows by grade; a name links to its application", async ({ page, browser }) => {
+  const name = await submitForm(browser, "AllocateFilter", "A");
+  await signIn(page, "officer.lc@raiz.test");
+  await confirmFromList(page, name);
+  await page.getByRole("button", { name: "Approve" }).click();
+  await expect(page.getByTestId("review-status")).toHaveText("Approved");
+  await signOut(page);
+
+  await signIn(page, "admin@raiz.test");
+  await page.goto("/allocate");
+  const row = page.getByTestId("allocate").getByRole("row", { name: new RegExp(name) });
+  await expect(row.getByRole("link", { name })).toHaveAttribute("href", /^\/applications\/[0-9a-f-]{36}$/);
+
+  const filter = page.getByRole("search", { name: "Filter allocation" });
+  const grade = filter.getByRole("combobox", { name: "Grade", exact: true });
+  await grade.selectOption({ label: "Grade 3" });
+  await filter.getByRole("button", { name: "Search" }).click();
+  await expect(row).toBeVisible();
+  for (const row3 of await page
+    .getByTestId("allocate")
+    .getByRole("row")
+    .all()
+    .then((r) => r.slice(1)))
+    await expect(row3).toContainText("Grade 3");
+  const other = await grade
+    .locator("option")
+    .evaluateAll((o) =>
+      o.map((x) => (x as HTMLOptionElement).label).filter((l) => l && l !== "All grades" && l !== "Grade 3"),
+    );
+  if (other.length) {
+    await grade.selectOption({ label: other[0]! });
+    await filter.getByRole("button", { name: "Search" }).click();
+    await expect(row).toHaveCount(0);
+  }
   await signOut(page);
 });

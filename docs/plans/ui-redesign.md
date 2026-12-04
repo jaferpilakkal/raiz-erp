@@ -1013,11 +1013,11 @@ so their figures reconcile.
 - [x] 13c.2 Collect fee's method opens on "Choose…" (no method chosen; `useState("")`); Save payment refuses with
   "Choose a payment method" until one is picked (the zod schema already requires it; the form says it first). *Check*:
   e2e: the form opens with no method checked; saving without one shows the message and saves nothing.
-- [ ] 13c.3 The sibling box (screen 5): when the parent's claim and the recorded verdict disagree (the parent says no
+- [x] 13c.3 The sibling box (screen 5): when the parent's claim and the recorded verdict disagree (the parent says no
   elder sibling but a sibling is verified, or names one and the verdict is Not eligible), the box shows a warning line
   "The parent's form says otherwise: check before approving" (`Alert` tone warning), not a block. *Check*: e2e on an
   application whose form claims no sibling with a verified sibling.
-- [ ] 13c.4 Allocation (the coordinator's list): a filter bar in the house style (labels above: Grade, Find by name),
+- [x] 13c.4 Allocation (the coordinator's list): a filter bar in the house style (labels above: Grade, Find by name),
   filtering the list already loaded; each student's name links to the application, styled as on every other list; the
   per-row division select and Allocate button stay as they are (one way to allocate). *Check*: e2e: filtering by
   grade narrows the rows; the name is a link.
@@ -1027,13 +1027,18 @@ so their figures reconcile.
   badge in the Status place, not in Reference, and the Student column wide enough for a full name at 1440 px; a key
   for the purple dot in the Students list's Fee column (a `Hint`). *Check*: the captures; e2e locators updated per
   §10's rule.
-- [ ] 13c.6 Masters › Fee structure: "Copy fees from" leaves the filter row for its own line under the table's title
+- [x] 13c.6 Masters › Fee structure: "Copy fees from" leaves the filter row for its own line under the table's title
   and asks once in the app's `Dialog` before copying. Masters' number formats show a plain example
   ("RZG-2027-001") with the tokens in the help text only. *Check*: e2e: copying asks first; cancel copies nothing.
 - [ ] 13c.7 The 16 captures again (`docs/ui-audit/screenshots/stage13c/`), e2e green; records. Then, on the PC, a
   fresh isolated critique: 33 / 40 ticks it, else the score and leftovers go to the owner.
   Exception to §10's proof check, as 13c.1 needs: `lib/db/collection.ts` may add the overpaid-not-carried figure to
   F2's and F3's reads (read only); no file under `lib/workflows`, `lib/fees` or `supabase` changes.
+  *Built (cloud run `cloud-20261204T2235Z`)*: 13c.1's sum is `lib/db/year-balance.ts` (`yearBalance`, unit-tested).
+  13c.4: `allocationQueue` carries no application id, so the page reads `enrolment.applicationId` for the rows it
+  already has (as Masters' pages read in the page), only for a role with `application.review`; the coordinator, who
+  may not open an application, keeps the name as plain text (no permission change). 13c.6: the copy line sits above
+  "Fees by grade" (not inside `LockSection`'s title) and confirms in `ConfirmDialog`, as `MoneyBack` does.
 
 ---
 

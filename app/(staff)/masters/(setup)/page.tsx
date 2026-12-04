@@ -1,5 +1,6 @@
 import { and, asc, eq } from "drizzle-orm";
 import { Plus } from "lucide-react";
+import type { ReactNode } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { LinkPending } from "@/components/LinkPending";
@@ -15,7 +16,6 @@ import { FileInput } from "@/components/ui/file-input";
 import { Help, Hint } from "@/components/ui/help";
 import { Input } from "@/components/ui/input";
 import { NameList } from "@/components/ui/name-list";
-import { NumberFormat } from "@/components/ui/number-format";
 import { Section } from "@/components/ui/section";
 import { Tag } from "@/components/ui/tag";
 import { saveInstitutionAction, saveReceiptSettingsAction } from "@/lib/actions/masters";
@@ -58,6 +58,31 @@ const NumberHelp = ({ term }: { term: boolean }) => (
     <li>The counter, like {"{NNNN}"}, restarts each academic year and is never reused.</li>
     <li>A changed format applies to the next number only; issued numbers never change.</li>
   </ul>
+);
+
+/** A number format as a plain example ("RZG-2027-001"); the tokens and the first number live in its help text. */
+const NumberExample = ({
+  next,
+  template,
+  first,
+  label,
+  children,
+}: {
+  next: string;
+  template: string;
+  first: number;
+  label: string;
+  children?: ReactNode;
+}) => (
+  <span className="inline-flex items-start gap-2">
+    <span>{next}</span>
+    <Help label={label}>
+      <p className="mb-2">
+        Format <span className="font-mono">{template}</span>, starts at {first}.
+      </p>
+      {children}
+    </Help>
+  </span>
 );
 
 export default async function InstitutionsPage({ searchParams }: { searchParams: Promise<{ id?: string }> }) {
@@ -141,8 +166,9 @@ export default async function InstitutionsPage({ searchParams }: { searchParams:
                     {
                       label: "Admission numbers",
                       value: (
-                        <NumberFormat
-                          next={year ? nextNo : NoYear}
+                        <NumberExample
+                          label="admission number format"
+                          next={(year ? nextNo : NoYear) ?? "No numbers left in this format: set a longer one."}
                           template={sel.admissionNoFormat}
                           first={sel.admissionNoStart}
                         />
@@ -230,26 +256,27 @@ export default async function InstitutionsPage({ searchParams }: { searchParams:
                     {
                       label: "Receipt number format",
                       value: (
-                        <span className="inline-flex items-start gap-2">
-                          <NumberFormat
-                            next={year ? nextReceipt : NoYear}
-                            template={sel.receiptNoFormat}
-                            first={sel.receiptNoStart}
-                          />
-                          <Help label="receipt number format">
-                            <NumberHelp term />
-                          </Help>
-                        </span>
+                        <NumberExample
+                          label="receipt number format"
+                          next={(year ? nextReceipt : NoYear) ?? "No numbers left in this format: set a longer one."}
+                          template={sel.receiptNoFormat}
+                          first={sel.receiptNoStart}
+                        >
+                          <NumberHelp term />
+                        </NumberExample>
                       ),
                     },
                     {
                       label: "Credit note format",
                       value: (
-                        <NumberFormat
-                          next={year ? nextCredit : NoYear}
+                        <NumberExample
+                          label="credit note format"
+                          next={(year ? nextCredit : NoYear) ?? "No numbers left in this format: set a longer one."}
                           template={sel.creditNoteFormat}
                           first={sel.creditNoteStart}
-                        />
+                        >
+                          <NumberHelp term={false} />
+                        </NumberExample>
                       ),
                     },
                     { label: "Bank name", value: sel.bankName },

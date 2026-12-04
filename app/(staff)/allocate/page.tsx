@@ -3,15 +3,21 @@ import { Page } from "@/components/ui/page";
 import { PageHeader } from "@/components/ui/page-header";
 import Link from "next/link";
 import { Select } from "@/components/ui/select";
+import { Field } from "@/components/ui/field";
+import { FilterBar } from "@/components/ui/filter-bar";
+import { Input } from "@/components/ui/input";
+import { inArray } from "drizzle-orm";
+import { db } from "@/lib/db/client";
+import { enrolment } from "@/lib/db/schema";
 import { notFound } from "next/navigation";
 import { AllocateAction } from "@/components/AllocateAction";
 import { Dialog } from "@/components/Dialog";
 import { LinkPending } from "@/components/LinkPending";
 import { PrintButton } from "@/components/PrintButton";
 import { Alert } from "@/components/ui/alert";
-import { buttonVariants } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
-import { Table } from "@/components/ui/table";
+import { ROW_LINK, Table } from "@/components/ui/table";
 import { allocateOneAction } from "@/lib/actions/divisions";
 import { requireUser } from "@/lib/auth";
 import { can } from "@/lib/authz";
@@ -24,14 +30,42 @@ import { ScrollBox } from "@/components/ui/scroll-box";
  * Allocating is screen 8's Allocate for one student: Enrolled, ID and OT cards; the row then leaves the list, and the
  * "Allocated" dialog (`?allocated=<enrolment>`, owner 24 Nov 2026) confirms it with that student's cards to print.
  */
-export default async function AllocatePage({ searchParams }: { searchParams: Promise<{ allocated?: string }> }) {
+export default async function AllocatePage({
+  searchParams,
+}: {
+  searchParams: Promise<{ allocated?: string; grade?: string; q?: string }>;
+}) {
   const user = await requireUser();
   if (!can[user.role].has("enrolment.allocate")) notFound();
-  const { allocated } = await searchParams;
-  const [{ institutions, year, rows }, done] = await Promise.all([
+  const sp = await searchParams;
+  const { allocated } = sp;
+  const [{ institutions, year, rows: queue }, done] = await Promise.all([
     allocationQueue(user),
     typeof allocated === "string" ? allocatedStudent(user, allocated) : null,
   ]);
+  // the filter narrows the rows already loaded: Grade and Find by name (a GET form, like the other lists)
+  const gradeNames = [...new Set(queue.map((r) => r.grade))];
+  const gradeFilter = typeof sp.grade === "string" && gradeNames.includes(sp.grade) ? sp.grade : "";
+  const find = typeof sp.q === "string" ? sp.q.trim() : "";
+  const rows = queue.filter(
+    (r) => (!gradeFilter || r.grade === gradeFilter) && (!find || r.name.toLowerCase().includes(find.toLowerCase())),
+  );
+  // a name opens its application for those who may review it (the coordinator may not: plain text for them)
+  const reviewer = can[user.role].has("application.review");
+  const appOf = new Map<string, string>();
+  if (reviewer && queue.length) {
+    const links = await db()
+      .select({ id: enrolment.id, applicationId: enrolment.applicationId })
+      .from(enrolment)
+      .where(
+        inArray(
+          enrolment.id,
+          queue.map((r) => r.id),
+        ),
+      );
+    for (const l of links) if (l.applicationId) appOf.set(l.id, l.applicationId);
+  }
+  const applied = [gradeFilter && formatGrade(gradeFilter), find && `Name: ${find}`].filter((x): x is string => !!x);
   type Row = (typeof rows)[number];
   const multi = institutions.length > 1;
   const centre = (id: string) => institutions.find((i) => i.id === id)?.name;
@@ -43,16 +77,53 @@ export default async function AllocatePage({ searchParams }: { searchParams: Pro
         count={rows.length}
         meta={year && <MetaList>{formatYear(year.label, { ay: true })}</MetaList>}
       />
+      <FilterBar
+        label="Filter allocation"
+        applied={applied}
+        clearHref={applied.length ? "/allocate" : undefined}
+        align="end"
+      >
+        <Field label="Grade" className="w-44">
+          <Select name="grade" defaultValue={gradeFilter}>
+            <option value="">All grades</option>
+            {gradeNames.map((g) => (
+              <option key={g} value={g}>
+                {formatGrade(g)}
+              </option>
+            ))}
+          </Select>
+        </Field>
+        <Field label="Find by name" className="min-w-0 flex-[1_1_14rem]">
+          <Input name="q" defaultValue={find} placeholder="Student name" />
+        </Field>
+        <Button variant="secondary">Search</Button>
+      </FilterBar>
       <ScrollBox data-testid="allocate" className="min-w-0 overflow-x-auto lg:overflow-visible">
         <Table
           showCount
           label="Approved students waiting for a division"
           rows={rows}
           rowId={(r) => r.id}
-          empty={<EmptyState centered>No approved students are waiting for a division.</EmptyState>}
+          empty={
+            <EmptyState centered>
+              {queue.length ? "No student matches." : "No approved students are waiting for a division."}
+            </EmptyState>
+          }
           columns={[
             { key: "no", header: "Adm. no.", type: "date", cell: (r) => r.admissionNo },
-            { key: "name", header: "Student", cell: (r) => <span className="font-medium">{r.name}</span> },
+            {
+              key: "name",
+              header: "Student",
+              cell: (r) =>
+                appOf.has(r.id) ? (
+                  <Link prefetch={false} href={`/applications/${appOf.get(r.id)}`} className={ROW_LINK}>
+                    {r.name}
+                    <LinkPending />
+                  </Link>
+                ) : (
+                  <span className="font-medium">{r.name}</span>
+                ),
+            },
             ...(multi ? [{ key: "inst", header: "Institution", cell: (r: Row) => centre(r.institutionId) }] : []),
             { key: "grade", header: "Grade", type: "date", cell: (r) => formatGrade(r.grade) },
             {

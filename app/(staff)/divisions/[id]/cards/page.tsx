@@ -83,7 +83,7 @@ export default async function CardsPage({ params }: { params: Promise<{ id: stri
                 rows={[
                   { what: "ID cards", n: `${s.generated.id} generated` },
                   { what: "OT cards", n: `${s.generated.ot} generated` },
-                  { what: "Photo pending", n: String(s.photoPending) },
+                  { what: "Photo missing", n: String(s.photoPending) },
                 ]}
                 rowId={(r) => r.what}
                 empty={null}

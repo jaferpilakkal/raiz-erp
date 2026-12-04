@@ -10,6 +10,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { ROW_LINK } from "@/components/ui/table";
 import { Checkbox } from "@/components/ui/checkbox";
 import { DescriptionList } from "@/components/ui/description-list";
+import { Empty } from "@/components/ui/empty";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Field } from "@/components/ui/field";
 import { FileInput } from "@/components/ui/file-input";
@@ -38,7 +39,7 @@ const Asset = ({ url, alt }: { url: string | null; alt: string }) =>
     // eslint-disable-next-line @next/next/no-img-element -- a private image through a 5-minute signed URL
     <img src={url} alt={alt} className="max-h-12 max-w-full rounded-md border object-contain" />
   ) : (
-    <span className="text-muted-foreground">None</span>
+    <Empty />
   );
 
 // F7's rules for the receipt and credit-note formats, behind one `?` (the same words in the section and its form)

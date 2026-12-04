@@ -31,7 +31,7 @@ import { statusChoices } from "@/lib/workflows/transitions";
 import { Badge } from "@/components/ui/badge";
 import { FilterBar } from "@/components/ui/filter-bar";
 import { ROW_LINK, Table } from "@/components/ui/table";
-import { Help } from "@/components/ui/help";
+import { Hint, Help } from "@/components/ui/help";
 import { MetaList } from "@/components/ui/meta-list";
 import { Tooltip } from "@/components/ui/tooltip";
 import { STATUS_ROLE } from "@/components/ui/status-roles";
@@ -243,6 +243,11 @@ export default async function StudentsPage({
               key: "fee",
               header: "Fee",
               type: "money",
+              hint: (
+                <Hint label="the dot beside a fee">
+                  <span aria-hidden="true">●</span> beside a fee: it has a discount or differs from the standard fee.
+                </Hint>
+              ),
               cell: (r) => (
                 <span className="inline-flex items-center gap-2">
                   {r.feeHint && (
@@ -410,7 +415,7 @@ async function Opened({
             <img src={photo} alt={`Photo of ${o.record.studentName}`} className="h-32 w-auto rounded-lg border" />
           ) : (
             <p className="text-sm">
-              <Badge role="neutral">Photo pending</Badge>
+              <Badge role="neutral">Photo missing</Badge>
             </p>
           )
         }

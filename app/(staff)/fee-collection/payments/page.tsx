@@ -59,8 +59,8 @@ export default async function PaymentsLogPage({
     );
   const columns: Column<LogRow>[] = [
     { key: "date", header: "Date", type: "date", cell: (r) => mute(r, <DateText value={r.date} />) },
-    { key: "no", header: "No.", cell: (r) => nowrap(r, r.no) },
-    { key: "student", header: "Student", cell: (r) => clip(r, r.studentName, "max-w-24", "font-medium") },
+    { key: "no", header: "Receipt no.", cell: (r) => nowrap(r, r.no) },
+    { key: "student", header: "Student", cell: (r) => clip(r, r.studentName, "max-w-36", "font-medium") },
     { key: "adm", header: "Adm. no.", cell: (r) => nowrap(r, r.admissionNo) },
     { key: "grade", header: "Grade, div.", cell: (r) => nowrap(r, formatClass(r.grade)) },
     { key: "for", header: "For", cell: (r) => (r.terms.length ? nowrap(r, termsLabel(r.terms)) : <Empty />) },
@@ -69,23 +69,33 @@ export default async function PaymentsLogPage({
       key: "ref",
       header: "Reference",
       cell: (r) => {
-        // a cancelled receipt shows its reason after the badge; the whole line is the title
-        const note = r.note?.replace(/^Cancelled \u00b7 /, "");
         const ref = r.kind !== "cancellation" ? r.reference : null;
-        const full = [ref, note && `Cancelled ${note}`].filter(Boolean).join(" ");
         return mute(
           r,
-          <span className="flex max-w-16 items-center gap-2" title={full || undefined}>
-            {/* a cancelled row shows the badge and its reason; its reference stays in the title */}
-            {!note && (ref ? <span className="truncate">{ref}</span> : <Empty />)}
-            {note && (
-              <>
-                <Badge role="neutral">Cancelled</Badge>
-                {/* no room for the reason on one line: it is the title on hover, and read out */}
-                <span className="sr-only">{note}</span>
-              </>
-            )}
-          </span>,
+          ref ? (
+            <span className="block max-w-16 truncate" title={ref}>
+              {ref}
+            </span>
+          ) : (
+            <Empty />
+          ),
+        );
+      },
+    },
+    {
+      key: "status",
+      header: "Status",
+      type: "status",
+      cell: (r) => {
+        // a cancelled receipt shows the badge; the reason is its title on hover, and read out
+        const note = r.note?.replace(/^Cancelled \u00b7 /, "");
+        return note ? (
+          <span title={`Cancelled ${note}`}>
+            <Badge role="neutral">Cancelled</Badge>
+            <span className="sr-only">{note}</span>
+          </span>
+        ) : (
+          <Empty />
         );
       },
     },
@@ -102,7 +112,7 @@ export default async function PaymentsLogPage({
           r.amount
         ),
     },
-    { key: "by", header: "Taken by", cell: (r) => clip(r, r.takenBy, "max-w-24") },
+    { key: "by", header: "Taken by", cell: (r) => clip(r, r.takenBy, "max-w-20") },
   ];
 
   return (

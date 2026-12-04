@@ -51,7 +51,7 @@ test("allocating generates both cards; screen 9 previews them and prints each ki
   await queue.locator('select[name="divisionId"]').selectOption({ label: division });
   await queue.getByRole("button", { name: "Allocate" }).click();
   await expect(page.getByRole("status").filter({ hasText: `Allocated 2 to ${division}.` })).toBeVisible(); // the toast
-  await expect(page.getByTestId("roll")).toContainText("Photo pending");
+  await expect(page.getByTestId("roll")).toContainText("Photo missing");
 
   await page.getByRole("link", { name: "Print cards" }).click();
   await expect(page).toHaveURL(/\/divisions\/[0-9a-f-]+\/cards$/);
@@ -71,7 +71,7 @@ test("allocating generates both cards; screen 9 previews them and prints each ki
   const counts = page.getByTestId("card-counts");
   await expect(counts.getByRole("row", { name: /ID cards/ })).toContainText("2 generated");
   await expect(counts.getByRole("row", { name: /OT cards/ })).toContainText("2 generated");
-  await expect(counts.getByRole("row", { name: /Photo pending/ })).toContainText("1");
+  await expect(counts.getByRole("row", { name: /Photo missing/ })).toContainText("1");
 
   for (const [button, kind] of [
     ["Print ID cards", "id"],

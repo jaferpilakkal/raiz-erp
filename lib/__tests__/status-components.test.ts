@@ -112,8 +112,12 @@ describe("Flags cell", () => {
     expect(html).toMatch(/<button[^>]*aria-label="2 more flags"[^>]*>\+2<\/button>/);
   });
 
-  it("shows nothing without flags, and leaves out Sibling to verify on a list with a Sibling column", () => {
-    expect(renderToStaticMarkup(createElement(Flags, { flags: [] }))).toBe("");
-    expect(renderToStaticMarkup(createElement(Flags, { flags: ["sibling_to_verify"], withoutSibling: true }))).toBe("");
+  it("shows the empty dash without flags, and leaves out Sibling to verify on a list with a Sibling column", () => {
+    const dash =
+      '<span class="text-muted-foreground"><span aria-hidden="true">\u2013</span><span class="sr-only">None</span></span>';
+    expect(renderToStaticMarkup(createElement(Flags, { flags: [] }))).toBe(dash);
+    expect(renderToStaticMarkup(createElement(Flags, { flags: ["sibling_to_verify"], withoutSibling: true }))).toBe(
+      dash,
+    );
   });
 });

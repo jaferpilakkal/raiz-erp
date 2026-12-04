@@ -1021,7 +1021,7 @@ so their figures reconcile.
   filtering the list already loaded; each student's name links to the application, styled as on every other list; the
   per-row division select and Allocate button stay as they are (one way to allocate). *Check*: e2e: filtering by
   grade narrows the rows; the name is a link.
-- [ ] 13c.5 Consistency: one photo term ("Photo missing" everywhere, Divisions, the cards page and Students
+- [x] 13c.5 Consistency: one photo term ("Photo missing" everywhere, Divisions, the cards page and Students
   included); `–` for an empty value instead of `0` or blank in tables (the Flags cell, Masters' missing logo); "Receipt
   no." as the payments log's header; no middle dot inside a value on Application › Fees; the payments log's cancelled
   badge in the Status place, not in Reference, and the Student column wide enough for a full name at 1440 px; a key

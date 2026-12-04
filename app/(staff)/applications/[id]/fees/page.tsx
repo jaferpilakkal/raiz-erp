@@ -1,4 +1,5 @@
 import { Page } from "@/components/ui/page";
+import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { Field } from "@/components/ui/field";
@@ -13,6 +14,7 @@ import { Alert } from "@/components/ui/alert";
 import { Tag } from "@/components/ui/tag";
 import { DescriptionList } from "@/components/ui/description-list";
 import { Hint } from "@/components/ui/help";
+import { MetaList } from "@/components/ui/meta-list";
 import { Section } from "@/components/ui/section";
 import { Table } from "@/components/ui/table";
 import { approveAction, saveDiscountAction, saveFeesAction } from "@/lib/actions/review";
@@ -29,8 +31,9 @@ import { formatAdmissionType, formatDiscount, formatGrade, formatMoney } from "@
 import { OPEN_STATUSES } from "@/lib/workflows/transitions";
 import { ReviewHeader } from "../header";
 import { loadReview } from "../load";
+import { ScrollBox } from "@/components/ui/scroll-box";
 
-const BASIS = { one_time: "One-time", monthly: "Monthly × 10", termly: "3 terms" } as const;
+const BASIS = { one_time: "One-time", monthly: "Monthly, 10 months", termly: "3 terms" } as const;
 const note = "text-xs text-muted-foreground";
 const off = (d: { percent: number; flatAmount: number }) => formatDiscount(d.percent, d.flatAmount);
 
@@ -57,7 +60,7 @@ export default async function FeesPage({ params }: { params: Promise<{ id: strin
   const officer = v.discounts.find((d) => d.kind === "officer");
   const sibling =
     r.siblingVerdict === "verified"
-      ? `Verified · ${SIBLING_DISCOUNT.percent}%`
+      ? `Verified, ${SIBLING_DISCOUNT.percent}%`
       : r.siblingVerdict === "not_eligible"
         ? "Not eligible"
         : r.siblingClaimed
@@ -65,8 +68,14 @@ export default async function FeesPage({ params }: { params: Promise<{ id: strin
           : "No claim";
 
   const actions = (
-    <Link prefetch={false} href={`/applications/${r.id}`} className={buttonVariants({ variant: "secondary" })}>
-      ← Details
+    <Link
+      prefetch={false}
+      href={`/applications/${r.id}`}
+      aria-label="Back to Details"
+      className={buttonVariants({ variant: "secondary" })}
+    >
+      <ArrowLeft aria-hidden="true" />
+      Details
       <LinkPending />
     </Link>
   );
@@ -78,7 +87,7 @@ export default async function FeesPage({ params }: { params: Promise<{ id: strin
         <Alert tone="warning">
           <p role="status">
             There are no fees for {formatGrade(r.gradeName)} at {r.institutionName} this year yet. Set them up in
-            Masters → Fees.
+            Masters, then Fees.
           </p>
         </Alert>
       </Page>
@@ -105,8 +114,16 @@ export default async function FeesPage({ params }: { params: Promise<{ id: strin
     </>
   );
   type Line = (typeof res.lines)[number];
-  const when = (w: string, months: number | null) =>
-    w.startsWith("Term") ? `${w} (${months} months)` : w === "On admission" ? `${w} (one-time fees)` : w;
+  // the note under the label keeps the narrow Summary column to one line per figure
+  const when = (w: string, months: number | null) => {
+    const sub = w.startsWith("Term") ? `${months} months` : w === "On admission" ? "one-time fees" : null;
+    return (
+      <span className="grid whitespace-nowrap">
+        {w}
+        {sub && <span className="text-xs text-muted-foreground">{sub}</span>}
+      </span>
+    );
+  };
 
   return (
     <Page template="record" className="grid gap-4">
@@ -128,8 +145,8 @@ export default async function FeesPage({ params }: { params: Promise<{ id: strin
           </ul>
         </Alert>
       )}
-      <div className="grid gap-5 lg:grid-cols-3">
-        <div className="grid content-start gap-5 lg:col-span-2">
+      <div className="grid gap-5 lg:grid-cols-5">
+        <div className="grid content-start gap-5 lg:col-span-3">
           <LockSection
             title="Discounts"
             closed={discountClosed}
@@ -174,7 +191,7 @@ export default async function FeesPage({ params }: { params: Promise<{ id: strin
             onUnlock={unlockAction.bind(null, "application", "fees", r.id)}
             onSave={saveFeesAction.bind(null, r.id)}
             view={
-              <div className="overflow-x-auto" data-testid="fee-lines">
+              <ScrollBox className="overflow-x-auto" data-testid="fee-lines">
                 <Table<Line>
                   label="Fee lines"
                   rows={res.lines}
@@ -225,13 +242,13 @@ export default async function FeesPage({ params }: { params: Promise<{ id: strin
                       cell: (l) =>
                         l.kind === "tuition" ? (
                           <>
-                            {t.terms.map((n, i) => (
-                              <span key={i}>
-                                {i > 0 && " · "}
-                                <Money value={n} bare />
-                              </span>
-                            ))}
-                            <br />
+                            <div className="flex justify-end">
+                              <MetaList>
+                                {t.terms.map((n, i) => (
+                                  <Money key={i} value={n} bare />
+                                ))}
+                              </MetaList>
+                            </div>
                             <b>
                               <Money value={t.net} bare />
                             </b>
@@ -254,12 +271,12 @@ export default async function FeesPage({ params }: { params: Promise<{ id: strin
                     ),
                   }}
                 />
-              </div>
+              </ScrollBox>
             }
             fields={
               <>
                 {version}
-                <ul className="grid gap-2.5">
+                <ul className="grid gap-3">
                   {v.lines.map((l) => (
                     <FeeLineRow
                       key={l.key}
@@ -336,7 +353,7 @@ export default async function FeesPage({ params }: { params: Promise<{ id: strin
               />
               <p className="mt-3 flex items-center gap-2 text-sm">
                 <span className={note}>Three terms</span>
-                <span className="tabular-nums">{t.terms.map((n) => formatMoney(n)).join(" · ")}</span>
+                <span className="tabular-nums">{t.terms.map((n) => formatMoney(n)).join(", ")}</span>
                 <Hint label="the terms">
                   Split 30% / 40% / 30%, whole dirhams. Term 3 takes any remainder so the terms add up.
                 </Hint>
@@ -345,7 +362,7 @@ export default async function FeesPage({ params }: { params: Promise<{ id: strin
           </div>
         </div>
 
-        <div className="grid content-start gap-5 lg:sticky lg:top-4">
+        <div className="grid content-start gap-5 lg:sticky lg:top-4 lg:col-span-2">
           <Section title="Summary" surface="boxed">
             <div className="grid gap-4">
               <div className="flex items-baseline justify-between gap-3">
@@ -354,7 +371,11 @@ export default async function FeesPage({ params }: { params: Promise<{ id: strin
                   <Money value={res.totals.year} />
                 </span>
               </div>
-              <div data-testid="yearly" className="overflow-x-auto">
+              {/* the 320 px column: tight cells and a header that wraps, so no figure or header is cut */}
+              <ScrollBox
+                data-testid="yearly"
+                className="overflow-x-auto [&_td]:px-2 [&_th]:h-auto [&_th]:whitespace-normal [&_th]:px-2 [&_th]:py-1 [&_th]:align-bottom"
+              >
                 <Table<(typeof res.yearly)[number]>
                   label="Yearly fee details"
                   rowId={(y) => y.when}
@@ -379,7 +400,7 @@ export default async function FeesPage({ params }: { params: Promise<{ id: strin
                     { key: "total", header: "Total", type: "money", cell: (y) => y.total },
                   ]}
                 />
-              </div>
+              </ScrollBox>
               {canApprove && res && (
                 <ApproveAction
                   action={approveAction.bind(null, r.id)}

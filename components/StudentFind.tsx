@@ -1,5 +1,6 @@
 "use client";
 
+import { MetaList } from "@/components/ui/meta-list";
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import { LinkPending } from "@/components/LinkPending";
@@ -9,12 +10,13 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { FilterBar } from "@/components/ui/filter-bar";
 import { Input } from "@/components/ui/input";
 import { STATUS_ROLE } from "@/components/ui/status-roles";
-import { Table, type Column } from "@/components/ui/table";
+import { ROW_LINK, Table, type Column } from "@/components/ui/table";
 import { TermBadge } from "@/components/ui/term-badge";
 import { matchesStudent } from "@/lib/applications/find";
 import { STATUS_LABEL } from "@/lib/applications/labels";
 import type { TermState } from "@/lib/fees/terms";
 import { formatClass, formatMoney } from "@/lib/format";
+import { ScrollBox } from "@/components/ui/scroll-box";
 
 export type FindRow = {
   id: string;
@@ -55,11 +57,7 @@ export function StudentFind({
       header: "Student",
       cell: (r) => (
         <span className="inline-flex items-center gap-2 whitespace-nowrap">
-          <Link
-            prefetch={false}
-            href={`/fee-collection/${r.id}`}
-            className="font-medium text-primary underline underline-offset-4 hover:no-underline"
-          >
+          <Link prefetch={false} href={`/fee-collection/${r.id}`} className={ROW_LINK}>
             {r.studentName}
             <LinkPending />
           </Link>
@@ -79,7 +77,7 @@ export function StudentFind({
       : []),
     {
       key: "grade",
-      header: "Grade · div.",
+      header: "Grade and div.",
       cell: (r) => <span className="whitespace-nowrap">{formatClass(r.grade)}</span>,
     },
     ...[0, 1, 2].map((i) => ({
@@ -94,11 +92,13 @@ export function StudentFind({
     <div className="grid min-w-0 gap-4">
       <ReloadOnChange>
         <FilterBar label="Fee accounts" applied={applied} clearHref={clearHref} align="end">
-          <div className="w-full max-w-xs">
+          <div className="grid w-full max-w-xs gap-1 text-sm">
+            <label htmlFor="find" className="font-medium">
+              Find a student
+            </label>
             <div className="relative">
               <Input
                 id="find"
-                aria-label="Find a student"
                 type="search"
                 autoComplete="off"
                 // the box is for arriving and typing; Enter must not submit the filters' form
@@ -112,7 +112,7 @@ export function StudentFind({
                 <ul
                   aria-label="Suggestions"
                   data-testid="suggestions"
-                  className="absolute inset-x-0 top-full z-20 mt-1 max-h-72 overflow-y-auto rounded-lg border bg-card shadow-md"
+                  className="absolute inset-x-0 top-full z-20 mt-1 max-h-72 overflow-y-auto rounded-lg border bg-card shadow-[var(--shadow-menu)]" // design-scale: allow the suggestions float
                 >
                   {shown.slice(0, 100).map((r) => (
                     <li key={r.id} className="border-t first:border-t-0">
@@ -122,10 +122,11 @@ export function StudentFind({
                         className="block px-3 py-2 hover:bg-muted"
                       >
                         <span className="font-medium">{r.studentName}</span>
-                        <span className="block text-xs text-muted-foreground">
-                          {r.admissionNo} · {formatClass(r.grade)} ·{" "}
+                        <MetaList>
+                          {r.admissionNo}
+                          {formatClass(r.grade)}
                           {r.pending ? `pending ${formatMoney(r.pending)}` : "nothing pending"}
-                        </span>
+                        </MetaList>
                         <LinkPending />
                       </Link>
                     </li>
@@ -143,15 +144,16 @@ export function StudentFind({
         </FilterBar>
       </ReloadOnChange>
       {tabs}
-      <div className="min-w-0 overflow-x-auto" data-testid="fee-students">
+      <ScrollBox className="min-w-0 overflow-x-auto" data-testid="fee-students">
         <Table
+          showCount
           label="Fee accounts"
           columns={columns}
           rows={shown}
           rowId={(r) => r.id}
           empty={<EmptyState centered>No students match.</EmptyState>}
         />
-      </div>
+      </ScrollBox>
     </div>
   );
 }

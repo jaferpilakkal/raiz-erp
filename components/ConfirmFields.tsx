@@ -38,11 +38,11 @@ export function ConfirmFields(p: {
   return (
     <>
       <input type="hidden" name="version" value={p.version} />
-      <Field label="Program · grade">
+      <Field label="Program and grade">
         <Select name="gradeId" defaultValue={p.gradeId} aria-invalid={bad("gradeId")}>
           {p.grades.map((g) => (
             <option key={g.id} value={g.id}>
-              {g.programName} · {formatGrade(g.gradeName)}
+              {g.programName}, {formatGrade(g.gradeName)}
             </option>
           ))}
         </Select>
@@ -78,9 +78,9 @@ export function ConfirmFields(p: {
       </fieldset>
       {p.numberFixed ? (
         // after approval the number is the student's for life (ADR-023): shown, never sent
-        <div className="flex flex-col gap-1.5 text-sm">
+        <div className="flex flex-col gap-2 text-sm">
           <span className="font-medium">Admission number</span>
-          <span className="inline-flex items-center gap-1.5">
+          <span className="inline-flex items-center gap-2">
             {p.admissionNo}
             <Tooltip content="For life: it stays as approved.">
               <button

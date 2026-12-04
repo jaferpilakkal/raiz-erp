@@ -39,7 +39,7 @@ export function Dialog({
       </h2>
       {children}
       {closeButton && (
-        <div className="mt-5 flex justify-end border-t pt-4">
+        <div className="mt-6 flex justify-end border-t py-4">
           <Button variant="secondary" onClick={() => ref.current?.close()}>
             Close
           </Button>

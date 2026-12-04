@@ -25,11 +25,11 @@ test("a coordinator allocates a new student from Submissions; the row leaves the
 
   // the division is made under its grade, named without the grade
   await page.goto("/divisions");
-  await page.getByLabel("Grade").selectOption({ label: "Grade 3" });
+  await page.getByLabel("Grade", { exact: true }).selectOption({ label: "Grade 3" });
   await page.waitForURL(/grade=/);
   await expect(page.getByTestId("divisions")).toContainText("Grade 3 divisions");
   const form = page.getByTestId("new-division");
-  await form.getByText("+ New division in Grade 3").click();
+  await form.getByRole("button", { name: "New division in Grade 3", expanded: false }).click();
   await expect(form.getByLabel("Division")).toHaveAttribute("placeholder", "A");
   await form.getByLabel("Division").fill(division);
   await form.getByLabel("Capacity").fill("25");
@@ -37,7 +37,11 @@ test("a coordinator allocates a new student from Submissions; the row leaves the
   await expect(page.getByRole("status").filter({ hasText: `Division ${division} created.` })).toBeVisible(); // the toast
 
   await page.getByRole("link", { name: "Allocation", exact: true }).click();
-  await row.getByLabel(`Division for ${name}`).selectOption({ label: `${division} · 0 of 25` });
+  // no division is chosen for you (Q20 A): Allocate with "Choose…" sends nothing
+  await expect(row.getByLabel(`Division for ${name}`)).toHaveValue("");
+  await row.getByRole("button", { name: "Allocate" }).click();
+  await expect(page.getByRole("dialog", { name: "Allocated" })).toBeHidden();
+  await row.getByLabel(`Division for ${name}`).selectOption({ label: `${division}, 0 of 25` });
   await page.setViewportSize({ width: 375, height: 800 });
   expect(await overflow(page)).toBeLessThanOrEqual(0);
   await page.setViewportSize({ width: 1280, height: 800 });
@@ -46,7 +50,8 @@ test("a coordinator allocates a new student from Submissions; the row leaves the
   // Owner, 24 Nov 2026: a dialog confirms the allocation and prints this student's own ID and OT cards
   const dialog = page.getByRole("dialog", { name: "Allocated" });
   await expect(dialog).toContainText(name);
-  await expect(dialog).toContainText(`Grade 3 · Division ${division} · 1 of 25`);
+  // MetaList draws the separators, so each fact is matched on its own
+  for (const fact of ["Grade 3", `Division ${division}`, "1 of 25"]) await expect(dialog).toContainText(fact);
   const cards: string[] = [];
   for (const button of ["Print ID card", "Print OT card"]) {
     await dialog.getByRole("button", { name: button }).click();
@@ -71,9 +76,9 @@ test("a coordinator allocates a new student from Submissions; the row leaves the
   await expect(list).not.toContainText(name);
 
   await page.goto("/divisions");
-  await page.getByLabel("Grade").selectOption({ label: "Grade 3" });
+  await page.getByLabel("Grade", { exact: true }).selectOption({ label: "Grade 3" });
   await page.waitForURL(/grade=/);
-  await page.getByRole("link", { name: `Open ${division}` }).click();
+  await page.getByRole("link", { name: division, exact: true }).click();
   await expect(page.getByTestId("roll")).toContainText(name);
   await signOut(page);
 
@@ -92,11 +97,11 @@ test("the grade picker lists the grades of the institution picked; the admin's l
 
   await page.getByLabel("Institution").selectOption({ label: "Raiz Global" });
   await page.waitForURL(/institution=/);
-  await expect(page.getByLabel("Grade")).toContainText("KG 1");
-  await expect(page.getByLabel("Grade")).not.toContainText("Grade 3");
+  await expect(page.getByLabel("Grade", { exact: true })).toContainText("KG 1");
+  await expect(page.getByLabel("Grade", { exact: true })).not.toContainText("Grade 3");
 
   await page.getByLabel("Institution").selectOption({ label: "Raiz Learning Centre" });
-  await expect(page.getByLabel("Grade")).toContainText("Grade 3");
-  await expect(page.getByLabel("Grade")).not.toContainText("KG 1");
+  await expect(page.getByLabel("Grade", { exact: true })).toContainText("Grade 3");
+  await expect(page.getByLabel("Grade", { exact: true })).not.toContainText("KG 1");
   await signOut(page);
 });

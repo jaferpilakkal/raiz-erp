@@ -65,7 +65,7 @@ export default async function StaffLayout({ children }: { children: React.ReactN
           </form>
         }
       />
-      <main id="content" className="min-w-0 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+      <main id="content" className="min-w-0 px-4 py-6 sm:px-6 lg:py-8">
         {children}
       </main>
       <Toaster />

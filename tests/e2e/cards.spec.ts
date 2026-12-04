@@ -26,15 +26,15 @@ test("allocating generates both cards; screen 9 previews them and prints each ki
 
   await signIn(page, "coordinator@raiz.test");
   await page.goto("/divisions");
-  await page.getByLabel("Grade").selectOption({ label: "Grade 3" });
+  await page.getByLabel("Grade", { exact: true }).selectOption({ label: "Grade 3" });
   await page.waitForURL(/grade=/); // a picker reloads the page on change
   const form = page.getByTestId("new-division");
-  await form.getByText("+ New division").click();
+  await form.getByRole("button", { name: "New division", expanded: false }).click();
   await form.getByLabel("Division").fill(division);
   await form.getByLabel("Capacity").fill("25");
   await form.getByRole("button", { name: "Create division" }).click();
   await expect(page.getByRole("status").filter({ hasText: `Division ${division} created.` })).toBeVisible(); // the toast
-  await page.getByRole("link", { name: `Open ${division}` }).click();
+  await page.getByRole("link", { name: division, exact: true }).click();
 
   const queue = page.getByTestId("queue");
   // the note is on its hint now; a late focus move (the page settling) can close the tooltip, so focus until it holds

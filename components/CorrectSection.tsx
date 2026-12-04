@@ -5,16 +5,12 @@ import { useState, type ComponentProps } from "react";
 import { Checkbox } from "@/components/ui/checkbox";
 import type { ActionResult } from "@/lib/actions/auth";
 import { Alert } from "@/components/ui/alert";
-import { Money } from "@/components/ui/money";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Tooltip } from "@/components/ui/tooltip";
 import type { CorrectPreview, CorrectResult } from "@/lib/workflows/correct";
-import { cardTable } from "./Card";
+import { Table } from "@/components/ui/table";
 import { LockSection } from "./LockSection";
-
-const num = "text-right whitespace-nowrap";
-// the right column is narrow at lg: compact cells, and a table that still does not fit scrolls inside the card
-const table = `${cardTable} [&_td]:px-1.5 [&_th]:px-1.5`;
+import { ScrollBox } from "@/components/ui/scroll-box";
 
 /**
  * "Officer confirms" after approval (ADR-023): the record behind its switch. A grade or type change answers with the
@@ -62,22 +58,21 @@ export function CorrectSection({
 
 function FeeCheck({ p }: { p: CorrectPreview }) {
   return (
-    <div className="col-span-full flex flex-col gap-3 border-t pt-3 text-sm" data-testid="fee-check">
+    <div className="col-span-full flex flex-col gap-3 border-t py-3 text-sm" data-testid="fee-check">
       <p className="font-medium">The new fees</p>
       {p.lines.length > 0 ? (
-        <div className="overflow-x-auto">
-          <table className={table}>
-            <thead>
-              <tr>
-                <th>Per year</th>
-                <th className="text-right">Now (AED)</th>
-                <th className="text-right">New (AED)</th>
-              </tr>
-            </thead>
-            <tbody>
-              {p.lines.map((l) => (
-                <tr key={l.key}>
-                  <td>
+        <ScrollBox className="overflow-x-auto">
+          <Table
+            label="The new fees, per year"
+            rows={p.lines}
+            rowId={(l) => l.key}
+            empty={null}
+            columns={[
+              {
+                key: "label",
+                header: "Per year",
+                cell: (l) => (
+                  <>
                     {l.label}
                     {l.byHand && (
                       <>
@@ -93,45 +88,34 @@ function FeeCheck({ p }: { p: CorrectPreview }) {
                         </Tooltip>
                       </>
                     )}
-                  </td>
-                  <td className={num}>
-                    <Money value={l.before} bare />
-                  </td>
-                  <td className={num}>
-                    <Money value={l.after} bare />
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+                  </>
+                ),
+              },
+              { key: "before", header: "Now", type: "money", cell: (l) => l.before },
+              { key: "after", header: "New", type: "money", cell: (l) => l.after },
+            ]}
+          />
+        </ScrollBox>
       ) : (
         <EmptyState>No fee line changes.</EmptyState>
       )}
-      <div className="overflow-x-auto">
-        <table className={table} data-testid="fee-check-totals">
-          <thead>
-            <tr>
-              <th>Total</th>
-              <th className="text-right">Now (AED)</th>
-              <th className="text-right">New (AED)</th>
-            </tr>
-          </thead>
-          <tbody>
-            {p.yearly.map((y) => (
-              <tr key={y.when} className={y.when === "Year" ? "font-semibold" : undefined}>
-                <td>{y.when}</td>
-                <td className={num}>
-                  <Money value={y.before} bare />
-                </td>
-                <td className={num}>
-                  <Money value={y.after} bare />
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <ScrollBox className="overflow-x-auto" data-testid="fee-check-totals">
+        <Table
+          label="The new fees, totals"
+          rows={p.yearly}
+          rowId={(y) => y.when}
+          empty={null}
+          columns={[
+            {
+              key: "when",
+              header: "Total",
+              cell: (y) => <span className={y.when === "Year" ? "font-semibold" : undefined}>{y.when}</span>,
+            },
+            { key: "before", header: "Now", type: "money", cell: (y) => y.before },
+            { key: "after", header: "New", type: "money", cell: (y) => y.after },
+          ]}
+        />
+      </ScrollBox>
       {p.division && (
         <Alert tone="warning">
           {p.division} is a division of the old grade: the student goes back to Approved, no division yet, and is

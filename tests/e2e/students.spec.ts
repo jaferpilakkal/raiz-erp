@@ -30,7 +30,7 @@ test("an officer withdraws an approved student: reason required, both statuses f
   await page.getByRole("button", { name: "Search" }).click();
   await expect(row(page, name)).toContainText("Approved");
   await expect(row(page, name)).toContainText("Active");
-  await page.getByRole("link", { name: `Open ${name}` }).click();
+  await page.getByRole("link", { name: name, exact: true }).click();
 
   const box = page.getByTestId("change-status");
   await expect(box).toContainText("Approved");
@@ -53,7 +53,7 @@ test("an officer withdraws an approved student: reason required, both statuses f
 
   await page.goto(`/applications/${formId}/letter`); // M13: no payment yet, so the withdrawal re-issues the letter
   await expect(page.getByTestId("letter-version")).toHaveText("v2");
-  await expect(page.getByTestId("letter-versions").getByRole("row")).toHaveCount(2); // v1 is kept
+  await expect(page.getByTestId("letter-versions").locator("tbody").getByRole("row")).toHaveCount(2); // v1 is kept
 
   const csv = await page.request.get(`/api/students/export?q=${encodeURIComponent(name)}`);
   expect(csv.status()).toBe(200);
@@ -76,14 +76,14 @@ test("a coordinator opens a student from the roll, renames them and adds a photo
 
   await signIn(page, "coordinator@raiz.test");
   await page.goto("/divisions");
-  await page.getByLabel("Grade").selectOption({ label: "Grade 3" });
+  await page.getByLabel("Grade", { exact: true }).selectOption({ label: "Grade 3" });
   await page.waitForURL(/grade=/); // a picker reloads the page on change
   const form = page.getByTestId("new-division");
-  await form.getByText("+ New division").click();
+  await form.getByRole("button", { name: "New division", expanded: false }).click();
   await form.getByLabel("Division").fill(division);
   await form.getByLabel("Capacity").fill("25");
   await form.getByRole("button", { name: "Create division" }).click();
-  await page.getByRole("link", { name: `Open ${division}` }).click();
+  await page.getByRole("link", { name: division, exact: true }).click();
   const queue = page.getByTestId("queue");
   for (const n of [first, second]) await page.getByLabel(`Select ${n}`).check();
   await queue.locator('select[name="divisionId"]').selectOption({ label: division });
@@ -119,7 +119,7 @@ test("a coordinator opens a student from the roll, renames them and adds a photo
   // opening another student mid-unlock drops the unsaved form and relocks every section (Codex, PR #13 round 1)
   await unlock(page, student);
   await student.getByLabel("Name").fill("Typed for the wrong child");
-  await page.getByRole("link", { name: `Open ${second}` }).click();
+  await page.getByRole("link", { name: second, exact: true }).click();
   await expect(page.getByTestId("record-title")).toContainText(second);
   await expect(student.getByRole("switch")).toHaveAttribute("aria-checked", "false");
   await expect(student.getByLabel("Name")).toHaveCount(0);

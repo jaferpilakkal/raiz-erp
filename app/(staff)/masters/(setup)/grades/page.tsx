@@ -1,6 +1,5 @@
 import { asc } from "drizzle-orm";
 import { Input } from "@/components/ui/input";
-import { cardTable } from "@/components/Card";
 import { LockSection } from "@/components/LockSection";
 import { saveGradesAction } from "@/lib/actions/masters";
 import { unlockAction } from "@/lib/actions/unlock";
@@ -8,6 +7,7 @@ import { formatGrade } from "@/lib/format";
 import { db } from "@/lib/db/client";
 import { grade, program } from "@/lib/db/schema";
 import { AddRow } from "@/components/AddRow";
+import { Table } from "@/components/ui/table";
 import { Tag } from "@/components/ui/tag";
 import { EmptyState } from "@/components/ui/empty-state";
 
@@ -37,31 +37,33 @@ export default async function GradesPage() {
           )
         }
         fields={
-          <table className={`${cardTable} [&_tr:hover]:bg-transparent`}>
-            <thead>
-              <tr>
-                <th>Grade</th>
-                <th>Order</th>
-              </tr>
-            </thead>
-            <tbody>
-              {own.map((g) => (
-                <tr key={g.id}>
-                  <td>
-                    <Input name={`name.${g.id}`} defaultValue={g.name} aria-label="Grade" required />
-                  </td>
-                  <td>
-                    <Input
-                      name={`sequence.${g.id}`}
-                      defaultValue={g.sequence}
-                      aria-label="Order"
-                      type="number"
-                      min={1}
-                      className="w-20"
-                    />
-                  </td>
-                </tr>
-              ))}
+          <Table
+            label={`${p.name} grades`}
+            rows={own}
+            rowId={(g) => g.id}
+            empty={null}
+            columns={[
+              {
+                key: "name",
+                header: "Grade",
+                cell: (g) => <Input name={`name.${g.id}`} defaultValue={g.name} aria-label="Grade" required />,
+              },
+              {
+                key: "order",
+                header: "Order",
+                cell: (g) => (
+                  <Input
+                    name={`sequence.${g.id}`}
+                    defaultValue={g.sequence}
+                    aria-label="Order"
+                    type="number"
+                    min={1}
+                    className="w-20"
+                  />
+                ),
+              },
+            ]}
+            after={
               <AddRow
                 label="Add grade"
                 colSpan={2}
@@ -82,8 +84,8 @@ export default async function GradesPage() {
                   </>
                 }
               />
-            </tbody>
-          </table>
+            }
+          />
         }
       />
     );

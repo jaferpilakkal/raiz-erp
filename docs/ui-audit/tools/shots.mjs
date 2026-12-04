@@ -329,7 +329,7 @@ const unlockBy = (label) => async (page) => {
     await cap(page, "14-application-fees-open", `/applications/${ids.submitted}/fees`);
     await cap(page, "15-application-activity", `/applications/${ids.submitted}/activity`);
     await cap(page, "16-application-request-info", `/applications/${ids.submitted}`, async (p) => {
-      await p.locator("summary", { hasText: "Request info" }).click();
+      await p.getByRole("button", { name: "Request info", exact: true }).click();
     });
   }
   if (ids.approved) {

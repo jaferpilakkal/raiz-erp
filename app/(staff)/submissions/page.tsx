@@ -10,7 +10,7 @@ import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Field } from "@/components/ui/field";
 import { FilterBar } from "@/components/ui/filter-bar";
-import { Table, type Column } from "@/components/ui/table";
+import { ROW_LINK, Table, type Column } from "@/components/ui/table";
 import { FLAG_LABEL } from "@/lib/applications/flags";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Empty } from "@/components/ui/empty";
@@ -28,6 +28,7 @@ import { visibleInstitutions } from "@/lib/auth/profile";
 import { LIST_CAP, listApplications, statusCounts, STATUS_TABS, type ApplicationRow } from "@/lib/db/applications";
 import { formatAdmissionType, formatGrade } from "@/lib/format";
 import { OPEN_STATUSES } from "@/lib/workflows/transitions";
+import { ScrollBox } from "@/components/ui/scroll-box";
 
 const TAB_LABEL = {
   all: "All",
@@ -94,7 +95,7 @@ export default async function SubmissionsPage({
       key: "student",
       header: "Student",
       cell: (r) => (
-        <Link prefetch={false} href={`/applications/${r.id}`} className="font-medium text-primary hover:underline">
+        <Link prefetch={false} href={`/applications/${r.id}`} className={ROW_LINK}>
           {r.studentName}
           <LinkPending />
         </Link>
@@ -107,7 +108,7 @@ export default async function SubmissionsPage({
       key: "sibling",
       header: "Sibling",
       cell: (r) =>
-        siblingLabel(r) === "—" ? (
+        siblingLabel(r) === "\u2014" ? (
           <Empty />
         ) : (
           <Badge role={SIBLING_RESULT_ROLE[siblingLabel(r) as keyof typeof SIBLING_RESULT_ROLE]}>
@@ -207,8 +208,9 @@ export default async function SubmissionsPage({
         </Field>
         <Button variant="secondary">Search</Button>
       </FilterBar>
-      <div data-testid="submissions" className="min-w-0 overflow-x-auto">
+      <ScrollBox data-testid="submissions" className="min-w-0 overflow-x-auto">
         <Table
+          showCount
           label="Submissions"
           rows={rows}
           rowId={(r) => r.id}
@@ -227,7 +229,7 @@ export default async function SubmissionsPage({
           columns={columns}
           empty={<EmptyState centered>No forms match.</EmptyState>}
         />
-      </div>
+      </ScrollBox>
       {rows.length === LIST_CAP && (
         <p className="text-sm text-muted-foreground">
           Showing the newest {LIST_CAP} forms. Narrow the filters, or export to get every row.

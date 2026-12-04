@@ -70,6 +70,8 @@ migrations go to staging first (`db-push` with `target=staging`), the live check
 production gets its `db-push`. Until then there is no staging and the live check and `db-push` go to production as
 described here; the workflow's `target` input defaults to `production` and a `staging` run refuses while the variable
 is unset.
+- **How** (the owner, 3 Dec 2026, word for word: "live check means checking screenshot. not testing"): screenshot
+  every screen the check covers and look at each one; record what the screenshots show, not only that a page loaded.
 - **What**: the merged PR's new or changed screens, walked the way its plan's e2e steps walk them, at desktop width and
   375 px; then a short round of what already worked: the dashboard, submissions, one application's review page,
   students, and from Phase 2 fee collection's Students and one student's fee page. Each page loads without an error

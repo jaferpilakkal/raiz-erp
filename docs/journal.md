@@ -18,6 +18,172 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### UI redesign stage 13 (close-out): Q22 A, 13.5, the PR
+
+- **Asked**: the plan's stage 13; Q22 (how it closes below 33 / 40) and Q23 (a paid future term reads "Not due").
+- **Answer**: the owner on WhatsApp, 4 Dec 2026 06:26 UAE, word for word: "A for both questions. But make sure the
+  score is achieved eventually".
+- **Run**: cloud run `cloud-20261204T0236Z`, lease taken at 06:36 UAE (the PC run `pc-20261204T0214Z` had released
+  it). 13.3 and 13.6 ticked as closed under Q22 A (26 / 40 recorded); 13.5: `CLAUDE.md`'s map (`StatusBadge` and
+  `NavTabs` are gone, `ui/` named), the close's numbers in `design-system.md`, the roadmap's UI-R note; the plan
+  gains "Stage 13 follow-up" (the critique's leftovers, target 33 / 40). Q23 A is its own PR (a rule change, not
+  visual).
+- **PR**: opened from `claude/ui-redesign-stage13` (docs and the stage's earlier commits).
+
+### Autopilot, PC run `pc-20261203T2055Z`: the fresh critique after 13.6, 26 / 40
+
+- **Asked**: the plan (13.3, 13.6): a fresh isolated critique of the 16 captures on the PC; 33 / 40 ticks both.
+- **Run**: lease at 00:55 UAE; one isolated sub-agent (Impeccable's `critique`, Assessment A) on the captures with
+  the product docs only; the detector (B) 0 findings. **26 / 40** (27 in the last round). Its Super Admin finding is
+  stale (captures `718aee3` before Q20 A `1e291fc`). Recorded in `07-progress.md` (13.3 part 3) and the plan.
+- **Asked the owner**: Q22 (ship stage 13 below 33, leftovers in a follow-up, or another round) and Q23 (a paid
+  future term reads "Not due"), on WhatsApp.
+- **Next**: on Q22's answer, 13.5 and stage 13's PR.
+
+### Autopilot, cloud run `cloud-20261203T1036Z`: task 13.6, the critique's visual findings
+- **Asked**: the autopilot loop (§11). The PC run `pc-20261203T1012Z` had released the lease; `take` at 14:36 UAE. Q20
+  open, no reply on WhatsApp.
+- **Fixed in the environment**: Docker had not started (a stale `/var/run/docker.pid` and containerd pid); Playwright
+  1254 against the image's Chromium 1243, so e2e ran through a local wrapper config setting `executablePath` and the
+  capture scripts through a link to the 1243 headless shell (nothing committed).
+- **Done** (two `sonnet` workers on separate files, checked here): (a) the Payments log wraps its text columns and the
+  cancelled notes, so Amount and Taken by are in view at 1440 px; (b) Application › Fees' Summary table has tight cells
+  and a wrapping header, no figure cut; (c) one way to open a row: the name link (`ROW_LINK` in `table.tsx`), the
+  dashboard's and Divisions' "Open" columns gone; (d) every staff page already used its template's width (the
+  statement sheet keeps its paper width); (e) the header's second "Confirm and continue" removed, the panel's stays;
+  (f) Logo and Letterhead show "None" when no file is set (the captures show the e2e suite's uploaded test images);
+  (g) the row count is opt-in (`showCount`), under the five long lists only; (h) Photo sits in one card with Student
+  (two sections, each its own switch); (i) "Oldest today" / "Oldest 1 day" (`oldestNote`, unit test); (j) Fee
+  accounts' find box has the visible label "Find a student". e2e locators changed, assertions not: the row links'
+  names are now the plain name (7 specs).
+- **Checks**: typecheck, lint, unit 815 passed; e2e 74 passed on the final build (a run that had reused a stale server
+  was thrown away); the 16 captures redone; axe-core 4.14 0 violations on the 16 at 1440 and 375.
+- **Q20 A** (the owner, WhatsApp 14:59 UAE, word for word: "Q20 A"): Invite staff's Role and each Allocation row's
+  Division open on "Choose…", required; the validators say "Choose a role" / "Choose a division". `accountant.spec.ts`
+  asserted the old Super Admin default, so its assertion follows the decision; `allocate.spec.ts` checks that Allocate
+  with "Choose…" opens nothing. e2e 11 passed on those specs and `masters`.
+- **The owner's report** (WhatsApp 15:04 UAE, word for word: "Also check what happens when clicked on open in
+  division, and how each student’s id and ot cards be printed after initial allocation (later printing) I had peoblems
+  in both"). Reproduced locally: "Open" only picks the division the record shows; below desktop width the record sits
+  under the list and the page reloads at the top, so nothing seems to happen (with one division nothing changes).
+  Fixed: the link goes to `#division` (as Students' rows go to `#student`), e2e check at 375 px in
+  `divisions.spec.ts`; 5 passed with `division-moves`, `allocate`, `cards`. Later printing: by the 24 Nov decision one
+  student's cards print only from the Allocated dialog, then only the whole division (screen 9); a business choice,
+  asked as **Q21**.
+- **Next**: a PC run: a fresh isolated critique of the new captures (33 / 40 to tick 13.3 and 13.6), then 13.5 and
+  the PR. Q21 open.
+
+### Autopilot, PC run `pc-20261203T1012Z`: stage 13's critique (13.3), 27 / 40
+- **Asked**: the autopilot loop (§11). `take` found `pc-20261203T0957Z` holding the lease; its session had
+  crashed (exit 3221226505, 14:01 UAE), so `takeover`; its worktree was clean and its commits on origin. No open
+  question, no new WhatsApp reply.
+- **Done**: Impeccable's critique, its method as the audit ran it: A, an isolated design review of the 16 captures in
+  `docs/ui-audit/screenshots/stage13/`, without detector output or earlier scores; B, an isolated detector run
+  (`impeccable detect --json app components`, exit 0, 0 findings; the launcher is a shell script, run with `sh`).
+  The browser overlay skipped (production only; no local build). **27 / 40**, target 33 not met; the audit
+  re-scored 17 / 20 (accessibility 4 after the keyboard fixes and axe-core 0). Findings, all levels, in
+  `07-progress.md`. `design-system.md`'s file table lists the components (it still said "only `button.tsx`").
+- **Decided**: 13.3 stays open until a re-run meets 33; the visual findings become task 13.6, built on a cloud run
+  (the PC has 1.5 GB free and cannot build), wording the wireframes draw kept ("Fully paid", "Copy from another
+  centre", "Export" / "Export CSV", "Photo missing" / "Photo pending"). The two behaviour findings asked as Q20.
+- **Checks**: docs only; lint-staged on commit.
+
+### Autopilot, cloud run `cloud-20261203T0836Z`: the critique's captures, axe-core, and `ScrollBox`
+- **Asked**: the autopilot loop (§11). At 12:36 UAE the PC run held the lease, so the run stopped; the owner then, in
+  this session, word for word: "take the lease" (the PC run had released it at 12:41 UAE; a normal `take` at 12:46
+  UAE), then "Carry on with the work". No question open, no new WhatsApp reply.
+- **Fixed in the environment**: Docker had not started (a stale `/var/run/docker.pid`); the cloud's Chromium 1243 is
+  older than the repo's Playwright, so the expected 1254 folders were linked to it (nothing committed).
+- **Done**: e2e 74 passed on the branch as the PC left it (its two keyboard checks included). `capture.sh`: 56 of 56;
+  the critique's 16 routes in `docs/ui-audit/screenshots/stage13/`. axe-core: 6 `scrollable-region-focusable`;
+  fixed by `ScrollBox` (a Tab stop only while the box scrolls) in `Table` and the 18 boxes around a table, with an e2e
+  check in `collect.spec.ts`. A first try named the box as a region with the table's label; axe then found
+  `landmark-unique` beside the section of the same name, so the role was dropped.
+- **Checks**: typecheck, lint, e2e 74 passed on the final build; axe-core 0 on the 16 routes at 1440 and 375;
+  `keyboard.mjs` 0 · 0 · 0 on 41 routes. Two e2e runs had reused a stale server (an old build), noticed and redone.
+- **Next**: a PC run: Impeccable's critique of the 16 captures by an isolated reviewer, the re-score (13.3), 13.5, the
+  PR. For it: the Payments log runs past its box at 1440 px.
+
+### Autopilot, PC run `pc-20261203T0813Z`: on `claude/ui-redesign-stage13`, the audit's two keyboard gaps
+- **Asked**: the autopilot loop (§11). Lease taken at 12:15 UAE (the previous holder had released it). No question
+  open, no new WhatsApp reply.
+- **Found**: 1 GB of memory free, so no build, e2e or captures; the critique (13.3) still needs a cloud run's captures.
+- **Done**: `AccountMenu` (`StaffNav`) folds when focus leaves it; `Disclosure` folds on Escape and returns focus to
+  its button. e2e: "the account menu folds on Escape and when Tab leaves it" (`login.spec.ts`), Escape on Reject's
+  note (`review.spec.ts`).
+- **Checks**: typecheck, lint (design checks ok), unit tests in the pre-commit hook. **Not verified**: the e2e checks
+  (CI runs them with the PR).
+
+### An app session (the owner, 3 Dec 2026): a full live check with a test student, and its fixes on `claude/ui-redesign-stage13`
+- **Asked** (the owner, word for word): "live check means checking screenshot. not testing", then "conduct a thorough
+  live check (by adding test student details and confirming everuthing works correctly with screenshots", then "Yes,
+  fix them".
+- **Live check, 11:50–12:00 UAE, app.raizlearning.ae, passed**: Livecheck Noor Example (Raiz Learning Centre, Grade 3,
+  new admission, Baniyas transport) through the parent form (reference 4GFU-B5K2), confirm (RZ-2027-008), the fees
+  (AED 10,850 = 200 + 500 + 350 + 3,300 + 6,500), approve (letter v1, screen and PDF), allocation into 3-A (5 of 25,
+  ID and OT card in the division PDFs), a cash payment of AED 1,500 (receipt RLC-T1-2027-0007: term 1 3,990, paid
+  1,500, pending 2,490, VAT 71.43 on 1,428.57), the payments log and the dashboard counts. Every figure matched; no
+  console error. Fictional data, removed by the wipe before go-live.
+- **Fixed** (visual flaws the screenshots showed): the Fees tab's Summary was a third of the record and its yearly
+  table scrolled sideways, cutting off "Monthly fees" (now two fifths, the "(3 months)" notes on a second line); a long
+  email on the Letter tab broke mid-word (now before the "@"); Allocate looked like plain text (now an outlined
+  button); Collect fee's payment method wrapped "Other" onto a broken second line on a phone (stacked below 640 px);
+  an unknown address showed Next.js's black 404 (now "Page not found" in the house style, `app/not-found.tsx`).
+- **Not changed, on purpose**: Masters and Fee structure sit at the settings width (960 px, plan §7); "Photo missing"
+  (the application's flag) and "Photo pending" (the card) are both the wireframe's words; the cards and the receipt
+  print the grade code ("GRADE-3"), as the redesign left documents untouched (ADR-037); a card's silhouette is a seed
+  student's uploaded photo; an empty date field shows the browser's "dd-mm-yyyy", like every date field.
+- **Not verified**: the receipt PDF said COPY the first time it was opened through its print address (the dialog's
+  Print button was not pressed); the fixes were not seen in a browser (the PC cannot build the app); CI's e2e runs them.
+- **Checks**: typecheck, lint, unit tests (814 passed).
+
+### Autopilot, PC run `pc-20261203T0654Z`: on `claude/ui-redesign-stage13`, task 13.3 in part
+
+- **Asked**: the autopilot loop (§11). Lease taken at 10:55 UAE (the cloud lease had been released). No question open,
+  no new WhatsApp reply. Old `autopilot-*` worktrees all hold uncommitted
+  files, so none was removed.
+- **Found**: 0.8 GB of memory free, so no build, e2e or captures on the PC. The live site signed out on both domains.
+- **Done**: Impeccable's `audit` on the stage-13 code: 16 / 20 (target 17; `docs/ui-audit/07-progress.md`). Its
+  detector found one side-tab (`LockSection`'s unlocked stripe), now the whole border in primary; detector 0. The
+  critique needs captures no branch holds: a cloud run makes them (status). The owner, asked to sign in again at
+  11:03 UAE, replied "Done" (11:06 UAE); **live check of stages 1 to 12: passed** (11:10 UAE; status).
+- **Not verified**: the `LockSection` change on screen (no build here); CI runs it on the branch.
+
+### Autopilot, cloud run `cloud-20261203T0637Z`: on `claude/ui-redesign-stage13`, records only
+
+- **Asked**: the autopilot loop (§11). Lease taken at 10:37 UAE (the previous cloud lease had expired). No question
+  open, no new WhatsApp reply.
+- **Found**: stage 13's open tasks are 13.3 (Impeccable's audit and critique, installed on the PC only) and 13.5
+  (records after it). No PC run since `pc-20261201T2014Z` (2 Dec 00:14 UAE), so 13.3 and the live checks of
+  stages 1 to 12 wait.
+- **Done**: the Problem message to the owner at 10:44 UAE (switch on the PC); status updated. Lease released.
+
+### UI redesign, stage 13 (close-out), cloud run `cloud-20261203T0436Z`: branch `claude/ui-redesign-stage13`
+
+- **Asked**: the autopilot loop (§11), stage 13 of `docs/plans/ui-redesign.md` (status "Next"). Lease taken at 08:36
+  UAE; #130 (stage 12's records) already merged. No question open, no new WhatsApp reply. "Stage 13 started" sent at
+  08:39 UAE.
+- **Environment**: Playwright's browser build symlinked (1254 to 1243); `.env.local` from the local stack.
+- **Built** by worker subagents (sonnet), two side by side per round, read and checked here: `df7b9dc` (the last 21
+  files on the scale, `Card` to `Section`, `<details>` to `Disclosure`, the list and its logic deleted from
+  `design-scale.mjs` with its tests), `2e3cb78` (e2e found: the term cards' label split by `MetaList` and the
+  Allocated dialog's "Division" split from its name; `/apply`'s two institutions one item), `48996f1` (12 padding
+  utilities, dots and arrows out), `f3b1ade` (`Table` gains row test ids, caption, a header's second line, spans,
+  rows after a row, an `AddRow` slot; the last ten tables), `fc16b5b` (`design-scale` read no line starting with
+  `export`, so `recordGrid`'s 15 px went unseen), `748996e` (Badge, Tag, a description list's label and the tile's
+  label at 400, as `docs/design-system.md` says), `ab1f252` (a wide `Table` scrolls sideways below desktop width:
+  three masters pages were too wide at 375 px). A `superpowers:code-reviewer` read the money and settings forms: no
+  defect (same names, values, forms; the add-fee fields still submit while hidden).
+- **Measured** on the built app: e2e 73 passed on a reset database; 61 → 61 tests, 660 → 661 `expect(`; capture 56 of
+  56 routes at 1440 x 900 and 375 px, 0 too wide; the §11 table in `docs/ui-audit/07-progress.md`. Weight 500 at
+  34.4% (43.6% before the Badge change), not the 15% target. Two captures were thrown away: one ran on a server started
+  before the rebuild, one on a server whose CSS the rebuild had replaced (unstyled pages).
+- **Proof** (§10): no logic, data, route or dependency file changed; under `lib/` only the component contract test.
+- **13.4** by a worker: `docs/ui-audit/tools/keyboard.mjs`; every route as each role reached by Tab with a visible
+  focus; the dialogs keep and return focus. One fix (`c7803f3`): the account menu now follows its button, so Tab
+  reaches Sign out (verified on a rebuild; `login` e2e 9 passed). `docs/design-system.md` and `CLAUDE.md` updated.
+- **Next**: 13.3 in a PC run (Impeccable is installed there only), 13.5's last records, then the PR. The run ends
+  with the lease released: nothing else in the plan is open that a cloud run can do.
 ### UI redesign, stage 12 (the parent form and sign-in), cloud run `cloud-20261203T0237Z`: branch `claude/ui-redesign-stage12`
 
 - **Asked**: the autopilot loop (§11), stage 12 of `docs/plans/ui-redesign.md` (status "Next"). The lease

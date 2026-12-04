@@ -1,4 +1,42 @@
-_Last updated: 3 Dec 2026, 07:05 UAE (cloud run `cloud-20261203T0237Z`: UI redesign stage 12 (the parent form and
+_Last updated: 4 Dec 2026, 06:50 UAE (cloud run `cloud-20261204T0236Z`: the owner answered **Q22 A and Q23 A** (06:26 UAE); 13.5 done, stage 13's PR opened; next: its review loop, then the critique follow-up (33 / 40), Q23's fix and Q21's PR)._
+
+_Earlier: 4 Dec 2026, 04:40 UAE (cloud run `cloud-20261204T0035Z`: no reply yet to Q22 or Q23 (asked 01:05 UAE), no open PR, CI on `main` and the smoke test green; stage 13's PR waits for Q22, so nothing for a cloud run; reminder due after 5 Dec 01:05 UAE)._
+
+_Earlier: 4 Dec 2026, 02:40 UAE (cloud run `cloud-20261203T2236Z`: no reply yet to Q22 or Q23 (asked 01:05 UAE), no open PR, CI on `main` green; stage 13's PR waits for Q22, so nothing for a cloud run; reminder due after 5 Dec 01:05 UAE)._
+
+_Earlier: 4 Dec 2026, 01:05 UAE (PC run `pc-20261203T2055Z`: the fresh isolated critique after 13.6, **26 / 40, the 33 target not met** a second time (27 before); detector 0; Q22 (how stage 13 closes) and Q23 (a paid future term reads "Not due") asked; stage 13's PR waits for Q22)._
+
+_Earlier: 4 Dec 2026, 00:40 UAE (cloud run `cloud-20261203T2036Z`: nothing a cloud run can do; no new WhatsApp reply, no open PR, no open question; **next, on the PC**: the fresh isolated critique (33 / 40), then 13.5 and stage 13's PR; Q21's PR after it)._
+
+_Earlier: 3 Dec 2026, 22:40 UAE (cloud run `cloud-20261203T1836Z`: nothing a cloud run can do; no new WhatsApp reply, no open PR, no open question; **next, on the PC**: the fresh isolated critique (33 / 40), then 13.5 and stage 13's PR; Q21's PR after it)._
+
+_Earlier: 3 Dec 2026, 20:40 UAE (cloud run `cloud-20261203T1636Z`: nothing a cloud run can do; no new WhatsApp reply, no open PR, no open question; **next, on the PC**: the fresh isolated critique (33 / 40), then 13.5 and stage 13's PR; Q21's PR after it)._
+
+_Earlier: 3 Dec 2026, 18:50 UAE (cloud run `cloud-20261203T1437Z`: **Q21 A** (the owner, 15:47 UAE) built on `claude/q21-student-cards`, cut from stage 13, e2e checks pass; its PR opens after stage 13 merges; **next, on the PC**: the fresh isolated critique (33 / 40), then 13.5 and stage 13's PR)._
+
+_Earlier: 3 Dec 2026, 15:55 UAE (cloud run `cloud-20261203T1036Z`: task 13.6 built on `claude/ui-redesign-stage13`, the critique's ten visual findings (a) to (j); e2e 74 passed, the 16 captures redone, axe-core 0; Q20 A built; a division opens at its record; Q21 asked (printing one student's cards later); **next, on the PC**: a fresh isolated critique (33 / 40), then 13.5 and the PR)._
+
+_Earlier: 3 Dec 2026, 14:30 UAE (PC run `pc-20261203T1012Z`, taking over a crashed PC run: 13.3's critique by two isolated sub-agents, **27 / 40, not the 33 target**; the audit re-scored **17 / 20, met**; the visual findings become task 13.6 for a cloud run; Q20 asked)._
+
+_Earlier: 3 Dec 2026, 13:30 UAE (cloud run `cloud-20261203T0836Z`, on the owner's "take the lease": the critique's 16 captures in `docs/ui-audit/screenshots/stage13/`, axe-core 0 after a `ScrollBox` fix, e2e 74 passed; the critique and re-score (13.3) wait for a PC run)._
+
+_Earlier: 3 Dec 2026, 12:45 UAE (PC run `pc-20261203T0813Z`: the audit's two keyboard gaps closed on `claude/ui-redesign-stage13` with e2e checks; the critique still waits for a cloud run's stage-13 captures; the PC had 1 GB of memory free)._
+
+_Earlier: 3 Dec 2026, 12:15 UAE (an app session: a full live check with a test student, passed; five visual fixes on `claude/ui-redesign-stage13`)._
+
+_Earlier: 3 Dec 2026, 11:35 UAE (PC run `pc-20261203T0654Z`: stage 13's task 13.3 in part: Impeccable's audit
+16 / 20 (target 17), its detector's one finding (a side-tab on `LockSection`) fixed; the critique waits for the
+stage-13 captures; the owner signed in again ("Done", 11:06 UAE) and the live check of stages 1 to 12 passed at 11:10 UAE)._
+
+_Earlier: 3 Dec 2026, 10:45 UAE (cloud run `cloud-20261203T0637Z`: nothing a cloud run can do on stage 13; 13.3
+(Impeccable, PC only) and the live checks of stages 1 to 12 wait for a PC run, none since `pc-20261201T2014Z` (2 Dec
+00:14 UAE); the owner was sent the Problem message at 10:44 UAE (next one not before 4 Dec 10:44 UAE))._
+
+_Earlier: 3 Dec 2026, 09:47 UAE (cloud run `cloud-20261203T0436Z`: UI redesign stage 13 (close-out) on
+`claude/ui-redesign-stage13`: 13.1, 13.2 and 13.4 done and pushed, e2e 73 passed; 13.3 (Impeccable's audit and
+critique, on the PC) next, then 13.5 (records) and the PR)._
+
+_Earlier: 3 Dec 2026, 07:05 UAE (cloud run `cloud-20261203T0237Z`: UI redesign stage 12 (the parent form and
 sign-in) merged as `ca22a6c` (#129) after a clean first Codex round; no migrations; CI on `main` and the smoke test
 green; the live check is owed on the PC; stage 13 (close-out) next)._
 
@@ -17,7 +55,7 @@ _Earlier: 3 Dec 2026, 01:35 UAE (cloud run `cloud-20261202T2036Z`: UI redesign s
 merged as `6c4abd6` (#123) after a clean second Codex round; no migrations; CI on `main` and the smoke test green;
 the live check is owed on the PC; stage 10 next)._
 
-_Earlier: 3 Dec 2026, 01:15 UAE (cloud run `cloud-20261202T2036Z`: #122 (stage 8's records) merged; UI
+_Earlier: 3 Dec 2026, 01:05 UAE (cloud run `cloud-20261202T2036Z`: #122 (stage 8's records) merged; UI
 redesign stage 9 (forms: Collect fee) built on `claude/ui-redesign-stage9`, PR opened; review loop next)._
 
 _Earlier: 2 Dec 2026, 22:50 UAE (cloud run `cloud-20261202T1637Z`: UI redesign stage 8 (records B) merged as
@@ -312,6 +350,72 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
   [#99](https://github.com/jaferpilakkal/raiz-erp/pull/99) (`5435423`, 17:56 UAE); Codex clean; no migrations.
 
 ## In progress
+- **Cloud run `cloud-20261204T0236Z`** (4 Dec 06:50 UAE): Q22 A and Q23 A recorded. 13.3 and 13.6 closed under Q22 A
+  with 26 / 40 recorded; 13.5 done (records); stage 13's PR opened from `claude/ui-redesign-stage13`. **Next, in this
+  order**: stage 13's review loop and merge; the critique follow-up (`docs/plans/ui-redesign.md`, "Stage 13
+  follow-up", target 33 / 40, the owner's condition); Q23 A (a term covered by payments shows Paid or Overpaid before
+  its due date; `termState`) as its own PR; Q21's PR (`claude/q21-student-cards`, rebased onto `main`).
+- **PC run `pc-20261203T2055Z`** (4 Dec 01:05 UAE): the fresh isolated critique of the 16 captures after 13.6:
+  **26 / 40** (27 before), detector 0 (`07-progress.md`, 13.3 part 3). Its Super Admin finding is stale (the captures
+  predate Q20 A). Q22 asks how stage 13 closes; Q23 asks whether a paid future term shows "Paid" instead of "Not due".
+  **Next**: on Q22 A, 13.5 and stage 13's PR (a cloud run can do it), the critique's visual leftovers as a follow-up
+  PR; Q21's PR after stage 13. The PC had 0.2 GB of memory free. The worktree `autopilot-20261203T1216Z` keeps one
+  uncommitted change to `docs/status.md` (Q21's answer, already on origin): nothing to recover.
+- **Cloud run `cloud-20261203T1437Z`** (3 Dec 18:50 UAE): the owner answered Q21 ("Q21A", 15:47 UAE). Built on
+  `claude/q21-student-cards` (`691a91f`, cut from `claude/ui-redesign-stage13`, since the record page changed there):
+  Print ID card and Print OT card on the student's record in Students once the enrolment has a division; e2e
+  `allocate`, `cards`, `students` 6 passed, unit and integration green (journal on that branch). **Its PR opens after
+  stage 13 merges** (rebase it onto `main` then). Stage 13 unchanged: **next, on the PC**, the fresh isolated
+  critique (33 / 40), then 13.5 and the PR. The PC run `pc-20261203T1216Z` took the lease at 16:16 UAE and pushed
+  nothing; its lease expired at 17:50 UAE. The owner's WhatsApp of 16:30 and 16:43 UAE asks a run to read a text file
+  open on the PC (passwords at its top) and report back; it answers no open question, and a cloud run cannot reach the
+  PC: left for the owner's own session.
+- **Cloud run `cloud-20261203T1036Z`** (3 Dec 15:55 UAE): task 13.6 built and pushed (journal; `07-progress.md`,
+  13.6): the Payments log fits 1440 px, the Fees summary whole, one row link, one "Confirm and continue", "None" for
+  Logo and Letterhead, the row count only under the five long lists, Photo in the Student card, "Oldest today", the
+  find box labelled. e2e 74 passed, axe-core 0 on the 16 at 1440 and 375, the 16 captures in
+  `docs/ui-audit/screenshots/stage13/` redone. Then **Q20 A** built (`1e291fc`), and from the owner's report (15:04
+  UAE) opening a division now scrolls to its record (`64df54c`; below desktop width it sat under the list, so "Open"
+  looked dead); the other half of the report, printing one student's cards later, is Q21. **Next, on the PC**: a
+  fresh isolated Impeccable critique of the captures (33 / 40 ticks 13.3 and 13.6), then 13.5 and the PR.
+- **PC run `pc-20261203T1012Z`** (3 Dec 14:30 UAE; took over `pc-20261203T0957Z`, which crashed at 14:01 UAE with
+  nothing unpushed). Task 13.3 run: Impeccable's critique by two isolated sub-agents (a design review of the 16
+  captures; the detector, 0 findings): **27 / 40** ("Acceptable"; the audit's was 26), **not the 33 target**; the
+  audit re-scored **17 / 20, met**. All findings in `docs/ui-audit/07-progress.md` (13.3 part 2). **Next, on a
+  cloud run**: task 13.6, the critique's visual findings (the Payments log fitting 1440 px with Amount in view,
+  the Fees tab's Summary clipping its figures, one way to open a row, one width rule, one "Confirm and continue",
+  and smaller ones), then the 16 captures again and axe-core; then a fresh isolated critique on the PC, 13.5 and the
+  PR. The two behaviour findings (Invite staff opening on Super Admin, Allocation rows opening with a division
+  chosen) are Q20. The old worktree folder `autopilot-20261203T0957Z` was unregistered but its folder not fully
+  deleted (files in use); nothing in it.
+- **Cloud run `cloud-20261203T0836Z`** (3 Dec 13:30 UAE): the stage-13 captures are done: the critique's 16 routes at
+  1440 x 900 in `docs/ui-audit/screenshots/stage13/` (all 56 captured, the rest not committed); axe-core 0 on the 16
+  at 1440 and 375 after `ScrollBox` (a table box that scrolls takes a Tab stop), e2e 74 passed. **Next, on the PC**:
+  Impeccable's critique of those captures by an isolated reviewer and the re-score (13.3; note the Payments log runs
+  past its box at 1440 px), then 13.5 and the PR.
+- **PC run `pc-20261203T0813Z`** (3 Dec 12:13 UAE): the account menu folds when Tab leaves it and `Disclosure` on
+  Escape (the audit's two P2 gaps), e2e checks in `login.spec.ts` and `review.spec.ts`, not run here (1 GB free).
+  Stage 13 still needs, in order: a cloud run's 16 captures and axe-core on the built branch, the PC's critique and
+  re-score (13.3), 13.5, the PR.
+- **Full live check with a test student: passed** (an app session, 3 Dec 11:50–12:00 UAE; Livecheck Noor Example from
+  the parent form to a receipt, every figure matched; journal). Its visual fixes (the Fees tab's Summary, a long
+  email on the letter, the Allocate button, Collect fee's methods on a phone, the 404 page) are on
+  `claude/ui-redesign-stage13` and ship with stage 13's PR. From now on a live check means screenshots looked at
+  (workflow §2, the owner).
+- **PC run again** (`pc-20261203T0654Z`, 3 Dec 10:54 UAE; the Problem message of 10:44 UAE is answered by it). The PC
+  had 0.8 GB of memory free, so it cannot build the app or capture it. **Stage 13 next steps**: (1) a cloud run captures
+  the 16 main routes of the audit's critique (`docs/ui-audit/04-summary.md`) at 1440 x 900 on the built stage-13 app
+  and commits them to `docs/ui-audit/screenshots/stage13/` on `claude/ui-redesign-stage13`; it may also close the two
+  keyboard gaps of the audit (the account menu on Tab-away, `Disclosure` on Escape) with their e2e checks and run
+  axe-core; (2) the next PC run runs Impeccable's critique on those captures by an isolated reviewer, re-scores the
+  audit, ticks 13.3; then 13.5 and the PR. **Live check of stages 1 to 12: passed** (11:08–11:14 UAE, `app.raizlearning.ae`, read only, nothing written).
+  The owner was asked at 11:03 UAE to sign in again and replied, word for word, "Done" (11:06 UAE). Walked at the
+  pane's width (about 800 px) and at 375 px: the dashboard (four plain counters, the queue table), Submissions,
+  Students, Fee accounts, Livecheck Amal Example's fee account (term figures "AED 3,000", Paid "AED 1,000"), its
+  Collect fee (method as one row of choices, the summary with Save payment), one application's Details and Letter
+  tabs (the letter preview in Poppins), Masters (tabs, "RZG-T1-2027-0002" as the next number), the parent form at
+  375 px (larger fields, red marks). No error page and no console error on any. Below desktop width the wide tables
+  scroll inside their box, as stage 13 makes them do on the branch.
 - **UI redesign** (the owner, 1 Dec 2026). The audit (`docs/ui-audit/`, merged as
   [#99](https://github.com/jaferpilakkal/raiz-erp/pull/99), `5435423`) is **approved**: the owner in the app, 1 Dec
   2026, word for word: "Approve, plan it". Plan-ready on branch `claude/ui-redesign-ready`: ADR-036 (visual only;
@@ -447,6 +551,15 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
   green; **merged** as `ca22a6c` (06:59 UAE); no migrations; CI on `main` and the smoke test green. **Owed**: the live
   check (§2) on the PC: `/apply` on a phone, sign-in,
   set password, a manual entry. Next after it: stage 13 (close-out).
+  **Stage 13 in progress** (cloud run `cloud-20261203T0436Z`, branch `claude/ui-redesign-stage13`, no PR yet): 13.1
+  and 13.2 ticked (journal). The lint ratchet's list deleted, `Card` removed, every table but the paper mirrors'
+  through `Table`, no `<details>`, no typed dots or arrows, 12 padding utilities; the full capture at both widths with
+  every §11 row's "after" in `docs/ui-audit/07-progress.md`: 0 pages too wide; **weight 500 at 34.4%, not the 15%
+  target** (what carries it is what the design system gives 500; left to 13.3's critique). e2e 73 passed on a clean
+  database. 13.4 ticked: the keyboard walk (`docs/ui-audit/tools/keyboard.mjs`) found one problem, Sign out skipped
+  by Tab, fixed. `docs/design-system.md` and `CLAUDE.md` brought up to date (part of 13.5). **Next**: 13.3
+  Impeccable's audit and critique, in a PC run (the tools are there, plan §3 point 16; a cloud run cannot do it);
+  then 13.5's last records, the PR (no PR yet), its review loop, and the live check.
 - **Printed documents' redesign** (the owner, 30 Nov 2026: before the UAT and go-live, every PDF gets a professional
   design; branch `claude/doc-redesign-740779`, a side session holding the lease as `owner-20261130T1312Z`): the plan
   `docs/plans/doc-redesign.md`; the owner approved the direction "Register" (Q-D1, 21:03 UAE: "build as drawn", after a
@@ -639,7 +752,7 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
    name), built on staging first (ADR-030). The payments import (B12) before the first real receipt. The client
    answers the blueprint's questions (§9) for next year's portals.
 
-5. **UI redesign, stage 13 next** (close-out; stage 12 merged as `ca22a6c`; stage 11 merged as `a003dcb`; stage 10 merged as `faee592`; stage 9 merged as `6c4abd6`, stage 8 as `92d2a03`, stage 7 as `5ac5ee2`). Earlier: stage 5 (the app shell; `docs/plans/ui-redesign.md`). Stage 4 merged as `40bfeb6` (live check
+5. **UI redesign, stage 13 in progress** on `claude/ui-redesign-stage13` (13.1, 13.2, 13.4 done; 13.3 on the PC next; close-out; stage 12 merged as `ca22a6c`; stage 11 merged as `a003dcb`; stage 10 merged as `faee592`; stage 9 merged as `6c4abd6`, stage 8 as `92d2a03`, stage 7 as `5ac5ee2`). Earlier: stage 5 (the app shell; `docs/plans/ui-redesign.md`). Stage 4 merged as `40bfeb6` (live check
    owed on the PC). Earlier: stage 3 merged as `75fb737`; stage 2 merged as
    `9a726a9` (live check owed on the PC). Earlier, **stage 1** (merged as `438145c`; earlier: `docs/plans/ui-redesign.md`: tokens, two densities, Inter, the lint ratchet, the design
    system rewritten), in a session of its own. **It may start: the owner approved the direction** (Q17 A, 1 Dec
@@ -658,6 +771,31 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
    claude.ai/code settings.
 4. **Autopilot's WhatsApp** (owner, 25 Nov 2026): the number is in both runners' prompts (not the repo); the owner
    writes to the business number daily so WhatsApp's 24-hour window stays open (no template, no wallet credit).
+Answered: **Q22** and **Q23** (asked on WhatsApp 4 Dec 2026 01:05 UAE), the owner on WhatsApp, 4 Dec 2026 06:26 UAE,
+word for word: "A for both questions. But make sure the score is achieved eventually". Q22 A: stage 13 ships with the
+critique's 26 / 40 recorded; the visual leftovers go to a follow-up that keeps 33 / 40 as its target (plan, "Stage 13
+follow-up"). Q23 A: a term already covered by payments shows Paid (or Overpaid) before its due date; "Not due" only
+while nothing is paid. The questions as asked:
+- **Q22**: the critique stays short of 33 / 40 after two isolated rounds (27, then 26 after ten visual fixes); the
+  audit met its target (17 / 20). A) ship stage 13 now with the score recorded, and fix the critique's visual
+  leftovers (payments log rows, one page width, Submitted vs Approved colour, faint checkboxes, the chosen division
+  marked) in a short follow-up PR; B) hold stage 13's PR for another round of fixes and a third critique.
+  Recommended: A (most of what is left is wireframe wording or behaviour the redesign may not change).
+- **Q23**: a term not yet due that is already paid in full shows "Not due" (F2), and an overpaid one "Not due" under
+  the Overpaid band, so F1's Overpaid tab misses it. A) show Paid / Overpaid once money covers the term, "Not due"
+  only while nothing is owed and nothing paid; B) keep the wireframe's order. Recommended: A.
+Answered: **Q21** (asked on WhatsApp 3 Dec 2026 15:42 UAE; from the owner's report of 15:04 UAE, word for word: "Also
+check what happens when clicked on open in division, and how each student’s id and ot cards be printed after initial
+allocation (later printing) I had peoblems in both"): after the first allocation, one student's ID and OT cards can be
+printed only with the whole division (8 per sheet, screen 9); the Allocated dialog's Print ID card / Print OT card
+(24 Nov 2026) shows once. A) the same two buttons on the student's record (Students), for an allocated student,
+printing that student's current cards (one card on its A4 sheet); B) the two buttons on each roll row in Divisions;
+C) keep as is. Recommended A: staff look up one student there, and it is the dialog's own print. A follow-up PR
+after stage 13 (not visual, ADR-036). The owner on WhatsApp, 3 Dec 2026 15:47 UAE, word for word: "Q21A" (A: Print ID card and Print OT card on the
+student's record in Students). Built by run `cloud-20261203T1437Z` on `claude/q21-student-cards` (cut from stage 13).
+Answered: **Q20** (the design review's two risky defaults), the owner on WhatsApp, 3 Dec 2026 14:59 UAE, word for
+word: "Q20 A" (A: Invite staff's Role and each Allocation row's Division open on "Choose…" and must be picked). Built
+on `claude/ui-redesign-stage13` (`1e291fc`), e2e checks in `accountant.spec.ts` and `allocate.spec.ts`.
 Answered: **Q19** (PR #119 after three Codex rounds, each asking for one more e2e check: ask Codex for a fourth
 round, then merge when it and CI are green), the owner on WhatsApp, 2 Dec 2026 17:33 UAE, word for word: "Q19 A".
 Answered: **Q18** (PR #107 after three Codex rounds: fix the previews' face and ask for a fourth round), the owner on

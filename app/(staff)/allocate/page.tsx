@@ -17,6 +17,7 @@ import { requireUser } from "@/lib/auth";
 import { can } from "@/lib/authz";
 import { allocatedStudent, allocationQueue } from "@/lib/db/divisions";
 import { formatAdmissionType, formatGrade, formatSeats, formatYear, isFull } from "@/lib/format";
+import { ScrollBox } from "@/components/ui/scroll-box";
 
 /**
  * Every approved student waiting for a division, across grades, each allocated from its own row (owner, 23 Nov 2026).
@@ -42,8 +43,9 @@ export default async function AllocatePage({ searchParams }: { searchParams: Pro
         count={rows.length}
         meta={year && <MetaList>{formatYear(year.label, { ay: true })}</MetaList>}
       />
-      <div data-testid="allocate" className="min-w-0 overflow-x-auto lg:overflow-visible">
+      <ScrollBox data-testid="allocate" className="min-w-0 overflow-x-auto lg:overflow-visible">
         <Table
+          showCount
           label="Approved students waiting for a division"
           rows={rows}
           rowId={(r) => r.id}
@@ -72,11 +74,15 @@ export default async function AllocatePage({ searchParams }: { searchParams: Pro
                     name="divisionId"
                     form={`allocate-${r.id}`}
                     aria-label={`Division for ${r.name}`}
+                    required
+                    defaultValue=""
                   >
+                    {/* no division chosen for you: one click must not allocate and print cards (Q20 A) */}
+                    <option value="">Choose…</option>
                     {r.divisions.map((d) => (
                       <option key={d.id} value={d.id}>
-                        {d.name} · {formatSeats(d.allocated, d.capacity)}
-                        {isFull(d.allocated, d.capacity) ? " · Full" : ""}
+                        {d.name}, {formatSeats(d.allocated, d.capacity)}
+                        {isFull(d.allocated, d.capacity) ? ", full" : ""}
                       </option>
                     ))}
                   </Select>
@@ -104,16 +110,16 @@ export default async function AllocatePage({ searchParams }: { searchParams: Pro
             },
           ]}
         />
-      </div>
+      </ScrollBox>
       {done && (
         <Dialog title="Allocated" closeHref="/allocate">
-          <p className="font-medium">
-            {done.name}{" "}
-            <span className="font-normal whitespace-nowrap text-muted-foreground">· {done.admissionNo}</span>
-          </p>
-          <p className="text-sm">
-            {formatGrade(done.grade)} · Division {done.division} · {formatSeats(done.allocated, done.capacity)}
-          </p>
+          <p className="font-medium">{done.name}</p>
+          <MetaList>
+            {done.admissionNo}
+            {formatGrade(done.grade)}
+            {`Division ${done.division}`}
+            {formatSeats(done.allocated, done.capacity)}
+          </MetaList>
           {done.allocated > done.capacity && (
             <Alert tone="warning" className="mt-3">
               Division {done.division} now has {done.allocated} students for {done.capacity} place

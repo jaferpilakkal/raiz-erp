@@ -100,7 +100,7 @@ async function overpay(browser: Browser, viewport: { width: number; height: numb
   const lines = page.getByTestId("fee-lines");
   await lines.getByRole("button", { name: "Save" }).click();
   await expect(lines.getByRole("button", { name: "Save" })).toHaveCount(0, { timeout: 30_000 });
-  await expect(page.getByTestId("overpaid-2")).toContainText("Overpaid AED 330 · Term 2");
+  await expect(page.getByTestId("overpaid-2")).toContainText("Overpaid AED 330 in Term 2");
   return { ctx, page };
 }
 
@@ -223,7 +223,7 @@ for (const [size, viewport, carry, refund, cancel] of [
     await expect(page).toHaveURL(new RegExp(`/fee-collection/${enrolment}$`));
     const row = page.getByTestId("refund-row");
     await expect(row).toHaveCount(1);
-    await expect(row).toContainText("Refund · Term 2");
+    await expect(row).toContainText("Refund, Term 2");
     await expect(row).toContainText("−330");
     await expect(page.getByTestId("overpaid-2")).toHaveCount(0);
     expect(await overflow(page)).toBeLessThanOrEqual(0);

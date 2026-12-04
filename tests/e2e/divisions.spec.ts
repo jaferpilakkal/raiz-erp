@@ -47,18 +47,24 @@ test("a coordinator creates a division, allocates two of three; the roll and the
   await signIn(page, "coordinator@raiz.test");
   const [approvedBefore, enrolledBefore] = [await kpi(page, "kpi-approved"), await kpi(page, "kpi-enrolled")];
   await page.getByRole("link", { name: "Divisions", exact: true }).click();
-  await page.getByLabel("Grade").selectOption({ label: "Grade 3" });
+  await page.getByLabel("Grade", { exact: true }).selectOption({ label: "Grade 3" });
   await page.waitForURL(/grade=/); // a picker reloads the page on change
   await expect(page.getByTestId("divisions")).toContainText("Grade 3 divisions");
 
   const form = page.getByTestId("new-division");
-  await form.getByText("+ New division").click();
+  await form.getByRole("button", { name: "New division", expanded: false }).click();
   await form.getByLabel("Division").fill(division);
   await form.getByLabel("Capacity").fill("25");
   await form.getByLabel("Class teacher").selectOption({ label: teacher });
   await form.getByRole("button", { name: "Create division" }).click();
   await expect(page.getByRole("status").filter({ hasText: `Division ${division} created.` })).toBeVisible(); // the toast
-  await page.getByRole("link", { name: `Open ${division}` }).click();
+  // on a phone the record sits under the list: opening a division scrolls to it (the owner, 3 Dec 2026)
+  await page.setViewportSize({ width: 375, height: 800 });
+  await page.getByRole("link", { name: division, exact: true }).click();
+  await expect(page).toHaveURL(/#division$/);
+  await expect(page.getByTestId("division-record")).toContainText(`Division ${division}`);
+  await expect(page.getByTestId("division-record")).toBeInViewport();
+  await page.setViewportSize({ width: 1280, height: 800 });
 
   const queue = page.getByTestId("queue");
   for (const name of names) await expect(queue).toContainText(name);

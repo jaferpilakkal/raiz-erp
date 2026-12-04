@@ -1,6 +1,7 @@
-import type { ReactNode } from "react";
+import { Fragment, type ReactNode } from "react";
 import { BulkBar, SelectAll } from "@/components/SelectAll";
 import { Money } from "@/components/ui/money";
+import { ScrollBox } from "@/components/ui/scroll-box";
 import { Tooltip } from "@/components/ui/tooltip";
 
 export type ColumnType = "text" | "numeric" | "money" | "date" | "status" | "actions";
@@ -10,9 +11,17 @@ export type Column<R> = {
   header: string;
   /** A `Hint` beside the header, for what the column means. */
   hint?: ReactNode;
+  /** A second, smaller line under the header. */
+  sub?: ReactNode;
   type?: ColumnType;
-  cell: (row: R) => ReactNode;
+  cell: (row: R) => ReactNode | CellSpan;
 };
+
+/** A cell that spans `span` columns: the columns it covers are not drawn. Also accepted in `totals`. */
+export type CellSpan = { span: number; content: ReactNode };
+
+const isSpan = (v: unknown): v is CellSpan =>
+  typeof v === "object" && v !== null && !("$$typeof" in v) && "span" in v && "content" in v;
 
 export type SelectSpec<R> = {
   form: string;
@@ -51,6 +60,13 @@ export function Table<R>({
   totals,
   empty,
   select,
+  testId,
+  caption,
+  hideHeader,
+  showCount,
+  rowTestId,
+  rowAfter,
+  after,
 }: {
   label: string;
   columns: Column<R>[];
@@ -59,16 +75,30 @@ export function Table<R>({
   rowLabel?: (row: R) => string;
   selected?: string[];
   bulk?: ReactNode;
-  totals?: Record<string, ReactNode>;
+  totals?: Record<string, ReactNode | CellSpan>;
   empty: ReactNode;
   select?: SelectSpec<R>;
+  /** `data-testid` of the table. */
+  testId?: string;
+  /** A line above the table, for the unit or a note. */
+  caption?: ReactNode;
+  /** No header row, for a small split; `label` still names the table. */
+  hideHeader?: boolean;
+  /** The "N rows" line, only under a list that can be long (Submissions, Students, Allocation, Fee accounts, Payments). */
+  showCount?: boolean;
+  /** `data-testid` of a row. */
+  rowTestId?: (row: R) => string | undefined;
+  /** Rows (`<tr>`s) drawn right after a row. */
+  rowAfter?: (row: R) => ReactNode;
+  /** Rows (`<tr>`s) drawn at the end of the body; with it the table shows even with no rows. */
+  after?: ReactNode;
 }) {
-  if (rows.length === 0) return <>{empty}</>;
+  if (rows.length === 0 && after === undefined) return <>{empty}</>;
   const selectable = selected !== undefined || select !== undefined;
   const picked = new Set(selected);
   const rowH = columns.some((c) => c.type === "actions") ? "h-10" : "h-9";
   return (
-    <div className="flex flex-col gap-2">
+    <div className="flex min-w-0 flex-col gap-2">
       {select && <BulkBar form={select.form}>{bulk}</BulkBar>}
       {!select && picked.size > 0 && (
         <div
@@ -80,93 +110,113 @@ export function Table<R>({
           {bulk}
         </div>
       )}
-      <table className="w-full border-collapse text-sm" aria-label={label}>
-        <thead>
-          <tr className="h-8">
-            {selectable && (
-              <th scope="col" className="sticky top-0 z-10 w-8 border-b border-border bg-background px-2 py-0">
-                {select ? (
-                  <SelectAll form={select.form} label={select.allLabel} />
-                ) : (
-                  <span className="sr-only">Select</span>
-                )}
-              </th>
-            )}
-            {columns.map((c) => (
-              <th
-                key={c.key}
-                scope="col"
-                className={`sticky top-0 z-10 border-b border-border bg-background px-3 py-0 text-xs font-medium text-muted-foreground ${ALIGN[c.type ?? "text"]}`}
-              >
-                {c.hint ? (
-                  <span className="inline-flex items-center gap-1.5">
-                    {c.type === "money" ? `${c.header} (AED)` : c.header}
-                    {c.hint}
-                  </span>
-                ) : c.type === "money" ? (
-                  `${c.header} (AED)`
-                ) : (
-                  c.header
-                )}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((r) => {
-            const id = rowId(r);
-            const on = picked.has(id);
-            return (
-              <tr
-                key={id}
-                aria-selected={selectable ? on : undefined}
-                className={`${rowH} border-b border-border ${on ? "bg-accent" : ""}`}
-              >
+      {/* a narrow screen scrolls a wide table sideways; on desktop no scroll box, so the header stays sticky */}
+      <ScrollBox className="max-lg:overflow-x-auto">
+        <table className="w-full border-collapse text-sm" aria-label={label} data-testid={testId}>
+          {caption && <caption className="py-2 text-left text-xs text-muted-foreground">{caption}</caption>}
+          {!hideHeader && (
+            <thead>
+              <tr className="h-8">
                 {selectable && (
-                  <td className="w-8 px-2 py-0">
+                  <th scope="col" className="sticky top-0 z-10 w-8 border-b border-border bg-background px-2 py-0">
                     {select ? (
-                      <RowBox r={r} select={select} label={rowLabel ? `Select ${rowLabel(r)}` : "Select row"} />
+                      <SelectAll form={select.form} label={select.allLabel} />
                     ) : (
-                      <input
-                        type="checkbox"
-                        name="select"
-                        value={id}
-                        defaultChecked={on}
-                        aria-label={rowLabel ? `Select ${rowLabel(r)}` : "Select row"}
-                      />
+                      <span className="sr-only">Select</span>
                     )}
-                  </td>
+                  </th>
                 )}
-                {columns.map((c) => {
-                  const v = c.cell(r);
-                  return (
-                    <td key={c.key} className={`px-3 py-0 ${ALIGN[c.type ?? "text"]}`}>
-                      {c.type === "money" && (typeof v === "number" || v == null) ? <Money value={v} bare /> : v}
-                    </td>
-                  );
-                })}
+                {columns.map((c) => (
+                  <th
+                    key={c.key}
+                    scope="col"
+                    className={`sticky top-0 z-10 border-b border-border bg-background px-3 py-0 text-xs font-medium text-muted-foreground ${ALIGN[c.type ?? "text"]}`}
+                  >
+                    {c.hint ? (
+                      <span className="inline-flex items-center gap-1.5">
+                        {c.type === "money" ? `${c.header} (AED)` : c.header}
+                        {c.hint}
+                      </span>
+                    ) : c.type === "money" ? (
+                      `${c.header} (AED)`
+                    ) : (
+                      c.header
+                    )}
+                    {c.sub && <span className="block text-xs font-normal text-subtle-foreground">{c.sub}</span>}
+                  </th>
+                ))}
               </tr>
-            );
-          })}
-        </tbody>
-        {totals && (
-          <tfoot>
-            <tr className="h-9 bg-muted font-semibold">
-              {selectable && <td />}
-              {columns.map((c) => (
-                <td key={c.key} className={`px-3 py-0 ${ALIGN[c.type ?? "text"]}`}>
-                  {totals[c.key]}
-                </td>
-              ))}
-            </tr>
-          </tfoot>
-        )}
-      </table>
-      <p className="text-xs text-subtle-foreground tabular-nums">
-        {rows.length === 1 ? "1 row" : `${rows.length} rows`}
-      </p>
+            </thead>
+          )}
+          <tbody>
+            {rows.map((r) => {
+              const id = rowId(r);
+              const on = picked.has(id);
+              return (
+                <Fragment key={id}>
+                  <tr
+                    aria-selected={selectable ? on : undefined}
+                    data-testid={rowTestId?.(r)}
+                    className={`${rowH} border-b border-border ${on ? "bg-accent" : ""}`}
+                  >
+                    {selectable && (
+                      <td className="w-8 px-2 py-0">
+                        {select ? (
+                          <RowBox r={r} select={select} label={rowLabel ? `Select ${rowLabel(r)}` : "Select row"} />
+                        ) : (
+                          <input
+                            type="checkbox"
+                            name="select"
+                            value={id}
+                            defaultChecked={on}
+                            aria-label={rowLabel ? `Select ${rowLabel(r)}` : "Select row"}
+                          />
+                        )}
+                      </td>
+                    )}
+                    {cells(columns, (c) => c.cell(r))}
+                  </tr>
+                  {rowAfter?.(r)}
+                </Fragment>
+              );
+            })}
+            {after}
+          </tbody>
+          {totals && (
+            <tfoot>
+              <tr className="h-9 bg-muted font-semibold">
+                {selectable && <td />}
+                {cells(columns, (c) => totals[c.key], false)}
+              </tr>
+            </tfoot>
+          )}
+        </table>
+      </ScrollBox>
+      {showCount && (
+        <p className="text-xs text-subtle-foreground tabular-nums">
+          {rows.length === 1 ? "1 row" : `${rows.length} rows`}
+        </p>
+      )}
     </div>
   );
+}
+
+/** The `<td>`s of one row; a cell that spans skips the columns it covers. */
+function cells<R>(columns: Column<R>[], get: (c: Column<R>) => ReactNode | CellSpan, money = true) {
+  const out: ReactNode[] = [];
+  for (let i = 0; i < columns.length;) {
+    const c = columns[i]!;
+    const raw = get(c);
+    const span = isSpan(raw) ? Math.max(1, Math.min(raw.span, columns.length - i)) : 1;
+    const v = isSpan(raw) ? raw.content : raw;
+    out.push(
+      <td key={c.key} colSpan={span > 1 ? span : undefined} className={`px-3 py-0 ${ALIGN[c.type ?? "text"]}`}>
+        {money && c.type === "money" && (typeof v === "number" || v == null) ? <Money value={v} bare /> : v}
+      </td>,
+    );
+    i += span;
+  }
+  return out;
 }
 
 function RowBox<R>({ r, select, label }: { r: R; select: SelectSpec<R>; label: string }) {
@@ -193,3 +243,6 @@ function RowBox<R>({ r, select, label }: { r: R; select: SelectSpec<R>; label: s
     </Tooltip>
   );
 }
+
+/** The one way a list row opens: its name, as a link. */
+export const ROW_LINK = "font-medium text-primary underline-offset-4 hover:underline";

@@ -172,7 +172,7 @@ for (const [size, viewport, acc, off] of [
     await signIn(page, "officer.lc@raiz.test");
     await page.goto(`/fee-collection/${enrolment}`);
     await unlock(page, "Fee lines and months");
-    await page.getByRole("button", { name: "+ Add fee" }).click();
+    await page.getByRole("button", { name: "Add fee" }).click();
     await page.locator('input[name="add.label"]').fill("Museum visit");
     await page.locator('select[name="add.basis"]').selectOption("one_time");
     await page.locator('input[name="add.amount"]').fill("120");

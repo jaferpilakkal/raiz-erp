@@ -1,7 +1,7 @@
 "use client";
 
-import { RotateCcw, Trash2 } from "lucide-react";
-import { useState } from "react";
+import { Plus, RotateCcw, Trash2 } from "lucide-react";
+import { useId, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
@@ -67,14 +67,27 @@ export function FeeLineRow({
 
 type Addable = { key: string; label: string; basis: "one_time" | "monthly" | "termly"; amount: number };
 
-/** "+ Add fee" of screen 6: the amount box shows the chosen fee type's own amount as its placeholder. */
+/** "Add fee" of screen 6: the amount box shows the chosen fee type's own amount as its placeholder. */
 export function AddFeeFields({ options, basisLabels }: { options: Addable[]; basisLabels: Record<string, string> }) {
   const [type, setType] = useState("");
+  const [open, setOpen] = useState(false);
+  const panel = useId();
   const own = options.find((o) => o.key === type)?.amount;
   return (
-    <details className="text-sm">
-      <summary className="w-fit rounded-md font-medium text-primary">+ Add fee</summary>
-      <div className="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-2">
+    <div className="grid gap-3 text-sm">
+      <Button
+        type="button"
+        variant="link"
+        className="w-fit font-medium"
+        aria-expanded={open}
+        aria-controls={panel}
+        onClick={() => setOpen(!open)}
+      >
+        <Plus aria-hidden="true" />
+        Add fee
+      </Button>
+      {/* hidden, not unmounted: the closed fields still go with the form, as they did inside the old disclosure */}
+      <div id={panel} className={open ? "grid grid-cols-1 gap-4 sm:grid-cols-2" : "hidden"}>
         <Field label="Fee">
           <Select name="addType" value={type} onChange={(e) => setType(e.target.value)}>
             <option value="">Choose…</option>
@@ -92,13 +105,13 @@ export function AddFeeFields({ options, basisLabels }: { options: Addable[]; bas
         <Field label="A one-off fee is charged">
           <Select name="addBasis" defaultValue="one_time">
             <option value="one_time">One-time</option>
-            <option value="monthly">Monthly × 10</option>
+            <option value="monthly">Monthly, 10 months</option>
           </Select>
         </Field>
         <Field label="Amount">
           <Input name="addAmount" inputMode="numeric" placeholder={own === undefined ? undefined : formatMoney(own)} />
         </Field>
       </div>
-    </details>
+    </div>
   );
 }

@@ -8,7 +8,6 @@ import { NumberSetting } from "@/components/NumberSetting";
 import { buttonVariants } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { DescriptionList } from "@/components/ui/description-list";
-import { Empty } from "@/components/ui/empty";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Field } from "@/components/ui/field";
 import { FileInput } from "@/components/ui/file-input";
@@ -38,7 +37,7 @@ const Asset = ({ url, alt }: { url: string | null; alt: string }) =>
     // eslint-disable-next-line @next/next/no-img-element -- a private image through a 5-minute signed URL
     <img src={url} alt={alt} className="max-h-12 max-w-full rounded-md border object-contain" />
   ) : (
-    <Empty />
+    <span className="text-muted-foreground">None</span>
   );
 
 // F7's rules for the receipt and credit-note formats, behind one `?` (the same words in the section and its form)
@@ -50,7 +49,7 @@ const TermRule = (
   </li>
 );
 const NumberHelp = ({ term }: { term: boolean }) => (
-  <ul className="list-disc space-y-1 pl-4">
+  <ul className="list-disc space-y-1 ml-4">
     {term && TermRule}
     <li>
       The year is required: {"{YYYY}"} or {"{YY}"}, the academic year.
@@ -183,7 +182,7 @@ export default async function InstitutionsPage({ searchParams }: { searchParams:
                   next={nextNo}
                   helpLabel="admission number format"
                   help={
-                    <ul className="list-disc space-y-1 pl-4">
+                    <ul className="list-disc space-y-1 ml-4">
                       <li>
                         The year is {"{YYYY}"} or {"{YY}"}; the counter is {"{NNN}"}, as many N as digits.
                       </li>

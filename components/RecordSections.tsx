@@ -23,13 +23,13 @@ const empty = (v: ReactNode) => v === null || v === undefined || v === "";
 export const Val = ({ label, children, wide }: { label: string; children: ReactNode; wide?: boolean }) => (
   <div className={wide ? "sm:col-span-full" : undefined}>
     <dt className="text-xs text-muted-foreground">{label}</dt>
-    <dd className={`mt-0.5 break-words ${empty(children) ? "text-muted-foreground" : "font-medium"}`}>
+    <dd className={`mt-1 break-words ${empty(children) ? "text-muted-foreground" : "font-medium"}`}>
       {empty(children) ? <Empty /> : children}
     </dd>
   </div>
 );
 /** The grid of a locked record's values. */
-export const recordGrid = "grid grid-cols-1 gap-x-6 gap-y-4 text-[0.9375rem]";
+export const recordGrid = "grid grid-cols-1 gap-x-6 gap-y-4 text-sm";
 const Input = (p: Omit<React.InputHTMLAttributes<HTMLInputElement>, "size"> & { label: string; name: string }) => {
   const { label, type, ...rest } = p;
   return (
@@ -65,7 +65,7 @@ const yesNo = (v: boolean) => (v ? "Yes" : "No");
 export type { Section };
 
 /**
- * The Student, Father, Mother and "Previous school · medical · residence" sections, each a record behind the switch.
+ * The Student, Father, Mother and "Previous school, medical and residence" sections, each a record behind the switch.
  * `transport`: screen 5 asks it; the student record shows it (it would change a frozen fee plan, requirements §5).
  */
 export function RecordSections({
@@ -75,6 +75,7 @@ export function RecordSections({
   unlock,
   closed = false,
   transport,
+  lead,
 }: {
   r: RecordData;
   areas: { id: string; name: string }[];
@@ -82,6 +83,8 @@ export function RecordSections({
   unlock: (section: Section) => () => Promise<ActionResult>;
   closed?: boolean;
   transport: "asked" | "shown";
+  /** A section drawn in the same card, above Student (Details: the photo, so "Photo missing" is not a card of its own). */
+  lead?: ReactNode;
 }) {
   const version = <input type="hidden" name="version" value={r.version} />;
   const idValid = r.emiratesIdValidTo !== null && r.emiratesIdValidTo >= today();
@@ -125,71 +128,76 @@ export function RecordSections({
     );
   };
 
+  const student = (
+    <LockSection
+      title="Student"
+      flat={lead !== undefined}
+      closed={closed}
+      grid
+      onUnlock={unlock("student")}
+      onSave={save("student")}
+      view={
+        <DescriptionList
+          columns={3}
+          items={[
+            { label: "Name", value: r.studentName },
+            { label: "Date of birth", value: formatDate(r.dob) },
+            { label: "Gender", value: r.gender === "girl" ? "Girl" : "Boy" },
+            { label: "Nationality & state", value: r.nationalityState },
+            { label: "Emirates ID", value: r.emiratesId },
+            {
+              label: "Valid to",
+              value: r.emiratesIdValidTo && (
+                <>
+                  {formatDate(r.emiratesIdValidTo)}{" "}
+                  <Badge role={idValid ? CHECK_ROLE.Valid : CHECK_ROLE.Expired}>{idValid ? "Valid" : "Expired"}</Badge>
+                </>
+              ),
+            },
+            { label: "Mobile", value: r.mobile && formatPhone(r.mobile) },
+            { label: "WhatsApp", value: r.whatsapp && formatPhone(r.whatsapp) },
+            { label: "Email", value: r.email },
+          ]}
+        />
+      }
+      fields={
+        <>
+          {version}
+          <Input label="Name" name="studentName" defaultValue={r.studentName} required />
+          <Input label="Date of birth" name="dob" type="date" defaultValue={r.dob} required />
+          <Field label="Gender">
+            <Select name="gender" defaultValue={r.gender}>
+              <option value="girl">Girl</option>
+              <option value="boy">Boy</option>
+            </Select>
+          </Field>
+          <Input label="Nationality & state" name="nationalityState" defaultValue={r.nationalityState ?? ""} required />
+          <Input label="Emirates ID" name="emiratesId" inputMode="numeric" defaultValue={r.emiratesId ?? ""} />
+          <Input label="Valid to" name="emiratesIdValidTo" type="date" defaultValue={r.emiratesIdValidTo ?? ""} />
+          <Phone label="Mobile" name="mobile" value={r.mobile} required />
+          <Phone label="WhatsApp" name="whatsapp" value={r.whatsapp} />
+          <Input label="Email" name="email" type="email" defaultValue={r.email ?? ""} required />
+        </>
+      }
+    />
+  );
+
   return (
     <>
-      <LockSection
-        title="Student"
-        closed={closed}
-        grid
-        onUnlock={unlock("student")}
-        onSave={save("student")}
-        view={
-          <DescriptionList
-            columns={3}
-            items={[
-              { label: "Name", value: r.studentName },
-              { label: "Date of birth", value: formatDate(r.dob) },
-              { label: "Gender", value: r.gender === "girl" ? "Girl" : "Boy" },
-              { label: "Nationality & state", value: r.nationalityState },
-              { label: "Emirates ID", value: r.emiratesId },
-              {
-                label: "Valid to",
-                value: r.emiratesIdValidTo && (
-                  <>
-                    {formatDate(r.emiratesIdValidTo)}{" "}
-                    <Badge role={idValid ? CHECK_ROLE.Valid : CHECK_ROLE.Expired}>
-                      {idValid ? "Valid" : "Expired"}
-                    </Badge>
-                  </>
-                ),
-              },
-              { label: "Mobile", value: r.mobile && formatPhone(r.mobile) },
-              { label: "WhatsApp", value: r.whatsapp && formatPhone(r.whatsapp) },
-              { label: "Email", value: r.email },
-            ]}
-          />
-        }
-        fields={
-          <>
-            {version}
-            <Input label="Name" name="studentName" defaultValue={r.studentName} required />
-            <Input label="Date of birth" name="dob" type="date" defaultValue={r.dob} required />
-            <Field label="Gender">
-              <Select name="gender" defaultValue={r.gender}>
-                <option value="girl">Girl</option>
-                <option value="boy">Boy</option>
-              </Select>
-            </Field>
-            <Input
-              label="Nationality & state"
-              name="nationalityState"
-              defaultValue={r.nationalityState ?? ""}
-              required
-            />
-            <Input label="Emirates ID" name="emiratesId" inputMode="numeric" defaultValue={r.emiratesId ?? ""} />
-            <Input label="Valid to" name="emiratesIdValidTo" type="date" defaultValue={r.emiratesIdValidTo ?? ""} />
-            <Phone label="Mobile" name="mobile" value={r.mobile} required />
-            <Phone label="WhatsApp" name="whatsapp" value={r.whatsapp} />
-            <Input label="Email" name="email" type="email" defaultValue={r.email ?? ""} required />
-          </>
-        }
-      />
+      {lead !== undefined ? (
+        <div className="min-w-0 divide-y overflow-hidden rounded-lg border bg-card">
+          {lead}
+          {student}
+        </div>
+      ) : (
+        student
+      )}
       <div className="grid gap-5 sm:grid-cols-2">
         {parent("father", "Father")}
         {parent("mother", "Mother")}
       </div>
       <LockSection
-        title="Previous school · medical · residence"
+        title="Previous school, medical and residence"
         closed={closed}
         grid
         onUnlock={unlock("school")}
@@ -229,8 +237,8 @@ export function RecordSections({
             </Field>
             <Input label="Villa details" name="villaDetails" defaultValue={r.villaDetails ?? ""} required />
             {transport === "asked" ? (
-              <fieldset className="flex flex-col gap-1.5 text-sm">
-                <legend className="mb-1.5 font-medium">Transport</legend>
+              <fieldset className="flex flex-col gap-2 text-sm">
+                <legend className="mb-2 font-medium">Transport</legend>
                 <div className="flex gap-6">
                   <Radio label="Yes" name="transportOptIn" value="yes" defaultChecked={r.transportOptIn} />
                   <Radio label="No" name="transportOptIn" value="no" defaultChecked={!r.transportOptIn} />

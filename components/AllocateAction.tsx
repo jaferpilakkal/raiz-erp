@@ -7,7 +7,7 @@ import { toast } from "@/components/ui/toast";
 import type { ActionResult } from "@/lib/actions/auth";
 
 /**
- * The quiet Allocate at the end of an Allocation row. The row's division picker sits in its own column and joins this
+ * The Allocate at the end of an Allocation row. The row's division picker sits in its own column and joins this
  * form through `form={id}`, so the list stays one line per student.
  */
 export function AllocateAction({
@@ -30,7 +30,7 @@ export function AllocateAction({
   return (
     <form id={id} action={run} className="flex flex-wrap items-center justify-end gap-2">
       <input type="hidden" name={`enrolment.${enrolmentId}`} value="on" />
-      <Button variant="ghost" size="sm" pending={pending}>
+      <Button variant="secondary" size="sm" pending={pending}>
         Allocate
       </Button>
       {state?.ok === false && (

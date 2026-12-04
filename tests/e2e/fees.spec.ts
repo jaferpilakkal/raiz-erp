@@ -22,7 +22,7 @@ test("Continue opens the Fees tab; a fee and a discount change behind the switch
   // GRADE-3 new admission (FEE QUOTATIONS): 200 + 500 + 350 + 6,500
   const lines = page.getByTestId("fee-lines");
   await expect(lines.getByRole("row", { name: /Registration fee/ })).toContainText("200");
-  await expect(lines.getByRole("row", { name: /Tuition fee/ })).toContainText("1,950 · 2,600 · 1,950");
+  await expect(lines.getByRole("row", { name: /Tuition fee/ })).toContainText(/1,950\s*·\s*2,600\s*·\s*1,950/);
   await expect(page.getByTestId("total-fee")).toHaveText("7,550");
 
   const fees = section(page, "E2E's fees");
@@ -73,7 +73,7 @@ test("Continue opens the Fees tab; a fee and a discount change behind the switch
   const tuition = page.getByTestId("tuition");
   await expect(tuition.getByRole("row", { name: /Staff child 5%/ })).toContainText("−AED 325");
   await expect(tuition.getByRole("row", { name: /Flat discount, Staff child/ })).toContainText("−AED 100");
-  await expect(tuition).toContainText("AED 1,823 · AED 2,430 · AED 1,822");
+  await expect(tuition).toContainText("AED 1,823, AED 2,430, AED 1,822");
   await expect(page.getByTestId("total-fee")).toHaveText("6,775");
   await expect(page.getByTestId("yearly").getByRole("row", { name: /^Year/ })).toContainText("6,775");
 

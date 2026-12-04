@@ -22,6 +22,18 @@ let trn: string | null = null;
 let rlc = "";
 
 const overflow = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+// boxes in main that scroll sideways without a Tab stop, so a keyboard cannot scroll them (axe: scrollable-region-focusable)
+const unreachable = (page: Page) =>
+  page.evaluate(() =>
+    [...document.querySelectorAll("main *")]
+      .filter(
+        (e) =>
+          /auto|scroll/.test(getComputedStyle(e).overflowX) &&
+          e.scrollWidth > e.clientWidth &&
+          e.getAttribute("tabindex") !== "0",
+      )
+      .map((e) => `${e.tagName} ${e.className} ${e.scrollWidth}>${e.clientWidth}`),
+  );
 const num = (s: string | null) => Number((s ?? "").replace(/[^\d]/g, ""));
 const aed = (n: number) => `AED ${n.toLocaleString("en-US")}`;
 
@@ -167,6 +179,7 @@ for (const [size, viewport, who] of [
     await expect(page.getByTestId("payments")).toContainText("Paid this year");
     await expect(page.getByTestId("activity")).toContainText(no);
     expect(await overflow(page)).toBeLessThanOrEqual(0);
+    await expect.poll(() => unreachable(page)).toEqual([]);
 
     // F1: Term 1 is paid on the student's row ("Not due" when the year has not reached it)
     await page.goto(`/fee-collection?q=${encodeURIComponent(who)}`);
@@ -179,6 +192,14 @@ for (const [size, viewport, who] of [
     await expect(page.getByTestId("payments-log")).toContainText(who);
     await expect(page.getByTestId("payments-totals")).toContainText("POS");
     expect(await overflow(page)).toBeLessThanOrEqual(0);
+    await expect.poll(() => unreachable(page)).toEqual([]);
+    // and a box that fits takes none
+    const strayStops = () =>
+      page.evaluate(
+        () =>
+          [...document.querySelectorAll("main div[tabindex='0']")].filter((e) => e.scrollWidth <= e.clientWidth).length,
+      );
+    await expect.poll(strayStops).toBe(0);
     await ctx.close();
   });
 }

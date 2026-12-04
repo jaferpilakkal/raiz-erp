@@ -40,3 +40,188 @@ too wide 0 of 56 at 1440 and at 375; e2e 60 → 60 tests, 644 → 645 `expect(`.
 **Stage 10** (Settings, working tree of `claude/ui-redesign-stage10`; measured on the built app with the masters, accountant and divisions specs green and a script that loads each page): helper strings that leave 53 → 26 (`helper-text.mjs`: rows 77 to 83, 85 to 97, 100 to 105 and 107 gone; the plan's 40 counted before stage 9's four); "Add" buttons on 5 of 5 blank rows (grades, years, programs, staff members, areas); templates shown as the value 0 (3: the admission, receipt and credit-note formats now lead with their next number, the credit note's too, live while typed); the 61-word paragraph shown twice 0 (one `Help`); half-width grids on Masters and Fee structure 0 (the Institutions list is a 14 rem column beside the sections; every section full width); pages wider than the window 0 of 7 at 1440 and at 375; middle dots typed in these pages 0 in titles; e2e 61 → 61 tests, 649 → 649 `expect(` (`masters` locators and `divisions`' one added "Add staff member" step only).
 
 **Stage 11** (the dashboard, branch `claude/ui-redesign-stage11`; measured on the built app after the `admission`, `login`, `review` and `divisions` specs, signed in as the super admin, the officer and the coordinator): Impeccable's detector on `app` and `components` 0 findings (side-tab 1 → 0); stat tiles' figures 24 px (were 30), no coloured edge; helper strings that leave 26 → 22 (rows 3 to 6 gone; row 1 kept as the audit's CONDITIONAL says: the institutions show under the title only for a one-institution user); the queue through `Table`, its order an arrow on the Student column; pages wider than the window 0 of 6 at 1440 and at 375; axe-core 0 violations on the 6; e2e 61 → 61 tests, 660 → 660 `expect(`, no spec changed.
+
+**Stage 13** (close-out, branch `claude/ui-redesign-stage13`; measured on the built app after a clean e2e run (73
+passed), `capture.sh` at 1440 x 900 and `shots.mjs --375`, 56 of 56 routes at each; `scan.mjs --summary`). Every row
+of the plan's §11 with its "after":
+
+| Measure (target) | Audit | After stage 13 |
+|---|---|---|
+| Always-visible helper strings (25 or fewer) | 112 | 13 of the 87 that leave (`helper-text.mjs`) |
+| Raw grade names · money without a currency · ways to show "nothing" (0 · 0 · 1) | 37 · 71 · 9 | 0 · 0 (the lint refuses a bare `formatAed`) · 1 (`Empty`) |
+| Seat fractions · number templates shown as the value (0 · 0) | 3 · 3 | 0 · 0 |
+| Native date fields in the PC's format (0) | 12 | 0 |
+| Digits tabular | 320 against 630 px | equal (stage 1, unchanged) |
+| Staff text at 12 or 13 px (90% or more) | 23.5% | 94.8% |
+| Staff text sizes in use (the 6 steps, and 10 px in previews) | 10 | 12, 13, 14, 16, 20, 24, and 10 px in the letter and card previews (18 px only on the letter preview's paper) |
+| Weight 500 as a share of staff text (15% or less) | 42% | **34.4%, not met** (43.6% before this stage's Badge, Tag, label and tile change). What carries it now is what `docs/design-system.md` gives 500: the student's name that opens a row, buttons, form labels, table headers, sidebar links. Meeting 15% means changing that rule; left to 13.3's critique |
+| Arbitrary font sizes · hand-typed H1 strings (0 outside paper mirrors · 0) | 25 · 15 | 0 · 0 |
+| Control heights on staff screens (32, 36 px) | 6 | 32 and 36 px (a date's native input 34 inside its 36 px box; checkboxes and inline links apart) |
+| Corners (4, 6, 8 px; round only avatar, dot, count) | 9.6, 12, 16.8 px and pills | rounded-xl or larger 0 |
+| Padding utilities · half-step spacings (12 or fewer · 0 outside `components/ui/`) | 52 · 120 | 12 outside `components/ui/` and the paper mirrors (+ `pl-9`, marked) · 0 |
+| Box variants · shadows (3 · 2) | 16 · 4 | `Section` boxed, sunken, plain; inline card classes 0 · 2 tokens (menu, dialog) |
+| Badge implementations · hand-written pills (1 · 0) | 5 · 8 | 1 · 0 |
+| Tables through the table component (all, paper mirrors apart) | 0 of 39 | all; raw `<table>` only in `TermStatementSheet` and `app/print/divisions` |
+| Median list row (40 px or less) | 61 px | 36 (Submissions, Students, Fee accounts, Payments), 40 (Allocation) |
+| Rows in the first 1440 x 900 screen (18 or more) | 8 to 10 | Submissions 18, Students 19, Fee accounts 18, Allocation 19 (Payments 9 of 9, all) |
+| Row buttons on lists (0) | 448 | 0 (Allocation: one ghost "Allocate" per row) |
+| Submissions page with 53 forms (2,300 px or less) | 3,559 | 2,281 px (with this run's 58 forms) |
+| Filters with no visible label (0) | every filter | 0 |
+| Middle dots typed in `app/` and `components/` (0 outside `MetaList` and paper mirrors) | 122 in 29 files | 0 (three joins written by `lib/` matched as `·`) |
+| "⚙" · typed arrows · other typed glyphs (0 · 0 · 0) | 5 · 9 · 4 kinds | 0 · 0 · 0 |
+| `window.confirm` · `<details>` used as a control (0 · 0) | 1 · 3 | 0 · 0 (`Disclosure`) |
+| Required fields with a mark (all) | 0 of 62 | all (stages 4 and 12) |
+| Sidebar: duplicate names · icons · current link's fill | 2 · 0 · 1.34:1 | 0 · one per link · 3:1 |
+| Placeholder contrast (4.5:1) | 3.3:1 | 4.5:1 (the design-tokens test) |
+| Collect fee: field width · Save's top | 535 px · 678 of 900 | 320 px · 453 (stage 9, unchanged) |
+| A student's fees: Payments scrolls sideways at 1440 px | yes | no |
+| Pages wider than 375 px · axe-core violations (0 · 0) | 0 · 0 | 0 of 56 at 375 and 0 at 1440 (three were 4 to 54 px too wide at 375 until `Table` scrolled sideways below the desktop width) · axe-core 0 on the critique's 16 routes at 1440 and 375 (cloud run `cloud-20261203T0836Z`, after the scroll-box fix below) |
+| Impeccable audit · critique · detector | 14 / 20 · 26 / 40 · 1 side-tab, 8 nested cards | audit **16 / 20, not the 17 target** · critique owed (needs the stage-13 captures) · detector 0 static (rendered not run) |
+
+e2e: 61 → 61 tests, 660 → 661 `expect(` (`assertions.mjs`). Two of `shots.mjs`'s own money set-ups (a carry, a part
+payment in cash) fail since stages 3 and 9 changed those controls; the screens are captured from the other payments.
+
+**Task 13.3, part 1: Impeccable's audit** (PC run `pc-20261203T0654Z`, Impeccable skill as installed on the PC, its
+`audit` reference, on the code of `claude/ui-redesign-stage13`; no build, the PC had 0.8 GB of memory free).
+
+Detector (`impeccable detect --json app components`): one finding, true: `LockSection` marked an unlocked
+section with a 4 px left stripe in primary (a side-tab, banned by Impeccable's floor). Fixed in this run: the whole
+border turns primary instead, the same signal. Detector after: 0. The rendered detector (over captures) is not run.
+
+| # | Dimension | Score | Key finding |
+|---|---|---|---|
+| 1 | Accessibility | 3 | 13.4's keyboard walk is clean and the contrast test holds 4.5:1; left: the account menu stays open when Tab leaves it, `Disclosure` ignores Escape, axe-core not run in this pass |
+| 2 | Performance | 3 | Server-rendered pages, `next/font` for Inter and Poppins, one animation (the link bar), no heavy client library; not measured (no Lighthouse), and record photos are plain `<img>` without `loading="lazy"` |
+| 3 | Responsive | 3 | 0 of 56 routes too wide at 375 px; the parent form and sign-in at 44 px targets; staff controls stay 32 and 36 px on a phone, by the dense register (PRODUCT.md: staff work on desktops) |
+| 4 | Theming | 3 | Colours only from tokens in `globals.css` (two marked exceptions: the theme-color meta and the select's chevron SVG); no dark theme, which the product does not ask for but the rubric's 4 needs |
+| 5 | Implementation integrity | 4 | After the fix: detector 0, one `Table`, one `Badge`, `Section` with three variants, two shadows, no typed glyphs; the system in `docs/design-system.md` is the one on screen |
+| | **Total** | **16 / 20** | "Good" (14 to 17); the target was 17 |
+
+Below "High" (P2 and P3, listed, not hidden): P2 the account menu not closing when focus leaves it; P2 `Disclosure`
+not closing on Escape; P3 record photos without `loading="lazy"`; P3 weight 500 at 34.4% of staff text against the
+15% target (the rule in `docs/design-system.md`, not drift); P3 axe-core not re-run. No P0 or P1.
+
+What would reach 17: closing the two keyboard gaps and re-running axe-core with 0 violations (accessibility 4), or a
+measured Lighthouse pass (performance 4). Left to the critique's round, so both are judged together.
+
+**The two keyboard gaps closed** (PC run `pc-20261203T0813Z`): the account menu folds when Tab leaves it (and on
+Escape, focus back on its button); `Disclosure` folds on Escape with focus back on its button (Request info, Reject,
+New division). e2e checks added in `login.spec.ts` and `review.spec.ts`; CI runs them (the PC cannot build). axe-core
+is still to be re-run with the critique's captures, then accessibility is scored again.
+
+**The critique's captures and axe-core** (cloud run `cloud-20261203T0836Z`, 3 Dec 2026, on the built branch after a
+clean e2e run, 74 passed): `capture.sh` at 1440 x 900, 56 of 56 routes; the critique's 16 main routes (the list in
+`04-summary.md`, same file names as the audit's) committed to `screenshots/stage13/`. axe-core 4.10 (WCAG 2.0 to 2.2
+A and AA, best practice) on those 16 at 1440 x 900 and 375 x 812, signed in as the super admin: first run 6
+violations, all one rule, `scrollable-region-focusable` (serious): a table box that scrolls sideways held nothing a
+keyboard could reach (Application › Fees' yearly table, the Payments log at both widths; Masters › Fees and a student's
+fees at 375). Fixed at the root: `components/ui/scroll-box.tsx` (`ScrollBox`) takes a Tab stop only while it actually
+scrolls, used by `Table` and the 18 page boxes around a table; e2e check in `collect.spec.ts` (no box scrolls without
+a stop, no box that fits has one). After: **0 violations** on the 16 at both widths; `keyboard.mjs` again 0 without
+visible focus, 0 unreachable, 0 off screen on 41 routes, every dialog as before.
+
+For the critique: at 1440 x 900 the Payments log is 1,554 px wide in a 1,144 px box, so Amount and Receipt sit
+beyond its right edge (`62-payments-log.png`), the point the audit's accountant review made.
+
+**Task 13.3, part 2: the critique and the re-score** (PC run `pc-20261203T1012Z`, 3 Dec 2026, Impeccable as
+installed on the PC, its `critique` reference). Method: two isolated sub-agents, as Impeccable asks. A, the design
+review, judged the 16 captures in `screenshots/stage13/` without detector output or earlier scores. B ran the static
+detector (`impeccable detect --json app components`): exit 0, **0 findings**. B's browser overlay was skipped: the
+only viewable target is production, where an autopilot run may only look; no local build (the PC is short of memory).
+So the run is partly degraded, as the audit's was.
+
+| # | Heuristic | Audit | Now | Its key issue now |
+|---|---|---|---|---|
+| 1 | Visibility of system status | 3 | 3 | Submitted and Approved share one blue |
+| 2 | Match with the real world | 3 | 3 | "Fully paid 39" before anything is due (the wireframe's word); "Oldest 0 days"; native mm/dd/yyyy date entry |
+| 3 | User control and freedom | 3 | 3 | Copy fees from another institution in one click (drawn in the wireframe) |
+| 4 | Consistency and standards | 2 | 2 | Row links three ways (underlined, plain, "Open" buttons); two page widths; "Confirm and continue" twice on Details |
+| 5 | Error prevention | 3 | 2 | Invite staff opens on Super Admin; Allocation rows open with a division chosen |
+| 6 | Recognition rather than recall | 3 | 3 | Purple dots in Students' Fee column without a legend |
+| 7 | Flexibility and efficiency | 2 | 2 | Search needs its button on Submissions and Students; no shortcuts |
+| 8 | Aesthetic and minimalist design | 2 | 3 | Calm and dense; noise left: row-count footers, a card for "Photo missing" |
+| 9 | Error recovery | 3 | 3 | Approve says why it is greyed out and links to the fix |
+| 10 | Help and documentation | 2 | 3 | The "?" hints sit at the hard decisions |
+| | **Total** | **26 / 40** | **27 / 40** | "Acceptable"; **the target 33 is not met** |
+
+Per route, out of 40, worst first: Payments log 23 · Application › Fees 24 · Masters › Staff access 25 · Allocate 25 ·
+Application details 26 · Collect fee 26 · Fee accounts 27 · Submissions 27 · Divisions 27 · Masters › Fees 27 ·
+Students 28 · Masters › Institutions 28 · Dashboard 29 · Student fees 30 · Letter 30 · the parent form 30.
+
+Its priority issues (P1, none P0):
+1. **Payments log**: Amount and Taken by sit past the right edge at 1440 px; cancelled notes clipped. Visual.
+2. **Application › Fees**: the Summary card clips its own table ("Total (AED", "1,62"): money cut at the moment of
+   approval. Visual.
+3. **Risky defaults**: Invite staff opens on Super Admin; every Allocation row opens with a division chosen; Copy fees
+   in one click. Behaviour, not visual (ADR-036): the first two are Q20; Copy is drawn.
+4. **Fee accounts**: "Fully paid" counts students with nothing due yet; "Overpaid 0" beside a student overpaid in
+   Term 2. The words and counts are the wireframe's (F1); recorded, not changed.
+5. P2 **Consistency**: one way to open a row (the name link), one page width rule, one "Confirm and continue".
+
+Below "High", listed, not hidden (P2, P3): the sibling box shows "Parent says: no elder sibling" beside a verdict, and
+both verdict buttons stay live; Save payment and Cancel sit in Collect fee's summary, Cancel a text link; native date
+inputs in mm/dd/yyyy; Logo and Letterhead as empty squares on Masters; "Photo pending" on Divisions against "Photo
+missing"; Print, Download PDF and the versions' "PDF" (three ways to one file); row-count footers under short tables;
+"Oldest 0 days"; an "Open" header over "Open" buttons; the heading "E2E's fees" (a possessive of the first word); a
+lone "?" on the Discounts card; two-line headers on Masters › Fees; the find box the only filter without a label;
+"−AED 330" under Account transfer reads like an error; "Export" against "Export CSV"; the nationality example
+"Indian, Kerala"; a whole card for "Photo missing". Not seen by the reviewer: error, empty and loading states, 375 px.
+
+What it keeps: a student's fees (the term cards, the overpaid band with its two actions, the month grid) as the best
+screen; reasons at the point of need; one purple primary, quiet tables, status as dot and word.
+
+**The audit re-scored**: accessibility 3 → 4 (the two keyboard gaps closed, axe-core 0 on the 16 routes at 1440 and
+375, `keyboard.mjs` 0 · 0 · 0); the others as part 1. **17 / 20, the target met.**
+
+The critique's visual findings become task 13.6 (the plan; wording the wireframes draw stays), built and measured on a cloud run, then a fresh isolated
+critique on the PC.
+
+**Task 13.6: the critique's visual findings** (cloud run `cloud-20261203T1036Z`, 3 Dec 2026, on the built branch).
+(a) Payments log at 1440 x 900: every column in view, Amount and Taken by included, no sideways scroll; text columns
+and cancelled notes wrap. (b) Application › Fees: the Summary's yearly table fits its 320 px column, "Total (AED)" and
+every figure whole. (c) Rows open one way, the name link (`ROW_LINK`); no "Open" button or column left. (d) Widths:
+every staff page on its template (`Page`); the statement keeps its paper-width sheet. (e) One "Confirm and continue"
+on Details (the panel's). (f) Logo and Letterhead read "None" with no file. (g) "N rows" only under Submissions,
+Students, Allocation, Fee accounts and Payments (`Table`'s `showCount`). (h) Photo and Student share one card. (i)
+"Oldest today". (j) Fee accounts' find box labelled "Find a student". Captures redone in `screenshots/stage13/`;
+axe-core 4.14 on the 16 at 1440 and 375: **0 violations**; e2e 74 passed. The fresh isolated critique waits for a PC
+run.
+
+**Task 13.3, part 3: the fresh isolated critique after 13.6** (PC run `pc-20261203T2055Z`, 4 Dec 2026, Impeccable's
+`critique` reference). A: one isolated sub-agent judged the 16 captures in `screenshots/stage13/` (as 13.6 left
+them) with `PRODUCT.md`, `design-system.md` and the wireframes, no earlier scores or notes. B: the detector
+(`impeccable detect --json app components`), exit 0, **0 findings**; no browser overlay (production only, PC short
+of memory: 0.2 GB free). **26 / 40, "Acceptable": the target 33 is not met** (27 in part 2).
+
+| # | Heuristic | Part 2 | Now | Its key issue now |
+|---|---|---|---|---|
+| 1 | Visibility of system status | 3 | 3 | A paid or overpaid future term reads "Not due" on a student's fees |
+| 2 | Match with the real world | 3 | 2 | Native mm/dd/yyyy date entry on the parent form; "Fully paid 39" before anything is due; raw number formats on Masters |
+| 3 | User control and freedom | 3 | 3 | No undo seen; carry, refund and cancel give a way back on money |
+| 4 | Consistency and standards | 2 | 2 | Two page left edges (lists vs Masters, Fee structure, Collect fee); Submitted and Approved one blue; "Export" vs "Export CSV" |
+| 5 | Error prevention | 2 | 2 | Invite staff on Super Admin (**stale**: the captures, `718aee3`, predate Q20 A, `1e291fc`, 4 minutes later); Copy fees among the filters |
+| 6 | Recognition rather than recall | 3 | 3 | The purple dot in Students' Fee column without a legend |
+| 7 | Flexibility and efficiency | 2 | 2 | No accelerators; Allocation one row, one select, one button each |
+| 8 | Aesthetic and minimalist design | 3 | 3 | The payments log's rows two to four lines tall since 13.6 (a) made them wrap |
+| 9 | Error recovery | 3 | 3 | Correction paths visible; no error states captured |
+| 10 | Help and documentation | 3 | 3 | "?" hints at the decisions |
+| | **Total** | **27 / 40** | **26 / 40** | |
+
+Per route, worst first: Payments log 22 · Fee accounts 24 · Student fees 25 · Staff access 25 · the parent form 26 ·
+Allocate 26 · Collect fee 27 · Divisions 27 · Application › Fees 27 · Submissions 28 · Masters › Fees 28 · Students 28
+· Masters › Institutions 28 · Application details 28 · Letter 30 · Dashboard 30.
+
+Priority issues: P1 a fully paid or overpaid term that is not yet due reads "Not due" (`termState` checks the date
+first, as requirements Part 2 and wireframe F1/F2 order the states), so F2 shows "Not due" under an "Overpaid" band
+and F1's Overpaid tab counts 0: a rule the wireframe agreed, so the owner's (Q23). P1 Invite staff's Super Admin
+(stale, fixed by Q20 A). P1 the payments log's wrapping rows. P2 the parent form's native date fields; two page
+widths; one blue for Submitted and Approved; header actions change by tab; "Export" vs "Export CSV" (the
+wireframe's); faint row checkboxes on Submissions; Collect fee's "Year balance" against F2's "Still to come" and Save
+in the side card. P3 the Students fee dot without a legend; the chosen division not marked in Divisions' list; the
+Allocation page's repeated buttons; the sibling block's verdict state; raw format tokens on Masters; the Letter's
+versions table wrapping its date; the dashboard's unlabelled institution counts. Not seen: other widths, focus,
+hover, loading, empty and error states, dialogs.
+
+Two isolated rounds (27, then 26 after ten visual fixes) put the critique well short of 33; most of what is left is
+wording the wireframes draw or behaviour ADR-036 keeps out of the redesign. How stage 13 closes is asked (Q22).
+

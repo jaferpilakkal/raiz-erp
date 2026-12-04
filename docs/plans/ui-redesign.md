@@ -895,17 +895,48 @@ P5.5, P11.2, P11.6, P12.10, P12.13.
 strings), `docs/design-system.md`, `docs/ui-audit/07-progress.md`, `CLAUDE.md` (the repository map),
 `docs/roadmap.md` (UI-R's note).
 
-- [ ] 13.1 The lint ratchet's list is empty and deleted; unused components and tokens removed. *Check*: `pnpm lint`
-  with no exemptions; `scan.mjs --summary` meets every final number of §11.
-- [ ] 13.2 The full capture (56 routes, 1440 x 900 and 375 px) and the measurements beside the audit's, in
-  `docs/ui-audit/07-progress.md`. *Check*: every row of §11's table has its "after".
-- [ ] 13.3 Impeccable's audit and critique run again on the captures, the critique by an isolated reviewer, as the
+- [x] 13.1 The lint ratchet's list is empty and deleted; unused components and tokens removed. *Check*: `pnpm lint`
+  with no exemptions; `scan.mjs --summary` meets every final number of §11. *Done 3 Dec 2026*: `scripts/design-scale-pending.json` deleted and the check holds every file (the paper mirrors keep the paper's sizes); it now also reads `export const` class strings. `Card` removed (no component left unused); `<details>` 0 (`Disclosure`); `Table` gains row test ids, a caption, a second header line, spans, rows after a row and an `AddRow` slot, so every table but the paper mirrors' goes through it; outside `components/ui/` and the paper mirrors: 12 padding utilities (plus `pl-9` beside the find box's icon, marked), 0 half steps, 0 typed dots, arrows or `×`; shadows 2 tokens. Three data joins keep a dot written as `\u00b7` because `lib/` writes them (`fee-collection` page and the payments log); unused tokens not checked.
+- [x] 13.2 The full capture (56 routes, 1440 x 900 and 375 px) and the measurements beside the audit's, in
+  `docs/ui-audit/07-progress.md`. *Check*: every row of §11's table has its "after". *Done 3 Dec 2026*: the table in `docs/ui-audit/07-progress.md` (stage 13): 56 of 56 routes at 1440 x 900 and 375 px, 0 too wide; staff text sizes the 6 steps (and 10 px in the previews); weight 500 34.4% of staff text, **not** the 15% target (below).
+- [x] 13.3 Impeccable's audit and critique run again on the captures, the critique by an isolated reviewer, as the
   audit did. *Check*: audit 17 / 20 or better (14); critique 33 / 40 or better (26); findings below "High" listed,
-  not hidden.
-- [ ] 13.4 A walk through every screen with the keyboard only (the audit did not cover it). *Check*: every action
-  reachable, focus always visible, dialogs keep and return focus.
-- [ ] 13.5 Records: `docs/design-system.md` final, `CLAUDE.md`'s component list, the roadmap's UI-R note, the
-  milestone message to the owner. *Check*: links and names resolve.
+  not hidden. *In part, 3 Dec 2026 (PC run `pc-20261203T0654Z`)*: the audit 16 / 20 (`07-progress.md`, stage 13), the detector's one finding (a side-tab on `LockSection`) fixed, detector 0; the critique waits for the stage-13 captures, which no branch holds (the PC cannot build them: 0.8 GB free). The two keyboard gaps the audit names are closed (PC run `pc-20261203T0813Z`; `07-progress.md`). The 16 captures are in `docs/ui-audit/screenshots/stage13/` and axe-core is 0 on them at 1440 and 375 after the `ScrollBox` fix (cloud run `cloud-20261203T0836Z`); left: the critique and the re-score, on the PC. *Run, 3 Dec 2026 (PC run `pc-20261203T1012Z`)*: two isolated sub-agents (the design review; the detector, 0 findings); the critique **27 / 40, not the 33 target**; the audit re-scored **17 / 20, met** (accessibility 4). Every finding listed in `07-progress.md`. Ticked when 13.6's re-run meets 33. *Fresh round after 13.6, 4 Dec 2026 (PC run `pc-20261203T2055Z`)*: one isolated reviewer, detector 0; **26 / 40**, not 33 (`07-progress.md`, 13.3 part 3). How the stage closes is Q22.
+- [x] 13.6 The critique's visual findings (`07-progress.md`, 13.3 part 2), no rule, route or data change (ADR-036):
+  (a) the Payments log fits 1440 px with Amount in view, cancelled notes wrap; (b) Application › Fees' Summary never
+  clips a figure; (c) one way to open a row, the name link, styled one way (no "Open" buttons or column); (d) one
+  content width rule for List, Record, Form and Settings as `design-system.md` gives them; (e) one "Confirm and
+  continue" on Details (the panel's); (f) Logo and Letterhead show "None" instead of empty squares; (g) row-count
+  footers only where a list can be long; (h) Details' "Photo missing" folded into the Student card, not a card of
+  its own; (i) "Oldest 0 days" reads "Oldest today"; (j) the find box gets its label. Behaviour findings wait for
+  Q20; wording the wireframes draw stays ("Fully paid", "Copy from another centre", "Export" and "Export CSV",
+  "Photo missing" and "Photo pending"). *Check*: e2e
+  green with what it asserts unchanged; the 16 captures again; a fresh isolated critique on the PC 33 / 40 or better;
+  axe-core 0. *Built, 3 Dec 2026 (cloud run `cloud-20261203T1036Z`)*: (a) to (j) on the branch (`07-progress.md`,
+  13.6), e2e 74 passed with locators only changed, the 16 captures redone, axe-core 0 at 1440 and 375; left: the
+  fresh critique on the PC, then the tick. *Critique, 4 Dec 2026*: 26 / 40 (13.3 part 3); closed under Q22 A.
+- [x] 13.4 A walk through every screen with the keyboard only (the audit did not cover it). *Check*: every action
+  reachable, focus always visible, dialogs keep and return focus. *Done 3 Dec 2026*: `docs/ui-audit/tools/keyboard.mjs` on the built app, every route as each role at 1440 x 900: 0 elements without a visible focus, 0 unreachable, 0 left off screen; the lock switch's question, the receipt, cancel and Allocated dialogs take focus, keep Tab inside and close on Escape, returning focus to the opener (to the page when opened from a URL). Found and fixed: Sign out sat before its button, so Tab skipped it. Left: the account menu stays open when Tab leaves it (closes on Escape or a click outside); `Disclosure` does not close on Escape. Both closed by PC run `pc-20261203T0813Z`, with e2e checks.
+- [x] 13.5 Records: `docs/design-system.md` final, `CLAUDE.md`'s component list, the roadmap's UI-R note, the
+  milestone message to the owner. *Check*: links and names resolve. *Done 4 Dec 2026 (cloud run
+  `cloud-20261204T0236Z`)*: `StatusBadge` and `NavTabs` (gone) out of `CLAUDE.md`'s map, `ui/` in; the close's
+  numbers in `design-system.md` and the roadmap's UI-R note; the message goes when the PR merges.
+
+### Stage 13 follow-up · The critique to 33 / 40 (Q22 A)
+
+The owner closed stage 13 at 26 / 40 on the condition that 33 is reached eventually. Its own PR after stage 13's,
+same rules (ADR-036: no rule, route or data change; wireframe wording stays). From `docs/ui-audit/07-progress.md`,
+13.3 part 3:
+
+- [ ] 13a.1 The payments log's rows one line at 1440 px again, Amount in view (part 3, P1).
+- [ ] 13a.2 One page left edge for every staff page (lists, Masters, Fee structure, Collect fee).
+- [ ] 13a.3 Submitted and Approved in different status roles; Submissions' row checkboxes at 3:1.
+- [ ] 13a.4 The chosen division marked in Divisions' list; the Students fee dot given a legend; raw format tokens on
+  Masters through the format layer; the Letter's versions table keeps its date on one line; the dashboard's
+  institution counts labelled.
+- [ ] 13a.5 The 16 captures again and a fresh isolated critique. *Check*: 33 / 40 or better; if not, the leftovers
+  and the score go to the owner.
+
 
 ---
 

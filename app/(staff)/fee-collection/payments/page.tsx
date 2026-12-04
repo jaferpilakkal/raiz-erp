@@ -20,6 +20,7 @@ import { today } from "@/lib/db/applications";
 import { MODE_LABEL, type LogRow, PAYMENT_MODES, paymentsLog, termsLabel } from "@/lib/db/payments";
 import { formatClass } from "@/lib/format";
 import { parsePaymentsFilters } from "@/lib/validators/payments";
+import { ScrollBox } from "@/components/ui/scroll-box";
 
 /** Fee collection › Payments log (F6): From, To, Mode, Taken by as URL parameters, totals by mode, the table, Export CSV. */
 export default async function PaymentsLogPage({
@@ -51,23 +52,23 @@ export default async function PaymentsLogPage({
   const columns: Column<LogRow>[] = [
     { key: "date", header: "Date", type: "date", cell: (r) => mute(r, <DateText value={r.date} />) },
     { key: "no", header: "No.", cell: (r) => nowrap(r, r.no) },
-    { key: "student", header: "Student", cell: (r) => nowrap(r, <span className="font-medium">{r.studentName}</span>) },
+    { key: "student", header: "Student", cell: (r) => mute(r, <span className="font-medium">{r.studentName}</span>) },
     { key: "adm", header: "Adm. no.", cell: (r) => nowrap(r, r.admissionNo) },
-    { key: "grade", header: "Grade · div.", cell: (r) => nowrap(r, formatClass(r.grade)) },
-    { key: "for", header: "For", cell: (r) => nowrap(r, r.terms.length ? termsLabel(r.terms) : <Empty />) },
-    { key: "mode", header: "Mode", cell: (r) => nowrap(r, MODE_LABEL[r.mode]) },
+    { key: "grade", header: "Grade, div.", cell: (r) => mute(r, formatClass(r.grade)) },
+    { key: "for", header: "For", cell: (r) => mute(r, r.terms.length ? termsLabel(r.terms) : <Empty />) },
+    { key: "mode", header: "Mode", cell: (r) => mute(r, MODE_LABEL[r.mode]) },
     {
       key: "ref",
       header: "Reference",
       cell: (r) =>
         mute(
           r,
-          <span className="whitespace-nowrap">
+          <span className="block min-w-32 max-w-60">
             {r.kind !== "cancellation" && (r.reference || <Empty />)}
             {r.note && (
               <>
                 {r.kind !== "cancellation" && " "}
-                <Badge role="neutral">Cancelled</Badge> {r.note.replace(/^Cancelled · /, "")}
+                <Badge role="neutral">Cancelled</Badge> {r.note.replace(/^Cancelled \u00b7 /, "")}
               </>
             )}
           </span>,
@@ -158,15 +159,16 @@ export default async function PaymentsLogPage({
         </div>
       </dl>
 
-      <div className="min-w-0 overflow-x-auto" data-testid="payments-log">
+      <ScrollBox className="min-w-0 overflow-x-auto" data-testid="payments-log">
         <Table
+          showCount
           label="Payments"
           columns={columns}
           rows={rows}
           rowId={(r) => r.key}
           empty={<EmptyState centered>Nothing in this period.</EmptyState>}
         />
-      </div>
+      </ScrollBox>
     </Page>
   );
 }

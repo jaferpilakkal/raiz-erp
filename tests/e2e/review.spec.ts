@@ -36,7 +36,7 @@ const continueToFees = (page: Page) => page.getByRole("button", { name: "Confirm
 /** A confirmation that succeeds opens the Fees tab (M5); these tests carry on from Details. */
 async function backToDetails(page: Page) {
   await expect(page).toHaveURL(/\/fees$/);
-  await page.getByRole("link", { name: "← Details" }).click();
+  await page.getByRole("link", { name: "Back to Details" }).click();
   await expect(page.getByTestId("officer-confirms")).toBeVisible();
 }
 
@@ -47,10 +47,7 @@ test("the officer opens a form from the queue, confirms it, and a correction beh
   const name = await parentSubmits(browser, "Raiz Learning Centre", "Queue");
   await signIn(page, "officer.lc@raiz.test");
 
-  await page
-    .getByTestId("awaiting")
-    .getByRole("link", { name: `Open ${name}` })
-    .click();
+  await page.getByTestId("awaiting").getByRole("link", { name: name, exact: true }).click();
   await expect(page.getByRole("heading", { name, level: 1 })).toBeVisible();
   await expect(page.getByTestId("review-status")).toHaveText("Submitted");
 
@@ -250,24 +247,29 @@ test("request info, info received, then reject; a decided form shows no switches
   await signIn(page, "officer.lc@raiz.test");
   await openFromList(page, name);
 
-  const ask = page.locator("details", { has: page.locator("summary", { hasText: "Request info" }) });
-  await ask.locator("summary").click(); // opens the note
+  const ask = page.getByTestId("reason-note");
+  await ask.getByRole("button", { name: "Request info", expanded: false }).click(); // opens the note
   await ask.getByLabel("What is missing?").fill("A copy of the Emirates ID");
-  await ask.getByRole("button", { name: "Request info" }).click();
+  await ask.locator("form").getByRole("button", { name: "Request info" }).click();
   await expect(page.getByTestId("review-status")).toHaveText("Needs info");
   await expect(page.getByText("Info requested: A copy of the Emirates ID")).toBeVisible();
 
   await page.getByRole("button", { name: "Info received" }).click();
   await expect(page.getByTestId("review-status")).toHaveText("Submitted");
 
-  const reject = page.locator("details", { has: page.locator("summary", { hasText: "Reject" }) });
-  await reject.locator("summary").click();
+  const reject = page.getByTestId("reason-reason");
+  await reject.getByRole("button", { name: "Reject", expanded: false }).click();
+  await expect(reject.getByLabel("Reason")).toBeVisible();
+  await page.keyboard.press("Escape"); // Escape folds the note and returns focus to its button
+  await expect(reject.getByLabel("Reason")).toBeHidden();
+  await expect(reject.getByRole("button", { name: "Reject", expanded: false })).toBeFocused();
+  await reject.getByRole("button", { name: "Reject", expanded: false }).click();
   await reject.getByLabel("Reason").fill("Applied twice");
-  await reject.getByRole("button", { name: "Reject" }).click();
+  await reject.locator("form").getByRole("button", { name: "Reject" }).click();
   await expect(page.getByTestId("review-status")).toHaveText("Rejected");
   await expect(page.getByText("Rejected: Applied twice")).toBeVisible();
   await expect(page.getByRole("switch")).toHaveCount(0);
-  await expect(page.locator("details")).toHaveCount(0); // no Request info / Reject
+  await expect(page.getByRole("button", { name: /^(Request info|Reject)$/ })).toHaveCount(0); // no Request info / Reject
   await expect(page.getByRole("button", { name: /Continue|Info received/ })).toHaveCount(0);
   await signOut(page);
 });
@@ -284,7 +286,9 @@ test("a Raiz Global officer finds a Raiz Learning Centre sibling; other staff ca
   await page.getByRole("button", { name: "Search" }).click();
   const hit = page.getByTestId("sibling-hits").locator("label", { hasText: "RZ-2023-044" });
   await expect(hit).toContainText("Omar Rahman");
-  await expect(hit).toContainText("Grade 9 · Raiz Learning Centre");
+  // MetaList draws the separators, so each fact is matched on its own
+  await expect(hit).toContainText("Grade 9");
+  await expect(hit).toContainText("Raiz Learning Centre");
   await expect(hit).toContainText("Active");
   await hit.getByRole("radio").check();
   await page.getByRole("button", { name: "Verified: apply 10%" }).click();

@@ -23,18 +23,19 @@ test("an officer corrects an Enrolled student's grade: checks the new fees, and 
   await signIn(page, "coordinator@raiz.test");
   const show = async (grade: string) => {
     await page.goto("/divisions");
-    await page.getByLabel("Grade").selectOption({ label: grade });
+    await page.getByLabel("Grade", { exact: true }).selectOption({ label: grade });
     await page.waitForURL(/grade=/); // a picker reloads the page on change
     await expect(page.getByTestId("divisions")).toContainText(`${grade} divisions`);
   };
   await show("Grade 3");
   const form = page.getByTestId("new-division");
-  if (!(await form.getByLabel("Division").isVisible())) await form.getByText("+ New division").click();
+  if (!(await form.getByLabel("Division").isVisible()))
+    await form.getByRole("button", { name: "New division", expanded: false }).click();
   await form.getByLabel("Division").fill(divisionName);
   await form.getByLabel("Capacity").fill("25");
   await form.getByRole("button", { name: "Create division" }).click();
   await expect(page.getByRole("status").filter({ hasText: `Division ${divisionName} created.` })).toBeVisible(); // the toast
-  await page.getByRole("link", { name: `Open ${divisionName}` }).click();
+  await page.getByRole("link", { name: divisionName, exact: true }).click();
   const queue = page.getByTestId("queue");
   await page.getByLabel(`Select ${name}`).check();
   await queue.locator('select[name="divisionId"]').selectOption({ label: divisionName });
@@ -48,7 +49,7 @@ test("an officer corrects an Enrolled student's grade: checks the new fees, and 
   const confirm = page.locator("section").filter({ has: page.getByRole("heading", { name: "Officer confirms" }) });
   await unlock(page, "Officer confirms");
   await expect(confirm.locator('input[name="admissionNo"]')).toHaveCount(0); // a number is for life
-  await confirm.locator('select[name="gradeId"]').selectOption({ label: "Raiz Junior Scholar · Grade 7" });
+  await confirm.locator('select[name="gradeId"]').selectOption({ label: "Raiz Junior Scholar, Grade 7" });
   await confirm.getByRole("button", { name: "Save" }).click();
   const check = confirm.getByTestId("fee-check");
   await expect(confirm.getByRole("alert")).toContainText("Check the new fees");
@@ -70,7 +71,7 @@ test("an officer corrects an Enrolled student's grade: checks the new fees, and 
   await other.goto(`${review}/fees`);
   await other.getByRole("link", { name: "Fee account", exact: true }).click();
   await unlock(other, "Fee lines and months");
-  await other.getByRole("button", { name: "+ Add fee" }).click();
+  await other.getByRole("button", { name: "Add fee" }).click();
   await other.locator('input[name="add.label"]').fill("School trip");
   await other.locator('select[name="add.basis"]').selectOption("one_time");
   await other.locator('input[name="add.amount"]').fill("150");

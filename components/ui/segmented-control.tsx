@@ -22,11 +22,12 @@ export function SegmentedControl({
   return (
     <fieldset className="m-0 min-w-0 border-0 p-0">
       <legend className="sr-only">{legend}</legend>
-      <div className="inline-flex flex-wrap overflow-hidden rounded-md border border-input">
+      {/* stacked below sm, so five choices never wrap into a broken row on a phone */}
+      <div className="flex flex-col overflow-hidden rounded-md border border-input sm:inline-flex sm:flex-row">
         {options.map((o) => (
           <label
             key={o.value}
-            className="relative flex min-h-8 cursor-pointer items-center border-l border-input px-3 text-sm font-medium whitespace-nowrap first:border-l-0 has-[:checked]:bg-primary has-[:checked]:text-primary-foreground has-[:focus-visible]:z-10 has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:-outline-offset-2 has-[:focus-visible]:outline-primary"
+            className="relative flex min-h-8 cursor-pointer items-center border-t border-input px-3 first:border-t-0 sm:border-t-0 sm:border-l text-sm font-medium whitespace-nowrap sm:first:border-l-0 has-[:checked]:bg-primary has-[:checked]:text-primary-foreground has-[:focus-visible]:z-10 has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:-outline-offset-2 has-[:focus-visible]:outline-primary"
           >
             <input
               type="radio"

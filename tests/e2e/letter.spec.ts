@@ -75,7 +75,7 @@ test("Approve generates letter v1; a fee change behind the switch makes v2 and k
   await page.goto(letterTab);
   await expect(page.getByTestId("letter-version")).toHaveText("v2");
   await expect(page.getByTestId("letter")).toContainText("7,200");
-  await expect(page.getByTestId("letter-versions").getByRole("row")).toHaveCount(2);
+  await expect(page.getByTestId("letter-versions").locator("tbody").getByRole("row")).toHaveCount(2);
   const old = await page.request.get(v1Url);
   expect(old.status()).toBe(200);
   expect(old.headers()["content-type"]).toBe("application/pdf");

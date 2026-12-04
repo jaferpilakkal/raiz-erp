@@ -63,7 +63,7 @@ export function StaffNav({
 
   return (
     <aside className="bg-sidebar text-sidebar-foreground [--ring:var(--sidebar-ring)] lg:sticky lg:top-0 lg:flex lg:h-screen lg:flex-col lg:gap-8 lg:px-4 lg:py-6">
-      <div className="flex items-center justify-between gap-3 px-4 py-3 lg:px-2 lg:py-0">
+      <div className="flex items-center justify-between gap-3 px-4 max-lg:py-3 lg:px-2">
         <Link prefetch={false} href="/dashboard" className="rounded-md">
           <Image src="/brand/logo-white.png" alt="Raiz Learning Centre" width={120} height={40} priority />
           <LinkPending />
@@ -79,17 +79,14 @@ export function StaffNav({
           Menu
         </button>
       </div>
-      <div
-        id="staff-menu"
-        className={`${open ? "flex" : "hidden"} flex-col gap-6 px-4 pb-4 lg:flex lg:flex-1 lg:px-0 lg:pb-0`}
-      >
+      <div id="staff-menu" className={`${open ? "flex" : "hidden"} flex-col gap-6 max-lg:p-4 lg:flex lg:flex-1`}>
         <nav aria-label="Main" className="flex flex-col gap-1">
           {links.map((l, i) => {
             const Icon = ICONS[l.icon];
             return (
               <Fragment key={l.href}>
                 {l.group && l.group !== links[i - 1]?.group && (
-                  <p className="mt-4 px-3 pb-1 text-xs first:mt-0 font-semibold tracking-wide text-sidebar-foreground uppercase">
+                  <p className="mt-4 px-3 mb-1 text-xs first:mt-0 font-semibold tracking-wide text-sidebar-foreground uppercase">
                     {l.group}
                   </p>
                 )}
@@ -98,7 +95,7 @@ export function StaffNav({
                   href={l.href}
                   onClick={() => setOpen(false)}
                   aria-current={l.href === current ? "page" : undefined}
-                  className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-sidebar-foreground hover:bg-sidebar-accent aria-[current=page]:bg-sidebar-current aria-[current=page]:font-semibold aria-[current=page]:text-white aria-[current=page]:hover:bg-sidebar-current"
+                  className="flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-sidebar-foreground hover:bg-sidebar-accent aria-[current=page]:bg-sidebar-current aria-[current=page]:font-semibold aria-[current=page]:text-white aria-[current=page]:hover:bg-sidebar-current"
                 >
                   <Icon aria-hidden="true" className="size-4 shrink-0" />
                   {l.label}
@@ -147,14 +144,13 @@ function AccountMenu({ name, role, signOut }: { name: string; role: string; sign
   }, [open]);
 
   return (
-    <div ref={box} className="relative mt-auto border-t border-sidebar-border pt-4 text-sm">
-      <div
-        id="account-menu"
-        hidden={!open}
-        className="absolute inset-x-0 bottom-full mb-2 rounded-lg border border-sidebar-border bg-sidebar p-2 shadow-lg"
-      >
-        {signOut}
-      </div>
+    <div
+      ref={box}
+      className="relative mt-auto border-t border-sidebar-border py-4 text-sm"
+      onBlur={(e) => {
+        if (!box.current?.contains(e.relatedTarget as Node | null)) setOpen(false); // Tab out of the menu folds it
+      }}
+    >
       <button
         ref={trigger}
         type="button"
@@ -176,6 +172,13 @@ function AccountMenu({ name, role, signOut }: { name: string; role: string; sign
         </span>
         <ChevronsUpDown aria-hidden="true" className="size-4 shrink-0" />
       </button>
+      <div
+        id="account-menu"
+        hidden={!open}
+        className="absolute inset-x-0 bottom-full mb-2 rounded-lg border border-sidebar-border bg-sidebar p-4 shadow-[var(--shadow-menu)]" // design-scale: allow the account menu floats
+      >
+        {signOut}
+      </div>
     </div>
   );
 }

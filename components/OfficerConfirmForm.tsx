@@ -6,8 +6,8 @@ import { Button } from "@/components/ui/button";
 import { ConfirmFields } from "./ConfirmFields";
 
 /**
- * Officer confirms, before the first Continue. "Confirm and continue" in the top bar and the same button at the foot
- * of this panel submit this form (form="officer-confirm"). Only a duplicate admission number is refused; the checks panel warns.
+ * Officer confirms, before the first Continue. The one "Confirm and continue" button is at the foot of this panel
+ * (the page header carries none). Only a duplicate admission number is refused; the checks panel warns.
  */
 export function OfficerConfirmForm({
   action,
@@ -53,7 +53,7 @@ export function OfficerConfirmForm({
           {err.suggestion && ` Next free now: ${err.suggestion}.`}
         </p>
       )}
-      <div className="-mx-5 -mb-5 flex gap-2 rounded-b-lg border-t bg-muted px-5 py-3">
+      <div className="-mx-4 -mb-4 flex gap-2 rounded-b-lg border-t bg-muted px-4 py-3">
         <Button pending={pending}>Confirm and continue</Button>
       </div>
     </form>

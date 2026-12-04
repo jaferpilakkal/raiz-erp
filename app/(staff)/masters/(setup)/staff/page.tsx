@@ -123,7 +123,7 @@ export default async function StaffAccessPage({ searchParams }: { searchParams: 
           </Field>
           <RoleInstitutions
             roles={ROLES}
-            defaultRole={ROLES[0]![0]}
+            defaultRole=""
             boxes={boxesFor(
               () => false,
               () => "institutionIds",

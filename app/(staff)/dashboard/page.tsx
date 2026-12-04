@@ -5,7 +5,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { Flags } from "@/components/ui/flags";
 import { ArrowDown } from "lucide-react";
 import { ScopeBar } from "@/components/ui/scope-bar";
-import { Table } from "@/components/ui/table";
+import { ROW_LINK, Table } from "@/components/ui/table";
 import { Tabs } from "@/components/ui/tabs";
 import { EmptyState } from "@/components/ui/empty-state";
 import { parseFilters } from "@/lib/applications/filters";
@@ -16,12 +16,13 @@ import { requireUser } from "@/lib/auth";
 import { visibleInstitutions } from "@/lib/auth/profile";
 import { can, ROLE_LABEL } from "@/lib/authz";
 import { dashboardData, listApplications } from "@/lib/db/applications";
-import { formatAdmissionType, formatGrade, formatYear } from "@/lib/format";
+import { formatAdmissionType, formatGrade, formatYear, oldestNote } from "@/lib/format";
+import { ScrollBox } from "@/components/ui/scroll-box";
 
 const Kpi = ({ label, value, note, testId }: { label: string; value: number; note?: string; testId?: string }) => (
-  <div className="flex flex-col rounded-xl border bg-card px-4 py-3.5" data-testid={testId}>
-    <div className="text-sm font-medium text-muted-foreground">{label}</div>
-    <div data-value className="tnum pt-1 text-2xl font-semibold">
+  <div className="flex flex-col rounded-lg border bg-card px-4 py-4" data-testid={testId}>
+    <div className="text-sm text-muted-foreground">{label}</div>
+    <div data-value className="tnum mt-1 text-2xl font-semibold">
       {value}
     </div>
     {/* always one line tall, so the tiles stay the same height with or without context */}
@@ -29,12 +30,12 @@ const Kpi = ({ label, value, note, testId }: { label: string; value: number; not
   </div>
 );
 
-const card = "rounded-xl border bg-card";
-const cardTitle = "px-5 pt-4 pb-3 text-base font-semibold";
+const card = "rounded-lg border bg-card";
+const cardTitle = "px-4 py-3 text-base font-semibold";
 // a list of counts: a line between rows, the number right-aligned
-const facts = "divide-y border-t px-5 text-sm";
+const facts = "divide-y border-t px-4 text-sm";
 const Fact = ({ label, n }: { label: string; n: number }) => (
-  <div className="flex justify-between gap-4 py-2.5">
+  <div className="flex justify-between gap-4 py-3">
     <dt>{label}</dt>
     <dd className="tnum font-semibold">{n}</dd>
   </div>
@@ -108,7 +109,7 @@ export default async function DashboardPage({
             <Kpi
               label="Awaiting approval"
               value={data.counts.submitted}
-              note={data.oldestDays === null ? undefined : `Oldest ${data.oldestDays} days`}
+              note={data.oldestDays === null ? undefined : oldestNote(data.oldestDays)}
             />
             <Kpi label="Needs info" value={data.counts.needs_info} />
             <Kpi label="Awaiting allocation" value={data.counts.approved} testId="kpi-approved" />
@@ -118,7 +119,7 @@ export default async function DashboardPage({
             {canReview && (
               <div className={`${card} overflow-hidden lg:col-span-2`} data-testid="awaiting">
                 <h2 className={cardTitle}>Awaiting approval</h2>
-                <div className="overflow-x-auto border-t px-3 py-3">
+                <ScrollBox className="overflow-x-auto border-t px-3 py-3">
                   <Table
                     label="Awaiting approval"
                     rows={queue}
@@ -134,7 +135,12 @@ export default async function DashboardPage({
                             <span className="sr-only">Oldest first</span>
                           </span>
                         ),
-                        cell: (r) => <span className="font-medium">{r.studentName}</span>,
+                        cell: (r) => (
+                          <Link prefetch={false} href={`/applications/${r.id}`} className={ROW_LINK}>
+                            {r.studentName}
+                            <LinkPending />
+                          </Link>
+                        ),
                       },
                       ...(multi
                         ? [
@@ -156,28 +162,12 @@ export default async function DashboardPage({
                         cell: (r) => <span className="whitespace-nowrap">{formatGrade(r.gradeName)}</span>,
                       },
                       { key: "flags", header: "Flags", cell: (r) => <Flags flags={r.flags} /> },
-                      {
-                        key: "open",
-                        header: "Open",
-                        type: "actions",
-                        cell: (r) => (
-                          <Link
-                            prefetch={false}
-                            href={`/applications/${r.id}`}
-                            aria-label={`Open ${r.studentName}`}
-                            className={buttonVariants({ variant: "secondary", size: "sm" })}
-                          >
-                            Open
-                            <LinkPending />
-                          </Link>
-                        ),
-                      },
                     ]}
                   />
-                </div>
+                </ScrollBox>
                 {data.counts.submitted > queue.length && (
                   <p
-                    className="flex flex-wrap items-center gap-x-3 border-t px-5 py-3 text-sm text-muted-foreground"
+                    className="flex flex-wrap items-center gap-x-3 border-t px-4 py-3 text-sm text-muted-foreground"
                     data-testid="awaiting-more"
                   >
                     <span>

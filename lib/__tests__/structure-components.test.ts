@@ -90,10 +90,11 @@ describe("Table", () => {
     expect(out).toContain("2,700");
     expect(out).not.toContain("AED 2,700");
   });
-  it("has a sticky header and a row count", () => {
+  it("has a sticky header; the row count only when asked (a list that can be long)", () => {
     const out = html(Table, base);
     expect(out).toContain("sticky");
-    expect(out).toContain("2 rows");
+    expect(out).not.toContain("2 rows");
+    expect(html(Table, { ...base, showCount: true })).toContain("2 rows");
   });
   it("with `select`: row boxes join the bulk form, a blocked row's box is disabled, the bar is hidden until a tick", () => {
     const out = html(Table, {
@@ -127,6 +128,54 @@ describe("Table", () => {
   it("adds a total row when given totals", () => {
     expect(html(Table, base)).not.toContain("<tfoot");
     expect(html(Table, { ...base, totals: { name: "Total", fee: 2700 } })).toMatch(/<tfoot.*Total/);
+  });
+  it("puts the test ids on the table and its rows", () => {
+    const out = html(Table, { ...base, testId: "tbl", rowTestId: (r: Row) => `row-${r.id}` });
+    expect(out).toContain('data-testid="tbl"');
+    expect(out).toContain('data-testid="row-a"');
+    expect(out).toContain('data-testid="row-b"');
+  });
+  it("draws a second header line, a caption, no header and no count when asked", () => {
+    const out = html(Table, {
+      ...base,
+      columns: [{ ...columns[0]!, sub: "as signed" }, columns[1]!],
+      caption: "AED per grade",
+    });
+    expect(out).toMatch(/<caption[^>]*>AED per grade/);
+    expect(out).toMatch(/Name<span[^>]*>as signed/);
+    const bare = html(Table, { ...base, hideHeader: true });
+    expect(bare).not.toContain("<thead");
+    expect(bare).not.toContain("rows");
+    expect(bare).toContain('aria-label="Students"');
+  });
+  it("lets a cell, or a total, span columns and skips the columns it covers", () => {
+    const out = html(Table, {
+      ...base,
+      columns: [
+        columns[0]!,
+        { ...columns[1]!, cell: () => ({ span: 2, content: "wide" }) },
+        { key: "x", header: "X", cell: () => "hidden" },
+      ],
+      totals: { name: { span: 3, content: "All three" } },
+    });
+    expect(out).toContain('colSpan="2"');
+    expect(out).toContain("wide");
+    expect(out).not.toContain("hidden");
+    expect(out).toMatch(/<tfoot[^>]*><tr[^>]*><td[^>]*colSpan="3"[^>]*>All three/);
+  });
+  it("draws rows after a row and at the end of the body, and shows the table with no rows when given `after`", () => {
+    const tr = (t: string) => createElement("tr", null, createElement("td", null, t));
+    const out = html(Table, {
+      ...base,
+      rowAfter: (r: Row) => (r.id === "a" ? tr("note-a") : null),
+      after: tr("blank"),
+    });
+    expect(out.indexOf("note-a")).toBeGreaterThan(out.indexOf("Aisha"));
+    expect(out.indexOf("note-a")).toBeLessThan(out.indexOf("Bilal"));
+    expect(out.indexOf("blank")).toBeGreaterThan(out.indexOf("Bilal"));
+    const none = html(Table, { ...base, rows: [], after: tr("blank") });
+    expect(none).toContain("<table");
+    expect(none).toContain("blank");
   });
   it("shows the empty state instead of the table", () => {
     const out = html(Table, { ...base, rows: [] });

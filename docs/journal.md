@@ -18,6 +18,13 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### Autopilot, cloud run `cloud-20261204T0836Z`: Q24 A, round 13b
+
+- **Asked**: Q24 (4 Dec 08:30 UAE); the owner on WhatsApp, 11:31 UAE: "Q24 A".
+- **Plan**: `docs/plans/ui-redesign.md`, "Stage 13 follow-up 2", 13b.1 to 13b.6; recorded in requirements P2.7 and
+  the sibling rule.
+- **Branch**: `claude/autopilot-13b`.
+
 ### Autopilot, PC run `pc-20261204T0414Z`: 13a.5's critique, the live check of #131 to #134
 
 - **Before**: the cloud run `cloud-20261204T0236Z` merged #134 (13a.1 to 13a.4) at 07:28 UAE and its lease expired

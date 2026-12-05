@@ -18,6 +18,20 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### Autopilot, PC run `pc-20261205T0008Z`: round 13c's critique and live check
+- **Asked**: the autopilot loop (§11). The lease (`cloud-20261204T2235Z`) had expired; `take` at 04:08 UAE. No new
+  WhatsApp reply; no open PR.
+- **Critique** (13c.7's check): one isolated sub-agent on the 16 captures in `stage13c/` with `PRODUCT.md` and
+  `design-system.md`, no earlier notes; the detector 0 findings. **26 / 40**, target 33 not met (`07-progress.md`,
+  round 13c). Q26 sent at 04:25 UAE.
+- **Live check of #139** (04:10–04:20 UAE, app.raizlearning.ae, signed in as super admin; raiz-erp-six.vercel.app
+  showed the sign-in screen, so the check ran on the client domain where the session holds), at 1440 x 900, read only:
+  Payments log, Fee accounts (Overpaid: none on production), Collect fee (Bilal Sample: no method checked, nothing
+  saved), Allocation, Fee structure, Students. Passed but for one finding: the payments log's table 1,159 px in its
+  1,129 px box (the page's scrollbar; Taken by cut by 30 px). A one-line fix (Grade, div. wrapping) was tried and
+  dropped: the critique faults the log's wrapping rows, so the width goes into the next round's payments-log point.
+- **Branch**: `claude/records-13c-critique` (records only).
+
 ### Autopilot, cloud run `cloud-20261204T2235Z`: round 13c (Q25 A)
 - **Asked**: the autopilot loop (§11). The lease (`pc-20261204T2213Z`) had expired; `take` at 02:35 UAE. No new
   WhatsApp reply; CI on `main` and the smoke test green; no open PR.

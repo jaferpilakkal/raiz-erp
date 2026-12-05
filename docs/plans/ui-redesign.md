@@ -1059,26 +1059,26 @@ plan (PC run `pc-20261205T0708Z`): Allocation gets no bulk ticks (the critique's
 division per row, so it would be a new feature): only the guard on Allocate; the payments log keeps every name whole
 (13c's rule) and fits by moving Adm. no. and Grade under the name, not by wrapping.
 
-- [ ] 13d.1 The sibling box (screen 5, `components/SiblingCheck.tsx`): one verdict badge. When the parent's form says
+- [x] 13d.1 The sibling box (screen 5, `components/SiblingCheck.tsx`): one verdict badge. When the parent's form says
   otherwise, the mismatch is a quiet line under the badge (warning icon, muted text, the same words "The parent's form
   says otherwise: check before approving"), not a second coloured box beside a green "Verified". The application's
   header shows the same status badge on every tab (Details, Fees, Letter). *Check*: e2e on the mismatch application:
   one verdict badge, the line under it; the header badge's text equal on the three tabs.
-- [ ] 13d.2 The payments log (F6): the Student cell holds the name (one line, never cut) with "Adm. no. · Grade, div."
+- [x] 13d.2 The payments log (F6): the Student cell holds the name (one line, never cut) with "Adm. no. · Grade, div."
   muted under it, so those two columns go; every row the same height; Status shows the badge only on a cancelled row
   (empty otherwise). The table fits its box at 1440 px **with** the page's scrollbar (the live check's 1,129 px):
   Taken by whole. *Check*: e2e at 1440 x 900 with a long fixture name: the table's `scrollWidth` ≤ its box's
   `clientWidth`, all rows one height, Taken by not cut.
-- [ ] 13d.3 Students' Fee column: the purple dot becomes a small neutral tag with its meaning in words ("Discount" or
+- [x] 13d.3 Students' Fee column: the purple dot becomes a small neutral tag with its meaning in words ("Discount" or
   "Changed", from `feeHint`'s parts; the full hint stays the tooltip), and the column's `Hint` key goes. *Check*: e2e:
   a student with a discount shows the tag's word beside the fee.
-- [ ] 13d.4 Allocation (`components/AllocateAction.tsx`): Allocate is disabled, in the quiet button style, until a
+- [x] 13d.4 Allocation (`components/AllocateAction.tsx`): Allocate is disabled, in the quiet button style, until a
   division is chosen in that row; choosing one makes it the row's primary button. *Check*: e2e: Allocate disabled on
   arrival, enabled after choosing a division.
-- [ ] 13d.5 The parent form's dates (`components/ui/date-field.tsx`): an empty, unfocused date shows the house format's
+- [x] 13d.5 The parent form's dates (`components/ui/date-field.tsx`): an empty, unfocused date shows the house format's
   example ("e.g. 14 Mar 2021") instead of the browser's mm/dd/yyyy; focused, the native control as today. Same on every
   `DateField`. *Check*: unit or e2e: an empty date field shows the example text; typing an ISO date still submits it.
-- [ ] 13d.6 Consistency: "Export CSV" on every list (Submissions, Students and the rest); one search behaviour on the
+- [x] 13d.6 Consistency: "Export CSV" on every list (Submissions, Students and the rest); one search behaviour on the
   lists (a Search button as on three of four, or live find on all; the worker picks the one most lists already have and
   records it); a student's fees (F2): one badge per term state with one label set, and Cancel receipt quieter in the
   payment row (the ghost danger style, not a filled red button; where the F2 wireframe draws it, it stays). *Check*: the captures; e2e

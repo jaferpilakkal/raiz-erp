@@ -144,7 +144,7 @@ export default async function StudentsPage({
             className={buttonVariants({ variant: "secondary" })}
             data-testid="export"
           >
-            Export
+            Export CSV
           </a>
         }
       />

@@ -484,7 +484,7 @@ export default async function StudentFeesPage({
                             {canRefund && !p.cancelled && (
                               <Link
                                 href={`${back}?cancel=${p.id}`}
-                                className={`${buttonVariants({ variant: "danger", size: "sm" })} ml-3`}
+                                className={`${buttonVariants({ variant: "ghost", size: "sm", className: "text-destructive" })} ml-3`}
                                 data-testid="cancel-receipt"
                               >
                                 Cancel

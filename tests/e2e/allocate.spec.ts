@@ -52,6 +52,8 @@ test("a coordinator allocates a new student from Submissions; the row leaves the
   // 13d.4: Allocate is disabled and quiet until a division is chosen, then it is the row's primary button
   await expect(row.getByRole("button", { name: "Allocate" })).toBeDisabled();
   await expect(row.getByRole("button", { name: "Allocate" })).toHaveAttribute("data-variant", "secondary");
+  await row.getByRole("button", { name: "Allocate" }).click({ force: true });
+  await expect(page.getByRole("dialog", { name: "Allocated" })).toBeHidden();
   await row.getByLabel(`Division for ${name}`).selectOption({ label: `${division}, 0 of 25` });
   await expect(row.getByRole("button", { name: "Allocate" })).toBeEnabled();
   await expect(row.getByRole("button", { name: "Allocate" })).toHaveAttribute("data-variant", "primary");

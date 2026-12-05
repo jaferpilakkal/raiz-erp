@@ -37,6 +37,10 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   proof: nothing under the protected paths, no route, no lockfile change, e2e 65 to 65 tests, 713 to 728 `expect(`
   (named exception: `components/ui/button.tsx` gains a variant, `button.test.ts` checks it). The tick commit
   `0244db0` (docs only) skipped the pre-commit hook so it would not run beside the e2e run; later commits ran it.
+- **Merged**: [#143](https://github.com/jaferpilakkal/raiz-erp/pull/143): CI `check` and `e2e` green, Codex clean on
+  `a352e53` (first round), `approved` added, merged as `ed45ef3` at 13:03 UAE; no migrations; CI on `main` (47502279777)
+  and the smoke test (47502352574) green.
+- **Not done**: 13d.7's sixth isolated critique and the live check (PC only).
 - **Environment**: the stack started without `vector` (CI's `-x` list) after its health check timed out; Playwright's
   pinned Chromium (1254) installed.
 

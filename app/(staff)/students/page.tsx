@@ -248,7 +248,13 @@ export default async function StudentsPage({
                   {r.feeHint && (
                     <Tooltip content={r.feeHint}>
                       <span tabIndex={0} className="cursor-help" data-testid="fee-tag">
-                        <Badge role="neutral">{r.feeHint.startsWith("discount") ? "Discount" : "Changed"}</Badge>
+                        <span aria-hidden="true" className="inline-flex gap-2">
+                          {r.feeHint.split(" · ").map((part) => (
+                            <Badge key={part} role="neutral">
+                              {part === "discount" ? "Discount" : "Changed"}
+                            </Badge>
+                          ))}
+                        </span>
                         <span className="sr-only">{r.feeHint}</span>
                       </span>
                     </Tooltip>
@@ -263,7 +269,7 @@ export default async function StudentsPage({
         />
         {rows.length === LIST_CAP && (
           <p className="mt-2 text-xs text-muted-foreground">
-            Showing the first {LIST_CAP}. Narrow the filters, or Export for every row.
+            Showing the first {LIST_CAP}. Narrow the filters, or Export CSV for every row.
           </p>
         )}
       </ScrollBox>

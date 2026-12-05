@@ -32,8 +32,14 @@ export function AllocateAction({
     if (!select) return;
     const sync = () => setChosen(select.value !== "");
     sync();
+    // a reset (React resets the form after its action) fires no change event: read the select once it has its default back
+    const onReset = () => setTimeout(sync);
     select.addEventListener("change", sync);
-    return () => select.removeEventListener("change", sync);
+    select.form?.addEventListener("reset", onReset);
+    return () => {
+      select.removeEventListener("change", sync);
+      select.form?.removeEventListener("reset", onReset);
+    };
   }, [id]);
   const alert = useRef<HTMLDivElement>(null);
   useEffect(() => alert.current?.focus(), [state]);

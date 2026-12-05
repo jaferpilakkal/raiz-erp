@@ -26,6 +26,8 @@ function DateField({
   const ref = React.useRef<HTMLInputElement>(null);
   const [own, setOwn] = React.useState(String(defaultValue ?? ""));
   const [focused, setFocused] = React.useState(false);
+  // a date typed in part has no value yet: it stays in view rather than hide under the example
+  const [partial, setPartial] = React.useState(false);
   const shown = value !== undefined ? String(value) : own;
 
   React.useEffect(() => {
@@ -35,12 +37,16 @@ function DateField({
     const form = input.form;
     if (!form) return;
     // the reset event fires before the fields take their defaults back
-    const onReset = () => setTimeout(() => setOwn(input.value));
+    const onReset = () =>
+      setTimeout(() => {
+        setOwn(input.value);
+        setPartial(false);
+      });
     form.addEventListener("reset", onReset);
     return () => form.removeEventListener("reset", onReset);
   }, [defaultValue]);
 
-  const masked = !focused;
+  const masked = !focused && !partial;
   return (
     <span
       data-slot="date-field"
@@ -75,6 +81,7 @@ function DateField({
         }}
         onBlur={(e) => {
           setFocused(false);
+          setPartial(e.currentTarget.validity.badInput);
           props.onBlur?.(e);
         }}
         onClick={(e) => {

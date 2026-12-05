@@ -57,17 +57,19 @@ export default async function PaymentsLogPage({
     {
       key: "student",
       header: "Student",
-      cell: (r) =>
-        mute(
-          r,
-          <div className="whitespace-nowrap [&_ul]:flex-nowrap">
-            <span className="block font-medium">{r.studentName}</span>
-            <MetaList>
-              {r.admissionNo}
-              {formatClass(r.grade)}
-            </MetaList>
-          </div>,
-        ),
+      // muted like `mute`, on the div itself: a list may not sit inside a span
+      cell: (r) => (
+        <div
+          className={`whitespace-nowrap [&_ul]:flex-nowrap ${r.cancelled || r.kind === "cancellation" ? "text-muted-foreground" : ""}`}
+          data-cancelled={r.cancelled || undefined}
+        >
+          <span className="block font-medium">{r.studentName}</span>
+          <MetaList>
+            {r.admissionNo}
+            {formatClass(r.grade)}
+          </MetaList>
+        </div>
+      ),
     },
     { key: "for", header: "For", cell: (r) => (r.terms.length ? nowrap(r, termsLabel(r.terms)) : <Empty />) },
     { key: "mode", header: "Method", cell: (r) => nowrap(r, MODE_LABEL[r.mode]) },

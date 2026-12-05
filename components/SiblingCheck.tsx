@@ -141,12 +141,15 @@ export function SiblingCheck({
       </p>
       {verdict && (
         <div className="flex flex-col gap-1">
-          <Badge role={verdict === "verified" ? "success" : "neutral"} testId="sibling-verdict">
-            {verdict === "verified" ? "Verified" : "Not eligible"}
+          {/* the badge holds the verdict word only, so a long name after it wraps at 375 px */}
+          <p data-testid="sibling-verdict" className="text-xs">
+            <Badge role={verdict === "verified" ? "success" : "neutral"}>
+              {verdict === "verified" ? "Verified" : "Not eligible"}
+            </Badge>
             {sibling
               ? `: ${sibling.fullName} (${sibling.admissionNo})`
               : verdict === "verified" && ": checked by hand, not in the system"}
-          </Badge>
+          </p>
           {((verdict === "verified" && !claimed) || (verdict === "not_eligible" && claimed)) && (
             <p data-testid="sibling-mismatch" className="flex items-center gap-2 text-xs text-muted-foreground">
               <TriangleAlert aria-hidden="true" className="size-3.5 shrink-0" />

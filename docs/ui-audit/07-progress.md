@@ -310,3 +310,42 @@ overpaid band's two actions at equal weight. Not seen: error, loading and empty 
 The live check of #136 the same night (journal) found the payments log at 1440 on production's data 1144 px in its
 1144 px box, Taken by in view, so the cut names in the capture are the column widths at the fixtures', not overflow.
 The score and the leftovers go to the owner (Q25).
+
+**Round 13c (Q25 A), the fifth fresh isolated critique** (PC run `pc-20261205T0008Z`, 5 Dec 2026, Impeccable's
+`critique` reference). A: one isolated sub-agent judged the 16 captures in `screenshots/stage13c/` with `PRODUCT.md`
+and `design-system.md`, no earlier scores or notes. B: the detector (`impeccable detect --json app components`),
+exit 0, **0 findings**. **26 / 40, "Acceptable": the target 33 is not met** (27, 26, 27, 27, 26 in five rounds).
+
+| # | Heuristic | 13b | Now | Its key issue now |
+|---|---|---|---|---|
+| 1 | Visibility of system status | 3 | 3 | Application details: a green "Verified" sibling above the amber "form says otherwise"; the header badge differs between tabs |
+| 2 | Match with the real world | 3 | 3 | The parent form's dates as mm/dd/yyyy; "Grade, div.", "Adm. no." as headers |
+| 3 | User control and freedom | 3 | 3 | A red Cancel receipt inline in a payment row on a student's fees |
+| 4 | Consistency and standards | 2 | 3 | "Export" vs "Export CSV"; a Search button on three lists, live find on Fee accounts; term states shown two ways |
+| 5 | Error prevention | 2 | 2 | Allocation: a select and Allocate on every row; Collect fee's method has no required mark |
+| 6 | Recognition rather than recall | 3 | 2 | Students' purple dot read as unexplained (its key sits under the table); the greyed Letter tab gives no reason; blank logo boxes on Masters |
+| 7 | Flexibility and efficiency | 2 | 2 | No bulk ticks on Allocation; find focused on arrival on Fee accounts only |
+| 8 | Aesthetic and minimalist design | 3 | 3 | The payments log's rows wrap to three lines; Allocation repeats one button 29 times |
+| 9 | Error recovery | 3 | 2 | Little to judge: no validation state captured |
+| 10 | Help and documentation | 3 | 3 | Fee structure's "?" stranded at the far right |
+| | **Total** | **27 / 40** | **26 / 40** | |
+
+Per route, worst first: Payments log 22 · Allocation 23 · Application details 24 · Student fees 25 · Students 25 · the
+parent form 26 · Application › Fees 26 · Divisions 26 · Fee structure 26 · Masters › Institutions 27 · Letter 28 · Fee
+accounts 28 · Dashboard 28 · Collect fee 28 · Submissions 29 · Staff access 29.
+
+Priority issues: P1 the sibling box (one verdict badge, the mismatch as a hint under it, the badge in the header on every
+tab); P1 the payments log (names on one line, rows of one height; Adm. no. and Grade in one cell; Status only on
+cancelled rows); P1 the Students Fee column's dot (a tag or icon with its meaning); P1 Allocation (Allocate disabled
+until a division is chosen, quieter until then; ticks for several at once, as Divisions has). P2 a student's fees (one
+badge per term state, one label set; Cancel receipt out of the row); P2 the parent form's dates (en-GB or the date
+field); P2 one "Export CSV" and one search behaviour. Minor: Application › Fees' term split inside "Letter prints",
+"0" and "–" in one column; the Letter's versions "PDF" beside "Download PDF"; Divisions' panel tops not aligned and
+the Cards column mixing a badge and text; Masters' "1 program" underline; Fee structure's crowded sub-labels; the
+dashboard's "Signed in as super admin"; Collect fee's summary far from the form. Not seen: hover, focus, dialogs,
+validation, loading, 375 px, below the fold, empty states. Several points of round 13b are gone (two year figures, POS
+chosen, Copy without a guard, format tokens, the photo term) and new ones came up: each fresh reviewer finds a new set.
+
+The live check of #139 the same night (journal) found the payments log at 1440 on production's data 1,159 px in a
+1,129 px box (the page's scrollbar takes 15 px; the captures have none), Taken by cut by 30 px: it goes with the
+payments log's point above. The score and the leftovers go to the owner (Q26).

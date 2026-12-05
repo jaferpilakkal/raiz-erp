@@ -1046,6 +1046,9 @@ so their figures reconcile.
   `main` (no `carry-2-yes`), left as it is. *Checks*: unit 824, e2e 77 passed on a fresh local database;
   `capture.sh` 56 of 56; the 16 in `docs/ui-audit/screenshots/stage13c/`. Left: the fifth isolated critique, on the
   PC.
+  *Critique, 5 Dec 2026 (PC run `pc-20261205T0008Z`)*: **26 / 40**, detector 0 (`07-progress.md`, round 13c): the
+  target is not met, so the score and the leftovers went to the owner (Q26). The live check of #139 the same night
+  passed but for the payments log, 30 px too wide at 1440 on production's data (journal).
 
 ---
 

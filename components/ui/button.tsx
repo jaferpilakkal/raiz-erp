@@ -17,6 +17,7 @@ const base = cva(
         primary: "whitespace-nowrap border-transparent bg-primary text-primary-foreground hover:bg-primary-hover",
         secondary: "whitespace-nowrap border-input bg-card text-foreground hover:border-primary hover:text-primary",
         ghost: "whitespace-nowrap border-transparent text-foreground hover:bg-muted",
+        "ghost-danger": "whitespace-nowrap border-transparent text-destructive hover:bg-muted",
         danger: "whitespace-nowrap border-destructive/40 bg-card text-destructive hover:bg-status-danger-soft",
         link: "rounded-sm border-transparent px-0 text-sm whitespace-normal text-primary underline underline-offset-4 hover:no-underline",
         icon: "whitespace-nowrap border-border bg-card text-muted-foreground hover:border-primary hover:text-primary aria-checked:border-primary aria-checked:text-primary",

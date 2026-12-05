@@ -138,7 +138,7 @@ export default async function SubmissionsPage({
               className={buttonVariants({ variant: "secondary" })}
               data-testid="export"
             >
-              Export
+              Export CSV
             </a>
             <Link prefetch={false} href="/submissions/new" className={buttonVariants()}>
               + Manual entry

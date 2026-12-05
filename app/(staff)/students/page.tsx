@@ -31,7 +31,7 @@ import { statusChoices } from "@/lib/workflows/transitions";
 import { Badge } from "@/components/ui/badge";
 import { FilterBar } from "@/components/ui/filter-bar";
 import { ROW_LINK, Table } from "@/components/ui/table";
-import { Hint, Help } from "@/components/ui/help";
+import { Help } from "@/components/ui/help";
 import { MetaList } from "@/components/ui/meta-list";
 import { Tooltip } from "@/components/ui/tooltip";
 import { STATUS_ROLE } from "@/components/ui/status-roles";
@@ -144,7 +144,7 @@ export default async function StudentsPage({
             className={buttonVariants({ variant: "secondary" })}
             data-testid="export"
           >
-            Export
+            Export CSV
           </a>
         }
       />
@@ -243,17 +243,18 @@ export default async function StudentsPage({
               key: "fee",
               header: "Fee",
               type: "money",
-              hint: (
-                <Hint label="the dot beside a fee">
-                  <span aria-hidden="true">●</span> beside a fee: it has a discount or differs from the standard fee.
-                </Hint>
-              ),
               cell: (r) => (
                 <span className="inline-flex items-center gap-2">
                   {r.feeHint && (
                     <Tooltip content={r.feeHint}>
-                      <span tabIndex={0} className="cursor-help text-primary">
-                        <span aria-hidden="true">●</span>
+                      <span tabIndex={0} className="cursor-help" data-testid="fee-tag">
+                        <span aria-hidden="true" className="inline-flex gap-2">
+                          {r.feeHint.split(" · ").map((part) => (
+                            <Badge key={part} role="neutral">
+                              {part === "discount" ? "Discount" : "Changed"}
+                            </Badge>
+                          ))}
+                        </span>
                         <span className="sr-only">{r.feeHint}</span>
                       </span>
                     </Tooltip>
@@ -266,17 +267,9 @@ export default async function StudentsPage({
             { key: "student", header: "Student status", type: "status", cell: (r) => studentTag(r.studentStatus) },
           ]}
         />
-        {rows.some((r) => r.feeHint) && (
-          <p className="mt-2 text-xs text-muted-foreground">
-            <span aria-hidden="true" className="text-primary">
-              ●
-            </span>{" "}
-            beside a fee: it has a discount or differs from the standard fee (hover it for which).
-          </p>
-        )}
         {rows.length === LIST_CAP && (
           <p className="mt-2 text-xs text-muted-foreground">
-            Showing the first {LIST_CAP}. Narrow the filters, or Export for every row.
+            Showing the first {LIST_CAP}. Narrow the filters, or Export CSV for every row.
           </p>
         )}
       </ScrollBox>

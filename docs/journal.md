@@ -18,6 +18,28 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### Autopilot, cloud run `cloud-20261205T0835Z`: round 13d (Q26 A)
+- **Asked**: the autopilot loop (§11). The lease (`pc-20261205T0819Z`) had expired; `take` at 12:35 UAE. No new
+  WhatsApp reply; #142 merged as `73a7c26`, CI on `main` and the smoke test green.
+- **Plan**: `docs/plans/ui-redesign.md`, "Stage 13 follow-up 4", 13d.1 to 13d.7 (written by `pc-20261205T0708Z`).
+- **Branch**: `claude/autopilot-13d`.
+- **Done**: four `sonnet` workers built 13d.1, 13d.2, 13d.3 + 13d.4 and 13d.5 side by side (`5a4009f`), a fifth 13d.6
+  (`eaf2b01`); each diff read here. A review agent found: Cancel receipt not red (the ghost variant's ink won the CSS
+  order; now a `ghost-danger` button variant), Allocate enabled again after a form reset (now follows the reset), a
+  part-typed date hidden under the example (now stays in view), the verdict's long name unable to wrap at 375 px (the
+  badge holds the word only), a list inside a span in the payments log (`ac00f73`).
+- **Decided**: one search behaviour = the Search button (Submissions, Students, Allocation have it; F1's find box is
+  M11's live find-and-jump, kept). F2's term states already use one `TermBadge`. A plan with a discount and changed
+  lines shows both tags. 13d.2's check uses a 32-character fictional name and narrows the page by 15 px (headless
+  Chromium draws no scrollbar): natural width 1,105 px in the 1,129 px box. The allocate spec keeps "Allocate with no
+  division sends nothing" (a forced click) beside the new disabled check.
+- **Checks**: typecheck, lint, unit 824; e2e 77 passed on a fresh local database; `capture.sh` 56 of 56; the §10
+  proof: nothing under the protected paths, no route, no lockfile change, e2e 65 to 65 tests, 713 to 728 `expect(`
+  (named exception: `components/ui/button.tsx` gains a variant, `button.test.ts` checks it). The tick commit
+  `0244db0` (docs only) skipped the pre-commit hook so it would not run beside the e2e run; later commits ran it.
+- **Environment**: the stack started without `vector` (CI's `-x` list) after its health check timed out; Playwright's
+  pinned Chromium (1254) installed.
+
 ### Autopilot, PC run `pc-20261205T0708Z`: Q26 A, round 13d planned
 - **Asked**: the autopilot loop (§11). The lease (`cloud-20261205T0636Z`) had expired; `take` at 11:08 UAE. The
   owner's WhatsApp reply "Q26 A" (10:37 UAE) had come after that cloud run read the chat; recorded (status, the plan).

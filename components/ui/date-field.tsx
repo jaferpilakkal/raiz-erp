@@ -8,10 +8,13 @@ import { formatDate } from "@/lib/format";
 
 // A date as people read it ("1 Dec 2026"), never the PC's own format. The native `<input type="date">` is still the
 // control: it holds the value, takes the name, id, label, min, max and required, and is typed into with ISO dates
-// (e2e) or picked from the browser's calendar. While it holds a date and has no focus it lies invisibly over the text
-// that is shown; while focused or empty it shows itself, so typing a day or month is seen as it happens. The shown
+// (e2e) or picked from the browser's calendar. While it has no focus it lies invisibly over the text
+// that is shown (the date, or the muted example "e.g. 14 Mar 2021" when empty, never the browser's mm/dd/yyyy); while
+// focused it shows itself, so typing a day or month is seen as it happens. The shown
 // text is read back from the input after a form reset (a refused ActionForm resets its fields) and when the default
 // changes, so it never shows a date that is not the one that will be sent.
+const EXAMPLE = `e.g. ${formatDate("2021-03-14")}`;
+
 function DateField({
   className,
   size = "md",
@@ -23,6 +26,8 @@ function DateField({
   const ref = React.useRef<HTMLInputElement>(null);
   const [own, setOwn] = React.useState(String(defaultValue ?? ""));
   const [focused, setFocused] = React.useState(false);
+  // a date typed in part has no value yet: it stays in view rather than hide under the example
+  const [partial, setPartial] = React.useState(false);
   const shown = value !== undefined ? String(value) : own;
 
   React.useEffect(() => {
@@ -32,12 +37,16 @@ function DateField({
     const form = input.form;
     if (!form) return;
     // the reset event fires before the fields take their defaults back
-    const onReset = () => setTimeout(() => setOwn(input.value));
+    const onReset = () =>
+      setTimeout(() => {
+        setOwn(input.value);
+        setPartial(false);
+      });
     form.addEventListener("reset", onReset);
     return () => form.removeEventListener("reset", onReset);
   }, [defaultValue]);
 
-  const masked = Boolean(shown) && !focused;
+  const masked = !focused && !partial;
   return (
     <span
       data-slot="date-field"
@@ -47,8 +56,11 @@ function DateField({
         className,
       )}
     >
-      <span aria-hidden="true" className={cn("truncate", !masked && "invisible")}>
-        {shown ? formatDate(shown) : ""}
+      <span
+        aria-hidden="true"
+        className={cn("truncate", !masked && "invisible", masked && !shown && "text-muted-foreground")}
+      >
+        {shown ? formatDate(shown) : EXAMPLE}
       </span>
       <CalendarDays
         aria-hidden="true"
@@ -69,6 +81,7 @@ function DateField({
         }}
         onBlur={(e) => {
           setFocused(false);
+          setPartial(e.currentTarget.validity.badInput);
           props.onBlur?.(e);
         }}
         onClick={(e) => {

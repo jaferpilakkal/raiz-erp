@@ -95,6 +95,12 @@ test("Continue opens the Fees tab; a fee and a discount change behind the switch
   await expect(page.getByTestId("total-fee")).toHaveText("6,775"); // the frozen plan, same figures
   await page.getByRole("link", { name: "Activity" }).click();
   await expect(page.getByTestId("activity")).toContainText("Approved");
+
+  // 13d.3: the Students list tags a discounted fee with its word beside the amount (the full hint is the tooltip)
+  await page.goto(`/students?q=${encodeURIComponent(name)}`);
+  const student = page.getByTestId("students").getByRole("row", { name: new RegExp(name) });
+  await expect(student.getByTestId("fee-tag")).toContainText("Discount");
+  await expect(student).toContainText("6,775");
   await signOut(page);
 });
 

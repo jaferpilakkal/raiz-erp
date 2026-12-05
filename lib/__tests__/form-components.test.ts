@@ -114,11 +114,14 @@ describe("DateField", () => {
     expect(out).toContain('required=""');
   });
 
-  it("an empty value shows the native input itself, so typing is seen; a date hides it behind the text", () => {
+  it("an empty, unfocused date shows the house-format example over the transparent native input", () => {
     const empty = html(h(DateField, { name: "on" }));
-    expect(empty).toContain(`<span aria-hidden="true" class="truncate invisible"></span>`);
-    expect(empty).toMatch(/<input type="date"[^>]*class="(?![^"]*opacity-0)[^"]*"/);
+    expect(empty).toContain(">e.g. 14 Mar 2021</span>");
+    expect(empty).toContain("text-muted-foreground");
+    expect(empty).toMatch(/<input type="date"[^>]*class="[^"]*opacity-0/);
+    expect(empty).not.toContain("value=");
     const dated = html(h(DateField, { name: "on", defaultValue: "2026-12-01" }));
+    expect(dated).not.toContain("e.g.");
     expect(dated).toMatch(/<input type="date"[^>]*class="[^"]*opacity-0/);
   });
 });

@@ -18,6 +18,14 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### Autopilot, PC run `pc-20261205T0708Z`: Q26 A, round 13d planned
+- **Asked**: the autopilot loop (§11). The lease (`cloud-20261205T0636Z`) had expired; `take` at 11:08 UAE. The
+  owner's WhatsApp reply "Q26 A" (10:37 UAE) had come after that cloud run read the chat; recorded (status, the plan).
+- **Plan**: `docs/plans/ui-redesign.md`, "Stage 13 follow-up 4", 13d.1 to 13d.7, from the fifth critique's points
+  (`07-progress.md`, round 13c) and the live check's payments-log width.
+- **Branch**: `claude/autopilot-wait-q26` (#142, records and the plan). The build: a cloud run on
+  `claude/autopilot-13d` (the PC had 0.3 GB of memory free).
+
 ### Autopilot, PC run `pc-20261205T0008Z`: round 13c's critique and live check
 - **Asked**: the autopilot loop (§11). The lease (`cloud-20261204T2235Z`) had expired; `take` at 04:08 UAE. No new
   WhatsApp reply; no open PR.

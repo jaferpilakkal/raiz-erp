@@ -297,6 +297,19 @@ test("a Raiz Global officer finds a Raiz Learning Centre sibling; other staff ca
   await expect(page.getByTestId("sibling-mismatch")).toHaveText(
     "The parent's form says otherwise: check before approving",
   );
+  // 13d.1: one verdict badge, the mismatch a quiet line under it (not a second coloured box)
+  await expect(page.getByTestId("sibling-verdict")).toHaveCount(1);
+  const verdictBox = await page.getByTestId("sibling-verdict").boundingBox();
+  const lineBox = await page.getByTestId("sibling-mismatch").boundingBox();
+  expect(lineBox!.y).toBeGreaterThan(verdictBox!.y + verdictBox!.height - 1);
+  // the header's status badge reads the same on Details and Fees
+  const statusOn = async (path: string) => {
+    await page.goto(`${url}${path}`);
+    return page.getByTestId("review-status").innerText();
+  };
+  const onDetails = await statusOn("");
+  expect(await statusOn("/fees")).toBe(onDetails);
+  await page.goto(url);
   // a recorded verdict hides the search and the buttons until "Check again"
   await expect(page.getByRole("button", { name: "Verified: apply 10%" })).toBeHidden();
   await expect(page.getByLabel("Search all institutions")).toBeHidden();

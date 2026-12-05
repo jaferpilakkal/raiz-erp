@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect, useRef } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/toast";
@@ -25,12 +25,22 @@ export function AllocateAction({
     if (result.ok) toast(result.message ?? "Done.");
     return result;
   }, undefined);
+  // the row's division picker lives in another column and joins this form by id: follow its choice
+  const [chosen, setChosen] = useState(false);
+  useEffect(() => {
+    const select = document.querySelector<HTMLSelectElement>(`select[form="${id}"]`);
+    if (!select) return;
+    const sync = () => setChosen(select.value !== "");
+    sync();
+    select.addEventListener("change", sync);
+    return () => select.removeEventListener("change", sync);
+  }, [id]);
   const alert = useRef<HTMLDivElement>(null);
   useEffect(() => alert.current?.focus(), [state]);
   return (
     <form id={id} action={run} className="flex flex-wrap items-center justify-end gap-2">
       <input type="hidden" name={`enrolment.${enrolmentId}`} value="on" />
-      <Button variant="secondary" size="sm" pending={pending}>
+      <Button variant={chosen ? "primary" : "secondary"} size="sm" pending={pending} disabled={!chosen}>
         Allocate
       </Button>
       {state?.ok === false && (

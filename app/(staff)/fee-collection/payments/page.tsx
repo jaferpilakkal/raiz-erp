@@ -12,6 +12,7 @@ import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { DateText } from "@/components/ui/date-text";
 import { Empty } from "@/components/ui/empty";
+import { MetaList } from "@/components/ui/meta-list";
 import { Money } from "@/components/ui/money";
 import { EmptyState } from "@/components/ui/empty-state";
 import { requireUser } from "@/lib/auth";
@@ -49,15 +50,27 @@ export default async function PaymentsLogPage({
       node
     );
   const nowrap = (r: LogRow, node: ReactNode) => mute(r, <span className="whitespace-nowrap">{node}</span>);
-  // Student, Method and Taken by may wrap, so every name is whole and the table fits its box at 1440 px
+  // Adm. no. and grade sit under the name, and nothing wraps: every row is two lines and every name whole, and the table fits its box at 1440 px
   const columns: Column<LogRow>[] = [
     { key: "date", header: "Date", type: "date", cell: (r) => mute(r, <DateText value={r.date} />) },
     { key: "no", header: "Receipt no.", cell: (r) => nowrap(r, r.no) },
-    { key: "student", header: "Student", cell: (r) => mute(r, <span className="font-medium">{r.studentName}</span>) },
-    { key: "adm", header: "Adm. no.", cell: (r) => nowrap(r, r.admissionNo) },
-    { key: "grade", header: "Grade, div.", cell: (r) => nowrap(r, formatClass(r.grade)) },
+    {
+      key: "student",
+      header: "Student",
+      cell: (r) =>
+        mute(
+          r,
+          <div className="whitespace-nowrap [&_ul]:flex-nowrap">
+            <span className="block font-medium">{r.studentName}</span>
+            <MetaList>
+              {r.admissionNo}
+              {formatClass(r.grade)}
+            </MetaList>
+          </div>,
+        ),
+    },
     { key: "for", header: "For", cell: (r) => (r.terms.length ? nowrap(r, termsLabel(r.terms)) : <Empty />) },
-    { key: "mode", header: "Method", cell: (r) => mute(r, MODE_LABEL[r.mode]) },
+    { key: "mode", header: "Method", cell: (r) => nowrap(r, MODE_LABEL[r.mode]) },
     {
       key: "ref",
       header: "Reference",
@@ -105,7 +118,7 @@ export default async function PaymentsLogPage({
           r.amount
         ),
     },
-    { key: "by", header: "Taken by", cell: (r) => mute(r, <span className="block min-w-24">{r.takenBy}</span>) },
+    { key: "by", header: "Taken by", cell: (r) => nowrap(r, r.takenBy) },
   ];
 
   return (

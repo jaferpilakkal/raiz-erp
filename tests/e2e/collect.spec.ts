@@ -203,6 +203,32 @@ for (const [size, viewport, who] of [
         return box.scrollWidth <= box.clientWidth;
       });
       expect(fits).toBe(true);
+      // 13d.2: the name and "Adm. no. · Grade" share one Student cell; with a long name and the page's scrollbar
+      // (a tall page: ~1,129 px box) the table still fits, every row is one height, Taken by is whole
+      const log = page.getByTestId("payments-log");
+      await expect(log.getByRole("columnheader", { name: "Adm. no." })).toHaveCount(0);
+      await expect(log.getByRole("columnheader", { name: "Grade, div." })).toHaveCount(0);
+      await expect(log.locator("tbody tr").first().locator("td").nth(2)).toContainText(who);
+      const m = await log.evaluate((box) => {
+        document.body.style.minHeight = "3000px"; // the vertical scrollbar of a long log
+        const first = box.querySelector("tbody tr td:nth-child(3) span") as HTMLElement;
+        first.textContent = `${first.textContent} Abdulrahman Mohammed Al Hashimi Al Mansoori`;
+        const table = box.querySelector("table")!;
+        const scrollBox = table.parentElement!;
+        const heights = [...box.querySelectorAll("tbody tr")].map((r) => Math.round(r.getBoundingClientRect().height));
+        const by = [...box.querySelectorAll("tbody tr")].map((r) => r.querySelector("td:last-child") as HTMLElement);
+        return {
+          table: table.scrollWidth,
+          box: scrollBox.clientWidth,
+          heights,
+          cut: by.some(
+            (c) => c.scrollWidth > c.clientWidth || c.getBoundingClientRect().right > box.getBoundingClientRect().right,
+          ),
+        };
+      });
+      expect(m.table).toBeLessThanOrEqual(m.box);
+      expect(new Set(m.heights).size).toBe(1);
+      expect(m.cut).toBe(false);
     }
     expect(await overflow(page)).toBeLessThanOrEqual(0);
     await expect.poll(() => unreachable(page)).toEqual([]);

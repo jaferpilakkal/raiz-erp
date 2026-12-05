@@ -1,7 +1,7 @@
 "use client";
 
 import { MetaList } from "@/components/ui/meta-list";
-import { Search } from "lucide-react";
+import { Search, TriangleAlert } from "lucide-react";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { Radio } from "@/components/ui/radio";
 import { Input } from "@/components/ui/input";
@@ -140,17 +140,20 @@ export function SiblingCheck({
         Parent says: {claimText ? <b>{claimText}</b> : <span className="text-muted-foreground">no elder sibling.</span>}
       </p>
       {verdict && (
-        <Alert tone={verdict === "verified" ? "success" : "neutral"} testId="sibling-verdict" className="font-medium">
-          {verdict === "verified" ? "Verified" : "Not eligible"}
-          {sibling
-            ? `: ${sibling.fullName} (${sibling.admissionNo})`
-            : verdict === "verified" && ": checked by hand, not in the system"}
-        </Alert>
-      )}
-      {((verdict === "verified" && !claimed) || (verdict === "not_eligible" && claimed)) && (
-        <Alert tone="warning" testId="sibling-mismatch">
-          The parent&apos;s form says otherwise: check before approving
-        </Alert>
+        <div className="flex flex-col gap-1">
+          <Badge role={verdict === "verified" ? "success" : "neutral"} testId="sibling-verdict">
+            {verdict === "verified" ? "Verified" : "Not eligible"}
+            {sibling
+              ? `: ${sibling.fullName} (${sibling.admissionNo})`
+              : verdict === "verified" && ": checked by hand, not in the system"}
+          </Badge>
+          {((verdict === "verified" && !claimed) || (verdict === "not_eligible" && claimed)) && (
+            <p data-testid="sibling-mismatch" className="flex items-center gap-2 text-xs text-muted-foreground">
+              <TriangleAlert aria-hidden="true" className="size-3.5 shrink-0" />
+              The parent&apos;s form says otherwise: check before approving
+            </p>
+          )}
+        </div>
       )}
       {!closed &&
         (verdict ? (

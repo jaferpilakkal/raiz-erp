@@ -66,6 +66,18 @@ completed class, country of school, curriculum ("NIL if none"). **Medical inform
 transportation** — area, villa details, transportation required (No/Yes), drop/pick-up point (only if yes, defaults
 to the villa). Note shown to the parent: "Fees are calculated by the admission office and confirmed on approval."
 
+**Owner changes of 7 Dec 2026** (app session; wireframe screen 13's log):
+- **Same as mobile** beside the WhatsApp of the student, the father and the mother: ticked, the WhatsApp box shows the
+  mobile as it is typed and cannot be typed in (no message says so); unticked, it is free again. The server ignores a
+  ticked box's text and stores the mobile.
+- **Documents** section after the student: Emirates ID, Sponsor's Emirates ID ("optional" written on this one only),
+  Passport, Other; every one optional. Up to two files each (a photo, the camera included, or a PDF), 2 MB each:
+  photos are shrunk on the phone before they are sent, a PDF over 2 MB or locked with a password is refused. The two
+  files are joined into one PDF before it is saved. Each file is sent as it is chosen, so a refused submit keeps
+  them. The student photo is shrunk the same way.
+- **Review before submitting**, on the parent's form and on manual entry: every section summarised, a **Change**
+  button per section back to it, then **Confirm and submit** (manual entry: **Confirm and save**).
+
 ### 4.3 Submissions and dashboard (screens 2, 4)
 - Dashboard counters: Submitted · awaiting approval (with oldest age), Needs info, Approved · awaiting division,
   Enrolled; "Awaiting approval, oldest first" list with flags (sibling to verify, Emirates ID expired, photo missing);
@@ -104,6 +116,14 @@ to the villa). Note shown to the parent: "Fees are calculated by the admission o
 - **Fee structure changes apply to forms not yet approved, except lines an officer changed for that student.**
   After approval the plan is frozen; it changes only if someone deliberately unlocks it, and the letter regenerates.
   (Phase 2 moves this to fee collection and keeps the letter's fees after the first payment: Part 2, P2.4.)
+- **Fee types (owner, 7 Dec 2026):** New fee type asks name, charged, the **months** a monthly fee charges (all ten at
+  first) or the **term** a one-time fee falls in (Term 1 at first), applies to, the **grades** (All grades, or ticked
+  ones) and **one amount** written for those grades only (each grade adjustable in the fee table afterwards). An
+  existing fee type's months and term can be changed behind the switch; its name, charged and applies to stay. Like
+  every structure change they reach forms not yet approved only. A student joining later keeps the months before
+  joining unticked, and a one-time fee whose term is before the joining term falls in the joining term.
+- **Add fee on screen 6 (owner, 7 Dec 2026)** asks the months (monthly) or the term (one-time), starting from the fee
+  type's own (a selected fee type) or all months and Term 1 (a one-off); combined with the joining date as above.
 - Yearly fee details table: on admission (one-time fees), term 1 (3 months), term 2 (4 months), term 3 (3 months),
   year; columns tuition, monthly fees, total.
 - **Whole dirhams everywhere, no fils.**
@@ -153,6 +173,10 @@ Shawamekh 380, Shamkha 480, Al Falah 480, Riyad City 480, MBZ / Shabiya 480, Sam
   ID + OT cards generated for each. One action can enrol a cohort.
 - Division record (locked): class teacher, capacity · allocated, roll list with card status (Generated / Photo pending).
   Print class list, print cards.
+- **Owner, 7 Dec 2026:** the pickers also offer **All institutions** (staff with more than one) and **All grades**;
+  with "All" the list shows every division of the year with its institution and grade, and the queue, Allocate and
+  New division wait for one grade. The division record prints **Print ID cards** and **Print OT cards** with a button
+  each (screen 9 stays reachable from it).
 
 ### 4.9 ID card and OT card (screen 9) — generated automatically on allocation
 - ID card (student): institution · academic year, photo, name, admission no., grade · division, QR, "If found, return
@@ -441,8 +465,9 @@ covering both.
   does not divide evenly the first months take one dirham more (5,255 → 526 · 526 · 525 | 526 · 526 · 525 · 525 |
   526 · 525 · 525). With nothing unticked the terms equal the admission letter's yearly table, Term 1 including its
   "on admission" column (Aisha: 600 + 2,717 = 3,317).
-- One-time fees in the plan at approval belong to Term 1. A one-time fee added later belongs to the term of the day
-  it is added (P2.11), with no choice of term.
+- One-time fees in the plan at approval belong to Term 1, or to the term their fee type names (owner, 7 Dec 2026). A
+  one-time fee added later falls in the term chosen when it is added, the current term at first (owner, 7 Dec 2026;
+  this replaced "the term of the day, with no choice of term").
 - **Joining mid-year:** when the confirmed admission date is after 1 April of the academic year, the months before
   the admission month start unticked on every monthly line, and the plan's one-time fees go to the term of the
   admission date (P2.11). The letter prints what the family pays: each term and the year count only the ticked
@@ -454,6 +479,13 @@ covering both.
 - Month ticks, amounts and added fees sit behind the 🔒 switch, as every saved record does. Unlocked: tick or untick
   months, set a one-time line's amount or remove it (tuition is never removed, only its months unticked), **+ Add
   fee** (own particular, one-time or monthly; a monthly one starts ticked from the current month to March).
+- **A month's own figure (owner, 7 Dec 2026):** every fee keeps one amount for every month, and tuition its
+  30 / 40 / 30 shares; behind the switch any ticked month of any line, tuition included, can be given its own figure
+  for this student, and an empty box puts it back. A changed month keeps its figure when a discount changes; a grade
+  or type correction (ADR-023) puts tuition and fee-type months back to the sheet's, transport and one-off months keep
+  theirs.
+- **Add fee asks the months or the term (owner, 7 Dec 2026):** a monthly fee (transport included) shows its ten ticks,
+  ticked from the current month to March at first; a one-time fee a Term picker, the current term at first.
 - **Transport area change:** untick the old area's remaining months, then add Transportation fee for the new area at
   its zone rate, ticked from the month of the move.
 - Once payments have started, saving a fee change needs a **reason**, kept in the activity log.

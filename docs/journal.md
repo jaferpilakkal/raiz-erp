@@ -18,6 +18,12 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### The owner's changes of 7 Dec 2026, PR 1: Same as mobile and the review page, branch `claude/owner-form-review`
+- **Asked**: the owner, in an app session, 7 Dec 2026: nine changes (form, fees, divisions). The understanding was shown, every question answered (plan's "The owner's answers"), the plan approved, word for word: "Approve, start".
+- **Plan**: `docs/plans/changes-7dec.md` (four PRs); ADR-038; data-model §11; requirements §4.2, §4.5, §4.8, P2.3, P2.4; both wireframes' decision logs.
+- **Before**: the autopilot paused (issue #52 closed); the stopped run `pc-20261207T0817Z`'s records recovered into [#145](https://github.com/jaferpilakkal/raiz-erp/pull/145), merged as `4c93d0c`; the lease taken over as `owner-20261207T0900Z`.
+- **Branch**: `claude/owner-form-review` from `main` (`4c93d0c`).
+
 ### Autopilot, PC run `pc-20261207T0717Z`: round 13d's critique (13d.7), Q27
 
 - The first PC run since 6 Dec (the two before it: one stopped, one failed on a network error). Took the lease at

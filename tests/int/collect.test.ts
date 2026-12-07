@@ -1,4 +1,6 @@
 import "./setup";
+import { rolesFor } from "./users";
+import type { Role } from "@/lib/authz";
 import { eq, sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { aisha } from "@/tests/factories";
@@ -32,13 +34,13 @@ const TAG = `m12col-${Date.now()}`;
 const TODAY = "2027-11-15";
 const NOW = new Date("2027-11-15T10:00:00+04:00");
 // the seed has no accountant account: a profile that exists stands in for the money's FK, the role is what authorize reads
-const as = (role: AuthUser["role"], institutionIds: string[]): AuthUser => ({
+const as = (role: Role, institutionIds: string[]): AuthUser => ({
   id: ADMIN_ID,
-  role,
+  ...rolesFor(role, institutionIds),
   isActive: true,
   institutionIds,
 });
-const ACCOUNTANT = as("accountant", [RLC]);
+const COLLECTOR = as("admission_officer", [RLC]);
 const SUPER = as("super_admin", []);
 const OFFICER = as("admission_officer", [RLC]);
 
@@ -119,11 +121,11 @@ const clearCounter = () =>
 /** Term 1 paid 3,317 and Term 2 paid 2,000: what Aisha has paid before the cases below. */
 async function aishaPaid(label: string) {
   const id = await pupil(label);
-  expect(await pay(ACCOUNTANT, id, 3317, { receivedOn: "2027-04-10" })).toMatchObject({
+  expect(await pay(COLLECTOR, id, 3317, { receivedOn: "2027-04-10" })).toMatchObject({
     ok: true,
     split: [3317, 0, 0],
   });
-  expect(await pay(ACCOUNTANT, id, 2000, { receivedOn: "2027-09-05", reference: "POS-2" })).toMatchObject({
+  expect(await pay(COLLECTOR, id, 2000, { receivedOn: "2027-09-05", reference: "POS-2" })).toMatchObject({
     ok: true,
     split: [0, 2000, 0],
   });
@@ -193,7 +195,7 @@ describe("collectInput", () => {
 describe("collectPayment (plan M12 decisions 3-8)", () => {
   it("Aisha pays 1,622 by POS: one payment with its VAT split, one Term 2 entry, a T2 receipt, Term 2 fully paid", async () => {
     const id = await aishaPaid("A");
-    const r = await pay(ACCOUNTANT, id, 1622);
+    const r = await pay(COLLECTOR, id, 1622);
     expect(r).toMatchObject({ ok: true, split: [0, 1622, 0] });
     if (!r.ok) throw new Error();
     expect(r.receiptNo).toMatch(/^RLC-T2-2027-\d{4}$/);
@@ -203,15 +205,15 @@ describe("collectPayment (plan M12 decisions 3-8)", () => {
     expect(await db().select().from(termEntry).where(eq(termEntry.paymentId, r.paymentId))).toHaveLength(1);
     await assertMoneyHeld(id);
     // Terms 1 and 2 are paid in full, so what is left (Term 3, 2,716) is the whole balance
-    expect(await pay(ACCOUNTANT, id, 2717)).toEqual({ ok: false, code: "over_balance" });
-    expect(await pay(ACCOUNTANT, id, 2716)).toMatchObject({ ok: true, split: [0, 0, 2716] });
-    expect(await pay(ACCOUNTANT, id, 1)).toEqual({ ok: false, code: "over_balance" });
+    expect(await pay(COLLECTOR, id, 2717)).toEqual({ ok: false, code: "over_balance" });
+    expect(await pay(COLLECTOR, id, 2716)).toMatchObject({ ok: true, split: [0, 0, 2716] });
+    expect(await pay(COLLECTOR, id, 1)).toEqual({ ok: false, code: "over_balance" });
     await assertMoneyHeld(id);
   });
 
   it("3,000 against 1,622 owed puts 1,622 in Term 2 and 1,378 in Term 3", async () => {
     const id = await aishaPaid("B");
-    expect(await pay(ACCOUNTANT, id, 3000)).toMatchObject({ ok: true, split: [0, 1622, 1378] });
+    expect(await pay(COLLECTOR, id, 3000)).toMatchObject({ ok: true, split: [0, 1622, 1378] });
     expect((await entries(id)).slice(-2)).toEqual([
       [2, 1622],
       [3, 1378],
@@ -222,23 +224,23 @@ describe("collectPayment (plan M12 decisions 3-8)", () => {
   it("refuses over the year's balance, a date after today and a missing TRN, and takes no number for them", async () => {
     const id = await aishaPaid("C");
     const first = (await nextNumber(RLC, "receipt", YEAR, TODAY))!;
-    expect(await pay(ACCOUNTANT, id, 4339)).toEqual({ ok: false, code: "over_balance" }); // balance is 4,338
+    expect(await pay(COLLECTOR, id, 4339)).toEqual({ ok: false, code: "over_balance" }); // balance is 4,338
     const tomorrow = { mode: "cash", reference: "", receivedOn: "2027-11-16" };
-    expect(await pay(ACCOUNTANT, id, 100, tomorrow)).toEqual({ ok: false, code: "invalid" });
+    expect(await pay(COLLECTOR, id, 100, tomorrow)).toEqual({ ok: false, code: "invalid" });
     await setTrn(null);
-    expect(await pay(ACCOUNTANT, id, 100)).toEqual({ ok: false, code: "no_trn" });
+    expect(await pay(COLLECTOR, id, 100)).toEqual({ ok: false, code: "no_trn" });
     await setTrn("  ");
-    expect(await pay(ACCOUNTANT, id, 100)).toEqual({ ok: false, code: "no_trn" });
+    expect(await pay(COLLECTOR, id, 100)).toEqual({ ok: false, code: "no_trn" });
     await setTrn("100000000000003");
     expect(await nextNumber(RLC, "receipt", YEAR, TODAY)).toBe(first);
-    expect(await pay(ACCOUNTANT, id, 100)).toMatchObject({ ok: true, receiptNo: first });
+    expect(await pay(COLLECTOR, id, 100)).toMatchObject({ ok: true, receiptNo: first });
     await assertMoneyHeld(id);
   });
 
   it("two collectors at once for two students get consecutive numbers", async () => {
     const [a, b] = [await pupil("D"), await pupil("E")];
     const first = seqOf((await nextNumber(RLC, "receipt", YEAR, TODAY))!);
-    const rs = await Promise.all([pay(ACCOUNTANT, a, 1000), pay(SUPER, b, 1000)]);
+    const rs = await Promise.all([pay(COLLECTOR, a, 1000), pay(SUPER, b, 1000)]);
     expect(rs.map((r) => (r.ok ? seqOf(r.receiptNo) : -1)).sort((a, b) => a - b)).toEqual([first, first + 1]);
     await assertMoneyHeld(a);
     await assertMoneyHeld(b);
@@ -246,27 +248,29 @@ describe("collectPayment (plan M12 decisions 3-8)", () => {
 
   it("two at once for one student whose balance covers one: one is taken, the other is over_balance", async () => {
     const id = await pupil("F");
-    expect(await pay(ACCOUNTANT, id, 8655)).toMatchObject({ ok: true }); // balance 1,000 left of 9,655
-    const rs = await Promise.all([pay(ACCOUNTANT, id, 1000), pay(SUPER, id, 1000)]);
+    expect(await pay(COLLECTOR, id, 8655)).toMatchObject({ ok: true }); // balance 1,000 left of 9,655
+    const rs = await Promise.all([pay(COLLECTOR, id, 1000), pay(SUPER, id, 1000)]);
     expect(rs.filter((r) => r.ok)).toHaveLength(1);
     expect(rs.filter((r) => !r.ok)).toEqual([{ ok: false, code: "over_balance" }]);
     await assertMoneyHeld(id);
   });
 
-  it("who may collect: accountant and super admin; the officer until a division is set; not the coordinator or another centre", async () => {
+  it("who may collect: the officer, also once a division is set, and super admin; not the accountant, the coordinator or another centre", async () => {
     const open = await pupil("G");
     const placed = await pupil("H", true);
-    expect(await pay(ACCOUNTANT, open, 100)).toMatchObject({ ok: true });
+    expect(await pay(COLLECTOR, open, 100)).toMatchObject({ ok: true });
     expect(await pay(SUPER, open, 100)).toMatchObject({ ok: true });
     expect(await pay(OFFICER, open, 100)).toMatchObject({ ok: true });
-    expect(await pay(ACCOUNTANT, placed, 100)).toMatchObject({ ok: true });
+    expect(await pay(COLLECTOR, placed, 100)).toMatchObject({ ok: true });
     expect(await pay(SUPER, placed, 100)).toMatchObject({ ok: true });
     const refused = { ok: false, code: "out_of_scope" };
-    expect(await pay(OFFICER, placed, 100)).toEqual(refused);
+    // changed with the owner's decision of 7 Dec 2026: the officer collects the whole year, and the accountant not at all
+    expect(await pay(OFFICER, placed, 100)).toMatchObject({ ok: true });
+    expect(await pay(as("accountant", [RLC]), open, 100)).toEqual(refused);
+    expect(await pay(as("admission_officer", [RZG]), open, 100)).toEqual(refused);
     expect(await pay(as("academic_coordinator", [RLC]), open, 100)).toEqual(refused);
-    expect(await pay(as("accountant", [RZG]), open, 100)).toEqual(refused);
-    expect(await pay({ ...ACCOUNTANT, isActive: false }, open, 100)).toEqual(refused);
-    expect(await pay(ACCOUNTANT, crypto.randomUUID(), 100)).toEqual(refused);
+    expect(await pay({ ...COLLECTOR, isActive: false }, open, 100)).toEqual(refused);
+    expect(await pay(COLLECTOR, crypto.randomUUID(), 100)).toEqual(refused);
     await assertMoneyHeld(open);
     await assertMoneyHeld(placed);
   });
@@ -291,7 +295,7 @@ describe("collectPayment (plan M12 decisions 3-8)", () => {
       await gate;
     });
     await holding;
-    const collecting = pay(ACCOUNTANT, id, 9655); // the whole balance before the save
+    const collecting = pay(COLLECTOR, id, 9655); // the whole balance before the save
     try {
       expect(await waiterFor(sql`locktype = 'transactionid'`)).not.toBeNull(); // it waits for the save, not reads around it
     } finally {
@@ -307,15 +311,24 @@ describe("collectPayment (plan M12 decisions 3-8)", () => {
     await db().execute(
       sql`update fee_plan set frozen_at = null where id = (select fee_plan_id from enrolment where id = ${id})`,
     );
-    expect(await pay(ACCOUNTANT, id, 100)).toEqual({ ok: false, code: "over_balance" });
+    expect(await pay(COLLECTOR, id, 100)).toEqual({ ok: false, code: "over_balance" });
   });
 
-  it("the officer collects, the coordinator allocates a division, and the officer's next collect is refused", async () => {
+  it("the officer collects, the coordinator allocates a division, and the officer's next collect still goes through", async () => {
     const id = await pupil("W");
     expect(await pay(OFFICER, id, 100)).toMatchObject({ ok: true });
     expect(await allocateDivision(COORD_ID, { divisionId: div, enrolment: [id] })).toMatchObject({ ok: true });
-    expect(await pay(OFFICER, id, 100)).toEqual({ ok: false, code: "out_of_scope" });
-    expect(await pay(ACCOUNTANT, id, 100)).toMatchObject({ ok: true }); // the accountant still may
+    expect(await pay(OFFICER, id, 100)).toMatchObject({ ok: true }); // changed: was refused once a division is set
+    await assertMoneyHeld(id);
+  });
+
+  it("the officer collects for a withdrawn student too; the accountant's collect is refused", async () => {
+    const id = await pupil("V");
+    await db().execute(
+      sql`update enrolment set status = 'withdrawn', status_reason = 'Fictional', status_effective_date = '2027-06-01' where id = ${id}`,
+    );
+    expect(await pay(as("accountant", [RLC]), id, 100)).toEqual({ ok: false, code: "out_of_scope" });
+    expect(await pay(OFFICER, id, 100)).toMatchObject({ ok: true });
     await assertMoneyHeld(id);
   });
 
@@ -330,10 +343,10 @@ describe("collectPayment (plan M12 decisions 3-8)", () => {
     try {
       await clearCounter();
       await setRlc({ receiptNoFormat: `${"A".repeat(29)}{T}{YYYY}{N}`, receiptNoStart: 999999 }); // 40 characters at 999999
-      expect(await pay(ACCOUNTANT, id, 100)).toMatchObject({ ok: true });
+      expect(await pay(COLLECTOR, id, 100)).toMatchObject({ ok: true });
       const before = await db().select().from(numberCounter).where(eq(numberCounter.institutionId, RLC));
       expect(before.map((c) => c.last)).toEqual([999999]);
-      expect(await pay(ACCOUNTANT, id, 100)).toEqual({ ok: false, code: "no_numbers_left" });
+      expect(await pay(COLLECTOR, id, 100)).toEqual({ ok: false, code: "no_numbers_left" });
       expect(await db().select().from(payment).where(eq(payment.enrolmentId, id))).toHaveLength(1);
       expect(
         (await db().select().from(numberCounter).where(eq(numberCounter.institutionId, RLC))).map((c) => c.last),
@@ -349,7 +362,7 @@ describe("collectPayment (plan M12 decisions 3-8)", () => {
     const id = await pupil("Y");
     const late = new Date("2027-11-14T21:30:00Z"); // 01:30 on the 15th in Abu Dhabi
     const r = await collectPayment(
-      ACCOUNTANT,
+      COLLECTOR,
       collectInput.parse({ enrolmentId: id, amount: 100, mode: "cash", receivedOn: "2027-11-15" }),
       "2027-11-15",
       late,

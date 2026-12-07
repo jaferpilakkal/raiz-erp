@@ -1,4 +1,6 @@
 import "./setup";
+import { rolesFor } from "./users";
+import type { Role } from "@/lib/authz";
 import { eq, inArray, sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { daniel } from "@/tests/factories";
@@ -25,13 +27,13 @@ const ADMIN_ID = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 const TAG = `m14mdoc-${Date.now()}`;
 const TODAY = "2027-11-15";
 const NOW = new Date("2027-11-15T10:00:00+04:00");
-const as = (role: AuthUser["role"], institutionIds: string[]): AuthUser => ({
+const as = (role: Role, institutionIds: string[]): AuthUser => ({
   id: ADMIN_ID,
-  role,
+  ...rolesFor(role, institutionIds),
   isActive: true,
   institutionIds,
 });
-const ACCOUNTANT = as("accountant", [RZG]);
+const COLLECTOR = as("admission_officer", [RZG]);
 const SUPER = as("super_admin", []);
 
 const made: string[] = [];
@@ -72,7 +74,7 @@ async function daniel1(label: string) {
   return r!.id;
 }
 
-const pay = (enrolmentId: string, amount: number, receivedOn: string, who = ACCOUNTANT) =>
+const pay = (enrolmentId: string, amount: number, receivedOn: string, who = COLLECTOR) =>
   collectPayment(
     who,
     collectInput.parse({ enrolmentId, amount, mode: "pos", reference: "POS-1", receivedOn }),
@@ -109,7 +111,7 @@ async function overpaidDaniel(label: string) {
   const [fp] = await db().select().from(feePlan).where(eq(feePlan.id, e!.feePlanId));
   expect(
     await saveFeeLines(
-      ACCOUNTANT,
+      COLLECTOR,
       feeLinesInput.parse({
         enrolmentId: id,
         version: fp!.version,
@@ -214,7 +216,7 @@ describe("serving a refund letter and a credit note (decision 6)", () => {
     for (const d of [letter, note]) {
       const copies: boolean[] = [];
       const serve = (via: "print" | "download") =>
-        recordPrint(ACCOUNTANT, d.id, via, async (copy) => {
+        recordPrint(COLLECTOR, d.id, via, async (copy) => {
           copies.push(copy);
           return moneyPdf(d, copy);
         });
@@ -226,7 +228,7 @@ describe("serving a refund letter and a credit note (decision 6)", () => {
       const prints = await db().select().from(documentPrint).where(eq(documentPrint.documentId, d.id));
       expect(prints.map((p) => p.via).sort()).toEqual(["download", "print"]);
       expect(await readDocument(SUPER, d.id)).toMatchObject({ id: d.id });
-      expect(await readDocument(ACCOUNTANT, d.id)).toMatchObject({ id: d.id });
+      expect(await readDocument(COLLECTOR, d.id)).toMatchObject({ id: d.id });
       expect(await readDocument(COORDINATOR, d.id)).toBeNull();
       expect(await readDocument(as("accountant", [RLC]), d.id)).toBeNull();
       const [still] = await db().select().from(document).where(eq(document.id, d.id));
@@ -241,7 +243,7 @@ describe("a receipt issued after a carry (decision 7)", () => {
     const [earlierReceipt] = (await docsOf(id, "receipt")).filter(
       (d) => (d.snapshot as ReceiptSnapshot).terms[0]!.n === 2,
     );
-    expect(await carryOverpaid(ACCOUNTANT, { enrolmentId: id, term: 2, amount: 760 })).toMatchObject({ ok: true });
+    expect(await carryOverpaid(COLLECTOR, { enrolmentId: id, term: 2, amount: 760 })).toMatchObject({ ok: true });
     const r = await pay(id, 1000, "2027-11-15");
     if (!r.ok) throw new Error("payment refused");
     const receipt = (await db().select().from(document).where(eq(document.paymentId, r.paymentId)))[0]!;

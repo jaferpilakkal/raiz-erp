@@ -14,6 +14,7 @@ const admin = createClient(process.env.SUPABASE_URL!, process.env.SUPABASE_SECRE
 const PASS = "Accountant-pass-67890";
 let rlcApplication = "";
 let rzgApplication = "";
+let rlcEnrolment = "";
 let letterUrl = "";
 
 /** The sidebar's links; below 1024 px they sit behind the Menu button. */
@@ -46,6 +47,9 @@ test.beforeAll(async ({ browser }) => {
   await ctx.close();
   const sql = postgres(process.env.DATABASE_URL!);
   [{ id: rzgApplication }] = await sql<{ id: string }[]>`select id from application where student_name = ${rzgName}`;
+  [{ id: rlcEnrolment }] = await sql<
+    { id: string }[]
+  >`select id from enrolment where application_id = ${rlcApplication}`;
   await sql.end();
 });
 
@@ -64,26 +68,27 @@ for (const [size, viewport] of [
     const invite = page.locator("section", { has: page.getByRole("heading", { name: "Invite staff" }) });
     await invite.getByLabel("Email").fill(email);
     await invite.getByLabel("Full name").fill(`Example Accountant ${viewport.width}`);
-    // no role is chosen for you (Q20 A); Super Admin works in every institution: no boxes, "All institutions"
-    const boxes = invite.getByRole("group", { name: "Institutions" });
-    await expect(invite.getByLabel("Role")).toHaveValue("");
-    await invite.getByLabel("Role").selectOption({ label: "Super Admin" });
-    await expect(boxes.getByText("All institutions")).toBeVisible();
-    await expect(invite.getByLabel("Raiz Learning Centre")).toBeHidden();
-    await invite.getByLabel("Role").selectOption({ label: "Accountant" });
-    await expect(boxes.getByText("All institutions")).toBeHidden();
-    await invite.getByLabel("Raiz Learning Centre").check();
-    // back to Super Admin and on again: the box keeps its tick, so what is posted is what was chosen
-    await invite.getByLabel("Role").selectOption({ label: "Super Admin" });
-    await expect(invite.getByLabel("Raiz Learning Centre")).toBeHidden();
-    await invite.getByLabel("Role").selectOption({ label: "Accountant" });
-    await expect(invite.getByLabel("Raiz Learning Centre")).toBeChecked();
+    // no role is ticked for you (Q20 A); Super Admin works in every institution: no lines, "All institutions"
+    const super_ = invite.getByLabel("Super Admin");
+    const line = invite.getByRole("group", { name: "Raiz Learning Centre" });
+    await expect(super_).not.toBeChecked();
+    await expect(line.getByLabel("Accountant")).not.toBeChecked();
+    await super_.check();
+    await expect(invite.getByText("All institutions")).toBeVisible();
+    await expect(line).toBeHidden();
+    await super_.uncheck();
+    await expect(invite.getByText("All institutions")).toBeHidden();
+    await line.getByLabel("Accountant").check();
+    // Super Admin on and off again: the tick keeps, so what is posted is what was chosen
+    await super_.check();
+    await expect(line).toBeHidden();
+    await super_.uncheck();
+    await expect(line.getByLabel("Accountant")).toBeChecked();
     await invite.getByRole("button", { name: "Send invite" }).click();
     await expect(page.getByRole("status").filter({ hasText: "Done." })).toBeVisible(); // the toast
-    // the sent form resets to "Choose…", and the boxes follow it
-    await expect(invite.getByLabel("Role")).toHaveValue("");
-    await expect(boxes.getByText("All institutions")).toBeHidden();
-    await expect(invite.getByLabel("Raiz Learning Centre")).not.toBeChecked();
+    // the sent form resets, and the ticks follow
+    await expect(super_).not.toBeChecked();
+    await expect(line.getByLabel("Accountant")).not.toBeChecked();
     await signOut(page);
     const ctx = await browser.newContext({ viewport }); // the accountant at this size
     page = await ctx.newPage();
@@ -124,6 +129,16 @@ for (const [size, viewport] of [
       expect((await page.request.get("/api/students/export")).status()).toBe(403);
       await page.goto("/dashboard");
       await expect(page).toHaveURL(/\/fee-collection$/);
+
+      // roles change (7 Dec 2026): the accountant reads a fee account (no lock switch, no Collect fee, no money back),
+      // cannot open the collect page, and opens the payments log
+      expect((await page.goto(`/fee-collection/${rlcEnrolment}`))?.status()).toBe(200);
+      await expect(page.getByRole("switch")).toHaveCount(0);
+      for (const id of ["collect-fee", "carry-1", "carry-2", "refund-1", "refund-2", "cancel-receipt"])
+        await expect(page.getByTestId(id), id).toHaveCount(0);
+      expect((await page.goto(`/fee-collection/${rlcEnrolment}/collect`))?.status()).toBe(404);
+      expect((await page.goto("/fee-collection/payments"))?.status()).toBe(200);
+      await expect(page.getByTestId("payments-log")).toBeVisible();
     } finally {
       const sql = postgres(process.env.DATABASE_URL!);
       await sql`delete from staff_access where user_id = ${userId}`;

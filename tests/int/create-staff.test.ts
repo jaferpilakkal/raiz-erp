@@ -5,6 +5,7 @@ import { db } from "@/lib/db/client";
 import { changeLog, staffAccess, userProfile } from "@/lib/db/schema";
 import { createStaffWithLink, inviteStaff } from "@/lib/workflows/inviteStaff";
 import { RLC, RZG } from "./forms";
+import { authUserFor } from "./users";
 
 // First staff accounts without email (docs/runbooks/go-live.md B10): the Auth user and its link come from the admin
 // API's generateLink (no mail), the profile and institutions are written in one audited transaction with no actor.
@@ -52,11 +53,11 @@ afterAll(async () => {
 describe("inviteStaff (screen 10), which shares the profile step", () => {
   it("still records the signed-in actor and the reason 'invite'", async () => {
     const actor = "dddddddd-dddd-4ddd-8ddd-dddddddddddd"; // any id: the audit column has no foreign key
-    const r = await inviteStaff(actor, {
+    const r = await inviteStaff(authUserFor(actor, "super_admin"), {
       email: email("invited"),
       fullName: "Fictional Invited Officer",
-      role: "admission_officer",
-      institutionIds: [RZG],
+      superAdmin: false,
+      grants: [{ institutionId: RZG, role: "admission_officer" }],
     });
     expect(r.ok).toBe(true);
     if (!r.ok) return;

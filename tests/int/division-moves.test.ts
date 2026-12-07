@@ -1,4 +1,6 @@
 import "./setup";
+import { rolesFor } from "./users";
+import type { Role } from "@/lib/authz";
 import { and, asc, eq, gt, inArray, max, notInArray, sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import type { SessionUser } from "@/lib/auth";
@@ -23,8 +25,15 @@ const { unlockAction } = await import("@/lib/actions/unlock");
 const TAG = `moves-${Date.now()}`;
 const PREV_YEAR = "33333333-3333-4333-8333-333333333332";
 const COORD = "cccccccc-cccc-4ccc-8ccc-cccccccccccc"; // Raiz Learning Centre coordinator
-const as = (id: string, role: SessionUser["role"], ...institutionIds: string[]) => {
-  session.user = { id, role, isActive: true, institutionIds, fullName: "Test", email: null } satisfies SessionUser;
+const as = (id: string, role: Role, ...institutionIds: string[]) => {
+  session.user = {
+    id,
+    ...rolesFor(role, institutionIds),
+    isActive: true,
+    institutionIds,
+    fullName: "Test",
+    email: null,
+  } satisfies SessionUser;
 };
 const coordinator = () => as(COORD, "academic_coordinator", RLC);
 const fd = (o: Record<string, string | number>) => {

@@ -1,4 +1,6 @@
 import "./setup";
+import { rolesFor } from "./users";
+import type { Role } from "@/lib/authz";
 import { eq, inArray, sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { aisha, daniel, sibling } from "@/tests/factories";
@@ -34,13 +36,13 @@ const TAG = `m13fee-${Date.now()}`;
 const TODAY = "2027-11-15";
 const NOW = new Date("2027-11-15T10:00:00+04:00");
 const DEC = 1 << 6;
-const as = (role: AuthUser["role"], institutionIds: string[]): AuthUser => ({
+const as = (role: Role, institutionIds: string[]): AuthUser => ({
   id: ADMIN_ID,
-  role,
+  ...rolesFor(role, institutionIds),
   isActive: true,
   institutionIds,
 });
-const ACCOUNTANT = as("accountant", [RLC, RZG]);
+const COLLECTOR = as("admission_officer", [RLC, RZG]);
 const SUPER = as("super_admin", []);
 const OFFICER = as("admission_officer", [RLC]);
 
@@ -108,7 +110,7 @@ async function pupil(label: string, o: { who?: FeeInput; withDivision?: boolean;
 
 const pay = (enrolmentId: string, amount: number, receivedOn: string) =>
   collectPayment(
-    ACCOUNTANT,
+    COLLECTOR,
     collectInput.parse({ enrolmentId, amount, mode: "pos", reference: "POS-1", receivedOn }),
     TODAY,
     NOW,
@@ -130,15 +132,15 @@ const versionOf = async (id: string) =>
       .where(eq(feePlan.id, await planIdOf(id)))
   )[0]!.v;
 const notes = (id: string) => db().select().from(feeChangeNote).where(eq(feeChangeNote.enrolmentId, id));
-const totals = async (id: string) => (await studentFees(ACCOUNTANT, id, TODAY))!;
+const totals = async (id: string) => (await studentFees(COLLECTOR, id, TODAY))!;
 const termTotals = async (id: string) => (await totals(id)).terms.map((t) => t.total);
 
-const lines = (id: string, version: number, over: Record<string, unknown> = {}, who = ACCOUNTANT, today = TODAY) =>
+const lines = (id: string, version: number, over: Record<string, unknown> = {}, who = COLLECTOR, today = TODAY) =>
   saveFeeLines(who, feeLinesInput.parse({ enrolmentId: id, version, ...over }), today);
 /** One save of the student's current version. */
-const save = async (id: string, over: Record<string, unknown> = {}, who = ACCOUNTANT, today = TODAY) =>
+const save = async (id: string, over: Record<string, unknown> = {}, who = COLLECTOR, today = TODAY) =>
   lines(id, await versionOf(id), over, who, today);
-const setDiscount = async (id: string, over: Record<string, unknown>, who = ACCOUNTANT) =>
+const setDiscount = async (id: string, over: Record<string, unknown>, who = COLLECTOR) =>
   saveDiscount(who, discountInput.parse({ enrolmentId: id, version: await versionOf(id), ...over }));
 
 /** Aisha with Term 1 paid 3,317 and Term 2 paid 2,000. */
@@ -294,7 +296,7 @@ describe("saveFeeLines: unticking months (plan M13 decision 3)", () => {
       [false, "Overpaid"],
     ]);
     const list = (payment: "paid" | "overpaid") =>
-      collectionList(ACCOUNTANT, { yearId: YEAR, divisionId: div, payment }, TODAY);
+      collectionList(COLLECTOR, { yearId: YEAR, divisionId: div, payment }, TODAY);
     const overpaid = await list("overpaid");
     const paid = await list("paid");
     expect(overpaid.rows.map((r) => r.id)).toContain(id);
@@ -352,7 +354,7 @@ describe("saveFeeLines: + Add fee (15 Nov 2027)", () => {
     const wathba = await areaId("Al Wathba");
     const t = await transport(id);
     const over = { rows: [{ id: t.id, mask: 0b0001111111 }], add: { type: "transport", areaId: wathba } };
-    expect(await save(id, over, ACCOUNTANT, "2028-01-10")).toMatchObject({ ok: true });
+    expect(await save(id, over, COLLECTOR, "2028-01-10")).toMatchObject({ ok: true });
     expect(await lineOf(id, (l) => l.areaId === wathba)).toMatchObject({
       kind: "transport",
       label: "Transportation fee",
@@ -560,13 +562,13 @@ describe("saveDiscount", () => {
       changed: false,
     });
     const stale = discountInput.parse({ enrolmentId: id, version: v + 1, name: "Staff child", percent: 9 });
-    expect(await saveDiscount(ACCOUNTANT, stale)).toEqual({ ok: false, code: "stale" });
+    expect(await saveDiscount(COLLECTOR, stale)).toEqual({ ok: false, code: "stale" });
     expect(await notes(id)).toEqual([]);
   });
 });
 
 describe("who may save", () => {
-  it("the super admin saves; the officer saves while approved with no division, and is refused once there is one", async () => {
+  it("the super admin saves; the officer saves with or without a division; the accountant is refused", async () => {
     const id = await pupil("F1");
     const t = await transport(id);
     expect(await save(id, { rows: [{ id: t.id, mask: 1022 }] }, SUPER)).toMatchObject({ ok: true });
@@ -577,34 +579,35 @@ describe("who may save", () => {
     const placed = await pupil("F2", { withDivision: true });
     const pt = await transport(placed);
     const v = await versionOf(placed);
-    expect(await save(placed, { rows: [{ id: pt.id, mask: 0 }] }, OFFICER)).toEqual({
-      ok: false,
-      code: "out_of_scope",
-    });
-    expect(await setDiscount(placed, { name: "X", percent: 1 }, OFFICER)).toEqual({ ok: false, code: "out_of_scope" });
-    expect(await save(placed, { rows: [{ id: pt.id, mask: 0 }] })).toMatchObject({ ok: true }); // the accountant still may
-    expect(await versionOf(placed)).toBe(v + 1);
+    // changed with the owner's decision of 7 Dec 2026: the officer also saves once a division is set
+    const READER = as("accountant", [RLC, RZG]);
+    expect(await save(placed, { rows: [{ id: pt.id, mask: 0 }] }, READER)).toEqual({ ok: false, code: "out_of_scope" });
+    expect(await setDiscount(placed, { name: "X", percent: 1 }, READER)).toEqual({ ok: false, code: "out_of_scope" });
+    expect(await versionOf(placed)).toBe(v);
+    expect(await save(placed, { rows: [{ id: pt.id, mask: 0 }] }, OFFICER)).toMatchObject({ ok: true });
+    expect(await setDiscount(placed, { name: "X", percent: 1 }, OFFICER)).toMatchObject({ ok: true });
+    expect(await versionOf(placed)).toBe(v + 2);
   });
 
-  it("the officer's unlock follows the saves' scope: refused, and nothing recorded, once there is a division", async () => {
+  it("the officer's unlock follows the saves' scope: allowed with a division; the accountant's is refused and nothing recorded", async () => {
     const id = await pupil("F8");
     const placed = await pupil("F9", { withDivision: true });
     session.user = OFFICER;
     expect(await unlockAction("enrolment", "fee_lines", id)).toEqual({ ok: true });
+    // changed with the owner's decision of 7 Dec 2026: was refused once there is a division
     for (const section of ["fee_lines", "discounts"])
-      expect(await unlockAction("enrolment", section, placed)).toMatchObject({ ok: false });
-    expect(await db().select().from(unlockEvent).where(eq(unlockEvent.recordId, placed))).toHaveLength(0);
+      expect(await unlockAction("enrolment", section, placed)).toEqual({ ok: true });
+    session.user = as("accountant", [RLC, RZG]);
+    for (const section of ["fee_lines", "discounts"])
+      expect(await unlockAction("enrolment", section, id)).toMatchObject({ ok: false });
+    expect(await db().select().from(unlockEvent).where(eq(unlockEvent.recordId, id))).toHaveLength(1);
   });
 
   it("the coordinator and another institution's accountant are refused, and nothing changes", async () => {
     const id = await pupil("F3");
     const v = await versionOf(id);
     const t = await transport(id);
-    for (const who of [
-      as("academic_coordinator", [RLC]),
-      as("accountant", [RZG]),
-      { ...ACCOUNTANT, isActive: false },
-    ]) {
+    for (const who of [as("academic_coordinator", [RLC]), as("accountant", [RZG]), { ...COLLECTOR, isActive: false }]) {
       expect(await save(id, { rows: [{ id: t.id, mask: 0 }] }, who)).toEqual({ ok: false, code: "out_of_scope" });
       expect(await setDiscount(id, { name: "X", percent: 1 }, who)).toEqual({ ok: false, code: "out_of_scope" });
     }
@@ -691,7 +694,7 @@ describe("F2: the activity and the switches (M13 task 8)", () => {
 
   it("the unlock records the actor, the enrolment and the section; the coordinator and a stranger's institution cannot unlock", async () => {
     const id = await pupil("H2");
-    session.user = ACCOUNTANT;
+    session.user = COLLECTOR;
     expect(await unlockAction("enrolment", "fee_lines", id)).toEqual({ ok: true });
     expect(await unlockAction("enrolment", "discounts", id)).toEqual({ ok: true });
     const rows = await db().select().from(unlockEvent).where(eq(unlockEvent.recordId, id));

@@ -1,4 +1,5 @@
 import "./setup";
+import { rolesFor } from "./users";
 import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -295,7 +296,7 @@ describe("importPayments: a good file", () => {
 });
 
 describe("a wrong imported payment, cancelled, comes in again under its sheet number (M16 Q8 A)", () => {
-  const SUPER: AuthUser = { id: ADMIN_ID, role: "super_admin", isActive: true, institutionIds: [] };
+  const SUPER: AuthUser = { id: ADMIN_ID, ...rolesFor("super_admin", []), isActive: true, institutionIds: [] };
   const cancel = (paymentId: string) =>
     cancelReceipt(SUPER, cancelInput.parse({ paymentId, reason: "Wrong amount typed" }), "2027-11-16");
   const broken = (q: Promise<unknown>) =>

@@ -1,5 +1,4 @@
 import { z } from "zod";
-import { ROLES } from "@/lib/authz";
 import { admissionNoFormat, creditNoteFormat, receiptNoFormat } from "@/lib/applications/admission-no";
 
 /**
@@ -218,12 +217,35 @@ export const yearsInput = z.object({
 });
 export type YearsInput = z.input<typeof yearsInput>;
 
-export const staffAccessInput = z.object({
-  userId: id,
-  role: z.enum(ROLES),
-  institutions: ids,
+/** The roles ticked per institution on the Staff screen; Super Admin is the separate tick, not a grant. */
+export const GRANT_ROLES = ["institution_admin", "admission_officer", "academic_coordinator", "accountant"] as const;
+export type GrantRole = (typeof GRANT_ROLES)[number];
+
+/** "grants.<institutionId>.<role>" = "on" from the form → one { institutionId, role } per tick. */
+const grants = z
+  .record(id, z.partialRecord(z.enum(GRANT_ROLES), z.literal("on")))
+  .default({})
+  .transform((r) =>
+    Object.entries(r).flatMap(([institutionId, roles]) =>
+      GRANT_ROLES.filter((role) => roles[role] === "on").map((role) => ({ institutionId, role })),
+    ),
+  );
+/** The Super Admin tick: ticked posts "on"; a form that does not show it posts nothing (read with who is saving). */
+const superAdmin = z
+  .literal("on")
+  .optional()
+  .transform((v) => v === "on");
+
+export const staffAccessInput = z.object({ userId: id, superAdmin, grants });
+export type StaffAccessInput = z.output<typeof staffAccessInput>;
+
+export const staffInviteInput = z.object({
+  email: z.string().trim().email(),
+  fullName: z.string().trim().min(1).max(120),
+  superAdmin,
+  grants,
 });
-export type StaffAccessInput = z.input<typeof staffAccessInput>;
+export type StaffInviteInput = z.output<typeof staffInviteInput>;
 
 /** Class teachers of one centre (requirements §5): every row's name, the ticked rows are active, plus one new name. */
 export const staffMembersInput = z.object({

@@ -8,7 +8,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { Tabs } from "@/components/ui/tabs";
 import { requireUser } from "@/lib/auth";
 import { visibleInstitutions } from "@/lib/auth/profile";
-import { can } from "@/lib/authz";
+import { may } from "@/lib/authz";
 import { today } from "@/lib/db/applications";
 import { collectionList, type PaymentFilter } from "@/lib/db/collection";
 import { academicYears, classChoices } from "@/lib/db/students";
@@ -32,12 +32,15 @@ export default async function FeeCollectionPage({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const user = await requireUser();
-  if (!can[user.role].has("fee.read")) notFound();
+  if (!may(user, "fee.read")) notFound();
   const { year, ...f } = parseCollectionFilters(await searchParams);
   const years = await academicYears();
   const yearId = years.find((y) => y.id === year)?.id ?? years.find((y) => y.isCurrent)?.id ?? years[0]?.id;
   if (!yearId) notFound();
-  const [institutions, classes] = await Promise.all([visibleInstitutions(user), classChoices(user, yearId)]);
+  const [institutions, classes] = await Promise.all([
+    visibleInstitutions(user, "fee.read"),
+    classChoices(user, yearId, "fee.read"),
+  ]);
   const grades = classes
     .filter((c) => c.value.startsWith("grade:"))
     .map((c) => ({ id: c.value.slice(6), name: c.label }));

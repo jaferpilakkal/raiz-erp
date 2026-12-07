@@ -70,6 +70,7 @@ const sidebars = [
       ["Submissions", "/submissions"],
       ["Students", "/students"],
       ["Fee accounts", "/fee-collection"],
+      ["Payments", "/fee-collection/payments"], // roles change (7 Dec 2026): the officer reads the payments log
     ],
   },
   {

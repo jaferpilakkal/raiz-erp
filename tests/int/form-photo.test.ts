@@ -1,4 +1,6 @@
 import "./setup";
+import { rolesFor } from "./users";
+import type { Role } from "@/lib/authz";
 import { and, eq } from "drizzle-orm";
 import sharp from "sharp";
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
@@ -30,9 +32,9 @@ const { savePhotoAction } = await import("@/lib/actions/review");
 const { dropUnnamedPhoto } = await import("@/lib/workflows/review");
 
 const TAG = `m4photo-${Date.now()}`;
-const as = (role: SessionUser["role"], id: string, ...institutionIds: string[]): SessionUser => ({
+const as = (role: Role, id: string, ...institutionIds: string[]): SessionUser => ({
   id,
-  role,
+  ...rolesFor(role, institutionIds),
   isActive: true,
   institutionIds,
   fullName: "Test",
@@ -98,7 +100,7 @@ describe("savePhotoAction: validate → authorize → saveApplicationPhoto", () 
       as("academic_coordinator", "cccccccc-cccc-4ccc-8ccc-cccccccccccc", RLC),
     ]) {
       session.user = user;
-      expect(await savePhotoAction(id, await photo(id)), user.role).toMatchObject({
+      expect(await savePhotoAction(id, await photo(id)), user.id).toMatchObject({
         ok: false,
         error: { code: "not_found" },
       });

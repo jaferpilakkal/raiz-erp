@@ -1,4 +1,6 @@
 import "./setup";
+import { rolesFor } from "./users";
+import type { Role } from "@/lib/authz";
 import { eq, inArray, sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { daniel } from "@/tests/factories";
@@ -20,13 +22,13 @@ const ADMIN_ID = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 const TAG = `m14reads-${Date.now()}`;
 const TODAY = "2027-11-15";
 const NOW = new Date("2027-11-15T10:00:00+04:00");
-const as = (role: AuthUser["role"], institutionIds: string[]): AuthUser => ({
+const as = (role: Role, institutionIds: string[]): AuthUser => ({
   id: ADMIN_ID,
-  role,
+  ...rolesFor(role, institutionIds),
   isActive: true,
   institutionIds,
 });
-const ACCOUNTANT = as("accountant", [RZG]);
+const COLLECTOR = as("admission_officer", [RZG]);
 const SUPER = as("super_admin", []);
 
 const made: string[] = [];
@@ -67,7 +69,7 @@ async function daniel1(label: string) {
   return r!.id;
 }
 
-const pay = (enrolmentId: string, amount: number, receivedOn: string, who = ACCOUNTANT) =>
+const pay = (enrolmentId: string, amount: number, receivedOn: string, who = COLLECTOR) =>
   collectPayment(
     who,
     collectInput.parse({ enrolmentId, amount, mode: "pos", reference: "POS-1", receivedOn }),
@@ -87,7 +89,7 @@ async function overpaidDaniel(label: string) {
   const [fp] = await db().select().from(feePlan).where(eq(feePlan.id, e!.feePlanId));
   expect(
     await saveFeeLines(
-      ACCOUNTANT,
+      COLLECTOR,
       feeLinesInput.parse({
         enrolmentId: id,
         version: fp!.version,
@@ -163,7 +165,7 @@ const refund = (enrolmentId: string, amount: number, who = SUPER) =>
 describe("F2 reads after money moved back (plan M14 decision 8)", () => {
   it("a carry shows as Carried to Term 3 −760 and Carried from Term 2 +760, and in the activity with who", async () => {
     const id = await overpaidDaniel("R1");
-    expect(await carryOverpaid(ACCOUNTANT, { enrolmentId: id, term: 2, amount: 760 })).toMatchObject({
+    expect(await carryOverpaid(COLLECTOR, { enrolmentId: id, term: 2, amount: 760 })).toMatchObject({
       ok: true,
       amount: 760,
     });
@@ -238,7 +240,7 @@ describe("F2 reads after money moved back (plan M14 decision 8)", () => {
 
   it("the reads return null outside scope (the page and its dialogs then answer 404)", async () => {
     const id = await overpaidDaniel("R4");
-    expect(await studentFees(ACCOUNTANT, id, TODAY)).not.toBeNull();
+    expect(await studentFees(COLLECTOR, id, TODAY)).not.toBeNull();
     expect(await studentFees(as("accountant", [RLC]), id, TODAY)).toBeNull();
     expect(await studentFees(as("academic_coordinator", [RZG]), id, TODAY)).toBeNull();
     expect(await studentFees(as("accountant", []), id, TODAY)).toBeNull();

@@ -32,6 +32,7 @@ import {
   saveTransport,
 } from "@/lib/workflows/masters";
 import { feeTypesInput } from "@/lib/validators/masters";
+import { authUserFor } from "./users";
 
 const YEAR = "33333333-3333-4333-8333-333333333333";
 const RZG = "11111111-1111-4111-8111-111111111111";
@@ -290,19 +291,27 @@ describe("master changes behind the switch are audited with the actor", () => {
 });
 
 describe("staff access", () => {
+  const SUPER = authUserFor(ADMIN, "super_admin");
   it("giving an officer a second institution widens the list queries", async () => {
-    cleanups.push(() => saveStaffAccess(ADMIN, { userId: OFFICER, role: "admission_officer", institutions: [RZG] }));
-    const names = async () => (await visibleInstitutions((await loadAuthUser(OFFICER))!)).map((i) => i.name);
+    const grants = (...ids: string[]) =>
+      ids.map((institutionId) => ({ institutionId, role: "admission_officer" as const }));
+    cleanups.push(() => saveStaffAccess(SUPER, { userId: OFFICER, superAdmin: false, grants: grants(RZG) }));
+    const names = async () =>
+      (await visibleInstitutions((await loadAuthUser(OFFICER))!, "application.review")).map((i) => i.name);
     expect(await names()).toEqual(["Raiz Global"]);
     const before = await lastLogId();
-    await saveStaffAccess(ADMIN, { userId: OFFICER, role: "admission_officer", institutions: [RZG, RLC] });
+    await saveStaffAccess(SUPER, { userId: OFFICER, superAdmin: false, grants: grants(RZG, RLC) });
     expect(await names()).toEqual(["Raiz Global", "Raiz Learning Centre"]);
     const [log] = await logsAfter(before);
     expect(log).toMatchObject({ tableName: "staff_access", action: "insert", actorUserId: ADMIN, reason: "unlock" });
   });
 
   it("a super admin cannot demote themself", async () => {
-    const r = await saveStaffAccess(ADMIN, { userId: ADMIN, role: "admission_officer", institutions: [] });
+    const r = await saveStaffAccess(SUPER, {
+      userId: ADMIN,
+      superAdmin: false,
+      grants: [{ institutionId: RZG, role: "admission_officer" }],
+    });
     expect(r).toMatchObject({ ok: false, error: { code: "self_demotion" } });
   });
 });

@@ -76,7 +76,7 @@ export async function divisionScreen(
   user: AuthUser,
   pick: { institutionId?: string; gradeId?: string; divisionId?: string },
 ) {
-  const [institutions, year] = await Promise.all([visibleInstitutions(user), currentYear()]);
+  const [institutions, year] = await Promise.all([visibleInstitutions(user, "division.manage"), currentYear()]);
   const allInstitutions = pick.institutionId === "all" && institutions.length > 1;
   const inst = allInstitutions
     ? null
@@ -195,7 +195,7 @@ export async function divisionScreen(
  * with the divisions of their own grade and year (owner, 23 Nov 2026: allocate from one list, not grade by grade).
  */
 export async function allocationQueue(user: AuthUser) {
-  const [institutions, year] = await Promise.all([visibleInstitutions(user), currentYear()]);
+  const [institutions, year] = await Promise.all([visibleInstitutions(user, "enrolment.allocate"), currentYear()]);
   const ids = institutions.map((i) => i.id);
   if (!year || !ids.length) return { institutions, year, rows: [] };
   const [rows, divisions] = await Promise.all([

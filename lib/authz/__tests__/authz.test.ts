@@ -1,137 +1,194 @@
 import { describe, expect, it } from "vitest";
 import { userRole } from "@/lib/db/schema";
-import { ACTIONS, ROLES, authorize, can, institutionsFor, type Action, type AuthUser, type Role } from "../index";
+import {
+  ACTIONS,
+  ROLES,
+  authorize,
+  can,
+  institutionsFor,
+  may,
+  type Action,
+  type AuthUser,
+  type Grant,
+  type Role,
+} from "../index";
 
 const A = "inst-a";
 const B = "inst-b";
-const u = (role: Role, over: Partial<AuthUser> = {}): AuthUser => ({
+const user = (grants: Grant[], over: Partial<AuthUser> = {}): AuthUser => ({
   id: "u1",
-  role,
   isActive: true,
-  institutionIds: [A],
+  superAdmin: false,
+  grants,
+  institutionIds: [...new Set(grants.map((g) => g.institutionId))],
   ...over,
 });
-const row = (superAdmin: number, accountant: number, officer: number, coordinator: number): Record<Role, boolean> => ({
-  super_admin: !!superAdmin,
-  accountant: !!accountant,
-  admission_officer: !!officer,
-  academic_coordinator: !!coordinator,
-});
+const at = (role: Role, institutionId = A): Grant => ({ institutionId, role });
+const superAdmin = (over: Partial<AuthUser> = {}) => user([], { superAdmin: true, ...over });
+const ok = (u: AuthUser, a: Action, institutionId?: string) =>
+  authorize(u, a, institutionId ? { institutionId } : undefined).ok;
 
-describe("authorize matrix", () => {
-  it("covers the four roles, the same list as the database enum user_role", () => {
-    expect(ROLES).toEqual(["super_admin", "admission_officer", "academic_coordinator", "accountant"]);
+describe("roles and the permission table", () => {
+  it("covers the five roles, the same list as the database enum user_role", () => {
+    expect(ROLES).toEqual([
+      "super_admin",
+      "admission_officer",
+      "academic_coordinator",
+      "accountant",
+      "institution_admin",
+    ]);
     expect([...ROLES]).toEqual(userRole.enumValues);
   });
-  for (const role of ROLES) {
-    for (const action of ACTIONS) {
-      it(`${role} × ${action} in own institution matches the permission table`, () => {
-        expect(authorize(u(role), action, { institutionId: A }).ok).toBe(can[role].has(action));
-      });
+  it("authorize in the own institution matches the table, for every role and action", () => {
+    for (const role of ROLES.filter((r) => r !== "super_admin")) {
+      for (const action of ACTIONS) {
+        expect([role, action, ok(user([at(role)]), action, A)]).toEqual([role, action, can[role].has(action)]);
+      }
     }
-  }
-
-  // requirements P2.1, row by row; the officer's "until a division" is a workflow check (M11, M12), not authz.
-  const P21: [string, Action[], Record<Role, boolean>][] = [
-    ["Find students, see fees", ["fee.read"], row(1, 1, 1, 0)],
-    ["Collect fee", ["fee.collect"], row(1, 1, 1, 0)],
-    ["Untick months, add a fee, change an amount", ["fee.adjust"], row(1, 1, 1, 0)],
-    ["Carry overpaid to the next term", ["fee.carry"], row(1, 1, 0, 0)],
-    ["Refund, cancel a receipt", ["fee.refund", "receipt.cancel"], row(1, 0, 0, 0)],
-    ["Payments log and its CSV", ["payment.log"], row(1, 1, 0, 0)],
-    ["Receipt settings", ["masters.manage"], row(1, 0, 0, 0)],
-  ];
-  for (const [label, actions, expected] of P21) {
-    it(`P2.1 "${label}"`, () => {
+  });
+  it("the accountant reads fees and the payments log, nothing else", () => {
+    expect([...can.accountant].sort()).toEqual(["fee.read", "payment.log"]);
+  });
+  it("the officer holds fee collection for the whole year, carry and the log; refund and cancel stay with admins", () => {
+    for (const a of ["fee.read", "fee.collect", "fee.adjust", "fee.carry", "payment.log"] as const) {
+      expect(can.admission_officer.has(a)).toBe(true);
+    }
+    for (const a of ["fee.refund", "receipt.cancel"] as const) {
       for (const role of ROLES) {
-        for (const action of actions) {
-          expect([role, action, authorize(u(role), action, { institutionId: A }).ok]).toEqual([
-            role,
-            action,
-            expected[role],
-          ]);
-        }
-      }
-    });
-  }
-  const FEE: Action[] = [
-    "fee.read",
-    "fee.collect",
-    "fee.adjust",
-    "fee.carry",
-    "fee.refund",
-    "receipt.cancel",
-    "payment.log",
-  ];
-  it("the seven fee actions exist and are institution-scoped", () => {
-    for (const a of FEE) {
-      expect(ACTIONS).toContain(a);
-      for (const role of ROLES.filter((r) => r !== "super_admin" && can[r].has(a))) {
-        expect(authorize(u(role), a, { institutionId: B })).toMatchObject({
-          ok: false,
-          error: { code: "out_of_scope" },
-        });
+        expect(can[role].has(a)).toBe(role === "super_admin" || role === "institution_admin");
       }
     }
   });
-  it("refund and cancel belong to the super admin only", () => {
-    for (const role of ROLES) {
-      expect(can[role].has("fee.refund")).toBe(role === "super_admin");
-      expect(can[role].has("receipt.cancel")).toBe(role === "super_admin");
+  it("the coordinator holds no fee action and the permissions Phase 1 gave them", () => {
+    expect([...can.academic_coordinator].sort()).toEqual([
+      "division.manage",
+      "document.read",
+      "enrolment.allocate",
+      "student.unlock.details",
+    ]);
+  });
+  it("the institution admin holds everything but masters.manage; staff.manage and institution.settings are admin only", () => {
+    expect([...can.institution_admin].sort()).toEqual(ACTIONS.filter((a) => a !== "masters.manage").sort());
+    for (const a of ["staff.manage", "institution.settings"] as const) {
+      for (const role of ROLES) expect(can[role].has(a)).toBe(role === "super_admin" || role === "institution_admin");
     }
-  });
-  it("the coordinator holds no fee action", () => {
-    for (const a of FEE) expect(can.academic_coordinator.has(a)).toBe(false);
-  });
-  it("the accountant holds no Phase 1 action", () => {
-    expect([...can.accountant].sort()).toEqual(["fee.adjust", "fee.carry", "fee.collect", "fee.read", "payment.log"]);
-  });
-
-  it("super admin passes any institution and needs no staff_access", () => {
-    expect(authorize(u("super_admin", { institutionIds: [] }), "application.approve", { institutionId: B }).ok).toBe(
-      true,
-    );
-  });
-  it("officer is refused outside assigned institutions with a typed error", () => {
-    expect(authorize(u("admission_officer"), "application.approve", { institutionId: B })).toEqual({
-      ok: false,
-      error: { code: "out_of_scope", action: "application.approve" },
-    });
+    expect(can.super_admin.has("masters.manage")).toBe(true);
+    for (const role of ROLES.filter((r) => r !== "super_admin")) expect(can[role].has("masters.manage")).toBe(false);
   });
   it("coordinator cannot unlock fees, discounts or masters, or correct an approved form (ADR-003, ADR-023)", () => {
     for (const a of ["feePlan.unlock", "discount.unlock", "masters.manage", "application.correct"] as const) {
-      expect(authorize(u("academic_coordinator"), a, { institutionId: A })).toMatchObject({
+      expect(authorize(user([at("academic_coordinator")]), a, { institutionId: A })).toMatchObject({
         ok: false,
         error: { code: "forbidden" },
       });
     }
   });
-  it("coordinator can unlock student details and manage divisions", () => {
-    expect(authorize(u("academic_coordinator"), "student.unlock.details", { institutionId: A }).ok).toBe(true);
-    expect(authorize(u("academic_coordinator"), "division.manage", { institutionId: A }).ok).toBe(true);
-  });
-  it("inactive users are refused everything, even super admin", () => {
-    expect(authorize(u("super_admin", { isActive: false }), "masters.manage")).toMatchObject({
-      ok: false,
-      error: { code: "inactive" },
-    });
-  });
-  it("institution-bound actions without scope are refused", () => {
-    expect(authorize(u("admission_officer"), "application.review")).toMatchObject({ ok: false });
-  });
-  it("sibling.search needs no scope (all institutions, minimal fields)", () => {
-    expect(authorize(u("admission_officer"), "sibling.search").ok).toBe(true);
-  });
-  it("accountant is scoped to their institutions like the other roles", () => {
-    expect(authorize(u("accountant"), "fee.collect", { institutionId: A }).ok).toBe(true);
-    expect(authorize(u("accountant"), "fee.collect", { institutionId: B })).toEqual({
+});
+
+describe("authorize per grant", () => {
+  it("officer of X collects in X, not in Y (a typed error)", () => {
+    const u = user([at("admission_officer", A)]);
+    expect(ok(u, "fee.collect", A)).toBe(true);
+    expect(authorize(u, "fee.collect", { institutionId: B })).toEqual({
       ok: false,
       error: { code: "out_of_scope", action: "fee.collect" },
     });
-    expect(authorize(u("accountant"), "fee.read")).toMatchObject({ ok: false, error: { code: "out_of_scope" } });
   });
-  it("institutionsFor: null for super admin, assigned list otherwise", () => {
-    expect(institutionsFor(u("super_admin"))).toBeNull();
-    expect(institutionsFor(u("admission_officer", { institutionIds: [A, B] }))).toEqual([A, B]);
+  it("accountant in X and officer in Y reads X and collects in Y, not in X", () => {
+    const u = user([at("accountant", A), at("admission_officer", B)]);
+    expect(ok(u, "fee.read", A)).toBe(true);
+    expect(ok(u, "fee.read", B)).toBe(true);
+    expect(ok(u, "fee.collect", B)).toBe(true);
+    expect(authorize(u, "fee.collect", { institutionId: A })).toMatchObject({
+      ok: false,
+      error: { code: "out_of_scope" },
+    });
+    expect(institutionsFor(u, "fee.read")).toEqual([A, B]);
+    expect(institutionsFor(u, "fee.collect")).toEqual([B]);
+    expect(institutionsFor(u, "application.review")).toEqual([B]);
+  });
+  it("the accountant cannot collect, change or carry", () => {
+    const u = user([at("accountant")]);
+    for (const a of ["fee.collect", "fee.adjust", "fee.carry"] as const) {
+      expect(authorize(u, a, { institutionId: A })).toMatchObject({ ok: false, error: { code: "forbidden" } });
+    }
+    expect(ok(u, "payment.log", A)).toBe(true);
+  });
+  it("the officer carries and reads the log, cannot refund or cancel", () => {
+    const u = user([at("admission_officer")]);
+    expect(ok(u, "fee.carry", A)).toBe(true);
+    expect(ok(u, "payment.log", A)).toBe(true);
+    expect(ok(u, "fee.refund", A)).toBe(false);
+    expect(ok(u, "receipt.cancel", A)).toBe(false);
+  });
+  it("the institution admin refunds and cancels in their institution, not the other, and has no masters.manage", () => {
+    const u = user([at("institution_admin", A)]);
+    for (const a of ["fee.refund", "receipt.cancel", "institution.settings", "staff.manage"] as const) {
+      expect(ok(u, a, A)).toBe(true);
+      expect(authorize(u, a, { institutionId: B })).toMatchObject({ ok: false, error: { code: "out_of_scope" } });
+    }
+    expect(authorize(u, "masters.manage")).toMatchObject({ ok: false, error: { code: "forbidden" } });
+    expect(may(u, "masters.manage")).toBe(false);
+  });
+  it("a Super Admin with no grants may everything", () => {
+    const u = superAdmin();
+    for (const a of ACTIONS) {
+      expect(ok(u, a, B)).toBe(true);
+      expect(ok(u, a)).toBe(true);
+      expect(may(u, a)).toBe(true);
+    }
+    expect(institutionsFor(u, "fee.read")).toBeNull();
+  });
+  it("inactive users are refused everything, even a Super Admin", () => {
+    expect(authorize(superAdmin({ isActive: false }), "masters.manage")).toMatchObject({
+      ok: false,
+      error: { code: "inactive" },
+    });
+    expect(may(superAdmin({ isActive: false }), "fee.read")).toBe(false);
+  });
+  it("a scoped action without a scope is refused; a global one needs the action in any grant", () => {
+    expect(authorize(user([at("admission_officer")]), "application.review")).toMatchObject({
+      ok: false,
+      error: { code: "out_of_scope" },
+    });
+    expect(ok(user([at("admission_officer")]), "sibling.search")).toBe(true);
+    expect(ok(user([at("accountant")]), "sibling.search")).toBe(false);
+    expect(ok(user([]), "sibling.search")).toBe(false);
+  });
+  it("two roles at one institution add up", () => {
+    const u = user([at("accountant"), at("academic_coordinator")]);
+    expect(ok(u, "fee.read", A)).toBe(true);
+    expect(ok(u, "enrolment.allocate", A)).toBe(true);
+    expect(ok(u, "fee.collect", A)).toBe(false);
+  });
+});
+
+describe("may and institutionsFor", () => {
+  it("may: any grant whose role has the action", () => {
+    const u = user([at("accountant", A), at("academic_coordinator", B)]);
+    expect(may(u, "fee.read")).toBe(true);
+    expect(may(u, "division.manage")).toBe(true);
+    expect(may(u, "application.review")).toBe(false);
+  });
+  it("institutionsFor: null for a Super Admin, the institutions whose grant has the action otherwise", () => {
+    expect(institutionsFor(superAdmin(), "application.review")).toBeNull();
+    const u = user([at("admission_officer", A), at("admission_officer", B), at("accountant", B)]);
+    expect(institutionsFor(u, "application.review")).toEqual([A, B]);
+    expect(institutionsFor(user([at("accountant", A)]), "application.review")).toEqual([]);
+  });
+});
+
+describe("no way round the grants", () => {
+  it("a stray super_admin grant row gives nothing (Super Admin is the profile's alone)", () => {
+    const u = user([at("super_admin", A)]);
+    for (const a of ACTIONS) expect(ok(u, a, A), a).toBe(false);
+    expect(may(u, "masters.manage")).toBe(false);
+    expect(institutionsFor(u, "fee.read")).toEqual([]);
+  });
+  it("every role's scoped action is refused at an institution where it holds no grant", () => {
+    const global: Action[] = ["sibling.search", "masters.manage"];
+    for (const r of ROLES.filter((x) => x !== "super_admin"))
+      for (const a of ACTIONS.filter((x) => !global.includes(x)))
+        expect(ok(user([at(r, A)]), a, B), `${r} ${a}`).toBe(false);
   });
 });

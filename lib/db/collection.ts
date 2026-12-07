@@ -3,7 +3,7 @@ import { yearBalance } from "@/lib/db/year-balance";
 import { and, asc, desc, eq, inArray, sql, type SQL } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { feeInput, type PlanRow } from "@/lib/applications/fee-plan";
-import { can, institutionsFor, type AuthUser } from "@/lib/authz";
+import { institutionsFor, may, type AuthUser } from "@/lib/authz";
 import { computeFeePlan } from "@/lib/fees";
 import { MODE } from "@/lib/documents/receipt";
 import { formatAed, formatDate } from "@/lib/format";
@@ -33,21 +33,14 @@ import {
 } from "./schema";
 
 /**
- * Which enrolments a user may see in fee collection (plan M11 decision 10, ADR-028): `fee.read` in their institutions;
- * an admission officer only those approved and without a division; an accountant and the super admin all from approval
- * onwards, withdrawn included. Null: no `fee.read` (or inactive), so nothing. One helper serves the list, the CSV and F2.
+ * Which enrolments a user may see in fee collection (roles plan, decision 4): every enrolment from approval on,
+ * withdrawn included, in the institutions where a grant of theirs holds `fee.read`; a Super Admin has no condition.
+ * Null: no `fee.read` (or inactive), so nothing. One helper serves the list, the CSV and F2.
  */
 export function collectionScope(user: AuthUser): SQL | null {
-  if (!user.isActive || !can[user.role].has("fee.read")) return null;
-  const ids = institutionsFor(user);
-  return (
-    and(
-      ids === null ? undefined : ids.length ? inArray(enrolment.institutionId, [...ids]) : sql`false`,
-      user.role === "admission_officer"
-        ? and(eq(enrolment.status, "approved"), sql`${enrolment.divisionId} is null`)
-        : undefined,
-    ) ?? sql`true`
-  ); // the super admin has no condition
+  if (!may(user, "fee.read")) return null;
+  const ids = institutionsFor(user, "fee.read");
+  return ids === null ? sql`true` : ids.length ? inArray(enrolment.institutionId, [...ids]) : sql`false`;
 }
 
 export type PaymentFilter = "pending" | "paid" | "overpaid" | "all";

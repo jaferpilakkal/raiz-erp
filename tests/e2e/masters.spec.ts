@@ -122,12 +122,16 @@ test("the Receipts box: RLC's TRN and IBAN behind the switch, each institution's
   await expect(box).toContainText(/RLC-T[1-3]-2027-0001/);
 });
 
-test("Staff access offers the Accountant role", async ({ page }) => {
+test("Staff access offers the four roles per institution and the Super Admin tick", async ({ page }) => {
   await signIn(page, "admin@raiz.test");
   await page.goto("/masters/staff");
-  await expect(
-    page.getByRole("combobox", { name: "Role", exact: true }).locator("option", { hasText: "Accountant" }),
-  ).toHaveCount(1);
+  const invite = section(page, /^Invite staff$/);
+  await expect(invite.getByLabel("Super Admin")).toBeVisible();
+  for (const institution of ["Raiz Global", "Raiz Learning Centre"]) {
+    const line = invite.getByRole("group", { name: institution });
+    for (const role of ["Institution Admin", "Admission Officer", "Academic Coordinator", "Accountant"])
+      await expect(line.getByLabel(role)).toHaveCount(1);
+  }
 });
 
 test("Copy fees from asks once in the app's dialog; cancel copies nothing", async ({ page }) => {

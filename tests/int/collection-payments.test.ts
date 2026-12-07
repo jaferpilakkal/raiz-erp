@@ -1,4 +1,6 @@
 import "./setup";
+import { rolesFor } from "./users";
+import type { Role } from "@/lib/authz";
 import { eq, sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { aisha } from "@/tests/factories";
@@ -19,13 +21,13 @@ const TAG = `m12pay-${Date.now()}`;
 const TODAY = "2027-11-15";
 const NOW = new Date("2027-11-15T10:00:00+04:00");
 // the seed has no accountant account: a profile that exists stands in for the money's FK, the role is what authorize reads
-const as = (role: AuthUser["role"], institutionIds: string[]): AuthUser => ({
+const as = (role: Role, institutionIds: string[]): AuthUser => ({
   id: ADMIN_ID,
-  role,
+  ...rolesFor(role, institutionIds),
   isActive: true,
   institutionIds,
 });
-const ACCOUNTANT = as("accountant", [RLC]);
+const COLLECTOR = as("admission_officer", [RLC]);
 const OFFICER = as("admission_officer", [RLC]);
 
 let div = "";
@@ -136,7 +138,7 @@ describe("studentPayments and owedFor (plan M12 task 7)", () => {
   it("lists payments newest first with their terms, taker and receipt, and feeds F2's activity; owedFor follows the ledger", async () => {
     const id = await pupil("A");
     expect(await studentPayments(id)).toEqual([]);
-    expect(await owedFor(ACCOUNTANT, id, TODAY)).toMatchObject({
+    expect(await owedFor(COLLECTOR, id, TODAY)).toMatchObject({
       institutionId: RLC,
       balance: 9655,
       dueNow: 6939,
@@ -147,8 +149,8 @@ describe("studentPayments and owedFor (plan M12 task 7)", () => {
       ],
     });
 
-    expect(await pay(ACCOUNTANT, id, 3317, { receivedOn: "2027-04-10" })).toMatchObject({ ok: true });
-    const second = await pay(ACCOUNTANT, id, 4000, { receivedOn: "2027-11-01", mode: "cash", reference: "" });
+    expect(await pay(COLLECTOR, id, 3317, { receivedOn: "2027-04-10" })).toMatchObject({ ok: true });
+    const second = await pay(COLLECTOR, id, 4000, { receivedOn: "2027-11-01", mode: "cash", reference: "" });
     if (!second.ok) throw new Error("second payment refused");
     const rows = await studentPayments(id);
     expect(rows.map((r) => [r.receivedOn, r.mode, r.reference, r.amount, r.terms])).toEqual([
@@ -167,11 +169,11 @@ describe("studentPayments and owedFor (plan M12 task 7)", () => {
     expect(rows[0]).toMatchObject({ receiptNo: second.receiptNo, documentId: second.documentId });
     expect(rows[0]!.takenBy).toBeTruthy();
 
-    const o = (await owedFor(ACCOUNTANT, id, TODAY))!;
+    const o = (await owedFor(COLLECTOR, id, TODAY))!;
     expect(o.terms.map((t) => t.owed)).toEqual([0, 0, 2338]);
     expect(o).toMatchObject({ balance: 2338, dueNow: 0 });
 
-    const f = (await studentFees(ACCOUNTANT, id, TODAY))!;
+    const f = (await studentFees(COLLECTOR, id, TODAY))!;
     expect(f.payments).toHaveLength(2);
     expect(f.paidThisYear).toBe(7317);
     // 378 paid ahead into Term 3, not yet due, leaves 2,338 still to come (Codex on #63)
@@ -189,9 +191,9 @@ describe("studentPayments and owedFor (plan M12 task 7)", () => {
     const placed = await pupil("C", true);
     expect(await studentPayments(open)).toEqual([]);
     expect(await owedFor(OFFICER, open, TODAY)).not.toBeNull();
-    expect(await owedFor(OFFICER, placed, TODAY)).toBeNull(); // the officer loses a student once a division is set
+    expect(await owedFor(OFFICER, placed, TODAY)).not.toBeNull(); // changed: the officer keeps the student once a division is set
     expect(await owedFor(as("academic_coordinator", [RLC]), open, TODAY)).toBeNull();
     expect(await owedFor(as("accountant", []), open, TODAY)).toBeNull();
-    expect(await owedFor(ACCOUNTANT, crypto.randomUUID(), TODAY)).toBeNull();
+    expect(await owedFor(COLLECTOR, crypto.randomUUID(), TODAY)).toBeNull();
   });
 });

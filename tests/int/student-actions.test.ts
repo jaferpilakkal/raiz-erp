@@ -1,4 +1,6 @@
 import "./setup";
+import { rolesFor } from "./users";
+import type { Role } from "@/lib/authz";
 import { eq } from "drizzle-orm";
 import sharp from "sharp";
 import { afterAll, describe, expect, it, vi } from "vitest";
@@ -27,9 +29,9 @@ vi.mock("@/lib/auth/supabase", async (real) => ({
 const actions = await import("@/lib/actions/students");
 
 const TAG = `m9act-${Date.now()}`;
-const as = (role: SessionUser["role"], ...institutionIds: string[]): SessionUser => ({
+const as = (role: Role, ...institutionIds: string[]): SessionUser => ({
   id: role === "super_admin" ? "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa" : OFFICER,
-  role,
+  ...rolesFor(role, institutionIds),
   isActive: true,
   institutionIds,
   fullName: "Test",

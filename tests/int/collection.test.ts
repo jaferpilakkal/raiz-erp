@@ -1,4 +1,6 @@
 import "./setup";
+import { rolesFor } from "./users";
+import type { Role } from "@/lib/authz";
 import { eq, sql } from "drizzle-orm";
 import { NextRequest } from "next/server";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
@@ -12,13 +14,13 @@ import { BUDS, gradeId, JUNIOR, RLC, RZG, YEAR } from "./forms";
 // M11 task 7: the fee collection list. Fictional pupils written straight in SQL (as scale.test does), each with a
 // frozen plan of tuition 6,800 (Terms 2,040 · 2,720 · 2,040), then deleted again.
 const TAG = `m11col-${Date.now()}`;
-const user = (role: AuthUser["role"], institutionIds: string[]): AuthUser => ({
+const user = (role: Role, institutionIds: string[]): AuthUser => ({
   id: crypto.randomUUID(),
-  role,
+  ...rolesFor(role, institutionIds),
   isActive: true,
   institutionIds,
 });
-const ACCOUNTANT = user("accountant", [RLC]);
+const COLLECTOR = user("admission_officer", [RLC]);
 const OFFICER = user("admission_officer", [RLC]);
 const COORD = user("academic_coordinator", [RLC]);
 const ADMIN = user("super_admin", []);
@@ -123,7 +125,7 @@ afterAll(async () => {
 
 describe("fee collection scope (plan M11 decision 10)", () => {
   it("an accountant of RLC sees RLC's approved, enrolled and withdrawn pupils and none of RZG's", async () => {
-    const r = await mineOf(ACCOUNTANT, {}, "2027-11-15");
+    const r = await mineOf(COLLECTOR, {}, "2027-11-15");
     expect(names(r)).toEqual(["A 1", "A 2", "A 3", "B 1", "B 2", "C 1", "E 1"]);
     expect(r.rows.find((x) => x.studentName.endsWith("A 1"))).toMatchObject({
       fatherPhone: "+971 50 111 1111",
@@ -135,8 +137,29 @@ describe("fee collection scope (plan M11 decision 10)", () => {
     expect(r.rows.find((x) => x.studentName.endsWith("B 1"))).toMatchObject({ divisionName: TAG, status: "enrolled" });
   });
 
-  it("an officer sees only approved pupils with no division", async () => {
-    expect(names(await mineOf(OFFICER, {}, "2027-11-15"))).toEqual(["A 1", "A 2", "A 3", "E 1"]);
+  it("an officer sees the same: approved, enrolled and withdrawn, from approval on (roles plan decision 4)", async () => {
+    // changed with the owner's decision of 7 Dec 2026: was only approved pupils with no division
+    expect(names(await mineOf(OFFICER, {}, "2027-11-15"))).toEqual(names(await mineOf(COLLECTOR, {}, "2027-11-15")));
+    expect(names(await mineOf(OFFICER, {}, "2027-11-15"))).toEqual(["A 1", "A 2", "A 3", "B 1", "B 2", "C 1", "E 1"]);
+  });
+
+  it("an accountant sees the same list, and a user with a role per institution sees each grant's institution", async () => {
+    const accountant = user("accountant", [RLC]);
+    expect(names(await mineOf(accountant, {}, "2027-11-15"))).toEqual(names(await mineOf(OFFICER, {}, "2027-11-15")));
+    // officer in RLC, accountant in RZG: fee.read in both; a coordinator in RZG adds nothing
+    const mixed: AuthUser = {
+      ...user("admission_officer", [RLC]),
+      grants: [
+        { institutionId: RLC, role: "admission_officer" },
+        { institutionId: RZG, role: "accountant" },
+        { institutionId: RZG, role: "academic_coordinator" },
+      ],
+      institutionIds: [RLC, RZG],
+    };
+    const both = await mineOf(mixed, {}, "2027-11-15");
+    expect(names(both)).toEqual(names(await mineOf(ADMIN, {}, "2027-11-15")));
+    const rzgCoordinatorOnly: AuthUser = { ...mixed, grants: [{ institutionId: RZG, role: "academic_coordinator" }] };
+    expect(collectionScope(rzgCoordinatorOnly)).toBeNull();
   });
 
   it("the super admin sees both institutions; a coordinator is refused", async () => {
@@ -153,13 +176,13 @@ describe("fee collection scope (plan M11 decision 10)", () => {
     ]);
     expect(collectionScope(COORD)).toBeNull();
     await expect(collectionList(COORD, { yearId: YEAR }, "2027-11-15")).rejects.toThrow();
-    expect(collectionScope({ ...ACCOUNTANT, isActive: false })).toBeNull();
+    expect(collectionScope({ ...COLLECTOR, isActive: false })).toBeNull();
   });
 });
 
 describe("terms, due and pending", () => {
   const first = async (today: string) =>
-    (await mineOf(ACCOUNTANT, {}, today)).rows.find((x) => x.studentName.endsWith("A 1"))!;
+    (await mineOf(COLLECTOR, {}, today)).rows.find((x) => x.studentName.endsWith("A 1"))!;
 
   it("on 2027-11-15 Terms 1 and 2 are due and Term 3 is not; pending is Terms 1 + 2", async () => {
     const r = await first("2027-11-15");
@@ -178,7 +201,7 @@ describe("terms, due and pending", () => {
   });
 
   it("a plan without lines has nothing to collect", async () => {
-    const e = (await mineOf(ACCOUNTANT, {}, "2027-11-15")).rows.find((x) => x.studentName.endsWith("E 1"))!;
+    const e = (await mineOf(COLLECTOR, {}, "2027-11-15")).rows.find((x) => x.studentName.endsWith("E 1"))!;
     expect(e.terms.map((t) => t.state)).toEqual(["—", "—", "—"]);
     expect(e.pending).toBe(0);
   });
@@ -224,7 +247,7 @@ describe("filters and tab counts (plan M11 decision 12)", () => {
     expect(names(await mineOf(ADMIN, { divisionId }, day))).toEqual(["B 1", "B 2", "C 1"]);
     expect((await mineOf(ADMIN, { yearId: OLD_YEAR }, day)).rows).toEqual([]);
     // a filter outside the user's scope never widens it
-    expect((await mineOf(ACCOUNTANT, { institutionId: RZG }, day)).rows).toEqual([]);
+    expect((await mineOf(COLLECTOR, { institutionId: RZG }, day)).rows).toEqual([]);
   });
 });
 
@@ -236,7 +259,7 @@ describe("1,000 enrolments", () => {
   afterAll(() => cleanup(BIG));
 
   it("list in under a second", async () => {
-    const read = () => collectionList(ACCOUNTANT, { yearId: YEAR }, "2027-11-15");
+    const read = () => collectionList(COLLECTOR, { yearId: YEAR }, "2027-11-15");
     await read(); // warm the connection and the plans
     const queries = vi.spyOn(db(), "select");
     const start = performance.now();
@@ -328,7 +351,7 @@ describe("studentFees (F2)", () => {
     )[0]!.id;
 
   it("gives the terms, the year and each line's ten months from the engine", async () => {
-    const f = (await studentFees(ACCOUNTANT, await idOf("A-1"), "2027-11-15"))!;
+    const f = (await studentFees(COLLECTOR, await idOf("A-1"), "2027-11-15"))!;
     expect(f.terms.map((t) => [t.total, t.state])).toEqual([
       [2040, "Unpaid"],
       [2720, "Unpaid"],
@@ -341,9 +364,11 @@ describe("studentFees (F2)", () => {
   });
 
   it("is null outside the user's scope", async () => {
-    expect(await studentFees(ACCOUNTANT, await idOf("D-1"), "2027-11-15")).toBeNull(); // another institution
-    expect(await studentFees(OFFICER, await idOf("B-1"), "2027-11-15")).toBeNull(); // in a division
+    expect(await studentFees(COLLECTOR, await idOf("D-1"), "2027-11-15")).toBeNull(); // another institution
+    expect(await studentFees(OFFICER, await idOf("B-1"), "2027-11-15")).not.toBeNull(); // changed: in a division, still the officer's
     expect(await studentFees(COORD, await idOf("A-1"), "2027-11-15")).toBeNull(); // no fee.read
+    // the officer reads a withdrawn student's fees too (roles plan decision 2)
+    expect(await studentFees(OFFICER, await idOf("C-1"), "2027-11-15")).not.toBeNull();
     expect(await studentFees(OFFICER, await idOf("A-1"), "2027-11-15")).not.toBeNull();
   });
 });

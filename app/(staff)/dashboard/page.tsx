@@ -14,8 +14,8 @@ import { Page } from "@/components/ui/page";
 import { PageHeader } from "@/components/ui/page-header";
 import { requireUser } from "@/lib/auth";
 import { visibleInstitutions } from "@/lib/auth/profile";
-import { can, ROLE_LABEL } from "@/lib/authz";
-import { dashboardData, listApplications } from "@/lib/db/applications";
+import { may, rolesOf, roleText } from "@/lib/authz";
+import { DASHBOARD_ACTIONS, dashboardData, listApplications } from "@/lib/db/applications";
 import { formatAdmissionType, formatGrade, formatYear, oldestNote } from "@/lib/format";
 import { ScrollBox } from "@/components/ui/scroll-box";
 
@@ -49,16 +49,17 @@ export default async function DashboardPage({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const user = await requireUser();
-  // a role with no admission work (the accountant) starts in fee collection; login and / come through here
-  if (!can[user.role].has("application.review") && !can[user.role].has("enrolment.allocate"))
+  // someone with roles but no admission work (the accountant) starts in fee collection; login and / come through here.
+  // No grants at all stays here, on the "No institution assigned yet" message
+  if (user.grants.length && !may(user, "application.review") && !may(user, "enrolment.allocate"))
     redirect("/fee-collection");
-  const institutions = await visibleInstitutions(user);
+  const institutions = await visibleInstitutions(user, DASHBOARD_ACTIONS);
   const multi = institutions.length > 1;
   // the drawn institution filter is only for someone with more than one institution; an unknown id means all of them
   const wanted = parseFilters(await searchParams).institutionId;
   const institutionId = multi && institutions.some((i) => i.id === wanted) ? wanted : undefined;
   const f = { institutionId };
-  const canReview = can[user.role].has("application.review");
+  const canReview = may(user, "application.review");
   const [data, queue] = await Promise.all([
     dashboardData(user, f),
     canReview ? listApplications(user, { ...f, status: "submitted" }, { oldestFirst: true, limit: QUEUE }) : [],
@@ -68,19 +69,19 @@ export default async function DashboardPage({
     ...institutions.map((i): [string, string] => [i.id, i.name]),
   ];
   return (
-    <Page template="dashboard" data-testid="dashboard-shell" data-role={user.role} className="grid gap-5">
+    <Page template="dashboard" data-testid="dashboard-shell" data-role={rolesOf(user).join(" ")} className="grid gap-5">
       <PageHeader
         title="Dashboard"
         meta={
           <div data-testid="dashboard-institutions">
             {institutions.length ? (
               <MetaList>
-                {`Signed in as ${ROLE_LABEL[user.role].toLowerCase()}`}
+                {`Signed in as ${roleText(user)}`}
                 {!multi && institutions[0]?.name}
               </MetaList>
             ) : (
               <MetaList>
-                {`Signed in as ${ROLE_LABEL[user.role].toLowerCase()}`}
+                {`Signed in as ${roleText(user)}`}
                 No institution assigned yet
               </MetaList>
             )}

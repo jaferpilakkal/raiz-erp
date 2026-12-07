@@ -1,4 +1,6 @@
 import "./setup";
+import { rolesFor } from "./users";
+import type { Role } from "@/lib/authz";
 import { eq, inArray, sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { daniel } from "@/tests/factories";
@@ -20,13 +22,13 @@ const ADMIN_ID = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 const TAG = `m14inv-${Date.now()}`;
 const TODAY = "2027-11-15";
 const NOW = new Date("2027-11-15T10:00:00+04:00");
-const as = (role: AuthUser["role"], institutionIds: string[]): AuthUser => ({
+const as = (role: Role, institutionIds: string[]): AuthUser => ({
   id: ADMIN_ID,
-  role,
+  ...rolesFor(role, institutionIds),
   isActive: true,
   institutionIds,
 });
-const ACCOUNTANT = as("accountant", [RZG]);
+const COLLECTOR = as("admission_officer", [RZG]);
 const SUPER = as("super_admin", []);
 
 const made: string[] = [];
@@ -85,7 +87,7 @@ function mulberry32(a: number) {
 const fees = async (id: string) => (await studentFees(SUPER, id, TODAY))!;
 const collect = (enrolmentId: string, amount: number, receivedOn: string) =>
   collectPayment(
-    ACCOUNTANT,
+    COLLECTOR,
     collectInput.parse({ enrolmentId, amount, mode: "pos", reference: "POS-1", receivedOn }),
     TODAY,
     NOW,
@@ -199,7 +201,7 @@ describe("the money invariant (plan M14 decision 11)", () => {
           const [fp] = await db().select().from(feePlan).where(eq(feePlan.id, e!.feePlanId));
           const mask = rnd() < 0.25 ? 1023 : 1023 & ~(int(1, 15) << int(0, 6));
           const r = await saveFeeLines(
-            ACCOUNTANT,
+            COLLECTOR,
             feeLinesInput.parse({ enrolmentId: id, version: fp!.version, rows: [{ id: t.id, mask }], reason: "away" }),
             TODAY,
           );
@@ -207,7 +209,7 @@ describe("the money invariant (plan M14 decision 11)", () => {
         } else if (kind === "carry") {
           const over = [1, 2].filter((t) => f.terms[t - 1]!.overpaid > 0); // mostly a term that has something to move
           const term = (over.length && rnd() < 0.8 ? pick(over) : int(1, 2)) as 1 | 2;
-          const r = await carryOverpaid(ACCOUNTANT, { enrolmentId: id, term, amount: f.terms[term - 1]!.overpaid });
+          const r = await carryOverpaid(COLLECTOR, { enrolmentId: id, term, amount: f.terms[term - 1]!.overpaid });
           // a carry succeeds exactly when the term is overpaid
           if (f.terms[term - 1]!.overpaid > 0) expect(r.ok, fail(step, `${step_} term ${term}`)).toBe(true);
           expectCode(step, "carry", r, ["not_overpaid"]);
@@ -245,7 +247,7 @@ describe("the money invariant (plan M14 decision 11)", () => {
           // refusals that always hold: Term 3 carry, a future refund date, a collect with no balance claimed beyond
           const which = int(0, 2);
           if (which === 0) {
-            const r = await carryOverpaid(ACCOUNTANT, { enrolmentId: id, term: 3 } as unknown as CarryInput);
+            const r = await carryOverpaid(COLLECTOR, { enrolmentId: id, term: 3 } as unknown as CarryInput);
             expect(r, fail(step, "carry term 3")).toEqual({ ok: false, code: "no_next_term" });
           } else if (which === 1) {
             const r = await refundOverpaid(SUPER, refundIn(id, 2, 1, "2027-11-16"), TODAY);

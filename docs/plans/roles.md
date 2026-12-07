@@ -60,44 +60,44 @@ one PR, one migration (`db-push` after its merge, §11 step 5). Tick a task in t
    role per `staff_access` row; the seed gains one institution admin (fictional) for the e2e.
 
 ## Tasks (branch `claude/roles`)
-- [ ] 1. Records: requirements P2.1 and §4 (staff and roles), §5's decision list ("the owner, 7 Dec 2026"), ADR-040
+- [x] 1. Records: requirements P2.1 and §4 (staff and roles), §5's decision list ("the owner, 7 Dec 2026"), ADR-040
   (decisions above; ADR-028's officer limit marked replaced), F9's decision log and screen 13's (both wireframes,
   one line each), data-model (`staff_access.role`, the key, `user_profile.role` nullable), the deferred pointer.
   Check: `git grep -n "until.*division" docs/requirements.md` names no live officer limit; the guard test for "edit"
   still passes.
-- [ ] 2. Migration (drizzle-kit + hand SQL): `ALTER TYPE user_role ADD VALUE 'institution_admin'`; `staff_access.role`
+- [x] 2. Migration (drizzle-kit + hand SQL): `ALTER TYPE user_role ADD VALUE 'institution_admin'`; `staff_access.role`
   added, backfilled from `user_profile.role`, then not null; the primary key `(user_id, institution_id, role)`;
   `user_profile.role` drop not null. Seed, `create-staff`, test fixtures updated. Check: `pnpm db:reset` loads the
   seed; integration: a `staff_access` row without a role is refused, two roles at one institution are accepted, the
   backfill leaves every seeded staff member with the role they had; the audit trigger records a grant.
-- [ ] 3. `lib/authz` (tests first): `institution_admin`, the table of decision 3, `authorize` per grant, `may`,
+- [x] 3. `lib/authz` (tests first): `institution_admin`, the table of decision 3, `authorize` per grant, `may`,
   `institutionsFor(user, action)`; the ROLES ↔ enum test. Check: unit tests: officer of X collects in X, not in Y;
   accountant in X and officer in Y reads X and collects in Y; the accountant cannot collect, change or carry; the
   officer carries and reads the log, cannot refund or cancel; the institution admin refunds and cancels in their
   institution, not the other, and has no `masters.manage`; a Super Admin with no grants may everything.
-- [ ] 4. `loadAuthUser` reads the grants; every caller of `can[user.role]`, `user.role` and `institutionsFor` moves to
+- [x] 4. `loadAuthUser` reads the grants; every caller of `can[user.role]`, `user.role` and `institutionsFor` moves to
   `may` / `authorize` / `institutionsFor(user, action)` (pages, layout, the four CSV routes, `lib/db` lists,
   `collectionScope` per decision 4, `payments`, `documents/read`). Check: `git grep -n "can\[\|\.role\b"` over `app`,
   `lib`, `components` shows only `lib/authz` and the Staff screen; typecheck; integration: the officer sees an
   allocated and a withdrawn student's fees and collects for them, carries an overpayment, opens the payments log and
   its CSV; the accountant's collect, fee save and carry are refused; a mixed user's lists follow each grant.
-- [ ] 5. Settings for an institution admin (decision 3, 7): `institution.settings` on the fee-structure, fee-type,
+- [x] 5. Settings for an institution admin (decision 3, 7): `institution.settings` on the fee-structure, fee-type,
   transport, copy-fees, receipt-settings and class-teacher actions, each authorized with the institution it writes;
   the masters layout lets in `masters.manage` or `institution.settings`; Years, Programs, Grades and the institution
   details' 🔒 need `masters.manage`; the institution pickers list only the actor's institutions. Check: integration:
   an institution admin's save in the other institution is refused for each workflow, years/programs/grades refused;
   e2e: the institution admin opens Fees, Receipts and Class teachers of their institution only.
-- [ ] 6. Staff screen and invite (decisions 5, 6): `RoleInstitutions` becomes the per-institution role ticks;
+- [x] 6. Staff screen and invite (decisions 5, 6): `RoleInstitutions` becomes the per-institution role ticks;
   `saveStaffAccess` and `inviteStaff` take grants and apply every rule of decision 6 in one transaction under
   `withActor`. Check: integration of each rule (an institution admin cannot give Super Admin, cannot touch the other
   institution's grants and leaves them intact, admin in every institution refused, the last Super Admin not demoted,
   no self-demotion, no empty save); e2e: a Super Admin gives a person officer in one institution and accountant in the
   other; an institution admin invites an officer for their institution.
-- [ ] 7. What each sees (decision 7): sidebar and dashboard from the grants; F2 read-only for a reader, Collect fee and
+- [x] 7. What each sees (decision 7): sidebar and dashboard from the grants; F2 read-only for a reader, Collect fee and
   carry for the officer, refund and cancel for admins. Check: e2e: the accountant sees F2 with no 🔒 and no Collect
   fee and opens the payments log; the officer collects for an allocated student and carries; the institution admin
   refunds in their institution; `accountant.spec.ts` and the officer's fee specs updated, nothing weakened.
-- [ ] 8. Definition of done (`docs/standards.md` §5): unit, integration, e2e, lint, typecheck; a
+- [x] 8. Definition of done (`docs/standards.md` §5): unit, integration, e2e, lint, typecheck; a
   `superpowers:code-reviewer` review (authorization, schema, money); CLAUDE.md map (`lib/authz` `may`), journal,
   status. Then the PR, and after its merge `db-push` (the one migration) and the live check: the Staff screen, one
   fee account as Super Admin, nothing written beyond Livecheck data (no staff, no settings changed).

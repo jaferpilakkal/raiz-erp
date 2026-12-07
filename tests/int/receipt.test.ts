@@ -1,4 +1,6 @@
 import "./setup";
+import { rolesFor } from "./users";
+import type { Role } from "@/lib/authz";
 import { eq, sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { aisha } from "@/tests/factories";
@@ -21,13 +23,13 @@ const ADMIN_ID = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 const TAG = `m12rec-${Date.now()}`;
 const TODAY = "2027-11-15";
 const NOW = new Date("2027-11-15T10:00:00+04:00");
-const as = (role: AuthUser["role"], institutionIds: string[]): AuthUser => ({
+const as = (role: Role, institutionIds: string[]): AuthUser => ({
   id: ADMIN_ID,
-  role,
+  ...rolesFor(role, institutionIds),
   isActive: true,
   institutionIds,
 });
-const ACCOUNTANT = as("accountant", [RLC]);
+const COLLECTOR = as("admission_officer", [RLC]);
 const OFFICER = as("admission_officer", [RLC]);
 const COORDINATOR = as("academic_coordinator", [RLC]);
 
@@ -85,7 +87,7 @@ async function pupil(label: string) {
 }
 const pay = (enrolmentId: string, amount: number, over: Record<string, unknown> = {}) =>
   collectPayment(
-    ACCOUNTANT,
+    COLLECTOR,
     collectInput.parse({ enrolmentId, amount, mode: "pos", reference: "004512", receivedOn: TODAY, ...over }),
     TODAY,
     NOW,
@@ -184,8 +186,8 @@ describe("printing a receipt (decision 11)", () => {
   it("the first serve records one print and is the original; the next is a COPY; the PDF renders both ways", async () => {
     const d = await receiptOf(await pay(await pupil("C"), 500));
     const copyOf = async (copy: boolean) => ({ copy });
-    expect(await recordPrint(ACCOUNTANT, d.id, "print", copyOf)).toEqual({ copy: false });
-    expect(await recordPrint(ACCOUNTANT, d.id, "download", copyOf)).toEqual({ copy: true });
+    expect(await recordPrint(COLLECTOR, d.id, "print", copyOf)).toEqual({ copy: false });
+    expect(await recordPrint(COLLECTOR, d.id, "download", copyOf)).toEqual({ copy: true });
     const prints = await db().select().from(documentPrint).where(eq(documentPrint.documentId, d.id));
     expect(prints.map((p) => p.via).sort()).toEqual(["download", "print"]);
     for (const copy of [false, true]) {
@@ -201,7 +203,7 @@ describe("printing a receipt (decision 11)", () => {
     const d = await receiptOf(await pay(await pupil("D"), 500));
     const copyOf = async (copy: boolean) => copy;
     const rs = await Promise.all([
-      recordPrint(ACCOUNTANT, d.id, "print", copyOf),
+      recordPrint(COLLECTOR, d.id, "print", copyOf),
       recordPrint(OFFICER, d.id, "download", copyOf),
     ]);
     expect(rs.sort()).toEqual([false, true]);
@@ -210,33 +212,34 @@ describe("printing a receipt (decision 11)", () => {
   it("a render that fails records no print, so the next try is still the original", async () => {
     const d = await receiptOf(await pay(await pupil("P"), 500));
     await expect(
-      recordPrint(ACCOUNTANT, d.id, "print", async () => {
+      recordPrint(COLLECTOR, d.id, "print", async () => {
         throw new Error("storage down");
       }),
     ).rejects.toThrow("storage down");
     expect(await db().select().from(documentPrint).where(eq(documentPrint.documentId, d.id))).toHaveLength(0);
-    expect(await recordPrint(ACCOUNTANT, d.id, "print", async (copy) => copy)).toBe(false);
+    expect(await recordPrint(COLLECTOR, d.id, "print", async (copy) => copy)).toBe(false);
   });
 });
 
 describe("who reads a receipt (decision 12)", () => {
-  it("the accountant and super admin do; the coordinator and another centre's accountant get null", async () => {
+  it("the officer, the accountant and super admin do; the coordinator and another centre's accountant get null", async () => {
     const d = await receiptOf(await pay(await pupil("E"), 500));
-    expect(await readDocument(ACCOUNTANT, d.id)).toMatchObject({ id: d.id });
+    expect(await readDocument(COLLECTOR, d.id)).toMatchObject({ id: d.id });
+    expect(await readDocument(as("accountant", [RLC]), d.id)).toMatchObject({ id: d.id });
     expect(await readDocument(as("super_admin", []), d.id)).toMatchObject({ id: d.id });
     expect(await readDocument(COORDINATOR, d.id)).toBeNull();
     expect(await readDocument(as("accountant", [RZG]), d.id)).toBeNull();
-    expect(await readDocument({ ...ACCOUNTANT, isActive: false }, d.id)).toBeNull();
-    expect(await readDocument(ACCOUNTANT, "not-a-uuid")).toBeNull();
+    expect(await readDocument({ ...COLLECTOR, isActive: false }, d.id)).toBeNull();
+    expect(await readDocument(COLLECTOR, "not-a-uuid")).toBeNull();
   });
 
-  it("the officer reads it until a division is set, not after; the accountant still does", async () => {
+  it("the officer reads it before and after a division is set, as does the accountant", async () => {
     const id = await pupil("F");
     const d = await receiptOf(await pay(id, 500));
     expect(await readDocument(OFFICER, d.id)).toMatchObject({ id: d.id });
     await db().execute(sql`update enrolment set division_id = ${div}, status = 'enrolled' where id = ${id}`);
-    expect(await readDocument(OFFICER, d.id)).toBeNull();
-    expect(await readDocument(ACCOUNTANT, d.id)).toMatchObject({ id: d.id });
+    expect(await readDocument(OFFICER, d.id)).toMatchObject({ id: d.id }); // changed: was null once a division is set
+    expect(await readDocument(as("accountant", [RLC]), d.id)).toMatchObject({ id: d.id });
   });
 
   it("letters and cards are still served under document.read", async () => {
@@ -260,7 +263,7 @@ describe("who reads a receipt (decision 12)", () => {
     for (const docId of ids) {
       expect(await readDocument(COORDINATOR, docId)).toMatchObject({ id: docId });
       expect(await readDocument(OFFICER, docId)).toMatchObject({ id: docId });
-      expect(await readDocument(ACCOUNTANT, docId)).toBeNull(); // no document.read, as before
+      expect(await readDocument(as("accountant", [RLC]), docId)).toBeNull(); // no document.read, as before
     }
   });
 });

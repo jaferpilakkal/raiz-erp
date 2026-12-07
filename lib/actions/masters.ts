@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import type { z } from "zod";
 import { requireUser } from "@/lib/auth";
-import { authorize, type Action } from "@/lib/authz";
+import { authorize, may, type Action } from "@/lib/authz";
 import {
   copyFeesInput,
   feeTableInput,
@@ -37,6 +37,8 @@ import type { ActionResult } from "./auth";
 const DB_ERRORS: Record<string, [string, string]> = {
   "23505": ["duplicate", "That name or code is already used."],
   "23503": ["in_use", "It is still used by fees or records, so it cannot be removed."],
+  "40001": ["busy", "Someone else saved at the same moment. Try again."],
+  "40P01": ["busy", "Someone else saved at the same moment. Try again."],
 };
 
 /** validate → authorize → one workflow → typed result; refreshes every page on success. */
@@ -45,49 +47,61 @@ async function guarded<S extends z.ZodType>(
   schema: S,
   input: unknown,
   workflow: (actorId: string, data: z.output<S>) => Promise<MasterResult>,
+  /** The institutions the save writes or reads (roles plan, task 5): the action must be allowed in each one. */
+  institutionsOf?: (data: z.output<S>) => string[],
 ): Promise<ActionResult> {
   const parsed = schema.safeParse(input);
   if (!parsed.success) return { ok: false, error: { code: "invalid", message: parsed.error.issues[0].message } };
   const user = await requireUser();
-  const auth = authorize(user, action);
-  if (!auth.ok)
-    return { ok: false, error: { code: auth.error.code, message: "Only the super admin can change this." } };
+  const scopes = institutionsOf ? institutionsOf(parsed.data) : [undefined];
+  for (const institutionId of scopes) {
+    const auth = authorize(user, action, institutionId ? { institutionId } : undefined);
+    if (!auth.ok) return { ok: false, error: { code: auth.error.code, message: "You cannot change this." } };
+  }
   try {
     const result = await workflow(user.id, parsed.data);
     if (result.ok) revalidatePath("/", "layout");
     return result;
   } catch (e) {
-    const err = e as { code?: string; cause?: { code?: string } };
-    const known = DB_ERRORS[err.code ?? err.cause?.code ?? ""];
-    if (known) return { ok: false, error: { code: known[0], message: known[1] } };
-    throw e;
+    return dbError(e);
   }
+}
+
+/** A known database refusal as a typed result; anything else is thrown on. */
+function dbError(e: unknown): ActionResult {
+  const err = e as { code?: string; cause?: { code?: string } };
+  const known = DB_ERRORS[err.code ?? err.cause?.code ?? ""];
+  if (known) return { ok: false, error: { code: known[0], message: known[1] } };
+  throw e;
 }
 
 export async function saveFeeTableAction(institutionId: string, academicYearId: string, form: FormData) {
   return guarded(
-    "masters.manage",
+    "institution.settings",
     feeTableInput,
     { ...formToObject(form), institutionId, academicYearId },
     saveFeeTable,
+    (d) => [d.institutionId],
   );
 }
 
 export async function saveFeeTypesAction(institutionId: string, academicYearId: string, form: FormData) {
   return guarded(
-    "masters.manage",
+    "institution.settings",
     feeTypesInput,
     { ...formToObject(form), institutionId, academicYearId },
     saveFeeTypes,
+    (d) => [d.institutionId],
   );
 }
 
 export async function saveTransportAction(institutionId: string, academicYearId: string, form: FormData) {
   return guarded(
-    "masters.manage",
+    "institution.settings",
     transportInput,
     { ...formToObject(form), institutionId, academicYearId },
     saveTransport,
+    (d) => [d.institutionId],
   );
 }
 
@@ -97,7 +111,14 @@ export async function copyFeesAction(
   _prev: ActionResult | undefined,
   form: FormData,
 ) {
-  return guarded("masters.manage", copyFeesInput, { ...formToObject(form), toInstitutionId, academicYearId }, copyFees);
+  // the destination is written and the source read: the user needs the fee structure of both
+  return guarded(
+    "institution.settings",
+    copyFeesInput,
+    { ...formToObject(form), toInstitutionId, academicYearId },
+    copyFees,
+    (d) => [d.toInstitutionId, d.fromInstitutionId],
+  );
 }
 
 const fileOf = (form: FormData, name: string) => {
@@ -115,7 +136,13 @@ export async function saveInstitutionAction(id: string | undefined, form: FormDa
 }
 
 export async function saveReceiptSettingsAction(institutionId: string, form: FormData) {
-  return guarded("masters.manage", receiptSettingsInput, { ...formToObject(form), institutionId }, saveReceiptSettings);
+  return guarded(
+    "institution.settings",
+    receiptSettingsInput,
+    { ...formToObject(form), institutionId },
+    saveReceiptSettings,
+    (d) => [d.institutionId],
+  );
 }
 
 export async function saveProgramsAction(form: FormData) {
@@ -130,10 +157,32 @@ export async function saveYearsAction(form: FormData) {
   return guarded("masters.manage", yearsInput, formToObject(form), saveAcademicYears);
 }
 
-export async function saveStaffAccessAction(userId: string, form: FormData) {
-  return guarded("staffAccess.manage", staffAccessInput, { ...formToObject(form), userId }, saveStaffAccess);
+export async function saveStaffAccessAction(userId: string, form: FormData): Promise<ActionResult> {
+  const parsed = staffAccessInput.safeParse({ ...formToObject(form), userId });
+  if (!parsed.success) return { ok: false, error: { code: "invalid", message: parsed.error.issues[0].message } };
+  const user = await requireUser();
+  // staff.manage in each institution the save gives a role in; the workflow also checks the whole result and the rules
+  const scopes = parsed.data.grants.length ? parsed.data.grants.map((g) => g.institutionId) : [undefined];
+  if (
+    !may(user, "staff.manage") ||
+    scopes.some((id) => id && !authorize(user, "staff.manage", { institutionId: id }).ok)
+  )
+    return { ok: false, error: { code: "forbidden", message: "You cannot change this." } };
+  try {
+    const result = await saveStaffAccess(user, parsed.data);
+    if (result.ok) revalidatePath("/", "layout");
+    return result;
+  } catch (e) {
+    return dbError(e);
+  }
 }
 
 export async function saveStaffMembersAction(institutionId: string, form: FormData) {
-  return guarded("masters.manage", staffMembersInput, { ...formToObject(form), institutionId }, saveStaffMembers);
+  return guarded(
+    "institution.settings",
+    staffMembersInput,
+    { ...formToObject(form), institutionId },
+    saveStaffMembers,
+    (d) => [d.institutionId],
+  );
 }

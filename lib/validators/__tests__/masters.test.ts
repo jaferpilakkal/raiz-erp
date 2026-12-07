@@ -69,22 +69,30 @@ describe("fee table input: whole dirhams, blank means —", () => {
 });
 
 describe("checkbox groups and codes", () => {
-  it("ticked institutions become an id list", () => {
+  it("ticked roles per institution become a grant each; the Super Admin tick a flag", () => {
     const data = staffAccessInput.parse(
       formToObject(
         form([
           ["userId", A],
-          ["role", "admission_officer"],
-          [`institutions.${A}`, "on"],
-          [`institutions.${B}`, "on"],
+          [`grants.${A}.admission_officer`, "on"],
+          [`grants.${A}.accountant`, "on"],
+          [`grants.${B}.institution_admin`, "on"],
         ]),
       ),
     );
-    expect(data.institutions).toEqual([A, B]);
+    expect(data.superAdmin).toBe(false);
+    expect(data.grants).toEqual([
+      { institutionId: A, role: "admission_officer" },
+      { institutionId: A, role: "accountant" },
+      { institutionId: B, role: "institution_admin" },
+    ]);
+    expect(staffAccessInput.parse({ userId: A, superAdmin: "on" }).superAdmin).toBe(true);
   });
-  it("every role of ROLES can be given, the accountant included, and no other", () => {
-    for (const role of ROLES) expect(staffAccessInput.safeParse({ userId: A, role }).success).toBe(true);
-    expect(staffAccessInput.safeParse({ userId: A, role: "teacher" }).success).toBe(false);
+  it("every role but Super Admin can be ticked per institution, and no other", () => {
+    for (const role of ROLES.filter((r) => r !== "super_admin"))
+      expect(staffAccessInput.safeParse({ userId: A, grants: { [A]: { [role]: "on" } } }).success).toBe(true);
+    expect(staffAccessInput.safeParse({ userId: A, grants: { [A]: { super_admin: "on" } } }).success).toBe(false);
+    expect(staffAccessInput.safeParse({ userId: A, grants: { [A]: { teacher: "on" } } }).success).toBe(false);
   });
   const numbers = { admissionNoFormat: "RZ-{YYYY}-{NNN}", admissionNoStart: "1" };
   it("short code is upper-cased and letters only", () => {

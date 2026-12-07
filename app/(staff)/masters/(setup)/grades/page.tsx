@@ -1,4 +1,7 @@
 import { asc } from "drizzle-orm";
+import { notFound } from "next/navigation";
+import { requireUser } from "@/lib/auth";
+import { authorize } from "@/lib/authz";
 import { Input } from "@/components/ui/input";
 import { LockSection } from "@/components/LockSection";
 import { saveGradesAction } from "@/lib/actions/masters";
@@ -13,6 +16,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 
 /** A grade name means the same thing everywhere within its program (requirements §4.1). */
 export default async function GradesPage() {
+  if (!authorize(await requireUser(), "masters.manage").ok) notFound();
   const [programs, grades] = await Promise.all([
     db().select().from(program).orderBy(asc(program.name)),
     db().select().from(grade).orderBy(asc(grade.sequence)),

@@ -1,4 +1,5 @@
 import "./setup";
+import { rolesFor } from "./users";
 import { and, asc, eq, inArray } from "drizzle-orm";
 import { afterAll, describe, expect, it } from "vitest";
 import type { AuthUser } from "@/lib/authz";
@@ -29,9 +30,9 @@ afterAll(async () => {
   }
 });
 
-const ACCOUNTANT: AuthUser = {
+const COLLECTOR: AuthUser = {
   id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
-  role: "accountant",
+  ...rolesFor("admission_officer", [RLC]),
   isActive: true,
   institutionIds: [RLC],
 };
@@ -163,7 +164,7 @@ describe("approval of a mid-year joiner (M11 task 5)", () => {
         .where(eq(feePlan.id, e.feePlanId));
       const add = { type: "particular", label: addLabel, basis: addBasis, amount: 100 };
       // F2's add takes the term and ticks from the day it is saved: an October day here
-      const saved = await saveFeeLines(ACCOUNTANT, feeLinesInput.parse({ enrolmentId: e.id, version, add }), OCTOBER);
+      const saved = await saveFeeLines(COLLECTOR, feeLinesInput.parse({ enrolmentId: e.id, version, add }), OCTOBER);
       expect(saved).toMatchObject({ ok: true });
     }
     const lines = await storedLines(id);

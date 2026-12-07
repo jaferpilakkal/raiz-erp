@@ -4,13 +4,13 @@ import { PageHeader } from "@/components/ui/page-header";
 import { AdmissionForm } from "@/components/AdmissionForm";
 import { submitManualApplicationAction } from "@/lib/actions/applications";
 import { requireUser } from "@/lib/auth";
-import { can, institutionsFor } from "@/lib/authz";
+import { institutionsFor, may } from "@/lib/authz";
 import { admissionOptions } from "@/lib/db/admission-options";
 
 export default async function ManualEntryPage() {
   const user = await requireUser();
-  if (!can[user.role].has("application.review")) notFound();
-  const options = await admissionOptions(institutionsFor(user));
+  if (!may(user, "application.review")) notFound();
+  const options = await admissionOptions(institutionsFor(user, "application.review"));
   return (
     <Page template="form" className="grid gap-4">
       <PageHeader

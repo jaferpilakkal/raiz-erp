@@ -97,7 +97,7 @@ test.beforeAll(async ({ browser }) => {
   expect(error).toBeNull();
   userId = data.user!.id;
   await sql`insert into user_profile (user_id, full_name, role) values (${userId}, 'Example Fee Accountant', 'accountant')`;
-  await sql`insert into staff_access (user_id, institution_id) select ${userId}, id from institution where short_code = 'RLC'`;
+  await sql`insert into staff_access (user_id, institution_id, role) select ${userId}, id, 'accountant' from institution where short_code = 'RLC'`;
 });
 
 test.afterAll(async () => {
@@ -146,7 +146,9 @@ for (const [size, viewport] of [
     await expect(page.getByTestId("discounts")).toBeVisible();
     await expect(page.getByTestId("payments")).toContainText("No payments yet.");
     await expect(page.getByTestId("activity")).toBeVisible();
-    await expect(page.getByRole("switch")).toHaveCount(2); // M13: the accountant's Fee lines and months, Discounts
+    // roles change (7 Dec 2026, was 2 switches): the accountant only reads, so F2 has no lock switch and no Collect fee
+    await expect(page.getByRole("switch")).toHaveCount(0);
+    await expect(page.getByTestId("collect-fee")).toHaveCount(0);
     expect(await page.locator("main, body").first().innerText()).not.toMatch(/\bedit/i);
     expect(await overflow(page)).toBeLessThanOrEqual(0);
     await ctx.close(); // no sign-out: at 375 px it sits behind the Menu button
@@ -192,12 +194,35 @@ test("the accountant sees the placed student too, and F2 of another institution'
   await signOut(page);
 });
 
-test("an officer sees an approved student with no division, not one placed in a division", async ({ page }) => {
+test("the accountant's F2 has no lock switch, no Collect fee, carry, refund or cancel; the collect page is 404; the payments log opens", async ({
+  page,
+}) => {
+  await signInAccountant(page);
+  expect((await page.goto(`/fee-collection/${placedEnrolment}`))?.status()).toBe(200);
+  await expect(page.getByRole("heading", { name: names.placed, level: 1 })).toBeVisible();
+  await expect(page.getByRole("switch")).toHaveCount(0);
+  for (const id of ["collect-fee", "carry-1", "carry-2", "refund-1", "refund-2", "cancel-receipt"])
+    await expect(page.getByTestId(id), id).toHaveCount(0);
+  expect((await page.goto(`/fee-collection/${placedEnrolment}/collect`))?.status()).toBe(404);
+  expect((await page.goto("/fee-collection/payments"))?.status()).toBe(200);
+  await expect(page.getByRole("heading", { name: "Payments", level: 1 })).toBeVisible();
+  await expect(page.getByTestId("payments-log")).toBeVisible();
+  await signOut(page);
+});
+
+// roles change (7 Dec 2026): was "an officer sees an approved student with no division, not one placed in a division";
+// the officer now sees every fee account in scope, a placed student's too, and may collect for it
+test("an officer sees an approved student with no division and one placed in a division, and Collect fee on both", async ({
+  page,
+}) => {
   await signIn(page, "officer.lc@raiz.test");
   await page.goto("/fee-collection");
   await expect(page.getByTestId("fee-students")).toContainText(names.imran);
-  await expect(page.getByTestId("fee-students")).not.toContainText(names.placed);
-  expect((await page.goto(`/fee-collection/${placedEnrolment}`))?.status()).toBe(404);
+  await expect(page.getByTestId("fee-students")).toContainText(names.placed);
+  expect((await page.goto(`/fee-collection/${placedEnrolment}`))?.status()).toBe(200);
+  await expect(page.getByTestId("collect-fee")).toBeVisible();
+  await expect(page.getByRole("switch")).not.toHaveCount(0); // the officer has the lock switches
+  expect((await page.goto(`/fee-collection/${placedEnrolment}/collect`))?.status()).toBe(200);
   await signOut(page);
 });
 

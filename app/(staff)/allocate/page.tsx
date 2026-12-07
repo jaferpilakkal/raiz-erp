@@ -21,7 +21,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { ROW_LINK, Table } from "@/components/ui/table";
 import { allocateOneAction } from "@/lib/actions/divisions";
 import { requireUser } from "@/lib/auth";
-import { can } from "@/lib/authz";
+import { authorize, may } from "@/lib/authz";
 import { allocatedStudent, allocationQueue } from "@/lib/db/divisions";
 import { formatAdmissionType, formatGrade, formatSeats, formatYear, isFull } from "@/lib/format";
 import { ScrollBox } from "@/components/ui/scroll-box";
@@ -37,7 +37,7 @@ export default async function AllocatePage({
   searchParams: Promise<{ allocated?: string; grade?: string; q?: string }>;
 }) {
   const user = await requireUser();
-  if (!can[user.role].has("enrolment.allocate")) notFound();
+  if (!may(user, "enrolment.allocate")) notFound();
   const sp = await searchParams;
   const { allocated } = sp;
   const [{ institutions, year, rows: queue }, done] = await Promise.all([
@@ -52,16 +52,16 @@ export default async function AllocatePage({
     (r) => (!gradeFilter || r.grade === gradeFilter) && (!find || r.name.toLowerCase().includes(find.toLowerCase())),
   );
   // a name opens its application for those who may review it (the coordinator may not: plain text for them)
-  const reviewer = can[user.role].has("application.review");
+  const linkable = queue.filter((r) => authorize(user, "application.review", { institutionId: r.institutionId }).ok);
   const appOf = new Map<string, string>();
-  if (reviewer && queue.length) {
+  if (linkable.length) {
     const links = await db()
       .select({ id: enrolment.id, applicationId: enrolment.applicationId })
       .from(enrolment)
       .where(
         inArray(
           enrolment.id,
-          queue.map((r) => r.id),
+          linkable.map((r) => r.id),
         ),
       );
     for (const l of links) if (l.applicationId) appOf.set(l.id, l.applicationId);

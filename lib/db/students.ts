@@ -1,7 +1,7 @@
 // Screen 12 reads: the students list and the opened student's record (M9a).
 import { and, asc, desc, eq, ilike, inArray, or, sql, type SQL } from "drizzle-orm";
 import { feeInput, type PlanRow } from "@/lib/applications/fee-plan";
-import { institutionsFor, type AuthUser } from "@/lib/authz";
+import { institutionsFor, type Action, type AuthUser } from "@/lib/authz";
 import { computeFeePlan } from "@/lib/fees";
 import type { EnrolmentStatus } from "@/lib/workflows/transitions";
 import { escapeLike, LIST_CAP } from "./applications";
@@ -45,7 +45,7 @@ export type StudentFilters = {
  * LIST_CAP rows; `limit: null` (the export) returns every row.
  */
 export async function studentsList(user: AuthUser, f: StudentFilters, opts: { limit?: number | null } = {}) {
-  const ids = institutionsFor(user);
+  const ids = institutionsFor(user, "student.unlock.details");
   const c: (SQL | undefined)[] = [
     eq(enrolment.academicYearId, f.yearId),
     ids === null ? undefined : ids.length ? inArray(enrolment.institutionId, [...ids]) : sql`false`,
@@ -146,8 +146,8 @@ export const academicYears = () =>
     .orderBy(desc(academicYear.startDate));
 
 /** The "Grade · division" filter: the grades and divisions that have students this year in the user's institutions. */
-export async function classChoices(user: AuthUser, yearId: string) {
-  const ids = institutionsFor(user);
+export async function classChoices(user: AuthUser, yearId: string, action: Action) {
+  const ids = institutionsFor(user, action);
   const rows = await db()
     .selectDistinct({
       gradeId: grade.id,

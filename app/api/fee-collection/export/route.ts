@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { getUser } from "@/lib/auth";
-import { can } from "@/lib/authz";
+import { may } from "@/lib/authz";
 import { currentYear, today } from "@/lib/db/applications";
 import { parseCollectionFilters } from "@/lib/validators/collection";
 import { exportPending } from "@/lib/workflows/collection/export";
@@ -9,7 +9,7 @@ import { exportPending } from "@/lib/workflows/collection/export";
 export async function GET(req: NextRequest) {
   const user = await getUser();
   if (!user) return new NextResponse(null, { status: 401 });
-  if (!user.isActive || !can[user.role].has("fee.read")) return new NextResponse(null, { status: 403 });
+  if (!may(user, "fee.read")) return new NextResponse(null, { status: 403 });
   const { year, ...f } = parseCollectionFilters(Object.fromEntries(req.nextUrl.searchParams));
   const yearId = year ?? (await currentYear())?.id;
   if (!yearId) return new NextResponse(null, { status: 404 });

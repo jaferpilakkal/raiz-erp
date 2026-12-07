@@ -1,4 +1,5 @@
 import "./setup";
+import { rolesFor } from "./users";
 import { sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { AuthUser } from "@/lib/authz";
@@ -14,13 +15,13 @@ const N = 1000;
 const TAG = `m9scale-${Date.now()}`;
 const ADMIN: AuthUser = {
   id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
-  role: "super_admin",
+  ...rolesFor("super_admin", []),
   isActive: true,
   institutionIds: [],
 };
 const COORD: AuthUser = {
   id: "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
-  role: "academic_coordinator",
+  ...rolesFor("academic_coordinator", [RLC]),
   isActive: true,
   institutionIds: [RLC],
 };

@@ -4,16 +4,16 @@ import postgres from "postgres";
 import { fillForm, PASSWORD, RUN, sendForm, signIn, unlock } from "./helpers";
 
 // M14 task 9: money back on F2 and F6. Fictional students with transport (Baniyas, 330 a month) submitted through the
-// public form and approved by the officer. Each is paid Terms 1 and 2 by the accountant, who then unticks December
-// transport after the payment: Term 2 is overpaid by 330. Then the accountant carries it, or the super admin refunds
-// it; a student with one payment has the receipt cancelled.
+// public form and approved by the officer. Each is paid Terms 1 and 2 by the officer, who then unticks December
+// transport after the payment: Term 2 is overpaid by 330. Then the officer carries it, or an admin (the institution's,
+// or the super admin) refunds it; a student with one payment has the receipt cancelled (roles change, 7 Dec 2026).
 test.describe.configure({ mode: "serial" });
 
 const admin = createClient(process.env.SUPABASE_URL!, process.env.SUPABASE_SECRET_KEY!, {
   auth: { persistSession: false, autoRefreshToken: false },
 });
 const sql = postgres(process.env.DATABASE_URL!);
-const EMAIL = `moneyback-accountant-${RUN}@example.com`;
+const EMAIL = `moneyback-officer-${RUN}@example.com`;
 const names = {
   carryD: `Moneyback Amna ${RUN}`,
   carryM: `Moneyback Bilal ${RUN}`,
@@ -56,21 +56,25 @@ const enrolmentOf = async (name: string) =>
       where a.student_name = ${name}`
   )[0]!.id;
 
-async function accountant(browser: Browser, viewport: { width: number; height: number }) {
+async function officer(browser: Browser, viewport: { width: number; height: number }) {
   const ctx = await browser.newContext({ viewport });
   const page = await ctx.newPage();
   await page.goto("/login");
   await page.fill('input[name="email"]', EMAIL);
   await page.fill('input[name="password"]', PASSWORD);
   await page.click('button:has-text("Sign in")');
-  await expect(page).toHaveURL(/\/fee-collection$/);
+  await expect(page.getByTestId("dashboard-shell")).toBeVisible(); // the officer starts on the dashboard
   return { ctx, page };
 }
 
-async function superAdmin(browser: Browser, viewport: { width: number; height: number }) {
+async function adminPage(
+  browser: Browser,
+  viewport: { width: number; height: number },
+  email = "admin@raiz.test", // the super admin; "admin.lc@raiz.test" is Raiz Learning Centre's institution admin
+) {
   const ctx = await browser.newContext({ viewport });
   const page = await ctx.newPage();
-  await signIn(page, "admin@raiz.test");
+  await signIn(page, email);
   return { ctx, page };
 }
 
@@ -92,7 +96,7 @@ async function payTerm(page: Page, enrolment: string, term: 1 | 2) {
 
 /** Terms 1 and 2 paid, then December transport unticked: Term 2 is overpaid by 330. */
 async function overpay(browser: Browser, viewport: { width: number; height: number }, enrolment: string) {
-  const { ctx, page } = await accountant(browser, viewport);
+  const { ctx, page } = await officer(browser, viewport);
   await payTerm(page, enrolment, 1);
   await payTerm(page, enrolment, 2);
   await page.goto(`/fee-collection/${enrolment}`);
@@ -118,12 +122,19 @@ test.beforeAll(async ({ browser }) => {
     { trn: string | null; id: string }[]
   >`select trn, id from institution where short_code = 'RLC'`;
   await sql`update institution set trn = '100000000000003' where id = ${rlc}`; // fictional, for the receipt
+  // the carrying student (desktop) is already in a division: the officer carries for an allocated student too
+  const placed = await enrolmentOf(names.carryD);
+  await sql`with d as (
+      insert into division (institution_id, academic_year_id, program_id, grade_id, name, capacity)
+      select institution_id, academic_year_id, program_id, grade_id, ${`B${RUN}`}, 25 from enrolment where id = ${placed}
+      returning id)
+    update enrolment set division_id = (select id from d), status = 'enrolled' where id = ${placed}`;
 
   const { data, error } = await admin.auth.admin.createUser({ email: EMAIL, password: PASSWORD, email_confirm: true });
   expect(error).toBeNull();
   userId = data.user!.id;
-  await sql`insert into user_profile (user_id, full_name, role) values (${userId}, 'Example Moneyback Accountant', 'accountant')`;
-  await sql`insert into staff_access (user_id, institution_id) values (${userId}, ${rlc})`;
+  await sql`insert into user_profile (user_id, full_name, role) values (${userId}, 'Example Moneyback Officer', null)`;
+  await sql`insert into staff_access (user_id, institution_id, role) values (${userId}, ${rlc}, 'admission_officer')`;
 });
 
 test.afterAll(async () => {
@@ -160,18 +171,26 @@ const closeAll = async (...c: BrowserContext[]) => {
   for (const x of c) await x.close();
 };
 
-for (const [size, viewport, carry, refund, cancel] of [
-  ["desktop", { width: 1440, height: 900 }, names.carryD, names.refundD, names.cancelD],
-  ["375 px", { width: 375, height: 812 }, names.carryM, names.refundM, names.cancelM],
+for (const [size, viewport, carry, refund, cancel, refunder, who] of [
+  [
+    "desktop",
+    { width: 1440, height: 900 },
+    names.carryD,
+    names.refundD,
+    names.cancelD,
+    "admin.lc@raiz.test",
+    "institution admin",
+  ],
+  ["375 px", { width: 375, height: 812 }, names.carryM, names.refundM, names.cancelM, "admin@raiz.test", "super admin"],
 ] as const) {
-  test(`the accountant carries the overpaid to Term 3 and sees it in both terms; Print term statement (${size})`, async ({
+  test(`the officer carries the overpaid to Term 3 and sees it in both terms; Print term statement (${size})`, async ({
     browser,
   }) => {
     test.setTimeout(240_000);
     const enrolment = await enrolmentOf(carry);
     const { ctx, page } = await overpay(browser, viewport, enrolment);
     const t3 = num(await page.getByTestId("term-3").locator("dd").first().textContent());
-    await expect(page.getByTestId("refund-2")).toHaveCount(0); // refunds are the super admin's
+    await expect(page.getByTestId("refund-2")).toHaveCount(0); // refunds are the admins'
 
     // one figure for what is left this year (13c.1): F2 names the overpaid, F3 says what its Year balance includes
     const year = page.getByTestId("year-box");
@@ -212,12 +231,12 @@ for (const [size, viewport, carry, refund, cancel] of [
     await closeAll(ctx);
   });
 
-  test(`the super admin refunds the overpaid and opens the refund letter (${size})`, async ({ browser }) => {
+  test(`the ${who} refunds the overpaid and opens the refund letter (${size})`, async ({ browser }) => {
     test.setTimeout(240_000);
     const enrolment = await enrolmentOf(refund);
     const a = await overpay(browser, viewport, enrolment);
     await closeAll(a.ctx);
-    const { ctx, page } = await superAdmin(browser, viewport);
+    const { ctx, page } = await adminPage(browser, viewport, refunder);
     await page.goto(`/fee-collection/${enrolment}`);
     await page.getByTestId("refund-2").click();
     await expect(page.getByLabel("Amount (AED)")).toHaveValue("330");
@@ -264,16 +283,16 @@ for (const [size, viewport, carry, refund, cancel] of [
   }) => {
     test.setTimeout(240_000);
     const enrolment = await enrolmentOf(cancel);
-    const a = await accountant(browser, viewport);
+    const a = await officer(browser, viewport);
     const no = await payTerm(a.page, enrolment, 1);
-    await expect(a.page.getByTestId("cancel-receipt")).toHaveCount(0); // cancelling is the super admin's
+    await expect(a.page.getByTestId("cancel-receipt")).toHaveCount(0); // cancelling is the admins', not the officer's
     await a.page.goto(`/fee-collection/${enrolment}`);
     await a.page.getByTestId("payment").getByRole("link", { name: no }).click();
     await expect(a.page.getByRole("dialog", { name: "Receipt" })).toBeVisible();
     await expect(a.page.getByTestId("cancel-receipt")).toHaveCount(0); // not in the receipt dialog either
     await closeAll(a.ctx);
 
-    const { ctx, page } = await superAdmin(browser, viewport);
+    const { ctx, page } = await adminPage(browser, viewport);
     await page.goto(`/fee-collection/${enrolment}`);
     await expect(page.getByTestId("payment").getByRole("link", { name: "Cancel" })).toHaveCount(0); // no Cancel on the row
     await page.getByTestId("payment").getByRole("link", { name: no }).click(); // the receipt dialog holds it

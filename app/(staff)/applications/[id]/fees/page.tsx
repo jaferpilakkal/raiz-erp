@@ -29,6 +29,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { formatAdmissionType, formatDiscount, formatGrade, formatMoney } from "@/lib/format";
 import { OPEN_STATUSES } from "@/lib/workflows/transitions";
 import { ReviewHeader } from "../header";
+import { ConfirmOnFees } from "../confirm";
 import { loadReview } from "../load";
 import { ScrollBox } from "@/components/ui/scroll-box";
 
@@ -48,6 +49,7 @@ export default async function FeesPage({ params }: { params: Promise<{ id: strin
   const feesClosed = decided || !authorize(user, "feePlan.unlock", scope).ok;
   const discountClosed = decided || !authorize(user, "discount.unlock", scope).ok;
   const enrolmentId = r.status === "approved" ? await feesEnrolmentId(user, r.id) : null;
+  const needsConfirm = open && (!r.admissionNo || !r.admissionDate) && authorize(user, "application.review", scope).ok;
   const canApprove = open && authorize(user, "application.approve", scope).ok;
   const first = r.studentName.trim().split(/\s+/)[0];
   const version = <input type="hidden" name="version" value={v.plan?.version ?? 0} />;
@@ -78,6 +80,7 @@ export default async function FeesPage({ params }: { params: Promise<{ id: strin
             Masters, then Fees.
           </p>
         </Alert>
+        {needsConfirm && <ConfirmOnFees review={r} />}
       </Page>
     );
 
@@ -352,6 +355,7 @@ export default async function FeesPage({ params }: { params: Promise<{ id: strin
         </div>
 
         <div className="grid content-start gap-5 lg:sticky lg:top-4 lg:col-span-2">
+          {needsConfirm && <ConfirmOnFees review={r} />}
           <Section title="Summary" surface="boxed">
             <div className="grid gap-4">
               <div className="flex items-baseline justify-between gap-3">
@@ -393,8 +397,7 @@ export default async function FeesPage({ params }: { params: Promise<{ id: strin
               {canApprove && res && (
                 <ApproveAction
                   action={approveAction.bind(null, r.id)}
-                  blocked={unconfirmed ? "Confirm the admission number and date on Details before approving." : null}
-                  detailsHref={`/applications/${r.id}`}
+                  blocked={unconfirmed ? "Confirm the admission number and date above to approve." : null}
                 >
                   {/* what this page shows: approval refuses fees that changed since */}
                   {version}

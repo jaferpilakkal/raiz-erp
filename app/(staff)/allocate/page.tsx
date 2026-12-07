@@ -11,6 +11,7 @@ import { db } from "@/lib/db/client";
 import { enrolment } from "@/lib/db/schema";
 import { notFound } from "next/navigation";
 import { AllocateAction } from "@/components/AllocateAction";
+import { BulkAllocate } from "@/components/BulkAllocate";
 import { Dialog } from "@/components/Dialog";
 import { LinkPending } from "@/components/LinkPending";
 import { PrintButton } from "@/components/PrintButton";
@@ -67,6 +68,10 @@ export default async function AllocatePage({
   }
   const applied = [gradeFilter && formatGrade(gradeFilter), find && `Name: ${find}`].filter((x): x is string => !!x);
   type Row = (typeof rows)[number];
+  // 13e.4: with one grade chosen and that grade having a division, the rows get ticks and the Divisions bulk bar
+  const bulkGrade = gradeFilter && rows.length && rows.every((r) => r.gradeId === rows[0]!.gradeId) ? rows[0]! : null;
+  const bulkDivisions = bulkGrade?.divisions ?? [];
+  const bulkOn = bulkGrade !== null && bulkDivisions.length > 0;
   const multi = institutions.length > 1;
   const centre = (id: string) => institutions.find((i) => i.id === id)?.name;
 
@@ -98,12 +103,40 @@ export default async function AllocatePage({
         </Field>
         <Button variant="secondary">Search</Button>
       </FilterBar>
+      {!gradeFilter && rows.length > 0 && (
+        <p className="text-sm text-muted-foreground">Choose a grade to allocate several at once</p>
+      )}
       <ScrollBox data-testid="allocate" className="min-w-0 overflow-x-auto lg:overflow-visible">
         <Table
           showCount
           label="Approved students waiting for a division"
           rows={rows}
           rowId={(r) => r.id}
+          rowLabel={(r) => r.name}
+          select={
+            bulkOn
+              ? { form: "allocate-many", name: (r) => `enrolment.${r.id}`, allLabel: "Select every student listed" }
+              : undefined
+          }
+          bulk={
+            bulkOn ? (
+              <BulkAllocate id="allocate-many" institutionId={bulkGrade.institutionId} gradeId={bulkGrade.gradeId}>
+                <label className="flex items-center gap-2">
+                  <span className="text-muted-foreground">Move selected to</span>
+                  <Select className="w-auto" name="divisionId" required defaultValue="">
+                    {/* no division chosen for you: one click must not allocate and print cards (Q20 A) */}
+                    <option value="">Choose…</option>
+                    {bulkDivisions.map((d) => (
+                      <option key={d.id} value={d.id}>
+                        {d.name}, {formatSeats(d.allocated, d.capacity)}
+                        {isFull(d.allocated, d.capacity) ? ", full" : ""}
+                      </option>
+                    ))}
+                  </Select>
+                </label>
+              </BulkAllocate>
+            ) : undefined
+          }
           empty={
             <EmptyState centered>
               {queue.length ? "No student matches." : "No approved students are waiting for a division."}

@@ -20,7 +20,7 @@ export function ApproveAction({
 }: {
   action: (prev: ActionResult | undefined, form: FormData) => Promise<ActionResult>;
   blocked: string | null;
-  detailsHref: string;
+  detailsHref?: string;
   children?: ReactNode;
 }) {
   const [state, run, pending] = useActionState(async (prev: ActionResult | undefined, form: FormData) => {
@@ -38,10 +38,15 @@ export function ApproveAction({
       </Button>
       {blocked && (
         <p id="approve-why" className="text-xs text-muted-foreground">
-          {blocked}{" "}
-          <Link href={detailsHref} prefetch={false} className="text-primary underline underline-offset-4">
-            Go to Details
-          </Link>
+          {blocked}
+          {detailsHref && (
+            <>
+              {" "}
+              <Link href={detailsHref} prefetch={false} className="text-primary underline underline-offset-4">
+                Go to Details
+              </Link>
+            </>
+          )}
         </p>
       )}
       {state?.ok === false && (

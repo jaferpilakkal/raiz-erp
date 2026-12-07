@@ -10,6 +10,7 @@ export function SegmentedControl({
   value,
   defaultValue,
   onChange,
+  required,
 }: {
   name: string;
   legend: string;
@@ -17,10 +18,12 @@ export function SegmentedControl({
   value?: string;
   defaultValue?: string;
   onChange?: (value: string) => void;
+  /** Marks the group as one the form needs an answer for (`aria-required` on the group). */
+  required?: boolean;
 }) {
   if (options.length < 2 || options.length > 5) throw new Error("SegmentedControl takes 2 to 5 choices");
   return (
-    <fieldset className="m-0 min-w-0 border-0 p-0">
+    <fieldset className="m-0 min-w-0 border-0 p-0" aria-required={required || undefined}>
       <legend className="sr-only">{legend}</legend>
       {/* stacked below sm, so five choices never wrap into a broken row on a phone */}
       <div className="flex flex-col overflow-hidden rounded-md border border-input sm:inline-flex sm:flex-row">

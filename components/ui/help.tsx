@@ -22,11 +22,13 @@ export function Hint({ label, children }: { label: string; children: ReactNode }
 export function Help({ label, children, wide = false }: { label: string; children: ReactNode; wide?: boolean }) {
   return (
     <Popover.Root>
-      <Popover.Trigger asChild>
-        <button type="button" aria-label={`Help: ${label}`} className={mark}>
-          <span aria-hidden="true">?</span>
-        </button>
-      </Popover.Trigger>
+      <Tooltip content={`About ${label}`}>
+        <Popover.Trigger asChild>
+          <button type="button" aria-label={`Help: ${label}`} className={mark}>
+            <span aria-hidden="true">?</span>
+          </button>
+        </Popover.Trigger>
+      </Tooltip>
       <Popover.Portal>
         <Popover.Content
           side="bottom"

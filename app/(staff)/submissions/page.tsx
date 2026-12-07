@@ -1,3 +1,4 @@
+import { Plus } from "lucide-react";
 import { Page } from "@/components/ui/page";
 import { PageHeader } from "@/components/ui/page-header";
 import { notFound } from "next/navigation";
@@ -141,7 +142,8 @@ export default async function SubmissionsPage({
               Export CSV
             </a>
             <Link prefetch={false} href="/submissions/new" className={buttonVariants()}>
-              + Manual entry
+              <Plus aria-hidden="true" />
+              Manual entry
               <LinkPending />
             </Link>
           </>

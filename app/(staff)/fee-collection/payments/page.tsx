@@ -6,7 +6,8 @@ import { Select } from "@/components/ui/select";
 import { ReloadOnChange } from "@/components/ReloadOnChange";
 import { Field } from "@/components/ui/field";
 import { FilterBar } from "@/components/ui/filter-bar";
-import { Table, type Column } from "@/components/ui/table";
+import { ROW_LINK, Table, type Column } from "@/components/ui/table";
+import Link from "next/link";
 import type { ReactNode } from "react";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
@@ -50,7 +51,7 @@ export default async function PaymentsLogPage({
       node
     );
   const nowrap = (r: LogRow, node: ReactNode) => mute(r, <span className="whitespace-nowrap">{node}</span>);
-  // Adm. no. and grade sit under the name, and nothing wraps: every row is two lines and every name whole, and the table fits its box at 1440 px
+  // Adm. no. and grade sit under the name; a long name wraps within 16 rem and a long staff name is cut with its full name on hover, so the table fits its box at 1440 px
   const columns: Column<LogRow>[] = [
     { key: "date", header: "Date", type: "date", cell: (r) => mute(r, <DateText value={r.date} />) },
     { key: "no", header: "Receipt no.", cell: (r) => nowrap(r, r.no) },
@@ -60,10 +61,12 @@ export default async function PaymentsLogPage({
       // muted like `mute`, on the div itself: a list may not sit inside a span
       cell: (r) => (
         <div
-          className={`whitespace-nowrap [&_ul]:flex-nowrap ${r.cancelled || r.kind === "cancellation" ? "text-muted-foreground" : ""}`}
+          className={`max-w-[16rem] [&_ul]:flex-nowrap ${r.cancelled || r.kind === "cancellation" ? "text-muted-foreground" : ""}`}
           data-cancelled={r.cancelled || undefined}
         >
-          <span className="block font-medium">{r.studentName}</span>
+          <Link href={`/fee-collection/${r.enrolmentId}`} prefetch={false} className={`block ${ROW_LINK}`}>
+            {r.studentName}
+          </Link>
           <MetaList>
             {r.admissionNo}
             {formatClass(r.grade)}
@@ -120,7 +123,17 @@ export default async function PaymentsLogPage({
           r.amount
         ),
     },
-    { key: "by", header: "Taken by", cell: (r) => nowrap(r, r.takenBy) },
+    {
+      key: "by",
+      header: "Taken by",
+      cell: (r) =>
+        mute(
+          r,
+          <span className="block max-w-40 truncate" title={r.takenBy}>
+            {r.takenBy}
+          </span>,
+        ),
+    },
   ];
 
   return (

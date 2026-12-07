@@ -51,6 +51,9 @@ test("the officer opens a form from the queue, confirms it, and a correction beh
   await expect(page.getByRole("heading", { name, level: 1 })).toBeVisible();
   await expect(page.getByTestId("review-status")).toHaveText("Submitted");
 
+  // Officer confirms is on the Fees tab, with approval (13e.3); Details points there
+  await expect(page.getByRole("link", { name: "Confirmed on Fees, with approval" })).toBeVisible();
+  await page.getByRole("link", { name: "Fees", exact: true }).click();
   // Officer confirms: next free number and today's date (Asia/Dubai) are offered; Continue saves them
   const confirm = section(page, "Officer confirms");
   await expect(confirm.getByLabel("Admission number")).toHaveValue(/^RZ-2027-\d{3,}$/);
@@ -204,12 +207,14 @@ test("a duplicate admission number is the one hard stop; a refused save keeps th
   await signIn(page, "officer.lc@raiz.test");
 
   await openFromList(page, first);
+  await page.getByRole("link", { name: "Fees", exact: true }).click();
   const taken = await section(page, "Officer confirms").getByLabel("Admission number").inputValue();
   await continueToFees(page);
   await backToDetails(page);
   await expect(page.getByTestId("officer-confirms")).toContainText(taken);
 
   await openFromList(page, second);
+  await page.getByRole("link", { name: "Fees", exact: true }).click();
   const number = section(page, "Officer confirms").getByLabel("Admission number");
   await number.fill(taken);
   await continueToFees(page);

@@ -1,9 +1,12 @@
 "use client";
 
 import { X } from "lucide-react";
+import Link from "next/link";
 import { useSyncExternalStore } from "react";
 
-type Item = { id: number; message: string };
+/** An optional link a toast offers (to where the thing it reports now lives). */
+export type ToastLink = { href: string; label: string };
+type Item = { id: number; message: string; link?: ToastLink };
 
 /** How long a toast stays when nobody is on it. */
 export const TOAST_MS = 5000;
@@ -54,9 +57,9 @@ export function resumeToast(id: number, by: Hold) {
 }
 
 /** Shows one line for 5 seconds (longer while hovered or focused). Needs `<Toaster />` mounted once, in the layout. */
-export function toast(message: string) {
+export function toast(message: string, link?: ToastLink) {
   const id = nextId++;
-  items = [...items, { id, message }];
+  items = [...items, { id, message, ...(link && { link }) }];
   startClock(id);
   emit();
   return id;
@@ -81,6 +84,11 @@ function ToastItem({ item }: { item: Item }) {
       className="pointer-events-auto flex items-center gap-3 rounded-lg border bg-popover py-2 pr-2 pl-4 text-sm font-medium text-popover-foreground shadow-[var(--shadow-menu)]"
     >
       <span>{item.message}</span>
+      {item.link && (
+        <Link prefetch={false} href={item.link.href} className="font-medium text-primary underline underline-offset-2">
+          {item.link.label}
+        </Link>
+      )}
       <button
         type="button"
         aria-label="Dismiss"

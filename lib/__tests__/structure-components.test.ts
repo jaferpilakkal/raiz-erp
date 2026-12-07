@@ -32,12 +32,12 @@ describe("PageHeader", () => {
 });
 
 describe("Page", () => {
-  it("gives each template its width: lists full, records and the dashboard 1200 px, forms and settings 960 px", () => {
+  it("gives each template its width: lists full, records, the dashboard and settings 1200 px, forms 960 px (settings at the records' width, 13e.7)", () => {
     expect(html(Page, { template: "list" }, "x")).not.toContain("max-w-");
     expect(html(Page, { template: "record" }, "x")).toContain("max-w-[1200px]");
     expect(html(Page, { template: "dashboard" }, "x")).toContain("max-w-[1200px]");
     expect(html(Page, { template: "form" }, "x")).toContain("max-w-[960px]");
-    expect(html(Page, { template: "settings", className: "grid" }, "x")).toContain("max-w-[960px]");
+    expect(html(Page, { template: "settings", className: "grid" }, "x")).toContain("max-w-[1200px]");
   });
 });
 

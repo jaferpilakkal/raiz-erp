@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 import { LinkPending } from "@/components/LinkPending";
 import { Count } from "@/components/ui/count";
+import { Tooltip } from "@/components/ui/tooltip";
 
 export type TabItem = {
   /** A null href draws the tab without a link: a step that is not open yet. */
@@ -14,6 +15,8 @@ export type TabItem = {
   count?: ReactNode;
   /** Whether this is the current tab. Left out, the current path decides (the tab whose href equals it). */
   current?: boolean;
+  /** Why a tab without a link is not open yet: shown on hover and focus. */
+  hint?: string;
 };
 
 const TAB =
@@ -57,6 +60,12 @@ export function Tabs({
             )}
             <LinkPending />
           </Link>
+        ) : t.hint ? (
+          <Tooltip key={i} content={t.hint}>
+            <span tabIndex={0} aria-disabled="true" className={`${INACTIVE} cursor-help`}>
+              {t.label}
+            </span>
+          </Tooltip>
         ) : (
           <span key={i} aria-disabled="true" className={INACTIVE}>
             {t.label}

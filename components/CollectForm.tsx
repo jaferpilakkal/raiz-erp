@@ -15,6 +15,8 @@ import { DateText } from "@/components/ui/date-text";
 import { Money } from "@/components/ui/money";
 import { buttonVariants } from "@/components/ui/button";
 import { Table } from "@/components/ui/table";
+import { Button } from "@/components/ui/button";
+import { formatMoney } from "@/lib/format";
 
 type TermFigures = { n: 1 | 2 | 3; total: number; due: boolean; dueFrom: string; owed: number };
 
@@ -55,6 +57,14 @@ export function CollectForm({
   const [note, setNote] = useState("");
   const amount = /^\d{1,7}$/.test(typed.trim()) ? Number(typed) : 0;
   const over = amount > balance;
+  // the figures offered under Amount: each above 0, the oldest term only when it differs from Pending; a click fills
+  // the box with an existing figure, nothing is filled on arrival (Q20 A)
+  const oldest = terms.find((t) => t.owed > 0);
+  const figures = [
+    { key: "pending", label: "Pending", value: dueNow },
+    ...(oldest && oldest.owed !== dueNow ? [{ key: "term", label: `Term ${oldest.n}`, value: oldest.owed }] : []),
+    { key: "year", label: "Year balance", value: balance },
+  ].filter((f) => f.value > 0);
   const split = amount && !over ? allocate(amount, terms.map((t) => t.owed) as [number, number, number]) : [0, 0, 0];
   // the form says it first: no method chosen is refused here, as the server's zod check would
   const save: typeof collectAction = (prev, form) =>
@@ -64,7 +74,7 @@ export function CollectForm({
   return (
     <ActionForm
       action={save}
-      submit="Save payment"
+      submit={amount > 0 && !over ? `Save payment \u00b7 ${formatMoney(amount)}` : "Save payment"}
       primary
       refusalLinks={mastersLink ? { no_trn: { href: "/masters", label: "Open Masters" } } : undefined}
       after={
@@ -80,18 +90,35 @@ export function CollectForm({
       <input type="hidden" name="enrolmentId" value={enrolmentId} />
       <div className="order-1 col-span-2 grid gap-4 lg:col-span-3 lg:col-start-1 lg:row-start-1">
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="Amount (AED)" htmlFor="amount" required className="sm:col-span-2 sm:max-w-80">
-            <Input
-              id="amount"
-              name="amount"
-              autoFocus
-              inputMode="numeric"
-              autoComplete="off"
-              required
-              value={typed}
-              onChange={(e) => setTyped(e.target.value)}
-            />
-          </Field>
+          <div className="grid gap-2 sm:col-span-2">
+            <Field label="Amount (AED)" htmlFor="amount" required className="sm:max-w-80">
+              <Input
+                id="amount"
+                name="amount"
+                autoFocus
+                inputMode="numeric"
+                autoComplete="off"
+                required
+                value={typed}
+                onChange={(e) => setTyped(e.target.value)}
+              />
+            </Field>
+            {figures.length > 0 && (
+              <div className="flex flex-wrap gap-2" data-testid="amount-figures">
+                {figures.map((f) => (
+                  <Button
+                    key={f.key}
+                    type="button"
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => setTyped(String(f.value))}
+                  >
+                    {f.label} {formatMoney(f.value)}
+                  </Button>
+                ))}
+              </div>
+            )}
+          </div>
           <Field label="Received on" htmlFor="receivedOn" required className="sm:max-w-80">
             <DateField
               id="receivedOn"
@@ -106,11 +133,13 @@ export function CollectForm({
         <div className="grid gap-1 text-sm">
           <span className="font-medium" aria-hidden="true">
             Payment method
+            <span className="ml-1 text-destructive">*</span>
           </span>
           <div>
             <SegmentedControl
               name="mode"
               legend="Payment method"
+              required
               options={modes.map(([value, label]) => ({ value, label }))}
               value={mode}
               onChange={setMode}

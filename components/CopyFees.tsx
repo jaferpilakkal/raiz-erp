@@ -15,11 +15,14 @@ export function CopyFees({
   action,
   from,
   into,
+  year,
 }: {
   action: (prev: ActionResult | undefined, form: FormData) => Promise<ActionResult>;
   from: { id: string; name: string }[];
   /** The institution that receives the fees, for the question. */
   into: string;
+  /** The academic year copied, as shown in the picker. */
+  year: string;
 }) {
   const router = useRouter();
   const [source, setSource] = useState(from[0]?.id ?? "");
@@ -29,18 +32,9 @@ export function CopyFees({
   const opener = useRef<HTMLButtonElement>(null);
   const name = from.find((i) => i.id === source)?.name ?? "";
   return (
-    <div className="flex flex-wrap items-end gap-3" data-testid="copy-fees">
-      <Field label="Copy fees from">
-        <Select name="fromInstitutionId" className="w-auto" value={source} onChange={(e) => setSource(e.target.value)}>
-          {from.map((i) => (
-            <option key={i.id} value={i.id}>
-              {i.name}
-            </option>
-          ))}
-        </Select>
-      </Field>
-      <Button variant="secondary" ref={opener} pending={pending} onClick={() => setAsking(true)}>
-        Copy
+    <div className="flex flex-wrap items-center gap-3" data-testid="copy-fees">
+      <Button variant="ghost" size="sm" ref={opener} pending={pending} onClick={() => setAsking(true)}>
+        Copy fees from another centre
       </Button>
       {problem && (
         <Alert tone="danger" refusal>
@@ -69,9 +63,21 @@ export function CopyFees({
           }
         }}
       >
-        <p>
-          Copy the fees of {name} into {into} for this year? Nothing is copied if {into} already has fees.
-        </p>
+        <div className="flex flex-col gap-3">
+          <Field label="Copy fees from">
+            <Select name="fromInstitutionId" value={source} onChange={(e) => setSource(e.target.value)}>
+              {from.map((i) => (
+                <option key={i.id} value={i.id}>
+                  {i.name}
+                </option>
+              ))}
+            </Select>
+          </Field>
+          <p>
+            Copies the fees of {name} for {year} into {into}. It replaces nothing: if {into} already has fees for {year}
+            , nothing is copied.
+          </p>
+        </div>
       </ConfirmDialog>
     </div>
   );

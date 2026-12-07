@@ -43,6 +43,7 @@ async function submitNamed(browser: Browser, name: string) {
 async function approve(page: Page, name: string) {
   await page.goto(`/submissions?q=${encodeURIComponent(name)}`);
   await page.getByRole("link", { name, exact: true }).click();
+  await page.getByRole("link", { name: "Fees", exact: true }).click();
   await page.getByRole("button", { name: "Confirm and continue" }).first().click();
   await expect(page).toHaveURL(/\/applications\/[0-9a-f-]+\/fees$/);
   await page.getByRole("button", { name: "Approve" }).click();
@@ -266,10 +267,17 @@ for (const [size, viewport, carry, refund, cancel] of [
     const a = await accountant(browser, viewport);
     const no = await payTerm(a.page, enrolment, 1);
     await expect(a.page.getByTestId("cancel-receipt")).toHaveCount(0); // cancelling is the super admin's
+    await a.page.goto(`/fee-collection/${enrolment}`);
+    await a.page.getByTestId("payment").getByRole("link", { name: no }).click();
+    await expect(a.page.getByRole("dialog", { name: "Receipt" })).toBeVisible();
+    await expect(a.page.getByTestId("cancel-receipt")).toHaveCount(0); // not in the receipt dialog either
     await closeAll(a.ctx);
 
     const { ctx, page } = await superAdmin(browser, viewport);
     await page.goto(`/fee-collection/${enrolment}`);
+    await expect(page.getByTestId("payment").getByRole("link", { name: "Cancel" })).toHaveCount(0); // no Cancel on the row
+    await page.getByTestId("payment").getByRole("link", { name: no }).click(); // the receipt dialog holds it
+    await expect(page.getByRole("dialog", { name: "Receipt" })).toBeVisible();
     await page.getByTestId("cancel-receipt").click();
     await expect(page.getByTestId("cancel-facts")).toContainText(cancel);
     await page.getByLabel("Reason").fill("keyed against the wrong student");
@@ -279,6 +287,8 @@ for (const [size, viewport, carry, refund, cancel] of [
     await expect(page.getByTestId("payment").locator("s").first()).toContainText(no);
     await expect(page.getByTestId("cancelled-note")).toContainText("keyed against the wrong student");
     await expect(page.getByTestId("cancel-receipt")).toHaveCount(0);
+    await page.getByTestId("payment").locator("s").first().hover(); // the reason is the struck number's tooltip
+    await expect(page.getByRole("tooltip")).toContainText("keyed against the wrong student");
     expect(await overflow(page)).toBeLessThanOrEqual(0);
 
     const pdf = await page.request.get(

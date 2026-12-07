@@ -1,7 +1,7 @@
 import { createClient } from "@supabase/supabase-js";
 import { expect, test, type Page } from "@playwright/test";
 import postgres from "postgres";
-import { confirmFromList, fillForm, RUN, signIn, signOut, submitForm } from "./helpers";
+import { confirmFromList, fillForm, RUN, sendForm, signIn, signOut, submitForm } from "./helpers";
 
 // M10 task 9: the super admin makes an accountant for Raiz Learning Centre, who lands on Fee collection › Students
 // and reaches nothing of the admission portal. The invite token comes from the admin API's generateLink, as in
@@ -41,7 +41,7 @@ test.beforeAll(async ({ browser }) => {
   const rzgName = `E2E ${RUN} Accountant RZG`;
   await parent.goto("/apply");
   await fillForm(parent, rzgName, "Raiz Global");
-  await parent.getByRole("button", { name: "Submit admission form" }).click();
+  await sendForm(parent);
   await expect(parent.getByTestId("reference")).toBeVisible();
   await ctx.close();
   const sql = postgres(process.env.DATABASE_URL!);

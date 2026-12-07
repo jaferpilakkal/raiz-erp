@@ -17,7 +17,7 @@ export default async function ManualEntryPage() {
         title="Manual entry"
         breadcrumb={[{ label: "Submissions", href: "/submissions" }, { label: "Manual entry" }]}
       />
-      <AdmissionForm action={submitManualApplicationAction} options={options} submitLabel="Save form" />
+      <AdmissionForm action={submitManualApplicationAction} options={options} submitLabel="Confirm and save" />
     </Page>
   );
 }

@@ -76,11 +76,13 @@ export const applicationFields = z.object({
   fatherName: opt(120),
   fatherProfession: opt(120),
   fatherMobile: optPhone,
+  fatherWhatsappSame: z.preprocess((v) => v === "on", z.boolean()),
   fatherWhatsapp: optPhone,
   fatherEmail: email,
   motherName: opt(120),
   motherProfession: opt(120),
   motherMobile: optPhone,
+  motherWhatsappSame: z.preprocess((v) => v === "on", z.boolean()),
   motherWhatsapp: optPhone,
   motherEmail: email,
 
@@ -96,9 +98,18 @@ export const applicationFields = z.object({
   pickupPoint: opt(300),
 });
 
-/** "Same as mobile" ticked: whatever was typed in the WhatsApp box is ignored, so it cannot fail validation. */
-const sameAsMobile = (v: unknown) =>
-  v && typeof v === "object" && (v as Record<string, unknown>).whatsappSame === "on" ? { ...v, whatsapp: "" } : v;
+/** "Same as mobile" (student, father, mother; owner, 7 Dec 2026): ticked, the WhatsApp box's text is ignored, so it cannot fail validation. */
+const SAME = [
+  ["whatsappSame", "whatsapp"],
+  ["fatherWhatsappSame", "fatherWhatsapp"],
+  ["motherWhatsappSame", "motherWhatsapp"],
+] as const;
+const sameAsMobile = (v: unknown) => {
+  if (!v || typeof v !== "object") return v;
+  const o: Record<string, unknown> = { ...v };
+  for (const [tick, box] of SAME) if (o[tick] === "on") o[box] = "";
+  return o;
+};
 
 export const applicationInput = z
   .preprocess(sameAsMobile, applicationFields)
@@ -110,10 +121,12 @@ export const applicationInput = z
     if (!d.fatherName && !d.motherName) add("fatherName", "Enter the father or mother's name");
   })
   .transform((d) => {
-    const { whatsappSame, ...rest } = d;
+    const { whatsappSame, fatherWhatsappSame, motherWhatsappSame, ...rest } = d;
     return {
       ...rest,
       whatsapp: whatsappSame ? d.mobile : d.whatsapp,
+      fatherWhatsapp: fatherWhatsappSame ? d.fatherMobile : d.fatherWhatsapp,
+      motherWhatsapp: motherWhatsappSame ? d.motherMobile : d.motherWhatsapp,
       claimedAdmissionNo: d.admissionType === "re_registration" ? d.claimedAdmissionNo : null,
       siblingClaimText: d.siblingClaimed ? d.siblingClaimText : null,
       pickupPoint: d.transportOptIn ? (d.pickupPoint ?? d.villaDetails) : null,

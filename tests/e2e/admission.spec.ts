@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import postgres from "postgres";
 import sharp from "sharp";
 import { PUBLIC_FORM_LIMIT } from "../../lib/applications/form-limit";
-import { fillForm, signIn, signOut, submitForm } from "./helpers";
+import { fillForm, sendForm, signIn, signOut, submitForm } from "./helpers";
 
 // Fictional local seed users (supabase/seed.sql), helpers in ./helpers. Run after `pnpm db:reset`.
 const RUN = Date.now().toString(36); // names are unique per run so reruns never collide
@@ -43,7 +43,7 @@ test.describe("parent form on a phone", () => {
 
     // a refusal is shown where the parent is looking: the message takes focus and scrolls into view
     await page.getByLabel("Mobile number").fill("50 000 000"); // a digit short
-    await page.getByRole("button", { name: "Submit admission form" }).click();
+    await sendForm(page);
     await expect(page.getByTestId("form-error")).toBeFocused();
     await expect(page.getByTestId("form-error")).toBeInViewport();
     await expect(page.getByLabel("Mobile number")).toHaveAttribute("aria-invalid", "true");
@@ -55,7 +55,7 @@ test.describe("parent form on a phone", () => {
       mimeType: "image/png",
       buffer: Buffer.from("%PDF-1.7 not an image"),
     });
-    await page.getByRole("button", { name: "Submit admission form" }).click();
+    await sendForm(page);
     await expect(page.getByTestId("form-error")).toContainText("JPEG, PNG or WebP");
     await expect(page.getByTestId("form-error")).toContainText("Choose the photo again");
     await expect(page.getByLabel("Name of the student")).toHaveValue(name); // typed values survive the refusal
@@ -65,11 +65,11 @@ test.describe("parent form on a phone", () => {
       mimeType: "image/png",
       buffer: Buffer.alloc(2_200_000, 1),
     });
-    await page.getByRole("button", { name: "Submit admission form" }).click();
+    await sendForm(page);
     await expect(page.getByTestId("form-error")).toContainText("larger than 2 MB");
 
     await page.setInputFiles('input[name="photo"]', { name: "ok.png", mimeType: "image/png", buffer: await png() });
-    await page.getByRole("button", { name: "Submit admission form" }).click();
+    await sendForm(page);
     await expect(page.getByTestId("reference")).toHaveText(/^[A-Z0-9]{4}-[A-Z0-9]{4}$/);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   });
@@ -82,7 +82,7 @@ test("the submission appears for exactly the right staff", async ({ browser }) =
   const page = await ctx.newPage();
   await page.goto("/apply");
   await fillForm(page, lcName, "Raiz Learning Centre");
-  await page.getByRole("button", { name: "Submit admission form" }).click();
+  await sendForm(page);
   await expect(page.getByTestId("reference")).toBeVisible();
   await ctx.close();
 
@@ -192,7 +192,7 @@ test.describe("abuse protection", () => {
     await page.goto("/apply");
     await fillForm(page, name, "Raiz Global");
     await page.locator('input[name="website"]').evaluate((el: HTMLInputElement) => (el.value = "http://spam.example"));
-    await page.getByRole("button", { name: "Submit admission form" }).click();
+    await sendForm(page);
     await expect(page.getByTestId("reference")).toBeVisible();
     await signIn(page, "admin@raiz.test");
     await expect(await rows(page, name)).not.toContainText(name);
@@ -214,7 +214,7 @@ test.describe("burst", () => {
     for (let i = 0; i < 2; i++) {
       await page.goto("/apply");
       await fillForm(page, nextName("Burst"), "Raiz Global");
-      await page.getByRole("button", { name: "Submit admission form" }).click();
+      await sendForm(page);
       await expect(page.getByTestId("reference").or(page.getByTestId("form-error"))).toBeVisible();
       results.push((await page.getByTestId("reference").isVisible()) ? "accepted" : "refused");
     }
@@ -230,7 +230,7 @@ test("manual entry reuses the form, is limited to the officer's institutions and
   expect(options.filter((o) => o.startsWith("Raiz"))).toEqual(["Raiz Global"]); // not Raiz Learning Centre
   const name = nextName("Manual");
   await fillForm(page, name, "Raiz Global");
-  await page.getByRole("button", { name: "Save form" }).click();
+  await sendForm(page, "Confirm and save");
   await expect(page.getByRole("status")).toContainText("Form saved");
   await expect(await rows(page, name)).toContainText(name);
 
@@ -238,11 +238,57 @@ test("manual entry reuses the form, is limited to the officer's institutions and
   await page.goto("/submissions/new");
   const crafted = nextName("Crafted");
   await fillForm(page, crafted, "Raiz Global");
+  // changed after Review, as a crafted post would be: a change before it is undone by the form's own re-render
+  await page.getByRole("button", { name: "Review", exact: true }).click();
   await page.locator('select[name="institutionId"]').evaluate((s: HTMLSelectElement, id) => {
     s.add(new Option("x", id));
     s.value = id;
   }, RLC);
-  await page.getByRole("button", { name: "Save form" }).click();
+  await page.getByRole("button", { name: "Confirm and save" }).click();
   await expect(page.getByTestId("form-error")).toContainText("You cannot enter forms for that institution");
   await signOut(page);
+});
+
+test.describe("same as mobile and the review page (owner, 7 Dec 2026)", () => {
+  test.use({ extraHTTPHeaders: { "x-forwarded-for": ip(4) } });
+
+  test("a ticked WhatsApp follows its mobile; the review shows the answers and Change keeps them", async ({ page }) => {
+    const name = nextName("Review");
+    await page.goto("/apply");
+    await fillForm(page, name, "Raiz Global");
+
+    // a phone's label also holds its code picker, so the boxes are found by name
+    const fatherMobile = page.locator('input[name="fatherMobile"]');
+    const fatherWhatsapp = page.locator('input[name="fatherWhatsapp"]');
+    await fatherMobile.fill("50 111 2222");
+    await page.locator('input[name="fatherWhatsappSame"]').check();
+    await expect(fatherWhatsapp).toHaveValue("50 111 2222");
+    await expect(fatherWhatsapp).not.toBeEditable();
+    await fatherMobile.fill("50 111 3333");
+    await expect(fatherWhatsapp).toHaveValue("50 111 3333"); // follows as it is typed
+    await page.locator('input[name="whatsappSame"]').check();
+    await expect(page.getByLabel("WhatsApp number")).toHaveValue("50 000 0000");
+
+    await page.getByRole("button", { name: "Review", exact: true }).click();
+    await expect(page.getByRole("heading", { name: "Check the form" })).toBeFocused();
+    await expect(page.getByLabel("Name of the student")).toBeHidden();
+    await expect(page.getByRole("region", { name: "Father" })).toContainText("+971 50 111 3333");
+    const student = page.getByRole("region", { name: "Student details" });
+    await expect(student).toContainText(name);
+    await expect(student).toContainText("+971 50 000 0000");
+
+    await student.getByRole("button", { name: "Change" }).click();
+    await expect(page.getByLabel("Name of the student")).toBeFocused();
+    await expect(fatherWhatsapp).toHaveValue("50 111 3333"); // nothing lost
+    await page.getByLabel("Name of the student").fill(`${name} B`);
+    await page.getByRole("button", { name: "Review", exact: true }).click();
+    await expect(page.getByRole("region", { name: "Student details" })).toContainText(`${name} B`);
+    await page.getByRole("button", { name: "Confirm and submit" }).click();
+    await expect(page.getByTestId("reference")).toBeVisible();
+
+    const sql = postgres(process.env.DATABASE_URL!);
+    const [row] = await sql`select whatsapp, father_whatsapp from application where student_name = ${`${name} B`}`;
+    await sql.end();
+    expect(row).toEqual({ whatsapp: "+971500000000", father_whatsapp: "+971501113333" });
+  });
 });

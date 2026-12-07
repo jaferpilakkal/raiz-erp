@@ -85,6 +85,23 @@ describe("applicationInput", () => {
     expect(r.success && r.data.whatsapp).toBe("+971500000000");
   });
 
+  it("'same as mobile' for the father and mother stores their mobile and ignores the box (owner, 7 Dec 2026)", () => {
+    const r = parse({
+      fatherMobile: "50 111 2222",
+      fatherWhatsappSame: "on",
+      fatherWhatsapp: "not a number",
+      motherMobile: "50 333 4444",
+      motherWhatsapp: "52 555 6666",
+    });
+    expect(r.success).toBe(true);
+    if (!r.success) return;
+    expect(r.data.fatherWhatsapp).toBe("+971501112222");
+    expect(r.data.motherWhatsapp).toBe("+971525556666"); // unticked: its own number
+    expect(r.data).not.toHaveProperty("fatherWhatsappSame");
+    const blank = parse({ motherWhatsappSame: "on" }); // ticked with no mobile: nothing stored
+    expect(blank.success && blank.data.motherWhatsapp).toBeNull();
+  });
+
   it("requires the elder sibling's details when the sibling box is Yes", () => {
     expect(message({ siblingClaimed: "yes" })).toMatch(/sibling/i);
     const r = parse({ siblingClaimed: "yes", siblingClaimText: "Omar Rahman · GRADE-9 · Raiz Learning Centre" });

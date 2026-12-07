@@ -2,7 +2,7 @@ import { readFile } from "node:fs/promises";
 import { createClient } from "@supabase/supabase-js";
 import { expect, test, type Browser, type Page } from "@playwright/test";
 import postgres from "postgres";
-import { fillForm, PASSWORD, RUN, signIn, signOut } from "./helpers";
+import { fillForm, PASSWORD, RUN, sendForm, signIn, signOut } from "./helpers";
 
 // M11 task 9: Fee collection › Students (F1) and a student's fees (F2), read-only. Fictional students submitted through
 // the public form and approved by the officers; the accountant is made straight in the database for this run.
@@ -42,7 +42,7 @@ async function submitNamed(browser: Browser, name: string, institution: "Raiz Gl
   const page = await ctx.newPage();
   await page.goto("/apply");
   await fillForm(page, name, institution);
-  await page.getByRole("button", { name: "Submit admission form" }).click();
+  await sendForm(page);
   await expect(page.getByTestId("reference")).toBeVisible();
   await ctx.close();
 }

@@ -1102,3 +1102,49 @@ workflow; the proof belongs to these PRs only).
 **Consequences.** A grade reads "Grade 3" on screen and prints as it is stored on the letter and the cards until the
 data itself is renamed (`docs/ui-audit/06-out-of-scope.md` G1). Two refusal messages in workflow files keep their
 wording until a follow-up of their own (the plan's §13, H3).
+
+## ADR-038 — The owner's changes of 7 Dec 2026: a month's own figure, fee-type months and terms, documents
+**Status:** Accepted (the owner decided the behaviour in an app session, 7 Dec 2026; the lead the design) ·
+**Date:** 7 Dec 2026 · plan `docs/plans/changes-7dec.md` · amends requirements §4.2, §4.5, §4.8, P2.3, P2.4
+
+**Context.** The owner asked for nine changes (requirements, "owner, 7 Dec 2026"). Five need the database: a fee
+line whose months carry different figures for one student, fee types that name their months or term, added fees
+whose months or term are chosen, and documents uploaded with the form. Production holds test data only, but the
+design must not move any figure of an existing plan.
+
+**Decision.**
+1. **A month's own figure is a column of the line:** `fee_plan_line.month_amounts integer[]`, null for every
+   existing row; when set, ten slots (bit order of `month_mask`, April first), each null (the usual figure: the
+   line's monthly amount, or tuition's `monthSplit` share) or a whole dirham ≥ 0 (CHECK). Set only on a frozen plan
+   (F2). The fee engine reads it in one place (a month's figure) for the terms, the year, `monthFigures` and the
+   letter's totals; a null array gives today's figures exactly (the goldens). A changed tuition month is a fixed
+   figure: a later discount moves the other months only. A correction (ADR-023) drops the figures of tuition and
+   fee-type lines and keeps transport's and one-off lines', as it already does for amounts set by hand.
+2. **A fee type names its months and term:** `fee_type.month_mask smallint NOT NULL DEFAULT 1023` (1–1023; a
+   one-time type keeps 1023) and `fee_type.term smallint` (1–3, set exactly for one-time types; the migration sets
+   Term 1 on existing ones). They are the defaults of the type's line in a plan not yet frozen, combined with the
+   joining date: months ∩ the join ticks, term = the later of the two. Changing them is a structure change: it
+   reaches forms not yet approved only (§4.5). The grades of a new fee type are its `fee_type_amount` rows, written
+   at creation for the chosen grades with one amount: no new table.
+3. **An added fee's months and term are chosen when it is added** (F2 and screen 6), stored in the row's existing
+   `month_mask` and `term`. Before approval they are combined with the joining date as in 2, so an admission date
+   moved later still unticks the months before it; rows written before this change hold all months and Term 1, which
+   that combination leaves as they were.
+4. **Documents are four columns, not a table:** `emirates_id_doc_path`, `sponsor_emirates_id_doc_path`,
+   `passport_doc_path`, `other_doc_path` on `application` and on `student`. Four fixed documents, one of each, with
+   the photo's whole life: approval copies them to the student (`to-student.ts`), a re-registration's blank keeps the
+   student's, the retention job purges a rejected form's, screen 5 replaces the form's (the old file deleted),
+   screen 12 the student's (the old file kept, the form still shows what the parent sent). Each is one PDF in the
+   private bucket `documents` (PDF, 5 MB), no storage policies, served by 5-minute signed URLs to staff.
+5. **Files go up as they are chosen**, not with the form: a photo is shrunk in the browser (canvas, JPEG, the
+   platform's own API), then a public server action (zod, the `apply` connection's rate limit, a workflow) checks it
+   by its bytes, re-encodes a photo (EXIF dropped) or keeps a PDF (2 MB, not encrypted), stores it in the private
+   bucket `uploads` and returns a random token. The form and the staff saves send tokens; the workflow joins a
+   document's one or two parts into one PDF with **pdf-lib** (new dependency: merges PDFs and embeds JPEGs, pure
+   JavaScript, MIT) and deletes the parts after the commit. The retention job deletes parts older than 24 hours.
+
+**Alternatives.** A child table of month figures (one more audited table and every copy path taught to carry it; the
+array rides on the row every path already copies). A `document` table keyed by form or student (re-registrations
+and the student record would need two owners; the photo's columns already solve the same life). One form post with
+every file (Vercel refuses bodies over 4.5 MB: four PDFs do not fit, and a refused submit loses every file). Signed
+upload URLs straight to storage (unchecked bytes in storage until submit; a public token per file).

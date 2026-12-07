@@ -1,5 +1,5 @@
 import { expect, test, type Browser, type Page } from "@playwright/test";
-import { fillForm, signIn, signOut, unlock } from "./helpers";
+import { fillForm, sendForm, signIn, signOut, unlock } from "./helpers";
 
 // Screen 5 (M4). Forms are submitted through the public form, so every run starts from fresh, fictional data.
 const RUN = Date.now().toString(36);
@@ -16,7 +16,7 @@ async function parentSubmits(browser: Browser, institution: "Raiz Global" | "Rai
   const page = await ctx.newPage();
   await page.goto("/apply");
   await fillForm(page, name, institution);
-  await page.getByRole("button", { name: "Submit admission form" }).click();
+  await sendForm(page);
   await expect(page.getByTestId("reference")).toBeVisible();
   await ctx.close();
   return name;

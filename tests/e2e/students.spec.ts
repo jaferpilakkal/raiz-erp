@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import sharp from "sharp";
 import { formatDate } from "../../lib/format";
-import { confirmFromList, fillForm, RUN, signIn, signOut, submitForm, unlock } from "./helpers";
+import { confirmFromList, fillForm, RUN, sendForm, signIn, signOut, submitForm, unlock } from "./helpers";
 
 // Screen 12 (M9a): the students list, Change status, and the student record behind the switch with its photo.
 test.describe.configure({ mode: "serial" });
@@ -151,7 +151,7 @@ test("carry-over: manual entry with the issued number and a backdated admission 
   await signIn(page, "officer.lc@raiz.test");
   await page.goto("/submissions/new");
   await fillForm(page, name, "Raiz Learning Centre");
-  await page.getByRole("button", { name: "Save form" }).click();
+  await sendForm(page, "Confirm and save");
   await expect(page.getByRole("status")).toContainText("Form saved");
 
   await page.goto(`/submissions?q=${encodeURIComponent(name)}`);

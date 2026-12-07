@@ -18,6 +18,13 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### The owner's changes of 7 Dec 2026, PR 2: divisions' All filters and two print buttons, branch `claude/owner-divisions`
+- **Asked / Plan**: as PR 1 below; plan tasks 4 and 5.
+- **Before**: PR 1 ([#146](https://github.com/jaferpilakkal/raiz-erp/pull/146)) merged as `1537039` at 14:12 UAE, CI on `main` and the smoke test green; its last push (`e4db8e6`, the phone boxes found by name) passed `check` and `e2e`, Codex left no finding.
+- **Branch**: `claude/owner-divisions` from `main` (`4c93d0c`), `main` merged in after #146.
+- **Built** (`c0dd834`): `divisionScreen` takes `all` for institution and grade, inside the user's institutions; the list adds Institution and Grade columns; the queue, Allocate and New division show only with one grade (else one quiet line says so). The division record: Print ID cards and Print OT cards (the cards' PDF routes in a print frame), and a quiet View cards link to screen 9.
+- **Checks**: typecheck, lint, unit tests; integration (All grades; All institutions, and one institution's officer falls back to their own) and e2e (both print frames, the All view) left to CI.
+
 ### The owner's changes of 7 Dec 2026, PR 1: Same as mobile and the review page, branch `claude/owner-form-review`
 - **Asked**: the owner, in an app session, 7 Dec 2026: nine changes (form, fees, divisions). The understanding was shown, every question answered (plan's "The owner's answers"), the plan approved, word for word: "Approve, start".
 - **Plan**: `docs/plans/changes-7dec.md` (four PRs); ADR-038; data-model §11; requirements §4.2, §4.5, §4.8, P2.3, P2.4; both wireframes' decision logs.

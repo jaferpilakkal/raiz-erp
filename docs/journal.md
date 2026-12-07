@@ -18,6 +18,14 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### The roles change: plan, branch `claude/roles-plan`
+- **Asked**: the owner's decisions of 7 Dec 2026 (app session), held until the redesign's critique closed (Q28 A);
+  `docs/status.md` "Next" item 0.
+- **Plan**: `docs/plans/roles.md` by PC run `pc-20261207T1915Z` (8 Dec 2026, 00:00 UAE): the owner's six decisions,
+  eight technical ones (ADR-040 to come), eight build tasks on `claude/roles`, one migration. No question for the
+  owner: everything §3 reserves was settled on 7 Dec.
+- **Branch**: `claude/roles-plan` from `main` at `6436d64`.
+
 ### Records: Q28 A, the redesign's critique closed, branch `claude/records-q28`
 - **Asked**: Q28 (PC run `pc-20261207T1814Z`, WhatsApp 22:34 UAE); the owner answered "A" at 22:35 UAE.
 - **Before**: [#154](https://github.com/jaferpilakkal/raiz-erp/pull/154) (the seventh critique and the live check of round 13e) merged as `6705070` after CI and a clean first Codex round.

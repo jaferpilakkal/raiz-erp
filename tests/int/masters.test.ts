@@ -240,12 +240,13 @@ describe("master changes behind the switch are audited with the actor", () => {
       ok: true,
     });
     const [ft] = await db().select().from(feeType).where(eq(feeType.name, name));
-    cleanups.push(() =>
+    // dropped at the end of this test too: a fee type every grade pays would move the copy test's totals
+    const drop = () =>
       withActor(ADMIN, "cleanup", async (tx) => {
         await tx.delete(feeTypeAmount).where(eq(feeTypeAmount.feeTypeId, ft.id));
         await tx.delete(feeType).where(eq(feeType.id, ft.id));
-      }),
-    );
+      });
+    cleanups.push(drop);
     expect(ft).toMatchObject({ chargeBasis: "one_time", term: 2, monthMask: 1023 });
     const amounts = await db().select().from(feeTypeAmount).where(eq(feeTypeAmount.feeTypeId, ft.id));
     expect(amounts.length).toBeGreaterThan(1); // every grade RLC runs
@@ -267,6 +268,7 @@ describe("master changes behind the switch are audited with the actor", () => {
       }),
     ).toMatchObject({ ok: false, error: { code: "grade_not_run" } });
     expect((await loadFeeStructure(RLC, YEAR, g1)).feeTypes.find((t) => t.key === ft.id)).toMatchObject({ term: 3 });
+    await drop();
   });
 
   it("transport zones: a new area is created with its rate; blank removes a rate", async () => {

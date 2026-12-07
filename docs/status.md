@@ -1,4 +1,6 @@
-_Last updated: 7 Dec 2026, 22:40 UAE (PC run `pc-20261207T1814Z`: 13e.8's **seventh fresh isolated critique 27 / 40**, target 33 not met (27, 26, 27, 27, 26, 26, 27); **Q28** asked; the live check of round 13e passed at 22:30 UAE; records on `claude/records-13e`)._
+_Last updated: 7 Dec 2026, 22:55 UAE (PC run `pc-20261207T1814Z`: **Q28 A** (the owner, 22:35 UAE): the UI redesign's critique closes at **27 / 40**, 13e.8 ticked; #154 merged as `6705070`; **next**: the plan of the roles change (the owner's 7 Dec decisions, "Next" below), written in a fresh run)._
+
+_Earlier: 7 Dec 2026, 22:40 UAE (PC run `pc-20261207T1814Z`: 13e.8's **seventh fresh isolated critique 27 / 40**, target 33 not met (27, 26, 27, 27, 26, 26, 27); **Q28** asked; the live check of round 13e passed at 22:30 UAE; records on `claude/records-13e`)._
 
 _Earlier: 7 Dec 2026, 21:20 UAE (cloud run `cloud-20261207T1635Z`: **round 13e merged as `8e4a01f` (#152)**, Codex clean first round, no migrations; CI on `main` (47875934467) and the smoke test (47876125258) green; **next, on the PC**: 13e.8's seventh fresh isolated critique of `docs/ui-audit/screenshots/stage13e/` (33 / 40) and the live check of round 13e)._
 
@@ -470,6 +472,7 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
   [#99](https://github.com/jaferpilakkal/raiz-erp/pull/99) (`5435423`, 17:56 UAE); Codex clean; no migrations.
 
 ## In progress
+- **PC run `pc-20261207T1814Z`, continued** (7 Dec 22:55 UAE): #154 merged as `6705070` (CI and Codex clean). The owner answered **Q28 A** at 22:35 UAE (word for word: "A", the only open question): 27 / 40 recorded as the redesign's final score, 13e.8 ticked, the critique rounds end; the list goes to the client's UAT. The "done" message sent. **Next, a fresh run**: the plan of the roles change ("Next" item 0).
 - **PC run `pc-20261207T1814Z`** (7 Dec 22:40 UAE): took the lease (the cloud run's had expired at 21:29 UAE); no new WhatsApp reply since "Q27 C". 13e.8's **seventh fresh isolated critique** of `stage13e/`: **27 / 40** (`07-progress.md`, round 13e); target not met, so **Q28**; 13e.8 stays unticked until the answer. **Live check of round 13e**, 22:30 UAE: passed (journal); not seen: Officer confirms on Fees (no form waiting), bulk allocation (no division in the waiting student's grade). 0.4 GB of memory free on the PC.
 - **Cloud run `cloud-20261207T1635Z`** (7 Dec 21:00 UAE): took the lease (the PC run's had expired); no new WhatsApp reply since "Q27 C". Round 13e built on `claude/autopilot-13e` (journal): 13e.1 to 13e.7 by four worker agents, a review agent's two findings fixed (a carried-over payment's Cancel, "Copy fees from another centre"); integration 446, e2e 82 passed, the 16 captures in `docs/ui-audit/screenshots/stage13e/`. Merged as `8e4a01f` (#152) at 21:12 UAE after CI and a clean first Codex round; no migrations, so no `db-push`; CI on `main` and the smoke test green. **Next, on the PC**: 13e.8's seventh fresh isolated critique of `stage13e/` (33 / 40 ticks it, else the score and leftovers go to the owner) and the live check of round 13e.
 - **PC run `pc-20261207T1614Z`** (7 Dec 20:20 UAE): took the lease (the owner's `owner-20261207T0900Z` had expired; PR 4 `240fb12` and the records `5af9f52` on `main`). No new WhatsApp reply (the last is "Q27 C", already recorded); no open PR; nothing owed after the merges (migration applied, live check passed). Round 13e not built: 1.4 GB of memory free on the PC (Docker, the local stack and e2e do not fit). **Next, a cloud run**: build 13e.1 to 13e.8 (`docs/plans/ui-redesign.md`, "Stage 13 follow-up 5") on `claude/autopilot-13e`, open its PR; then the seventh isolated critique on the PC.
@@ -875,6 +878,19 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
   **not** remove: no divisions are decided yet (the owner, 30 Nov 2026); the client renames or sets it up then. Not tested: the photo upload.
 
 ## Next
+0. **The roles change** (the owner's decisions of 7 Dec 2026 in an app session, held until the redesign's critique
+   closed; settled, never asked again; to be written into requirements, a new ADR and F9's decision log by the plan):
+   several roles per person, given per institution (a role column on `staff_access`, backfilled from
+   `user_profile.role`; Super Admin stays global; the old column kept until everything has moved); fee collection moves
+   to the admission officer for the whole year (the "until a division" limit goes; the officer also gets carry overpaid
+   and the payments log with its CSV; overrides F9, P2.1 and ADR-028); the accountant keeps a read-only fees view plus
+   the payments log and its CSV; refund and cancel receipt stay Super Admin (and institution admin); the officer sees
+   every fee account in scope, withdrawn included; a new **institution admin**: all a Super Admin can do within their
+   institution (refunds, cancels, payments log, that institution's fee structure, receipt settings, class teachers),
+   shared setup (academic years, programs, grades, institution details) stays Super Admin; they invite staff and give
+   any role, admin included, for their own institution only; admin of both institutions = another Super Admin, only
+   Super Admins create Super Admins, the last one can never be removed or demoted. Plan `docs/plans/roles.md` on
+   `claude/roles-plan`, then its build (it has a migration: `db-push` after the merge).
 1. The owner tries one lock switch on the live site (the first since #41's migrations), and #45's screens: the
    coordinator's Submissions (with the "Allocated" dialog once merged), the phone fields on `/apply`, a sibling
    verified by hand.
@@ -892,7 +908,7 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
    name), built on staging first (ADR-030). The payments import (B12) before the first real receipt. The client
    answers the blueprint's questions (§9) for next year's portals.
 
-5. **UI redesign: stages 0 to 13 merged** (stage 13 as `dce280b`, #131, 4 Dec 2026); left: the critique follow-up to 33 / 40 (plan, "Stage 13 follow-up", the owner's condition on Q22 A) and the live checks on the PC. Rounds 13a to 13d merged (26 / 40 after 13d); round 13e merged as `8e4a01f` (#152, Q27 C, ADR-039); **next, the seventh critique** on the PC (13e.8). Earlier: stage 12 merged as `ca22a6c`; stage 11 merged as `a003dcb`; stage 10 merged as `faee592`; stage 9 merged as `6c4abd6`, stage 8 as `92d2a03`, stage 7 as `5ac5ee2`). Earlier: stage 5 (the app shell; `docs/plans/ui-redesign.md`). Stage 4 merged as `40bfeb6` (live check
+5. **UI redesign: stages 0 to 13 merged** (stage 13 as `dce280b`, #131, 4 Dec 2026); left: the critique follow-up to 33 / 40 (plan, "Stage 13 follow-up", the owner's condition on Q22 A) and the live checks on the PC. Rounds 13a to 13d merged (26 / 40 after 13d); round 13e merged as `8e4a01f` (#152, Q27 C, ADR-039); the seventh critique 27 / 40 and **Q28 A**: the critique closes at 27 / 40 (13e.8 ticked). Earlier: stage 12 merged as `ca22a6c`; stage 11 merged as `a003dcb`; stage 10 merged as `faee592`; stage 9 merged as `6c4abd6`, stage 8 as `92d2a03`, stage 7 as `5ac5ee2`). Earlier: stage 5 (the app shell; `docs/plans/ui-redesign.md`). Stage 4 merged as `40bfeb6` (live check
    owed on the PC). Earlier: stage 3 merged as `75fb737`; stage 2 merged as
    `9a726a9` (live check owed on the PC). Earlier, **stage 1** (merged as `438145c`; earlier: `docs/plans/ui-redesign.md`: tokens, two densities, Inter, the lint ratchet, the design
    system rewritten), in a session of its own. **It may start: the owner approved the direction** (Q17 A, 1 Dec
@@ -902,7 +918,7 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
    app's file preview shows it without its fonts and images. Each stage's captures run in a cloud session.
 
 ## Decisions pending from the user
-**Q28** (asked on WhatsApp 7 Dec 2026 22:40 UAE, by PC run `pc-20261207T1814Z`): the seventh isolated critique after round 13e scored **27 / 40** (27, 26, 27, 27, 26, 26, 27 in seven rounds; target 33). Round 13e's points are gone from the review; the new reviewer's points (`07-progress.md`, round 13e) include some that undo earlier answers (Cash as Collect fee's default method, against Q25 A's "no method chosen"; full institution names on Students, against 13e.7) and one that may touch what the client agreed (the parent form's sibling question arriving answered "No"). A) record 27 / 40 as the redesign's final score, keep the list, and move on to the next milestone; the list goes to the client's testing (UAT) for their view; B) one more round with the new points that do not undo earlier answers (Collect fee's "owed today" figure, Allocation's one division picker, the approval wording and the Letter tab's reason, Tuition shown one way, Copy fees as a button, "Not due" as dashes), then an eighth review. Recommended: A, because seven reviews hold at 26–27 whatever is fixed, and the latest points start to reverse earlier decisions.
+**Q28: answered A** (the owner, 7 Dec 2026 22:35 UAE, word for word: "A", the only open question): 27 / 40 recorded as final, the critique rounds end, the list goes to UAT. The question was: **Q28** (asked on WhatsApp 7 Dec 2026 22:34 UAE, by PC run `pc-20261207T1814Z`): the seventh isolated critique after round 13e scored **27 / 40** (27, 26, 27, 27, 26, 26, 27 in seven rounds; target 33). Round 13e's points are gone from the review; the new reviewer's points (`07-progress.md`, round 13e) include some that undo earlier answers (Cash as Collect fee's default method, against Q25 A's "no method chosen"; full institution names on Students, against 13e.7) and one that may touch what the client agreed (the parent form's sibling question arriving answered "No"). A) record 27 / 40 as the redesign's final score, keep the list, and move on to the next milestone; the list goes to the client's testing (UAT) for their view; B) one more round with the new points that do not undo earlier answers (Collect fee's "owed today" figure, Allocation's one division picker, the approval wording and the Letter tab's reason, Tuition shown one way, Copy fees as a button, "Not due" as dashes), then an eighth review. Recommended: A, because seven reviews hold at 26–27 whatever is fixed, and the latest points start to reverse earlier decisions.
 
 **Q27: answered C** (the owner, 7 Dec 2026, in an app session, word for word: "q27 C"; ADR-039; round 13e planned in
 `docs/plans/ui-redesign.md`, "Stage 13 follow-up 5", built after PR 4 of the owner's changes). The question was:

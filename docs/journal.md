@@ -18,6 +18,11 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### Records: Q28 A, the redesign's critique closed, branch `claude/records-q28`
+- **Asked**: Q28 (PC run `pc-20261207T1814Z`, WhatsApp 22:34 UAE); the owner answered "A" at 22:35 UAE.
+- **Before**: [#154](https://github.com/jaferpilakkal/raiz-erp/pull/154) (the seventh critique and the live check of round 13e) merged as `6705070` after CI and a clean first Codex round.
+- **Branch**: `claude/records-q28` from `main` (`6705070`): 13e.8 ticked, 27 / 40 recorded as final (`07-progress.md`), status.
+
 ### UI redesign round 13e (Q27 C), branch `claude/autopilot-13e`
 - **Asked / Plan**: Q27 C (the owner, 7 Dec 2026); `docs/plans/ui-redesign.md`, "Stage 13 follow-up 5", 13e.1 to 13e.8, after PR 4 (#149) merged.
 - **Branch**: `claude/autopilot-13e` from `main` (`5af9f52`) by PC run `pc-20261207T1614Z` (20:20 UAE), records only: the PC had 1.4 GB of memory free, so the build is left to a cloud run.

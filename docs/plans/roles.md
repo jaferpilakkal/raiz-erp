@@ -60,7 +60,7 @@ one PR, one migration (`db-push` after its merge, §11 step 5). Tick a task in t
    role per `staff_access` row; the seed gains one institution admin (fictional) for the e2e.
 
 ## Tasks (branch `claude/roles`)
-- [ ] 1. Records: requirements P2.1 and §4 (staff and roles), §5's decision list ("the owner, 7 Dec 2026"), ADR-040
+- [x] 1. Records: requirements P2.1 and §4 (staff and roles), §5's decision list ("the owner, 7 Dec 2026"), ADR-040
   (decisions above; ADR-028's officer limit marked replaced), F9's decision log and screen 13's (both wireframes,
   one line each), data-model (`staff_access.role`, the key, `user_profile.role` nullable), the deferred pointer.
   Check: `git grep -n "until.*division" docs/requirements.md` names no live officer limit; the guard test for "edit"

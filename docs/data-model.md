@@ -84,8 +84,8 @@ within a grade and year ("7-a" is "7-A").
 
 ### People and access
 - **user_profile**: `user_id` PK → `auth.users(id)`, `full_name`, `role` enum (`super_admin`, `admission_officer`,
-  `academic_coordinator`), `is_active`. One role per person.
-- **staff_access**: `user_id`, `institution_id`; PK (both). Super admins need no rows (all institutions).
+  `academic_coordinator`), `is_active`. Since ADR-040 `role` is nullable and read only as "is Super Admin" (`= 'super_admin'`); new staff store null.
+- **staff_access**: `user_id`, `institution_id`, `role` (`user_role`, not null); PK `(user_id, institution_id, role)`, so a person can hold several roles per institution (ADR-040). Super admins need no rows (all institutions).
 
 ### Admission
 - **application**: `id`, `reference` (random, unique, shown to the parent), `academic_year_id`, `institution_id`, `program_id`, `grade_id`, `admission_type` enum
@@ -391,7 +391,7 @@ institution (+ TRN, bank, receipt and credit-note formats) ──< number_counte
 ```
 
 ### Changes to existing tables
-- **user_role** gains `accountant` (one role per person, ADR-028 for its permissions).
+- **user_role** gains `accountant` (ADR-028 for its permissions) and `institution_admin` (ADR-040; roles are per institution in `staff_access.role`).
 - **institution** gains `trn`, `bank_name`, `bank_account_name`, `bank_account_no`, `iban` (text, nullable; a
   receipt is refused while TRN is empty), `receipt_no_format`, `receipt_no_start`, `credit_note_format`,
   `credit_note_start` (ADR-019's rules plus a `{T}` token and a required year token; a format is refused if another institution already uses

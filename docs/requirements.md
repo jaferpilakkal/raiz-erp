@@ -21,12 +21,13 @@ opt-out, promotion from AY 2028–29, refunds, all other portals).
 ## 2. Actors and access (Confirmed)
 | Role | Institutions | Does | Can unlock |
 |---|---|---|---|
-| Super Admin | All | Approves any submission; masters, fees, fee types, staff access | Everything |
+| Super Admin | All (global) | Approves any submission; masters, fees, fee types, staff access; the only one who makes Super Admins | Everything |
+| Institution Admin | Assigned | All a Super Admin does, inside their institutions: admission and allocation, refunds, cancels, the payments log, the fee structure, receipt settings, class teachers, staff | Everything in their institutions |
 | Admission Officer | Assigned (one by default; super admin can add more) | Step 2: review, verify sibling, discount, approve or reject | Student details, fees, discounts |
 | Academic Coordinator | Assigned | Step 3: divisions, allocation, class teacher | Student details, divisions |
 | Parent | — | Fills and submits the admission form. **No login.** | — |
 
-One role per person. A staff member with several institutions sees them together on one dashboard with an
+A person can hold several roles, given per institution (7 Dec 2026, §5). A staff member with several institutions sees them together on one dashboard with an
 institution column and filter; with one institution, no column or filter. Sibling lookup searches **all**
 institutions for every officer but returns only name, grade, institution, admission number and active status.
 
@@ -50,7 +51,8 @@ Enrolled → Completed · Withdrawn. Student (lifelong): Active → Withdrawn ·
   Today: Raiz Global ↔ Raiz Buds (PRE-KG, KG-1, KG-2); Raiz Learning Centre (main) ↔ Raiz Junior Scholar (GRADE-1 … 9).
 - A grade name means the same thing everywhere within its program ("KG-1 means KG-1 everywhere").
 - Institution record: name, short code, trade licence no., logo, letterhead (used on the letter), address.
-- Super admin creates institutions, links or creates programs, maintains grades, academic years and staff access.
+- Super admin creates institutions, links or creates programs, maintains grades and academic years. Staff access is
+  given by the super admin, and for their own institutions by an institution admin (§5, 7 Dec 2026).
 
 ### 4.2 Admission form (step 1, screen 3)
 Same fields as the current Google Form, same order, with three additions: admission type, elder-sibling question,
@@ -332,6 +334,22 @@ Decided by the owner (24 Nov 2026):
 - **Allocation, several at once** (owner, 7 Dec 2026, Q27 C, ADR-039): with one grade chosen, `/allocate` gets ticks
   and screen 8's "Move selected to … Allocate" bar; each row keeps its own Allocate and its dialog.
 
+Decided by the owner (7 Dec 2026, ADR-040):
+- **Several roles per person, given per institution** (for example accountant in both institutions; officer in one;
+  accountant in one and officer in both). Super Admin stays global. This replaces "one role per person".
+- **Fee collection moves to the admission officer, for the whole year**: no "until a division" limit; the officer also
+  carries overpaid, has the payments log with its CSV, and sees every fee account in their institutions, withdrawn
+  included. This overrides F9's decision log, P2.1 and ADR-028.
+- **The accountant keeps** a read-only fees view (F1, F2, the term statement, the documents) and the payments log with
+  its CSV: no collect, no fee changes, no carry.
+- **Refund and cancel receipt** stay with the Super Admin and the institution admin.
+- **A new role, Institution Admin**: all a Super Admin can do inside their institution: the admission and allocation
+  work, refunds, cancels, the payments log, that institution's fee structure, receipt settings and class teachers.
+  Shared setup (academic years, programs, grades, institution details) stays Super Admin. They invite staff and give
+  any role, admin included, for their own institution only.
+- **Admin of every institution = another Super Admin**: only Super Admins create Super Admins; the last Super Admin is
+  never removed or demoted.
+
 ## 6. Questions and answers
 Every question below is answered (the owner, 18 and 19 Nov 2026); each answer sits under its question. None is open.
 
@@ -433,19 +451,26 @@ covering both.
 ## P2.1 Who and what
 - Every student from **approval** onwards is in fee collection; withdrawn students stay, for refunds. AY 2027–2028
   onwards; 2026–2027 is finished in the client's sheet, nothing imported (F0).
-- **Accountant**, a new role, one per person, limited to the institutions the super admin assigns, like the other
-  roles. The **admission officer** collects and adjusts fees from approval until the student is placed in a division.
-  The **super admin** can do everything. The academic coordinator does not see fee collection (F7).
+- **Accountant**, a new role, limited to the institutions the super admin assigns, like the other roles. Changed by
+  the owner, 7 Dec 2026: the **admission officer** collects, adjusts and carries overpaid for the whole year, from
+  approval on, with no "until a division" limit, and has the payments log and its CSV; the accountant has a read-only
+  fees view (F1, F2, the term statement, the documents) and the payments log with its CSV. Refund and cancel receipt
+  are the **super admin's** and the **institution admin's** (inside their institutions). The academic coordinator does
+  not see fee collection (F7). The earlier rule (officer only until a division, 24 Nov 2026, ADR-028) is replaced by
+  ADR-040.
 
-| Action | Super admin | Accountant | Admission officer | Coordinator |
-|---|---|---|---|---|
-| Find students, see fees | ✓ | ✓ | until a division | — |
-| Collect fee | ✓ | ✓ | until a division | — |
-| Untick months, add a fee, change an amount | ✓ | ✓ | until a division | — |
-| Carry overpaid to the next term | ✓ | ✓ | — | — |
-| Refund, cancel a receipt | ✓ | — | — | — |
-| Payments log and its CSV | ✓ | ✓ | — | — |
-| Receipt settings | ✓ | — | — | — |
+| Action | Super admin | Institution admin | Accountant | Admission officer | Coordinator |
+|---|---|---|---|---|---|
+| Find students, see fees | ✓ | ✓ | ✓ | ✓ | — |
+| Collect fee | ✓ | ✓ | — | ✓ | — |
+| Untick months, add a fee, change an amount | ✓ | ✓ | — | ✓ | — |
+| Carry overpaid to the next term | ✓ | ✓ | — | ✓ | — |
+| Refund, cancel a receipt | ✓ | ✓ | — | — | — |
+| Payments log and its CSV | ✓ | ✓ | ✓ | ✓ | — |
+| Receipt settings | ✓ | ✓ | — | — | — |
+
+Each ✓ holds in the institutions where the person has that role (Super Admin: all). A person with several roles has
+the union, institution by institution.
 
 ## P2.2 Find and list (F1)
 - One box finds a student by name or admission number as you type, narrowing with each letter. It matches the start of
@@ -549,7 +574,7 @@ covering both.
   WhatsApp (deferred).
 
 ## P2.9 Assumptions (confirmed by the owner, 24 Nov 2026)
-"At admission" for the officer = from approval until a division; due dates as in P2.3; the monthly tuition split as in
+"At admission" for the officer = from approval until a division (replaced 7 Dec 2026: the officer works the whole year, P2.1); due dates as in P2.3; the monthly tuition split as in
 P2.3; a monthly fee added mid-year starts ticked from the current month; the month of a withdrawal's effective date is
 still charged; a payment is at most the year's balance; carrying makes no receipt and no VAT entry; cancelling is the
 super admin's, with credit notes from each institution's own series; afternoon ("AN") students are ordinary

@@ -62,3 +62,5 @@ Phase 1 already prepares for this by keeping **Student** (the person, admission 
 
 Teacher, transportation coordination, bus/van, parent, store, accounts and HR portals are listed in the
 client document (`initial client doc.pdf`) and follow after Phase 1.
+
+- Dropping `user_profile.role` for an `is_super_admin` boolean: a later cleanup (ADR-040, `docs/plans/roles.md`).

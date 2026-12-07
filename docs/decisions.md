@@ -758,6 +758,8 @@ collectors could take the same number); one shared series (the owner wants one p
 **Status:** Proposed (the owner approves it by approving the PR) · **Date:** 24 Nov 2026 (the owner: a new role, set
 up and given institutions like the others; the officer collects and adjusts at admission; the super admin can do
 anything)
+**Replaced in part by ADR-040 (7 Dec 2026):** the officer's "until a division" limit, "one role per person" and the
+officer's lack of carry and the payments log.
 
 **Decision.** `accountant` joins `user_role` (one role per person, institution-scoped through `staff_access`, made on
 screen 10 like any staff). New actions in `lib/authz`: `fee.read`, `fee.collect`, `fee.adjust` (month ticks, amounts,
@@ -1171,3 +1173,52 @@ stay the source of truth (ADR-018).
 **Alternatives.** A: stop at 26 / 40 and let the client's UAT judge the flows (recommended in Q27, for that reason;
 the owner preferred to fix them first). B: inside the agreed screens only (the reviewers would keep finding the same
 flow points).
+
+---
+
+## ADR-040 — Roles per institution, fee collection by the officer, the institution admin
+**Status:** Accepted (the owner, 7 Dec 2026, in an app session) · **Date:** 7 Dec 2026 · replaces ADR-028's officer
+limit and its one role per person · plan `docs/plans/roles.md`
+
+**Context.** ADR-028 gave fee collection to the officer only until a division, and one role per person. The owner
+asked for several roles per person given per institution, fee collection by the officer for the whole year, the
+accountant kept to reading, and an administrator for one institution.
+
+**Decision.** The owner's rules are in requirements §5 and P2.1 (7 Dec 2026). The technical points:
+1. **Schema.** `staff_access` gets `role user_role not null` (backfilled from `user_profile.role`); its key becomes
+   `(user_id, institution_id, role)`; the enum gains `institution_admin`; `user_profile.role` becomes nullable and is
+   read only as "is Super Admin" (`= 'super_admin'`); new staff store null there. Additive only: no row deleted or
+   rewritten beyond the backfill of the new column. Dropping `user_profile.role` for a boolean is a later cleanup
+   (`docs/deferred-items.md`).
+2. **`AuthUser`** becomes `{ id, isActive, superAdmin, grants: { institutionId, role }[], institutionIds }`.
+   `authorize(user, action, scope)`: a Super Admin may everything; a scoped action needs a grant at that institution
+   whose role has the action; a global action (`sibling.search`) needs it in any grant. `may(user, action)` (any
+   grant, or Super Admin) replaces `can[user.role].has(...)` in pages, routes and the sidebar. `institutionsFor(user,
+   action)` takes the action, so officer in X and accountant in Y lists X's submissions only, and X's and Y's fee
+   accounts.
+3. **Permission table** (`lib/authz`): `institution_admin` = every action but `masters.manage`, plus two new scoped
+   actions also held by the Super Admin: `institution.settings` (fee structure, fee types, transport, copy fees,
+   receipt settings, class teachers) and `staff.manage` (the Staff screen, within their institutions).
+   `masters.manage` stays global and Super Admin only (years, programs, grades, institution details, new
+   institution). The officer adds `fee.carry` and `payment.log`; the accountant keeps `fee.read` and `payment.log`
+   only. `staffAccess.manage` is replaced by `staff.manage`.
+4. **`collectionScope`** loses the officer's condition (approved, no division): every enrolment from approval on, in
+   the institutions where the user has `fee.read`. The workflows' own `authorize` with the enrolment's institution
+   decides collect, change, carry, refund and cancel.
+5. **The Staff screen** (screen 10, behind the lock switch as today): one line per institution the actor may manage,
+   with a tick per role (Institution Admin, Admission Officer, Academic Coordinator, Accountant), and above them a
+   "Super Admin" tick shown to Super Admins only. Invite uses the same block. An institution admin sees and changes
+   only the lines of their own institutions; a person's grants elsewhere are left as they are and not shown.
+6. **The rules of a save** (`saveStaffAccess`, `inviteStaff`): only a Super Admin gives or takes Super Admin;
+   Institution Admin ticked in every institution is refused ("Admin of every institution is a Super Admin"), so that
+   case is made only by a Super Admin, as Super Admin; the last active Super Admin is never demoted; nobody takes away
+   their own Super Admin or their own admin of an institution; at least one role somewhere, or Super Admin.
+7. **What each sees.** The sidebar shows a section when any grant allows it. The dashboard's "Signed in as" lists the
+   roles. Institution details stay read-only for an institution admin, their Receipts box behind the switch as
+   today; Years, Programs and Grades are not in their Settings menu. F2 for a user who may only read shows no switch,
+   no Collect fee, no carry, refund or cancel; the officer sees Collect fee and carry, not refund or cancel.
+8. **Seeds and scripts**: `supabase/seed.sql`, `scripts/ops/create-staff.ts`, the test helpers and fixtures write a
+   role per `staff_access` row; the seed gains one institution admin (fictional) for the e2e.
+
+**Alternatives.** A role list on `user_profile` (cannot differ per institution); a separate `institution_admin`
+table (a second place to check every permission); dropping `user_profile.role` now (rewrites data, deferred).

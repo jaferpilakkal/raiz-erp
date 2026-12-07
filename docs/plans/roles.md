@@ -97,7 +97,7 @@ one PR, one migration (`db-push` after its merge, §11 step 5). Tick a task in t
   carry for the officer, refund and cancel for admins. Check: e2e: the accountant sees F2 with no 🔒 and no Collect
   fee and opens the payments log; the officer collects for an allocated student and carries; the institution admin
   refunds in their institution; `accountant.spec.ts` and the officer's fee specs updated, nothing weakened.
-- [ ] 8. Definition of done (`docs/standards.md` §5): unit, integration, e2e, lint, typecheck; a
+- [x] 8. Definition of done (`docs/standards.md` §5): unit, integration, e2e, lint, typecheck; a
   `superpowers:code-reviewer` review (authorization, schema, money); CLAUDE.md map (`lib/authz` `may`), journal,
   status. Then the PR, and after its merge `db-push` (the one migration) and the live check: the Staff screen, one
   fee account as Super Admin, nothing written beyond Livecheck data (no staff, no settings changed).

@@ -349,3 +349,37 @@ chosen, Copy without a guard, format tokens, the photo term) and new ones came u
 The live check of #139 the same night (journal) found the payments log at 1440 on production's data 1,159 px in a
 1,129 px box (the page's scrollbar takes 15 px; the captures have none), Taken by cut by 30 px: it goes with the
 payments log's point above. The score and the leftovers go to the owner (Q26).
+
+**Round 13d (Q26 A), the sixth fresh isolated critique** (PC run `pc-20261207T0717Z`, 7 Dec 2026, Impeccable's
+`critique` reference). A: one isolated sub-agent judged the 16 captures in `screenshots/stage13d/` with `PRODUCT.md`,
+`design-system.md` and the wireframes, no earlier scores or notes. B: the detector (`impeccable detect --json app
+components`), exit 0, **0 findings**; run in the parent after A had returned (the sub-agent call was refused three
+times by the app's permission check, so B was not isolated; A never saw it); no browser overlay (production only).
+**26 / 40, "Acceptable": the target 33 is not met** (27, 26, 27, 27, 26, 26 in six rounds).
+
+| # | Heuristic | 13c | Now | Its key issue now |
+|---|---|---|---|---|
+| 1 | Visibility of system status | 3 | 3 | Collect fee: "Pending AED 0" beside "Year balance AED 9,850", what is owed now unclear; the greyed Letter tab gives no reason |
+| 2 | Match with the real world | 3 | 3 | "Letter prints (AED)", "Grade, div.", "Next free:"; "Not due" in every cell of Fee accounts |
+| 3 | User control and freedom | 3 | 2 | A student's fees: a red "Cancel" link beside "PDF" in the receipt row |
+| 4 | Consistency and standards | 3 | 3 | Payments log names not links; a typed "+" on "+ Manual entry"; Settings pages 960 px beside 1200 px records |
+| 5 | Error prevention | 2 | 2 | Collect fee: no figure offered, method with no required mark, Save with no review; Fee structure's "Copy fees from" at filter weight |
+| 6 | Recognition rather than recall | 2 | 3 | Approval split across tabs: Confirm on Details, Approve on Fees |
+| 7 | Flexibility and efficiency | 2 | 2 | Allocation one student at a time; no quick fill on Collect fee; no keyboard accelerators |
+| 8 | Aesthetic and minimalist design | 3 | 3 | 5–7 lock switches per record; "Photo missing" on most rows; an all-zero Monthly fees column |
+| 9 | Error recovery | 2 | 2 | No error state captured; cancelled payments give no reason or link to the credit note |
+| 10 | Help and documentation | 3 | 3 | Fee structure's "?" without an anchor |
+| | **Total** | **26 / 40** | **26 / 40** | |
+
+Per route, worst first: Collect fee 22 · Allocation 23 · Students 23 · Fee structure 24 · Application › Fees 24 ·
+Application details 25 · Dashboard 25 · Staff access 25 · Fee accounts 26 · Masters › Institutions 26 · Divisions 26 ·
+Submissions 28 · Letter 28 · Payments log 28 · Student fees 28 · the parent form 29.
+
+Round 13d's own points are gone from the review (the sibling box now praised, the payments log reconciles and fits,
+the Fee column's tag, Allocate's guard, the form's dates). Priority issues now: P0 Collect fee gives no reassurance
+before money is saved (offer the pending or term figure, mark the method required, the amount on the button, a success
+state with the receipt number); P1 approval split across Details and Fees; P1 Cancel receipt and Copy fees at link or
+filter weight; P2 Allocation one row at a time (bulk ticks); P2 Students' institution name wrapping, "Photo missing" on
+most rows. Most of what is left changes what the agreed screens do (a figure offered on Collect fee, approval in one
+place, bulk allocation, a success screen): ADR-036 keeps those out of the redesign. The score and the leftovers go to
+the owner (Q27).

@@ -18,6 +18,18 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### Autopilot, PC run `pc-20261207T0717Z`: round 13d's critique (13d.7), Q27
+
+- The first PC run since 6 Dec (the two before it: one stopped, one failed on a network error). Took the lease at
+  11:17 UAE (the cloud run's had expired); 1.2 GB free.
+- 13d.7's sixth fresh isolated critique (Impeccable `critique`): A, one isolated sub-agent on the 16 captures of
+  `stage13d/`: **26 / 40**; B, the detector, exit 0, 0 findings, run in the parent after A returned (the app's
+  permission check gave no verdict on the sub-agent call several times). Target 33 not met; record in
+  `docs/ui-audit/07-progress.md`. Round 13d's own points did not come back; the new ones mostly change agreed flows.
+- **Q27** sent on WhatsApp (A: record and move on, recommended; B: one more round inside the agreed screens; C: allow
+  flow changes).
+- Live check of #143: the live site showed the sign-in page; pending, the owner asked to sign in again.
+
 ### Autopilot, cloud run `cloud-20261205T0835Z`: round 13d (Q26 A)
 - **Asked**: the autopilot loop (§11). The lease (`pc-20261205T0819Z`) had expired; `take` at 12:35 UAE. No new
   WhatsApp reply; #142 merged as `73a7c26`, CI on `main` and the smoke test green.

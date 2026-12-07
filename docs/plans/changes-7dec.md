@@ -64,7 +64,7 @@ PR 4 merges.
   one transaction; existing types' months and term changeable behind the switch; the view says "Monthly, Sep–Mar" or
   "One-time, Term 2". Check: integration (rows written for the chosen grades only; another institution's grade
   refused; a change reaches an unapproved form and not an approved one); e2e.
-- [ ] 12. `db-push` after merge; live check.
+- [x] 12. `db-push` after merge; live check.
 
 ## PR 4 — Documents
 - [x] 13. Migration: the four `*_doc_path` columns on `application` and `student`; buckets `documents` (PDF, 5 MB)
@@ -77,7 +77,7 @@ PR 4 merges.
   sweeps parts older than 24 hours. Check: integration of each.
 - [x] 16. Staff: Documents section behind the 🔒 on screen 5 (while the form is open; the old file deleted) and
   screen 12 (the old file kept); open by signed URL. Check: integration (scope, replace), e2e.
-- [ ] 17. `docs/architecture.md` (the buckets, the upload path, pdf-lib); `db-push` after merge; live check; issue #52
+- [x] 17. `docs/architecture.md` (the buckets, the upload path, pdf-lib); `db-push` after merge; live check; issue #52
   reopened.
 
 ## Definition of done (each PR)

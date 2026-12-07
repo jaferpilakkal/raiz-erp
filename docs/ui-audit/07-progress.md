@@ -386,3 +386,51 @@ the owner (Q27).
 
 **Q27 answered C** (the owner, 7 Dec 2026, "q27 C"): round 13e may change the agreed screens' flows for these points,
 not their rules (ADR-039); plan in `docs/plans/ui-redesign.md`, "Stage 13 follow-up 5". The seventh critique follows it.
+
+**Round 13e (Q27 C), the seventh fresh isolated critique** (PC run `pc-20261207T1814Z`, 7 Dec 2026, Impeccable's
+`critique` reference). A: one isolated sub-agent judged the 16 captures in `screenshots/stage13e/` with `PRODUCT.md`,
+`design-system.md`, the requirements and the wireframes, no earlier scores or notes. B: the detector was not run (the
+sub-agent ran the method in one context; nothing in the parent either); no browser overlay (production only).
+**27 / 40, "Acceptable": the target 33 is not met** (27, 26, 27, 27, 26, 26, 27 in seven rounds).
+
+| # | Heuristic | 13d | Now | Its key issue now |
+|---|---|---|---|---|
+| 1 | Visibility of system status | 3 | 3 | Collect fee: "Pending AED 0" beside "Year balance AED 9,850"; "This payment" all "AED 0" until something is typed |
+| 2 | Match with the real world | 3 | 3 | "Letter prints (AED)"; "Confirmed on Fees, with approval" reads as internal phrasing |
+| 3 | User control and freedom | 2 | 3 | Details: "Reject" beside "Request info", red-outlined, nothing to balance it |
+| 4 | Consistency and standards | 3 | 2 | Students' short names ("Learning Centre", "Global"); Tuition "3 terms" on Fees, "Monthly" on a student's fees; "Copy fees from another centre" reads as text |
+| 5 | Error prevention | 2 | 2 | The parent form's sibling question arrives answered "No"; Collect fee: no method default, nothing confirms an amount above what is due |
+| 6 | Recognition rather than recall | 3 | 3 | The greyed Letter tab (the capture shows no tooltip) |
+| 7 | Flexibility and efficiency | 2 | 3 | Bulk ticks, CSV, the figure buttons; Allocation with no grade chosen still a select and a greyed Allocate per row |
+| 8 | Aesthetic and minimalist design | 3 | 3 | "Photo missing" on most rows; "Not due" ×3 on Fee accounts; six lock switches on Details |
+| 9 | Error recovery | 2 | 2 | No error state captured |
+| 10 | Help and documentation | 3 | 3 | Fee structure's page-level "?" without context |
+| | **Total** | **26 / 40** | **27 / 40** | |
+
+Per route, worst first: Allocation 22 · Collect fee 23 · Application › Fees 24 · Fee accounts 25 · Application
+details 25 · Fee structure 26 · Students 26 · Staff access 26 · Divisions 27 · Masters › Institutions 27 · Dashboard
+28 · Submissions 29 · the parent form 29 · Letter 30 · Student fees 30 · Payments log 31.
+
+Round 13e's own points are gone from the review (approval reachable from Fees, Cancel in the receipt, Copy behind a
+dialog, the payments log fits and links). Priority issues now: P1 Collect fee: one figure for "owed today" in place of
+"Pending AED 0", Cash as the default method (this reverses Q25 A's "opens with no method chosen"); P1 Allocation: one
+division picker for ticked rows; P1 the parent form's sibling question unanswered by default and required; P1 Details
+→ Fees: "Approve on the Fees tab" wording, the Letter tab's reason visible; P2 Students' full institution names (13e.7
+chose the short ones), the Fee column's tags into Flags; Tuition shown one way; "Copy fees from another centre" as a
+secondary button; Fee accounts' "Not due" as muted dashes; P3 flags only when exceptional, empty logo boxes labelled,
+Staff access's invite in a dialog, a link from "Letterhead: None" to Masters. The reviewer sees no business-rule change
+except the sibling question's default if that was agreed. Several points undo earlier rounds' answers (the method
+default, the institution names). The score and the leftovers go to the owner (Q28).
+
+**Live check of round 13e** (PC run `pc-20261207T1814Z`, 22:30 UAE, app on raiz-erp-six.vercel.app, signed in as super
+admin; screenshots at 1440 and 375, nothing written): the payments log (1 Nov–7 Dec, 15 rows) fits at 1440 (table
+1,129 in a 1,129 px box) and its names link to the student's fees; a student's fees: no Cancel on the payment row,
+the receipt dialog with the number large, Print receipt first and Cancel at its foot; Collect fee: "Term 1 AED 2,490"
+and "Year balance AED 9,350" under Amount (Pending 0 left out), the method marked required, "Term 1" fills 2490 and
+the button reads "Save payment · AED 2,490" (left without saving); Allocation: "Choose a grade to allocate several at
+once"; Submissions: Manual entry with the plus icon, "Photo missing" a small tag; Students: short institution names,
+Discount and Changed in the Fee column; Fee structure: the quiet Copy button opens "Copy fees?" naming the centre,
+year and that it replaces nothing (closed with Cancel). No console errors. **Passed.** Not seen: Officer confirms on
+the Fees tab (no form waiting for approval) and bulk allocation (the only waiting student's grade has no division;
+the check may not create one). Small point: with an amount filled, Collect fee's side panel wraps each term row to
+three lines at 1440.

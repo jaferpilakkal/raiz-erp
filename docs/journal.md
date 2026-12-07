@@ -28,6 +28,7 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 - **Review**: Codex clean on the first round (`0a877ae`).
 - **CI**: `check` and `e2e` green on `0a877ae`.
 - **Merged**: as `8e4a01f` at 21:12 UAE by Auto-merge; CI on `main` (47875934467) and the smoke test (47876125258) green; no migrations, so no `db-push`. **Next, on the PC**: 13e.8's seventh fresh isolated critique of `stage13e/` and the live check of round 13e.
+- **After merge** (PC run `pc-20261207T1814Z`, on `claude/records-13e`): 13e.8's seventh fresh isolated critique of `stage13e/`: **27 / 40**, target 33 not met (`07-progress.md`, round 13e); **Q28** to the owner. Live check of round 13e at 22:30 UAE: **passed** (payments log fits at 1440 and links names, Cancel in the receipt dialog, Collect fee's figure buttons and "Save payment · AED 2,490", Copy fees behind its dialog; not seen: Officer confirms on Fees, bulk allocation); one small point: Collect fee's side panel wraps term rows once an amount is filled.
 
 ### The owner's changes of 7 Dec 2026, PR 4: documents, branch `claude/owner-documents`
 - **Asked / Plan**: as PR 1 below; plan tasks 13 to 17 (17's `db-push`, live check and issue #52 after the merge).

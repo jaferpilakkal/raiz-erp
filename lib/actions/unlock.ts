@@ -23,12 +23,13 @@ const SECTIONS: Record<
   UnlockRecord,
   { scope: ((id: string) => Promise<string | null>) | null; sections: Record<string, Action> }
 > = {
-  // screen 5 (saveSectionAction, savePhotoAction, saveConfirmAction, after approval correctAction) and its Fees tab
-  // (saveFeesAction, saveDiscountAction)
+  // screen 5 (saveSectionAction, savePhotoAction, saveDocumentsAction, saveConfirmAction, after approval correctAction)
+  // and its Fees tab (saveFeesAction, saveDiscountAction)
   application: {
     scope: institutionOf,
     sections: {
       photo: details,
+      documents: details,
       student: details,
       father: details,
       mother: details,
@@ -39,11 +40,13 @@ const SECTIONS: Record<
       discount: "discount.unlock",
     },
   },
-  // screen 12 (saveRecordAction, savePhotoAction, moveDivisionAction) and F2 (feeLinesAction, discountAction)
+  // screen 12 (saveRecordAction, savePhotoAction, saveDocumentsAction, moveDivisionAction) and F2 (feeLinesAction,
+  // discountAction)
   enrolment: {
     scope: async (id) => (await enrolmentScope(id))?.institutionId ?? null,
     sections: {
       photo: student,
+      documents: student,
       student,
       father: student,
       mother: student,

@@ -16,6 +16,7 @@ import {
   confirmAction,
   correctAction,
   saveConfirmAction,
+  saveDocumentsAction,
   savePhotoAction,
   saveSectionAction,
 } from "@/lib/actions/review";
@@ -26,6 +27,7 @@ import { today } from "@/lib/db/applications";
 import { db } from "@/lib/db/client";
 import { activeAreas, gradeChoices, numberConflict, numberOwner, suggestAdmissionNo } from "@/lib/db/review";
 import { signedUrl } from "@/lib/documents/read";
+import { DocumentsSection, documentUrls } from "@/components/DocumentsSection";
 import { formatAdmissionType, formatDate, formatGrade } from "@/lib/format";
 import { OPEN_STATUSES } from "@/lib/workflows/transitions";
 import { feesEnrolmentId } from "@/lib/db/collection";
@@ -38,11 +40,12 @@ export default async function ReviewPage({ params }: { params: Promise<{ id: str
   const enrolmentId = r.status === "approved" ? await feesEnrolmentId(user, r.id) : null;
   const open = OPEN_STATUSES.includes(r.status);
   const confirmed = r.admissionNo !== null;
-  const [activeGrades, activeAreaList, suggestion, photo] = await Promise.all([
+  const [activeGrades, activeAreaList, suggestion, photo, docs] = await Promise.all([
     gradeChoices(r.institutionId),
     activeAreas(),
     suggestAdmissionNo(r.academicYearId, r.institutionId),
     signedUrl("photos", r.photoPath),
+    documentUrls(r),
   ]);
   const conflict =
     open && r.admissionNo
@@ -148,6 +151,13 @@ export default async function ReviewPage({ params }: { params: Promise<{ id: str
                 }
               />
             }
+          />
+          <DocumentsSection
+            urls={docs}
+            closed={!open}
+            version={r.version}
+            onSave={saveDocumentsAction.bind(null, r.id)}
+            onUnlock={unlockAction.bind(null, "application", "documents", r.id)}
           />
         </div>
 

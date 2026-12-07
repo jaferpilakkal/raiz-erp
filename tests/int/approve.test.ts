@@ -227,13 +227,15 @@ describe("approveApplication (data-model §6)", () => {
     expect(await enrolmentsOf(id)).toEqual([]);
   });
 
-  it("a re-registration keeps the photo, Emirates ID and parent details its new form leaves blank", async () => {
+  it("a re-registration keeps the photo, Emirates ID, documents and parent details its new form leaves blank", async () => {
     const pupil = await existingPupil({
       fullName: `${TAG} Kept`,
       dob: "2015-03-04",
       photoPath: "applications/00000000-0000-4000-8000-000000000001/photo.jpg",
       emiratesId: "784-2015-1234567-1",
       emiratesIdValidTo: "2030-01-31",
+      emiratesIdDocPath: "students/00000000-0000-4000-8000-000000000002/emiratesId-0a1b2c3d4e5f.pdf",
+      passportDocPath: "students/00000000-0000-4000-8000-000000000002/passport-0a1b2c3d4e5f.pdf",
     });
     await db()
       .insert(guardian)
@@ -244,8 +246,11 @@ describe("approveApplication (data-model §6)", () => {
       studentName: `${TAG} Kept`,
     });
     await f.confirm(id, pupil.admissionNo);
+    // the new form sends a new Emirates ID document (ADR-038) and no passport
+    const sent = `applications/${id}/emiratesId-0f0f0f0f0f0f.pdf`;
+    await db().update(application).set({ emiratesIdDocPath: sent }).where(eq(application.id, id));
     const a = await row(id);
-    expect([a.photoPath, a.emiratesId, a.fatherMobile]).toEqual([null, null, null]);
+    expect([a.photoPath, a.emiratesId, a.fatherMobile, a.passportDocPath]).toEqual([null, null, null, null]);
 
     expect(code(await approveApplication(OFFICER, id))).toBe("ok");
     const [s] = await db().select().from(student).where(eq(student.id, pupil.id));
@@ -254,6 +259,8 @@ describe("approveApplication (data-model §6)", () => {
       emiratesId: "784-2015-1234567-1",
       emiratesIdValidTo: "2030-01-31",
       mobile: "+971500000000", // given on the new form, so refreshed
+      emiratesIdDocPath: sent, // approval copies the form's documents
+      passportDocPath: pupil.passportDocPath,
     });
     const [father] = await db()
       .select()

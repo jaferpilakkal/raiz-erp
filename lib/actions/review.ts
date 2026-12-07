@@ -11,6 +11,7 @@ import { formToObject } from "@/lib/validators/masters";
 import {
   confirmInput,
   correctInput,
+  documentsInput,
   noInput,
   noteInput,
   photoInput,
@@ -25,6 +26,7 @@ import {
   infoReceived,
   rejectApplication,
   requestInfo,
+  saveApplicationDocuments,
   saveApplicationPhoto,
   saveApplicationSection,
   setSiblingVerdict,
@@ -114,6 +116,11 @@ export async function savePhotoAction(id: string, form: FormData) {
   return guarded("application.unlock.details", id, photoInput, input, async (actorId, formId, { version, photo }) =>
     saveApplicationPhoto(actorId, formId, version, Buffer.from(await photo.arrayBuffer())),
   );
+}
+
+/** The form's documents behind the lock switch (screen 5): the staged files' tokens, joined and stored by the workflow. */
+export async function saveDocumentsAction(id: string, form: FormData) {
+  return guarded("application.unlock.details", id, documentsInput, formToObject(form), saveApplicationDocuments);
 }
 
 export async function requestInfoAction(id: string, _prev: ActionResult | undefined, form: FormData) {

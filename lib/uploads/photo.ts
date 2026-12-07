@@ -5,7 +5,7 @@ const MAX_PIXELS = 25_000_000; // 5000 × 5000; a flat 9000 × 9000 PNG is tiny 
 export type PhotoResult = { ok: true; jpeg: Buffer } | { ok: false; reason: "too_large" | "not_an_image" };
 
 /** JPEG, PNG or WebP by magic bytes (never the file name or declared type). */
-function sniff(b: Buffer): boolean {
+export function sniff(b: Buffer): boolean {
   const jpeg = b.length > 3 && b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff;
   const png = b.length > 8 && b.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]));
   const webp = b.length > 12 && b.toString("latin1", 0, 4) === "RIFF" && b.toString("latin1", 8, 12) === "WEBP";

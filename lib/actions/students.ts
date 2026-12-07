@@ -5,10 +5,11 @@ import { z } from "zod";
 import { requireUser } from "@/lib/auth";
 import { authorize, type Action } from "@/lib/authz";
 import { enrolmentScope } from "@/lib/db/students";
+import { documentsSave } from "@/lib/validators/documents";
 import { formToObject } from "@/lib/validators/masters";
 import { changeStatusInput, moveDivisionInput, recordInputs, type RecordSection } from "@/lib/validators/students";
 import { moveStudent } from "@/lib/workflows/divisions";
-import { changeStatus, saveStudentPhoto, saveStudentSection } from "@/lib/workflows/students";
+import { changeStatus, saveStudentDocuments, saveStudentPhoto, saveStudentSection } from "@/lib/workflows/students";
 import type { ActionResult } from "./auth";
 
 // Unknown, malformed and out-of-scope ids get the same answer, so a crafted id tells the caller nothing.
@@ -89,4 +90,15 @@ export async function savePhotoAction(enrolmentId: string, form: FormData): Prom
       return { ok: false, error: { code: "invalid", message: "Choose a photo", fields: { photo: "Choose a photo" } } };
     return saveStudentPhoto(actorId, scope.studentId, Buffer.from(await file.arrayBuffer()));
   });
+}
+
+/** The student's documents behind the switch (screen 12): the staged files' tokens, joined and stored by the workflow. */
+export async function saveDocumentsAction(enrolmentId: string, form: FormData): Promise<ActionResult> {
+  return guarded(
+    "student.unlock.details",
+    enrolmentId,
+    z.strictObject({ doc: documentsSave }),
+    formToObject(form),
+    (actorId, _id, { doc }, scope) => saveStudentDocuments(actorId, scope.studentId, doc),
+  );
 }

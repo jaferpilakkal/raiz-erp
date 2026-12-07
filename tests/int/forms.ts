@@ -6,6 +6,7 @@ import { suggestAdmissionNo } from "@/lib/db/review";
 import { application, area, document, enrolment, feeChangeNote, feePlan, grade, student } from "@/lib/db/schema";
 import { applicationInput } from "@/lib/validators/application";
 import { submitApplication } from "@/lib/workflows/applications";
+import type { DocumentParts } from "@/lib/validators/documents";
 import { pgError } from "@/lib/workflows/form";
 import { confirmApplication } from "@/lib/workflows/review";
 
@@ -55,7 +56,8 @@ export function fixtures(tag: string) {
   const forms: string[] = [];
   const students: string[] = [];
 
-  async function submit(over: Record<string, unknown> = {}) {
+  /** A public form; `parts`: the staged files of its documents (ADR-038). */
+  async function submit(over: Record<string, unknown> = {}, parts?: DocumentParts) {
     const r = applicationInput.safeParse({
       institutionId: RLC,
       programId: JUNIOR,
@@ -77,7 +79,7 @@ export function fixtures(tag: string) {
       ...over,
     });
     if (!r.success) throw new Error(JSON.stringify(r.error.issues));
-    const s = await submitApplication(null, "public_form", r.data, null);
+    const s = await submitApplication(null, "public_form", r.data, null, parts);
     if (!s.ok) throw new Error(s.error.message);
     forms.push(s.id);
     return s.id;

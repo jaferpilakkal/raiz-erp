@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { admissionNo } from "@/lib/applications/admission-no";
 import { applicationFields as f, blank, day } from "./application";
+import { documentsSave } from "./documents";
 
 // Every schema here is strict: an unexpected key is refused, never written (standards §1.4).
 const version = z.coerce.number().int().positive().max(2_147_483_647); // the column is an int4
@@ -38,6 +39,9 @@ export const photoInput = z.strictObject({
   version,
   photo: z.instanceof(File, { error: "Choose a photo" }).refine((f) => f.size > 0, "Choose a photo"),
 });
+
+/** The form's documents behind the switch (screen 5): the staged files' tokens; the workflow joins and stores them. */
+export const documentsInput = z.strictObject({ version, doc: documentsSave });
 
 /** The four locked sections of the form; each saves only its own fields, with the rules the parent's form used. */
 export const sectionInputs = {

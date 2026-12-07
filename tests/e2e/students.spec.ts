@@ -117,6 +117,15 @@ test("a coordinator opens a student from the roll, renames them and adds a photo
   await photo.getByRole("button", { name: "Save" }).click();
   await expect(photo.getByRole("img", { name: `Photo of ${renamed}` })).toBeVisible();
 
+  // the student's documents behind the switch (owner, 7 Dec 2026): a photo of a passport becomes its PDF
+  const docs = lock("Documents");
+  await expect(docs.getByRole("link", { name: "Open PDF" })).toHaveCount(0);
+  await unlock(page, docs);
+  await docs.locator("#doc-passport").setInputFiles({ name: "passport.png", mimeType: "image/png", buffer: png });
+  await expect(docs.getByRole("button", { name: "Remove passport.png from Passport" })).toBeVisible();
+  await docs.getByRole("button", { name: "Save" }).click();
+  await expect(docs.getByRole("link", { name: "Open PDF" })).toHaveCount(1);
+
   // opening another student mid-unlock drops the unsaved form and relocks every section (Codex, PR #13 round 1)
   await unlock(page, student);
   await student.getByLabel("Name").fill("Typed for the wrong child");

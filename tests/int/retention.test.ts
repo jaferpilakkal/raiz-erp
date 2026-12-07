@@ -10,7 +10,7 @@ import { rejectApplication } from "@/lib/workflows/review";
 import { code, fixtures, OFFICER, row, view } from "./forms";
 
 // Retention (requirements §6 Q10, Q20; docs/plans/M9.md § M9b task 4): rejected forms go 12 months after rejection,
-// with their photo, their fee plan and every audit copy; nothing else does.
+// with their photo, their documents (ADR-038), their fee plan and every audit copy; nothing else does.
 // Storage as a map, as in the other integration tests (CI has no real service key).
 const { storage, removeCalls } = vi.hoisted(() => ({
   storage: new Map<string, Buffer>(),
@@ -54,6 +54,17 @@ async function withPhoto(id: string) {
   return path;
 }
 const photoExists = async (path: string) => storage.has(`photos/${path}`);
+/** Two of the four documents, as a parent who sent the Emirates ID and the passport. */
+async function withDocuments(id: string) {
+  const paths = [`applications/${id}/emiratesId-0a1b2c3d4e5f.pdf`, `applications/${id}/passport-0a1b2c3d4e5f.pdf`];
+  for (const p of paths) storage.set(`documents/${p}`, Buffer.from("%PDF-fictional"));
+  await db()
+    .update(application)
+    .set({ emiratesIdDocPath: paths[0], passportDocPath: paths[1] })
+    .where(eq(application.id, id));
+  return paths;
+}
+const documentExists = (path: string) => storage.has(`documents/${path}`);
 const copies = async (table: string, ids: string[]) =>
   ids.length
     ? (
@@ -97,6 +108,7 @@ beforeAll(async () => {
   const version = String(v.plan?.version ?? 0);
   expect(code(await saveFees(OFFICER, old, feesInput.parse({ version, amount, shown })))).toBe("ok");
   await withPhoto(old);
+  await withDocuments(old);
   expect(code(await rejectApplication(OFFICER, old, { reason: "Test" }))).toBe("ok");
   await decidedAt(old, monthsBefore(13));
   oldPlan = (await row(old)).feePlanId!;
@@ -109,6 +121,7 @@ beforeAll(async () => {
 
   recent = await f.submit();
   await withPhoto(recent);
+  await withDocuments(recent);
   expect(code(await rejectApplication(OFFICER, recent, { reason: "Test" }))).toBe("ok");
   await decidedAt(recent, monthsBefore(11));
 
@@ -125,7 +138,7 @@ describe("purgeRejected", () => {
     expect(retentionCutoff(new Date("2028-06-01T00:00:00Z")).toISOString()).toBe("2027-06-01T00:00:00.000Z");
   });
 
-  it("purges only rejections older than 12 months, with photo, fee plan and every audit copy", async () => {
+  it("purges only rejections older than 12 months, with photo, documents, fee plan and every audit copy", async () => {
     expect(oldLines.length).toBeGreaterThan(0);
     expect(oldDiscounts.length).toBeGreaterThan(0);
     expect(await copies("application", [old])).toBeGreaterThan(0);
@@ -142,6 +155,7 @@ describe("purgeRejected", () => {
     const r = await purgeRejected(NOW);
     expect(r.purged).toBe(1);
     expect(r.photos).toBe(1);
+    expect(r.documents).toBe(2);
 
     expect(await row(old)).toBeUndefined();
     expect(await db().select().from(feePlan).where(eq(feePlan.id, oldPlan))).toEqual([]);
@@ -152,11 +166,13 @@ describe("purgeRejected", () => {
     expect(await copies("discount", oldDiscounts)).toBe(0);
     expect(await copiesOfPlan(oldPlan)).toBe(0);
     expect(await photoExists(`applications/${old}/photo.jpg`)).toBe(false);
+    expect([...storage.keys()].some((k) => k.startsWith(`documents/applications/${old}/`))).toBe(false);
 
     // the recent rejection and the old open form stay, with their photo and their audit trail
     expect((await row(recent)).status).toBe("rejected");
     expect((await row(open)).status).toBe("submitted");
     expect(await photoExists(`applications/${recent}/photo.jpg`)).toBe(true);
+    expect(documentExists(`applications/${recent}/passport-0a1b2c3d4e5f.pdf`)).toBe(true);
     expect(await copies("application", [recent])).toBe(before.recent);
     expect(await copies("application", [open])).toBe(before.open);
     expect(
@@ -169,7 +185,7 @@ describe("purgeRejected", () => {
   });
 
   it("a second run finds nothing", async () => {
-    expect(await purgeRejected(NOW)).toEqual({ purged: 0, photos: 0 });
+    expect(await purgeRejected(NOW)).toEqual({ purged: 0, photos: 0, documents: 0 });
   });
 
   it("works through a backlog in batches, each removal within the storage limit", async () => {
@@ -180,7 +196,7 @@ describe("purgeRejected", () => {
       await decidedAt(id, monthsBefore(14));
     }
     removeCalls.length = 0;
-    expect(await purgeRejected(NOW, 2)).toEqual({ purged: 3, photos: 3 });
+    expect(await purgeRejected(NOW, 2)).toEqual({ purged: 3, photos: 3, documents: 0 });
     expect(removeCalls).toEqual([2, 1]);
     for (const id of backlog) expect(await row(id)).toBeUndefined();
     expect((await row(recent)).status).toBe("rejected");

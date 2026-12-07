@@ -1,0 +1,119 @@
+"use client";
+
+import { useState } from "react";
+import { Button } from "@/components/ui/button";
+import { FileInput } from "@/components/ui/file-input";
+import { uploadPartAction, type UploadResult } from "@/lib/actions/uploads";
+import { shrinkPhoto } from "@/lib/uploads/shrink";
+import { MAX_PART_BYTES, MAX_PARTS, type DocumentKey } from "@/lib/validators/documents";
+
+type Chosen = { token: string; name: string };
+const NOT_SENT: UploadResult = { ok: false, message: "Not sent. Check the connection and choose the file again." };
+
+/**
+ * One document (owner, 7 Dec 2026, ADR-038): up to two files (the camera's front and back), each sent as it is chosen,
+ * a photo shrunk first. The hidden `doc.<key>` box holds their tokens, so a refused submit keeps them; the save joins
+ * them into one PDF. `data-shown` is what the form's review page lists: the chosen files' names.
+ */
+export function DocumentUpload({
+  docKey,
+  label,
+  tokens = "",
+  error,
+  className,
+  fileClassName,
+}: {
+  docKey: DocumentKey;
+  label: string;
+  /** The tokens a refused submit sent back. */
+  tokens?: string;
+  error?: string;
+  className?: string;
+  fileClassName?: string;
+}) {
+  const [chosen, setChosen] = useState<Chosen[]>(() =>
+    tokens
+      .split(" ")
+      .filter(Boolean)
+      .map((token, i) => ({ token, name: `File ${i + 1}, sent` })),
+  );
+  const [sending, setSending] = useState(false);
+  const [refusal, setRefusal] = useState<string | null>(null);
+  const id = `doc-${docKey}`;
+
+  async function choose(e: React.ChangeEvent<HTMLInputElement>) {
+    const box = e.currentTarget;
+    const files = [...(box.files ?? [])].slice(0, MAX_PARTS - chosen.length);
+    box.value = ""; // the box holds nothing: the files are sent now and kept as tokens
+    if (!files.length) return;
+    setRefusal(null);
+    setSending(true);
+    for (const f of files) {
+      const file = await shrinkPhoto(f);
+      const sent: UploadResult =
+        file.size > MAX_PART_BYTES
+          ? { ok: false, message: "The file is larger than 2 MB. Choose a smaller one." }
+          : await uploadPartAction(fileForm(file)).catch(() => NOT_SENT);
+      if (sent.ok) setChosen((c) => [...c, { token: sent.token, name: f.name }].slice(0, MAX_PARTS));
+      else setRefusal(`${f.name}: ${sent.message}`);
+    }
+    setSending(false);
+  }
+
+  const shown = refusal ?? error;
+  return (
+    <div data-slot="field" className={`grid content-start gap-1 text-sm ${className ?? ""}`}>
+      <label htmlFor={id}>
+        <span className="font-medium">{label}</span>
+      </label>
+      <input
+        type="hidden"
+        name={`doc.${docKey}`}
+        value={chosen.map((c) => c.token).join(" ")}
+        data-shown={chosen.map((c) => c.name).join(", ")}
+      />
+      {chosen.length > 0 && (
+        <ul className="grid gap-1">
+          {chosen.map((c) => (
+            <li key={c.token} className="flex items-center justify-between gap-2">
+              <span className="min-w-0 truncate">{c.name}</span>
+              <Button
+                type="button"
+                variant="link"
+                aria-label={`Remove ${c.name} from ${label}`}
+                onClick={() => setChosen((all) => all.filter((x) => x.token !== c.token))}
+              >
+                Remove
+              </Button>
+            </li>
+          ))}
+        </ul>
+      )}
+      {chosen.length < MAX_PARTS && (
+        <FileInput
+          id={id}
+          accept="image/*,application/pdf"
+          multiple
+          disabled={sending}
+          onChange={choose}
+          aria-invalid={shown ? true : undefined}
+          aria-describedby={`${id}-note`}
+          className={fileClassName}
+        />
+      )}
+      <p
+        id={`${id}-note`}
+        aria-live="polite"
+        className={`text-xs ${shown ? "text-destructive" : "text-muted-foreground"}`}
+      >
+        {sending ? "Sending…" : (shown ?? `A photo or a PDF, up to 2 MB; ${MAX_PARTS} files at most`)}
+      </p>
+    </div>
+  );
+}
+
+function fileForm(file: File) {
+  const form = new FormData();
+  form.set("file", file);
+  return form;
+}

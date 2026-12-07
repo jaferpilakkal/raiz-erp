@@ -27,6 +27,17 @@ export const gender = pgEnum("gender", ["girl", "boy"]);
 export const studentStatus = pgEnum("student_status", ["active", "withdrawn", "alumni"]);
 export const enrolmentStatus = pgEnum("enrolment_status", ["approved", "enrolled", "completed", "withdrawn"]);
 export const feeLineKind = pgEnum("fee_line_kind", ["tuition", "fee_type", "transport", "adhoc"]);
+/**
+ * The four documents of the form and of the student (owner, 7 Dec 2026, ADR-038): each one PDF in the private bucket
+ * `documents`, or null. Fresh builders per table.
+ */
+const documentPaths = () => ({
+  emiratesIdDocPath: text("emirates_id_doc_path"),
+  sponsorEmiratesIdDocPath: text("sponsor_emirates_id_doc_path"),
+  passportDocPath: text("passport_doc_path"),
+  otherDocPath: text("other_doc_path"),
+});
+
 export const lineBasis = pgEnum("line_basis", ["one_time", "monthly", "termly"]);
 export const discountKind = pgEnum("discount_kind", ["sibling", "officer"]);
 export const guardianRelation = pgEnum("guardian_relation", ["father", "mother"]);
@@ -162,6 +173,7 @@ export const student = pgTable(
     mobile: text("mobile"),
     whatsapp: text("whatsapp"),
     photoPath: text("photo_path"),
+    ...documentPaths(),
     previousSchool: text("previous_school"),
     completedClass: text("completed_class"),
     schoolCountry: text("school_country"),
@@ -298,6 +310,7 @@ export const application = pgTable(
     mobile: text("mobile").notNull(),
     whatsapp: text("whatsapp"),
     photoPath: text("photo_path"),
+    ...documentPaths(),
 
     fatherName: text("father_name"),
     fatherProfession: text("father_profession"),

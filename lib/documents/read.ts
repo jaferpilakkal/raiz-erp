@@ -59,8 +59,8 @@ async function image(bucket: "photos" | "institution-assets", path: string | nul
   return error || !data ? null : Buffer.from(await data.arrayBuffer());
 }
 
-/** A 5-minute signed URL for a private image (standards §1.5), for the Letter tab and the masters screen. */
-export async function signedUrl(bucket: "photos" | "institution-assets", path: string | null) {
+/** A 5-minute signed URL for a private file (standards §1.5): a photo, a logo, a form's or a student's document. */
+export async function signedUrl(bucket: "photos" | "institution-assets" | "documents", path: string | null) {
   if (!path) return null;
   const { data } = await supabaseAdmin().storage.from(bucket).createSignedUrl(path, 300);
   return data?.signedUrl ?? null;

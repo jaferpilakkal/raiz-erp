@@ -14,6 +14,11 @@ export const studentFromForm = (a: Form) => ({
   mobile: a.mobile,
   whatsapp: a.whatsapp,
   photoPath: a.photoPath, // stays under applications/<id>/ until ID cards need it (M8)
+  // the documents stay under applications/<id>/ too, so screen 12 never deletes a file (ADR-038)
+  emiratesIdDocPath: a.emiratesIdDocPath,
+  sponsorEmiratesIdDocPath: a.sponsorEmiratesIdDocPath,
+  passportDocPath: a.passportDocPath,
+  otherDocPath: a.otherDocPath,
   previousSchool: a.previousSchool,
   completedClass: a.completedClass,
   schoolCountry: a.schoolCountry,

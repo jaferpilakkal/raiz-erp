@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useActionState, useContext, useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { DocumentUpload } from "@/components/DocumentUpload";
 import { PhoneInput } from "@/components/PhoneInput";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -14,6 +15,8 @@ import { Select } from "@/components/ui/select";
 import type { SubmitState } from "@/lib/actions/applications";
 import type { AdmissionOptions } from "@/lib/db/admission-options";
 import { formatAdmissionType, formatDate, formatGrade } from "@/lib/format";
+import { shrinkChosen } from "@/lib/uploads/shrink";
+import { DOCUMENTS } from "@/lib/validators/documents";
 import { Alert } from "@/components/ui/alert";
 
 // The comfortable density (the parent's page) is 44 px; inside the staff frame (data-density="dense") the same form
@@ -22,6 +25,7 @@ const tall = "min-h-11 in-data-[density=dense]:min-h-9";
 const parentOnly = "in-data-[density=dense]:hidden";
 const radioRow = "min-h-11 in-data-[density=dense]:min-h-6";
 const sendButton = "w-full in-data-[density=dense]:min-h-9 in-data-[density=dense]:text-sm sm:w-auto";
+const fileBox = "text-base file:min-h-11 in-data-[density=dense]:text-sm in-data-[density=dense]:file:min-h-9";
 
 const Errors = createContext<Record<string, string>>({});
 const SPAN = { 2: "sm:col-span-2", 3: "sm:col-span-3", 4: "sm:col-span-4", 6: "sm:col-span-6" };
@@ -156,9 +160,13 @@ function Phones({
 
 type Section = { id: string; title: string; answers: { label: string; value: string }[] };
 
-/** What a control shows a person: an option's text, a file's name, a date as people read it, a phone with its code. */
+/**
+ * What a control shows a person: an option's text, a file's name, a date as people read it, a phone with its code, a
+ * document's chosen files (its `data-shown`).
+ */
 function shown(c: HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement | null): string {
   if (!c) return "";
+  if (c.dataset.shown !== undefined) return c.dataset.shown;
   if (c instanceof HTMLSelectElement) return c.value ? (c.selectedOptions[0]?.text ?? "") : "";
   if (c instanceof HTMLInputElement && c.type === "file") return c.files?.[0]?.name ?? "";
   const value = c.value.trim();
@@ -421,9 +429,24 @@ export function AdmissionForm({
                 name="photo"
                 accept="image/jpeg,image/png,image/webp"
                 aria-invalid={bad("photo")}
-                className="text-base file:min-h-11 in-data-[density=dense]:text-sm in-data-[density=dense]:file:min-h-9"
+                onChange={(e) => shrinkChosen(e.currentTarget, 1600)}
+                className={fileBox}
               />
             </F>
+          </Box>
+
+          <Box title="Documents">
+            {DOCUMENTS.map((d) => (
+              <DocumentUpload
+                key={d.key}
+                docKey={d.key}
+                label={d.key === "sponsorEmiratesId" ? `${d.label} (optional)` : d.label}
+                tokens={v[`doc.${d.key}`]}
+                error={err[`doc.${d.key}`]}
+                className={SPAN[3]}
+                fileClassName={fileBox}
+              />
+            ))}
           </Box>
 
           {(["father", "mother"] as const).map((who) => (

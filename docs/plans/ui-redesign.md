@@ -1143,11 +1143,13 @@ on `claude/autopilot-13e` from `main` (a cloud run can: no captures need the PC)
   with the plus icon, not a typed "+"; the Letter tab, while greyed, says why in its tooltip ("Made on approval");
   Settings pages at the records' width. *Check*: the captures; e2e: a payments-log name opens F2; at 1440 x 900 the
   log's `scrollWidth` ≤ its box's `clientWidth` with a long fixture name and a long staff name.
-- [ ] 13e.8 The 16 captures again (`docs/ui-audit/screenshots/stage13e/`), e2e green; records. Then, on the PC, a
+- [x] 13e.8 The 16 captures again (`docs/ui-audit/screenshots/stage13e/`), e2e green; records. Then, on the PC, a
   seventh fresh isolated critique: 33 / 40 ticks it and ends the redesign's critique rounds, else the score and
   leftovers go to the owner.
   *Seventh critique (PC run `pc-20261207T1814Z`, 7 Dec 2026): **27 / 40**, target not met (`07-progress.md`,
-  round 13e); Q28 to the owner; stays unticked until the answer. Live check of round 13e passed.*
+  round 13e); Q28 to the owner. Live check of round 13e passed. **Q28 A** (the owner, 7 Dec 2026 22:35 UAE,
+  word for word: "A"): 27 / 40 recorded as the redesign's final score; the critique rounds end, the list goes to the
+  client's UAT.*
 
 ---
 

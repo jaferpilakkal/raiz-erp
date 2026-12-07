@@ -434,3 +434,7 @@ year and that it replaces nothing (closed with Cancel). No console errors. **Pas
 the Fees tab (no form waiting for approval) and bulk allocation (the only waiting student's grade has no division;
 the check may not create one). Small point: with an amount filled, Collect fee's side panel wraps each term row to
 three lines at 1440.
+
+**Q28 answered A** (the owner, 7 Dec 2026 22:35 UAE, word for word: "A", the only open question): **27 / 40 is the
+redesign's final critique score**; the critique rounds end. The round 13e list above goes to the client's UAT for their
+view.

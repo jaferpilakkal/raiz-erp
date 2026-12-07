@@ -550,3 +550,29 @@ institution (+ TRN, bank, receipt and credit-note formats) ──< number_counte
 - Goldens: Aisha with December transport unticked 3,317 · 3,292 · 2,716 = 9,325; Daniel (KG-1 new, Al Wathba) with
   November–December transport unticked 3,840 · 3,160 · 2,940, Term 2 overpaid 760 after paying 3,920; VAT 960 →
   914.29 + 45.71, 1,292 → 1,230.48 + 61.52, 760 → 723.81 + 36.19.
+
+## 11. The owner's changes of 7 Dec 2026 (ADR-038; plan `docs/plans/changes-7dec.md`)
+Three additive changes, each with a default that leaves every existing row's figures as they are.
+
+- **fee_type** gains `month_mask smallint NOT NULL DEFAULT 1023` (CHECK 1–1023; CHECK `charge_basis = 'monthly' OR
+  month_mask = 1023`) and `term smallint` (CHECK 1–3; CHECK `(charge_basis = 'one_time') = (term IS NOT NULL)`; the
+  migration sets 1 on existing one-time types before adding the check). A type's grades stay its `fee_type_amount`
+  rows; a new type is created with them in one transaction. `copyFees` carries both columns to the next year.
+- **fee_plan_line** gains `month_amounts integer[]` (nullable; CHECK `month_amounts IS NULL OR (cardinality = 10 AND
+  0 <= ALL(month_amounts))`; nulls inside mean "the usual figure"). Written only on a frozen plan (F2); an all-null
+  save stores null. Every copy of a line (freeze, F2 saves, the drizzle row type through `planLineColumns`) carries
+  it.
+- **application** and **student** gain `emirates_id_doc_path`, `sponsor_emirates_id_doc_path`, `passport_doc_path`,
+  `other_doc_path` (text, nullable): the path of one PDF in the private bucket `documents`, as `photo_path` is in
+  `photos`. Approval copies them; a re-registration's blank keeps the student's; retention deletes a rejected form's
+  objects. Bucket `uploads` (private, JPEG or PDF, 2 MB) holds the parts chosen but not yet sent, named by a random
+  token, swept after 24 hours. Neither bucket has storage policies.
+
+**Engine contract additions** (`lib/fees`, golden tests unchanged):
+- A month's figure is `month_amounts[i] ?? usual`, where usual is the line's amount (monthly lines) or the month's
+  `monthSplit` share of its term (tuition). Term totals, the year, `monthlyIn`, `tuitionTerms` and `monthFigures` all
+  read a month's figure; an unticked month counts 0 whatever its figure.
+- A line from a fee type takes the type's months and term (`FeeTypeRate.months`, `.term`); in a plan not yet frozen
+  they are combined with the joining date: months = type's ∩ the join ticks, term = the later of the type's and the
+  join's. An added line (one-off or `selected` type) keeps the months and term chosen when it was added, combined the
+  same way.

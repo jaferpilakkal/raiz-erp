@@ -36,6 +36,12 @@ export async function fillForm(page: Page, name: string, institution: "Raiz Glob
   await page.getByLabel("Villa details").fill("Villa 1, Street 2");
 }
 
+/** Sends the admission form through its review page (owner, 7 Dec 2026): Review, then the confirm button. */
+export async function sendForm(page: Page, confirm = "Confirm and submit") {
+  await page.getByRole("button", { name: "Review", exact: true }).click();
+  await page.getByRole("button", { name: confirm }).click();
+}
+
 export const RUN = Date.now().toString(36);
 let nth = 0;
 
@@ -52,7 +58,7 @@ export async function submitForm(browser: Browser, spec: string, label: string, 
       .toBuffer();
     await page.setInputFiles('input[name="photo"]', { name: "photo.png", mimeType: "image/png", buffer: png });
   }
-  await page.getByRole("button", { name: "Submit admission form" }).click();
+  await sendForm(page);
   await expect(page.getByTestId("reference")).toBeVisible();
   await ctx.close();
   return name;

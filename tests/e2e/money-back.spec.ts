@@ -1,7 +1,7 @@
 import { createClient } from "@supabase/supabase-js";
 import { expect, test, type Browser, type BrowserContext, type Page } from "@playwright/test";
 import postgres from "postgres";
-import { fillForm, PASSWORD, RUN, signIn, unlock } from "./helpers";
+import { fillForm, PASSWORD, RUN, sendForm, signIn, unlock } from "./helpers";
 
 // M14 task 9: money back on F2 and F6. Fictional students with transport (Baniyas, 330 a month) submitted through the
 // public form and approved by the officer. Each is paid Terms 1 and 2 by the accountant, who then unticks December
@@ -35,7 +35,7 @@ async function submitNamed(browser: Browser, name: string) {
   await page.goto("/apply");
   await fillForm(page, name, "Raiz Learning Centre");
   await page.getByRole("group", { name: "Transportation required?" }).getByLabel("Yes").check();
-  await page.getByRole("button", { name: "Submit admission form" }).click();
+  await sendForm(page);
   await expect(page.getByTestId("reference")).toBeVisible();
   await ctx.close();
 }

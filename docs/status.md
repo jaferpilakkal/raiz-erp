@@ -1,4 +1,6 @@
-_Last updated: 7 Dec 2026, 22:55 UAE (PC run `pc-20261207T1814Z`: **Q28 A** (the owner, 22:35 UAE): the UI redesign's critique closes at **27 / 40**, 13e.8 ticked; #154 merged as `6705070`; **next**: the plan of the roles change (the owner's 7 Dec decisions, "Next" below), written in a fresh run)._
+_Last updated: 8 Dec 2026, 00:00 UAE (PC run `pc-20261207T1915Z`: the plan of the roles change written, `docs/plans/roles.md` on `claude/roles-plan`, its PR opened; no new WhatsApp reply, no open question; #155 (the Q28 records) merged as `6436d64`, CI on `main` and the smoke test green; **next**: once the plan merges, the build on `claude/roles` (tasks 1 to 8; one migration, `db-push` after its merge))._
+
+_Earlier: 7 Dec 2026, 22:55 UAE (PC run `pc-20261207T1814Z`: **Q28 A** (the owner, 22:35 UAE): the UI redesign's critique closes at **27 / 40**, 13e.8 ticked; #154 merged as `6705070`; **next**: the plan of the roles change (the owner's 7 Dec decisions, "Next" below), written in a fresh run)._
 
 _Earlier: 7 Dec 2026, 22:40 UAE (PC run `pc-20261207T1814Z`: 13e.8's **seventh fresh isolated critique 27 / 40**, target 33 not met (27, 26, 27, 27, 26, 26, 27); **Q28** asked; the live check of round 13e passed at 22:30 UAE; records on `claude/records-13e`)._
 
@@ -472,6 +474,7 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
   [#99](https://github.com/jaferpilakkal/raiz-erp/pull/99) (`5435423`, 17:56 UAE); Codex clean; no migrations.
 
 ## In progress
+- **PC run `pc-20261207T1915Z`** (8 Dec 00:00 UAE): took the lease (the last run's had expired, its records merged as `6436d64`); no new WhatsApp reply since "A" (Q28). The roles change's plan written, `docs/plans/roles.md` on `claude/roles-plan`, its PR opened. 0.5 GB of memory free on the PC: the build (Docker, the local stack, e2e) does not fit here. **Next**: the plan's PR merges, then the build on `claude/roles`, by a cloud run if the PC is still short of memory. The old `autopilot-*` worktrees all hold uncommitted files, so they stay (§11).
 - **PC run `pc-20261207T1814Z`, continued** (7 Dec 22:55 UAE): #154 merged as `6705070` (CI and Codex clean). The owner answered **Q28 A** at 22:35 UAE (word for word: "A", the only open question): 27 / 40 recorded as the redesign's final score, 13e.8 ticked, the critique rounds end; the list goes to the client's UAT. The "done" message sent. **Next, a fresh run**: the plan of the roles change ("Next" item 0).
 - **PC run `pc-20261207T1814Z`** (7 Dec 22:40 UAE): took the lease (the cloud run's had expired at 21:29 UAE); no new WhatsApp reply since "Q27 C". 13e.8's **seventh fresh isolated critique** of `stage13e/`: **27 / 40** (`07-progress.md`, round 13e); target not met, so **Q28**; 13e.8 stays unticked until the answer. **Live check of round 13e**, 22:30 UAE: passed (journal); not seen: Officer confirms on Fees (no form waiting), bulk allocation (no division in the waiting student's grade). 0.4 GB of memory free on the PC.
 - **Cloud run `cloud-20261207T1635Z`** (7 Dec 21:00 UAE): took the lease (the PC run's had expired); no new WhatsApp reply since "Q27 C". Round 13e built on `claude/autopilot-13e` (journal): 13e.1 to 13e.7 by four worker agents, a review agent's two findings fixed (a carried-over payment's Cancel, "Copy fees from another centre"); integration 446, e2e 82 passed, the 16 captures in `docs/ui-audit/screenshots/stage13e/`. Merged as `8e4a01f` (#152) at 21:12 UAE after CI and a clean first Codex round; no migrations, so no `db-push`; CI on `main` and the smoke test green. **Next, on the PC**: 13e.8's seventh fresh isolated critique of `stage13e/` (33 / 40 ticks it, else the score and leftovers go to the owner) and the live check of round 13e.
@@ -889,8 +892,9 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
    institution (refunds, cancels, payments log, that institution's fee structure, receipt settings, class teachers),
    shared setup (academic years, programs, grades, institution details) stays Super Admin; they invite staff and give
    any role, admin included, for their own institution only; admin of both institutions = another Super Admin, only
-   Super Admins create Super Admins, the last one can never be removed or demoted. Plan `docs/plans/roles.md` on
-   `claude/roles-plan`, then its build (it has a migration: `db-push` after the merge).
+   Super Admins create Super Admins, the last one can never be removed or demoted. **Plan written**:
+   `docs/plans/roles.md` (8 Dec 2026, PR from `claude/roles-plan`); then its build on `claude/roles` (it has a
+   migration: `db-push` after the merge).
 1. The owner tries one lock switch on the live site (the first since #41's migrations), and #45's screens: the
    coordinator's Submissions (with the "Allocated" dialog once merged), the phone fields on `/apply`, a sibling
    verified by hand.

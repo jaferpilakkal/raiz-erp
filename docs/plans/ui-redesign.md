@@ -1085,6 +1085,8 @@ division per row, so it would be a new feature): only the guard on Allocate; the
   locators updated per §10's rule.
 - [ ] 13d.7 The 16 captures again (`docs/ui-audit/screenshots/stage13d/`), e2e green; records. Then, on the PC, a
   fresh isolated critique: 33 / 40 ticks it, else the score and leftovers go to the owner.
+  Sixth critique (PC run `pc-20261207T0717Z`, 7 Dec 2026): **26 / 40**, detector 0, target not met
+  (`docs/ui-audit/07-progress.md`, round 13d); the captures and e2e done by `cloud-20261205T0835Z`; Q27 to the owner.
 
 ---
 

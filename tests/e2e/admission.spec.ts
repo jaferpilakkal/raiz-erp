@@ -238,11 +238,13 @@ test("manual entry reuses the form, is limited to the officer's institutions and
   await page.goto("/submissions/new");
   const crafted = nextName("Crafted");
   await fillForm(page, crafted, "Raiz Global");
+  // changed after Review, as a crafted post would be: a change before it is undone by the form's own re-render
+  await page.getByRole("button", { name: "Review", exact: true }).click();
   await page.locator('select[name="institutionId"]').evaluate((s: HTMLSelectElement, id) => {
     s.add(new Option("x", id));
     s.value = id;
   }, RLC);
-  await sendForm(page, "Confirm and save");
+  await page.getByRole("button", { name: "Confirm and save" }).click();
   await expect(page.getByTestId("form-error")).toContainText("You cannot enter forms for that institution");
   await signOut(page);
 });

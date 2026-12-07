@@ -40,13 +40,13 @@ export default async function ReviewPage({ params }: { params: Promise<{ id: str
   const enrolmentId = r.status === "approved" ? await feesEnrolmentId(user, r.id) : null;
   const open = OPEN_STATUSES.includes(r.status);
   const confirmed = r.admissionNo !== null;
-  const [activeGrades, activeAreaList, suggestion, photo, docs] = await Promise.all([
+  const [activeGrades, activeAreaList, suggestion, photo] = await Promise.all([
     gradeChoices(r.institutionId),
     activeAreas(),
     suggestAdmissionNo(r.academicYearId, r.institutionId),
     signedUrl("photos", r.photoPath),
-    documentUrls(r),
   ]);
+  const docs = documentUrls("application", r.id, r);
   const conflict =
     open && r.admissionNo
       ? await numberConflict(db(), {

@@ -19,13 +19,22 @@ export async function shrinkPhoto(file: File, side = 2000): Promise<File> {
   }
 }
 
+const pending = new WeakMap<HTMLInputElement, File>(); // the photo each box is redrawing, newest choice wins
+
 /** A file box whose chosen photo is swapped for the shrunk one, so the form sends that (the student photo). */
 export async function shrinkChosen(input: HTMLInputElement, side: number) {
   const chosen = input.files?.[0];
   if (!chosen) return;
-  const small = await shrinkPhoto(chosen, side);
-  if (small === chosen || input.files?.[0] !== chosen) return; // not a photo, or another was chosen meanwhile
-  const swap = new DataTransfer();
-  swap.items.add(small);
-  input.files = swap.files;
+  // invalid until it is redrawn, so Review (reportValidity) and the submit wait instead of sending the large original
+  input.setCustomValidity("Wait until the photo is ready.");
+  pending.set(input, chosen);
+  try {
+    const small = await shrinkPhoto(chosen, side);
+    if (small === chosen || input.files?.[0] !== chosen) return; // not a photo, or another was chosen meanwhile
+    const swap = new DataTransfer();
+    swap.items.add(small);
+    input.files = swap.files;
+  } finally {
+    if (pending.get(input) === chosen) input.setCustomValidity(""); // a newer choice keeps the box waiting
+  }
 }

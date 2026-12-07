@@ -3,12 +3,11 @@ import { LockSection } from "@/components/LockSection";
 import { buttonVariants } from "@/components/ui/button";
 import { DescriptionList } from "@/components/ui/description-list";
 import type { ActionResult } from "@/lib/actions/auth";
-import { signedUrl } from "@/lib/documents/read";
 import { DOCUMENTS, type DocumentKey } from "@/lib/validators/documents";
 
 /**
  * The form's or the student's documents behind the switch (screens 5 and 12; "B, view and add", owner, 7 Dec 2026):
- * each one opens by a 5-minute signed URL; unlocked, a document's new files replace it, the others keep theirs.
+ * each one opens through its route (`documentUrls`); unlocked, a document's new files replace it, the others keep theirs.
  */
 export function DocumentsSection({
   urls,
@@ -55,8 +54,15 @@ export function DocumentsSection({
   );
 }
 
-/** Each document's 5-minute signed URL, from the record's `<key>DocPath` columns. */
-export const documentUrls = async (record: Record<`${DocumentKey}DocPath`, string | null>) =>
+/**
+ * Each stored document's link: the route that checks the user and signs a fresh URL on every click, so a page left
+ * open past a signed URL's life still opens its PDFs (Codex, PR 149).
+ */
+export const documentUrls = (
+  kind: "application" | "enrolment",
+  id: string,
+  record: Record<`${DocumentKey}DocPath`, string | null>,
+) =>
   Object.fromEntries(
-    await Promise.all(DOCUMENTS.map(async (d) => [d.key, await signedUrl("documents", record[`${d.key}DocPath`])])),
+    DOCUMENTS.map((d) => [d.key, record[`${d.key}DocPath`] && `/api/record-documents/${kind}/${id}/${d.key}`]),
   ) as Record<DocumentKey, string | null>;

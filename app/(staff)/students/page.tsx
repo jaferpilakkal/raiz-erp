@@ -305,12 +305,12 @@ async function Opened({
   canMove: boolean;
 }) {
   const id = o.enrolment.id;
-  const [areas, photo, docs, divisions] = await Promise.all([
+  const [areas, photo, divisions] = await Promise.all([
     activeAreas(),
     signedUrl("photos", o.student.photoPath),
-    documentUrls(o.student),
     canMove ? gradeDivisions(o.enrolment) : [],
   ]);
+  const docs = documentUrls("enrolment", id, o.student);
   const choices = statusChoices(o.enrolment.status);
   const save = (section: RecordSection) => saveRecordAction.bind(null, id, section);
   const unlock = (section: RecordSection) => unlockAction.bind(null, "enrolment", section, id);

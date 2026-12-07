@@ -60,9 +60,13 @@ async function image(bucket: "photos" | "institution-assets", path: string | nul
 }
 
 /** A 5-minute signed URL for a private file (standards §1.5): a photo, a logo, a form's or a student's document. */
-export async function signedUrl(bucket: "photos" | "institution-assets" | "documents", path: string | null) {
+export async function signedUrl(
+  bucket: "photos" | "institution-assets" | "documents",
+  path: string | null,
+  seconds = 300,
+) {
   if (!path) return null;
-  const { data } = await supabaseAdmin().storage.from(bucket).createSignedUrl(path, 300);
+  const { data } = await supabaseAdmin().storage.from(bucket).createSignedUrl(path, seconds);
   return data?.signedUrl ?? null;
 }
 

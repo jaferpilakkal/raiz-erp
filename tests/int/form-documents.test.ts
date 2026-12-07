@@ -40,6 +40,12 @@ vi.mock("@/lib/auth/supabase", async (real) => ({
             ? { data: new Blob([new Uint8Array(b)]), error: null }
             : { data: null, error: { message: "Object not found" } };
         },
+        createSignedUrl: async (path: string, seconds: number) => ({
+          data: storage.has(`${bucket}/${path}`)
+            ? { signedUrl: `https://signed.test/${bucket}/${path}?s=${seconds}` }
+            : null,
+          error: null,
+        }),
         remove: async (names: string[]) => {
           removed.push({ bucket, names });
           names.forEach((p) => storage.delete(`${bucket}/${p}`));
@@ -53,6 +59,11 @@ const { uploadPartAction } = await import("@/lib/actions/uploads");
 const review = await import("@/lib/actions/review");
 const students = await import("@/lib/actions/students");
 const { sweepParts } = await import("@/lib/workflows/uploads");
+const route = await import("@/app/api/record-documents/[kind]/[id]/[key]/route");
+const open = async (kind: string, id: string, key: string) => {
+  const res = await route.GET(new Request("http://test.local"), { params: Promise.resolve({ kind, id, key }) });
+  return { status: res.status, to: res.headers.get("location") };
+};
 
 const TAG = `docs-${Date.now()}`;
 const as = (role: SessionUser["role"], ...institutionIds: string[]): SessionUser => ({
@@ -258,6 +269,24 @@ describe("screen 12: saveDocumentsAction (validate → authorize → saveStudent
     expect(await pagesOf(s.passportDocPath)).toBe(2);
     expect((await row(id)).passportDocPath).toBe(form.passportDocPath);
     expect(storage.has(`documents/${form.passportDocPath}`)).toBe(true); // the form still shows what the parent sent
+
+    // Open PDF: each click signs a fresh minute's URL after the page's own check; out of scope is a 404
+    expect(await open("enrolment", e.id, "passport")).toEqual({
+      status: 307,
+      to: `https://signed.test/documents/${s.passportDocPath}?s=60`,
+    });
+    expect(await open("application", id, "passport")).toEqual({
+      status: 307,
+      to: `https://signed.test/documents/${form.passportDocPath}?s=60`,
+    });
+    expect((await open("enrolment", e.id, "other")).status).toBe(404); // none stored
+    expect((await open("enrolment", e.id, "photo")).status).toBe(404); // not a document
+    session.user = as("admission_officer", RZG);
+    expect((await open("enrolment", e.id, "passport")).status).toBe(404);
+    expect((await open("application", id, "passport")).status).toBe(404);
+    session.user = null;
+    expect((await open("enrolment", e.id, "passport")).status).toBe(401);
+    session.user = officer;
   });
 });
 

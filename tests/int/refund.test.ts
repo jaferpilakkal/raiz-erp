@@ -1,4 +1,6 @@
 import "./setup";
+import { rolesFor } from "./users";
+import type { Role } from "@/lib/authz";
 import { eq, inArray, sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { daniel } from "@/tests/factories";
@@ -30,13 +32,13 @@ const ADMIN_ID = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 const TAG = `m14refund-${Date.now()}`;
 const TODAY = "2027-11-15";
 const NOW = new Date("2027-11-15T10:00:00+04:00");
-const as = (role: AuthUser["role"], institutionIds: string[]): AuthUser => ({
+const as = (role: Role, institutionIds: string[]): AuthUser => ({
   id: ADMIN_ID,
-  role,
+  ...rolesFor(role, institutionIds),
   isActive: true,
   institutionIds,
 });
-const ACCOUNTANT = as("accountant", [RZG]);
+const COLLECTOR = as("admission_officer", [RZG]);
 const SUPER = as("super_admin", []);
 
 const made: string[] = [];
@@ -77,7 +79,7 @@ async function daniel1(label: string) {
   return r!.id;
 }
 
-const pay = (enrolmentId: string, amount: number, receivedOn: string, who = ACCOUNTANT) =>
+const pay = (enrolmentId: string, amount: number, receivedOn: string, who = COLLECTOR) =>
   collectPayment(
     who,
     collectInput.parse({ enrolmentId, amount, mode: "pos", reference: "POS-1", receivedOn }),
@@ -115,7 +117,7 @@ async function overpaidDaniel(label: string) {
   const [fp] = await db().select().from(feePlan).where(eq(feePlan.id, e!.feePlanId));
   expect(
     await saveFeeLines(
-      ACCOUNTANT,
+      COLLECTOR,
       feeLinesInput.parse({
         enrolmentId: id,
         version: fp!.version,
@@ -247,7 +249,7 @@ describe("refundOverpaid (plan M14 decision 3)", () => {
     const [fp] = await db().select().from(feePlan).where(eq(feePlan.id, e!.feePlanId));
     expect(
       await saveFeeLines(
-        ACCOUNTANT,
+        COLLECTOR,
         feeLinesInput.parse({
           enrolmentId: id,
           version: fp!.version,
@@ -293,7 +295,7 @@ describe("refundOverpaid (plan M14 decision 3)", () => {
     const counters = async () =>
       JSON.stringify(await db().select().from(numberCounter).where(eq(numberCounter.institutionId, RZG)));
     const held = await counters();
-    expect(await doRefund(id, {}, ACCOUNTANT)).toEqual({ ok: false, code: "out_of_scope" });
+    expect(await doRefund(id, {}, COLLECTOR)).toEqual({ ok: false, code: "out_of_scope" });
     await withActor(ADMIN_ID, "test", (tx) => tx.update(institution).set({ trn: null }).where(eq(institution.id, RZG)));
     try {
       expect(await doRefund(id)).toEqual({ ok: false, code: "no_trn" });

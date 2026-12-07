@@ -73,7 +73,7 @@ test("an invited staff member sets a password from the invite link and signs in"
   try {
     // what inviteStaff does after the invite (screen 10)
     await sql`insert into user_profile (user_id, full_name, role) values (${data.user!.id}, 'Invited Officer', 'admission_officer')`;
-    await sql`insert into staff_access (user_id, institution_id) values (${data.user!.id}, '22222222-2222-4222-8222-222222222222')`;
+    await sql`insert into staff_access (user_id, institution_id, role) values (${data.user!.id}, '22222222-2222-4222-8222-222222222222', 'admission_officer')`;
 
     await page.goto(`/auth/confirm?token_hash=${data.properties!.hashed_token}&type=invite`);
     await expect(page.getByText(email)).toBeVisible();

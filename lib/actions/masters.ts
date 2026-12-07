@@ -131,7 +131,7 @@ export async function saveYearsAction(form: FormData) {
 }
 
 export async function saveStaffAccessAction(userId: string, form: FormData) {
-  return guarded("staffAccess.manage", staffAccessInput, { ...formToObject(form), userId }, saveStaffAccess);
+  return guarded("staff.manage", staffAccessInput, { ...formToObject(form), userId }, saveStaffAccess);
 }
 
 export async function saveStaffMembersAction(institutionId: string, form: FormData) {

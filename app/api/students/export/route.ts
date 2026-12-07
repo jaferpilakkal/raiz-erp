@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { getUser } from "@/lib/auth";
-import { can } from "@/lib/authz";
+import { may } from "@/lib/authz";
 import { currentYear } from "@/lib/db/applications";
 import { parseStudentFilters } from "@/lib/validators/students";
 import { exportStudents } from "@/lib/workflows/students";
@@ -9,7 +9,7 @@ import { exportStudents } from "@/lib/workflows/students";
 export async function GET(req: NextRequest) {
   const user = await getUser();
   if (!user) return new NextResponse(null, { status: 401 });
-  if (!can[user.role].has("student.unlock.details")) return new NextResponse(null, { status: 403 });
+  if (!may(user, "student.unlock.details")) return new NextResponse(null, { status: 403 });
   const { year, ...f } = parseStudentFilters(Object.fromEntries(req.nextUrl.searchParams));
   const yearId = year ?? (await currentYear())?.id;
   if (!yearId) return new NextResponse(null, { status: 404 });

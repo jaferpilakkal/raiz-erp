@@ -1,6 +1,6 @@
 // The Payments log (F6, plan M12 decision 15): payments in the user's institutions, newest first, totals by mode.
 import { and, eq, gte, inArray, lte, sql, type SQL } from "drizzle-orm";
-import { can, institutionsFor, type AuthUser } from "@/lib/authz";
+import { institutionsFor, may, type AuthUser } from "@/lib/authz";
 import { alias, type PgColumn } from "drizzle-orm/pg-core";
 import { db } from "./client";
 import { logTotals } from "./payments-totals";
@@ -52,9 +52,8 @@ export type LogRow = {
  * what came in less the refunds.
  */
 export async function paymentsLog(user: AuthUser, f: PaymentsFilters) {
-  if (!user.isActive || !can[user.role].has("payment.log"))
-    throw new Error("The payments log is not open to this user");
-  const ids = institutionsFor(user);
+  if (!may(user, "payment.log")) throw new Error("The payments log is not open to this user");
+  const ids = institutionsFor(user, "payment.log");
   const inScope = (col: PgColumn): SQL | undefined =>
     ids === null ? undefined : ids.length ? inArray(col, [...ids]) : sql`false`;
   const instSql: SQL =

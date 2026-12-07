@@ -26,7 +26,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { allocateAction, createDivisionAction, saveDivisionAction } from "@/lib/actions/divisions";
 import { unlockAction } from "@/lib/actions/unlock";
 import { requireUser } from "@/lib/auth";
-import { can } from "@/lib/authz";
+import { may } from "@/lib/authz";
 import { divisionScreen } from "@/lib/db/divisions";
 import { formatAdmissionType, formatGrade, formatSeats, formatYear, isFull } from "@/lib/format";
 import { ScrollBox } from "@/components/ui/scroll-box";
@@ -46,7 +46,7 @@ export default async function DivisionsPage({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const user = await requireUser();
-  if (!can[user.role].has("division.manage")) notFound();
+  if (!may(user, "division.manage")) notFound();
   const sp = await searchParams;
   const s = await divisionScreen(user, {
     institutionId: one(sp.institution),

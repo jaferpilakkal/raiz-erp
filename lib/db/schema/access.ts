@@ -2,7 +2,13 @@ import { boolean, pgEnum, pgSchema, pgTable, primaryKey, text, uuid } from "driz
 import { institution } from "./masters";
 
 // the same list as ROLES in lib/authz (a unit test keeps them equal)
-export const userRole = pgEnum("user_role", ["super_admin", "admission_officer", "academic_coordinator", "accountant"]);
+export const userRole = pgEnum("user_role", [
+  "super_admin",
+  "admission_officer",
+  "academic_coordinator",
+  "accountant",
+  "institution_admin",
+]);
 
 const auth = pgSchema("auth");
 const authUsers = auth.table("users", { id: uuid("id").primaryKey() });
@@ -12,7 +18,7 @@ export const userProfile = pgTable("user_profile", {
     .primaryKey()
     .references(() => authUsers.id, { onDelete: "cascade" }),
   fullName: text("full_name").notNull(),
-  role: userRole("role").notNull(),
+  role: userRole("role"), // null for new staff: read only as "is Super Admin"; their roles are in staff_access
   isActive: boolean("is_active").notNull().default(true),
 });
 
@@ -25,6 +31,7 @@ export const staffAccess = pgTable(
     institutionId: uuid("institution_id")
       .notNull()
       .references(() => institution.id),
+    role: userRole("role").notNull(),
   },
-  (t) => [primaryKey({ columns: [t.userId, t.institutionId] })],
+  (t) => [primaryKey({ columns: [t.userId, t.institutionId, t.role] })],
 );

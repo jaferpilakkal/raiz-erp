@@ -1,28 +1,32 @@
 import { asc, eq, inArray } from "drizzle-orm";
-import { institutionsFor, type AuthUser } from "@/lib/authz";
+import { institutionsFor, type Action, type AuthUser } from "@/lib/authz";
 import { db } from "@/lib/db/client";
 import { institution, staffAccess, userProfile } from "@/lib/db/schema";
 
-/** The staff member's role and institution scope, or null when there is no active profile. */
+/** The staff member's grants (a role per institution) and whether they are a Super Admin, or null when there is no active profile. */
 export async function loadAuthUser(userId: string): Promise<(AuthUser & { fullName: string }) | null> {
   // both at once: this runs on every staff request, and each round trip to the database counts
   const [[profile], rows] = await Promise.all([
     db().select().from(userProfile).where(eq(userProfile.userId, userId)),
-    db().select({ id: staffAccess.institutionId }).from(staffAccess).where(eq(staffAccess.userId, userId)),
+    db()
+      .select({ institutionId: staffAccess.institutionId, role: staffAccess.role })
+      .from(staffAccess)
+      .where(eq(staffAccess.userId, userId)),
   ]);
   if (!profile || !profile.isActive) return null;
   return {
     id: profile.userId,
-    role: profile.role,
     isActive: profile.isActive,
-    institutionIds: rows.map((r) => r.id),
+    superAdmin: profile.role === "super_admin",
+    grants: rows,
+    institutionIds: [...new Set(rows.map((r) => r.institutionId))],
     fullName: profile.fullName,
   };
 }
 
-/** Institutions the user works in (all for a super admin). Every per-institution list filters through this scope. */
-export function visibleInstitutions(user: AuthUser) {
-  const ids = institutionsFor(user);
+/** Institutions where the user may do the action (all for a super admin). Every per-institution list filters through this scope. */
+export function visibleInstitutions(user: AuthUser, action: Action) {
+  const ids = institutionsFor(user, action);
   return db()
     .select({ id: institution.id, name: institution.name })
     .from(institution)

@@ -1,4 +1,6 @@
 import "./setup";
+import { rolesFor } from "./users";
+import type { Role } from "@/lib/authz";
 import { and, asc, eq, gt, inArray, max } from "drizzle-orm";
 import { afterAll, describe, expect, it } from "vitest";
 import type { AuthUser } from "@/lib/authz";
@@ -316,9 +318,9 @@ describe("the student record behind the switch (screen 12)", () => {
 
 describe("screen 12 list and export (studentsList)", () => {
   const PREV_YEAR = "33333333-3333-4333-8333-333333333332";
-  const user = (role: AuthUser["role"], ...institutionIds: string[]): AuthUser => ({
+  const user = (role: Role, ...institutionIds: string[]): AuthUser => ({
     id: role === "super_admin" ? "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa" : OFFICER,
-    role,
+    ...rolesFor(role, institutionIds),
     isActive: true,
     institutionIds,
   });

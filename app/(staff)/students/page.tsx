@@ -26,7 +26,7 @@ import { unlockAction } from "@/lib/actions/unlock";
 import { STATUS_LABEL, STUDENT_STATUS_LABEL } from "@/lib/applications/labels";
 import { requireUser } from "@/lib/auth";
 import { visibleInstitutions } from "@/lib/auth/profile";
-import { authorize, can } from "@/lib/authz";
+import { authorize, may } from "@/lib/authz";
 import { LIST_CAP, today } from "@/lib/db/applications";
 import { gradeDivisions } from "@/lib/db/divisions";
 import { activeAreas } from "@/lib/db/review";
@@ -104,7 +104,7 @@ export default async function StudentsPage({
 }) {
   const sp = await searchParams;
   const user = await requireUser();
-  if (!can[user.role].has("student.unlock.details")) notFound();
+  if (!may(user, "student.unlock.details")) notFound();
   const { year, ...f } = parseStudentFilters(sp);
   const years = await academicYears();
   const yearId = years.find((y) => y.id === year)?.id ?? years.find((y) => y.isCurrent)?.id ?? years[0]?.id;
@@ -118,9 +118,9 @@ export default async function StudentsPage({
       : null;
   };
   const [institutions, rows, classes, opened] = await Promise.all([
-    visibleInstitutions(user),
+    visibleInstitutions(user, "student.unlock.details"),
     studentsList(user, filters),
-    classChoices(user, yearId),
+    classChoices(user, yearId, "student.unlock.details"),
     openStudent(),
   ]);
   const multi = institutions.length > 1;

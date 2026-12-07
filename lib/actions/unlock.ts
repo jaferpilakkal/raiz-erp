@@ -68,7 +68,7 @@ const SECTIONS: Record<
       grades: "masters.manage",
       years: "masters.manage",
       staff_members: "masters.manage",
-      staff_access: "staffAccess.manage",
+      staff_access: "staff.manage",
       fees: "masters.manage",
       fee_type: "masters.manage",
       transport: "masters.manage",

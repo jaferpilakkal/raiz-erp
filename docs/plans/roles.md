@@ -65,17 +65,17 @@ one PR, one migration (`db-push` after its merge, §11 step 5). Tick a task in t
   one line each), data-model (`staff_access.role`, the key, `user_profile.role` nullable), the deferred pointer.
   Check: `git grep -n "until.*division" docs/requirements.md` names no live officer limit; the guard test for "edit"
   still passes.
-- [ ] 2. Migration (drizzle-kit + hand SQL): `ALTER TYPE user_role ADD VALUE 'institution_admin'`; `staff_access.role`
+- [x] 2. Migration (drizzle-kit + hand SQL): `ALTER TYPE user_role ADD VALUE 'institution_admin'`; `staff_access.role`
   added, backfilled from `user_profile.role`, then not null; the primary key `(user_id, institution_id, role)`;
   `user_profile.role` drop not null. Seed, `create-staff`, test fixtures updated. Check: `pnpm db:reset` loads the
   seed; integration: a `staff_access` row without a role is refused, two roles at one institution are accepted, the
   backfill leaves every seeded staff member with the role they had; the audit trigger records a grant.
-- [ ] 3. `lib/authz` (tests first): `institution_admin`, the table of decision 3, `authorize` per grant, `may`,
+- [x] 3. `lib/authz` (tests first): `institution_admin`, the table of decision 3, `authorize` per grant, `may`,
   `institutionsFor(user, action)`; the ROLES ↔ enum test. Check: unit tests: officer of X collects in X, not in Y;
   accountant in X and officer in Y reads X and collects in Y; the accountant cannot collect, change or carry; the
   officer carries and reads the log, cannot refund or cancel; the institution admin refunds and cancels in their
   institution, not the other, and has no `masters.manage`; a Super Admin with no grants may everything.
-- [ ] 4. `loadAuthUser` reads the grants; every caller of `can[user.role]`, `user.role` and `institutionsFor` moves to
+- [x] 4. `loadAuthUser` reads the grants; every caller of `can[user.role]`, `user.role` and `institutionsFor` moves to
   `may` / `authorize` / `institutionsFor(user, action)` (pages, layout, the four CSV routes, `lib/db` lists,
   `collectionScope` per decision 4, `payments`, `documents/read`). Check: `git grep -n "can\[\|\.role\b"` over `app`,
   `lib`, `components` shows only `lib/authz` and the Staff screen; typecheck; integration: the officer sees an

@@ -1,4 +1,5 @@
 import "./setup";
+import { rolesFor } from "./users";
 import { and, eq, inArray, like, sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { applicationsCsv } from "@/lib/applications/export";
@@ -24,10 +25,10 @@ const RLC = "22222222-2222-4222-8222-222222222222";
 const BUDS = "44444444-4444-4444-8444-444444444444";
 const JUNIOR = "55555555-5555-4555-8555-555555555555";
 
-const admin: AuthUser = { id: "a", role: "super_admin", isActive: true, institutionIds: [] };
+const admin: AuthUser = { id: "a", ...rolesFor("super_admin", []), isActive: true, institutionIds: [] };
 const officer = (...institutionIds: string[]): AuthUser => ({
   id: "o",
-  role: "admission_officer",
+  ...rolesFor("admission_officer", institutionIds),
   isActive: true,
   institutionIds,
 });
@@ -108,6 +109,16 @@ describe("scope: every list is filtered through the caller's institutions", () =
   it("an officer with no institution sees nothing, and cannot widen scope with an institution filter", async () => {
     expect(await listApplications(officer(), mine)).toEqual([]);
     expect(names(await listApplications(officer(RLC), { ...mine, institutionId: RZG }))).toEqual([]);
+    // officer in RLC, accountant in RZG: the submissions list follows the review grant only
+    const mixed: AuthUser = {
+      ...officer(RLC),
+      grants: [
+        { institutionId: RLC, role: "admission_officer" },
+        { institutionId: RZG, role: "accountant" },
+      ],
+      institutionIds: [RLC, RZG],
+    };
+    expect(names(await listApplications(mixed, mine))).toEqual(["Learning Child"]);
   });
   it("counters and per-institution counts honour the scope too", async () => {
     const lc = await dashboardData(officer(RLC));

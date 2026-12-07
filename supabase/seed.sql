@@ -25,6 +25,10 @@ values
    '{"provider":"email","providers":["email"]}', '{}', now(), now(), '', '', '', ''),
   ('00000000-0000-0000-0000-000000000000', 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee', 'authenticated', 'authenticated',
    'officer.both@raiz.test', extensions.crypt('Test-pass-12345', extensions.gen_salt('bf')), now(),
+   '{"provider":"email","providers":["email"]}', '{}', now(), now(), '', '', '', ''),
+  -- roles plan: an institution admin of Raiz Learning Centre only
+  ('00000000-0000-0000-0000-000000000000', 'ffffffff-ffff-4fff-8fff-ffffffffffff', 'authenticated', 'authenticated',
+   'admin.lc@raiz.test', extensions.crypt('Test-pass-12345', extensions.gen_salt('bf')), now(),
    '{"provider":"email","providers":["email"]}', '{}', now(), now(), '', '', '', '');
 
 insert into auth.identities (id, user_id, provider_id, provider, identity_data, last_sign_in_at, created_at, updated_at)
@@ -37,14 +41,16 @@ insert into public.user_profile (user_id, full_name, role) values
   ('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb', 'Demo Admission Officer', 'admission_officer'),
   ('cccccccc-cccc-4ccc-8ccc-cccccccccccc', 'Demo Academic Coordinator', 'academic_coordinator'),
   ('dddddddd-dddd-4ddd-8ddd-dddddddddddd', 'Demo Officer (Learning Centre)', 'admission_officer'),
-  ('eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee', 'Demo Officer (Both)', 'admission_officer');
+  ('eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee', 'Demo Officer (Both)', 'admission_officer'),
+  ('ffffffff-ffff-4fff-8fff-ffffffffffff', 'Demo Institution Admin (Learning Centre)', null);
 
-insert into public.staff_access (user_id, institution_id) values
-  ('dddddddd-dddd-4ddd-8ddd-dddddddddddd', '22222222-2222-4222-8222-222222222222'),
-  ('eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee', '11111111-1111-4111-8111-111111111111'),
-  ('eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee', '22222222-2222-4222-8222-222222222222'),
-  ('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb', '11111111-1111-4111-8111-111111111111'),
-  ('cccccccc-cccc-4ccc-8ccc-cccccccccccc', '22222222-2222-4222-8222-222222222222');
+insert into public.staff_access (user_id, institution_id, role) values
+  ('dddddddd-dddd-4ddd-8ddd-dddddddddddd', '22222222-2222-4222-8222-222222222222', 'admission_officer'),
+  ('eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee', '11111111-1111-4111-8111-111111111111', 'admission_officer'),
+  ('eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee', '22222222-2222-4222-8222-222222222222', 'admission_officer'),
+  ('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb', '11111111-1111-4111-8111-111111111111', 'admission_officer'),
+  ('cccccccc-cccc-4ccc-8ccc-cccccccccccc', '22222222-2222-4222-8222-222222222222', 'academic_coordinator'),
+  ('ffffffff-ffff-4fff-8fff-ffffffffffff', '22222222-2222-4222-8222-222222222222', 'institution_admin');
 
 -- M4 (ADR-015): fictional pupils already at Raiz (the carry-over of slice 8), so the sibling search and the admission
 -- number rule have students to find. Names are the wireframe's fictional families. Enrolled in AY 2026–2027.

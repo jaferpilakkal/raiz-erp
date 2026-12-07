@@ -1,4 +1,6 @@
 import "./setup";
+import { rolesFor } from "./users";
+import type { Role } from "@/lib/authz";
 import { eq, inArray, sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { daniel } from "@/tests/factories";
@@ -29,13 +31,13 @@ const ADMIN_ID = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 const TAG = `m14carry-${Date.now()}`;
 const TODAY = "2027-11-15";
 const NOW = new Date("2027-11-15T10:00:00+04:00");
-const as = (role: AuthUser["role"], institutionIds: string[]): AuthUser => ({
+const as = (role: Role, institutionIds: string[]): AuthUser => ({
   id: ADMIN_ID,
-  role,
+  ...rolesFor(role, institutionIds),
   isActive: true,
   institutionIds,
 });
-const ACCOUNTANT = as("accountant", [RZG]);
+const COLLECTOR = as("admission_officer", [RZG]);
 const SUPER = as("super_admin", []);
 
 const made: string[] = [];
@@ -76,7 +78,7 @@ async function daniel1(label: string) {
   return r!.id;
 }
 
-const pay = (enrolmentId: string, amount: number, receivedOn: string, who = ACCOUNTANT) =>
+const pay = (enrolmentId: string, amount: number, receivedOn: string, who = COLLECTOR) =>
   collectPayment(
     who,
     collectInput.parse({ enrolmentId, amount, mode: "pos", reference: "POS-1", receivedOn }),
@@ -84,7 +86,7 @@ const pay = (enrolmentId: string, amount: number, receivedOn: string, who = ACCO
     NOW,
   );
 // Term 3 is passed straight to the workflow: the schema refuses it, the workflow must too
-const carry = (enrolmentId: string, term: number, who = ACCOUNTANT, amount = 760) =>
+const carry = (enrolmentId: string, term: number, who = COLLECTOR, amount = 760) =>
   carryOverpaid(who, { enrolmentId, term, amount } as CarryInput);
 const fees = async (id: string) => (await studentFees(SUPER, id, TODAY))!;
 const entriesOf = (id: string) => db().select().from(termEntry).where(eq(termEntry.enrolmentId, id));
@@ -100,7 +102,7 @@ async function overpaidDaniel(label: string) {
   const [fp] = await db().select().from(feePlan).where(eq(feePlan.id, e!.feePlanId));
   expect(
     await saveFeeLines(
-      ACCOUNTANT,
+      COLLECTOR,
       feeLinesInput.parse({
         enrolmentId: id,
         version: fp!.version,
@@ -199,20 +201,21 @@ describe("carryOverpaid (plan M14 decision 2)", () => {
     expect((await entriesOf(id)).length).toBe(before);
     expect(carryInput.safeParse({ enrolmentId: id, term: 3, amount: 760 }).success).toBe(false); // the schema also stops it
     // the figure confirmed is no longer what is overpaid: nothing moves
-    expect(await carry(id, 2, ACCOUNTANT, 700)).toEqual({ ok: false, code: "changed" });
+    expect(await carry(id, 2, COLLECTOR, 700)).toEqual({ ok: false, code: "changed" });
     expect((await entriesOf(id)).length).toBe(before);
     await assertMoneyHeld(id);
   });
 
-  it("who may carry: accountant and super admin; not the officer, the coordinator, another institution's accountant", async () => {
+  it("who may carry: the officer and super admin; not the accountant, the coordinator, another institution's officer", async () => {
     const [a, b] = [await overpaidDaniel("C3"), await overpaidDaniel("C4")];
     const refused = { ok: false, code: "out_of_scope" };
-    expect(await carry(a, 2, as("admission_officer", [RZG]))).toEqual(refused);
+    // changed with the owner's decision of 7 Dec 2026: the officer carries, the accountant no longer does
+    expect(await carry(a, 2, as("accountant", [RZG]))).toEqual(refused);
     expect(await carry(a, 2, as("academic_coordinator", [RZG]))).toEqual(refused);
-    expect(await carry(a, 2, as("accountant", [RLC]))).toEqual(refused);
-    expect(await carry(a, 2, { ...ACCOUNTANT, isActive: false })).toEqual(refused);
+    expect(await carry(a, 2, as("admission_officer", [RLC]))).toEqual(refused);
+    expect(await carry(a, 2, { ...COLLECTOR, isActive: false })).toEqual(refused);
     expect(await carry(crypto.randomUUID(), 2)).toEqual(refused);
-    expect(await carry(a, 2, ACCOUNTANT)).toMatchObject({ ok: true });
+    expect(await carry(a, 2, COLLECTOR)).toMatchObject({ ok: true });
     expect(await carry(b, 2, SUPER)).toMatchObject({ ok: true });
     await assertMoneyHeld(a);
     await assertMoneyHeld(b);

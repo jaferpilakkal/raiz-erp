@@ -1,4 +1,5 @@
 import "./setup";
+import { rolesFor } from "./users";
 import { eq, sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { aisha, daniel } from "@/tests/factories";
@@ -20,11 +21,20 @@ const ADMIN_ID = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 const TAG = `m14log-${Date.now()}`;
 const TODAY = "2027-11-15";
 const NOW = new Date("2027-11-15T10:00:00+04:00");
-const SUPER: AuthUser = { id: ADMIN_ID, role: "super_admin", isActive: true, institutionIds: [] };
-const ACCOUNTANT: AuthUser = { id: ADMIN_ID, role: "accountant", isActive: true, institutionIds: [RLC] };
+const SUPER: AuthUser = { id: ADMIN_ID, ...rolesFor("super_admin", []), isActive: true, institutionIds: [] };
+const COLLECTOR: AuthUser = {
+  id: ADMIN_ID,
+  ...rolesFor("admission_officer", [RLC]),
+  isActive: true,
+  institutionIds: [RLC],
+};
 // a cancellation is dated by the day it is made (now), so the range runs from today to the end of 2027
 const REAL_TODAY = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Dubai" });
-const ACCOUNTANT_RZG: AuthUser = { ...ACCOUNTANT, institutionIds: [RZG] };
+const COLLECTOR_RZG: AuthUser = {
+  ...COLLECTOR,
+  ...rolesFor("admission_officer", [RZG]),
+  institutionIds: [RZG],
+};
 const RANGE = { from: REAL_TODAY, to: "2027-12-31", mode: "nomod" as const };
 
 const made: string[] = [];
@@ -144,7 +154,7 @@ beforeAll(async () => {
   const [fp] = await db().select().from(feePlan).where(eq(feePlan.id, e!.feePlanId));
   expect(
     await saveFeeLines(
-      ACCOUNTANT_RZG,
+      COLLECTOR_RZG,
       feeLinesInput.parse({
         enrolmentId: danielId,
         version: fp!.version,
@@ -254,7 +264,7 @@ describe("F6 with a refund and a cancellation (plan M14 decision 9)", () => {
   });
 
   it("the accountant of one institution sees only that institution's rows", async () => {
-    const { rows, totals } = await paymentsLog(ACCOUNTANT, RANGE); // RLC: Aisha
+    const { rows, totals } = await paymentsLog(COLLECTOR, RANGE); // RLC: Aisha
     expect(rows.every((r) => r.studentName.startsWith(TAG) && r.kind !== "refund")).toBe(true);
     expect(rows).toHaveLength(3);
     expect(totals).toMatchObject({ received: 3317, net: 3317, refunds: 0 });

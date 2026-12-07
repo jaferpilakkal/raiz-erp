@@ -24,7 +24,7 @@ import { parseFilters } from "@/lib/applications/filters";
 import { isReference } from "@/lib/applications/reference";
 import { siblingLabel, STATUS_LABEL } from "@/lib/applications/labels";
 import { requireUser } from "@/lib/auth";
-import { can } from "@/lib/authz";
+import { may } from "@/lib/authz";
 import { visibleInstitutions } from "@/lib/auth/profile";
 import { LIST_CAP, listApplications, statusCounts, STATUS_TABS, type ApplicationRow } from "@/lib/db/applications";
 import { formatAdmissionType, formatGrade } from "@/lib/format";
@@ -62,15 +62,15 @@ export default async function SubmissionsPage({
 }) {
   const sp = await searchParams;
   const user = await requireUser();
-  if (!can[user.role].has("application.review")) notFound();
+  if (!may(user, "application.review")) notFound();
   const f = parseFilters(sp);
   const [institutions, rows, counts] = await Promise.all([
-    visibleInstitutions(user),
+    visibleInstitutions(user, "application.review"),
     listApplications(user, f),
     statusCounts(user, f),
   ]);
   const multi = institutions.length > 1;
-  const canApprove = can[user.role].has("application.approve");
+  const canApprove = may(user, "application.approve");
   const qs = (over: Record<string, string | undefined>) => {
     const p = new URLSearchParams();
     const cur: Record<string, string | undefined> = {

@@ -1,4 +1,5 @@
 import "./setup";
+import { rolesFor } from "./users";
 import { and, eq, sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { db, type Db, type Tx } from "@/lib/db/client";
@@ -63,8 +64,13 @@ let approved: string;
 const receipt = (tx: Tx) =>
   takeNumber(tx, { institutionId: RLC, kind: "receipt", academicYearId: YEAR, on: "2027-05-01" });
 
-const SUPER: AuthUser = { id: OFFICER, role: "super_admin", isActive: true, institutionIds: [] };
-const ACCOUNTANT: AuthUser = { id: OFFICER, role: "accountant", isActive: true, institutionIds: [RLC] };
+const SUPER: AuthUser = { id: OFFICER, ...rolesFor("super_admin", []), isActive: true, institutionIds: [] };
+const COLLECTOR: AuthUser = {
+  id: OFFICER,
+  ...rolesFor("admission_officer", [RLC]),
+  isActive: true,
+  institutionIds: [RLC],
+};
 let trn: string | null;
 let enrolmentId: string;
 const setTrn = (v: string | null) =>
@@ -81,20 +87,20 @@ beforeAll(async () => {
     sql`select id from enrolment where application_id = ${approved}`,
   );
   const paid = await collectPayment(
-    ACCOUNTANT,
+    COLLECTOR,
     collectInput.parse({ enrolmentId, amount: 500, mode: "pos", reference: "WIPE-1", receivedOn: "2027-05-01" }),
     "2027-05-01",
     new Date("2027-05-01T10:00:00+04:00"),
   );
   if (!paid.ok) throw new Error(paid.code);
-  await recordPrint(ACCOUNTANT, paid.documentId, "print", async () => null);
+  await recordPrint(COLLECTOR, paid.documentId, "print", async () => null);
   await f.submit();
   // a note from a real F2 save (a one-time fee after a payment, so with its reason)
   const [{ version }] = await db().execute<{ version: number }>(
     sql`select p.version from fee_plan p join enrolment e on e.fee_plan_id = p.id where e.id = ${enrolmentId}`,
   );
   const saved = await saveFeeLines(
-    ACCOUNTANT,
+    COLLECTOR,
     feeLinesInput.parse({
       enrolmentId,
       version,
@@ -106,7 +112,7 @@ beforeAll(async () => {
   expect(saved).toMatchObject({ ok: true });
   // a refund: pay Term 1 in full with the 10 in it, untick April's tuition, and the super admin refunds what is then overpaid
   const extra = await collectPayment(
-    ACCOUNTANT,
+    COLLECTOR,
     collectInput.parse({ enrolmentId, amount: 2690, mode: "cash", receivedOn: "2027-05-02" }),
     "2027-05-02",
     new Date("2027-05-02T10:00:00+04:00"),
@@ -121,7 +127,7 @@ beforeAll(async () => {
   );
   expect(
     await saveFeeLines(
-      ACCOUNTANT,
+      COLLECTOR,
       feeLinesInput.parse({
         enrolmentId,
         version: v2,

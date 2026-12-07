@@ -419,21 +419,34 @@ export async function saveAcademicYears(actorId: string, input: YearsInput): Pro
   });
 }
 
-/** One role per person; officers and coordinators work in the institutions ticked here, super admins in all. */
+/**
+ * One role per person for now (the Staff screen is rebuilt for several roles per institution): the role is given at
+ * each institution ticked here; a Super Admin is the profile's role and has no grants.
+ */
 export async function saveStaffAccess(actorId: string, input: StaffAccessInput): Promise<MasterResult> {
   const { userId, role, institutions } = staffAccessInput.parse(input);
   if (userId === actorId && role !== "super_admin") return fail("self_demotion", "You cannot change your own role.");
   const next = role === "super_admin" ? [] : institutions;
   return withActor(actorId, "unlock", async (tx) => {
-    await tx.update(userProfile).set({ role }).where(eq(userProfile.userId, userId));
-    const current = (await tx.select().from(staffAccess).where(eq(staffAccess.userId, userId))).map(
-      (r) => r.institutionId,
-    );
-    const drop = current.filter((x) => !next.includes(x));
-    const add = next.filter((x) => !current.includes(x));
-    if (drop.length)
-      await tx.delete(staffAccess).where(and(eq(staffAccess.userId, userId), inArray(staffAccess.institutionId, drop)));
-    if (add.length) await tx.insert(staffAccess).values(add.map((institutionId) => ({ userId, institutionId })));
+    await tx
+      .update(userProfile)
+      .set({ role: role === "super_admin" ? "super_admin" : null })
+      .where(eq(userProfile.userId, userId));
+    const current = await tx.select().from(staffAccess).where(eq(staffAccess.userId, userId));
+    const has = (institutionId: string) => current.some((r) => r.institutionId === institutionId && r.role === role);
+    const drop = current.filter((r) => r.role !== role || !next.includes(r.institutionId));
+    const add = next.filter((x) => !has(x));
+    for (const r of drop)
+      await tx
+        .delete(staffAccess)
+        .where(
+          and(
+            eq(staffAccess.userId, userId),
+            eq(staffAccess.institutionId, r.institutionId),
+            eq(staffAccess.role, r.role),
+          ),
+        );
+    if (add.length) await tx.insert(staffAccess).values(add.map((institutionId) => ({ userId, institutionId, role })));
     return ok;
   });
 }

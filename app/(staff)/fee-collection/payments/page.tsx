@@ -17,7 +17,7 @@ import { MetaList } from "@/components/ui/meta-list";
 import { Money } from "@/components/ui/money";
 import { EmptyState } from "@/components/ui/empty-state";
 import { requireUser } from "@/lib/auth";
-import { can } from "@/lib/authz";
+import { may } from "@/lib/authz";
 import { today } from "@/lib/db/applications";
 import { MODE_LABEL, type LogRow, PAYMENT_MODES, paymentsLog, termsLabel } from "@/lib/db/payments";
 import { formatClass } from "@/lib/format";
@@ -31,7 +31,7 @@ export default async function PaymentsLogPage({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const user = await requireUser();
-  if (!can[user.role].has("payment.log")) notFound();
+  if (!may(user, "payment.log")) notFound();
   const f = parsePaymentsFilters(await searchParams, today());
   const { rows, totals, takers } = await paymentsLog(user, f);
   const qs = new URLSearchParams({ from: f.from, to: f.to });

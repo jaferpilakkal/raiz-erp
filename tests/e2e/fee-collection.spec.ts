@@ -97,7 +97,7 @@ test.beforeAll(async ({ browser }) => {
   expect(error).toBeNull();
   userId = data.user!.id;
   await sql`insert into user_profile (user_id, full_name, role) values (${userId}, 'Example Fee Accountant', 'accountant')`;
-  await sql`insert into staff_access (user_id, institution_id) select ${userId}, id from institution where short_code = 'RLC'`;
+  await sql`insert into staff_access (user_id, institution_id, role) select ${userId}, id, 'accountant' from institution where short_code = 'RLC'`;
 });
 
 test.afterAll(async () => {

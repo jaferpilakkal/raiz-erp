@@ -1,4 +1,6 @@
 import "./setup";
+import { rolesFor } from "./users";
+import type { Role } from "@/lib/authz";
 import { eq, inArray } from "drizzle-orm";
 import { afterAll, describe, expect, it, vi } from "vitest";
 import type { SessionUser } from "@/lib/auth";
@@ -18,9 +20,9 @@ const actions = await import("@/lib/actions/divisions");
 const RZG = "11111111-1111-4111-8111-111111111111";
 const RLC = "22222222-2222-4222-8222-222222222222";
 const TAG = `m7act-${Date.now()}`;
-const as = (role: SessionUser["role"], ...institutionIds: string[]): SessionUser => ({
+const as = (role: Role, ...institutionIds: string[]): SessionUser => ({
   id: role === "super_admin" ? "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa" : "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
-  role,
+  ...rolesFor(role, institutionIds),
   isActive: true,
   institutionIds,
   fullName: "Test",

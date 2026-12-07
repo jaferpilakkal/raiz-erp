@@ -1,5 +1,7 @@
 import { formatDate } from "@/lib/format";
 import "./setup";
+import { rolesFor } from "./users";
+import type { Role } from "@/lib/authz";
 import { eq, sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { aisha } from "@/tests/factories";
@@ -30,13 +32,13 @@ const ADMIN_ID = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 const TAG = `m14cancel-${Date.now()}`;
 const TODAY = "2027-11-15";
 const NOW = new Date("2027-11-15T10:00:00+04:00");
-const as = (role: AuthUser["role"], institutionIds: string[]): AuthUser => ({
+const as = (role: Role, institutionIds: string[]): AuthUser => ({
   id: ADMIN_ID,
-  role,
+  ...rolesFor(role, institutionIds),
   isActive: true,
   institutionIds,
 });
-const ACCOUNTANT = as("accountant", [RLC]);
+const COLLECTOR = as("admission_officer", [RLC]);
 const SUPER = as("super_admin", []);
 
 let trn: string | null;
@@ -92,7 +94,7 @@ async function pupil(label: string) {
 }
 const pay = (enrolmentId: string, amount: number, over: Record<string, unknown> = {}) =>
   collectPayment(
-    ACCOUNTANT,
+    COLLECTOR,
     collectInput.parse({ enrolmentId, amount, mode: "pos", reference: "004512", receivedOn: TODAY, ...over }),
     TODAY,
     NOW,
@@ -241,7 +243,7 @@ describe("cancelReceipt (plan M14 decision 4)", () => {
       .values({ enrolmentId: id, term: 1, amount: 500, kind: "payment", paymentId: p!.id, createdBy: ADMIN_ID });
     // an accountant (no fee.refund) is refused and nothing changes
     const held = await counters();
-    expect(await cancel(p!.id, ACCOUNTANT)).toEqual({ ok: false, code: "out_of_scope" });
+    expect(await cancel(p!.id, COLLECTOR)).toEqual({ ok: false, code: "out_of_scope" });
     expect((await paymentOf(p!.id)).cancelledAt).toBeNull();
 
     expect(await cancel(p!.id)).toEqual({ ok: true, creditNoteNo: null, creditNoteId: null });
@@ -317,7 +319,7 @@ describe("cancelReceipt (plan M14 decision 4)", () => {
 
   it("refuses the accountant and an unknown payment (out_of_scope)", async () => {
     const { id, paymentId } = await wrongAmount("F");
-    expect(await cancel(paymentId, ACCOUNTANT)).toEqual({ ok: false, code: "out_of_scope" });
+    expect(await cancel(paymentId, COLLECTOR)).toEqual({ ok: false, code: "out_of_scope" });
     expect(await cancel(crypto.randomUUID())).toEqual({ ok: false, code: "out_of_scope" });
     expect((await paymentOf(paymentId)).cancelledAt).toBeNull();
     await assertMoneyHeld(id);

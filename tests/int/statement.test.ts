@@ -1,4 +1,6 @@
 import "./setup";
+import { rolesFor } from "./users";
+import type { Role } from "@/lib/authz";
 import { eq, sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { aisha } from "@/tests/factories";
@@ -16,13 +18,13 @@ import { areaId, gradeId, JUNIOR, RLC, YEAR } from "./forms";
 const ADMIN_ID = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 const TAG = `m14stmt-${Date.now()}`;
 const TODAY = "2028-01-10";
-const as = (role: AuthUser["role"], institutionIds: string[]): AuthUser => ({
+const as = (role: Role, institutionIds: string[]): AuthUser => ({
   id: ADMIN_ID,
-  role,
+  ...rolesFor(role, institutionIds),
   isActive: true,
   institutionIds,
 });
-const ACCOUNTANT = as("accountant", [RLC]);
+const COLLECTOR = as("admission_officer", [RLC]);
 const ELSEWHERE = as("accountant", [crypto.randomUUID()]);
 const COORD = as("academic_coordinator", [RLC]);
 
@@ -118,7 +120,7 @@ afterAll(async () => {
 
 describe("termStatement (plan M14 decision 10, F4)", () => {
   it("Aisha's Term 3 reads as F4: monthly lines with their months, the total, paid 0, pending the total", async () => {
-    const s = await termStatement(ACCOUNTANT, id, 3, TODAY);
+    const s = await termStatement(COLLECTOR, id, 3, TODAY);
     expect(s).toMatchObject({
       term: 3,
       dueFrom: "2028-01-01",
@@ -137,22 +139,22 @@ describe("termStatement (plan M14 decision 10, F4)", () => {
 
   it("another term shows its own lines, and what is paid comes off the pending", async () => {
     const paid = await collectPayment(
-      ACCOUNTANT,
+      COLLECTOR,
       collectInput.parse({ enrolmentId: id, amount: 1000, mode: "pos", reference: "POS-1", receivedOn: TODAY }),
       TODAY,
       new Date(`${TODAY}T10:00:00+04:00`),
     );
     expect(paid).toMatchObject({ ok: true });
-    const t1 = await termStatement(ACCOUNTANT, id, 1, TODAY);
+    const t1 = await termStatement(COLLECTOR, id, 1, TODAY);
     expect(t1).toMatchObject({ term: 1, dueFrom: "2027-04-01", paid: 1000 });
     expect(t1!.pending).toBe(t1!.total - 1000);
     expect(t1!.lines[0]!.label).toBe("Tuition fee (Apr–Jun)");
-    expect((await termStatement(ACCOUNTANT, id, 3, TODAY))!.paid).toBe(0);
+    expect((await termStatement(COLLECTOR, id, 3, TODAY))!.paid).toBe(0);
   });
 
   it("is null outside the user's scope, and for a user without fee.read", async () => {
     expect(await termStatement(ELSEWHERE, id, 3, TODAY)).toBeNull();
     expect(await termStatement(COORD, id, 3, TODAY)).toBeNull();
-    expect(await termStatement(ACCOUNTANT, crypto.randomUUID(), 3, TODAY)).toBeNull();
+    expect(await termStatement(COLLECTOR, crypto.randomUUID(), 3, TODAY)).toBeNull();
   });
 });

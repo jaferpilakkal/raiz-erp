@@ -1,4 +1,5 @@
 import "./setup";
+import { rolesFor } from "./users";
 import { eq, inArray, sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { aisha } from "@/tests/factories";
@@ -26,7 +27,12 @@ const ADMIN_ID = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 const TAG = `m13wd-${Date.now()}`;
 const TODAY = "2027-11-15";
 const NOW = new Date("2027-11-15T10:00:00+04:00");
-const ACCOUNTANT: AuthUser = { id: ADMIN_ID, role: "accountant", isActive: true, institutionIds: [RLC] };
+const COLLECTOR: AuthUser = {
+  id: ADMIN_ID,
+  ...rolesFor("admission_officer", [RLC]),
+  isActive: true,
+  institutionIds: [RLC],
+};
 const DEC_TO_MAR = 0b1111000000;
 
 let div = "";
@@ -86,7 +92,7 @@ const planVersion = async (id: string) =>
 const notes = (id: string) => db().select().from(feeChangeNote).where(eq(feeChangeNote.enrolmentId, id));
 const pay = (enrolmentId: string, amount: number, receivedOn: string) =>
   collectPayment(
-    ACCOUNTANT,
+    COLLECTOR,
     collectInput.parse({ enrolmentId, amount, mode: "pos", reference: "POS-1", receivedOn }),
     TODAY,
     NOW,
@@ -216,7 +222,7 @@ describe("a withdrawal unticks the months after its month (decision 10)", () => 
     const id = await pupil("W5");
     expect(await pay(id, 3317 + 3622, "2027-04-10")).toMatchObject({ ok: true });
     expect(await withdraw(id, "2027-11-15")).toEqual({ ok: true });
-    const f = (await studentFees(ACCOUNTANT, id, "2028-01-10"))!;
+    const f = (await studentFees(COLLECTOR, id, "2028-01-10"))!;
     expect(f.terms[1]!.state).toBe("Overpaid"); // December's share is no longer owed
     expect(f.terms[1]!.paid).toBeGreaterThan(f.terms[1]!.total);
     await assertMoneyHeld(id);
@@ -226,7 +232,7 @@ describe("a withdrawal unticks the months after its month (decision 10)", () => 
     const id = await pupil("W7");
     expect(await pay(id, 9655, "2027-04-10")).toMatchObject({ ok: true }); // the whole year
     expect(await withdraw(id, "2027-12-15")).toEqual({ ok: true }); // January to March unticked
-    const f = (await studentFees(ACCOUNTANT, id, "2027-12-20"))!;
+    const f = (await studentFees(COLLECTOR, id, "2027-12-20"))!;
     expect([f.terms[2]!.total, f.terms[2]!.paid > 0, f.terms[2]!.state]).toEqual([0, true, "Overpaid"]);
     await assertMoneyHeld(id);
   });

@@ -1,4 +1,5 @@
 import "./setup";
+import { rolesFor } from "./users";
 import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import sharp from "sharp";
 import { afterAll, describe, expect, it, vi } from "vitest";
@@ -247,7 +248,7 @@ describe("the photo arrives (requirements §4.9; the upload control comes with M
 describe("printing a division's cards (screen 9): document.read in its institution, roll order, current versions", () => {
   const staff = (role: Role, institutionIds: string[], isActive = true) => ({
     id: OFFICER,
-    role,
+    ...rolesFor(role, institutionIds),
     isActive,
     institutionIds,
   });

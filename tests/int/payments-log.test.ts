@@ -1,4 +1,6 @@
 import "./setup";
+import { rolesFor } from "./users";
+import type { Role } from "@/lib/authz";
 import { eq, sql } from "drizzle-orm";
 import { NextRequest } from "next/server";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
@@ -18,14 +20,14 @@ import { gradeId, JUNIOR, RLC, YEAR } from "./forms";
 const ADMIN_ID = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 const COORD_ID = "cccccccc-cccc-4ccc-8ccc-cccccccccccc";
 const TAG = `m12log-${Date.now()}`;
-const as = (id: string, role: AuthUser["role"], institutionIds: string[]): AuthUser => ({
+const as = (id: string, role: Role, institutionIds: string[]): AuthUser => ({
   id,
-  role,
+  ...rolesFor(role, institutionIds),
   isActive: true,
   institutionIds,
 });
-const ACCOUNTANT = as(ADMIN_ID, "accountant", [RLC]);
-const OTHER_TAKER = as(COORD_ID, "accountant", [RLC]);
+const COLLECTOR = as(ADMIN_ID, "admission_officer", [RLC]);
+const OTHER_TAKER = as(COORD_ID, "admission_officer", [RLC]); // an accountant no longer collects
 const SUPER = as(ADMIN_ID, "super_admin", []);
 const OFFICER = as(ADMIN_ID, "admission_officer", [RLC]);
 const COORD = as(COORD_ID, "academic_coordinator", [RLC]);
@@ -112,10 +114,10 @@ beforeAll(async () => {
   a = await pupil("A");
   b = await pupil("B");
   await db().execute(sql`update student set full_name = '=cmd' where admission_no = ${`${TAG.toUpperCase()}-B`}`);
-  // A: 1,000 cash on D1 (accountant), then 3,917 POS on D2 (other taker, fills Term 1 then Term 2); B: 1,500 Nomod on D2
-  expect(await pay(ACCOUNTANT, a, 1000, D1, { mode: "cash", reference: "" })).toMatchObject({ ok: true });
+  // A: 1,000 cash on D1 (officer), then 3,917 POS on D2 (other taker, fills Term 1 then Term 2); B: 1,500 Nomod on D2
+  expect(await pay(COLLECTOR, a, 1000, D1, { mode: "cash", reference: "" })).toMatchObject({ ok: true });
   expect(await pay(OTHER_TAKER, a, 3917, D2)).toMatchObject({ ok: true });
-  expect(await pay(ACCOUNTANT, b, 1500, D2, { mode: "nomod", reference: "NM-1" })).toMatchObject({ ok: true });
+  expect(await pay(COLLECTOR, b, 1500, D2, { mode: "nomod", reference: "NM-1" })).toMatchObject({ ok: true });
 }, 60_000);
 
 afterAll(async () => {
@@ -142,7 +144,7 @@ afterAll(async () => {
 
 describe("paymentsLog", () => {
   it("lists newest first with the terms each went to, and totals by mode", async () => {
-    const { rows, totals } = await paymentsLog(ACCOUNTANT, { from: D1, to: D2 });
+    const { rows, totals } = await paymentsLog(COLLECTOR, { from: D1, to: D2 });
     expect(rows).toHaveLength(3);
     expect(rows.map((r) => r.amount!).sort((x, y) => x - y)).toEqual([1000, 1500, 3917]);
     expect(rows.at(-1)).toMatchObject({ date: D1, amount: 1000, terms: [1], reference: null });
@@ -156,25 +158,26 @@ describe("paymentsLog", () => {
   });
 
   it("filters by dates, mode and taker", async () => {
-    expect((await paymentsLog(ACCOUNTANT, { from: D1, to: D1 })).totals.net).toBe(1000);
-    expect((await paymentsLog(ACCOUNTANT, { from: D1, to: D2, mode: "nomod" })).totals.net).toBe(1500);
-    const byOther = await paymentsLog(ACCOUNTANT, { from: D1, to: D2, takenBy: COORD_ID });
+    expect((await paymentsLog(COLLECTOR, { from: D1, to: D1 })).totals.net).toBe(1000);
+    expect((await paymentsLog(COLLECTOR, { from: D1, to: D2, mode: "nomod" })).totals.net).toBe(1500);
+    const byOther = await paymentsLog(COLLECTOR, { from: D1, to: D2, takenBy: COORD_ID });
     expect(byOther.rows.map((r) => r.amount)).toEqual([3917]);
     expect(byOther.takers.map((t) => t.id)).toEqual(expect.arrayContaining([ADMIN_ID, COORD_ID]));
-    expect((await paymentsLog(ACCOUNTANT, { from: "2027-11-01", to: "2027-11-30" })).rows).toHaveLength(0);
+    expect((await paymentsLog(COLLECTOR, { from: "2027-11-01", to: "2027-11-30" })).rows).toHaveLength(0);
   });
 
   it("is in the user's institutions only, and refused without payment.log", async () => {
     const elsewhere = as(ADMIN_ID, "accountant", [crypto.randomUUID()]);
     expect((await paymentsLog(elsewhere, { from: D1, to: D2 })).rows).toHaveLength(0);
-    await expect(paymentsLog(OFFICER, { from: D1, to: D2 })).rejects.toThrow();
+    // changed with the owner's decision of 7 Dec 2026: the officer opens the log (was refused)
+    expect((await paymentsLog(OFFICER, { from: D1, to: D2 })).rows).toHaveLength(3);
     await expect(paymentsLog(COORD, { from: D1, to: D2 })).rejects.toThrow();
   });
 
   it("takes five queries however many rows", async () => {
     const select = vi.spyOn(db(), "select");
     const distinct = vi.spyOn(db(), "selectDistinct");
-    await paymentsLog(ACCOUNTANT, { from: D1, to: D2 });
+    await paymentsLog(COLLECTOR, { from: D1, to: D2 });
     expect(select.mock.calls.length + distinct.mock.calls.length).toBe(5);
     select.mockRestore();
     distinct.mockRestore();
@@ -198,9 +201,17 @@ describe("Payments CSV", () => {
     expect(log[0]).toMatchObject({ what: "payments_csv", actor_user_id: ADMIN_ID, row_count: 3 });
   });
 
-  it("the route refuses the officer and the coordinator with 403 and writes no log row", async () => {
+  it("the officer exports the payments CSV: its rows, one log row with the actor", async () => {
     await clearLogs();
-    for (const who of [OFFICER, COORD]) {
+    const csv = await exportPayments(OFFICER, { from: D1, to: D2 });
+    expect(csv.trim().split("\r\n")).toHaveLength(4);
+    expect(await logs()).toHaveLength(1);
+    await clearLogs();
+  });
+
+  it("the route refuses the coordinator with 403 and writes no log row", async () => {
+    await clearLogs();
+    for (const who of [COORD]) {
       vi.resetModules();
       vi.doMock("@/lib/auth", () => ({ getUser: async () => who }));
       const { GET } = await import("@/app/api/fee-collection/payments/export/route");

@@ -1,6 +1,6 @@
 import { and, asc, count, desc, eq, ilike, inArray, isNull, min, or, sql, type SQL } from "drizzle-orm";
 import { computeFlags, type Flag } from "@/lib/applications/flags";
-import { institutionsFor, type AuthUser } from "@/lib/authz";
+import { institutionsFor, may, type Action, type AuthUser } from "@/lib/authz";
 import { env } from "@/lib/env";
 import { db } from "./client";
 import type { ApplicationStatus, EnrolmentStatus } from "@/lib/workflows/transitions";
@@ -28,9 +28,13 @@ export async function currentYear() {
   return y ?? null;
 }
 
-/** THE scope rule for every application list: super admin all, everyone else only their institutions (none = nothing). */
-function scopeOf(user: AuthUser): SQL {
-  const ids = institutionsFor(user);
+/** The action a form list is about: the dashboard of a coordinator (no review grant) counts what they allocate. */
+export const listAction = (user: AuthUser): Action =>
+  may(user, "application.review") ? "application.review" : "enrolment.allocate";
+
+/** THE scope rule for every application list: super admin all, everyone else only where their grant has the action. */
+function scopeOf(user: AuthUser, action: Action): SQL {
+  const ids = institutionsFor(user, action);
   if (ids === null) return sql`true`;
   return ids.length ? inArray(application.institutionId, [...ids]) : sql`false`;
 }
@@ -47,8 +51,8 @@ export const listStatus = sql<ListStatus>`coalesce((select e.status::text from e
 
 export const escapeLike = (s: string) => s.replace(/[\\%_]/g, (c) => `\\${c}`);
 
-function where(user: AuthUser, yearId: string, f: Filters): SQL {
-  const c: (SQL | undefined)[] = [scopeOf(user), eq(application.academicYearId, yearId)];
+function where(user: AuthUser, yearId: string, f: Filters, action: Action = "application.review"): SQL {
+  const c: (SQL | undefined)[] = [scopeOf(user, action), eq(application.academicYearId, yearId)];
   if (f.institutionId) c.push(eq(application.institutionId, f.institutionId));
   if (f.type) c.push(eq(application.admissionType, f.type));
   if (f.status && f.status !== "all") c.push(sql`${listStatus} = ${f.status}`);
@@ -137,14 +141,14 @@ export async function listApplications(
   return rows.map((r) => ({ ...r, flags: computeFlags(r, t) as Flag[] }));
 }
 
-export async function statusCounts(user: AuthUser, f: Filters = {}) {
+export async function statusCounts(user: AuthUser, f: Filters = {}, action: Action = "application.review") {
   const year = await currentYear();
   const out: Record<string, number> = { all: 0, submitted: 0, needs_info: 0, approved: 0, enrolled: 0, rejected: 0 };
   if (!year) return out;
   const rows = await db()
     .select({ status: listStatus, n: count() })
     .from(application)
-    .where(where(user, year.id, { ...f, status: undefined }))
+    .where(where(user, year.id, { ...f, status: undefined }, action))
     .groupBy(listStatus);
   for (const r of rows) {
     out[r.status] = r.n;
@@ -157,7 +161,8 @@ export async function statusCounts(user: AuthUser, f: Filters = {}) {
 export async function dashboardData(user: AuthUser, f: Pick<Filters, "institutionId"> = {}) {
   const year = await currentYear();
   if (!year) return null;
-  const w = where(user, year.id, f);
+  const action = listAction(user);
+  const w = where(user, year.id, f, action);
   const [oldest] = await db()
     .select({ at: min(application.submittedAt) })
     .from(application)
@@ -180,12 +185,14 @@ export async function dashboardData(user: AuthUser, f: Pick<Filters, "institutio
     .leftJoin(application, and(eq(application.institutionId, institution.id), w, open))
     .where(
       and(
-        institutionsFor(user) === null ? undefined : inArray(institution.id, [...(institutionsFor(user) ?? [])]),
+        institutionsFor(user, action) === null
+          ? undefined
+          : inArray(institution.id, [...(institutionsFor(user, action) ?? [])]),
         f.institutionId ? eq(institution.id, f.institutionId) : undefined,
       ),
     )
     .groupBy(institution.id, institution.name)
     .orderBy(asc(institution.name));
   const oldestDays = oldest?.at ? Math.floor((Date.now() - oldest.at.getTime()) / 86_400_000) : null;
-  return { year: year.label, counts: await statusCounts(user, f), oldestDays, intake, perInstitution };
+  return { year: year.label, counts: await statusCounts(user, f, action), oldestDays, intake, perInstitution };
 }

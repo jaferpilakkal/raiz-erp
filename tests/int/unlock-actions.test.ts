@@ -1,4 +1,6 @@
 import "./setup";
+import { rolesFor } from "./users";
+import type { Role } from "@/lib/authz";
 import { eq, notInArray, sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import type { SessionUser } from "@/lib/auth";
@@ -17,8 +19,15 @@ const { unlockAction } = await import("@/lib/actions/unlock");
 
 const ADMIN = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 const COORD = "cccccccc-cccc-4ccc-8ccc-cccccccccccc"; // Raiz Learning Centre coordinator
-const as = (id: string, role: SessionUser["role"], ...institutionIds: string[]) => {
-  session.user = { id, role, isActive: true, institutionIds, fullName: "Test", email: null } satisfies SessionUser;
+const as = (id: string, role: Role, ...institutionIds: string[]) => {
+  session.user = {
+    id,
+    ...rolesFor(role, institutionIds),
+    isActive: true,
+    institutionIds,
+    fullName: "Test",
+    email: null,
+  } satisfies SessionUser;
 };
 const events = (recordId: string) => db().select().from(unlockEvent).where(eq(unlockEvent.recordId, recordId));
 
@@ -136,7 +145,7 @@ describe("turning a lock switch on records who unlocked", () => {
     }
     const inactive = {
       id: ADMIN,
-      role: "super_admin",
+      ...rolesFor("super_admin", []),
       isActive: false,
       institutionIds: [],
       fullName: "T",

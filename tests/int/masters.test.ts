@@ -292,7 +292,8 @@ describe("master changes behind the switch are audited with the actor", () => {
 describe("staff access", () => {
   it("giving an officer a second institution widens the list queries", async () => {
     cleanups.push(() => saveStaffAccess(ADMIN, { userId: OFFICER, role: "admission_officer", institutions: [RZG] }));
-    const names = async () => (await visibleInstitutions((await loadAuthUser(OFFICER))!)).map((i) => i.name);
+    const names = async () =>
+      (await visibleInstitutions((await loadAuthUser(OFFICER))!, "application.review")).map((i) => i.name);
     expect(await names()).toEqual(["Raiz Global"]);
     const before = await lastLogId();
     await saveStaffAccess(ADMIN, { userId: OFFICER, role: "admission_officer", institutions: [RZG, RLC] });

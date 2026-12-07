@@ -1,4 +1,5 @@
 import "./setup";
+import { rolesFor } from "./users";
 import { DEFAULT_ADMISSION_NO_FORMAT } from "@/lib/applications/admission-no";
 import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import type { AuthUser } from "@/lib/authz";
@@ -93,7 +94,12 @@ async function approved(over: Record<string, unknown> = {}) {
   expect(code(await approveApplication(OFFICER, id))).toBe("ok");
   return id;
 }
-const ACCOUNTANT: AuthUser = { id: ADMIN, role: "accountant", isActive: true, institutionIds: [RLC, RZG] };
+const COLLECTOR: AuthUser = {
+  id: ADMIN,
+  ...rolesFor("admission_officer", [RLC, RZG]),
+  isActive: true,
+  institutionIds: [RLC, RZG],
+};
 const enrolmentOf = async (id: string) =>
   (await db().select().from(enrolment).where(eq(enrolment.applicationId, id)))[0]!;
 const planVersion = async (e: { feePlanId: string }) =>
@@ -106,7 +112,7 @@ async function setAmounts(id: string, typed: Record<string, number>, reason = ""
     .filter((l) => l.feeTypeId && l.feeTypeId in typed)
     .map((l) => ({ id: l.id, amount: typed[l.feeTypeId!] }));
   return saveFeeLines(
-    ACCOUNTANT,
+    COLLECTOR,
     feeLinesInput.parse({ enrolmentId: e.id, version: await planVersion(e), rows, reason }),
     "2027-04-10",
   );
@@ -114,7 +120,7 @@ async function setAmounts(id: string, typed: Record<string, number>, reason = ""
 const discountOf = async (id: string, d: { name: string | null; percent: number; flat: number }, reason = "") => {
   const e = await enrolmentOf(id);
   return saveDiscount(
-    ACCOUNTANT,
+    COLLECTOR,
     discountInput.parse({ enrolmentId: e.id, version: await planVersion(e), ...d, name: d.name ?? "", reason }),
   );
 };
@@ -407,7 +413,7 @@ describe("masters changes reach the letters that print them, and only those (the
 describe("document access: document.read in the enrolment's institution (roadmap M6)", () => {
   const staff = (role: Role, institutionIds: string[], isActive = true) => ({
     id: OFFICER,
-    role,
+    ...rolesFor(role, institutionIds),
     isActive,
     institutionIds,
   });

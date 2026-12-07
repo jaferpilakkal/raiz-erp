@@ -1,4 +1,5 @@
 import "./setup";
+import { rolesFor } from "./users";
 import { and, desc, eq, gt, inArray, max, sql, type SQL } from "drizzle-orm";
 import { afterAll, describe, expect, it } from "vitest";
 import { db, type Tx } from "@/lib/db/client";
@@ -363,7 +364,7 @@ describe("renames that overlap (Codex, PR #43)", () => {
 describe("divisionScreen (screen 8): scoped to the user's institutions", () => {
   const coordinatorOf = (...institutionIds: string[]) => ({
     id: COORD,
-    role: "academic_coordinator" as const,
+    ...rolesFor("academic_coordinator", institutionIds),
     isActive: true,
     institutionIds,
   });
@@ -432,7 +433,7 @@ describe("divisionScreen (screen 8): scoped to the user's institutions", () => {
 describe("allocationQueue (owner, 23 Nov 2026): every grade's waiting students on one list", () => {
   const coordinatorOf = (...institutionIds: string[]) => ({
     id: COORD,
-    role: "academic_coordinator" as const,
+    ...rolesFor("academic_coordinator", institutionIds),
     isActive: true,
     institutionIds,
   });
@@ -459,7 +460,7 @@ describe("allocationQueue (owner, 23 Nov 2026): every grade's waiting students o
 
 describe("counters and tabs follow the enrolment (roadmap M7)", () => {
   it("an allocated form moves from Approved · awaiting division to Enrolled", async () => {
-    const officer = { id: OFFICER, role: "admission_officer" as const, isActive: true, institutionIds: [RLC] };
+    const officer = { id: OFFICER, ...rolesFor("admission_officer", [RLC]), isActive: true, institutionIds: [RLC] };
     const e = await approvedEnrolment();
     const d = await newDivision();
     const ids = async (status: "approved" | "enrolled") =>

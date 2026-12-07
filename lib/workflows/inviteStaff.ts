@@ -9,9 +9,14 @@ export type InviteResult =
 /** The profile and the institutions of one staff member, in one audited transaction. */
 function saveProfile(actorId: string | null, reason: string, userId: string, input: InviteInput) {
   return withActor(actorId, reason, async (tx) => {
-    await tx.insert(userProfile).values({ userId, fullName: input.fullName, role: input.role });
+    // user_profile.role says only "is Super Admin"; every other role is a staff_access row per institution
+    await tx
+      .insert(userProfile)
+      .values({ userId, fullName: input.fullName, role: input.role === "super_admin" ? "super_admin" : null });
     if (input.role !== "super_admin" && input.institutionIds.length) {
-      await tx.insert(staffAccess).values(input.institutionIds.map((institutionId) => ({ userId, institutionId })));
+      await tx
+        .insert(staffAccess)
+        .values(input.institutionIds.map((institutionId) => ({ userId, institutionId, role: input.role })));
     }
   });
 }

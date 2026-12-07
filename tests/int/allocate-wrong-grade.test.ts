@@ -1,4 +1,5 @@
 import "./setup";
+import { rolesFor } from "./users";
 import { eq, inArray } from "drizzle-orm";
 import { afterAll, describe, expect, it, vi } from "vitest";
 import type { SessionUser } from "@/lib/auth";
@@ -17,7 +18,7 @@ const RLC = "22222222-2222-4222-8222-222222222222";
 const TAG = `13e4-${Date.now()}`;
 const coordinator: SessionUser = {
   id: "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
-  role: "academic_coordinator",
+  ...rolesFor("academic_coordinator", [RLC]),
   isActive: true,
   institutionIds: [RLC],
   fullName: "Test",

@@ -1,4 +1,6 @@
 import "./setup";
+import { rolesFor } from "./users";
+import type { Role } from "@/lib/authz";
 import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { SessionUser } from "@/lib/auth";
@@ -17,9 +19,9 @@ vi.mock("next/navigation", () => ({
 }));
 const actions = await import("@/lib/actions/review");
 
-const as = (role: SessionUser["role"], ...institutionIds: string[]): SessionUser => ({
+const as = (role: Role, ...institutionIds: string[]): SessionUser => ({
   id: role === "admission_officer" ? "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb" : "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
-  role,
+  ...rolesFor(role, institutionIds),
   isActive: true,
   institutionIds,
   fullName: "Test",

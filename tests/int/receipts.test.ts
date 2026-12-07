@@ -1,4 +1,6 @@
 import "./setup";
+import { rolesFor } from "./users";
+import type { Role } from "@/lib/authz";
 import { and, eq, gt, inArray, max, notInArray, sql } from "drizzle-orm";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { DEFAULT_ADMISSION_NO_FORMAT } from "@/lib/applications/admission-no";
@@ -15,8 +17,15 @@ vi.mock("@/lib/auth", () => ({ requireUser: async () => session.user }));
 vi.mock("next/cache", () => ({ revalidatePath: () => undefined }));
 const { saveReceiptSettingsAction } = await import("@/lib/actions/masters");
 const { unlockAction } = await import("@/lib/actions/unlock");
-const as = (id: string, role: SessionUser["role"], ...institutionIds: string[]) => {
-  session.user = { id, role, isActive: true, institutionIds, fullName: "Test", email: null } satisfies SessionUser;
+const as = (id: string, role: Role, ...institutionIds: string[]) => {
+  session.user = {
+    id,
+    ...rolesFor(role, institutionIds),
+    isActive: true,
+    institutionIds,
+    fullName: "Test",
+    email: null,
+  } satisfies SessionUser;
 };
 const formOf = (fields: Record<string, string>) => {
   const f = new FormData();

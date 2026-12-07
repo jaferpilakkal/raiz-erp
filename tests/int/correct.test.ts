@@ -1,4 +1,6 @@
 import "./setup";
+import { rolesFor } from "./users";
+import type { Role } from "@/lib/authz";
 import { and, asc, eq, inArray, notInArray, sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import type { AuthUser } from "@/lib/authz";
@@ -42,10 +44,22 @@ const { correctAction } = await import("@/lib/actions/review");
 const { unlockAction } = await import("@/lib/actions/unlock");
 
 const TAG = `correct-${Date.now()}`;
-const ACCOUNTANT: AuthUser = { id: OFFICER, role: "accountant", isActive: true, institutionIds: [RLC] };
+const COLLECTOR: AuthUser = {
+  id: OFFICER,
+  ...rolesFor("admission_officer", [RLC]),
+  isActive: true,
+  institutionIds: [RLC],
+};
 const COORD = "cccccccc-cccc-4ccc-8ccc-cccccccccccc"; // Raiz Learning Centre coordinator
-const as = (id: string, role: SessionUser["role"], ...institutionIds: string[]) => {
-  session.user = { id, role, isActive: true, institutionIds, fullName: "Test", email: null } satisfies SessionUser;
+const as = (id: string, role: Role, ...institutionIds: string[]) => {
+  session.user = {
+    id,
+    ...rolesFor(role, institutionIds),
+    isActive: true,
+    institutionIds,
+    fullName: "Test",
+    email: null,
+  } satisfies SessionUser;
 };
 const officer = () => as(OFFICER, "admission_officer", RLC);
 const fd = (o: Record<string, string | number>) => {
@@ -238,7 +252,7 @@ describe("a grade corrected after approval (Option A)", () => {
     const id = await approved();
     const e = await enrolmentOf(id);
     expect(code(await allocateDivision(COORD, { divisionId: d7.id, enrolment: [e.id] }))).toBe("ok");
-    const coord = { id: COORD, role: "academic_coordinator" as const, isActive: true, institutionIds: [RLC] };
+    const coord = { id: COORD, ...rolesFor("academic_coordinator", [RLC]), isActive: true, institutionIds: [RLC] };
 
     // a type-only correction keeps the division
     expect(code((await correct(id, { admissionType: "re_registration" })).second)).toBe("ok");
@@ -279,7 +293,7 @@ describe("a correction keeps the ticks (plan M13, decision 11)", () => {
     const t = rows.find((r) => r.kind === "transport")!;
     const [{ version }] = await db().select().from(feePlan).where(eq(feePlan.id, e.feePlanId));
     const r = await saveFeeLines(
-      ACCOUNTANT,
+      COLLECTOR,
       feeLinesInput.parse({ enrolmentId: e.id, version, rows: [{ id: t.id, mask: 1023 & ~DEC }] }),
       "2027-04-01",
     );
@@ -297,7 +311,7 @@ describe("a correction keeps the ticks (plan M13, decision 11)", () => {
     const planVersion = async () => (await db().select().from(feePlan).where(eq(feePlan.id, e.feePlanId)))[0]!.version;
     const save = async (over: Record<string, unknown>) =>
       saveFeeLines(
-        ACCOUNTANT,
+        COLLECTOR,
         feeLinesInput.parse({ enrolmentId: e.id, version: await planVersion(), ...over }),
         "2027-04-01",
       );
@@ -440,7 +454,7 @@ describe("lock order with a payment (Codex on #63)", () => {
     });
     await holding;
     const saving = saveDiscount(
-      ACCOUNTANT,
+      COLLECTOR,
       discountInput.parse({ enrolmentId: e.id, version, name: "Staff child", percent: 5, flat: 0 }),
     );
     try {

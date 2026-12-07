@@ -1,4 +1,6 @@
 import "./setup";
+import { rolesFor } from "./users";
+import type { Role } from "@/lib/authz";
 import { eq, sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { aisha } from "@/tests/factories";
@@ -20,13 +22,13 @@ const TAG = `m12paid-${Date.now()}`;
 const TODAY = "2027-11-15";
 const NOW = new Date("2027-11-15T10:00:00+04:00");
 // the seed has no accountant account: a profile that exists stands in for the money's FK, the role is what authorize reads
-const as = (role: AuthUser["role"], institutionIds: string[]): AuthUser => ({
+const as = (role: Role, institutionIds: string[]): AuthUser => ({
   id: ADMIN_ID,
-  role,
+  ...rolesFor(role, institutionIds),
   isActive: true,
   institutionIds,
 });
-const ACCOUNTANT = as("accountant", [RLC]);
+const COLLECTOR = as("admission_officer", [RLC]);
 
 let div = "";
 const made: string[] = [];
@@ -133,7 +135,7 @@ afterAll(async () => {
 });
 
 const list = (payment: "pending" | "paid" | "all") =>
-  collectionList(ACCOUNTANT, { yearId: YEAR, divisionId: div, payment }, TODAY);
+  collectionList(COLLECTOR, { yearId: YEAR, divisionId: div, payment }, TODAY);
 
 describe("paid in the lists (plan M12 decision 14)", () => {
   it("follows each payment: terms, pending, filters, counts, CSV and F2", async () => {
@@ -149,7 +151,7 @@ describe("paid in the lists (plan M12 decision 14)", () => {
     ]);
     expect((await row()).pending).toBe(6939);
 
-    expect(await pay(ACCOUNTANT, id, 3317)).toMatchObject({ ok: true });
+    expect(await pay(COLLECTOR, id, 3317)).toMatchObject({ ok: true });
     expect(await cells()).toEqual([
       [3317, "Paid"],
       [0, "Unpaid"],
@@ -157,7 +159,7 @@ describe("paid in the lists (plan M12 decision 14)", () => {
     ]);
     expect((await row()).pending).toBe(3622);
 
-    expect(await pay(ACCOUNTANT, id, 2000, { reference: "POS-2" })).toMatchObject({ ok: true });
+    expect(await pay(COLLECTOR, id, 2000, { reference: "POS-2" })).toMatchObject({ ok: true });
     expect(await cells()).toEqual([
       [3317, "Paid"],
       [2000, "Part paid"],
@@ -166,7 +168,7 @@ describe("paid in the lists (plan M12 decision 14)", () => {
     expect((await row()).pending).toBe(1622);
     expect((await list("pending")).rows.map((r) => r.id).sort()).toEqual([id, other].sort());
     expect((await list("paid")).rows).toHaveLength(0);
-    const f = (await studentFees(ACCOUNTANT, id, TODAY))!;
+    const f = (await studentFees(COLLECTOR, id, TODAY))!;
     expect(f.terms.map((t) => [t.paid, t.state])).toEqual([
       [3317, "Paid"],
       [2000, "Part paid"],
@@ -174,7 +176,7 @@ describe("paid in the lists (plan M12 decision 14)", () => {
     ]);
     expect(f.year).toMatchObject({ total: 9655, paid: 5317, dueNow: 1622 });
 
-    expect(await pay(ACCOUNTANT, id, 1622, { reference: "POS-3" })).toMatchObject({ ok: true });
+    expect(await pay(COLLECTOR, id, 1622, { reference: "POS-3" })).toMatchObject({ ok: true });
     expect(await cells()).toEqual([
       [3317, "Paid"],
       [3622, "Paid"],
@@ -185,16 +187,16 @@ describe("paid in the lists (plan M12 decision 14)", () => {
     expect((await list("paid")).rows.map((r) => r.id)).toEqual([id]);
     expect((await list("all")).counts).toMatchObject({ pending: 1, paid: 1, all: 2 });
 
-    const csv = await exportPending(ACCOUNTANT, { yearId: YEAR, divisionId: div, payment: "pending" }, TODAY);
+    const csv = await exportPending(COLLECTOR, { yearId: YEAR, divisionId: div, payment: "pending" }, TODAY);
     expect(csv).toContain(`${TAG.toUpperCase()}-B,`); // still owes
     expect(csv).not.toContain(`${TAG.toUpperCase()}-A,`);
-    const all = await exportPending(ACCOUNTANT, { yearId: YEAR, divisionId: div }, TODAY);
+    const all = await exportPending(COLLECTOR, { yearId: YEAR, divisionId: div }, TODAY);
     expect(all.split("\r\n").find((l) => l.includes(`${TAG.toUpperCase()}-A,`))).toMatch(
       /,3317,3317,0,3622,3622,0,2716,0,0,0$/,
     );
 
     // Q23 A: Term 3 paid before it is due reads Paid, and the student stays in Fully paid
-    expect(await pay(ACCOUNTANT, id, 2716, { reference: "POS-4" })).toMatchObject({ ok: true });
+    expect(await pay(COLLECTOR, id, 2716, { reference: "POS-4" })).toMatchObject({ ok: true });
     expect(await cells()).toEqual([
       [3317, "Paid"],
       [3622, "Paid"],

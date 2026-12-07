@@ -43,7 +43,7 @@ export async function inviteStaffAction(_prev: ActionResult | undefined, form: F
   });
   if (!parsed.success) return { ok: false, error: { code: "invalid", message: "Check the invite details." } };
   const user = await requireUser();
-  const auth = authorize(user, "staffAccess.manage");
+  const auth = authorize(user, "staff.manage"); // no institution yet: only a Super Admin passes; the per-institution rules come with the Staff screen's rebuild;
   if (!auth.ok) return { ok: false, error: { code: auth.error.code, message: "You cannot invite staff." } };
   const r = await inviteStaff(user.id, parsed.data);
   return r.ok ? { ok: true } : { ok: false, error: r.error };

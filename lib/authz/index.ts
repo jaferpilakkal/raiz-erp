@@ -1,5 +1,11 @@
 /** Every staff role, the same list as the database enum `user_role` (a unit test keeps them equal). */
-export const ROLES = ["super_admin", "admission_officer", "academic_coordinator", "accountant"] as const;
+export const ROLES = [
+  "super_admin",
+  "admission_officer",
+  "academic_coordinator",
+  "accountant",
+  "institution_admin",
+] as const;
 export type Role = (typeof ROLES)[number];
 
 export const ROLE_LABEL: Record<Role, string> = {
@@ -7,9 +13,20 @@ export const ROLE_LABEL: Record<Role, string> = {
   admission_officer: "Admission Officer",
   academic_coordinator: "Academic Coordinator",
   accountant: "Accountant",
+  institution_admin: "Institution Admin",
 };
 
-export type AuthUser = { id: string; role: Role; isActive: boolean; institutionIds: readonly string[] };
+/** One role at one institution (staff_access). Super Admin is not a grant: it is global (`AuthUser.superAdmin`). */
+export type Grant = { institutionId: string; role: Role };
+
+/** `institutionIds`: every institution with a grant, kept so the lists' code reads as before. */
+export type AuthUser = {
+  id: string;
+  isActive: boolean;
+  superAdmin: boolean;
+  grants: readonly Grant[];
+  institutionIds: readonly string[];
+};
 
 export const ACTIONS = [
   "application.review",
@@ -22,7 +39,8 @@ export const ACTIONS = [
   "enrolment.allocate",
   "enrolment.changeStatus",
   "masters.manage",
-  "staffAccess.manage",
+  "staff.manage",
+  "institution.settings",
   "sibling.search",
   "student.unlock.details",
   "document.read",
@@ -38,7 +56,7 @@ export const ACTIONS = [
 export type Action = (typeof ACTIONS)[number];
 
 /** Actions that apply to every institution (no scope needed). */
-const GLOBAL: ReadonlySet<Action> = new Set(["sibling.search", "masters.manage", "staffAccess.manage"]);
+const GLOBAL: ReadonlySet<Action> = new Set(["sibling.search", "masters.manage"]);
 
 const officer: Action[] = [
   "application.review",
@@ -51,19 +69,23 @@ const officer: Action[] = [
   "sibling.search",
   "student.unlock.details",
   "document.read",
-  // until the student has a division: the collection workflows check that (P2.1)
   "fee.read",
   "fee.collect",
   "fee.adjust",
+  "fee.carry",
+  "payment.log",
 ];
 const coordinator: Action[] = ["division.manage", "enrolment.allocate", "student.unlock.details", "document.read"];
-const accountant: Action[] = ["fee.read", "fee.collect", "fee.adjust", "fee.carry", "payment.log"];
+const accountant: Action[] = ["fee.read", "payment.log"];
+const institutionAdmin: Action[] = ACTIONS.filter((a) => a !== "masters.manage");
 
+/** What each role may do; read through `authorize`, `may` and `institutionsFor`, never by a page. */
 export const can: Record<Role, ReadonlySet<Action>> = {
   super_admin: new Set(ACTIONS),
   admission_officer: new Set(officer),
   academic_coordinator: new Set(coordinator),
   accountant: new Set(accountant),
+  institution_admin: new Set(institutionAdmin),
 };
 
 export type AuthzError = { code: "inactive" | "forbidden" | "out_of_scope"; action: Action };
@@ -71,15 +93,39 @@ export type AuthzResult = { ok: true } | { ok: false; error: AuthzError };
 
 export function authorize(user: AuthUser, action: Action, scope?: { institutionId: string }): AuthzResult {
   if (!user.isActive) return { ok: false, error: { code: "inactive", action } };
-  if (!can[user.role].has(action)) return { ok: false, error: { code: "forbidden", action } };
-  if (user.role === "super_admin" || GLOBAL.has(action)) return { ok: true };
-  if (!scope || !user.institutionIds.includes(scope.institutionId)) {
+  if (user.superAdmin) return { ok: true };
+  const holding = user.grants.filter((g) => can[g.role].has(action));
+  if (!holding.length) return { ok: false, error: { code: "forbidden", action } };
+  if (GLOBAL.has(action)) return { ok: true };
+  if (!scope || !holding.some((g) => g.institutionId === scope.institutionId)) {
     return { ok: false, error: { code: "out_of_scope", action } };
   }
   return { ok: true };
 }
 
-/** Institution ids a user may list; null means all (super admin). */
-export function institutionsFor(user: AuthUser): readonly string[] | null {
-  return user.role === "super_admin" ? null : user.institutionIds;
+/** Whether the user may do the action in any institution (a Super Admin, or any grant whose role has it). */
+export function may(user: AuthUser, action: Action): boolean {
+  return user.isActive && (user.superAdmin || user.grants.some((g) => can[g.role].has(action)));
+}
+
+/** Institution ids where a user may do the action; null means all (Super Admin). */
+export function institutionsFor(user: AuthUser, action: Action): readonly string[] | null {
+  if (user.superAdmin) return null;
+  return [...new Set(user.grants.filter((g) => can[g.role].has(action)).map((g) => g.institutionId))];
+}
+
+/** The user's distinct roles, "super_admin" first when they are one: what the shell and the dashboard say they are. */
+export function rolesOf(user: AuthUser): Role[] {
+  const held = new Set(user.grants.map((g) => g.role));
+  return [
+    ...(user.superAdmin ? (["super_admin"] as Role[]) : []),
+    ...ROLES.filter((r) => r !== "super_admin" && held.has(r)),
+  ];
+}
+
+/** "admission officer, accountant"; the sidebar's role line is the same text. */
+export function roleText(user: AuthUser): string {
+  return rolesOf(user)
+    .map((r) => ROLE_LABEL[r].toLowerCase())
+    .join(", ");
 }

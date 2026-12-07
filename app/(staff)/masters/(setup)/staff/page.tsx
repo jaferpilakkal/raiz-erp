@@ -13,7 +13,7 @@ import { ROW_LINK, Table } from "@/components/ui/table";
 import { inviteStaffAction } from "@/lib/actions/auth";
 import { saveStaffAccessAction } from "@/lib/actions/masters";
 import { unlockAction } from "@/lib/actions/unlock";
-import { ROLE_LABEL } from "@/lib/authz";
+import { ROLE_LABEL, type Role } from "@/lib/authz";
 import { db } from "@/lib/db/client";
 import { institution, staffAccess, userProfile } from "@/lib/db/schema";
 
@@ -27,8 +27,11 @@ export default async function StaffAccessPage({ searchParams }: { searchParams: 
     db().select().from(institution).orderBy(asc(institution.name)),
     db().select().from(staffAccess),
   ]);
+  // one role per person on this screen for now: Super Admin, else the role of their first grant
+  const roleOf = (u: (typeof staff)[number]): Role =>
+    u.role === "super_admin" ? "super_admin" : (access.find((a) => a.userId === u.userId)?.role ?? "admission_officer");
   const worksIn = (u: (typeof staff)[number]) =>
-    u.role === "super_admin"
+    roleOf(u) === "super_admin"
       ? insts
       : insts.filter((i) => access.some((a) => a.userId === u.userId && a.institutionId === i.id));
   const sel = staff.find((s) => s.userId === user) ?? staff[0];
@@ -41,7 +44,7 @@ export default async function StaffAccessPage({ searchParams }: { searchParams: 
       defaultChecked: checked(i.id),
     }));
   const institutionsOf = (s: (typeof staff)[number]) =>
-    s.role === "super_admin" ? (
+    roleOf(s) === "super_admin" ? (
       "All institutions"
     ) : (
       <NameList names={worksIn(s).map((i) => i.name)} noun="institution" />
@@ -71,7 +74,7 @@ export default async function StaffAccessPage({ searchParams }: { searchParams: 
                 </Link>
               ),
             },
-            { key: "role", header: "Role", cell: (s) => ROLE_LABEL[s.role] },
+            { key: "role", header: "Role", cell: (s) => ROLE_LABEL[roleOf(s)] },
             { key: "institutions", header: "Institutions", cell: institutionsOf },
           ]}
         />
@@ -88,7 +91,7 @@ export default async function StaffAccessPage({ searchParams }: { searchParams: 
             <DescriptionList
               inline
               items={[
-                { label: "Role", value: ROLE_LABEL[sel.role] },
+                { label: "Role", value: ROLE_LABEL[roleOf(sel)] },
                 { label: "Institutions", value: institutionsOf(sel) },
               ]}
             />
@@ -96,7 +99,7 @@ export default async function StaffAccessPage({ searchParams }: { searchParams: 
           fields={
             <RoleInstitutions
               roles={ROLES}
-              defaultRole={sel.role}
+              defaultRole={roleOf(sel)}
               boxes={boxesFor(
                 (id) => worksIn(sel).some((i) => i.id === id),
                 (id) => `institutions.${id}`,

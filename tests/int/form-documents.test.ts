@@ -1,4 +1,6 @@
 import "./setup";
+import { rolesFor } from "./users";
+import type { Role } from "@/lib/authz";
 import { and, eq, sql } from "drizzle-orm";
 import { PDFDocument } from "pdf-lib";
 import sharp from "sharp";
@@ -67,9 +69,9 @@ const open = async (kind: string, id: string, key: string) => {
 };
 
 const TAG = `docs-${Date.now()}`;
-const as = (role: SessionUser["role"], ...institutionIds: string[]): SessionUser => ({
+const as = (role: Role, ...institutionIds: string[]): SessionUser => ({
   id: OFFICER,
-  role,
+  ...rolesFor(role, institutionIds),
   isActive: true,
   institutionIds,
   fullName: "Test",

@@ -1137,7 +1137,8 @@ design must not move any figure of an existing plan.
    screen 12 the student's (the old file kept, the form still shows what the parent sent). Each is one PDF in the
    private bucket `documents` (PDF, 5 MB), no storage policies, served by 5-minute signed URLs to staff.
 5. **Files go up as they are chosen**, not with the form: a photo is shrunk in the browser (canvas, JPEG, the
-   platform's own API), then a public server action (zod, the `apply` connection's rate limit, a workflow) checks it
+   platform's own API), then a public server action (zod, a rate limit per connection: `upload`, 200 per 10 minutes,
+   four files for each of the 50 forms; none for signed-in staff; a workflow) checks it
    by its bytes, re-encodes a photo (EXIF dropped) or keeps a PDF (2 MB, not encrypted), stores it in the private
    bucket `uploads` and returns a random token. The form and the staff saves send tokens; the workflow joins a
    document's one or two parts into one PDF with **pdf-lib** (new dependency: merges PDFs and embeds JPEGs, pure

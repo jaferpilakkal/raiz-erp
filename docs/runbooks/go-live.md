@@ -90,8 +90,8 @@ terms forbid commercial use, pushes to `main` are reported, not blocked.
 | Secret | Value | Used by |
 |---|---|---|
 | `SUPABASE_DB_URL` | session pooler URL, port 5432, with the database password | db-push, backup and its keep-awake step, retention |
-| `SUPABASE_URL` | `https://ajuktuguejaucjmuqvfw.supabase.co` | backup (storage), retention (removes photos) |
-| `SUPABASE_SERVICE_ROLE_KEY` | the secret key (`sb_secret_…`), the same value as `SUPABASE_SECRET_KEY` in B5 | backup (storage), retention (removes photos) |
+| `SUPABASE_URL` | `https://ajuktuguejaucjmuqvfw.supabase.co` | backup (storage), retention (removes photos, documents and day-old uploads) |
+| `SUPABASE_SERVICE_ROLE_KEY` | the secret key (`sb_secret_…`), the same value as `SUPABASE_SECRET_KEY` in B5 | backup (storage), retention (removes photos, documents and day-old uploads) |
 | `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` | an R2 API token limited to the backup bucket | backup |
 | `R2_ENDPOINT` | `https://<account id>.r2.cloudflarestorage.com` | backup |
 | `R2_BUCKET` | the bucket's name | backup |

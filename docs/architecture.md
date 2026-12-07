@@ -22,7 +22,7 @@ this file describes the resulting system.
                                   │ pooled Postgres connection (server only)
  ┌─────────────────────── Supabase (ap-south-1) ────────────────────────┐
  │ Postgres 17: tables · constraints · audit trigger · RLS on, 0 policies│
- │ Auth: staff email + password · Storage: private buckets (photos, pdf) │
+ │ Auth: staff email + password · Storage: private buckets (photos, docs)│
  └──────────────────────────────────────────────────────────────────────┘
 ```
 One deployable. No background workers in Phase 1: everything happens inside the request that completes a step
@@ -104,6 +104,17 @@ ADR-008. Snapshots in `document.snapshot`; render in `app/api/documents/[id]`; a
 `institutions/<id>/<kind>-<hash>.png`). No PDF cache: each download renders the stored snapshot (M6). The PDF route
 reads images server-side; pages show them through server-created signed URLs with a 5-minute TTL; nothing public.
 
+The form's documents (ADR-038; Emirates ID, sponsor's Emirates ID, passport, other): `documents` (private, PDF, 5 MB)
+holds one PDF per document, `applications/<id>/<key>-<hash>.pdf` (copied to the student at approval) or, saved on
+screen 12, `students/<id>/<key>-<hash>.pdf`. Each file goes up as it is chosen, not with the form (Vercel's 4.5 MB body
+cap): the browser shrinks a photo with a canvas (`lib/uploads/shrink.ts`), `uploadPartAction` checks the bytes
+(`lib/uploads/document.ts`: a photo re-encoded by sharp, a PDF kept if pdf-lib reads it and it is not encrypted; 2 MB)
+and keeps it in `uploads` (private, JPEG or PDF, 2 MB) as `parts/<uuid>.<jpg|pdf>`, returning that token. The public
+action has its own rate limit per connection (`upload`, 200 per 10 minutes); signed-in staff have none. A save (the
+form, screen 5, screen 12) sends the tokens; `lib/workflows/uploads.ts` joins a document's one or two parts with
+pdf-lib, stores the PDF, then drops the parts after the commit; the daily retention job sweeps parts older than 24
+hours and a purged rejection's documents. Screen 5 deletes the form's replaced file; screen 12 keeps the old one.
+
 ## 9. Errors, logging, observability
 - Expected failures (validation, authorization, state conflicts, duplicate admission number) are returned as typed
   errors from workflows and shown as messages; never thrown as 500s.
@@ -156,7 +167,8 @@ Runtime: `next`, `react`, `react-dom`, `@supabase/ssr`, `@supabase/supabase-js`,
 `react-hook-form`, `@hookform/resolvers`, `tailwindcss`, shadcn/ui components (copied in, Radix primitives; its
 support packages `radix-ui`, `class-variance-authority`, `cn`, `tw-animate-css` and `shadcn` for its base CSS, added
 by `shadcn init -b radix` at M0), `lucide-react`, `@tanstack/react-table`, `@react-pdf/renderer`, `qrcode`, `sharp`, `date-fns` + `date-fns-tz`,
-`pino`, `@sentry/nextjs`. Dev: `typescript`, `eslint`, `eslint-config-next`, `prettier`, `vitest`,
+`pino`, `@sentry/nextjs`, `pdf-lib` (ADR-038: joins a document's photo and PDF parts into one PDF; pure JavaScript,
+MIT). Dev: `typescript`, `eslint`, `eslint-config-next`, `prettier`, `vitest`,
 `@playwright/test`, `drizzle-kit`, `supabase` (CLI), `tsx`, `@vitest/coverage-v8` (M1: enforces 100% line coverage
 of `lib/fees` in `pnpm test`), `jsqr` (M8, owner-approved: tests decode the cards' QR image back to the admission
 number; never shipped). Accepted for Phase 2 (ADR-029, the owner, 30 Nov 2026), added with M15: `nodemailer` (runtime:

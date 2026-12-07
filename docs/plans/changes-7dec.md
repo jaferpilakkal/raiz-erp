@@ -67,15 +67,15 @@ PR 4 merges.
 - [ ] 12. `db-push` after merge; live check.
 
 ## PR 4 — Documents
-- [ ] 13. Migration: the four `*_doc_path` columns on `application` and `student`; buckets `documents` (PDF, 5 MB)
+- [x] 13. Migration: the four `*_doc_path` columns on `application` and `student`; buckets `documents` (PDF, 5 MB)
   and `uploads` (JPEG/PDF, 2 MB), private, no policies. Check: `pnpm db:reset`; the RLS guard test still passes.
-- [ ] 14. Upload on choose: public action (zod → rate limit → workflow) that checks bytes, re-encodes photos, refuses
+- [x] 14. Upload on choose: public action (zod → rate limit → workflow) that checks bytes, re-encodes photos, refuses
   a PDF over 2 MB, encrypted or not a PDF, returns a token; the browser shrinks photos (documents and the student
   photo) before sending. Check: unit tests of the checks; integration of the staging workflow.
-- [ ] 15. Submit joins each document's parts into one PDF (pdf-lib), stores it, deletes the parts after commit;
+- [x] 15. Submit joins each document's parts into one PDF (pdf-lib), stores it, deletes the parts after commit;
   approval copies the paths; re-registration keeps the student's when blank; retention deletes a rejected form's and
   sweeps parts older than 24 hours. Check: integration of each.
-- [ ] 16. Staff: Documents section behind the 🔒 on screen 5 (while the form is open; the old file deleted) and
+- [x] 16. Staff: Documents section behind the 🔒 on screen 5 (while the form is open; the old file deleted) and
   screen 12 (the old file kept); open by signed URL. Check: integration (scope, replace), e2e.
 - [ ] 17. `docs/architecture.md` (the buckets, the upload path, pdf-lib); `db-push` after merge; live check; issue #52
   reopened.

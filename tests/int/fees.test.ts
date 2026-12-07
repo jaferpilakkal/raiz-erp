@@ -194,7 +194,13 @@ describe("+ Add fee's months or term (owner, 7 Dec 2026, ADR-038)", () => {
       ]),
     );
     const id = await f.submit({ admissionType: "new" });
-    await f.confirm(id);
+    const no = await f.confirm(id);
+    // joining on 16 Nov 2027, within the seed year (April 2027 to March 2028): November to March, Term 2
+    const a = await row(id);
+    const joined = { version: a.version, gradeId: a.gradeId, admissionType: a.admissionType, admissionNo: no };
+    expect(code(await confirmApplication(OFFICER, id, { ...joined, admissionDate: "2027-11-16" }, "unlock"))).toBe(
+      "ok",
+    );
     const rowWhere = async (pick: (r: Awaited<ReturnType<typeof view>>["rows"][number]) => boolean) =>
       (await view(id)).rows.find(pick)!;
     const line = async (key: string) => (await view(id)).result!.lines.find((l) => l.key === key)!;
@@ -225,7 +231,7 @@ describe("+ Add fee's months or term (owner, 7 Dec 2026, ADR-038)", () => {
     ).toBe("ok");
     expect(await rowWhere((r) => r.label === "Trip")).toMatchObject({ term: 2, monthMask: 1023 });
 
-    // approval freezes each added line combined with the join (16 Nov: November to March, Term 2)
+    // approval freezes each added line combined with the join
     const NOV_MAR = 0b1111100000;
     expect(code(await approveApplication(OFFICER, id))).toBe("ok");
     expect(await rowWhere((r) => r.feeTypeId === club.id)).toMatchObject({ monthMask: SEP_MAR & NOV_MAR });

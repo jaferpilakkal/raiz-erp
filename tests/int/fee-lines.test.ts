@@ -400,7 +400,7 @@ describe("saveFeeLines: a month's own figure and an added fee's months or term (
   const DEC_I = 6;
 
   it("tuition September at 600 moves Term 2 only; blank again is back to the usual figures", async () => {
-    const id = await pupil("F1");
+    const id = await pupil("N1");
     const tuition = await lineOf(id, (l) => l.kind === "tuition");
     expect(await save(id, { rows: [{ id: tuition.id, figures: fig(SEP, 600) }] })).toMatchObject({ ok: true });
     expect((await lineOf(id, (l) => l.kind === "tuition")).monthAmounts).toEqual(fig(SEP, 600));
@@ -414,7 +414,7 @@ describe("saveFeeLines: a month's own figure and an added fee's months or term (
   });
 
   it("transport December at 200: Term 2 3,622 → 3,492; the same figures again change nothing", async () => {
-    const id = await pupil("F2");
+    const id = await pupil("N2");
     const t = await transport(id);
     expect(await save(id, { rows: [{ id: t.id, figures: fig(DEC_I, 200) }] })).toMatchObject({ ok: true });
     expect(await termTotals(id)).toEqual([3317, 3492, 2716]);
@@ -427,7 +427,7 @@ describe("saveFeeLines: a month's own figure and an added fee's months or term (
   });
 
   it("refuses figures on a one-time line, and a figure that is not whole dirhams", async () => {
-    const id = await pupil("F3");
+    const id = await pupil("N3");
     const once = await lineOf(id, (l) => l.chargeBasis === "one_time");
     expect(await save(id, { rows: [{ id: once.id, figures: fig(SEP, 10) }] })).toEqual({ ok: false, code: "invalid" });
     const t = await transport(id);
@@ -438,7 +438,7 @@ describe("saveFeeLines: a month's own figure and an added fee's months or term (
   });
 
   it("an added monthly fee keeps the months chosen, a one-time fee the term chosen, transport its months", async () => {
-    const id = await pupil("F4");
+    const id = await pupil("N4");
     const JAN_MAR = 0b1110000000;
     const club = { type: "particular", label: "Robotics club", basis: "monthly", amount: 40, months: JAN_MAR };
     expect(await save(id, { add: club })).toMatchObject({ ok: true });

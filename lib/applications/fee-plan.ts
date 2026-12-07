@@ -306,11 +306,12 @@ export type RepriceChanges = ReturnType<typeof repriceChanges>;
 
 /**
  * Everything the letter would print from a plan: its particulars and discount lines, the tuition terms and the yearly
- * totals. Screen 6 posts it with Approve; approval refuses when the plan now gives another one (ADR-017), so a fee
- * moved between lines is caught even when the year total stays the same.
+ * totals, and what each term then owes. Screen 6 posts it with Approve; approval refuses when the plan now gives
+ * another one (ADR-017), so a fee moved between lines, or a one-time fee moved to another term (ADR-038, Codex on
+ * #148), is caught even when the year total stays the same.
  */
 export const feeFingerprint = (p: FeePlan) =>
-  JSON.stringify([p.letter.map((l) => [l.label, l.value]), p.tuition.terms, p.yearly.map((y) => y.total)]);
+  JSON.stringify([p.letter.map((l) => [l.label, l.value]), p.tuition.terms, p.yearly.map((y) => y.total), p.terms]);
 
 const MONTH_NAMES = [
   "April",

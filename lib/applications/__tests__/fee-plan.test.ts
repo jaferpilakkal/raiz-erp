@@ -235,6 +235,16 @@ describe("what Approve compares with the page (feeFingerprint)", () => {
     expect(feeFingerprint(priced(lcGrade7))).toBe(feeFingerprint(shown));
     expect(feeFingerprint(moved)).not.toBe(feeFingerprint(shown));
   });
+  it("a one-time fee type moved to Term 3 changes it, though the letter and the yearly rows do not (Codex on #148)", () => {
+    const shown = priced(lcGrade7);
+    const later = priced({
+      ...lcGrade7,
+      feeTypes: lcGrade7.feeTypes.map((t) => (t.basis === "one_time" ? { ...t, term: 3 as const } : t)),
+    });
+    expect(later.yearly.map((y) => y.total)).toEqual(shown.yearly.map((y) => y.total));
+    expect(later.terms).not.toEqual(shown.terms);
+    expect(feeFingerprint(later)).not.toBe(feeFingerprint(shown));
+  });
 });
 
 describe("a grade or type corrected after approval (repriceInput, ADR-023)", () => {

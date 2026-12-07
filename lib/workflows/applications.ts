@@ -18,11 +18,13 @@ import {
 import { withActor } from "@/lib/db/with-actor";
 import { processPhoto } from "@/lib/uploads/photo";
 import type { ApplicationInput } from "@/lib/validators/application";
+import type { DocumentKey, DocumentParts } from "@/lib/validators/documents";
+import { docColumns, dropParts, joinDocuments, removeDocuments, storeDocuments } from "./uploads";
 
 type SubmitError = {
-  code: "no_open_year" | "unavailable" | "too_large" | "not_an_image" | "photo_not_stored";
+  code: "no_open_year" | "unavailable" | "too_large" | "not_an_image" | "photo_not_stored" | "document_not_stored";
   message: string;
-  field?: "photo" | "gradeId" | "areaId";
+  field?: "photo" | "gradeId" | "areaId" | `doc.${DocumentKey}`;
 };
 export type SubmitResult = { ok: true; id: string; reference: string } | { ok: false; error: SubmitError };
 
@@ -41,7 +43,8 @@ const fail = (code: SubmitError["code"], message: string, field?: SubmitError["f
 });
 
 /**
- * Stores one submitted form, with its photo (re-encoded, then uploaded to the private bucket) when one was sent.
+ * Stores one submitted form, with its photo (re-encoded, then uploaded to the private bucket) when one was sent, and
+ * its documents (each one's staged parts joined into one PDF; the parts dropped after the commit).
  * actorId is null for the public form (the audit log then records "system / public_form").
  * shortcut: a crash between the upload and the commit leaves an orphan photo with no row; the M9 retention job
  * should sweep `applications/<id>/` folders that have no application.
@@ -51,14 +54,19 @@ export async function submitApplication(
   source: "public_form" | "manual",
   input: ApplicationInput,
   photo: Buffer | null,
+  parts?: DocumentParts,
 ): Promise<SubmitResult> {
   const id = crypto.randomUUID();
   const jpeg = photo ? await processPhoto(photo) : null; // decode before opening a transaction
   if (jpeg && !jpeg.ok) return fail(jpeg.reason, PHOTO_ERROR[jpeg.reason], "photo");
   const photoPath = jpeg?.ok ? photoPathFor(id, jpeg.jpeg) : null;
+  const joined = parts ? await joinDocuments(`applications/${id}`, parts) : { ok: true as const, docs: [] };
+  if (!joined.ok) return fail("document_not_stored", joined.message, joined.field);
   let uploaded = false;
-  const removePhoto = async () => {
+  let stored = false;
+  const removeStored = async () => {
     if (uploaded && photoPath) await supabaseAdmin().storage.from("photos").remove([photoPath]);
+    if (stored) await removeDocuments(joined.docs.map((d) => d.path));
   };
 
   try {
@@ -102,6 +110,11 @@ export async function submitApplication(
         if (error) return fail("photo_not_stored", "We could not store the photo. Please try again.", "photo");
         uploaded = true;
       }
+      if (joined.docs.length) {
+        if (!(await storeDocuments(joined.docs)))
+          return fail("document_not_stored", "We could not store the documents. Please try again.");
+        stored = true;
+      }
 
       const { institutionId, ...rest } = input;
       for (let attempt = 0; ; attempt++) {
@@ -118,6 +131,7 @@ export async function submitApplication(
               source,
               submittedByUserId: actorId,
               photoPath,
+              ...docColumns(joined.docs),
             }),
           );
           return { ok: true, id, reference };
@@ -129,10 +143,11 @@ export async function submitApplication(
         }
       }
     });
-    if (!result.ok) await removePhoto();
+    if (!result.ok) await removeStored();
+    else await dropParts(joined.docs);
     return result;
   } catch (e) {
-    await removePhoto();
+    await removeStored();
     throw e;
   }
 }

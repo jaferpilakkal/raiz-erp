@@ -1,9 +1,10 @@
 import { expect, test, type Page } from "@playwright/test";
 import { createHash } from "node:crypto";
+import { PDFDocument } from "pdf-lib";
 import postgres from "postgres";
 import sharp from "sharp";
 import { PUBLIC_FORM_LIMIT } from "../../lib/applications/form-limit";
-import { fillForm, sendForm, signIn, signOut, submitForm } from "./helpers";
+import { fillForm, sendForm, signIn, signOut, submitForm, unlock } from "./helpers";
 
 // Fictional local seed users (supabase/seed.sql), helpers in ./helpers. Run after `pnpm db:reset`.
 const RUN = Date.now().toString(36); // names are unique per run so reruns never collide
@@ -290,5 +291,98 @@ test.describe("same as mobile and the review page (owner, 7 Dec 2026)", () => {
     const [row] = await sql`select whatsapp, father_whatsapp from application where student_name = ${`${name} B`}`;
     await sql.end();
     expect(row).toEqual({ whatsapp: "+971500000000", father_whatsapp: "+971501113333" });
+  });
+});
+
+const pdf = async (pages: number) => {
+  const d = await PDFDocument.create();
+  for (let i = 0; i < pages; i++) d.addPage([300, 400]);
+  return Buffer.from(await d.save());
+};
+
+test.describe("documents (owner, 7 Dec 2026)", () => {
+  test.use({ extraHTTPHeaders: { "x-forwarded-for": ip(5) } });
+
+  test("a camera photo over 2 MB is shrunk in the browser: the document is sent, the student photo swapped", async ({
+    page,
+  }) => {
+    // a smooth 3000 × 2000 picture, like a phone camera's: over 2 MB as a PNG, well under once redrawn as a JPEG
+    const pattern = Buffer.from(Array.from({ length: 300 * 200 * 3 }, (_, i) => (i * 7919) % 251));
+    const camera = await sharp(pattern, { raw: { width: 300, height: 200, channels: 3 } })
+      .resize(3000, 2000)
+      .png()
+      .toBuffer();
+    expect(camera.length).toBeGreaterThan(2 * 1024 * 1024);
+    await page.goto("/apply");
+
+    // without the shrink the browser refuses it (over 2 MB) before it is sent
+    await page.setInputFiles("#doc-passport", { name: "camera.png", mimeType: "image/png", buffer: camera });
+    await expect(page.getByRole("button", { name: "Remove camera.png from Passport" })).toBeVisible();
+    await expect(page.locator("#doc-passport-note")).not.toContainText("camera.png");
+
+    const photo = page.locator('input[name="photo"]');
+    await photo.setInputFiles({ name: "camera.png", mimeType: "image/png", buffer: camera });
+    await expect
+      .poll(() => photo.evaluate((i: HTMLInputElement) => [i.files?.[0]?.type, (i.files?.[0]?.size ?? 0) < 2 ** 21]))
+      .toEqual(["image/jpeg", true]);
+  });
+
+  test("each file goes up as it is chosen, two at most; the review lists them; staff open and add on screen 5", async ({
+    page,
+  }) => {
+    const name = nextName("Documents");
+    await page.goto("/apply");
+    await fillForm(page, name, "Raiz Learning Centre");
+    await expect(page.getByText("Sponsor's Emirates ID (optional)")).toBeVisible();
+
+    // the Emirates ID's front as a photo and its back as a PDF: both kept, and no third file box
+    await page.setInputFiles("#doc-emiratesId", [
+      { name: "front.png", mimeType: "image/png", buffer: await png(2400, 1600) },
+      { name: "back.pdf", mimeType: "application/pdf", buffer: await pdf(1) },
+    ]);
+    await expect(page.getByRole("button", { name: "Remove back.pdf from Emirates ID" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Remove front.png from Emirates ID" })).toBeVisible();
+    await expect(page.locator("#doc-emiratesId")).toHaveCount(0);
+
+    // a file that is neither a photo nor a PDF is refused where it was chosen
+    await page.setInputFiles("#doc-passport", { name: "notes.txt", mimeType: "text/plain", buffer: Buffer.from("x") });
+    await expect(page.locator("#doc-passport-note")).toContainText("notes.txt: The file must be a photo");
+    await page.setInputFiles("#doc-passport", {
+      name: "passport.pdf",
+      mimeType: "application/pdf",
+      buffer: await pdf(2),
+    });
+    await expect(page.getByRole("button", { name: "Remove passport.pdf from Passport" })).toBeVisible();
+
+    await page.getByRole("button", { name: "Review", exact: true }).click();
+    const listed = page.getByRole("region", { name: "Documents" });
+    await expect(listed).toContainText("front.png, back.pdf");
+    await expect(listed).toContainText("passport.pdf");
+    await page.getByRole("button", { name: "Confirm and submit" }).click();
+    await expect(page.getByTestId("reference")).toBeVisible();
+
+    await signIn(page, "officer.lc@raiz.test");
+    await page.goto(`/submissions?q=${encodeURIComponent(name)}`);
+    await page.getByRole("link", { name, exact: true }).click();
+    const docs = page.locator("section[data-unlocked]", {
+      has: page.getByRole("heading", { name: "Documents", exact: true }),
+    });
+    await expect(docs.getByRole("link", { name: "Open PDF" })).toHaveCount(2);
+    // the signed link serves the joined PDF from the private bucket: the photo and the PDF, one page each
+    const joined = await page.request.get(
+      (await docs.getByRole("link", { name: "Open PDF" }).first().getAttribute("href"))!,
+    );
+    expect(joined.headers()["content-type"]).toContain("application/pdf");
+    expect((await PDFDocument.load(await joined.body())).getPageCount()).toBe(2);
+
+    await unlock(page, docs);
+    await docs
+      .locator("#doc-other")
+      .setInputFiles({ name: "letter.pdf", mimeType: "application/pdf", buffer: await pdf(1) });
+    await expect(docs.getByRole("button", { name: "Remove letter.pdf from Other" })).toBeVisible();
+    await docs.getByRole("button", { name: "Save" }).click();
+    await expect(docs.getByRole("switch")).toHaveAttribute("aria-checked", "false");
+    await expect(docs.getByRole("link", { name: "Open PDF" })).toHaveCount(3);
+    await signOut(page);
   });
 });

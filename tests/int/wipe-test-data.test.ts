@@ -12,7 +12,7 @@ import { recordPrint } from "@/lib/workflows/collection/print";
 import { approveApplication } from "@/lib/workflows/approve";
 import { refundOverpaid } from "@/lib/workflows/collection/money";
 import { takeNumber } from "@/lib/workflows/collection/numbers";
-import { countTestData, main, REASON, removePhotos, wipeIn } from "@/scripts/ops/wipe-test-data";
+import { countTestData, main, REASON, removeFiles, wipeIn } from "@/scripts/ops/wipe-test-data";
 import type { AuthUser } from "@/lib/authz";
 import { code, fixtures, OFFICER, RLC, YEAR } from "./forms";
 
@@ -249,7 +249,7 @@ describe("wiping the test data before go-live", () => {
     expect(await countTestData(db())).toEqual(before);
   });
 
-  it("removes every object of the photos bucket, 1,000 per call, and none of another bucket", async () => {
+  it("removes every object of the photos, documents and uploads buckets, 1,000 per call, and none of another bucket", async () => {
     const fake = Array.from({ length: 1001 }, (_, i) => `applications/wipe-test-${i}/photo.jpg`);
     await expect(
       db().transaction(async (tx) => {
@@ -258,15 +258,24 @@ describe("wiping the test data before go-live", () => {
               select 'photos', 'applications/wipe-test-' || i || '/photo.jpg' from generate_series(0, 1000) i`,
         );
         await tx.execute(
-          sql`insert into storage.objects (bucket_id, name) values ('institution-assets', 'wipe-test/logo.png')`,
+          sql`insert into storage.objects (bucket_id, name) values ('institution-assets', 'wipe-test/logo.png'),
+              ('documents', 'applications/wipe-test-0/passport-0a1b2c3d4e5f.pdf'), ('uploads', 'parts/wipe-test.pdf')`,
         );
         const listed = (
-          await tx.execute<{ name: string }>(sql`select name from storage.objects where bucket_id = 'photos'`)
+          await tx.execute<{ name: string }>(
+            sql`select name from storage.objects where bucket_id in ('photos', 'documents', 'uploads')`,
+          )
         ).map((r) => r.name);
-        expect(await removePhotos(tx)).toBe(listed.length);
-        expect(removed.every((c) => c.bucket === "photos" && c.names.length <= 1000)).toBe(true);
+        expect(await removeFiles(tx)).toBe(listed.length);
+        expect(removed.every((c) => c.bucket !== "institution-assets" && c.names.length <= 1000)).toBe(true);
         expect(removed.flatMap((c) => c.names).sort()).toEqual(listed.sort());
-        expect(listed).toEqual(expect.arrayContaining(fake));
+        expect(listed).toEqual(
+          expect.arrayContaining([
+            ...fake,
+            "applications/wipe-test-0/passport-0a1b2c3d4e5f.pdf",
+            "parts/wipe-test.pdf",
+          ]),
+        );
         throw new Rollback();
       }),
     ).rejects.toThrow(Rollback);

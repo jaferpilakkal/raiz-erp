@@ -38,7 +38,8 @@ export type Counts = {
   termEntries: number;
   feeNotes: number;
   prints: number;
-  photos: number;
+  /** Objects in the form's buckets: photos, documents and staged document files (ADR-038). */
+  files: number;
   counters: number;
 };
 
@@ -59,7 +60,7 @@ export async function countTestData(exec: Db | Tx): Promise<Counts> {
     (select count(*) from term_entry)::int as "termEntries",
     (select count(*) from fee_change_note)::int as "feeNotes",
     (select count(*) from document_print)::int as prints,
-    (select count(*) from storage.objects where bucket_id = 'photos')::int as photos,
+    (select count(*) from storage.objects where bucket_id in ('photos', 'documents', 'uploads'))::int as files,
     (select count(*) from number_counter)::int as counters`);
   return c;
 }
@@ -108,27 +109,34 @@ export async function wipeIn(tx: Tx, expected: number): Promise<Counts> {
   return before;
 }
 
+/** The buckets that hold only what forms and students sent: photos, documents and staged document files. */
+export const FORM_BUCKETS = ["photos", "documents", "uploads"] as const;
+
 /**
- * Every object in the photos bucket, which holds only form and student photos (every version a document printed).
+ * Every object in the form's buckets (every photo version a document printed, every document, every staged file).
  * Not emptyBucket: that only queues the job ("may take up to an hour"). Storage removes at most 1,000 per call.
- * shortcut: a form submitted during the wipe keeps its row but loses its photo; fine only before go-live.
+ * shortcut: a form submitted during the wipe keeps its row but loses its files; fine only before go-live.
  */
-export async function removePhotos(exec: Db | Tx): Promise<number> {
-  const names = (
-    await exec.execute<{ name: string }>(sql`select name from storage.objects where bucket_id = 'photos'`)
-  ).map((r) => r.name);
-  for (let i = 0; i < names.length; i += 1000) {
-    const { error } = await supabaseAdmin()
-      .storage.from("photos")
-      .remove(names.slice(i, i + 1000));
-    if (error) throw new Error(`The rows are wiped, not all photos (${error.message}): run again with --wipe 0.`);
+export async function removeFiles(exec: Db | Tx): Promise<number> {
+  let count = 0;
+  for (const bucket of FORM_BUCKETS) {
+    const names = (
+      await exec.execute<{ name: string }>(sql`select name from storage.objects where bucket_id = ${bucket}`)
+    ).map((r) => r.name);
+    for (let i = 0; i < names.length; i += 1000) {
+      const { error } = await supabaseAdmin()
+        .storage.from(bucket)
+        .remove(names.slice(i, i + 1000));
+      if (error) throw new Error(`The rows are wiped, not all files (${error.message}): run again with --wipe 0.`);
+    }
+    count += names.length;
   }
-  return names.length;
+  return count;
 }
 
 const show = (c: Counts) =>
   `${c.applications} applications, ${c.students} students, ${c.guardians} guardians, ${c.enrolments} enrolments, ` +
-  `${c.feePlans} fee plans, ${c.documents} documents, ${c.payments} payments, ${c.refunds} refunds, ${c.termEntries} term entries, ${c.feeNotes} fee change notes, ${c.prints} prints, ${c.photos} photos, ${c.counters} number counters`;
+  `${c.feePlans} fee plans, ${c.documents} documents, ${c.payments} payments, ${c.refunds} refunds, ${c.termEntries} term entries, ${c.feeNotes} fee change notes, ${c.prints} prints, ${c.files} files (photos and documents), ${c.counters} number counters`;
 
 /** The whole run. Exported so the tests can drive it. */
 export async function main(argv: string[]): Promise<void> {
@@ -150,7 +158,7 @@ export async function main(argv: string[]): Promise<void> {
     throw new Error("--wipe takes the number of applications the dry run showed, like --wipe 12.");
 
   const before = await withActor(null, REASON, (tx) => wipeIn(tx, expected));
-  await removePhotos(db());
+  await removeFiles(db());
   console.log(`Wiped ${show(before)}.`);
   console.log(`Left: ${show(await countTestData(db()))}.`);
 }

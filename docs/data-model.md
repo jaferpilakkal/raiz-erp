@@ -564,8 +564,9 @@ Three additive changes, each with a default that leaves every existing row's fig
   it.
 - **application** and **student** gain `emirates_id_doc_path`, `sponsor_emirates_id_doc_path`, `passport_doc_path`,
   `other_doc_path` (text, nullable): the path of one PDF in the private bucket `documents`, as `photo_path` is in
-  `photos`. Approval copies them; a re-registration's blank keeps the student's; retention deletes a rejected form's
-  objects. Bucket `uploads` (private, JPEG or PDF, 2 MB) holds the parts chosen but not yet sent, named by a random
+  `photos`. A CHECK keeps each under its record's folder (`applications/<uuid>/…pdf`; a student's also
+  `students/<uuid>/…pdf`). Approval copies them; a re-registration's blank keeps the student's; retention deletes a
+  rejected form's objects. Bucket `uploads` (private, JPEG or PDF, 2 MB) holds the parts chosen but not yet sent, named by a random
   token, swept after 24 hours. Neither bucket has storage policies.
 
 **Engine contract additions** (`lib/fees`, golden tests unchanged):

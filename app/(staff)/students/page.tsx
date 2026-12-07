@@ -15,7 +15,13 @@ import { ActionForm } from "@/components/ActionForm";
 import { LinkPending } from "@/components/LinkPending";
 import { LockSection } from "@/components/LockSection";
 import { RecordSections, recordGrid, Val, type Section as RecordSection } from "@/components/RecordSections";
-import { changeStatusAction, moveDivisionAction, savePhotoAction, saveRecordAction } from "@/lib/actions/students";
+import {
+  changeStatusAction,
+  moveDivisionAction,
+  saveDocumentsAction,
+  savePhotoAction,
+  saveRecordAction,
+} from "@/lib/actions/students";
 import { unlockAction } from "@/lib/actions/unlock";
 import { STATUS_LABEL, STUDENT_STATUS_LABEL } from "@/lib/applications/labels";
 import { requireUser } from "@/lib/auth";
@@ -26,6 +32,7 @@ import { gradeDivisions } from "@/lib/db/divisions";
 import { activeAreas } from "@/lib/db/review";
 import { academicYears, classChoices, enrolmentScope, studentRecord, studentsList } from "@/lib/db/students";
 import { signedUrl } from "@/lib/documents/read";
+import { DocumentsSection, documentUrls } from "@/components/DocumentsSection";
 import { parseStudentFilters } from "@/lib/validators/students";
 import { statusChoices } from "@/lib/workflows/transitions";
 import { Badge } from "@/components/ui/badge";
@@ -303,6 +310,7 @@ async function Opened({
     signedUrl("photos", o.student.photoPath),
     canMove ? gradeDivisions(o.enrolment) : [],
   ]);
+  const docs = documentUrls("enrolment", id, o.student);
   const choices = statusChoices(o.enrolment.status);
   const save = (section: RecordSection) => saveRecordAction.bind(null, id, section);
   const unlock = (section: RecordSection) => unlockAction.bind(null, "enrolment", section, id);
@@ -417,6 +425,11 @@ async function Opened({
             <FileInput name="photo" accept="image/jpeg,image/png,image/webp" required />
           </Field>
         }
+      />
+      <DocumentsSection
+        urls={docs}
+        onSave={saveDocumentsAction.bind(null, id)}
+        onUnlock={unlockAction.bind(null, "enrolment", "documents", id)}
       />
       {canMove && (
         <LockSection

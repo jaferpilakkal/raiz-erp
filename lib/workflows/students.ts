@@ -13,11 +13,13 @@ import { inScope, refreshDocumentsIn } from "@/lib/documents/refresh";
 import { afterMonth, monthIndexOf } from "@/lib/fees/terms";
 import { formatDate } from "@/lib/format";
 import { processPhoto } from "@/lib/uploads/photo";
+import { DOCUMENTS, docColumn, type DocumentParts } from "@/lib/validators/documents";
 import type { ChangeStatusInput, RecordSave, RecordSection } from "@/lib/validators/students";
 import { PHOTO_ERROR } from "./applications";
 import { recordPlanChange } from "./collection/fees";
 import { pgError } from "./form";
 import { ENROLMENT_MOVES, fromsOf } from "./transitions";
+import { docColumns, dropParts, joinDocuments, removeDocuments, storeDocuments } from "./uploads";
 
 export type StudentResult =
   { ok: true } | { ok: false; error: { code: string; message: string; fields?: Record<string, string> } };
@@ -48,6 +50,35 @@ export async function saveStudentPhoto(actorId: string, studentId: string, bytes
     await refreshDocumentsIn(tx, inScope.student(studentId), "photo");
     return { ok: true } as const;
   });
+}
+
+/**
+ * The student's documents behind the switch (screen 12; "B, view and add", owner, 7 Dec 2026): each chosen document's
+ * files joined into one PDF under `students/<id>/`. The old file is kept: it may be the form's, which screen 5 still
+ * shows as the parent sent it (ADR-038). A document not chosen keeps its file.
+ */
+export async function saveStudentDocuments(
+  actorId: string,
+  studentId: string,
+  doc: DocumentParts,
+): Promise<StudentResult> {
+  const [s] = await db().select().from(student).where(eq(student.id, studentId));
+  if (!s) return fail("not_found", "This student is not available to you.");
+  const kept = DOCUMENTS.flatMap((d) => s[docColumn(d.key)] ?? []); // same content, same name: never cleaned up
+  const joined = await joinDocuments(`students/${studentId}`, doc);
+  if (!joined.ok) return fail("invalid", joined.message, { [joined.field]: joined.message });
+  if (!(await storeDocuments(joined.docs, kept)))
+    return fail("document_not_stored", "We could not store the documents. Please try again.");
+  try {
+    await withActor(actorId, "unlock", (tx) =>
+      tx.update(student).set(docColumns(joined.docs)).where(eq(student.id, studentId)),
+    );
+  } catch (e) {
+    await removeDocuments(joined.docs.map((d) => d.path).filter((p) => !kept.includes(p)));
+    throw e;
+  }
+  await dropParts(joined.docs);
+  return { ok: true };
 }
 
 /**

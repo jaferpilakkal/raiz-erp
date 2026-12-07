@@ -6,11 +6,13 @@ import { numberConflict, suggestAdmissionNo, type NumberConflict } from "@/lib/d
 import { application, feePlan, grade, institutionProgram, program, student } from "@/lib/db/schema";
 import { withActor } from "@/lib/db/with-actor";
 import { processPhoto } from "@/lib/uploads/photo";
+import { DOCUMENTS, docColumn, type DocumentParts } from "@/lib/validators/documents";
 import type { ConfirmInput } from "@/lib/validators/review";
 import { PHOTO_ERROR, photoPathFor } from "./applications";
 import { syncSiblingDiscount } from "./fees";
 import { lockForm, pgError } from "./form";
 import { APPLICATION_MOVES, fromsOf, OPEN_STATUSES, type ApplicationStatus } from "./transitions";
+import { docColumns, dropParts, joinDocuments, removeDocuments, storeDocuments } from "./uploads";
 
 type ReviewError = {
   code:
@@ -23,7 +25,8 @@ type ReviewError = {
     | "sibling_not_found"
     | "sibling_inactive"
     | keyof typeof PHOTO_ERROR
-    | "photo_not_stored";
+    | "photo_not_stored"
+    | "document_not_stored";
   message: string;
   fields?: Record<string, string>;
   suggestion?: string;
@@ -235,6 +238,51 @@ export async function saveApplicationPhoto(
     throw e;
   }
   if (result.ok && old) await dropUnnamedPhoto(actorId, id, old); // after the commit: a failed save keeps the old photo
+  return result;
+}
+
+/**
+ * The form's documents behind the switch (screen 5, while it is open; "B, view and add", owner, 7 Dec 2026): each
+ * chosen document's files joined into one PDF that replaces the form's own, whose old file is deleted after the commit
+ * (no student points at a form's files before approval). A document not chosen keeps its file.
+ */
+export async function saveApplicationDocuments(
+  actorId: string,
+  id: string,
+  { version, doc }: { version: number; doc: DocumentParts },
+): Promise<ReviewResult> {
+  const joined = await joinDocuments(`applications/${id}`, doc); // read and join before opening a transaction
+  if (!joined.ok) return invalid(joined.field, joined.message);
+  const paths = joined.docs.map((d) => d.path);
+  let old: string[] = [];
+  let kept: string[] = []; // the form's own files: a cleanup never removes one (same content, same name)
+  let stored = false;
+  let result: ReviewResult;
+  try {
+    result = await withActor(actorId, "unlock", async (tx) => {
+      const a = await lockForm(tx, id);
+      if (!a) return fail("not_found");
+      if (!isOpen(a.status)) return fail("closed");
+      if (a.version !== version) return fail("stale");
+      kept = DOCUMENTS.flatMap((d) => a[docColumn(d.key)] ?? []);
+      if (!(await storeDocuments(joined.docs, kept)))
+        return fail("document_not_stored", "We could not store the documents. Please try again.");
+      stored = true;
+      old = joined.docs.flatMap((d) => a[docColumn(d.key)] ?? []).filter((p) => !paths.includes(p));
+      await tx
+        .update(application)
+        .set({ ...docColumns(joined.docs), version: sql`${application.version} + 1` })
+        .where(eq(application.id, id));
+      return OK;
+    });
+  } catch (e) {
+    if (stored) await removeDocuments(paths.filter((p) => !kept.includes(p)));
+    throw e;
+  }
+  if (result.ok) {
+    await removeDocuments(old); // after the commit: a failed save keeps the old files
+    await dropParts(joined.docs);
+  }
   return result;
 }
 

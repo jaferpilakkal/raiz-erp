@@ -13,11 +13,13 @@ const read = (dir: string) =>
 describe("no unguarded action (ADR-003)", () => {
   // no session exists yet / sign-out needs none / the parent form is public by design (ADR-011: honeypot, rate limit, zod)
   // / a reset request has no session and answers the same for any email / a staff member sets only their own password,
-  // with the session an invite or reset link opened (requireUser; M9b)
+  // with the session an invite or reset link opened (requireUser; M9b) / a parent form's document file is only staged
+  // under a random token (ADR-038: rate limit, its bytes checked; the save that uses it authorizes its own record)
   const PUBLIC = new Set([
     "loginAction",
     "logoutAction",
     "submitPublicApplicationAction",
+    "uploadPartAction",
     "forgotPasswordAction",
     "setPasswordAction",
   ]);

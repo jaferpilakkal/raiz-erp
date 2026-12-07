@@ -109,6 +109,11 @@ describe("turning a lock switch on records who unlocked", () => {
       // a coordinator cannot change a form, its fees or its discount (requirements §5)
       ["form", () => as(COORD, "academic_coordinator", RLC), () => unlockAction("application", "student", form)],
       ["form photo", () => as(COORD, "academic_coordinator", RLC), () => unlockAction("application", "photo", form)],
+      [
+        "form documents",
+        () => as(COORD, "academic_coordinator", RLC),
+        () => unlockAction("application", "documents", form),
+      ],
       ["fees", () => as(COORD, "academic_coordinator", RLC), () => unlockAction("application", "fees", form)],
       ["discount", () => as(COORD, "academic_coordinator", RLC), () => unlockAction("application", "discount", form)],
       // an officer cannot manage divisions; nobody but the super admin unlocks masters
@@ -146,15 +151,19 @@ describe("turning a lock switch on records who unlocked", () => {
     as(COORD, "academic_coordinator", RLC);
     expect(await unlockAction("division", "division", divisionId)).toEqual({ ok: true });
     expect(await unlockAction("enrolment", "photo", enrolmentId)).toEqual({ ok: true });
+    expect(await unlockAction("enrolment", "documents", enrolmentId)).toEqual({ ok: true });
     as(OFFICER, "admission_officer", RLC);
     expect(await unlockAction("application", "confirm", form)).toEqual({ ok: true });
     expect(await unlockAction("application", "photo", form)).toEqual({ ok: true });
+    expect(await unlockAction("application", "documents", form)).toEqual({ ok: true });
     expect(await unlockAction("application", "fees", form)).toEqual({ ok: true });
     as(ADMIN, "super_admin");
     expect(await unlockAction("masters", "fees", RLC, YEAR)).toEqual({ ok: true });
     expect(await unlockAction("masters", "programs")).toEqual({ ok: true });
     expect(await events(divisionId)).toMatchObject([{ actorUserId: COORD, record: "division", section: "division" }]);
-    expect(await events(enrolmentId)).toMatchObject([{ actorUserId: COORD, record: "enrolment", section: "photo" }]);
+    const onEnrolment = await events(enrolmentId); // no order asked for, so compared as a set
+    expect(onEnrolment.every((e) => e.actorUserId === COORD && e.record === "enrolment")).toBe(true);
+    expect(onEnrolment.map((e) => e.section).sort()).toEqual(["documents", "photo"]);
     expect((await events(RLC)).at(-1)).toMatchObject({ record: "masters", section: "fees", academicYearId: YEAR });
     const lists = await db().select().from(unlockEvent).where(eq(unlockEvent.section, "programs"));
     expect(lists.at(-1)).toMatchObject({ actorUserId: ADMIN, record: "masters", recordId: null });

@@ -1,14 +1,15 @@
 "use server";
 
-import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { newReference } from "@/lib/applications/reference";
 import { requireUser } from "@/lib/auth";
+import { clientIp } from "@/lib/auth/client-ip";
 import { authorize } from "@/lib/authz";
 import { PUBLIC_FORM_LIMIT } from "@/lib/applications/form-limit";
 import { rateLimit } from "@/lib/db/rate-limit";
 import { applicationInput } from "@/lib/validators/application";
+import { documentParts } from "@/lib/validators/documents";
 import { formToObject } from "@/lib/validators/masters";
 import { submitApplication } from "@/lib/workflows/applications";
 
@@ -28,24 +29,15 @@ const fail = (form: FormData, message: string, fields: Record<string, string> = 
   values: Object.fromEntries([...form].filter((e): e is [string, string] => typeof e[1] === "string")),
 });
 
-/**
- * The caller's address: Vercel's header first, then the first X-Forwarded-For hop.
- * shortcut: trusts these headers because Vercel sets them; on any other host a client can send its own, so
- * revisit (ADR-011) if hosting moves off Vercel.
- */
-async function clientIp(): Promise<string> {
-  const h = await headers();
-  return (
-    h.get("x-vercel-forwarded-for") || h.get("x-forwarded-for")?.split(",")[0].trim() || h.get("x-real-ip") || "unknown"
-  );
-}
-
 /** validate → authorize (manual) or rate limit (public) → one workflow. Returns an error state, or redirects. */
 async function guarded(source: "public_form" | "manual", form: FormData): Promise<SubmitState> {
-  const parsed = applicationInput.safeParse(formToObject(form));
-  if (!parsed.success) {
+  const values = formToObject(form);
+  const parsed = applicationInput.safeParse(values);
+  const docs = documentParts.safeParse(values.doc); // the staged files' tokens (`doc.<key>`)
+  if (!parsed.success || !docs.success) {
     const fields: Record<string, string> = {};
-    for (const i of parsed.error.issues) fields[String(i.path[0])] ??= i.message;
+    for (const i of parsed.error?.issues ?? []) fields[String(i.path[0])] ??= i.message;
+    for (const i of docs.error?.issues ?? []) fields[`doc.${String(i.path[0])}`] ??= i.message;
     return fail(form, "Please check the highlighted fields.", fields);
   }
 
@@ -66,6 +58,7 @@ async function guarded(source: "public_form" | "manual", form: FormData): Promis
     source,
     parsed.data,
     file ? Buffer.from(await file.arrayBuffer()) : null,
+    docs.data,
   );
   if (!result.ok) {
     const { message, field } = result.error;

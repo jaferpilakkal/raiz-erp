@@ -264,9 +264,9 @@ export async function saveApplicationDocuments(
       if (!a) return fail("not_found");
       if (!isOpen(a.status)) return fail("closed");
       if (a.version !== version) return fail("stale");
-      if (!(await storeDocuments(joined.docs)))
-        return fail("document_not_stored", "We could not store the documents. Please try again.");
       kept = DOCUMENTS.flatMap((d) => a[docColumn(d.key)] ?? []);
+      if (!(await storeDocuments(joined.docs, kept)))
+        return fail("document_not_stored", "We could not store the documents. Please try again.");
       stored = true;
       old = joined.docs.flatMap((d) => a[docColumn(d.key)] ?? []).filter((p) => !paths.includes(p));
       await tx

@@ -64,15 +64,18 @@ export const docColumns = (docs: Joined[]) =>
     Record<ReturnType<typeof docColumn>, string>
   >;
 
-/** Stores the joined documents; on a refusal removes what this call stored and returns false. */
-export async function storeDocuments(docs: Joined[]): Promise<boolean> {
+/**
+ * Stores the joined documents; on a refusal removes what this call stored and returns false, except `keep`: the
+ * record's own files, which a re-sent file of the same content overwrote in place (same content, same name).
+ */
+export async function storeDocuments(docs: Joined[], keep: string[] = []): Promise<boolean> {
   const stored: string[] = [];
   for (const d of docs) {
     const { error } = await supabaseAdmin()
       .storage.from(DOCUMENTS_BUCKET)
       .upload(d.path, d.pdf, { contentType: "application/pdf", upsert: true });
     if (error) {
-      await removeDocuments(stored);
+      await removeDocuments(stored.filter((p) => !keep.includes(p)));
       return false;
     }
     stored.push(d.path);

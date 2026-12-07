@@ -67,7 +67,7 @@ export async function saveStudentDocuments(
   const kept = DOCUMENTS.flatMap((d) => s[docColumn(d.key)] ?? []); // same content, same name: never cleaned up
   const joined = await joinDocuments(`students/${studentId}`, doc);
   if (!joined.ok) return fail("invalid", joined.message, { [joined.field]: joined.message });
-  if (!(await storeDocuments(joined.docs)))
+  if (!(await storeDocuments(joined.docs, kept)))
     return fail("document_not_stored", "We could not store the documents. Please try again.");
   try {
     await withActor(actorId, "unlock", (tx) =>

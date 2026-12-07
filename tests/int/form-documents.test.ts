@@ -21,8 +21,9 @@ vi.mock("@/lib/applications/form-limit", async (real) => ({
   ...(await real<typeof import("@/lib/applications/form-limit")>()),
   UPLOAD_LIMIT: { max: 3, windowSeconds: 600 }, // the real 200 would take 200 uploads to reach
 }));
-const { storage, removed } = vi.hoisted(() => ({
+const { storage, removed, refused } = vi.hoisted(() => ({
   storage: new Map<string, Buffer>(),
+  refused: new Set<string>(), // paths whose upload fails
   removed: [] as { bucket: string; names: string[] }[],
 }));
 vi.mock("@/lib/auth/supabase", async (real) => ({
@@ -30,10 +31,10 @@ vi.mock("@/lib/auth/supabase", async (real) => ({
   supabaseAdmin: () => ({
     storage: {
       from: (bucket: string) => ({
-        upload: async (path: string, body: Buffer) => (
-          storage.set(`${bucket}/${path}`, Buffer.from(body)),
-          { error: null }
-        ),
+        upload: async (path: string, body: Buffer) =>
+          refused.has(path)
+            ? { error: { message: "refused" } }
+            : (storage.set(`${bucket}/${path}`, Buffer.from(body)), { error: null }),
         download: async (path: string) => {
           const b = storage.get(`${bucket}/${path}`);
           return b
@@ -58,7 +59,7 @@ vi.mock("@/lib/auth/supabase", async (real) => ({
 const { uploadPartAction } = await import("@/lib/actions/uploads");
 const review = await import("@/lib/actions/review");
 const students = await import("@/lib/actions/students");
-const { sweepParts } = await import("@/lib/workflows/uploads");
+const { storeDocuments, sweepParts } = await import("@/lib/workflows/uploads");
 const route = await import("@/app/api/record-documents/[kind]/[id]/[key]/route");
 const open = async (kind: string, id: string, key: string) => {
   const res = await route.GET(new Request("http://test.local"), { params: Promise.resolve({ kind, id, key }) });
@@ -287,6 +288,28 @@ describe("screen 12: saveDocumentsAction (validate → authorize → saveStudent
     session.user = null;
     expect((await open("enrolment", e.id, "passport")).status).toBe(401);
     session.user = officer;
+  });
+});
+
+describe("storeDocuments", () => {
+  it("a refused upload removes what this save stored, never the record's own file it overwrote in place", async () => {
+    const own = `students/${crypto.randomUUID()}/passport-aaaaaaaaaaaa.pdf`;
+    const fresh = own.replace("passport-aaaaaaaaaaaa", "emiratesId-bbbbbbbbbbbb");
+    const failing = own.replace("passport-aaaaaaaaaaaa", "other-cccccccccccc");
+    storage.set(`documents/${own}`, Buffer.from("the record's file"));
+    refused.add(failing);
+    const doc = (key: "passport" | "emiratesId" | "other", path: string) => ({
+      key,
+      path,
+      pdf: Buffer.from(key),
+      tokens: [],
+    });
+    expect(await storeDocuments([doc("passport", own), doc("emiratesId", fresh), doc("other", failing)], [own])).toBe(
+      false,
+    );
+    expect(storage.has(`documents/${own}`)).toBe(true);
+    expect(storage.has(`documents/${fresh}`)).toBe(false);
+    refused.delete(failing);
   });
 });
 

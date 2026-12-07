@@ -257,15 +257,16 @@ test.describe("same as mobile and the review page (owner, 7 Dec 2026)", () => {
     await page.goto("/apply");
     await fillForm(page, name, "Raiz Global");
 
-    const father = page.getByRole("group", { name: "Father" });
-    await father.getByLabel("Mobile", { exact: true }).fill("50 111 2222");
-    await father.getByLabel("Same as mobile").check();
-    const fatherWhatsapp = father.getByLabel("WhatsApp", { exact: true });
+    // a phone's label also holds its code picker, so the boxes are found by name
+    const fatherMobile = page.locator('input[name="fatherMobile"]');
+    const fatherWhatsapp = page.locator('input[name="fatherWhatsapp"]');
+    await fatherMobile.fill("50 111 2222");
+    await page.locator('input[name="fatherWhatsappSame"]').check();
     await expect(fatherWhatsapp).toHaveValue("50 111 2222");
     await expect(fatherWhatsapp).not.toBeEditable();
-    await father.getByLabel("Mobile", { exact: true }).fill("50 111 3333");
+    await fatherMobile.fill("50 111 3333");
     await expect(fatherWhatsapp).toHaveValue("50 111 3333"); // follows as it is typed
-    await page.getByRole("group", { name: "Student details" }).getByLabel("Same as mobile").check();
+    await page.locator('input[name="whatsappSame"]').check();
     await expect(page.getByLabel("WhatsApp number")).toHaveValue("50 000 0000");
 
     await page.getByRole("button", { name: "Review", exact: true }).click();
@@ -278,7 +279,7 @@ test.describe("same as mobile and the review page (owner, 7 Dec 2026)", () => {
 
     await student.getByRole("button", { name: "Change" }).click();
     await expect(page.getByLabel("Name of the student")).toBeFocused();
-    await expect(father.getByLabel("WhatsApp", { exact: true })).toHaveValue("50 111 3333"); // nothing lost
+    await expect(fatherWhatsapp).toHaveValue("50 111 3333"); // nothing lost
     await page.getByLabel("Name of the student").fill(`${name} B`);
     await page.getByRole("button", { name: "Review", exact: true }).click();
     await expect(page.getByRole("region", { name: "Student details" })).toContainText(`${name} B`);

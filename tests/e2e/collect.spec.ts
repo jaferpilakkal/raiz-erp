@@ -62,6 +62,7 @@ async function submitNamedAt(browser: Browser, name: string, institution: "Raiz 
 async function approve(page: Page, name: string) {
   await page.goto(`/submissions?q=${encodeURIComponent(name)}`);
   await page.getByRole("link", { name, exact: true }).click();
+  await page.getByRole("link", { name: "Fees", exact: true }).click();
   await page.getByRole("button", { name: "Confirm and continue" }).first().click();
   await expect(page).toHaveURL(/\/applications\/[0-9a-f-]+\/fees$/);
   await page.getByRole("button", { name: "Approve" }).click();
@@ -151,7 +152,11 @@ for (const [size, viewport, who] of [
     await page.getByTestId("collect-fee").click();
     await expect(page.getByRole("heading", { name: who, level: 1 })).toBeVisible();
     await expect(page.getByRole("button", { name: "Save payment" })).toBeVisible();
+    await expect(page.getByLabel("Amount (AED)")).toHaveValue(""); // nothing is filled on arrival
+    await expect(page.getByRole("group", { name: "Payment method" })).toHaveAttribute("aria-required", "true");
+    await expect(page.getByRole("button", { name: /^Save payment$/ })).toBeVisible();
     await page.getByLabel("Amount (AED)").fill(String(total));
+    await expect(page.getByRole("button", { name: `Save payment \u00b7 ${aed(total)}` })).toBeVisible();
     await page.getByRole("group", { name: "Payment method" }).getByText("POS", { exact: true }).click();
     await expect(page.getByRole("radio", { name: "POS" })).toBeChecked();
     await page.getByLabel("Reference").fill(`POS-${RUN}`);
@@ -163,6 +168,9 @@ for (const [size, viewport, who] of [
 
     // the dialog shows the receipt
     await expect(page).toHaveURL(/\?receipt=/);
+    await expect(page.getByRole("dialog", { name: "Payment saved" })).toBeVisible();
+    await expect(page.getByTestId("receipt-no").locator("xpath=..")).toContainText(aed(total));
+    await expect(page.getByRole("link", { name: "Print receipt" })).toBeVisible();
     const no = (await page.getByTestId("receipt-no").textContent())!.trim();
     expect(no).toMatch(/^RLC-T1-\d{4}-\d{4}$/);
     expect(await overflow(page)).toBeLessThanOrEqual(0);
@@ -212,8 +220,11 @@ for (const [size, viewport, who] of [
       await expect(log.locator("tbody tr").first().locator("td").nth(2)).toContainText(who);
       await page.setViewportSize({ width: 1440 - 15, height: 900 });
       const m = await log.evaluate((box) => {
-        const first = box.querySelector("tbody tr td:nth-child(3) span") as HTMLElement;
+        const first = box.querySelector("tbody tr td:nth-child(3) a") as HTMLElement;
         first.textContent = "Abdulrahman Mohammed Al Mansoori"; // a long fictional name, 32 characters
+        // 13e.7: and a long staff name in Taken by (fictional)
+        const taker = box.querySelector("tbody tr td:last-child") as HTMLElement;
+        (taker.querySelector("[title]") ?? taker).textContent = "Example Collect Accountant Al Mazrouei";
         const table = box.querySelector("table")!;
         const scrollBox = table.parentElement!;
         const heights = [...box.querySelectorAll("tbody tr")].map((r) => Math.round(r.getBoundingClientRect().height));
@@ -230,6 +241,11 @@ for (const [size, viewport, who] of [
       expect(m.table).toBeLessThanOrEqual(m.box);
       expect(new Set(m.heights).size).toBe(1);
       expect(m.cut).toBe(false);
+      // 13e.7: a name in the log opens the student's fees (F2)
+      await page.reload();
+      await log.getByRole("link", { name: who, exact: true }).first().click();
+      await expect(page).toHaveURL(new RegExp(`/fee-collection/${await enrolmentOf(who)}$`));
+      await page.goto("/fee-collection/payments");
     }
     expect(await overflow(page)).toBeLessThanOrEqual(0);
     await expect.poll(() => unreachable(page)).toEqual([]);
@@ -259,6 +275,33 @@ test("Collect fee opens with no method chosen and refuses to save until one is p
   await expect(page).not.toHaveURL(/\?receipt=/);
   await page.goto(`/fee-collection/${id}`);
   await expect(page.getByTestId("payment")).toHaveCount(1); // nothing saved
+  await signOut(page);
+});
+
+test("Collect fee offers the figures: a click fills the amount and the split follows typing", async ({ page }) => {
+  const id = await enrolmentOf(names.acc);
+  await signIn(page, "officer.lc@raiz.test");
+  await page.goto(`/fee-collection/${id}/collect`);
+  const amount = page.getByLabel("Amount (AED)");
+  await expect(amount).toHaveValue(""); // one click must not take money: nothing on arrival
+  const figures = page.getByTestId("amount-figures");
+  const year = figures.getByRole("button", { name: /^Year balance AED / });
+  const balance = num(await year.textContent());
+  expect(balance).toBeGreaterThan(0);
+  const pending = figures.getByRole("button", { name: /^Pending AED / });
+  if (await pending.count()) {
+    const due = num(await pending.textContent());
+    await pending.click();
+    await expect(amount).toHaveValue(String(due));
+    await expect(page.getByTestId("this-payment")).toContainText(aed(due));
+  }
+  await year.click();
+  await expect(amount).toHaveValue(String(balance));
+  await expect(page.getByTestId("this-payment")).toContainText(aed(balance));
+  await amount.fill("100"); // typing over it: the split follows
+  await expect(page.getByTestId("this-payment")).toContainText("AED 100");
+  await expect(page.getByTestId("this-payment")).not.toContainText(aed(balance));
+  await expect(page.getByRole("button", { name: `Save payment \u00b7 AED 100` })).toBeVisible();
   await signOut(page);
 });
 

@@ -102,7 +102,11 @@ export function ReviewHeader({
         items={[
           { href: `/applications/${r.id}`, label: "Details" },
           { href: `/applications/${r.id}/fees`, label: "Fees" },
-          { href: r.status === "approved" ? `/applications/${r.id}/letter` : null, label: "Letter" }, // generated on approval
+          {
+            href: r.status === "approved" ? `/applications/${r.id}/letter` : null,
+            label: "Letter",
+            hint: "Made on approval",
+          },
           { href: `/applications/${r.id}/activity`, label: "Activity" },
         ]}
       />

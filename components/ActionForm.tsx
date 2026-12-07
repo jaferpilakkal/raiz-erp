@@ -18,6 +18,7 @@ export function ActionForm({
   className = "flex flex-wrap items-center gap-2 text-sm",
   refusalLinks,
   after,
+  toastLink,
 }: {
   action: (prev: ActionResult | undefined, form: FormData) => Promise<ActionResult>;
   submit: string;
@@ -33,12 +34,14 @@ export function ActionForm({
   refusalLinks?: Record<string, { href: string; label: string }>;
   /** Drawn and tabbed to after the submit button (a Cancel link beside Save). */
   after?: ReactNode;
+  /** A link the success toast offers, worked out from the submitted form (the division a bulk allocation went to). */
+  toastLink?: (form: FormData) => { href: string; label: string } | undefined;
 }) {
   // the toast is raised when the action returns, not from an effect: a successful action often revalidates the page
   // and removes this very form, and an effect would never run
   const [state, run, pending] = useActionState(async (prev: ActionResult | undefined, form: FormData) => {
     const result = await action(prev, form);
-    if (result.ok) toast(result.message ?? "Done.");
+    if (result.ok) toast(result.message ?? "Done.", toastLink?.(form));
     return result;
   }, undefined);
   const alert = useRef<HTMLDivElement>(null);

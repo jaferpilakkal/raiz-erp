@@ -104,7 +104,7 @@ test("Continue opens the Fees tab; a fee and a discount change behind the switch
   await signOut(page);
 });
 
-test("before the number and date are confirmed, Approve is disabled with its reason and a way to Details", async ({
+test("before the number and date are confirmed, Approve is disabled with its reason; confirming on Fees makes it ready", async ({
   page,
   browser,
 }) => {
@@ -112,21 +112,21 @@ test("before the number and date are confirmed, Approve is disabled with its rea
   await signIn(page, "officer.lc@raiz.test");
   await page.goto(`/submissions?q=${encodeURIComponent(name)}`);
   await page.getByRole("link", { name, exact: true }).click();
-  await page.getByRole("link", { name: "Fees", exact: true }).click();
+  // Details points to Fees, where the officer confirms with approval
+  await page.getByRole("link", { name: "Confirmed on Fees, with approval" }).click();
   await expect(page).toHaveURL(/\/applications\/[0-9a-f-]+\/fees$/);
   const approve = page.getByRole("button", { name: "Approve" });
   await expect(approve).toBeDisabled();
-  await expect(approve).toHaveAccessibleDescription(
-    /Confirm the admission number and date on Details before approving\./,
-  );
-  await page.getByRole("link", { name: "Go to Details" }).click();
-  await expect(page).toHaveURL(/\/applications\/[0-9a-f-]+$/);
+  await expect(approve).toHaveAccessibleDescription(/Confirm the admission number and date above to approve\./);
   await page.getByRole("button", { name: "Confirm and continue" }).first().click();
   await expect(page).toHaveURL(/\/applications\/[0-9a-f-]+\/fees$/);
   await expect(approve).toBeEnabled();
-  await expect(page.getByText("Confirm the admission number and date on Details before approving.")).toHaveCount(0);
+  await expect(page.getByText("Confirm the admission number and date above to approve.")).toHaveCount(0);
   await approve.click();
   await expect(page.getByTestId("review-status")).toHaveText("Approved");
+  // Details then shows the confirmed values
+  await page.getByRole("link", { name: "Details", exact: true }).click();
+  await expect(page.getByTestId("officer-confirms")).toContainText(/RZ-\d{4}-\d+/);
   await signOut(page);
 });
 

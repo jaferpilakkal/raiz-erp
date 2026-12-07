@@ -165,6 +165,7 @@ test("carry-over: manual entry with the issued number and a backdated admission 
 
   await page.goto(`/submissions?q=${encodeURIComponent(name)}`);
   await page.getByRole("link", { name, exact: true }).click();
+  await page.getByRole("link", { name: "Fees", exact: true }).click();
   await page.getByLabel("Admission number").fill(issued);
   await page.getByLabel("Admission date").fill("2026-09-15");
   await page.getByRole("button", { name: "Confirm and continue" }).first().click();

@@ -243,6 +243,7 @@ export default async function FeesPage({ searchParams }: { searchParams: Promise
           action={copyFeesAction.bind(null, inst.id, year.id)}
           from={insts.filter((i) => i.id !== inst.id).map((i) => ({ id: i.id, name: i.name }))}
           into={inst.name}
+          year={formatYear(year.label, { ay: true })}
         />
       )}
 

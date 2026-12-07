@@ -28,6 +28,8 @@ export type LogRow = {
   date: string;
   /** the receipt's or credit note's number */
   no: string;
+  /** the enrolment, so the student's name links to their fees (F2) */
+  enrolmentId: string;
   studentName: string;
   admissionNo: string;
   grade: string;
@@ -75,6 +77,7 @@ export async function paymentsLog(user: AuthUser, f: PaymentsFilters) {
     creditNoteNo: payment.creditNoteNo,
     imported: payment.imported,
     cancelReason: payment.cancelReason,
+    enrolmentId: payment.enrolmentId,
     studentName: student.fullName,
     admissionNo: student.admissionNo,
     gradeName: grade.name,
@@ -128,6 +131,7 @@ export async function paymentsLog(user: AuthUser, f: PaymentsFilters) {
         amount: refund.amount,
         beforeVatFils: refund.beforeVatFils,
         vatFils: refund.vatFils,
+        enrolmentId: refund.enrolmentId,
         studentName: student.fullName,
         admissionNo: student.admissionNo,
         gradeName: grade.name,
@@ -181,6 +185,7 @@ export async function paymentsLog(user: AuthUser, f: PaymentsFilters) {
       cancelled: r.cancelledAt !== null,
       date: r.receivedOn,
       no: r.receiptNo,
+      enrolmentId: r.enrolmentId,
       studentName: r.studentName,
       admissionNo: r.admissionNo,
       grade: gradeOf(r),
@@ -200,6 +205,7 @@ export async function paymentsLog(user: AuthUser, f: PaymentsFilters) {
       cancelled: false,
       date: r.cancelledDay,
       no: r.creditNoteNo ?? r.receiptNo, // a carried-over payment cancelled has no credit note (M16 Q7)
+      enrolmentId: r.enrolmentId,
       studentName: r.studentName,
       admissionNo: r.admissionNo,
       grade: gradeOf(r),
@@ -221,6 +227,7 @@ export async function paymentsLog(user: AuthUser, f: PaymentsFilters) {
       cancelled: false,
       date: r.date,
       no: r.no,
+      enrolmentId: r.enrolmentId,
       studentName: r.studentName,
       admissionNo: r.admissionNo,
       grade: gradeOf(r),

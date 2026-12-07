@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { z } from "zod";
 import { Dialog } from "@/components/Dialog";
 import { DiscountForm, FeeLinesForm } from "@/components/FeeLinesForm";
+import { Tooltip } from "@/components/ui/tooltip";
 import { CancelReceiptForm, CarryButton, RefundForm } from "@/components/MoneyBack";
 import { LinkPending } from "@/components/LinkPending";
 import { Alert } from "@/components/ui/alert";
@@ -71,10 +72,15 @@ export default async function StudentFeesPage({
   searchParams,
 }: {
   params: Promise<{ enrolmentId: string }>;
-  searchParams: Promise<{ receipt?: string | string[]; refund?: string | string[]; cancel?: string | string[] }>;
+  searchParams: Promise<{
+    receipt?: string | string[];
+    view?: string | string[];
+    refund?: string | string[];
+    cancel?: string | string[];
+  }>;
 }) {
   const { enrolmentId } = await params;
-  const { receipt, refund, cancel } = await searchParams;
+  const { receipt, view, refund, cancel } = await searchParams;
   const user = await requireUser();
   const id = z.uuid().safeParse(enrolmentId);
   const fees = id.success ? await studentFees(user, id.data, today()) : null;
@@ -393,7 +399,16 @@ export default async function StudentFeesPage({
                       cell: ({ p, m }) =>
                         p ? (
                           p.cancelled ? (
-                            <s>{p.receiptNo}</s>
+                            <Tooltip content={p.cancelled.reason}>
+                              <s tabIndex={0}>{p.receiptNo}</s>
+                            </Tooltip>
+                          ) : p.documentId ? (
+                            <Link
+                              href={`${back}?receipt=${p.documentId}&view=1`}
+                              className={buttonVariants({ variant: "link" })}
+                            >
+                              {p.receiptNo}
+                            </Link>
                           ) : (
                             p.receiptNo
                           )
@@ -483,14 +498,13 @@ export default async function StudentFeesPage({
                                 PDF
                               </a>
                             )}
-                            {canRefund && !p.cancelled && (
-                              <Link
-                                href={`${back}?cancel=${p.id}`}
-                                className={`${buttonVariants({ variant: "ghost-danger", size: "sm" })} ml-3`}
-                                data-testid="cancel-receipt"
+                            {p.cancelled?.creditNoteId && (
+                              <a
+                                href={`/api/documents/${p.cancelled.creditNoteId}?via=download`}
+                                className={`${buttonVariants({ variant: "link" })} ml-3`}
                               >
-                                Cancel
-                              </Link>
+                                Credit note
+                              </a>
                             )}
                           </>
                         ) : (
@@ -525,14 +539,6 @@ export default async function StudentFeesPage({
                               {p.cancelled.creditNoteNo || "no credit note"}
                               {p.cancelled.reason}
                             </MetaList>
-                            {p.cancelled.creditNoteId && (
-                              <a
-                                href={`/api/documents/${p.cancelled.creditNoteId}?via=download`}
-                                className={buttonVariants({ variant: "link" })}
-                              >
-                                Credit note
-                              </a>
-                            )}
                           </div>
                         </td>
                       </tr>
@@ -618,11 +624,11 @@ export default async function StudentFeesPage({
         </Dialog>
       )}
       {shown?.documentId && (
-        <Dialog title="Receipt" closeHref={`/fee-collection/${enrolmentId}`}>
-          <p className="font-medium" data-testid="receipt-no">
+        <Dialog title={view ? "Receipt" : "Payment saved"} closeHref={back}>
+          <p className="text-2xl font-semibold" data-testid="receipt-no">
             {shown.receiptNo}
           </p>
-          <div className="text-sm">
+          <div className="mt-1 text-sm">
             <MetaList>
               <Money value={shown.amount} />
               {MODE[shown.mode]}
@@ -639,7 +645,7 @@ export default async function StudentFeesPage({
               rel="noopener"
               className={buttonVariants()}
             >
-              Print
+              Print receipt
             </a>
             <a
               href={`/api/documents/${shown.documentId}?via=download`}
@@ -648,6 +654,17 @@ export default async function StudentFeesPage({
               Download
             </a>
           </div>
+          {canRefund && (
+            <div className="mt-4 border-t pt-3">
+              <Link
+                href={`${back}?cancel=${shown.id}`}
+                className={buttonVariants({ variant: "ghost-danger", size: "sm" })}
+                data-testid="cancel-receipt"
+              >
+                Cancel
+              </Link>
+            </div>
+          )}
         </Dialog>
       )}
     </Page>

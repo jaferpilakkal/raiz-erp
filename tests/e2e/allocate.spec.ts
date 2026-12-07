@@ -167,3 +167,66 @@ test("the allocation filter narrows by grade; a name links to its application", 
   }
   await signOut(page);
 });
+
+// 13e.4: with one grade chosen the rows get ticks and the Divisions bulk bar; nothing is ticked or chosen for you
+test("several students of one grade are allocated at once; the toast says how many and links the division", async ({
+  page,
+  browser,
+}) => {
+  const names = [await submitForm(browser, "AllocateMany", "A"), await submitForm(browser, "AllocateMany", "B")];
+  const division = `Am${RUN}`;
+  await signIn(page, "officer.lc@raiz.test");
+  for (const name of names) {
+    await confirmFromList(page, name);
+    await page.getByRole("button", { name: "Approve" }).click();
+    await expect(page.getByTestId("review-status")).toHaveText("Approved");
+  }
+  await signOut(page);
+
+  await signIn(page, "coordinator@raiz.test");
+  await page.goto("/divisions");
+  await page.getByLabel("Grade", { exact: true }).selectOption({ label: "Grade 3" });
+  await page.waitForURL(/grade=/);
+  const form = page.getByTestId("new-division");
+  await form.getByRole("button", { name: "New division in Grade 3", expanded: false }).click();
+  await form.getByLabel("Division").fill(division);
+  await form.getByLabel("Capacity").fill("25");
+  await form.getByRole("button", { name: "Create division" }).click();
+  await expect(page.getByRole("status").filter({ hasText: `Division ${division} created.` })).toBeVisible();
+
+  // no grade chosen: no ticks, one quiet line
+  await page.goto("/allocate");
+  const list = page.getByTestId("allocate");
+  await expect(page.getByText("Choose a grade to allocate several at once")).toBeVisible();
+  await expect(list.getByRole("checkbox")).toHaveCount(0);
+
+  const filter = page.getByRole("search", { name: "Filter allocation" });
+  await filter.getByRole("combobox", { name: "Grade", exact: true }).selectOption({ label: "Grade 3" });
+  await filter.getByRole("button", { name: "Search" }).click();
+  await expect(page.getByText("Choose a grade to allocate several at once")).toHaveCount(0);
+  for (const name of names) {
+    await expect(list.getByRole("checkbox", { name: `Select ${name}` })).not.toBeChecked(); // nothing pre-ticked
+    // each row keeps its own Allocate
+    await expect(
+      list.getByRole("row", { name: new RegExp(name) }).getByRole("button", { name: "Allocate" }),
+    ).toBeVisible();
+  }
+
+  await list.getByRole("checkbox", { name: `Select ${names[0]}` }).check();
+  await list.getByRole("checkbox", { name: `Select ${names[1]}` }).check();
+  const bar = page.getByRole("region", { name: "Selection" });
+  await expect(bar).toContainText("2 selected");
+  const bulk = bar.getByRole("combobox", { name: "Move selected to" });
+  await expect(bulk).toHaveValue(""); // no division is chosen for you
+  await bulk.selectOption({ label: `${division}, 0 of 25` });
+  await bar.getByRole("button", { name: "Allocate" }).click();
+
+  const toast = page.getByRole("status").filter({ hasText: `Allocated 2 to ${division}.` });
+  await expect(toast).toBeVisible();
+  for (const name of names) await expect(list).not.toContainText(name);
+  await toast.getByRole("link", { name: "Open division" }).click();
+  await expect(page).toHaveURL(/\/divisions\?.*division=/);
+  await expect(page.getByTestId("capacity")).toContainText("2 of 25");
+  for (const name of names) await expect(page.getByTestId("roll")).toContainText(name);
+  await signOut(page);
+});

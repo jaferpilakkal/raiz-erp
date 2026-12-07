@@ -36,6 +36,7 @@ import { DocumentsSection, documentUrls } from "@/components/DocumentsSection";
 import { parseStudentFilters } from "@/lib/validators/students";
 import { statusChoices } from "@/lib/workflows/transitions";
 import { Badge } from "@/components/ui/badge";
+import { Tag } from "@/components/ui/tag";
 import { FilterBar } from "@/components/ui/filter-bar";
 import { ROW_LINK, Table } from "@/components/ui/table";
 import { Help } from "@/components/ui/help";
@@ -234,7 +235,21 @@ export default async function StudentsPage({
                 </Link>
               ),
             },
-            ...(multi ? [{ key: "inst", header: "Institution", cell: (r: Row) => r.institutionName }] : []),
+            ...(multi
+              ? [
+                  {
+                    key: "inst",
+                    header: "Institution",
+                    cell: (r: Row) => (
+                      <Tooltip content={r.institutionName}>
+                        <span tabIndex={0} className="cursor-help whitespace-nowrap">
+                          {r.institutionName.replace(/^Raiz\s+/, "")}
+                        </span>
+                      </Tooltip>
+                    ),
+                  },
+                ]
+              : []),
             {
               key: "class",
               header: "Grade, div.",
@@ -415,9 +430,7 @@ async function Opened({
             // eslint-disable-next-line @next/next/no-img-element -- a 5-minute signed URL; next/image would cache it
             <img src={photo} alt={`Photo of ${o.record.studentName}`} className="h-32 w-auto rounded-lg border" />
           ) : (
-            <p className="text-sm">
-              <Badge role="neutral">Photo missing</Badge>
-            </p>
+            <Tag>Photo missing</Tag>
           )
         }
         fields={

@@ -6,14 +6,14 @@ import { Field } from "@/components/ui/field";
 import { ConfirmFields } from "@/components/ConfirmFields";
 import { CorrectSection } from "@/components/CorrectSection";
 import { LockSection } from "@/components/LockSection";
-import { OfficerConfirmForm } from "@/components/OfficerConfirmForm";
+import Link from "next/link";
 import { RecordSections, recordGrid, Val, type Section as RecordSection } from "@/components/RecordSections";
 import { SiblingCheck } from "@/components/SiblingCheck";
 import { Badge } from "@/components/ui/badge";
+import { Tag } from "@/components/ui/tag";
 import { Hint } from "@/components/ui/help";
 import { CHECK_ROLE } from "@/components/ui/status-roles";
 import {
-  confirmAction,
   correctAction,
   saveConfirmAction,
   saveDocumentsAction,
@@ -138,9 +138,7 @@ export default async function ReviewPage({ params }: { params: Promise<{ id: str
                     // eslint-disable-next-line @next/next/no-img-element -- a 5-minute signed URL; next/image would cache it
                     <img src={photo} alt={`Photo of ${r.studentName}`} className="h-32 w-auto rounded-lg border" />
                   ) : (
-                    <p className="text-sm">
-                      <Badge role="neutral">Photo missing</Badge>
-                    </p>
+                    <Tag>Photo missing</Tag>
                   )
                 }
                 fields={
@@ -182,8 +180,17 @@ export default async function ReviewPage({ params }: { params: Promise<{ id: str
               fields={<ConfirmFields {...confirmFields} numberFixed />}
             />
           ) : (
+            // confirmed on the Fees tab, with approval (13e.3)
             <Section title="Officer confirms" surface="boxed">
-              <OfficerConfirmForm action={confirmAction.bind(null, r.id)} {...confirmFields} numberNote={ownerNote} />
+              <p className="text-sm">
+                <Link
+                  href={`/applications/${r.id}/fees`}
+                  prefetch={false}
+                  className="text-primary underline underline-offset-4"
+                >
+                  Confirmed on Fees, with approval
+                </Link>
+              </p>
             </Section>
           )}
 

@@ -35,8 +35,13 @@ export default async function StaffLayout({ children }: { children: React.ReactN
       icon: "payments",
       group: "Finance",
     },
-    has("masters.manage") && { href: "/masters", label: "Masters", icon: "masters", group: "Settings" },
-    has("masters.manage") && {
+    (has("masters.manage") || has("institution.settings")) && {
+      href: "/masters",
+      label: "Masters",
+      icon: "masters",
+      group: "Settings",
+    },
+    has("institution.settings") && {
       href: "/masters/fees",
       label: "Fee structure",
       icon: "fee-structure",

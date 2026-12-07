@@ -1,5 +1,6 @@
-import { asc } from "drizzle-orm";
+import { asc, inArray } from "drizzle-orm";
 import Link from "next/link";
+import { notFound } from "next/navigation";
 import { ActionForm } from "@/components/ActionForm";
 import { LinkPending } from "@/components/LinkPending";
 import { LockSection } from "@/components/LockSection";
@@ -7,48 +8,66 @@ import { RoleInstitutions } from "@/components/RoleInstitutions";
 import { DescriptionList } from "@/components/ui/description-list";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { NameList } from "@/components/ui/name-list";
 import { Section } from "@/components/ui/section";
 import { ROW_LINK, Table } from "@/components/ui/table";
 import { inviteStaffAction } from "@/lib/actions/auth";
 import { saveStaffAccessAction } from "@/lib/actions/masters";
 import { unlockAction } from "@/lib/actions/unlock";
-import { ROLE_LABEL, type Role } from "@/lib/authz";
+import { requireUser } from "@/lib/auth";
+import { institutionsFor, may, ROLE_LABEL } from "@/lib/authz";
 import { db } from "@/lib/db/client";
 import { institution, staffAccess, userProfile } from "@/lib/db/schema";
+import { GRANT_ROLES } from "@/lib/validators/masters";
 
-const ROLES = Object.entries(ROLE_LABEL);
+const ROLES: [string, string][] = GRANT_ROLES.map((r) => [r, ROLE_LABEL[r]]);
 
-/** Screen 1, staff access: one role per person; officers and coordinators work in the institutions ticked here. */
+/**
+ * Screen 10, Staff access: a tick per role at each institution, and for a Super Admin the Super Admin tick. An
+ * institution admin sees the staff with a role in their institutions and only those lines; a person's roles elsewhere
+ * are left as they are and not shown.
+ */
 export default async function StaffAccessPage({ searchParams }: { searchParams: Promise<{ user?: string }> }) {
-  const { user } = await searchParams;
-  const [staff, insts, access] = await Promise.all([
+  const { user: selected } = await searchParams;
+  const me = await requireUser();
+  if (!may(me, "staff.manage")) notFound();
+  const mine = institutionsFor(me, "staff.manage"); // null: all
+  const insts = await db()
+    .select()
+    .from(institution)
+    .where(mine ? inArray(institution.id, [...mine]) : undefined)
+    .orderBy(asc(institution.name));
+  const shown = insts.map((i) => i.id);
+  const [people, access] = await Promise.all([
     db().select().from(userProfile).orderBy(asc(userProfile.fullName)),
-    db().select().from(institution).orderBy(asc(institution.name)),
-    db().select().from(staffAccess),
+    db().select().from(staffAccess).where(inArray(staffAccess.institutionId, shown)),
   ]);
-  // one role per person on this screen for now: Super Admin, else the role of their first grant
-  const roleOf = (u: (typeof staff)[number]): Role =>
-    u.role === "super_admin" ? "super_admin" : (access.find((a) => a.userId === u.userId)?.role ?? "admission_officer");
-  const worksIn = (u: (typeof staff)[number]) =>
-    roleOf(u) === "super_admin"
-      ? insts
-      : insts.filter((i) => access.some((a) => a.userId === u.userId && a.institutionId === i.id));
-  const sel = staff.find((s) => s.userId === user) ?? staff[0];
-  const boxesFor = (checked: (id: string) => boolean, name: (id: string) => string, value: (id: string) => string) =>
-    insts.map((i) => ({
-      id: i.id,
-      label: i.name,
-      name: name(i.id),
-      value: value(i.id),
-      defaultChecked: checked(i.id),
-    }));
-  const institutionsOf = (s: (typeof staff)[number]) =>
-    roleOf(s) === "super_admin" ? (
-      "All institutions"
+  // an institution admin sees only people with a role in their institutions (and no Super Admin)
+  const staff = mine
+    ? people.filter((p) => p.role !== "super_admin" && access.some((a) => a.userId === p.userId))
+    : people;
+  const isSuper = (u: (typeof people)[number]) => u.role === "super_admin";
+  const heldAt = (userId: string, institutionId: string) =>
+    access.filter((a) => a.userId === userId && a.institutionId === institutionId).map((a) => a.role as string);
+  const rolesText = (u: (typeof people)[number]) =>
+    isSuper(u) ? (
+      "Super Admin, all institutions"
     ) : (
-      <NameList names={worksIn(s).map((i) => i.name)} noun="institution" />
+      <ul>
+        {insts
+          .filter((i) => heldAt(u.userId, i.id).length)
+          .map((i) => (
+            <li key={i.id}>
+              {i.name}:{" "}
+              {heldAt(u.userId, i.id)
+                .map((r) => ROLE_LABEL[r as keyof typeof ROLE_LABEL])
+                .join(", ")}
+            </li>
+          ))}
+      </ul>
     );
+  const sel = staff.find((s) => s.userId === selected) ?? staff[0];
+  const linesOf = (userId?: string) =>
+    insts.map((i) => ({ id: i.id, name: i.name, held: userId ? heldAt(userId, i.id) : [] }));
 
   return (
     <>
@@ -74,8 +93,7 @@ export default async function StaffAccessPage({ searchParams }: { searchParams: 
                 </Link>
               ),
             },
-            { key: "role", header: "Role", cell: (s) => ROLE_LABEL[roleOf(s)] },
-            { key: "institutions", header: "Institutions", cell: institutionsOf },
+            { key: "roles", header: "Roles", cell: rolesText },
           ]}
         />
       </Section>
@@ -87,24 +105,12 @@ export default async function StaffAccessPage({ searchParams }: { searchParams: 
           grid
           onUnlock={unlockAction.bind(null, "masters", "staff_access", sel.userId)}
           onSave={saveStaffAccessAction.bind(null, sel.userId)}
-          view={
-            <DescriptionList
-              inline
-              items={[
-                { label: "Role", value: ROLE_LABEL[roleOf(sel)] },
-                { label: "Institutions", value: institutionsOf(sel) },
-              ]}
-            />
-          }
+          view={<DescriptionList inline items={[{ label: "Roles", value: rolesText(sel) }]} />}
           fields={
             <RoleInstitutions
               roles={ROLES}
-              defaultRole={roleOf(sel)}
-              boxes={boxesFor(
-                (id) => worksIn(sel).some((i) => i.id === id),
-                (id) => `institutions.${id}`,
-                () => "on",
-              )}
+              lines={linesOf(sel.userId)}
+              superAdmin={me.superAdmin ? isSuper(sel) : undefined}
             />
           }
         />
@@ -123,15 +129,7 @@ export default async function StaffAccessPage({ searchParams }: { searchParams: 
           <Field label="Full name" required>
             <Input name="fullName" required />
           </Field>
-          <RoleInstitutions
-            roles={ROLES}
-            defaultRole=""
-            boxes={boxesFor(
-              () => false,
-              () => "institutionIds",
-              (id) => id,
-            )}
-          />
+          <RoleInstitutions roles={ROLES} lines={linesOf()} superAdmin={me.superAdmin ? false : undefined} />
         </ActionForm>
       </Section>
     </>

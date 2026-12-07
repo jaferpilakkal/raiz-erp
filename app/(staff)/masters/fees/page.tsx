@@ -19,6 +19,9 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { MonthTicks, NewFeeTypeFields, TermField } from "@/components/FeeTiming";
 import { copyFeesAction, saveFeeTableAction, saveFeeTypesAction, saveTransportAction } from "@/lib/actions/masters";
 import { unlockAction } from "@/lib/actions/unlock";
+import { requireUser } from "@/lib/auth";
+import { institutionsFor, may } from "@/lib/authz";
+import { notFound } from "next/navigation";
 import { db } from "@/lib/db/client";
 import {
   academicYear,
@@ -74,9 +77,16 @@ const Terms = ({ annual, sibling }: { annual: number; sibling?: boolean }) => {
 /** Screen 11: every fee belongs to one institution and one academic year. */
 export default async function FeesPage({ searchParams }: { searchParams: Promise<{ inst?: string; year?: string }> }) {
   const params = await searchParams;
+  const user = await requireUser();
+  if (!may(user, "institution.settings")) notFound();
+  const mine = institutionsFor(user, "institution.settings"); // null: all (a Super Admin)
   const [years, insts] = await Promise.all([
     db().select().from(academicYear).orderBy(asc(academicYear.startDate)),
-    db().select().from(institution).orderBy(asc(institution.name)),
+    db()
+      .select()
+      .from(institution)
+      .where(mine ? inArray(institution.id, [...mine]) : undefined)
+      .orderBy(asc(institution.name)),
   ]);
   const year = years.find((y) => y.id === params.year) ?? years.find((y) => y.isCurrent) ?? years[0];
   const inst = insts.find((i) => i.id === params.inst) ?? insts[0];

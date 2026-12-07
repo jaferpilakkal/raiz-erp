@@ -1,4 +1,4 @@
-import { asc } from "drizzle-orm";
+import { asc, inArray } from "drizzle-orm";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { notFound } from "next/navigation";
@@ -10,16 +10,22 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { saveStaffMembersAction } from "@/lib/actions/masters";
 import { unlockAction } from "@/lib/actions/unlock";
 import { requireUser } from "@/lib/auth";
-import { authorize } from "@/lib/authz";
+import { institutionsFor, may } from "@/lib/authz";
 import { db } from "@/lib/db/client";
 import { institution, staffMember } from "@/lib/db/schema";
 
 /** Class teachers are names without a login, one list per centre (requirements §5); screen 8 picks from them. */
 export default async function StaffMembersPage() {
   // the page checks too: a layout alone is not re-run on every request
-  if (!authorize(await requireUser(), "masters.manage").ok) notFound();
+  const user = await requireUser();
+  if (!may(user, "institution.settings")) notFound();
+  const mine = institutionsFor(user, "institution.settings"); // null: all
   const [insts, members] = await Promise.all([
-    db().select().from(institution).orderBy(asc(institution.name)),
+    db()
+      .select()
+      .from(institution)
+      .where(mine ? inArray(institution.id, [...mine]) : undefined)
+      .orderBy(asc(institution.name)),
     db().select().from(staffMember).orderBy(asc(staffMember.fullName)),
   ]);
   return insts.map((i) => {

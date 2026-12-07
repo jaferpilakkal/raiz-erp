@@ -2,59 +2,65 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Field } from "@/components/ui/field";
-import { Select } from "@/components/ui/select";
 
-type Box = { id: string; label: string; name: string; value: string; defaultChecked: boolean };
+type Line = { id: string; name: string; held: string[] };
 
 /**
- * A staff member's role and the institutions they work in. A super admin works in all of them, so for that role the
- * boxes are replaced by "All institutions". The boxes stay in the form, hidden, so the form posts exactly what it
- * did before (the server ignores them for a super admin).
+ * A staff member's roles, one line per institution with a tick per role (the four non-Super roles). A Super Admin
+ * tick comes first, shown to Super Admins only: a Super Admin works in every institution, so the lines are replaced
+ * by "All institutions" and stay in the form, hidden (the server ignores them for a Super Admin).
+ * Field names: `superAdmin`, `grants.<institutionId>.<role>`.
  */
 export function RoleInstitutions({
   roles,
-  defaultRole,
-  boxes,
+  lines,
+  superAdmin,
 }: {
   roles: [value: string, label: string][];
-  /** "" opens the select on "Choose…" (the invite). */
-  defaultRole: string;
-  boxes: Box[];
+  lines: Line[];
+  /** Undefined: the tick is not shown (an institution admin). Otherwise whether it starts ticked. */
+  superAdmin?: boolean;
 }) {
-  const [role, setRole] = useState(defaultRole);
-  const all = role === "super_admin";
-  const box = useRef<HTMLFieldSetElement>(null);
-  // a refused or sent ActionForm resets its fields; the role select goes back to its default, so the boxes follow
+  const [all, setAll] = useState(superAdmin ?? false);
+  const box = useRef<HTMLDivElement>(null);
+  // a refused or sent ActionForm resets its fields; the tick goes back to its default, so the lines follow
   useEffect(() => {
-    const form = box.current?.form;
+    const form = box.current?.closest("form");
     if (!form) return;
-    const onReset = () => setRole(defaultRole);
+    const onReset = () => setAll(superAdmin ?? false);
     form.addEventListener("reset", onReset);
     return () => form.removeEventListener("reset", onReset);
-  }, [defaultRole]);
+  }, [superAdmin]);
   return (
-    <>
-      <Field label="Role">
-        <Select name="role" required defaultValue={defaultRole} onChange={(e) => setRole(e.target.value)}>
-          {/* no role chosen for you: a careless Send should not give full access (Q20 A, the owner, 3 Dec 2026) */}
-          {defaultRole === "" && <option value="">Choose…</option>}
-          {roles.map(([value, label]) => (
-            <option key={value} value={value}>
-              {label}
-            </option>
-          ))}
-        </Select>
-      </Field>
-      <fieldset ref={box} className="col-span-full flex flex-col gap-1 text-sm">
-        <legend className="mb-1 font-medium">Institutions</legend>
-        {all && <p>All institutions</p>}
-        <div className={all ? "hidden" : "flex flex-wrap gap-x-5"}>
-          {boxes.map((b) => (
-            <Checkbox key={b.id} label={b.label} name={b.name} value={b.value} defaultChecked={b.defaultChecked} />
-          ))}
-        </div>
-      </fieldset>
-    </>
+    <div ref={box} className="col-span-full flex flex-col gap-3 text-sm">
+      {superAdmin !== undefined && (
+        <Checkbox
+          label="Super Admin"
+          name="superAdmin"
+          value="on"
+          defaultChecked={superAdmin}
+          onChange={(e) => setAll(e.target.checked)}
+        />
+      )}
+      {all && <p>All institutions</p>}
+      <div className={all ? "hidden" : "flex flex-col gap-3"}>
+        {lines.map((line) => (
+          <fieldset key={line.id} className="flex flex-col gap-1">
+            <legend className="mb-1 font-medium">{line.name}</legend>
+            <div className="flex flex-wrap gap-x-5">
+              {roles.map(([value, label]) => (
+                <Checkbox
+                  key={value}
+                  label={label}
+                  name={`grants.${line.id}.${value}`}
+                  value="on"
+                  defaultChecked={line.held.includes(value)}
+                />
+              ))}
+            </div>
+          </fieldset>
+        ))}
+      </div>
+    </div>
   );
 }

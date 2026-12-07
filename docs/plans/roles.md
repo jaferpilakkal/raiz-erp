@@ -81,13 +81,13 @@ one PR, one migration (`db-push` after its merge, §11 step 5). Tick a task in t
   `lib`, `components` shows only `lib/authz` and the Staff screen; typecheck; integration: the officer sees an
   allocated and a withdrawn student's fees and collects for them, carries an overpayment, opens the payments log and
   its CSV; the accountant's collect, fee save and carry are refused; a mixed user's lists follow each grant.
-- [ ] 5. Settings for an institution admin (decision 3, 7): `institution.settings` on the fee-structure, fee-type,
+- [x] 5. Settings for an institution admin (decision 3, 7): `institution.settings` on the fee-structure, fee-type,
   transport, copy-fees, receipt-settings and class-teacher actions, each authorized with the institution it writes;
   the masters layout lets in `masters.manage` or `institution.settings`; Years, Programs, Grades and the institution
   details' 🔒 need `masters.manage`; the institution pickers list only the actor's institutions. Check: integration:
   an institution admin's save in the other institution is refused for each workflow, years/programs/grades refused;
   e2e: the institution admin opens Fees, Receipts and Class teachers of their institution only.
-- [ ] 6. Staff screen and invite (decisions 5, 6): `RoleInstitutions` becomes the per-institution role ticks;
+- [x] 6. Staff screen and invite (decisions 5, 6): `RoleInstitutions` becomes the per-institution role ticks;
   `saveStaffAccess` and `inviteStaff` take grants and apply every rule of decision 6 in one transaction under
   `withActor`. Check: integration of each rule (an institution admin cannot give Super Admin, cannot touch the other
   institution's grants and leaves them intact, admin in every institution refused, the last Super Admin not demoted,

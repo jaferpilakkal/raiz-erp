@@ -177,3 +177,18 @@ describe("may and institutionsFor", () => {
     expect(institutionsFor(user([at("accountant", A)]), "application.review")).toEqual([]);
   });
 });
+
+describe("no way round the grants", () => {
+  it("a stray super_admin grant row gives nothing (Super Admin is the profile's alone)", () => {
+    const u = user([at("super_admin", A)]);
+    for (const a of ACTIONS) expect(ok(u, a, A), a).toBe(false);
+    expect(may(u, "masters.manage")).toBe(false);
+    expect(institutionsFor(u, "fee.read")).toEqual([]);
+  });
+  it("every role's scoped action is refused at an institution where it holds no grant", () => {
+    const global: Action[] = ["sibling.search", "masters.manage"];
+    for (const r of ROLES.filter((x) => x !== "super_admin"))
+      for (const a of ACTIONS.filter((x) => !global.includes(x)))
+        expect(ok(user([at(r, A)]), a, B), `${r} ${a}`).toBe(false);
+  });
+});

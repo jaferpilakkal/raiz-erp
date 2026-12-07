@@ -19,6 +19,8 @@ import {
   userProfile,
 } from "@/lib/db/schema";
 import { withActor } from "@/lib/db/with-actor";
+import type { AuthUser, Grant } from "@/lib/authz";
+import { checkReach, checkResult, distinct, managedBy } from "./staff-rules";
 import { inScope, refreshDocumentsIn } from "@/lib/documents/refresh";
 import { processAsset } from "@/lib/uploads/photo";
 import {
@@ -28,7 +30,6 @@ import {
   institutionInput,
   programsInput,
   receiptSettingsInput,
-  staffAccessInput,
   staffMembersInput,
   transportInput,
   yearsInput,
@@ -420,33 +421,68 @@ export async function saveAcademicYears(actorId: string, input: YearsInput): Pro
 }
 
 /**
- * One role per person for now (the Staff screen is rebuilt for several roles per institution): the role is given at
- * each institution ticked here; a Super Admin is the profile's role and has no grants.
+ * The Staff screen's save (screen 10; ADR-040 decisions 5 and 6): the person's Super Admin tick (a Super Admin's to
+ * change) and their roles per institution, replacing the lines of the institutions the actor manages and leaving
+ * every other line as it is. All rules are checked first, in one transaction, then the lines are written.
  */
-export async function saveStaffAccess(actorId: string, input: StaffAccessInput): Promise<MasterResult> {
-  const { userId, role, institutions } = staffAccessInput.parse(input);
-  if (userId === actorId && role !== "super_admin") return fail("self_demotion", "You cannot change your own role.");
-  const next = role === "super_admin" ? [] : institutions;
-  return withActor(actorId, "unlock", async (tx) => {
-    await tx
-      .update(userProfile)
-      .set({ role: role === "super_admin" ? "super_admin" : null })
-      .where(eq(userProfile.userId, userId));
+export async function saveStaffAccess(actor: AuthUser, input: StaffAccessInput): Promise<MasterResult> {
+  const { userId, superAdmin } = input;
+  const grants = distinct(input.grants);
+  const managed = await managedBy(actor);
+  // a form that does not show the Super Admin tick posts none: for an institution admin that means "unchanged"
+  const reach = checkReach(actor, managed, { superAdmin: actor.superAdmin ? false : superAdmin, grants });
+  if (reach) return reach;
+  return withActor(actor.id, "unlock", async (tx) => {
+    // every Super Admin row is locked, so two demotions at once cannot both pass the "last one" rule
+    const supers = await tx
+      .select({ userId: userProfile.userId, isActive: userProfile.isActive })
+      .from(userProfile)
+      .where(eq(userProfile.role, "super_admin"))
+      .for("update");
+    const [target] = await tx.select().from(userProfile).where(eq(userProfile.userId, userId)).for("update");
+    if (!target) return fail("not_found", "That staff member no longer exists. Reload the page.");
+    const wasSuper = target.role === "super_admin";
+    if (wasSuper && !actor.superAdmin) return fail("forbidden", "Only a Super Admin changes a Super Admin.");
+    const nextSuper = actor.superAdmin ? superAdmin : wasSuper;
+    if (wasSuper && !nextSuper) {
+      if (userId === actor.id) return fail("self_demotion", "You cannot take away your own Super Admin.");
+      if (!supers.some((s) => s.userId !== userId && s.isActive))
+        return fail("last_super_admin", "There must always be one active Super Admin.");
+    }
     const current = await tx.select().from(staffAccess).where(eq(staffAccess.userId, userId));
-    const has = (institutionId: string) => current.some((r) => r.institutionId === institutionId && r.role === role);
-    const drop = current.filter((r) => r.role !== role || !next.includes(r.institutionId));
-    const add = next.filter((x) => !has(x));
-    for (const r of drop)
+    const kept = current.filter((g) => !managed.includes(g.institutionId)); // lines the actor does not manage
+    const wanted = nextSuper ? [] : grants;
+    if (userId === actor.id) {
+      const dropsOwnAdmin = current.some(
+        (g) =>
+          g.role === "institution_admin" &&
+          managed.includes(g.institutionId) &&
+          !wanted.some((w) => w.institutionId === g.institutionId && w.role === g.role),
+      );
+      if (dropsOwnAdmin && !nextSuper) return fail("self_demotion", "You cannot take away your own admin role.");
+    }
+    const refused = await checkResult({ superAdmin: nextSuper, grants: [...kept, ...wanted] });
+    if (refused) return refused;
+
+    if (nextSuper !== wasSuper)
+      await tx
+        .update(userProfile)
+        .set({ role: nextSuper ? "super_admin" : null })
+        .where(eq(userProfile.userId, userId));
+    const has = (g: Grant) => current.some((c) => c.institutionId === g.institutionId && c.role === g.role);
+    const mine = current.filter((c) => managed.includes(c.institutionId));
+    for (const c of mine.filter((c) => !wanted.some((w) => w.institutionId === c.institutionId && w.role === c.role)))
       await tx
         .delete(staffAccess)
         .where(
           and(
             eq(staffAccess.userId, userId),
-            eq(staffAccess.institutionId, r.institutionId),
-            eq(staffAccess.role, r.role),
+            eq(staffAccess.institutionId, c.institutionId),
+            eq(staffAccess.role, c.role),
           ),
         );
-    if (add.length) await tx.insert(staffAccess).values(add.map((institutionId) => ({ userId, institutionId, role })));
+    const add = wanted.filter((g) => !has(g));
+    if (add.length) await tx.insert(staffAccess).values(add.map((g) => ({ userId, ...g })));
     return ok;
   });
 }

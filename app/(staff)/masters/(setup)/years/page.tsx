@@ -1,4 +1,7 @@
 import { asc } from "drizzle-orm";
+import { notFound } from "next/navigation";
+import { requireUser } from "@/lib/auth";
+import { authorize } from "@/lib/authz";
 import { Radio } from "@/components/ui/radio";
 import { DateField } from "@/components/ui/date-field";
 import { Input } from "@/components/ui/input";
@@ -14,6 +17,7 @@ import { DateText } from "@/components/ui/date-text";
 import { formatYear } from "@/lib/format";
 
 export default async function YearsPage() {
+  if (!authorize(await requireUser(), "masters.manage").ok) notFound();
   const years = await db().select().from(academicYear).orderBy(asc(academicYear.startDate));
   return (
     <LockSection

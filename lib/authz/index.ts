@@ -88,13 +88,16 @@ export const can: Record<Role, ReadonlySet<Action>> = {
   institution_admin: new Set(institutionAdmin),
 };
 
+/** A grant's role has the action. A `super_admin` grant row gives nothing: Super Admin is `user_profile.role` alone. */
+const holds = (g: Grant, action: Action) => g.role !== "super_admin" && can[g.role].has(action);
+
 export type AuthzError = { code: "inactive" | "forbidden" | "out_of_scope"; action: Action };
 export type AuthzResult = { ok: true } | { ok: false; error: AuthzError };
 
 export function authorize(user: AuthUser, action: Action, scope?: { institutionId: string }): AuthzResult {
   if (!user.isActive) return { ok: false, error: { code: "inactive", action } };
   if (user.superAdmin) return { ok: true };
-  const holding = user.grants.filter((g) => can[g.role].has(action));
+  const holding = user.grants.filter((g) => holds(g, action));
   if (!holding.length) return { ok: false, error: { code: "forbidden", action } };
   if (GLOBAL.has(action)) return { ok: true };
   if (!scope || !holding.some((g) => g.institutionId === scope.institutionId)) {
@@ -105,13 +108,13 @@ export function authorize(user: AuthUser, action: Action, scope?: { institutionI
 
 /** Whether the user may do the action in any institution (a Super Admin, or any grant whose role has it). */
 export function may(user: AuthUser, action: Action): boolean {
-  return user.isActive && (user.superAdmin || user.grants.some((g) => can[g.role].has(action)));
+  return user.isActive && (user.superAdmin || user.grants.some((g) => holds(g, action)));
 }
 
 /** Institution ids where a user may do the action; null means all (Super Admin). */
 export function institutionsFor(user: AuthUser, action: Action): readonly string[] | null {
   if (user.superAdmin) return null;
-  return [...new Set(user.grants.filter((g) => can[g.role].has(action)).map((g) => g.institutionId))];
+  return [...new Set(user.grants.filter((g) => holds(g, action)).map((g) => g.institutionId))];
 }
 
 /** The user's distinct roles, "super_admin" first when they are one: what the shell and the dashboard say they are. */

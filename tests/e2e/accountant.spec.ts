@@ -64,26 +64,27 @@ for (const [size, viewport] of [
     const invite = page.locator("section", { has: page.getByRole("heading", { name: "Invite staff" }) });
     await invite.getByLabel("Email").fill(email);
     await invite.getByLabel("Full name").fill(`Example Accountant ${viewport.width}`);
-    // no role is chosen for you (Q20 A); Super Admin works in every institution: no boxes, "All institutions"
-    const boxes = invite.getByRole("group", { name: "Institutions" });
-    await expect(invite.getByLabel("Role")).toHaveValue("");
-    await invite.getByLabel("Role").selectOption({ label: "Super Admin" });
-    await expect(boxes.getByText("All institutions")).toBeVisible();
-    await expect(invite.getByLabel("Raiz Learning Centre")).toBeHidden();
-    await invite.getByLabel("Role").selectOption({ label: "Accountant" });
-    await expect(boxes.getByText("All institutions")).toBeHidden();
-    await invite.getByLabel("Raiz Learning Centre").check();
-    // back to Super Admin and on again: the box keeps its tick, so what is posted is what was chosen
-    await invite.getByLabel("Role").selectOption({ label: "Super Admin" });
-    await expect(invite.getByLabel("Raiz Learning Centre")).toBeHidden();
-    await invite.getByLabel("Role").selectOption({ label: "Accountant" });
-    await expect(invite.getByLabel("Raiz Learning Centre")).toBeChecked();
+    // no role is ticked for you (Q20 A); Super Admin works in every institution: no lines, "All institutions"
+    const super_ = invite.getByLabel("Super Admin");
+    const line = invite.getByRole("group", { name: "Raiz Learning Centre" });
+    await expect(super_).not.toBeChecked();
+    await expect(line.getByLabel("Accountant")).not.toBeChecked();
+    await super_.check();
+    await expect(invite.getByText("All institutions")).toBeVisible();
+    await expect(line).toBeHidden();
+    await super_.uncheck();
+    await expect(invite.getByText("All institutions")).toBeHidden();
+    await line.getByLabel("Accountant").check();
+    // Super Admin on and off again: the tick keeps, so what is posted is what was chosen
+    await super_.check();
+    await expect(line).toBeHidden();
+    await super_.uncheck();
+    await expect(line.getByLabel("Accountant")).toBeChecked();
     await invite.getByRole("button", { name: "Send invite" }).click();
     await expect(page.getByRole("status").filter({ hasText: "Done." })).toBeVisible(); // the toast
-    // the sent form resets to "Choose…", and the boxes follow it
-    await expect(invite.getByLabel("Role")).toHaveValue("");
-    await expect(boxes.getByText("All institutions")).toBeHidden();
-    await expect(invite.getByLabel("Raiz Learning Centre")).not.toBeChecked();
+    // the sent form resets, and the ticks follow
+    await expect(super_).not.toBeChecked();
+    await expect(line.getByLabel("Accountant")).not.toBeChecked();
     await signOut(page);
     const ctx = await browser.newContext({ viewport }); // the accountant at this size
     page = await ctx.newPage();

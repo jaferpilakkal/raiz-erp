@@ -1,4 +1,4 @@
-import { and, asc, eq } from "drizzle-orm";
+import { and, asc, eq, inArray } from "drizzle-orm";
 import { Plus } from "lucide-react";
 import type { ReactNode } from "react";
 import Link from "next/link";
@@ -23,7 +23,7 @@ import { saveInstitutionAction, saveReceiptSettingsAction } from "@/lib/actions/
 import { unlockAction } from "@/lib/actions/unlock";
 import { DEFAULT_ADMISSION_NO_FORMAT } from "@/lib/applications/admission-no";
 import { requireUser } from "@/lib/auth";
-import { authorize } from "@/lib/authz";
+import { institutionsFor, may } from "@/lib/authz";
 import { currentYear, today } from "@/lib/db/applications";
 import { db } from "@/lib/db/client";
 import { nextNumber } from "@/lib/db/numbers";
@@ -88,15 +88,22 @@ const NumberExample = ({
 
 export default async function InstitutionsPage({ searchParams }: { searchParams: Promise<{ id?: string }> }) {
   // the layout checks too, but a layout can be skipped on client navigation; this page now signs image URLs
-  if (!authorize(await requireUser(), "masters.manage").ok) notFound();
+  const user = await requireUser();
+  const shared = may(user, "masters.manage"); // a Super Admin: shared setup; an institution admin: read-only details
+  if (!shared && !may(user, "institution.settings")) notFound();
   const { id } = await searchParams;
+  const mine = institutionsFor(user, "institution.settings"); // null: all
   const [insts, programs, links] = await Promise.all([
-    db().select().from(institution).orderBy(asc(institution.name)),
+    db()
+      .select()
+      .from(institution)
+      .where(mine ? inArray(institution.id, [...mine]) : undefined)
+      .orderBy(asc(institution.name)),
     db().select().from(program).orderBy(asc(program.name)),
     db().select().from(institutionProgram),
   ]);
   const runs = (i: string) => programs.filter((p) => links.some((l) => l.institutionId === i && l.programId === p.id));
-  const sel = id === "new" ? undefined : (insts.find((i) => i.id === id) ?? insts[0]);
+  const sel = id === "new" && shared ? undefined : (insts.find((i) => i.id === id) ?? insts[0]);
   const ran = sel ? runs(sel.id) : [];
   const year = await currentYear();
   const [logoUrl, letterheadUrl, nextNo, nextReceipt, nextCredit, yearRow, counters] = await Promise.all([
@@ -141,11 +148,13 @@ export default async function InstitutionsPage({ searchParams }: { searchParams:
               </li>
             ))}
           </ul>
-          <Link prefetch={false} href="?id=new" className={buttonVariants({ variant: "secondary" })}>
-            <Plus aria-hidden="true" />
-            Add institution
-            <LinkPending />
-          </Link>
+          {shared && (
+            <Link prefetch={false} href="?id=new" className={buttonVariants({ variant: "secondary" })}>
+              <Plus aria-hidden="true" />
+              Add institution
+              <LinkPending />
+            </Link>
+          )}
         </Section>
 
         <div className="grid min-w-0 gap-5">
@@ -153,6 +162,7 @@ export default async function InstitutionsPage({ searchParams }: { searchParams:
             key={sel?.id ?? "new"}
             title={sel?.name ?? "New institution"}
             grid
+            closed={!shared}
             onUnlock={unlockAction.bind(null, "masters", "institution", sel?.id)}
             onSave={saveInstitutionAction.bind(null, sel?.id)}
             view={
@@ -341,9 +351,11 @@ export default async function InstitutionsPage({ searchParams }: { searchParams:
           )}
         </div>
       </div>
-      <div id="program-catalogue" className="scroll-mt-4">
-        <ProgramCatalogue />
-      </div>
+      {shared && (
+        <div id="program-catalogue" className="scroll-mt-4">
+          <ProgramCatalogue />
+        </div>
+      )}
     </>
   );
 }

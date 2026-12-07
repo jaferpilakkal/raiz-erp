@@ -2,7 +2,7 @@
 
 import { z } from "zod";
 import { requireUser } from "@/lib/auth";
-import { authorize, type Action } from "@/lib/authz";
+import { authorize, may, type Action } from "@/lib/authz";
 import { divisionInstitution } from "@/lib/db/divisions";
 import { institutionOf } from "@/lib/db/review";
 import { unlockRecord } from "@/lib/db/schema";
@@ -63,18 +63,21 @@ const SECTIONS: Record<
     scope: null,
     sections: {
       institution: "masters.manage",
-      receipts: "masters.manage", // screen 10's Receipts box (saveReceiptSettingsAction)
+      receipts: "institution.settings", // screen 10's Receipts box (saveReceiptSettingsAction)
       programs: "masters.manage",
       grades: "masters.manage",
       years: "masters.manage",
-      staff_members: "masters.manage",
-      staff_access: "staff.manage",
-      fees: "masters.manage",
-      fee_type: "masters.manage",
-      transport: "masters.manage",
+      staff_members: "institution.settings",
+      staff_access: "staff.manage", // the save checks each institution it writes; the switch asks for any
+      fees: "institution.settings",
+      fee_type: "institution.settings",
+      transport: "institution.settings",
     },
   },
 };
+
+/** The masters sections whose record id is an institution: the switch is checked against that institution. */
+const INSTITUTION_SECTIONS = new Set(["receipts", "staff_members", "fees", "fee_type", "transport"]);
 
 const FEE_SECTIONS = new Set(["fee_lines", "discounts"]);
 
@@ -111,7 +114,11 @@ export async function unlockAction(
   const user = await requireUser();
   const institutionId = rule.scope && u.recordId ? await rule.scope(u.recordId) : null;
   if (rule.scope && !institutionId) return NOT_FOUND;
-  if (!authorize(user, action, institutionId ? { institutionId } : undefined).ok) return NOT_FOUND;
+  if (u.record === "masters" && INSTITUTION_SECTIONS.has(u.section)) {
+    if (!u.recordId || !authorize(user, action, { institutionId: u.recordId }).ok) return NOT_FOUND;
+  } else if (u.record === "masters" && action === "staff.manage") {
+    if (!may(user, action)) return NOT_FOUND;
+  } else if (!authorize(user, action, institutionId ? { institutionId } : undefined).ok) return NOT_FOUND;
   if (u.record === "enrolment" && FEE_SECTIONS.has(u.section)) {
     // F2's switches follow the saves' own scope (decision 12): an officer only while no division is given
     if (!(await inCollectionScope(user, u.recordId!))) return NOT_FOUND;

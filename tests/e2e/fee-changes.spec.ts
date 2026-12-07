@@ -193,7 +193,8 @@ for (const [size, viewport, acc, off] of [
     await page.locator('select[name="add.basis"]').selectOption("one_time");
     await page.locator('input[name="add.amount"]').fill("120");
     const lines = page.getByTestId("fee-lines");
-    await lines.getByLabel("Term", { exact: true }).selectOption("3"); // its term, chosen (owner, 7 Dec 2026)
+    // by role: a label that wraps a select also holds its options, so an exact getByLabel never matches
+    await lines.getByRole("combobox", { name: "Term", exact: true }).selectOption("3"); // its term (owner, 7 Dec 2026)
     expect(await overflow(page)).toBeLessThanOrEqual(0);
     await lines.getByRole("button", { name: "Save" }).click(); // no payment yet: no reason needed
     await expect(lines.getByRole("button", { name: "Save" })).toHaveCount(0, { timeout: 30_000 }); // relocked: saved

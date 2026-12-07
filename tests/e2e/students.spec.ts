@@ -132,7 +132,7 @@ test("a coordinator opens a student from the roll, renames them and adds a photo
 
   await page.goto(divisionUrl);
   await expect(page.getByTestId("roll")).not.toContainText("Photo missing");
-  await page.getByRole("link", { name: "Print cards" }).click();
+  await page.getByRole("link", { name: "View cards" }).click();
   await expect(page.getByTestId("id-card")).toContainText(renamed);
   await expect(page.getByTestId("card-counts").getByRole("row", { name: /Photo missing/ })).toContainText("0");
   await signOut(page);

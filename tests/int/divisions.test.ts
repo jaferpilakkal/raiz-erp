@@ -395,6 +395,38 @@ describe("divisionScreen (screen 8): scoped to the user's institutions", () => {
     ]);
     expect(s.teachers.map((t) => t.fullName)).toContain("Ms. Fathima Noor");
   });
+
+  it("All grades (owner, 7 Dec 2026): every grade's divisions with their grade; no queue and no grade", async () => {
+    const g7 = await newDivision();
+    const g8 = await newDivision({ grade: "GRADE-8" });
+    await approvedEnrolment();
+    const s = await divisionScreen(coordinatorOf(RLC), { gradeId: "all", divisionId: g8.id });
+    expect(s.allGrades).toBe(true);
+    expect(s.grade).toBeNull();
+    expect(s.queue).toEqual([]);
+    const listed = s.divisions.filter((d) => d.id === g7.id || d.id === g8.id).map((d) => [d.grade, d.institution]);
+    expect(listed).toEqual([
+      ["GRADE-7", "Raiz Learning Centre"],
+      ["GRADE-8", "Raiz Learning Centre"],
+    ]);
+    expect(s.division?.id).toBe(g8.id);
+  });
+
+  it("All institutions: both centres for a coordinator of both, the record's teachers its own centre's; ignored for one", async () => {
+    const lc = await newDivision();
+    const rg = await newDivision({ institutionId: RZG, grade: "KG-1" });
+    const both = await divisionScreen(coordinatorOf(RZG, RLC), { institutionId: "all", divisionId: rg.id });
+    expect([both.allInstitutions, both.allGrades, both.institution]).toEqual([true, true, null]);
+    expect(both.divisions.map((d) => d.id)).toEqual(expect.arrayContaining([lc.id, rg.id]));
+    expect(both.division?.id).toBe(rg.id);
+    expect(both.teachers.map((t) => t.fullName)).not.toContain("Ms. Fathima Noor"); // a Raiz Learning Centre teacher
+    expect(both.queue).toEqual([]);
+
+    const one = await divisionScreen(coordinatorOf(RLC), { institutionId: "all", divisionId: rg.id });
+    expect(one.allInstitutions).toBe(false);
+    expect(one.institution?.id).toBe(RLC);
+    expect(one.divisions.map((d) => d.id)).not.toContain(rg.id);
+  });
 });
 
 describe("allocationQueue (owner, 23 Nov 2026): every grade's waiting students on one list", () => {

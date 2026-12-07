@@ -68,40 +68,52 @@ export async function rollOf(divisionId: string) {
 }
 
 /**
- * Screen 8: what one user may see for one institution, grade and the current year. Picks outside the user's scope fall
- * back to their first institution, grade and division, so a crafted id shows nothing of another centre.
+ * Screen 8: what one user may see for the current year: one institution's grade, or every division of the user's
+ * institutions ("all", owner, 7 Dec 2026). Picks outside the user's scope fall back to their first institution, grade
+ * and division, so a crafted id shows nothing of another centre. The queue and a new division need one grade.
  */
 export async function divisionScreen(
   user: AuthUser,
   pick: { institutionId?: string; gradeId?: string; divisionId?: string },
 ) {
   const [institutions, year] = await Promise.all([visibleInstitutions(user), currentYear()]);
-  const inst = institutions.find((i) => i.id === pick.institutionId) ?? institutions[0] ?? null;
+  const allInstitutions = pick.institutionId === "all" && institutions.length > 1;
+  const inst = allInstitutions
+    ? null
+    : (institutions.find((i) => i.id === pick.institutionId) ?? institutions[0] ?? null);
   const empty = {
     institutions,
     year,
+    allInstitutions,
+    allGrades: allInstitutions,
     institution: inst,
     grades: [],
     grade: null,
     divisions: [],
     queue: [],
     teachers: [],
+    division: null,
+    roll: [],
   };
-  if (!inst || !year) return { ...empty, division: null, roll: [] };
-  const grades = await db()
-    .select({ id: grade.id, name: grade.name })
-    .from(grade)
-    .innerJoin(program, eq(program.id, grade.programId))
-    .innerJoin(
-      institutionProgram,
-      and(eq(institutionProgram.programId, grade.programId), eq(institutionProgram.institutionId, inst.id)),
-    )
-    .where(eq(grade.isActive, true))
-    .orderBy(asc(program.name), asc(grade.sequence));
-  const g = grades.find((x) => x.id === pick.gradeId) ?? grades[0] ?? null;
-  if (!g) return { ...empty, grades, division: null, roll: [] };
+  if ((!inst && !allInstitutions) || !year) return empty;
+  const grades = inst
+    ? await db()
+        .select({ id: grade.id, name: grade.name })
+        .from(grade)
+        .innerJoin(program, eq(program.id, grade.programId))
+        .innerJoin(
+          institutionProgram,
+          and(eq(institutionProgram.programId, grade.programId), eq(institutionProgram.institutionId, inst.id)),
+        )
+        .where(eq(grade.isActive, true))
+        .orderBy(asc(program.name), asc(grade.sequence))
+    : [];
+  const allGrades = allInstitutions || pick.gradeId === "all";
+  const g = allGrades ? null : (grades.find((x) => x.id === pick.gradeId) ?? grades[0] ?? null);
+  if (!allGrades && !g) return { ...empty, grades };
 
-  const [divisions, queue, teachers] = await Promise.all([
+  const scope = inst ? [inst.id] : institutions.map((i) => i.id);
+  const [divisions, queue] = await Promise.all([
     db()
       .select({
         id: division.id,
@@ -110,40 +122,63 @@ export async function divisionScreen(
         classTeacherId: division.classTeacherId,
         teacher: staffMember.fullName,
         allocated: seated,
+        institutionId: division.institutionId,
+        institution: institution.name,
+        grade: grade.name,
       })
       .from(division)
+      .innerJoin(institution, eq(institution.id, division.institutionId))
+      .innerJoin(grade, eq(grade.id, division.gradeId))
+      .innerJoin(program, eq(program.id, grade.programId))
       .leftJoin(staffMember, eq(staffMember.id, division.classTeacherId))
-      .where(and(eq(division.institutionId, inst.id), eq(division.academicYearId, year.id), eq(division.gradeId, g.id)))
-      .orderBy(asc(division.name)),
-    db()
-      .select({
-        id: enrolment.id,
-        admissionNo: student.admissionNo,
-        name: student.fullName,
-        admissionType: enrolment.admissionType,
-      })
-      .from(enrolment)
-      .innerJoin(student, eq(student.id, enrolment.studentId))
       .where(
         and(
-          eq(enrolment.institutionId, inst.id),
-          eq(enrolment.academicYearId, year.id),
-          eq(enrolment.gradeId, g.id),
-          eq(enrolment.status, "approved"),
-          isNull(enrolment.divisionId),
+          inArray(division.institutionId, scope),
+          eq(division.academicYearId, year.id),
+          g ? eq(division.gradeId, g.id) : undefined,
         ),
       )
-      .orderBy(asc(student.fullName)),
-    db()
-      .select({ id: staffMember.id, fullName: staffMember.fullName, isActive: staffMember.isActive })
-      .from(staffMember)
-      .where(eq(staffMember.institutionId, inst.id))
-      .orderBy(asc(staffMember.fullName)),
+      .orderBy(asc(institution.name), asc(program.name), asc(grade.sequence), asc(division.name)),
+    inst && g
+      ? db()
+          .select({
+            id: enrolment.id,
+            admissionNo: student.admissionNo,
+            name: student.fullName,
+            admissionType: enrolment.admissionType,
+          })
+          .from(enrolment)
+          .innerJoin(student, eq(student.id, enrolment.studentId))
+          .where(
+            and(
+              eq(enrolment.institutionId, inst.id),
+              eq(enrolment.academicYearId, year.id),
+              eq(enrolment.gradeId, g.id),
+              eq(enrolment.status, "approved"),
+              isNull(enrolment.divisionId),
+            ),
+          )
+          .orderBy(asc(student.fullName))
+      : [],
   ]);
   const sel = divisions.find((d) => d.id === pick.divisionId) ?? divisions[0] ?? null;
+  // the record's teachers are its own institution's; with one institution chosen, also the new division's
+  const teachersOf = sel?.institutionId ?? inst?.id;
+  const [teachers, roll] = await Promise.all([
+    teachersOf
+      ? db()
+          .select({ id: staffMember.id, fullName: staffMember.fullName, isActive: staffMember.isActive })
+          .from(staffMember)
+          .where(eq(staffMember.institutionId, teachersOf))
+          .orderBy(asc(staffMember.fullName))
+      : [],
+    sel ? rollOf(sel.id) : [],
+  ]);
   return {
     institutions,
     year,
+    allInstitutions,
+    allGrades,
     institution: inst,
     grades,
     grade: g,
@@ -151,7 +186,7 @@ export async function divisionScreen(
     queue,
     teachers,
     division: sel,
-    roll: sel ? await rollOf(sel.id) : [],
+    roll,
   };
 }
 

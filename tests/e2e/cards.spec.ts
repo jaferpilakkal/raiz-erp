@@ -53,7 +53,19 @@ test("allocating generates both cards; screen 9 previews them and prints each ki
   await expect(page.getByRole("status").filter({ hasText: `Allocated 2 to ${division}.` })).toBeVisible(); // the toast
   await expect(page.getByTestId("roll")).toContainText("Photo missing");
 
-  await page.getByRole("link", { name: "Print cards" }).click();
+  // the division record prints each card with its own button (owner, 7 Dec 2026)
+  for (const [button, kind] of [
+    ["Print ID cards", "id"],
+    ["Print OT cards", "ot"],
+  ]) {
+    await page.getByTestId("roll").getByRole("button", { name: button }).click();
+    await expect(page.locator("iframe#print-frame")).toHaveAttribute(
+      "src",
+      new RegExp(`^/api/divisions/[0-9a-f-]+/cards/${kind}$`),
+    );
+  }
+
+  await page.getByRole("link", { name: "View cards" }).click();
   await expect(page).toHaveURL(/\/divisions\/[0-9a-f-]+\/cards$/);
   const divisionId = page.url().match(/divisions\/([0-9a-f-]+)\/cards/)![1];
 

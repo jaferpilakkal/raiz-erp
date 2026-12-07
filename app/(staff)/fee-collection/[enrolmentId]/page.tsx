@@ -51,6 +51,7 @@ const forClient = (r: PlanRow): PlanRow => ({
   areaId: r.areaId,
   monthMask: r.monthMask,
   term: r.term,
+  monthAmounts: r.monthAmounts,
 });
 /** An amount with its sign: −760 (a real minus), +760. */
 const signed = (n: number) => (
@@ -331,6 +332,7 @@ export default async function StudentFeesPage({
             rows={plan.rows.map(forClient)}
             discounts={plan.discounts}
             zones={plan.zones}
+            addFrom={plan.addFrom}
             paymentsStarted={paymentsStarted}
             view={linesView}
           />

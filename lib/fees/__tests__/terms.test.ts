@@ -3,12 +3,14 @@ import {
   MONTHS_OF_TERM,
   afterMonth,
   allocate,
+  chargedLabel,
   vatSplit,
   isDue,
   joinTicks,
   monthFigures,
   monthIndexOf,
   monthSplit,
+  monthsLabel,
   moveJoin,
   termOf,
   termState,
@@ -38,6 +40,23 @@ describe("termOf: the term of a date in an academic year that starts on 1 April"
 describe("MONTHS_OF_TERM: bit 0 = April … bit 9 = March (data-model §10)", () => {
   it("lists each term's billable months", () => {
     expect(MONTHS_OF_TERM).toEqual({ 1: [0, 1, 2], 2: [3, 4, 5, 6], 3: [7, 8, 9] });
+  });
+});
+
+describe("monthsLabel: a month mask in words (ADR-038)", () => {
+  it("names the whole year, single months and runs, July and August not counted as a gap", () => {
+    expect(monthsLabel(1023)).toBe("10 months");
+    expect(monthsLabel(0b1111111000)).toBe("Sep–Mar");
+    expect(monthsLabel(0b0000001100)).toBe("Jun–Sep");
+    expect(monthsLabel(0b1000000101)).toBe("Apr, Jun, Mar");
+    expect(monthsLabel(0)).toBe("no months");
+  });
+  it("chargedLabel says how a line is charged", () => {
+    expect(chargedLabel({ basis: "termly", months: 1023 })).toBe("3 terms");
+    expect(chargedLabel({ basis: "one_time", months: 1023, term: 2 })).toBe("One-time, Term 2");
+    expect(chargedLabel({ basis: "monthly", months: 0b1111111000 })).toBe("Monthly, Sep–Mar");
+    expect(chargedLabel({ basis: "monthly" })).toBe("Monthly, 10 months");
+    expect(chargedLabel({ basis: "one_time" })).toBe("One-time, Term 1");
   });
 });
 

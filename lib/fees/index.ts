@@ -64,6 +64,9 @@ export function computeFeePlan({
     ...moreTransport.map((t) => t.monthly),
     ...discounts.flatMap((d) => [d.percent, d.flat]),
   ];
+  const figures = Object.values(diff.monthAmounts ?? {});
+  if (figures.some((f) => f.length !== 10)) throw new RangeError("A line has ten months");
+  amounts.push(...figures.flat().filter((n) => n !== null));
   if (!amounts.every((n) => Number.isSafeInteger(n) && n >= 0)) throw new RangeError("Fees are whole dirhams ≥ 0");
   if (removed.has("tuition")) throw new Error("Tuition cannot be removed");
   const isNew = admissionType === "new";
@@ -74,14 +77,21 @@ export function computeFeePlan({
     key in overrides
       ? { amount: overrides[key], standardAmount: standard, overridden: true }
       : { amount: standard, standardAmount: standard, overridden: false };
+  const own = new Map(structure.feeTypes.map((f) => [f.key, f]));
   const push = (line: Omit<FeeLine, "annual" | "months" | "term">) => {
     if (removed.has(line.key)) return;
-    const mask = line.basis === "monthly" ? (diff.months?.[line.key] ?? ALL) : ALL;
+    const type = line.kind === "fee_type" ? own.get(line.key) : undefined;
+    const mask = line.basis === "monthly" ? (diff.months?.[line.key] ?? type?.months ?? ALL) : ALL;
+    const monthAmounts = line.basis === "monthly" ? diff.monthAmounts?.[line.key] : undefined;
     lines.push({
       ...line,
       months: mask,
-      ...(line.basis === "one_time" && { term: diff.terms?.[line.key] ?? 1 }),
-      annual: line.basis === "monthly" ? line.amount * popcount(mask) : line.amount,
+      ...(line.basis === "one_time" && { term: diff.terms?.[line.key] ?? type?.term ?? 1 }),
+      ...(monthAmounts && { monthAmounts }),
+      annual:
+        line.basis === "monthly"
+          ? sum(TERMS.flatMap((t) => tickedIn(mask, t).map((b) => monthAmounts?.[b] ?? line.amount)))
+          : line.amount,
     });
   };
 
@@ -109,10 +119,13 @@ export function computeFeePlan({
   const t = std("tuition", isNew ? structure.tuition.annualNew : structure.tuition.annualRereg);
   const tuition = tuitionBreakdown(t.amount, discounts);
   const tuitionMask = diff.months?.tuition ?? ALL;
-  // Each term's tuition is shared over its months; only the ticked months' shares are billed.
+  const tuitionFigures = diff.monthAmounts?.tuition;
+  // Each term's tuition is shared over its months; only the ticked months are billed, each at its share or its own figure.
   const tuitionTerms = TERMS.map((term, i) => {
     const shares = monthSplit(tuition.terms[i], MONTHS_OF_TERM[term].length);
-    return sum(MONTHS_OF_TERM[term].flatMap((b, j) => (tuitionMask & (1 << b) ? [shares[j]] : [])));
+    return sum(
+      MONTHS_OF_TERM[term].flatMap((b, j) => (tuitionMask & (1 << b) ? [tuitionFigures?.[b] ?? shares[j]] : [])),
+    );
   }) as [Aed, Aed, Aed];
   const tuitionNet = sum(tuitionTerms);
   lines.push({
@@ -123,6 +136,7 @@ export function computeFeePlan({
     ...t,
     added: false,
     months: tuitionMask,
+    ...(tuitionFigures && { monthAmounts: tuitionFigures }),
     annual: tuitionNet,
   });
   if (new Set(lines.map((l) => l.key)).size !== lines.length) throw new Error("Duplicate fee line key");
@@ -131,7 +145,8 @@ export function computeFeePlan({
   const monthlyLines = lines.filter((l) => l.basis === "monthly");
   const oneTime = sum(oneTimeLines.map((l) => l.amount));
   const monthly = sum(monthlyLines.map((l) => l.amount));
-  const monthlyIn = (t: Term) => sum(monthlyLines.map((l) => l.amount * tickedIn(l.months, t).length));
+  const monthlyIn = (t: Term) =>
+    sum(monthlyLines.flatMap((l) => tickedIn(l.months, t).map((b) => l.monthAmounts?.[b] ?? l.amount)));
   const monthlyYear = sum(TERMS.map(monthlyIn));
   const year = oneTime + monthlyYear + tuitionNet;
 

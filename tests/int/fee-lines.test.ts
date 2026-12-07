@@ -393,6 +393,63 @@ describe("saveFeeLines: + Add fee (15 Nov 2027)", () => {
   });
 });
 
+describe("saveFeeLines: a month's own figure and an added fee's months or term (owner, 7 Dec 2026, ADR-038)", () => {
+  /** Ten slots, April first: `v` in month `i`, the usual figure elsewhere. */
+  const fig = (i: number, v: number) => Array.from({ length: 10 }, (_, j) => (j === i ? v : null));
+  const SEP = 3;
+  const DEC_I = 6;
+
+  it("tuition September at 600 moves Term 2 only; blank again is back to the usual figures", async () => {
+    const id = await pupil("F1");
+    const tuition = await lineOf(id, (l) => l.kind === "tuition");
+    expect(await save(id, { rows: [{ id: tuition.id, figures: fig(SEP, 600) }] })).toMatchObject({ ok: true });
+    expect((await lineOf(id, (l) => l.kind === "tuition")).monthAmounts).toEqual(fig(SEP, 600));
+    expect(await termTotals(id)).toEqual([3317, 3696, 2716]);
+    expect((await totals(id)).lines.find((l) => l.kind === "tuition")!.figures[SEP]).toBe(600);
+    expect((await notes(id)).at(-1)!.summary).toBe("tuition fee September set to 600 · Term 2 3,622 → 3,696");
+    // all blank: no figures kept, the plan prices as before
+    expect(await save(id, { rows: [{ id: tuition.id, figures: Array(10).fill(null) }] })).toMatchObject({ ok: true });
+    expect((await lineOf(id, (l) => l.kind === "tuition")).monthAmounts).toBeNull();
+    expect(await termTotals(id)).toEqual([3317, 3622, 2716]);
+  });
+
+  it("transport December at 200: Term 2 3,622 → 3,492; the same figures again change nothing", async () => {
+    const id = await pupil("F2");
+    const t = await transport(id);
+    expect(await save(id, { rows: [{ id: t.id, figures: fig(DEC_I, 200) }] })).toMatchObject({ ok: true });
+    expect(await termTotals(id)).toEqual([3317, 3492, 2716]);
+    const v = await versionOf(id);
+    expect(await save(id, { rows: [{ id: t.id, figures: fig(DEC_I, 200) }] })).toEqual({
+      ok: true,
+      version: v,
+      changed: false,
+    });
+  });
+
+  it("refuses figures on a one-time line, and a figure that is not whole dirhams", async () => {
+    const id = await pupil("F3");
+    const once = await lineOf(id, (l) => l.chargeBasis === "one_time");
+    expect(await save(id, { rows: [{ id: once.id, figures: fig(SEP, 10) }] })).toEqual({ ok: false, code: "invalid" });
+    const t = await transport(id);
+    expect(() =>
+      feeLinesInput.parse({ enrolmentId: id, version: 1, rows: [{ id: t.id, figures: fig(SEP, 10.5) }] }),
+    ).toThrow();
+    expect(() => feeLinesInput.parse({ enrolmentId: id, version: 1, rows: [{ id: t.id, figures: [1, 2] }] })).toThrow();
+  });
+
+  it("an added monthly fee keeps the months chosen, a one-time fee the term chosen, transport its months", async () => {
+    const id = await pupil("F4");
+    const JAN_MAR = 0b1110000000;
+    const club = { type: "particular", label: "Robotics club", basis: "monthly", amount: 40, months: JAN_MAR };
+    expect(await save(id, { add: club })).toMatchObject({ ok: true });
+    expect(await lineOf(id, (l) => l.label === "Robotics club")).toMatchObject({ monthMask: JAN_MAR, term: null });
+    const exam = { type: "particular", label: "Exam fee", basis: "one_time", amount: 90, term: 3 };
+    expect(await save(id, { add: exam })).toMatchObject({ ok: true });
+    expect(await lineOf(id, (l) => l.label === "Exam fee")).toMatchObject({ term: 3 });
+    expect(await termTotals(id)).toEqual([3317, 3622, 2716 + 3 * 40 + 90]);
+  });
+});
+
 describe("saveFeeLines: amounts, removal and refusals", () => {
   it("a one-time line is removed, then given back with another amount; a monthly amount is set", async () => {
     const id = await pupil("C1");

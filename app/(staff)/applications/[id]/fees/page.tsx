@@ -24,6 +24,7 @@ import { feesEnrolmentId } from "@/lib/db/collection";
 import { getFeeView } from "@/lib/db/fee-plan";
 import { numberOwner } from "@/lib/db/review";
 import { SIBLING_DISCOUNT } from "@/lib/fees";
+import { chargedLabel } from "@/lib/fees/terms";
 import { Checkbox } from "@/components/ui/checkbox";
 import { formatAdmissionType, formatDiscount, formatGrade, formatMoney } from "@/lib/format";
 import { OPEN_STATUSES } from "@/lib/workflows/transitions";
@@ -31,7 +32,6 @@ import { ReviewHeader } from "../header";
 import { loadReview } from "../load";
 import { ScrollBox } from "@/components/ui/scroll-box";
 
-const BASIS = { one_time: "One-time", monthly: "Monthly, 10 months", termly: "3 terms" } as const;
 const note = "text-xs text-muted-foreground";
 const off = (d: { percent: number; flatAmount: number }) => formatDiscount(d.percent, d.flatAmount);
 
@@ -204,7 +204,7 @@ export default async function FeesPage({ params }: { params: Promise<{ id: strin
                         </span>
                       ),
                     },
-                    { key: "charged", header: "Charged", cell: (l) => <span className={note}>{BASIS[l.basis]}</span> },
+                    { key: "charged", header: "Charged", cell: (l) => <span className={note}>{chargedLabel(l)}</span> },
                     {
                       key: "amount",
                       header: "Amount",
@@ -271,14 +271,14 @@ export default async function FeesPage({ params }: { params: Promise<{ id: strin
                       key={l.key}
                       lineKey={l.key}
                       label={l.label}
-                      basis={BASIS[l.basis]}
+                      basis={chargedLabel(l)}
                       amount={l.amount}
                       removed={l.removed}
                       tuition={l.kind === "tuition"}
                     />
                   ))}
                 </ul>
-                <AddFeeFields options={v.addable} basisLabels={BASIS} />
+                <AddFeeFields options={v.addable} />
               </>
             }
           />

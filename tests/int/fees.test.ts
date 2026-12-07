@@ -157,6 +157,80 @@ describe("goldens: new / re-registration × sibling × officer discount, GRADE-7
   });
 });
 
+describe("+ Add fee's months or term (owner, 7 Dec 2026, ADR-038)", () => {
+  it("an added fee keeps the fee type's own months or term, or the ones chosen; the read keeps them within the join", async () => {
+    const SEP_MAR = 0b1111111000;
+    const JAN_MAR = 0b1110000000;
+    const [club, exam] = await withActor(OFFICER, "test", (tx) =>
+      tx
+        .insert(feeType)
+        .values([
+          {
+            institutionId: RLC,
+            academicYearId: YEAR,
+            name: `Chess club ${TAG}`,
+            chargeBasis: "monthly" as const,
+            appliesTo: "selected" as const,
+            monthMask: SEP_MAR,
+            sortOrder: 10,
+          },
+          {
+            institutionId: RLC,
+            academicYearId: YEAR,
+            name: `Exam ${TAG}`,
+            chargeBasis: "one_time" as const,
+            appliesTo: "selected" as const,
+            term: 2,
+            sortOrder: 11,
+          },
+        ])
+        .returning(),
+    );
+    testFeeTypes.push(club.id, exam.id);
+    await withActor(OFFICER, "test", (tx) =>
+      tx.insert(feeTypeAmount).values([
+        { feeTypeId: club.id, gradeId: g7, amount: 30 },
+        { feeTypeId: exam.id, gradeId: g7, amount: 70 },
+      ]),
+    );
+    const id = await f.submit({ admissionType: "new" });
+    await f.confirm(id);
+    const rowWhere = async (pick: (r: Awaited<ReturnType<typeof view>>["rows"][number]) => boolean) =>
+      (await view(id)).rows.find(pick)!;
+    const line = async (key: string) => (await view(id)).result!.lines.find((l) => l.key === key)!;
+
+    // the fee type's own: Sep–Mar, Term 2
+    expect(code(await setAmounts(id, {}, { addType: club.id }))).toBe("ok");
+    expect(await rowWhere((r) => r.feeTypeId === club.id)).toMatchObject({ monthMask: SEP_MAR, term: null });
+    expect((await line(club.id)).months & ~SEP_MAR).toBe(0);
+    expect(code(await setAmounts(id, {}, { addType: exam.id, addTerm: "3" }))).toBe("ok");
+    expect(await rowWhere((r) => r.feeTypeId === exam.id)).toMatchObject({ term: 3 });
+    expect((await line(exam.id)).term).toBe(3);
+
+    // a one-off monthly fee with the months chosen, a one-time one with its term
+    expect(
+      code(
+        await setAmounts(
+          id,
+          {},
+          { addType: "one_off", addLabel: "Swim", addBasis: "monthly", addAmount: "20", addMonths: String(JAN_MAR) },
+        ),
+      ),
+    ).toBe("ok");
+    const swim = await rowWhere((r) => r.label === "Swim");
+    expect(swim).toMatchObject({ monthMask: JAN_MAR, term: null });
+    expect((await line(swim.id)).months).toBe(JAN_MAR); // within any join before January
+    expect(
+      code(await setAmounts(id, {}, { addType: "one_off", addLabel: "Trip", addAmount: "45", addTerm: "2" })),
+    ).toBe("ok");
+    expect(await rowWhere((r) => r.label === "Trip")).toMatchObject({ term: 2, monthMask: 1023 });
+    // no month ticked is refused
+    expect(() =>
+      feesInput.parse({ version: "1", addType: "one_off", addLabel: "X", addAmount: "1", addMonths: "0" }),
+    ).toThrow();
+  });
+});
+
 describe("each student has their own fee plan (requirements §4.5)", () => {
   const snapshot = async (id: string) => {
     const v = await view(id);

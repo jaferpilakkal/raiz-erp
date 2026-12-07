@@ -110,17 +110,23 @@ export async function saveFees(actorId: string, id: string, input: FeesInput): P
     const join = frozen ? await joinFor(tx, a.academicYearId, a.admissionDate) : undefined;
     const ticks = (basis: string) =>
       basis === "one_time" ? { term: join?.term ?? 1 } : { term: null, monthMask: join?.mask ?? 1023 };
+    // an added line keeps its own months or term (ADR-038): the officer's choice, else the fee type's, else all / Term 1;
+    // the read combines them with the join date before approval, a frozen plan takes the combination now
+    const chosen = (basis: string, months = 1023, term = 1) =>
+      basis === "one_time"
+        ? { term: Math.max(join?.term ?? 1, term) }
+        : { term: null, monthMask: (join?.mask ?? 1023) & months };
 
     let add: Omit<typeof feePlanLine.$inferInsert, "feePlanId"> | null = null;
     if (input.add?.type === "one_off") {
-      const { label, basis, amount } = input.add;
+      const { label, basis, amount, months, term } = input.add;
       add = {
         kind: "adhoc",
         label,
         chargeBasis: basis,
         amount: amount!,
         standardAmount: null,
-        ...ticks(basis),
+        ...chosen(basis, months, term),
       };
     } else if (input.add) {
       const t = p.live?.structure.feeTypes.find((f) => f.key === input.add!.type && f.appliesTo === "selected");
@@ -132,7 +138,7 @@ export async function saveFees(actorId: string, id: string, input: FeesInput): P
         feeTypeId: t.key,
         label: t.label,
         chargeBasis: t.basis,
-        ...ticks(t.basis),
+        ...chosen(t.basis, input.add.months ?? t.months, input.add.term ?? t.term),
         amount,
         standardAmount: t.amount,
         isOverridden: !frozen || amount !== t.amount, // before approval a selected fee type is in the plan only as a row

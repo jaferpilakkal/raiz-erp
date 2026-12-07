@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { LockSection } from "@/components/LockSection";
+import { MonthTicks, TermField } from "@/components/FeeTiming";
 import { feeLinesAction, discountAction } from "@/lib/actions/collection";
 import { unlockAction } from "@/lib/actions/unlock";
 import { feeInput, lineKey, type PlanRow } from "@/lib/applications/fee-plan";
@@ -28,15 +29,28 @@ const small = "text-xs text-muted-foreground";
 const dirhams = /^\d{1,7}$/;
 
 type Zone = { id: string; name: string; monthly: number };
-type RowState = { mask: number; amount: string; removed: boolean };
+/** `figures`: each month's own figure as typed, "" = the usual figure (owner, 7 Dec 2026, ADR-038). */
+type RowState = { mask: number; amount: string; removed: boolean; figures: string[] };
 /** A monthly line removed on screen 6 before approval shows with no month ticked; ticking one brings it back. */
-const initial = (r: { chargeBasis: string; monthMask: number; amount: number; isRemoved: boolean }): RowState =>
-  r.isRemoved && r.chargeBasis !== "one_time"
-    ? { mask: 0, amount: String(r.amount), removed: false }
-    : { mask: r.monthMask, amount: String(r.amount), removed: r.isRemoved };
+const initial = (r: PlanRow): RowState => {
+  const figures = Array.from({ length: 10 }, (_, i) => String(r.monthAmounts?.[i] ?? ""));
+  return r.isRemoved && r.chargeBasis !== "one_time"
+    ? { mask: 0, amount: String(r.amount), removed: false, figures }
+    : { mask: r.monthMask, amount: String(r.amount), removed: r.isRemoved, figures };
+};
+/** The typed figures as the plan keeps them: null where blank, NaN where not whole dirhams (the server refuses it). */
+const figuresOf = (f: string[]) => f.map((v) => (v.trim() === "" ? null : dirhams.test(v.trim()) ? Number(v) : NaN));
 type Add =
-  | { type: "particular"; label: string; basis: "one_time" | "monthly" | ""; amount: string }
-  | { type: "transport"; areaId: string };
+  | {
+      type: "particular";
+      label: string;
+      basis: "one_time" | "monthly" | "";
+      amount: string;
+      months: number;
+      term: 1 | 2 | 3;
+    }
+  | { type: "transport"; areaId: string; months: number };
+type AddFrom = { months: number; term: 1 | 2 | 3 };
 
 type Plan = {
   enrolmentId: string;
@@ -54,9 +68,10 @@ const priced = (p: Plan, rows: PlanRow[]) =>
 export function FeeLinesForm({
   view,
   zones,
+  addFrom,
   paymentsStarted,
   ...plan
-}: Plan & { view: ReactNode; zones: Zone[]; paymentsStarted: boolean }) {
+}: Plan & { view: ReactNode; zones: Zone[]; addFrom: AddFrom; paymentsStarted: boolean }) {
   const payload = useRef<unknown>(null);
   return (
     <LockSection
@@ -65,7 +80,13 @@ export function FeeLinesForm({
       onUnlock={() => unlockAction("enrolment", "fee_lines", plan.enrolmentId)}
       onSave={() => feeLinesAction(payload.current)}
       fields={
-        <Unlocked plan={plan} zones={zones} paymentsStarted={paymentsStarted} onChange={(p) => (payload.current = p)} />
+        <Unlocked
+          plan={plan}
+          zones={zones}
+          addFrom={addFrom}
+          paymentsStarted={paymentsStarted}
+          onChange={(p) => (payload.current = p)}
+        />
       }
     />
   );
@@ -75,11 +96,13 @@ export function FeeLinesForm({
 function Unlocked({
   plan,
   zones,
+  addFrom,
   paymentsStarted,
   onChange,
 }: {
   plan: Plan;
   zones: Zone[];
+  addFrom: AddFrom;
   paymentsStarted: boolean;
   onChange: (p: unknown) => void;
 }) {
@@ -94,9 +117,11 @@ function Unlocked({
   const rows = plan.rows.map((r) => {
     const s = state[r.id]!;
     const amount = dirhams.test(s.amount) ? Number(s.amount) : r.amount;
+    const figures = figuresOf(s.figures).map((f) => (Number.isNaN(f) ? null : f));
     return {
       ...r,
       monthMask: s.mask,
+      monthAmounts: figures.some((f) => f !== null) ? figures : null,
       amount,
       isRemoved: s.removed,
       isOverridden: r.kind === "adhoc" ? false : r.standardAmount !== null && amount !== r.standardAmount,
@@ -105,6 +130,12 @@ function Unlocked({
   const before = priced(plan, plan.rows);
   const now = priced(plan, rows);
   const lineOf = new Map(now.lines.map((l) => [l.key, l]));
+  // each month's usual figure, the placeholder of its box
+  const usual = priced(
+    plan,
+    rows.map((r) => ({ ...r, monthAmounts: null })),
+  );
+  const usualOf = new Map(usual.lines.map((l) => [l.key, monthFigures(l, usual.tuition.terms)]));
 
   // only what changed per row (feeLinesInput)
   const payloadNow = {
@@ -112,11 +143,15 @@ function Unlocked({
     version: plan.version,
     rows: plan.rows.flatMap((r) => {
       const s = state[r.id]!;
-      const row: { id: string; mask?: number; amount?: number; removed?: boolean } = { id: r.id };
+      const row: { id: string; mask?: number; amount?: number; removed?: boolean; figures?: (number | null)[] } = {
+        id: r.id,
+      };
       if (r.chargeBasis !== "one_time" && s.mask !== initial(r).mask) row.mask = s.mask;
       if (r.kind !== "tuition" && s.amount !== String(r.amount))
         row.amount = dirhams.test(s.amount.trim()) ? Number(s.amount) : NaN; // NaN: the server refuses it, never 0
       if (r.chargeBasis === "one_time" && s.removed !== r.isRemoved) row.removed = s.removed;
+      if (r.chargeBasis !== "one_time" && s.figures.join() !== initial(r).figures.join())
+        row.figures = figuresOf(s.figures);
       return Object.keys(row).length > 1 ? [row] : [];
     }),
     // undefined, not null, when nothing is added (the schema's `add` is optional, not nullable)
@@ -124,7 +159,14 @@ function Unlocked({
       add?.type === "transport"
         ? add
         : add
-          ? { ...add, basis: add.basis || undefined, amount: Number(add.amount) }
+          ? {
+              type: add.type,
+              label: add.label,
+              basis: add.basis || undefined,
+              amount: Number(add.amount),
+              months: add.basis === "monthly" ? add.months : undefined,
+              term: add.basis === "one_time" ? add.term : undefined,
+            }
           : undefined,
     reason,
   };
@@ -216,21 +258,28 @@ function Unlocked({
                       ),
                   };
                 }
-                const line = lineOf.get(lineKey(r, plan.rows));
-                const figures = line ? monthFigures(line, now.tuition.terms) : [];
+                const ticked = !!(s.mask & (1 << i));
                 return (
-                  <>
-                    <div className="grid justify-items-end gap-1">
-                      <Checkbox
-                        aria-label={`${r.label} ${m}`}
-                        checked={!!(s.mask & (1 << i))}
-                        onChange={() => set(r.id, { mask: s.mask ^ (1 << i) })}
+                  <div className="grid justify-items-end gap-1">
+                    <Checkbox
+                      aria-label={`${r.label} ${m}`}
+                      checked={ticked}
+                      onChange={() => set(r.id, { mask: s.mask ^ (1 << i) })}
+                    />
+                    {ticked && (
+                      // empty: the usual figure, shown as the placeholder (ADR-038)
+                      <Input
+                        aria-label={`Amount for ${m}, ${r.label}`}
+                        value={s.figures[i]}
+                        placeholder={String(usualOf.get(lineKey(r, plan.rows))?.[i] ?? "")}
+                        inputMode="numeric"
+                        onChange={(e) =>
+                          set(r.id, { figures: s.figures.map((f, j) => (j === i ? e.target.value : f)) })
+                        }
+                        className="w-16 px-1 py-1 text-right text-xs"
                       />
-                    </div>
-                    <span className={`block text-right ${small}`}>
-                      {s.mask & (1 << i) ? <Money value={figures[i] ?? 0} bare /> : ""}
-                    </span>
-                  </>
+                    )}
+                  </div>
                 );
               },
             })),
@@ -284,8 +333,8 @@ function Unlocked({
               onChange={(e) =>
                 setAdd(
                   e.target.value === "transport"
-                    ? { type: "transport", areaId: free[0]!.id }
-                    : { type: "particular", label: "", basis: "", amount: "" },
+                    ? { type: "transport", areaId: free[0]!.id, months: addFrom.months }
+                    : { type: "particular", label: "", basis: "", amount: "", ...addFrom },
                 )
               }
             >
@@ -295,11 +344,7 @@ function Unlocked({
           </Field>
           {add.type === "transport" ? (
             <Field label="Area">
-              <Select
-                name="add.areaId"
-                value={add.areaId}
-                onChange={(e) => setAdd({ type: "transport", areaId: e.target.value })}
-              >
+              <Select name="add.areaId" value={add.areaId} onChange={(e) => setAdd({ ...add, areaId: e.target.value })}>
                 {free.map((z) => (
                   <option key={z.id} value={z.id}>
                     {`${z.name}, ${formatMoney(z.monthly)} a month`}
@@ -340,6 +385,14 @@ function Unlocked({
               </Field>
             </>
           )}
+          {(add.type === "transport" || add.basis === "monthly") && (
+            <div className="sm:col-span-3">
+              <MonthTicks mask={add.months} onChange={(months) => setAdd({ ...add, months })} />
+            </div>
+          )}
+          {add.type === "particular" && add.basis === "one_time" && (
+            <TermField value={add.term} onChange={(term) => setAdd({ ...add, term })} />
+          )}
           <Button type="button" variant="link" className="justify-self-start" onClick={() => setAdd(null)}>
             Do not add
           </Button>
@@ -349,7 +402,7 @@ function Unlocked({
           type="button"
           variant="secondary"
           className="justify-self-start"
-          onClick={() => setAdd({ type: "particular", label: "", basis: "", amount: "" })}
+          onClick={() => setAdd({ type: "particular", label: "", basis: "", amount: "", ...addFrom })}
         >
           <Plus aria-hidden="true" />
           Add fee

@@ -7,7 +7,7 @@ import { can, institutionsFor, type AuthUser } from "@/lib/authz";
 import { computeFeePlan } from "@/lib/fees";
 import { MODE } from "@/lib/documents/receipt";
 import { formatAed, formatDate } from "@/lib/format";
-import { isDue, monthFigures, termOf, termState, type Term, type TermState } from "@/lib/fees/terms";
+import { isDue, joinTicks, monthFigures, termOf, termState, type Term, type TermState } from "@/lib/fees/terms";
 import { db } from "./client";
 import { engineDiscount, planLineColumns } from "./fee-plan";
 import { activityLog } from "./review";
@@ -304,6 +304,8 @@ export async function studentFees(user: AuthUser, enrolmentId: string, today: st
       rows,
       discounts: discounts.map(engineDiscount),
       zones,
+      // what F2's Add fee starts with (ADR-038): this month to March, or this term
+      addFrom: { months: joinTicks(today, e.yearStart).mask, term: termOf(today, e.yearStart) },
     },
     payments,
     movements,

@@ -1,7 +1,6 @@
 import { Page } from "@/components/ui/page";
 import { PageHeader } from "@/components/ui/page-header";
 import { and, asc, eq, inArray } from "drizzle-orm";
-import { Radio } from "@/components/ui/radio";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
@@ -17,7 +16,8 @@ import { DescriptionList } from "@/components/ui/description-list";
 import { Help, Hint } from "@/components/ui/help";
 import { ScopeBar } from "@/components/ui/scope-bar";
 import { EmptyState } from "@/components/ui/empty-state";
-import { addFeeTypeAction, copyFeesAction, saveFeeTableAction, saveTransportAction } from "@/lib/actions/masters";
+import { MonthTicks, NewFeeTypeFields, TermField } from "@/components/FeeTiming";
+import { copyFeesAction, saveFeeTableAction, saveFeeTypesAction, saveTransportAction } from "@/lib/actions/masters";
 import { unlockAction } from "@/lib/actions/unlock";
 import { db } from "@/lib/db/client";
 import {
@@ -33,10 +33,13 @@ import {
   tuitionRate,
 } from "@/lib/db/schema";
 import { SIBLING_DISCOUNT, tuitionBreakdown } from "@/lib/fees";
+import { chargedLabel } from "@/lib/fees/terms";
 import { formatAdmissionType, formatGrade, formatYear } from "@/lib/format";
 import { ScrollBox } from "@/components/ui/scroll-box";
 
-const CHARGED = { one_time: "One-time", monthly: "Monthly (10 months)" } as const;
+/** How a fee type is charged: "Monthly, Sep–Mar", "One-time, Term 2" (ADR-038). */
+const charged = (t: typeof feeType.$inferSelect) =>
+  chargedLabel({ basis: t.chargeBasis, months: t.monthMask, term: t.term ?? undefined });
 const APPLIES = {
   new_admissions: "New admissions only",
   all_in_grade: "All students in the grade",
@@ -125,7 +128,7 @@ export default async function FeesPage({ searchParams }: { searchParams: Promise
       header: t.name,
       sub: (
         <>
-          {t.appliesTo === "new_admissions" ? "new only" : CHARGED[t.chargeBasis].toLowerCase()}
+          {t.appliesTo === "new_admissions" ? "new only" : charged(t).toLowerCase()}
           {t.appliesTo === "selected" && ", selected"}
         </>
       ),
@@ -159,7 +162,7 @@ export default async function FeesPage({ searchParams }: { searchParams: Promise
       "10%, when a sibling who joined Raiz earlier is active at any Raiz institution; age is not checked; officer verifies",
     ],
     ["Officer discount", "Percent added to the sibling percent, then flat amount off tuition, split 30/40/30"],
-    ["Monthly fees", "10 months: transport and monthly fee types"],
+    ["Monthly fees", "Transport 10 months; a monthly fee type the months set on it"],
     ["Rounding", "Whole dirhams everywhere, no fils"],
     [
       "Changes",
@@ -324,7 +327,7 @@ export default async function FeesPage({ searchParams }: { searchParams: Promise
         key={`types-${inst.id}-${year.id}`}
         title="Fee types"
         onUnlock={unlockAction.bind(null, "masters", "fee_type", inst.id, year.id)}
-        onSave={addFeeTypeAction.bind(null, inst.id, year.id)}
+        onSave={saveFeeTypesAction.bind(null, inst.id, year.id)}
         view={
           <Table
             label="Fee types"
@@ -332,7 +335,7 @@ export default async function FeesPage({ searchParams }: { searchParams: Promise
               ...types.map((t) => ({
                 id: t.id,
                 name: t.name,
-                charged: CHARGED[t.chargeBasis] as string,
+                charged: charged(t),
                 applies: <>{APPLIES[t.appliesTo]}</>,
               })),
               {
@@ -349,7 +352,7 @@ export default async function FeesPage({ searchParams }: { searchParams: Promise
               {
                 id: "transportation",
                 name: "Transportation",
-                charged: CHARGED.monthly,
+                charged: chargedLabel({ basis: "monthly" }),
                 applies: <>Students who opt in</>,
               },
             ]}
@@ -363,33 +366,39 @@ export default async function FeesPage({ searchParams }: { searchParams: Promise
           />
         }
         fields={
-          <div className="grid max-w-md gap-4">
-            <h3 className="font-semibold">New fee type</h3>
-            <Field label="Name" required>
-              <Input name="name" placeholder="e.g. Lab fee" required />
-            </Field>
-            <fieldset className="text-sm">
-              <legend className="mb-1 font-medium">Charged</legend>
-              <Radio className="mr-5" label="One-time" name="chargeBasis" value="one_time" defaultChecked />
-              <Radio className="mr-5" label="Monthly (10 months)" name="chargeBasis" value="monthly" />
-            </fieldset>
-            <fieldset className="text-sm" aria-label="Applies to">
-              <legend className="mb-1 flex items-center gap-2 font-medium">
-                Applies to
-                <Hint label="who pays a fee type">
-                  A fee for selected students is added to a student&apos;s fees by the officer. A new fee type shows as
-                  a new column in the fee table: enter an amount for each grade it applies to.
-                </Hint>
-              </legend>
-              <Radio
-                className="mr-5"
-                label="All students in the grade"
-                name="appliesTo"
-                value="all_in_grade"
-                defaultChecked
+          <div className="grid gap-6">
+            {types.length > 0 && (
+              <Table
+                label="Fee types"
+                rows={types}
+                rowId={(t) => t.id}
+                empty={null}
+                columns={[
+                  { key: "name", header: "Fee type", cell: (t) => <span className="font-medium">{t.name}</span> },
+                  {
+                    key: "charged",
+                    header: "Charged",
+                    // the months or term reach forms not yet approved; approved students keep theirs (ADR-038)
+                    cell: (t) =>
+                      t.chargeBasis === "monthly" ? (
+                        <MonthTicks
+                          name={`timing.${t.id}.months`}
+                          defaultMask={t.monthMask}
+                          label={<span className="sr-only">{`${t.name} months`}</span>}
+                        />
+                      ) : (
+                        <TermField
+                          name={`timing.${t.id}.term`}
+                          defaultValue={t.term ?? 1}
+                          label={<span className="sr-only">{`${t.name} term`}</span>}
+                        />
+                      ),
+                  },
+                  { key: "applies", header: "Applies to", cell: (t) => APPLIES[t.appliesTo] },
+                ]}
               />
-              <Radio className="mr-5" label="Selected students only" name="appliesTo" value="selected" />
-            </fieldset>
+            )}
+            <NewFeeTypeFields grades={grades} />
           </div>
         }
       />

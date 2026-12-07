@@ -355,6 +355,7 @@ describe("a line only the corrected grade has (plan M13, decision 11)", () => {
             academicYearId: YEAR,
             name,
             chargeBasis,
+            term: chargeBasis === "one_time" ? 1 : null,
             appliesTo: "all_in_grade",
             sortOrder: 90,
           })

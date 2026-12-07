@@ -152,6 +152,21 @@ for (const [size, viewport, acc, off] of [
     await expect(page.getByTestId("fee-note")).toContainText(`Term 2 ${aed(term2)} → ${aed(term2 - 330)}`);
     expect(await overflow(page)).toBeLessThanOrEqual(0);
 
+    // one month's own figure (owner, 7 Dec 2026): January transport at 200, its box empty until then
+    const term3 = num(await page.getByTestId("term-3").locator("p").nth(1).textContent());
+    await unlock(page, "Fee lines and months");
+    const jan = page.getByLabel("Amount for Jan, Transportation fee");
+    await expect(jan).toHaveValue("");
+    await expect(jan).toHaveAttribute("placeholder", "330");
+    await jan.fill("200");
+    await expect(page.getByTestId("open-term-3")).toContainText(aed(term3 - 130));
+    await page.getByLabel(/^Reason/).fill("January discount agreed");
+    await lines.getByRole("button", { name: "Save" }).click();
+    await expect(lines.getByRole("button", { name: "Save" })).toHaveCount(0, { timeout: 30_000 });
+    await expect(page.getByTestId("term-3").locator("p").nth(1)).toHaveText(money(term3 - 130));
+    await expect(page.getByTestId("fee-note").first()).toContainText("transport January set to 200");
+    expect(await overflow(page)).toBeLessThanOrEqual(0);
+
     // the letter keeps its fees after the first payment: still version 1 (the officer's Letter tab)
     const lc = await browser.newContext({ viewport });
     const officer = await lc.newPage();
@@ -177,11 +192,12 @@ for (const [size, viewport, acc, off] of [
     await page.locator('input[name="add.label"]').fill("Museum visit");
     await page.locator('select[name="add.basis"]').selectOption("one_time");
     await page.locator('input[name="add.amount"]').fill("120");
-    expect(await overflow(page)).toBeLessThanOrEqual(0);
     const lines = page.getByTestId("fee-lines");
+    await lines.getByLabel("Term", { exact: true }).selectOption("3"); // its term, chosen (owner, 7 Dec 2026)
+    expect(await overflow(page)).toBeLessThanOrEqual(0);
     await lines.getByRole("button", { name: "Save" }).click(); // no payment yet: no reason needed
     await expect(lines.getByRole("button", { name: "Save" })).toHaveCount(0, { timeout: 30_000 }); // relocked: saved
-    await expect(page.getByTestId("fee-line").filter({ hasText: "Museum visit" })).toContainText("One-time");
+    await expect(page.getByTestId("fee-line").filter({ hasText: "Museum visit" })).toContainText("One-time, Term 3");
     await expect(page.getByTestId("fee-note")).toContainText("added museum visit (120)");
     expect(await overflow(page)).toBeLessThanOrEqual(0);
 

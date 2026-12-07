@@ -26,7 +26,6 @@ import {
   feeTableInput,
   gradesInput,
   institutionInput,
-  newFeeTypeInput,
   programsInput,
   receiptSettingsInput,
   staffAccessInput,
@@ -37,7 +36,7 @@ import {
   type FeeTableInput,
   type GradesInput,
   type InstitutionInput,
-  type NewFeeTypeInput,
+  type FeeTypesInput,
   type ProgramsInput,
   type ReceiptSettingsInput,
   type StaffAccessInput,
@@ -150,15 +149,74 @@ export async function saveFeeTable(actorId: string, input: FeeTableInput): Promi
   });
 }
 
-/** "+ New fee type": a new column in the fee table, after the existing ones. Amounts are entered per grade afterwards. */
-export async function addFeeType(actorId: string, input: NewFeeTypeInput): Promise<MasterResult> {
-  const data = newFeeTypeInput.parse(input);
+/**
+ * Screen 11's Fee types: each type's months or term, which reach forms not yet approved (a frozen plan keeps its own),
+ * and "+ New fee type", a new column after the existing ones with one amount for the grades it applies to (ADR-038).
+ */
+export async function saveFeeTypes(actorId: string, input: FeeTypesInput): Promise<MasterResult> {
+  const { institutionId, academicYearId, timing, add } = input;
   return withActor(actorId, "unlock", async (tx) => {
+    const typeIds = Object.keys(timing);
+    const types = typeIds.length
+      ? await tx
+          .select({
+            id: feeType.id,
+            chargeBasis: feeType.chargeBasis,
+            monthMask: feeType.monthMask,
+            term: feeType.term,
+          })
+          .from(feeType)
+          .where(
+            and(
+              inArray(feeType.id, typeIds),
+              eq(feeType.institutionId, institutionId),
+              eq(feeType.academicYearId, academicYearId),
+            ),
+          )
+      : [];
+    if (types.length !== typeIds.length)
+      return fail("fee_type_mismatch", "A fee type belongs to another centre or year.");
+    // the grades this institution runs: "All grades" means these, chosen ones must be among them
+    const run = add
+      ? (
+          await tx
+            .select({ id: grade.id })
+            .from(grade)
+            .innerJoin(
+              institutionProgram,
+              and(
+                eq(institutionProgram.programId, grade.programId),
+                eq(institutionProgram.institutionId, institutionId),
+              ),
+            )
+            .where(eq(grade.isActive, true))
+        ).map((g) => g.id)
+      : [];
+    if (add && add.grades !== "all" && !add.grades.every((g) => run.includes(g)))
+      return fail("grade_not_run", "This institution does not run one of these grades.");
+
+    for (const t of types) {
+      const want = timing[t.id]!;
+      // a monthly type has months, a one-time type a term (the table's checks); the other one is ignored
+      const set =
+        t.chargeBasis === "monthly"
+          ? { monthMask: want.months ?? t.monthMask }
+          : { term: (want.term ?? t.term) as number | null };
+      if (changed(t, set)) await tx.update(feeType).set(set).where(eq(feeType.id, t.id));
+    }
+    if (!add) return ok;
     const [{ last }] = await tx
       .select({ last: max(feeType.sortOrder) })
       .from(feeType)
-      .where(and(eq(feeType.institutionId, data.institutionId), eq(feeType.academicYearId, data.academicYearId)));
-    await tx.insert(feeType).values({ ...data, sortOrder: (last ?? 0) + 1 });
+      .where(and(eq(feeType.institutionId, institutionId), eq(feeType.academicYearId, academicYearId)));
+    const { grades, amount, ...type } = add;
+    const [ft] = await tx
+      .insert(feeType)
+      .values({ ...type, institutionId, academicYearId, sortOrder: (last ?? 0) + 1 })
+      .returning({ id: feeType.id });
+    const gradeIds = grades === "all" ? run : grades;
+    if (gradeIds.length)
+      await tx.insert(feeTypeAmount).values(gradeIds.map((gradeId) => ({ feeTypeId: ft!.id, gradeId, amount })));
     return ok;
   });
 }

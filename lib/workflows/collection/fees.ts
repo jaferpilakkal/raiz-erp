@@ -108,8 +108,8 @@ async function finish(tx: Tx, actor: AuthUser, o: Opened, before: Plan["result"]
 type Plan = Awaited<ReturnType<Opened["read"]>>;
 
 /**
- * F2's fee lines behind the switch: per row the months ticked, the amount (not tuition's) and the ✕ (one-time rows),
- * and at most one added line. `today` (UAE date) decides the term or the months an added line starts in.
+ * F2's fee lines behind the switch: per row the months ticked, the amount (not tuition's), each month's own figure
+ * (any monthly line, tuition too: ADR-038) and the ✕ (one-time rows), and at most one added line. `today` (UAE date) decides the term or the months an added line starts in.
  */
 export async function saveFeeLines(actor: AuthUser, input: FeeLinesInput, today: string): Promise<FeeSaveResult> {
   return withActor(actor.id, "fee_lines", async (tx) => {
@@ -141,6 +141,11 @@ export async function saveFeeLines(actor: AuthUser, input: FeeLinesInput, today:
         if (r.removed && !oneTime) return refuse("invalid"); // a monthly line is emptied by unticking its months
         if (r.removed !== row.isRemoved) set.isRemoved = r.removed;
       }
+      if (r.figures !== undefined) {
+        if (oneTime) return refuse("invalid"); // a one-time fee has no months
+        const figures = r.figures.some((f) => f !== null) ? r.figures : null; // all usual: no figures kept
+        if (JSON.stringify(figures) !== JSON.stringify(row.monthAmounts)) set.monthAmounts = figures;
+      }
       if (Object.keys(set).length) updates.push({ id: r.id, set });
     }
 
@@ -148,7 +153,7 @@ export async function saveFeeLines(actor: AuthUser, input: FeeLinesInput, today:
     const sortOrder = Math.max(-1, ...before.rows.map((r) => r.sortOrder)) + 1;
     const join = joinTicks(today, o.yearStart);
     if (input.add?.type === "particular") {
-      const { label, basis, amount } = input.add;
+      const { label, basis, amount, months, term } = input.add;
       add = {
         feePlanId: o.e.feePlanId,
         kind: "adhoc",
@@ -157,7 +162,8 @@ export async function saveFeeLines(actor: AuthUser, input: FeeLinesInput, today:
         amount,
         standardAmount: null,
         sortOrder,
-        ...(basis === "one_time" ? { term: termOf(today, o.yearStart) } : { monthMask: join.mask }),
+        // the officer's months or term (ADR-038), else this month to March or this term
+        ...(basis === "one_time" ? { term: term ?? termOf(today, o.yearStart) } : { monthMask: months ?? join.mask }),
       };
     } else if (input.add) {
       const { areaId } = input.add;
@@ -172,7 +178,7 @@ export async function saveFeeLines(actor: AuthUser, input: FeeLinesInput, today:
         chargeBasis: "monthly",
         amount: rate.monthly,
         standardAmount: rate.monthly,
-        monthMask: join.mask,
+        monthMask: input.add.months ?? join.mask,
         sortOrder,
       };
     }

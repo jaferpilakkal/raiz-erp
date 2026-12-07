@@ -383,3 +383,6 @@ filter weight; P2 Allocation one row at a time (bulk ticks); P2 Students' instit
 most rows. Most of what is left changes what the agreed screens do (a figure offered on Collect fee, approval in one
 place, bulk allocation, a success screen): ADR-036 keeps those out of the redesign. The score and the leftovers go to
 the owner (Q27).
+
+**Q27 answered C** (the owner, 7 Dec 2026, "q27 C"): round 13e may change the agreed screens' flows for these points,
+not their rules (ADR-039); plan in `docs/plans/ui-redesign.md`, "Stage 13 follow-up 5". The seventh critique follows it.

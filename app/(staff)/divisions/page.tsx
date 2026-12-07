@@ -33,11 +33,12 @@ import { ScrollBox } from "@/components/ui/scroll-box";
 
 const quiet = "text-muted-foreground";
 const one = (v: string | string[] | undefined) => (typeof v === "string" ? v : undefined);
+type Row = Awaited<ReturnType<typeof divisionScreen>>["divisions"][number];
 
 /**
  * Screen 8, step 3 (academic coordinator): divisions of one grade in the current year, the approved students waiting
  * for one, and the division record with its roll. Allocating makes the students Enrolled and writes their ID and OT
- * cards (screen 9).
+ * cards (screen 9). All institutions / All grades list every division, with no queue (owner, 7 Dec 2026).
  */
 export default async function DivisionsPage({
   searchParams,
@@ -54,7 +55,11 @@ export default async function DivisionsPage({
   });
   const { institution: inst, grade, division: d } = s;
   const href = (divisionId: string) =>
-    `/divisions?${new URLSearchParams({ institution: inst!.id, grade: grade!.id, division: divisionId })}`;
+    `/divisions?${new URLSearchParams({
+      institution: inst?.id ?? "all",
+      grade: grade?.id ?? "all",
+      division: divisionId,
+    })}`;
   const active = s.teachers.filter((t) => t.isActive);
   // the record keeps a teacher switched off since; the select must still offer them
   const recordTeachers = s.teachers.filter((t) => t.isActive || t.id === d?.classTeacherId);
@@ -76,7 +81,8 @@ export default async function DivisionsPage({
         <ScopeBar label="Scope">
           {s.institutions.length > 1 && (
             <Field label="Institution">
-              <Select className="w-auto" name="institution" defaultValue={inst?.id} aria-label="Institution">
+              <Select className="w-auto" name="institution" defaultValue={inst?.id ?? "all"} aria-label="Institution">
+                <option value="all">All institutions</option>
                 {s.institutions.map((i) => (
                   <option key={i.id} value={i.id}>
                     {i.name}
@@ -90,9 +96,10 @@ export default async function DivisionsPage({
               <span className="py-2 font-medium">{inst?.name}</span>
             </Field>
           )}
-          {s.grades.length > 0 && (
+          {(s.grades.length > 0 || s.allInstitutions) && (
             <Field label="Grade">
-              <Select className="w-auto" name="grade" defaultValue={grade?.id} aria-label="Grade">
+              <Select className="w-auto" name="grade" defaultValue={grade?.id ?? "all"} aria-label="Grade">
+                <option value="all">All grades</option>
                 {s.grades.map((g) => (
                   <option key={g.id} value={g.id}>
                     {formatGrade(g.name)}
@@ -104,9 +111,9 @@ export default async function DivisionsPage({
         </ScopeBar>
       </PickerForm>
 
-      {!inst || !s.year || !grade ? (
+      {(!inst && !s.allInstitutions) || !s.year || (!grade && !s.allGrades) ? (
         <EmptyState>
-          {!inst
+          {!inst && !s.allInstitutions
             ? "No institution assigned yet."
             : !s.year
               ? "No academic year is current."
@@ -116,14 +123,18 @@ export default async function DivisionsPage({
         <div className="grid items-start gap-5 lg:grid-cols-2">
           <div className="grid min-w-0 gap-5">
             <div className="min-w-0" data-testid="divisions">
-              <Section title={`${formatGrade(grade.name)} divisions`} surface="boxed">
+              <Section title={grade ? `${formatGrade(grade.name)} divisions` : "All divisions"} surface="boxed">
                 <ScrollBox className="overflow-x-auto">
                   <Table
                     label="Divisions"
                     rows={s.divisions}
                     rowId={(x) => x.id}
                     rowCurrent={(x) => x.id === d?.id}
-                    empty={<EmptyState centered>No divisions in {formatGrade(grade.name)} yet.</EmptyState>}
+                    empty={
+                      <EmptyState centered>
+                        {grade ? `No divisions in ${formatGrade(grade.name)} yet.` : "No divisions this year yet."}
+                      </EmptyState>
+                    }
                     columns={[
                       {
                         key: "name",
@@ -140,6 +151,12 @@ export default async function DivisionsPage({
                           </Link>
                         ),
                       },
+                      ...(s.allInstitutions
+                        ? [{ key: "institution", header: "Institution", cell: (x: Row) => x.institution }]
+                        : []),
+                      ...(s.allGrades
+                        ? [{ key: "grade", header: "Grade", cell: (x: Row) => formatGrade(x.grade) }]
+                        : []),
                       { key: "teacher", header: "Class teacher", cell: (x) => x.teacher ?? <Empty /> },
                       { key: "allocated", header: "Allocated", type: "numeric", cell: (x) => x.allocated },
                       { key: "capacity", header: "Capacity", type: "numeric", cell: (x) => x.capacity },
@@ -147,101 +164,109 @@ export default async function DivisionsPage({
                   />
                 </ScrollBox>
                 {/* a division belongs to its grade: it is named "A", and prints as "GRADE-7 · A" (owner, 23 Nov 2026) */}
-                <Disclosure
-                  label={`New division in ${formatGrade(grade.name)}`}
-                  icon={<Plus aria-hidden="true" />}
-                  variant="ghost"
-                  size="sm"
-                  testId="new-division"
-                  className="mt-4 border-t py-3 text-sm"
-                  panelClassName="mt-3"
-                >
-                  <ActionForm
-                    action={createDivisionAction.bind(null, inst.id, grade.id)}
-                    submit="Create division"
-                    primary
+                {!inst || !grade ? (
+                  <p className={`mt-4 border-t pt-3 text-sm ${quiet}`}>
+                    Choose one grade to add a division or allocate students.
+                  </p>
+                ) : (
+                  <Disclosure
+                    label={`New division in ${formatGrade(grade.name)}`}
+                    icon={<Plus aria-hidden="true" />}
+                    variant="ghost"
+                    size="sm"
+                    testId="new-division"
+                    className="mt-4 border-t py-3 text-sm"
+                    panelClassName="mt-3"
                   >
-                    <Field label="Division" required>
-                      <Input name="name" required maxLength={40} placeholder="A" className="w-20" />
-                    </Field>
-                    <Field label="Capacity" required>
-                      <Input name="capacity" type="number" min={1} max={999} required className="w-24" />
-                    </Field>
-                    <Field label="Class teacher">
-                      <Select name="classTeacherId" defaultValue="">
-                        {teacherOptions(active)}
-                      </Select>
-                    </Field>
-                  </ActionForm>
-                </Disclosure>
+                    <ActionForm
+                      action={createDivisionAction.bind(null, inst.id, grade.id)}
+                      submit="Create division"
+                      primary
+                    >
+                      <Field label="Division" required>
+                        <Input name="name" required maxLength={40} placeholder="A" className="w-20" />
+                      </Field>
+                      <Field label="Capacity" required>
+                        <Input name="capacity" type="number" min={1} max={999} required className="w-24" />
+                      </Field>
+                      <Field label="Class teacher">
+                        <Select name="classTeacherId" defaultValue="">
+                          {teacherOptions(active)}
+                        </Select>
+                      </Field>
+                    </ActionForm>
+                  </Disclosure>
+                )}
               </Section>
             </div>
 
-            <div className="min-w-0" data-testid="queue">
-              <Section
-                title="Approved, no division yet"
-                surface="boxed"
-                hint={
-                  <>
-                    <span className="text-sm font-normal text-muted-foreground">{formatGrade(grade.name)}</span>
-                    <Hint label="allocation">
-                      Status becomes Enrolled. ID card and OT card generated for each student.
-                    </Hint>
-                  </>
-                }
-              >
-                <ScrollBox className="overflow-x-auto">
-                  <Table
-                    label="Approved students without a division"
-                    rows={s.queue}
-                    rowId={(q) => q.id}
-                    rowLabel={(q) => q.name}
-                    empty={<EmptyState centered>No approved students are waiting for a division.</EmptyState>}
-                    select={
-                      s.divisions.length > 0
-                        ? {
-                            form: "allocate",
-                            name: (q) => `enrolment.${q.id}`,
-                            allLabel: "Select every student waiting",
-                          }
-                        : undefined
-                    }
-                    bulk={
-                      <ActionForm id="allocate" action={allocateAction} submit="Allocate" primary>
-                        <label className="flex items-center gap-2">
-                          <span className={quiet}>Move selected to</span>
-                          <Select className="w-auto" name="divisionId" defaultValue={d?.id}>
-                            {s.divisions.map((x) => (
-                              <option key={x.id} value={x.id}>
-                                {x.name}
-                              </option>
-                            ))}
-                          </Select>
-                        </label>
-                      </ActionForm>
-                    }
-                    columns={[
-                      {
-                        key: "no",
-                        header: "Adm. no.",
-                        cell: (q) => <span className="whitespace-nowrap">{q.admissionNo}</span>,
-                      },
-                      { key: "name", header: "Student", cell: (q) => <span className="font-medium">{q.name}</span> },
-                      {
-                        key: "type",
-                        header: "Type",
-                        cell: (q) => (
-                          <span className="text-xs text-muted-foreground">
-                            {formatAdmissionType(q.admissionType ?? "new", { short: true })}
-                          </span>
-                        ),
-                      },
-                    ]}
-                  />
-                </ScrollBox>
-                {s.divisions.length === 0 && <p className={`mt-4 text-sm ${quiet}`}>Create a division first.</p>}
-              </Section>
-            </div>
+            {inst && grade && (
+              <div className="min-w-0" data-testid="queue">
+                <Section
+                  title="Approved, no division yet"
+                  surface="boxed"
+                  hint={
+                    <>
+                      <span className="text-sm font-normal text-muted-foreground">{formatGrade(grade.name)}</span>
+                      <Hint label="allocation">
+                        Status becomes Enrolled. ID card and OT card generated for each student.
+                      </Hint>
+                    </>
+                  }
+                >
+                  <ScrollBox className="overflow-x-auto">
+                    <Table
+                      label="Approved students without a division"
+                      rows={s.queue}
+                      rowId={(q) => q.id}
+                      rowLabel={(q) => q.name}
+                      empty={<EmptyState centered>No approved students are waiting for a division.</EmptyState>}
+                      select={
+                        s.divisions.length > 0
+                          ? {
+                              form: "allocate",
+                              name: (q) => `enrolment.${q.id}`,
+                              allLabel: "Select every student waiting",
+                            }
+                          : undefined
+                      }
+                      bulk={
+                        <ActionForm id="allocate" action={allocateAction} submit="Allocate" primary>
+                          <label className="flex items-center gap-2">
+                            <span className={quiet}>Move selected to</span>
+                            <Select className="w-auto" name="divisionId" defaultValue={d?.id}>
+                              {s.divisions.map((x) => (
+                                <option key={x.id} value={x.id}>
+                                  {x.name}
+                                </option>
+                              ))}
+                            </Select>
+                          </label>
+                        </ActionForm>
+                      }
+                      columns={[
+                        {
+                          key: "no",
+                          header: "Adm. no.",
+                          cell: (q) => <span className="whitespace-nowrap">{q.admissionNo}</span>,
+                        },
+                        { key: "name", header: "Student", cell: (q) => <span className="font-medium">{q.name}</span> },
+                        {
+                          key: "type",
+                          header: "Type",
+                          cell: (q) => (
+                            <span className="text-xs text-muted-foreground">
+                              {formatAdmissionType(q.admissionType ?? "new", { short: true })}
+                            </span>
+                          ),
+                        },
+                      ]}
+                    />
+                  </ScrollBox>
+                  {s.divisions.length === 0 && <p className={`mt-4 text-sm ${quiet}`}>Create a division first.</p>}
+                </Section>
+              </div>
+            )}
           </div>
 
           {d ? (
@@ -249,7 +274,9 @@ export default async function DivisionsPage({
             <div id="division" className="grid min-w-0 scroll-mt-4 gap-5" data-testid="division-record">
               <LockSection
                 key={d.id}
-                title={`Division ${d.name}`}
+                title={[s.allInstitutions && d.institution, s.allGrades && formatGrade(d.grade), `Division ${d.name}`]
+                  .filter(Boolean)
+                  .join(" · ")}
                 onUnlock={unlockAction.bind(null, "division", "division", d.id)}
                 onSave={saveDivisionAction.bind(null, d.id)}
                 view={
@@ -334,12 +361,15 @@ export default async function DivisionsPage({
                   </ScrollBox>
                   <div className="mt-4 flex flex-wrap gap-2 border-t py-4">
                     <PrintButton href={`/print/divisions/${d.id}`} label="Print class list" variant="secondary" />
+                    {/* one button per card (owner, 7 Dec 2026); screen 9 stays a link away */}
+                    <PrintButton href={`/api/divisions/${d.id}/cards/id`} label="Print ID cards" variant="secondary" />
+                    <PrintButton href={`/api/divisions/${d.id}/cards/ot`} label="Print OT cards" variant="secondary" />
                     <Link
                       prefetch={false}
                       href={`/divisions/${d.id}/cards`}
-                      className={buttonVariants({ variant: "secondary" })}
+                      className={buttonVariants({ variant: "link", className: "self-center" })}
                     >
-                      Print cards
+                      View cards
                       <LinkPending />
                     </Link>
                   </div>

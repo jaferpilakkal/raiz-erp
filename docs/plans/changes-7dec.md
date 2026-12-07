@@ -38,10 +38,10 @@ PR 4 merges.
   an e2e changes a section from the review and sees the new value; no "edit" in the UI (the guard test).
 
 ## PR 2 — Divisions: All filters, two print buttons
-- [ ] 4. `divisionScreen` takes `all` for institution and grade (scoped to the user's institutions); the list shows
+- [x] 4. `divisionScreen` takes `all` for institution and grade (scoped to the user's institutions); the list shows
   Institution and Grade; the queue, Allocate and New division appear only with one grade chosen. Check: integration
   of the scope (an officer of one institution never sees the other's); e2e of the All view.
-- [ ] 5. The division record: Print ID cards and Print OT cards (`/api/divisions/[id]/cards/id|ot`), a quiet
+- [x] 5. The division record: Print ID cards and Print OT cards (`/api/divisions/[id]/cards/id|ot`), a quiet
   "View cards" link to screen 9. Check: e2e opens both PDFs.
 
 ## PR 3 — Fees: a month's figure, fee-type months and terms, Add fee's months and term

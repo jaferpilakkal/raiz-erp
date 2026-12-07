@@ -102,6 +102,19 @@ test("a coordinator creates a division, allocates two of three; the roll and the
   expect(await overflow(page)).toBeLessThanOrEqual(0);
   await page.setViewportSize({ width: 1280, height: 800 });
 
+  // All grades (owner, 7 Dec 2026): every division with its grade; no queue and no new division until one grade
+  await page.getByLabel("Grade", { exact: true }).selectOption({ label: "All grades" });
+  await page.waitForURL(/grade=all/);
+  const all = page.getByTestId("divisions");
+  await expect(all).toContainText("All divisions");
+  await expect(all.getByRole("columnheader", { name: "Grade" })).toBeVisible();
+  await expect(all.getByRole("row").filter({ hasText: division })).toContainText("Grade 3");
+  await expect(page.getByTestId("queue")).toHaveCount(0);
+  await expect(page.getByTestId("new-division")).toHaveCount(0);
+  await all.getByRole("link", { name: division, exact: true }).click();
+  await expect(page.getByTestId("division-record")).toContainText(`Grade 3 · Division ${division}`);
+  await expect(page.getByTestId("roll")).toContainText(names[0]);
+
   await page.goto("/dashboard");
   expect(await kpi(page, "kpi-enrolled")).toBe(enrolledBefore + 2);
   expect(await kpi(page, "kpi-approved")).toBe(approvedBefore - 2);

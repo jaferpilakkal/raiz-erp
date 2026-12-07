@@ -61,7 +61,7 @@ test("a coordinator renames a division (screen 9 prints the new name) and moves 
   await expect(page.getByTestId("divisions")).not.toContainText(first);
 
   // screen 9: the cards are a new version, printing the new name
-  await page.getByRole("link", { name: "Print cards" }).click();
+  await page.getByRole("link", { name: "View cards" }).click();
   await expect(page).toHaveURL(/\/divisions\/[0-9a-f-]+\/cards$/);
   await expect(page.getByTestId("id-card")).toContainText(stays);
   await expect(page.getByTestId("id-card")).toContainText(`GRADE-3 · ${renamed}`);

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { FileInput } from "@/components/ui/file-input";
 import { uploadPartAction, type UploadResult } from "@/lib/actions/uploads";
@@ -40,12 +40,16 @@ export function DocumentUpload({
   const [sending, setSending] = useState(false);
   const [refusal, setRefusal] = useState<string | null>(null);
   const id = `doc-${docKey}`;
+  const box = useRef<HTMLInputElement>(null);
+  // while a file is on its way the box is invalid, so Review (reportValidity) and a section's Save (a native submit)
+  // wait for it instead of sending the form without it
+  useEffect(() => box.current?.setCustomValidity(sending ? "Wait until the file is sent." : ""), [sending]);
 
   async function choose(e: React.ChangeEvent<HTMLInputElement>) {
-    const box = e.currentTarget;
-    const files = [...(box.files ?? [])].slice(0, MAX_PARTS - chosen.length);
-    box.value = ""; // the box holds nothing: the files are sent now and kept as tokens
-    if (!files.length) return;
+    const input = e.currentTarget;
+    const files = [...(input.files ?? [])].slice(0, MAX_PARTS - chosen.length);
+    input.value = ""; // the box holds nothing: the files are sent now and kept as tokens
+    if (!files.length || sending) return; // one choice at a time
     setRefusal(null);
     setSending(true);
     for (const f of files) {
@@ -94,7 +98,7 @@ export function DocumentUpload({
           id={id}
           accept="image/*,application/pdf"
           multiple
-          disabled={sending}
+          ref={box}
           onChange={choose}
           aria-invalid={shown ? true : undefined}
           aria-describedby={`${id}-note`}

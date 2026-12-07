@@ -303,6 +303,30 @@ const pdf = async (pages: number) => {
 test.describe("documents (owner, 7 Dec 2026)", () => {
   test.use({ extraHTTPHeaders: { "x-forwarded-for": ip(5) } });
 
+  test("a camera photo over 2 MB is shrunk in the browser: the document is sent, the student photo swapped", async ({
+    page,
+  }) => {
+    // a smooth 3000 × 2000 picture, like a phone camera's: over 2 MB as a PNG, well under once redrawn as a JPEG
+    const pattern = Buffer.from(Array.from({ length: 300 * 200 * 3 }, (_, i) => (i * 7919) % 251));
+    const camera = await sharp(pattern, { raw: { width: 300, height: 200, channels: 3 } })
+      .resize(3000, 2000)
+      .png()
+      .toBuffer();
+    expect(camera.length).toBeGreaterThan(2 * 1024 * 1024);
+    await page.goto("/apply");
+
+    // without the shrink the browser refuses it (over 2 MB) before it is sent
+    await page.setInputFiles("#doc-passport", { name: "camera.png", mimeType: "image/png", buffer: camera });
+    await expect(page.getByRole("button", { name: "Remove camera.png from Passport" })).toBeVisible();
+    await expect(page.locator("#doc-passport-note")).not.toContainText("camera.png");
+
+    const photo = page.locator('input[name="photo"]');
+    await photo.setInputFiles({ name: "camera.png", mimeType: "image/png", buffer: camera });
+    await expect
+      .poll(() => photo.evaluate((i: HTMLInputElement) => [i.files?.[0]?.type, (i.files?.[0]?.size ?? 0) < 2 ** 21]))
+      .toEqual(["image/jpeg", true]);
+  });
+
   test("each file goes up as it is chosen, two at most; the review lists them; staff open and add on screen 5", async ({
     page,
   }) => {

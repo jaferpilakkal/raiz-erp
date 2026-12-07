@@ -45,22 +45,22 @@ PR 4 merges.
   "View cards" link to screen 9. Check: e2e opens both PDFs.
 
 ## PR 3 — Fees: a month's figure, fee-type months and terms, Add fee's months and term
-- [ ] 6. Migration (drizzle + hand SQL): `fee_type.month_mask`, `fee_type.term` (existing one-time types Term 1),
+- [x] 6. Migration (drizzle + hand SQL): `fee_type.month_mask`, `fee_type.term` (existing one-time types Term 1),
   `fee_plan_line.month_amounts`, with their checks. Check: `pnpm db:reset`; integration inserts that break each check
   are refused.
-- [ ] 7. Engine: `FeeTypeRate.months/term`, `PlanDiff.monthAmounts`, a month's figure in terms, year, `monthlyIn`,
+- [x] 7. Engine: `FeeTypeRate.months/term`, `PlanDiff.monthAmounts`, a month's figure in terms, year, `monthlyIn`,
   `tuitionTerms`, `monthFigures`. Check: every golden unchanged; unit: a tuition month changed (the term moves by the
   difference, the others keep their shares), a transport month changed, an unticked month with a figure counts 0, a
   fee type Sep–Mar, a one-time type in Term 2.
-- [ ] 8. `fee-plan.ts`: rows carry month figures; `withJoin` combines months and term; added rows keep their chosen
+- [x] 8. `fee-plan.ts`: rows carry month figures; `withJoin` combines months and term; added rows keep their chosen
   ones; `repriceInput` keeps transport and one-off figures and drops the others; `changeSummary` names a month's
   change. Check: unit tests of each.
-- [ ] 9. F2: per-month figure boxes behind the switch (placeholder the usual figure, empty = usual), Add fee's months
+- [x] 9. F2: per-month figure boxes behind the switch (placeholder the usual figure, empty = usual), Add fee's months
   or term (current month to March / current term at first). Check: integration of `saveFeeLines` (figures saved,
   all-empty stores null, a payment needs a reason, term totals and the statement follow); e2e.
-- [ ] 10. Screen 6 Add fee's months or term (the fee type's own at first). Check: integration of `saveFees` with an
+- [x] 10. Screen 6 Add fee's months or term (the fee type's own at first). Check: integration of `saveFees` with an
   added monthly fee Sep–Mar and a one-time fee in Term 2, then approval freezes them combined with the join.
-- [ ] 11. Settings → Fee structure: a new fee type with months or term, All grades or chosen grades, one amount, in
+- [x] 11. Settings → Fee structure: a new fee type with months or term, All grades or chosen grades, one amount, in
   one transaction; existing types' months and term changeable behind the switch; the view says "Monthly, Sep–Mar" or
   "One-time, Term 2". Check: integration (rows written for the chosen grades only; another institution's grade
   refused; a change reaches an unapproved form and not an approved one); e2e.

@@ -28,7 +28,10 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   `docs/ui-audit/07-progress.md`. Round 13d's own points did not come back; the new ones mostly change agreed flows.
 - **Q27** sent on WhatsApp (A: record and move on, recommended; B: one more round inside the agreed screens; C: allow
   flow changes).
-- Live check of #143: the live site showed the sign-in page; pending, the owner asked to sign in again.
+- Live check of #143: signed out at 11:20 UAE; the owner asked to sign in again, replied "Done" at 11:57 UAE. At
+  12:20 UAE: passed (screenshots at 1440 and 375, no console errors), one finding: the payments log still 11 px too
+  wide at 1440 on production's data (was 30), "Taken by" cut by a few letters. Allocate's guard not seen (no division
+  for the only waiting student).
 
 ### Autopilot, cloud run `cloud-20261205T0835Z`: round 13d (Q26 A)
 - **Asked**: the autopilot loop (§11). The lease (`pc-20261205T0819Z`) had expired; `take` at 12:35 UAE. No new

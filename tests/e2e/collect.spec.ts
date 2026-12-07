@@ -1,7 +1,7 @@
 import { createClient } from "@supabase/supabase-js";
 import { expect, test, type Browser, type Page } from "@playwright/test";
 import postgres from "postgres";
-import { fillForm, PASSWORD, RUN, signIn, signOut } from "./helpers";
+import { fillForm, PASSWORD, RUN, sendForm, signIn, signOut } from "./helpers";
 
 // M12 task 9: Collect fee (F3), the receipt, F2's Payments, F1's states and the payments log (F6). Fictional students
 // submitted through the public form and approved by the officer; the accountant is made straight in the database, and
@@ -54,7 +54,7 @@ async function submitNamedAt(browser: Browser, name: string, institution: "Raiz 
   const page = await ctx.newPage();
   await page.goto("/apply");
   await fillForm(page, name, institution);
-  await page.getByRole("button", { name: "Submit admission form" }).click();
+  await sendForm(page);
   await expect(page.getByTestId("reference")).toBeVisible();
   await ctx.close();
 }

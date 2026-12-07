@@ -18,6 +18,14 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### The owner's changes of 7 Dec 2026, PR 1: Same as mobile and the review page, branch `claude/owner-form-review`
+- **Asked**: the owner, in an app session, 7 Dec 2026: nine changes (form, fees, divisions). The understanding was shown, every question answered (plan's "The owner's answers"), the plan approved, word for word: "Approve, start".
+- **Plan**: `docs/plans/changes-7dec.md` (four PRs); ADR-038; data-model §11; requirements §4.2, §4.5, §4.8, P2.3, P2.4; both wireframes' decision logs.
+- **Before**: the autopilot paused (issue #52 closed); the stopped run `pc-20261207T0817Z`'s records recovered into [#145](https://github.com/jaferpilakkal/raiz-erp/pull/145), merged as `4c93d0c`; the lease taken over as `owner-20261207T0900Z`.
+- **Branch**: `claude/owner-form-review` from `main` (`4c93d0c`).
+- **Built**: "Same as mobile" for the student, father and mother (a `Phones` pair in `AdmissionForm`: ticked, the WhatsApp box shows the mobile and is read-only; the validator stores the mobile for each pair); the review page (the form stays in the page, hidden; Review checks it and lists every section's answers read from the form, Change goes back to the section, "Confirm and submit" or "Confirm and save" sends it). E2e specs send the form through `sendForm` (Review, then Confirm); a new e2e checks the mirror, the review, Change and what is stored.
+- **Checks**: typecheck, lint, the form's and validator's unit tests; e2e left to CI (0.2 GB of memory free on the PC).
+
 ### Autopilot, PC run `pc-20261207T0717Z`: round 13d's critique (13d.7), Q27
 
 - The first PC run since 6 Dec (the two before it: one stopped, one failed on a network error). Took the lease at

@@ -6,7 +6,7 @@ import { numberConflict, suggestAdmissionNo, type NumberConflict } from "@/lib/d
 import { application, feePlan, grade, institutionProgram, program, student } from "@/lib/db/schema";
 import { withActor } from "@/lib/db/with-actor";
 import { processPhoto } from "@/lib/uploads/photo";
-import { docColumn, type DocumentParts } from "@/lib/validators/documents";
+import { DOCUMENTS, docColumn, type DocumentParts } from "@/lib/validators/documents";
 import type { ConfirmInput } from "@/lib/validators/review";
 import { PHOTO_ERROR, photoPathFor } from "./applications";
 import { syncSiblingDiscount } from "./fees";
@@ -255,6 +255,7 @@ export async function saveApplicationDocuments(
   if (!joined.ok) return invalid(joined.field, joined.message);
   const paths = joined.docs.map((d) => d.path);
   let old: string[] = [];
+  let kept: string[] = []; // the form's own files: a cleanup never removes one (same content, same name)
   let stored = false;
   let result: ReviewResult;
   try {
@@ -265,6 +266,7 @@ export async function saveApplicationDocuments(
       if (a.version !== version) return fail("stale");
       if (!(await storeDocuments(joined.docs)))
         return fail("document_not_stored", "We could not store the documents. Please try again.");
+      kept = DOCUMENTS.flatMap((d) => a[docColumn(d.key)] ?? []);
       stored = true;
       old = joined.docs.flatMap((d) => a[docColumn(d.key)] ?? []).filter((p) => !paths.includes(p));
       await tx
@@ -274,7 +276,7 @@ export async function saveApplicationDocuments(
       return OK;
     });
   } catch (e) {
-    if (stored) await removeDocuments(paths);
+    if (stored) await removeDocuments(paths.filter((p) => !kept.includes(p)));
     throw e;
   }
   if (result.ok) {

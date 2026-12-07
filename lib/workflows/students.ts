@@ -13,7 +13,7 @@ import { inScope, refreshDocumentsIn } from "@/lib/documents/refresh";
 import { afterMonth, monthIndexOf } from "@/lib/fees/terms";
 import { formatDate } from "@/lib/format";
 import { processPhoto } from "@/lib/uploads/photo";
-import type { DocumentParts } from "@/lib/validators/documents";
+import { DOCUMENTS, docColumn, type DocumentParts } from "@/lib/validators/documents";
 import type { ChangeStatusInput, RecordSave, RecordSection } from "@/lib/validators/students";
 import { PHOTO_ERROR } from "./applications";
 import { recordPlanChange } from "./collection/fees";
@@ -62,8 +62,9 @@ export async function saveStudentDocuments(
   studentId: string,
   doc: DocumentParts,
 ): Promise<StudentResult> {
-  if (!(await db().select({ id: student.id }).from(student).where(eq(student.id, studentId))).length)
-    return fail("not_found", "This student is not available to you.");
+  const [s] = await db().select().from(student).where(eq(student.id, studentId));
+  if (!s) return fail("not_found", "This student is not available to you.");
+  const kept = DOCUMENTS.flatMap((d) => s[docColumn(d.key)] ?? []); // same content, same name: never cleaned up
   const joined = await joinDocuments(`students/${studentId}`, doc);
   if (!joined.ok) return fail("invalid", joined.message, { [joined.field]: joined.message });
   if (!(await storeDocuments(joined.docs)))
@@ -73,7 +74,7 @@ export async function saveStudentDocuments(
       tx.update(student).set(docColumns(joined.docs)).where(eq(student.id, studentId)),
     );
   } catch (e) {
-    await removeDocuments(joined.docs.map((d) => d.path));
+    await removeDocuments(joined.docs.map((d) => d.path).filter((p) => !kept.includes(p)));
     throw e;
   }
   await dropParts(joined.docs);

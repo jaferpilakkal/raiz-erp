@@ -29,8 +29,10 @@ export type PlanRow = {
   areaId: string | null;
   /** Ticked months (bit 0 = April … bit 9 = March); read only from a frozen plan. */
   monthMask: number;
-  /** The term of a one-time line; read only from a frozen plan. */
+  /** The term of a one-time line; read from a frozen plan, and before it from an added line's row. */
   term: number | null;
+  /** A month's own figure (ten slots, null = the usual figure); null when none. Frozen plans only (owner, 7 Dec 2026). */
+  monthAmounts: (number | null)[] | null;
 };
 
 export type Plan = { frozen: boolean; admissionType: AdmissionType; rows: PlanRow[]; discounts: Discount[] };
@@ -53,18 +55,30 @@ export const lineKey = (r: Pick<PlanRow, "id" | "kind" | "feeTypeId" | "areaId" 
         ? `transport:${r.areaId}`
         : r.kind;
 
-/** The officer's changes as the engine takes them; a frozen plan's rows also carry their ticks and terms. */
-export function diffOf(rows: PlanRow[], frozen = false): PlanDiff & Required<Omit<PlanDiff, "months" | "terms">> {
-  const ticks = frozen
-    ? {
-        months: Object.fromEntries(
-          rows.filter((r) => r.chargeBasis !== "one_time").map((r) => [lineKey(r, rows), r.monthMask]),
-        ),
-        terms: Object.fromEntries(
-          rows.filter((r) => r.chargeBasis === "one_time" && r.term).map((r) => [lineKey(r, rows), r.term as Term]),
-        ),
-      }
-    : {};
+/**
+ * The officer's changes as the engine takes them. A frozen plan's rows also carry their ticks, terms and month figures;
+ * before the freeze only an added line's row does (a one-off line, or a `selected` fee type: `added` names them), the
+ * months and term chosen when it was added (owner, 7 Dec 2026). Every other row holds placeholders then.
+ */
+export function diffOf(
+  rows: PlanRow[],
+  frozen = false,
+  added: ReadonlySet<string> = new Set(),
+): PlanDiff & Required<Omit<PlanDiff, "months" | "terms" | "monthAmounts">> {
+  const own = rows.filter((r) => frozen || r.kind === "adhoc" || (r.kind === "fee_type" && added.has(r.feeTypeId!)));
+  const ticks = {
+    months: Object.fromEntries(
+      own.filter((r) => r.chargeBasis !== "one_time").map((r) => [lineKey(r, rows), r.monthMask]),
+    ),
+    terms: Object.fromEntries(
+      own.filter((r) => r.chargeBasis === "one_time" && r.term).map((r) => [lineKey(r, rows), r.term as Term]),
+    ),
+    ...(frozen && {
+      monthAmounts: Object.fromEntries(
+        rows.flatMap((r) => (r.monthAmounts ? [[lineKey(r, rows), r.monthAmounts] as const] : [])),
+      ),
+    }),
+  };
   return {
     ...ticks,
     overrides: Object.fromEntries(
@@ -113,21 +127,29 @@ function frozenBase(rows: PlanRow[]): Live & Pick<FeeInput, "moreTransport"> {
 export function feeInput(plan: Plan, live: Live | null, join?: { mask: number; term: Term }): FeeInput {
   const base = plan.frozen ? frozenBase(plan.rows) : live;
   if (!base) throw new Error("An unfrozen plan needs the fee structure");
+  const selected = new Set(base.structure.feeTypes.filter((f) => f.appliesTo === "selected").map((f) => f.key));
   const input: FeeInput = {
     ...base,
     admissionType: plan.admissionType,
-    diff: diffOf(plan.rows, plan.frozen),
+    diff: diffOf(plan.rows, plan.frozen, selected),
     discounts: plan.discounts,
   };
-  // an unfrozen plan's ticks come from the join date, never from its rows (plan M11 decision 3)
+  // an unfrozen plan's ticks follow the join date (plan M11 decision 3), within each line's own months and term
   return plan.frozen || !join ? input : withJoin(input, join);
 }
 
-/** Every line, removed ones too, ticked from the join date (plan M11 decisions 3 and 4). */
+/**
+ * Every line, removed ones too, ticked from the join date (plan M11 decisions 3 and 4) within its own months (the fee
+ * type's, or those chosen when it was added), and in the later of its own term and the join's (owner, 7 Dec 2026).
+ */
 function withJoin(input: FeeInput, join: { mask: number; term: Term }): FeeInput {
   const all = computeFeePlan({ ...input, diff: { ...input.diff, removed: [] } }).lines;
-  const months = Object.fromEntries(all.filter((l) => l.basis !== "one_time").map((l) => [l.key, join.mask]));
-  const terms = Object.fromEntries(all.filter((l) => l.basis === "one_time").map((l) => [l.key, join.term]));
+  const months = Object.fromEntries(
+    all.filter((l) => l.basis !== "one_time").map((l) => [l.key, join.mask & l.months]),
+  );
+  const terms = Object.fromEntries(
+    all.filter((l) => l.basis === "one_time").map((l) => [l.key, Math.max(join.term, l.term ?? 1) as Term]),
+  );
   return { ...input, diff: { ...input.diff, months, terms } };
 }
 
@@ -150,6 +172,7 @@ export function freezeRows(lines: CandidateLine[]) {
     chargeBasis: l.basis,
     monthMask: l.months,
     term: l.term ?? null,
+    monthAmounts: l.monthAmounts ?? null,
     amount: l.amount,
     standardAmount: l.standardAmount,
     // after the freeze "overridden" means amount ≠ standard (a selected fee type at its own amount is not)
@@ -216,7 +239,8 @@ export function moveTicks(old: Pick<PlanDiff, "months" | "terms">, moved?: { fro
  * with the officer's choices kept: which lines are ✕, which selected fee types the student takes, the one-off lines and
  * the discounts. An amount set by hand on a grade line goes back to the sheet's. Transport is priced by area, not
  * grade, so every area stays as frozen. Every row keeps its month mask and term by line key (plan M13, decision 11); with
- * `moved` (the admission date changed) they follow the new join month (`moveTicks`).
+ * `moved` (the admission date changed) they follow the new join month (`moveTicks`). A month's own figure is kept on
+ * transport and one-off lines and goes back to the sheet's on tuition and fee-type lines, as an amount set by hand does.
  */
 export function repriceInput(
   rows: PlanRow[],
@@ -238,16 +262,27 @@ export function repriceInput(
     admissionType,
     transport: base.transport,
     moreTransport: base.moreTransport,
-    diff: { overrides, removed: old.removed, added: old.added, ...moveTicks(old, moved) },
+    diff: {
+      overrides,
+      removed: old.removed,
+      added: old.added,
+      ...moveTicks(old, moved),
+      monthAmounts: Object.fromEntries(
+        Object.entries(old.monthAmounts ?? {}).filter(
+          ([k]) => k.startsWith("transport") || old.added.some((a) => a.key === k),
+        ),
+      ),
+    },
     discounts,
   };
   if (!join) return input;
-  // a line only the new grade has starts from the (current) join, like a fresh plan's: months from the join month, one-time in its term
+  // a line only the new grade has starts from the (current) join, like a fresh plan's: its own months from the join
+  // month, a one-time line in the later of its own term and the join's
   const months = { ...input.diff!.months };
   const terms = { ...input.diff!.terms };
   for (const l of computeFeePlan({ ...input, diff: { ...input.diff, removed: [] } }).lines)
-    if (l.basis === "one_time") terms[l.key] ??= join.term;
-    else months[l.key] ??= join.mask;
+    if (l.basis === "one_time") terms[l.key] ??= Math.max(join.term, l.term ?? 1) as Term;
+    else months[l.key] ??= join.mask & l.months;
   return { ...input, diff: { ...input.diff, months, terms } };
 }
 
@@ -255,7 +290,8 @@ export function repriceInput(
 export function repriceChanges(before: FeePlan, after: FeePlan) {
   const was = new Map(before.lines.map((l) => [l.key, l]));
   const now = new Map(after.lines.map((l) => [l.key, l]));
-  const hand = (l: FeeLine | undefined) => !!l && l.standardAmount !== null && l.amount !== l.standardAmount;
+  const hand = (l: FeeLine | undefined) =>
+    !!l && l.standardAmount !== null && (l.amount !== l.standardAmount || !!l.monthAmounts);
   const lines = [...new Set([...now.keys(), ...was.keys()])].flatMap((key) => {
     const b = was.get(key);
     const a = now.get(key);
@@ -270,11 +306,12 @@ export type RepriceChanges = ReturnType<typeof repriceChanges>;
 
 /**
  * Everything the letter would print from a plan: its particulars and discount lines, the tuition terms and the yearly
- * totals. Screen 6 posts it with Approve; approval refuses when the plan now gives another one (ADR-017), so a fee
- * moved between lines is caught even when the year total stays the same.
+ * totals, and what each term then owes. Screen 6 posts it with Approve; approval refuses when the plan now gives
+ * another one (ADR-017), so a fee moved between lines, or a one-time fee moved to another term (ADR-038, Codex on
+ * #148), is caught even when the year total stays the same.
  */
 export const feeFingerprint = (p: FeePlan) =>
-  JSON.stringify([p.letter.map((l) => [l.label, l.value]), p.tuition.terms, p.yearly.map((y) => y.total)]);
+  JSON.stringify([p.letter.map((l) => [l.label, l.value]), p.tuition.terms, p.yearly.map((y) => y.total), p.terms]);
 
 const MONTH_NAMES = [
   "April",
@@ -317,6 +354,12 @@ export function changeSummary(before: FeePlan, after: FeePlan): string {
     };
     moved("unticked", b.months & ~l.months, before, b);
     moved("ticked", l.months & ~b.months, after, l);
+    // a month's own figure set or cleared (owner, 7 Dec 2026), in a month ticked after the change
+    const figures = monthFigures(l, after.tuition.terms);
+    MONTH_NAMES.forEach((m, i) => {
+      if ((b.monthAmounts?.[i] ?? null) !== (l.monthAmounts?.[i] ?? null) && l.months & (1 << i))
+        parts.push(`${name} ${m} set to ${formatAed(figures[i] ?? 0)}`);
+    });
     if (b.amount !== l.amount && l.basis !== "termly") parts.push(`${name} set to ${formatAed(l.amount)}`);
   }
   for (const b of before.lines) if (!now.has(b.key)) parts.push(`removed ${nameOf(b)}`);

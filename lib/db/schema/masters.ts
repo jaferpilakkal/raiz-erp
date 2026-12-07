@@ -9,6 +9,7 @@ import {
   pgEnum,
   pgTable,
   primaryKey,
+  smallint,
   text,
   unique,
   uniqueIndex,
@@ -181,8 +182,18 @@ export const feeType = pgTable(
     appliesTo: feeAppliesTo("applies_to").notNull(),
     sortOrder: integer("sort_order").notNull(),
     isActive: boolean("is_active").notNull().default(true),
+    /** The months a monthly fee charges (bit 0 = April … bit 9 = March); all ten for a one-time fee (owner, 7 Dec 2026, ADR-038). */
+    monthMask: smallint("month_mask").notNull().default(1023),
+    /** The term a one-time fee falls in; null for a monthly fee. */
+    term: smallint("term"),
   },
-  (t) => [unique("fee_type_inst_year_name").on(t.institutionId, t.academicYearId, t.name)],
+  (t) => [
+    unique("fee_type_inst_year_name").on(t.institutionId, t.academicYearId, t.name),
+    check("fee_type_month_mask", sql`${t.monthMask} between 1 and 1023`),
+    check("fee_type_months_monthly", sql`${t.chargeBasis} = 'monthly' or ${t.monthMask} = 1023`),
+    check("fee_type_term", sql`${t.term} between 1 and 3`),
+    check("fee_type_term_basis", sql`(${t.chargeBasis} = 'one_time') = (${t.term} is not null)`),
+  ],
 );
 
 export const feeTypeAmount = pgTable(

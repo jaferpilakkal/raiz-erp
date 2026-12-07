@@ -201,6 +201,7 @@ describe("approval of a mid-year joiner (M11 task 5)", () => {
           academicYearId: YEAR,
           name: `Trip ${f.forms.length}-${Date.now()}`,
           chargeBasis: "one_time",
+          term: 1,
           appliesTo: "selected",
           sortOrder: 9,
         })

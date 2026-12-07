@@ -1,5 +1,6 @@
 import { and, asc, eq } from "drizzle-orm";
 import type { FeeStructure } from "@/lib/fees";
+import type { Term } from "@/lib/fees/terms";
 import { db, type Tx } from "./client";
 import { area, feeType, feeTypeAmount, transportRate, tuitionRate } from "./schema";
 
@@ -47,6 +48,9 @@ export async function loadFeeStructure(
       basis: type.chargeBasis,
       appliesTo: type.appliesTo,
       amount,
+      // the type's own months or term (ADR-038); the engine reads the full year and Term 1 when absent
+      months: type.monthMask,
+      term: (type.term ?? undefined) as Term | undefined,
     })),
   };
 }

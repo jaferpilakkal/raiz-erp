@@ -21,7 +21,7 @@ import {
 import { withActor } from "@/lib/db/with-actor";
 import { computeFeePlan } from "@/lib/fees";
 import {
-  addFeeType,
+  saveFeeTypes,
   copyFees,
   saveAcademicYears,
   saveFeeTable,
@@ -31,6 +31,7 @@ import {
   saveStaffAccess,
   saveTransport,
 } from "@/lib/workflows/masters";
+import { feeTypesInput } from "@/lib/validators/masters";
 
 const YEAR = "33333333-3333-4333-8333-333333333333";
 const RZG = "11111111-1111-4111-8111-111111111111";
@@ -191,16 +192,22 @@ describe("master changes behind the switch are audited with the actor", () => {
   it("a new fee type is a new column; a selected one reaches the engine as `selected`", async () => {
     const name = `Club ${Date.now()}`;
     const columns = (await db().select().from(feeType).where(eq(feeType.institutionId, RLC))).length;
-    const r = await addFeeType(ADMIN, {
-      institutionId: RLC,
-      academicYearId: YEAR,
-      name,
-      chargeBasis: "monthly",
-      appliesTo: "selected",
-    });
+    const g9 = await gradeId("GRADE-9");
+    const r = await saveFeeTypes(
+      ADMIN,
+      feeTypesInput.parse({
+        institutionId: RLC,
+        academicYearId: YEAR,
+        name,
+        chargeBasis: "monthly",
+        appliesTo: "selected",
+        gradeScope: "chosen",
+        grades: [g9],
+        amount: "50",
+      }),
+    );
     expect(r.ok).toBe(true);
     const [ft] = await db().select().from(feeType).where(eq(feeType.name, name));
-    const g9 = await gradeId("GRADE-9");
     cleanups.push(() =>
       withActor(ADMIN, "cleanup", async (tx) => {
         await tx.delete(feeTypeAmount).where(eq(feeTypeAmount.feeTypeId, ft.id));
@@ -208,12 +215,10 @@ describe("master changes behind the switch are audited with the actor", () => {
       }),
     );
     expect(ft.sortOrder).toBe(columns + 1); // a new column after the existing ones
-    await saveFeeTable(ADMIN, {
-      institutionId: RLC,
-      academicYearId: YEAR,
-      tuition: {},
-      amount: { [ft.id]: { [g9]: 50 } },
-    });
+    // its one amount reached the chosen grade only (owner, 7 Dec 2026, ADR-038)
+    expect(await db().select().from(feeTypeAmount).where(eq(feeTypeAmount.feeTypeId, ft.id))).toEqual([
+      { feeTypeId: ft.id, gradeId: g9, amount: 50 },
+    ]);
     const structure = await loadFeeStructure(RLC, YEAR, g9);
     expect(structure.feeTypes.at(-1)).toEqual({
       key: ft.id,
@@ -221,9 +226,49 @@ describe("master changes behind the switch are audited with the actor", () => {
       basis: "monthly",
       appliesTo: "selected",
       amount: 50,
+      months: 1023,
     });
     // selected: absent from a plan until set for the student, so the sheet goldens stay as they are
     expect(computeFeePlan({ structure, admissionType: "new", transport: null }).totals.year).toBe(8050);
+  });
+
+  it("a new one-time type for all grades gets its term and one amount each; its term then changes (ADR-038)", async () => {
+    const name = `Trip ${Date.now()}`;
+    const save = (input: Record<string, unknown>) =>
+      saveFeeTypes(ADMIN, feeTypesInput.parse({ institutionId: RLC, academicYearId: YEAR, ...input }));
+    expect(await save({ name, chargeBasis: "one_time", term: "2", appliesTo: "all_in_grade", amount: "120" })).toEqual({
+      ok: true,
+    });
+    const [ft] = await db().select().from(feeType).where(eq(feeType.name, name));
+    // dropped at the end of this test too: a fee type every grade pays would move the copy test's totals
+    const drop = () =>
+      withActor(ADMIN, "cleanup", async (tx) => {
+        await tx.delete(feeTypeAmount).where(eq(feeTypeAmount.feeTypeId, ft.id));
+        await tx.delete(feeType).where(eq(feeType.id, ft.id));
+      });
+    cleanups.push(drop);
+    expect(ft).toMatchObject({ chargeBasis: "one_time", term: 2, monthMask: 1023 });
+    const amounts = await db().select().from(feeTypeAmount).where(eq(feeTypeAmount.feeTypeId, ft.id));
+    expect(amounts.length).toBeGreaterThan(1); // every grade RLC runs
+    expect(amounts.every((a) => a.amount === 120)).toBe(true);
+    const g1 = await gradeId("GRADE-1");
+    expect((await loadFeeStructure(RLC, YEAR, g1)).feeTypes.find((t) => t.key === ft.id)).toMatchObject({ term: 2 });
+
+    expect(await save({ timing: { [ft.id]: { term: "3" } } })).toEqual({ ok: true });
+    expect((await loadFeeStructure(RLC, YEAR, g1)).feeTypes.find((t) => t.key === ft.id)).toMatchObject({ term: 3 });
+    // a grade RLC does not run is refused, and nothing is written
+    const kg = await gradeId("KG-1");
+    expect(
+      await save({
+        name: `${name} 2`,
+        gradeScope: "chosen",
+        grades: [kg],
+        amount: "5",
+        timing: { [ft.id]: { term: "1" } },
+      }),
+    ).toMatchObject({ ok: false, error: { code: "grade_not_run" } });
+    expect((await loadFeeStructure(RLC, YEAR, g1)).feeTypes.find((t) => t.key === ft.id)).toMatchObject({ term: 3 });
+    await drop();
   });
 
   it("transport zones: a new area is created with its rate; blank removes a rate", async () => {

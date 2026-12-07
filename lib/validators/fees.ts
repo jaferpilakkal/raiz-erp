@@ -30,18 +30,44 @@ export const feesInput = z
     addLabel: label,
     addBasis: z.enum(["one_time", "monthly"], { error: "Choose one-time or monthly" }).default("one_time"),
     addAmount: optMoney,
+    // the added fee's months (a mask, bit 0 = April) or term (ADR-038); absent = the fee type's own, else all / Term 1
+    addMonths: z.preprocess(
+      blank,
+      z.coerce.number().int().min(1, "Tick at least one month").max(1023, "Tick at least one month").optional(),
+    ),
+    addTerm: z.preprocess(
+      blank,
+      z.coerce
+        .number()
+        .pipe(z.union([z.literal(1), z.literal(2), z.literal(3)]))
+        .optional(),
+    ),
   })
   .superRefine((d, ctx) => {
     if (d.addType !== "one_off") return;
     if (!d.addLabel) ctx.addIssue({ code: "custom", path: ["addLabel"], message: "Name the fee, like Field trip" });
     if (d.addAmount === undefined) ctx.addIssue({ code: "custom", path: ["addAmount"], message: "Enter its amount" });
   })
-  .transform(({ addType, addLabel, addBasis, addAmount, remove, ...d }) => ({
+  .transform(({ addType, addLabel, addBasis, addAmount, addMonths, addTerm, remove, ...d }) => ({
     ...d,
     remove: Object.keys(remove),
     add: addType
-      ? { type: addType, label: addLabel ?? "", basis: addBasis, amount: addAmount ?? null }
-      : (null as null | { type: string; label: string; basis: "one_time" | "monthly"; amount: number | null }),
+      ? {
+          type: addType,
+          label: addLabel ?? "",
+          basis: addBasis,
+          amount: addAmount ?? null,
+          months: addMonths,
+          term: addTerm,
+        }
+      : (null as null | {
+          type: string;
+          label: string;
+          basis: "one_time" | "monthly";
+          amount: number | null;
+          months?: number;
+          term?: 1 | 2 | 3;
+        }),
   }));
 export type FeesInput = z.output<typeof feesInput>;
 

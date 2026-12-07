@@ -2,11 +2,13 @@
 
 import { Plus, RotateCcw, Trash2 } from "lucide-react";
 import { useId, useState } from "react";
+import { MonthTicks, TermField } from "@/components/FeeTiming";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { Tooltip } from "@/components/ui/tooltip";
+import { chargedLabel } from "@/lib/fees/terms";
 import { formatMoney } from "@/lib/format";
 
 /**
@@ -65,14 +67,34 @@ export function FeeLineRow({
   );
 }
 
-type Addable = { key: string; label: string; basis: "one_time" | "monthly" | "termly"; amount: number };
+type Addable = {
+  key: string;
+  label: string;
+  basis: "one_time" | "monthly" | "termly";
+  amount: number;
+  months?: number;
+  term?: number;
+};
 
-/** "Add fee" of screen 6: the amount box shows the chosen fee type's own amount as its placeholder. */
-export function AddFeeFields({ options, basisLabels }: { options: Addable[]; basisLabels: Record<string, string> }) {
+/**
+ * "Add fee" of screen 6: the amount box shows the chosen fee type's own amount as its placeholder; a monthly fee's
+ * months or a one-time fee's term start as the fee type's own (all, Term 1 for a one-off) and can change (ADR-038).
+ */
+export function AddFeeFields({ options }: { options: Addable[] }) {
   const [type, setType] = useState("");
+  const [oneOffBasis, setOneOffBasis] = useState<"one_time" | "monthly">("one_time");
+  const [months, setMonths] = useState(1023);
+  const [term, setTerm] = useState(1);
   const [open, setOpen] = useState(false);
   const panel = useId();
-  const own = options.find((o) => o.key === type)?.amount;
+  const chosen = options.find((o) => o.key === type);
+  const basis = type === "one_off" ? oneOffBasis : chosen?.basis;
+  const pick = (key: string) => {
+    const o = options.find((x) => x.key === key);
+    setType(key);
+    setMonths(o?.months ?? 1023);
+    setTerm(o?.term ?? 1);
+  };
   return (
     <div className="grid gap-3 text-sm">
       <Button
@@ -89,11 +111,11 @@ export function AddFeeFields({ options, basisLabels }: { options: Addable[]; bas
       {/* hidden, not unmounted: the closed fields still go with the form, as they did inside the old disclosure */}
       <div id={panel} className={open ? "grid grid-cols-1 gap-4 sm:grid-cols-2" : "hidden"}>
         <Field label="Fee">
-          <Select name="addType" value={type} onChange={(e) => setType(e.target.value)}>
+          <Select name="addType" value={type} onChange={(e) => pick(e.target.value)}>
             <option value="">Choose…</option>
             {options.map((ft) => (
               <option key={ft.key} value={ft.key}>
-                {ft.label} ({basisLabels[ft.basis]}, {formatMoney(ft.amount)})
+                {ft.label} ({chargedLabel(ft)}, {formatMoney(ft.amount)})
               </option>
             ))}
             <option value="one_off">One-off fee</option>
@@ -103,14 +125,28 @@ export function AddFeeFields({ options, basisLabels }: { options: Addable[]; bas
           <Input name="addLabel" maxLength={60} />
         </Field>
         <Field label="A one-off fee is charged">
-          <Select name="addBasis" defaultValue="one_time">
+          <Select
+            name="addBasis"
+            value={oneOffBasis}
+            onChange={(e) => setOneOffBasis(e.target.value as "one_time" | "monthly")}
+          >
             <option value="one_time">One-time</option>
-            <option value="monthly">Monthly, 10 months</option>
+            <option value="monthly">Monthly</option>
           </Select>
         </Field>
         <Field label="Amount">
-          <Input name="addAmount" inputMode="numeric" placeholder={own === undefined ? undefined : formatMoney(own)} />
+          <Input
+            name="addAmount"
+            inputMode="numeric"
+            placeholder={chosen === undefined ? undefined : formatMoney(chosen.amount)}
+          />
         </Field>
+        {basis === "monthly" && (
+          <div className="sm:col-span-2">
+            <MonthTicks name="addMonths" mask={months} onChange={setMonths} />
+          </div>
+        )}
+        {basis === "one_time" && <TermField name="addTerm" value={term} onChange={setTerm} />}
       </div>
     </div>
   );

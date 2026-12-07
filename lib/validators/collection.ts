@@ -78,6 +78,9 @@ const dirhams = z
 const version = z.number().int().min(0).max(2_147_483_647);
 const reason = z.string().trim().max(300, "Keep the reason under 300 characters").default("");
 
+// an added monthly fee's months (ADR-038); absent = this month to March
+const addMonths = z.number().int().min(1, "Tick at least one month").max(1023).optional();
+
 export const feeLinesInput = z.strictObject({
   enrolmentId: z.uuid(),
   version,
@@ -88,6 +91,8 @@ export const feeLinesInput = z.strictObject({
         mask: z.number().int().min(0).max(1023).optional(),
         amount: dirhams.optional(),
         removed: z.boolean().optional(),
+        // a month's own figure, ten slots April first; null = the usual figure (owner, 7 Dec 2026, ADR-038)
+        figures: z.array(dirhams.nullable()).length(10).optional(),
       }),
     )
     .max(100)
@@ -99,8 +104,10 @@ export const feeLinesInput = z.strictObject({
         label: z.string().trim().min(1, "Name the fee, like Field trip").max(60, "Keep the name under 60 characters"),
         basis: z.enum(["one_time", "monthly"], { error: "Choose one-time or monthly" }),
         amount: dirhams.min(1, "Enter its amount"),
+        months: addMonths,
+        term: z.union([z.literal(1), z.literal(2), z.literal(3)]).optional(),
       }),
-      z.strictObject({ type: z.literal("transport"), areaId: z.uuid() }),
+      z.strictObject({ type: z.literal("transport"), areaId: z.uuid(), months: addMonths }),
     ])
     .optional(),
   reason,

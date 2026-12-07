@@ -15,9 +15,13 @@ test("super admin adds a fee type column and an amount; each section relocks on 
   const name = `Club ${Date.now()}`; // selected fee type: no student pays it until an officer adds it
   const types = section(page, /^Fee types$/);
   await unlock(page, types);
+  await types.getByRole("button", { name: "New fee type" }).click();
   await types.getByLabel("Name").fill(name);
-  await types.getByLabel("Monthly (10 months)").check();
+  await types.getByLabel("Monthly").check();
   await types.getByLabel(/Selected students only/).check();
+  await types.getByLabel("Chosen grades").check();
+  await types.getByLabel("Grade 8").check();
+  await types.getByLabel("Amount (AED)").fill("40");
   await types.getByRole("button", { name: "Save" }).click();
   await expect(types.getByRole("switch")).toHaveAttribute("aria-checked", "false");
   await expect(types.getByRole("cell", { name, exact: true })).toBeVisible();
@@ -25,6 +29,9 @@ test("super admin adds a fee type column and an amount; each section relocks on 
   const fees = section(page, /^Fees by grade$/);
   await expect(fees.getByRole("columnheader", { name: new RegExp(name) })).toBeVisible();
   await unlock(page, fees);
+  // the new type's one amount went to the grade chosen with it, no other (owner, 7 Dec 2026)
+  await expect(fees.getByLabel(`${name} Grade 8`)).toHaveValue("40");
+  await expect(fees.getByLabel(`${name} Grade 9`)).toHaveValue("");
   await fees.getByLabel(`${name} Grade 9`).fill("50");
   await fees.getByRole("button", { name: "Save" }).click();
   await expect(fees.getByRole("switch")).toHaveAttribute("aria-checked", "false");

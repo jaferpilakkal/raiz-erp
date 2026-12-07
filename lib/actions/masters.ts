@@ -10,7 +10,7 @@ import {
   formToObject,
   gradesInput,
   institutionInput,
-  newFeeTypeInput,
+  feeTypesInput,
   programsInput,
   receiptSettingsInput,
   staffAccessInput,
@@ -19,7 +19,7 @@ import {
   yearsInput,
 } from "@/lib/validators/masters";
 import {
-  addFeeType,
+  saveFeeTypes,
   copyFees,
   saveAcademicYears,
   saveFeeTable,
@@ -73,12 +73,12 @@ export async function saveFeeTableAction(institutionId: string, academicYearId: 
   );
 }
 
-export async function addFeeTypeAction(institutionId: string, academicYearId: string, form: FormData) {
+export async function saveFeeTypesAction(institutionId: string, academicYearId: string, form: FormData) {
   return guarded(
     "masters.manage",
-    newFeeTypeInput,
+    feeTypesInput,
     { ...formToObject(form), institutionId, academicYearId },
-    addFeeType,
+    saveFeeTypes,
   );
 }
 

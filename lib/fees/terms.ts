@@ -16,6 +16,31 @@ export function termOf(date: string, yearStart: string): Term {
 /** Bit indexes (0 = April … 9 = March; July and August are not billed) of each term's billable months. */
 export const MONTHS_OF_TERM: Record<Term, readonly number[]> = { 1: [0, 1, 2], 2: [3, 4, 5, 6], 3: [7, 8, 9] };
 
+/** The billable months' short names in mask order (bit 0 = April; July and August are not billed). */
+export const MONTH_SHORT = ["Apr", "May", "Jun", "Sep", "Oct", "Nov", "Dec", "Jan", "Feb", "Mar"] as const;
+
+/** A month mask in words: "10 months" for the whole year, else its runs, like "Apr–Jun, Jan–Mar" (ADR-038). */
+export function monthsLabel(mask: number): string {
+  if (mask === 1023) return "10 months";
+  const runs: string[] = [];
+  for (let i = 0; i < 10; i++) {
+    if (!(mask & (1 << i))) continue;
+    let j = i;
+    while (j < 9 && mask & (1 << (j + 1))) j++;
+    runs.push(j === i ? MONTH_SHORT[i]! : `${MONTH_SHORT[i]}–${MONTH_SHORT[j]}`);
+    i = j;
+  }
+  return runs.join(", ") || "no months";
+}
+
+/** How a fee is charged, in words: "3 terms" (tuition), "One-time, Term 2", "Monthly, Sep–Mar" (ADR-038). */
+export const chargedLabel = (l: { basis: string; months?: number; term?: number }) =>
+  l.basis === "termly"
+    ? "3 terms"
+    : l.basis === "one_time"
+      ? `One-time, Term ${l.term ?? 1}`
+      : `Monthly, ${monthsLabel(l.months ?? 1023)}`;
+
 /** `amount` shared over `n` months in whole dirhams; earlier months take the extra dirham, so the shares add up. */
 export function monthSplit(amount: Aed, n: number): Aed[] {
   const base = Math.floor(amount / n);
@@ -88,17 +113,20 @@ export function termState(total: Aed, paid: Aed, due: boolean): TermState {
 
 /**
  * A line's figure in each of the ten billable months (bit 0 = April), null where the month is unticked; a one-time
- * line has none. Tuition shows its term's `monthSplit` shares, the same ones the engine adds up (`tuitionTerms` is the
- * plan's `tuition.terms`).
+ * line has none. A month with its own figure shows it (owner, 7 Dec 2026); otherwise tuition shows its term's
+ * `monthSplit` shares, the same ones the engine adds up (`tuitionTerms` is the plan's `tuition.terms`).
  */
-export function monthFigures(line: Pick<FeeLine, "basis" | "months" | "amount">, tuitionTerms: [Aed, Aed, Aed]) {
+export function monthFigures(
+  line: Pick<FeeLine, "basis" | "months" | "amount" | "monthAmounts">,
+  tuitionTerms: [Aed, Aed, Aed],
+) {
   const out: (Aed | null)[] = Array(10).fill(null);
   if (line.basis === "one_time") return out;
   for (const t of [1, 2, 3] as const) {
     const bits = MONTHS_OF_TERM[t];
     const shares = line.basis === "termly" ? monthSplit(tuitionTerms[t - 1], bits.length) : null;
     bits.forEach((b, j) => {
-      if (line.months & (1 << b)) out[b] = shares ? shares[j] : line.amount;
+      if (line.months & (1 << b)) out[b] = line.monthAmounts?.[b] ?? (shares ? shares[j] : line.amount);
     });
   }
   return out;

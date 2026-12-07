@@ -85,6 +85,11 @@ export const feePlanLine = pgTable(
     monthMask: smallint("month_mask").notNull().default(1023),
     /** The term a one-time line falls in; null for every other basis. */
     term: smallint("term"),
+    /**
+     * A month's own figure for this student (owner, 7 Dec 2026, ADR-038): ten slots in month_mask's bit order, each
+     * null (the usual figure) or whole dirhams; null when no month has one. Written only on a frozen plan (F2).
+     */
+    monthAmounts: integer("month_amounts").array().$type<(number | null)[]>(),
   },
   (t) => [
     uniqueIndex("fee_plan_line_fee_type")
@@ -98,6 +103,10 @@ export const feePlanLine = pgTable(
       .where(sql`${t.kind} = 'transport'`),
     check("fee_plan_line_month_mask", sql`${t.monthMask} between 0 and 1023`),
     check("fee_plan_line_term", sql`${t.term} between 1 and 3`),
+    check(
+      "fee_plan_line_month_amounts",
+      sql`${t.monthAmounts} is null or (array_ndims(${t.monthAmounts}) = 1 and cardinality(${t.monthAmounts}) = 10 and 0 <= all(${t.monthAmounts}))`,
+    ),
     check("fee_plan_line_term_basis", sql`(${t.chargeBasis} = 'one_time') = (${t.term} is not null)`),
     check("fee_plan_line_tuition_kept", sql`${t.kind} <> 'tuition' or not ${t.isRemoved}`),
     check("fee_plan_line_amounts", sql`${t.amount} >= 0 and coalesce(${t.standardAmount}, 0) >= 0`),

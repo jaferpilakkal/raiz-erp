@@ -157,6 +157,94 @@ describe("goldens: new / re-registration × sibling × officer discount, GRADE-7
   });
 });
 
+describe("+ Add fee's months or term (owner, 7 Dec 2026, ADR-038)", () => {
+  it("an added fee keeps the fee type's own months or term, or the ones chosen; the read keeps them within the join", async () => {
+    const SEP_MAR = 0b1111111000;
+    const JAN_MAR = 0b1110000000;
+    const [club, exam] = await withActor(OFFICER, "test", (tx) =>
+      tx
+        .insert(feeType)
+        .values([
+          {
+            institutionId: RLC,
+            academicYearId: YEAR,
+            name: `Chess club ${TAG}`,
+            chargeBasis: "monthly" as const,
+            appliesTo: "selected" as const,
+            monthMask: SEP_MAR,
+            sortOrder: 10,
+          },
+          {
+            institutionId: RLC,
+            academicYearId: YEAR,
+            name: `Exam ${TAG}`,
+            chargeBasis: "one_time" as const,
+            appliesTo: "selected" as const,
+            term: 2,
+            sortOrder: 11,
+          },
+        ])
+        .returning(),
+    );
+    testFeeTypes.push(club.id, exam.id);
+    await withActor(OFFICER, "test", (tx) =>
+      tx.insert(feeTypeAmount).values([
+        { feeTypeId: club.id, gradeId: g7, amount: 30 },
+        { feeTypeId: exam.id, gradeId: g7, amount: 70 },
+      ]),
+    );
+    const id = await f.submit({ admissionType: "new" });
+    const no = await f.confirm(id);
+    // joining on 16 Nov 2027, within the seed year (April 2027 to March 2028): November to March, Term 2
+    const a = await row(id);
+    const joined = { version: a.version, gradeId: a.gradeId, admissionType: a.admissionType, admissionNo: no };
+    expect(code(await confirmApplication(OFFICER, id, { ...joined, admissionDate: "2027-11-16" }, "unlock"))).toBe(
+      "ok",
+    );
+    const rowWhere = async (pick: (r: Awaited<ReturnType<typeof view>>["rows"][number]) => boolean) =>
+      (await view(id)).rows.find(pick)!;
+    const line = async (key: string) => (await view(id)).result!.lines.find((l) => l.key === key)!;
+
+    // the fee type's own: Sep–Mar, Term 2
+    expect(code(await setAmounts(id, {}, { addType: club.id }))).toBe("ok");
+    expect(await rowWhere((r) => r.feeTypeId === club.id)).toMatchObject({ monthMask: SEP_MAR, term: null });
+    expect((await line(club.id)).months & ~SEP_MAR).toBe(0);
+    expect(code(await setAmounts(id, {}, { addType: exam.id, addTerm: "3" }))).toBe("ok");
+    expect(await rowWhere((r) => r.feeTypeId === exam.id)).toMatchObject({ term: 3 });
+    expect((await line(exam.id)).term).toBe(3);
+
+    // a one-off monthly fee with the months chosen, a one-time one with its term
+    expect(
+      code(
+        await setAmounts(
+          id,
+          {},
+          { addType: "one_off", addLabel: "Swim", addBasis: "monthly", addAmount: "20", addMonths: String(JAN_MAR) },
+        ),
+      ),
+    ).toBe("ok");
+    const swim = await rowWhere((r) => r.label === "Swim");
+    expect(swim).toMatchObject({ monthMask: JAN_MAR, term: null });
+    expect((await line(swim.id)).months).toBe(JAN_MAR); // within any join before January
+    expect(
+      code(await setAmounts(id, {}, { addType: "one_off", addLabel: "Trip", addAmount: "45", addTerm: "2" })),
+    ).toBe("ok");
+    expect(await rowWhere((r) => r.label === "Trip")).toMatchObject({ term: 2, monthMask: 1023 });
+
+    // approval freezes each added line combined with the join
+    const NOV_MAR = 0b1111100000;
+    expect(code(await approveApplication(OFFICER, id))).toBe("ok");
+    expect(await rowWhere((r) => r.feeTypeId === club.id)).toMatchObject({ monthMask: SEP_MAR & NOV_MAR });
+    expect(await rowWhere((r) => r.feeTypeId === exam.id)).toMatchObject({ term: 3 });
+    expect(await rowWhere((r) => r.label === "Swim")).toMatchObject({ monthMask: JAN_MAR });
+    expect(await rowWhere((r) => r.label === "Trip")).toMatchObject({ term: 2 });
+    // no month ticked is refused
+    expect(() =>
+      feesInput.parse({ version: "1", addType: "one_off", addLabel: "X", addAmount: "1", addMonths: "0" }),
+    ).toThrow();
+  });
+});
+
 describe("each student has their own fee plan (requirements §4.5)", () => {
   const snapshot = async (id: string) => {
     const v = await view(id);
@@ -385,6 +473,57 @@ describe("fee plan constraints (data-model §5)", () => {
           .values({ ...d, kind: "officer", flatAmount: -5 }),
       ).rejects.toSatisfy(constraint("discount_flat"));
     } finally {
+      await db().delete(feePlan).where(eq(feePlan.id, p.id));
+    }
+  });
+
+  it("fee types' months and term, a line's month figures (ADR-038)", async () => {
+    const t = {
+      institutionId: RLC,
+      academicYearId: YEAR,
+      name: `Check ${TAG}`,
+      appliesTo: "selected" as const,
+      sortOrder: 99,
+    };
+    const typeRefused = (
+      values: { chargeBasis?: "one_time" | "monthly"; monthMask?: number; term?: number },
+      name: string,
+    ) =>
+      expect(
+        db()
+          .insert(feeType)
+          .values({ ...t, chargeBasis: "monthly" as const, ...values }),
+      ).rejects.toSatisfy(constraint(name));
+    await typeRefused({ monthMask: 0 }, "fee_type_month_mask");
+    await typeRefused({ chargeBasis: "one_time", term: 1, monthMask: 7 }, "fee_type_months_monthly");
+    await typeRefused({ chargeBasis: "one_time", term: 4 }, "fee_type_term");
+    await typeRefused({ chargeBasis: "one_time" }, "fee_type_term_basis");
+    await typeRefused({ term: 2 }, "fee_type_term_basis");
+
+    const [p] = await db()
+      .insert(feePlan)
+      .values({ institutionId: RLC, academicYearId: YEAR, gradeId: g7, admissionType: "new" })
+      .returning();
+    const line = {
+      feePlanId: p.id,
+      kind: "adhoc" as const,
+      label: "Swim",
+      chargeBasis: "monthly" as const,
+      amount: 20,
+      standardAmount: null,
+    };
+    try {
+      for (const monthAmounts of [Array(9).fill(null), [-1, ...Array(9).fill(null)]])
+        await expect(
+          db()
+            .insert(feePlanLine)
+            .values({ ...line, monthAmounts: monthAmounts as (number | null)[] }),
+        ).rejects.toSatisfy(constraint("fee_plan_line_month_amounts"));
+      await db()
+        .insert(feePlanLine)
+        .values({ ...line, monthAmounts: [null, null, null, 600, ...Array(6).fill(null)] });
+    } finally {
+      await db().delete(feePlanLine).where(eq(feePlanLine.feePlanId, p.id));
       await db().delete(feePlan).where(eq(feePlan.id, p.id));
     }
   });

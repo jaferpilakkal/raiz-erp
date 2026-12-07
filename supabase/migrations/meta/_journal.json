@@ -288,6 +288,13 @@
       "when": 1796064098500,
       "tag": "20261130184138_main_institution",
       "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "7",
+      "when": 1796637171731,
+      "tag": "20261207095251_fee_months_terms",
+      "breakpoints": true
     }
   ]
 }

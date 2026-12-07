@@ -55,14 +55,62 @@ export const feeTableInput = z.object({
 });
 export type FeeTableInput = z.input<typeof feeTableInput>;
 
-export const newFeeTypeInput = z.object({
-  institutionId: id,
-  academicYearId: id,
-  name,
-  chargeBasis: z.enum(["one_time", "monthly"]),
-  appliesTo: z.enum(["all_in_grade", "selected"]),
-});
-export type NewFeeTypeInput = z.input<typeof newFeeTypeInput>;
+const months = z.coerce.number().int().min(1, "Tick at least one month").max(1023, "Tick at least one month");
+const term = z.coerce.number().pipe(z.union([z.literal(1), z.literal(2), z.literal(3)]));
+
+/**
+ * Screen 11's Fee types behind the switch (owner, 7 Dec 2026, ADR-038): each fee type's months (monthly) or term
+ * (one-time), and at most one new fee type with its months or term, the grades it applies to and one amount.
+ */
+export const feeTypesInput = z
+  .object({
+    institutionId: id,
+    academicYearId: id,
+    timing: z
+      .record(
+        id,
+        z.object({
+          months: z.preprocess(blank, months.nullable()).default(null),
+          term: z.preprocess(blank, term.nullable()).default(null),
+        }),
+      )
+      .default({}),
+    name: optName,
+    chargeBasis: z.enum(["one_time", "monthly"]).default("one_time"),
+    appliesTo: z.enum(["all_in_grade", "selected"]).default("all_in_grade"),
+    months: z.preprocess(blank, months.nullable()).default(null),
+    term: z.preprocess(blank, term.nullable()).default(null),
+    gradeScope: z.enum(["all", "chosen"]).default("all"),
+    grades: ids,
+    amount: amount.default(null),
+  })
+  .superRefine((d, ctx) => {
+    if (!d.name) {
+      if (d.amount !== null) ctx.addIssue({ code: "custom", path: ["name"], message: "Name the new fee type" });
+      return;
+    }
+    if (d.amount === null)
+      ctx.addIssue({ code: "custom", path: ["amount"], message: "Enter the amount of the new fee type" });
+    if (d.gradeScope === "chosen" && !d.grades.length)
+      ctx.addIssue({ code: "custom", path: ["grades"], message: "Tick the grades the new fee type applies to" });
+  })
+  .transform(({ institutionId, academicYearId, timing, name, chargeBasis, appliesTo, gradeScope, grades, ...d }) => ({
+    institutionId,
+    academicYearId,
+    timing,
+    add: name
+      ? {
+          name,
+          chargeBasis,
+          appliesTo,
+          monthMask: chargeBasis === "monthly" ? (d.months ?? 1023) : 1023,
+          term: chargeBasis === "one_time" ? (d.term ?? 1) : null,
+          grades: gradeScope === "all" ? ("all" as const) : grades,
+          amount: d.amount!,
+        }
+      : null,
+  }));
+export type FeeTypesInput = z.output<typeof feeTypesInput>; // the workflow takes it parsed: the schema transforms
 
 export const transportInput = z.object({
   institutionId: id,

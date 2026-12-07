@@ -14,6 +14,10 @@ export type FeeTypeRate = {
   basis: ChargeBasis;
   appliesTo: "all_in_grade" | "new_admissions" | "selected";
   amount: Aed; // per month when monthly
+  /** The months a monthly fee charges (owner, 7 Dec 2026); absent = all ten. */
+  months?: number;
+  /** The term a one-time fee falls in; absent = Term 1. */
+  term?: Term;
 };
 
 /** The fee structure for one institution + academic year + grade. Only fee types that apply to the grade. */
@@ -30,10 +34,12 @@ export type PlanDiff = {
   removed?: string[];
   /** One-off lines added for this student. */
   added?: { key: string; label: string; basis: ChargeBasis; amount: Aed }[];
-  /** Ticked months by line key, a 10-bit mask (bit 0 = April … bit 9 = March). Monthly and tuition lines; absent = all ticked. */
+  /** Ticked months by line key, a 10-bit mask (bit 0 = April … bit 9 = March). Monthly and tuition lines; absent = the fee type's own months, else all. */
   months?: Record<string, number>;
-  /** The term of each one-time line by key; absent = Term 1. */
+  /** The term of each one-time line by key; absent = the fee type's own term, else Term 1. */
   terms?: Record<string, Term>;
+  /** A month's own figure by line key (owner, 7 Dec 2026): ten slots in mask order, null = the usual figure. */
+  monthAmounts?: Record<string, (Aed | null)[]>;
 };
 
 export type Discount = { kind: "sibling" | "officer"; name: string; percent: number; flat: Aed };
@@ -63,6 +69,8 @@ export type FeeLine = {
   areaId?: string; // a transport line's own area; absent on the first when the plan predates M13 (freezePlan uses the form's)
   months: number; // ticked-months mask; 1023 for one-time lines
   term?: Term; // one-time lines only
+  /** A month's own figure for this student, ten slots in mask order (null = the usual figure); absent when none. */
+  monthAmounts?: (Aed | null)[];
 };
 
 export type TuitionBreakdown = {

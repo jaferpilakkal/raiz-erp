@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { computeFeePlan, discountLabel, tuitionBreakdown } from "../index";
+import { monthFigures } from "../terms";
 import type { Discount, FeeInput } from "../types";
 import { aisha, daniel, hannah, lcGrade7, sibling } from "../../../tests/factories";
 
@@ -348,5 +349,80 @@ describe("transport by area (plan M13 decision 1)", () => {
   it("works when the student's own area is not in the plan", () => {
     const only = computeFeePlan({ ...moved, transport: null });
     expect(only.lines.filter((l) => l.kind === "transport").map((l) => l.key)).toEqual(["transport:wathba"]);
+  });
+});
+
+describe("a month's own figure and a fee type's months and term (owner, 7 Dec 2026, ADR-038)", () => {
+  const withDiff = (input: FeeInput, diff: NonNullable<FeeInput["diff"]>): FeeInput => ({
+    ...input,
+    diff: { ...input.diff, ...diff },
+  });
+  const only = (slot: number, figure: number) => Array.from({ length: 10 }, (_, i) => (i === slot ? figure : null));
+  const SEP_MAR = 0b1111111000;
+
+  it("no figures: every golden stays as it is", () => {
+    expect(computeFeePlan(withDiff(aisha, { monthAmounts: {} })).totals.year).toBe(9655);
+  });
+
+  it("a tuition month's figure replaces its share; the term moves by the difference, the other months keep theirs", () => {
+    const plan = computeFeePlan(withDiff(aisha, { monthAmounts: { tuition: only(3, 600) } })); // September
+    expect(plan.terms).toEqual([3317, 3696, 2716]);
+    expect(plan.totals.year).toBe(9729);
+    const tuition = plan.lines.find((l) => l.key === "tuition")!;
+    expect(tuition.annual).toBe(5329);
+    expect(monthFigures(tuition, plan.tuition.terms)).toEqual([526, 526, 525, 600, 526, 525, 525, 526, 525, 525]);
+    expect(plan.tuition.terms).toEqual([1577, 2102, 1576]); // the breakdown itself is the letter's 30/40/30
+  });
+
+  it("a fixed tuition month stays when a discount changes; the other months follow the new shares", () => {
+    const plan = computeFeePlan({ ...withDiff(aisha, { monthAmounts: { tuition: only(3, 600) } }), discounts: [] });
+    const tuition = plan.lines.find((l) => l.key === "tuition")!;
+    expect(plan.tuition.terms).toEqual([1890, 2520, 1890]);
+    expect(monthFigures(tuition, plan.tuition.terms).slice(3, 7)).toEqual([600, 630, 630, 630]);
+    expect(plan.terms[1]).toBe(600 + 3 * 630 + 4 * 380); // September, October–December, transport and robotics
+  });
+
+  it("a transport month's figure: the year and the letter follow, the usual per-month figure does not", () => {
+    const plan = computeFeePlan(withDiff(aisha, { monthAmounts: { transport: only(6, 200) } })); // December
+    expect(plan.lines.find((l) => l.key === "transport")).toMatchObject({ amount: 330, annual: 3170 });
+    expect(plan.terms).toEqual([3317, 3492, 2716]);
+    expect(plan.totals.monthlyPerMonth).toBe(380);
+    expect(letter(withDiff(aisha, { monthAmounts: { transport: only(6, 200) } }))).toContain(
+      "Transportation fee / year: 3,170",
+    );
+  });
+
+  it("an unticked month counts 0 whatever its figure", () => {
+    const plan = computeFeePlan(
+      withDiff(aisha, { months: { transport: 1023 & ~(1 << 6) }, monthAmounts: { transport: only(6, 200) } }),
+    );
+    expect(plan.terms).toEqual([3317, 3292, 2716]);
+    expect(
+      monthFigures(
+        plan.lines.find((l) => l.key === "transport")!,
+        plan.tuition.terms,
+      )[6],
+    ).toBeNull();
+  });
+
+  it("a fee type's own months and term are its lines' defaults; the plan's own ticks win", () => {
+    const structure = {
+      ...lcGrade7,
+      feeTypes: lcGrade7.feeTypes.map((f) =>
+        f.key === "robotics" ? { ...f, months: SEP_MAR } : f.key === "books" ? { ...f, term: 2 as const } : f,
+      ),
+    };
+    const plan = computeFeePlan({ ...aisha, structure });
+    expect(plan.lines.find((l) => l.key === "robotics")).toMatchObject({ months: SEP_MAR, annual: 350 });
+    expect(plan.lines.find((l) => l.key === "books")).toMatchObject({ term: 2 });
+    expect(plan.terms).toEqual([3317 - 150 - 600, 3622 + 600, 2716]);
+    const own = computeFeePlan(withDiff({ ...aisha, structure }, { months: { robotics: 1023 }, terms: { books: 1 } }));
+    expect(own.terms).toEqual([3317, 3622, 2716]);
+  });
+
+  it("refuses a figure list that is not ten months, or a figure below 0", () => {
+    expect(() => computeFeePlan(withDiff(aisha, { monthAmounts: { transport: [100] } }))).toThrow(RangeError);
+    expect(() => computeFeePlan(withDiff(aisha, { monthAmounts: { transport: only(0, -1) } }))).toThrow(RangeError);
+    expect(() => computeFeePlan(withDiff(aisha, { monthAmounts: { transport: only(0, 1.5) } }))).toThrow(RangeError);
   });
 });

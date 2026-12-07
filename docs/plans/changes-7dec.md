@@ -30,10 +30,10 @@ PR 4 merges.
 
 ## PR 1 — Same as mobile, the review page (branch `claude/owner-form-review`)
 - [x] 1. Records: decision logs, requirements, ADR-038, data-model §11, this plan.
-- [ ] 2. "Same as mobile" for the student, father and mother: validator (`fatherWhatsappSame`, `motherWhatsappSame`
+- [x] 2. "Same as mobile" for the student, father and mother: validator (`fatherWhatsappSame`, `motherWhatsappSame`
   as the student's), the box mirrors the mobile and is read-only while ticked. Check: unit tests of the validator
   (ticked → the mobile stored; unticked → own number), e2e: tick, the box shows the mobile and refuses typing.
-- [ ] 3. Review page on `AdmissionForm` (parent and manual): Review checks the form, shows every section's answers
+- [x] 3. Review page on `AdmissionForm` (parent and manual): Review checks the form, shows every section's answers
   with Change, then "Confirm and submit" (parent) or "Confirm and save" (staff). Check: e2e helpers go through Review;
   an e2e changes a section from the review and sees the new value; no "edit" in the UI (the guard test).
 

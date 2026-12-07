@@ -1,5 +1,5 @@
 import { asc, eq, inArray } from "drizzle-orm";
-import { institutionsFor, type Action, type AuthUser } from "@/lib/authz";
+import { institutionsFor, institutionsForAny, type Action, type AuthUser } from "@/lib/authz";
 import { db } from "@/lib/db/client";
 import { institution, staffAccess, userProfile } from "@/lib/db/schema";
 
@@ -25,8 +25,8 @@ export async function loadAuthUser(userId: string): Promise<(AuthUser & { fullNa
 }
 
 /** Institutions where the user may do the action (all for a super admin). Every per-institution list filters through this scope. */
-export function visibleInstitutions(user: AuthUser, action: Action) {
-  const ids = institutionsFor(user, action);
+export function visibleInstitutions(user: AuthUser, action: Action | readonly Action[]) {
+  const ids = Array.isArray(action) ? institutionsForAny(user, action) : institutionsFor(user, action as Action);
   return db()
     .select({ id: institution.id, name: institution.name })
     .from(institution)

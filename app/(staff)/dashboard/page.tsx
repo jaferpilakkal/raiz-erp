@@ -15,7 +15,7 @@ import { PageHeader } from "@/components/ui/page-header";
 import { requireUser } from "@/lib/auth";
 import { visibleInstitutions } from "@/lib/auth/profile";
 import { may, rolesOf, roleText } from "@/lib/authz";
-import { dashboardData, listAction, listApplications } from "@/lib/db/applications";
+import { DASHBOARD_ACTIONS, dashboardData, listApplications } from "@/lib/db/applications";
 import { formatAdmissionType, formatGrade, formatYear, oldestNote } from "@/lib/format";
 import { ScrollBox } from "@/components/ui/scroll-box";
 
@@ -49,9 +49,11 @@ export default async function DashboardPage({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const user = await requireUser();
-  // a role with no admission work (the accountant) starts in fee collection; login and / come through here
-  if (!may(user, "application.review") && !may(user, "enrolment.allocate")) redirect("/fee-collection");
-  const institutions = await visibleInstitutions(user, listAction(user));
+  // someone with roles but no admission work (the accountant) starts in fee collection; login and / come through here.
+  // No grants at all stays here, on the "No institution assigned yet" message
+  if (user.grants.length && !may(user, "application.review") && !may(user, "enrolment.allocate"))
+    redirect("/fee-collection");
+  const institutions = await visibleInstitutions(user, DASHBOARD_ACTIONS);
   const multi = institutions.length > 1;
   // the drawn institution filter is only for someone with more than one institution; an unknown id means all of them
   const wanted = parseFilters(await searchParams).institutionId;

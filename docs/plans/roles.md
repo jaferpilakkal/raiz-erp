@@ -93,7 +93,7 @@ one PR, one migration (`db-push` after its merge, §11 step 5). Tick a task in t
   institution's grants and leaves them intact, admin in every institution refused, the last Super Admin not demoted,
   no self-demotion, no empty save); e2e: a Super Admin gives a person officer in one institution and accountant in the
   other; an institution admin invites an officer for their institution.
-- [ ] 7. What each sees (decision 7): sidebar and dashboard from the grants; F2 read-only for a reader, Collect fee and
+- [x] 7. What each sees (decision 7): sidebar and dashboard from the grants; F2 read-only for a reader, Collect fee and
   carry for the officer, refund and cancel for admins. Check: e2e: the accountant sees F2 with no 🔒 and no Collect
   fee and opens the payments log; the officer collects for an allocated student and carries; the institution admin
   refunds in their institution; `accountant.spec.ts` and the officer's fee specs updated, nothing weakened.

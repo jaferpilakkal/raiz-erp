@@ -120,7 +120,7 @@ export async function unlockAction(
     if (!may(user, action)) return NOT_FOUND;
   } else if (!authorize(user, action, institutionId ? { institutionId } : undefined).ok) return NOT_FOUND;
   if (u.record === "enrolment" && FEE_SECTIONS.has(u.section)) {
-    // F2's switches follow the saves' own scope (decision 12): an officer only while no division is given
+    // F2's switches follow the saves' own scope (decision 12): the fee read scope, every enrolment from approval on (ADR-040)
     if (!(await inCollectionScope(user, u.recordId!))) return NOT_FOUND;
   }
   return recordUnlock(user.id, u);

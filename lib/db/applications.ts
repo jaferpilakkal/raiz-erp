@@ -1,6 +1,6 @@
 import { and, asc, count, desc, eq, ilike, inArray, isNull, min, or, sql, type SQL } from "drizzle-orm";
 import { computeFlags, type Flag } from "@/lib/applications/flags";
-import { institutionsFor, may, type Action, type AuthUser } from "@/lib/authz";
+import { institutionsForAny, type Action, type AuthUser } from "@/lib/authz";
 import { env } from "@/lib/env";
 import { db } from "./client";
 import type { ApplicationStatus, EnrolmentStatus } from "@/lib/workflows/transitions";
@@ -28,15 +28,14 @@ export async function currentYear() {
   return y ?? null;
 }
 
-/** The action a form list is about: the dashboard of a coordinator (no review grant) counts what they allocate. */
-export const listAction = (user: AuthUser): Action =>
-  may(user, "application.review") ? "application.review" : "enrolment.allocate";
+/** The dashboard counts what the user reviews and what they allocate: each institution counts if either grant is there. */
+export const DASHBOARD_ACTIONS: readonly Action[] = ["application.review", "enrolment.allocate"];
 
 /** THE scope rule for every application list: super admin all, everyone else only where their grant has the action. */
-function scopeOf(user: AuthUser, action: Action): SQL {
-  const ids = institutionsFor(user, action);
+function scopeOf(user: AuthUser, action: Action | readonly Action[]): SQL {
+  const ids = institutionsForAny(user, Array.isArray(action) ? action : [action as Action]);
   if (ids === null) return sql`true`;
-  return ids.length ? inArray(application.institutionId, [...ids]) : sql`false`;
+  return ids.length ? inArray(application.institutionId, ids) : sql`false`;
 }
 
 /**
@@ -51,7 +50,12 @@ export const listStatus = sql<ListStatus>`coalesce((select e.status::text from e
 
 export const escapeLike = (s: string) => s.replace(/[\\%_]/g, (c) => `\\${c}`);
 
-function where(user: AuthUser, yearId: string, f: Filters, action: Action = "application.review"): SQL {
+function where(
+  user: AuthUser,
+  yearId: string,
+  f: Filters,
+  action: Action | readonly Action[] = "application.review",
+): SQL {
   const c: (SQL | undefined)[] = [scopeOf(user, action), eq(application.academicYearId, yearId)];
   if (f.institutionId) c.push(eq(application.institutionId, f.institutionId));
   if (f.type) c.push(eq(application.admissionType, f.type));
@@ -141,7 +145,11 @@ export async function listApplications(
   return rows.map((r) => ({ ...r, flags: computeFlags(r, t) as Flag[] }));
 }
 
-export async function statusCounts(user: AuthUser, f: Filters = {}, action: Action = "application.review") {
+export async function statusCounts(
+  user: AuthUser,
+  f: Filters = {},
+  action: Action | readonly Action[] = "application.review",
+) {
   const year = await currentYear();
   const out: Record<string, number> = { all: 0, submitted: 0, needs_info: 0, approved: 0, enrolled: 0, rejected: 0 };
   if (!year) return out;
@@ -161,7 +169,7 @@ export async function statusCounts(user: AuthUser, f: Filters = {}, action: Acti
 export async function dashboardData(user: AuthUser, f: Pick<Filters, "institutionId"> = {}) {
   const year = await currentYear();
   if (!year) return null;
-  const action = listAction(user);
+  const action = DASHBOARD_ACTIONS;
   const w = where(user, year.id, f, action);
   const [oldest] = await db()
     .select({ at: min(application.submittedAt) })
@@ -185,9 +193,9 @@ export async function dashboardData(user: AuthUser, f: Pick<Filters, "institutio
     .leftJoin(application, and(eq(application.institutionId, institution.id), w, open))
     .where(
       and(
-        institutionsFor(user, action) === null
+        institutionsForAny(user, action) === null
           ? undefined
-          : inArray(institution.id, [...(institutionsFor(user, action) ?? [])]),
+          : inArray(institution.id, institutionsForAny(user, action) ?? []),
         f.institutionId ? eq(institution.id, f.institutionId) : undefined,
       ),
     )

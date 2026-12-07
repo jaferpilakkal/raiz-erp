@@ -1,4 +1,6 @@
 import { supabaseAdmin } from "@/lib/auth/supabase";
+import { eq } from "drizzle-orm";
+import { db } from "@/lib/db/client";
 import { staffAccess, userProfile } from "@/lib/db/schema";
 import { withActor } from "@/lib/db/with-actor";
 import type { AuthUser, Grant } from "@/lib/authz";
@@ -10,6 +12,43 @@ export type InviteResult =
   { ok: true; data: { userId: string } } | { ok: false; error: { code: string; message: string } };
 
 type Profile = { fullName: string; superAdmin: boolean; grants: readonly Grant[] };
+
+const ALREADY = {
+  ok: false as const,
+  error: {
+    code: "already_invited" as const,
+    message: "This person already has an account. Change their roles on the Staff screen.",
+  },
+};
+
+/** Whether a staff profile exists: Auth hands back an invited person who has not accepted yet, as if new. */
+async function hasProfile(userId: string) {
+  return (
+    (await db().select({ id: userProfile.userId }).from(userProfile).where(eq(userProfile.userId, userId))).length > 0
+  );
+}
+
+/**
+ * Saves the new person's profile, or removes the Auth user again so the same invite can be sent once more. Never
+ * touches a person who already has a profile: deleting their Auth user would cascade to their profile and roles.
+ */
+async function saveNew(
+  actorId: string | null,
+  reason: string,
+  userId: string,
+  input: Profile,
+): Promise<{ ok: true } | { ok: false; error: { code: "already_invited" | "invite_failed"; message: string } }> {
+  if (await hasProfile(userId)) return ALREADY;
+  try {
+    await saveProfile(actorId, reason, userId, input);
+    return { ok: true };
+  } catch (e) {
+    if (await hasProfile(userId)) return ALREADY; // saved by someone else meanwhile
+    await supabaseAdmin().auth.admin.deleteUser(userId);
+    const why = e instanceof Error ? e.message : String(e);
+    return { ok: false, error: { code: "invite_failed", message: `The profile was not saved (${why}).` } };
+  }
+}
 
 /** The profile and the institutions of one staff member, in one audited transaction. */
 function saveProfile(actorId: string | null, reason: string, userId: string, input: Profile) {
@@ -38,19 +77,13 @@ export async function inviteStaff(actor: AuthUser, input: StaffInviteInput): Pro
     return { ok: false, error: { code: "invite_failed", message: error?.message ?? "Invite failed" } };
   }
   const userId = data.user.id;
-  try {
-    await saveProfile(actor.id, "invite", userId, { fullName: input.fullName, ...want });
-  } catch (e) {
-    await supabaseAdmin().auth.admin.deleteUser(userId); // so the same invite can be sent again
-    const why = e instanceof Error ? e.message : String(e);
-    return { ok: false, error: { code: "invite_failed", message: `The profile was not saved (${why}).` } };
-  }
-  return { ok: true, data: { userId } };
+  const saved = await saveNew(actor.id, "invite", userId, { fullName: input.fullName, ...want });
+  return saved.ok ? { ok: true, data: { userId } } : saved;
 }
 
 export type StaffLinkResult =
   | { ok: true; data: { userId: string; tokenHash: string } }
-  | { ok: false; error: { code: "invite_failed"; message: string } };
+  | { ok: false; error: { code: "invite_failed" | "already_invited"; message: string } };
 
 /**
  * The same as an invite, with no email and no signed-in actor: for the first accounts, before any super admin exists
@@ -65,16 +98,10 @@ export async function createStaffWithLink(input: InviteInput): Promise<StaffLink
     return { ok: false, error: { code: "invite_failed", message: error?.message ?? "No invite link was returned" } };
   }
   const userId = data.user.id;
-  try {
-    await saveProfile(null, "bootstrap", userId, {
-      fullName: input.fullName,
-      superAdmin: input.role === "super_admin",
-      grants: input.institutionIds.map((institutionId) => ({ institutionId, role: input.role })),
-    });
-  } catch (e) {
-    await admin.auth.admin.deleteUser(userId);
-    const why = e instanceof Error ? e.message : String(e);
-    return { ok: false, error: { code: "invite_failed", message: `The profile was not saved (${why}).` } };
-  }
-  return { ok: true, data: { userId, tokenHash: data.properties.hashed_token } };
+  const saved = await saveNew(null, "bootstrap", userId, {
+    fullName: input.fullName,
+    superAdmin: input.role === "super_admin",
+    grants: input.institutionIds.map((institutionId) => ({ institutionId, role: input.role })),
+  });
+  return saved.ok ? { ok: true, data: { userId, tokenHash: data.properties.hashed_token } } : saved;
 }

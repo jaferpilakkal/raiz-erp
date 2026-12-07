@@ -129,6 +129,21 @@ describe("scope: every list is filtered through the caller's institutions", () =
     expect((await statusCounts(officer(), mine)).all).toBe(0);
     expect((await dashboardData(officer()))!.perInstitution).toEqual([]);
   });
+  it("a mixed user's dashboard counts each grant: officer in one institution, coordinator in the other", async () => {
+    const mixed: AuthUser = {
+      id: "m",
+      isActive: true,
+      superAdmin: false,
+      grants: [
+        { institutionId: RZG, role: "admission_officer" },
+        { institutionId: RLC, role: "academic_coordinator" },
+      ],
+      institutionIds: [RZG, RLC],
+    };
+    const d = await dashboardData(mixed);
+    expect(d!.perInstitution.map((i) => i.name)).toEqual(["Raiz Global", "Raiz Learning Centre"]);
+    expect(d!.counts.all).toBe((await dashboardData(admin))!.counts.all);
+  });
   it("the dashboard's institution filter narrows every figure and cannot widen the scope", async () => {
     const both = officer(RZG, RLC);
     const [all, lc, rg] = await Promise.all([

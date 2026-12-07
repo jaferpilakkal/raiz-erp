@@ -438,6 +438,7 @@ export async function saveStaffAccess(actor: AuthUser, input: StaffAccessInput):
       .select({ userId: userProfile.userId, isActive: userProfile.isActive })
       .from(userProfile)
       .where(eq(userProfile.role, "super_admin"))
+      .orderBy(asc(userProfile.userId)) // one lock order, so two saves at once cannot deadlock
       .for("update");
     const [target] = await tx.select().from(userProfile).where(eq(userProfile.userId, userId)).for("update");
     if (!target) return fail("not_found", "That staff member no longer exists. Reload the page.");
@@ -461,7 +462,7 @@ export async function saveStaffAccess(actor: AuthUser, input: StaffAccessInput):
       );
       if (dropsOwnAdmin && !nextSuper) return fail("self_demotion", "You cannot take away your own admin role.");
     }
-    const refused = await checkResult({ superAdmin: nextSuper, grants: [...kept, ...wanted] });
+    const refused = await checkResult({ superAdmin: nextSuper, grants: [...kept, ...wanted] }, tx);
     if (refused) return refused;
 
     if (nextSuper !== wasSuper)

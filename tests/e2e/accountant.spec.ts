@@ -14,6 +14,7 @@ const admin = createClient(process.env.SUPABASE_URL!, process.env.SUPABASE_SECRE
 const PASS = "Accountant-pass-67890";
 let rlcApplication = "";
 let rzgApplication = "";
+let rlcEnrolment = "";
 let letterUrl = "";
 
 /** The sidebar's links; below 1024 px they sit behind the Menu button. */
@@ -46,6 +47,9 @@ test.beforeAll(async ({ browser }) => {
   await ctx.close();
   const sql = postgres(process.env.DATABASE_URL!);
   [{ id: rzgApplication }] = await sql<{ id: string }[]>`select id from application where student_name = ${rzgName}`;
+  [{ id: rlcEnrolment }] = await sql<
+    { id: string }[]
+  >`select id from enrolment where application_id = ${rlcApplication}`;
   await sql.end();
 });
 
@@ -125,6 +129,16 @@ for (const [size, viewport] of [
       expect((await page.request.get("/api/students/export")).status()).toBe(403);
       await page.goto("/dashboard");
       await expect(page).toHaveURL(/\/fee-collection$/);
+
+      // roles change (7 Dec 2026): the accountant reads a fee account (no lock switch, no Collect fee, no money back),
+      // cannot open the collect page, and opens the payments log
+      expect((await page.goto(`/fee-collection/${rlcEnrolment}`))?.status()).toBe(200);
+      await expect(page.getByRole("switch")).toHaveCount(0);
+      for (const id of ["collect-fee", "carry-1", "carry-2", "refund-1", "refund-2", "cancel-receipt"])
+        await expect(page.getByTestId(id), id).toHaveCount(0);
+      expect((await page.goto(`/fee-collection/${rlcEnrolment}/collect`))?.status()).toBe(404);
+      expect((await page.goto("/fee-collection/payments"))?.status()).toBe(200);
+      await expect(page.getByTestId("payments-log")).toBeVisible();
     } finally {
       const sql = postgres(process.env.DATABASE_URL!);
       await sql`delete from staff_access where user_id = ${userId}`;

@@ -19,6 +19,9 @@ vi.mock("@/lib/auth/supabase", async (real) => ({
     auth: {
       admin: {
         inviteUserByEmail: async (email: string) => {
+          // like Auth: an invited person who has not accepted yet comes back as they are, as if new
+          const [had] = await db().execute<{ id: string }>(sql`select id from auth.users where email = ${email}`);
+          if (had) return { data: { user: { id: had.id } }, error: null };
           const [u] = await db().execute<{ id: string }>(
             sql`insert into auth.users (id, email, aud, role) values (gen_random_uuid(), ${email}, 'authenticated', 'authenticated') returning id`,
           );
@@ -286,6 +289,17 @@ describe("the invite follows the same rules", () => {
     made.push(r.data.userId);
     expect(await grantsOf(r.data.userId)).toEqual(["RLC:admission_officer"]);
     expect(await roleOf(r.data.userId)).toBeNull();
+  });
+
+  it("a second invite of a person who has not accepted yet changes nothing and deletes nothing", async () => {
+    const first = await invite(SUPER, "inv-again", { grants: [g(RLC, "accountant")] });
+    expect(first.ok).toBe(true);
+    if (!first.ok) return;
+    made.push(first.data.userId);
+    const again = await invite(ADMIN_LC, "inv-again", { grants: [g(RLC, "admission_officer")] });
+    expect(again).toMatchObject({ ok: false, error: { code: "already_invited" } });
+    expect(await authUsers("inv-again")).toHaveLength(1);
+    expect(await grantsOf(first.data.userId)).toEqual(["RLC:accountant"]);
   });
 
   it("refuses the other institution, Super Admin, no role and Admin of every institution, creating no account", async () => {

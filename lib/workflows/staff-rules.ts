@@ -1,5 +1,5 @@
 import { institutionsFor, type AuthUser, type Grant } from "@/lib/authz";
-import { db } from "@/lib/db/client";
+import { db, type Db, type Tx } from "@/lib/db/client";
 import { institution } from "@/lib/db/schema";
 
 // The rules of giving roles (docs/plans/roles.md, decision 6; ADR-040), shared by the Staff screen's save and its invite.
@@ -10,8 +10,8 @@ export const staffFail = (code: string, message: string): StaffResult => ({ ok: 
 export const ADMIN_OF_ALL = "Admin of every institution is a Super Admin";
 
 /** Every institution id. */
-export async function allInstitutionIds(): Promise<string[]> {
-  return (await db().select({ id: institution.id }).from(institution)).map((i) => i.id);
+export async function allInstitutionIds(q: Db | Tx = db()): Promise<string[]> {
+  return (await q.select({ id: institution.id }).from(institution)).map((i) => i.id);
 }
 
 /** The institutions whose lines the actor may write: all for a Super Admin, else where they hold `staff.manage`. */
@@ -33,13 +33,13 @@ export function distinct(grants: readonly Grant[]): Grant[] {
  * The rules about who gets what, checked on the whole result of a save or invite: `grants` are all the person will
  * hold afterwards (the lines the actor cannot see included). A Super Admin holds no grants: they work everywhere.
  */
-export async function checkResult(final: {
-  superAdmin: boolean;
-  grants: readonly Grant[];
-}): Promise<StaffResult | null> {
+export async function checkResult(
+  final: { superAdmin: boolean; grants: readonly Grant[] },
+  q: Db | Tx = db(),
+): Promise<StaffResult | null> {
   if (final.superAdmin) return null;
   if (!final.grants.length) return staffFail("no_role", "Give at least one role, or make them a Super Admin.");
-  const all = await allInstitutionIds();
+  const all = await allInstitutionIds(q);
   if (all.length && all.every((i) => final.grants.some((g) => g.institutionId === i && g.role === "institution_admin")))
     return staffFail("admin_of_all", ADMIN_OF_ALL);
   return null;

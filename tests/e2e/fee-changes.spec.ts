@@ -3,7 +3,7 @@ import { expect, test, type Browser, type Page } from "@playwright/test";
 import postgres from "postgres";
 import { fillForm, PASSWORD, RUN, sendForm, signIn, unlock } from "./helpers";
 
-// M13 task 9: F2's fee lines behind the switch (accountant after a payment, officer before a division) and screen 6
+// M13 task 9: F2's fee lines behind the switch (the officer, after a payment too: roles change 7 Dec 2026) and screen 6
 // closed after approval. Fictional students submitted through the public form with transport (Baniyas, 330 a month).
 test.describe.configure({ mode: "serial" });
 
@@ -11,7 +11,7 @@ const admin = createClient(process.env.SUPABASE_URL!, process.env.SUPABASE_SECRE
   auth: { persistSession: false, autoRefreshToken: false },
 });
 const sql = postgres(process.env.DATABASE_URL!);
-const EMAIL = `changes-accountant-${RUN}@example.com`;
+const EMAIL = `changes-officer-${RUN}@example.com`;
 const names = {
   accD: `Changes Amna ${RUN}`,
   accM: `Changes Bilal ${RUN}`,
@@ -70,8 +70,8 @@ test.beforeAll(async ({ browser }) => {
   const { data, error } = await admin.auth.admin.createUser({ email: EMAIL, password: PASSWORD, email_confirm: true });
   expect(error).toBeNull();
   userId = data.user!.id;
-  await sql`insert into user_profile (user_id, full_name, role) values (${userId}, 'Example Changes Accountant', 'accountant')`;
-  await sql`insert into staff_access (user_id, institution_id, role) values (${userId}, ${rlc}, 'accountant')`;
+  await sql`insert into user_profile (user_id, full_name, role) values (${userId}, 'Example Changes Officer', null)`;
+  await sql`insert into staff_access (user_id, institution_id, role) values (${userId}, ${rlc}, 'admission_officer')`;
 });
 
 test.afterAll(async () => {
@@ -107,7 +107,7 @@ for (const [size, viewport, acc, off] of [
   ["desktop", { width: 1440, height: 900 }, names.accD, names.offD],
   ["375 px", { width: 375, height: 812 }, names.accM, names.offM],
 ] as const) {
-  test(`the accountant unticks December transport after a payment: reason, Activity, letter unchanged (${size})`, async ({
+  test(`the officer unticks December transport after a payment: reason, Activity, letter unchanged (${size})`, async ({
     browser,
   }) => {
     test.setTimeout(180_000);
@@ -118,7 +118,7 @@ for (const [size, viewport, acc, off] of [
     await page.fill('input[name="email"]', EMAIL);
     await page.fill('input[name="password"]', PASSWORD);
     await page.click('button:has-text("Sign in")');
-    await expect(page).toHaveURL(/\/fee-collection$/);
+    await expect(page.getByTestId("dashboard-shell")).toBeVisible(); // the officer starts on the dashboard
 
     // a payment first: Term 1 by POS
     await page.goto(`/fee-collection/${enrolment}`);
@@ -179,9 +179,7 @@ for (const [size, viewport, acc, off] of [
     await ctx.close();
   });
 
-  test(`the officer adds a one-time fee for a student without a division; screen 6 is closed (${size})`, async ({
-    browser,
-  }) => {
+  test(`the officer adds a one-time fee; screen 6 is closed (${size})`, async ({ browser }) => {
     test.setTimeout(180_000);
     const { enrolment, app } = await idsOf(off);
     const ctx = await browser.newContext({ viewport });

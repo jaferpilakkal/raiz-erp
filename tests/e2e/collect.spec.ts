@@ -4,7 +4,7 @@ import postgres from "postgres";
 import { fillForm, PASSWORD, RUN, sendForm, signIn, signOut } from "./helpers";
 
 // M12 task 9: Collect fee (F3), the receipt, F2's Payments, F1's states and the payments log (F6). Fictional students
-// submitted through the public form and approved by the officer; the accountant is made straight in the database, and
+// submitted through the public form and approved by the officer; the collecting officer is made straight in the database, and
 // so is the institution's TRN (screen 10's field) for this run.
 test.describe.configure({ mode: "serial" });
 
@@ -12,8 +12,8 @@ const admin = createClient(process.env.SUPABASE_URL!, process.env.SUPABASE_SECRE
   auth: { persistSession: false, autoRefreshToken: false },
 });
 const sql = postgres(process.env.DATABASE_URL!);
-const EMAIL = `collect-accountant-${RUN}@example.com`;
-const names = { acc: `Collect Amna ${RUN}`, off: `Collect Bilal ${RUN}` };
+const EMAIL = `collect-officer-${RUN}@example.com`;
+const names = { acc: `Collect Amna ${RUN}`, off: `Collect Bilal ${RUN}`, placed: `Collect Farah ${RUN}` };
 const noTrnName = `Collect Dana ${RUN}`; // Raiz Global, whose TRN this run clears
 let rzgTrn: string | null = null;
 let rzg = "";
@@ -37,12 +37,14 @@ const unreachable = (page: Page) =>
 const num = (s: string | null) => Number((s ?? "").replace(/[^\d]/g, ""));
 const aed = (n: number) => `AED ${n.toLocaleString("en-US")}`;
 
-async function signInAccountant(page: Page) {
+/** The officer's start page is the dashboard (they review forms too); Fee collection is one click away (roles change, 7 Dec 2026). */
+async function signInOfficer(page: Page) {
   await page.goto("/login");
   await page.fill('input[name="email"]', EMAIL);
   await page.fill('input[name="password"]', PASSWORD);
   await page.click('button:has-text("Sign in")');
-  await expect(page).toHaveURL(/\/fee-collection$/);
+  await expect(page.getByTestId("dashboard-shell")).toBeVisible();
+  await page.goto("/fee-collection");
 }
 
 async function submitNamed(browser: Browser, name: string) {
@@ -96,12 +98,19 @@ test.beforeAll(async ({ browser }) => {
     { trn: string | null; id: string }[]
   >`select trn, id from institution where short_code = 'RLC'`;
   await sql`update institution set trn = '100000000000003' where id = ${rlc}`; // fictional
+  // one student already in a division (the allocation itself is allocate.spec's)
+  const placed = await enrolmentOf(names.placed);
+  await sql`with d as (
+      insert into division (institution_id, academic_year_id, program_id, grade_id, name, capacity)
+      select institution_id, academic_year_id, program_id, grade_id, ${`C${RUN}`}, 25 from enrolment where id = ${placed}
+      returning id)
+    update enrolment set division_id = (select id from d), status = 'enrolled' where id = ${placed}`;
 
   const { data, error } = await admin.auth.admin.createUser({ email: EMAIL, password: PASSWORD, email_confirm: true });
   expect(error).toBeNull();
   userId = data.user!.id;
-  await sql`insert into user_profile (user_id, full_name, role) values (${userId}, 'Example Collect Accountant', 'accountant')`;
-  await sql`insert into staff_access (user_id, institution_id, role) values (${userId}, ${rlc}, 'accountant')`;
+  await sql`insert into user_profile (user_id, full_name, role) values (${userId}, 'Example Collect Officer', null)`;
+  await sql`insert into staff_access (user_id, institution_id, role) values (${userId}, ${rlc}, 'admission_officer')`;
 });
 
 test.afterAll(async () => {
@@ -138,10 +147,10 @@ for (const [size, viewport, who] of [
   ["375 px", { width: 375, height: 812 }, names.off],
 ] as const) {
   // a different student per size: each pays its own Term 1
-  test(`the accountant collects Term 1 by POS: split, receipt, F2, F1 and the log (${size})`, async ({ browser }) => {
+  test(`the officer collects Term 1 by POS: split, receipt, F2, F1 and the log (${size})`, async ({ browser }) => {
     const ctx = await browser.newContext({ viewport });
     const page = await ctx.newPage();
-    await signInAccountant(page);
+    await signInOfficer(page);
     await page.getByLabel("Find a student").fill(RUN); // matches the start of a name word: this run's students
     await page.getByTestId("suggestions").getByRole("link").filter({ hasText: who }).click();
     await expect(page.getByRole("heading", { name: who, level: 1 })).toBeVisible();
@@ -224,7 +233,7 @@ for (const [size, viewport, who] of [
         first.textContent = "Abdulrahman Mohammed Al Mansoori"; // a long fictional name, 32 characters
         // 13e.7: and a long staff name in Taken by (fictional)
         const taker = box.querySelector("tbody tr td:last-child") as HTMLElement;
-        (taker.querySelector("[title]") ?? taker).textContent = "Example Collect Accountant Al Mazrouei";
+        (taker.querySelector("[title]") ?? taker).textContent = "Example Collect Officer Al Mazrouei";
         const table = box.querySelector("table")!;
         const scrollBox = table.parentElement!;
         const heights = [...box.querySelectorAll("tbody tr")].map((r) => Math.round(r.getBoundingClientRect().height));
@@ -317,6 +326,20 @@ test("the officer collects for a student without a division", async ({ page }) =
   await expect(page.getByTestId("receipt-no")).toContainText(/^RLC-T\d-\d{4}-\d{4}$/);
   await page.getByRole("button", { name: "Close", exact: true }).click();
   await expect(page.getByTestId("payment")).toHaveCount(2);
+  await signOut(page);
+});
+
+test("the officer collects for a student already allocated to a division", async ({ page }) => {
+  const id = await enrolmentOf(names.placed);
+  await signIn(page, "officer.lc@raiz.test");
+  expect((await page.goto(`/fee-collection/${id}`))?.status()).toBe(200);
+  await page.getByTestId("collect-fee").click();
+  await page.getByLabel("Amount (AED)").fill("100");
+  await page.getByRole("group", { name: "Payment method" }).getByText("Cash", { exact: true }).click();
+  await page.getByRole("button", { name: "Save payment" }).click();
+  await expect(page.getByTestId("receipt-no")).toContainText(/^RLC-T\d-\d{4}-\d{4}$/);
+  await page.getByRole("button", { name: "Close", exact: true }).click();
+  await expect(page.getByTestId("payment")).toHaveCount(1);
   await signOut(page);
 });
 

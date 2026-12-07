@@ -27,7 +27,7 @@ export const MONEY_KINDS = ["receipt", "credit_note", "refund_letter"];
 /**
  * The document if this user may read it; null for any refusal. A letter or card needs `document.read` in its
  * enrolment's institution; a money document needs `fee.read` and an enrolment within `collectionScope` (plan M12
- * decision 12), so the coordinator gets nothing and the officer loses it once a division is set.
+ * decision 12), so the coordinator gets nothing and the officer and the accountant read it all year.
  */
 export async function readDocument(user: AuthUser, id: string) {
   if (!z.uuid().safeParse(id).success) return null;

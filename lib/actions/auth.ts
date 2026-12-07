@@ -39,7 +39,7 @@ export async function inviteStaffAction(_prev: ActionResult | undefined, form: F
   const parsed = staffInviteInput.safeParse(formToObject(form));
   if (!parsed.success) return { ok: false, error: { code: "invalid", message: "Check the invite details." } };
   const user = await requireUser();
-  // each institution the invite gives a role in, or at least one the user manages; the workflow checks the rest
+  // each institution the invite gives a role in, or at least one the user manages (the workflow checks the rest)
   const scopes = parsed.data.grants.length ? parsed.data.grants.map((g) => g.institutionId) : [undefined];
   if (
     !may(user, "staff.manage") ||

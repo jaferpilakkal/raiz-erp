@@ -1,4 +1,5 @@
 import "./setup";
+import { readFileSync } from "node:fs";
 import { and, eq, sql } from "drizzle-orm";
 import { afterAll, describe, expect, it } from "vitest";
 import { db } from "@/lib/db/client";
@@ -50,19 +51,43 @@ describe("staff_access.role", () => {
     expect(g).toMatchObject({ institutionId: RLC, role: "institution_admin" });
   });
 
-  it("leaves every seeded staff member with the role they had", async () => {
-    // the seed's profile roles (what the backfill copies); a grant row keeps its user's profile role
-    const rows = await db().execute<{ user_id: string; role: string; profile: string }>(
-      sql`select a.user_id, a.role::text as role, p.role::text as profile
-          from staff_access a join user_profile p using (user_id)
-          where p.role is not null and a.user_id <> ${OFFICER}`,
-    );
-    expect(rows.length).toBe(4);
-    for (const r of rows) expect(r.role).toBe(r.profile);
-    const seeded = await db().execute<{ n: number }>(
-      sql`select count(*)::int as n from staff_access where role is null`,
-    );
-    expect(seeded[0].n).toBe(0);
+  it("the migration's backfill UPDATE copies each profile role onto that user's grant rows", async () => {
+    // replay the migration's own statement on temp copies of both tables (they shadow the real ones), then roll back
+    const file = readFileSync("supabase/migrations/20261207203726_roles_per_institution.sql", "utf8");
+    const update = file.split("--> statement-breakpoint").find((st) => st.trim().startsWith('UPDATE "staff_access"'));
+    expect(update).toBeTruthy();
+    const ROLLBACK = new Error("rollback");
+    const u1 = "11111111-1111-4111-8111-111111111111";
+    const u2 = "22222222-2222-4222-8222-222222222222";
+    let seen: { user_id: string; institution_id: string; role: string }[] = [];
+    await db()
+      .transaction(async (tx) => {
+        await tx.execute(sql`create temp table user_profile (user_id uuid, role user_role) on commit drop`);
+        await tx.execute(
+          sql`create temp table staff_access (user_id uuid, institution_id uuid, role user_role) on commit drop`,
+        );
+        await tx.execute(sql`insert into user_profile values (${u1}, 'admission_officer'), (${u2}, 'accountant')`);
+        await tx.execute(
+          sql`insert into staff_access (user_id, institution_id) values (${u1}, ${RZG}), (${u1}, ${RLC}), (${u2}, ${RLC})`,
+        );
+        await tx.execute(sql.raw(update!));
+        seen = [
+          ...(await tx.execute<{ user_id: string; institution_id: string; role: string }>(
+            sql`select user_id, institution_id, role::text as role from staff_access`,
+          )),
+        ];
+        throw ROLLBACK;
+      })
+      .catch((e) => {
+        if (e !== ROLLBACK) throw e;
+      });
+    expect(seen).toHaveLength(3);
+    for (const r of seen) expect(r.role).toBe(r.user_id === u1 ? "admission_officer" : "accountant");
+  });
+
+  it("every grant row in the seed has a role", async () => {
+    const [r] = await db().execute<{ n: number }>(sql`select count(*)::int as n from staff_access where role is null`);
+    expect(r.n).toBe(0);
   });
 
   it("the audit trigger records a grant with its actor", async () => {

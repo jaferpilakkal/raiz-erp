@@ -37,6 +37,8 @@ import type { ActionResult } from "./auth";
 const DB_ERRORS: Record<string, [string, string]> = {
   "23505": ["duplicate", "That name or code is already used."],
   "23503": ["in_use", "It is still used by fees or records, so it cannot be removed."],
+  "40001": ["busy", "Someone else saved at the same moment. Try again."],
+  "40P01": ["busy", "Someone else saved at the same moment. Try again."],
 };
 
 /** validate → authorize → one workflow → typed result; refreshes every page on success. */
@@ -61,11 +63,16 @@ async function guarded<S extends z.ZodType>(
     if (result.ok) revalidatePath("/", "layout");
     return result;
   } catch (e) {
-    const err = e as { code?: string; cause?: { code?: string } };
-    const known = DB_ERRORS[err.code ?? err.cause?.code ?? ""];
-    if (known) return { ok: false, error: { code: known[0], message: known[1] } };
-    throw e;
+    return dbError(e);
   }
+}
+
+/** A known database refusal as a typed result; anything else is thrown on. */
+function dbError(e: unknown): ActionResult {
+  const err = e as { code?: string; cause?: { code?: string } };
+  const known = DB_ERRORS[err.code ?? err.cause?.code ?? ""];
+  if (known) return { ok: false, error: { code: known[0], message: known[1] } };
+  throw e;
 }
 
 export async function saveFeeTableAction(institutionId: string, academicYearId: string, form: FormData) {
@@ -161,9 +168,13 @@ export async function saveStaffAccessAction(userId: string, form: FormData): Pro
     scopes.some((id) => id && !authorize(user, "staff.manage", { institutionId: id }).ok)
   )
     return { ok: false, error: { code: "forbidden", message: "You cannot change this." } };
-  const result = await saveStaffAccess(user, parsed.data);
-  if (result.ok) revalidatePath("/", "layout");
-  return result;
+  try {
+    const result = await saveStaffAccess(user, parsed.data);
+    if (result.ok) revalidatePath("/", "layout");
+    return result;
+  } catch (e) {
+    return dbError(e);
+  }
 }
 
 export async function saveStaffMembersAction(institutionId: string, form: FormData) {

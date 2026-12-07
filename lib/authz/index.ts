@@ -117,6 +117,12 @@ export function institutionsFor(user: AuthUser, action: Action): readonly string
   return [...new Set(user.grants.filter((g) => holds(g, action)).map((g) => g.institutionId))];
 }
 
+/** Institutions where the user may do any of the actions; null means all (Super Admin). */
+export function institutionsForAny(user: AuthUser, actions: readonly Action[]): string[] | null {
+  const all = actions.map((a) => institutionsFor(user, a));
+  return all.some((x) => x === null) ? null : [...new Set(all.flatMap((x) => x ?? []))];
+}
+
 /** The user's distinct roles, "super_admin" first when they are one: what the shell and the dashboard say they are. */
 export function rolesOf(user: AuthUser): Role[] {
   const held = new Set(user.grants.map((g) => g.role));

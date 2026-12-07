@@ -34,7 +34,7 @@ export function CopyFees({
   return (
     <div className="flex flex-wrap items-center gap-3" data-testid="copy-fees">
       <Button variant="ghost" size="sm" ref={opener} pending={pending} onClick={() => setAsking(true)}>
-        Copy fees from another year
+        Copy fees from another centre
       </Button>
       {problem && (
         <Alert tone="danger" refusal>

@@ -506,6 +506,16 @@ export default async function StudentFeesPage({
                                 Credit note
                               </a>
                             )}
+                            {/* a carried-over payment has no receipt, so no receipt dialog: its Cancel stays here */}
+                            {canRefund && !p.cancelled && !p.documentId && (
+                              <Link
+                                href={`${back}?cancel=${p.id}`}
+                                className={buttonVariants({ variant: "ghost-danger", size: "sm" })}
+                                data-testid="cancel-receipt"
+                              >
+                                Cancel
+                              </Link>
+                            )}
                           </>
                         ) : (
                           <>

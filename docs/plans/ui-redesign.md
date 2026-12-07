@@ -1133,8 +1133,8 @@ on `claude/autopilot-13e` from `main` (a cloud run can: no captures need the PC)
   dialog (ghost danger style) and opens the same Cancel dialog (`?cancel=`). A cancelled row shows its reason as the
   row's tooltip and links its credit note when one exists. *Check*: e2e: the row has no Cancel; the receipt dialog's
   Cancel opens the cancel dialog; the cancel e2e passes with the new path.
-- [ ] 13e.6 Settings › Fee structure: "Copy fees from" leaves the filter row; a quiet "Copy fees from another year"
-  button opens a dialog that names the year copied from, what it replaces, and Copy as its primary button (the same
+- [ ] 13e.6 Settings › Fee structure: "Copy fees from" leaves the filter row; a quiet "Copy fees from another centre" (the action copies another centre's fees for the same year; "another year" in the first draft of this line was a slip)
+  button opens a dialog that names the centre and year copied from, what it replaces, and Copy as its primary button (the same
   action). The "?" gets its anchor (the tooltip names what it explains). *Check*: e2e: the copy goes through the
   dialog; the copy integration test unchanged.
 - [ ] 13e.7 The lists: Students' institution name on one line (the short name, the full one as tooltip); "Photo

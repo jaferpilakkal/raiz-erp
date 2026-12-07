@@ -82,7 +82,7 @@ export function ReviewHeader({
                     <LinkPending />
                   </Link>
                 )}
-                {/* once confirmed; before that, the panel's "Confirm and continue" on Details is the way on */}
+                {/* once confirmed; before that, Details links to Fees, where "Officer confirms" sits (13e.3) */}
                 {open && !showContinue && r.admissionNo && (
                   <Link prefetch={false} href={`/applications/${r.id}/fees`} className={buttonVariants()}>
                     Continue to fees

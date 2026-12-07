@@ -134,7 +134,7 @@ test("Copy fees from asks once in the app's dialog; cancel copies nothing", asyn
   await signIn(page, "admin@raiz.test");
   await page.goto(`/masters/fees?inst=${RLC}`);
   const copy = page.getByTestId("copy-fees");
-  await copy.getByRole("button", { name: "Copy fees from another year" }).click();
+  await copy.getByRole("button", { name: "Copy fees from another centre" }).click();
   const dialog = page.getByRole("alertdialog", { name: "Copy fees?" });
   await expect(dialog).toContainText("Raiz Global");
   await dialog.getByRole("button", { name: "Cancel" }).click();
@@ -142,7 +142,7 @@ test("Copy fees from asks once in the app's dialog; cancel copies nothing", asyn
   await expect(copy.getByRole("alert")).toHaveCount(0); // nothing was sent
 
   // confirming sends it: this centre already has fees, so it is refused and nothing is copied
-  await copy.getByRole("button", { name: "Copy fees from another year" }).click();
+  await copy.getByRole("button", { name: "Copy fees from another centre" }).click();
   const again = page.getByRole("alertdialog", { name: "Copy fees?" });
   await expect(again.getByRole("combobox", { name: "Copy fees from" })).toBeVisible();
   await again.getByRole("button", { name: "Copy", exact: true }).click();

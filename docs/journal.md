@@ -18,6 +18,10 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### UI redesign round 13e (Q27 C), branch `claude/autopilot-13e`
+- **Asked / Plan**: Q27 C (the owner, 7 Dec 2026); `docs/plans/ui-redesign.md`, "Stage 13 follow-up 5", 13e.1 to 13e.8, after PR 4 (#149) merged.
+- **Branch**: `claude/autopilot-13e` from `main` (`5af9f52`) by PC run `pc-20261207T1614Z` (20:20 UAE), records only: the PC had 1.4 GB of memory free, so the build is left to a cloud run.
+
 ### The owner's changes of 7 Dec 2026, PR 4: documents, branch `claude/owner-documents`
 - **Asked / Plan**: as PR 1 below; plan tasks 13 to 17 (17's `db-push`, live check and issue #52 after the merge).
 - **Branch**: `claude/owner-documents` from `claude/owner-fees` (`5c4face`); `main` merged in after #148 (`366f56e`).

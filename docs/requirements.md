@@ -89,7 +89,8 @@ to the villa). Note shown to the parent: "Fees are calculated by the admission o
 
 ### 4.4 Review and verify (step 2, screen 5)
 - Submitted form shown as a locked record (student, father, mother, previous school · medical · residence).
-- Officer confirms program · grade and admission type (from the form).
+- Officer confirms program · grade and admission type (from the form). Until confirmed, this step also sits on the Fees
+  tab above Approve, so confirming and approving happen on one page (owner, 7 Dec 2026, Q27 C, ADR-039).
 - **Admission number is manual.** Re-registration keeps its existing number; a new admission is offered the next free
   one in its institution's format (RZ-2027-NNN today; each institution sets its own, ADR-019). **Duplicates are
   blocked — the one hard stop in Phase 1.** Everything else warns.
@@ -328,6 +329,8 @@ Decided by the owner (24 Nov 2026):
   that student's current cards (one card on its A4 sheet); Done closes it. Not a generate button: the cards were made
   by the allocation (CLAUDE.md). Screen 8's bulk "Move selected to … Allocate" is unchanged (its message stays in
   place; the whole division prints from screen 9).
+- **Allocation, several at once** (owner, 7 Dec 2026, Q27 C, ADR-039): with one grade chosen, `/allocate` gets ticks
+  and screen 8's "Move selected to … Allocate" bar; each row keeps its own Allocate and its dialog.
 
 ## 6. Questions and answers
 Every question below is answered (the owner, 18 and 19 Nov 2026); each answer sits under its question. None is open.
@@ -500,6 +503,9 @@ covering both.
 - Amount (whole dirhams, never more than the year's balance), **mode** POS · Cash · Nomod · Account transfer · Other
   (no cheques), **reference** (needed except for Cash), note (needed for Other), **received on** (today by default;
   earlier allowed, never later).
+- **Figures offered** (owner, 7 Dec 2026, Q27 C, ADR-039): buttons fill the amount with the pending figure, the oldest
+  owed term or the year balance; nothing is filled on arrival. The mode is marked required, Save payment shows the
+  amount, and the saved payment's receipt opens as "Payment saved" with its number.
 - A payment pays the **oldest unpaid term first**; anything more flows into the next term, even before it is due.
 - Saving the payment creates the **receipt** ⚙ with the next number. A payment and its receipt never change; a wrong
   one is cancelled (P2.6).
@@ -521,7 +527,9 @@ covering both.
   do not apply; no refund policy is quoted (one can be added if Raiz writes one).
 - **Cancelling a receipt:** super admin only, with a reason. The receipt keeps its number and prints CANCELLED; a
   credit note reverses its VAT; its amount leaves the term's payments. Receipts, credit notes and refund letters are
-  never deleted. A cancellation that would leave a term with less than nothing paid is refused (P2.11).
+  never deleted. A cancellation that would leave a term with less than nothing paid is refused (P2.11). Cancel sits at
+  the foot of the payment's receipt, not in its row; a cancelled row shows its reason and links its credit note
+  (owner, 7 Dec 2026, Q27 C, ADR-039).
 
 ## P2.7 Payments log and settings (F6, F7)
 - Every receipt, refund and cancellation, newest first; filter by dates, mode and who took it; totals by mode; CSV

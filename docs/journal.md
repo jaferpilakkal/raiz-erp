@@ -18,6 +18,16 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### Q27 C and round 13e's plan, branch `claude/redesign-13e`
+- **Asked**: the owner, in an app session, 7 Dec 2026, after asking where round 13d stood: word for word "q27 C".
+- **Plan**: ADR-039 (round 13e may change the agreed screens' flows, not their rules); `docs/plans/ui-redesign.md`,
+  "Stage 13 follow-up 5", 13e.1 to 13e.8; 13d.7 ticked (its critique done, answered by Q27); both wireframes'
+  decision logs (screen 13: approval in one place, Allocation several at once; F9: Collect fee's figures, Cancel
+  receipt); requirements §4.4, §5 (Allocation), P2.5 and P2.6.
+- **Branch**: `claude/redesign-13e` from `main` (`366f56e`), records only. Built after PR 4 of the owner's changes
+  merges (13e.3 and 13e.7 touch the pages PR 4 changes); the autopilot, paused until then, builds it.
+- **Lease**: held by the owner's other session (`owner-20261207T0900Z`), not taken here; no runner was working.
+
 ### The owner's changes of 7 Dec 2026, PR 3: a month's own figure, fee types' months and terms, branch `claude/owner-fees`
 - **Asked / Plan**: as PR 1 below; plan tasks 6 to 11 (12, `db-push` and the live check, after the merge).
 - **Branch**: `claude/owner-fees` from `main` (`4c93d0c`), `main` merged in after #146 and after #147 (PR 2, merged as `32d2c61` at 14:47 UAE, CI green).

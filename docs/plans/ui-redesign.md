@@ -1083,10 +1083,69 @@ division per row, so it would be a new feature): only the guard on Allocate; the
   records it); a student's fees (F2): one badge per term state with one label set, and Cancel receipt quieter in the
   payment row (the ghost danger style, not a filled red button; where the F2 wireframe draws it, it stays). *Check*: the captures; e2e
   locators updated per §10's rule.
-- [ ] 13d.7 The 16 captures again (`docs/ui-audit/screenshots/stage13d/`), e2e green; records. Then, on the PC, a
+- [x] 13d.7 The 16 captures again (`docs/ui-audit/screenshots/stage13d/`), e2e green; records. Then, on the PC, a
   fresh isolated critique: 33 / 40 ticks it, else the score and leftovers go to the owner.
   Sixth critique (PC run `pc-20261207T0717Z`, 7 Dec 2026): **26 / 40**, detector 0, target not met
-  (`docs/ui-audit/07-progress.md`, round 13d); the captures and e2e done by `cloud-20261205T0835Z`; Q27 to the owner.
+  (`docs/ui-audit/07-progress.md`, round 13d); the captures and e2e done by `cloud-20261205T0835Z`; Q27 to the owner,
+  answered C (round 13e below).
+
+### Stage 13 follow-up 5 · Round 13e (Q27 C)
+
+The owner chose Q27 C (7 Dec 2026, in an app session, word for word: "q27 C"): the redesign may change the agreed
+screens for the critique's top points (a figure offered on Collect fee, approval in one place, bulk allocation), then
+a seventh isolated critique, target 33 / 40. ADR-039 records how far that goes: **the screens' flows may change, the
+rules under them may not.** No schema, migration, permission, route, workflow function, validation, status or money
+rule changes; every change moves, reuses or relabels an existing action. The in-screen points of Q27's B list come in
+too (they cost little and the seventh reviewer would find them again). Both wireframes' decision logs carry the
+changed flows (screen 13 and F9, "owner, 7 Dec 2026, Q27 C").
+
+**When**: after the owner's PR 4 (documents, `docs/plans/changes-7dec.md`) merges, because 13e.3 and 13e.7 touch the
+application and student pages PR 4 changes. The autopilot is paused until then; its first round after it builds 13e
+on `claude/autopilot-13e` from `main` (a cloud run can: no captures need the PC), then the critique on the PC.
+
+- [ ] 13e.1 Collect fee (F3) offers the figure: under Amount, one small secondary button per figure that is above 0,
+  each filling the amount when clicked: "Pending AED x" (`dueNow`), "Term n AED y" (the oldest term with something
+  owed, only when its figure differs from Pending), "Year balance AED z". Typing stays as today; nothing is filled on
+  arrival (Q20 A's rule: one click must not take money). *Check*: e2e: click Pending, the amount box holds the
+  figure and "This payment" splits it; type over it, the split follows.
+- [ ] 13e.2 Collect fee's save: the payment method carries the required mark like Amount and Received on (the
+  group's `aria-required`); Save payment carries the amount once it is valid ("Save payment · AED 2,500", formatted
+  by `formatMoney`), plain "Save payment" otherwise; the refusals stay as they are. After saving, F2's receipt dialog
+  (`?receipt=`) is the success state: title "Payment saved", the receipt number large, the amount and method under it,
+  Print receipt its primary button. *Check*: e2e: the button's text follows the amount; after saving, the dialog's
+  title, receipt number and amount.
+- [ ] 13e.3 Approval in one place (screens 5 and 6): while a form is open and not confirmed, the Fees tab shows
+  "Officer confirms" (the same `OfficerConfirmForm` and `confirmAction`) above Approve, in place of the blocked line
+  "Confirm the admission number and date on Details before approving"; confirming reloads the tab with that grade's
+  fees and Approve ready. Details shows, before confirming, one line with a link: "Confirmed on Fees, with approval";
+  after it, the confirmed record behind the switch as today. Approve, its fee fingerprint and its refusals stay as
+  they are. *Check*: e2e: a new form confirmed and approved without leaving the Fees tab; Details then shows the
+  confirmed values; the existing approval e2e still passes.
+- [ ] 13e.4 Allocation, several at once: with one grade chosen in the filter (and that grade having a division), the
+  rows get ticks and the bulk bar of the Divisions screen ("Move selected to" a division, Allocate; the Table's
+  `select` and `bulk`, `allocateAction`, which already takes many students); each row's own Allocate stays. With no
+  grade chosen there are no ticks, and one quiet line says "Choose a grade to allocate several at once". After a bulk
+  allocation the toast says how many and links the division's record, where Print ID cards and Print OT cards are
+  (the owner's PR 2). *Check*: e2e: two students of one grade ticked and allocated, both leave the list, the
+  division's count goes up by two; integration: `allocateAction` refuses a student of another grade (add the test if
+  none exists).
+- [ ] 13e.5 A student's fees (F2): Cancel leaves the payment row; it sits at the foot of that payment's receipt
+  dialog (ghost danger style) and opens the same Cancel dialog (`?cancel=`). A cancelled row shows its reason as the
+  row's tooltip and links its credit note when one exists. *Check*: e2e: the row has no Cancel; the receipt dialog's
+  Cancel opens the cancel dialog; the cancel e2e passes with the new path.
+- [ ] 13e.6 Settings › Fee structure: "Copy fees from" leaves the filter row; a quiet "Copy fees from another year"
+  button opens a dialog that names the year copied from, what it replaces, and Copy as its primary button (the same
+  action). The "?" gets its anchor (the tooltip names what it explains). *Check*: e2e: the copy goes through the
+  dialog; the copy integration test unchanged.
+- [ ] 13e.7 The lists: Students' institution name on one line (the short name, the full one as tooltip); "Photo
+  missing" a small muted tag, not a sentence; the payments log's names link to the student's fees (F2) and the table
+  fits at 1440 px on production's data with the page's scrollbar (the live check's 11 px, round 13d); "Manual entry"
+  with the plus icon, not a typed "+"; the Letter tab, while greyed, says why in its tooltip ("Made on approval");
+  Settings pages at the records' width. *Check*: the captures; e2e: a payments-log name opens F2; at 1440 x 900 the
+  log's `scrollWidth` ≤ its box's `clientWidth` with a long fixture name and a long staff name.
+- [ ] 13e.8 The 16 captures again (`docs/ui-audit/screenshots/stage13e/`), e2e green; records. Then, on the PC, a
+  seventh fresh isolated critique: 33 / 40 ticks it and ends the redesign's critique rounds, else the score and
+  leftovers go to the owner.
 
 ---
 

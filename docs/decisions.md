@@ -1148,3 +1148,25 @@ array rides on the row every path already copies). A `document` table keyed by f
 and the student record would need two owners; the photo's columns already solve the same life). One form post with
 every file (Vercel refuses bodies over 4.5 MB: four PDFs do not fit, and a refused submit loses every file). Signed
 upload URLs straight to storage (unchecked bytes in storage until submit; a public token per file).
+
+## ADR-039 — UI redesign round 13e: the agreed screens' flows may change, their rules may not
+**Status:** Accepted (the owner, 7 Dec 2026, in an app session, answering Q27, word for word: "q27 C") ·
+**Date:** 7 Dec 2026 · amends ADR-036 §1 for round 13e only · plan `docs/plans/ui-redesign.md`, "Stage 13 follow-up 5"
+
+**Context.** Six fresh isolated critiques scored the redesign 26 or 27 / 40 against a target of 33. After round 13d
+the points left mostly change what the agreed screens do: Collect fee offers no figure, approval is split between
+Details and Fees, Allocation takes one student at a time, Cancel receipt sits in the payment row. ADR-036 §1 kept such
+changes out of the redesign. Q27 offered A (record 26 and move on), B (one more round inside the agreed screens) and
+C (let the redesign change the agreed screens for the top points).
+
+**Decision.** The owner chose C. In round 13e a screen's flow may change: a figure offered as a button, a step moved
+to the tab where the next step is, a bulk action added where the same action already exists on another screen, an
+action moved into a dialog. The rules under the screens may not: no schema or migration, permission, route, workflow
+function, validation, status, money or document rule changes; each change moves, reuses or relabels an existing
+action (`confirmAction`, `allocateAction`, the cancel dialog). Nothing is pre-filled where one click would save money
+or print cards (Q20 A). Both wireframes' decision logs record the changed flows (screen 13 and F9), so the wireframes
+stay the source of truth (ADR-018).
+
+**Alternatives.** A: stop at 26 / 40 and let the client's UAT judge the flows (recommended in Q27, for that reason;
+the owner preferred to fix them first). B: inside the agreed screens only (the reviewers would keep finding the same
+flow points).

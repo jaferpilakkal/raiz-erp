@@ -193,7 +193,7 @@ export default async function FeesPage({ params }: { params: Promise<{ id: strin
                       key: "particular",
                       header: "Particular",
                       hint: (
-                        <Hint label="About the fee list">
+                        <Hint label="the fee list">
                           This list is {first}&apos;s own copy, made from the fee structure; changing it changes {first}{" "}
                           only. Lines nobody changed follow the fee structure until approval. After approval the list is
                           kept in Fee collection.

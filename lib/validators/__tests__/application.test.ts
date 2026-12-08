@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { applicationInput } from "../application";
+import { formatPhone } from "@/lib/format";
+import { applicationInput, phoneDigits } from "../application";
 
 const id = (n: number) =>
   `${String(n).repeat(8)}-${String(n).repeat(4)}-4${String(n).repeat(3)}-8${String(n).repeat(3)}-${String(n).repeat(12)}`;
@@ -54,6 +55,12 @@ describe("applicationInput", () => {
     for (const typed of ["50 000 0000", "050-000-0000", "(050) 000 0000", "+971 50 000 0000", "00971500000000"]) {
       const r = parse({ mobile: typed });
       expect(r.success && r.data.mobile).toBe("+971500000000");
+    }
+  });
+
+  it("shows the review page the mobile as it will be stored", () => {
+    for (const typed of ["500000071", "050-000-0071", "+971 50 000 0071"]) {
+      expect(formatPhone(`+971${phoneDigits(typed)}`)).toBe("+971 50 000 0071");
     }
   });
 

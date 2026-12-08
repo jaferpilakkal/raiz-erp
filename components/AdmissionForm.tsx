@@ -14,8 +14,9 @@ import { Radio } from "@/components/ui/radio";
 import { Select } from "@/components/ui/select";
 import type { SubmitState } from "@/lib/actions/applications";
 import type { AdmissionOptions } from "@/lib/db/admission-options";
-import { formatAdmissionType, formatDate, formatGrade } from "@/lib/format";
+import { formatAdmissionType, formatDate, formatGrade, formatPhone } from "@/lib/format";
 import { shrinkChosen } from "@/lib/uploads/shrink";
+import { phoneDigits } from "@/lib/validators/application";
 import { DOCUMENTS } from "@/lib/validators/documents";
 import { Alert } from "@/components/ui/alert";
 
@@ -172,7 +173,7 @@ function shown(c: HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement | n
   const value = c.value.trim();
   if (!value) return "";
   if (c.type === "date") return formatDate(value);
-  if (c.type === "tel") return `+971 ${value}`;
+  if (c.type === "tel") return formatPhone(`+971${phoneDigits(value)}`);
   return value;
 }
 

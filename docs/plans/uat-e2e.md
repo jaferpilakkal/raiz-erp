@@ -581,10 +581,14 @@ coordinator, accountant at the second). **Every step run passes; no bug found.**
 1. `uat.md` wording fixed in this branch: "Masters → Staff access" (42, 45, 74, 77); F1 has no Open link, the name
    opens the fees (52); Cancel sits at the receipt dialog's foot (70); a cancelled receipt is greyed with a Cancelled
    badge, not struck through (71, as built on purpose).
-2. The payments CSV heads its column "Mode"; the screen says "Method".
-3. The cancel box of an imported payment ends with "Keep receipt" (its title says "Cancel payment").
-4. The application's Fees tab has an "About About the fee list" label for screen readers; empty cells read "– None".
-5. The manual entry's Review shows the mobile unformatted ("+971 500000071").
+2. The payments CSV heads its column "Mode"; the screen says "Method". As agreed: Q24 A (4 Dec 2026) keeps "Mode"
+   in the CSV and the receipt.
+3. The cancel box of an imported payment ends with "Keep receipt" (its title says "Cancel payment"). Fixed 8 Dec:
+   "Keep payment".
+4. The application's Fees tab has an "About About the fee list" label for screen readers (fixed 8 Dec); empty cells
+   read "– None" in the page's text, but the dash is hidden from screen readers, so they hear "None" (as built).
+5. The manual entry's Review shows the mobile unformatted ("+971 500000071"). Fixed 8 Dec: as it will be stored,
+   "+971 50 000 0071".
 6. Before the year starts F1 counts every account as "Fully paid"; the log's "Taken by" filter lists the accountant.
 7. Test leftovers on production: a "Lab fee" fee type at Raiz Global; the division once "7- A" now reads "A". The wipe
    before go-live clears them.

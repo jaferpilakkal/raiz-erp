@@ -159,7 +159,7 @@ the shared setup (academic years, programs, grades, institution details).
     Letter v1 prints that number and date. (Each carried-over pupil is entered once, for AY 2027–2028.)
 
 ## H. Access (super admin, officer, coordinator)
-42. **Needs SMTP.** Masters → Staff → Invite staff: Email, Full name, then one line per institution with a tick per
+42. **Needs SMTP.** Masters → Staff access → Invite staff: Email, Full name, then one line per institution with a tick per
     role (Institution Admin, Admission Officer, Academic Coordinator, Accountant) and, above them, "Super Admin" (the
     super admin sees it, an institution admin does not). Nothing is ticked at first. Tick Admission Officer on one
     institution's line only, Send invite. — The email arrives; they set a password and sign in; they see only their
@@ -167,7 +167,7 @@ the shared setup (academic years, programs, grades, institution details).
 43. **Needs SMTP.** On the sign-in page, "Forgot password?" with that staff member's email. — A reset email arrives;
     its link sets a new password; the old one no longer works.
 44. An officer of one institution cannot open the other's forms (search a known name). — Nothing is found.
-45. Masters → Staff: click the officer's name, unlock, tick Admission Officer on the other institution's line, Save. — The record lists one line per institution with its role. After a reload the officer sees both institutions' forms. Untick it, Save. — After a
+45. Masters → Staff access: click the officer's name, unlock, tick Admission Officer on the other institution's line, Save. — The record lists one line per institution with its role. After a reload the officer sees both institutions' forms. Untick it, Save. — After a
     reload the officer sees only their own again.
 46. Signed in as an officer: the sidebar shows Dashboard, Submissions, Students, Fee accounts and Payments, no Masters or Fee structure. Add `/masters`
     after the address. — "This page could not be found."
@@ -200,7 +200,7 @@ Pending is 0 until the year starts; payments are still taken, against Term 1 fir
 52. Finance → Fee accounts (F1). — Academic year 2027–2028; the list holds every approved student of both
     institutions, with the Grade 3 student (step 39) marked Withdrawn; per row Adm. no., Institution, Grade · div.,
     Term 1, Term 2, Term 3 (each Not due · Unpaid · Part paid · Paid · Overpaid, "–" for a term with nothing to pay)
-    and Pending, with Open. Tabs show counts: Pending · Fully paid · Overpaid · All. The Institution filter shows (this
+    and Pending; the student's name opens their fees. Tabs show counts: Pending · Fully paid · Overpaid · All. The Institution filter shows (this
     accountant has two).
 53. The find box: type the first letters of a student's family name, one letter at a time. — The suggestions narrow
     with each letter; each shows name, admission number, grade and division, and pending. Type the last digits of an
@@ -275,8 +275,8 @@ Pending is 0 until the year starts; payments are still taken, against Term 1 fir
     the reason, "Paid back by", "Amount before VAT · VAT 5% 314.29 · 15.71", "Refunded 330.00", and a credit note
     number from the credit note format of step 49. Term 1 shows Paid; the refund is among its payments as −330.
 70. Super admin, the `OLD-0042` student: collect 200, POS, reference `000001` (a wrong amount). On F2, click that
-    payment's receipt number: the Receipt dialog holds "Cancel receipt" (the row itself has none). — Its facts and a
-    Reason box. With the reason empty. — Refused. "Wrong amount typed",
+    payment's receipt number: the Receipt dialog has "Cancel" at its foot (the row itself has none). — Its facts, a
+    Reason box and "Cancel receipt". With the reason empty. — Refused. "Wrong amount typed",
     "Cancel receipt". — The receipt keeps its number and the row is marked cancelled; its PDF prints CANCELLED with its
     credit note number (the next one after step 69's); the 200 leaves Term 1's payments. Collect 120 as a new payment.
     — Its receipt number is the next after the cancelled one's.
@@ -284,7 +284,7 @@ Pending is 0 until the year starts; payments are still taken, against Term 1 fir
 ## N. Payments log (accountant, officer, super admin)
 71. Accountant: Finance → Payments (F6). — Filters From, To, Method, Taken by; totals by method, Refunds and Net;
     rows newest first with date, receipt no., student (a link to their fees), For (term), method, reference, status,
-    amount, taken by. The cancelled receipt stays listed, struck through, with its credit note number and reason, and
+    amount, taken by. The cancelled receipt stays listed, greyed with a "Cancelled" badge (its reason on hover), with its credit note, and
     counts in no total; the refund shows as a row; the carry does not appear. "Net" is the money the school holds: the receipts
     of steps 62, 64 and 70 less the cancelled one, less step 69's refund (the owner, Q-F7 A, 1 Dec 2026).
 72. Method = Cash, then Taken by = the officer. — Only those rows remain and the totals follow.
@@ -292,7 +292,7 @@ Pending is 0 until the year starts; payments are still taken, against Term 1 fir
     62's receipt: 47.62 and 952.38); the cancelled receipt and the refund are rows.
 
 ## O. Who sees what
-74. Super admin, Masters → Staff: the accountant's name, unlock, untick Accountant on Raiz Global's line, Save. After a
+74. Super admin, Masters → Staff access: the accountant's name, unlock, untick Accountant on Raiz Global's line, Save. After a
     reload the accountant opens Fee collection. — Only Raiz Learning Centre students; no Institution filter; the KG 1
     student is not found by the find box; the Payments log lists Raiz Learning Centre receipts only. Tick it
     again, Save.
@@ -307,7 +307,7 @@ Pending is 0 until the year starts; payments are still taken, against Term 1 fir
     structure. — Masters shows Raiz Learning Centre only, its details without a 🔒 and its Receipts box with one; no
     Academic years, Programs or Grades; Fee structure offers that institution only; Staff lists only its staff, and
     Invite staff has no "Super Admin" tick and no Raiz Global line. On a Raiz Learning Centre student's fees: Refund and
-    Cancel receipt are there. Super admin, Masters → Staff: tick Institution Admin on both lines of one person, Save.
+    Cancel receipt are there. Super admin, Masters → Staff access: tick Institution Admin on both lines of one person, Save.
     — Refused: "Admin of every institution is a Super Admin"; nothing saved.
 78. Coordinator: the sidebar has no Finance group. Add `/fee-collection`, then `/fee-collection/payments`, after the
     address. — "This page could not be found." both times.

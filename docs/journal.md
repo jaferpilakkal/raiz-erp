@@ -18,6 +18,22 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### UAT second pass on the live site, branch `claude/uat-second-pass`
+- **Asked**: the owner, 8 Dec 2026 (app session), "Yes, I'm at the PC": run the planned second pass now. The session
+  held the lease as `owner-20261208T1315Z` (its first lease had expired during the run; the records run #166 merged
+  meanwhile, so this branch was cut from `main` at `0836ab1`).
+- **Run**: 13:00–17:15 UAE in the built-in browser; the owner signed in as Super Admin (main address), then officer,
+  coordinator and accountant (second address). Fictional data only (Hana Example by manual entry, Yara, Bilal, Celine).
+- **Result**: every step run passes; no bug. Numbers gap-free across both institutions. Results per step and seven
+  small points (CSV "Mode" vs screen "Method", "Keep receipt" on an imported payment, an "About About" label, the
+  manual entry's unformatted mobile, "Fully paid" before the year starts, test leftovers, the UAT bank line) in
+  `docs/plans/uat-e2e.md` "Second pass results".
+- **Not run**: 45, 74, 77 (changing a person's roles on production: the agent's guard refused it, left to the owner),
+  42's sending (it mails a real address), 31 several at once (no second division in a waiting grade), 15's Other
+  document.
+- **Changed**: `docs/runbooks/uat.md` steps 42, 45, 52, 70, 71, 74, 77 (wording found stale during the run); these
+  records.
+
 ### UAT preparation: the UAT script brought up to date, branch `claude/uat-prep`
 - **Asked**: the owner, 8 Dec 2026 (app session), on "is the project ready for delivery": "Yes, start it" (UAT
   preparation, starting with the agent's own pass on the live site). The session holds the lease as

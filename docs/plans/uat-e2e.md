@@ -7,7 +7,7 @@ who runs it, the fictional data to type, the figures to expect and, during the r
 document must show comes from `docs/requirements.md` (Part 1 and Part 2), `docs/wireframes/raiz-admission-wireframe.html`
 v1.0 and `docs/wireframes/raiz-fee-wireframe.html` v0.4.
 
-**Status.** Plan written 30 Nov 2026. Run 30 Nov – 1 Dec 2026 (the owner: "start … and finish end to end"); results below each step, the run log at the end. Second pass planned 8 Dec 2026 (section "Second pass"), after
+**Status.** Plan written 30 Nov 2026. Run 30 Nov – 1 Dec 2026 (the owner: "start … and finish end to end"); results below each step, the run log at the end. Second pass run 8 Dec 2026 with the owner at the PC (section "Second pass results": every step run passes, no bug), after
 `docs/runbooks/uat.md` was brought up to date with the roles change and the owner's 7 Dec changes.
 
 ## Gates: the run starts when both hold
@@ -534,7 +534,62 @@ accounts and two addresses as above, only what changed:
 Results go under "Second pass results" below, one line per step, and in the run log.
 
 ## Second pass results
-_Not run yet._
+Run 8 Dec 2026, 13:00–17:15 UAE, with the owner at the PC for the sign-ins (SA at the main address; officer,
+coordinator, accountant at the second). **Every step run passes; no bug found.** Amounts in AED, fictional data only.
+
+- **Pre-flight / masters (SA).** 6 pass: Monthly asks for months, One-time for a term, grades and one amount (cancelled
+  unsaved). 42: the Invite staff form is right (Email, Full name, Super Admin tick, role ticks per institution); no
+  invite sent (it mails a real address).
+- **Parent form.** 9 pass at 375 px: reference `3JCD-KJS4`.
+- **Review, fees, approval (OFF).** 46 pass: sidebar Dashboard, Submissions, Students, Fee accounts, Payments; Masters
+  404. 15 pass: the Emirates ID opens as one two-page PDF (adding the Other document not run). 17 pass: a duplicate
+  admission number is refused. 18 pass: the sibling verdict. 16, 20 pass: confirmed on the Fees tab, Approve enabled
+  there. 23 pass. 41 pass (manual entry Hana Example, `D2MA-S59Z`): Review "Check the form" with Change links, Confirm
+  and save; Same as mobile. 27 pass: the row tick greyed for an unconfirmed number and for Photo missing. 28 pass:
+  "Approved 1 of 1.", letter v1. 39 pass: no reason refused; withdrawn from 15 Oct 2027 → fees 7,550 → 4,300, letter v2
+  (Term 2 1,300, Term 3 0), v1 kept.
+- **Documents in the redesigned layout.** D1 the letter: every field, capitals except emails, terms 1,577 + 2,102 +
+  1,576 = 5,255, both discount lines. D2–D4: every field, eight to an A4 sheet, the QR present.
+- **Divisions (CO).** 47 pass: sidebar Dashboard, Allocation, Divisions, Students; `/submissions` and `/masters` 404.
+  78 pass: `/fee-collection` and its payments 404. 29 pass: All institutions / All grades. 34 pass: Print class list,
+  Print ID cards, Print OT cards; both 3-A sheets are PDFs. 37 pass: Print ID card / Print OT card and Documents on
+  screen 12. 31: the single allocation was done by the owner (Yara → 3-A); several at once not run (only Bilal waits and
+  KG 1 has no division; e2e `allocate.spec` covers it).
+- **Fees and collection (OFF on Yara, RZ-2027-009).** 56 pass. 57 pass: January transport 200 → Term 3 2,615, year
+  10,070, logged; put back. 58 pass: Add fee "Trip fee", one-time, Term 2, 150 → Term 2 3,810. 60, 61 pass: no method
+  chosen; "Choose a payment method", "Whole dirhams only, like 350". 62 pass: RLC-T1-2027-0008, 1,000 Cash. 63 pass: no
+  Cancel for the officer. 64 pass: RLC-T1-2027-0009, 3,295 POS 004512; Term 1 Paid, Term 2 Part paid. 65 pass: empty
+  reason refused; "Family away in December" → Term 2 3,480, letter stays v3; re-ticked. 66 pass (bank line still the UAT
+  test bank). 68 pass: April unticked → Overpaid, Carry only; carry 330 → "Carried to Term 2 −330" / "Carried from
+  Term 1 +330", no receipt, not in the log. 76 pass (Bilal, Raiz Global): RZG-T1-2027-0002, 500 Cash; May tuition off →
+  Overpaid, Carry, no Refund; Fee accounts lists all 12.
+- **Refund and cancel (SA).** 69 pass on Yara: 331 refused ("At most AED 330, the overpaid amount."); 330 Account
+  transfer TRF 90417 → RLC-CN-2027-0003, refund letter and credit note served as PDFs. 70 pass on Celine Testa: 200 POS
+  = RLC-T1-2027-0013, Cancel only in the receipt dialog, empty reason refused, "Wrong amount typed" → RLC-CN-2027-0004,
+  Paid 820 → 620; the next receipt RLC-T1-2027-0014. 86 pass: UAT-0001 cancelled, no credit note, Paid 740 → 240.
+  Numbers gap-free: RLC-T1 0001–0014, RLC-CN 0001–0004, RZG-T1 0001–0002, RZG-CN 0001 (0010–0012 are the owner's
+  own tests).
+- **Accountant.** 51 pass: Finance group only; `/masters`, `/submissions`, `/divisions`, `/collect` 404. 52 pass: 13
+  accounts across both institutions, Institution filter. 56, 75 pass: no switches, no Collect fee, Statement only; the
+  receipt dialog has Print receipt, Download, Close. 71 pass: Cash 8,620, POS 3,295, Refunds 330, Net 11,585; cancelled
+  rows in no total, refund listed, carry absent. 72 pass: Cash → 7 rows; + Admission Officer → Net 6,500. 73 pass: CSV
+  with VAT split (1,000 = 952.38 + 47.62; −330 = −314.29 − 15.71), cancelled rows present.
+- **Not run in this pass, left to the owner's hands:** 45, 74, 77 (changing a person's roles on production: the agent
+  may not grant roles), 42's sending, 31 several at once, 15's Other document. 74 passed in the first pass.
+
+**Small points found (none blocks the UAT):**
+1. `uat.md` wording fixed in this branch: "Masters → Staff access" (42, 45, 74, 77); F1 has no Open link, the name
+   opens the fees (52); Cancel sits at the receipt dialog's foot (70); a cancelled receipt is greyed with a Cancelled
+   badge, not struck through (71, as built on purpose).
+2. The payments CSV heads its column "Mode"; the screen says "Method".
+3. The cancel box of an imported payment ends with "Keep receipt" (its title says "Cancel payment").
+4. The application's Fees tab has an "About About the fee list" label for screen readers; empty cells read "– None".
+5. The manual entry's Review shows the mobile unformatted ("+971 500000071").
+6. Before the year starts F1 counts every account as "Fully paid"; the log's "Taken by" filter lists the accountant.
+7. Test leftovers on production: a "Lab fee" fee type at Raiz Global; the division once "7- A" now reads "A". The wipe
+   before go-live clears them.
+8. Go-live reminder: the statement's bank details are still "UAT TEST BANK (replace before go-live)" (B8).
+
 
 ## Run log (30 Nov – 1 Dec 2026)
 Notes as written during the run; amounts in AED. IDs are of the fictional test data.

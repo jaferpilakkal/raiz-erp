@@ -7,7 +7,8 @@ who runs it, the fictional data to type, the figures to expect and, during the r
 document must show comes from `docs/requirements.md` (Part 1 and Part 2), `docs/wireframes/raiz-admission-wireframe.html`
 v1.0 and `docs/wireframes/raiz-fee-wireframe.html` v0.4.
 
-**Status.** Plan written 30 Nov 2026. Run 30 Nov – 1 Dec 2026 (the owner: "start … and finish end to end"); results below each step, the run log at the end.
+**Status.** Plan written 30 Nov 2026. Run 30 Nov – 1 Dec 2026 (the owner: "start … and finish end to end"); results below each step, the run log at the end. Second pass planned 8 Dec 2026 (section "Second pass"), after
+`docs/runbooks/uat.md` was brought up to date with the roles change and the owner's 7 Dec changes.
 
 ## Gates: the run starts when both hold
 - **G1.** The document redesign (session "doc-redesign") is merged, deployed to production, and the smoke test is green
@@ -507,6 +508,33 @@ Of the 88 steps: 79 pass, 2 failed and are fixed (14, 22), 1 blocked (67, M15), 
 (5, 8, 30, 85, 88). No step failed for a reason still open once F4 and F5 merge. Before the client's UAT: replace the
 made-up TRN and bank with the school's (screen 10), enter the licences, addresses, logos and letterheads, and repeat
 the letter and card checks in the redesigned layout (G1; the money documents were already checked in it). Recommendation: the client's UAT can start once those are in.
+
+## Second pass (planned 8 Dec 2026)
+The first pass ran before the redesign's stages 6 to 13e, the owner's changes of 7 Dec (`docs/plans/changes-7dec.md`)
+and the roles change (ADR-040, `docs/plans/roles.md`). On 8 Dec `docs/runbooks/uat.md` was brought up to date with
+them (still 88 steps, numbers unchanged; step 77, which tested the officer losing a student at allocation, now tests
+the institution admin). Before the client's UAT the agent runs on the live site, with the same ground rules,
+accounts and two addresses as above, only what changed:
+
+- **Changed steps:** 6, 9 (Same as mobile, documents, Review), 15–17 and 20 (Documents on screen 5, approval on the
+  Fees tab), 28, 29 and 31 (All filters, several at once), 34 (the record's two print buttons), 37 (a student's own
+  cards, Documents on screen 12), 39 (a withdrawal re-issues the letter), 41, 42 and 45 (roles per institution),
+  46, 56–66 (the officer collects; the accountant reads; a month's own figure; Add fee's term), 68–72, 74–77, 86;
+  also 18 and 52, whose wording moved in the redesign (Q23 A, Q24 A).
+- **Documents in the redesigned layout** (G1 was not met for them in the first pass): D1 the letter (23–26, 36,
+  40, 41), D2 and D3 the cards (31, 33, 37), D4 the sheets (34), read against the lists above.
+- **Accounts:** the UAT accounts of the first pass now hold one role per institution (backfilled 8 Dec). Before the
+  run the super admin reads them on Masters → Staff and gives one person Institution Admin at Raiz Learning
+  Centre only (step 77); the owner signs each in at the second address, as before.
+- **The owner's hands** as in the first pass: sign-ins, the lock switch's question (Chrome, as found 30 Nov), the
+  file picks (photo and documents: drawn placeholders made by the agent, no real ID), a QR scan.
+- **Not repeated here:** the other steps passed on 30 Nov – 1 Dec and their flow is unchanged; only their look moved
+  with the redesign, which its own captures and live checks covered. The client walks every step in the UAT.
+
+Results go under "Second pass results" below, one line per step, and in the run log.
+
+## Second pass results
+_Not run yet._
 
 ## Run log (30 Nov – 1 Dec 2026)
 Notes as written during the run; amounts in AED. IDs are of the fictional test data.

@@ -1,4 +1,6 @@
-_Last updated: 8 Dec 2026, 10:40 UAE (cloud run `cloud-20261208T0636Z`: nothing left for a run; no new WhatsApp reply since "A" (Q29), no open question, no open PR; CI on `main` (`17966d5`, 47988842681) and the smoke test (47988948758) green; **next**: the owner's steps (UAT preparation, go-live, Next 1 to 3))._
+_Last updated: 8 Dec 2026, 13:00 UAE (the owner's session, branch `claude/uat-prep`: UAT preparation started; `docs/runbooks/uat.md` brought up to date with the roles change and the owner's 7 Dec changes (it still had the accountant collecting); the agent's **second pass** on the live site planned in `docs/plans/uat-e2e.md`, waiting for the owner at the PC; **next**: that pass, then the client's B8 settings, the restore drill, the client's UAT)._
+
+_Earlier: 8 Dec 2026, 10:40 UAE (cloud run `cloud-20261208T0636Z`: nothing left for a run; no new WhatsApp reply since "A" (Q29), no open question, no open PR; CI on `main` (`17966d5`, 47988842681) and the smoke test (47988948758) green; **next**: the owner's steps (UAT preparation, go-live, Next 1 to 3))._
 
 _Earlier: 8 Dec 2026, 08:40 UAE (cloud run `cloud-20261208T0436Z`: nothing left for a run; no new WhatsApp reply since "A" (Q29), no open question, no open PR; CI on `main` (`cb1c2ce`, 47973209467) and the smoke test (47973295391) green; **next**: the owner's steps (UAT preparation, go-live, Next 1 to 3))._
 
@@ -490,6 +492,7 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
   [#99](https://github.com/jaferpilakkal/raiz-erp/pull/99) (`5435423`, 17:56 UAE); Codex clean; no migrations.
 
 ## In progress
+- **UAT preparation** (the owner's session, 8 Dec 2026, branch `claude/uat-prep`, lease `owner-20261208T0812Z`): `docs/runbooks/uat.md` brought up to date (roles per institution, the officer collecting, the accountant read-only, the institution admin in step 77, the Review page, documents, month figures, approval on the Fees tab, Cancel in the receipt, Method and Net); the second pass of `docs/plans/uat-e2e.md` planned, run with the owner at the PC.
 - **Cloud run `cloud-20261208T0636Z`** (8 Dec 10:40 UAE): took the lease (`cloud-20261208T0436Z` had released it). No new WhatsApp reply, no open question, no open PR, no `db-push` or live check owed, CI on `main` and the smoke test green. Nothing left that is not the owner's (Next 1 to 3); no message sent.
 - **Cloud run `cloud-20261208T0436Z`** (8 Dec 08:40 UAE): took the lease (`cloud-20261208T0235Z` had released it). No new WhatsApp reply, no open question, no open PR, no `db-push` or live check owed, CI on `main` and the smoke test green. Nothing left that is not the owner's (Next 1 to 3); no message sent.
 - **Cloud run `cloud-20261208T0235Z`** (8 Dec 06:40 UAE): took the lease (`cloud-20261208T0035Z` had released it). No new WhatsApp reply, no open question, no open PR, no `db-push` or live check owed, CI on `main` and the smoke test green. Nothing left that is not the owner's (Next 1 to 3); no message sent.
@@ -928,7 +931,7 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
    redesign**: steps 1 to 7 (the accounts, the secrets, backups, the super admin, the masters) may carry on; the
    client's UAT (step 8), the wipe, the carry-over, the real staff accounts and sign-off follow the redesign's last
    stage (`docs/plans/ui-redesign.md` §12).
-3. **Before the client's UAT** (`docs/runbooks/uat.md`): the school's real TRN and bank replace the UAT's made-up
+3. **Before the client's UAT** (`docs/runbooks/uat.md`, brought up to date 8 Dec 2026): the agent's second pass (`docs/plans/uat-e2e.md`, "Second pass", with the owner at the PC); the restore drill (go-live B7, not yet recorded); the school's real TRN and bank replace the UAT's made-up
    ones on screen 10, with the licences, addresses, logos and letterheads (B8); the letter and card checks of
    `docs/plans/uat-e2e.md` repeated in the redesigned layout.
 4. **After go-live:** B13 staging, then B2's Zoho SMTP and **M15** (`docs/plans/M15.md`, Q1 to ask: the sender's

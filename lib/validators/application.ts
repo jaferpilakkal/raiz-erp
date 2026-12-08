@@ -26,14 +26,15 @@ const yesNo = z
  * second country is offered.
  */
 const phoneText = "Enter the UAE mobile number, like 50 000 0000";
+/** The typed number as the server reads it: spaces, dashes, brackets, a pasted code and a leading 0 dropped. */
+export const phoneDigits = (v: string) =>
+  v
+    .replace(/[\s\-().]/g, "")
+    .replace(/^(?:\+|00)971/, "")
+    .replace(/^0/, "");
 const phone = z
   .string()
-  .transform((v) =>
-    v
-      .replace(/[\s\-().]/g, "")
-      .replace(/^(?:\+|00)971/, "")
-      .replace(/^0/, ""),
-  )
+  .transform(phoneDigits)
   .pipe(z.string().regex(/^5\d{8}$/, phoneText))
   .transform((d) => `+971${d}`);
 const optPhone = z.preprocess(blank, phone.optional()).transform((v) => v ?? null);

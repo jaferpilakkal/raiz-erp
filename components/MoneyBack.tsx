@@ -214,7 +214,7 @@ export function CancelReceiptForm({
           />
         </Field>
         <Link href={closeHref} className={`${buttonVariants({ variant: "link" })} order-last self-start`}>
-          Keep receipt
+          {imported ? "Keep payment" : "Keep receipt"}
         </Link>
       </div>
     </ActionForm>

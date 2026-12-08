@@ -18,6 +18,15 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### UAT second pass's small points, branch `claude/uat-wording`
+- **Asked**: the owner, 8 Dec 2026 (app session), "Yes, fix them" (the second pass's wording points). Lease
+  `owner-20261208T1330Z`; branch cut from `main` at `c22b0a3` (#167 merged).
+- **Changed**: an imported payment's cancel box ends with "Keep payment" (`components/MoneyBack.tsx`); the Fees tab's
+  hint is read "About the fee list", not "About About …"; the form's Review shows a mobile as it will be stored
+  ("+971 50 000 0071", `phoneDigits` shared with the validator, one unit test).
+- **Not changed**: the payments CSV keeps "Mode": the owner's Q24 A (4 Dec 2026) keeps it in the CSV and the receipt.
+  "– None" in empty cells is the page's text; screen readers hear "None" only (as built).
+
 ### UAT second pass on the live site, branch `claude/uat-second-pass`
 - **Asked**: the owner, 8 Dec 2026 (app session), "Yes, I'm at the PC": run the planned second pass now. The session
   held the lease as `owner-20261208T1315Z` (its first lease had expired during the run; the records run #166 merged

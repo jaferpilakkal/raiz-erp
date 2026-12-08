@@ -1,4 +1,6 @@
-_Last updated: 8 Dec 2026, 08:40 UAE (cloud run `cloud-20261208T0436Z`: nothing left for a run; no new WhatsApp reply since "A" (Q29), no open question, no open PR; CI on `main` (`cb1c2ce`, 47973209467) and the smoke test (47973295391) green; **next**: the owner's steps (UAT preparation, go-live, Next 1 to 3))._
+_Last updated: 8 Dec 2026, 10:40 UAE (cloud run `cloud-20261208T0636Z`: nothing left for a run; no new WhatsApp reply since "A" (Q29), no open question, no open PR; CI on `main` (`17966d5`, 47988842681) and the smoke test (47988948758) green; **next**: the owner's steps (UAT preparation, go-live, Next 1 to 3))._
+
+_Earlier: 8 Dec 2026, 08:40 UAE (cloud run `cloud-20261208T0436Z`: nothing left for a run; no new WhatsApp reply since "A" (Q29), no open question, no open PR; CI on `main` (`cb1c2ce`, 47973209467) and the smoke test (47973295391) green; **next**: the owner's steps (UAT preparation, go-live, Next 1 to 3))._
 
 _Earlier: 8 Dec 2026, 06:40 UAE (cloud run `cloud-20261208T0235Z`: nothing left for a run; no new WhatsApp reply since "A" (Q29), no open question, no open PR; CI on `main` (`b6a1297`, 47956360604) and the smoke test (47956455671) green; **next**: the owner's steps (UAT preparation, go-live, Next 1 to 3))._
 
@@ -488,6 +490,7 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
   [#99](https://github.com/jaferpilakkal/raiz-erp/pull/99) (`5435423`, 17:56 UAE); Codex clean; no migrations.
 
 ## In progress
+- **Cloud run `cloud-20261208T0636Z`** (8 Dec 10:40 UAE): took the lease (`cloud-20261208T0436Z` had released it). No new WhatsApp reply, no open question, no open PR, no `db-push` or live check owed, CI on `main` and the smoke test green. Nothing left that is not the owner's (Next 1 to 3); no message sent.
 - **Cloud run `cloud-20261208T0436Z`** (8 Dec 08:40 UAE): took the lease (`cloud-20261208T0235Z` had released it). No new WhatsApp reply, no open question, no open PR, no `db-push` or live check owed, CI on `main` and the smoke test green. Nothing left that is not the owner's (Next 1 to 3); no message sent.
 - **Cloud run `cloud-20261208T0235Z`** (8 Dec 06:40 UAE): took the lease (`cloud-20261208T0035Z` had released it). No new WhatsApp reply, no open question, no open PR, no `db-push` or live check owed, CI on `main` and the smoke test green. Nothing left that is not the owner's (Next 1 to 3); no message sent.
 - **Cloud run `cloud-20261208T0035Z`** (8 Dec 04:40 UAE): took the lease (`pc-20261207T2314Z`'s had expired). No new WhatsApp reply, no open question, no `db-push` or live check owed, CI on `main` and the smoke test green. Closed #159 (records of `cloud-20261207T2235Z`, superseded by #160). Nothing left that is not the owner's (Next 1 to 3); no message sent (the roles "done" message, 03:27 UAE, already said so).

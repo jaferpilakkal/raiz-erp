@@ -18,6 +18,23 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### UAT preparation: the UAT script brought up to date, branch `claude/uat-prep`
+- **Asked**: the owner, 8 Dec 2026 (app session), on "is the project ready for delivery": "Yes, start it" (UAT
+  preparation, starting with the agent's own pass on the live site). The session holds the lease as
+  `owner-20261208T0812Z`.
+- **Found**: the agent's pass already ran 30 Nov – 1 Dec (79 of 88 pass, `docs/plans/uat-e2e.md`), but
+  `docs/runbooks/uat.md`, the script the client walks, was last changed in redesign stage 10: it still had the
+  accountant collecting, unlocking fee lines and carrying, the officer losing a student at allocation, "Staff access"
+  with one role and institution ticks, "Mode", "Total in", "Continue to fees", Cancel on the payment row, no Review
+  page, no documents, no month figures, no Add fee term, no institution admin.
+- **Changed**: `uat.md` checked against the code and the e2e specs (labels read from `app/`, `components/`,
+  `tests/e2e/`) and rewritten where it had drifted, still 88 steps with their numbers (77 now tests the institution
+  admin); a roles summary at the top. `uat-e2e.md` gains "Second pass": the steps to re-run live and the letter and
+  card checks in the redesigned layout, which need the owner's hands (sign-ins, the lock switch's question, file
+  picks).
+- **Not done**: the second pass itself (waits for the owner at the PC); the real TRN, bank, licences, logos and
+  letterheads on screen 10 (the client's, go-live B8); the restore drill (B7).
+
 ### The roles change: build, branch `claude/roles`
 - **Asked / Plan**: the owner's decisions of 7 Dec 2026; `docs/plans/roles.md` (merged as `04276c2`, #156).
 - **Built** by cloud run `cloud-20261207T2035Z` (8 Dec, 00:35 UAE on), worker agents per task, each checked and committed by the run: `b263115` task 1 (requirements P2.1 and §4, ADR-040, both decision logs, data model, the deferred pointer); `419757f` tasks 2 to 4 (migration `20261207203726_roles_per_institution`: `staff_access.role` backfilled from `user_profile.role`, key `(user_id, institution_id, role)`, `user_profile.role` nullable, `institution_admin`; `authorize` per grant, `may`, `institutionsFor(user, action)`; the officer collects all year, carries and has the payments log; the accountant reads); `20b64ba` tasks 5 and 6 (`institution.settings` on the institution's own setup, the Staff screen's role ticks per institution and decision 6's rules in `lib/workflows/staff-rules.ts`); `1b3f7d4` task 7 (F2 per the enrolment's institution, e2e moved to the officer and the institution admin, accountant refusals added).

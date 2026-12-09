@@ -112,8 +112,9 @@ October owes nothing to September; the Month picker's options read "To Apr" … 
       count to whoever may refund. Check: e2e officer → accountant at desktop and 375 px.
 
 As built (9 Dec 2026): the question is a dialog titled "Pay ahead?"; while nothing is due (before the year starts)
-it reads "Nothing is due now. AED X goes ahead to Term 1.", so every payment taken before 1 April asks (Q32, not
-blocking). Cancel receipt now checks `receipt.cancel` (it checked `fee.refund`), so the accountant refunds and never
+it read "Nothing is due now. AED X goes ahead to Term 1.", so every payment taken before 1 April asked (Q32). **Q32 B**
+(the owner, 9 Dec 2026): while nothing is due, the first term that still owes counts as due (`paidAhead`), so only
+what goes past it asks. Cancel receipt now checks `receipt.cancel` (it checked `fee.refund`), so the accountant refunds and never
 cancels. `refund_request.institution_id` is a plain key to the institution, and `refund_id` with `enrolment_id` point
 at the refund's own pair, so a request can only name a refund of its student. A refusal on approval (no longer
 overpaid, overpaid by less, no TRN) leaves the request waiting, to be declined. F2 keeps Refund for whoever may
@@ -201,7 +202,8 @@ the actions schedule it after the response through `lib/email/after.ts`.
 - **Who is written to.** Before approval: the father's and the mother's address on the form. After approval: the
   guardians on file. A refund request: the active staff with a role that may refund at that institution (the
   accountant, the institution admin; a Super Admin holds no grant there and is not mailed). The form's own
-  required "Email ID" is not used (**Q33**). A manual entry also sets off "form received". That mail carries the
+  required "Email ID" is not used. **Changed by Q33** (the owner, 9 Dec 2026): the form's required Email ID (the
+  student's own after approval) and the mother's, never the father's. A manual entry also sets off "form received". That mail carries the
   form's reference and not the student's name: a stranger can set it off, so nothing typed on the form is sent on.
 - **Money documents** go through the print record with `via = 'email'` (`recordPrints`): the first email of a
   receipt is its original, so a print at the counter after it says COPY, as P2.9 agreed. If no address took the

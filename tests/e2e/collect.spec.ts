@@ -409,7 +409,9 @@ test("an amount above Pending asks before saving; above the year's balance is re
 
   // above Pending and within the balance: it asks, saying where the rest goes
   const pending = num(await page.getByTestId("pending-now").textContent());
-  const pay = pending + 50;
+  // nothing due yet: the first term that still owes is not asked about (Q32 B), so go 50 past it
+  const within = pending > 0 ? pending : num(await page.getByRole("button", { name: /^Term \d AED / }).textContent());
+  const pay = within + 50;
   if (pay <= num(await page.getByRole("button", { name: /^Year balance AED / }).textContent())) {
     const before = (await sql`select 1 from payment where enrolment_id = ${id}`).length;
     await amount.fill(String(pay));

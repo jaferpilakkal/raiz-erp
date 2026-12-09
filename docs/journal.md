@@ -18,6 +18,24 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### Q32 B and Q33: paying ahead before the year, and who is emailed, branch `claude/q32-q33`
+- **Asked**: the owner, 10 Dec 2026 ~03:55 UAE, in the chat of cloud session `cloud-20261209T2340Z` (started by the
+  owner: "Take the lease and check what is happening now"), word for word: "For q32 , dont ask. Q33. Required email id
+  is better and mothers", then "Go ahead and work on the remaining tasks". Q32 taken as B, Q33 as the form's Email ID
+  and the mother's, not the father's (status, requirements P2.5 and P2.8, both decision logs).
+- **Lease**: `owner-20261209T0914Z` had expired at 02:19 UAE; taken as `cloud-20261209T2340Z` (issue #52 stays
+  closed: this session runs because the owner asked, not on the schedule).
+- **Branch**: `claude/q32-q33`, cut from `main` at `fad804c` (#177).
+- **Built**: `paidAhead` (`lib/fees/terms.ts`) counts the first term that still owes as due while no term is due,
+  so F3 asks only for what goes past it. `lib/db/email.ts`: `formMail` writes to the form's `email` and
+  `mother_email`; `enrolmentMail` and `parentAddresses` to the student's `email` (copied from the form at approval)
+  and the mother's guardian row, each address once; the father's is never read for mail.
+- **Checks**: `pnpm typecheck`, `pnpm lint`, `pnpm test` (unit, `paidAhead` cases before the year and with Term 1
+  already paid); `tests/int/email.test.ts` 15 passed (the father has an address on file in every case and is never
+  written to; a family whose form's Email ID equals the mother's gets one mail); `tests/e2e/collect.spec.ts` (with
+  nothing due it pays 50 past the first owing term) and `tests/e2e/email.spec.ts` (the form's Email ID is the
+  address; "No email on file" by clearing the student's address) in CI.
+
 ### The owner's changes of 9 Dec 2026: the plan, branch `claude/changes-9dec`
 - **Asked**: the owner, in an app session, 9 Dec 2026: the sign-in tagline, filters that apply when chosen, useful
   default filters, the Drive logo and letterhead for both institutions; to follow the 8 Dec changes. Understanding
@@ -96,6 +114,11 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   Fix `31f0264`.
 - **Merged `main` in** (`1028ebf`, #178: another session's plan for the owner's changes of 9 Dec, docs only),
   as GitHub reported a conflict: one, in this journal, where both had added an entry; both are kept.
+- **Merged**: `fad804c` (#177), 10 Dec 2026 00:40 UAE, by Auto-merge. CI on `main` (48400441682) and the smoke
+  test (48400670193) green.
+- **After merge**: `db-push` by the owner's session: dry run 48402193791 "Would push" exactly
+  `20261209150429_email_send.sql`, apply 48402450163, dry run 48402606733 "Remote database is up to date" (read back
+  by cloud session `cloud-20261209T2340Z`, which wrote these lines). Live check pending (the PC's browser).
 
 
 ### The owner's changes of 8 Dec 2026, PR 4: today's collection, branch `claude/8dec-today`

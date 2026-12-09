@@ -18,6 +18,26 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### The owner's changes of 8 Dec 2026: records and plan, branch `claude/changes-8dec`
+- **Asked**: the owner, 8 Dec 2026 (app session): thirteen changes (email to parents, a due filter, Excel and PDF
+  exports, a confirm on paying ahead, refunds by the accountant, refund requests from the officer, parents on the class
+  list, Remove division, card-size card pages, a fuller QR, shorter activity, a dashboard with charts, more
+  suggestions) and the client's monthly due filter. The understanding was shown twice; the owner answered and then
+  said "use defaults". The mail password step was dropped at the owner's word ("leave it for now": the settings are in
+  Vercel already, by the owner); the session's Vercel helper never reached the password prompt (the CLI could not
+  install with 0.3 GB of memory free).
+- **Found on the way**: Supabase's SMTP has been set since 30 Nov 2026 (invites and "Forgot password?" work); status's
+  pending item still said it waited, now corrected. The fee list's Pending tab already counts only terms already due,
+  so it stays as the "due" filter; the pending CSV already has both parents' phones, so the call list is that list's
+  PDF with their names added.
+- **Recorded**: requirements §4.3, §4.8, §4.9, §5, P2.1, P2.2, P2.5, P2.6, P2.8, P2.12; both decision logs; ADR-041;
+  data-model §12; `docs/plans/changes-8dec.md` (PR 0 and six PRs); M15, its roadmap entry and the go-live runbook
+  marked replaced or moved; status.
+- **Asked on WhatsApp**: Q30 at 23:37 UAE (the PC's memory, the Cognee plugin's server); Q31 at 23:43 UAE (the
+  dashboard's design). No reply; the PC runs at 00:20 and 00:42 UAE crashed on start (memory) and the 02:14 UAE run
+  stayed off the uncommitted work. The PC restarted at 12:38 UAE on 9 Dec (Q30 settled); the owner said "go ahead" in
+  the session, taken as Q31 A. Committed on 9 Dec under lease `owner-20261209T0850Z`.
+
 ### UAT second pass's small points, branch `claude/uat-wording`
 - **Asked**: the owner, 8 Dec 2026 (app session), "Yes, fix them" (the second pass's wording points). Lease
   `owner-20261208T1330Z`; branch cut from `main` at `c22b0a3` (#167 merged).

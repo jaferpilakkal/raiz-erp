@@ -88,6 +88,8 @@ to the villa). Note shown to the parent: "Fees are calculated by the admission o
   (institution, type, sibling), search (name, admission no., mobile), columns (adm. no., student, institution, type,
   grade, sibling, transport with zone and price, status), **Export**, **+ Manual entry** (office fills the same form).
 - **Bulk approve** of selected rows, enabled only for rows with no open flags.
+- **Owner, 8 Dec 2026** (P2.12): Export offers CSV, Excel and PDF; the dashboard gains charts and percentages (its
+  design approved first, Q31); an application's Activity shows the latest 5 entries, then "Show full activity".
 
 ### 4.4 Review and verify (step 2, screen 5)
 - Submitted form shown as a locked record (student, father, mother, previous school · medical · residence).
@@ -180,14 +182,20 @@ Shawamekh 380, Shamkha 480, Al Falah 480, Riyad City 480, MBZ / Shabiya 480, Sam
   with "All" the list shows every division of the year with its institution and grade, and the queue, Allocate and
   New division wait for one grade. The division record prints **Print ID cards** and **Print OT cards** with a button
   each (screen 9 stays reachable from it).
+- **Owner, 8 Dec 2026** (P2.12): the class list prints the father's name and mobile and the mother's name and mobile
+  (landscape). **Remove division** on the division record, only while no student, enrolled or withdrawn, is in it; a
+  division not needed next year is simply not created for that year.
 
 ### 4.9 ID card and OT card (screen 9) — generated automatically on allocation
 - ID card (student): institution · academic year, photo, name, admission no., grade · division, QR, "If found, return
   to the school office".
 - OT card (parent): "Parent card", institution · year, student name, class (grade · division), parent name, area, QR,
   "Present at pickup".
-- **QR payload = admission number only**, on both cards. Print layout A4, 8 per sheet. A card without a photo shows a
-  placeholder and regenerates when the photo arrives; changing a printed detail regenerates the card.
+- **QR payload** (owner, 8 Dec 2026, replaces "admission number only"): on both cards, plain text lines with the
+  student's name, admission number, class (grade · division), and the father's and mother's names and mobiles. Each
+  card prints on its own 85.6 × 54 mm page (the standard card size, landscape) for a card printer (replaces the A4
+  sheet of 8). A card without a photo shows a placeholder and regenerates when the photo arrives; changing a printed
+  detail, a QR detail included, regenerates the card.
 
 ### 4.10 Students and status (screen 12)
 - Students list per selected year (institution, grade · division, type, fee total with "discount · differs from
@@ -223,8 +231,9 @@ Added by engineering (12 Nov 2026):
 - A Student record is created **at approval**, never at submission; a rejected or spam submission never becomes a student.
 - "Needs info" is resolved by the office: the officer records what the parent supplies (phone/WhatsApp) behind the
   switch and moves the form back to Submitted. No parent-facing resume link in Phase 1.
-- No outbound email, SMS or WhatsApp to parents in Phase 1; the office downloads or prints the letter and cards.
-  (Staff password-reset emails are the only mail the system sends.)
+- ~~No outbound email to parents in Phase 1.~~ Replaced (owner, 8 Dec 2026, P2.8, P2.12): every step emails the
+  parents in Release 1 (form received, more information needed, not accepted, approved with the letter, division
+  allocated). No SMS or WhatsApp; no link back into the form.
 - Class teachers are names in a staff list maintained by the super admin; they have no login in Phase 1.
 - Division capacity warns when exceeded; it does not block (consistent with "one hard stop").
 - A verified sibling who later withdraws does not change an already approved (frozen) fee plan.
@@ -465,7 +474,10 @@ covering both.
 | Collect fee | ✓ | ✓ | — | ✓ | — |
 | Untick months, add a fee, change an amount | ✓ | ✓ | — | ✓ | — |
 | Carry overpaid to the next term | ✓ | ✓ | — | ✓ | — |
-| Refund, cancel a receipt | ✓ | ✓ | — | — | — |
+| Refund (owner, 8 Dec 2026: the accountant too) | ✓ | ✓ | ✓ | — | — |
+| Request a refund (owner, 8 Dec 2026) | — | — | — | ✓ | — |
+| Approve or decline a refund request (8 Dec 2026) | ✓ | ✓ | ✓ | — | — |
+| Cancel a receipt | ✓ | ✓ | — | — | — |
 | Payments log and its CSV | ✓ | ✓ | ✓ | ✓ | — |
 | Receipt settings | ✓ | ✓ | — | — | — |
 
@@ -483,6 +495,10 @@ the union, institution by institution.
   at once (the owner, Q23 A, 4 Dec 2026).
 - **Export CSV** of the filtered list for follow-up calls: student, admission number, grade and division, parents'
   phone numbers, each term's total, paid and pending; logged in `export_log` like the Phase 1 exports.
+- **Owner, 8 Dec 2026** (P2.12): Export offers CSV, Excel and PDF, the PDF laid out as a **call list** (parents' names
+  and mobiles, amount due, a Notes column). A **Month** picker (April … March) shows what each student should have
+  paid up to and including that month against what is paid (the client's monthly payers); fees stay due by term and
+  Pending without a month is unchanged. One-time fees count in their term's first month.
 
 ## P2.3 Months, terms and the student's fees (F0, F2)
 - Ten billable months: **Term 1** April–June, **Term 2** September–December, **Term 3** January–March. A term is
@@ -532,6 +548,7 @@ the union, institution by institution.
   owed term or the year balance; nothing is filled on arrival. The mode is marked required, Save payment shows the
   amount, and the saved payment's receipt opens as "Payment saved" with its number.
 - A payment pays the **oldest unpaid term first**; anything more flows into the next term, even before it is due.
+  An amount above Pending asks once before saving and names where the extra goes (owner, 8 Dec 2026).
 - Saving the payment creates the **receipt** ⚙ with the next number. A payment and its receipt never change; a wrong
   one is cancelled (P2.6).
 - The receipt prints as **TAX INVOICE**, as today: logo, address, TRN, number, date of issue and the received date
@@ -547,6 +564,10 @@ the union, institution by institution.
 - A term paid beyond its total shows **Overpaid**. The accountant or super admin **carries** it to the next term (a
   move between terms, no receipt, shown in both terms' payments) or the super admin **refunds** it. In Term 3, refund
   only; nothing is carried into the next year (promotion is deferred).
+- **Owner, 8 Dec 2026** (P2.12, ADR-041): the **accountant refunds** too (not cancel). The admission officer sees
+  **Request refund** on an overpaid term (amount, reason); the accountant, institution admin or super admin of that
+  institution approves it (the refund runs as above) or declines it with a reason; they see a count beside "Refund
+  requests" and get an email.
 - A **refund** records amount (up to the overpaid), date, mode, reference and reason, and generates the **refund
   letter** ⚙ with a **credit note** for its VAT. Raiz holds a learning centre licence, not ADEK's: ADEK's refund rules
   do not apply; no refund policy is quoted (one can be added if Raiz writes one).
@@ -572,6 +593,12 @@ the union, institution by institution.
   Letter tab sends the current version. With no email on file nothing is sent and the screen says so.
 - Needs the school's email account (go-live step B2); until then documents are printed or downloaded. Nothing goes by
   WhatsApp (deferred).
+- **Owner, 8 Dec 2026** (P2.12, ADR-041): in Release 1 (no longer after go-live), and every step: form received (its
+  reference), more information needed (the officer's note; the parent contacts the office), not accepted (no reason
+  given), approved (the letter), division allocated, payment (the receipt), refund (refund letter and credit note),
+  receipt cancelled (credit note), and **Send fee reminder** on the fee list's Pending tab (by hand, never on a
+  schedule). Approvers get an email when a refund is requested. Mail goes out in the institution's name from the
+  school's mailbox; the sign-in mail (invites, "Forgot password?") already uses it (30 Nov 2026).
 
 ## P2.9 Assumptions (confirmed by the owner, 24 Nov 2026)
 "At admission" for the officer = from approval until a division (replaced 7 Dec 2026: the officer works the whole year, P2.1); due dates as in P2.3; the monthly tuition split as in
@@ -615,3 +642,17 @@ The owner's three answers, and the lead's decisions on the points an independent
   institution's receipt and credit-note formats differ; the database refuses a repeated number.
 - **Who reads money documents:** receipts, credit notes and refund letters under the fee permissions (ADR-028), not the
   coordinator's `document.read`.
+
+## P2.12 The owner's changes of 8 Dec 2026
+Asked in an app session, 8 Dec 2026; the owner approved the recommended answers ("use defaults"). Plan
+`docs/plans/changes-8dec.md`, ADR-041. In short (the sections above carry the detail):
+1. Every step emails the parents (P2.8, §5); staff sign-in mail already works.
+2. Exports of the four lists as CSV, Excel and PDF (§4.3, P2.2); the fee list's PDF is a call list.
+3. Paying above Pending asks first (P2.5).
+4. The accountant refunds; the officer requests a refund, an approver decides (P2.1, P2.6).
+5. Class list with both parents' names and mobiles; Remove division while empty (§4.8).
+6. Cards one per 85.6 × 54 mm page; the QR carries name, admission number, class and both parents' names and mobiles
+   (§4.9).
+7. Activity: the latest 5, then "Show full activity" (§4.3, F2).
+8. A dashboard with charts and percentages, today's collection and pending now; its design approved first (Q31).
+9. A Month picker on the fee list for monthly payers; fees stay due by term (P2.2).

@@ -5,7 +5,7 @@ step below can run. Each step names who does it: **owner**, **client**, or **age
 holds a secret and never sees the client's real data).
 
 ## Go-live day (the owner, 30 Nov 2026: today; email after)
-Release 1 goes live **without email**: Supabase's SMTP (B2's SMTP line), invites on screen 10 and M15 come after,
+(8 Dec 2026: the owner moved all email into Release 1, `docs/plans/changes-8dec.md` PR 5.) Release 1 goes live **without email**: Supabase's SMTP (B2's SMTP line), invites on screen 10 and M15 come after,
 then staging (B13) first (ADR-030, `docs/plans/M15.md`). Until then every staff account comes from `create-staff`
 with its one-time link (B10), "Forgot password?" waits for SMTP, and receipts and letters are printed or downloaded
 (requirements P2.8). In this order:

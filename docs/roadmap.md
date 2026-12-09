@@ -303,6 +303,9 @@ nothing can be carried from Term 3; money held = receipts − refunds after ever
 random sequence of actions; documents; the wipe reaches refunds; e2e.
 
 ## M15 — Email to parents  (slice 6; after go-live, the owner 30 Nov 2026)
+> **8 Dec 2026:** replaced by `docs/plans/changes-8dec.md` (the owner's changes of 8 Dec, PR 5: every email, in
+> Release 1, before go-live). The text below is kept as it was.
+
 **Objective.** Receipts and the admission letter reach parents without the office attaching them by hand.
 **Prerequisites.** M12; go-live, then staging (B13, ADR-030); the school's Zoho Mail SMTP (B2); ADR-029 accepted
 (nodemailer, 30 Nov 2026). Plan: `docs/plans/M15.md`.

@@ -4,7 +4,7 @@ import { and, eq, sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { db, type Db, type Tx } from "@/lib/db/client";
 import { studentFees } from "@/lib/db/collection";
-import { changeLog, institution, numberCounter } from "@/lib/db/schema";
+import { changeLog, institution, numberCounter, refund, refundRequest } from "@/lib/db/schema";
 import { withActor } from "@/lib/db/with-actor";
 import { collectInput, feeLinesInput, refundInput } from "@/lib/validators/collection";
 import { saveFeeLines } from "@/lib/workflows/collection/fees";
@@ -152,6 +152,22 @@ beforeAll(async () => {
     "2027-05-03",
   );
   expect(refunded).toMatchObject({ ok: true });
+  // a decided refund request, which names both the refund and the enrolment (the owner's changes of 8 Dec 2026)
+  const [paidBack] = await db().select().from(refund).where(eq(refund.enrolmentId, enrolmentId));
+  await withActor(OFFICER, "test", (tx) =>
+    tx.insert(refundRequest).values({
+      enrolmentId,
+      institutionId: RLC,
+      term: paidBack!.term,
+      amount: paidBack!.amount,
+      reason: "WIPE request",
+      requestedBy: OFFICER,
+      status: "approved",
+      decidedBy: OFFICER,
+      decidedAt: new Date(),
+      refundId: paidBack!.id,
+    }),
+  );
   await withActor(OFFICER, "test", receipt); // a counter row, as a payment would leave
 }, 30_000);
 afterAll(async () => {
@@ -161,6 +177,7 @@ afterAll(async () => {
       sql`delete from document_print where document_id in (select id from document where enrolment_id = ${enrolmentId})`,
     );
     await tx.execute(sql`delete from term_entry where enrolment_id = ${enrolmentId}`);
+    await tx.execute(sql`delete from refund_request where enrolment_id = ${enrolmentId}`);
     await tx.execute(sql`delete from refund where enrolment_id = ${enrolmentId}`);
     await tx.execute(sql`delete from fee_change_note where enrolment_id = ${enrolmentId}`);
     await tx.execute(sql`delete from document where enrolment_id = ${enrolmentId}`);
@@ -225,7 +242,7 @@ describe("wiping the test data before go-live", () => {
         });
         expect(await receipt(tx)).toBe("RLC-T1-2027-0001"); // numbering restarts at the first number
         expect(await keptCounts(tx)).toEqual(kept);
-        for (const t of ["fee_plan_line", "discount"]) expect(await rows(tx, t)).toBe(0);
+        for (const t of ["fee_plan_line", "discount", "refund_request"]) expect(await rows(tx, t)).toBe(0);
         // the audit log keeps every earlier row and records each delete as the wipe's
         expect((await earlierAudit(tx))[0].n).toBe(audit);
         const mine = await tx

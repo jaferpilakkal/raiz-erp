@@ -84,3 +84,14 @@ export async function unlock(page: Page, section: string | Locator) {
   await toggle.click();
   await page.getByRole("alertdialog").getByRole("button", { name: "Unlock", exact: true }).click();
 }
+
+/**
+ * Saves F3's payment. An amount above Pending asks first (requirements P2.5; the owner, 8 Dec 2026), and what is due
+ * depends on the day the suite runs: before the year starts nothing is, so every payment asks.
+ */
+export async function savePayment(page: Page) {
+  const amount = Number(await page.getByLabel("Amount (AED)").inputValue());
+  const pending = Number(((await page.getByTestId("pending-now").textContent()) ?? "").replace(/[^\d]/g, ""));
+  await page.getByRole("button", { name: /^Save payment/ }).click();
+  if (amount > pending) await page.getByRole("alertdialog").getByRole("button", { name: "Save payment" }).click();
+}

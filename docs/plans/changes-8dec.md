@@ -88,28 +88,39 @@ October owes nothing to September; the Month picker's options read "To Apr" … 
 "By term".
 
 ## PR 2: money (branch `claude/8dec-money`; one migration)
-- [ ] 7. **Paying ahead**: on F3, an amount above Pending (and within the year's balance) asks before saving: "AED X is
+- [x] 7. **Paying ahead**: on F3, an amount above Pending (and within the year's balance) asks before saving: "AED X is
       more than the AED Y due now. AED Z goes ahead to Term 2 (and AED W to Term 3)." with Save payment / Change
       amount; the split shown is `allocate`'s. Check: unit of the wording's split; e2e (above Pending asks, at or below
       does not, above the balance is refused as today).
-- [ ] 8. **The accountant refunds**: `fee.refund` added to the accountant in the permission table; F2 shows Refund to
+- [x] 8. **The accountant refunds**: `fee.refund` added to the accountant in the permission table; F2 shows Refund to
       them; cancel receipt unchanged. Check: authz unit (accountant refunds in their institution, not another, never
       cancels); integration of `refundOverpaid` by an accountant.
-- [ ] 9. Migration: enum `refund_request_status` (`pending`, `approved`, `declined`); table `refund_request` (`id`,
+- [x] 9. Migration: enum `refund_request_status` (`pending`, `approved`, `declined`); table `refund_request` (`id`,
       `enrolment_id` → enrolment, `institution_id`, `term` 1–3, `amount` > 0, `reason` not blank, `requested_by`,
       `requested_at`, `status`, `decided_by`, `decided_at`, `decline_reason`, `refund_id` → the refund), one pending
       request per enrolment and term (partial unique index), a check that an approved row has its refund and a
       declined one its reason; audit trigger; RLS on, no policies. Check: `pnpm db:reset`; integration (each check
       refuses; anon sees nothing).
-- [ ] 10. Workflows `requestRefund` (new action `refund.request`: the officer; amount ≤ the term's overpaid),
+- [x] 10. Workflows `requestRefund` (new action `refund.request`: the officer; amount ≤ the term's overpaid),
       `approveRefundRequest` (the approver's date, method and reference; runs the refund in the same transaction),
       `declineRefundRequest` (a reason). Check: integration (an officer requests, an accountant approves: refund,
       credit note, request approved and linked; a second pending request refused; approve after the overpay was
       carried refused "no longer overpaid"; another institution's approver refused).
-- [ ] 11. Screens: F2 shows **Request refund** to the officer on an overpaid term (beside Carry) and the request's
+- [x] 11. Screens: F2 shows **Request refund** to the officer on an overpaid term (beside Carry) and the request's
       state ("Refund requested · waiting", "Declined: <reason>"); a **Refund requests** page under Fees (pending first,
       then the last 30 days decided) with Approve (the refund's fields) and Decline; the sidebar item shows the pending
       count to whoever may refund. Check: e2e officer → accountant at desktop and 375 px.
+
+As built (9 Dec 2026): the question is a dialog titled "Pay ahead?"; while nothing is due (before the year starts)
+it reads "Nothing is due now. AED X goes ahead to Term 1.", so every payment taken before 1 April asks (Q32, not
+blocking). Cancel receipt now checks `receipt.cancel` (it checked `fee.refund`), so the accountant refunds and never
+cancels. `refund_request.institution_id` is a plain key to the institution, and `refund_id` with `enrolment_id` point
+at the refund's own pair, so a request can only name a refund of its student. A refusal on approval (no longer
+overpaid, overpaid by less, no TRN) leaves the request waiting, to be declined. F2 keeps Refund for whoever may
+refund while a request waits, with a link to the Refund requests page; a request's state shows on F2 whether or
+not the term is still overpaid (carried since), a declined one for the 30 days it stays on the requests page (Codex,
+#174); the e2e's "at or below Pending does not ask"
+runs only on a day something is due, and `paidAhead`'s unit test holds it on every day.
 
 ## PR 3: divisions, cards, activity (branch `claude/8dec-divisions`)
 - [ ] 12. **Class list**: father's name and mobile, mother's name and mobile; landscape A4. Check: integration of the

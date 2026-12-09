@@ -513,7 +513,7 @@ institution (+ TRN, bank, receipt and credit-note formats) ──< number_counte
   A credit note is dated the day it is issued; a cancellation's cites the receipt by its printed (issue) date. The
   receipt's paid figures count every entry of a term, carries and refunds listed by name.
 - **Ownership for the guard test** (blueprint §8): `lib/workflows/collection/**` may write `payment`, `term_entry`,
-  `refund`, `number_counter`, `fee_change_note`, `document_print`, `email_send`, `document` (money kinds),
+  `refund`, `refund_request`, `number_counter`, `fee_change_note`, `document_print`, `email_send`, `document` (money kinds),
   `fee_plan_line`, `discount` and `fee_plan` (version); Phase 1's workflows never write the money tables.
 - **The letter for a mid-year joiner:** each term and the yearly table count only the ticked months (a term with none
   shows 0); "Transportation fee / year" is the ticked months × the rate.
@@ -587,6 +587,10 @@ Three additive changes, each with a default that leaves every existing row's fig
   `decline_reason` not blank and no refund; pending ⇒ none of the decision columns. A partial unique index allows one
   pending request per (`enrolment_id`, `term`). Not a money record: it changes state once, through
   `approveRefundRequest` or `declineRefundRequest`; the refund it leads to is the ordinary insert-only `refund`.
+  As built (migration `20261209104805_refund_requests`): `institution_id` → institution; `requested_by` and
+  `decided_by` → user_profile; (`refund_id`, `enrolment_id`) → refund (`id`, `enrolment_id`), so a request names
+  only a refund of its own student; an index on (`institution_id`, `status`) for the Refund requests page; the
+  checks are `refund_request_term`, `_amount`, `_reason`, `_decision`, the index `refund_request_one_pending`.
 - **email_send** (PR 5, replaces M15's design of §10): `id`, `kind` enum `email_kind` (`form_received`,
   `needs_info`, `rejected`, `approved`, `allocated`, `receipt`, `refund`, `cancelled`, `fee_reminder`,
   `refund_requested`), `document_id` → document, `application_id` → application, `enrolment_id` → enrolment (a check:

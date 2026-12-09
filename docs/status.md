@@ -1,4 +1,6 @@
-_Last updated: 9 Dec 2026, 14:00 UAE (the build session of the owner's changes, branch `claude/8dec-lists`, lease `owner-20261209T0914Z`: #172 (the records and the plan) merged as `0e13c31`, CI on `main` and the smoke test green; **PR 1 (lists) built**: Excel and PDF exports beside the CSV behind one Export menu on the four lists, F1's Month picker ("Due to Oct"), the fee list's PDF as the call list; plan tasks 2 to 6 ticked; unit tests on the PC, integration and e2e in CI (the PC is short of memory, Docker off); **next**: PR 1's review, merge and live check, then PR 2 (money; one migration))._
+_Last updated: 9 Dec 2026, 16:30 UAE (the build session of the owner's changes, lease `owner-20261209T0914Z`: **PR 1 (lists) merged as `2b802b4` (#173)** at 14:27 UAE, CI on `main` and the smoke test green, **live check 14:37 UAE passed** (journal); **PR 2 (money) built** on `claude/8dec-money`: the "Pay ahead?" question on F3, the accountant refunds, the officer's refund requests with the Refund requests page and the sidebar count, one migration (`20261209104805_refund_requests`, a new table only); plan tasks 7 to 11 ticked; unit tests on the PC, integration and e2e in CI; **Q32** open, not blocking; **next**: PR 2's review and merge, `db-push` of its migration, its live check, then PR 3 (divisions, cards, activity))._
+
+_Earlier: 9 Dec 2026, 14:00 UAE (the build session of the owner's changes, branch `claude/8dec-lists`, lease `owner-20261209T0914Z`: #172 (the records and the plan) merged as `0e13c31`, CI on `main` and the smoke test green; **PR 1 (lists) built**: Excel and PDF exports beside the CSV behind one Export menu on the four lists, F1's Month picker ("Due to Oct"), the fee list's PDF as the call list; plan tasks 2 to 6 ticked; unit tests on the PC, integration and e2e in CI (the PC is short of memory, Docker off); **next**: PR 1's review, merge and live check, then PR 2 (money; one migration))._
 
 _Earlier: 9 Dec 2026, 13:00 UAE (the owner's session, branch `claude/changes-8dec`, lease `owner-20261209T0850Z`; begun 8 Dec 23:35 UAE under `owner-20261208T1935Z`: **the owner's changes of 8 Dec 2026** understood twice in chat and approved ("use defaults"); recorded in requirements (§4.3, §4.8, §4.9, §5, P2.1, P2.2, P2.5, P2.6, P2.8, **P2.12**), both decision logs, **ADR-041**, data-model §12; plan `docs/plans/changes-8dec.md` (PR 0 this records PR, then six PRs: lists, money, divisions and cards, today's figures, email (replaces M15), the dashboard after **Q31**); **Q30** settled by the PC's restart (9 Dec 12:38 UAE); **Q31** taken as A from the owner's "go ahead" in chat (9 Dec); **next**: the autopilot builds PR 1 (`claude/8dec-lists`))._
 
@@ -508,7 +510,7 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
   [#99](https://github.com/jaferpilakkal/raiz-erp/pull/99) (`5435423`, 17:56 UAE); Codex clean; no migrations.
 
 ## In progress
-- **The build of the owner's changes of 8 Dec 2026** (a session started by the owner's session, 9 Dec 2026 13:10 UAE, lease `owner-20261209T0914Z`): `docs/plans/changes-8dec.md` PRs 1 to 6 in order, each merged, its migration applied and live-checked before the next. **PR 1 (lists)** on `claude/8dec-lists`: built, in review. The autopilot stays paused (issue #52 closed) until the build is done. The PC has under 1 GB of memory free and Docker is off, so integration and e2e run in CI only.
+- **The build of the owner's changes of 8 Dec 2026** (a session started by the owner's session, 9 Dec 2026 13:10 UAE, lease `owner-20261209T0914Z`): `docs/plans/changes-8dec.md` PRs 1 to 6 in order, each merged, its migration applied and live-checked before the next. **PR 1 (lists)**: merged as `2b802b4` (#173), live check passed. **PR 2 (money)** on `claude/8dec-money`: built, in review; after its merge `db-push` of `20261209104805_refund_requests`, then its live check. The autopilot stays paused (issue #52 closed) until the build is done. The PC has under 1 GB of memory free and Docker is off, so integration and e2e run in CI only.
 - **The owner's changes of 8 Dec 2026** (the owner's session, branch `claude/changes-8dec`, lease `owner-20261208T1935Z`): records and plan `docs/plans/changes-8dec.md` in a PR; the build is the autopilot's, PR 1 first. The PC had 0.3 GB of memory free (the Cognee plugin's server held 5.7 GB): Q30 on WhatsApp; heavy runs go to the cloud meanwhile. The owner says the app's mail settings are in Vercel already (not checked: Vercel's listing was refused here); PR 5's live check confirms them with the first real mail.
 - **PC run `pc-20261208T1509Z`** (8 Dec 19:10 UAE): took the lease (`pc-20261208T1412Z`'s had expired). #169 merged; no new WhatsApp reply, no open question, no open PR. The browser is still signed in as the UAT accountant, so #168's two remaining screens stay pending; no message sent (the 18:19 UAE ask stands). Older `autopilot-*` folders not re-checked (the last run found changes in all).
 - **PC run `pc-20261208T1412Z`** (8 Dec 18:25 UAE): took the lease (`owner-20261208T1330Z` had expired). No new WhatsApp reply, no open question, no open PR. #168's live check part done (the form's Review mobile format passes); **pending**: the Fees tab's hint label and "Keep payment" in an imported payment's cancel box, waiting for the owner to sign the app's browser in as super admin again (asked 18:19 UAE; the browser shows the UAT accountant). Old `autopilot-*` folders all show changes, so none removed.
@@ -931,7 +933,7 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
 
 ## Next
 0. **The owner's changes of 8 Dec 2026**: `docs/plans/changes-8dec.md`, six PRs in order: 1 lists (Excel and PDF
-   exports, the Month picker, the call list), 2 money (paying ahead asks, the accountant refunds, refund requests; one
+   exports, the Month picker, the call list; **done**, #173), 2 money (paying ahead asks, the accountant refunds, refund requests; one
    migration), 3 divisions, cards and activity, 4 today's collection, 5 every email (replaces M15; one migration), 6
    the dashboard once **Q31** approves its design. Then the UAT (Next 3) with these in it.
 0b. **The roles change** (the owner's decisions of 7 Dec 2026 in an app session, held until the redesign's critique
@@ -974,6 +976,11 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
    app's file preview shows it without its fonts and images. Each stage's captures run in a cloud session.
 
 ## Decisions pending from the user
+**Q32** (not blocking; the build session, 9 Dec 2026, in its report to the owner's session): paying above Pending
+asks before saving, as agreed on 8 Dec. Before the year starts (1 April) nothing is due, so until then **every**
+payment asks ("Nothing is due now. AED X goes ahead to Term 1."). A) keep it as agreed (built, the default); B)
+while nothing is due yet, do not ask for a payment that stays within the first term that still owes.
+
 **Q30: settled** (no reply; the PC restarted on 9 Dec 2026 12:38 UAE, which freed the memory: B in effect). The
 question was (asked on WhatsApp 8 Dec 2026 23:37 UAE by the owner's session): the PC is out of memory (Node cannot
 start; the Cognee memory plugin's local server, Python on port 8011, holds 5.7 GB, plus about 70 leftover Python

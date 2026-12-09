@@ -1247,6 +1247,10 @@ fees stay due by term.
    checks (scope, TRN, still overpaid, amount) decide; the refund and its credit note stay insert-only money records
    (ADR-026). New action `refund.request` for the admission officer; `fee.refund` gains the accountant. Cancel receipt
    is unchanged.
+   As built (PR 2, 9 Dec 2026): cancelling had been checked with `fee.refund`; it now checks `receipt.cancel` (the
+   admins'), which is what keeps it unchanged once the accountant refunds. A refusal on approval leaves the request
+   waiting; the approver declines it. The paying-ahead question is asked in the browser from `allocate`'s split
+   (`paidAhead`), the server's checks are as before.
 3. **Email.** M15's decisions stand (nodemailer, Zoho SMTP from the hosting environment, sent after commit with
    `after()`, one `email_send` row per address and attempt, attachments never links, off with a notice when unset),
    widened: `email_send` names a kind and one subject (document, application or enrolment) instead of a document only;

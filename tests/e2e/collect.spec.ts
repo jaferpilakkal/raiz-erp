@@ -1,7 +1,7 @@
 import { createClient } from "@supabase/supabase-js";
 import { expect, test, type Browser, type Page } from "@playwright/test";
 import postgres from "postgres";
-import { fillForm, PASSWORD, RUN, sendForm, signIn, signOut } from "./helpers";
+import { fillForm, PASSWORD, RUN, savePayment, sendForm, signIn, signOut } from "./helpers";
 
 // M12 task 9: Collect fee (F3), the receipt, F2's Payments, F1's states and the payments log (F6). Fictional students
 // submitted through the public form and approved by the officer; the collecting officer is made straight in the database, and
@@ -173,7 +173,7 @@ for (const [size, viewport, who] of [
     await expect(page.getByTestId("share-2")).toHaveText("AED 0");
     await expect(page.getByTestId("this-payment")).toContainText("clears it");
     expect(await overflow(page)).toBeLessThanOrEqual(0);
-    await page.getByRole("button", { name: "Save payment" }).click();
+    await savePayment(page);
 
     // the dialog shows the receipt
     await expect(page).toHaveURL(/\?receipt=/);
@@ -322,7 +322,7 @@ test("the officer collects for a student without a division", async ({ page }) =
   await page.getByLabel("Amount (AED)").fill("100");
   await page.getByRole("group", { name: "Payment method" }).getByText("Cash", { exact: true }).click();
   await expect(page.getByRole("radio", { name: "Cash" })).toBeChecked();
-  await page.getByRole("button", { name: "Save payment" }).click();
+  await savePayment(page);
   await expect(page.getByTestId("receipt-no")).toContainText(/^RLC-T\d-\d{4}-\d{4}$/);
   await page.getByRole("button", { name: "Close", exact: true }).click();
   await expect(page.getByTestId("payment")).toHaveCount(2);
@@ -336,10 +336,70 @@ test("the officer collects for a student already allocated to a division", async
   await page.getByTestId("collect-fee").click();
   await page.getByLabel("Amount (AED)").fill("100");
   await page.getByRole("group", { name: "Payment method" }).getByText("Cash", { exact: true }).click();
-  await page.getByRole("button", { name: "Save payment" }).click();
+  await savePayment(page);
   await expect(page.getByTestId("receipt-no")).toContainText(/^RLC-T\d-\d{4}-\d{4}$/);
   await page.getByRole("button", { name: "Close", exact: true }).click();
   await expect(page.getByTestId("payment")).toHaveCount(1);
+  await signOut(page);
+});
+
+test("an amount above Pending asks before saving; above the year's balance is refused without asking (P2.5)", async ({
+  page,
+}) => {
+  const id = await enrolmentOf(names.placed);
+  await signIn(page, "officer.lc@raiz.test");
+  const open = async () => {
+    await page.goto(`/fee-collection/${id}/collect`);
+    await page.getByRole("group", { name: "Payment method" }).getByText("Cash", { exact: true }).click();
+    await expect(page.getByRole("radio", { name: "Cash" })).toBeChecked();
+  };
+  const amount = page.getByLabel("Amount (AED)");
+  const save = page.getByRole("button", { name: /^Save payment/ });
+  const ask = page.getByRole("alertdialog");
+  await open();
+  const balance = num(await page.getByRole("button", { name: /^Year balance AED / }).textContent());
+
+  // above the year's balance: refused as before, with no question
+  await amount.fill(String(balance + 1));
+  await save.click();
+  await expect(page.getByText("That is more than the balance left for this year.").first()).toBeVisible();
+  await expect(ask).toHaveCount(0);
+  await expect(page).not.toHaveURL(/\?receipt=/);
+
+  // at or below Pending there is nothing to ask (only when something is due on the day the suite runs)
+  if (num(await page.getByTestId("pending-now").textContent()) > 0) {
+    await amount.fill("10");
+    await save.click();
+    await expect(page).toHaveURL(/\?receipt=/);
+    await open();
+  }
+
+  // above Pending and within the balance: it asks, saying where the rest goes
+  const pending = num(await page.getByTestId("pending-now").textContent());
+  const pay = pending + 50;
+  if (pay <= num(await page.getByRole("button", { name: /^Year balance AED / }).textContent())) {
+    const before = (await sql`select 1 from payment where enrolment_id = ${id}`).length;
+    await amount.fill(String(pay));
+    await save.click();
+    await expect(ask).toContainText(
+      pending > 0 ? `${aed(pay)} is more than the ${aed(pending)} due now.` : "Nothing is due now.",
+    );
+    await expect(page.getByTestId("ahead")).toContainText(/AED 50 goes ahead to Term [123]\./);
+    expect(await overflow(page)).toBeLessThanOrEqual(0);
+    // Change amount: back on the amount, nothing saved
+    await ask.getByRole("button", { name: "Change amount" }).click();
+    await expect(ask).toHaveCount(0);
+    await expect(amount).toBeFocused();
+    await expect(page).not.toHaveURL(/\?receipt=/);
+    expect((await sql`select 1 from payment where enrolment_id = ${id}`).length).toBe(before);
+    // Save payment in the question saves it once
+    await save.click();
+    await ask.getByRole("button", { name: "Save payment" }).click();
+    await expect(page).toHaveURL(/\?receipt=/);
+    await expect(page.getByTestId("receipt-no")).toContainText(/^RLC-T\d-\d{4}-\d{4}$/);
+    expect((await sql`select 1 from payment where enrolment_id = ${id}`).length).toBe(before + 1);
+    await page.getByRole("button", { name: "Close", exact: true }).click(); // the receipt box holds the page behind it
+  }
   await signOut(page);
 });
 
@@ -353,7 +413,7 @@ test("without the institution's TRN Save payment is refused; only the super admi
     await page.goto(`/fee-collection/${id}/collect`);
     await page.getByLabel("Amount (AED)").fill("100");
     await page.getByRole("group", { name: "Payment method" }).getByText("Cash", { exact: true }).click();
-    await page.getByRole("button", { name: "Save payment" }).click();
+    await savePayment(page);
     await expect(refusal()).toBeVisible();
   };
   await signIn(page, "officer@raiz.test");

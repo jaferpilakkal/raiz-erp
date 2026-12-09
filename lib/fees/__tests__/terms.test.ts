@@ -4,6 +4,7 @@ import {
   amountLabel,
   afterMonth,
   allocate,
+  paidAhead,
   chargedLabel,
   vatSplit,
   isDue,
@@ -177,6 +178,47 @@ describe("allocate: a payment fills Term 1, then 2, then 3, each up to what it o
 
   it("refuses more than all three terms owe", () => {
     expect(() => allocate(4339, [0, 1622, 2716])).toThrow();
+  });
+});
+
+describe("paidAhead: what of a payment lands on terms not yet due (P2.5: above Pending asks first)", () => {
+  const owed: [number, number, number] = [1000, 1622, 2716];
+  const term1Due: [boolean, boolean, boolean] = [true, false, false];
+  it.each([
+    [1000, term1Due, []], // exactly what is due: nothing goes ahead
+    [400, term1Due, []],
+    [1500, term1Due, [{ term: 2, amount: 500 }]],
+    [
+      3000,
+      term1Due,
+      [
+        { term: 2, amount: 1622 },
+        { term: 3, amount: 378 },
+      ],
+    ],
+    [2622, [true, true, false], []],
+    [2700, [true, true, false], [{ term: 3, amount: 78 }]],
+    [
+      1200, // before the year starts nothing is due: all of it goes ahead, Term 1 first
+      [false, false, false],
+      [
+        { term: 1, amount: 1000 },
+        { term: 2, amount: 200 },
+      ],
+    ],
+  ] as const)("%i with due %j", (amount, due, want) => {
+    expect(paidAhead(allocate(amount, owed), [...due] as [boolean, boolean, boolean])).toEqual(want);
+  });
+
+  it("goes ahead exactly when the amount is above what the due terms owe", () => {
+    for (const due of [[false, false, false], term1Due, [true, true, false], [true, true, true]] as const) {
+      const pending = owed.reduce((sum, o, i) => sum + (due[i] ? o : 0), 0);
+      for (let a = 1; a <= 5338; a += 97) {
+        const ahead = paidAhead(allocate(a, owed), [...due] as [boolean, boolean, boolean]);
+        expect(ahead.length > 0).toBe(a > pending);
+        expect(ahead.reduce((sum, x) => sum + x.amount, 0)).toBe(Math.max(a - pending, 0));
+      }
+    }
   });
 });
 

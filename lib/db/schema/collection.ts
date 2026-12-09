@@ -158,6 +158,63 @@ export const refund = pgTable(
   ],
 );
 
+export const refundRequestStatus = pgEnum("refund_request_status", ["pending", "approved", "declined"]);
+
+/**
+ * An officer's request to refund a term's overpaid money (the owner, 8 Dec 2026; data-model §12): whoever holds
+ * `fee.refund` approves it, which makes the refund in the same transaction and links it here, or declines it with a
+ * reason. One pending request per enrolment and term. Not a money record: it changes once, when it is decided.
+ */
+export const refundRequest = pgTable(
+  "refund_request",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    enrolmentId: uuid("enrolment_id")
+      .notNull()
+      .references(() => enrolment.id),
+    /** The enrolment's institution, copied by `requestRefund`: what the approvers' list is scoped by. */
+    institutionId: uuid("institution_id")
+      .notNull()
+      .references(() => institution.id),
+    term: smallint("term").notNull(),
+    amount: integer("amount").notNull(),
+    reason: text("reason").notNull(),
+    requestedBy: uuid("requested_by")
+      .notNull()
+      .references(() => userProfile.userId),
+    requestedAt: timestamp("requested_at", { withTimezone: true }).notNull().defaultNow(),
+    status: refundRequestStatus("status").notNull().default("pending"),
+    decidedBy: uuid("decided_by").references(() => userProfile.userId),
+    decidedAt: timestamp("decided_at", { withTimezone: true }),
+    declineReason: text("decline_reason"),
+    refundId: uuid("refund_id"),
+  },
+  (t) => [
+    // an approved request can only name a refund of its own enrolment
+    foreignKey({
+      name: "refund_request_refund_fk",
+      columns: [t.refundId, t.enrolmentId],
+      foreignColumns: [refund.id, refund.enrolmentId],
+    }),
+    uniqueIndex("refund_request_one_pending")
+      .on(t.enrolmentId, t.term)
+      .where(sql`${t.status} = 'pending'`),
+    index("refund_request_institution_status").on(t.institutionId, t.status),
+    check("refund_request_term", sql`${t.term} between 1 and 3`),
+    check("refund_request_amount", sql`${t.amount} > 0 and ${t.amount} <= 9999999`),
+    check("refund_request_reason", sql`nullif(trim(${t.reason}), '') is not null`),
+    // pending: nothing decided; approved: who, when and the refund; declined: who, when and why, no refund
+    check(
+      "refund_request_decision",
+      sql`case ${t.status}
+        when 'pending' then ${t.decidedBy} is null and ${t.decidedAt} is null and ${t.refundId} is null and ${t.declineReason} is null
+        when 'approved' then ${t.decidedBy} is not null and ${t.decidedAt} is not null and ${t.refundId} is not null and ${t.declineReason} is null
+        else ${t.decidedBy} is not null and ${t.decidedAt} is not null and ${t.refundId} is null and nullif(trim(${t.declineReason}), '') is not null
+      end`,
+    ),
+  ],
+);
+
 /** The money held against each term, signed; the paid amount of a term is the sum of its entries. Insert-only (trigger). */
 export const termEntry = pgTable(
   "term_entry",

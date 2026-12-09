@@ -10,7 +10,14 @@ import { useEffect, useRef, useState } from "react";
 import { ActionForm } from "@/components/ActionForm";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
-import { cancelReceiptAction, carryAction, refundAction } from "@/lib/actions/collection";
+import {
+  approveRefundRequestAction,
+  cancelReceiptAction,
+  carryAction,
+  declineRefundRequestAction,
+  refundAction,
+  requestRefundAction,
+} from "@/lib/actions/collection";
 import { Money } from "@/components/ui/money";
 import { formatMoney } from "@/lib/format";
 
@@ -64,7 +71,17 @@ export function CarryButton({ enrolmentId, term, amount }: { enrolmentId: string
   );
 }
 
-/** The refund box's form (F5): Amount, Date, Paid back by, Reference, Reason; saves and closes the box. */
+const REFUND_KINDS = {
+  refund: { submit: "Record refund", action: refundAction },
+  request: { submit: "Request refund", action: requestRefundAction },
+  approve: { submit: "Approve and record refund", action: approveRefundRequestAction },
+};
+
+/**
+ * The refund box's form (F5): Amount, Date, Paid back by, Reference, Reason; saves and closes the box. The officer's
+ * request (`kind="request"`) is its Amount and Reason; approving one (`kind="approve"`, with `requestId`) is its
+ * Date, Paid back by and Reference, the amount and the reason being the request's.
+ */
 export function RefundForm({
   enrolmentId,
   term,
@@ -72,6 +89,8 @@ export function RefundForm({
   today,
   modes,
   closeHref,
+  kind = "refund",
+  requestId,
 }: {
   enrolmentId: string;
   term: number;
@@ -79,7 +98,11 @@ export function RefundForm({
   today: string;
   modes: [string, string][];
   closeHref: string;
+  kind?: keyof typeof REFUND_KINDS;
+  requestId?: string;
 }) {
+  const asks = kind !== "approve"; // the amount and the reason
+  const pays = kind !== "request"; // the date, the method and the reference
   const router = useRouter();
   const [mode, setMode] = useState("account_transfer");
   // controlled, so a refused save keeps what was typed
@@ -102,69 +125,117 @@ export function RefundForm({
   }, [amountError]);
   return (
     <ActionForm
-      submit="Record refund"
+      submit={REFUND_KINDS[kind].submit}
       primary
       action={async (_prev, form) => {
-        const r = await refundAction(Object.fromEntries(form));
+        const r = await REFUND_KINDS[kind].action(Object.fromEntries(form));
         if (r.ok) router.replace(closeHref, { scroll: false });
         return r;
       }}
     >
       <div className="grid w-full gap-4">
-        <input type="hidden" name="enrolmentId" value={enrolmentId} />
-        <input type="hidden" name="term" value={term} />
+        {asks ? (
+          <>
+            <input type="hidden" name="enrolmentId" value={enrolmentId} />
+            <input type="hidden" name="term" value={term} />
+          </>
+        ) : (
+          <input type="hidden" name="requestId" value={requestId} />
+        )}
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="Amount (AED)" htmlFor="refund-amount" required error={amountError}>
-            <Input
-              id="refund-amount"
-              name="amount"
-              inputMode="numeric"
-              autoComplete="off"
-              required
-              value={amount}
-              onChange={(e) => setAmount(e.target.value)}
-            />
-          </Field>
-          <Field label="Date" htmlFor="refund-date" required>
-            <DateField
-              id="refund-date"
-              name="refundedOn"
-              required
-              max={today}
-              value={refundedOn}
-              onChange={(e) => setRefundedOn(e.target.value)}
-            />
-          </Field>
-        </div>
-        <fieldset>
-          <legend className="mb-1 text-sm font-medium">Paid back by</legend>
-          <div className="flex flex-wrap gap-x-5">
-            {modes.map(([value, label]) => (
-              <Radio
-                key={value}
-                label={label}
-                name="mode"
-                value={value}
-                checked={mode === value}
-                onChange={() => setMode(value)}
+          {asks && (
+            <Field label="Amount (AED)" htmlFor="refund-amount" required error={amountError}>
+              <Input
+                id="refund-amount"
+                name="amount"
+                inputMode="numeric"
+                autoComplete="off"
+                required
+                value={amount}
+                onChange={(e) => setAmount(e.target.value)}
               />
-            ))}
-          </div>
-        </fieldset>
-        <Field label="Reference" htmlFor="refund-reference" required={mode !== "cash"}>
-          <Input
-            id="refund-reference"
-            name="reference"
-            autoComplete="off"
-            maxLength={100}
-            required={mode !== "cash"}
-            value={reference}
-            onChange={(e) => setReference(e.target.value)}
-          />
-        </Field>
-        <Field label="Reason" htmlFor="refund-reason" required>
+            </Field>
+          )}
+          {pays && (
+            <Field label="Date" htmlFor="refund-date" required>
+              <DateField
+                id="refund-date"
+                name="refundedOn"
+                required
+                max={today}
+                value={refundedOn}
+                onChange={(e) => setRefundedOn(e.target.value)}
+              />
+            </Field>
+          )}
+        </div>
+        {pays && (
+          <>
+            <fieldset>
+              <legend className="mb-1 text-sm font-medium">Paid back by</legend>
+              <div className="flex flex-wrap gap-x-5">
+                {modes.map(([value, label]) => (
+                  <Radio
+                    key={value}
+                    label={label}
+                    name="mode"
+                    value={value}
+                    checked={mode === value}
+                    onChange={() => setMode(value)}
+                  />
+                ))}
+              </div>
+            </fieldset>
+            <Field label="Reference" htmlFor="refund-reference" required={mode !== "cash"}>
+              <Input
+                id="refund-reference"
+                name="reference"
+                autoComplete="off"
+                maxLength={100}
+                required={mode !== "cash"}
+                value={reference}
+                onChange={(e) => setReference(e.target.value)}
+              />
+            </Field>
+          </>
+        )}
+        {asks && (
+          <Field label="Reason" htmlFor="refund-reason" required>
+            <Textarea
+              id="refund-reason"
+              name="reason"
+              required
+              maxLength={300}
+              rows={2}
+              value={reason}
+              onChange={(e) => setReason(e.target.value)}
+            />
+          </Field>
+        )}
+      </div>
+    </ActionForm>
+  );
+}
+
+/** Declining a refund request: the reason the officer will read, then Decline. */
+export function DeclineRequestForm({ requestId, closeHref }: { requestId: string; closeHref: string }) {
+  const router = useRouter();
+  const [reason, setReason] = useState("");
+  return (
+    <ActionForm
+      submit="Decline"
+      danger
+      action={async (_prev, form) => {
+        const r = await declineRefundRequestAction(Object.fromEntries(form));
+        if (r.ok) router.replace(closeHref, { scroll: false });
+        return r;
+      }}
+    >
+      <div className="grid w-full gap-4">
+        <input type="hidden" name="requestId" value={requestId} />
+        <Field label="Reason" htmlFor="decline-reason" required>
           <Textarea
-            id="refund-reason"
+            id="decline-reason"
             name="reason"
             required
             maxLength={300}
@@ -173,6 +244,9 @@ export function RefundForm({
             onChange={(e) => setReason(e.target.value)}
           />
         </Field>
+        <Link href={closeHref} className={`${buttonVariants({ variant: "link" })} order-last self-start`}>
+          Keep request
+        </Link>
       </div>
     </ActionForm>
   );

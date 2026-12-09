@@ -9,6 +9,7 @@ import {
   Menu,
   Receipt,
   Rows3,
+  Undo2,
   Settings,
   Table2,
   Wallet,
@@ -30,6 +31,7 @@ const ICONS = {
   students: GraduationCap,
   "fee-accounts": Wallet,
   payments: Receipt,
+  "refund-requests": Undo2,
   masters: Settings,
   "fee-structure": Table2,
 } satisfies Record<string, LucideIcon>;
@@ -37,7 +39,8 @@ const ICONS = {
 export type NavIcon = keyof typeof ICONS;
 
 /** A sidebar link; links of one `group` sit together under its heading (Admissions, Academics, Finance, Settings). */
-export type NavLink = { href: string; label: string; icon: NavIcon; group?: string };
+/** `count` is what waits behind the link (pending refund requests); nothing is drawn for 0. */
+export type NavLink = { href: string; label: string; icon: NavIcon; group?: string; count?: number };
 
 /**
  * The staff frame's sidebar (docs/design-system.md → App shell): deep purple, the white logo, the links the role may
@@ -99,6 +102,15 @@ export function StaffNav({
                 >
                   <Icon aria-hidden="true" className="size-4 shrink-0" />
                   {l.label}
+                  {!!l.count && (
+                    <span
+                      className="ml-auto rounded-full bg-sidebar-primary px-2 text-xs font-semibold text-sidebar-primary-foreground"
+                      data-testid="nav-count"
+                    >
+                      {l.count}
+                      <span className="sr-only"> waiting</span>
+                    </span>
+                  )}
                   <LinkPending />
                 </Link>
               </Fragment>

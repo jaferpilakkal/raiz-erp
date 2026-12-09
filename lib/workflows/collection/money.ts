@@ -1,4 +1,5 @@
-// Money moved after it was paid (plan M14 decisions 2-5): carry, refund and cancel.
+// Money moved after it was paid (plan M14 decisions 2-5): carry, refund and cancel; and a refund asked for by the
+// officer, then approved or declined (the owner, 8 Dec 2026).
 // Insert-only rows in one transaction (ADR-026); every action locks the enrolment, then the fee plan, the order
 // `collectPayment` and the F2 saves take, so all money actions for one student queue.
 import { and, eq, sql, type SQL } from "drizzle-orm";
@@ -7,7 +8,7 @@ import { collectionScope } from "@/lib/db/collection";
 import type { Tx } from "@/lib/db/client";
 import { cancelFacts, refundFacts } from "@/lib/db/documents";
 import { loadPlan } from "@/lib/db/fee-plan";
-import { document, enrolment, feePlan, institution, payment, refund, termEntry } from "@/lib/db/schema";
+import { document, enrolment, feePlan, institution, payment, refund, refundRequest, termEntry } from "@/lib/db/schema";
 import { withActor } from "@/lib/db/with-actor";
 import { computeFeePlan } from "@/lib/fees";
 import {
@@ -19,7 +20,14 @@ import {
 import { contentHash } from "@/lib/documents/letter";
 import { vatSplit } from "@/lib/fees/terms";
 import { NoNumbersLeft, takeNumber } from "./numbers";
-import type { CancelInput, CarryInput, RefundInput } from "@/lib/validators/collection";
+import type {
+  ApproveRequestInput,
+  CancelInput,
+  CarryInput,
+  DeclineRequestInput,
+  RefundInput,
+  RefundRequestInput,
+} from "@/lib/validators/collection";
 
 export type CarryCode = "out_of_scope" | "no_next_term" | "not_overpaid" | "changed";
 export type CarryResult = { ok: true; carryId: string; amount: number } | { ok: false; code: CarryCode };
@@ -128,75 +136,205 @@ export async function refundOverpaid(actor: AuthUser, input: RefundInput, today:
       const e = await lockEnrolment(tx, scope, input.enrolmentId);
       if (!e || !authorize(actor, "fee.refund", { institutionId: e.institutionId }).ok)
         return refuseRefund("out_of_scope");
-      if (input.refundedOn > today || !Number.isInteger(input.amount) || input.amount < 1)
-        return refuseRefund("invalid");
-      const [inst] = await tx
-        .select({ trn: institution.trn })
-        .from(institution)
-        .where(eq(institution.id, e.institutionId));
-      if (!inst?.trn?.trim()) return refuseRefund("no_trn"); // a credit note is a tax document
-
-      const overpaid = await overpaidOf(tx, e, input.term);
-      if (overpaid <= 0) return refuseRefund("not_overpaid");
-      if (input.amount > overpaid) return refuseRefund("over_overpaid");
-
-      const creditNoteNo = await takeNumber(tx, {
-        institutionId: e.institutionId,
-        kind: "credit_note",
-        academicYearId: e.academicYearId,
-        on: today,
-      });
-      const [r] = await tx
-        .insert(refund)
-        .values({
-          enrolmentId: e.id,
-          institutionId: e.institutionId,
-          academicYearId: e.academicYearId,
-          term: input.term,
-          amount: input.amount,
-          refundedOn: input.refundedOn,
-          mode: input.mode,
-          reference: input.reference || null,
-          reason: input.reason,
-          creditNoteNo,
-          ...vatSplit(input.amount),
-          createdBy: actor.id,
-        })
-        .returning({ id: refund.id });
-      await tx.insert(termEntry).values({
-        enrolmentId: e.id,
-        term: input.term,
-        amount: -input.amount,
-        kind: "refund" as const,
-        refundId: r!.id,
-        createdBy: actor.id,
-      });
-      // both documents are snapshots of this moment, version 1, never superseded (ADR-026)
-      const facts = await refundFacts(tx, r!.id, today);
-      const store = async (kind: "refund_letter" | "credit_note", snapshot: object, templateVersion: string) => {
-        const [d] = await tx
-          .insert(document)
-          .values({
-            enrolmentId: e.id,
-            kind,
-            version: 1,
-            snapshot,
-            contentHash: contentHash(snapshot),
-            templateVersion,
-            reason: "refund",
-            refundId: r!.id,
-          })
-          .returning({ id: document.id });
-        return d!.id;
-      };
-      const letterId = await store("refund_letter", buildRefundSnapshot(facts.letter), REFUND_LETTER_TEMPLATE);
-      const creditNoteId = await store("credit_note", buildCreditNoteSnapshot(facts.creditNote), CREDIT_NOTE_TEMPLATE);
-      return { ok: true, refundId: r!.id, creditNoteNo, letterId, creditNoteId };
+      return refundIn(tx, actor, e, input, today);
     });
   } catch (err) {
     if (err instanceof NoNumbersLeft) return refuseRefund("no_numbers_left"); // the transaction rolled back
     throw err;
   }
+}
+
+/** The refund itself, in the caller's transaction with the enrolment locked and the actor's `fee.refund` checked. */
+async function refundIn(tx: Tx, actor: AuthUser, e: Locked, input: RefundInput, today: string): Promise<RefundResult> {
+  if (input.refundedOn > today || !Number.isInteger(input.amount) || input.amount < 1) return refuseRefund("invalid");
+  const [inst] = await tx.select({ trn: institution.trn }).from(institution).where(eq(institution.id, e.institutionId));
+  if (!inst?.trn?.trim()) return refuseRefund("no_trn"); // a credit note is a tax document
+
+  const overpaid = await overpaidOf(tx, e, input.term);
+  if (overpaid <= 0) return refuseRefund("not_overpaid");
+  if (input.amount > overpaid) return refuseRefund("over_overpaid");
+
+  const creditNoteNo = await takeNumber(tx, {
+    institutionId: e.institutionId,
+    kind: "credit_note",
+    academicYearId: e.academicYearId,
+    on: today,
+  });
+  const [r] = await tx
+    .insert(refund)
+    .values({
+      enrolmentId: e.id,
+      institutionId: e.institutionId,
+      academicYearId: e.academicYearId,
+      term: input.term,
+      amount: input.amount,
+      refundedOn: input.refundedOn,
+      mode: input.mode,
+      reference: input.reference || null,
+      reason: input.reason,
+      creditNoteNo,
+      ...vatSplit(input.amount),
+      createdBy: actor.id,
+    })
+    .returning({ id: refund.id });
+  await tx.insert(termEntry).values({
+    enrolmentId: e.id,
+    term: input.term,
+    amount: -input.amount,
+    kind: "refund" as const,
+    refundId: r!.id,
+    createdBy: actor.id,
+  });
+  // both documents are snapshots of this moment, version 1, never superseded (ADR-026)
+  const facts = await refundFacts(tx, r!.id, today);
+  const store = async (kind: "refund_letter" | "credit_note", snapshot: object, templateVersion: string) => {
+    const [d] = await tx
+      .insert(document)
+      .values({
+        enrolmentId: e.id,
+        kind,
+        version: 1,
+        snapshot,
+        contentHash: contentHash(snapshot),
+        templateVersion,
+        reason: "refund",
+        refundId: r!.id,
+      })
+      .returning({ id: document.id });
+    return d!.id;
+  };
+  const letterId = await store("refund_letter", buildRefundSnapshot(facts.letter), REFUND_LETTER_TEMPLATE);
+  const creditNoteId = await store("credit_note", buildCreditNoteSnapshot(facts.creditNote), CREDIT_NOTE_TEMPLATE);
+  return { ok: true, refundId: r!.id, creditNoteNo, letterId, creditNoteId };
+}
+
+export type RequestCode = "out_of_scope" | "not_overpaid" | "over_overpaid" | "already_requested";
+export type RequestResult = { ok: true; requestId: string } | { ok: false; code: RequestCode };
+const refuseRequest = (code: RequestCode): RequestResult => ({ ok: false, code });
+
+/**
+ * The officer asks for a term's overpaid money to be paid back (the owner, 8 Dec 2026): a pending request, one per
+ * term at a time, never for more than the term has overpaid now. No money moves until it is approved.
+ */
+export async function requestRefund(actor: AuthUser, input: RefundRequestInput): Promise<RequestResult> {
+  const scope = collectionScope(actor);
+  if (!scope) return refuseRequest("out_of_scope");
+  return withActor(actor.id, "refund request", async (tx) => {
+    const e = await lockEnrolment(tx, scope, input.enrolmentId);
+    if (!e || !authorize(actor, "refund.request", { institutionId: e.institutionId }).ok)
+      return refuseRequest("out_of_scope");
+    const overpaid = await overpaidOf(tx, e, input.term);
+    if (overpaid <= 0) return refuseRequest("not_overpaid");
+    if (input.amount > overpaid) return refuseRequest("over_overpaid");
+    // the enrolment is locked, so no second request slips in between this read and the insert (the partial unique
+    // index refuses it in the database too)
+    const [open] = await tx
+      .select({ id: refundRequest.id })
+      .from(refundRequest)
+      .where(
+        and(
+          eq(refundRequest.enrolmentId, e.id),
+          eq(refundRequest.term, input.term),
+          eq(refundRequest.status, "pending"),
+        ),
+      );
+    if (open) return refuseRequest("already_requested");
+    const [r] = await tx
+      .insert(refundRequest)
+      .values({
+        enrolmentId: e.id,
+        institutionId: e.institutionId,
+        term: input.term,
+        amount: input.amount,
+        reason: input.reason,
+        requestedBy: actor.id,
+      })
+      .returning({ id: refundRequest.id });
+    return { ok: true, requestId: r!.id };
+  });
+}
+
+/**
+ * Finds a request, locks its enrolment (the order every money action takes) and then the request itself. Null when
+ * there is none or the actor may not refund in its institution.
+ */
+async function lockRequest(tx: Tx, actor: AuthUser, scope: SQL, requestId: string) {
+  const [found] = await tx
+    .select({ enrolmentId: refundRequest.enrolmentId })
+    .from(refundRequest)
+    .where(eq(refundRequest.id, requestId));
+  if (!found) return null;
+  const e = await lockEnrolment(tx, scope, found.enrolmentId);
+  if (!e || !authorize(actor, "fee.refund", { institutionId: e.institutionId }).ok) return null;
+  const [rq] = await tx.select().from(refundRequest).where(eq(refundRequest.id, requestId)).for("update");
+  return rq ? { e, rq } : null;
+}
+
+export type ApproveCode = RefundCode | "already_decided";
+export type ApproveResult = Extract<RefundResult, { ok: true }> | { ok: false; code: ApproveCode };
+
+/**
+ * Approves a request: the refund is made here, in the same transaction, for the request's term, amount and reason
+ * with the approver's date, method and reference, and the request is marked approved and linked to it. Every
+ * refusal of a refund applies (a term carried forward since is no longer overpaid) and leaves the request pending.
+ */
+export async function approveRefundRequest(
+  actor: AuthUser,
+  input: ApproveRequestInput,
+  today: string,
+): Promise<ApproveResult> {
+  const scope = collectionScope(actor);
+  if (!scope) return { ok: false, code: "out_of_scope" };
+  try {
+    return await withActor(actor.id, "refund", async (tx): Promise<ApproveResult> => {
+      const found = await lockRequest(tx, actor, scope, input.requestId);
+      if (!found) return { ok: false, code: "out_of_scope" };
+      const { e, rq } = found;
+      if (rq.status !== "pending") return { ok: false, code: "already_decided" };
+      const made = await refundIn(
+        tx,
+        actor,
+        e,
+        {
+          enrolmentId: e.id,
+          term: rq.term as 1 | 2 | 3,
+          amount: rq.amount,
+          refundedOn: input.refundedOn,
+          mode: input.mode,
+          reference: input.reference,
+          reason: rq.reason,
+        },
+        today,
+      );
+      if (!made.ok) return made; // nothing was written: the request stays pending
+      await tx
+        .update(refundRequest)
+        .set({ status: "approved", decidedBy: actor.id, decidedAt: new Date(), refundId: made.refundId })
+        .where(eq(refundRequest.id, rq.id));
+      return made;
+    });
+  } catch (err) {
+    if (err instanceof NoNumbersLeft) return { ok: false, code: "no_numbers_left" }; // the transaction rolled back
+    throw err;
+  }
+}
+
+export type DeclineResult = { ok: true } | { ok: false; code: "out_of_scope" | "already_decided" };
+
+/** Declines a request with the reason the officer will read. No money moves. */
+export async function declineRefundRequest(actor: AuthUser, input: DeclineRequestInput): Promise<DeclineResult> {
+  const scope = collectionScope(actor);
+  if (!scope) return { ok: false, code: "out_of_scope" };
+  return withActor(actor.id, "refund request", async (tx): Promise<DeclineResult> => {
+    const found = await lockRequest(tx, actor, scope, input.requestId);
+    if (!found) return { ok: false, code: "out_of_scope" };
+    if (found.rq.status !== "pending") return { ok: false, code: "already_decided" };
+    await tx
+      .update(refundRequest)
+      .set({ status: "declined", decidedBy: actor.id, decidedAt: new Date(), declineReason: input.reason })
+      .where(eq(refundRequest.id, found.rq.id));
+    return { ok: true };
+  });
 }
 
 export type CancelCode = "out_of_scope" | "already_cancelled" | "term_below_zero" | "no_trn" | "no_numbers_left";
@@ -210,7 +348,7 @@ const refuseCancel = (code: CancelCode): CancelResult => ({ ok: false, code });
  * once, each of its `payment` entries is negated by a `cancellation` entry, and a credit note takes the next number
  * of the refunds' series. The stored receipt is never touched. Every refusal comes before the number is taken.
  * An imported payment (M16 Q7 A) is cancelled the same way but with no credit note, no number and no document: it
- * never had a receipt or VAT of ours. Only the super admin holds `fee.refund`, so only they cancel either kind.
+ * never had a receipt or VAT of ours. Either kind needs `receipt.cancel`: the admins', never the accountant's.
  */
 export async function cancelReceipt(actor: AuthUser, input: CancelInput, today: string): Promise<CancelResult> {
   const scope = collectionScope(actor);
@@ -223,7 +361,7 @@ export async function cancelReceipt(actor: AuthUser, input: CancelInput, today: 
         .where(eq(payment.id, input.paymentId));
       if (!found) return refuseCancel("out_of_scope");
       const e = await lockEnrolment(tx, scope, found.enrolmentId);
-      if (!e || !authorize(actor, "fee.refund", { institutionId: e.institutionId }).ok)
+      if (!e || !authorize(actor, "receipt.cancel", { institutionId: e.institutionId }).ok)
         return refuseCancel("out_of_scope");
       await tx.select({ id: feePlan.id }).from(feePlan).where(eq(feePlan.id, e.feePlanId)).for("update");
       const [p] = await tx.select().from(payment).where(eq(payment.id, input.paymentId)).for("update");

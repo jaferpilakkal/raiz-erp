@@ -18,6 +18,44 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### The owner's changes of 8 Dec 2026, PR 2: money, branch `claude/8dec-money`
+- **Asked**: the same brief as PR 1 (the build of `docs/plans/changes-8dec.md`, PRs 1 to 6 in order); lease
+  `owner-20261209T0914Z`, renewed with this branch.
+- **Plan**: tasks 7 to 11 of `docs/plans/changes-8dec.md`.
+- **Branch**: `claude/8dec-money`, cut from `main` at `2b802b4` (#173) on 9 Dec 2026, 14:38 UAE.
+- **Built**: `paidAhead` in `lib/fees/terms.ts` and the "Pay ahead?" question on F3 (`CollectForm`, through
+  `ActionForm`'s new `onSubmit`): Save payment / Change amount, the split shown is `allocate`'s; `fee.refund` for
+  the accountant and the new action `refund.request` for the officer (the institution admin holds both);
+  cancelling a receipt checks `receipt.cancel`; migration `20261209104805_refund_requests` (enum, table
+  `refund_request`, its checks, the one-pending index, audit trigger, RLS on, no grants; it creates a table and
+  touches no existing row); workflows `requestRefund`, `approveRefundRequest`, `declineRefundRequest` beside
+  `refundOverpaid`, whose body they share (`refundIn`); `lib/db/refund-requests`; F2's **Request refund** and the
+  request's state; the page **Refund requests** (`/fee-collection/refund-requests`) with Approve and Decline; the
+  sidebar's count; the wipe script removes requests before refunds.
+- **Decided on the way** (the plan's "As built", ADR-041 point 2, data-model §12): the rule is built as agreed
+  ("an amount above Pending asks once"), so while nothing is due, before the year starts on 1 April, every payment
+  asks ("Nothing is due now. AED X goes ahead to Term 1."): left as **Q32**, not blocking. Cancel moved from
+  `fee.refund` to `receipt.cancel` so the accountant refunds and never cancels. A refusal on approval leaves the
+  request waiting, for the approver to decline.
+- **Checks**: `pnpm typecheck`, `pnpm lint`, `pnpm test` (798 unit tests) on the PC; the question tried in the
+  app's browser on a throwaway local page (the wording, Change amount back on the amount with no request, one
+  request on Save payment, no question with no method chosen). The integration and e2e suites were not run here
+  (Docker off, the PC short of memory): CI's `check` and `e2e` run them on the PR. The e2e's "at or below Pending
+  does not ask" runs only on a day something is due; `paidAhead`'s unit test holds it on every day. The new
+  screens (Request refund, Refund requests, the sidebar count) were first seen in CI's e2e and the live check.
+- **PR**: [#174](https://github.com/jaferpilakkal/raiz-erp/pull/174), opened 9 Dec 16:05 UAE, labelled `approved`.
+- **CI**, round 1 (`a435c80`): `check` green (the integration suite's first run of these tests); `e2e` 88 passed,
+  2 failed, both in the tests, not the app: the admin's sidebar test lists the links exactly and now meets
+  "Refund requests" (added to its list); the new paying-ahead test signed out with the receipt box still open,
+  which holds the page behind it, so the click waited until the test's time ran out (it now closes the box first,
+  as the file's other tests do). The officer → accountant test passed at both sizes.
+- **Review**: Codex on `a435c80`: no findings. On `964fc90` (asked with `@codex review`), one finding, P2: a
+  request's state was drawn only inside the term's Overpaid note, so once the overpaid money was carried forward the
+  officer could no longer see a request waiting or read why it was declined. Addressed: F2 shows a request's state
+  whether or not the term is still overpaid ("Refund request, Term n", with "Term n is no longer overpaid."), a
+  declined one for 30 days; the integration test reads it after the carry and the e2e walks it (a part approved,
+  the rest asked for, carried, refused on approval, declined, read by the officer).
+
 ### The owner's changes of 8 Dec 2026, PR 1: lists, branch `claude/8dec-lists`
 - **Asked**: the owner's session, 9 Dec 2026 13:10 UAE, handed the build of `docs/plans/changes-8dec.md` (PRs 1 to 6,
   each merged and live-checked before the next) to a session of its own. Lease `owner-20261209T0914Z` (the plan
@@ -42,7 +80,19 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   failed: the new Month test picked the Term filter with `getByLabel("Term", { exact: true })`, which finds nothing
   because `Field`'s label wraps its select and so holds the options' text too. Checked on a static page, then
   addressed by role (`combobox`, as `allocate.spec` does). No change to the app.
-- **Review**: Codex on `8bda4ca`: no findings.
+- **Review**: Codex on `8bda4ca`: no findings; on the fix `2c53f98` (asked with `@codex review`): no findings.
+- **CI**, round 2 (`2c53f98`): `check` and `e2e` green.
+- **Merged**: #173 as `2b802b4` at 14:27 UAE on 9 Dec by Auto-merge. No migrations, so no `db-push`.
+- **After merge**: CI on `main` (48281228630) and the smoke test (48281412411) green. **Live check, 14:37 UAE:
+  passed** (the app's browser, signed in as super admin; desktop 1440 px and 375 px, no console error, no page
+  wider than the screen): the Export menu opens with CSV, Excel and PDF on Fee accounts, Payments, Students and
+  Submissions; Month "To Oct" on Fee accounts reloads with the column "Due to Oct (AED)", the chip "Due to Oct"
+  and the tabs Pending 12, Fully paid 1 (by term today: Pending 0, Fully paid 13), Term back to All; Livecheck Amal
+  Example shows 3,300, which is her Term 1 (3,000) less the 1,000 paid plus September and October tuition (1,300),
+  as her fee page reads; all nine export answers (each list as Excel and PDF, the fee list's CSV ending "Due to
+  Oct") came back 200 with the right file type and name. The round of what already worked: the dashboard,
+  Submissions, Livecheck Amal Example's review page and fee page, Students. Not seen: a PDF's pages on the live
+  site (the app's browser does not picture an embedded PDF); the layout was looked at in the local samples.
 ### The owner's changes of 8 Dec 2026: records and plan, branch `claude/changes-8dec`
 - **Asked**: the owner, 8 Dec 2026 (app session): thirteen changes (email to parents, a due filter, Excel and PDF
   exports, a confirm on paying ahead, refunds by the accountant, refund requests from the officer, parents on the class

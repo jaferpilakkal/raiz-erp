@@ -146,20 +146,42 @@ export const carryInput = z.strictObject({
 });
 export type CarryInput = z.output<typeof carryInput>;
 
+const term123 = z.coerce.number().pipe(z.union([z.literal(1), z.literal(2), z.literal(3)]));
+const notAfter = (today: string) => z.iso.date().refine((d) => d <= today, "The date cannot be in the future");
+
 /** Refund: `today` (the UAE day, from the caller) bounds the date, so the schema is built per request. */
 export const refundInput = (today: string) =>
   z
     .strictObject({
       enrolmentId: z.uuid(),
-      term: z.coerce.number().pipe(z.union([z.literal(1), z.literal(2), z.literal(3)])),
+      term: term123,
       amount: amountField,
-      refundedOn: z.iso.date().refine((d) => d <= today, "The date cannot be in the future"),
+      refundedOn: notAfter(today),
       mode: modeField,
       reference: referenceField,
       reason: moneyReason,
     })
     .superRefine(needsReference);
 export type RefundInput = z.output<ReturnType<typeof refundInput>>;
+
+/** The officer's request for a refund (the owner, 8 Dec 2026); the workflow holds the amount to what is overpaid. */
+export const refundRequestInput = z.strictObject({
+  enrolmentId: z.uuid(),
+  term: term123,
+  amount: amountField,
+  reason: moneyReason,
+});
+export type RefundRequestInput = z.output<typeof refundRequestInput>;
+
+/** Approving a request: the refund's own date, method and reference; its term, amount and reason are the request's. */
+export const approveRequestInput = (today: string) =>
+  z
+    .strictObject({ requestId: z.uuid(), refundedOn: notAfter(today), mode: modeField, reference: referenceField })
+    .superRefine(needsReference);
+export type ApproveRequestInput = z.output<ReturnType<typeof approveRequestInput>>;
+
+export const declineRequestInput = z.strictObject({ requestId: z.uuid(), reason: moneyReason });
+export type DeclineRequestInput = z.output<typeof declineRequestInput>;
 
 export const cancelInput = z.strictObject({ paymentId: z.uuid(), reason: moneyReason });
 export type CancelInput = z.output<typeof cancelInput>;

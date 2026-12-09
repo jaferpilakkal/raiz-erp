@@ -108,7 +108,7 @@ for (const [size, viewport] of [
       await expect(page.getByTestId("fee-students")).toBeVisible(); // the approved form above is in the list
       const nav = await mainNav(page);
       await expect(nav).toContainText("Finance");
-      await expect(nav.getByRole("link")).toHaveText(["Fee accounts", "Payments"]);
+      await expect(nav.getByRole("link")).toHaveText(["Fee accounts", "Payments", /^Refund requests/]);
       expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(
         0,
       );
@@ -130,13 +130,18 @@ for (const [size, viewport] of [
       await page.goto("/dashboard");
       await expect(page).toHaveURL(/\/fee-collection$/);
 
-      // roles change (7 Dec 2026): the accountant reads a fee account (no lock switch, no Collect fee, no money back),
+      // roles change (7 Dec 2026): the accountant reads a fee account (no lock switch, no Collect fee; nothing is overpaid),
       // cannot open the collect page, and opens the payments log
       expect((await page.goto(`/fee-collection/${rlcEnrolment}`))?.status()).toBe(200);
       await expect(page.getByRole("switch")).toHaveCount(0);
       for (const id of ["collect-fee", "carry-1", "carry-2", "refund-1", "refund-2", "cancel-receipt"])
         await expect(page.getByTestId(id), id).toHaveCount(0);
       expect((await page.goto(`/fee-collection/${rlcEnrolment}/collect`))?.status()).toBe(404);
+      expect((await page.goto("/fee-collection/refund-requests"))?.status()).toBe(200); // the owner, 8 Dec 2026
+      await expect(page.getByRole("heading", { name: "Refund requests", level: 1 })).toBeVisible();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(
+        0,
+      );
       expect((await page.goto("/fee-collection/payments"))?.status()).toBe(200);
       await expect(page.getByTestId("payments-log")).toBeVisible();
     } finally {

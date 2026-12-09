@@ -91,7 +91,7 @@ and the print pages. A document preview (letter, cards, statement) is a Record t
 5. under it, tabs or the scope bar. Filters never share the title's row.
 
 **The staff sidebar** (stage 5): Dashboard; Admissions (Submissions); Academics (Allocation, Divisions, Students);
-Finance (Fee accounts, Payments); Settings (Masters, Fee structure). Addresses do not change; Fee structure is still
+Finance (Fee accounts, Payments, Refund requests for whoever may refund, with a yellow count of what waits); Settings (Masters, Fee structure). Addresses do not change; Fee structure is still
 `/masters/fees`. Below 1024 px the sidebar folds into a top bar with a Menu button. Content sits in a column with a
 skip link to it.
 

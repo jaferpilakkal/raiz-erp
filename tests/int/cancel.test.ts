@@ -241,7 +241,7 @@ describe("cancelReceipt (plan M14 decision 4)", () => {
     await db()
       .insert(termEntry)
       .values({ enrolmentId: id, term: 1, amount: 500, kind: "payment", paymentId: p!.id, createdBy: ADMIN_ID });
-    // an accountant (no fee.refund) is refused and nothing changes
+    // an officer (no receipt.cancel) is refused and nothing changes
     const held = await counters();
     expect(await cancel(p!.id, COLLECTOR)).toEqual({ ok: false, code: "out_of_scope" });
     expect((await paymentOf(p!.id)).cancelledAt).toBeNull();
@@ -317,9 +317,10 @@ describe("cancelReceipt (plan M14 decision 4)", () => {
     await assertMoneyHeld(id);
   });
 
-  it("refuses the accountant and an unknown payment (out_of_scope)", async () => {
+  it("refuses the officer, the accountant (who refunds, never cancels) and an unknown payment (out_of_scope)", async () => {
     const { id, paymentId } = await wrongAmount("F");
     expect(await cancel(paymentId, COLLECTOR)).toEqual({ ok: false, code: "out_of_scope" });
+    expect(await cancel(paymentId, as("accountant", [RLC]))).toEqual({ ok: false, code: "out_of_scope" });
     expect(await cancel(crypto.randomUUID())).toEqual({ ok: false, code: "out_of_scope" });
     expect((await paymentOf(paymentId)).cancelledAt).toBeNull();
     await assertMoneyHeld(id);

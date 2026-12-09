@@ -18,6 +18,7 @@ import {
   numberCounter,
   payment,
   refund,
+  refundRequest,
   student,
   termEntry,
 } from "@/lib/db/schema";
@@ -96,7 +97,8 @@ export async function wipeIn(tx: Tx, expected: number): Promise<Counts> {
   await tx.delete(document).where(sql`true`);
   await tx.delete(termEntry).where(sql`true`);
   await tx.delete(feeChangeNote).where(sql`true`);
-  await tx.delete(refund).where(sql`true`); // after the entries and documents that name it
+  await tx.delete(refundRequest).where(sql`true`); // names its refund and its enrolment
+  await tx.delete(refund).where(sql`true`); // after the entries, documents and requests that name it
   await tx.delete(payment).where(sql`true`);
   for (const [t, g] of guards)
     await tx.execute(sql`alter table ${sql.identifier(t)} enable trigger ${sql.identifier(g)}`);

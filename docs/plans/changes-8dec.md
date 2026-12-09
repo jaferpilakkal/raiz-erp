@@ -201,7 +201,8 @@ the actions schedule it after the response through `lib/email/after.ts`.
 - **Who is written to.** Before approval: the father's and the mother's address on the form. After approval: the
   guardians on file. A refund request: the active staff with a role that may refund at that institution (the
   accountant, the institution admin; a Super Admin holds no grant there and is not mailed). The form's own
-  required "Email ID" is not used (**Q33**). A manual entry also sets off "form received".
+  required "Email ID" is not used (**Q33**). A manual entry also sets off "form received". That mail carries the
+  form's reference and not the student's name: a stranger can set it off, so nothing typed on the form is sent on.
 - **Money documents** go through the print record with `via = 'email'` (`recordPrints`): the first email of a
   receipt is its original, so a print at the counter after it says COPY, as P2.9 agreed. If no address took the
   mail the print is taken back and the original is still to come. A refund's mail carries the refund letter and

@@ -109,7 +109,9 @@ describe("message (ADR-029: the mail says little)", () => {
 
   it.each(emailKind.enumValues)("%s names the student, is signed by the institution and has no link", (kind) => {
     const m = message(kind, facts);
-    expect(m.subject).toContain("Aisha Example");
+    // the form's own mail is set off by whoever sends the public form: its reference, and nothing they typed
+    if (kind === "form_received") expect(`${m.subject}${m.text}`).not.toContain("Aisha");
+    expect(m.subject).toContain(kind === "form_received" ? "REF-7K2M" : "Aisha Example");
     expect(m.text.endsWith("\nRaiz Learning Centre")).toBe(true);
     expect(`${m.subject}${m.text}`).not.toMatch(/https?:|www\./);
     expect(`${m.subject}${m.text}`).not.toContain("undefined");

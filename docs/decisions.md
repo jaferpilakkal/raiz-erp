@@ -1266,7 +1266,10 @@ fees stay due by term.
    address took rolls that print back. The table is insert-only except inside the retention purge, which removes a
    rejected form's mails and their audit copies (`email_send_immutable`, `change_log_immutable`). Staff addresses
    are read from `auth.users` (never written). A reminder run is sent in one `after()` call, one mail at a time;
-   a queue comes when a run outgrows the host's time limit.
+   a queue comes when a run outgrows the host's time limit. The form's own mail ("form received") is the one a
+   stranger can set off, to an address they typed: it carries the reference the system made and not the student's
+   name, so nothing typed on the public form is passed on by the school's mailbox; the public form's rate limit
+   (50 forms in 10 minutes a connection) bounds how many go out.
 4. **Monthly figure.** Pure, in `lib/fees`: a term owes its full total after its last month, nothing before its first,
    and within its own months the month figures (`monthFigures`) of its lines up to the month plus its one-time lines
    from its first billed month (its first month; for a pupil who joins mid-term the first month any line is ticked,

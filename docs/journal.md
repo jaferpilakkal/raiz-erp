@@ -67,7 +67,24 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   `main`, and `playwright.config.ts` points every e2e run at the local mail catcher, whatever `.env.local` holds,
   so a test run on a PC cannot reach a real mailbox either. P2: the "Payment saved" dialog said "Emailing to …"
   for as long as it stayed open, with no Send again after a failure. It now looks again every few seconds
-  (`components/Recheck.tsx`) and then shows the outcome and Send again; the e2e spec waits for exactly that.### The owner's changes of 8 Dec 2026, PR 4: today's collection, branch `claude/8dec-today`
+  (`components/Recheck.tsx`) and then shows the outcome and Send again; the e2e spec waits for exactly that.
+  Fix `4f4a468`; `check` and `e2e` green on it: the email spec read its mails from the catcher for the first time
+  (95 e2e tests passed), and the money invariant is back on its usual run (4 refunds, 4 carries).
+- **Review**, round 2 (Codex on `4f4a468`), one finding, P1: no test would fail if an action stopped scheduling
+  its mail (the integration tests call `sendEmail` themselves, and the e2e spec covers the form, the approval and
+  the payment only). Added `lib/actions/__tests__/email-scheduling.test.ts`: every action that schedules a mail
+  (the parent's form and the manual entry, Request info, Reject, Approve, Bulk approve, both Allocate actions, Save
+  payment, Record refund, Request refund, the approved request, Cancel receipt, Send fee reminder) runs with its
+  real input schema against stub workflows, and must schedule exactly its job on success and nothing when the
+  workflow refuses, the user is out of scope or the input is invalid. Proved by disconnecting the scheduling: 12
+  of its 14 tests then fail (the other two are the cases that send nothing). Bulk approve no longer schedules an
+  empty run when nothing was approved.
+- **Found on the lead's own read before round 3**: "form received" is the one mail a stranger can set off (the
+  public form, to an address they type), and it carried the student's name as typed: 120 characters the school's
+  mailbox would pass on to anyone. It now carries the form's reference only (requirements P2.8 asks for the
+  reference); the form's rate limit bounds how many go out.
+
+### The owner's changes of 8 Dec 2026, PR 4: today's collection, branch `claude/8dec-today`
 - **Asked**: the same brief as PR 1 (the build of `docs/plans/changes-8dec.md`, PRs 1 to 6 in order); lease
   `owner-20261209T0914Z`, renewed with this branch.
 - **Plan**: task 17 of `docs/plans/changes-8dec.md`. No migration.
@@ -111,6 +128,7 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   0 receipts; no sideways scroll at 375 px on the dashboard, the narrowed log and the fee list's Pending tab; the
   class list's admission numbers stay on one line; then the dashboard, submissions, the review page of Livecheck
   Amal Example, students, fee accounts and one fee page, each with no error page and no console error.
+
 ### The owner's changes of 8 Dec 2026, PR 3: divisions, cards, activity, branch `claude/8dec-divisions`
 - **Asked**: the same brief as PR 1 (the build of `docs/plans/changes-8dec.md`, PRs 1 to 6 in order); lease
   `owner-20261209T0914Z`, renewed with this branch.

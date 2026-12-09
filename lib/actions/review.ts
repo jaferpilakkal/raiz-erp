@@ -191,10 +191,11 @@ export async function bulkApproveAction(_prev: ActionResult | undefined, form: F
     return institutionId !== undefined && authorize(user, "application.approve", { institutionId }).ok;
   });
   const { approved, refused, ids } = await approveMany(user.id, allowed);
-  emailAfter(
-    ids.map((applicationId) => ({ kind: "approved" as const, applicationId })),
-    user,
-  );
+  if (ids.length)
+    emailAfter(
+      ids.map((applicationId) => ({ kind: "approved" as const, applicationId })),
+      user,
+    );
   if (approved) revalidateLists();
   const hidden = parsed.data.length - allowed.length;
   const message = [

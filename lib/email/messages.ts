@@ -28,10 +28,12 @@ export type MailFacts = {
 };
 
 const BODY: Record<EmailKind, (f: MailFacts) => { subject: string; lines: string[] }> = {
+  // the one mail a stranger can set off (the public form), to an address they typed: it carries the reference the
+  // system made and nothing that was typed, so the school's mailbox cannot be made to pass a message on
   form_received: (f) => ({
-    subject: `Admission form received · ${f.student}`,
+    subject: `Admission form received · ${f.reference}`,
     lines: [
-      `We have received the admission form for ${f.student}.`,
+      "We have received the admission form.",
       `Reference number: ${f.reference}. Please keep it for any question to the school office.`,
     ],
   }),

@@ -211,9 +211,11 @@ describe("the form's mails (before approval: the father's and the mother's addre
     expect(taken.map((m) => m.to)).toEqual([FATHER, MOTHER]);
     expect(taken[0]).toMatchObject({
       from: { name: names.get(RLC), address: "office@raiz.test" },
-      subject: `Admission form received · ${a.studentName}`,
+      subject: `Admission form received · ${a.reference}`,
     });
     expect(taken[0]!.text).toContain(a.reference);
+    // set off by whoever sends the public form: nothing they typed is passed on
+    expect(taken[0]!.text).not.toContain(a.studentName);
     expect(taken[0]!.attachments).toBeUndefined();
     const rows = await rowsOf("applicationId", id);
     expect(rows).toMatchObject([

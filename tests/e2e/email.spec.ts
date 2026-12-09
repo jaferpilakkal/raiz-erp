@@ -105,7 +105,9 @@ test.afterAll(async () => {
 
 test("the form is acknowledged, approval sends the letter, and the Letter tab sends it again", async ({ page }) => {
   test.setTimeout(180_000);
-  const [received] = await mails(`Admission form received · ${names.noor}`);
+  // the form's own mail carries its reference, not the name a stranger could type
+  const [form] = await sql`select reference from application where student_name = ${names.noor}`;
+  const [received] = await mails(`Admission form received · ${form!.reference}`);
   expect(received!.Attachments).toBe(0);
   expect(await textOf(received!.ID)).toContain("Raiz Learning Centre");
 

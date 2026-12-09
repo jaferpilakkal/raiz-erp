@@ -158,6 +158,11 @@ describe("paid in the lists (plan M12 decision 14)", () => {
       [0, "Not due"],
     ]);
     expect((await row()).pending).toBe(3622);
+    // the monthly view (ADR-041): Term 1 is paid; to September she owes Term 2's first month, 526 + 380
+    const toMonth = async (month: number, payment?: "pending" | "paid") =>
+      (await collectionList(COLLECTOR, { yearId: YEAR, divisionId: div, month, payment }, TODAY)).rows;
+    const due = async (month: number) => (await toMonth(month)).find((r) => r.id === id)!.pending;
+    expect([await due(3), await due(4), await due(5), await due(7), await due(10)]).toEqual([0, 906, 1812, 3622, 6338]);
 
     expect(await pay(COLLECTOR, id, 2000, { reference: "POS-2" })).toMatchObject({ ok: true });
     expect(await cells()).toEqual([
@@ -168,6 +173,11 @@ describe("paid in the lists (plan M12 decision 14)", () => {
     expect((await row()).pending).toBe(1622);
     expect((await list("pending")).rows.map((r) => r.id).sort()).toEqual([id, other].sort());
     expect((await list("paid")).rows).toHaveLength(0);
+    // 2,000 of Term 2 covers September and October (1,812): paid up to October, 717 short to November
+    expect([await due(4), await due(5), await due(6)]).toEqual([0, 0, 717]);
+    expect((await toMonth(5, "paid")).map((r) => r.id)).toEqual([id]);
+    expect((await toMonth(5, "pending")).map((r) => r.id)).toEqual([other]);
+    expect((await toMonth(6, "pending")).map((r) => r.id).sort()).toEqual([id, other].sort());
     const f = (await studentFees(COLLECTOR, id, TODAY))!;
     expect(f.terms.map((t) => [t.paid, t.state])).toEqual([
       [3317, "Paid"],
@@ -187,10 +197,12 @@ describe("paid in the lists (plan M12 decision 14)", () => {
     expect((await list("paid")).rows.map((r) => r.id)).toEqual([id]);
     expect((await list("all")).counts).toMatchObject({ pending: 1, paid: 1, all: 2 });
 
-    const csv = await exportPending(COLLECTOR, { yearId: YEAR, divisionId: div, payment: "pending" }, TODAY);
+    const csv = (
+      await exportPending(COLLECTOR, { yearId: YEAR, divisionId: div, payment: "pending" }, TODAY)
+    ).toString();
     expect(csv).toContain(`${TAG.toUpperCase()}-B,`); // still owes
     expect(csv).not.toContain(`${TAG.toUpperCase()}-A,`);
-    const all = await exportPending(COLLECTOR, { yearId: YEAR, divisionId: div }, TODAY);
+    const all = (await exportPending(COLLECTOR, { yearId: YEAR, divisionId: div }, TODAY)).toString();
     expect(all.split("\r\n").find((l) => l.includes(`${TAG.toUpperCase()}-A,`))).toMatch(
       /,3317,3317,0,3622,3622,0,2716,0,0,0$/,
     );

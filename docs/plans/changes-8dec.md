@@ -64,22 +64,28 @@ the commit that completes it. Questions go to the owner on WhatsApp (workflow §
       replaced, status and journal.
 
 ## PR 1: lists (branch `claude/8dec-lists`)
-- [ ] 2. `write-excel-file` added; `lib/export` (`toXlsx(columns, rows)`, `listPdf(title, filters, columns, rows)`)
+- [x] 2. `write-excel-file` added; `lib/export` (`toXlsx(columns, rows)`, `listPdf(title, filters, columns, rows)`)
       beside `toCsv`. Check: unit (a cell starting `=`, `+`, `-` or `@` stays a string cell; numbers stay numbers;
       the PDF has one row per record and the filters line).
-- [ ] 3. The four export routes take `format`; each list's header shows **Export** with CSV, Excel, PDF (one menu, not
+- [x] 3. The four export routes take `format`; each list's header shows **Export** with CSV, Excel, PDF (one menu, not
       three buttons); `export_log` records the format. Check: integration (each format of each list: scope as today,
       the same rows as the CSV, one `export_log` row); e2e downloads all three for one list.
-- [ ] 4. Monthly figure: `owedThroughMonth` in `lib/fees` with golden tests (each golden plan: month 3, 7 and 10
+- [x] 4. Monthly figure: `owedThroughMonth` in `lib/fees` with golden tests (each golden plan: month 3, 7 and 10
       equal the term figures; a joiner in October owes nothing for April–September; a one-time fee of Term 2 counts
       from September; a withdrawal's emptied term caps it).
-- [ ] 5. F1: a **Month** picker (Apr … Mar, empty = by term as today) in the filter bar; with a month the Pending and
+- [x] 5. F1: a **Month** picker (Apr … Mar, empty = by term as today) in the filter bar; with a month the Pending and
       Fully paid tabs and their counts, the amount column ("Due to <month>") and the exports follow it; choosing a month
       clears the Term filter and the reverse. Check: integration of `collectionList` with a month (a monthly payer
       paid to October shows in Pending for November, not for October); e2e.
-- [ ] 6. **Call list**: the fee list's PDF is laid out for calling (student, grade · division, father's name and
+- [x] 6. **Call list**: the fee list's PDF is laid out for calling (student, grade · division, father's name and
       mobile, mother's name and mobile, amount due, an empty Notes column); the Excel and CSV gain the parents' names.
       Check: integration of the columns; e2e opens the PDF from the Pending tab.
+
+As built (9 Dec 2026): `export_log.what` keeps its four names, the format is in `filters`; the Excel file's VAT
+columns are numbers, so they add up; a PDF prints a date, a class and an amount as paper reads them and sizes its
+columns by their longest word; a term's one-time lines count from its first billed month, so a pupil who joins in
+October owes nothing to September; the Month picker's options read "To Apr" … "To Mar" and its empty option
+"By term".
 
 ## PR 2: money (branch `claude/8dec-money`; one migration)
 - [ ] 7. **Paying ahead**: on F3, an amount above Pending (and within the year's balance) asks before saving: "AED X is

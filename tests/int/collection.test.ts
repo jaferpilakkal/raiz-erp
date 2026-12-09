@@ -1,4 +1,5 @@
 import "./setup";
+import { csvRows, xlsxRows } from "../xlsx";
 import { rolesFor } from "./users";
 import type { Role } from "@/lib/authz";
 import { eq, sql } from "drizzle-orm";
@@ -7,7 +8,8 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import type { AuthUser } from "@/lib/authz";
 import { collectionList, collectionScope, studentFees, type CollectionFilters } from "@/lib/db/collection";
 import { db } from "@/lib/db/client";
-import { exportPending } from "@/lib/workflows/collection/export";
+import { headerOf } from "@/lib/export";
+import { exportPending, pendingExport } from "@/lib/workflows/collection/export";
 import { division, guardian, student } from "@/lib/db/schema";
 import { BUDS, gradeId, JUNIOR, RLC, RZG, YEAR } from "./forms";
 
@@ -240,6 +242,32 @@ describe("filters and tab counts (plan M11 decision 12)", () => {
     expect((await mineOf(ADMIN, { payment: "pending", term: 1 }, "2027-11-15")).rows.length).toBe(8);
   });
 
+  it("month: the amount, Pending and Fully paid read what is owed up to that month, whatever today is (ADR-041)", async () => {
+    // tuition 6,800 is 680 a month: to April 680, to June all of Term 1, to October 3,400, to March the year
+    const day = "2027-11-15";
+    const a1 = async (f: Partial<CollectionFilters>, today = day) =>
+      (await mineOf(ADMIN, f, today)).rows.find((x) => x.studentName.endsWith("A 1"))!.pending;
+    const byMonth = [];
+    for (const month of [1, 2, 3, 4, 5, 7, 8, 10]) byMonth.push(await a1({ month }));
+    expect(byMonth).toEqual([680, 1360, 2040, 2720, 3400, 4760, 5440, 6800]);
+    const pending = await mineOf(ADMIN, { month: 2, payment: "pending" }, day);
+    expect(names(pending)).toEqual(["A 1", "A 2", "A 3", "B 1", "B 2", "C 1", "D 1", "D 2"]);
+    expect(pending.rows.every((r) => r.pending === 1360)).toBe(true);
+    expect(names(await mineOf(ADMIN, { month: 2, payment: "paid" }, day))).toEqual(["E 1"]);
+    // the tabs count by the month too
+    const open = await collectionList(ADMIN, { yearId: YEAR, month: 2, payment: "pending" }, day);
+    expect(open.rows.length).toBe(open.counts.pending);
+    expect(open.counts.pending + open.counts.paid).toBe(open.counts.all);
+    // the month is the picker's, not today's: in March nothing is due by term, yet April is still owed to April
+    expect(await a1({ month: 1 }, "2027-03-01")).toBe(680);
+    expect((await mineOf(ADMIN, { payment: "pending" }, "2027-03-01")).rows).toEqual([]);
+    // a term given with a month is ignored
+    expect(await a1({ month: 10, term: 1 })).toBe(6800);
+    // the terms themselves stay as they are: due by term
+    const row = (await mineOf(ADMIN, { month: 2 }, day)).rows.find((x) => x.studentName.endsWith("A 1"))!;
+    expect(row.terms.map((t) => t.state)).toEqual(["Unpaid", "Unpaid", "Not due"]);
+  });
+
   it("institution, grade, division and year narrow the rows", async () => {
     const day = "2027-11-15";
     expect(names(await mineOf(ADMIN, { institutionId: RZG }, day))).toEqual(["D 1", "D 2"]);
@@ -287,20 +315,120 @@ describe("Pending CSV (plan M11 decision 11)", () => {
     await db().execute(sql`update student set full_name = '=cmd' where admission_no = ${`${TAG.toUpperCase()}-B-1`}`);
     try {
       const filters = { yearId: YEAR, divisionId };
-      const csv = await exportPending(SEED_ADMIN, filters, "2027-11-15");
+      const csv = (await exportPending(SEED_ADMIN, filters, "2027-11-15")).toString();
       const lines = csv.trim().split("\r\n");
       expect(lines[0]).toBe(
-        "Student,Admission number,Institution,Grade · Division,Father's phone,Mother's phone," +
+        "Student,Admission number,Institution,Grade · Division,Father's name,Father's phone,Mother's name,Mother's phone," +
           "Term 1 total,Term 1 paid,Term 1 pending,Term 2 total,Term 2 paid,Term 2 pending," +
           "Term 3 total,Term 3 paid,Term 3 pending,Pending",
       );
       expect(lines).toHaveLength(4); // B 1, B 2, C 1 only
       expect(lines.some((l) => l.startsWith(`'=cmd,${TAG.toUpperCase()}-B-1,`))).toBe(true);
-      expect(lines[1]).toMatch(/,GRADE-7 · .+,,,2040,0,2040,2720,0,2720,2040,0,0,4760$/);
+      expect(lines[1]).toMatch(/,GRADE-7 · [^,]+,,,,,2040,0,2040,2720,0,2720,2040,0,0,4760$/);
       const log = await logs(SEED_ADMIN.id);
       expect(log).toHaveLength(before + 1);
-      expect(log.at(-1)).toMatchObject({ what: "fee_pending_csv", filters, row_count: 3 });
+      expect(log.at(-1)).toMatchObject({
+        what: "fee_pending_csv",
+        filters: { ...filters, format: "csv" },
+        row_count: 3,
+      });
     } finally {
+      await db().execute(
+        sql`delete from export_log where actor_user_id = ${SEED_ADMIN.id} and what = 'fee_pending_csv'`,
+      );
+    }
+  });
+
+  it("the Excel file holds the CSV's rows with the parents' names, the PDF is the call list, each logged with its format (ADR-041)", async () => {
+    const before = (await logs(SEED_ADMIN.id)).length;
+    const day = "2027-11-15";
+    const f = { yearId: YEAR, institutionId: RLC, gradeId: g7 };
+    try {
+      const csv = csvRows((await exportPending(SEED_ADMIN, f, day)).toString());
+      expect(xlsxRows(await exportPending(SEED_ADMIN, f, day, "xlsx"))).toEqual(csv);
+      const a1 = csv.find((r) => r[1] === `${TAG.toUpperCase()}-A-1`)!;
+      expect(a1.slice(4, 8)).toEqual(["Fictional Father", "+971 50 111 1111", "Fictional Mother", "+971 50 222 2222"]);
+
+      // the call list: who to ring, on which number, for how much, and room for a note
+      const list = await pendingExport(SEED_ADMIN, f, day, "pdf");
+      expect(list.title).toBe("Fee call list");
+      expect(list.columns.map(headerOf)).toEqual([
+        "Student",
+        "Grade, division",
+        "Father",
+        "Father's mobile",
+        "Mother",
+        "Mother's mobile",
+        "Pending",
+        "Notes",
+      ]);
+      expect(list.rows.find((r) => r[0] === `${TAG} A 1`)).toEqual([
+        `${TAG} A 1`,
+        "Grade 7",
+        "Fictional Father",
+        "+971 50 111 1111",
+        "Fictional Mother",
+        "+971 50 222 2222",
+        4760,
+        null,
+      ]);
+      expect(list.rows.find((r) => r[0] === `${TAG} B 2`)![1]).toBe(`Grade 7 ${TAG}`);
+      expect(list.rows.map((r) => r[0])).toEqual(csv.slice(1).map((r) => r[0])); // the same pupils, in the same order
+      expect(list.filters).toEqual([
+        expect.stringMatching(/^AY /),
+        "Raiz Learning Centre",
+        "Grade 7",
+        "As of 15 Nov 2027",
+      ]);
+
+      // with a month the amount is what is owed up to it (680 a month: to October 3,400), in every format
+      const month = { ...f, payment: "pending" as const, month: 5 };
+      const due = await pendingExport(SEED_ADMIN, month, day, "pdf");
+      expect(headerOf(due.columns[6]!)).toBe("Due to Oct");
+      expect(due.rows.find((r) => r[0] === `${TAG} A 1`)![6]).toBe(3400);
+      expect(due.filters.slice(-3)).toEqual(["Pending", "Due to Oct", "As of 15 Nov 2027"]);
+      const dueCsv = csvRows((await exportPending(SEED_ADMIN, month, day)).toString());
+      expect(dueCsv[0]!.at(-1)).toBe("Due to Oct");
+      expect(dueCsv.find((r) => r[1] === `${TAG.toUpperCase()}-A-1`)!.at(-1)).toBe("3400");
+      expect((await exportPending(SEED_ADMIN, month, day, "pdf")).subarray(0, 5).toString()).toBe("%PDF-");
+
+      const log = (await logs(SEED_ADMIN.id)).slice(before) as unknown as { filters: Record<string, unknown> }[];
+      expect(log.map((l) => [l.filters.format, l.filters.month ?? null]).sort()).toEqual(
+        [
+          ["csv", null],
+          ["xlsx", null],
+          ["csv", 5],
+          ["pdf", 5],
+        ].sort(),
+      );
+    } finally {
+      await db().execute(
+        sql`delete from export_log where actor_user_id = ${SEED_ADMIN.id} and what = 'fee_pending_csv'`,
+      );
+    }
+  });
+
+  it("the route answers each format with its file type and name, and an unknown format with the CSV", async () => {
+    vi.resetModules();
+    vi.doMock("@/lib/auth", () => ({ getUser: async () => SEED_ADMIN }));
+    try {
+      const { GET } = await import("@/app/api/fee-collection/export/route");
+      for (const [format, type, ext] of [
+        ["xlsx", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "xlsx"],
+        ["pdf", "application/pdf", "pdf"],
+        ["exe", "text/csv", "csv"],
+      ]) {
+        const res = await GET(new NextRequest(`http://localhost/api/fee-collection/export?month=5&format=${format}`));
+        expect(res.status).toBe(200);
+        expect(res.headers.get("content-type")).toContain(type);
+        expect(res.headers.get("content-disposition")).toBe(`attachment; filename="fee-pending.${ext}"`);
+        expect(res.headers.get("cache-control")).toBe("no-store");
+      }
+      const log = (await logs(SEED_ADMIN.id)) as unknown as { filters: Record<string, unknown> }[];
+      expect(log.map((l) => l.filters.format).sort()).toEqual(["csv", "pdf", "xlsx"]);
+      expect(log.every((l) => l.filters.month === 5)).toBe(true);
+    } finally {
+      vi.doUnmock("@/lib/auth");
       await db().execute(
         sql`delete from export_log where actor_user_id = ${SEED_ADMIN.id} and what = 'fee_pending_csv'`,
       );

@@ -50,6 +50,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { formatAdmissionType, formatClass, formatGrade, formatYear } from "@/lib/format";
 import { ScrollBox } from "@/components/ui/scroll-box";
 import { PrintButton } from "@/components/PrintButton";
+import { ExportMenu } from "@/components/ui/export-menu";
 
 /** A student's "GRADE-3 A" class key (middle dot between grade and division) as "Grade 3 A"; with no division, "Grade 3". */
 const NONE = " \u00b7 none";
@@ -146,15 +147,7 @@ export default async function StudentsPage({
       <PageHeader
         title="Students"
         count={rows.length}
-        actions={
-          <a
-            href={`/api/students/export?${qs({})}`}
-            className={buttonVariants({ variant: "secondary" })}
-            data-testid="export"
-          >
-            Export CSV
-          </a>
-        }
+        actions={<ExportMenu href={`/api/students/export?${qs({})}`} />}
       />
       <FilterBar
         label="Student filters"
@@ -291,7 +284,7 @@ export default async function StudentsPage({
         />
         {rows.length === LIST_CAP && (
           <p className="mt-2 text-xs text-muted-foreground">
-            Showing the first {LIST_CAP}. Narrow the filters, or Export CSV for every row.
+            Showing the first {LIST_CAP}. Narrow the filters, or Export for every row.
           </p>
         )}
       </ScrollBox>

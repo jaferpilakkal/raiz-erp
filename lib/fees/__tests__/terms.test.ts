@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   MONTHS_OF_TERM,
+  amountLabel,
   afterMonth,
   allocate,
   chargedLabel,
@@ -12,9 +13,13 @@ import {
   monthSplit,
   monthsLabel,
   moveJoin,
+  owedThroughMonth,
   termOf,
   termState,
 } from "../terms";
+import { computeFeePlan } from "../index";
+import type { FeeInput } from "../types";
+import { aisha, daniel, hannah, lcGrade7 } from "../../../tests/factories";
 
 // requirements P2.3, F0: Term 1 April–June, Term 2 September–December, Term 3 January–March. A date belongs to the
 // term it falls in, July and August to Term 2, dates before the year starts to Term 1 (plan M10, "termOf").
@@ -241,5 +246,95 @@ describe("monthIndexOf: a withdrawal's last charged month (plan M13, decision 10
     ["2028-04-01", 9], // after March: none unticked
   ] as const)("%s → %i", (date, i) => {
     expect(monthIndexOf(date, "2027-04-01")).toBe(i);
+  });
+});
+
+// ADR-041 (the owner, 8 Dec 2026): fees stay due by term; a month's figure is what a monthly payer should have paid
+// up to and including that month (1 = April … 10 = March). One-time fees count in their term's first month.
+describe("owedThroughMonth: what each term owes up to a month (ADR-041)", () => {
+  const through = (input: FeeInput, month: number, totals?: [number, number, number]) => {
+    const plan = computeFeePlan(input);
+    return owedThroughMonth(totals ?? plan.terms, plan.lines, plan.tuition.terms, month);
+  };
+  const goldens: [string, FeeInput][] = [
+    ["Aisha", aisha],
+    ["Daniel", daniel],
+    ["Hannah", hannah],
+  ];
+
+  it.each(goldens)("%s: June, December and March equal the term figures", (_, input) => {
+    const [t1, t2, t3] = computeFeePlan(input).terms;
+    expect(through(input, 3)).toEqual([t1, 0, 0]);
+    expect(through(input, 7)).toEqual([t1, t2, 0]);
+    expect(through(input, 10)).toEqual([t1, t2, t3]);
+  });
+
+  it.each(goldens)("%s: a term's months add up to its total", (_, input) => {
+    const plan = computeFeePlan(input);
+    for (const t of [1, 2, 3] as const) {
+      // the month before a term's last: the total less the last month's own figures (the cap plays no part)
+      const last = MONTHS_OF_TERM[t].at(-1)!;
+      const lastMonth = plan.lines.reduce((s, l) => s + (monthFigures(l, plan.tuition.terms)[last] ?? 0), 0);
+      expect(through(input, last)[t - 1]).toBe(plan.terms[t - 1] - lastMonth);
+    }
+    // month by month the year's figure never falls and ends on the year's total
+    const byMonth = Array.from({ length: 10 }, (_, i) => through(input, i + 1).reduce((a, b) => a + b, 0));
+    expect([...byMonth].sort((a, b) => a - b)).toEqual(byMonth);
+    expect(byMonth.at(-1)).toBe(plan.totals.year);
+  });
+
+  it("Aisha month by month: one-time fees in April, then tuition shares and the monthly fees", () => {
+    // Term 1 3,317 = one-time 600 + tuition 1,577 (526, 526, 525) + monthly 380 × 3
+    expect(through(aisha, 1)).toEqual([600 + 526 + 380, 0, 0]);
+    expect(through(aisha, 2)).toEqual([600 + 1052 + 760, 0, 0]);
+    // Term 2 3,622 = tuition 2,102 (526, 526, 525, 525) + monthly 380 × 4
+    expect(through(aisha, 4)).toEqual([3317, 526 + 380, 0]);
+    expect(through(aisha, 5)).toEqual([3317, 1052 + 760, 0]);
+    expect(through(aisha, 8)).toEqual([3317, 3622, 526 + 380]);
+  });
+
+  it("a joiner in October owes nothing for April to September: one-time fees wait for the first billed month", () => {
+    const { mask, term } = joinTicks("2027-10-10", "2027-04-01");
+    const input: FeeInput = {
+      ...hannah,
+      diff: { months: { tuition: mask }, terms: Object.fromEntries(lcGrade7.feeTypes.map((f) => [f.key, term])) },
+    };
+    const plan = computeFeePlan(input);
+    expect(plan.terms[0]).toBe(0);
+    for (const m of [1, 2, 3, 4]) expect(through(input, m)).toEqual([0, 0, 0]); // April to September
+    // October: the one-time fees (moved to Term 2 by the join) and October's tuition share, 630 of the 2,520
+    expect(through(input, 5)).toEqual([0, 950 + 630, 0]);
+    expect(through(input, 7)).toEqual([0, plan.terms[1], 0]);
+  });
+
+  it("a one-time fee of Term 2 counts from September, not before", () => {
+    const input: FeeInput = {
+      ...hannah,
+      diff: { added: [{ key: "trip", label: "Field trip", basis: "one_time", amount: 150 }], terms: { trip: 2 } },
+    };
+    const plain = computeFeePlan(hannah);
+    expect(through(input, 3)).toEqual([plain.terms[0], 0, 0]);
+    expect(through(input, 4)[1]).toBe(through(hannah, 4)[1] + 150);
+  });
+
+  it("never more than a term's total as it stands: a withdrawal's emptied term owes nothing", () => {
+    const [t1] = computeFeePlan(aisha).terms;
+    expect(through(aisha, 5, [t1, 0, 0])).toEqual([t1, 0, 0]);
+    expect(through(aisha, 2, [1000, 0, 0])).toEqual([1000, 0, 0]);
+  });
+
+  it("amountLabel names the column: Pending, or Due to the month", () => {
+    expect([amountLabel(), amountLabel(1), amountLabel(5), amountLabel(10)]).toEqual([
+      "Pending",
+      "Due to Apr",
+      "Due to Oct",
+      "Due to Mar",
+    ]);
+  });
+
+  it("refuses a month outside April to March", () => {
+    expect(() => through(aisha, 0)).toThrow(RangeError);
+    expect(() => through(aisha, 11)).toThrow(RangeError);
+    expect(() => through(aisha, 2.5)).toThrow(RangeError);
   });
 });

@@ -1,8 +1,10 @@
 import "./setup";
 import { rolesFor } from "./users";
+import { csvRows, xlsxRows } from "../xlsx";
 import { and, eq, inArray, like, sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { applicationsCsv } from "@/lib/applications/export";
+import { toCsv } from "@/lib/applications/csv";
+import { applicationsExport } from "@/lib/applications/export";
 import type { AuthUser } from "@/lib/authz";
 import { dashboardData, listApplications, statusCounts } from "@/lib/db/applications";
 import { db } from "@/lib/db/client";
@@ -161,17 +163,20 @@ describe("scope: every list is filtered through the caller's institutions", () =
     expect(other.perInstitution).toEqual([]);
   });
   it("the export contains only the caller's institutions and no contact details", async () => {
-    const { csv, count } = await applicationsCsv(officer(RZG), mine);
+    const list = await applicationsExport(officer(RZG), mine);
+    const csv = toCsv(list.rows);
     expect(csv).toContain("Global Child");
     expect(csv).not.toContain("Learning Child");
     expect(csv).not.toMatch(/Fictional Father|parent@example|\+971/);
     expect(csv).toMatch(/,Submitted,Photo missing/); // labels, not enum keys
-    expect(count).toBe(1);
-    expect((await applicationsCsv(admin, mine)).csv).toContain("Learning Child");
+    expect(list.rows).toHaveLength(1);
+    expect(list).toMatchObject({ title: "Submissions", filters: [`Search: ${TAG}`] });
+    expect(toCsv((await applicationsExport(admin, mine)).rows)).toContain("Learning Child");
   });
   it("every export is recorded with who ran it, the filters and the row count", async () => {
     const seedOfficer = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb"; // Raiz Global only (supabase/seed.sql)
-    const csv = await exportApplications({ ...officer(RZG), id: seedOfficer }, mine);
+    const who = { ...officer(RZG), id: seedOfficer };
+    const csv = (await exportApplications(who, mine)).toString();
     expect(csv).toContain("Global Child");
     const [log] = await db()
       .select()
@@ -183,6 +188,19 @@ describe("scope: every list is filtered through the caller's institutions", () =
       .from(changeLog)
       .where(and(eq(changeLog.tableName, "export_log"), eq(changeLog.rowId, log.id)));
     expect(audit).toMatchObject({ actorUserId: seedOfficer, reason: "export" });
+
+    // ADR-041: the same rows as an Excel file and as a PDF, each recorded with its format
+    expect(xlsxRows(await exportApplications(who, mine, "xlsx"))).toEqual(csvRows(csv));
+    expect((await exportApplications(who, mine, "pdf")).subarray(0, 5).toString()).toBe("%PDF-");
+    const logs = await db()
+      .select()
+      .from(exportLog)
+      .where(and(eq(exportLog.actorUserId, seedOfficer), sql`${exportLog.filters}->>'q' = ${TAG}`));
+    expect(logs.map((l) => [(l.filters as { format: string }).format, l.what, l.rowCount]).sort()).toEqual([
+      ["csv", "submissions_csv", 1],
+      ["pdf", "submissions_csv", 1],
+      ["xlsx", "submissions_csv", 1],
+    ]);
   });
   it("lists only the current academic year", async () => {
     const [old] = await db()

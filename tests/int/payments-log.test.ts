@@ -1,4 +1,5 @@
 import "./setup";
+import { csvRows, xlsxRows } from "../xlsx";
 import { rolesFor } from "./users";
 import type { Role } from "@/lib/authz";
 import { eq, sql } from "drizzle-orm";
@@ -186,7 +187,7 @@ describe("paymentsLog", () => {
 
 describe("Payments CSV", () => {
   it("has every column with before-VAT and VAT, escapes a leading =, and logs once with the actor", async () => {
-    const csv = await exportPayments(SUPER, { from: D1, to: D2 });
+    const csv = (await exportPayments(SUPER, { from: D1, to: D2 })).toString();
     const lines = csv.trim().split("\r\n");
     expect(lines[0]).toBe(
       "Date,Receipt no.,Student,Admission number,Grade · Division,For,Mode,Reference,Amount,Amount before VAT,VAT,Taken by,Note",
@@ -201,9 +202,31 @@ describe("Payments CSV", () => {
     expect(log[0]).toMatchObject({ what: "payments_csv", actor_user_id: ADMIN_ID, row_count: 3 });
   });
 
+  it("the Excel file and the PDF hold the same rows, each logged with its format (ADR-041)", async () => {
+    await clearLogs();
+    const f = { from: D1, to: D2 };
+    const csv = csvRows((await exportPayments(SUPER, f)).toString());
+    const xlsx = xlsxRows(await exportPayments(SUPER, f, "xlsx"));
+    // the VAT split is a number in Excel, so it adds up: the same figure as the CSV's two decimals
+    const figures = (rows: string[][]) => rows.map((r) => r.map((c, i) => (i === 9 || i === 10 ? `${Number(c)}` : c)));
+    expect(xlsx.slice(1).map((r) => [r[8], r[9], r[10]])).toContainEqual(["1500", "1428.57", "71.43"]);
+    expect(figures(xlsx.slice(1))).toEqual(figures(csv.slice(1)));
+    expect(xlsx[0]).toEqual(csv[0]);
+    expect((await exportPayments(SUPER, f, "pdf")).subarray(0, 5).toString()).toBe("%PDF-");
+    const log = await db().execute<{ format: string; row_count: number }>(
+      sql`select filters->>'format' as format, row_count from export_log where what = 'payments_csv' order by 1`,
+    );
+    expect([...log]).toEqual([
+      { format: "csv", row_count: 3 },
+      { format: "pdf", row_count: 3 },
+      { format: "xlsx", row_count: 3 },
+    ]);
+    await clearLogs();
+  });
+
   it("the officer exports the payments CSV: its rows, one log row with the actor", async () => {
     await clearLogs();
-    const csv = await exportPayments(OFFICER, { from: D1, to: D2 });
+    const csv = (await exportPayments(OFFICER, { from: D1, to: D2 })).toString();
     expect(csv.trim().split("\r\n")).toHaveLength(4);
     expect(await logs()).toHaveLength(1);
     await clearLogs();

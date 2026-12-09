@@ -2,6 +2,7 @@ import { readFile } from "node:fs/promises";
 import { createClient } from "@supabase/supabase-js";
 import { expect, test, type Browser, type Page } from "@playwright/test";
 import postgres from "postgres";
+import { xlsxRows } from "../xlsx";
 import { fillForm, PASSWORD, RUN, sendForm, signIn, signOut } from "./helpers";
 
 // M11 task 9: Fee collection › Students (F1) and a student's fees (F2), read-only. Fictional students submitted through
@@ -33,6 +34,20 @@ async function signInAccountant(page: Page) {
   await page.click('button:has-text("Sign in")');
   await expect(page).toHaveURL(/\/fee-collection$/);
 }
+
+/** Opens a list's Export menu; tried again until the page is live (a click before hydration does nothing). */
+const openExport = (page: Page) =>
+  expect(async () => {
+    if (!(await page.getByRole("menu").isVisible())) await page.getByTestId("export").click();
+    await expect(page.getByRole("menu")).toBeVisible({ timeout: 1000 });
+  }).toPass({ timeout: 15000 });
+
+/** Picks an option of a filter and waits for the reload it causes; tried again until the page is live. */
+const pick = (page: Page, label: string, option: string, url: RegExp) =>
+  expect(async () => {
+    await page.getByLabel(label, { exact: true }).selectOption({ label: option });
+    await expect(page).toHaveURL(url, { timeout: 2000 });
+  }).toPass({ timeout: 15000 });
 
 const overflow = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
 
@@ -172,14 +187,56 @@ test("a mid-year joiner's F2: April to September blank on tuition, the one-time 
   await signOut(page);
 });
 
-test("Export CSV downloads the list as filtered", async ({ page }) => {
+test("Export downloads the list as filtered: CSV, Excel, and the call list as a PDF", async ({ page }) => {
   await signInAccountant(page);
-  const [download] = await Promise.all([page.waitForEvent("download"), page.getByTestId("export").click()]);
-  expect(download.suggestedFilename()).toBe("fee-pending.csv");
-  const csv = await readFile((await download.path())!, "utf8");
+  const file = async (format: "csv" | "xlsx" | "pdf") => {
+    await openExport(page); // one button, a menu of the three files (ADR-041)
+    const [download] = await Promise.all([
+      page.waitForEvent("download"),
+      page.getByRole("menuitem", { name: { csv: "CSV", xlsx: "Excel", pdf: "PDF" }[format] }).click(),
+    ]);
+    expect(download.suggestedFilename()).toBe(`fee-pending.${format}`);
+    return readFile((await download.path())!);
+  };
+  const csv = (await file("csv")).toString();
   expect(csv).toMatch(/^\uFEFFStudent,Admission number,/); // the BOM makes Excel read UTF-8
   expect(csv).toContain(names.imran);
   expect(csv).not.toContain(names.rzg);
+  const sheet = xlsxRows(await file("xlsx"));
+  expect(sheet[0]!.slice(0, 2)).toEqual(["Student", "Admission number"]);
+  expect(sheet.map((r) => r[0])).toContain(names.imran);
+  expect(sheet.map((r) => r[0])).not.toContain(names.rzg);
+  // the call list is printed from the Pending tab
+  await page
+    .getByRole("navigation", { name: "Payment" })
+    .getByRole("link", { name: /^Pending/ })
+    .click();
+  await expect(page).toHaveURL(/payment=pending/);
+  expect((await file("pdf")).subarray(0, 5).toString()).toBe("%PDF-");
+  await signOut(page);
+});
+
+test("Month shows what is owed up to that month; a month clears the term and a term the month", async ({ page }) => {
+  await signInAccountant(page);
+  const list = page.getByTestId("fee-students");
+  await expect(list.getByRole("columnheader", { name: "Pending" })).toBeVisible();
+  await pick(page, "Term", "Term 2", /term=2/);
+  await pick(page, "Month", "To Oct", /month=5/);
+  await expect(page).not.toHaveURL(/term=2/);
+  await expect(list.getByRole("columnheader", { name: "Due to Oct" })).toBeVisible();
+  await expect(list.getByRole("columnheader", { name: "Pending" })).toHaveCount(0);
+  await expect(list).toContainText(names.imran);
+  await expect(page.getByLabel("Term", { exact: true })).toHaveValue("");
+  // the export follows the month
+  await openExport(page);
+  const [download] = await Promise.all([
+    page.waitForEvent("download"),
+    page.getByRole("menuitem", { name: "CSV" }).click(),
+  ]);
+  expect((await readFile((await download.path())!, "utf8")).split("\r\n")[0]).toMatch(/,Due to Oct$/);
+  await pick(page, "Term", "Term 1", /term=1/);
+  await expect(page).not.toHaveURL(/month=\d/);
+  await expect(list.getByRole("columnheader", { name: "Pending" })).toBeVisible();
   await signOut(page);
 });
 

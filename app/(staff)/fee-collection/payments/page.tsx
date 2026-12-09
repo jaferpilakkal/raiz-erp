@@ -10,7 +10,6 @@ import { ROW_LINK, Table, type Column } from "@/components/ui/table";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { Badge } from "@/components/ui/badge";
-import { buttonVariants } from "@/components/ui/button";
 import { DateText } from "@/components/ui/date-text";
 import { Empty } from "@/components/ui/empty";
 import { MetaList } from "@/components/ui/meta-list";
@@ -23,8 +22,9 @@ import { MODE_LABEL, type LogRow, PAYMENT_MODES, paymentsLog, termsLabel } from 
 import { formatClass } from "@/lib/format";
 import { parsePaymentsFilters } from "@/lib/validators/payments";
 import { ScrollBox } from "@/components/ui/scroll-box";
+import { ExportMenu } from "@/components/ui/export-menu";
 
-/** Fee collection › Payments log (F6): From, To, Method (the `mode` parameter), Taken by as URL parameters, received by method, refunds and net, the table, Export CSV. */
+/** Fee collection › Payments log (F6): From, To, Method (the `mode` parameter), Taken by as URL parameters, received by method, refunds and net, the table, Export (CSV, Excel, PDF). */
 export default async function PaymentsLogPage({
   searchParams,
 }: {
@@ -141,15 +141,7 @@ export default async function PaymentsLogPage({
       <PageHeader
         title="Payments"
         count={rows.length}
-        actions={
-          <a
-            href={`/api/fee-collection/payments/export?${qs}`}
-            className={buttonVariants({ variant: "secondary" })}
-            data-testid="export"
-          >
-            Export CSV
-          </a>
-        }
+        actions={<ExportMenu href={`/api/fee-collection/payments/export?${qs}`} />}
       />
       <ReloadOnChange>
         <FilterBar label="Payments" applied={applied} clearHref="/fee-collection/payments">

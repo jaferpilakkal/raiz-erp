@@ -34,9 +34,13 @@ export type FindRow = {
  * box narrows them in the browser, so no query leaves it (plan M11 decision 9). Suggestions open the student's fee
  * page (F2), and so does the name in each row.
  */
+/** "Pending" → "pending", "Due to Oct" → "due to Oct": the column's name inside a sentence. */
+const inSentence = (label: string) => label.charAt(0).toLowerCase() + label.slice(1);
+
 export function StudentFind({
   rows,
   multi,
+  amountLabel = "Pending",
   filters,
   applied,
   clearHref,
@@ -44,6 +48,8 @@ export function StudentFind({
 }: {
   rows: FindRow[];
   multi: boolean;
+  /** The amount column's name: "Pending", or with a month "Due to Oct" (ADR-041). */
+  amountLabel?: string;
   filters: ReactNode;
   applied: string[];
   clearHref: string;
@@ -86,7 +92,7 @@ export function StudentFind({
       type: "status" as const,
       cell: (r: FindRow) => <TermBadge state={r.terms[i].state} />,
     })),
-    { key: "pending", header: "Pending", type: "money", cell: (r) => r.pending },
+    { key: "pending", header: amountLabel, type: "money", cell: (r) => r.pending },
   ];
   return (
     <div className="grid min-w-0 gap-4">
@@ -125,7 +131,9 @@ export function StudentFind({
                         <MetaList>
                           {r.admissionNo}
                           {formatClass(r.grade)}
-                          {r.pending ? `pending ${formatMoney(r.pending)}` : "nothing pending"}
+                          {r.pending
+                            ? `${inSentence(amountLabel)} ${formatMoney(r.pending)}`
+                            : `nothing ${inSentence(amountLabel)}`}
                         </MetaList>
                         <LinkPending />
                       </Link>

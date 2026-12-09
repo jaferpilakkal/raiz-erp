@@ -132,6 +132,42 @@ export function monthFigures(
   return out;
 }
 
+/** The fee list's amount column: "Pending", or in the monthly view "Due to Oct" (month 1 = April … 10 = March). */
+export const amountLabel = (month?: number) => (month ? `Due to ${MONTH_SHORT[month - 1]}` : "Pending");
+
+/**
+ * What each term owes up to and including billable month `month` (1 = April … 10 = March; ADR-041, the monthly due
+ * filter): its whole total once the month is its last or later, nothing before its first, and in between its lines'
+ * month figures so far plus its one-time lines, never more than the term's total as it stands (`totals`). One-time
+ * lines count from the term's first billed month: its first month, or for a pupil who joins mid-term the first month
+ * any line is ticked. `tuitionTerms` is the plan's `tuition.terms`, as `monthFigures` takes it.
+ */
+export function owedThroughMonth(
+  totals: [Aed, Aed, Aed],
+  lines: Pick<FeeLine, "basis" | "months" | "amount" | "monthAmounts" | "term">[],
+  tuitionTerms: [Aed, Aed, Aed],
+  month: number,
+): [Aed, Aed, Aed] {
+  if (!Number.isInteger(month) || month < 1 || month > 10) throw new RangeError("A month is 1 (April) to 10 (March)");
+  const figures = lines.map((l) => monthFigures(l, tuitionTerms));
+  return ([1, 2, 3] as const).map((t) => {
+    const bits = MONTHS_OF_TERM[t];
+    if (month > bits.at(-1)!) return totals[t - 1];
+    const billedFrom = bits.find((b) => figures.some((f) => f[b] !== null)) ?? bits[0]!;
+    const soFar = lines.reduce(
+      (sum, l, i) =>
+        sum +
+        (l.basis === "one_time"
+          ? (l.term ?? 1) === t && month > billedFrom
+            ? l.amount
+            : 0
+          : bits.reduce((s, b) => s + (b < month ? (figures[i]![b] ?? 0) : 0), 0)),
+      0,
+    );
+    return Math.min(soFar, totals[t - 1]);
+  }) as [Aed, Aed, Aed];
+}
+
 /**
  * A payment's split over the terms (plan M12, decision 4): Term 1 first, then 2, then 3, each up to what it owes
  * (`owed` is never negative). More than they owe in all is the caller's to refuse first.

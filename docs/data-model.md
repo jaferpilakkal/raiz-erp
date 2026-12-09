@@ -601,5 +601,6 @@ facts; a new version when they change), the dashboard (read queries).
 
 **Collection maths addition** (`lib/fees`, golden tests): `owedThroughMonth(term totals, lines, tuition terms, month)`:
 per term, the whole total once the month is past the term's last month, 0 before its first, else the month figures of
-its lines up to the month plus its one-time lines, capped at the term's total. Due to a month = Σ terms max(owed − paid,
+its lines up to the month plus its one-time lines (from the term's first billed month: its first month, or for a pupil
+who joins mid-term the first month any line is ticked), capped at the term's total. Due to a month = Σ terms max(owed − paid,
 0).

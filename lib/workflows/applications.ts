@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { and, eq } from "drizzle-orm";
-import { applicationsCsv } from "@/lib/applications/export";
+import { applicationsExport } from "@/lib/applications/export";
+import { renderList, type ExportFormat } from "@/lib/export";
 import { newReference } from "@/lib/applications/reference";
 import { supabaseAdmin } from "@/lib/auth/supabase";
 import type { AuthUser } from "@/lib/authz";
@@ -152,11 +153,14 @@ export async function submitApplication(
   }
 }
 
-/** The submissions CSV for the caller's institutions, recorded in export_log (who, which filters, how many rows). */
-export async function exportApplications(user: AuthUser, f: Filters): Promise<string> {
-  const { csv, count } = await applicationsCsv(user, f);
+/** The submissions export (CSV, Excel or PDF) for the caller's institutions, recorded in export_log (who, which filters and format, how many rows). */
+export async function exportApplications(user: AuthUser, f: Filters, format: ExportFormat = "csv"): Promise<Buffer> {
+  const list = await applicationsExport(user, f);
+  const file = await renderList(format, list);
   await withActor(user.id, "export", (tx) =>
-    tx.insert(exportLog).values({ actorUserId: user.id, what: "submissions_csv", filters: f, rowCount: count }),
+    tx
+      .insert(exportLog)
+      .values({ actorUserId: user.id, what: "submissions_csv", filters: { ...f, format }, rowCount: list.rows.length }),
   );
-  return csv;
+  return file;
 }

@@ -50,7 +50,7 @@ rules in `CLAUDE.md` come first and are not changed by anything below.
 | Scale guard, run by `pnpm lint` | `scripts/design-scale.mjs` (test: `scripts/__tests__/design-scale.test.ts`) |
 | The plan, stage by stage, with the numbers each stage must meet | `docs/plans/ui-redesign.md` |
 | The product register: who uses it, what it must not look like | `PRODUCT.md` |
-| The components, one file each | `components/ui/`: `alert`, `badge`, `button`, `checkbox`, `confirm-dialog`, `count`, `date-field`, `date-text`, `description-list`, `empty`, `empty-state`, `field`, `file-input`, `filter-bar`, `flags`, `help`, `input`, `meta-list`, `money`, `name-list`, `number-format`, `page`, `page-header`, `radio`, `scope-bar`, `scroll-box` (a box round a wide table; a Tab stop only while it scrolls), `section`, `segmented-control`, `select`, `status-roles`, `table`, `tabs`, `tag`, `term-badge`, `toast`, `tooltip` |
+| The components, one file each | `components/ui/`: `alert`, `badge`, `button`, `checkbox`, `confirm-dialog`, `count`, `date-field`, `date-text`, `description-list`, `empty`, `empty-state`, `export-menu` (a list's **Export**: one button, a menu of CSV, Excel and PDF), `field`, `file-input`, `filter-bar`, `flags`, `help`, `input`, `meta-list`, `money`, `name-list`, `number-format`, `page`, `page-header`, `radio`, `scope-bar`, `scroll-box` (a box round a wide table; a Tab stop only while it scrolls), `section`, `segmented-control`, `select`, `status-roles`, `table`, `tabs`, `tag`, `term-badge`, `toast`, `tooltip` |
 
 ### Parts outside `components/ui/` that stay
 
@@ -201,6 +201,7 @@ Every printed document is drawn by `@react-pdf/renderer`, which reads none of th
 | Fonts (Poppins, Poppins Tabular for amounts), colours, the type scale, `fit`, `lineCount` | `lib/documents/pdf/brand.ts`, `lib/documents/pdf/fonts/` |
 | The A4 frame: margins and grid, head, title row, section heads, ruled rows, money box, signatures, COPY and CANCELLED, the page foot | `lib/documents/pdf/frame.tsx` |
 | Letter, receipt, refund letter and credit note, cards | `letter.tsx`, `receipt.tsx`, `refund.tsx`, `cards.tsx` beside it |
+| A list's PDF (ADR-041): A4 landscape, title, the filters in words and the row count, the table with its headings on every page, page numbers; columns sized by their longest word, amounts right-aligned in Poppins Tabular | `lib/export/pdf.tsx` |
 | Every document rendered with fictional data, to look at a change | `DOC_SAMPLES=<folder> pnpm vitest run lib/documents/__tests__/samples.test.ts` |
 
 - **Page.** A4, margins 14 mm top and foot, 18 mm left and right: a 174 mm text block in halves (18 pt gutter) and

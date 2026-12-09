@@ -13,10 +13,15 @@ const nextConfig: NextConfig = {
   experimental: { serverActions: { bodySizeLimit: "5mb" } },
   // the PDF renderers read Poppins and the root mark from disk (lib/documents/pdf/brand.ts), which tracing cannot see
   outputFileTracingIncludes: Object.fromEntries(
-    ["/api/documents/[id]", "/api/divisions/[id]/cards/[kind]"].map((r) => [
-      r,
-      ["./lib/documents/pdf/fonts/*.ttf", "./public/brand/mark-white.png", "./app/icon.png"],
-    ]),
+    [
+      "/api/documents/[id]",
+      "/api/divisions/[id]/cards/[kind]",
+      // a list's PDF (ADR-041) is set in the same fonts
+      "/api/submissions/export",
+      "/api/students/export",
+      "/api/fee-collection/export",
+      "/api/fee-collection/payments/export",
+    ].map((r) => [r, ["./lib/documents/pdf/fonts/*.ttf", "./public/brand/mark-white.png", "./app/icon.png"]]),
   ),
   turbopack: {
     rules: {

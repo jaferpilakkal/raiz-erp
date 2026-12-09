@@ -108,8 +108,8 @@ openai_api_key = "env(OPENAI_API_KEY)"
 enabled = true
 # Port to use for the email testing server web interface.
 port = 44324
-# Uncomment to expose additional ports for testing user applications that send emails.
-# smtp_port = 44325
+# The app's own mails in local runs and e2e (ADR-029): SMTP_HOST=127.0.0.1, SMTP_PORT=44325 (.env.example).
+smtp_port = 44325
 # pop3_port = 44326
 # admin_email = "admin@email.com"
 # sender_name = "Admin"

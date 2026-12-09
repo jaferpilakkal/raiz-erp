@@ -11,6 +11,8 @@ import { saveFeeLines } from "@/lib/workflows/collection/fees";
 import { collectPayment } from "@/lib/workflows/collection/collect";
 import { recordPrint } from "@/lib/workflows/collection/print";
 import { approveApplication } from "@/lib/workflows/approve";
+import { useTransport } from "@/lib/email/mailer";
+import { sendEmail } from "@/lib/workflows/email";
 import { refundOverpaid } from "@/lib/workflows/collection/money";
 import { takeNumber } from "@/lib/workflows/collection/numbers";
 import { countTestData, main, REASON, removeFiles, wipeIn } from "@/scripts/ops/wipe-test-data";
@@ -77,7 +79,10 @@ const setTrn = (v: string | null) =>
   withActor(OFFICER, "test", (tx) => tx.update(institution).set({ trn: v }).where(eq(institution.id, RLC)));
 
 beforeAll(async () => {
-  approved = await f.submit();
+  approved = await f.submit({ fatherEmail: "father.wipe@example.com" });
+  useTransport({ sendMail: async () => {} }); // a mail's row, as the form's receipt leaves (it goes nowhere)
+  await sendEmail({ kind: "form_received", applicationId: approved }, null);
+  useTransport(null);
   await f.confirm(approved);
   expect(code(await approveApplication(OFFICER, approved))).toBe("ok"); // a student, an enrolment, a plan, a letter
   // and a payment with its entries, its receipt and a print of it
@@ -220,6 +225,7 @@ describe("wiping the test data before go-live", () => {
     expect(before.termEntries).toBeGreaterThanOrEqual(1);
     expect(before.prints).toBeGreaterThanOrEqual(1);
     expect(before.feeNotes).toBeGreaterThanOrEqual(1);
+    expect(before.emails).toBeGreaterThanOrEqual(1);
     const [{ n: audit }] = await earlierAudit(db());
 
     await expect(
@@ -238,6 +244,7 @@ describe("wiping the test data before go-live", () => {
           termEntries: 0,
           feeNotes: 0,
           prints: 0,
+          emails: 0,
           counters: 0,
         });
         expect(await receipt(tx)).toBe("RLC-T1-2027-0001"); // numbering restarts at the first number
@@ -263,9 +270,9 @@ describe("wiping the test data before go-live", () => {
         expect(on).toBe("O");
         // every money guard is back on: a later change to a payment is refused
         const guards = await tx.execute<{ on: string }>(
-          sql`select tgenabled as on from pg_trigger where tgname in ('document_print_no_change', 'term_entry_no_change', 'fee_change_note_no_change', 'refund_no_change', 'payment_guard')`,
+          sql`select tgenabled as on from pg_trigger where tgname in ('document_print_no_change', 'term_entry_no_change', 'fee_change_note_no_change', 'refund_no_change', 'payment_guard', 'email_send_no_change')`,
         );
-        expect(guards.map((g) => g.on)).toEqual(["O", "O", "O", "O", "O"]);
+        expect(guards.map((g) => g.on)).toEqual(["O", "O", "O", "O", "O", "O"]);
         throw new Rollback();
       }),
     ).rejects.toThrow(Rollback);

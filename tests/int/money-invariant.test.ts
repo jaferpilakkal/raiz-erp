@@ -85,13 +85,18 @@ function mulberry32(a: number) {
 }
 
 const fees = async (id: string) => (await studentFees(SUPER, id, TODAY))!;
-const collect = (enrolmentId: string, amount: number, receivedOn: string) =>
-  collectPayment(
+// payments in the order they were collected: the database promises no order of its own, and the run must replay
+const collected: string[] = [];
+const collect = async (enrolmentId: string, amount: number, receivedOn: string) => {
+  const r = await collectPayment(
     COLLECTOR,
     collectInput.parse({ enrolmentId, amount, mode: "pos", reference: "POS-1", receivedOn }),
     TODAY,
     NOW,
   );
+  if (r.ok) collected.push(r.paymentId);
+  return r;
+};
 const refundIn = (enrolmentId: string, term: number, amount: number, refundedOn: string) =>
   refundInput("2027-12-31").parse({
     enrolmentId,
@@ -225,7 +230,9 @@ describe("the money invariant (plan M14 decision 11)", () => {
           else expect(r.ok, fail(step, `${step_} term ${term} amount ${amount} overpaid ${o}`)).toBe(true);
           expectCode(step, "refund", r, ["not_overpaid", "over_overpaid"]);
         } else if (kind === "cancel") {
-          const rows = await db().select().from(payment).where(eq(payment.enrolmentId, id));
+          const rows = (await db().select().from(payment).where(eq(payment.enrolmentId, id))).sort(
+            (a, b) => collected.indexOf(a.id) - collected.indexOf(b.id),
+          );
           if (rows.length) {
             const p = pick(rows);
             // what the rule says before the workflow runs: refused exactly when a term would go below zero

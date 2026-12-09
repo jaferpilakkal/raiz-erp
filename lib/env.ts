@@ -1,5 +1,8 @@
 import { z } from "zod";
 
+// an unset variable and one left empty in the host's settings read alike
+const blank = <T extends z.ZodType>(t: T) => z.preprocess((v) => (v === "" ? undefined : v), t.optional());
+
 const schema = z.object({
   DATABASE_URL: z.string().min(1),
   SUPABASE_URL: z.string().url(),
@@ -7,6 +10,12 @@ const schema = z.object({
   SUPABASE_SECRET_KEY: z.string().min(1),
   SENTRY_DSN: z.string().optional(),
   APP_TIMEZONE: z.string().default("Asia/Dubai"),
+  // The school's mailbox (ADR-029). All optional: without a host and a sender, email is off.
+  SMTP_HOST: blank(z.string()),
+  SMTP_PORT: blank(z.coerce.number().int().positive()),
+  SMTP_USER: blank(z.string()),
+  SMTP_PASSWORD: blank(z.string()),
+  MAIL_FROM: blank(z.email()),
 });
 
 export type Env = z.infer<typeof schema>;

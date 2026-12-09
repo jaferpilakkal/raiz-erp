@@ -3,15 +3,19 @@ import { PageHeader } from "@/components/ui/page-header";
 import { Field } from "@/components/ui/field";
 import { Select } from "@/components/ui/select";
 import { notFound } from "next/navigation";
+import { ActionForm } from "@/components/ActionForm";
 import { StudentFind } from "@/components/StudentFind";
 import { ExportMenu } from "@/components/ui/export-menu";
 import { Tabs } from "@/components/ui/tabs";
+import { sendRemindersAction } from "@/lib/actions/email";
 import { requireUser } from "@/lib/auth";
 import { visibleInstitutions } from "@/lib/auth/profile";
 import { may } from "@/lib/authz";
 import { today } from "@/lib/db/applications";
 import { collectionList, type PaymentFilter } from "@/lib/db/collection";
+import { parentAddresses } from "@/lib/db/email";
 import { academicYears, classChoices } from "@/lib/db/students";
+import { emailOn } from "@/lib/email/mailer";
 import { amountLabel, MONTH_SHORT } from "@/lib/fees/terms";
 import { formatClass, formatGrade, formatYear } from "@/lib/format";
 import { parseCollectionFilters } from "@/lib/validators/collection";
@@ -53,6 +57,9 @@ export default async function FeeCollectionPage({
   const divisionId = divisions.some((d) => d.id === f.divisionId) ? f.divisionId : undefined;
   const { rows, counts } = await collectionList(user, { ...f, divisionId, yearId }, today());
   const payment = f.payment ?? "all";
+  // the Pending tab can remind the parents by email (the owner, 8 Dec 2026): only while email is set up
+  const reminding = payment === "pending" && emailOn();
+  const addresses = reminding ? await parentAddresses(rows.map((r) => r.id)) : null;
   const multi = institutions.length > 1;
   const qs = (over: Record<string, string | undefined> = {}) => {
     const p = new URLSearchParams();
@@ -166,6 +173,21 @@ export default async function FeeCollectionPage({
             }))}
           />
         }
+        remind={
+          reminding && (
+            <ActionForm id="remind" action={sendRemindersAction} submit="Send fee reminder">
+              {/* the list's own filters: the server works the amounts out again under them */}
+              {Object.entries({
+                year: yearId,
+                institution: f.institutionId,
+                grade: f.gradeId,
+                division: divisionId,
+                term: f.term?.toString(),
+                month: f.month?.toString(),
+              }).map(([name, value]) => value && <input key={name} type="hidden" name={name} value={value} />)}
+            </ActionForm>
+          )
+        }
         rows={rows.map((r) => ({
           id: r.id,
           studentName: r.studentName,
@@ -175,6 +197,7 @@ export default async function FeeCollectionPage({
           withdrawn: r.status === "withdrawn",
           terms: r.terms.map((t) => ({ state: t.state })),
           pending: r.pending,
+          noEmail: addresses ? !addresses.has(r.id) : undefined,
         }))}
       />
     </Page>

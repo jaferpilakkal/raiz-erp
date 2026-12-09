@@ -22,8 +22,10 @@ the shared setup (academic years, programs, grades, institution details).
   number counters), nothing else. Masters,
   divisions, class teachers and staff accounts stay. So in sections A and E make only the changes the school wants
   anyway, or undo them before moving on, as each step says.
-- Steps 42 and 43 send email: they need SMTP (go-live B2, Zoho Mail; set on 30 Nov 2026). Step 67 also needs M15
-  (receipts emailed to parents, not built yet): until it is live, write "blocked, M15" against it, not "failed".
+- Steps 42 and 43 send the sign-in mail: they need SMTP (go-live B2, Zoho Mail; set on 30 Nov 2026). Steps 67 to
+  67f send the app's own mail to parents and staff (the owner, 8 Dec 2026): they need the five mail settings of
+  go-live B5. For these steps use a mailbox you can open yourself (your own or the school's, never a parent's) as
+  the father's Email ID. If a screen says "Email is not set up", write "blocked, B5" against the step, not "failed".
 
 **The lock switch.** Every saved section is a read-only record with a small 🔒 beside its title. Clicking it asks
 "Unlock this section? Changes are recorded with your name."; OK opens the fields, with Save and Cancel under them.
@@ -271,9 +273,23 @@ Pending is 0 until the year starts; payments are still taken, against Term 1 fir
 66. "Statement" for Term 3 (then another term). — A page titled FEE STATEMENT · TERM n: student, adm. no.,
     grade · division, "Due from", the term's particulars with their months, Term total, Paid, Pending, the bank
     details; no number, no VAT; it prints cleanly. The next receipt's number is not moved by it.
-67. **Needs M15.** On a payment row, "Send again", and once the student has parent emails on file. — The parents'
-    email arrives with the receipt PDF; with no email on file the screen says nothing was sent. Until M15 is live,
-    write "blocked, M15".
+67. **Needs the mail settings (B5).** Collect a payment for a student whose father has an email on file. — The
+    dialog says "Emailing to …"; the mail arrives from the institution's name with the receipt PDF attached. Open
+    the receipt again from the payment's row: it says "Emailed to … at …". "Send again". — A second mail arrives,
+    its receipt marked COPY. For a student with no email on file the dialog says "No email on file" and offers
+    nothing to send.
+67a. The parent's form with a father's Email ID you can open (section B). — "Admission form received" arrives with
+    the reference number, no attachment and no link.
+67b. On that form: Request info with a note; later Reject another such form. — "More information needed" arrives
+    with the note; "not accepted" arrives and gives no reason.
+67c. Approve the form. — "Admission letter" arrives with the letter attached; the Letter tab says "Emailed to … at
+    …". "Send to parents". — It arrives again.
+67d. Allocate the student to a division (section E). — "Division allocated" arrives with the grade and division.
+67e. Fee collection → Pending tab (choose a Month if nothing is due yet): tick the student, "Send fee reminder".
+    — "Fee reminder" arrives with the amount the list shows; a student with no email on file cannot be ticked.
+67f. Section M's refund, its request by the officer, and a cancelled receipt. — The parent gets the refund letter
+    with its credit note, and the credit note of a cancelled receipt; when the officer asks for a refund the
+    accountant and the institution admin of that institution get "Refund requested" (not the parents).
 
 ## M. Overpaid, carry, refund, cancel
 68. Officer, first student: unlock, untick April of the Transportation fee, reason "Family away in April", Save. —
@@ -384,7 +400,7 @@ the repository.
 
 ## Q. Finish
 88. Wipe the UAT data (go-live B11; the script of B9), then confirm screen 2 shows nothing and the script's "Left:"
-    line shows 0 for applications, payments, refunds, term entries and number counters. Put any receipt or credit
+    line shows 0 for applications, payments, refunds, term entries, emails and number counters. Put any receipt or credit
     note setting you changed on screen 10 back to B8's values (settings stay after the wipe; numbering restarts at
     each institution's first number). Then sign the go-live checklist (`docs/runbooks/go-live.md`, B14) if every step
     passed.

@@ -445,8 +445,8 @@ institution (+ TRN, bank, receipt and credit-note formats) ──< number_counte
   required once payments started, enforced by the workflow, NULL before), `created_by`, `created_at`; index on
   (`enrolment_id`, `created_at`). Insert-only (trigger, as the money rows), audited; written in the same transaction
   as the save; F2's Activity lists it beside the payments.
-- **email_send** (M15; widened by §12, 8 Dec 2026): `id`, `document_id`, `to_address`, `status` enum (`sent`, `failed`), `error`, `sent_by`,
-  `sent_at`. One row per attempt; "Send again" adds one.
+- **email_send**: see §12 (built in PR 5 of the owner's changes of 8 Dec 2026, which replaced M15's design). One row
+  per address and attempt; "Send again" adds rows.
 
 ### Decided after the plan-ready review (24 Nov 2026; requirements P2.11)
 - **academic_year**: 2027–2028 becomes 1 April 2027 – 31 March 2028 by migration (M10; built as
@@ -516,8 +516,9 @@ institution (+ TRN, bank, receipt and credit-note formats) ──< number_counte
   A credit note is dated the day it is issued; a cancellation's cites the receipt by its printed (issue) date. The
   receipt's paid figures count every entry of a term, carries and refunds listed by name.
 - **Ownership for the guard test** (blueprint §8): `lib/workflows/collection/**` may write `payment`, `term_entry`,
-  `refund`, `refund_request`, `number_counter`, `fee_change_note`, `document_print`, `email_send`, `document` (money kinds),
+  `refund`, `refund_request`, `number_counter`, `fee_change_note`, `document_print`, `document` (money kinds),
   `fee_plan_line`, `discount` and `fee_plan` (version); Phase 1's workflows never write the money tables.
+  `email_send` has one writer for every portal, `lib/workflows/email.ts`.
 - **The letter for a mid-year joiner:** each term and the yearly table count only the ticked months (a term with none
   shows 0); "Transportation fee / year" is the ticked months × the rate.
 
@@ -600,6 +601,13 @@ Three additive changes, each with a default that leaves every existing row's fig
   at least one), `to_address`, `status` enum (`sent`, `failed`), `error`, `sent_by` (null for the parent's form),
   `sent_at`; insert-only trigger as the money rows; index on (`document_id`, `sent_at`) and (`enrolment_id`,
   `sent_at`).
+  As built (migration `20261209150429_email_send`): `status` is the enum `email_status`; `sent_by` has no foreign
+  key (as the audit log's actor); a second check, `email_send_error` (an error exactly when the status is
+  `failed`), beside `email_send_subject`; a third index on (`application_id`, `sent_at`); one row per address and
+  attempt, an attempt's rows sharing one `sent_at`; the row of an approval's mail names the form, the enrolment and
+  the letter, a money mail's its first document and the enrolment. The trigger `email_send_no_change` lets a row go
+  only inside the retention purge and only when it names a form alone; `change_log_immutable` lets that purge remove
+  the audit copies too. Audited; RLS on, no policy, nothing granted to `anon` or `authenticated`.
 
 **No schema change** for: exports (the format goes in `export_log.filters`), the month filter (computed from the plan
 lines and term totals), Remove division (a delete, refused by the workflow while an enrolment names the division; the

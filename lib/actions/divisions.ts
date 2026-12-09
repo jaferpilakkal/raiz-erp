@@ -7,6 +7,7 @@ import { requireUser } from "@/lib/auth";
 import { authorize, type Action } from "@/lib/authz";
 import { currentYear } from "@/lib/db/applications";
 import { divisionInstitution } from "@/lib/db/divisions";
+import { emailAfter } from "@/lib/email/after";
 import { formToObject } from "@/lib/validators/masters";
 import { allocateInput, divisionInput, newDivisionInput, removeDivisionInput } from "@/lib/validators/divisions";
 import { allocateDivision, createDivision, removeDivision, saveDivision } from "@/lib/workflows/divisions";
@@ -89,6 +90,13 @@ export async function removeDivisionAction(id: string): Promise<ActionResult> {
   return guarded("division.manage", removeDivisionInput, { id }, (d) => divisionInstitution(d.id), removeDivision);
 }
 
+/** Every allocated student's parents are told the grade and division (the owner, 8 Dec 2026): all were allocated, or none. */
+const allocated = (enrolmentIds: string[], actorId: string) =>
+  emailAfter(
+    enrolmentIds.map((enrolmentId) => ({ kind: "allocated" as const, enrolmentId })),
+    { id: actorId },
+  );
+
 /** "Move selected to … Allocate": the warning (over capacity) is part of the success message. */
 export async function allocateAction(_prev: ActionResult | undefined, form: FormData): Promise<ActionResult> {
   return guarded(
@@ -98,6 +106,7 @@ export async function allocateAction(_prev: ActionResult | undefined, form: Form
     (d) => divisionInstitution(d.divisionId),
     async (actorId, data) => {
       const r = await allocateDivision(actorId, data);
+      if (r.ok) allocated(data.enrolment, actorId);
       return r.ok ? { ok: true, message: [r.message, r.warning].filter(Boolean).join(" ") } : r;
     },
   );
@@ -115,9 +124,11 @@ export async function allocateOneAction(_prev: ActionResult | undefined, form: F
     allocateInput,
     formToObject(form),
     (d) => divisionInstitution(d.divisionId),
-    (actorId, data) => {
+    async (actorId, data) => {
       [enrolmentId] = data.enrolment;
-      return allocateDivision(actorId, data);
+      const r = await allocateDivision(actorId, data);
+      if (r.ok) allocated(data.enrolment, actorId);
+      return r;
     },
   );
   if (!result.ok) return result;

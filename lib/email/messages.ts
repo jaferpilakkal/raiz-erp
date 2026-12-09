@@ -1,0 +1,109 @@
+// What each mail says (ADR-029, widened 8 Dec 2026): the student's name, the step, and the one figure or note that
+// step needs. Nothing else about the family goes into a mail; documents are attached, never linked.
+import type { emailKind } from "@/lib/db/schema";
+import { formatMoney } from "@/lib/format";
+
+export type EmailKind = (typeof emailKind.enumValues)[number];
+
+/** The facts a kind may print. `student` and `institution` are in every mail; the rest belong to one kind each. */
+export type MailFacts = {
+  student: string;
+  institution: string;
+  /** form_received: the form's reference number. */
+  reference?: string;
+  /** needs_info: the officer's note to the parent; cancelled: what the credit note says it reverses. */
+  note?: string;
+  /** allocated: "Grade 3 3-A" (`formatClass`). */
+  className?: string;
+  /** receipt: the receipt number; refund, cancelled: the credit note number. */
+  receiptNo?: string;
+  creditNoteNo?: string;
+  /** fee_reminder, refund_requested: whole dirhams. */
+  amount?: number;
+  /** fee_reminder: what the amount is made of ("Term 1: AED 1,000"), or what it runs to ("Due to Oct"). */
+  lines?: string[];
+  /** refund_requested: the term and who asked. */
+  term?: number;
+  requestedBy?: string;
+};
+
+const BODY: Record<EmailKind, (f: MailFacts) => { subject: string; lines: string[] }> = {
+  // the one mail a stranger can set off (the public form), to an address they typed: it carries the reference the
+  // system made and nothing that was typed, so the school's mailbox cannot be made to pass a message on
+  form_received: (f) => ({
+    subject: `Admission form received · ${f.reference}`,
+    lines: [
+      "We have received the admission form.",
+      `Reference number: ${f.reference}. Please keep it for any question to the school office.`,
+    ],
+  }),
+  needs_info: (f) => ({
+    subject: `More information needed · ${f.student}`,
+    lines: [
+      `We need more information to go on with the admission form for ${f.student}:`,
+      f.note ?? "",
+      "Please contact the school office.",
+    ],
+  }),
+  rejected: (f) => ({
+    subject: `Admission form · ${f.student}`,
+    lines: [
+      `The admission form for ${f.student} was not accepted.`,
+      "For any question, please contact the school office.",
+    ],
+  }),
+  approved: (f) => ({
+    subject: `Admission letter · ${f.student}`,
+    lines: [`The admission of ${f.student} is approved. The admission letter is attached.`],
+  }),
+  allocated: (f) => ({
+    subject: `Division allocated · ${f.student}`,
+    lines: [`${f.student} is in ${f.className}.`],
+  }),
+  receipt: (f) => ({
+    subject: `Receipt ${f.receiptNo} · ${f.student}`,
+    lines: [`Thank you. The receipt ${f.receiptNo} for ${f.student} is attached.`],
+  }),
+  refund: (f) => ({
+    subject: `Refund ${f.creditNoteNo} · ${f.student}`,
+    lines: [
+      `A refund was recorded for ${f.student}. The refund letter and the credit note ${f.creditNoteNo} are attached.`,
+    ],
+  }),
+  cancelled: (f) => ({
+    subject: `Receipt cancelled · ${f.student}`,
+    lines: [`A receipt for ${f.student} was cancelled. The credit note ${f.creditNoteNo} is attached.`, f.note ?? ""],
+  }),
+  fee_reminder: (f) => ({
+    subject: `Fee reminder · ${f.student}`,
+    lines: [
+      `This is a reminder that ${formatMoney(f.amount ?? 0)} is due for ${f.student}.`,
+      ...(f.lines ?? []),
+      "If you have already paid, please ignore this message.",
+    ],
+  }),
+  refund_requested: (f) => ({
+    subject: `Refund requested · ${f.student}`,
+    lines: [
+      `${f.requestedBy} asked for a refund of ${formatMoney(f.amount ?? 0)} for ${f.student}, Term ${f.term}.`,
+      "It waits for your decision on the Refund requests page.",
+    ],
+  }),
+};
+
+/** Each address once, as first written; empty ones dropped (plan M15 decision 2). */
+export function uniqueAddresses(list: (string | null | undefined)[]) {
+  const seen = new Set<string>();
+  return list.flatMap((a) => {
+    const t = a?.trim();
+    if (!t || seen.has(t.toLowerCase())) return [];
+    seen.add(t.toLowerCase());
+    return [t];
+  });
+}
+
+/** The subject and the plain-text body of one kind, signed with the institution's name. */
+export function message(kind: EmailKind, facts: MailFacts) {
+  const { subject, lines } = BODY[kind](facts);
+  return { subject, text: [...lines.filter(Boolean), "", facts.institution].join("\n") };
+}

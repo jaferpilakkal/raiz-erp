@@ -1,0 +1,260 @@
+// Every mail the system writes (ADR-029; widened by the owner on 8 Dec 2026, plan changes-8dec PR 5). A mail goes out
+// after its step is saved, never inside that step's transaction; one message per address; every attempt is a row in
+// `email_send`. This file is the only writer of that table (guard test).
+import { inArray, sql } from "drizzle-orm";
+import type { AuthUser } from "@/lib/authz";
+import { db, type Tx } from "@/lib/db/client";
+import { collectionList, type CollectionFilters } from "@/lib/db/collection";
+import { latestDocument } from "@/lib/db/documents";
+import { enrolmentMail, formMail, parentAddresses, requestMail } from "@/lib/db/email";
+import { changeLog, document, emailSend } from "@/lib/db/schema";
+import { withActor } from "@/lib/db/with-actor";
+import type { LetterSnapshot } from "@/lib/documents/letter";
+import { letterFileName, letterPdf, MONEY_KINDS, moneyPdf } from "@/lib/documents/read";
+import type { ReceiptSnapshot } from "@/lib/documents/receipt";
+import { emailOn, withMailbox } from "@/lib/email/mailer";
+import { message, uniqueAddresses, type MailFacts } from "@/lib/email/messages";
+import { MONTH_SHORT } from "@/lib/fees/terms";
+import { formatClass, formatMoney } from "@/lib/format";
+import { recordPrints } from "./collection/print";
+
+/** What to write about. Money documents are named by their rows: a refund is its letter, then its credit note. */
+export type EmailJob =
+  | { kind: "form_received" | "rejected" | "approved"; applicationId: string }
+  | { kind: "needs_info"; applicationId: string; note: string }
+  | { kind: "allocated"; enrolmentId: string }
+  | { kind: "fee_reminder"; enrolmentId: string; amount: number; lines: string[] }
+  | { kind: "receipt" | "refund" | "cancelled"; documentIds: string[] }
+  | { kind: "refund_requested"; requestId: string };
+
+/** `off`: email is not set up. `gone`: the subject no longer exists. `no_address`: nobody to write to; no row. */
+export type SendOutcome =
+  { state: "off" | "gone" | "no_address" } | { state: "sent" | "failed"; sent: string[]; failed: string[] };
+
+type Doc = typeof document.$inferSelect;
+type Plan = { to: (string | null)[]; facts: MailFacts; applicationId?: string; enrolmentId?: string; documents: Doc[] };
+
+async function plan(job: EmailJob): Promise<Plan | null> {
+  switch (job.kind) {
+    case "form_received":
+    case "needs_info":
+    case "rejected": {
+      const a = await formMail(job.applicationId);
+      if (!a) return null;
+      const facts = { student: a.student, institution: a.institution, reference: a.reference };
+      return {
+        to: a.to,
+        applicationId: job.applicationId,
+        documents: [],
+        facts: job.kind === "needs_info" ? { ...facts, note: job.note } : facts,
+      };
+    }
+    case "approved": {
+      const e = await enrolmentMail({ applicationId: job.applicationId });
+      const letter = e && (await latestDocument(db(), e.enrolmentId, "admission_letter"));
+      if (!e || !letter) return null;
+      return {
+        to: e.to,
+        applicationId: job.applicationId,
+        enrolmentId: e.enrolmentId,
+        documents: [letter],
+        facts: { student: e.student, institution: e.institution },
+      };
+    }
+    case "allocated":
+    case "fee_reminder": {
+      const e = await enrolmentMail({ enrolmentId: job.enrolmentId });
+      if (!e) return null;
+      const facts = { student: e.student, institution: e.institution };
+      return {
+        to: e.to,
+        enrolmentId: e.enrolmentId,
+        documents: [],
+        facts:
+          job.kind === "allocated"
+            ? { ...facts, className: formatClass(e.grade, e.division) }
+            : { ...facts, amount: job.amount, lines: job.lines },
+      };
+    }
+    case "receipt":
+    case "refund":
+    case "cancelled": {
+      const rows = await db().select().from(document).where(inArray(document.id, job.documentIds));
+      const documents = job.documentIds.flatMap((id) => rows.filter((d) => d.id === id));
+      // every document a money document of one student, or nothing is sent
+      const first = documents[0];
+      if (!first || documents.length !== job.documentIds.length) return null;
+      if (documents.some((d) => !MONEY_KINDS.includes(d.kind) || d.enrolmentId !== first.enrolmentId)) return null;
+      const e = await enrolmentMail({ enrolmentId: first.enrolmentId });
+      if (!e) return null;
+      const snap = (kind: string) =>
+        documents.find((d) => d.kind === kind)?.snapshot as { creditNoteNo?: string; reverses?: string } | undefined;
+      return {
+        to: e.to,
+        enrolmentId: e.enrolmentId,
+        documents,
+        facts: {
+          student: e.student,
+          institution: e.institution,
+          receiptNo: (documents.find((d) => d.kind === "receipt")?.snapshot as ReceiptSnapshot | undefined)?.invoiceNo,
+          creditNoteNo: snap("credit_note")?.creditNoteNo,
+          note: job.kind === "cancelled" ? snap("credit_note")?.reverses : undefined,
+        },
+      };
+    }
+    case "refund_requested": {
+      const r = await requestMail(job.requestId);
+      return (
+        r && {
+          to: r.to,
+          enrolmentId: r.enrolmentId,
+          documents: [],
+          facts: {
+            student: r.student,
+            institution: r.institution,
+            amount: r.amount,
+            term: r.term,
+            requestedBy: r.requestedBy,
+          },
+        }
+      );
+    }
+  }
+}
+
+type Attempt = { to: string; error: string | null };
+class NotDelivered extends Error {
+  constructor(readonly attempts: Attempt[]) {
+    super("no address took the mail");
+  }
+}
+
+/**
+ * Sends one mail to each address on file and records each attempt. Never called inside another transaction. A
+ * money document goes through the print record (`via = 'email'`): the first email of a receipt is its original and
+ * every later print says COPY (P2.9); when no address took it, the print is taken back, so the original is still to
+ * come. `by` is null only for the mail a parent's own form sets off.
+ */
+export async function sendEmail(job: EmailJob, by: { id: string } | null): Promise<SendOutcome> {
+  if (!emailOn()) return { state: "off" };
+  const p = await plan(job);
+  if (!p) return { state: "gone" };
+  const to = uniqueAddresses(p.to);
+  if (!to.length) return { state: "no_address" };
+
+  const { subject, text } = message(job.kind, p.facts);
+  const deliver = async (attachments?: { filename: string; content: Buffer }[]) =>
+    (await withMailbox(async (send) => {
+      const attempts: Attempt[] = [];
+      for (const address of to)
+        attempts.push({
+          to: address,
+          error: await send({ to: address, fromName: p.facts.institution, subject, text, attachments }),
+        });
+      return attempts;
+    })) ?? [];
+
+  let attempts: Attempt[];
+  const money = p.documents.filter((d) => MONEY_KINDS.includes(d.kind));
+  if (money.length) {
+    if (!by) throw new Error("A money document is mailed by a member of staff");
+    attempts = await recordPrints(
+      by.id,
+      money.map((d) => d.id),
+      "email",
+      async (copies, tx: Tx) => {
+        const files = await Promise.all(money.map((d, i) => moneyPdf(d, copies[i]!, tx)));
+        const done = await deliver(files.map((f) => ({ filename: f.name, content: f.pdf })));
+        if (done.every((a) => a.error)) throw new NotDelivered(done);
+        return done;
+      },
+    ).catch((e: unknown) => {
+      if (e instanceof NotDelivered) return e.attempts;
+      throw e;
+    });
+  } else {
+    const letter = p.documents[0];
+    const snap = letter?.snapshot as LetterSnapshot | undefined;
+    attempts = await deliver(
+      letter && snap
+        ? [
+            {
+              filename: letterFileName(snap, letter.version),
+              content: await letterPdf(snap, letter.templateVersion),
+            },
+          ]
+        : undefined,
+    );
+  }
+
+  const sentAt = new Date(); // one moment for the attempt: the screens read its rows together
+  await withActor(by?.id ?? null, "email", (tx) =>
+    tx.insert(emailSend).values(
+      attempts.map((a) => ({
+        kind: job.kind,
+        documentId: p.documents[0]?.id,
+        applicationId: p.applicationId,
+        enrolmentId: p.enrolmentId,
+        toAddress: a.to,
+        status: a.error ? ("failed" as const) : ("sent" as const),
+        error: a.error,
+        sentBy: by?.id,
+        sentAt,
+      })),
+    ),
+  );
+  const sent = attempts.filter((a) => !a.error).map((a) => a.to);
+  const failed = attempts.filter((a) => a.error).map((a) => a.to);
+  return { state: sent.length ? "sent" : "failed", sent, failed };
+}
+
+/**
+ * F1's reminders (the owner, 8 Dec 2026): for each ticked student who still owes under the list's own filters, the
+ * amount the Pending tab shows, worked out again here (never taken from the browser): by term, or up to the chosen
+ * month. `job` is null for a student with no address on file. The caller authorizes each row's institution.
+ */
+export async function feeReminders(user: AuthUser, f: CollectionFilters, ids: string[], today: string) {
+  const { rows } = await collectionList(user, { ...f, payment: "pending" }, today);
+  const picked = new Set(ids);
+  const owing = rows.filter((r) => picked.has(r.id));
+  const addresses = await parentAddresses(owing.map((r) => r.id));
+  return owing.map((r) => {
+    const terms = r.terms
+      .map((t, i) => ({ n: i + 1, owed: t.due ? Math.max(t.total - t.paid, 0) : 0 }))
+      .filter((t) => t.owed > 0 && (!f.term || f.month || t.n === f.term));
+    const job: EmailJob | null = !addresses.has(r.id)
+      ? null
+      : f.month
+        ? {
+            kind: "fee_reminder",
+            enrolmentId: r.id,
+            amount: r.pending,
+            lines: [`This is for the fees up to ${MONTH_SHORT[f.month - 1]}.`],
+          }
+        : {
+            kind: "fee_reminder",
+            enrolmentId: r.id,
+            amount: terms.reduce((sum, t) => sum + t.owed, 0),
+            lines: terms.map((t) => `Term ${t.n}: ${formatMoney(t.owed)}`),
+          };
+    return { institutionId: r.institutionId, job };
+  });
+}
+
+/**
+ * The mails of forms being purged (retention, requirements §6 Q10): the rows and their audit copies go with the
+ * form, inside the purge's own transaction (the only one the two triggers let delete, migration `email_send`).
+ */
+export async function purgeFormEmails(tx: Tx, applicationIds: string[]) {
+  const gone = await tx
+    .delete(emailSend)
+    .where(inArray(emailSend.applicationId, applicationIds))
+    .returning({ id: emailSend.id });
+  if (gone.length)
+    await tx.delete(changeLog).where(
+      sql`${changeLog.tableName} = 'email_send' and ${inArray(
+        changeLog.rowId,
+        gone.map((g) => g.id),
+      )}`,
+    );
+}

@@ -336,6 +336,7 @@ export async function lettersOf(applicationId: string) {
   return db()
     .select({
       id: document.id,
+      enrolmentId: document.enrolmentId,
       version: document.version,
       generatedAt: document.generatedAt,
       reason: document.reason,

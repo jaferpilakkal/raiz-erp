@@ -1,14 +1,20 @@
 import { Page } from "@/components/ui/page";
 import { Section } from "@/components/ui/section";
 import { Table } from "@/components/ui/table";
+import { ActionForm } from "@/components/ActionForm";
+import { EmailState } from "@/components/EmailState";
 import { LetterView } from "@/components/LetterView";
 import { PrintButton } from "@/components/PrintButton";
 import { buttonVariants } from "@/components/ui/button";
 import { DescriptionList } from "@/components/ui/description-list";
 import { Hint } from "@/components/ui/help";
+import { sendLetterAction } from "@/lib/actions/email";
 import { lettersOf } from "@/lib/db/documents";
+import { lastSends, parentAddresses } from "@/lib/db/email";
 import type { LetterSnapshot } from "@/lib/documents/letter";
 import { signedUrl } from "@/lib/documents/read";
+import { emailOn } from "@/lib/email/mailer";
+import { uniqueAddresses } from "@/lib/email/messages";
 import { formatDateTime } from "@/lib/format";
 import { DateText } from "@/components/ui/date-text";
 import { ReviewHeader } from "../header";
@@ -46,11 +52,15 @@ export default async function LetterPage({ params }: { params: Promise<{ id: str
     );
   const [cur] = versions;
   const snap = cur.snapshot as LetterSnapshot;
-  const [letterhead, logo, photo] = await Promise.all([
+  const [letterhead, logo, photo, parents, sends] = await Promise.all([
     signedUrl("institution-assets", snap.institution.letterhead),
     signedUrl("institution-assets", snap.institution.logo),
     signedUrl("photos", snap.photo),
+    parentAddresses([cur.enrolmentId]),
+    lastSends([cur.id]), // of this version: a new version starts as not emailed
   ]);
+  const mailOn = emailOn();
+  const mailTo = uniqueAddresses(parents.get(cur.enrolmentId) ?? []);
   const pdf = (d: { id: string }) => `/api/documents/${d.id}`;
 
   return (
@@ -95,6 +105,12 @@ export default async function LetterPage({ params }: { params: Promise<{ id: str
                 <a href={`${pdf(cur)}?download=1`} className={btn}>
                   Download PDF
                 </a>
+              </div>
+              <div className="mt-4 grid gap-2 border-t pt-3" data-testid="letter-email">
+                <EmailState on={mailOn} to={mailTo} state={sends.get(cur.id)} />
+                {mailOn && mailTo.length > 0 && (
+                  <ActionForm action={sendLetterAction.bind(null, r.id)} submit="Send to parents" />
+                )}
               </div>
             </Section>
           </div>

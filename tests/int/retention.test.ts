@@ -2,9 +2,11 @@ import "./setup";
 import { and, eq, inArray, sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { db } from "@/lib/db/client";
-import { application, changeLog, discount, feePlan, feePlanLine } from "@/lib/db/schema";
+import { application, changeLog, discount, emailSend, feePlan, feePlanLine } from "@/lib/db/schema";
+import { useTransport } from "@/lib/email/mailer";
 import { feesInput } from "@/lib/validators/fees";
 import { saveFees, saveOfficerDiscount } from "@/lib/workflows/fees";
+import { sendEmail } from "@/lib/workflows/email";
 import { purgeRejected, retentionCutoff } from "@/lib/workflows/retention";
 import { rejectApplication } from "@/lib/workflows/review";
 import { code, fixtures, OFFICER, row, view } from "./forms";
@@ -46,6 +48,7 @@ let open: string; // submitted two years before NOW, never decided
 let oldPlan: string;
 let oldLines: string[];
 let oldDiscounts: string[];
+let oldMails: string[]; // the rejection's mail to the father (the owner's changes of 8 Dec 2026, PR 5)
 
 async function withPhoto(id: string) {
   const path = `applications/${id}/photo.jpg`;
@@ -86,11 +89,14 @@ const copiesOfPlan = async (planId: string) =>
         ),
       )
   )[0].n;
+const mailsOf = async (id: string) =>
+  (await db().select({ id: emailSend.id }).from(emailSend).where(eq(emailSend.applicationId, id))).map((r) => r.id);
 const decidedAt = (id: string, at: Date) =>
   db().update(application).set({ decidedAt: at }).where(eq(application.id, id));
 
 beforeAll(async () => {
-  old = await f.submit();
+  useTransport({ sendMail: async () => {} }); // the mails go nowhere; their rows are what the purge must reach
+  old = await f.submit({ fatherEmail: "father.retention@example.com" });
   await f.confirm(old);
   // a discount removed before the rejection: its audit copies must go too
   const discountOf = async (name: string | null, percent: number, flat: number) => {
@@ -110,6 +116,8 @@ beforeAll(async () => {
   await withPhoto(old);
   await withDocuments(old);
   expect(code(await rejectApplication(OFFICER, old, { reason: "Test" }))).toBe("ok");
+  expect(await sendEmail({ kind: "rejected", applicationId: old }, { id: OFFICER })).toMatchObject({ state: "sent" });
+  oldMails = await mailsOf(old);
   await decidedAt(old, monthsBefore(13));
   oldPlan = (await row(old)).feePlanId!;
   oldLines = (
@@ -119,10 +127,12 @@ beforeAll(async () => {
     (r) => r.id,
   );
 
-  recent = await f.submit();
+  recent = await f.submit({ fatherEmail: "father.retention@example.com" });
   await withPhoto(recent);
   await withDocuments(recent);
   expect(code(await rejectApplication(OFFICER, recent, { reason: "Test" }))).toBe("ok");
+  await sendEmail({ kind: "rejected", applicationId: recent }, { id: OFFICER });
+  useTransport(null);
   await decidedAt(recent, monthsBefore(11));
 
   open = await f.submit();
@@ -142,6 +152,9 @@ describe("purgeRejected", () => {
     expect(oldLines.length).toBeGreaterThan(0);
     expect(oldDiscounts.length).toBeGreaterThan(0);
     expect(await copies("application", [old])).toBeGreaterThan(0);
+    expect(oldMails).toHaveLength(1);
+    expect(await copies("email_send", oldMails)).toBe(1);
+    const recentMails = await mailsOf(recent);
     // the removed discount's insert and delete, the current lines and discount
     expect(await copiesOfPlan(oldPlan)).toBeGreaterThan(oldLines.length + oldDiscounts.length);
     const before = { recent: await copies("application", [recent]), open: await copies("application", [open]) };
@@ -165,6 +178,9 @@ describe("purgeRejected", () => {
     expect(await copies("fee_plan_line", oldLines)).toBe(0);
     expect(await copies("discount", oldDiscounts)).toBe(0);
     expect(await copiesOfPlan(oldPlan)).toBe(0);
+    // its mails and their audit copies went with it (the delete's own copy too)
+    expect(await db().select().from(emailSend).where(inArray(emailSend.id, oldMails))).toEqual([]);
+    expect(await copies("email_send", oldMails)).toBe(0);
     expect(await photoExists(`applications/${old}/photo.jpg`)).toBe(false);
     expect([...storage.keys()].some((k) => k.startsWith(`documents/applications/${old}/`))).toBe(false);
 
@@ -174,6 +190,9 @@ describe("purgeRejected", () => {
     expect(await photoExists(`applications/${recent}/photo.jpg`)).toBe(true);
     expect(documentExists(`applications/${recent}/passport-0a1b2c3d4e5f.pdf`)).toBe(true);
     expect(await copies("application", [recent])).toBe(before.recent);
+    expect(recentMails).toHaveLength(1);
+    expect(await mailsOf(recent)).toEqual(recentMails);
+    expect(await copies("email_send", recentMails)).toBe(1);
     expect(await copies("application", [open])).toBe(before.open);
     expect(
       (

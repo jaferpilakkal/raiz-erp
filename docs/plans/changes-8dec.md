@@ -123,21 +123,33 @@ not the term is still overpaid (carried since), a declined one for the 30 days i
 runs only on a day something is due, and `paidAhead`'s unit test holds it on every day.
 
 ## PR 3: divisions, cards, activity (branch `claude/8dec-divisions`)
-- [ ] 12. **Class list**: father's name and mobile, mother's name and mobile; landscape A4. Check: integration of the
+- [x] 12. **Class list**: father's name and mobile, mother's name and mobile; landscape A4. Check: integration of the
       list's facts; e2e of the print page.
-- [ ] 13. **Remove division** on the division record (a workflow button with a confirm, not behind the switch), for
+- [x] 13. **Remove division** on the division record (a workflow button with a confirm, not behind the switch), for
       whoever may create divisions: refused while any enrolment, enrolled or withdrawn, names it. Check: integration
       (empty removed and audited; one with a withdrawn student refused; another institution refused); e2e.
-- [ ] 14. **Card pages**: `renderCardsPdf` puts each card on its own 85.6 × 54 mm page (no A4 sheet, no keylines); the
+- [x] 14. **Card pages**: `renderCardsPdf` puts each card on its own 85.6 × 54 mm page (no A4 sheet, no keylines); the
       division's Print ID cards and Print OT cards and a single card all use it. Check: unit (page size, one page per
       card); e2e opens a division's cards.
-- [ ] 15. **The QR**: both cards' payload as plain text lines (Name, Admission no., Class, Father, Father's mobile,
+- [x] 15. **The QR**: both cards' payload as plain text lines (Name, Admission no., Class, Father, Father's mobile,
       Mother, Mother's mobile; a missing parent left out); the card facts gain the mobiles, so a changed mobile issues a
       new card version (as any printed detail); error correction stays M; requirements §4.9 amended. Check: unit of the
       payload; a decode test of the QR image (the payload reads back whole); one card scanned by a phone at the live
       check.
-- [ ] 16. **Activity**: the application's Activity tab and F2's Activity show the latest 5, then "Show full activity"
+- [x] 16. **Activity**: the application's Activity tab and F2's Activity show the latest 5, then "Show full activity"
       (a link that loads the rest). Check: e2e.
+
+**As built (PR 3).** The class list is still an HTML print page, now `@page A4 landscape`, with the mobiles in the
+app's own format. Remove division is always on the record, under the roll's buttons; its confirm says the rule, the
+workflow (`removeDivision`) locks the division's row as allocating does and refuses while an enrolment names it, and
+the composite FK is the database's backstop. Cards: `renderCardsPdf` writes one 85.6 × 54 mm page per card and the
+keyline is gone; the face is unchanged, so the template stays `card-3`. The QR's text is `qrText` (the father first,
+a parent or mobile not on record left out, a mobile as the screens show it); the image is drawn at 8 px a module so
+the longest payload (two 39-letter names and both mobiles) still reads at a card printer's 300 dpi (unit test). A
+card made before this PR keeps the admission number as its QR until one of its details changes: no migration and
+no rewrite of documents. The application's Activity tab keeps its oldest-first order and shows the latest five of
+it; F2's is newest first; both links add `?activity=all`. The phone scan at the live check is the owner's: the
+agent's browser cannot scan a printed or on-screen code with a phone.
 
 ## PR 4: today's collection and the call list on the dashboard (branch `claude/8dec-today`)
 - [ ] 17. Dashboard for whoever reads fees: **Today's collection** (money received today, receipts, by method, net of

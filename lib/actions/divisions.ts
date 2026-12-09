@@ -8,8 +8,8 @@ import { authorize, type Action } from "@/lib/authz";
 import { currentYear } from "@/lib/db/applications";
 import { divisionInstitution } from "@/lib/db/divisions";
 import { formToObject } from "@/lib/validators/masters";
-import { allocateInput, divisionInput, newDivisionInput } from "@/lib/validators/divisions";
-import { allocateDivision, createDivision, saveDivision } from "@/lib/workflows/divisions";
+import { allocateInput, divisionInput, newDivisionInput, removeDivisionInput } from "@/lib/validators/divisions";
+import { allocateDivision, createDivision, removeDivision, saveDivision } from "@/lib/workflows/divisions";
 import { pgError } from "@/lib/workflows/form";
 import type { ActionResult } from "./auth";
 
@@ -82,6 +82,11 @@ export async function saveDivisionAction(id: string, form: FormData): Promise<Ac
     (d) => divisionInstitution(d.id),
     saveDivision,
   );
+}
+
+/** "Remove division": a workflow button with a confirm, for whoever may create divisions (the owner, 8 Dec 2026). */
+export async function removeDivisionAction(id: string): Promise<ActionResult> {
+  return guarded("division.manage", removeDivisionInput, { id }, (d) => divisionInstitution(d.id), removeDivision);
 }
 
 /** "Move selected to … Allocate": the warning (over capacity) is part of the success message. */

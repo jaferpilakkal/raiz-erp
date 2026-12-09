@@ -310,7 +310,7 @@ export async function cardFacts(exec: Db | Tx, enrolmentId: string): Promise<Car
   if (!r) return null;
   const { studentId, ...facts } = r;
   const guardians = await exec
-    .select({ relation: guardian.relation, fullName: guardian.fullName })
+    .select({ relation: guardian.relation, fullName: guardian.fullName, mobile: guardian.mobile })
     .from(guardian)
     .where(eq(guardian.studentId, studentId));
   return { ...facts, guardians };
@@ -358,7 +358,7 @@ export async function documentWithScope(id: string) {
 }
 
 /**
- * A division's sheet of one kind of card: the current version for every Enrolled student, in roll order (alphabetical,
+ * A division's cards of one kind, one to a page: the current version for every Enrolled student, in roll order (alphabetical,
  * as screen 8's roll). Null for an unknown division; the caller checks `document.read` against `institutionId`.
  */
 export async function divisionCards(divisionId: string, kind: "id_card" | "ot_card") {

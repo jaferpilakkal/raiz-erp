@@ -18,6 +18,7 @@ import { LinkPending } from "@/components/LinkPending";
 import { LockSection } from "@/components/LockSection";
 import { PickerForm } from "@/components/PickerForm";
 import { PrintButton } from "@/components/PrintButton";
+import { RemoveDivision } from "@/components/RemoveDivision";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { Empty } from "@/components/ui/empty";
@@ -372,6 +373,15 @@ export default async function DivisionsPage({
                       View cards
                       <LinkPending />
                     </Link>
+                  </div>
+                  {/* a workflow button, not behind the switch (the owner, 8 Dec 2026) */}
+                  <div className="flex flex-wrap items-center gap-2 border-t pt-4" data-testid="remove-division">
+                    <RemoveDivision
+                      key={d.id}
+                      id={d.id}
+                      name={d.name}
+                      backHref={`/divisions?${new URLSearchParams({ institution: inst?.id ?? "all", grade: grade?.id ?? "all" })}`}
+                    />
                   </div>
                 </Section>
               </div>

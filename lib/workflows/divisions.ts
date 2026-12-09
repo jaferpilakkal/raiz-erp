@@ -7,9 +7,11 @@ import {
   allocateInput,
   divisionInput,
   newDivisionInput,
+  removeDivisionInput,
   type AllocateInput,
   type DivisionInput,
   type NewDivisionInput,
+  type RemoveDivisionInput,
 } from "@/lib/validators/divisions";
 import type { MoveDivisionInput } from "@/lib/validators/students";
 import { ENROLMENT_MOVES, fromsOf } from "./transitions";
@@ -119,6 +121,27 @@ export async function saveDivision(actorId: string, input: DivisionInput): Promi
     await tx.update(division).set({ name, capacity, classTeacherId }).where(eq(division.id, id));
     if (renamed) await refreshDocumentsIn(tx, inScope.division(id), "change");
     return { ok: true };
+  });
+}
+
+/**
+ * "Remove division" (the owner, 8 Dec 2026): only while no enrolment, enrolled or withdrawn, names it. The row is
+ * locked first, as allocating and moving lock it: one of those running at the same time either lands before this
+ * (and this is refused) or finds the division gone. The audit trigger keeps the removed row with who removed it.
+ */
+export async function removeDivision(actorId: string, input: RemoveDivisionInput): Promise<DivisionResult> {
+  const { id } = removeDivisionInput.parse(input);
+  return withActor(actorId, "remove", async (tx) => {
+    const [d] = await tx.select().from(division).where(eq(division.id, id)).for("update");
+    if (!d) return fail("not_found", "This division is not available to you.");
+    const [{ n }] = await tx.select({ n: count() }).from(enrolment).where(eq(enrolment.divisionId, id));
+    if (n > 0)
+      return fail(
+        "has_students",
+        `Division ${d.name} has students, enrolled or withdrawn. A division is removed only while no student is in it.`,
+      );
+    await tx.delete(division).where(eq(division.id, id));
+    return { ok: true, message: `Division ${d.name} removed.` };
   });
 }
 

@@ -168,6 +168,26 @@ test("the lock switch asks once and records who unlocked: a Cancel relocks and t
   const entry = page.getByTestId("activity").getByRole("listitem").filter({ hasText: "Father unlocked" });
   await expect(entry).toHaveCount(1);
   await expect(entry).toContainText("Demo Officer (Learning Centre)");
+  await expect(page.getByRole("link", { name: "Show full activity" })).toHaveCount(0); // five or fewer: all of it
+
+  // Activity shows the latest five, then "Show full activity" loads the rest (the owner, 8 Dec 2026)
+  await page.getByRole("link", { name: "Details", exact: true }).click();
+  for (let i = 0; i < 5; i++) {
+    await unlock(page, father);
+    await expect(father.getByRole("switch")).toHaveAttribute("aria-checked", "true");
+    await father.getByRole("button", { name: "Cancel" }).click();
+    await expect(father.getByRole("switch")).toHaveAttribute("aria-checked", "false");
+  }
+  await page.getByRole("link", { name: "Activity" }).click();
+  const entries = page.locator('[data-testid="activity"] > li');
+  await expect(entries).toHaveCount(5);
+  await expect(entries).toContainText(Array(5).fill("Father unlocked")); // the latest five, the oldest behind the link
+  await expect(page.getByTestId("activity")).not.toContainText("Submitted by the parent");
+  await page.getByRole("link", { name: "Show full activity" }).click();
+  await expect(page).toHaveURL(/activity=all$/);
+  await expect(page.getByTestId("activity")).toContainText("Submitted by the parent");
+  expect(await entries.count()).toBeGreaterThan(5);
+  await expect(page.getByRole("link", { name: "Show full activity" })).toHaveCount(0);
   await signOut(page);
 });
 

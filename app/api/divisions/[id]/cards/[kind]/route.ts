@@ -5,7 +5,7 @@ import { cardsPdf, readDivisionCards } from "@/lib/documents/read";
 const KIND = { id: "id_card", ot: "ot_card" } as const;
 
 /**
- * GET a division's ID or OT cards as A4 sheets, 8 per page (screen 9's Print buttons): signed-in staff with
+ * GET a division's ID or OT cards, one card per page (screen 9's Print buttons): signed-in staff with
  * `document.read` in the division's institution. A malformed or unknown id or kind, another institution's division and
  * a division with no cards are the same 404.
  */

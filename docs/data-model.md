@@ -197,7 +197,10 @@ within a grade and year ("7-a" is "7-A").
   the header (institution · year), the photo path (null prints the placeholder), the rows Name, Admission no. and
   Grade · division, the QR payload (the admission number) and the footer; the OT card's has no photo and the rows
   Student, Class, Parent (the father, else the mother) and Area. Names as entered, not upper-cased. The QR is rendered
-  from the payload on every download, like the PDF.
+  from the payload on every download, like the PDF. Since 8 Dec 2026 (`qrText`) the payload of both cards is plain
+  text lines: Name, Admission no., Class, then Father, Father's mobile, Mother, Mother's mobile (a parent or a mobile
+  not on record is left out; a mobile as the screens show it). The template stays `card-3`: a card made before keeps
+  the admission number as its QR until a printed detail changes and a new version is written.
 
 ## 4. State machines (enforced in `lib/workflows/transitions.ts`, tested exhaustively)
 ```

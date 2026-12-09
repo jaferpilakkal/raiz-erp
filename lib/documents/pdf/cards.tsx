@@ -1,5 +1,6 @@
-// ID and OT cards as A4 sheets, 8 per page (requirements §4.9, wireframe screen 9). Text nodes only (standards §1.4);
-// every value comes from the stored snapshot, the photo from private Storage, the QR from the admission number.
+// ID and OT cards, each on its own 85.6 × 54 mm page for a card printer (the owner, 8 Dec 2026, requirements §4.9;
+// wireframe screen 9). Text nodes only (standards §1.4); every value comes from the stored snapshot, the photo from
+// private Storage, the QR from the snapshot's payload.
 /* eslint-disable jsx-a11y/alt-text -- react-pdf's <Image> is a PDF image, not an HTML img; it has no alt */
 import { Document, Image, Page, renderToBuffer, StyleSheet, Text, View } from "@react-pdf/renderer";
 import type { CardRow, CardSnapshot } from "../cards";
@@ -18,11 +19,7 @@ export const CARD_TEMPLATES = ["card-1", "card-2", "card-3"];
 const MM = 72 / 25.4;
 const W = 85.6 * MM; // CR80, the size of a bank card
 const H = 54 * MM;
-const GAP = 5 * MM;
-export const PER_PAGE = 8; // 2 across, 4 down
-const A4 = { w: 210 * MM, h: 297 * MM };
-const X0 = (A4.w - 2 * W - GAP) / 2;
-const Y0 = (A4.h - 4 * H - 3 * GAP) / 2;
+
 const PAD = 3 * MM; // the card's inner margin
 const BAND = 7.5 * MM;
 const TOP = BAND + 0.5 * MM + PAD; // where the body starts, under the band and its ribbon
@@ -31,8 +28,8 @@ const QR = 17 * MM; // scans from a phone at arm's length
 const QR_TOP = TOP + PHOTO.height - QR; // bottom-aligned with the photo, on both cards
 
 const s = StyleSheet.create({
-  // the solid keyline is the cut line
-  card: { position: "absolute", width: W, height: H, borderWidth: 0.4, borderColor: BRAND.line },
+  // the page is the card: no keyline, nothing to cut
+  card: { width: W, height: H },
   band: {
     flexDirection: "row",
     alignItems: "center",
@@ -70,8 +67,7 @@ const Value = ({ r }: { r: CardRow }) => (
   </View>
 );
 
-function Card({ c, at }: { c: PrintedCard; at: number }) {
-  const place = { left: X0 + (at % 2) * (W + GAP), top: Y0 + Math.floor(at / 2) * (H + GAP) };
+function Card({ c }: { c: PrintedCard }) {
   const id = "photo" in c.snap; // only the ID card prints a photo
   const [first, ...rest] = c.snap.rows;
   const width = W - 2 * PAD - (id ? PHOTO.width + PAD : 0); // the text block, right of the photo
@@ -79,7 +75,7 @@ function Card({ c, at }: { c: PrintedCard; at: number }) {
   // the name has the block's full width; one that needs three lines at 11 pt steps down a size
   const size = lineCount(first.value, width, 11, true) <= 2 ? 11 : 8.5;
   return (
-    <View style={[s.card, place]}>
+    <View style={s.card}>
       <View style={s.band}>
         <Image src={markWhitePng()} style={s.mark} />
         <Text style={s.header}>{c.snap.header}</Text>
@@ -131,20 +127,15 @@ function Card({ c, at }: { c: PrintedCard; at: number }) {
   );
 }
 
-/** The cards in the order given, 8 to an A4 page; print at 100% (actual size) and cut along the keylines. */
+/** The cards in the order given, one to a page of the card's own size: a card printer takes each page as a card. */
 export function renderCardsPdf(cards: PrintedCard[], title: string) {
   const unknown = cards.find((c) => !CARD_TEMPLATES.includes(c.template));
   if (unknown) throw new Error(`No renderer for template ${unknown.template}`);
-  const pages = Array.from({ length: Math.ceil(cards.length / PER_PAGE) }, (_, p) =>
-    cards.slice(p * PER_PAGE, (p + 1) * PER_PAGE),
-  );
   return renderToBuffer(
     <Document title={title}>
-      {pages.map((page, p) => (
-        <Page key={p} size="A4">
-          {page.map((c, i) => (
-            <Card key={i} c={c} at={i} />
-          ))}
+      {cards.map((c, i) => (
+        <Page key={i} size={[W, H]}>
+          <Card c={c} />
         </Page>
       ))}
     </Document>,

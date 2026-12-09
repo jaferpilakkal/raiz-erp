@@ -18,6 +18,28 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### The owner's changes of 8 Dec 2026, PR 3: divisions, cards, activity, branch `claude/8dec-divisions`
+- **Asked**: the same brief as PR 1 (the build of `docs/plans/changes-8dec.md`, PRs 1 to 6 in order); lease
+  `owner-20261209T0914Z`, renewed with this branch.
+- **Plan**: tasks 12 to 16 of `docs/plans/changes-8dec.md`. No migration.
+- **Branch**: `claude/8dec-divisions`, cut from `main` at `b53bc75` (#174) on 9 Dec 2026, 16:55 UAE.
+- **Built**: the class list (`rollOf` joins the father and the mother; the print page is landscape A4 with both
+  names and mobiles); `removeDivision` (locks the division's row, refuses while any enrolment names it, deletes,
+  audited with reason `remove`), `removeDivisionAction` under `division.manage`, and the record's **Remove
+  division** button with its confirm (`components/RemoveDivision.tsx`); `renderCardsPdf` writes one 85.6 × 54 mm
+  page per card, no A4 sheet and no keyline, for the division's prints and a single card alike; `qrText`, the QR's
+  lines on both cards, with the parents' mobiles added to the card facts; the Activity lists show the latest five
+  and "Show full activity" (`?activity=all`) on the application's tab and on F2.
+- **Decided on the way** (the plan's "As built"; data-model §3's card lines): the card's face is unchanged, so the
+  template stays `card-3`, and a card made before keeps its old QR until one of its details changes (no migration,
+  no rewrite of stored documents); a mobile is written as the screens show it (`formatPhone`); the QR image is 8 px
+  a module; Remove division is always shown and the workflow's refusal explains; the application's Activity keeps
+  its oldest-first order.
+- **Checks**: `pnpm typecheck`, `pnpm lint`, `pnpm test` (801 unit tests) on the PC, among them the payload, a
+  decode of the QR image (the payload reads back whole, at full size and scaled to a 300 dpi card), and one page of
+  the card's size per card. The integration and e2e suites were not run here (Docker off, the PC short of memory):
+  CI's `check` and `e2e` run them on the PR, and the new screens are first seen there and at the live check.
+
 ### The owner's changes of 8 Dec 2026, PR 2: money, branch `claude/8dec-money`
 - **Asked**: the same brief as PR 1 (the build of `docs/plans/changes-8dec.md`, PRs 1 to 6 in order); lease
   `owner-20261209T0914Z`, renewed with this branch.
@@ -54,7 +76,24 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   officer could no longer see a request waiting or read why it was declined. Addressed: F2 shows a request's state
   whether or not the term is still overpaid ("Refund request, Term n", with "Term n is no longer overpaid."), a
   declined one for 30 days; the integration test reads it after the carry and the e2e walks it (a part approved,
-  the rest asked for, carried, refused on approval, declined, read by the officer).
+  the rest asked for, carried, refused on approval, declined, read by the officer). On `4d61f45` (asked again):
+  "Didn't find any major issues." Three review rounds in all.
+- **CI**, rounds 2 and 3 (`964fc90`, `4d61f45`): `check` and `e2e` green.
+- **Approved**: the label `approved` was on from the PR's opening; Auto-merge waited for CI and Codex.
+- **Merged**: 9 Dec 2026, 16:46 UAE, as `b53bc75`.
+- **After merge**: CI on `main` (48305169855) and the Production smoke test (48305357193) green. `db-push`: dry run
+  48305361541 "Would push" exactly `20261209104805_refund_requests.sql` (a new enum and table, no existing row
+  written), apply 48305551819, dry run 48305736396 "Remote database is up to date."
+  **Live check, 16:54 UAE: passed** (signed in as Super Admin, screenshots at desktop width and 375 px): the Refund
+  requests page with its empty state ("No refund is waiting, and none was decided in the last 30 days.") and no
+  overflow; the sidebar's Finance group with "Refund requests", in the 375 px menu too; F3 for Livecheck Noor
+  Example (RZ-2027-008) asks "Pay ahead?" ("Nothing is due now. AED 100 goes ahead to Term 1.") with Change amount
+  and Save payment; Save payment took a test payment of AED 100, receipt RLC-T1-2027-0015, shown in the receipt box
+  with its Cancel link; at 375 px the question fits and Change amount closes it with nothing saved; F2 at both
+  widths; then the dashboard, submissions, the review page of Livecheck Amal Example, students, fee accounts and
+  the payments log (the new receipt on it), each with no error page and no console error. **Not shown**: the
+  Request refund box and a request's row, which need an officer's sign-in and an overpaid term (a super admin sees
+  Refund); CI's e2e walked them at both sizes.
 
 ### The owner's changes of 8 Dec 2026, PR 1: lists, branch `claude/8dec-lists`
 - **Asked**: the owner's session, 9 Dec 2026 13:10 UAE, handed the build of `docs/plans/changes-8dec.md` (PRs 1 to 6,

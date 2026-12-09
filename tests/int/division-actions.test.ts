@@ -82,6 +82,26 @@ describe("divisions are managed only within the coordinator's own institutions",
     expect(await actions.saveDivisionAction("not-a-uuid", save)).toMatchObject({ ok: false });
     expect((await named(`${TAG}-X`)).capacity).toBe(25);
   });
+
+  it("Remove division: another centre's coordinator and an officer get not_found; the centre's own removes it", async () => {
+    const g7 = await gradeId("GRADE-7");
+    session.user = as("academic_coordinator", RLC);
+    const form = fd({ name: `${TAG}-R`, capacity: "25", classTeacherId: "" });
+    expect((await actions.createDivisionAction(RLC, g7, undefined, form)).ok).toBe(true);
+    const d = await named(`${TAG}-R`);
+    created.push(d.id);
+
+    session.user = as("academic_coordinator", RZG);
+    expect(await actions.removeDivisionAction(d.id)).toMatchObject({ ok: false, error: { code: "not_found" } });
+    session.user = as("admission_officer", RLC);
+    expect(await actions.removeDivisionAction(d.id)).toMatchObject({ ok: false, error: { code: "not_found" } });
+    expect(await actions.removeDivisionAction("not-a-uuid")).toMatchObject({ ok: false, error: { code: "not_found" } });
+    expect((await named(`${TAG}-R`)).id).toBe(d.id);
+
+    session.user = as("academic_coordinator", RLC);
+    expect(await actions.removeDivisionAction(d.id)).toEqual({ ok: true, message: `Division ${TAG}-R removed.` });
+    expect(await named(`${TAG}-R`)).toBeUndefined();
+  });
 });
 
 describe("allocation is scoped to the division's institution", () => {

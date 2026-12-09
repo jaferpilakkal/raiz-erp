@@ -28,7 +28,7 @@ import { authorize } from "@/lib/authz";
 import { today } from "@/lib/db/applications";
 import { studentFees } from "@/lib/db/collection";
 import { termRequests } from "@/lib/db/refund-requests";
-import { REASON_LABEL } from "@/lib/db/review";
+import { REASON_LABEL, SHORT_ACTIVITY } from "@/lib/db/review";
 import { MODE } from "@/lib/documents/receipt";
 import { discountLabel } from "@/lib/fees";
 import { formatAdmissionType, formatClass, formatDiscount, formatMoney, formatPhone, formatYear } from "@/lib/format";
@@ -79,15 +79,19 @@ export default async function StudentFeesPage({
     refund?: string | string[];
     cancel?: string | string[];
     request?: string | string[];
+    activity?: string | string[];
   }>;
 }) {
   const { enrolmentId } = await params;
-  const { receipt, view, refund, cancel, request } = await searchParams;
+  const { receipt, view, refund, cancel, request, activity: showActivity } = await searchParams;
   const user = await requireUser();
   const id = z.uuid().safeParse(enrolmentId);
   const fees = id.success ? await studentFees(user, id.data, today()) : null;
   if (!fees) notFound();
-  const { header: h, terms, year, lines, discounts, activity, payments, movements, paidThisYear, plan } = fees;
+  const { header: h, terms, year, lines, discounts, payments, movements, paidThisYear, plan } = fees;
+  // Activity, newest first: the latest five, then "Show full activity" loads the rest (the owner, 8 Dec 2026)
+  const fullActivity = showActivity === "all" || fees.activity.length <= SHORT_ACTIVITY;
+  const activity = fullActivity ? fees.activity : fees.activity.slice(0, SHORT_ACTIVITY);
   const canCollect = authorize(user, "fee.collect", { institutionId: h.institutionId }).ok;
   // the switches: only for who may save (decision 12), and only once the plan is frozen
   const canAdjust = !!plan && authorize(user, "fee.adjust", { institutionId: h.institutionId }).ok;
@@ -650,6 +654,15 @@ export default async function StudentFeesPage({
               </ol>
             ) : (
               <EmptyState>No activity yet.</EmptyState>
+            )}
+            {!fullActivity && (
+              <Link
+                href={`${back}?activity=all`}
+                scroll={false}
+                className="mt-3 inline-block text-sm font-medium underline"
+              >
+                Show full activity
+              </Link>
             )}
           </Section>
         </div>

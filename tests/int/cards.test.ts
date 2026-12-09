@@ -99,7 +99,17 @@ describe("cards are generated on allocation (roadmap M8)", () => {
       ];
       expect(id.map((x) => [x.version, x.reason, x.templateVersion])).toEqual([[1, "allocation", CARD_TEMPLATE]]);
       expect(ot.map((x) => [x.version, x.reason, x.templateVersion])).toEqual([[1, "allocation", CARD_TEMPLATE]]);
-      expect(card(id[0])).toMatchObject({ header: "Raiz Learning Centre · 2027–2028", photo: null, qr: e.no });
+      expect(card(id[0])).toMatchObject({ header: "Raiz Learning Centre · 2027–2028", photo: null });
+      // the QR of both cards (the owner, 8 Dec 2026): the form gave neither parent a mobile, so none is in it
+      expect(card(id[0]).qr).toBe(
+        [
+          `Name: ${value(id[0], "Name")}`,
+          `Admission no.: ${e.no}`,
+          `Class: GRADE-7 · ${d.name}`,
+          "Father: Fictional Father",
+          "Mother: Fictional Mother",
+        ].join("\n"),
+      );
       expect(value(id[0], "Admission no.")).toBe(e.no);
       expect(value(id[0], "Grade · division")).toBe(`GRADE-7 · ${d.name}`);
       expect(card(ot[0]).rows.map((r) => [r.label, r.value])).toEqual([
@@ -108,7 +118,7 @@ describe("cards are generated on allocation (roadmap M8)", () => {
         ["Parent", "Fictional Father"],
         ["Area", "Baniyas"],
       ]);
-      expect(card(ot[0]).qr).toBe(e.no);
+      expect(card(ot[0]).qr).toBe(card(id[0]).qr);
       expect(letters.map((x) => x.version)).toEqual([1]); // the letter does not print the division
     }
   });
@@ -287,7 +297,7 @@ describe("printing a division's cards (screen 9): document.read in its instituti
 
     const pdf = await cardsPdf(sheet!.cards, "ID cards");
     expect(pdf.subarray(0, 5).toString()).toBe("%PDF-");
-    expect(pdf.toString("latin1").match(/\/Type\s*\/Page\b/g)).toHaveLength(1);
+    expect(pdf.toString("latin1").match(/\/Type\s*\/Page\b/g)).toHaveLength(3); // one card to a page (the owner, 8 Dec 2026)
   });
 
   it("renders a card only with the template it was made with", async () => {

@@ -135,7 +135,7 @@ export async function moneyPdf(doc: MoneyDoc, copy: boolean, exec?: Tx): Promise
 export const receiptFileName = (snap: ReceiptSnapshot) =>
   `receipt-${snap.invoiceNo.replace(/[^A-Za-z0-9-]+/g, "-")}.pdf`;
 
-/** A sheet of cards (screen 9's Print ID cards / Print OT cards), each with its photo and the QR of its admission number. */
+/** Cards as a PDF (screen 9's Print ID cards / Print OT cards, or one card), each on its own page with its photo and QR. */
 export async function cardsPdf(cards: { snapshot: CardSnapshot; templateVersion: string }[], title: string) {
   const unknown = cards.find((c) => !CARD_TEMPLATES.includes(c.templateVersion));
   if (unknown) throw new Error(`No renderer for template ${unknown.templateVersion}`);

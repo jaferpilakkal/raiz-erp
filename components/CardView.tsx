@@ -64,7 +64,7 @@ export function CardView({
                 </div>
               ))}
             </div>
-            <img src={qr} alt={`QR code: ${snap.qr}`} className="w-[22%] shrink-0" />
+            <img src={qr} alt={`QR code: ${snap.qr.split("\n").slice(0, 2).join(", ")}`} className="w-[22%] shrink-0" />
           </div>
         </dl>
       </div>

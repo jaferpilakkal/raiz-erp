@@ -22,7 +22,7 @@ const qrUrl = async (snap: CardSnapshot) => `data:image/png;base64,${(await qrPn
 
 /**
  * Screen 9 (step 3): a division's ID and OT cards. Allocation generated them (there is no generate button, only print);
- * the previews are the first student's on the roll, the Print buttons print the whole division, 8 per A4 sheet.
+ * the previews are the first student's on the roll, the Print buttons print the whole division, one card per page.
  */
 export default async function CardsPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -94,10 +94,10 @@ export default async function CardsPage({ params }: { params: Promise<{ id: stri
               />
               {s.roll.length > 0 && (
                 <div className="mt-4 flex flex-wrap gap-2 border-t py-4">
-                  <Tooltip content="A4, 8 per sheet">
+                  <Tooltip content="One card per page, 85.6 × 54 mm">
                     <PrintButton href={`/api/divisions/${s.id}/cards/id`} label="Print ID cards" />
                   </Tooltip>
-                  <Tooltip content="A4, 8 per sheet">
+                  <Tooltip content="One card per page, 85.6 × 54 mm">
                     <PrintButton href={`/api/divisions/${s.id}/cards/ot`} label="Print OT cards" variant="secondary" />
                   </Tooltip>
                 </div>

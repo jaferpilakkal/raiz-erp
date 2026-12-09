@@ -121,8 +121,14 @@ the shared setup (academic years, programs, grades, institution details).
 33. Rename it: unlock the division's record, change Division to a test name (e.g. Z), Save. — The divisions
     list and the record's title say Z; on screen 9 ("Print cards") both cards print "GRADE-7 · Z", a new version
     (the earlier ones are kept). Unlock again, set the real name back, Save: divisions stay after the wipe.
-34. Print the class list and a card sheet ("Print class list", "Print cards"; A4, 8 cards). — Prints cleanly. On the
-    division's record, "Print ID cards" and "Print OT cards". — Each opens the division's sheet of that kind.
+34. Print the class list ("Print class list"). — A landscape A4 page: roll, admission number, student, father,
+    father's mobile, mother, mother's mobile. On the division's record, "Print ID cards" and "Print OT cards". —
+    Each opens the division's cards of that kind, one card to a page of the card's own size (85.6 × 54 mm), for a
+    card printer. Scan a card's QR with a phone. — It reads as lines of text: the student's name, admission number
+    and class, then the father, the mother and their mobiles. (A card made before 9 Dec 2026 holds the admission
+    number only, until one of its details changes.)
+34a. Make an empty division (New division), open it and press "Remove division", then Remove. — It leaves the
+    list. Try the same on a division with a student in it. — Refused: "… has students, enrolled or withdrawn."
 
 ## F. Students and status (officer, coordinator)
 35. Screen 12 (Students): filter by year, grade and status; search by name and by admission number; Export. — The CSV

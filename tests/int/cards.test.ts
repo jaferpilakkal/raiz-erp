@@ -297,7 +297,7 @@ describe("printing a division's cards (screen 9): document.read in its instituti
 
     const pdf = await cardsPdf(sheet!.cards, "ID cards");
     expect(pdf.subarray(0, 5).toString()).toBe("%PDF-");
-    expect(pdf.toString("latin1").match(/\/Type\s*\/Page\b/g)).toHaveLength(1);
+    expect(pdf.toString("latin1").match(/\/Type\s*\/Page\b/g)).toHaveLength(3); // one card to a page (the owner, 8 Dec 2026)
   });
 
   it("renders a card only with the template it was made with", async () => {

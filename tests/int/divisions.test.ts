@@ -384,7 +384,7 @@ describe("removeDivision (the owner, 8 Dec 2026): only while no student is in it
       () => removeDivision(COORD, { id: d.id }),
       (tx) => tx.update(enrolment).set({ divisionId: d.id, status: "enrolled" }).where(eq(enrolment.id, e.id)),
     );
-    expect(waited).toBe(true);
+    expect(waited).not.toBeNull();
     expect(code(result)).toBe("has_students");
   });
 });

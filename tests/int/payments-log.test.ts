@@ -14,6 +14,7 @@ import { discount, feePlan, feePlanLine, institution } from "@/lib/db/schema";
 import { withActor } from "@/lib/db/with-actor";
 import { computeFeePlan } from "@/lib/fees";
 import { collectInput } from "@/lib/validators/collection";
+import { parsePaymentsFilters } from "@/lib/validators/payments";
 import { collectPayment } from "@/lib/workflows/collection/collect";
 import { exportPayments } from "@/lib/workflows/collection/export";
 import { gradeId, JUNIOR, RLC, RZG, YEAR } from "./forms";
@@ -225,6 +226,18 @@ describe("feeFigures: the dashboard's Today's collection and Pending now (the ow
       pending: { students: 0, amount: 0 },
     });
     expect(await feeFigures(COORD, { yearId: YEAR }, D2)).toBeNull();
+  });
+
+  it("the card's link keeps the institution: the log and its export read the same payments (Codex, PR 176)", async () => {
+    const here = parsePaymentsFilters({ from: D2, to: D2, institution: RLC }, D2);
+    expect(here.institutionId).toBe(RLC);
+    expect((await paymentsLog(SUPER, here)).totals.received).toBe(5417);
+    const there = parsePaymentsFilters({ from: D2, to: D2, institution: RZG }, D2);
+    expect((await paymentsLog(SUPER, there)).rows).toHaveLength(0);
+    expect(parsePaymentsFilters({ institution: "" }, D2).institutionId).toBeUndefined(); // no tab chosen
+    const lines = (await exportPayments(SUPER, there, "csv")).toString("utf8").trim().split("\n");
+    expect(lines).toHaveLength(1); // the header only
+    await clearLogs();
   });
 });
 

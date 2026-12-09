@@ -8,6 +8,7 @@ const schema = z.object({
   to: field(z.iso.date()),
   mode: field(z.enum(["pos", "cash", "nomod", "account_transfer", "other"])),
   by: field(z.uuid()),
+  institution: field(z.uuid()), // the dashboard's institution tab; F6 has no picker for it
 });
 
 /** F6's query string (the page's and the CSV route's) → filters; both dates default to `today`. */
@@ -17,5 +18,5 @@ export function parsePaymentsFilters(
 ): PaymentsFilters {
   const one = (k: string) => (Array.isArray(sp[k]) ? sp[k][0] : sp[k]);
   const p = schema.parse(Object.fromEntries(Object.keys(schema.shape).map((k) => [k, one(k)])));
-  return { from: p.from ?? today, to: p.to ?? today, mode: p.mode, takenBy: p.by };
+  return { from: p.from ?? today, to: p.to ?? today, mode: p.mode, takenBy: p.by, institutionId: p.institution };
 }

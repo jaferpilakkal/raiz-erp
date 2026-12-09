@@ -161,7 +161,7 @@ export default async function DashboardPage({
                     <p className={cardLink}>
                       <Link
                         prefetch={false}
-                        href="/fee-collection/payments"
+                        href={`/fee-collection/payments${institutionId ? `?institution=${institutionId}` : ""}`}
                         className={buttonVariants({ variant: "link" })}
                       >
                         Today in the payments log

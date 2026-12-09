@@ -36,6 +36,14 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   officer, no figures for the coordinator) and the e2e (the officer's dashboard before and after a payment of AED
   100, the two links, 375 px) run in CI: Docker is off on the PC, so the cards were not seen in a browser before
   CI and the live check.
+- **Commits**: `ac5738f` (the work and its records).
+- **PR**: [#176](https://github.com/jaferpilakkal/raiz-erp/pull/176), opened 9 Dec 18:18 UAE, labelled `approved`.
+- **Review**, round 1 (Codex on `ac5738f`), one finding, fixed: with one institution chosen on the dashboard, the
+  link under Today's collection opened the payments log for every institution of the user, so the log could show
+  other receipts and totals than the card. The link now carries the institution, the log is narrowed to it and
+  names it under its filters (Clear removes it), its filters keep it, and its export has the same rows and names
+  it. Checks added: integration (the parsed filter, the log and the CSV for each institution) and e2e (the
+  officer of both institutions follows the link).
 
 ### The owner's changes of 8 Dec 2026, PR 3: divisions, cards, activity, branch `claude/8dec-divisions`
 - **Asked**: the same brief as PR 1 (the build of `docs/plans/changes-8dec.md`, PRs 1 to 6 in order); lease

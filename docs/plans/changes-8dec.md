@@ -1,0 +1,184 @@
+# The owner's changes of 8 Dec 2026: plan
+
+**Asked** (the owner, in an app session, 8 Dec 2026): thirteen changes, plus a monthly due filter the client asked
+for. The understanding was shown twice; the owner answered every question and approved the recommended answers to
+the rest, word for word: "use defaults". Sources: requirements §4.3, §4.8, §4.9, §5 (the line on email), P2.1, P2.2,
+P2.5, P2.6, P2.8 and **P2.12** (each "owner, 8 Dec 2026"), the decision logs of both wireframes (screen 13, F9),
+ADR-041, data-model §12. Six PRs after this plan's own, in this order, each merged before the next starts; tick a task in
+the commit that completes it. Questions go to the owner on WhatsApp (workflow §11). **The dashboard (PR 6): Q31 taken as A**
+(the owner, 9 Dec 2026, "go ahead"); the owner may still change its design before PR 6 starts.
+
+## The owner's answers (8 Dec 2026)
+1. Request info, rejection, approval and the other steps **email the parents** (until 8 Dec nothing was emailed;
+   requirements §5 said so for Phase 1, and the email plan M15 waited for after go-live). Now: "implement all emails",
+   in Release 1. The school's Zoho mailbox already sends sign-in mail (invites, "Forgot password?", set on 30 Nov
+   2026, go-live B2); the owner has put the app's mail settings in Vercel as well (8 Dec 2026, not checked here).
+2. The fee list keeps **Pending** as its due filter (students owing on a term already due).
+3. **Exports** of all four lists (submissions, students, the fee list, the payments log) as CSV, Excel and PDF.
+4. **Paying more than is due** asks once before saving and says where the extra goes.
+5. The **accountant refunds** (not cancel receipt): super admin, institution admin and accountant, each in their
+   institutions. Replaces "the accountant only reads" of 7 Dec (ADR-040) for refunds.
+6. **Request refund**: the admission officer, on an overpaid student, asks for a refund with an amount and a reason;
+   the accountant, the institution admin or the super admin approves (the refund then runs as today, its letter and
+   credit note issued) or declines with a reason. They are told in the app (a count beside "Refund requests") and by
+   email.
+7. **The class list** printout shows the father's name and mobile and the mother's name and mobile.
+8. **Remove division**: only while no student (enrolled or withdrawn) is in it; a division no longer needed next
+   year is simply not created for that year. Moving a student between divisions stays as it is (screen 12).
+9. **Cards**: landscape, the current size (85.6 × 54 mm, the standard card), **one card per page of that size**, for a
+   card printer; the A4 sheet of 8 goes. The QR of both cards holds the student's name, grade and division, admission
+   number, and the father's and mother's names and mobiles (requirements said "admission number only").
+10. **Activity**: the latest 5 entries, then "Show full activity".
+11. **A professional dashboard** with charts and percentages (design below, approved first: Q31).
+12. Both suggestions kept: a **call list** of the students with fees pending (parents' names and mobiles, amount due),
+    and **today's collection** on the dashboard.
+13. **A monthly due filter** on the fee list (the client): fees stay due by term, officially; a Month picker shows what
+    each student should have paid up to and including that month against what is paid. Nowhere else changes.
+14. Defaults approved: one-time fees count in the first month of their term (April, September, January); the rejection
+    email gives no reason; mail is sent in the institution's name ("Raiz Global", "Raiz Learning Centre"); fee
+    reminders are sent by a button, never on their own; a lost card's QR showing the parents' mobiles is accepted (the
+    usual emergency contact on a school card).
+
+## Decided here (technical, recorded in ADR-041)
+- **Excel** with `write-excel-file` (MIT, writes `.xlsx` in Node, `toBuffer()`), a new dependency; every cell a string
+  or a number, never a formula (a name starting `=` stays text). **PDF** of a list with `@react-pdf/renderer` (already
+  used), A4 landscape, title, the filters in words, the rows, page numbers. One route per list takes `format=csv|xlsx|pdf`;
+  `export_log.filters` records the format (no migration).
+- **Refund requests** are a table of their own (`refund_request`), not a money record: a request changes state once
+  (pending → approved or declined), audited; the refund it leads to is the existing insert-only refund. Approval runs
+  `refundOverpaid`'s own checks in the same transaction, so a term no longer overpaid is refused.
+- **Email**: M15's design (`docs/plans/M15.md`, decisions 1–8) carried over and widened: `email_send` is not tied to a
+  document (`kind`, and `document_id`, `application_id` or `enrolment_id`); sent after commit with `after()`; one row
+  per address and attempt; off with "Email is not set up" while the settings are missing. M15's staging step goes
+  (production holds test data until go-live). M15 itself is replaced by PR 5.
+- **The monthly figure** is pure (`lib/fees`): for month *m*, each term owes its whole total once its last month is
+  ≤ *m*, nothing before its first month, and in its own term the month figures of its lines up to *m* plus its
+  one-time lines (in the term's first month), never more than the term's total as it stands. A student's figure is the
+  sum over the terms of what that term owes minus what it has been paid, never below 0 per term. Over a whole term it
+  equals today's term figure (a golden-plan test).
+- **Charts** are the design system's own SVG components (`components/ui/chart-*`), server-rendered, each with the
+  same numbers as text or a table for screen readers; no chart library.
+
+## PR 0: this plan and the records (branch `claude/changes-8dec`)
+- [x] 1. Records: this plan, requirements, both decision logs, ADR-041, data-model §12, M15 and the roadmap marked
+      replaced, status and journal.
+
+## PR 1: lists (branch `claude/8dec-lists`)
+- [ ] 2. `write-excel-file` added; `lib/export` (`toXlsx(columns, rows)`, `listPdf(title, filters, columns, rows)`)
+      beside `toCsv`. Check: unit (a cell starting `=`, `+`, `-` or `@` stays a string cell; numbers stay numbers;
+      the PDF has one row per record and the filters line).
+- [ ] 3. The four export routes take `format`; each list's header shows **Export** with CSV, Excel, PDF (one menu, not
+      three buttons); `export_log` records the format. Check: integration (each format of each list: scope as today,
+      the same rows as the CSV, one `export_log` row); e2e downloads all three for one list.
+- [ ] 4. Monthly figure: `owedThroughMonth` in `lib/fees` with golden tests (each golden plan: month 3, 7 and 10
+      equal the term figures; a joiner in October owes nothing for April–September; a one-time fee of Term 2 counts
+      from September; a withdrawal's emptied term caps it).
+- [ ] 5. F1: a **Month** picker (Apr … Mar, empty = by term as today) in the filter bar; with a month the Pending and
+      Fully paid tabs and their counts, the amount column ("Due to <month>") and the exports follow it; choosing a month
+      clears the Term filter and the reverse. Check: integration of `collectionList` with a month (a monthly payer
+      paid to October shows in Pending for November, not for October); e2e.
+- [ ] 6. **Call list**: the fee list's PDF is laid out for calling (student, grade · division, father's name and
+      mobile, mother's name and mobile, amount due, an empty Notes column); the Excel and CSV gain the parents' names.
+      Check: integration of the columns; e2e opens the PDF from the Pending tab.
+
+## PR 2: money (branch `claude/8dec-money`; one migration)
+- [ ] 7. **Paying ahead**: on F3, an amount above Pending (and within the year's balance) asks before saving: "AED X is
+      more than the AED Y due now. AED Z goes ahead to Term 2 (and AED W to Term 3)." with Save payment / Change
+      amount; the split shown is `allocate`'s. Check: unit of the wording's split; e2e (above Pending asks, at or below
+      does not, above the balance is refused as today).
+- [ ] 8. **The accountant refunds**: `fee.refund` added to the accountant in the permission table; F2 shows Refund to
+      them; cancel receipt unchanged. Check: authz unit (accountant refunds in their institution, not another, never
+      cancels); integration of `refundOverpaid` by an accountant.
+- [ ] 9. Migration: enum `refund_request_status` (`pending`, `approved`, `declined`); table `refund_request` (`id`,
+      `enrolment_id` → enrolment, `institution_id`, `term` 1–3, `amount` > 0, `reason` not blank, `requested_by`,
+      `requested_at`, `status`, `decided_by`, `decided_at`, `decline_reason`, `refund_id` → the refund), one pending
+      request per enrolment and term (partial unique index), a check that an approved row has its refund and a
+      declined one its reason; audit trigger; RLS on, no policies. Check: `pnpm db:reset`; integration (each check
+      refuses; anon sees nothing).
+- [ ] 10. Workflows `requestRefund` (new action `refund.request`: the officer; amount ≤ the term's overpaid),
+      `approveRefundRequest` (the approver's date, method and reference; runs the refund in the same transaction),
+      `declineRefundRequest` (a reason). Check: integration (an officer requests, an accountant approves: refund,
+      credit note, request approved and linked; a second pending request refused; approve after the overpay was
+      carried refused "no longer overpaid"; another institution's approver refused).
+- [ ] 11. Screens: F2 shows **Request refund** to the officer on an overpaid term (beside Carry) and the request's
+      state ("Refund requested · waiting", "Declined: <reason>"); a **Refund requests** page under Fees (pending first,
+      then the last 30 days decided) with Approve (the refund's fields) and Decline; the sidebar item shows the pending
+      count to whoever may refund. Check: e2e officer → accountant at desktop and 375 px.
+
+## PR 3: divisions, cards, activity (branch `claude/8dec-divisions`)
+- [ ] 12. **Class list**: father's name and mobile, mother's name and mobile; landscape A4. Check: integration of the
+      list's facts; e2e of the print page.
+- [ ] 13. **Remove division** on the division record (a workflow button with a confirm, not behind the switch), for
+      whoever may create divisions: refused while any enrolment, enrolled or withdrawn, names it. Check: integration
+      (empty removed and audited; one with a withdrawn student refused; another institution refused); e2e.
+- [ ] 14. **Card pages**: `renderCardsPdf` puts each card on its own 85.6 × 54 mm page (no A4 sheet, no keylines); the
+      division's Print ID cards and Print OT cards and a single card all use it. Check: unit (page size, one page per
+      card); e2e opens a division's cards.
+- [ ] 15. **The QR**: both cards' payload as plain text lines (Name, Admission no., Class, Father, Father's mobile,
+      Mother, Mother's mobile; a missing parent left out); the card facts gain the mobiles, so a changed mobile issues a
+      new card version (as any printed detail); error correction stays M; requirements §4.9 amended. Check: unit of the
+      payload; a decode test of the QR image (the payload reads back whole); one card scanned by a phone at the live
+      check.
+- [ ] 16. **Activity**: the application's Activity tab and F2's Activity show the latest 5, then "Show full activity"
+      (a link that loads the rest). Check: e2e.
+
+## PR 4: today's collection and the call list on the dashboard (branch `claude/8dec-today`)
+- [ ] 17. Dashboard for whoever reads fees: **Today's collection** (money received today, receipts, by method, net of
+      today's refunds, linked to the payments log for today) and **Pending now** (students and AED, linked to the call
+      list). Built inside the current dashboard so PR 6 only rearranges it. Check: integration of the figures; e2e.
+
+## PR 5: email (branch `claude/8dec-email`; one migration; replaces M15)
+- [ ] 18. `nodemailer` added; `lib/email/mailer.ts` (transport from `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`,
+      `SMTP_PASSWORD`, `MAIL_FROM`, all optional; none → off), `lib/env.ts`, `.env.example`, the env-names guard; the
+      sender's name is the institution's. Check: unit (off without settings; a message carries only what its kind
+      names).
+- [ ] 19. Migration: enum `email_kind`; table `email_send` (`id`, `kind`, `document_id`, `application_id`,
+      `enrolment_id`, `to_address`, `status` sent | failed, `error`, `sent_by` (null for the public form), `sent_at`),
+      a check that it names its subject, insert-only trigger, audit trigger, RLS on, no policies. Check: integration.
+- [ ] 20. Workflow `sendEmail(kind, subject, by)` scheduled with `after()` from the actions: **form received** (the
+      reference number), **more information needed** (the officer's note; the parent contacts the office, no link),
+      **not accepted** (no reason), **approved** (the admission letter attached), **division allocated** (grade and
+      division), **payment** (the receipt attached; the first email is the original, later prints COPY),
+      **refund** (refund letter and credit note), **receipt cancelled** (the credit note), **fee reminder**, and to
+      staff: **refund requested** (to the approvers of that institution). Parents' addresses: father's and mother's
+      on file, the same address once; none → nothing sent and the screen says so. Check: integration per kind (stream
+      transport): recipients, attachment, the row; a throwing send leaves the save in place.
+- [ ] 21. Screens: **Send again** on a payment, **Send to parents** on the Letter tab, the state line (Emailed to … at
+      …, Failed: Send again, No email on file, Email is not set up); **Send fee reminder** on F1's Pending tab for the
+      ticked students (or all shown, at most 200 at a time), the reminder naming the amount due (by term, or to the
+      chosen month). Check: e2e with the local mail catcher (Mailpit) at desktop and 375 px.
+- [ ] 22. Records: go-live B5 (the five names, already set by the owner: checked by the live check's first real
+      mail), UAT steps 42, 43, 67 and new steps for the parent mails, the wipe reaching `email_send`, M15 marked replaced,
+      CLAUDE.md's map.
+
+## PR 6: the dashboard (branch `claude/8dec-dashboard`; after Q31)
+**Design for approval (Q31).** One page for every role, its parts shown by permission, the scope bar (institution)
+over all of it, as the design system's List/Dashboard template. Numbers first, then charts, then the lists that need
+action.
+- **Top row, figures with a comparison**: Awaiting approval (with the oldest's age), Needs info, Awaiting division,
+  Enrolled (admissions roles); Collected this year (AED and % of the year's fees), Pending now (AED and students),
+  Today's collection (AED, receipts), Refund requests waiting (fee roles).
+- **Charts** (each with its numbers as text):
+  1. Admissions this year: a bar from Submitted to Enrolled with Needs info and Rejected beside it, counts and %.
+  2. Students by grade: a bar per grade, coloured by institution.
+  3. The year's fees: a ring of Collected, Pending (due), Not yet due, with % and AED.
+  4. Money received by month, April to March, net of refunds.
+  5. Payments by method: a short bar each (cash, card, transfer…), AED and %.
+  6. Pending by grade: AED per grade, linked to the call list for that grade.
+- **Lists**: the oldest forms awaiting approval (as today), the students owing most (top 10, linked to their fees),
+  this intake's facts (as today, as small bars).
+- The accountant starts on this dashboard (today they start on the fee list) and sees the fee parts only.
+- [ ] 23. Chart components (`chart-bar`, `chart-ring`, `chart-columns`) in `components/ui/` with their spec in
+      `docs/design-system.md`. Check: unit (a ring's arcs add up to 100%; zero data shows the empty state); axe in e2e.
+- [ ] 24. `dashboardData` gains the fee and grade figures, scoped. Check: integration (an officer of one institution
+      sees its figures only; the year's fees = collected + pending + not yet due).
+- [ ] 25. The page as designed, desktop and 375 px, captures in `docs/ui-audit/screenshots/8dec/`. Check: e2e,
+      captures looked at.
+
+## Definition of done (each PR)
+`pnpm typecheck`, `pnpm lint`, `pnpm test`; `pnpm test:int` and `pnpm e2e` in CI; Codex's gate; `db-push` after a
+migration's merge; the live check (screenshots looked at); status and journal.
+
+## Not in this plan
+Automatic fee reminders on a schedule, WhatsApp or SMS to parents, a parent's link back into the form, emailing the
+ID or OT card. Ask before adding any of them.

@@ -1222,3 +1222,44 @@ accountant kept to reading, and an administrator for one institution.
 
 **Alternatives.** A role list on `user_profile` (cannot differ per institution); a separate `institution_admin`
 table (a second place to check every permission); dropping `user_profile.role` now (rewrites data, deferred).
+
+---
+
+## ADR-041 — The owner's changes of 8 Dec 2026: exports, refund requests, every email, card pages, the dashboard
+**Status:** Accepted (the owner decided the behaviour in an app session, 8 Dec 2026, "use defaults"; the lead the
+design; the dashboard's design waits for Q31) · **Date:** 8 Dec 2026 · plan `docs/plans/changes-8dec.md` · amends
+ADR-029 (email: now in Release 1, every step, not after go-live), ADR-040 (the accountant refunds), requirements §4.9
+(the QR's payload, the A4 sheet) · replaces `docs/plans/M15.md`
+
+**Context.** The owner asked for fourteen changes (requirements P2.12). Four need design: exports in Excel and PDF,
+an officer's refund request approved by someone else, email for every step, and a monthly view of what is due while
+fees stay due by term.
+
+**Decision.**
+1. **Exports.** `write-excel-file` (MIT; `write-excel-file/node`, `toBuffer()`) writes `.xlsx`; every cell is a string
+   or a number, never a formula. A list's PDF uses `@react-pdf/renderer` (A4 landscape). Each export route takes
+   `format=csv|xlsx|pdf`; `export_log.filters` keeps the format, so no migration. The fee list's PDF is the call list.
+2. **Refund requests.** A table `refund_request`, one state change (pending → approved | declined), audited, one
+   pending request per enrolment and term. Approval calls the refund workflow inside the same transaction, so its
+   checks (scope, TRN, still overpaid, amount) decide; the refund and its credit note stay insert-only money records
+   (ADR-026). New action `refund.request` for the admission officer; `fee.refund` gains the accountant. Cancel receipt
+   is unchanged.
+3. **Email.** M15's decisions stand (nodemailer, Zoho SMTP from the hosting environment, sent after commit with
+   `after()`, one `email_send` row per address and attempt, attachments never links, off with a notice when unset),
+   widened: `email_send` names a kind and one subject (document, application or enrolment) instead of a document only;
+   the kinds are form received, more information needed, not accepted, approved (letter), division allocated, payment
+   (receipt), refund (refund letter and credit note), receipt cancelled (credit note), fee reminder, and refund
+   requested (to staff). Bodies carry the student's name, the step and the figure the kind needs (a reminder's amount),
+   nothing else. No staging step: production holds test data until go-live (ADR-030 stays "not now").
+4. **Monthly figure.** Pure, in `lib/fees`: a term owes its full total after its last month, nothing before its first,
+   and within its own months the month figures (`monthFigures`) of its lines up to the month plus its one-time lines in
+   its first month, capped at the term's total. The golden plans prove the whole-term case equals today's figure.
+5. **Cards.** Each card on its own 85.6 × 54 mm page (CR80, landscape), for a card printer. The QR is plain text
+   lines (name, admission number, class, the parents' names and mobiles), error correction M, decoded back in a test;
+   the mobiles join the card facts, so changing one issues a new card version.
+6. **Charts.** Server-rendered SVG components of the design system, each with its numbers as text; no chart library.
+
+**Alternatives.** ExcelJS (larger, streaming not needed for lists of hundreds); CSV opened in Excel (the owner asked
+for Excel files); refund requests as a status on the refund (a refund is a money record and never changes); a
+notifications table for the in-app notice (the count of pending requests is the notice); a chart library such as
+Recharts (client-side, a dependency for six simple charts).

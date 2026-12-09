@@ -442,7 +442,7 @@ institution (+ TRN, bank, receipt and credit-note formats) ──< number_counte
   required once payments started, enforced by the workflow, NULL before), `created_by`, `created_at`; index on
   (`enrolment_id`, `created_at`). Insert-only (trigger, as the money rows), audited; written in the same transaction
   as the save; F2's Activity lists it beside the payments.
-- **email_send** (M15): `id`, `document_id`, `to_address`, `status` enum (`sent`, `failed`), `error`, `sent_by`,
+- **email_send** (M15; widened by §12, 8 Dec 2026): `id`, `document_id`, `to_address`, `status` enum (`sent`, `failed`), `error`, `sent_by`,
   `sent_at`. One row per attempt; "Send again" adds one.
 
 ### Decided after the plan-ready review (24 Nov 2026; requirements P2.11)
@@ -577,3 +577,29 @@ Three additive changes, each with a default that leaves every existing row's fig
   they are combined with the joining date: months = type's ∩ the join ticks, term = the later of the type's and the
   join's. An added line (one-off or `selected` type) keeps the months and term chosen when it was added, combined the
   same way.
+
+## 12. The owner's changes of 8 Dec 2026 (ADR-041; plan `docs/plans/changes-8dec.md`)
+**New tables** (each audited, RLS on with no policies, as every table):
+- **refund_request** (PR 2): `id`, `enrolment_id` → enrolment, `institution_id`, `term` smallint 1–3, `amount`
+  integer > 0 (whole dirhams), `reason` text not blank, `requested_by`, `requested_at`, `status` enum
+  `refund_request_status` (`pending`, `approved`, `declined`), `decided_by`, `decided_at`, `decline_reason`,
+  `refund_id` → refund. Checks: approved ⇒ `refund_id`, `decided_by`, `decided_at` set; declined ⇒
+  `decline_reason` not blank and no refund; pending ⇒ none of the decision columns. A partial unique index allows one
+  pending request per (`enrolment_id`, `term`). Not a money record: it changes state once, through
+  `approveRefundRequest` or `declineRefundRequest`; the refund it leads to is the ordinary insert-only `refund`.
+- **email_send** (PR 5, replaces M15's design of §10): `id`, `kind` enum `email_kind` (`form_received`,
+  `needs_info`, `rejected`, `approved`, `allocated`, `receipt`, `refund`, `cancelled`, `fee_reminder`,
+  `refund_requested`), `document_id` → document, `application_id` → application, `enrolment_id` → enrolment (a check:
+  at least one), `to_address`, `status` enum (`sent`, `failed`), `error`, `sent_by` (null for the parent's form),
+  `sent_at`; insert-only trigger as the money rows; index on (`document_id`, `sent_at`) and (`enrolment_id`,
+  `sent_at`).
+
+**No schema change** for: exports (the format goes in `export_log.filters`), the month filter (computed from the plan
+lines and term totals), Remove division (a delete, refused by the workflow while an enrolment names the division; the
+composite FK from `enrolment` refuses it in the database too), card pages and the QR (the card snapshot's `qr` text and
+facts; a new version when they change), the dashboard (read queries).
+
+**Collection maths addition** (`lib/fees`, golden tests): `owedThroughMonth(term totals, lines, tuition terms, month)`:
+per term, the whole total once the month is past the term's last month, 0 before its first, else the month figures of
+its lines up to the month plus its one-time lines, capped at the term's total. Due to a month = Σ terms max(owed − paid,
+0).

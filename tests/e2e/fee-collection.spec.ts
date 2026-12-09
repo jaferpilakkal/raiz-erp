@@ -42,10 +42,13 @@ const openExport = (page: Page) =>
     await expect(page.getByRole("menu")).toBeVisible({ timeout: 1000 });
   }).toPass({ timeout: 15000 });
 
-/** Picks an option of a filter and waits for the reload it causes; tried again until the page is live. */
+/**
+ * Picks an option of a filter and waits for the reload it causes; tried again until the page is live. By role: the
+ * label wraps its select, so its text holds the options too and `getByLabel(…, { exact })` finds nothing.
+ */
 const pick = (page: Page, label: string, option: string, url: RegExp) =>
   expect(async () => {
-    await page.getByLabel(label, { exact: true }).selectOption({ label: option });
+    await page.getByRole("combobox", { name: label, exact: true }).selectOption({ label: option });
     await expect(page).toHaveURL(url, { timeout: 2000 });
   }).toPass({ timeout: 15000 });
 
@@ -226,7 +229,7 @@ test("Month shows what is owed up to that month; a month clears the term and a t
   await expect(list.getByRole("columnheader", { name: "Due to Oct" })).toBeVisible();
   await expect(list.getByRole("columnheader", { name: "Pending" })).toHaveCount(0);
   await expect(list).toContainText(names.imran);
-  await expect(page.getByLabel("Term", { exact: true })).toHaveValue("");
+  await expect(page.getByRole("combobox", { name: "Term", exact: true })).toHaveValue("");
   // the export follows the month
   await openExport(page);
   const [download] = await Promise.all([

@@ -37,6 +37,12 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   suites were not run here: the PC had 0.7 GB of memory free and Docker was not running, so CI's `check` and `e2e`
   run them on the PR (the brief's rule for a PC short of memory). Two sample PDFs (the call list, the payments log)
   rendered with fictional rows and looked at.
+- **PR**: [#173](https://github.com/jaferpilakkal/raiz-erp/pull/173), opened 9 Dec 13:57 UAE, labelled `approved`.
+- **CI**, round 1 (`8bda4ca`): `check` green (the integration suite's first run of these tests); `e2e` 83 passed, 1
+  failed: the new Month test picked the Term filter with `getByLabel("Term", { exact: true })`, which finds nothing
+  because `Field`'s label wraps its select and so holds the options' text too. Checked on a static page, then
+  addressed by role (`combobox`, as `allocate.spec` does). No change to the app.
+- **Review**: Codex on `8bda4ca`: no findings.
 ### The owner's changes of 8 Dec 2026: records and plan, branch `claude/changes-8dec`
 - **Asked**: the owner, 8 Dec 2026 (app session): thirteen changes (email to parents, a due filter, Excel and PDF
   exports, a confirm on paying ahead, refunds by the accountant, refund requests from the officer, parents on the class

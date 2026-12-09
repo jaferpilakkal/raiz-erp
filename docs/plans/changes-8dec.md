@@ -242,7 +242,7 @@ action.
 - The accountant starts on this dashboard (today they start on the fee list) and sees the fee parts only.
 - [ ] 23. Chart components (`chart-bar`, `chart-ring`, `chart-columns`) in `components/ui/` with their spec in
       `docs/design-system.md`. Check: unit (a ring's arcs add up to 100%; zero data shows the empty state); axe in e2e.
-- [ ] 24. `dashboardData` gains the fee and grade figures, scoped. Check: integration (an officer of one institution
+- [x] 24. `dashboardData` gains the fee and grade figures, scoped. Check: integration (an officer of one institution
       sees its figures only; the year's fees = collected + pending + not yet due).
 - [ ] 25. The page as designed, desktop and 375 px, captures in `docs/ui-audit/screenshots/8dec/`. Check: e2e,
       captures looked at.

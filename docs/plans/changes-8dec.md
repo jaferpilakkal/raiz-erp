@@ -160,7 +160,9 @@ agent's browser cannot scan a printed or on-screen code with a phone.
 through `collectionList`, so the cards can never disagree with the payments log for today or with the fee list's
 Pending tab. The dashboard's institution tab narrows both, and both links carry it: the payments log opens narrowed
 to that institution (`?institution=`, named under its filters with Clear; F6 has no picker of its own) and so does
-its export. Today's collection shows what came in, its receipts, each method that took money, and Refunds today and Net
+its export. The dashboard's institution choices are now every institution where the user reviews, allocates or reads
+fees (`DASHBOARD_SCOPE`), so an officer of one institution who is the accountant of another chooses between both and
+no fee figure is shown under the wrong name. Today's collection shows what came in, its receipts, each method that took money, and Refunds today and Net
 only on a day with a refund. Pending now links to the fee list's Pending tab, whose Export gives the call list as
 a PDF. The accountant still starts on the fee list and does not see the dashboard until PR 6, as that PR's design
 says. Also here: the class list's admission number stays on one line (it wrapped at PR 3's live check).

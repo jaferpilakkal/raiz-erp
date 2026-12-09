@@ -30,6 +30,8 @@ export async function currentYear() {
 
 /** The dashboard counts what the user reviews and what they allocate: each institution counts if either grant is there. */
 export const DASHBOARD_ACTIONS: readonly Action[] = ["application.review", "enrolment.allocate"];
+/** The institutions the dashboard offers: those, and where the user reads fees, since the fee cards count there too. */
+export const DASHBOARD_SCOPE: readonly Action[] = [...DASHBOARD_ACTIONS, "fee.read"];
 
 /** THE scope rule for every application list: super admin all, everyone else only where their grant has the action. */
 function scopeOf(user: AuthUser, action: Action | readonly Action[]): SQL {

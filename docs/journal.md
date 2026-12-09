@@ -43,7 +43,12 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   other receipts and totals than the card. The link now carries the institution, the log is narrowed to it and
   names it under its filters (Clear removes it), its filters keep it, and its export has the same rows and names
   it. Checks added: integration (the parsed filter, the log and the CSV for each institution) and e2e (the
-  officer of both institutions follows the link).
+  officer of both institutions follows the link). Fix `4522359`; CI green on it.
+- **Review**, round 2 (Codex on `4522359`), one finding, fixed: an officer of one institution who is the
+  accountant of another saw the fee cards add up both institutions under the first one's name, with no way to
+  choose the other. The dashboard's institution choices are now every institution where the user reviews,
+  allocates or reads fees (`DASHBOARD_SCOPE`); the admissions figures keep their own scope and are zero where the
+  user has no admissions role. Check added: integration (the choices and each choice's figures for such a user).
 
 ### The owner's changes of 8 Dec 2026, PR 3: divisions, cards, activity, branch `claude/8dec-divisions`
 - **Asked**: the same brief as PR 1 (the build of `docs/plans/changes-8dec.md`, PRs 1 to 6 in order); lease

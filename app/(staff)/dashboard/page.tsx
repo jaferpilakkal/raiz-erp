@@ -16,7 +16,7 @@ import { PageHeader } from "@/components/ui/page-header";
 import { requireUser } from "@/lib/auth";
 import { visibleInstitutions } from "@/lib/auth/profile";
 import { may, rolesOf, roleText } from "@/lib/authz";
-import { DASHBOARD_ACTIONS, dashboardData, listApplications, today } from "@/lib/db/applications";
+import { DASHBOARD_SCOPE, dashboardData, listApplications, today } from "@/lib/db/applications";
 import { feeFigures } from "@/lib/db/collection";
 import { MODE_LABEL, PAYMENT_MODES } from "@/lib/db/payments";
 import { formatAdmissionType, formatGrade, formatMoney, formatYear, oldestNote } from "@/lib/format";
@@ -70,7 +70,8 @@ export default async function DashboardPage({
   // No grants at all stays here, on the "No institution assigned yet" message
   if (user.grants.length && !may(user, "application.review") && !may(user, "enrolment.allocate"))
     redirect("/fee-collection");
-  const institutions = await visibleInstitutions(user, DASHBOARD_ACTIONS);
+  // every institution a figure here can come from: an officer of one who reads fees at another chooses between both
+  const institutions = await visibleInstitutions(user, DASHBOARD_SCOPE);
   const multi = institutions.length > 1;
   // the drawn institution filter is only for someone with more than one institution; an unknown id means all of them
   const wanted = parseFilters(await searchParams).institutionId;

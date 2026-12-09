@@ -7,6 +7,8 @@ import { NextRequest } from "next/server";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { aisha } from "@/tests/factories";
 import type { AuthUser } from "@/lib/authz";
+import { visibleInstitutions } from "@/lib/auth/profile";
+import { DASHBOARD_ACTIONS, DASHBOARD_SCOPE } from "@/lib/db/applications";
 import { db } from "@/lib/db/client";
 import { collectionList, feeFigures } from "@/lib/db/collection";
 import { paymentsLog } from "@/lib/db/payments";
@@ -226,6 +228,27 @@ describe("feeFigures: the dashboard's Today's collection and Pending now (the ow
       pending: { students: 0, amount: 0 },
     });
     expect(await feeFigures(COORD, { yearId: YEAR }, D2)).toBeNull();
+  });
+
+  it("an officer of one institution who is the accountant of another chooses between both (Codex, PR 176)", async () => {
+    const mixed: AuthUser = {
+      id: ADMIN_ID,
+      isActive: true,
+      superAdmin: false,
+      institutionIds: [RZG, RLC],
+      grants: [
+        { institutionId: RZG, role: "admission_officer" },
+        { institutionId: RLC, role: "accountant" },
+      ],
+    };
+    const ids = async (actions: typeof DASHBOARD_SCOPE) =>
+      (await visibleInstitutions(mixed, actions)).map((i) => i.id).sort();
+    expect(await ids(DASHBOARD_ACTIONS)).toEqual([RZG]); // admissions work: one institution
+    expect(await ids(DASHBOARD_SCOPE)).toEqual([RZG, RLC].sort()); // the fee cards count in both, so both are offered
+    // each choice is that institution's money only; no choice is the two together
+    expect((await feeFigures(mixed, { yearId: YEAR, institutionId: RLC }, D2))?.today?.received).toBe(5417);
+    expect((await feeFigures(mixed, { yearId: YEAR, institutionId: RZG }, D2))?.today).toEqual(nothing);
+    expect((await feeFigures(mixed, { yearId: YEAR }, D2))?.today?.received).toBe(5417);
   });
 
   it("the card's link keeps the institution: the log and its export read the same payments (Codex, PR 176)", async () => {

@@ -6,13 +6,17 @@ import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/auth";
 import { authorize } from "@/lib/authz";
 import { paymentEnrolmentId } from "@/lib/db/collection";
+import { refundRequestScope } from "@/lib/db/refund-requests";
 import { enrolmentScope } from "@/lib/db/students";
 import { today } from "@/lib/db/applications";
 import {
+  approveRequestInput,
   cancelInput,
   carryInput,
   collectInput,
+  declineRequestInput,
   refundInput,
+  refundRequestInput,
   discountInput,
   feeLinesInput,
 } from "@/lib/validators/collection";
@@ -20,12 +24,17 @@ import { formToObject } from "@/lib/validators/masters";
 import { collectPayment, type CollectCode } from "@/lib/workflows/collection/collect";
 import { saveDiscount, saveFeeLines, type FeeSaveCode, type FeeSaveResult } from "@/lib/workflows/collection/fees";
 import {
+  approveRefundRequest,
   cancelReceipt,
   carryOverpaid,
+  declineRefundRequest,
   refundOverpaid,
+  requestRefund,
+  type ApproveCode,
   type CancelCode,
   type CarryCode,
   type RefundCode,
+  type RequestCode,
 } from "@/lib/workflows/collection/money";
 import type { ActionResult } from "./auth";
 
@@ -145,7 +154,7 @@ const REFUND_MESSAGE: Record<RefundCode, string> = {
   no_numbers_left: "No credit note numbers are left this year. Set a longer format on screen 10.",
 };
 
-/** "Record refund" (F5, super admin): validate → authorize against the enrolment's institution → one workflow → typed result. */
+/** "Record refund" (F5, whoever holds `fee.refund`): validate → authorize against the enrolment's institution → one workflow → typed result. */
 export async function refundAction(input: unknown): Promise<ActionResult> {
   const day = today();
   const parsed = refundInput(day).safeParse(input);
@@ -166,6 +175,86 @@ export async function refundAction(input: unknown): Promise<ActionResult> {
   return { ok: true };
 }
 
+const REQUEST_MESSAGE: Record<RequestCode | "invalid", string> = {
+  out_of_scope: "This student is not available to you.",
+  invalid: "Check the amount and the reason and try again.",
+  not_overpaid: "Nothing is overpaid in this term any more.",
+  over_overpaid: "The request is more than the term has overpaid.",
+  already_requested: "A refund is already requested for this term.",
+};
+
+const issues = (error: z.ZodError) => {
+  const fields: Record<string, string> = {};
+  for (const i of error.issues) fields[i.path.join(".")] ??= i.message;
+  return fields;
+};
+
+/** "Request refund" (F2, the officer): validate → authorize against the enrolment's institution → one workflow → typed result. */
+export async function requestRefundAction(input: unknown): Promise<ActionResult> {
+  const parsed = refundRequestInput.safeParse(input);
+  if (!parsed.success)
+    return { ok: false, error: { code: "invalid", message: REQUEST_MESSAGE.invalid, fields: issues(parsed.error) } };
+  const user = await requireUser();
+  const scope = await enrolmentScope(parsed.data.enrolmentId);
+  if (!scope || !authorize(user, "refund.request", { institutionId: scope.institutionId }).ok)
+    return { ok: false, error: { code: "out_of_scope", message: REQUEST_MESSAGE.out_of_scope } };
+  const r = await requestRefund(user, parsed.data);
+  if (!r.ok) return { ok: false, error: { code: r.code, message: REQUEST_MESSAGE[r.code] } };
+  revalidatePath(`/fee-collection/${parsed.data.enrolmentId}`);
+  revalidatePath("/fee-collection/refund-requests");
+  return { ok: true, message: "Refund requested." };
+}
+
+const DECIDE_MESSAGE: Record<ApproveCode, string> = {
+  ...REFUND_MESSAGE,
+  out_of_scope: "This request is not available to you.",
+  not_overpaid: "This term is no longer overpaid. Decline the request.",
+  over_overpaid: "The term is now overpaid by less than was asked. Decline the request.",
+  already_decided: "This request is already decided.",
+};
+
+/** After a decision: the student's fees, the lists and the requests page (its sidebar count is the layout's). */
+function decided(enrolmentId: string) {
+  revalidatePath(`/fee-collection/${enrolmentId}`);
+  revalidatePath("/fee-collection");
+  revalidatePath("/fee-collection/payments");
+  revalidatePath("/fee-collection/refund-requests");
+}
+
+/** "Approve" (Refund requests): validate → authorize against the request's institution → one workflow → typed result. */
+export async function approveRefundRequestAction(input: unknown): Promise<ActionResult> {
+  const day = today();
+  const parsed = approveRequestInput(day).safeParse(input);
+  if (!parsed.success)
+    return { ok: false, error: { code: "invalid", message: REFUND_MESSAGE.invalid, fields: issues(parsed.error) } };
+  const user = await requireUser();
+  const scope = await refundRequestScope(parsed.data.requestId);
+  if (!scope || !authorize(user, "fee.refund", { institutionId: scope.institutionId }).ok)
+    return { ok: false, error: { code: "out_of_scope", message: DECIDE_MESSAGE.out_of_scope } };
+  const r = await approveRefundRequest(user, parsed.data, day);
+  if (!r.ok) return { ok: false, error: { code: r.code, message: DECIDE_MESSAGE[r.code] } };
+  decided(scope.enrolmentId);
+  return { ok: true, message: `Refund recorded: credit note ${r.creditNoteNo}.` };
+}
+
+/** "Decline" (Refund requests): validate → authorize against the request's institution → one workflow → typed result. */
+export async function declineRefundRequestAction(input: unknown): Promise<ActionResult> {
+  const parsed = declineRequestInput.safeParse(input);
+  if (!parsed.success)
+    return {
+      ok: false,
+      error: { code: "invalid", message: "Give the reason for declining.", fields: issues(parsed.error) },
+    };
+  const user = await requireUser();
+  const scope = await refundRequestScope(parsed.data.requestId);
+  if (!scope || !authorize(user, "fee.refund", { institutionId: scope.institutionId }).ok)
+    return { ok: false, error: { code: "out_of_scope", message: DECIDE_MESSAGE.out_of_scope } };
+  const r = await declineRefundRequest(user, parsed.data);
+  if (!r.ok) return { ok: false, error: { code: r.code, message: DECIDE_MESSAGE[r.code] } };
+  decided(scope.enrolmentId);
+  return { ok: true, message: "Request declined." };
+}
+
 const CANCEL_MESSAGE: Record<CancelCode | "invalid", string> = {
   out_of_scope: "This payment is not available to you.",
   invalid: "Give the reason for cancelling this payment.",
@@ -176,7 +265,7 @@ const CANCEL_MESSAGE: Record<CancelCode | "invalid", string> = {
   no_numbers_left: "No credit note numbers are left this year. Set a longer format on screen 10.",
 };
 
-/** "Cancel receipt" (F2, super admin): validate → authorize against the payment's institution → one workflow → typed result. */
+/** "Cancel receipt" (F2, the admins): validate → authorize against the payment's institution → one workflow → typed result. */
 export async function cancelReceiptAction(input: unknown): Promise<ActionResult> {
   const parsed = cancelInput.safeParse(input);
   if (!parsed.success) {
@@ -187,7 +276,7 @@ export async function cancelReceiptAction(input: unknown): Promise<ActionResult>
   const user = await requireUser();
   const enrolmentId = await paymentEnrolmentId(parsed.data.paymentId);
   const scope = enrolmentId && (await enrolmentScope(enrolmentId));
-  if (!enrolmentId || !scope || !authorize(user, "fee.refund", { institutionId: scope.institutionId }).ok)
+  if (!enrolmentId || !scope || !authorize(user, "receipt.cancel", { institutionId: scope.institutionId }).ok)
     return { ok: false, error: { code: "out_of_scope", message: CANCEL_MESSAGE.out_of_scope } };
   const r = await cancelReceipt(user, parsed.data, today());
   if (!r.ok) return { ok: false, error: { code: r.code, message: CANCEL_MESSAGE[r.code] } };

@@ -7,10 +7,11 @@ import { SegmentedControl } from "@/components/ui/segmented-control";
 import { Field } from "@/components/ui/field";
 import { DateField } from "@/components/ui/date-field";
 import { Input } from "@/components/ui/input";
-import { useState } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import { ActionForm } from "@/components/ActionForm";
 import { collectAction } from "@/lib/actions/collection";
-import { allocate } from "@/lib/fees/terms";
+import { allocate, paidAhead } from "@/lib/fees/terms";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { DateText } from "@/components/ui/date-text";
 import { Money } from "@/components/ui/money";
 import { buttonVariants } from "@/components/ui/button";
@@ -18,13 +19,16 @@ import { Table } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
 import { formatMoney } from "@/lib/format";
 
+// "AED 500 goes ahead to Term 2 and AED 200 to Term 3": British list, no comma before "and"
+const AND = new Intl.ListFormat("en-GB", { type: "conjunction" });
+
 type TermFigures = { n: 1 | 2 | 3; total: number; due: boolean; dueFrom: string; owed: number };
 
 /**
  * F3's form (plan M12 decision 13): "This payment" fills as the amount is typed, with the same `allocate` the server
  * uses; the server's figures are the ones saved. Above the year's balance it shows the refusal instead of a split.
  * The fields sit in the form column and join the summary's form through `form=`, so Save payment and Cancel can sit
- * in the summary that stays in view.
+ * in the summary that stays in view. An amount above Pending asks once before it is saved (requirements P2.5).
  */
 export function CollectForm({
   enrolmentId,
@@ -65,7 +69,23 @@ export function CollectForm({
     ...(oldest && oldest.owed !== dueNow ? [{ key: "term", label: `Term ${oldest.n}`, value: oldest.owed }] : []),
     { key: "year", label: "Year balance", value: balance },
   ].filter((f) => f.value > 0);
-  const split = amount && !over ? allocate(amount, terms.map((t) => t.owed) as [number, number, number]) : [0, 0, 0];
+  const split: [number, number, number] =
+    amount && !over ? allocate(amount, terms.map((t) => t.owed) as [number, number, number]) : [0, 0, 0];
+  // above Pending: the shares that land on terms not yet due; the dialog names them and its Save payment submits again
+  const ahead = paidAhead(split, terms.map((t) => t.due) as [boolean, boolean, boolean]);
+  const [asking, setAsking] = useState(false);
+  const confirmed = useRef(false);
+  const form = useRef<HTMLFormElement>(null);
+  const amountBox = useRef<HTMLInputElement>(null);
+  const ask = (e: FormEvent<HTMLFormElement>) => {
+    if (confirmed.current || !mode || ahead.length === 0) {
+      confirmed.current = false;
+      return;
+    }
+    e.preventDefault(); // held back until the dialog answers
+    form.current = e.currentTarget;
+    setAsking(true);
+  };
   // the form says it first: no method chosen is refused here, as the server's zod check would
   const save: typeof collectAction = (prev, form) =>
     mode
@@ -74,6 +94,7 @@ export function CollectForm({
   return (
     <ActionForm
       action={save}
+      onSubmit={ask}
       submit={amount > 0 && !over ? `Save payment \u00b7 ${formatMoney(amount)}` : "Save payment"}
       primary
       refusalLinks={mastersLink ? { no_trn: { href: "/masters", label: "Open Masters" } } : undefined}
@@ -88,12 +109,32 @@ export function CollectForm({
       className="grid grid-cols-[auto_1fr] items-start gap-x-3 gap-y-4 text-sm lg:grid-cols-[auto_auto_1fr_320px] lg:gap-x-3 [&>button]:order-2 [&>button]:justify-self-start lg:[&>button]:col-start-1 lg:[&>button]:row-start-2 [&>div[role=alert]]:order-4 [&>div[role=alert]]:col-span-full lg:[&>div[role=alert]]:col-span-3"
     >
       <input type="hidden" name="enrolmentId" value={enrolmentId} />
+      <ConfirmDialog
+        open={asking}
+        onOpenChange={setAsking}
+        title="Pay ahead?"
+        confirm="Save payment"
+        cancel="Change amount"
+        returnFocus={amountBox}
+        onConfirm={() => {
+          confirmed.current = true;
+          form.current?.requestSubmit();
+        }}
+      >
+        <span data-testid="ahead">
+          {dueNow > 0
+            ? `${formatMoney(amount)} is more than the ${formatMoney(dueNow)} due now.`
+            : "Nothing is due now."}{" "}
+          {AND.format(ahead.map((a, i) => `${formatMoney(a.amount)}${i ? "" : " goes ahead"} to Term ${a.term}`))}.
+        </span>
+      </ConfirmDialog>
       <div className="order-1 col-span-2 grid gap-4 lg:col-span-3 lg:col-start-1 lg:row-start-1">
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="grid gap-2 sm:col-span-2">
             <Field label="Amount (AED)" htmlFor="amount" required className="sm:max-w-80">
               <Input
                 id="amount"
+                ref={amountBox}
                 name="amount"
                 autoFocus
                 inputMode="numeric"
@@ -176,7 +217,7 @@ export function CollectForm({
         <dl className="grid grid-cols-2 gap-4">
           <div>
             <dt className="text-xs text-muted-foreground">Pending</dt>
-            <dd className="text-xl font-semibold">
+            <dd className="text-xl font-semibold" data-testid="pending-now">
               <Money value={dueNow} />
             </dd>
           </div>

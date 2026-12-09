@@ -46,17 +46,18 @@ describe("roles and the permission table", () => {
       }
     }
   });
-  it("the accountant reads fees and the payments log, nothing else", () => {
-    expect([...can.accountant].sort()).toEqual(["fee.read", "payment.log"]);
+  it("the accountant reads fees and the payments log and refunds (owner, 8 Dec 2026), nothing else", () => {
+    expect([...can.accountant].sort()).toEqual(["fee.read", "fee.refund", "payment.log"]);
   });
-  it("the officer holds fee collection for the whole year, carry and the log; refund and cancel stay with admins", () => {
+  it("the officer holds fee collection, carry, the log and asking for a refund; refunding is the accountant's and the admins', cancelling the admins'", () => {
     for (const a of ["fee.read", "fee.collect", "fee.adjust", "fee.carry", "payment.log"] as const) {
       expect(can.admission_officer.has(a)).toBe(true);
     }
-    for (const a of ["fee.refund", "receipt.cancel"] as const) {
-      for (const role of ROLES) {
-        expect(can[role].has(a)).toBe(role === "super_admin" || role === "institution_admin");
-      }
+    const admin = (role: string) => role === "super_admin" || role === "institution_admin";
+    for (const role of ROLES) {
+      expect([role, can[role].has("receipt.cancel")]).toEqual([role, admin(role)]);
+      expect([role, can[role].has("fee.refund")]).toEqual([role, admin(role) || role === "accountant"]);
+      expect([role, can[role].has("refund.request")]).toEqual([role, admin(role) || role === "admission_officer"]);
     }
   });
   it("the coordinator holds no fee action and the permissions Phase 1 gave them", () => {
@@ -114,10 +115,28 @@ describe("authorize per grant", () => {
     }
     expect(ok(u, "payment.log", A)).toBe(true);
   });
-  it("the officer carries and reads the log, cannot refund or cancel", () => {
+  it("the accountant refunds in their institution, not another, never cancels and never asks", () => {
+    const u = user([at("accountant", A)]);
+    expect(ok(u, "fee.refund", A)).toBe(true);
+    expect(authorize(u, "fee.refund", { institutionId: B })).toEqual({
+      ok: false,
+      error: { code: "out_of_scope", action: "fee.refund" },
+    });
+    expect(institutionsFor(u, "fee.refund")).toEqual([A]);
+    for (const a of ["receipt.cancel", "refund.request"] as const) {
+      for (const at of [A, B])
+        expect(authorize(u, a, { institutionId: at })).toMatchObject({ ok: false, error: { code: "forbidden" } });
+    }
+  });
+  it("the officer carries, reads the log and asks for a refund in their institution; cannot refund or cancel", () => {
     const u = user([at("admission_officer")]);
     expect(ok(u, "fee.carry", A)).toBe(true);
     expect(ok(u, "payment.log", A)).toBe(true);
+    expect(ok(u, "refund.request", A)).toBe(true);
+    expect(authorize(u, "refund.request", { institutionId: B })).toMatchObject({
+      ok: false,
+      error: { code: "out_of_scope" },
+    });
     expect(ok(u, "fee.refund", A)).toBe(false);
     expect(ok(u, "receipt.cancel", A)).toBe(false);
   });

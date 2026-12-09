@@ -27,6 +27,7 @@ import { requireUser } from "@/lib/auth";
 import { authorize } from "@/lib/authz";
 import { today } from "@/lib/db/applications";
 import { studentFees } from "@/lib/db/collection";
+import { termRequests } from "@/lib/db/refund-requests";
 import { REASON_LABEL } from "@/lib/db/review";
 import { MODE } from "@/lib/documents/receipt";
 import { discountLabel } from "@/lib/fees";
@@ -77,10 +78,11 @@ export default async function StudentFeesPage({
     view?: string | string[];
     refund?: string | string[];
     cancel?: string | string[];
+    request?: string | string[];
   }>;
 }) {
   const { enrolmentId } = await params;
-  const { receipt, view, refund, cancel } = await searchParams;
+  const { receipt, view, refund, cancel, request } = await searchParams;
   const user = await requireUser();
   const id = z.uuid().safeParse(enrolmentId);
   const fees = id.success ? await studentFees(user, id.data, today()) : null;
@@ -89,15 +91,23 @@ export default async function StudentFeesPage({
   const canCollect = authorize(user, "fee.collect", { institutionId: h.institutionId }).ok;
   // the switches: only for who may save (decision 12), and only once the plan is frozen
   const canAdjust = !!plan && authorize(user, "fee.adjust", { institutionId: h.institutionId }).ok;
-  // money back: carry for who has fee.carry, refund and cancel for who has fee.refund (the super admin)
+  // money back: carry for who has fee.carry, refund for who has fee.refund (the accountant and the admins), cancel
+  // for who has receipt.cancel (the admins); who may only ask (the officer) gets Request refund (owner, 8 Dec 2026)
   const canCarry = authorize(user, "fee.carry", { institutionId: h.institutionId }).ok;
   const canRefund = authorize(user, "fee.refund", { institutionId: h.institutionId }).ok;
+  const canCancel = authorize(user, "receipt.cancel", { institutionId: h.institutionId }).ok;
+  const canRequest = !canRefund && authorize(user, "refund.request", { institutionId: h.institutionId }).ok;
+  const requests = canRefund || canRequest ? await termRequests(enrolmentId) : new Map<number, never>();
   const paymentsStarted = payments.some((p) => !p.cancelled); // as the save rule counts them
   const back = `/fee-collection/${enrolmentId}`;
   const refundTerm = canRefund && typeof refund === "string" ? terms.find((t) => String(t.n) === refund) : undefined;
   const cancelling =
-    canRefund && typeof cancel === "string" ? payments.find((p) => p.id === cancel && !p.cancelled) : undefined;
-  const overpaidTerms = terms.filter((t) => t.overpaid > 0 && (canCarry || canRefund));
+    canCancel && typeof cancel === "string" ? payments.find((p) => p.id === cancel && !p.cancelled) : undefined;
+  const requestTerm =
+    canRequest && typeof request === "string"
+      ? terms.find((t) => String(t.n) === request && requests.get(t.n)?.status !== "pending")
+      : undefined;
+  const overpaidTerms = terms.filter((t) => t.overpaid > 0 && (canCarry || canRefund || canRequest));
   // payments and what moved after them, newest first by the date shown
   const ledger = [
     ...payments.map((p) => ({ on: p.receivedOn, at: +p.createdAt, p, m: null })),
@@ -325,7 +335,34 @@ export default async function StudentFeesPage({
                 Refund
               </Link>
             )}
+            {canRequest && requests.get(t.n)?.status !== "pending" && (
+              <Link
+                href={`${back}?request=${t.n}`}
+                className={buttonVariants({ variant: "secondary" })}
+                data-testid={`request-refund-${t.n}`}
+              >
+                Request refund
+              </Link>
+            )}
           </div>
+          {requests.get(t.n)?.status === "pending" && (
+            <p className="text-sm" data-testid={`request-state-${t.n}`}>
+              Refund requested · waiting (<Money value={requests.get(t.n)!.amount} />)
+              {canRefund && (
+                <>
+                  {" "}
+                  <Link href="/fee-collection/refund-requests" className="font-medium underline">
+                    Open refund requests
+                  </Link>
+                </>
+              )}
+            </p>
+          )}
+          {requests.get(t.n)?.status === "declined" && (
+            <p className="text-sm" data-testid={`request-state-${t.n}`}>
+              Declined: {requests.get(t.n)!.declineReason}
+            </p>
+          )}
         </Alert>
       ))}
 
@@ -507,7 +544,7 @@ export default async function StudentFeesPage({
                               </a>
                             )}
                             {/* a carried-over payment has no receipt, so no receipt dialog: its Cancel stays here */}
-                            {canRefund && !p.cancelled && !p.documentId && (
+                            {canCancel && !p.cancelled && !p.documentId && (
                               <Link
                                 href={`${back}?cancel=${p.id}`}
                                 className={buttonVariants({ variant: "ghost-danger", size: "sm" })}
@@ -611,6 +648,22 @@ export default async function StudentFeesPage({
           />
         </Dialog>
       )}
+      {requestTerm && requestTerm.overpaid > 0 && (
+        <Dialog title={`Request a refund for ${h.studentName}, Term ${requestTerm.n}`} closeHref={back}>
+          <p className="mb-3 text-sm text-muted-foreground">
+            Whoever approves it records how the money was paid back. Nothing changes until then.
+          </p>
+          <RefundForm
+            kind="request"
+            enrolmentId={enrolmentId}
+            term={requestTerm.n}
+            overpaid={requestTerm.overpaid}
+            today={today()}
+            modes={Object.entries(MODE)}
+            closeHref={back}
+          />
+        </Dialog>
+      )}
       {cancelling && (
         <Dialog
           title={`Cancel ${cancelling.imported ? "payment" : "receipt"} ${cancelling.receiptNo}`}
@@ -664,7 +717,7 @@ export default async function StudentFeesPage({
               Download
             </a>
           </div>
-          {canRefund && (
+          {canCancel && (
             <div className="mt-4 border-t pt-3">
               <Link
                 href={`${back}?cancel=${shown.id}`}

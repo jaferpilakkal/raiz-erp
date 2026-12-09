@@ -113,6 +113,7 @@ describe("portal write boundary (blueprint §8, data-model §10 'Ownership for t
     "payment",
     "term_entry",
     "refund",
+    "refund_request",
     "number_counter",
     "fee_change_note",
     "document_print",
@@ -171,6 +172,7 @@ describe("portal write boundary (blueprint §8, data-model §10 'Ownership for t
   it.each([
     "payment",
     "term_entry",
+    "refund_request",
     "document",
     "document_print",
     "export_log",

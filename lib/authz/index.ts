@@ -51,6 +51,7 @@ export const ACTIONS = [
   "fee.carry",
   "fee.refund",
   "receipt.cancel",
+  "refund.request", // the officer asks; whoever holds fee.refund approves or declines (owner, 8 Dec 2026)
   "payment.log",
 ] as const;
 export type Action = (typeof ACTIONS)[number];
@@ -73,10 +74,12 @@ const officer: Action[] = [
   "fee.collect",
   "fee.adjust",
   "fee.carry",
+  "refund.request",
   "payment.log",
 ];
 const coordinator: Action[] = ["division.manage", "enrolment.allocate", "student.unlock.details", "document.read"];
-const accountant: Action[] = ["fee.read", "payment.log"];
+// refunds, never cancels a receipt (owner, 8 Dec 2026; before that read-only)
+const accountant: Action[] = ["fee.read", "fee.refund", "payment.log"];
 const institutionAdmin: Action[] = ACTIONS.filter((a) => a !== "masters.manage");
 
 /** What each role may do; read through `authorize`, `may` and `institutionsFor`, never by a page. */

@@ -241,7 +241,9 @@ Pending is 0 until the year starts; payments are still taken, against Term 1 fir
 61. Try each, one at a time; none may save: an amount above the year's balance; POS with no reference; Other with no
     note; a Received on date after today; an amount of 0 or of 100.50 ("Whole dirhams only"); no payment method chosen
     ("Choose a payment method"). — Each is refused with a message, nothing is recorded.
-62. Amount 1,000, Cash, Received on today, "Save payment". — "Payment saved" shows the receipt number with Print
+62. Amount 1,000, Cash, Received on today, "Save payment". — An amount above Pending asks first ("Pay ahead?":
+    before the year starts, "Nothing is due now. AED 1,000 goes ahead to Term 1."); "Change amount" goes back
+    with nothing saved, "Save payment" saves. "Payment saved" shows the receipt number with Print
     receipt and Download. The receipt: **TAX INVOICE** with the logo, address
     and TRN of the institution; an Invoice no. in the format and first number of step 49; the date; student, adm. no.,
     parent, grade · division, academic year; Term 1's fee lines with its total (discounts named under tuition as on
@@ -252,7 +254,8 @@ Pending is 0 until the year starts; payments are still taken, against Term 1 fir
     receipt no., mode, reference, "Paid to Term 1", amount, PDF; Term 1 is Part paid; "Paid this year" 1,000; Activity
     says who collected 1,000, the method and the number. The row offers no way to change it; clicking its number
     opens the receipt, with no Cancel in it for the officer.
-64. Collect again: POS, reference `004512`, amount = Term 1's pending + 500. — The receipt prints Term 1 and Term 2,
+64. Collect again: POS, reference `004512`, amount = Term 1's pending + 500. — It asks first, naming the AED 500
+    that goes ahead to Term 2; "Save payment". The receipt prints Term 1 and Term 2,
     each with its fee lines and payments; Term 1 is Paid, Term 2 Part paid; the number is the next one after step 62's,
     no gap.
 65. Fee lines: unlock, untick December of the Transportation fee, Save with the Reason empty. — Refused (a reason is
@@ -268,7 +271,7 @@ Pending is 0 until the year starts; payments are still taken, against Term 1 fir
 
 ## M. Overpaid, carry, refund, cancel
 68. Officer, first student: unlock, untick April of the Transportation fee, reason "Family away in April", Save. —
-    Term 1 (paid in full) shows Overpaid 330 and a "Carry to Term 2" button; no Refund for the officer.
+    Term 1 (paid in full) shows Overpaid 330 with "Carry to Term 2" and "Request refund"; no Refund for the officer.
     Press it. — "Carry 330 from Term 1 to Term 2?" Confirm. — Term 1 shows Paid and "Carried to Term 2 −330"; Term 2's
     payments show "Carried from Term 1 +330"; no new receipt and no new row in the Payments log.
 69. Super admin, first student: untick May of the Transportation fee with a reason, Save. — Term 1 Overpaid 330 with
@@ -277,6 +280,13 @@ Pending is 0 until the year starts; payments are still taken, against Term 1 fir
     "Refund, Term 1 −330" with its Refund letter and Credit note links. The refund letter: REFUND LETTER, "Dear …" the father, "We have refunded AED 330 (three hundred thirty dirhams)", the student,
     the reason, "Paid back by", "Amount before VAT · VAT 5% 314.29 · 15.71", "Refunded 330.00", and a credit note
     number from the credit note format of step 49. Term 1 shows Paid; the refund is among its payments as −330.
+69a. Officer, a student with an overpaid term (untick a paid month as in step 68): "Request refund", Amount up to
+    the overpaid, a Reason, "Request refund". — The term reads "Refund requested · waiting"; nothing is paid back
+    yet; Carry stays. Accountant: Finance → Refund requests shows a count in the sidebar and the request first in
+    the list. "Decline" with a reason. — The officer's F2 reads "Declined: <reason>" and offers Request refund
+    again. Ask again; the accountant presses "Approve": Date, Paid back by, Reference, "Approve and record
+    refund". — The request reads Approved with its credit note number; F2 shows the refund row with its Refund
+    letter and Credit note, as in step 69.
 70. Super admin, the `OLD-0042` student: collect 200, POS, reference `000001` (a wrong amount). On F2, click that
     payment's receipt number: the Receipt dialog has "Cancel" at its foot (the row itself has none). — Its facts, a
     Reason box and "Cancel receipt". With the reason empty. — Refused. "Wrong amount typed",
@@ -299,12 +309,13 @@ Pending is 0 until the year starts; payments are still taken, against Term 1 fir
     reload the accountant opens Fee collection. — Only Raiz Learning Centre students; no Institution filter; the KG 1
     student is not found by the find box; the Payments log lists Raiz Learning Centre receipts only. Tick it
     again, Save.
-75. Accountant, a student's fees (F2): no 🔒, no Collect fee, no Carry, no Refund, and no Cancel in a receipt;
+75. Accountant, a student's fees (F2): no 🔒, no Collect fee, no Carry and no Cancel in a receipt; an overpaid term
+    offers Refund (the owner, 8 Dec 2026); Refund requests is in the sidebar;
     adding `/collect` to the address and `/masters` are both "This page could not be found."
 76. Officer of Raiz Global (step 45 grants a second institution; use the account of step 42 or a test account): open
     the KG 1 application's Fees tab and press "Fee account". — F2 of that student. Finance → Fee accounts lists every
     approved student of the officer's institutions, allocated or not, withdrawn included. Collect 500, Cash. — A
-    receipt is made. Unlock the fee lines, untick a month, Save with a reason. — Saved. No Refund on an overpaid term
+    receipt is made. Unlock the fee lines, untick a month, Save with a reason. — Saved. No Refund on an overpaid term (Request refund instead)
     and no Cancel in a receipt; Payments is in the sidebar and opens.
 77. Institution admin (Institution Admin ticked on Raiz Learning Centre's line only): the sidebar has Masters and Fee
     structure. — Masters shows Raiz Learning Centre only, its details without a 🔒 and its Receipts box with one; no

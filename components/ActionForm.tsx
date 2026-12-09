@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState, useEffect, useRef, type ReactNode } from "react";
+import { useActionState, useEffect, useRef, type FormEventHandler, type ReactNode } from "react";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/toast";
@@ -19,6 +19,7 @@ export function ActionForm({
   refusalLinks,
   after,
   toastLink,
+  onSubmit,
 }: {
   action: (prev: ActionResult | undefined, form: FormData) => Promise<ActionResult>;
   submit: string;
@@ -36,6 +37,8 @@ export function ActionForm({
   after?: ReactNode;
   /** A link the success toast offers, worked out from the submitted form (the division a bulk allocation went to). */
   toastLink?: (form: FormData) => { href: string; label: string } | undefined;
+  /** Sees the submit before the action runs; `preventDefault()` holds it back (F3 asks before paying ahead). */
+  onSubmit?: FormEventHandler<HTMLFormElement>;
 }) {
   // the toast is raised when the action returns, not from an effect: a successful action often revalidates the page
   // and removes this very form, and an effect would never run
@@ -47,7 +50,7 @@ export function ActionForm({
   const alert = useRef<HTMLDivElement>(null);
   useEffect(() => alert.current?.focus(), [state]); // a refusal takes focus, so it is heard and seen
   return (
-    <form id={id} action={run} className={className}>
+    <form id={id} action={run} onSubmit={onSubmit} className={className}>
       {children}
       <Button variant={danger ? "danger" : primary ? "primary" : "secondary"} pending={pending}>
         {submit}

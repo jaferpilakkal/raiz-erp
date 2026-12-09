@@ -94,6 +94,14 @@ export function moveJoin(mask: number, oldJoin: number, newJoin: number): number
   return (mask & from(newJoin)) | (from(newJoin) & ~from(oldJoin));
 }
 
+/**
+ * What of a payment goes ahead to terms not yet due (requirements P2.5; the owner, 8 Dec 2026): each such term's
+ * share of `allocate`'s split, in term order. Empty when the payment stays within what is due now.
+ */
+export function paidAhead(split: [Aed, Aed, Aed], due: [boolean, boolean, boolean]): { term: Term; amount: Aed }[] {
+  return split.flatMap((amount, i) => (amount > 0 && !due[i] ? [{ term: (i + 1) as Term, amount }] : []));
+}
+
 /** A term is due from its first day: 1 April, 1 September, 1 January. */
 export function isDue(term: Term, today: string, yearStart: string): boolean {
   const y = Number(yearStart.slice(0, 4));

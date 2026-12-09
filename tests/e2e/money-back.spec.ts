@@ -1,12 +1,13 @@
 import { createClient } from "@supabase/supabase-js";
 import { expect, test, type Browser, type BrowserContext, type Page } from "@playwright/test";
 import postgres from "postgres";
-import { fillForm, PASSWORD, RUN, sendForm, signIn, unlock } from "./helpers";
+import { fillForm, PASSWORD, RUN, savePayment, sendForm, signIn, unlock } from "./helpers";
 
 // M14 task 9: money back on F2 and F6. Fictional students with transport (Baniyas, 330 a month) submitted through the
 // public form and approved by the officer. Each is paid Terms 1 and 2 by the officer, who then unticks December
 // transport after the payment: Term 2 is overpaid by 330. Then the officer carries it, or an admin (the institution's,
 // or the super admin) refunds it; a student with one payment has the receipt cancelled (roles change, 7 Dec 2026).
+// The owner's changes of 8 Dec 2026: the officer asks for a refund, and the accountant declines or approves it.
 test.describe.configure({ mode: "serial" });
 
 const admin = createClient(process.env.SUPABASE_URL!, process.env.SUPABASE_SECRET_KEY!, {
@@ -14,6 +15,7 @@ const admin = createClient(process.env.SUPABASE_URL!, process.env.SUPABASE_SECRE
 });
 const sql = postgres(process.env.DATABASE_URL!);
 const EMAIL = `moneyback-officer-${RUN}@example.com`;
+const ACCOUNTANT = `moneyback-accountant-${RUN}@example.com`;
 const names = {
   carryD: `Moneyback Amna ${RUN}`,
   carryM: `Moneyback Bilal ${RUN}`,
@@ -21,8 +23,11 @@ const names = {
   refundM: `Moneyback Emad ${RUN}`,
   cancelD: `Moneyback Farah ${RUN}`,
   cancelM: `Moneyback Hamza ${RUN}`,
+  askD: `Moneyback Jana ${RUN}`,
+  askM: `Moneyback Karim ${RUN}`,
 };
 let userId = "";
+let accountantId = "";
 let trn: string | null = null;
 let rlc = "";
 
@@ -67,6 +72,18 @@ async function officer(browser: Browser, viewport: { width: number; height: numb
   return { ctx, page };
 }
 
+/** The accountant of Raiz Learning Centre, who starts on Fee accounts. */
+async function accountant(browser: Browser, viewport: { width: number; height: number }) {
+  const ctx = await browser.newContext({ viewport });
+  const page = await ctx.newPage();
+  await page.goto("/login");
+  await page.fill('input[name="email"]', ACCOUNTANT);
+  await page.fill('input[name="password"]', PASSWORD);
+  await page.click('button:has-text("Sign in")');
+  await expect(page).toHaveURL(/\/fee-collection$/);
+  return { ctx, page };
+}
+
 async function adminPage(
   browser: Browser,
   viewport: { width: number; height: number },
@@ -87,7 +104,7 @@ async function payTerm(page: Page, enrolment: string, term: 1 | 2) {
   await page.getByRole("group", { name: "Payment method" }).getByText("POS", { exact: true }).click();
   await expect(page.getByRole("radio", { name: "POS" })).toBeChecked();
   await page.getByLabel("Reference").fill(`MB-${RUN}-${term}`);
-  await page.getByRole("button", { name: "Save payment" }).click();
+  await savePayment(page);
   await expect(page).toHaveURL(/\?receipt=/);
   const no = (await page.getByTestId("receipt-no").textContent())!.trim();
   await page.getByRole("button", { name: "Close", exact: true }).click();
@@ -111,7 +128,7 @@ async function overpay(browser: Browser, viewport: { width: number; height: numb
 }
 
 test.beforeAll(async ({ browser }) => {
-  test.setTimeout(400_000);
+  test.setTimeout(520_000);
   for (const n of Object.values(names)) await submitNamed(browser, n);
   const lc = await browser.newPage();
   await signIn(lc, "officer.lc@raiz.test");
@@ -135,6 +152,11 @@ test.beforeAll(async ({ browser }) => {
   userId = data.user!.id;
   await sql`insert into user_profile (user_id, full_name, role) values (${userId}, 'Example Moneyback Officer', null)`;
   await sql`insert into staff_access (user_id, institution_id, role) values (${userId}, ${rlc}, 'admission_officer')`;
+  const acc = await admin.auth.admin.createUser({ email: ACCOUNTANT, password: PASSWORD, email_confirm: true });
+  expect(acc.error).toBeNull();
+  accountantId = acc.data.user!.id;
+  await sql`insert into user_profile (user_id, full_name, role) values (${accountantId}, 'Example Moneyback Accountant', null)`;
+  await sql`insert into staff_access (user_id, institution_id, role) values (${accountantId}, ${rlc}, 'accountant')`;
 });
 
 test.afterAll(async () => {
@@ -150,15 +172,16 @@ test.afterAll(async () => {
       await tx`delete from document_print where document_id in (select id from document where enrolment_id in ${tx(ids)})`;
       await tx`delete from document where enrolment_id in ${tx(ids)} or payment_id in (${pays})`;
       await tx`delete from term_entry where enrolment_id in ${tx(ids)}`;
+      await tx`delete from refund_request where enrolment_id in ${tx(ids)}`;
       await tx`delete from refund where enrolment_id in ${tx(ids)}`;
       await tx`delete from fee_change_note where enrolment_id in ${tx(ids)}`;
       await tx`delete from payment where enrolment_id in ${tx(ids)}`;
     }
   });
-  if (userId) {
-    await sql`delete from staff_access where user_id = ${userId}`;
-    await sql`delete from user_profile where user_id = ${userId}`;
-    await admin.auth.admin.deleteUser(userId);
+  for (const id of [userId, accountantId].filter(Boolean)) {
+    await sql`delete from staff_access where user_id = ${id}`;
+    await sql`delete from user_profile where user_id = ${id}`;
+    await admin.auth.admin.deleteUser(id);
   }
   if (rlc) {
     await sql`delete from number_counter where institution_id = ${rlc}`; // masters.spec expects the first number next
@@ -171,7 +194,7 @@ const closeAll = async (...c: BrowserContext[]) => {
   for (const x of c) await x.close();
 };
 
-for (const [size, viewport, carry, refund, cancel, refunder, who] of [
+for (const [size, viewport, carry, refund, cancel, refunder, who, asks] of [
   [
     "desktop",
     { width: 1440, height: 900 },
@@ -180,8 +203,18 @@ for (const [size, viewport, carry, refund, cancel, refunder, who] of [
     names.cancelD,
     "admin.lc@raiz.test",
     "institution admin",
+    names.askD,
   ],
-  ["375 px", { width: 375, height: 812 }, names.carryM, names.refundM, names.cancelM, "admin@raiz.test", "super admin"],
+  [
+    "375 px",
+    { width: 375, height: 812 },
+    names.carryM,
+    names.refundM,
+    names.cancelM,
+    "admin@raiz.test",
+    "super admin",
+    names.askM,
+  ],
 ] as const) {
   test(`the officer carries the overpaid to Term 3 and sees it in both terms; Print term statement (${size})`, async ({
     browser,
@@ -329,5 +362,96 @@ for (const [size, viewport, carry, refund, cancel, refunder, who] of [
     await expect(log).toContainText("keyed against the wrong student");
     expect(await overflow(page)).toBeLessThanOrEqual(0);
     await closeAll(ctx);
+  });
+
+  test(`the officer asks for a refund; the accountant declines it, then approves the next one (${size})`, async ({
+    browser,
+  }) => {
+    test.setTimeout(300_000);
+    const enrolment = await enrolmentOf(asks);
+    const f2 = `/fee-collection/${enrolment}`;
+    const { ctx, page } = await overpay(browser, viewport, enrolment);
+    const ask = async (reason: string) => {
+      await page.getByTestId("request-refund-2").click();
+      const box = page.getByRole("dialog");
+      await expect(box.getByLabel("Amount (AED)")).toHaveValue("330");
+      await expect(box.getByLabel("Reference")).toHaveCount(0); // how it is paid back is the approver's to say
+      await box.getByLabel("Reason").fill(reason);
+      expect(await overflow(page)).toBeLessThanOrEqual(0);
+      await box.getByRole("button", { name: "Request refund" }).click();
+      await expect(page).toHaveURL(new RegExp(`${f2}$`));
+      await expect(page.getByTestId("request-state-2")).toContainText("Refund requested · waiting");
+      await expect(page.getByTestId("request-refund-2")).toHaveCount(0); // one waiting request for a term
+    };
+    await ask("family left in December");
+    await expect(page.getByTestId("carry-2")).toBeVisible(); // carrying stays the officer's
+    await expect(page.getByTestId("refund-2")).toHaveCount(0);
+    expect(await overflow(page)).toBeLessThanOrEqual(0);
+    expect((await page.goto("/fee-collection/refund-requests"))?.status()).toBe(404); // the approvers' page
+
+    // the accountant: the sidebar counts what waits; F2 offers Refund and points at the request
+    const a = await accountant(browser, viewport);
+    const menu = a.page.getByRole("button", { name: "Menu" });
+    if (await menu.isVisible()) await menu.click();
+    const link = a.page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: /^Refund requests/ });
+    await expect(link.getByTestId("nav-count")).toContainText(/^[1-9]/);
+    await a.page.goto(f2);
+    await expect(a.page.getByTestId("refund-2")).toBeVisible(); // the accountant refunds (the owner, 8 Dec 2026)
+    for (const id of ["carry-2", "request-refund-2", "collect-fee", "cancel-receipt"])
+      await expect(a.page.getByTestId(id), id).toHaveCount(0);
+    await a.page.getByTestId("request-state-2").getByRole("link", { name: "Open refund requests" }).click();
+    await expect(a.page.getByRole("heading", { name: "Refund requests", level: 1 })).toBeVisible();
+    const row = a.page.getByTestId("refund-request").filter({ hasText: asks });
+    await expect(row).toHaveCount(1);
+    await expect(row).toContainText("Term 2");
+    await expect(row).toContainText("330");
+    await expect(row).toContainText("family left in December");
+    expect(await overflow(a.page)).toBeLessThanOrEqual(0);
+
+    // declined with a reason: the officer reads it and may ask again
+    await row.getByTestId("decline-request").click();
+    await expect(a.page.getByTestId("request-facts")).toContainText("AED 330");
+    await a.page.getByLabel("Reason").fill("carry it to Term 3 instead");
+    expect(await overflow(a.page)).toBeLessThanOrEqual(0);
+    await a.page.getByRole("button", { name: "Decline", exact: true }).click();
+    await expect(a.page).toHaveURL(/\/fee-collection\/refund-requests$/);
+    await expect(row).toContainText("Declined");
+    await expect(row).toContainText("carry it to Term 3 instead");
+    await expect(row.getByTestId("approve-request")).toHaveCount(0);
+    await page.goto(f2);
+    await expect(page.getByTestId("request-state-2")).toHaveText("Declined: carry it to Term 3 instead");
+    await expect(page.getByTestId("refund-row")).toHaveCount(0); // nothing was paid back
+    await ask("the family has left the country");
+
+    // approved with how it was paid back: the refund and its credit note, the request closed
+    await a.page.goto("/fee-collection/refund-requests");
+    const waiting = row.filter({ hasText: "the family has left the country" });
+    await waiting.getByTestId("approve-request").click();
+    const box = a.page.getByRole("dialog");
+    await expect(a.page.getByTestId("request-facts")).toContainText("the family has left the country");
+    await expect(box.getByLabel("Amount (AED)")).toHaveCount(0); // the amount is the request's
+    await box.getByRole("radio", { name: /transfer/i }).check();
+    await box.getByLabel("Reference").fill(`RQ-${RUN}`);
+    expect(await overflow(a.page)).toBeLessThanOrEqual(0);
+    await box.getByRole("button", { name: "Approve and record refund" }).click();
+    await expect(a.page).toHaveURL(/\/fee-collection\/refund-requests$/);
+    await expect(waiting).toContainText("Approved");
+    await expect(waiting).toContainText(/Credit note \S+/);
+    await expect(row).toHaveCount(2); // the declined one stays in the list
+    expect(await overflow(a.page)).toBeLessThanOrEqual(0);
+    await a.page.goto(f2);
+    const paid = a.page.getByTestId("refund-row");
+    await expect(paid).toHaveCount(1);
+    await expect(paid).toContainText("−330");
+    await expect(a.page.getByTestId("overpaid-2")).toHaveCount(0);
+    const letter = await a.page.request.get(
+      (await paid.getByRole("link", { name: "Refund letter" }).getAttribute("href"))!,
+    );
+    expect(letter.status()).toBe(200);
+    expect(letter.headers()["content-type"]).toContain("application/pdf");
+    await page.goto(f2);
+    await expect(page.getByTestId("refund-row")).toHaveCount(1);
+    await expect(page.getByTestId("request-state-2")).toHaveCount(0);
+    await closeAll(ctx, a.ctx);
   });
 }

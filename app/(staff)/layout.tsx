@@ -4,11 +4,12 @@ import { StaffNav, type NavLink } from "@/components/StaffNav";
 import { logoutAction } from "@/lib/actions/auth";
 import { requireUser } from "@/lib/auth";
 import { may, roleText } from "@/lib/authz";
+import { pendingRefundRequests } from "@/lib/db/refund-requests";
 
 export default async function StaffLayout({ children }: { children: React.ReactNode }) {
   const user = await requireUser();
   const has = (a: Parameters<typeof may>[1]) => may(user, a);
-  const links = [
+  const offered: (NavLink | false)[] = [
     (has("application.review") || has("enrolment.allocate")) && {
       href: "/dashboard",
       label: "Dashboard",
@@ -35,6 +36,14 @@ export default async function StaffLayout({ children }: { children: React.ReactN
       icon: "payments",
       group: "Finance",
     },
+    // for whoever may refund, with how many wait (the owner, 8 Dec 2026)
+    has("fee.refund") && {
+      href: "/fee-collection/refund-requests",
+      label: "Refund requests",
+      icon: "refund-requests",
+      group: "Finance",
+      count: await pendingRefundRequests(user),
+    },
     (has("masters.manage") || has("institution.settings")) && {
       href: "/masters",
       label: "Masters",
@@ -47,7 +56,8 @@ export default async function StaffLayout({ children }: { children: React.ReactN
       icon: "fee-structure",
       group: "Settings",
     },
-  ].filter((l): l is NavLink => Boolean(l));
+  ];
+  const links = offered.filter((l): l is NavLink => Boolean(l));
 
   return (
     <div data-density="dense" className="min-h-screen lg:grid lg:grid-cols-[15.5rem_minmax(0,1fr)]">

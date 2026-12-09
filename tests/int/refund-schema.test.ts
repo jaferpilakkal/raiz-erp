@@ -2,7 +2,7 @@ import "./setup";
 import { eq, sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { db } from "@/lib/db/client";
-import { document, enrolment, payment, refund, termEntry } from "@/lib/db/schema";
+import { document, enrolment, payment, refund, refundRequest, termEntry } from "@/lib/db/schema";
 import { broken } from "./forms";
 
 // M14 task 1: refund's own guards and the new term_entry / document keys, written straight at the database.
@@ -89,6 +89,7 @@ afterAll(async () => {
     );
     await tx.execute(sql`delete from term_entry where enrolment_id = ${enr.id}`); // the seed has none
     await tx.execute(sql`delete from payment where receipt_no like ${TAG + "%"}`);
+    await tx.execute(sql`delete from refund_request where enrolment_id = ${enr.id}`); // the seed has none
     await tx.execute(sql`delete from refund where credit_note_no like ${TAG + "%"}`);
   });
 });
@@ -130,6 +131,96 @@ describe("refund", () => {
     expect(rls[0].on).toBe(true);
     const pol = await db().execute<{ n: number }>(
       sql`select count(*)::int n from pg_policies where tablename = 'refund'`,
+    );
+    expect(pol[0].n).toBe(0);
+  });
+});
+
+describe("refund_request (the owner's changes of 8 Dec 2026)", () => {
+  const ask = (over: Partial<typeof refundRequest.$inferInsert> = {}) =>
+    broken(
+      db()
+        .insert(refundRequest)
+        .values({
+          enrolmentId: enr.id,
+          institutionId: enr.institutionId,
+          term: 3,
+          amount: 100,
+          reason: "Paid twice",
+          requestedBy: ADMIN,
+          ...over,
+        }),
+    );
+
+  it("refuses what the checks name, a second pending request for a term, and a half-made decision", async () => {
+    expect(await ask({ term: 1 })).toBe("");
+    expect(await ask({ term: 1 })).toBe("refund_request_one_pending");
+    expect(await ask({ term: 4 })).toBe("refund_request_term");
+    expect(await ask({ amount: 0 })).toBe("refund_request_amount");
+    expect(await ask({ reason: " " })).toBe("refund_request_reason");
+    expect(await ask({ enrolmentId: "00000000-0000-4000-8000-000000000000" })).toBe(
+      "refund_request_enrolment_id_enrolment_id_fk",
+    );
+
+    const r = await insertRefund();
+    const by = { decidedBy: ADMIN, decidedAt: new Date() };
+    const no = "refund_request_decision";
+    expect(await ask({ decidedBy: ADMIN })).toBe(no); // pending, yet decided by someone
+    expect(await ask({ status: "approved", ...by })).toBe(no); // approved without its refund
+    expect(await ask({ status: "approved", ...by, refundId: r.id, declineReason: "No" })).toBe(no);
+    expect(await ask({ status: "approved", decidedAt: new Date(), refundId: r.id })).toBe(no); // by nobody
+    expect(await ask({ status: "declined", ...by })).toBe(no); // declined without a reason
+    expect(await ask({ status: "declined", ...by, declineReason: " " })).toBe(no);
+    expect(await ask({ status: "declined", ...by, declineReason: "No", refundId: r.id })).toBe(no);
+    expect(await ask({ status: "declined", decidedBy: ADMIN, declineReason: "No" })).toBe(no); // no date
+
+    // whole decisions go in, and a decided request does not block the next one for the term
+    expect(await ask({ status: "approved", ...by, refundId: r.id })).toBe("");
+    expect(await ask({ status: "declined", ...by, declineReason: "Carry it instead" })).toBe("");
+    expect(await ask({})).toBe("");
+    expect(await ask({})).toBe("refund_request_one_pending");
+    // an approved request names a refund of its own enrolment
+    const [other] = await db().select().from(enrolment).orderBy(enrolment.id).offset(1).limit(1);
+    expect(
+      await ask({
+        enrolmentId: other.id,
+        institutionId: other.institutionId,
+        status: "approved",
+        ...by,
+        refundId: r.id,
+      }),
+    ).toBe("refund_request_refund_fk");
+  });
+
+  it("is audited when asked and when decided, and the Data API roles hold nothing and read nothing", async () => {
+    const [q] = await db()
+      .insert(refundRequest)
+      .values({
+        enrolmentId: enr.id,
+        institutionId: enr.institutionId,
+        term: 2,
+        amount: 5,
+        reason: "Paid twice",
+        requestedBy: ADMIN,
+      })
+      .returning();
+    await db()
+      .update(refundRequest)
+      .set({ status: "declined", decidedBy: ADMIN, decidedAt: new Date(), declineReason: "Carry it instead" })
+      .where(eq(refundRequest.id, q.id));
+    const logs = await db().execute<{ action: string }>(
+      sql`select action from change_log where table_name = 'refund_request' and row_id = ${q.id} order by id`,
+    );
+    expect(logs.map((l) => l.action)).toEqual(["insert", "update"]);
+    const g = await db().execute<{ n: number }>(sql`select count(*)::int n from information_schema.role_table_grants
+      where grantee in ('anon', 'authenticated') and table_name = 'refund_request'`);
+    expect(g[0].n).toBe(0);
+    const rls = await db().execute<{ on: boolean }>(
+      sql`select relrowsecurity as on from pg_class where oid = 'public.refund_request'::regclass`,
+    );
+    expect(rls[0].on).toBe(true);
+    const pol = await db().execute<{ n: number }>(
+      sql`select count(*)::int n from pg_policies where tablename = 'refund_request'`,
     );
     expect(pol[0].n).toBe(0);
   });

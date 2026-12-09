@@ -7,6 +7,7 @@ import { daniel } from "@/tests/factories";
 import type { AuthUser } from "@/lib/authz";
 import { db } from "@/lib/db/client";
 import { studentFees } from "@/lib/db/collection";
+import { pendingRefundRequests, refundRequests, termRequests } from "@/lib/db/refund-requests";
 import {
   document,
   enrolment,
@@ -15,16 +16,31 @@ import {
   institution,
   numberCounter,
   refund,
+  refundRequest,
   termEntry,
 } from "@/lib/db/schema";
 import { withActor } from "@/lib/db/with-actor";
 import { computeFeePlan } from "@/lib/fees";
-import { collectInput, feeLinesInput, refundInput } from "@/lib/validators/collection";
+import {
+  approveRequestInput,
+  carryInput,
+  collectInput,
+  declineRequestInput,
+  feeLinesInput,
+  refundInput,
+  refundRequestInput,
+} from "@/lib/validators/collection";
 import { collectPayment } from "@/lib/workflows/collection/collect";
 import { saveFeeLines } from "@/lib/workflows/collection/fees";
 import { importPayments } from "@/lib/workflows/collection/import";
-import { refundOverpaid } from "@/lib/workflows/collection/money";
-import { areaId, BUDS, gradeId, RZG, YEAR } from "./forms";
+import {
+  approveRefundRequest,
+  carryOverpaid,
+  declineRefundRequest,
+  refundOverpaid,
+  requestRefund,
+} from "@/lib/workflows/collection/money";
+import { areaId, BUDS, gradeId, RLC, RZG, YEAR } from "./forms";
 import { assertMoneyHeld } from "./money";
 
 // M14 task 4: refundOverpaid on Daniel (KG-1 new, Al Wathba; Al Wathba terms 3,840 · 3,920 · 2,940).
@@ -40,6 +56,7 @@ const as = (role: Role, institutionIds: string[]): AuthUser => ({
 });
 const COLLECTOR = as("admission_officer", [RZG]);
 const SUPER = as("super_admin", []);
+const ACCOUNTANT = as("accountant", [RZG]);
 
 const made: string[] = [];
 const trn = new Map<string, string | null>();
@@ -163,6 +180,7 @@ afterAll(async () => {
     const students = await list("student_id");
     await tx.execute(sql`delete from term_entry where enrolment_id in (${ids})`);
     await tx.execute(sql`delete from document where enrolment_id in (${ids})`);
+    await tx.execute(sql`delete from refund_request where enrolment_id in (${ids})`);
     await tx.execute(sql`delete from refund where enrolment_id in (${ids})`);
     await tx.execute(sql`delete from payment where enrolment_id in (${ids})`);
     await tx.execute(sql`delete from fee_change_note where enrolment_id in (${ids})`);
@@ -290,7 +308,7 @@ describe("refundOverpaid (plan M14 decision 3)", () => {
     await assertMoneyHeld(id);
   });
 
-  it("refuses with no TRN (no_trn) before any number is taken, and the accountant (out_of_scope)", async () => {
+  it("refuses with no TRN (no_trn) before any number is taken, and the officer (out_of_scope)", async () => {
     const id = await overpaidDaniel("R3");
     const counters = async () =>
       JSON.stringify(await db().select().from(numberCounter).where(eq(numberCounter.institutionId, RZG)));
@@ -327,5 +345,162 @@ describe("refundOverpaid (plan M14 decision 3)", () => {
     expect(n(two.creditNoteNo)).toBe(n(one.creditNoteNo) + 1);
     await assertMoneyHeld(a);
     await assertMoneyHeld(b);
+  });
+});
+
+// The owner's changes of 8 Dec 2026 (plan changes-8dec, tasks 8 and 10): the accountant refunds; the officer asks,
+// and whoever may refund approves or declines.
+const counters = async () =>
+  JSON.stringify(await db().select().from(numberCounter).where(eq(numberCounter.institutionId, RZG)));
+const ask = (enrolmentId: string, over: Partial<Record<string, unknown>> = {}, who = COLLECTOR) =>
+  requestRefund(
+    who,
+    refundRequestInput.parse({ enrolmentId, term: 2, amount: 760, reason: "Away in November", ...over }),
+  );
+const approve = (requestId: string, who = ACCOUNTANT, today = "2027-11-16") =>
+  approveRefundRequest(
+    who,
+    approveRequestInput("2027-12-31").parse({
+      requestId,
+      refundedOn: "2027-11-16",
+      mode: "account_transfer",
+      reference: "TRF 90417",
+    }),
+    today,
+  );
+const decline = (requestId: string, who = ACCOUNTANT) =>
+  declineRefundRequest(who, declineRequestInput.parse({ requestId, reason: "Carry it to Term 3 instead" }));
+const requestsOf = (id: string) =>
+  db().select().from(refundRequest).where(eq(refundRequest.enrolmentId, id)).orderBy(refundRequest.requestedAt);
+/** Asks as the officer and gives the request's id. */
+async function asked(id: string, over: Partial<Record<string, unknown>> = {}) {
+  const r = await ask(id, over);
+  if (!r.ok) throw new Error(`request refused: ${r.code}`);
+  return r.requestId;
+}
+
+describe("the accountant refunds (the owner, 8 Dec 2026)", () => {
+  it("in their own institution, not from another one", async () => {
+    const id = await overpaidDaniel("A1");
+    expect(await doRefund(id, {}, as("accountant", [RLC]))).toEqual({ ok: false, code: "out_of_scope" });
+    expect(await db().select().from(refund).where(eq(refund.enrolmentId, id))).toHaveLength(0);
+    expect(await doRefund(id, {}, ACCOUNTANT)).toMatchObject({
+      ok: true,
+      creditNoteNo: expect.stringMatching(/^RZG-CN-2027-\d{4}$/),
+    });
+    expect((await fees(id)).terms[1]).toMatchObject({ paid: 3160, overpaid: 0 });
+    await assertMoneyHeld(id);
+  });
+});
+
+describe("refund requests: requestRefund, approveRefundRequest, declineRefundRequest", () => {
+  it("an officer asks and an accountant approves: the refund, its documents, the request approved and linked", async () => {
+    const id = await overpaidDaniel("Q1");
+    const requestId = await asked(id);
+    // nothing has moved; the request is the approvers' to see, never the officer's or another institution's
+    expect((await fees(id)).terms[1]).toMatchObject({ overpaid: 760 });
+    expect(await db().select().from(refund).where(eq(refund.enrolmentId, id))).toHaveLength(0);
+    expect((await refundRequests(ACCOUNTANT))!.filter((r) => r.enrolmentId === id)).toMatchObject([
+      { id: requestId, status: "pending", term: 2, amount: 760, studentName: `${TAG} Q1`, creditNoteNo: null },
+    ]);
+    expect(await pendingRefundRequests(ACCOUNTANT)).toBeGreaterThanOrEqual(1);
+    expect(await refundRequests(COLLECTOR)).toBeNull();
+    expect(await pendingRefundRequests(COLLECTOR)).toBe(0);
+    expect((await refundRequests(as("accountant", [RLC])))!.filter((r) => r.enrolmentId === id)).toEqual([]);
+    expect(await termRequests(id)).toEqual(
+      new Map([[2, { term: 2, status: "pending", amount: 760, declineReason: null }]]),
+    );
+    // one waiting request per term; a term that is not overpaid has nothing to ask for
+    expect(await ask(id, { amount: 100 })).toEqual({ ok: false, code: "already_requested" });
+    expect(await ask(id, { term: 1, amount: 1 })).toEqual({ ok: false, code: "not_overpaid" });
+
+    const r = await approve(requestId);
+    expect(r).toMatchObject({ ok: true, creditNoteNo: expect.stringMatching(/^RZG-CN-2027-\d{4}$/) });
+    const [row] = await db().select().from(refund).where(eq(refund.enrolmentId, id));
+    expect(row).toMatchObject({
+      term: 2,
+      amount: 760,
+      reason: "Away in November",
+      refundedOn: "2027-11-16",
+      mode: "account_transfer",
+      reference: "TRF 90417",
+      beforeVatFils: 72381,
+      vatFils: 3619,
+    });
+    const docs = await db().select().from(document).where(eq(document.refundId, row!.id));
+    expect(docs.map((d) => d.kind).sort()).toEqual(["credit_note", "refund_letter"]);
+    const [rq] = await requestsOf(id);
+    expect(rq).toMatchObject({
+      status: "approved",
+      refundId: row!.id,
+      institutionId: RZG,
+      requestedBy: ADMIN_ID,
+      decidedBy: ADMIN_ID,
+      declineReason: null,
+    });
+    expect(rq!.decidedAt).toBeInstanceOf(Date);
+    expect((await fees(id)).terms[1]).toMatchObject({ paid: 3160, overpaid: 0 });
+    expect((await refundRequests(ACCOUNTANT))!.find((x) => x.id === requestId)).toMatchObject({
+      status: "approved",
+      creditNoteNo: row!.creditNoteNo,
+    });
+    expect((await termRequests(id)).size).toBe(0); // an approved request shows as its refund
+    // decided once
+    expect(await approve(requestId)).toEqual({ ok: false, code: "already_decided" });
+    expect(await decline(requestId)).toEqual({ ok: false, code: "already_decided" });
+    expect(await db().select().from(refund).where(eq(refund.enrolmentId, id))).toHaveLength(1);
+    await assertMoneyHeld(id);
+  });
+
+  it("refuses a request above the overpaid, from the accountant, and from another institution's officer", async () => {
+    const id = await overpaidDaniel("Q2");
+    expect(await ask(id, { amount: 761 })).toEqual({ ok: false, code: "over_overpaid" });
+    expect(await ask(id, {}, ACCOUNTANT)).toEqual({ ok: false, code: "out_of_scope" }); // refunds, never asks
+    expect(await ask(id, {}, as("admission_officer", [RLC]))).toEqual({ ok: false, code: "out_of_scope" });
+    expect(await requestsOf(id)).toHaveLength(0);
+  });
+
+  it("approving after the overpaid money was carried forward is refused and takes no number; the request is then declined", async () => {
+    const id = await overpaidDaniel("Q3");
+    const requestId = await asked(id);
+    expect(await carryOverpaid(COLLECTOR, carryInput.parse({ enrolmentId: id, term: 2, amount: 760 }))).toMatchObject({
+      ok: true,
+    });
+    const held = await counters();
+    expect(await approve(requestId)).toEqual({ ok: false, code: "not_overpaid" });
+    expect(await counters()).toBe(held);
+    expect((await requestsOf(id))[0]).toMatchObject({ status: "pending", refundId: null, decidedBy: null });
+    expect(await decline(requestId)).toEqual({ ok: true });
+    expect((await requestsOf(id))[0]).toMatchObject({
+      status: "declined",
+      declineReason: "Carry it to Term 3 instead",
+      refundId: null,
+      decidedBy: ADMIN_ID,
+    });
+    expect(await db().select().from(refund).where(eq(refund.enrolmentId, id))).toHaveLength(0);
+    await assertMoneyHeld(id);
+  });
+
+  it("another institution's approver and the officer decide nothing; after a decline the officer may ask again", async () => {
+    const id = await overpaidDaniel("Q4");
+    const requestId = await asked(id);
+    for (const who of [as("accountant", [RLC]), as("institution_admin", [RLC]), COLLECTOR]) {
+      expect(await approve(requestId, who)).toEqual({ ok: false, code: "out_of_scope" });
+      expect(await decline(requestId, who)).toEqual({ ok: false, code: "out_of_scope" });
+    }
+    expect(await approve("00000000-0000-4000-8000-000000000000")).toEqual({ ok: false, code: "out_of_scope" });
+    expect((await requestsOf(id))[0]).toMatchObject({ status: "pending" });
+
+    expect(await decline(requestId, as("institution_admin", [RZG]))).toEqual({ ok: true });
+    expect(await termRequests(id)).toEqual(
+      new Map([[2, { term: 2, status: "declined", amount: 760, declineReason: "Carry it to Term 3 instead" }]]),
+    );
+    const again = await asked(id, { amount: 500 });
+    expect((await requestsOf(id)).map((r) => r.status)).toEqual(["declined", "pending"]);
+    expect((await termRequests(id)).get(2)).toMatchObject({ status: "pending", amount: 500 });
+    // a part of the overpaid approved by the super admin leaves the rest overpaid
+    expect(await approve(again, SUPER)).toMatchObject({ ok: true });
+    expect((await fees(id)).terms[1]).toMatchObject({ overpaid: 260 });
+    await assertMoneyHeld(id);
   });
 });

@@ -1,7 +1,7 @@
 import { createClient } from "@supabase/supabase-js";
 import { expect, test, type Browser, type Page } from "@playwright/test";
 import postgres from "postgres";
-import { fillForm, PASSWORD, RUN, sendForm, signIn, unlock } from "./helpers";
+import { fillForm, PASSWORD, RUN, savePayment, sendForm, signIn, unlock } from "./helpers";
 
 // M13 task 9: F2's fee lines behind the switch (the officer, after a payment too: roles change 7 Dec 2026) and screen 6
 // closed after approval. Fictional students submitted through the public form with transport (Baniyas, 330 a month).
@@ -128,7 +128,7 @@ for (const [size, viewport, acc, off] of [
     await page.getByRole("group", { name: "Payment method" }).getByText("POS", { exact: true }).click();
     await expect(page.getByRole("radio", { name: "POS" })).toBeChecked();
     await page.getByLabel("Reference").fill(`CHG-${RUN}`);
-    await page.getByRole("button", { name: "Save payment" }).click();
+    await savePayment(page);
     await expect(page).toHaveURL(/\?receipt=/);
     await page.getByRole("button", { name: "Close", exact: true }).click();
     await expect(page.getByTestId("payment")).toHaveCount(1);

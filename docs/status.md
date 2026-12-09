@@ -940,6 +940,10 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
    exports, the Month picker, the call list; **done**, #173), 2 money (paying ahead asks, the accountant refunds, refund requests; one
    migration; **done**, #174), 3 divisions, cards and activity (**done**, #175), 4 today's collection (in review), 5 every email (replaces M15; one migration), 6
    the dashboard once **Q31** approves its design. Then the UAT (Next 3) with these in it.
+0c. **The owner's changes of 9 Dec 2026**, after 0 is done: `docs/plans/changes-9dec.md`. One PR: the sign-in line
+   "Get Rooted With Raiz", every filter dropdown applies when chosen, lists open on Submitted / Pending / Enrolled;
+   then the same logo and letterhead from Drive "Raiz Works" uploaded for both institutions on screen 10 (production
+   data, the owner signs in), with its live check.
 0b. **The roles change** (the owner's decisions of 7 Dec 2026 in an app session, held until the redesign's critique
    closed; settled, never asked again; to be written into requirements, a new ADR and F9's decision log by the plan):
    several roles per person, given per institution (a role column on `staff_access`, backfilled from

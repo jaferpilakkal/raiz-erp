@@ -18,6 +18,16 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### The owner's changes of 9 Dec 2026: the plan, branch `claude/changes-9dec`
+- **Asked**: the owner, in an app session, 9 Dec 2026: the sign-in tagline, filters that apply when chosen, useful
+  default filters, the Drive logo and letterhead for both institutions; to follow the 8 Dec changes. Understanding
+  shown first, confirmed: "Yes. Go ahead".
+- **Plan**: `docs/plans/changes-9dec.md` (one PR, then the uploads on screen 10 and their live check). No migration.
+- **Branch**: `claude/changes-9dec`, cut from `main` at `360a076` (#176). The lease stayed with the build session
+  on `claude/8dec-email`; this branch touches docs only.
+- **Found on the way**: the session's Drive search was refused by its permission check, so the letterhead file is
+  not fetched yet (task 6 says how).
+
 ### The owner's changes of 8 Dec 2026, PR 5: every email, branch `claude/8dec-email`
 - **Asked**: the same brief as PR 1 (the build of `docs/plans/changes-8dec.md`, PRs 1 to 6 in order); lease
   `owner-20261209T0914Z`, renewed with this branch. The PC slept from about 19:10 to 23:05 UAE on 9 Dec with the
@@ -83,6 +93,10 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   public form, to an address they type), and it carried the student's name as typed: 120 characters the school's
   mailbox would pass on to anyone. It now carries the form's reference only (requirements P2.8 asks for the
   reference); the form's rate limit bounds how many go out.
+  Fix `31f0264`.
+- **Merged `main` in** (`1028ebf`, #178: another session's plan for the owner's changes of 9 Dec, docs only),
+  as GitHub reported a conflict: one, in this journal, where both had added an entry; both are kept.
+
 
 ### The owner's changes of 8 Dec 2026, PR 4: today's collection, branch `claude/8dec-today`
 - **Asked**: the same brief as PR 1 (the build of `docs/plans/changes-8dec.md`, PRs 1 to 6 in order); lease

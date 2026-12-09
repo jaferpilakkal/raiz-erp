@@ -9,6 +9,7 @@ import { paymentEnrolmentId } from "@/lib/db/collection";
 import { refundRequestScope } from "@/lib/db/refund-requests";
 import { enrolmentScope } from "@/lib/db/students";
 import { today } from "@/lib/db/applications";
+import { emailAfter } from "@/lib/email/after";
 import {
   approveRequestInput,
   cancelInput,
@@ -65,6 +66,7 @@ export async function collectAction(_prev: unknown, form: FormData): Promise<Col
     return { ok: false, error: { code: "out_of_scope", message: MESSAGE.out_of_scope } };
   const r = await collectPayment(user, parsed.data, today());
   if (!r.ok) return { ok: false, error: { code: r.code, message: MESSAGE[r.code] } };
+  emailAfter({ kind: "receipt", documentIds: [r.documentId] }, user);
   revalidatePath("/fee-collection");
   redirect(`/fee-collection/${parsed.data.enrolmentId}?receipt=${r.documentId}`);
 }
@@ -169,6 +171,7 @@ export async function refundAction(input: unknown): Promise<ActionResult> {
     return { ok: false, error: { code: "out_of_scope", message: REFUND_MESSAGE.out_of_scope } };
   const r = await refundOverpaid(user, parsed.data, day);
   if (!r.ok) return { ok: false, error: { code: r.code, message: REFUND_MESSAGE[r.code] } };
+  emailAfter({ kind: "refund", documentIds: [r.letterId, r.creditNoteId] }, user);
   revalidatePath(`/fee-collection/${parsed.data.enrolmentId}`);
   revalidatePath("/fee-collection");
   revalidatePath("/fee-collection/payments");
@@ -200,6 +203,7 @@ export async function requestRefundAction(input: unknown): Promise<ActionResult>
     return { ok: false, error: { code: "out_of_scope", message: REQUEST_MESSAGE.out_of_scope } };
   const r = await requestRefund(user, parsed.data);
   if (!r.ok) return { ok: false, error: { code: r.code, message: REQUEST_MESSAGE[r.code] } };
+  emailAfter({ kind: "refund_requested", requestId: r.requestId }, user);
   revalidatePath(`/fee-collection/${parsed.data.enrolmentId}`);
   revalidatePath("/fee-collection/refund-requests");
   return { ok: true, message: "Refund requested." };
@@ -233,6 +237,7 @@ export async function approveRefundRequestAction(input: unknown): Promise<Action
     return { ok: false, error: { code: "out_of_scope", message: DECIDE_MESSAGE.out_of_scope } };
   const r = await approveRefundRequest(user, parsed.data, day);
   if (!r.ok) return { ok: false, error: { code: r.code, message: DECIDE_MESSAGE[r.code] } };
+  emailAfter({ kind: "refund", documentIds: [r.letterId, r.creditNoteId] }, user);
   decided(scope.enrolmentId);
   return { ok: true, message: `Refund recorded: credit note ${r.creditNoteNo}.` };
 }
@@ -280,6 +285,8 @@ export async function cancelReceiptAction(input: unknown): Promise<ActionResult>
     return { ok: false, error: { code: "out_of_scope", message: CANCEL_MESSAGE.out_of_scope } };
   const r = await cancelReceipt(user, parsed.data, today());
   if (!r.ok) return { ok: false, error: { code: r.code, message: CANCEL_MESSAGE[r.code] } };
+  // a carried-over payment has no receipt and no credit note: nothing to send
+  if (r.creditNoteId) emailAfter({ kind: "cancelled", documentIds: [r.creditNoteId] }, user);
   revalidatePath(`/fee-collection/${enrolmentId}`);
   revalidatePath("/fee-collection");
   revalidatePath("/fee-collection/payments");

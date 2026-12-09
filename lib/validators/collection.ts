@@ -33,6 +33,13 @@ export function parseCollectionFilters(
   return Object.fromEntries(Object.entries(f).filter(([, v]) => v !== undefined));
 }
 
+/** F1's "Send fee reminder": the ticked students of the Pending tab (the header box ticks all shown). */
+export const remindInput = z
+  .object({ remind: z.record(z.uuid(), z.literal("on")).default({}) })
+  .transform((d) => Object.keys(d.remind))
+  .refine((ids) => ids.length > 0, "Tick the students to remind")
+  .refine((ids) => ids.length <= 200, "Send at most 200 reminders at a time");
+
 // digits only, as the fee screens: "1e3", "0x3E8", "1622.0" and 100.5 are refused (ADR-005). One string schema, a
 // number read as its digits, so a refusal says why (a union only said "Invalid input": UAT finding F5).
 const amountField = z

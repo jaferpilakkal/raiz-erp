@@ -115,6 +115,14 @@ Previews must never reach production: set these for the Production environment o
 | `SUPABASE_SECRET_KEY` | the secret key (`sb_secret_…`) |
 | `SENTRY_DSN` | from B6 |
 | `APP_TIMEZONE` | `Asia/Dubai` |
+| `SMTP_HOST` | the school mailbox's SMTP server (Zoho: `smtppro.zoho.com`), ADR-029 |
+| `SMTP_PORT` | `465` (SSL), or `587` (TLS) |
+| `SMTP_USER` | the mailbox, `office@raizlearning.ae` |
+| `SMTP_PASSWORD` | the mailbox's app password (typed here only, never in chat or the repository) |
+| `MAIL_FROM` | the same mailbox; the parent sees the institution's name on it |
+- [ ] The five mail settings set (the owner; the app's own mail to parents and staff, the owner's changes of
+      8 Dec 2026, PR 5). Without `SMTP_HOST` and `MAIL_FROM` the app sends nothing and its screens say "Email is not
+      set up". Checked by PR 5's live check and by UAT steps 67 to 67f.
 - [ ] The domain (the client's, e.g. an `admissions.` subdomain) added and verified; HTTPS on. Until then the site
       is at `https://raiz-erp-six.vercel.app` (the project's own name on `vercel.app`; `raiz-erp.vercel.app` is
       another app, and `raiz-erp-raiz-learning-centre.vercel.app` sits behind a Vercel sign-in). Use the address you

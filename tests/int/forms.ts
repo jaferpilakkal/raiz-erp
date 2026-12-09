@@ -3,7 +3,17 @@ import { eq, inArray, or, sql, type SQL } from "drizzle-orm";
 import { db } from "@/lib/db/client";
 import { getFeeView } from "@/lib/db/fee-plan";
 import { suggestAdmissionNo } from "@/lib/db/review";
-import { application, area, document, enrolment, feeChangeNote, feePlan, grade, student } from "@/lib/db/schema";
+import {
+  application,
+  area,
+  document,
+  emailSend,
+  enrolment,
+  feeChangeNote,
+  feePlan,
+  grade,
+  student,
+} from "@/lib/db/schema";
 import { applicationInput } from "@/lib/validators/application";
 import { submitApplication } from "@/lib/workflows/applications";
 import type { DocumentParts } from "@/lib/validators/documents";
@@ -123,6 +133,12 @@ export function fixtures(tag: string) {
           ),
         )
     ).map((e) => e.id);
+    // a mail's row names its form or its year and is never deleted (a trigger refuses it): a test's own go first
+    await db().transaction(async (tx) => {
+      await tx.execute(sql`set local session_replication_role = replica`);
+      if (forms.length) await tx.delete(emailSend).where(inArray(emailSend.applicationId, forms));
+      if (enrolments.length) await tx.delete(emailSend).where(inArray(emailSend.enrolmentId, enrolments));
+    });
     if (enrolments.length)
       // document versions are never deleted (a trigger refuses it); a test's own fictional ones go, with triggers off
       await db().transaction(async (tx) => {

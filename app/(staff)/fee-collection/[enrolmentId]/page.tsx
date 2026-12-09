@@ -2,7 +2,9 @@ import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { notFound } from "next/navigation";
 import { z } from "zod";
+import { ActionForm } from "@/components/ActionForm";
 import { Dialog } from "@/components/Dialog";
+import { EmailState } from "@/components/EmailState";
 import { DiscountForm, FeeLinesForm } from "@/components/FeeLinesForm";
 import { Tooltip } from "@/components/ui/tooltip";
 import { CancelReceiptForm, CarryButton, RefundForm } from "@/components/MoneyBack";
@@ -23,13 +25,17 @@ import { Page } from "@/components/ui/page";
 import { Section } from "@/components/ui/section";
 import { PageHeader } from "@/components/ui/page-header";
 import { Table } from "@/components/ui/table";
+import { sendReceiptAction } from "@/lib/actions/email";
 import { requireUser } from "@/lib/auth";
 import { authorize } from "@/lib/authz";
 import { today } from "@/lib/db/applications";
 import { studentFees } from "@/lib/db/collection";
+import { lastSends, parentAddresses } from "@/lib/db/email";
 import { termRequests } from "@/lib/db/refund-requests";
 import { REASON_LABEL, SHORT_ACTIVITY } from "@/lib/db/review";
 import { MODE } from "@/lib/documents/receipt";
+import { emailOn } from "@/lib/email/mailer";
+import { uniqueAddresses } from "@/lib/email/messages";
 import { discountLabel } from "@/lib/fees";
 import { formatAdmissionType, formatClass, formatDiscount, formatMoney, formatPhone, formatYear } from "@/lib/format";
 import { ScrollBox } from "@/components/ui/scroll-box";
@@ -146,6 +152,13 @@ export default async function StudentFeesPage({
   // the dialog opens only for a receipt of this student's own payments
   const shown =
     typeof receipt === "string" ? payments.find((p) => !p.cancelled && p.documentId === receipt) : undefined;
+  // the receipt's mail to the parents: what the dialog says about it (the owner, 8 Dec 2026)
+  const mailOn = emailOn();
+  const [parents, sends] = shown?.documentId
+    ? await Promise.all([parentAddresses([enrolmentId]), lastSends([shown.documentId])])
+    : [];
+  const mailTo = uniqueAddresses(parents?.get(enrolmentId) ?? []);
+  const mailed = shown?.documentId ? sends?.get(shown.documentId) : undefined;
 
   const linesView = (
     <ScrollBox className="overflow-x-auto">
@@ -747,6 +760,13 @@ export default async function StudentFeesPage({
             >
               Download
             </a>
+          </div>
+          <div className="mt-4 grid gap-2 border-t pt-3" data-testid="receipt-email">
+            <EmailState on={mailOn} to={mailTo} state={mailed} waiting={!view} />
+            {/* straight after a save the mail is on its way: the button comes with the receipt opened later */}
+            {mailOn && mailTo.length > 0 && (mailed || view) && (
+              <ActionForm action={sendReceiptAction.bind(null, shown.documentId)} submit="Send again" />
+            )}
           </div>
           {canCancel && (
             <div className="mt-4 border-t pt-3">

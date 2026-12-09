@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth";
 import { authorize, type Action } from "@/lib/authz";
+import { emailAfter } from "@/lib/email/after";
 import { institutionOf, institutionsOf, searchSiblings, type SiblingHit } from "@/lib/db/review";
 import { approveInput, bulkApproveInput, discountInput, feesInput } from "@/lib/validators/fees";
 import { formToObject } from "@/lib/validators/masters";
@@ -124,7 +125,11 @@ export async function saveDocumentsAction(id: string, form: FormData) {
 }
 
 export async function requestInfoAction(id: string, _prev: ActionResult | undefined, form: FormData) {
-  return guarded("application.review", id, noteInput, formToObject(form), requestInfo);
+  return guarded("application.review", id, noteInput, formToObject(form), async (actorId, formId, data) => {
+    const r = await requestInfo(actorId, formId, data);
+    if (r.ok) emailAfter({ kind: "needs_info", applicationId: formId, note: data.note }, { id: actorId });
+    return r;
+  });
 }
 
 export async function infoReceivedAction(id: string, _prev: ActionResult | undefined, form: FormData) {
@@ -132,7 +137,12 @@ export async function infoReceivedAction(id: string, _prev: ActionResult | undef
 }
 
 export async function rejectAction(id: string, _prev: ActionResult | undefined, form: FormData) {
-  return guarded("application.approve", id, reasonInput, formToObject(form), rejectApplication);
+  return guarded("application.approve", id, reasonInput, formToObject(form), async (actorId, formId, data) => {
+    const r = await rejectApplication(actorId, formId, data);
+    // the mail gives no reason (ADR-029): the parent asks the office
+    if (r.ok) emailAfter({ kind: "rejected", applicationId: formId }, { id: actorId });
+    return r;
+  });
 }
 
 export async function siblingVerdictAction(id: string, _prev: ActionResult | undefined, form: FormData) {
@@ -163,7 +173,11 @@ export async function saveDiscountAction(id: string, form: FormData) {
 
 /** Approve (screen 6): an ordinary workflow button, not behind the switch. */
 export async function approveAction(id: string, _prev: ActionResult | undefined, form: FormData) {
-  return guarded("application.approve", id, approveInput, formToObject(form), approveApplication);
+  return guarded("application.approve", id, approveInput, formToObject(form), async (actorId, formId, data) => {
+    const r = await approveApplication(actorId, formId, data);
+    if (r.ok) emailAfter({ kind: "approved", applicationId: formId }, { id: actorId });
+    return r;
+  });
 }
 
 /** Bulk approve (screen 4): every ticked form is authorized against its own institution, then approved on its own. */
@@ -176,7 +190,11 @@ export async function bulkApproveAction(_prev: ActionResult | undefined, form: F
     const institutionId = owners.get(id);
     return institutionId !== undefined && authorize(user, "application.approve", { institutionId }).ok;
   });
-  const { approved, refused } = await approveMany(user.id, allowed);
+  const { approved, refused, ids } = await approveMany(user.id, allowed);
+  emailAfter(
+    ids.map((applicationId) => ({ kind: "approved" as const, applicationId })),
+    user,
+  );
   if (approved) revalidateLists();
   const hidden = parsed.data.length - allowed.length;
   const message = [

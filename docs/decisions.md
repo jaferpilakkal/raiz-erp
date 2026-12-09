@@ -1258,6 +1258,15 @@ fees stay due by term.
    (receipt), refund (refund letter and credit note), receipt cancelled (credit note), fee reminder, and refund
    requested (to staff). Bodies carry the student's name, the step and the figure the kind needs (a reminder's amount),
    nothing else. No staging step: production holds test data until go-live (ADR-030 stays "not now").
+   As built (PR 5, 9 Dec 2026): `nodemailer` 10 with `@types/nodemailer` (dev); mail is on when `SMTP_HOST` and
+   `MAIL_FROM` are set (a user and password are optional, so the local mail catcher works), TLS from the start on
+   port 465 and STARTTLS on any other. `lib/workflows/email.ts` is the one writer of `email_send` (guard test), for
+   every portal's mails, and `lib/email/` holds the transport and the wording. `sent_by` has no foreign key, as the
+   audit log's actor has none. A money document is mailed through the print record (`via = 'email'`), and a send no
+   address took rolls that print back. The table is insert-only except inside the retention purge, which removes a
+   rejected form's mails and their audit copies (`email_send_immutable`, `change_log_immutable`). Staff addresses
+   are read from `auth.users` (never written). A reminder run is sent in one `after()` call, one mail at a time;
+   a queue comes when a run outgrows the host's time limit.
 4. **Monthly figure.** Pure, in `lib/fees`: a term owes its full total after its last month, nothing before its first,
    and within its own months the month figures (`monthFigures`) of its lines up to the month plus its one-time lines
    from its first billed month (its first month; for a pupil who joins mid-term the first month any line is ticked,

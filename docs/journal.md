@@ -18,6 +18,42 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### The owner's changes of 8 Dec 2026, PR 5: every email, branch `claude/8dec-email`
+- **Asked**: the same brief as PR 1 (the build of `docs/plans/changes-8dec.md`, PRs 1 to 6 in order); lease
+  `owner-20261209T0914Z`, renewed with this branch. The PC slept from about 19:10 to 23:05 UAE on 9 Dec with the
+  work uncommitted: the lease lapsed at 20:36 UAE, nobody else took it (the autopilot is paused), and it was
+  renewed at 23:07 UAE.
+- **Plan**: tasks 18 to 22 of `docs/plans/changes-8dec.md` (replaces M15). One migration.
+- **Branch**: `claude/8dec-email`, cut from `main` at `360a076` (#176) on 9 Dec 2026, 19:00 UAE.
+- **Built**: `nodemailer`; `lib/email/` (`mailer`: the SMTP transport from five optional settings, off without a
+  host or a sender; `messages`: the subject and plain text of each kind, no links; `after`: `emailAfter`); the
+  table `email_send` with its enums, checks, indexes and triggers (migration `20261209150429_email_send`);
+  `lib/db/email.ts` (who a mail goes to, `lastSends`); `lib/workflows/email.ts` (`sendEmail`, `feeReminders`,
+  `purgeFormEmails`); `recordPrints` in the print workflow, so a refund's two documents are recorded and rendered
+  in one transaction; every action that completes a step schedules its mail (the parent's form and a manual
+  entry, Request info, Reject, Approve and bulk approve, Allocate, Save payment, Refund and an approved refund
+  request, Cancel receipt, the officer's refund request); **Send again** on a receipt, **Send to parents** on the
+  Letter tab, the state line (`components/EmailState.tsx`), and **Send fee reminder** with tick boxes on the fee
+  list's Pending tab; the retention purge and the pre-go-live wipe reach `email_send`; the local mail catcher's
+  SMTP port in `supabase/config.toml`, and the three settings for CI's e2e.
+- **Decided on the way** (the plan's "As built (PR 5)", ADR-041 item 3, data-model §12): one writer of
+  `email_send` for every portal; `sent_by` without a foreign key; a third index and the `email_send_error` check;
+  before approval the form's father and mother addresses, after it the guardians on file, and the form's required
+  Email ID is not used (**Q33**, not blocking); a refund request is mailed to the accountant and the institution
+  admin of that institution, not to Super Admins; a manual entry is acknowledged too; a send that no address took
+  takes its print back; the allocation mail writes the class as the screens do (`formatClass`); a reminder run goes
+  out in one `after()` call (a queue only when it outgrows the host's time limit).
+- **Checks**: `pnpm typecheck`, `pnpm lint`, `pnpm test` (822 unit tests) on the PC, among them `lib/email/__tests__/email.test.ts`
+  (off without settings; one message under the institution's name with its attachment, through nodemailer's JSON
+  transport; a refused address does not stop the next; every kind names the student, is signed by the institution,
+  has no link and carries only what it names) and the guard that only `lib/workflows/email.ts` writes
+  `email_send`. In CI (Docker is off on the PC): `tests/int/email.test.ts` with a stub transport (per kind the
+  recipients, the attachment and the rows; the same address once; no address, no row; the original then a COPY; a
+  refused send leaves the payment and takes the print back; the reminder's amount equals the Pending tab's; the
+  table's checks, its insert-only rule, RLS), the retention and wipe tests with mail rows, and
+  `tests/e2e/email.spec.ts` with the mail catcher at desktop width and 375 px. So no mail was seen in a mailbox
+  before CI and the live check.
+- **Commits**: the work and its records in one commit (named in the PR).
 ### The owner's changes of 8 Dec 2026, PR 4: today's collection, branch `claude/8dec-today`
 - **Asked**: the same brief as PR 1 (the build of `docs/plans/changes-8dec.md`, PRs 1 to 6 in order); lease
   `owner-20261209T0914Z`, renewed with this branch.
@@ -49,7 +85,19 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   choose the other. The dashboard's institution choices are now every institution where the user reviews,
   allocates or reads fees (`DASHBOARD_SCOPE`); the admissions figures keep their own scope and are zero where the
   user has no admissions role. Check added: integration (the choices and each choice's figures for such a user).
-
+  Fix `53deb1d`; CI green on it.
+- **Review**, round 3 (Codex on `53deb1d`): no findings.
+- **Approved**: the label `approved` was on from the PR's opening; Auto-merge waited for CI and Codex.
+- **Merged**: 9 Dec 2026, 18:54 UAE, as `360a076`.
+- **After merge**: CI on `main` (48329656006) and the Production smoke test (48329870244) green. No migration, so no
+  `db-push`. **Live check, 18:58 UAE: passed** (signed in as Super Admin, screenshots at desktop width and 375 px):
+  the dashboard's "Fees AY 2027–2028" shows Today's collection AED 100, 1 receipt, Cash AED 100, and Pending now
+  AED 0, 0 students (the year has not started, so nothing is due); with Raiz Learning Centre chosen both links
+  carry the institution, and the payments log opens narrowed to it, names it under its filters with Clear and
+  shows the day's one receipt (RLC-T1-2027-0015, Livecheck Noor Example), Net AED 100; Raiz Global shows AED 0 and
+  0 receipts; no sideways scroll at 375 px on the dashboard, the narrowed log and the fee list's Pending tab; the
+  class list's admission numbers stay on one line; then the dashboard, submissions, the review page of Livecheck
+  Amal Example, students, fee accounts and one fee page, each with no error page and no console error.
 ### The owner's changes of 8 Dec 2026, PR 3: divisions, cards, activity, branch `claude/8dec-divisions`
 - **Asked**: the same brief as PR 1 (the build of `docs/plans/changes-8dec.md`, PRs 1 to 6 in order); lease
   `owner-20261209T0914Z`, renewed with this branch.

@@ -166,17 +166,17 @@ export async function approveMany(actorId: string, ids: string[]) {
         .where(inArray(application.id, ids))
         .orderBy(asc(application.admissionNo))
     : [];
-  let approved = 0;
+  const done: string[] = [];
   const refused: { name: string; message: string }[] = [];
   for (const r of rows) {
     try {
       const res = await approveApplication(actorId, r.id, { bulk: true });
-      if (res.ok) approved++;
+      if (res.ok) done.push(r.id);
       else refused.push({ name: r.name, message: res.error.message });
     } catch (e) {
       Sentry.captureException(e); // beforeSend drops the failed query's params (lib/sentry.ts)
       refused.push({ name: r.name, message: "Could not be approved just now. Try again." });
     }
   }
-  return { approved, refused };
+  return { approved: done.length, refused, ids: done };
 }

@@ -11,6 +11,7 @@ import { rateLimit } from "@/lib/db/rate-limit";
 import { applicationInput } from "@/lib/validators/application";
 import { documentParts } from "@/lib/validators/documents";
 import { formToObject } from "@/lib/validators/masters";
+import { emailAfter } from "@/lib/email/after";
 import { submitApplication } from "@/lib/workflows/applications";
 
 export type SubmitState =
@@ -64,6 +65,7 @@ async function guarded(source: "public_form" | "manual", form: FormData): Promis
     const { message, field } = result.error;
     return fail(form, message, field ? { [field]: message } : {});
   }
+  emailAfter({ kind: "form_received", applicationId: result.id }, actorId ? { id: actorId } : null);
   revalidatePath("/dashboard");
   revalidatePath("/submissions");
   redirect(source === "manual" ? `/submissions?added=${result.reference}` : `/apply/done?ref=${result.reference}`);

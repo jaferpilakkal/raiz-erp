@@ -27,6 +27,8 @@ export type FindRow = {
   withdrawn: boolean;
   terms: { state: TermState }[];
   pending: number;
+  /** With `remind`: the parents have no address on file, so the row cannot be ticked. */
+  noEmail?: boolean;
 };
 
 /**
@@ -45,6 +47,7 @@ export function StudentFind({
   applied,
   clearHref,
   tabs,
+  remind,
 }: {
   rows: FindRow[];
   multi: boolean;
@@ -54,6 +57,8 @@ export function StudentFind({
   applied: string[];
   clearHref: string;
   tabs: ReactNode;
+  /** The Pending tab's "Send fee reminder" form (id `remind`): the rows then carry its tick boxes. */
+  remind?: ReactNode;
 }) {
   const [q, setQ] = useState("");
   const shown = rows.filter((r) => matchesStudent(q, { name: r.studentName, admissionNo: r.admissionNo }));
@@ -159,6 +164,18 @@ export function StudentFind({
           columns={columns}
           rows={shown}
           rowId={(r) => r.id}
+          rowLabel={(r) => r.studentName}
+          select={
+            remind
+              ? {
+                  form: "remind",
+                  name: (r) => `remind.${r.id}`,
+                  allLabel: "Select every student shown",
+                  blocked: (r) => (r.noEmail ? "No email on file" : null),
+                }
+              : undefined
+          }
+          bulk={remind}
           empty={<EmptyState centered>No students match.</EmptyState>}
         />
       </ScrollBox>

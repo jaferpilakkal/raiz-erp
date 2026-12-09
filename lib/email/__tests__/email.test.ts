@@ -1,0 +1,147 @@
+import nodemailer from "nodemailer";
+import { afterEach, describe, expect, it } from "vitest";
+import { emailKind } from "@/lib/db/schema";
+import { emailOn, mailSettings, useTransport, withMailbox } from "../mailer";
+import { message, uniqueAddresses, type MailFacts } from "../messages";
+
+const SMTP = {
+  SMTP_HOST: "smtp.raiz.test",
+  SMTP_PORT: undefined,
+  SMTP_USER: "office@raiz.test",
+  SMTP_PASSWORD: "fictional",
+  MAIL_FROM: "office@raiz.test",
+};
+
+describe("mailSettings (plan M15 decision 1)", () => {
+  it("email is off without a host, and without a sender", () => {
+    expect(mailSettings({ ...SMTP, SMTP_HOST: undefined })).toBeNull();
+    expect(mailSettings({ ...SMTP, MAIL_FROM: undefined })).toBeNull();
+    expect(
+      mailSettings({
+        SMTP_HOST: undefined,
+        SMTP_PORT: undefined,
+        SMTP_USER: undefined,
+        SMTP_PASSWORD: undefined,
+        MAIL_FROM: undefined,
+      }),
+    ).toBeNull();
+  });
+  it("port 465 unless one is given; a user is not needed (the local mail catcher has none)", () => {
+    expect(mailSettings(SMTP)).toMatchObject({ host: "smtp.raiz.test", port: 465, from: "office@raiz.test" });
+    expect(mailSettings({ ...SMTP, SMTP_PORT: 587, SMTP_USER: undefined, SMTP_PASSWORD: undefined })).toMatchObject({
+      port: 587,
+      user: undefined,
+    });
+  });
+});
+
+describe("withMailbox", () => {
+  afterEach(() => useTransport(null));
+
+  it("hands nodemailer one message under the institution's name, on the school's mailbox", async () => {
+    const json = nodemailer.createTransport({ jsonTransport: true });
+    const taken: Record<string, unknown>[] = [];
+    useTransport({
+      sendMail: async (mail) => {
+        const info = (await json.sendMail(mail)) as unknown as { message: string };
+        taken.push(JSON.parse(info.message));
+      },
+    });
+    expect(emailOn()).toBe(true);
+    const error = await withMailbox((send) =>
+      send({
+        to: "parent@example.com",
+        fromName: "Raiz Learning Centre",
+        subject: "Receipt RLC-T1-2027-0001 · Aisha Example",
+        text: "Thank you.",
+        attachments: [{ filename: "receipt-RLC-T1-2027-0001.pdf", content: Buffer.from("%PDF-fictional") }],
+      }),
+    );
+    expect(error).toBeNull();
+    expect(taken).toHaveLength(1);
+    expect(taken[0]).toMatchObject({
+      from: { name: "Raiz Learning Centre", address: "office@raiz.test" },
+      to: [{ address: "parent@example.com" }],
+      subject: "Receipt RLC-T1-2027-0001 · Aisha Example",
+      text: "Thank you.",
+      attachments: [{ filename: "receipt-RLC-T1-2027-0001.pdf" }],
+    });
+    expect(JSON.stringify(taken[0]!.replyTo)).toContain("office@raiz.test");
+  });
+
+  it("a refused address comes back as the server's words, and the next mail still goes", async () => {
+    const went: string[] = [];
+    useTransport({
+      sendMail: async (mail) => {
+        const { to } = mail as { to: string };
+        if (to.startsWith("bad")) throw new Error("550 mailbox unavailable");
+        went.push(to);
+      },
+    });
+    const mail = { fromName: "Raiz Global", subject: "S", text: "T" };
+    const results = await withMailbox(async (send) => [
+      await send({ ...mail, to: "bad@example.com" }),
+      await send({ ...mail, to: "good@example.com" }),
+    ]);
+    expect(results).toEqual(["550 mailbox unavailable", null]);
+    expect(went).toEqual(["good@example.com"]);
+  });
+});
+
+describe("message (ADR-029: the mail says little)", () => {
+  const facts: MailFacts = {
+    student: "Aisha Example",
+    institution: "Raiz Learning Centre",
+    reference: "REF-7K2M",
+    note: "Please bring the passport copy",
+    className: "Grade 3 3-A",
+    receiptNo: "RLC-T1-2027-0001",
+    creditNoteNo: "RLC-CN-2027-0004",
+    amount: 1200,
+    lines: ["Term 1: AED 1,200"],
+    term: 2,
+    requestedBy: "Officer Example",
+  };
+  const text = (kind: (typeof emailKind.enumValues)[number]) => {
+    const m = message(kind, facts);
+    return `${m.subject}\n${m.text}`;
+  };
+
+  it.each(emailKind.enumValues)("%s names the student, is signed by the institution and has no link", (kind) => {
+    const m = message(kind, facts);
+    expect(m.subject).toContain("Aisha Example");
+    expect(m.text.endsWith("\nRaiz Learning Centre")).toBe(true);
+    expect(`${m.subject}${m.text}`).not.toMatch(/https?:|www\./);
+    expect(`${m.subject}${m.text}`).not.toContain("undefined");
+  });
+
+  it("each kind carries only what it names", () => {
+    expect(text("form_received")).toContain("REF-7K2M");
+    expect(text("needs_info")).toContain("Please bring the passport copy");
+    // a rejection gives no reason, whatever the facts hold
+    expect(text("rejected")).not.toContain("passport");
+    expect(text("rejected")).toContain("not accepted");
+    expect(text("approved")).toContain("admission letter is attached");
+    expect(text("allocated")).toContain("Grade 3 3-A");
+    expect(text("receipt")).toContain("RLC-T1-2027-0001");
+    expect(text("receipt")).not.toContain("AED");
+    expect(text("refund")).toContain("RLC-CN-2027-0004");
+    expect(text("cancelled")).toContain("RLC-CN-2027-0004");
+    expect(text("fee_reminder")).toContain("AED 1,200 is due for Aisha Example");
+    expect(text("fee_reminder")).toContain("Term 1: AED 1,200");
+    expect(text("refund_requested")).toContain("Officer Example asked for a refund of AED 1,200");
+    expect(text("refund_requested")).toContain("Term 2");
+    for (const kind of ["form_received", "approved", "allocated", "receipt"] as const)
+      expect(text(kind)).not.toContain("passport");
+  });
+});
+
+describe("uniqueAddresses (plan M15 decision 2)", () => {
+  it("drops empty ones and sends the same address once, as first written", () => {
+    expect(uniqueAddresses(["Father@Example.com", null, " ", "father@example.com ", "mother@example.com"])).toEqual([
+      "Father@Example.com",
+      "mother@example.com",
+    ]);
+    expect(uniqueAddresses([null, undefined, ""])).toEqual([]);
+  });
+});

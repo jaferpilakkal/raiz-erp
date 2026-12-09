@@ -4,3 +4,4 @@ export * from "./audit";
 export * from "./admission";
 export * from "./documents";
 export * from "./collection";
+export * from "./email";

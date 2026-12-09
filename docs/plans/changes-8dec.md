@@ -168,14 +168,14 @@ a PDF. The accountant still starts on the fee list and does not see the dashboar
 says. Also here: the class list's admission number stays on one line (it wrapped at PR 3's live check).
 
 ## PR 5: email (branch `claude/8dec-email`; one migration; replaces M15)
-- [ ] 18. `nodemailer` added; `lib/email/mailer.ts` (transport from `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`,
+- [x] 18. `nodemailer` added; `lib/email/mailer.ts` (transport from `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`,
       `SMTP_PASSWORD`, `MAIL_FROM`, all optional; none → off), `lib/env.ts`, `.env.example`, the env-names guard; the
       sender's name is the institution's. Check: unit (off without settings; a message carries only what its kind
       names).
-- [ ] 19. Migration: enum `email_kind`; table `email_send` (`id`, `kind`, `document_id`, `application_id`,
+- [x] 19. Migration: enum `email_kind`; table `email_send` (`id`, `kind`, `document_id`, `application_id`,
       `enrolment_id`, `to_address`, `status` sent | failed, `error`, `sent_by` (null for the public form), `sent_at`),
       a check that it names its subject, insert-only trigger, audit trigger, RLS on, no policies. Check: integration.
-- [ ] 20. Workflow `sendEmail(kind, subject, by)` scheduled with `after()` from the actions: **form received** (the
+- [x] 20. Workflow `sendEmail(kind, subject, by)` scheduled with `after()` from the actions: **form received** (the
       reference number), **more information needed** (the officer's note; the parent contacts the office, no link),
       **not accepted** (no reason), **approved** (the admission letter attached), **division allocated** (grade and
       division), **payment** (the receipt attached; the first email is the original, later prints COPY),
@@ -183,13 +183,43 @@ says. Also here: the class list's admission number stays on one line (it wrapped
       staff: **refund requested** (to the approvers of that institution). Parents' addresses: father's and mother's
       on file, the same address once; none → nothing sent and the screen says so. Check: integration per kind (stream
       transport): recipients, attachment, the row; a throwing send leaves the save in place.
-- [ ] 21. Screens: **Send again** on a payment, **Send to parents** on the Letter tab, the state line (Emailed to … at
+- [x] 21. Screens: **Send again** on a payment, **Send to parents** on the Letter tab, the state line (Emailed to … at
       …, Failed: Send again, No email on file, Email is not set up); **Send fee reminder** on F1's Pending tab for the
       ticked students (or all shown, at most 200 at a time), the reminder naming the amount due (by term, or to the
       chosen month). Check: e2e with the local mail catcher (Mailpit) at desktop and 375 px.
-- [ ] 22. Records: go-live B5 (the five names, already set by the owner: checked by the live check's first real
+- [x] 22. Records: go-live B5 (the five names, already set by the owner: checked by the live check's first real
       mail), UAT steps 42, 43, 67 and new steps for the parent mails, the wipe reaching `email_send`, M15 marked replaced,
       CLAUDE.md's map.
+
+**As built (PR 5).** One migration, `20261209150429_email_send`: the enums `email_kind` and `email_status`, the
+table with two checks (`email_send_subject`: it names a document, an application or an enrolment;
+`email_send_error`: an error exactly when it failed), an index on each subject with `sent_at`, the insert-only
+trigger, the audit trigger, RLS on with no policy. `sent_by` has no foreign key (as the audit log's actor).
+`sendEmail(job, by)` in `lib/workflows/email.ts` takes a job that names its kind and its subject (a form, a
+student's year, a refund request, or the money documents) and is the only writer of `email_send` (guard test);
+the actions schedule it after the response through `lib/email/after.ts`.
+- **Who is written to.** Before approval: the father's and the mother's address on the form. After approval: the
+  guardians on file. A refund request: the active staff with a role that may refund at that institution (the
+  accountant, the institution admin; a Super Admin holds no grant there and is not mailed). The form's own
+  required "Email ID" is not used (**Q33**). A manual entry also sets off "form received".
+- **Money documents** go through the print record with `via = 'email'` (`recordPrints`): the first email of a
+  receipt is its original, so a print at the counter after it says COPY, as P2.9 agreed. If no address took the
+  mail the print is taken back and the original is still to come. A refund's mail carries the refund letter and
+  the credit note; a cancellation's carries its credit note and names the receipt it cancels.
+- **What the screens say**: Emailed to … at …, Failed: … (on its own line), No email on file, Email is not set up,
+  Not emailed, and "Emailing to …" in the moment after a save. Send again needs `fee.read` at that institution
+  (whoever may open the receipt), Send to parents `application.review`.
+- **Send fee reminder** shows on the Pending tab only while email is set up: a tick box per student (the header
+  box ticks all shown), at most 200 at a time, a student with no address cannot be ticked. The amount is worked
+  out again on the server under the list's own filters: by term, one term, or up to the chosen month. A run sends
+  one mail after another once the page has answered (`shortcut` in `lib/email/after.ts`: past about 200 mails or
+  the host's time limit it needs a queue).
+- **Kept and removed.** A mail's row is never changed or deleted, with two exceptions that the trigger allows: the
+  yearly purge of rejected forms takes their mails and the audit copies with them, and the pre-go-live wipe
+  reaches `email_send`.
+- **Locally and in CI's e2e** the mails go to the Supabase CLI's mail catcher (`smtp_port = 44325` in
+  `supabase/config.toml`, read back at `:44324`); without the three settings in `.env.local` the e2e spec is
+  skipped. Not checked: the daily sending limit of the school's mailbox at Zoho.
 
 ## PR 6: the dashboard (branch `claude/8dec-dashboard`; after Q31)
 **Design for approval (Q31).** One page for every role, its parts shown by permission, the scope bar (institution)

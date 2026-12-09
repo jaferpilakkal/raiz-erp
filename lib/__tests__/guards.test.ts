@@ -117,7 +117,6 @@ describe("portal write boundary (blueprint §8, data-model §10 'Ownership for t
     "number_counter",
     "fee_change_note",
     "document_print",
-    "email_send",
   ];
   const COLLECTION_MAY = new Set([...MONEY, "export_log", "document", "fee_plan_line", "discount", "fee_plan"]);
   const TABLES = new Map(
@@ -146,13 +145,18 @@ describe("portal write boundary (blueprint §8, data-model §10 'Ownership for t
     writes(src).flatMap((t) =>
       t.startsWith("?")
         ? [`${path}: cannot resolve the write target ${t.slice(1)}`]
-        : path.startsWith("lib/workflows/collection/")
-          ? COLLECTION_MAY.has(t)
+        : // every portal's mails have one writer (the owner's changes of 8 Dec 2026, PR 5)
+          t === "email_send"
+          ? path === "lib/workflows/email.ts"
             ? []
-            : [`${path}: fee collection writes ${t}, a table it does not own`]
-          : MONEY.includes(t)
-            ? [`${path}: writes ${t}, a fee collection table`]
-            : [],
+            : [`${path}: writes email_send, which only lib/workflows/email.ts may`]
+          : path.startsWith("lib/workflows/collection/")
+            ? COLLECTION_MAY.has(t)
+              ? []
+              : [`${path}: fee collection writes ${t}, a table it does not own`]
+            : MONEY.includes(t)
+              ? [`${path}: writes ${t}, a fee collection table`]
+              : [],
     );
   const tree = ["lib", "app"].flatMap((dir) =>
     readdirSync(dir, { recursive: true, encoding: "utf8" })
@@ -165,6 +169,7 @@ describe("portal write boundary (blueprint §8, data-model §10 'Ownership for t
     expect(tree.flatMap(({ path, src }) => violations(path, src))).toEqual([]);
     const numbers = tree.find((t) => t.path === "lib/workflows/collection/numbers.ts")!;
     expect(writes(numbers.src)).toEqual(["number_counter"]);
+    expect(writes(tree.find((t) => t.path === "lib/workflows/email.ts")!.src)).toContain("email_send");
     // the scanner sees both kinds of write elsewhere too: drizzle calls and raw SQL
     expect(writes(tree.find((t) => t.path === "lib/db/rate-limit.ts")!.src)).toContain("rate_limit");
     expect(writes(tree.find((t) => t.path === "lib/workflows/masters.ts")!.src)).toContain("institution");
@@ -196,6 +201,12 @@ describe("portal write boundary (blueprint §8, data-model §10 'Ownership for t
       "await tx.execute(sql`insert into payment (id) values (1)`);",
     ],
     ["a target that is not a table", "lib/workflows/review.ts", "await tx.delete(notATable).where(w);"],
+    ["fee collection writing the mail log", "lib/workflows/collection/pay.ts", "await tx.insert(emailSend).values(v);"],
+    [
+      "an action writing the mail log",
+      "lib/actions/email.ts",
+      "await tx.execute(sql`insert into email_send (id) values (1)`);",
+    ],
     [
       "a table reached through the schema namespace",
       "lib/workflows/fees.ts",

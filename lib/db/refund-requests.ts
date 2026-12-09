@@ -1,5 +1,5 @@
 // Refund requests (the owner, 8 Dec 2026; data-model §12): what F2 and the Refund requests page read.
-import { and, desc, eq, gte, inArray, or, sql } from "drizzle-orm";
+import { and, desc, eq, gte, inArray, ne, or, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { institutionsFor, may, type AuthUser } from "@/lib/authz";
 import { db } from "./client";
@@ -83,8 +83,9 @@ export async function refundRequests(user: AuthUser) {
 export type RefundRequestRow = NonNullable<Awaited<ReturnType<typeof refundRequests>>>[number];
 
 /**
- * F2: each term's newest request that still says something: one waiting, or the last one declined (an approved
- * request shows as its refund). The caller has already checked the enrolment against the user's scope.
+ * F2: each term's newest request that still says something: one waiting, or the last one declined, for the 30
+ * days it stays on the requests page (an approved request shows as its refund). It shows whether or not the term is
+ * still overpaid. The caller has already checked the enrolment against the user's scope.
  */
 export async function termRequests(enrolmentId: string) {
   const rows = await db()
@@ -95,7 +96,12 @@ export async function termRequests(enrolmentId: string) {
       declineReason: refundRequest.declineReason,
     })
     .from(refundRequest)
-    .where(eq(refundRequest.enrolmentId, enrolmentId))
+    .where(
+      and(
+        eq(refundRequest.enrolmentId, enrolmentId),
+        or(ne(refundRequest.status, "declined"), gte(refundRequest.decidedAt, sql`now() - interval '30 days'`)),
+      ),
+    )
     .orderBy(desc(refundRequest.requestedAt));
   const newest = new Map<number, (typeof rows)[number]>();
   for (const r of rows) if (!newest.has(r.term)) newest.set(r.term, r);

@@ -108,6 +108,31 @@ export default async function StudentFeesPage({
       ? terms.find((t) => String(t.n) === request && requests.get(t.n)?.status !== "pending")
       : undefined;
   const overpaidTerms = terms.filter((t) => t.overpaid > 0 && (canCarry || canRefund || canRequest));
+  /** What became of a term's refund request: waiting, or declined with its reason. */
+  const requestState = (n: number) => {
+    const r = requests.get(n);
+    return (
+      r && (
+        <p className="text-sm" data-testid={`request-state-${n}`}>
+          {r.status === "pending" ? (
+            <>
+              Refund requested · waiting (<Money value={r.amount} />)
+              {canRefund && (
+                <>
+                  {" "}
+                  <Link href="/fee-collection/refund-requests" className="font-medium underline">
+                    Open refund requests
+                  </Link>
+                </>
+              )}
+            </>
+          ) : (
+            <>Declined: {r.declineReason}</>
+          )}
+        </p>
+      )
+    );
+  };
   // payments and what moved after them, newest first by the date shown
   const ledger = [
     ...payments.map((p) => ({ on: p.receivedOn, at: +p.createdAt, p, m: null })),
@@ -345,26 +370,19 @@ export default async function StudentFeesPage({
               </Link>
             )}
           </div>
-          {requests.get(t.n)?.status === "pending" && (
-            <p className="text-sm" data-testid={`request-state-${t.n}`}>
-              Refund requested · waiting (<Money value={requests.get(t.n)!.amount} />)
-              {canRefund && (
-                <>
-                  {" "}
-                  <Link href="/fee-collection/refund-requests" className="font-medium underline">
-                    Open refund requests
-                  </Link>
-                </>
-              )}
-            </p>
-          )}
-          {requests.get(t.n)?.status === "declined" && (
-            <p className="text-sm" data-testid={`request-state-${t.n}`}>
-              Declined: {requests.get(t.n)!.declineReason}
-            </p>
-          )}
+          {requestState(t.n)}
         </Alert>
       ))}
+      {/* a request outlives its overpaid money (carried since): its state still shows, the money actions do not */}
+      {terms
+        .filter((t) => t.overpaid <= 0 && requests.has(t.n))
+        .map((t) => (
+          <Alert key={t.n} tone="neutral" className="grid gap-1" testId={`request-${t.n}`}>
+            <h2 className="text-base font-semibold">Refund request, Term {t.n}</h2>
+            {requestState(t.n)}
+            <p className="text-sm">Term {t.n} is no longer overpaid.</p>
+          </Alert>
+        ))}
 
       {canAdjust ? (
         <div data-testid="fee-lines">

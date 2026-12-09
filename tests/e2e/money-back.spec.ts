@@ -364,17 +364,18 @@ for (const [size, viewport, carry, refund, cancel, refunder, who, asks] of [
     await closeAll(ctx);
   });
 
-  test(`the officer asks for a refund; the accountant declines it, then approves the next one (${size})`, async ({
+  test(`the officer asks for refunds; the accountant declines, approves, and declines one carried since (${size})`, async ({
     browser,
   }) => {
     test.setTimeout(300_000);
     const enrolment = await enrolmentOf(asks);
     const f2 = `/fee-collection/${enrolment}`;
     const { ctx, page } = await overpay(browser, viewport, enrolment);
-    const ask = async (reason: string) => {
+    const ask = async (reason: string, overpaid = "330", amount?: string) => {
       await page.getByTestId("request-refund-2").click();
       const box = page.getByRole("dialog");
-      await expect(box.getByLabel("Amount (AED)")).toHaveValue("330");
+      await expect(box.getByLabel("Amount (AED)")).toHaveValue(overpaid);
+      if (amount) await box.getByLabel("Amount (AED)").fill(amount);
       await expect(box.getByLabel("Reference")).toHaveCount(0); // how it is paid back is the approver's to say
       await box.getByLabel("Reason").fill(reason);
       expect(await overflow(page)).toBeLessThanOrEqual(0);
@@ -421,7 +422,7 @@ for (const [size, viewport, carry, refund, cancel, refunder, who, asks] of [
     await page.goto(f2);
     await expect(page.getByTestId("request-state-2")).toHaveText("Declined: carry it to Term 3 instead");
     await expect(page.getByTestId("refund-row")).toHaveCount(0); // nothing was paid back
-    await ask("the family has left the country");
+    await ask("the family has left the country", "330", "100"); // a part of it
 
     // approved with how it was paid back: the refund and its credit note, the request closed
     await a.page.goto("/fee-collection/refund-requests");
@@ -442,8 +443,8 @@ for (const [size, viewport, carry, refund, cancel, refunder, who, asks] of [
     await a.page.goto(f2);
     const paid = a.page.getByTestId("refund-row");
     await expect(paid).toHaveCount(1);
-    await expect(paid).toContainText("−330");
-    await expect(a.page.getByTestId("overpaid-2")).toHaveCount(0);
+    await expect(paid).toContainText("−100");
+    await expect(a.page.getByTestId("overpaid-2")).toContainText("Overpaid AED 230 in Term 2");
     const letter = await a.page.request.get(
       (await paid.getByRole("link", { name: "Refund letter" }).getAttribute("href"))!,
     );
@@ -452,6 +453,34 @@ for (const [size, viewport, carry, refund, cancel, refunder, who, asks] of [
     await page.goto(f2);
     await expect(page.getByTestId("refund-row")).toHaveCount(1);
     await expect(page.getByTestId("request-state-2")).toHaveCount(0);
+
+    // the rest is asked for, then carried forward: the request still shows on F2, with no money action
+    await ask("the rest as well", "230");
+    await page.getByTestId("carry-2").click();
+    const confirm = page.getByRole("alertdialog");
+    await expect(confirm).toContainText("Carry AED 230 from Term 2 to Term 3?");
+    await confirm.getByRole("button", { name: "Carry", exact: true }).click();
+    await expect(page.getByTestId("overpaid-2")).toHaveCount(0);
+    const note = page.getByTestId("request-2");
+    await expect(note).toContainText("Refund requested · waiting");
+    await expect(note).toContainText("Term 2 is no longer overpaid.");
+    expect(await overflow(page)).toBeLessThanOrEqual(0);
+    // approving it is refused (nothing is overpaid now), so the accountant declines it and the officer reads why
+    await a.page.goto("/fee-collection/refund-requests");
+    const rest = row.filter({ hasText: "the rest as well" });
+    await rest.getByTestId("approve-request").click();
+    await a.page.getByRole("dialog").getByLabel("Reference").fill(`RQ2-${RUN}`);
+    await a.page.getByRole("button", { name: "Approve and record refund" }).click();
+    await expect(a.page.getByRole("alert").filter({ hasText: "This term is no longer overpaid." })).toBeVisible();
+    await a.page.goto("/fee-collection/refund-requests");
+    await rest.getByTestId("decline-request").click();
+    await a.page.getByLabel("Reason").fill("already carried to Term 3");
+    await a.page.getByRole("button", { name: "Decline", exact: true }).click();
+    await expect(a.page).toHaveURL(/\/fee-collection\/refund-requests$/);
+    await expect(row).toHaveCount(3);
+    await page.goto(f2);
+    await expect(page.getByTestId("request-2")).toContainText("Declined: already carried to Term 3");
+    await expect(page.getByTestId("refund-row")).toHaveCount(1); // only the part approved was paid back
     await closeAll(ctx, a.ctx);
   });
 }

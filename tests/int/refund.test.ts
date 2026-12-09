@@ -478,6 +478,13 @@ describe("refund requests: requestRefund, approveRefundRequest, declineRefundReq
       decidedBy: ADMIN_ID,
     });
     expect(await db().select().from(refund).where(eq(refund.enrolmentId, id))).toHaveLength(0);
+    // F2 still reads it, though the term is no longer overpaid; it leaves after 30 days, as on the requests page
+    expect((await termRequests(id)).get(2)).toMatchObject({ status: "declined" });
+    await db()
+      .update(refundRequest)
+      .set({ decidedAt: new Date(Date.now() - 31 * 86_400_000) })
+      .where(eq(refundRequest.enrolmentId, id));
+    expect((await termRequests(id)).size).toBe(0);
     await assertMoneyHeld(id);
   });
 

@@ -49,7 +49,12 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   "Refund requests" (added to its list); the new paying-ahead test signed out with the receipt box still open,
   which holds the page behind it, so the click waited until the test's time ran out (it now closes the box first,
   as the file's other tests do). The officer → accountant test passed at both sizes.
-- **Review**: Codex on `a435c80`: no findings.
+- **Review**: Codex on `a435c80`: no findings. On `964fc90` (asked with `@codex review`), one finding, P2: a
+  request's state was drawn only inside the term's Overpaid note, so once the overpaid money was carried forward the
+  officer could no longer see a request waiting or read why it was declined. Addressed: F2 shows a request's state
+  whether or not the term is still overpaid ("Refund request, Term n", with "Term n is no longer overpaid."), a
+  declined one for 30 days; the integration test reads it after the carry and the e2e walks it (a part approved,
+  the rest asked for, carried, refused on approval, declined, read by the officer).
 
 ### The owner's changes of 8 Dec 2026, PR 1: lists, branch `claude/8dec-lists`
 - **Asked**: the owner's session, 9 Dec 2026 13:10 UAE, handed the build of `docs/plans/changes-8dec.md` (PRs 1 to 6,

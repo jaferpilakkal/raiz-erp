@@ -117,7 +117,9 @@ blocking). Cancel receipt now checks `receipt.cancel` (it checked `fee.refund`),
 cancels. `refund_request.institution_id` is a plain key to the institution, and `refund_id` with `enrolment_id` point
 at the refund's own pair, so a request can only name a refund of its student. A refusal on approval (no longer
 overpaid, overpaid by less, no TRN) leaves the request waiting, to be declined. F2 keeps Refund for whoever may
-refund while a request waits, with a link to the Refund requests page; the e2e's "at or below Pending does not ask"
+refund while a request waits, with a link to the Refund requests page; a request's state shows on F2 whether or
+not the term is still overpaid (carried since), a declined one for the 30 days it stays on the requests page (Codex,
+#174); the e2e's "at or below Pending does not ask"
 runs only on a day something is due, and `paidAhead`'s unit test holds it on every day.
 
 ## PR 3: divisions, cards, activity (branch `claude/8dec-divisions`)

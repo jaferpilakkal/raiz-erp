@@ -1,4 +1,5 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { redirect } from "next/navigation";
 import { LinkPending } from "@/components/LinkPending";
 import { buttonVariants } from "@/components/ui/button";
@@ -15,8 +16,10 @@ import { PageHeader } from "@/components/ui/page-header";
 import { requireUser } from "@/lib/auth";
 import { visibleInstitutions } from "@/lib/auth/profile";
 import { may, rolesOf, roleText } from "@/lib/authz";
-import { DASHBOARD_ACTIONS, dashboardData, listApplications } from "@/lib/db/applications";
-import { formatAdmissionType, formatGrade, formatYear, oldestNote } from "@/lib/format";
+import { DASHBOARD_ACTIONS, dashboardData, listApplications, today } from "@/lib/db/applications";
+import { feeFigures } from "@/lib/db/collection";
+import { MODE_LABEL, PAYMENT_MODES } from "@/lib/db/payments";
+import { formatAdmissionType, formatGrade, formatMoney, formatYear, oldestNote } from "@/lib/format";
 import { ScrollBox } from "@/components/ui/scroll-box";
 
 const Kpi = ({ label, value, note, testId }: { label: string; value: number; note?: string; testId?: string }) => (
@@ -34,12 +37,26 @@ const card = "rounded-lg border bg-card";
 const cardTitle = "px-4 py-3 text-base font-semibold";
 // a list of counts: a line between rows, the number right-aligned
 const facts = "divide-y border-t px-4 text-sm";
-const Fact = ({ label, n }: { label: string; n: number }) => (
+const Fact = ({ label, n }: { label: string; n: ReactNode }) => (
   <div className="flex justify-between gap-4 py-3">
     <dt>{label}</dt>
     <dd className="tnum font-semibold">{n}</dd>
   </div>
 );
+
+// a fee card's headline: the amount, and under it what it counts
+const Figure = ({ amount, note }: { amount: number; note: string }) => (
+  <div className="px-4 pb-4">
+    <div data-value className="tnum text-2xl font-semibold">
+      {formatMoney(amount)}
+    </div>
+    <div className="text-xs text-muted-foreground" data-testid="figure-note">
+      {note}
+    </div>
+  </div>
+);
+const cardLink = "border-t px-4 py-3 text-sm";
+const count = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
 
 const QUEUE = 20; // the awaiting list shows this many, oldest first, and says so when there are more
 
@@ -64,6 +81,8 @@ export default async function DashboardPage({
     dashboardData(user, f),
     canReview ? listApplications(user, { ...f, status: "submitted" }, { oldestFirst: true, limit: QUEUE }) : [],
   ]);
+  // the fee cards, for whoever reads fees (the owner, 8 Dec 2026): today's collection and what is pending now
+  const fees = data && (await feeFigures(user, { yearId: data.yearId, institutionId }, today()));
   const choices: [id: string | undefined, label: string][] = [
     [undefined, institutions.map((i) => i.name).join(" + ")],
     ...institutions.map((i): [string, string] => [i.id, i.name]),
@@ -116,6 +135,58 @@ export default async function DashboardPage({
             <Kpi label="Awaiting allocation" value={data.counts.approved} testId="kpi-approved" />
             <Kpi label="Enrolled" value={data.counts.enrolled} testId="kpi-enrolled" />
           </div>
+          {fees && (
+            <>
+              <h2 className="-mb-2 text-sm font-semibold text-muted-foreground">
+                Fees {formatYear(data.year, { ay: true })}
+              </h2>
+              <div className="grid items-start gap-3 lg:grid-cols-2" data-testid="fee-figures">
+                {fees.today && (
+                  <div className={card} data-testid="today-collection">
+                    <h2 className={cardTitle}>Today’s collection</h2>
+                    <Figure amount={fees.today.received} note={count(fees.today.receipts, "receipt")} />
+                    {fees.today.received > 0 && (
+                      <dl className={facts}>
+                        {PAYMENT_MODES.filter((m) => fees.today!.byMode[m] > 0).map((m) => (
+                          <Fact key={m} label={MODE_LABEL[m]} n={formatMoney(fees.today!.byMode[m])} />
+                        ))}
+                      </dl>
+                    )}
+                    {fees.today.refunds > 0 && (
+                      <dl className={facts} data-testid="today-net">
+                        <Fact label="Refunds today" n={formatMoney(-fees.today.refunds)} />
+                        <Fact label="Net" n={formatMoney(fees.today.net)} />
+                      </dl>
+                    )}
+                    <p className={cardLink}>
+                      <Link
+                        prefetch={false}
+                        href="/fee-collection/payments"
+                        className={buttonVariants({ variant: "link" })}
+                      >
+                        Today in the payments log
+                        <LinkPending />
+                      </Link>
+                    </p>
+                  </div>
+                )}
+                <div className={card} data-testid="pending-now">
+                  <h2 className={cardTitle}>Pending now</h2>
+                  <Figure amount={fees.pending.amount} note={count(fees.pending.students, "student")} />
+                  <p className={cardLink}>
+                    <Link
+                      prefetch={false}
+                      href={`/fee-collection?payment=pending${institutionId ? `&institution=${institutionId}` : ""}`}
+                      className={buttonVariants({ variant: "link" })}
+                    >
+                      Call list: students with fees pending
+                      <LinkPending />
+                    </Link>
+                  </p>
+                </div>
+              </div>
+            </>
+          )}
           <div className="grid gap-5 lg:grid-cols-3">
             {canReview && (
               <div className={`${card} overflow-hidden lg:col-span-2`} data-testid="awaiting">

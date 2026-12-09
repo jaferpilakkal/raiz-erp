@@ -202,5 +202,12 @@ export async function dashboardData(user: AuthUser, f: Pick<Filters, "institutio
     .groupBy(institution.id, institution.name)
     .orderBy(asc(institution.name));
   const oldestDays = oldest?.at ? Math.floor((Date.now() - oldest.at.getTime()) / 86_400_000) : null;
-  return { year: year.label, counts: await statusCounts(user, f, action), oldestDays, intake, perInstitution };
+  return {
+    year: year.label,
+    yearId: year.id,
+    counts: await statusCounts(user, f, action),
+    oldestDays,
+    intake,
+    perInstitution,
+  };
 }

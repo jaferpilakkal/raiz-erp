@@ -18,6 +18,25 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### The owner's changes of 8 Dec 2026, PR 4: today's collection, branch `claude/8dec-today`
+- **Asked**: the same brief as PR 1 (the build of `docs/plans/changes-8dec.md`, PRs 1 to 6 in order); lease
+  `owner-20261209T0914Z`, renewed with this branch.
+- **Plan**: task 17 of `docs/plans/changes-8dec.md`. No migration.
+- **Branch**: `claude/8dec-today`, cut from `main` at `a2662f6` (#175) on 9 Dec 2026, 17:48 UAE.
+- **Built**: `feeFigures` in `lib/db/collection.ts` (the day through `paymentsLog`, what is pending through
+  `collectionList`); `PaymentsFilters.institutionId` for the dashboard's institution tab; on the dashboard, under
+  the admissions figures, **Today's collection** (the amount, its receipts, each method that took money, Refunds
+  today and Net on a day with a refund, a link to the payments log, which opens on today) and **Pending now** (the
+  amount, the students, a link to the fee list's Pending tab), shown to whoever reads fees; the class list's
+  admission number on one line.
+- **Decided on the way** (the plan's "As built"): the cards reuse the log's and the list's own queries, so the
+  figures cannot differ from the screens they link to; the accountant's start page stays the fee list until PR 6.
+- **Checks**: `pnpm typecheck`, `pnpm lint`, `pnpm test` on the PC. The integration test (the day equals the log's
+  totals with its receipts counted, Pending equals the list's Pending tab, one institution, another institution's
+  officer, no figures for the coordinator) and the e2e (the officer's dashboard before and after a payment of AED
+  100, the two links, 375 px) run in CI: Docker is off on the PC, so the cards were not seen in a browser before
+  CI and the live check.
+
 ### The owner's changes of 8 Dec 2026, PR 3: divisions, cards, activity, branch `claude/8dec-divisions`
 - **Asked**: the same brief as PR 1 (the build of `docs/plans/changes-8dec.md`, PRs 1 to 6 in order); lease
   `owner-20261209T0914Z`, renewed with this branch.
@@ -39,6 +58,31 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   decode of the QR image (the payload reads back whole, at full size and scaled to a 300 dpi card), and one page of
   the card's size per card. The integration and e2e suites were not run here (Docker off, the PC short of memory):
   CI's `check` and `e2e` run them on the PR, and the new screens are first seen there and at the live check.
+- **Commits**: `123c46a` (the work and its records), `0ebaf02` (two integration checks read before the push: a
+  division's three cards are three pages, and the lock test reads its waiter as the file's others do).
+- **PR**: [#175](https://github.com/jaferpilakkal/raiz-erp/pull/175), opened 9 Dec 17:39 UAE, labelled `approved`.
+- **CI** (`0ebaf02`): `check` and `e2e` green at the first run.
+- **Review**: Codex on `0ebaf02`: no findings. One round.
+- **Approved**: the label `approved` was on from the PR's opening; Auto-merge waited for CI and Codex.
+- **Merged**: 9 Dec 2026, 17:47 UAE, as `a2662f6`.
+- **After merge**: CI on `main` (48316258213) and the Production smoke test (48316457969) green. No migration, so no
+  `db-push`. **Live check, 18:00 UAE: passed** (signed in as Super Admin, screenshots at desktop width and 375 px):
+  the class list of Division 3-A with its seven columns (Roll, Adm. no., Student, Father, Father's mobile, Mother,
+  Mother's mobile), mobiles in the app's format, `@page A4 landscape`, and at the landscape page's width every
+  column fits with no sideways scroll (a long admission number wrapped onto two lines: kept on one line in PR 4);
+  the division record with **Remove division** under the roll's buttons, its question "Remove division 3-A?" with
+  the rule and Keep / Remove, closed with Keep (the live check deletes nothing); the division's cards screen at both
+  widths, and the PDFs of Print ID cards and Print OT cards read in the page: 200, `application/pdf`, six pages
+  each, every page 242.65 × 153.07 pt (85.6 × 54 mm); a card made before keeps its QR (Celine Testa's still reads
+  the admission number), as decided; the father's mobile of Livecheck Noor Example changed behind the switch to the
+  fictional +971 50 000 0004, and her Activity shows "Letter v2 generated", "ID card v2 generated" and "OT card v2
+  generated" at 17:58, so her cards carry the new QR; Activity on her application shows the latest five and "Show
+  full activity" at both widths, and the link shows all eleven from "Submitted by the parent" with no link left;
+  the fee page of Uma Example shows five and the link at 375 px and nineteen with it followed, while an account
+  with four or exactly five entries has no link; then the dashboard, submissions, the review page of Livecheck Amal
+  Example, students, fee accounts and her fee page, each with no error page and no console error. **Not done**: the
+  scan of a card's QR with a phone, which only the owner can do (Livecheck Noor Example's ID card has the new QR);
+  Remove was not pressed on the live site (CI's e2e walks the refusal and the removal).
 
 ### The owner's changes of 8 Dec 2026, PR 2: money, branch `claude/8dec-money`
 - **Asked**: the same brief as PR 1 (the build of `docs/plans/changes-8dec.md`, PRs 1 to 6 in order); lease

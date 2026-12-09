@@ -18,6 +18,7 @@ import {
   type TermState,
 } from "@/lib/fees/terms";
 import { db } from "./client";
+import { paymentsLog } from "./payments";
 import { engineDiscount, planLineColumns } from "./fee-plan";
 import { activityLog } from "./review";
 import {
@@ -201,6 +202,27 @@ export async function collectionList(user: AuthUser, f: CollectionFilters, today
   return { rows: rows.filter(matches[f.payment ?? "all"]), counts };
 }
 export type CollectionRow = Awaited<ReturnType<typeof collectionList>>["rows"][number];
+
+/**
+ * The dashboard's fee figures (the owner, 8 Dec 2026). **Today's collection** is the day as the payments log reads
+ * it: money in by method, its receipts (a cancelled one counts nowhere), the day's refunds and the net. **Pending
+ * now** is F1's Pending tab: the students who owe something due today, and how much. Null for someone who does not
+ * read fees; `today` is null without the payments log.
+ */
+export async function feeFigures(user: AuthUser, f: { yearId: string; institutionId?: string }, today: string) {
+  if (!may(user, "fee.read")) return null;
+  const [log, list] = await Promise.all([
+    may(user, "payment.log") ? paymentsLog(user, { from: today, to: today, institutionId: f.institutionId }) : null,
+    collectionList(user, { ...f, payment: "pending" }, today),
+  ]);
+  return {
+    today: log && {
+      ...log.totals,
+      receipts: log.rows.filter((r) => r.kind === "payment" && !r.cancelled).length,
+    },
+    pending: { students: list.rows.length, amount: list.rows.reduce((sum, r) => sum + r.pending, 0) },
+  };
+}
 
 /** What is due and unpaid: Σ (total − paid, not below 0) over the due terms. */
 const pendingOf = (terms: TermCell[]) => terms.reduce((sum, t) => sum + (t.due ? Math.max(t.total - t.paid, 0) : 0), 0);

@@ -42,7 +42,7 @@ export default async function ClassListPage({ params }: { params: Promise<{ id: 
           {list.roll.map((r) => (
             <tr key={r.enrolmentId} className="border-b">
               <td>{r.roll}</td>
-              <td>{r.admissionNo}</td>
+              <td className="whitespace-nowrap">{r.admissionNo}</td>
               <td>{r.name}</td>
               <td>{r.father}</td>
               <td className="whitespace-nowrap">{r.fatherMobile && formatPhone(r.fatherMobile)}</td>

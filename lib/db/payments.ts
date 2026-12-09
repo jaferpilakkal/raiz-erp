@@ -12,7 +12,14 @@ export const PAYMENT_MODES: readonly PaymentMode[] = ["cash", "pos", "nomod", "a
 export { MODE as MODE_LABEL } from "@/lib/documents/receipt";
 
 /** `from` and `to` are ISO dates (received_on, both included); the caller defaults both to today. */
-export type PaymentsFilters = { from: string; to: string; mode?: PaymentMode; takenBy?: string };
+/** `institutionId` narrows within the user's own institutions: the dashboard's scope tab sets it, F6 has no such filter. */
+export type PaymentsFilters = {
+  from: string;
+  to: string;
+  mode?: PaymentMode;
+  takenBy?: string;
+  institutionId?: string;
+};
 
 /** "Term 2" or "Terms 2, 3" */
 export const termsLabel = (terms: number[]) => `Term${terms.length > 1 ? "s" : ""} ${terms.join(", ")}`;
@@ -103,6 +110,7 @@ export async function paymentsLog(user: AuthUser, f: PaymentsFilters) {
     paymentRows().where(
       and(
         inScope(payment.institutionId),
+        f.institutionId ? eq(payment.institutionId, f.institutionId) : undefined,
         gte(payment.receivedOn, f.from),
         lte(payment.receivedOn, f.to),
         f.mode ? eq(payment.mode, f.mode) : undefined,
@@ -112,6 +120,7 @@ export async function paymentsLog(user: AuthUser, f: PaymentsFilters) {
     paymentRows().where(
       and(
         inScope(payment.institutionId),
+        f.institutionId ? eq(payment.institutionId, f.institutionId) : undefined,
         sql`${payment.cancelledAt} is not null`,
         sql`${cancelledOn} between ${f.from} and ${f.to}`,
         f.mode ? eq(payment.mode, f.mode) : undefined,
@@ -146,6 +155,7 @@ export async function paymentsLog(user: AuthUser, f: PaymentsFilters) {
       .where(
         and(
           inScope(refund.institutionId),
+          f.institutionId ? eq(refund.institutionId, f.institutionId) : undefined,
           gte(refund.refundedOn, f.from),
           lte(refund.refundedOn, f.to),
           f.mode ? eq(refund.mode, f.mode) : undefined,

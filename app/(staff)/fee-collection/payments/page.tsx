@@ -16,6 +16,7 @@ import { MetaList } from "@/components/ui/meta-list";
 import { Money } from "@/components/ui/money";
 import { EmptyState } from "@/components/ui/empty-state";
 import { requireUser } from "@/lib/auth";
+import { visibleInstitutions } from "@/lib/auth/profile";
 import { may } from "@/lib/authz";
 import { today } from "@/lib/db/applications";
 import { MODE_LABEL, type LogRow, PAYMENT_MODES, paymentsLog, termsLabel } from "@/lib/db/payments";
@@ -37,7 +38,12 @@ export default async function PaymentsLogPage({
   const qs = new URLSearchParams({ from: f.from, to: f.to });
   if (f.mode) qs.set("mode", f.mode);
   if (f.takenBy) qs.set("by", f.takenBy);
+  // opened from the dashboard with one institution chosen: the log, its totals and its export stay with it
+  const narrowed =
+    f.institutionId && (await visibleInstitutions(user, "payment.log")).find((i) => i.id === f.institutionId)?.name;
+  if (f.institutionId) qs.set("institution", f.institutionId);
   const applied = [
+    ...(f.institutionId ? [narrowed ?? "One institution"] : []),
     ...(f.mode ? [MODE_LABEL[f.mode]] : []),
     ...(f.takenBy ? [takers.find((t) => t.id === f.takenBy)?.name ?? "Taken by"] : []),
   ];
@@ -145,6 +151,7 @@ export default async function PaymentsLogPage({
       />
       <ReloadOnChange>
         <FilterBar label="Payments" applied={applied} clearHref="/fee-collection/payments">
+          {f.institutionId && <input type="hidden" name="institution" value={f.institutionId} />}
           <Field label="From">
             <DateField className="w-auto" name="from" defaultValue={f.from} max={f.to} />
           </Field>

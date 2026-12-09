@@ -1,3 +1,4 @@
+import { visibleInstitutions } from "@/lib/auth/profile";
 import type { AuthUser } from "@/lib/authz";
 import { collectionList, type CollectionFilters, type CollectionRow } from "@/lib/db/collection";
 import { MODE_LABEL, paymentsLog, termsLabel, type PaymentsFilters } from "@/lib/db/payments";
@@ -126,9 +127,12 @@ export async function exportPayments(
   // Excel adds up a number, not text; the CSV keeps two decimals without thousands commas, paper has them
   const fils = (n: number | null) =>
     n === null ? "" : format === "xlsx" ? n / 100 : format === "pdf" ? signed(n) : signed(n).replaceAll(",", "");
+  const narrowed =
+    f.institutionId && (await visibleInstitutions(user, "payment.log")).find((i) => i.id === f.institutionId)?.name;
   const file = await renderList(format, {
     title: "Payments",
     filters: [
+      f.institutionId && (narrowed ?? "One institution"),
       f.from === f.to ? formatDate(f.from) : `${formatDate(f.from)} to ${formatDate(f.to)}`,
       f.mode && MODE_LABEL[f.mode],
       f.takenBy && `Taken by ${takers.find((t) => t.id === f.takenBy)?.name ?? "one person"}`,

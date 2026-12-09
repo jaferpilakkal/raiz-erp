@@ -314,9 +314,20 @@ test("Collect fee offers the figures: a click fills the amount and the split fol
   await signOut(page);
 });
 
-test("the officer collects for a student without a division", async ({ page }) => {
+test("the officer collects for a student without a division; the dashboard counts it in today's collection", async ({
+  page,
+}) => {
   const id = await enrolmentOf(names.acc);
   await signIn(page, "officer.lc@raiz.test");
+  // the dashboard's fee cards, for whoever reads fees (the owner, 8 Dec 2026)
+  const today = page.getByTestId("today-collection");
+  const pending = page.getByTestId("pending-now");
+  const digits = async (text: Promise<string>) => Number((await text).replace(/\D/g, ""));
+  const received = () => digits(today.locator("[data-value]").innerText());
+  const receipts = () => digits(today.getByTestId("figure-note").innerText());
+  const [before, n] = [await received(), await receipts()];
+  await expect(pending.locator("[data-value]")).toHaveText(/^AED [\d,]+$/);
+  await expect(pending.getByTestId("figure-note")).toHaveText(/^\d+ students?$/);
   expect((await page.goto(`/fee-collection/${id}`))?.status()).toBe(200);
   await page.getByTestId("collect-fee").click();
   await page.getByLabel("Amount (AED)").fill("100");
@@ -326,6 +337,28 @@ test("the officer collects for a student without a division", async ({ page }) =
   await expect(page.getByTestId("receipt-no")).toContainText(/^RLC-T\d-\d{4}-\d{4}$/);
   await page.getByRole("button", { name: "Close", exact: true }).click();
   await expect(page.getByTestId("payment")).toHaveCount(2);
+
+  // today's collection has the AED 100 and its receipt, under its method; the cards link to the log and the list
+  await page.goto("/dashboard");
+  expect(await received()).toBe(before + 100);
+  expect(await receipts()).toBe(n + 1);
+  await expect(today.getByRole("term").filter({ hasText: "Cash" })).toBeVisible();
+  await expect(today.getByRole("link", { name: "Today in the payments log" })).toHaveAttribute(
+    "href",
+    "/fee-collection/payments",
+  );
+  await expect(pending.getByRole("link", { name: "Call list: students with fees pending" })).toHaveAttribute(
+    "href",
+    "/fee-collection?payment=pending",
+  );
+  await page.setViewportSize({ width: 375, height: 800 });
+  await page.reload();
+  await expect(today).toBeVisible();
+  expect(await overflow(page)).toBeLessThanOrEqual(0);
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await pending.getByRole("link", { name: "Call list: students with fees pending" }).click();
+  await expect(page).toHaveURL(/\/fee-collection\?payment=pending$/);
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Fee accounts");
   await signOut(page);
 });
 

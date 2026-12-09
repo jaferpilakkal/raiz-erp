@@ -582,6 +582,9 @@ the union, institution by institution.
   with VAT and amount before VAT. Accountants and the super admin, each for their institutions.
   The summary shows money received by method, refunds, and the period's net total once (received minus refunds);
   the screens say "Method" (the CSV and the receipt keep "Mode"). The owner, Q24 A, 4 Dec 2026 ("Q24 A").
+  Opened from the dashboard's Today's collection with one institution chosen there, the log, its totals and its
+  export are narrowed to that institution, named under the filters with Clear (the owner's changes of 8 Dec 2026,
+  PR 4); the log has no institution picker of its own.
 - Per institution, behind the switch (screen 10): TRN, bank name, account name, account number, IBAN; **receipt
   number format** and first number; **credit note format** and first number, set as admission numbers are (ADR-019).
   `{T}` in a format is the term of the payment date (P2.11); `{YYYY}` the academic year (a year token is required); the counter restarts each academic year and a number is

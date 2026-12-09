@@ -153,6 +153,15 @@ test("screen 2: a cut awaiting list says so, and its link keeps the chosen insti
     expect(Number(await page.locator("[data-value]").first().textContent())).toBeLessThanOrEqual(20);
     await expect(more).toHaveCount(0);
     await page.goto(`/dashboard?institution=${RLC}`);
+    // the fee cards' links keep the chosen institution: the payments log opens narrowed to it and says so
+    await page.getByRole("link", { name: "Today in the payments log" }).click();
+    await expect(page).toHaveURL(
+      (u) => u.pathname === "/fee-collection/payments" && u.search === `?institution=${RLC}`,
+    );
+    await expect(page.getByRole("search", { name: "Payments" }).getByRole("listitem")).toHaveText([
+      "Raiz Learning Centre",
+    ]);
+    await page.goto(`/dashboard?institution=${RLC}`);
     await more.getByRole("link", { name: "All forms awaiting approval" }).click();
     await expect(page).toHaveURL(
       (u) => u.pathname === "/submissions" && u.search === `?status=submitted&institution=${RLC}`,

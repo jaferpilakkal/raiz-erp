@@ -7,15 +7,19 @@ import { NextRequest } from "next/server";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { aisha } from "@/tests/factories";
 import type { AuthUser } from "@/lib/authz";
+import { visibleInstitutions } from "@/lib/auth/profile";
+import { DASHBOARD_ACTIONS, DASHBOARD_SCOPE } from "@/lib/db/applications";
 import { db } from "@/lib/db/client";
+import { collectionList, feeFigures } from "@/lib/db/collection";
 import { paymentsLog } from "@/lib/db/payments";
 import { discount, feePlan, feePlanLine, institution } from "@/lib/db/schema";
 import { withActor } from "@/lib/db/with-actor";
 import { computeFeePlan } from "@/lib/fees";
 import { collectInput } from "@/lib/validators/collection";
+import { parsePaymentsFilters } from "@/lib/validators/payments";
 import { collectPayment } from "@/lib/workflows/collection/collect";
 import { exportPayments } from "@/lib/workflows/collection/export";
-import { gradeId, JUNIOR, RLC, YEAR } from "./forms";
+import { gradeId, JUNIOR, RLC, RZG, YEAR } from "./forms";
 
 // M12 task 8: the Payments log and its CSV on fictional pupils; dates are Dec 2027 so no other test's rows fall in range.
 const ADMIN_ID = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
@@ -182,6 +186,81 @@ describe("paymentsLog", () => {
     expect(select.mock.calls.length + distinct.mock.calls.length).toBe(5);
     select.mockRestore();
     distinct.mockRestore();
+  });
+});
+
+describe("feeFigures: the dashboard's Today's collection and Pending now (the owner, 8 Dec 2026)", () => {
+  const pendingOn = async (user: AuthUser, institutionId?: string) => {
+    const list = await collectionList(user, { yearId: YEAR, institutionId, payment: "pending" }, D2);
+    return { students: list.rows.length, amount: list.rows.reduce((sum, r) => sum + r.pending, 0) };
+  };
+  const nothing = {
+    received: 0,
+    refunds: 0,
+    net: 0,
+    byMode: { cash: 0, pos: 0, nomod: 0, account_transfer: 0, other: 0 },
+    receipts: 0,
+  };
+
+  it("reads the day as the payments log does, and what is pending as the fee list's Pending tab", async () => {
+    const figures = await feeFigures(COLLECTOR, { yearId: YEAR }, D2);
+    expect(figures?.today).toEqual({
+      received: 5417,
+      refunds: 0,
+      net: 5417,
+      byMode: { cash: 0, pos: 3917, nomod: 1500, account_transfer: 0, other: 0 },
+      receipts: 2,
+    });
+    expect(figures?.pending).toEqual(await pendingOn(COLLECTOR));
+    expect(figures!.pending.students).toBeGreaterThanOrEqual(1); // B has paid 1,500 of two terms due
+    expect(figures!.pending.amount).toBeGreaterThan(0);
+    expect((await feeFigures(COLLECTOR, { yearId: YEAR }, D1))?.today).toMatchObject({ received: 1000, receipts: 1 });
+  });
+
+  it("narrows to one institution, never leaves the user's own, and is null for someone who does not read fees", async () => {
+    expect((await feeFigures(SUPER, { yearId: YEAR, institutionId: RLC }, D2))?.today?.received).toBe(5417);
+    const global = await feeFigures(SUPER, { yearId: YEAR, institutionId: RZG }, D2);
+    expect(global?.today).toEqual(nothing);
+    expect(global?.pending).toEqual(await pendingOn(SUPER, RZG));
+    const elsewhere = as(ADMIN_ID, "admission_officer", [RZG]); // asks for a centre that is not theirs
+    expect(await feeFigures(elsewhere, { yearId: YEAR, institutionId: RLC }, D2)).toEqual({
+      today: nothing,
+      pending: { students: 0, amount: 0 },
+    });
+    expect(await feeFigures(COORD, { yearId: YEAR }, D2)).toBeNull();
+  });
+
+  it("an officer of one institution who is the accountant of another chooses between both (Codex, PR 176)", async () => {
+    const mixed: AuthUser = {
+      id: ADMIN_ID,
+      isActive: true,
+      superAdmin: false,
+      institutionIds: [RZG, RLC],
+      grants: [
+        { institutionId: RZG, role: "admission_officer" },
+        { institutionId: RLC, role: "accountant" },
+      ],
+    };
+    const ids = async (actions: typeof DASHBOARD_SCOPE) =>
+      (await visibleInstitutions(mixed, actions)).map((i) => i.id).sort();
+    expect(await ids(DASHBOARD_ACTIONS)).toEqual([RZG]); // admissions work: one institution
+    expect(await ids(DASHBOARD_SCOPE)).toEqual([RZG, RLC].sort()); // the fee cards count in both, so both are offered
+    // each choice is that institution's money only; no choice is the two together
+    expect((await feeFigures(mixed, { yearId: YEAR, institutionId: RLC }, D2))?.today?.received).toBe(5417);
+    expect((await feeFigures(mixed, { yearId: YEAR, institutionId: RZG }, D2))?.today).toEqual(nothing);
+    expect((await feeFigures(mixed, { yearId: YEAR }, D2))?.today?.received).toBe(5417);
+  });
+
+  it("the card's link keeps the institution: the log and its export read the same payments (Codex, PR 176)", async () => {
+    const here = parsePaymentsFilters({ from: D2, to: D2, institution: RLC }, D2);
+    expect(here.institutionId).toBe(RLC);
+    expect((await paymentsLog(SUPER, here)).totals.received).toBe(5417);
+    const there = parsePaymentsFilters({ from: D2, to: D2, institution: RZG }, D2);
+    expect((await paymentsLog(SUPER, there)).rows).toHaveLength(0);
+    expect(parsePaymentsFilters({ institution: "" }, D2).institutionId).toBeUndefined(); // no tab chosen
+    const lines = (await exportPayments(SUPER, there, "csv")).toString("utf8").trim().split("\n");
+    expect(lines).toHaveLength(1); // the header only
+    await clearLogs();
   });
 });
 

@@ -763,7 +763,7 @@ export default async function StudentFeesPage({
           </div>
           <div className="mt-4 grid gap-2 border-t pt-3" data-testid="receipt-email">
             <EmailState on={mailOn} to={mailTo} state={mailed} waiting={!view} />
-            {/* straight after a save the mail is on its way: the button comes with the receipt opened later */}
+            {/* straight after a save the mail is on its way: the button comes once its outcome is known */}
             {mailOn && mailTo.length > 0 && (mailed || view) && (
               <ActionForm action={sendReceiptAction.bind(null, shown.documentId)} submit="Send again" />
             )}

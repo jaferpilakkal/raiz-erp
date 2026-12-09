@@ -1,9 +1,10 @@
+import { Recheck } from "@/components/Recheck";
 import type { SendState } from "@/lib/db/email";
 import { formatDateTime } from "@/lib/format";
 
 /**
  * What became of a document's mail to the parents (ADR-029): one quiet line under its buttons. `waiting` is the
- * moment after a save, when the mail is on its way and has no row yet.
+ * moment after a save, when the mail is on its way and has no row yet: the page looks again until it has one.
  */
 export function EmailState({
   on,
@@ -25,7 +26,10 @@ export function EmailState({
         "No email on file"
       ) : !state ? (
         waiting ? (
-          `Emailing to ${to.join(", ")}`
+          <>
+            {`Emailing to ${to.join(", ")}`}
+            <Recheck />
+          </>
         ) : (
           "Not emailed"
         )

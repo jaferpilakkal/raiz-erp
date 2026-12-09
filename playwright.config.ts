@@ -4,6 +4,16 @@ import { defineConfig } from "@playwright/test";
 // rather than rely on whichever spec happens to load it first (Codex, PR #25)
 process.loadEnvFile(".env.local");
 
+// the app's own mails go to the local mail catcher (the Supabase CLI's, ADR-029), whatever .env.local holds: a test
+// run never reaches a real mailbox. Set here for the server started below and for email.spec, which reads them back
+Object.assign(process.env, {
+  SMTP_HOST: "127.0.0.1",
+  SMTP_PORT: "44325",
+  SMTP_USER: "",
+  SMTP_PASSWORD: "",
+  MAIL_FROM: "office@raiz.test",
+});
+
 // e2e has its own port, so a local run never reuses (and tests) the owner's `pnpm dev` on 3000
 const port = 3100;
 

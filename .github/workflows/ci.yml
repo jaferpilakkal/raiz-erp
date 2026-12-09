@@ -55,7 +55,7 @@ jobs:
       - run: pnpm exec playwright install --with-deps chromium
       - name: Start local Supabase and export its keys
         run: |
-          pnpm exec supabase start -x studio,imgproxy,edge-runtime,logflare,vector # mailpit stays: the staff invite and the app's own mails go to it
+          pnpm exec supabase start -x studio,imgproxy,edge-runtime,logflare,vector # mailpit stays: the staff invite sends a mail
           pnpm exec supabase status -o env | sed 's/^/export /' > /tmp/sb.env
           . /tmp/sb.env
           {
@@ -63,10 +63,6 @@ jobs:
             echo "SUPABASE_URL=$API_URL"
             echo "SUPABASE_PUBLISHABLE_KEY=$ANON_KEY"
             echo "SUPABASE_SECRET_KEY=$SERVICE_ROLE_KEY"
-            # the app's own mails go to the local catcher (ADR-029); email.spec reads them back
-            echo "SMTP_HOST=127.0.0.1"
-            echo "SMTP_PORT=44325"
-            echo "MAIL_FROM=office@raiz.test"
           } > .env.local
       - run: pnpm e2e
 

@@ -35,7 +35,7 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   request, Cancel receipt, the officer's refund request); **Send again** on a receipt, **Send to parents** on the
   Letter tab, the state line (`components/EmailState.tsx`), and **Send fee reminder** with tick boxes on the fee
   list's Pending tab; the retention purge and the pre-go-live wipe reach `email_send`; the local mail catcher's
-  SMTP port in `supabase/config.toml`, and the three settings for CI's e2e.
+  SMTP port in `supabase/config.toml`, and `playwright.config.ts` pointing every e2e run at it.
 - **Decided on the way** (the plan's "As built (PR 5)", ADR-041 item 3, data-model §12): one writer of
   `email_send` for every portal; `sent_by` without a foreign key; a third index and the `email_send_error` check;
   before approval the form's father and mother addresses, after it the guardians on file, and the form's required
@@ -53,8 +53,21 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   table's checks, its insert-only rule, RLS), the retention and wipe tests with mail rows, and
   `tests/e2e/email.spec.ts` with the mail catcher at desktop width and 375 px. So no mail was seen in a mailbox
   before CI and the live check.
-- **Commits**: the work and its records in one commit (named in the PR).
-### The owner's changes of 8 Dec 2026, PR 4: today's collection, branch `claude/8dec-today`
+- **Commits**: `0b8f0f2` (the work and its records).
+- **PR**: [#177](https://github.com/jaferpilakkal/raiz-erp/pull/177), opened 9 Dec 2026, 23:40 UAE, with the label
+  `approved`.
+- **CI**, first run on `0b8f0f2`: `check` failed in two integration tests, so `e2e` did not run. (1) The wipe test
+  counted 16 guardians left: the new email test removed its students with the triggers off, where nothing cascades;
+  its cleanup now removes the guardians itself. (2) The money invariant's seeded run never reached a refund. No
+  workflow had changed: the run picks the payment to cancel from a query with no order, earlier green runs already
+  differed in their cancel counts (13, 14 and 16 of 37), and this time the picks moved early. The test now picks in
+  the order the payments were collected, so a seed replays the same run.
+- **Review**, round 1 (Codex on `0b8f0f2`), two findings. P1, a notice: the PR changed `.github/workflows/ci.yml`
+  (three mail settings for the e2e job), which the owner must read. Taken out instead: the workflow file is as on
+  `main`, and `playwright.config.ts` points every e2e run at the local mail catcher, whatever `.env.local` holds,
+  so a test run on a PC cannot reach a real mailbox either. P2: the "Payment saved" dialog said "Emailing to …"
+  for as long as it stayed open, with no Send again after a failure. It now looks again every few seconds
+  (`components/Recheck.tsx`) and then shows the outcome and Send again; the e2e spec waits for exactly that.### The owner's changes of 8 Dec 2026, PR 4: today's collection, branch `claude/8dec-today`
 - **Asked**: the same brief as PR 1 (the build of `docs/plans/changes-8dec.md`, PRs 1 to 6 in order); lease
   `owner-20261209T0914Z`, renewed with this branch.
 - **Plan**: task 17 of `docs/plans/changes-8dec.md`. No migration.

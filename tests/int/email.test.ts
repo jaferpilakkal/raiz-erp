@@ -192,7 +192,9 @@ afterAll(async () => {
     await tx.execute(sql`delete from fee_plan_line where fee_plan_id in (${plans})`);
     await tx.delete(enrolment).where(inArray(enrolment.id, made));
     await tx.execute(sql`delete from fee_plan where id in (${plans})`);
-    await tx.execute(sql`delete from student where id in (${students})`); // guardians cascade
+    // with the triggers off nothing cascades: the guardians go by hand
+    await tx.execute(sql`delete from guardian where student_id in (${students})`);
+    await tx.execute(sql`delete from student where id in (${students})`);
   });
   await f.cleanup();
 }, 60_000);

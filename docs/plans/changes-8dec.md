@@ -218,8 +218,9 @@ the actions schedule it after the response through `lib/email/after.ts`.
   yearly purge of rejected forms takes their mails and the audit copies with them, and the pre-go-live wipe
   reaches `email_send`.
 - **Locally and in CI's e2e** the mails go to the Supabase CLI's mail catcher (`smtp_port = 44325` in
-  `supabase/config.toml`, read back at `:44324`); without the three settings in `.env.local` the e2e spec is
-  skipped. Not checked: the daily sending limit of the school's mailbox at Zoho.
+  `supabase/config.toml`, read back at `:44324`); `playwright.config.ts` points every e2e run at it, whatever
+  `.env.local` holds, so a test run never reaches a real mailbox. A dialog that says "Emailing to …" looks again
+  every few seconds (`components/Recheck.tsx`) until the outcome is there. Not checked: the daily sending limit of the school's mailbox at Zoho.
 
 ## PR 6: the dashboard (branch `claude/8dec-dashboard`; after Q31)
 **Design for approval (Q31).** One page for every role, its parts shown by permission, the scope bar (institution)

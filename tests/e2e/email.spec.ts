@@ -3,10 +3,9 @@ import postgres from "postgres";
 import { fillForm, RUN, savePayment, sendForm, signIn, signOut } from "./helpers";
 
 // The owner's changes of 8 Dec 2026, PR 5 (plan changes-8dec task 21): the parents' mails, read back from the local
-// mail catcher (Mailpit, the Supabase CLI's own; `.env.example` has the three settings). Two fictional students of
+// mail catcher (Mailpit, the Supabase CLI's own; `playwright.config.ts` points the app at it). Two fictional students of
 // Raiz Learning Centre: one whose father has an address, one with none on file.
 test.describe.configure({ mode: "serial" });
-test.skip(!process.env.SMTP_HOST, "email is off: set SMTP_HOST, SMTP_PORT and MAIL_FROM in .env.local (.env.example)");
 
 const MAILPIT = process.env.MAILPIT_URL ?? "http://127.0.0.1:44324";
 const sql = postgres(process.env.DATABASE_URL!);
@@ -158,6 +157,10 @@ test("a payment's receipt goes to the parents; Send again sends it once more", a
   const [mail] = await mails(`Receipt ${no} · ${names.noor}`);
   expect(mail!.Attachments).toBe(1);
   expect(await textOf(mail!.ID)).toContain(no);
+  // the open dialog learns what became of the mail by itself, and then offers Send again
+  const saved = page.getByTestId("receipt-email");
+  await expect(saved.getByTestId("email-state")).toContainText(`Emailed to ${FATHER} at`, { timeout: 20_000 });
+  await expect(saved.getByRole("button", { name: "Send again" })).toBeVisible();
   await page.getByRole("button", { name: "Close", exact: true }).click();
 
   // opened again from the payment's row: what became of the mail, and Send again

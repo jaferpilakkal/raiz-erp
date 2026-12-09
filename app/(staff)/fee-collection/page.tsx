@@ -4,7 +4,7 @@ import { Field } from "@/components/ui/field";
 import { Select } from "@/components/ui/select";
 import { notFound } from "next/navigation";
 import { StudentFind } from "@/components/StudentFind";
-import { buttonVariants } from "@/components/ui/button";
+import { ExportMenu } from "@/components/ui/export-menu";
 import { Tabs } from "@/components/ui/tabs";
 import { requireUser } from "@/lib/auth";
 import { visibleInstitutions } from "@/lib/auth/profile";
@@ -12,6 +12,7 @@ import { may } from "@/lib/authz";
 import { today } from "@/lib/db/applications";
 import { collectionList, type PaymentFilter } from "@/lib/db/collection";
 import { academicYears, classChoices } from "@/lib/db/students";
+import { amountLabel, MONTH_SHORT } from "@/lib/fees/terms";
 import { formatClass, formatGrade, formatYear } from "@/lib/format";
 import { parseCollectionFilters } from "@/lib/validators/collection";
 
@@ -23,8 +24,9 @@ const TABS: [PaymentFilter, string][] = [
 ];
 
 /**
- * Fee collection › Students (F1): find box, filters as URL parameters, payment tabs with counts, the list, Export CSV.
- * Without a payment filter every student shows (the tabs count under the other filters).
+ * Fee collection › Students (F1): find box, filters as URL parameters, payment tabs with counts, the list, Export
+ * (CSV, Excel, and the call list as a PDF). Without a payment filter every student shows (the tabs count under the
+ * other filters). With a Month the amount, Pending and Fully paid read what is owed up to that month (ADR-041).
  */
 export default async function FeeCollectionPage({
   searchParams,
@@ -61,6 +63,7 @@ export default async function FeeCollectionPage({
       division: divisionId,
       payment: f.payment,
       term: f.term?.toString(),
+      month: f.month?.toString(),
       ...over,
     };
     for (const [k, v] of Object.entries(cur)) if (v) p.set(k, v);
@@ -72,25 +75,19 @@ export default async function FeeCollectionPage({
       <PageHeader
         title="Fee accounts"
         count={rows.length}
-        actions={
-          <a
-            href={`/api/fee-collection/export?${qs()}`}
-            className={buttonVariants({ variant: "secondary" })}
-            data-testid="export"
-          >
-            Export CSV
-          </a>
-        }
+        actions={<ExportMenu href={`/api/fee-collection/export?${qs()}`} />}
       />
       <StudentFind
         multi={multi}
+        amountLabel={amountLabel(f.month)}
         applied={[
           ...(f.institutionId ? [institutions.find((i) => i.id === f.institutionId)?.name ?? "Institution"] : []),
           ...(f.gradeId && gradeName ? [formatGrade(gradeName)] : []),
           ...(divisionId ? [formatClass(divisions.find((d) => d.id === divisionId)?.label ?? "")] : []),
           ...(f.term ? [`Term ${f.term}`] : []),
+          ...(f.month ? [amountLabel(f.month)] : []),
         ]}
-        clearHref={`/fee-collection?${qs({ institution: undefined, grade: undefined, division: undefined, term: undefined })}`}
+        clearHref={`/fee-collection?${qs({ institution: undefined, grade: undefined, division: undefined, term: undefined, month: undefined })}`}
         filters={
           <>
             <Field label="Academic year">
@@ -140,6 +137,16 @@ export default async function FeeCollectionPage({
                 {[1, 2, 3].map((t) => (
                   <option key={t} value={t}>
                     Term {t}
+                  </option>
+                ))}
+              </Select>
+            </Field>
+            <Field label="Month">
+              <Select className="w-auto" name="month" defaultValue={f.month?.toString() ?? ""}>
+                <option value="">By term</option>
+                {MONTH_SHORT.map((m, i) => (
+                  <option key={m} value={i + 1}>
+                    To {m}
                   </option>
                 ))}
               </Select>

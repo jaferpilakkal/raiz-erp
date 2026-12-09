@@ -22,7 +22,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { bulkApproveAction } from "@/lib/actions/review";
 import { parseFilters } from "@/lib/applications/filters";
 import { isReference } from "@/lib/applications/reference";
-import { siblingLabel, STATUS_LABEL } from "@/lib/applications/labels";
+import { SIBLING_FILTER_LABEL, siblingLabel, STATUS_LABEL } from "@/lib/applications/labels";
 import { requireUser } from "@/lib/auth";
 import { may } from "@/lib/authz";
 import { visibleInstitutions } from "@/lib/auth/profile";
@@ -30,6 +30,7 @@ import { LIST_CAP, listApplications, statusCounts, STATUS_TABS, type Application
 import { formatAdmissionType, formatGrade } from "@/lib/format";
 import { OPEN_STATUSES } from "@/lib/workflows/transitions";
 import { ScrollBox } from "@/components/ui/scroll-box";
+import { ExportMenu } from "@/components/ui/export-menu";
 
 const TAB_LABEL = {
   all: "All",
@@ -48,12 +49,6 @@ const blockedReason = (r: ApplicationRow) =>
       : r.flags.length
         ? `Open: ${r.flags.map((x) => FLAG_LABEL[x]).join(", ")}`
         : null;
-const SIBLING_FILTER = {
-  claimed: "Claimed, to verify",
-  verified: "Verified",
-  not_eligible: "Not eligible",
-  none: "No sibling",
-};
 
 export default async function SubmissionsPage({
   searchParams,
@@ -87,7 +82,7 @@ export default async function SubmissionsPage({
   const applied = [
     f.institutionId && institutions.find((i) => i.id === f.institutionId)?.name,
     f.type && formatAdmissionType(f.type),
-    f.sibling && `Sibling: ${SIBLING_FILTER[f.sibling as keyof typeof SIBLING_FILTER] ?? f.sibling}`,
+    f.sibling && f.sibling !== "any" && `Sibling: ${SIBLING_FILTER_LABEL[f.sibling]}`,
     f.q && `Search: ${f.q}`,
   ].filter((x): x is string => !!x);
   const columns: Column<ApplicationRow>[] = [
@@ -134,13 +129,7 @@ export default async function SubmissionsPage({
         count={rows.length}
         actions={
           <>
-            <a
-              href={`/api/submissions/export?${qs({})}`}
-              className={buttonVariants({ variant: "secondary" })}
-              data-testid="export"
-            >
-              Export CSV
-            </a>
+            <ExportMenu href={`/api/submissions/export?${qs({})}`} />
             <Link prefetch={false} href="/submissions/new" className={buttonVariants()}>
               <Plus aria-hidden="true" />
               Manual entry
@@ -198,7 +187,7 @@ export default async function SubmissionsPage({
         <Field label="Sibling" className="w-48">
           <Select name="sibling" defaultValue={f.sibling ?? ""}>
             <option value="">Any</option>
-            {Object.entries(SIBLING_FILTER).map(([v, l]) => (
+            {Object.entries(SIBLING_FILTER_LABEL).map(([v, l]) => (
               <option key={v} value={v}>
                 {l}
               </option>

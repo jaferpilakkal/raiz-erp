@@ -10,6 +10,8 @@ const filterSchema = z.object({
   division: field(z.uuid()),
   payment: field(z.enum(["pending", "paid", "overpaid", "all"])),
   term: field(z.coerce.number().pipe(z.union([z.literal(1), z.literal(2), z.literal(3)]))),
+  // the monthly view (ADR-041): a billable month, 1 = April … 10 = March
+  month: field(z.coerce.number().int().min(1).max(10)),
 });
 
 /** F1's query string (the page's and the CSV route's) → filters; the year falls back to the current one at the caller. */
@@ -24,7 +26,9 @@ export function parseCollectionFilters(
     gradeId: p.grade,
     divisionId: p.division,
     payment: p.payment,
-    term: p.term,
+    // a month and a term never go together: the month wins (the page clears one when the other is chosen)
+    term: p.month ? undefined : p.term,
+    month: p.month,
   };
   return Object.fromEntries(Object.entries(f).filter(([, v]) => v !== undefined));
 }

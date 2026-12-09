@@ -7,7 +7,16 @@ import { institutionsFor, may, type AuthUser } from "@/lib/authz";
 import { computeFeePlan } from "@/lib/fees";
 import { MODE } from "@/lib/documents/receipt";
 import { formatAed, formatDate } from "@/lib/format";
-import { isDue, joinTicks, monthFigures, termOf, termState, type Term, type TermState } from "@/lib/fees/terms";
+import {
+  isDue,
+  joinTicks,
+  monthFigures,
+  owedThroughMonth,
+  termOf,
+  termState,
+  type Term,
+  type TermState,
+} from "@/lib/fees/terms";
 import { db } from "./client";
 import { engineDiscount, planLineColumns } from "./fee-plan";
 import { activityLog } from "./review";
@@ -52,6 +61,11 @@ export type CollectionFilters = {
   payment?: PaymentFilter;
   /** Judges the payment filter by this term alone. */
   term?: Term;
+  /**
+   * The monthly view (ADR-041): a billable month, 1 = April … 10 = March. The amount, the Pending and Fully paid
+   * filters and their counts then read what is owed up to and including that month; `term` is ignored.
+   */
+  month?: number;
 };
 
 export type TermCell = { total: number; paid: number; due: boolean; state: TermState };
@@ -79,7 +93,8 @@ const mother = alias(guardian, "mother");
 /**
  * The Students list (F1): one query for the enrolments in scope, one each for all their plan lines and discounts (three
  * for the whole list, never one per student), then the pure fee engine per plan. Paid per term is Σ term_entry, one more grouped query (M12).
- * `today` is an ISO date. Rows by name; `counts` per payment filter under every other filter.
+ * `today` is an ISO date. Rows by name; `counts` per payment filter under every other filter. `pending` is what is due
+ * and unpaid today, or with `f.month` what is owed up to that month and unpaid (ADR-041).
  */
 export async function collectionList(user: AuthUser, f: CollectionFilters, today: string) {
   const scope = collectionScope(user);
@@ -101,7 +116,9 @@ export async function collectionList(user: AuthUser, f: CollectionFilters, today
       divisionId: enrolment.divisionId,
       divisionName: division.name,
       status: enrolment.status,
+      fatherName: father.fullName,
       fatherPhone: father.mobile,
+      motherName: mother.fullName,
       motherPhone: mother.mobile,
       feePlanId: enrolment.feePlanId,
       admissionType: feePlan.admissionType,
@@ -146,21 +163,32 @@ export async function collectionList(user: AuthUser, f: CollectionFilters, today
       discounts: discountsOf.get(feePlanId) ?? [],
     };
     // a plan without tuition (a pupil from before the system) has nothing to collect
-    const totals =
-      frozen && plan.rows.some((r) => r.kind === "tuition") ? computeFeePlan(feeInput(plan, null)).terms : [0, 0, 0];
+    const fees = frozen && plan.rows.some((r) => r.kind === "tuition") ? computeFeePlan(feeInput(plan, null)) : null;
+    const totals = fees?.terms ?? [0, 0, 0];
     const terms = totals.map((total, i): TermCell => {
       const due = isDue((i + 1) as Term, today, yearStart);
       const paid = paidOf.get(e.id)?.[i] ?? 0;
       return { total, paid, due, state: termState(total, paid, due) };
     });
-    return { ...e, terms, pending: pendingOf(terms) };
+    // the monthly view: what each term owes up to the month less what it has been paid, never below 0 per term
+    const toMonth =
+      f.month && fees
+        ? owedThroughMonth(fees.terms, fees.lines, fees.tuition.terms, f.month).reduce(
+            (sum, owed, i) => sum + Math.max(owed - terms[i]!.paid, 0),
+            0,
+          )
+        : 0;
+    return { ...e, terms, pending: f.month ? toMonth : pendingOf(terms) };
   });
-  const view = (r: (typeof rows)[number]) => (f.term ? [r.terms[f.term - 1]!] : r.terms);
+  const view = (r: (typeof rows)[number]) => (f.term && !f.month ? [r.terms[f.term - 1]!] : r.terms);
   const matches = {
-    pending: (r: (typeof rows)[number]) => pendingOf(view(r)) > 0,
-    // every due term Paid or "—", and nothing overpaid, due or not (a term paid ahead shows its state, Q23 A)
+    pending: (r: (typeof rows)[number]) => (f.month ? r.pending : pendingOf(view(r))) > 0,
+    // every due term Paid or "—", and nothing overpaid, due or not (a term paid ahead shows its state, Q23 A);
+    // with a month: nothing owed up to it, and nothing overpaid
     paid: (r: (typeof rows)[number]) =>
-      view(r).every((t) => t.state !== "Overpaid" && (!t.due || t.state === "Paid" || t.state === "—")),
+      f.month
+        ? r.pending === 0 && r.terms.every((t) => t.state !== "Overpaid")
+        : view(r).every((t) => t.state !== "Overpaid" && (!t.due || t.state === "Paid" || t.state === "—")),
     overpaid: (r: (typeof rows)[number]) => view(r).some((t) => t.state === "Overpaid"),
     all: () => true,
   } satisfies Record<PaymentFilter, (r: (typeof rows)[number]) => boolean>;

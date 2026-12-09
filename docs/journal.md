@@ -18,6 +18,31 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### The owner's changes of 8 Dec 2026, PR 1: lists, branch `claude/8dec-lists`
+- **Asked**: the owner's session, 9 Dec 2026 13:10 UAE, handed the build of `docs/plans/changes-8dec.md` (PRs 1 to 6,
+  each merged and live-checked before the next) to a session of its own. Lease `owner-20261209T0914Z` (the plan
+  session's had expired); branch cut from `main` at `0e13c31` (#172). The autopilot stays paused (issue #52 closed).
+- **Plan**: tasks 2 to 6 of `docs/plans/changes-8dec.md`.
+- **Built**: `write-excel-file` and `lib/export` (`renderList`, `toXlsx`, `listPdf`); the four export routes take
+  `format`, each workflow returns the file and writes `export_log` with the format in `filters`; one **Export** menu
+  (`components/ui/export-menu.tsx`, Radix dropdown) on Submissions, Students, Fee accounts and the Payments log;
+  `owedThroughMonth` in `lib/fees/terms.ts`; F1's **Month** picker ("By term", "To Apr" … "To Mar"): the amount
+  column reads "Due to Oct", Pending and Fully paid and their counts follow it, a month clears the term and a term the
+  month (`ReloadOnChange`); the fee list's PDF is the **call list**, its CSV and Excel gain the parents' names.
+- **Decided on the way** (ADR-041 and the plan's "As built"): `export_log.what` keeps its names; the Excel file's VAT
+  split is numbers; a PDF prints dates, classes and amounts as paper reads them and gives each column its longest
+  word (the first layout let a receipt number run into the next column, seen in a rendered sample and fixed); a
+  term's one-time lines count from its first billed month (a joiner in October owes nothing to September).
+- **Checks**: `pnpm typecheck`, `pnpm lint`, `pnpm test` (785 unit tests) on the PC. The integration and e2e
+  suites were not run here: the PC had 0.7 GB of memory free and Docker was not running, so CI's `check` and `e2e`
+  run them on the PR (the brief's rule for a PC short of memory). Two sample PDFs (the call list, the payments log)
+  rendered with fictional rows and looked at.
+- **PR**: [#173](https://github.com/jaferpilakkal/raiz-erp/pull/173), opened 9 Dec 13:57 UAE, labelled `approved`.
+- **CI**, round 1 (`8bda4ca`): `check` green (the integration suite's first run of these tests); `e2e` 83 passed, 1
+  failed: the new Month test picked the Term filter with `getByLabel("Term", { exact: true })`, which finds nothing
+  because `Field`'s label wraps its select and so holds the options' text too. Checked on a static page, then
+  addressed by role (`combobox`, as `allocate.spec` does). No change to the app.
+- **Review**: Codex on `8bda4ca`: no findings.
 ### The owner's changes of 8 Dec 2026: records and plan, branch `claude/changes-8dec`
 - **Asked**: the owner, 8 Dec 2026 (app session): thirteen changes (email to parents, a due filter, Excel and PDF
   exports, a confirm on paying ahead, refunds by the accountant, refund requests from the officer, parents on the class
@@ -37,6 +62,9 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   dashboard's design). No reply; the PC runs at 00:20 and 00:42 UAE crashed on start (memory) and the 02:14 UAE run
   stayed off the uncommitted work. The PC restarted at 12:38 UAE on 9 Dec (Q30 settled); the owner said "go ahead" in
   the session, taken as Q31 A. Committed on 9 Dec under lease `owner-20261209T0850Z`.
+- **Merged**: [#172](https://github.com/jaferpilakkal/raiz-erp/pull/172) as `0e13c31` at 13:03 UAE on 9 Dec by
+  Auto-merge; CI on `main` (48266836343) and the smoke test (48266963520) green; no migrations, so no `db-push`; a
+  records PR, so no live check.
 
 ### UAT second pass's small points, branch `claude/uat-wording`
 - **Asked**: the owner, 8 Dec 2026 (app session), "Yes, fix them" (the second pass's wording points). Lease

@@ -41,6 +41,10 @@ results; they never query.
 - **`lib/fees`** — pure; see data-model §7.
 - **`lib/documents`** — `buildLetterSnapshot`, `buildIdCardSnapshot`, `buildOtCardSnapshot`, `refreshDocuments`,
   PDF templates under `lib/documents/pdf/*`.
+- **`lib/export`** — a list as a file (ADR-041): `renderList(format, list)` gives the CSV (`toCsv`), the `.xlsx`
+  (`toXlsx`) or the A4 landscape PDF (`listPdf`) of one `ListExport` (title, the filters in words, columns, rows).
+  The lists build it (`applicationsExport`, `studentsExport`, `pendingExport`, `exportPayments`); the export
+  workflows render it and write `export_log` with the format.
 - **`lib/db`** — Drizzle client (postgres.js, pooler URL, `prepare: false`), schema modules, `withActor`,
   typed query helpers for lists (dashboard counters, submissions, students) that take the caller's institution set.
 - **`lib/authz`** — permission table + `authorize`; `institutionsFor(user)`.
@@ -168,7 +172,8 @@ Runtime: `next`, `react`, `react-dom`, `@supabase/ssr`, `@supabase/supabase-js`,
 support packages `radix-ui`, `class-variance-authority`, `cn`, `tw-animate-css` and `shadcn` for its base CSS, added
 by `shadcn init -b radix` at M0), `lucide-react`, `@tanstack/react-table`, `@react-pdf/renderer`, `qrcode`, `sharp`, `date-fns` + `date-fns-tz`,
 `pino`, `@sentry/nextjs`, `pdf-lib` (ADR-038: joins a document's photo and PDF parts into one PDF; pure JavaScript,
-MIT). Dev: `typescript`, `eslint`, `eslint-config-next`, `prettier`, `vitest`,
+MIT), `write-excel-file` (ADR-041: a list's Excel export; MIT, writes an `.xlsx` in Node, strings and numbers only,
+never a formula). Dev: `typescript`, `eslint`, `eslint-config-next`, `prettier`, `vitest`,
 `@playwright/test`, `drizzle-kit`, `supabase` (CLI), `tsx`, `@vitest/coverage-v8` (M1: enforces 100% line coverage
 of `lib/fees` in `pnpm test`), `jsqr` (M8, owner-approved: tests decode the cards' QR image back to the admission
 number; never shipped). Accepted for Phase 2 (ADR-029, the owner, 30 Nov 2026), added with M15: `nodemailer` (runtime:

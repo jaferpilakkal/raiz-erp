@@ -271,7 +271,7 @@ describe("F6 with a refund and a cancellation (plan M14 decision 9)", () => {
   });
 
   it("the CSV has the refund (negative, VAT in fils) and the cancellation, and the cancelled receipt without an amount", async () => {
-    const csv = await exportPayments(SUPER, RANGE);
+    const csv = (await exportPayments(SUPER, RANGE)).toString();
     const lines = csv.trim().split("\r\n");
     expect(lines).toHaveLength(7);
     expect(lines[0]).toMatch(/,Amount,Amount before VAT,VAT,Taken by,Note$/);

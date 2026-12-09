@@ -207,8 +207,11 @@ Pending is 0 until the year starts; payments are still taken, against Term 1 fir
     admission number, then capital letters. — The student is found both ways. Pick one. — F2 opens.
 54. Back on F1, filters Grade, Payment (All · Pending · Fully paid · Overpaid), Term, and Institution = Raiz Global. —
     The list narrows each time; with Raiz Global only the KG 1 student is left.
-55. "Export CSV" above the list. — A CSV downloads and opens in Excel: one row per listed student with admission
-    number, grade and division, the parents' phone numbers, and each term's total, paid and pending.
+55. "Export" above the list, then CSV. — A CSV downloads and opens in Excel: one row per listed student with admission
+    number, grade and division, the parents' names and phone numbers, and each term's total, paid and pending.
+    Excel gives the same as an .xlsx; PDF gives the call list (parents' names and mobiles, the amount due, room for
+    a note). With Month = "To Oct" the amount column reads "Due to Oct": what should be paid up to October less
+    what is paid.
 56. Open the first student (F2, Enrolled, Grade 7). — The header shows name, admission number, "Grade 7 A", the
     institution, AY 2027–2028 and the status, with "Statement"; for the accountant no "Collect fee" and no 🔒
     anywhere on the page (signed in as the officer, the same page has "Collect fee" and the 🔒s). Three term cards show
@@ -288,7 +291,7 @@ Pending is 0 until the year starts; payments are still taken, against Term 1 fir
     counts in no total; the refund shows as a row; the carry does not appear. "Net" is the money the school holds: the receipts
     of steps 62, 64 and 70 less the cancelled one, less step 69's refund (the owner, Q-F7 A, 1 Dec 2026).
 72. Method = Cash, then Taken by = the officer. — Only those rows remain and the totals follow.
-73. "Export CSV". — It downloads and opens in Excel: every column of the table plus VAT and amount before VAT (step
+73. "Export", then CSV (Excel and PDF give the same rows). — It downloads and opens in Excel: every column of the table plus VAT and amount before VAT (step
     62's receipt: 47.62 and 952.38); the cancelled receipt and the refund are rows.
 
 ## O. Who sees what

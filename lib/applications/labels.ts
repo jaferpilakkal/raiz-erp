@@ -14,6 +14,14 @@ export const siblingLabel = (r: SiblingBits) =>
 export const transportLabel = (r: TransportBits) =>
   r.transportOptIn ? (r.transportMonthly === null ? r.areaName : `${r.areaName} · ${r.transportMonthly}`) : "—";
 
+/** Screen 4's sibling filter in words (the picker and an export's filters line). */
+export const SIBLING_FILTER_LABEL = {
+  claimed: "Claimed, to verify",
+  verified: "Verified",
+  not_eligible: "Not eligible",
+  none: "No sibling",
+} as const;
+
 export const STUDENT_STATUS_LABEL = { active: "Active", withdrawn: "Withdrawn", alumni: "Alumni" } as const;
 
 export const STATUS_LABEL = {

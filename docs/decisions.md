@@ -1239,6 +1239,9 @@ fees stay due by term.
 1. **Exports.** `write-excel-file` (MIT; `write-excel-file/node`, `toBuffer()`) writes `.xlsx`; every cell is a string
    or a number, never a formula. A list's PDF uses `@react-pdf/renderer` (A4 landscape). Each export route takes
    `format=csv|xlsx|pdf`; `export_log.filters` keeps the format, so no migration. The fee list's PDF is the call list.
+   As built (PR 1, 9 Dec 2026): `export_log.what` keeps its names (`submissions_csv`, `students_csv`,
+   `fee_pending_csv`, `payments_csv`); the files hold the stored values (ISO dates, grade names) for sorting, a PDF
+   prints them as paper reads them; the Excel file's VAT split is numbers (fils ÷ 100, display only) so it adds up.
 2. **Refund requests.** A table `refund_request`, one state change (pending → approved | declined), audited, one
    pending request per enrolment and term. Approval calls the refund workflow inside the same transaction, so its
    checks (scope, TRN, still overpaid, amount) decide; the refund and its credit note stay insert-only money records
@@ -1252,8 +1255,9 @@ fees stay due by term.
    requested (to staff). Bodies carry the student's name, the step and the figure the kind needs (a reminder's amount),
    nothing else. No staging step: production holds test data until go-live (ADR-030 stays "not now").
 4. **Monthly figure.** Pure, in `lib/fees`: a term owes its full total after its last month, nothing before its first,
-   and within its own months the month figures (`monthFigures`) of its lines up to the month plus its one-time lines in
-   its first month, capped at the term's total. The golden plans prove the whole-term case equals today's figure.
+   and within its own months the month figures (`monthFigures`) of its lines up to the month plus its one-time lines
+   from its first billed month (its first month; for a pupil who joins mid-term the first month any line is ticked,
+   so nothing is owed before the join), capped at the term's total. The golden plans prove the whole-term case equals today's figure.
 5. **Cards.** Each card on its own 85.6 × 54 mm page (CR80, landscape), for a card printer. The QR is plain text
    lines (name, admission number, class, the parents' names and mobiles), error correction M, decoded back in a test;
    the mobiles join the card facts, so changing one issues a new card version.

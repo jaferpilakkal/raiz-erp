@@ -1,4 +1,5 @@
 import "./setup";
+import { csvRows, xlsxRows } from "../xlsx";
 import { rolesFor } from "./users";
 import type { Role } from "@/lib/authz";
 import { and, asc, eq, gt, inArray, max } from "drizzle-orm";
@@ -388,13 +389,24 @@ describe("screen 12 list and export (studentsList)", () => {
   it("the export holds the same rows and is recorded in export_log", async () => {
     const mine = () => db().select().from(exportLog).where(eq(exportLog.what, "students_csv"));
     const seen = new Set((await mine()).map((r) => r.id));
-    const csv = await exportStudents(ADMIN, { yearId: PREV_YEAR, institutionId: RLC });
+    const f = { yearId: PREV_YEAR, institutionId: RLC };
+    const csv = (await exportStudents(ADMIN, f)).toString();
     const lines = csv.trim().split("\r\n");
     expect(lines[0]).toBe("Adm. no.,Student,Institution,Grade · division,Type,Fee,Enrolment,Student status");
     expect(lines.slice(1).map((l) => l.split(",")[1])).toEqual(["Aisha Rahman", "Leo Fernandes", "Omar Rahman"]);
     const fresh = (await mine()).filter((r) => !seen.has(r.id));
     expect(fresh.length).toBe(1);
     expect(fresh[0]).toMatchObject({ what: "students_csv", rowCount: 3, actorUserId: ADMIN.id });
+
+    // ADR-041: the same rows as an Excel file and as a PDF, each recorded with its format
+    expect(xlsxRows(await exportStudents(ADMIN, f, "xlsx"))).toEqual(csvRows(csv));
+    expect((await exportStudents(ADMIN, f, "pdf")).subarray(0, 5).toString()).toBe("%PDF-");
+    const all = (await mine()).filter((r) => !seen.has(r.id));
+    expect(all.map((r) => [(r.filters as { format: string }).format, r.rowCount]).sort()).toEqual([
+      ["csv", 3],
+      ["pdf", 3],
+      ["xlsx", 3],
+    ]);
   });
 });
 

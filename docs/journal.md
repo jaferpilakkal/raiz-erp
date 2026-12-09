@@ -43,6 +43,13 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   (Docker off, the PC short of memory): CI's `check` and `e2e` run them on the PR. The e2e's "at or below Pending
   does not ask" runs only on a day something is due; `paidAhead`'s unit test holds it on every day. The new
   screens (Request refund, Refund requests, the sidebar count) were first seen in CI's e2e and the live check.
+- **PR**: [#174](https://github.com/jaferpilakkal/raiz-erp/pull/174), opened 9 Dec 16:05 UAE, labelled `approved`.
+- **CI**, round 1 (`a435c80`): `check` green (the integration suite's first run of these tests); `e2e` 88 passed,
+  2 failed, both in the tests, not the app: the admin's sidebar test lists the links exactly and now meets
+  "Refund requests" (added to its list); the new paying-ahead test signed out with the receipt box still open,
+  which holds the page behind it, so the click waited until the test's time ran out (it now closes the box first,
+  as the file's other tests do). The officer → accountant test passed at both sizes.
+- **Review**: Codex on `a435c80`: no findings.
 
 ### The owner's changes of 8 Dec 2026, PR 1: lists, branch `claude/8dec-lists`
 - **Asked**: the owner's session, 9 Dec 2026 13:10 UAE, handed the build of `docs/plans/changes-8dec.md` (PRs 1 to 6,

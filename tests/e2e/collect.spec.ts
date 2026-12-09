@@ -398,6 +398,7 @@ test("an amount above Pending asks before saving; above the year's balance is re
     await expect(page).toHaveURL(/\?receipt=/);
     await expect(page.getByTestId("receipt-no")).toContainText(/^RLC-T\d-\d{4}-\d{4}$/);
     expect((await sql`select 1 from payment where enrolment_id = ${id}`).length).toBe(before + 1);
+    await page.getByRole("button", { name: "Close", exact: true }).click(); // the receipt box holds the page behind it
   }
   await signOut(page);
 });

@@ -92,7 +92,7 @@ const card = (over: Partial<CardFacts>): CardFacts => ({
   photoPath: "photo",
   gradeName: "GRADE-7",
   divisionName: "A",
-  guardians: [{ relation: "father", fullName: "Khalid Rahman" }],
+  guardians: [{ relation: "father", fullName: "Khalid Rahman", mobile: "+971500000001" }],
   areaName: "Baniyas",
   ...over,
 });
@@ -103,7 +103,7 @@ const pupils = [
     admissionNo: "RZ-2027-007",
     studentName: "Daniel Joseph",
     gradeName: "KG-1",
-    guardians: [{ relation: "father", fullName: "Thomas Joseph" }],
+    guardians: [{ relation: "father", fullName: "Thomas Joseph", mobile: "+971500000007" }],
     areaName: "Al Wathba",
   }),
   card({
@@ -111,7 +111,7 @@ const pupils = [
     studentName: "Mohammed Abdulrahman Al Example Hashimi",
     gradeName: "GRADE-3",
     photoPath: null,
-    guardians: [{ relation: "mother", fullName: "Fatima Abdulrahman Al Example" }],
+    guardians: [{ relation: "mother", fullName: "Fatima Abdulrahman Al Example", mobile: null }],
     areaName: "Mohammed Bin Zayed City",
   }),
   card({ admissionNo: "RZ-2027-012", studentName: "Hannah George", gradeName: "GRADE-7", areaName: null }),

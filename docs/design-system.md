@@ -221,7 +221,8 @@ Every printed document is drawn by `@react-pdf/renderer`, which reads none of th
 - **Marks.** COPY: the stamp and a 7 % ink diagonal on every page. CANCELLED: a red stamp with the credit note's number
   and a 13 % red diagonal. Drawn at render, never stored (P2.11). A document past one page prints its number and
   "Page n of m" at the foot.
-- **Cards** (CR80, 85.6 × 54 mm, 8 to an A4 sheet at 100 %, a 0.4 pt keyline to cut on): a 7.5 mm deep-purple band
+- **Cards** (CR80, 85.6 × 54 mm; each card is its own page of that size, for a card printer, with no keyline: the
+  owner, 8 Dec 2026): a 7.5 mm deep-purple band
   with the white root mark (`public/brand/mark-white.png`) and the header; the yellow-and-green ribbon; the photo
   25 × 31.25 mm; the name across the full width (11 pt, 8.5 pt when it would take three lines); the other facts beside
   a 17 mm QR whose foot lines up with the photo's; an empty value prints "–".

@@ -25,6 +25,10 @@ export type NewDivisionInput = z.input<typeof newDivisionInput>;
 export const divisionInput = z.object({ id, name, capacity, classTeacherId: teacher });
 export type DivisionInput = z.input<typeof divisionInput>;
 
+/** "Remove division" on the division record (the owner, 8 Dec 2026). */
+export const removeDivisionInput = z.object({ id });
+export type RemoveDivisionInput = z.input<typeof removeDivisionInput>;
+
 /** "Move selected to … Allocate": the ticked rows ({ [enrolmentId]: "on" } from the form, or ids from code). */
 export const allocateInput = z.object({
   divisionId: z.uuid("Choose a division"), // an Allocation row opens on "Choose…" (Q20 A)

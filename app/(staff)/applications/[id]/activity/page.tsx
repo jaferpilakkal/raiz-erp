@@ -1,15 +1,28 @@
+import Link from "next/link";
+import { LinkPending } from "@/components/LinkPending";
 import { MetaList } from "@/components/ui/meta-list";
 import { Page } from "@/components/ui/page";
-import { activityLog, REASON_LABEL } from "@/lib/db/review";
+import { activityLog, REASON_LABEL, SHORT_ACTIVITY } from "@/lib/db/review";
 import { formatDateTime } from "@/lib/format";
 import { ReviewHeader } from "../header";
 import { loadReview } from "../load";
 
-/** Activity tab: the form's change_log, its fee changes and letter versions, oldest first, From and To (ADR-004). */
-export default async function ActivityPage({ params }: { params: Promise<{ id: string }> }) {
+/**
+ * Activity tab: the form's change_log, its fee changes and letter versions, oldest first, From and To (ADR-004). The
+ * latest five show, then "Show full activity" loads the rest (the owner, 8 Dec 2026).
+ */
+export default async function ActivityPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ activity?: string }>;
+}) {
   const { id } = await params;
   const { review } = await loadReview(id);
-  const entries = await activityLog(review.id);
+  const log = await activityLog(review.id);
+  const full = (await searchParams).activity === "all" || log.length <= SHORT_ACTIVITY;
+  const entries = full ? log : log.slice(-SHORT_ACTIVITY);
   return (
     <Page template="record" className="grid gap-4">
       <ReviewHeader review={review} showContinue={false} />
@@ -43,6 +56,12 @@ export default async function ActivityPage({ params }: { params: Promise<{ id: s
           </li>
         ))}
       </ol>
+      {!full && (
+        <Link href="?activity=all" scroll={false} className="justify-self-start text-sm font-medium underline">
+          Show full activity
+          <LinkPending />
+        </Link>
+      )}
     </Page>
   );
 }

@@ -74,7 +74,8 @@ test("allocating generates both cards; screen 9 previews them and prints each ki
   await expect(id).toContainText(`GRADE-3 · ${division}`);
   await expect(id).toContainText("If found, return to the school office");
   await expect(id.getByText("Photo", { exact: true })).toBeVisible(); // the placeholder
-  await expect(id.getByRole("img", { name: /^QR code: RZ-\d{4}-\d{3}$/ })).toBeVisible();
+  // the QR holds the student's and the parents' details now (the owner, 8 Dec 2026); its name says whose it is
+  await expect(id.getByRole("img", { name: /^QR code: Name: .+, Admission no\.: RZ-\d{4}-\d{3}$/ })).toBeVisible();
   const ot = page.getByTestId("ot-card");
   await expect(ot).toContainText("Parent card · Raiz Learning Centre");
   await expect(ot).toContainText("Fictional Father");
@@ -95,7 +96,14 @@ test("allocating generates both cards; screen 9 previews them and prints each ki
     const pdf = await page.request.get(src);
     expect(pdf.status()).toBe(200);
     expect(pdf.headers()["content-type"]).toBe("application/pdf");
-    expect((await pdf.body()).subarray(0, 5).toString()).toBe("%PDF-");
+    const body = (await pdf.body()).toString("latin1");
+    expect(body.slice(0, 5)).toBe("%PDF-");
+    // one card per page of the card's own size, 85.6 × 54 mm (the owner, 8 Dec 2026): two students, two pages
+    const boxes = [...body.matchAll(/\/MediaBox\s*\[0 0 ([\d.]+) ([\d.]+)\]/g)];
+    expect(boxes.map(([, w, h]) => [Math.round(Number(w)), Math.round(Number(h))])).toEqual([
+      [243, 153],
+      [243, 153],
+    ]);
   }
   expect((await page.request.get(`/api/divisions/${divisionId}/cards/xx`)).status()).toBe(404);
   expect((await request.get(`/api/divisions/${divisionId}/cards/id`)).status()).toBe(401); // no session

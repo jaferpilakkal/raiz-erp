@@ -212,7 +212,7 @@ old and new values; any document that prints the changed detail regenerates as a
 ### 4.12 Non-functional (Confirmed or implied by the brief)
 - Users: a handful of staff (one super admin, two or three officers, one or two coordinators) plus a public form.
   Volume: about 190 submissions in the first intake, a few hundred students in total.
-- Printable, downloadable PDF documents; A4 card sheets.
+- Printable, downloadable PDF documents; cards one to a card-size page.
 - Every change attributable to a person; old document versions kept.
 - Data is children's and parents' personal data including Emirates IDs and medical notes: treat as sensitive.
 
@@ -337,7 +337,7 @@ Decided by the owner (23 Nov 2026, second list):
 Decided by the owner (24 Nov 2026):
 - **Allocated dialog**: Allocate on the coordinator's "Submissions" (`/allocate`) opens a dialog: the student, "GRADE ·
   Division · allocated/capacity" (an over-capacity note when over), and Print ID card / Print OT card, which print
-  that student's current cards (one card on its A4 sheet); Done closes it. Not a generate button: the cards were made
+  that student's current cards (one card on its own card-size page); Done closes it. Not a generate button: the cards were made
   by the allocation (CLAUDE.md). Screen 8's bulk "Move selected to … Allocate" is unchanged (its message stays in
   place; the whole division prints from screen 9).
 - **Allocation, several at once** (owner, 7 Dec 2026, Q27 C, ADR-039): with one grade chosen, `/allocate` gets ticks

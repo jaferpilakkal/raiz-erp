@@ -262,6 +262,9 @@ const HIDDEN = new Set([
   "fee_plan_id",
 ]);
 
+/** How many entries an Activity list shows before "Show full activity" (the owner, 8 Dec 2026). */
+export const SHORT_ACTIVITY = 5;
+
 export const REASON_LABEL: Record<string, string> = {
   public_form: "Submitted by the parent",
   manual: "Entered by the office",

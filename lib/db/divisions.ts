@@ -1,4 +1,5 @@
 import { and, asc, countDistinct, eq, inArray, isNull, sql } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
 import { z } from "zod";
 import { visibleInstitutions } from "@/lib/auth/profile";
 import { authorize, type AuthUser } from "@/lib/authz";
@@ -12,6 +13,7 @@ import {
   document,
   enrolment,
   grade,
+  guardian,
   institution,
   institutionProgram,
   program,
@@ -43,8 +45,12 @@ export const gradeDivisions = (p: { institutionId: string; academicYearId: strin
  */
 const seated = sql<number>`(select count(*)::int from enrolment e where e.division_id = ${division}.id and e.status = 'enrolled')`;
 
+const father = alias(guardian, "father");
+const mother = alias(guardian, "mother");
+
 /**
- * The roll, alphabetical (roll number = place in that order, computed on read). Cards: "photo_pending" without a
+ * The roll, alphabetical (roll number = place in that order, computed on read), each student with the parents' names
+ * and mobiles the class list prints (the owner, 8 Dec 2026). Cards: "photo_pending" without a
  * photo, "generated" once an ID card exists (M8), otherwise null.
  */
 export async function rollOf(divisionId: string) {
@@ -54,10 +60,16 @@ export async function rollOf(divisionId: string) {
       admissionNo: student.admissionNo,
       name: student.fullName,
       photoPath: student.photoPath,
+      father: father.fullName,
+      fatherMobile: father.mobile,
+      mother: mother.fullName,
+      motherMobile: mother.mobile,
       hasCards: sql<boolean>`exists (select 1 from document d where d.enrolment_id = ${enrolment.id} and d.kind = 'id_card')`,
     })
     .from(enrolment)
     .innerJoin(student, eq(student.id, enrolment.studentId))
+    .leftJoin(father, and(eq(father.studentId, student.id), eq(father.relation, "father")))
+    .leftJoin(mother, and(eq(mother.studentId, student.id), eq(mother.relation, "mother")))
     .where(and(eq(enrolment.divisionId, divisionId), eq(enrolment.status, "enrolled")))
     .orderBy(asc(student.fullName), asc(student.admissionNo));
   return rows.map(({ photoPath, hasCards, ...r }, i) => ({

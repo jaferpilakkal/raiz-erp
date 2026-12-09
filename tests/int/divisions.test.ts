@@ -4,13 +4,20 @@ import { and, desc, eq, gt, inArray, max, sql, type SQL } from "drizzle-orm";
 import { afterAll, describe, expect, it } from "vitest";
 import { db, type Tx } from "@/lib/db/client";
 import { dashboardData, listApplications, statusCounts } from "@/lib/db/applications";
-import { allocationQueue, divisionScreen } from "@/lib/db/divisions";
+import { allocationQueue, classList, divisionScreen } from "@/lib/db/divisions";
 import { getReview } from "@/lib/db/review";
 import { changeLog, division, document, enrolment, grade, staffMember } from "@/lib/db/schema";
 import type { CardSnapshot } from "@/lib/documents/cards";
 import { inScope, refreshDocumentsIn } from "@/lib/documents/refresh";
 import { approveApplication } from "@/lib/workflows/approve";
-import { allocateDivision, createDivision, lockDivisionNames, saveDivision } from "@/lib/workflows/divisions";
+import {
+  allocateDivision,
+  createDivision,
+  lockDivisionNames,
+  removeDivision,
+  saveDivision,
+} from "@/lib/workflows/divisions";
+import { changeStatus } from "@/lib/workflows/students";
 import { saveStaffMembers } from "@/lib/workflows/masters";
 import { broken, fixtures, gradeId, OFFICER, RLC, RZG, waiterFor, YEAR } from "./forms";
 
@@ -308,6 +315,77 @@ describe("allocateDivision (data-model §6): one action enrols a cohort", () => 
     );
     expect(waited).not.toBeNull();
     expect(result.ok && result.warning).toBe(`${d.name} now has 2 students for 1 place.`);
+  });
+});
+
+describe("the class list (the owner, 8 Dec 2026): each student with the father, the mother and their mobiles", () => {
+  it("prints both parents and their mobiles; a parent or a mobile not on record is empty", async () => {
+    const both = await approvedEnrolment({
+      studentName: `${TAG} List Adam`,
+      fatherMobile: "+971 50 000 0001",
+      motherMobile: "+971 50 000 0002",
+    });
+    const one = await approvedEnrolment({ studentName: `${TAG} List Zara`, motherName: "" });
+    const d = await newDivision();
+    await allocateDivision(COORD, { divisionId: d.id, enrolment: [both.id, one.id] });
+    const list = await classList(d.id);
+    expect(list).toMatchObject({ name: d.name, grade: "GRADE-7", institutionId: RLC });
+    expect(list!.roll.map((r) => [r.roll, r.name, r.father, r.fatherMobile, r.mother, r.motherMobile])).toEqual([
+      [1, `${TAG} List Adam`, "Fictional Father", "+971500000001", "Fictional Mother", "+971500000002"], // as stored
+      [2, `${TAG} List Zara`, "Fictional Father", null, null, null],
+    ]);
+  });
+});
+
+describe("removeDivision (the owner, 8 Dec 2026): only while no student is in it", () => {
+  it("removes an empty division, audited with who removed it", async () => {
+    const d = await newDivision();
+    const before = await lastLogId();
+    expect(await removeDivision(COORD, { id: d.id })).toEqual({ ok: true, message: `Division ${d.name} removed.` });
+    expect(await divisionNamed(d.name)).toBeUndefined();
+    const logs = await logsAfter(before, "division");
+    expect(logs.map((l) => [l.action, l.rowId, l.actorUserId, l.reason])).toEqual([["delete", d.id, COORD, "remove"]]);
+    expect((logs[0].old as { name: string }).name).toBe(d.name); // the removed row is kept in the log
+    expect(code(await removeDivision(COORD, { id: d.id }))).toBe("not_found"); // already gone
+  });
+
+  it("refuses a division with an enrolled student, and still when that student has withdrawn", async () => {
+    const e = await approvedEnrolment();
+    const d = await newDivision();
+    await allocateDivision(COORD, { divisionId: d.id, enrolment: [e.id] });
+    const refused = {
+      ok: false,
+      error: {
+        code: "has_students",
+        message: `Division ${d.name} has students, enrolled or withdrawn. A division is removed only while no student is in it.`,
+      },
+    };
+    expect(await removeDivision(COORD, { id: d.id })).toEqual(refused);
+    const r = await changeStatus(ADMIN, {
+      id: e.id,
+      version: (await enrolmentRow(e.id)).version,
+      status: "withdrawn",
+      effectiveDate: "2027-05-01",
+      reason: "Family moved abroad",
+    });
+    expect(code(r)).toBe("ok");
+    expect(await enrolmentRow(e.id)).toMatchObject({ status: "withdrawn", divisionId: d.id });
+    const before = await lastLogId();
+    expect(await removeDivision(COORD, { id: d.id })).toEqual(refused);
+    expect((await divisionNamed(d.name)).id).toBe(d.id);
+    expect(await logsAfter(before, "division")).toEqual([]);
+  });
+
+  it("waits for an allocation into it that is under way, then is refused", async () => {
+    const e = await approvedEnrolment();
+    const d = await newDivision();
+    const { waited, result } = await whileHeld(
+      (tx) => tx.select().from(division).where(eq(division.id, d.id)).for("update"),
+      () => removeDivision(COORD, { id: d.id }),
+      (tx) => tx.update(enrolment).set({ divisionId: d.id, status: "enrolled" }).where(eq(enrolment.id, e.id)),
+    );
+    expect(waited).toBe(true);
+    expect(code(result)).toBe("has_students");
   });
 });
 

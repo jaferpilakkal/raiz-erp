@@ -8,6 +8,7 @@ import type { AuthUser } from "@/lib/authz";
 import { db, type Tx } from "@/lib/db/client";
 import { studentsList, type StudentFilters } from "@/lib/db/students";
 import { application, changeLog, division, document, enrolment, exportLog, guardian, student } from "@/lib/db/schema";
+import type { CardSnapshot } from "@/lib/documents/cards";
 import type { LetterSnapshot } from "@/lib/documents/letter";
 import { approveApplication } from "@/lib/workflows/approve";
 import { allocateDivision } from "@/lib/workflows/divisions";
@@ -240,16 +241,37 @@ describe("the student record behind the switch (screen 12)", () => {
     expect(entry).toMatchObject({ actorUserId: COORD, reason: "unlock" });
   });
 
-  it("a parent's name reaches the letter and the OT card, not the ID card; an unchanged save writes none", async () => {
+  it("a parent's name reaches the letter and both cards (the ID card through its QR); an unchanged save writes none", async () => {
     const e = await enrolledEnrolment();
     let s = await studentRow(e.studentId);
     expect(await saveStudentSection(OFFICER, e.id, "father", parent(s, "father", "Fictional Father Renamed"))).toEqual({
       ok: true,
     });
-    expect(await kinds(e.id)).toEqual({ admission_letter: 2, id_card: 1, ot_card: 2 });
+    expect(await kinds(e.id)).toEqual({ admission_letter: 2, id_card: 2, ot_card: 2 });
     s = await studentRow(e.studentId);
     expect(await saveStudentSection(OFFICER, e.id, "student", studentSection(s))).toEqual({ ok: true });
-    expect(await kinds(e.id)).toEqual({ admission_letter: 2, id_card: 1, ot_card: 2 });
+    expect(await kinds(e.id)).toEqual({ admission_letter: 2, id_card: 2, ot_card: 2 });
+  });
+
+  it("a parent's mobile is in both cards' QR: a changed mobile gives each card a new version (the owner, 8 Dec 2026)", async () => {
+    const e = await enrolledEnrolment();
+    const s = await studentRow(e.studentId);
+    const before = await kinds(e.id);
+    const father = recordInputs.father.parse({
+      version: s.version,
+      fatherName: "Fictional Father",
+      fatherMobile: "+971 50 111 2222",
+    });
+    expect(await saveStudentSection(OFFICER, e.id, "father", father)).toEqual({ ok: true });
+    const after = await kinds(e.id);
+    expect([after.id_card, after.ot_card]).toEqual([before.id_card + 1, before.ot_card + 1]);
+    for (const kind of ["id_card", "ot_card"] as const) {
+      const card = await latest(e.id, kind);
+      expect(card.reason).toBe("change");
+      expect((card.snapshot as CardSnapshot).qr).toContain(
+        "Father: Fictional Father\nFather's mobile: +971 50 111 2222\nMother: Fictional Mother",
+      );
+    }
   });
 
   it("an area change reaches the letter and the OT card; the pickup point is the enrolment's, with transport only", async () => {

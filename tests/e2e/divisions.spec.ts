@@ -96,11 +96,49 @@ test("a coordinator creates a division, allocates two of three; the roll and the
   const printed = page.frameLocator("iframe#print-frame").getByTestId("class-list");
   await expect(printed).toContainText(division);
   await expect(printed).toContainText(names[0]);
+  // each student's parents and their mobiles (the owner, 8 Dec 2026)
+  await expect(printed.getByRole("columnheader")).toHaveText([
+    "Roll",
+    "Adm. no.",
+    "Student",
+    "Father",
+    "Father’s mobile",
+    "Mother",
+    "Mother’s mobile",
+  ]);
+  await expect(printed.getByRole("row").filter({ hasText: names[0] })).toContainText("Fictional Father");
 
   await page.setViewportSize({ width: 375, height: 800 });
   await page.reload();
   expect(await overflow(page)).toBeLessThanOrEqual(0);
   await page.setViewportSize({ width: 1280, height: 800 });
+
+  // Remove division (the owner, 8 Dec 2026): asked once, refused while a student is in it
+  const remove = page.getByTestId("remove-division");
+  const ask = page.getByRole("alertdialog");
+  await remove.getByRole("button", { name: "Remove division" }).click();
+  await expect(ask).toContainText(`Remove division ${division}?`);
+  await ask.getByRole("button", { name: "Remove", exact: true }).click();
+  await expect(remove.getByRole("alert")).toContainText(`Division ${division} has students, enrolled or withdrawn.`);
+  // an empty one is removed and leaves the list
+  const spare = `Spare${RUN}`;
+  const opener = form.getByRole("button", { name: "New division" }); // the panel may still be open from the first
+  if ((await opener.getAttribute("aria-expanded")) !== "true") await opener.click();
+  await form.getByLabel("Division").fill(spare);
+  await form.getByLabel("Capacity").fill("10");
+  await form.getByRole("button", { name: "Create division" }).click();
+  await expect(page.getByRole("status").filter({ hasText: `Division ${spare} created.` })).toBeVisible();
+  await page.getByRole("link", { name: spare, exact: true }).click();
+  await expect(page.getByTestId("division-record")).toContainText(`Division ${spare}`);
+  await remove.getByRole("button", { name: "Remove division" }).click();
+  await expect(ask).toContainText(`Remove division ${spare}?`);
+  await ask.getByRole("button", { name: "Keep" }).click(); // the way out removes nothing
+  await expect(page.getByTestId("divisions")).toContainText(spare);
+  await remove.getByRole("button", { name: "Remove division" }).click();
+  await ask.getByRole("button", { name: "Remove", exact: true }).click();
+  await expect(page.getByRole("status").filter({ hasText: `Division ${spare} removed.` })).toBeVisible();
+  await expect(page.getByTestId("divisions")).not.toContainText(spare);
+  await expect(page.getByTestId("divisions")).toContainText(division);
 
   // All grades (owner, 7 Dec 2026): every division with its grade; no queue and no new division until one grade
   await page.getByLabel("Grade", { exact: true }).selectOption({ label: "All grades" });

@@ -481,6 +481,17 @@ for (const [size, viewport, carry, refund, cancel, refunder, who, asks] of [
     await page.goto(f2);
     await expect(page.getByTestId("request-2")).toContainText("Declined: already carried to Term 3");
     await expect(page.getByTestId("refund-row")).toHaveCount(1); // only the part approved was paid back
+
+    // F2's Activity shows the latest five, then "Show full activity" loads the rest (the owner, 8 Dec 2026)
+    const entries = page.getByTestId("activity").locator("ol > li");
+    await expect(entries).toHaveCount(5);
+    await expect(page.getByTestId("activity")).not.toContainText("Approved"); // the oldest is behind the link
+    await page.getByTestId("activity").getByRole("link", { name: "Show full activity" }).click();
+    await expect(page).toHaveURL(/activity=all$/);
+    await expect(page.getByTestId("activity")).toContainText("Approved");
+    expect(await entries.count()).toBeGreaterThan(5);
+    await expect(page.getByRole("link", { name: "Show full activity" })).toHaveCount(0);
+    expect(await overflow(page)).toBeLessThanOrEqual(0);
     await closeAll(ctx, a.ctx);
   });
 }

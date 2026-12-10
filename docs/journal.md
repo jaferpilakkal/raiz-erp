@@ -47,8 +47,7 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   label wider than its column; "May" on the desktop, "M" on a phone) and the integration suite. Docker is off on
   the PC, so the page was not seen in a browser before CI; the live site is looked at after the merge.
 - **Not done here**: tasks 6 to 8 of `docs/plans/changes-9dec.md` (the logo and letterhead from Drive on screen
-  10): they change production's masters and stay with the owner's session. Issue #52 stays closed until the
-  owner reopens it (status, 10 Dec 05:05 UAE).
+  10): they change production's masters and stay with the owner's session. Issue #52 (the autopilot's switch) is reopened by this session once this PR is merged and the chart looked at on the live site, as its brief and the issue's own note of 9 Dec say: with that the build of the owner's changes of 8 Dec is done.
 
 ### The owner's changes of 9 Dec 2026, PR 1: tagline, filters, defaults, branch `claude/9dec-filters`
 - **Asked**: `docs/plans/changes-9dec.md` (the owner, 9 Dec 2026: "Yes. Go ahead"), built by cloud session

@@ -53,20 +53,22 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 - **Review**: Codex on `b733058`: no findings, one round.
 - **Merged**: `89773b6` (#183), 10 Dec 2026 12:22 UAE, by Auto-merge. CI on `main` (48504071539) and the smoke
   test (48504186291) green. No migration.
-- **After merge**: **live check pending**. At 12:25 UAE the app's browser showed the Sign in page: it had been
-  signed out since the 11:55 UAE look (a live check never signs in; the owner was asked in the session). Seen
-  on the way, as screenshots at 375 and 1024 px: the sign-in page with its line "Get Rooted With Raiz", which
-  #181's live check had only read. Looked at instead of the live chart: `ChartColumns` rendered alone at 308,
-  313, 441, 508 and 566 px (the widths the chart has at 375, 1024, 1280, 1366 and 1440 px), with production's
-  figures and with a busy year that has money before and after it: initials at the first two, the months'
-  names from 441 px ("Before Apr" and "After Mar" on two lines there, within their two columns), the figures
-  from 508 px, every bar over its label, nothing touching. Left: the same look on the live dashboard at 375,
-  1024, 1280 and 1440 px once the browser is signed in, by this session or the next PC run. Known limit: with
-  money both before and after the year, the figures of two neighbouring months of AED 10,000 or more stand
-  about 2 px apart at about 1366 px (they overlapped there before).
+- **After merge**: at 12:25 UAE the app's browser showed the Sign in page: it had been signed out since the
+  11:55 UAE look (a live check never signs in; the owner was asked in the session and signed in at about 12:32
+  UAE). Seen on the way, as screenshots at 375 and 1024 px: the sign-in page with its line "Get Rooted With
+  Raiz", which #181's live check had only read. Looked at while waiting: `ChartColumns` rendered alone at 308,
+  313, 441, 508 and 566 px, with production's figures and with a busy year that has money before and after
+  it: every bar over its label, nothing touching. Known limit: with money both before and after the year, the
+  figures of two neighbouring months of AED 10,000 or more stand about 2 px apart at about 1366 px (they
+  overlapped there before).
+- **Live check, 10 Dec 2026, 12:34 UAE: passed** (the super admin's dashboard, Money received by month). At 375
+  and at 1024 px the labels read "< A M J J A S O N D J F M", 13 px apart, the first column's bar over its
+  "<", no figures; at 1280 px the months' names, "Before Apr" on two lines within its two columns, no
+  figures; at 1440 px the names on one line and "21.9k" above the first column. No label wider than its
+  column, no sideways scroll, no console error.
 - **Issue #52** (the autopilot's switch): reopened by this session on 10 Dec 2026 with a comment, as its brief
   and the issue's own note of 9 Dec say: the six PRs of `docs/plans/changes-8dec.md` are merged, their two
-  migrations applied and each live check passed. #183's look is a pending live check like any other.
+  migrations applied and each live check passed, #183's too.
 - **Records**: branch `claude/records-10dec-pc-2` (this entry's last five lines and status), no code.
 
 ### The owner's changes of 9 Dec 2026, PR 1: tagline, filters, defaults, branch `claude/9dec-filters`

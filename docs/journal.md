@@ -33,6 +33,12 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 - **Checks**: `pnpm typecheck`, `lint`, `test` (846 passed); integration `dashboard.test.ts` (7) and `applications.test.ts`
   (20); e2e dashboard (5), accountant, admission (11), login, fee-collection, collect, divisions, all green. A first
   admission phone test timed out once on the public form and passed on rerun.
+- **PR**: [#180](https://github.com/jaferpilakkal/raiz-erp/pull/180), opened 10 Dec 2026 04:20 UAE with `approved`,
+  after `main` (#179) was merged in (`082e689`; one conflict in this journal, both entries kept). Codex's first
+  round: no findings.
+- **CI**, first run on `082e689`: `check` green; `e2e` failed in `money-back.spec` (95 passed): its own accountant
+  sign-in still expected the fee list, and the accountant now starts on the dashboard. It now expects
+  `/dashboard`; `money-back` and `accountant` pass locally (11).
 
 ### Q32 B and Q33: paying ahead before the year, and who is emailed, branch `claude/q32-q33`
 - **Asked**: the owner, 10 Dec 2026 ~03:55 UAE, in the chat of cloud session `cloud-20261209T2340Z` (started by the

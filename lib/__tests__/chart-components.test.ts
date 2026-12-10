@@ -133,4 +133,28 @@ describe("ChartColumns", () => {
     );
     expect(text(none)).toBe("No money yet.");
   });
+
+  it("a column's short label stands in while the chart is narrow, and a wide column takes two columns", () => {
+    const html = renderToStaticMarkup(
+      createElement(ChartColumns, {
+        label: "By month",
+        empty: "None.",
+        columns: [
+          { label: "Before Apr", short: "<", wide: true, value: 500, text: "AED 500" },
+          { label: "Apr", short: "A", value: 0, text: "AED 0" },
+          { label: "May", value: 0, text: "AED 0" },
+        ],
+      }),
+    );
+    const labels = html.match(/<li[^>]*data-axis-label[^>]*>.*?<\/li>/g)!;
+    expect(labels).toHaveLength(3);
+    // the short label shows until the chart is 26rem wide, the full one from there; never both
+    expect(labels[0]).toContain('<span class="@min-[26rem]:hidden">&lt;</span>');
+    expect(labels[0]).toContain('<span class="hidden @min-[26rem]:inline">Before Apr</span>');
+    expect(labels[1]).toContain('<span class="@min-[26rem]:hidden">A</span>');
+    expect(text(labels[2]!)).toBe("May"); // no short label: the label as it is
+    // the wide column is two columns wide in both rows, so its bar stays over its label
+    expect(html.match(/flex-\[2\]/g)).toHaveLength(2);
+    expect(html.match(/flex-1/g)).toHaveLength(4);
+  });
 });

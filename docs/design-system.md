@@ -93,7 +93,7 @@ reader gets the same facts and nothing rests on colour. The arithmetic (percents
 |---|---|---|
 | `ChartBar` | counts or money by category: admissions steps, students by grade, payments by method, pending by grade | `items` (`label`, `value`, `text`, `tone`, `href`), `total` (what the percent is of; a funnel passes its first row), `share`, `legend`, `empty` |
 | `ChartRing` | parts of one whole: the year's fees | `segments` (`label`, `value`, `text`, `tone`), `center`, `empty`; the percents beside it add up to 100 |
-| `ChartColumns` | a series over time: money by month | `columns` (`label`, `value`, `text`), `tone`, `empty`; a short figure above each column |
+| `ChartColumns` | a series over time: money by month | `columns` (`label`, `value`, `text`, `short`, `wide`), `tone`, `empty`; sized by the chart's own width: under 26rem (a phone, two charts to a row at 1024 px) the `short` labels (a month's initial), from 26rem the full labels, from 31rem a short figure above each column too; a `wide` column ("Before Apr") takes two columns |
 | `ChartCard` | the box on the page: a noun for a title, one line of note, the chart, a link row | `title`, `note`, `footer` |
 
 **Colour** (`chart-tone`): meaning uses the status dots (Collected is success, Pending warning, Not yet due neutral,

@@ -25,7 +25,7 @@ the shared setup (academic years, programs, grades, institution details).
 - Steps 42 and 43 send the sign-in mail: they need SMTP (go-live B2, Zoho Mail; set on 30 Nov 2026). Steps 67 to
   67f send the app's own mail to parents and staff (the owner, 8 Dec 2026): they need the five mail settings of
   go-live B5. For these steps use a mailbox you can open yourself (your own or the school's, never a parent's) as
-  the father's Email ID. If a screen says "Email is not set up", write "blocked, B5" against the step, not "failed".
+  the form's Email ID (the family's mails go to it and to the mother's Email ID, never the father's: Q33). If a screen says "Email is not set up", write "blocked, B5" against the step, not "failed".
 
 **The lock switch.** Every saved section is a read-only record with a small 🔒 beside its title. Clicking it asks
 "Unlock this section? Changes are recorded with your name."; OK opens the fields, with Save and Cancel under them.
@@ -273,12 +273,12 @@ Pending is 0 until the year starts; payments are still taken, against Term 1 fir
 66. "Statement" for Term 3 (then another term). — A page titled FEE STATEMENT · TERM n: student, adm. no.,
     grade · division, "Due from", the term's particulars with their months, Term total, Paid, Pending, the bank
     details; no number, no VAT; it prints cleanly. The next receipt's number is not moved by it.
-67. **Needs the mail settings (B5).** Collect a payment for a student whose father has an email on file. — The
+67. **Needs the mail settings (B5).** Collect a payment for a student whose form's Email ID you can open. — The
     dialog says "Emailing to …"; the mail arrives from the institution's name with the receipt PDF attached. Open
     the receipt again from the payment's row: it says "Emailed to … at …". "Send again". — A second mail arrives,
     its receipt marked COPY. For a student with no email on file the dialog says "No email on file" and offers
     nothing to send.
-67a. The parent's form with a father's Email ID you can open (section B). — "Admission form received" arrives with
+67a. The parent's form with an Email ID you can open (section B). — "Admission form received" arrives with
     the reference number, no attachment and no link.
 67b. On that form: Request info with a note; later Reject another such form. — "More information needed" arrives
     with the note; "not accepted" arrives and gives no reason.

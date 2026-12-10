@@ -557,7 +557,9 @@ the union, institution by institution.
   owed term or the year balance; nothing is filled on arrival. The mode is marked required, Save payment shows the
   amount, and the saved payment's receipt opens as "Payment saved" with its number.
 - A payment pays the **oldest unpaid term first**; anything more flows into the next term, even before it is due.
-  An amount above Pending asks once before saving and names where the extra goes (owner, 8 Dec 2026).
+  An amount above Pending asks once before saving and names where the extra goes (owner, 8 Dec 2026). While nothing
+  is due yet (before the year starts) a payment that stays within the first term that still owes saves without the
+  question; only what goes past that term asks (the owner, 10 Dec 2026, Q32 B, word for word: "For q32 , dont ask").
 - Saving the payment creates the **receipt** ⚙ with the next number. A payment and its receipt never change; a wrong
   one is cancelled (P2.6).
 - The receipt prints as **TAX INVOICE**, as today: logo, address, TRN, number, date of issue and the received date
@@ -600,11 +602,16 @@ the union, institution by institution.
   never reused. A changed format affects the next number only.
 
 ## P2.8 Email to parents (F4, F8)
-- Each receipt is emailed as a PDF to the father's and mother's email on file when the payment is saved; **Send
+- Each receipt is emailed as a PDF to the family's email on file (the form's required Email ID and the mother's; Q33
+  below) when the payment is saved; **Send
   again** on the payment. The admission letter is emailed when it is issued at approval; **Send to parents** on the
   Letter tab sends the current version. With no email on file nothing is sent and the screen says so.
 - Needs the school's email account (go-live step B2); until then documents are printed or downloaded. Nothing goes by
   WhatsApp (deferred).
+- **Who is written to** (the owner, 10 Dec 2026, Q33, word for word: "Required email id is better and mothers"): every
+  mail to the family goes to the form's required **Email ID** (after approval the student's own Email ID, copied from
+  the form) and to the **mother's** Email ID, the same address once. The father's Email ID is kept on file and not
+  written to. Replaces "the father's and mother's email on file" above and in the decision logs of 8 Dec 2026.
 - **Owner, 8 Dec 2026** (P2.12, ADR-041): in Release 1 (no longer after go-live), and every step: form received (its
   reference), more information needed (the officer's note; the parent contacts the office), not accepted (no reason
   given), approved (the letter), division allocated, payment (the receipt), refund (refund letter and credit note),

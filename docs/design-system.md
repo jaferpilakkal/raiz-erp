@@ -29,6 +29,11 @@ rules in `CLAUDE.md` come first and are not changed by anything below.
 - **Nothing prints a raw value.** Dates, money, grades, phone numbers and empty values go through the format layer.
 - **A component sets the look, a page composes.** Pages write no visual classes of their own.
 - **Same content, any width.** Nothing scrolls sideways on a 375 px phone; a wide table scrolls inside its own box.
+- **Everything can be reached, any height.** Whatever is pinned to the window (`sticky`, `fixed`, `h-screen`: the sidebar,
+  a side panel, a dialog) is capped at the window's height and scrolls itself (`max-h-[calc(100dvh-…)]` or `h-screen`
+  with `overflow-y-auto`), so its last control (Sign out, Save, Confirm) is never cut off on a short window. No
+  `overflow-hidden` on a box whose content can grow; nothing locks the page's own scroll. The sidebar lost Sign out
+  at 700 px on 10 Dec 2026 when a link was added: assume every pinned thing will grow.
 - **Readable first.** Text meets 4.5:1, control edges and dots 3:1; below 640 px a control takes 16 px text so an
   iPhone does not zoom.
 - **The lock switch rule holds** (`CLAUDE.md`): a saved section is a read-only record behind a small unlabelled
@@ -210,7 +215,8 @@ RAIZ ERP.
 10. Copy follows the Copy section: noun titles, one term per concept, a required mark that follows the rule, no
     build-voice strings.
 11. Printed output is a document: it follows the Documents section, never the screen styles.
-12. Check each screen at 1440 and 375 px (Checking a change): no sideways scrolling, nothing too faint to read.
+12. Check each screen at 1440 and 375 px (Checking a change): no sideways scrolling, nothing too faint to read; and at
+    a short window (1536 × 600, 1024 × 500): every pinned part and dialog scrolls, its last control reachable.
 
 ## Documents (PDFs)
 
@@ -260,6 +266,7 @@ Every printed document is drawn by `@react-pdf/renderer`, which reads none of th
 ## Checking a change
 
 Build, then for every screen at 1440 and 375 px: no sideways scrolling, axe-core clean (WCAG 2.0–2.2 A/AA), and a
-look against the mock-up. The audit's script did this on 19 Nov 2026: 23 screens, no page wider than the phone,
+look against the mock-up. Then at a short window (1536 × 600 and 1024 × 500): nothing pinned (sidebar, side panel,
+dialog) is taller than the window without its own scroll, and no `overflow-hidden` box cuts its content off. The audit's script did this on 19 Nov 2026: 23 screens, no page wider than the phone,
 no axe violation. If a style change seems to have no effect after `pnpm build`, delete `.next` and build again: on
 this PC Turbopack once kept an older compiled `globals.css`.

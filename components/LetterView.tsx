@@ -44,7 +44,7 @@ export function LetterView({ snap, urls }: { snap: LetterSnapshot; urls: LetterU
   return (
     <article
       data-density="comfortable"
-      className="@container relative isolate overflow-hidden rounded-lg border bg-white p-4 pb-16 text-xs sm:p-8 sm:pb-20"
+      className="@container relative isolate rounded-lg border bg-white p-4 pb-16 text-xs sm:p-8 sm:pb-20"
       data-testid="letter"
     >
       {/* the letterhead page's own marks, as the PDF draws them: the pale root mark behind the text, the ribbon at the foot */}
@@ -67,7 +67,7 @@ export function LetterView({ snap, urls }: { snap: LetterSnapshot; urls: LetterU
         <img
           src={urls.letterhead}
           alt={`${snap.institution.name} letterhead`}
-          className="-mx-4 -mt-4 mb-3 block w-[calc(100%+2rem)] max-w-none sm:-mx-8 sm:-mt-8 sm:w-[calc(100%+4rem)]"
+          className="-mx-4 -mt-4 mb-3 block w-[calc(100%+2rem)] max-w-none rounded-t-md sm:-mx-8 sm:-mt-8 sm:w-[calc(100%+4rem)]"
         />
       ) : (
         <div className="mb-3 flex items-end justify-between gap-4 border-b-2 border-primary pb-2">

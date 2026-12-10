@@ -41,6 +41,11 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 - **Merged `main` in** (`6425c5a`, #179): three conflicts, each two entries or decision-log rows added at the same
   place; both kept. The Q32 and Q33 records dated 9 Dec corrected to 10 Dec 2026 (the owner answered at ~03:55 UAE).
 - **Merged `main` in** again (`427edd3`, #180, the dashboard): one conflict, in this journal; both entries kept.
+- **PR**: [#181](https://github.com/jaferpilakkal/raiz-erp/pull/181), opened 10 Dec 2026 04:47 UAE with `approved`.
+  Codex's first round: no findings. CI green on `3880b43` (`check`, `e2e`).
+- **Merged**: `8c6323b` (#181), 10 Dec 2026 04:53 UAE, by Auto-merge. No migration. Live check pending (the PC's
+  browser): the sign-in line, each list's default and its dropdowns, at desktop and 375 px. Tasks 6 to 8 of the plan
+  (logo and letterhead) wait for the PC: the cloud cannot reach Drive, and the upload needs the owner's sign-in.
 
 ### The owner's changes of 8 Dec 2026, PR 6: the dashboard, branch `claude/8dec-dashboard`
 - **Asked**: tasks 23 to 25 of `docs/plans/changes-8dec.md`, the design the owner took as Q31 A ("go ahead", 9 Dec).

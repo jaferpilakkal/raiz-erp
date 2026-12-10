@@ -970,8 +970,8 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
    **merged as `8c6323b` (#181)**, live check passed (10 Dec 2026). **PR 2** (the owner, 10 Dec 2026: the
    designer's letterhead page on the admission letter, the band for both institutions, the pale mark and the ribbon;
    the pupils' photo on the sign-in panel) **merged as `2d4463e` (#186)**; the logo and letterhead uploaded for both
-   institutions on screen 10; live check passed (10 Dec 2026). Then the sign-in header centred (the owner, task 12) on
-   `claude/signin-centre`.
+   institutions on screen 10; live check passed (10 Dec 2026). The sign-in header centred (the owner, task 12):
+   **merged as `a92ca5b` (#188)**, live check passed. **The plan is done.**
 0b. **The roles change** (the owner's decisions of 7 Dec 2026 in an app session, held until the redesign's critique
    closed; settled, never asked again; to be written into requirements, a new ADR and F9's decision log by the plan):
    several roles per person, given per institution (a role column on `staff_access`, backfilled from

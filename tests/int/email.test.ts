@@ -53,7 +53,8 @@ const as = (role: Role, institutionIds: string[]): AuthUser => ({
 });
 const COLLECTOR = as("admission_officer", [RZG]);
 const SUPER = as("super_admin", []);
-const FATHER = `father.${TAG}@example.com`;
+const PARENT = `family.${TAG}@example.com`; // the form's required Email ID, the student's own after approval
+const FATHER = `father.${TAG}@example.com`; // on file, never written to (Q33)
 const MOTHER = `mother.${TAG}@example.com`;
 
 type Taken = {
@@ -78,8 +79,11 @@ const made: string[] = []; // the money pupils' enrolments (Raiz Global)
 let trn: string | null = null;
 const names = new Map<string, string>();
 
-/** Daniel (KG-1 new, Al Wathba; terms 3,840 · 3,920 · 2,940) at Raiz Global, with or without parents' addresses. */
-async function pupil(label: string, emails: (string | null)[] = [FATHER, MOTHER]) {
+/**
+ * Daniel (KG-1 new, Al Wathba; terms 3,840 · 3,920 · 2,940) at Raiz Global: `emails` are the student's own (the
+ * form's Email ID) and the mother's; the father is on file with his address, which is never written to (Q33).
+ */
+async function pupil(label: string, emails: (string | null)[] = [PARENT, MOTHER]) {
   const grade = await gradeId("KG-1");
   const plan = computeFeePlan(daniel);
   const [fp] = await db()
@@ -104,18 +108,21 @@ async function pupil(label: string, emails: (string | null)[] = [FATHER, MOTHER]
       })),
     );
   const [r] = await db().execute<{ id: string; student: string }>(sql`
-    with s as (insert into student (admission_no, full_name, dob, gender, status)
-      values (${`${TAG.toUpperCase()}-${label}`}, ${`${TAG} ${label}`}, '2022-01-01', 'boy', 'active') returning id)
+    with s as (insert into student (admission_no, full_name, dob, gender, status, email)
+      values (${`${TAG.toUpperCase()}-${label}`}, ${`${TAG} ${label}`}, '2022-01-01', 'boy', 'active',
+        ${emails[0] ?? null}) returning id)
     insert into enrolment (student_id, academic_year_id, institution_id, program_id, grade_id, admission_type,
       admission_date, fee_plan_id, status)
     select s.id, ${YEAR}, ${RZG}, ${BUDS}, ${grade}, 'new'::admission_type, '2027-04-01', ${fp!.id},
       'approved'::enrolment_status from s returning id, student_id as student`);
-  const rows = (["father", "mother"] as const).flatMap((relation, i) =>
-    emails[i] === undefined
-      ? []
-      : [{ studentId: r!.student, relation, fullName: `Fictional ${relation}`, email: emails[i] }],
-  );
-  if (rows.length) await db().insert(guardian).values(rows);
+  await db()
+    .insert(guardian)
+    .values([
+      { studentId: r!.student, relation: "father", fullName: "Fictional father", email: FATHER },
+      ...(emails[1] === undefined
+        ? []
+        : [{ studentId: r!.student, relation: "mother" as const, fullName: "Fictional mother", email: emails[1] }]),
+    ]);
   made.push(r!.id);
   return r!.id;
 }
@@ -199,16 +206,16 @@ afterAll(async () => {
   await f.cleanup();
 }, 60_000);
 
-describe("the form's mails (before approval: the father's and the mother's address on the form)", () => {
+describe("the form's mails (before approval: the form's Email ID and the mother's address, Q33)", () => {
   it("form received: one mail to each parent under the institution's name, and a row for each", async () => {
-    const id = await f.submit({ fatherEmail: FATHER, motherEmail: MOTHER });
+    const id = await f.submit({ email: PARENT, fatherEmail: FATHER, motherEmail: MOTHER });
     const a = await row(id);
     expect(await sendEmail({ kind: "form_received", applicationId: id }, null)).toEqual({
       state: "sent",
-      sent: [FATHER, MOTHER],
+      sent: [PARENT, MOTHER],
       failed: [],
     });
-    expect(taken.map((m) => m.to)).toEqual([FATHER, MOTHER]);
+    expect(taken.map((m) => m.to)).toEqual([PARENT, MOTHER]);
     expect(taken[0]).toMatchObject({
       from: { name: names.get(RLC), address: "office@raiz.test" },
       subject: `Admission form received · ${a.reference}`,
@@ -219,7 +226,7 @@ describe("the form's mails (before approval: the father's and the mother's addre
     expect(taken[0]!.attachments).toBeUndefined();
     const rows = await rowsOf("applicationId", id);
     expect(rows).toMatchObject([
-      { kind: "form_received", toAddress: FATHER, status: "sent", error: null, sentBy: null },
+      { kind: "form_received", toAddress: PARENT, status: "sent", error: null, sentBy: null },
       { kind: "form_received", toAddress: MOTHER, status: "sent", error: null, sentBy: null },
     ]);
     expect(rows.every((r) => r.documentId === null && r.enrolmentId === null)).toBe(true);
@@ -229,15 +236,16 @@ describe("the form's mails (before approval: the father's and the mother's addre
     expect(log).toMatchObject({ tableName: "email_send", action: "insert", reason: "email" });
   });
 
-  it("the same address once; no address on the form: nothing is sent and no row is written", async () => {
-    const same = await f.submit({ fatherEmail: FATHER, motherEmail: FATHER.toUpperCase() });
-    expect(await sendEmail({ kind: "form_received", applicationId: same }, null)).toMatchObject({ sent: [FATHER] });
+  it("the same address once; the father's address is never written to (Q33)", async () => {
+    const same = await f.submit({ email: PARENT, fatherEmail: FATHER, motherEmail: PARENT.toUpperCase() });
+    expect(await sendEmail({ kind: "form_received", applicationId: same }, null)).toMatchObject({ sent: [PARENT] });
     expect(taken).toHaveLength(1);
 
-    const none = await f.submit();
-    expect(await sendEmail({ kind: "form_received", applicationId: none }, null)).toEqual({ state: "no_address" });
-    expect(taken).toHaveLength(1);
-    expect(await rowsOf("applicationId", none)).toEqual([]);
+    const fatherOnly = await f.submit({ email: PARENT, fatherEmail: FATHER });
+    expect(await sendEmail({ kind: "form_received", applicationId: fatherOnly }, null)).toMatchObject({
+      sent: [PARENT],
+    });
+    expect(taken.map((m) => m.to)).toEqual([PARENT, PARENT]);
     // an unknown form: nothing to write about
     expect(await sendEmail({ kind: "rejected", applicationId: crypto.randomUUID() }, { id: OFFICER })).toEqual({
       state: "gone",
@@ -245,7 +253,7 @@ describe("the form's mails (before approval: the father's and the mother's addre
   });
 
   it("more information needed carries the officer's note; not accepted gives no reason", async () => {
-    const id = await f.submit({ fatherEmail: FATHER });
+    const id = await f.submit({ email: PARENT, fatherEmail: FATHER });
     await sendEmail({ kind: "needs_info", applicationId: id, note: "Please send the passport copy" }, { id: OFFICER });
     expect(taken[0]!.text).toContain("Please send the passport copy");
     await sendEmail({ kind: "rejected", applicationId: id }, { id: OFFICER });
@@ -258,7 +266,7 @@ describe("the form's mails (before approval: the father's and the mother's addre
   });
 
   it("with email off nothing is attempted and nothing is written", async () => {
-    const id = await f.submit({ fatherEmail: FATHER });
+    const id = await f.submit({ email: PARENT, fatherEmail: FATHER });
     useTransport(null);
     expect(await sendEmail({ kind: "form_received", applicationId: id }, null)).toEqual({ state: "off" });
     expect(taken).toEqual([]);
@@ -266,11 +274,11 @@ describe("the form's mails (before approval: the father's and the mother's addre
   });
 });
 
-describe("after approval: the guardians on file", () => {
+describe("after approval: the student's Email ID and the mother's on file (Q33)", () => {
   let id: string;
   let enrolmentId: string;
   beforeAll(async () => {
-    id = await f.submit({ fatherEmail: FATHER, motherEmail: MOTHER });
+    id = await f.submit({ email: PARENT, fatherEmail: FATHER, motherEmail: MOTHER });
     // nothing to send before the letter exists
     useTransport(stub);
     expect(await sendEmail({ kind: "approved", applicationId: id }, { id: OFFICER })).toEqual({ state: "gone" });
@@ -282,7 +290,7 @@ describe("after approval: the guardians on file", () => {
   it("approved: the admission letter is attached, and the row names the form, the year and the letter", async () => {
     expect(await sendEmail({ kind: "approved", applicationId: id }, { id: OFFICER })).toMatchObject({
       state: "sent",
-      sent: [FATHER, MOTHER],
+      sent: [PARENT, MOTHER],
     });
     expect(taken).toHaveLength(2);
     const [file] = taken[0]!.attachments!;
@@ -294,7 +302,7 @@ describe("after approval: the guardians on file", () => {
     expect(rows).toHaveLength(2);
     expect(rows[0]).toMatchObject({ kind: "approved", enrolmentId, documentId: letter!.id, sentBy: OFFICER });
     // the Letter tab's line reads the newest attempt of that letter
-    expect((await lastSends([letter!.id])).get(letter!.id)).toMatchObject({ sent: [FATHER, MOTHER], failed: [] });
+    expect((await lastSends([letter!.id])).get(letter!.id)).toMatchObject({ sent: [PARENT, MOTHER], failed: [] });
     expect(await prints(letter!.id)).toEqual([]); // a letter is not a money document: no print record
   });
 
@@ -321,7 +329,7 @@ describe("after approval: the guardians on file", () => {
     });
     const to = taken.map((m) => m.to);
     expect(to).toContain("admin.lc@raiz.test"); // the seed's institution admin of Raiz Learning Centre
-    for (const other of [FATHER, MOTHER, "officer.lc@raiz.test", "admin@raiz.test", "officer@raiz.test"])
+    for (const other of [PARENT, FATHER, MOTHER, "officer.lc@raiz.test", "admin@raiz.test", "officer@raiz.test"])
       expect(to).not.toContain(other);
     expect(taken[0]!.text).toContain("asked for a refund of AED 100");
     expect(taken[0]!.text).toContain("Term 1");
@@ -335,20 +343,20 @@ describe("money documents go through the print record", () => {
     const paid = await pay(id, 500, "2027-04-10");
     expect(await sendEmail({ kind: "receipt", documentIds: [paid.documentId] }, COLLECTOR)).toEqual({
       state: "sent",
-      sent: [FATHER, MOTHER],
+      sent: [PARENT, MOTHER],
       failed: [],
     });
     expect(taken).toHaveLength(2);
     expect(taken[0]).toMatchObject({
       from: { name: names.get(RZG) },
-      to: FATHER,
+      to: PARENT,
       subject: `Receipt ${paid.receiptNo} · ${TAG} R1`,
     });
     expect(taken[0]!.attachments!.map((a) => a.filename)).toEqual([`receipt-${paid.receiptNo}.pdf`]);
     expect(isPdf(taken[0]!.attachments![0]!)).toBe(true);
     expect(await prints(paid.documentId)).toMatchObject([{ via: "email", printedBy: ADMIN_ID }]);
     expect(await rowsOf("documentId", paid.documentId)).toMatchObject([
-      { kind: "receipt", toAddress: FATHER, status: "sent", enrolmentId: id, applicationId: null, sentBy: ADMIN_ID },
+      { kind: "receipt", toAddress: PARENT, status: "sent", enrolmentId: id, applicationId: null, sentBy: ADMIN_ID },
       { kind: "receipt", toAddress: MOTHER, status: "sent", enrolmentId: id, applicationId: null, sentBy: ADMIN_ID },
     ]);
 
@@ -366,30 +374,30 @@ describe("money documents go through the print record", () => {
     expect(await sendEmail({ kind: "receipt", documentIds: [paid.documentId] }, COLLECTOR)).toEqual({
       state: "failed",
       sent: [],
-      failed: [FATHER, MOTHER],
+      failed: [PARENT, MOTHER],
     });
     expect(await prints(paid.documentId)).toEqual([]); // the original is still to come
     expect(await rowsOf("documentId", paid.documentId)).toMatchObject([
-      { status: "failed", error: "550 mailbox unavailable", toAddress: FATHER },
+      { status: "failed", error: "550 mailbox unavailable", toAddress: PARENT },
       { status: "failed", error: "550 mailbox unavailable", toAddress: MOTHER },
     ]);
     const [p] = await db().select().from(payment).where(eq(payment.id, paid.paymentId));
     expect(p).toMatchObject({ amount: 500, cancelledAt: null });
     expect((await lastSends([paid.documentId])).get(paid.documentId)).toMatchObject({
       sent: [],
-      failed: [FATHER, MOTHER],
+      failed: [PARENT, MOTHER],
     });
 
     // one address refuses: the other has the original, and the screen names both
     refuse = (to) => to === MOTHER;
     expect(await sendEmail({ kind: "receipt", documentIds: [paid.documentId] }, COLLECTOR)).toEqual({
       state: "sent",
-      sent: [FATHER],
+      sent: [PARENT],
       failed: [MOTHER],
     });
     expect(await prints(paid.documentId)).toHaveLength(1);
     expect((await lastSends([paid.documentId])).get(paid.documentId)).toMatchObject({
-      sent: [FATHER],
+      sent: [PARENT],
       failed: [MOTHER],
     });
   });
@@ -429,7 +437,7 @@ describe("money documents go through the print record", () => {
     if (!r.ok) throw new Error(r.code);
     expect(await sendEmail({ kind: "refund", documentIds: [r.letterId, r.creditNoteId] }, SUPER)).toMatchObject({
       state: "sent",
-      sent: [FATHER, MOTHER],
+      sent: [PARENT, MOTHER],
     });
     expect(taken[0]!.subject).toBe(`Refund ${r.creditNoteNo} · ${TAG} R3`);
     expect(taken[0]!.attachments!.map((a) => a.filename)).toEqual([
@@ -474,7 +482,7 @@ describe("money documents go through the print record", () => {
       expect(await sendEmail({ kind: "receipt", documentIds: [letter.id] }, COLLECTOR)).toEqual({ state: "gone" });
     expect(taken).toEqual([]);
     expect(await prints(pa.documentId)).toEqual([]);
-    // no parents' address on file: nothing is sent, and the receipt's original is not used up
+    // only the father's address on file: nothing is sent, and the receipt's original is not used up
     const lone = await pupil("R7", []);
     const pl = await pay(lone, 100, "2027-04-10");
     expect(await sendEmail({ kind: "receipt", documentIds: [pl.documentId] }, COLLECTOR)).toEqual({
@@ -518,7 +526,7 @@ describe("feeReminders: the amount is the Pending tab's, worked out on the serve
     // a student who is not ticked, or owes nothing under the filter, is not reminded
     expect(await feeReminders(SUPER, { yearId: YEAR, institutionId: RZG }, [crypto.randomUUID()], TODAY)).toEqual([]);
 
-    expect(await sendEmail(job, COLLECTOR)).toMatchObject({ state: "sent", sent: [FATHER, MOTHER] });
+    expect(await sendEmail(job, COLLECTOR)).toMatchObject({ state: "sent", sent: [PARENT, MOTHER] });
     expect(taken[0]!.subject).toBe(`Fee reminder · ${TAG} F1`);
     expect(taken[0]!.text).toContain(`AED 7,760 is due for ${TAG} F1`);
     expect(taken[0]!.text).toContain("Term 2: AED 3,920");
@@ -529,10 +537,10 @@ describe("feeReminders: the amount is the Pending tab's, worked out on the serve
 
 describe("email_send in the database", () => {
   it("names its subject, keeps an error only for a failure, and is never changed or deleted", async () => {
-    const id = await f.submit({ fatherEmail: FATHER });
+    const id = await f.submit({ email: PARENT, fatherEmail: FATHER });
     await sendEmail({ kind: "form_received", applicationId: id }, null);
     const [r] = await rowsOf("applicationId", id);
-    const values = { kind: "form_received", toAddress: FATHER, status: "sent" } as const;
+    const values = { kind: "form_received", toAddress: PARENT, status: "sent" } as const;
     expect(await broken(db().insert(emailSend).values(values))).toBe("email_send_subject");
     expect(
       await broken(

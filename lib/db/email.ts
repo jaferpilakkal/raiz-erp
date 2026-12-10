@@ -3,6 +3,7 @@
 import { and, desc, eq, inArray } from "drizzle-orm";
 import { pgSchema, text, uuid } from "drizzle-orm/pg-core";
 import { can, ROLES } from "@/lib/authz";
+import { uniqueAddresses } from "@/lib/email/messages";
 import { db } from "./client";
 import {
   application,
@@ -21,23 +22,29 @@ import {
 // Supabase Auth's own table, read for a staff member's address (never written, never migrated from here).
 const authUsers = pgSchema("auth").table("users", { id: uuid("id").primaryKey(), email: text("email") });
 
-/** A form before approval: the parents are the father's and the mother's address on the form itself. */
+/**
+ * A form before approval: its own required Email ID and the mother's address (the owner, Q33, 9 Dec 2026: "Required
+ * email id is better and mothers"); the father's is not written to.
+ */
 export async function formMail(applicationId: string) {
   const [a] = await db()
     .select({
       student: application.studentName,
       reference: application.reference,
       institution: institution.name,
-      fatherEmail: application.fatherEmail,
+      email: application.email,
       motherEmail: application.motherEmail,
     })
     .from(application)
     .innerJoin(institution, eq(institution.id, application.institutionId))
     .where(eq(application.id, applicationId));
-  return a && { ...a, to: [a.fatherEmail, a.motherEmail] };
+  return a && { ...a, to: [a.email, a.motherEmail] };
 }
 
-/** A student's year, by itself or by the form it came from: the name, the class and the guardians' addresses on file. */
+/**
+ * A student's year, by itself or by the form it came from: the name, the class and the addresses on file, the
+ * student's own (the form's required Email ID) and the mother's (Q33).
+ */
 export async function enrolmentMail(of: { enrolmentId: string } | { applicationId: string }) {
   const [e] = await db()
     .select({
@@ -46,6 +53,7 @@ export async function enrolmentMail(of: { enrolmentId: string } | { applicationI
       institutionId: enrolment.institutionId,
       studentId: enrolment.studentId,
       student: student.fullName,
+      email: student.email,
       institution: institution.name,
       grade: grade.name,
       division: division.name,
@@ -57,26 +65,28 @@ export async function enrolmentMail(of: { enrolmentId: string } | { applicationI
     .leftJoin(division, eq(division.id, enrolment.divisionId))
     .where("enrolmentId" in of ? eq(enrolment.id, of.enrolmentId) : eq(enrolment.applicationId, of.applicationId));
   if (!e) return null;
-  const parents = await db()
+  const [mother] = await db()
     .select({ email: guardian.email })
     .from(guardian)
-    .where(eq(guardian.studentId, e.studentId))
-    .orderBy(guardian.relation);
-  return { ...e, to: parents.map((p) => p.email) };
+    .where(and(eq(guardian.studentId, e.studentId), eq(guardian.relation, "mother")));
+  return { ...e, to: [e.email, mother?.email] };
 }
 
-/** The parents' addresses on file for many students at once (F1's reminder, F2's and the Letter tab's state line). */
+/** The addresses on file for many students at once, as `enrolmentMail` (F1's reminder, F2's and the Letter tab's line). */
 export async function parentAddresses(enrolmentIds: string[]) {
   const rows = enrolmentIds.length
     ? await db()
-        .select({ enrolmentId: enrolment.id, email: guardian.email })
-        .from(guardian)
-        .innerJoin(enrolment, eq(enrolment.studentId, guardian.studentId))
+        .select({ enrolmentId: enrolment.id, own: student.email, mother: guardian.email })
+        .from(enrolment)
+        .innerJoin(student, eq(student.id, enrolment.studentId))
+        .leftJoin(guardian, and(eq(guardian.studentId, enrolment.studentId), eq(guardian.relation, "mother")))
         .where(inArray(enrolment.id, enrolmentIds))
-        .orderBy(guardian.relation)
     : [];
   const out = new Map<string, string[]>();
-  for (const r of rows) if (r.email?.trim()) out.set(r.enrolmentId, [...(out.get(r.enrolmentId) ?? []), r.email]);
+  for (const r of rows) {
+    const to = uniqueAddresses([r.own, r.mother]);
+    if (to.length) out.set(r.enrolmentId, to);
+  }
   return out;
 }
 

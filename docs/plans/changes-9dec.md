@@ -141,7 +141,8 @@ responsibility is on you"; the second image (the two buildings) only if it is pr
       and RLC-T1-2027-0017 (AED 100 cash on test students, the owner's yes) with the logo; older receipts keep no logo
       (a money document never changes, ADR-026). The refund letter was not reissued (same head as the receipt).
       The sign-in page at 1440 × 900, 1536 × 730 and 375 × 812.
-- [ ] 12. **Sign-in header centred** (the owner, 10 Dec 2026, after the live check: "Change Raiz Logo and tagline
+- [x] 12. **Sign-in header centred** (the owner, 10 Dec 2026, after the live check: "Change Raiz Logo and tagline
       into centre. Make Logo a little bit bigger and tagline a little bit smaller"): logo 156 → 192 px wide, tagline one
       step smaller at each width, both centred over the arch (and over the ribbon on a phone). Check: a static copy at
-      1440 × 900, 1536 × 730 (no scroll), 1024 × 768 and 375 × 812; then the live page.
+      1440 × 900, 1536 × 730 (no scroll), 1024 × 768 and 375 × 812; then the live page. Merged as `a92ca5b` (#188); the live page passed at
+      1440 × 900, 1536 × 730 (no scroll) and 375 × 812, 10 Dec 2026.

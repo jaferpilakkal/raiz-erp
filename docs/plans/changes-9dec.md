@@ -126,11 +126,22 @@ responsibility is on you"; the second image (the two buildings) only if it is pr
 
 ## After PR 2 merges: logo and letterhead (production data, no code)
 - [x] 6. **The files**: the band the owner sent on 10 Dec (2000 × 440 px, the head of Drive "Raiz Works" ›
-      "Letterhead"), cropped to its ink with 56 px of air above: 2000 × 295 px PNG; the logo is "Logo png" from the
-      same folder. Kept outside git (artwork, not code).
-- [ ] 7. **Upload on screen 10** for Raiz Global and for Raiz Learning Centre: the same logo and the same letterhead,
+      "Letterhead"), cropped to its ink with 56 px of air above: 2000 × 295 px PNG; the logo is the app's own copy of
+      the designer's logo, `public/brand/logo-colour.png` (480 × 160 px). Kept outside git (artwork, not code).
+- [x] 7. **Upload on screen 10** for Raiz Global and for Raiz Learning Centre: the same logo and the same letterhead,
       through the lock switch, on the live site in the agent's browser. The owner signs in as super admin in the
-      browser pane (the agent never types a password); the agent does the rest.
-- [ ] 8. **Live check** (screenshots looked at, the owner's rule of 3 Dec 2026): for each institution an admission
+      browser pane (the agent never types a password); the agent does the rest. Done 10 Dec 2026, 14:13 UAE: the owner picked the two files in the
+      browser's file window (the agent's browser cannot choose a file from the PC), the agent saved; every letter got its v2.
+- [x] 8. **Live check** (screenshots looked at, the owner's rule of 3 Dec 2026): for each institution an admission
       letter (the PDF and the Letter tab), a receipt, a refund letter and the term statement; the letter's band edge to edge and sharp, the mark
       pale, the ribbon whole; the logo sharp beside the name on the receipt. Records: go-live B8's logos and letterheads ticked, status and journal.
+      Passed 10 Dec 2026 (after #186 merged): Bilal Sample's (Raiz Global) and Dilshad Tester's (Raiz Learning
+      Centre, transport and a sibling discount, the fullest letter) v2 letters on one page with the band, the pale mark
+      and the ribbon, the PDF and the Letter tab; the two term statements with the logo; new receipts RZG-T1-2027-0003
+      and RLC-T1-2027-0017 (AED 100 cash on test students, the owner's yes) with the logo; older receipts keep no logo
+      (a money document never changes, ADR-026). The refund letter was not reissued (same head as the receipt).
+      The sign-in page at 1440 × 900, 1536 × 730 and 375 × 812.
+- [ ] 12. **Sign-in header centred** (the owner, 10 Dec 2026, after the live check: "Change Raiz Logo and tagline
+      into centre. Make Logo a little bit bigger and tagline a little bit smaller"): logo 156 → 192 px wide, tagline one
+      step smaller at each width, both centred over the arch (and over the ribbon on a phone). Check: a static copy at
+      1440 × 900, 1536 × 730 (no scroll), 1024 × 768 and 375 × 812; then the live page.

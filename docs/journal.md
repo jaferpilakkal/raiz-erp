@@ -18,6 +18,17 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### The owner's changes of 9 Dec 2026: the uploads, the live check and the sign-in header centred, branch `claude/signin-centre`
+- **Merged**: #186 as `2d4463e`, 10 Dec 2026, 14:47 UAE, after two `@codex review` rounds (Codex reviews only when a
+  PR opens; the gate waits for a review of the head) and two merges of `main` (#185, #187).
+- **Uploads** (task 7): on screen 10 behind the lock switch, for both institutions; the owner chose the files in the
+  browser's file window. Every unpaid letter got a v2 at 14:13–14:14 UAE.
+- **Live check** (task 8): passed; what was looked at is in the plan. Found on the way: receipts keep the logo they
+  were issued with (null before the upload), so two AED 100 test receipts were taken with the owner's yes.
+- **Asked**: the owner, after the live check: the sign-in logo and tagline in the centre, the logo a little bigger,
+  the tagline a little smaller. **Built**: task 12, `AuthShell` only. **Checks**: a static copy of the panel at four
+  sizes (no scroll at 1536 × 730).
+
 ### The owner's changes of 9 Dec 2026, PR 2: the letterhead page and the sign-in photo, branch `claude/9dec-letterhead`
 - **Asked**: the owner, in the plan's app session, 10 Dec 2026: the designer's letterhead band for both institutions
   (after the agent showed it names Raiz Learning Centre), the logo as a watermark behind the admission letter, the

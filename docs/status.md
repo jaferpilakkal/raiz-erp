@@ -1,4 +1,8 @@
-_Last updated: 10 Dec 2026, 13:40 UAE (the owner's session, lease `owner-20261210T0900Z`: the owner widened the 9 Dec
+_Last updated: 10 Dec 2026, 15:10 UAE (the owner's session, lease `owner-20261210T0900Z`: #186 merged (`letter-4`, the
+sign-in photo); the logo and letterhead uploaded for both institutions; its live check passed; the owner then asked
+for the sign-in logo and tagline centred, built on `claude/signin-centre`)._
+
+_Earlier: 10 Dec 2026, 13:40 UAE (the owner's session, lease `owner-20261210T0900Z`: the owner widened the 9 Dec
 plan's letterhead task in chat: the band for both institutions, the designer's page (pale mark, ribbon at the foot) on
 the admission letter, the pupils' photo on the sign-in page; **PR 2** built on `claude/9dec-letterhead` (`letter-4`,
 the sign-in panel), the letter checked on rendered PDFs with the real band, the sign-in panel on a static copy of its markup (the same classes and colours) at 1440 × 900, 1536 × 730, 1024 × 768, 768 × 1024 and 375 × 812 (the PC is short of memory for `pnpm dev`; the PR's Vercel preview asks for a Vercel login); **next**: PR 2's review and merge, then the uploads on screen 10 with the
@@ -941,7 +945,8 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
   B2). **Test data entered on production is wiped before go-live** (a reviewed script, the owner's OK at the time:
   `scripts/ops/wipe-test-data.ts`, merged #29; runbook B9, B11). Next: B2 (Auth settings, then Zoho SMTP), B5 (the client's domain;
   today's address works), B6 Sentry, B7 backups (the nightly `backup` run fails until then: no public key in `ops/`,
-  no R2 secrets), B8 masters entered (licence, address, logo, letterhead).
+  no R2 secrets), B8 masters entered (licence, address, logo, letterhead; the logo and letterhead are in for both, 10 Dec 2026,
+  plan changes-9dec task 7; the licences and addresses still empty).
   **The owner's answers, 30 Nov 2026:** B1: Vercel stays in the owner's team `raiz-learning-centre`; Cloudflare and
   the R2 bucket are made. B2: the school's mail is **Zoho Mail**, `office@raizlearning.ae` (ADR-029 amended); still
   needed: the Zoho region (the address the mailbox opens at) and an app-specific password, entered by the owner in
@@ -964,8 +969,9 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
    "Get Rooted With Raiz", every filter dropdown applies when chosen, lists open on Submitted / Pending / Enrolled):
    **merged as `8c6323b` (#181)**, live check passed (10 Dec 2026). **PR 2** (the owner, 10 Dec 2026: the
    designer's letterhead page on the admission letter, the band for both institutions, the pale mark and the ribbon;
-   the pupils' photo on the sign-in panel) on `claude/9dec-letterhead`. Then the logo and letterhead uploaded for both
-   institutions on screen 10 (production data, the owner signs in), with its live check.
+   the pupils' photo on the sign-in panel) **merged as `2d4463e` (#186)**; the logo and letterhead uploaded for both
+   institutions on screen 10; live check passed (10 Dec 2026). Then the sign-in header centred (the owner, task 12) on
+   `claude/signin-centre`.
 0b. **The roles change** (the owner's decisions of 7 Dec 2026 in an app session, held until the redesign's critique
    closed; settled, never asked again; to be written into requirements, a new ADR and F9's decision log by the plan):
    several roles per person, given per institution (a role column on `staff_access`, backfilled from

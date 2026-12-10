@@ -6,6 +6,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { AuthUser } from "@/lib/authz";
 import { db } from "@/lib/db/client";
 import { dashboardData, feeDashboard } from "@/lib/db/dashboard";
+import { pendingRefundRequests } from "@/lib/db/refund-requests";
 import { BUDS, gradeId, JUNIOR, RLC, RZG, YEAR } from "./forms";
 
 // PR 6 task 24: the dashboard's fee and grade figures, per role and institution. Fictional pupils written straight in SQL
@@ -36,7 +37,9 @@ const diff = (a: Awaited<ReturnType<typeof fees>>, b: Awaited<ReturnType<typeof 
     pending: a.year.pending - b.year.pending,
     notYetDue: a.year.notYetDue - b.year.notYetDue,
   },
-  months: a.byMonth.map((m, i) => m.amount - b.byMonth[i]!.amount),
+  // by label: a "Before Apr" column exists only while there is money before the year
+  month: (label: string) =>
+    (a.byMonth.find((m) => m.label === label)?.amount ?? 0) - (b.byMonth.find((m) => m.label === label)?.amount ?? 0),
   mode: (m: string) =>
     (a.byMode.find((x) => x.mode === m)?.amount ?? 0) - (b.byMode.find((x) => x.mode === m)?.amount ?? 0),
 });
@@ -69,17 +72,25 @@ async function paid(
   mode: "cash" | "pos",
   on: string,
   parts: [term: number, amount: number][],
+  cancelled = false,
 ) {
   const amount = sum(parts.map((p) => p[1]));
   const [p] = await tx.execute<{ id: string }>(sql`
     insert into payment (enrolment_id, institution_id, academic_year_id, amount, received_on, mode, reference, receipt_no,
-      before_vat_fils, vat_fils, created_by, created_at)
+      before_vat_fils, vat_fils, created_by, created_at, cancelled_at, cancelled_by, cancel_reason, credit_note_no)
     select e.id, e.institution_id, e.academic_year_id, ${amount}, ${on}::date, ${mode}::payment_mode, 'REF', ${`${TAG}-${no}`},
-      ${amount * 100}, 0, ${ADMIN_ID}, (${on}::date + time '10:00') at time zone 'Asia/Dubai'
+      ${amount * 100}, 0, ${ADMIN_ID}, (${on}::date + time '10:00') at time zone 'Asia/Dubai',
+      ${cancelled ? sql`now()` : null}, ${cancelled ? ADMIN_ID : null}, ${cancelled ? "Fictional" : null},
+      ${cancelled ? `${TAG}-CN${no}` : null}
     from enrolment e where e.id = ${ids[label]!} returning id`);
   for (const [term, a] of parts)
     await tx.execute(sql`insert into term_entry (enrolment_id, term, amount, kind, payment_id, created_by)
       values (${ids[label]!}, ${term}, ${a}, 'payment', ${p!.id}, ${ADMIN_ID})`);
+  // a cancelled receipt: its entries are undone by cancellation entries, and it counts nowhere
+  if (cancelled)
+    for (const [term, a] of parts)
+      await tx.execute(sql`insert into term_entry (enrolment_id, term, amount, kind, payment_id, created_by)
+        values (${ids[label]!}, ${term}, ${-a}, 'cancellation', ${p!.id}, ${ADMIN_ID})`);
 }
 
 let before: Record<string, Awaited<ReturnType<typeof fees>>> = {};
@@ -97,6 +108,8 @@ beforeAll(async () => {
   await pupil("A", RLC, JUNIOR, g7);
   await pupil("B", RLC, JUNIOR, g7);
   await pupil("C", RZG, BUDS, kg1);
+  await pupil("D", RLC, JUNIOR, g7);
+  await pupil("E", RZG, BUDS, kg1);
   await db().transaction(async (tx) => {
     await tx.execute(sql`set local session_replication_role = replica`); // money rows are insert-only by trigger
     // A: Term 1 paid in cash (2,040), then 100 of it refunded; B: Term 1 (2,040) and 960 of Term 2 by card; C (Raiz Global): 500 cash
@@ -106,6 +119,14 @@ beforeAll(async () => {
       [2, 960],
     ]);
     await paid(tx, "C", 3, "cash", "2027-09-02", [[1, 500]]);
+    // A's receipt of 700 in cash was cancelled: it counts in no figure
+    await paid(tx, "A", 4, "cash", "2027-09-03", [[1, 700]], true);
+    // D paid Term 3 by card above its total of 2,040: 60 is overpaid, and is not collected against a fee
+    await paid(tx, "D", 5, "pos", "2027-10-20", [[3, 2100]]);
+    // E (Raiz Global) paid 300 in cash before the year starts: it lands in the "Before Apr" column
+    await paid(tx, "E", 6, "cash", "2027-03-15", [[1, 300]]);
+    await tx.execute(sql`insert into refund_request (enrolment_id, institution_id, term, amount, reason, requested_by)
+      select id, institution_id, 3, 60, 'Fictional', ${ADMIN_ID} from enrolment where id = ${ids.D!}`);
     const [r] = await tx.execute<{ id: string }>(sql`
       insert into refund (enrolment_id, institution_id, academic_year_id, term, amount, refunded_on, mode, reference, reason,
         credit_note_no, before_vat_fils, vat_fils, created_by, created_at)
@@ -124,6 +145,7 @@ afterAll(async () => {
   await db().transaction(async (tx) => {
     await tx.execute(sql`set local session_replication_role = replica`); // money rows are insert-only by trigger
     await tx.execute(sql`delete from term_entry where enrolment_id in ${mine}`);
+    await tx.execute(sql`delete from refund_request where enrolment_id in ${mine}`);
     await tx.execute(sql`delete from refund where enrolment_id in ${mine}`);
     await tx.execute(sql`delete from payment where enrolment_id in ${mine}`);
     await tx.execute(sql`create temp table gone on commit drop as
@@ -138,13 +160,17 @@ afterAll(async () => {
 describe("the dashboard's fee figures", () => {
   it("an officer of Raiz Learning Centre sees its figures only, and the year's fees add up", async () => {
     const d = diff(await fees(RLC_OFFICER), before.rlc!);
-    // A and B: 2 × 6,800; collected 1,940 + 3,000; pending 100 + 2,720 and 1,760; not yet due 2 × 2,040
-    expect(d.year).toEqual({ total: 13_600, collected: 4_940, pending: 4_580, notYetDue: 4_080 });
+    // A, B and D: 3 × 6,800. Collected 1,940 + 3,000 + 2,040: D's Term 3 holds 2,100, and the 60 over is not collected.
+    // Pending 100 + 2,720, 1,760 and 2,040 + 2,720; not yet due 2,040 + 2,040 and none for D's paid Term 3.
+    expect(d.year).toEqual({ total: 20_400, collected: 6_980, pending: 9_340, notYetDue: 4_080 });
     expect(d.year.collected + d.year.pending + d.year.notYetDue).toBe(d.year.total);
+    // A's cancelled 700 in cash is in no figure
     expect(d.mode("cash")).toBe(2_040);
-    expect(d.mode("pos")).toBe(3_000);
-    // April is the first month: September is the sixth, October the seventh, net of the refund
-    expect(d.months).toEqual([0, 0, 0, 0, 0, 2_040, 2_900, 0, 0, 0, 0, 0]);
+    expect(d.mode("pos")).toBe(5_100);
+    // September and October, the latter net of the refund; nothing before the year for this institution
+    expect(d.month("Sep")).toBe(2_040);
+    expect(d.month("Oct")).toBe(5_000);
+    expect(d.month("Before Apr")).toBe(0);
   });
 
   it("whatever the data, the year's fees = collected + pending + not yet due, and Pending now is the same pending", async () => {
@@ -152,23 +178,31 @@ describe("the dashboard's fee figures", () => {
       const f = await fees(who);
       expect(f.year.collected + f.year.pending + f.year.notYetDue).toBe(f.year.total);
       expect(f.pendingNow.amount).toBe(f.year.pending);
-      expect(f.byMonth).toHaveLength(12);
-      expect(f.byMonth[0]).toMatchObject({ label: "Apr" });
+      // the twelve months, with "Before Apr" in front and "After Mar" behind only when there is such money
+      expect(f.byMonth.map((m) => m.label).filter((l) => !/^(Before|After)/.test(l))).toHaveLength(12);
     }
   });
 
   it("an officer of Raiz Global sees only its own pupil", async () => {
     const d = diff(await fees(RZG_OFFICER), before.rzg!);
-    expect(d.year).toEqual({ total: 6_800, collected: 500, pending: 4_260, notYetDue: 2_040 });
-    expect(d.mode("cash")).toBe(500);
+    // C and E: 2 × 6,800; collected 500 + 300; pending 1,540 + 2,720 and 1,740 + 2,720; not yet due 2 × 2,040
+    expect(d.year).toEqual({ total: 13_600, collected: 800, pending: 8_720, notYetDue: 4_080 });
+    expect(d.mode("cash")).toBe(800);
     expect(d.mode("pos")).toBe(0);
+    // E's 300 was received before the year starts: its own leading column, not lost and not in April
+    expect(d.month("Before Apr")).toBe(300);
+    expect(d.month("Sep")).toBe(500);
+    expect(d.month("Apr")).toBe(0);
+    const f = await fees(RZG_OFFICER);
+    expect(f.byMonth[0]!.label).toBe("Before Apr");
+    expect(sum(f.byMonth.map((m) => m.amount))).toBe(sum(f.byMode.map((m) => m.amount)));
   });
 
   it("the super admin sees both, and the institution filter narrows to one and cannot widen the scope", async () => {
     const all = diff(await fees(ADMIN), before.admin!);
-    expect(all.year).toEqual({ total: 20_400, collected: 5_440, pending: 8_840, notYetDue: 6_120 });
+    expect(all.year).toEqual({ total: 34_000, collected: 7_780, pending: 18_060, notYetDue: 8_160 });
     const rzg = diff(await fees(ADMIN, RZG), before.rzg!);
-    expect(rzg.year.total).toBe(6_800);
+    expect(rzg.year.total).toBe(13_600);
     // an officer of one institution asking for the other gets nothing of it
     const elsewhere = await fees(RLC_OFFICER, RZG);
     expect(elsewhere.year.total).toBe(0);
@@ -184,8 +218,10 @@ describe("the dashboard's fee figures", () => {
     expect(sum(f.pendingByGrade.map((g) => g.amount))).toBe(f.year.pending);
     const g7Row = f.pendingByGrade.find((g) => g.gradeId === g7)!;
     const g7Before = before.rlc!.pendingByGrade.find((g) => g.gradeId === g7);
-    expect(g7Row.amount - (g7Before?.amount ?? 0)).toBe(4_580);
-    expect(g7Row.students - (g7Before?.students ?? 0)).toBe(2);
+    expect(g7Row.amount - (g7Before?.amount ?? 0)).toBe(9_340);
+    expect(g7Row.students - (g7Before?.students ?? 0)).toBe(3);
+    // a group is an institution and a grade together
+    expect(new Set(f.pendingByGrade.map((g) => `${g.institutionId}|${g.gradeId}`)).size).toBe(f.pendingByGrade.length);
   });
 
   it("each role gets the parts of its role", async () => {
@@ -201,6 +237,12 @@ describe("the dashboard's fee figures", () => {
     const officer = await dashboardData(RLC_OFFICER);
     expect(officer!.admissions).toBe(true);
     expect(officer!.fees!.refundRequests).toBeNull(); // an officer asks, and does not decide
+    // the refund requests waiting follow the scope bar: D's pending request is Raiz Learning Centre's
+    const waiting = (inst?: string) => pendingRefundRequests(ACCOUNTANT, inst);
+    expect((await waiting(RLC)) - (await waiting(RZG))).toBeGreaterThanOrEqual(1);
+    expect(await waiting(RZG)).toBe(0); // the accountant of Raiz Learning Centre does not decide Raiz Global's
+    expect(await waiting(RLC)).toBe(await waiting());
+    expect(await pendingRefundRequests(ADMIN, RLC)).toBeGreaterThanOrEqual(1);
     const nobody = await dashboardData(as("admission_officer", []));
     expect(nobody!.admissions).toBe(false);
     expect(nobody!.fees).toBeNull();
@@ -212,8 +254,8 @@ describe("students by grade", () => {
     const count = (d: Awaited<ReturnType<typeof dashboardData>>, grade: string) =>
       d!.grades.find((g) => g.gradeId === grade)?.n ?? 0;
     const admin = await dashboardData(ADMIN);
-    expect(count(admin, g7) - count(gradesBefore, g7)).toBe(2);
-    expect(count(admin, kg1) - count(gradesBefore, kg1)).toBe(1);
+    expect(count(admin, g7) - count(gradesBefore, g7)).toBe(3);
+    expect(count(admin, kg1) - count(gradesBefore, kg1)).toBe(2);
     const rlc = await dashboardData(RLC_OFFICER);
     expect(rlc!.grades.every((g) => g.institutionId === RLC)).toBe(true);
     expect(count(rlc, kg1)).toBe(0);

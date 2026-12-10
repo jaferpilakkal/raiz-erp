@@ -80,6 +80,17 @@ describe("ChartBar", () => {
     expect(text(html)).toContain("Enrolled4 · 29%");
     expect(html).toContain('href="/students"');
   });
+  it("bars that split one whole add up to 100", () => {
+    const html = renderToStaticMarkup(
+      createElement(ChartBar, {
+        label: "Grades",
+        items: [1, 1, 1].map((value, i) => ({ label: `G${i}`, value })),
+        empty: "None.",
+      }),
+    );
+    const shares = [...text(html).matchAll(/ \u00b7 (\d+)%/g)].map((m) => Number(m[1]));
+    expect(shares).toEqual([34, 33, 33]);
+  });
   it("a share against a given total (a funnel against its first row)", () => {
     const html = renderToStaticMarkup(
       createElement(ChartBar, {

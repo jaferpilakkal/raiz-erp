@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Legend, TONE_BG, type ChartTone } from "@/components/ui/chart-tone";
-import { sharePercent } from "@/lib/charts";
+import { percents, sharePercent } from "@/lib/charts";
 
 export type BarItem = {
   label: ReactNode;
@@ -37,12 +37,14 @@ export function ChartBar({
   if (!items.some((i) => i.value > 0)) return <EmptyState>{empty}</EmptyState>;
   const max = Math.max(...items.map((i) => i.value));
   const whole = total ?? items.reduce((s, i) => s + i.value, 0);
+  // bars that split one whole add up to 100; bars against a given total (a funnel) are each their own share
+  const split = total === undefined ? percents(items.map((i) => i.value)) : null;
   return (
     <div>
       {legend && <Legend items={legend} />}
       <ul className="grid gap-3" aria-label={label}>
         {items.map((i, n) => {
-          const percent = sharePercent(i.value, whole);
+          const percent = split ? split[n] : sharePercent(i.value, whole);
           const width = i.value > 0 ? Math.max((i.value / max) * 100, 2) : 0;
           const name = i.href ? (
             <Link prefetch={false} href={i.href} className="underline-offset-2 hover:underline">

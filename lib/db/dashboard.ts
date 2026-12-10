@@ -112,20 +112,43 @@ export async function feeDashboard(user: AuthUser, f: { yearId: string; institut
   const net = new Map<string, number>();
   for (const p of paid) net.set(p.month, (net.get(p.month) ?? 0) + p.amount);
   for (const r of refunded) net.set(r.month, (net.get(r.month) ?? 0) - r.amount);
-  const byMonth = yearMonths(year!.start).map((m) => ({ label: m.label, amount: net.get(m.key) ?? 0 }));
+  const months = yearMonths(year!.start);
+  const first = months[0]!;
+  const last = months[months.length - 1]!;
+  const byMonth = months.map((m) => ({ label: m.label, amount: net.get(m.key) ?? 0 }));
+  // money dated outside the year's twelve months (payments before April, the only ones the app takes today, since a
+  // payment cannot be dated in the future) gets its own column, only when there is some, so the columns add up to the net
+  let before = 0;
+  let after = 0;
+  for (const [key, amount] of net) {
+    if (key < first.key) before += amount;
+    else if (key > last.key) after += amount;
+  }
+  if (before !== 0) byMonth.unshift({ label: `Before ${first.label}`, amount: before });
+  if (after !== 0) byMonth.push({ label: `After ${last.label}`, amount: after });
   const modeSum = new Map<PaymentMode, number>();
   for (const p of paid) modeSum.set(p.mode, (modeSum.get(p.mode) ?? 0) + p.amount);
   const byMode = PAYMENT_MODES.map((mode) => ({ mode, amount: modeSum.get(mode) ?? 0 })).filter((m) => m.amount > 0);
 
   const sequence = new Map(gradeRows.map((g) => [g.id, g.sequence]));
   const owing = list.rows.filter((r) => r.pending > 0);
+  // a grade can belong to the programs of more than one institution, so a group is an institution and a grade together
   const grades = new Map<
     string,
-    { gradeId: string; gradeName: string; institutionName: string; amount: number; students: number }
+    {
+      gradeId: string;
+      gradeName: string;
+      institutionId: string;
+      institutionName: string;
+      amount: number;
+      students: number;
+    }
   >();
   for (const r of owing) {
-    const g = grades.get(r.gradeId) ?? {
+    const key = `${r.institutionId}|${r.gradeId}`;
+    const g = grades.get(key) ?? {
       gradeId: r.gradeId,
+      institutionId: r.institutionId,
       gradeName: r.gradeName,
       institutionName: r.institutionName,
       amount: 0,
@@ -133,7 +156,7 @@ export async function feeDashboard(user: AuthUser, f: { yearId: string; institut
     };
     g.amount += r.pending;
     g.students++;
-    grades.set(r.gradeId, g);
+    grades.set(key, g);
   }
   const pendingByGrade = [...grades.values()].sort(
     (a, b) => a.institutionName.localeCompare(b.institutionName) || sequence.get(a.gradeId)! - sequence.get(b.gradeId)!,
@@ -172,6 +195,12 @@ export async function dashboardData(user: AuthUser, f: Pick<Filters, "institutio
   const action = DASHBOARD_ACTIONS;
   const ids = institutionsForAny(user, action);
   const w = where(user, year.id, f, action);
+  const scoped = { yearId: year.id, institutionId: f.institutionId };
+  const parts = Promise.all([
+    statusCounts(user, f, action),
+    gradeCounts(user, scoped, action),
+    feeDashboard(user, scoped, todayDate()),
+  ]);
   const [oldest] = await db()
     .select({ at: min(application.submittedAt) })
     .from(application)
@@ -202,18 +231,21 @@ export async function dashboardData(user: AuthUser, f: Pick<Filters, "institutio
     )
     .groupBy(institution.id, institution.name)
     .orderBy(asc(institution.name));
+  const [counts, grades, fees] = await parts;
   const oldestDays = oldest?.at ? Math.floor((Date.now() - oldest.at.getTime()) / 86_400_000) : null;
   return {
     year: year.label,
     yearId: year.id,
-    counts: await statusCounts(user, f, action),
+    counts,
+    /** forms past approval (awaiting a division, enrolled, completed or withdrawn): all but the open and the rejected */
+    pastApproval: counts.all - counts.submitted - counts.needs_info - counts.rejected,
     oldestDays,
     intake,
     perInstitution,
     /** the admissions parts are for roles that review or allocate; the grade chart is theirs too */
     admissions: ids === null || ids.length > 0,
-    grades: await gradeCounts(user, { yearId: year.id, institutionId: f.institutionId }, action),
+    grades,
     /** the fee parts, for roles that read fees */
-    fees: await feeDashboard(user, { yearId: year.id, institutionId: f.institutionId }, todayDate()),
+    fees,
   };
 }

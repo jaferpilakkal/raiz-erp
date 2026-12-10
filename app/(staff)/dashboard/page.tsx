@@ -20,7 +20,7 @@ import { PageHeader } from "@/components/ui/page-header";
 import { requireUser } from "@/lib/auth";
 import { visibleInstitutions } from "@/lib/auth/profile";
 import { may, rolesOf, roleText } from "@/lib/authz";
-import { sharePercent } from "@/lib/charts";
+import { percents, sharePercent } from "@/lib/charts";
 import { DASHBOARD_SCOPE, listApplications } from "@/lib/db/applications";
 import { dashboardData } from "@/lib/db/dashboard";
 import { MODE_LABEL, PAYMENT_MODES } from "@/lib/db/payments";
@@ -102,7 +102,8 @@ export default async function DashboardPage({
   const toneOf = (name: string): ChartTone => (names.indexOf(name) === 0 ? "purple" : "green");
   const counts = data?.counts;
   const forms = counts?.all ?? 0;
-  const approved = counts ? forms - counts.submitted - counts.needs_info - counts.rejected : 0;
+  const approved = data?.pastApproval ?? 0;
+  const collectedPercent = fees ? percents([fees.year.collected, fees.year.pending, fees.year.notYetDue])[0]! : 0;
   const formShare = (n: number) => (forms > 0 ? `${sharePercent(n, forms)}% of ${count(forms, "form")}` : undefined);
   const gradeLabel = (grade: string, institution: string, both: boolean) =>
     both ? `${formatGrade(grade)}, ${institution}` : formatGrade(grade);
@@ -171,7 +172,7 @@ export default async function DashboardPage({
                     amount={fees.year.collected}
                     note={
                       fees.year.total > 0
-                        ? `${sharePercent(fees.year.collected, fees.year.total)}% of ${formatMoney(fees.year.total)}`
+                        ? `${collectedPercent}% of ${formatMoney(fees.year.total)}`
                         : "No fees set yet"
                     }
                   />
@@ -277,7 +278,7 @@ export default async function DashboardPage({
                 <ChartRing
                   label="The year’s fees"
                   empty="No fees are set for this year yet."
-                  center={{ value: `${sharePercent(fees.year.collected, fees.year.total)}%`, note: "collected" }}
+                  center={{ value: `${collectedPercent}%`, note: "collected" }}
                   segments={[
                     {
                       label: "Collected",
@@ -302,7 +303,11 @@ export default async function DashboardPage({
               </ChartCard>
             )}
             {fees && (
-              <ChartCard title="Money received by month" note="April to March, net of refunds" testId="chart-months">
+              <ChartCard
+                title="Money received by month"
+                note="April to March, net of refunds; money before or after has its own column"
+                testId="chart-months"
+              >
                 <ChartColumns
                   label="Money received by month"
                   empty="No money has been received this year."
@@ -337,7 +342,7 @@ export default async function DashboardPage({
                     value: g.amount,
                     text: formatMoney(g.amount),
                     tone: "warning",
-                    href: `/fee-collection${query("payment=pending", `grade=${g.gradeId}`)}`,
+                    href: `/fee-collection${query("payment=pending", `grade=${g.gradeId}`, institutionId ? "" : `institution=${g.institutionId}`)}`,
                   }))}
                 />
               </ChartCard>

@@ -256,7 +256,7 @@ sees fee parts only. `dashboardData` moved to `lib/db/dashboard.ts` (it reads fe
 which sits above `applications` in the imports) and returns `admissions`, `grades` and `fees` beside its old fields.
 The year's fees are the plans term by term: collected is what is paid up to each term's total, pending what is due
 and unpaid (exactly the fee list's Pending tab), not yet due the rest, so the three add up to the year's fees; money
-paid above a term's total is not counted as collected. Money by month is net of refunds and runs April to March;
+paid above a term's total is not counted as collected. Money by month is net of refunds and runs April to March, with a leading "Before Apr" column for money received before the year starts (every real payment today, as a payment cannot be dated in the future) and a trailing "After Mar" one, each only when it is not zero, so the columns add up to the net money in;
 Payments by method is money in (not net). Admissions this year: Submitted is every form of the year, Approved those
 past approval, Enrolled, then Needs info and Rejected, each against all forms. Students by grade counts the year's
 enrolled students, coloured by institution with a legend. Dropped: the "Your institutions" card (the scope bar

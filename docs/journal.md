@@ -29,6 +29,7 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 - **Decided on the way**: collected counts only up to each term's total, so the ring adds up; `dashboardData` moved
   out of `applications` to avoid an import cycle; "Your institutions" card dropped (the scope bar covers it); `axe-core`
   added as a dev dependency; month figures hidden on a phone.
+- **Review fixes**: a "Before Apr" / "After Mar" column in Money received by month (it showed nothing for money received before the year); bars that split one whole use `percents()` (add to 100) and the ring's centre uses the legend's rounded percent; `dashboardData` runs its parts together and returns `pastApproval`; pending by grade groups by institution and grade; the int test gained a cancelled receipt, an overpaid term, a payment before the year and a refund-request check (each of `isNull(cancelledAt)` and `Math.min` was removed in turn and the test failed); captures retaken with payments dated before today. `perInstitution` kept (tested; removing it was not trivial enough to be worth it).
 - **Checks**: `pnpm typecheck`, `lint`, `test` (846 passed); integration `dashboard.test.ts` (7) and `applications.test.ts`
   (20); e2e dashboard (5), accountant, admission (11), login, fee-collection, collect, divisions, all green. A first
   admission phone test timed out once on the public form and passed on rerun.

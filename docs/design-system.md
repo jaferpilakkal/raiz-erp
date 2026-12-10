@@ -50,7 +50,7 @@ rules in `CLAUDE.md` come first and are not changed by anything below.
 | Scale guard, run by `pnpm lint` | `scripts/design-scale.mjs` (test: `scripts/__tests__/design-scale.test.ts`) |
 | The plan, stage by stage, with the numbers each stage must meet | `docs/plans/ui-redesign.md` |
 | The product register: who uses it, what it must not look like | `PRODUCT.md` |
-| The components, one file each | `components/ui/`: `alert`, `badge`, `button`, `checkbox`, `confirm-dialog`, `count`, `date-field`, `date-text`, `description-list`, `empty`, `empty-state`, `export-menu` (a list's **Export**: one button, a menu of CSV, Excel and PDF), `field`, `file-input`, `filter-bar`, `flags`, `help`, `input`, `meta-list`, `money`, `name-list`, `number-format`, `page`, `page-header`, `radio`, `scope-bar`, `scroll-box` (a box round a wide table; a Tab stop only while it scrolls), `section`, `segmented-control`, `select`, `status-roles`, `table`, `tabs`, `tag`, `term-badge`, `toast`, `tooltip` |
+| The components, one file each | `components/ui/`: `alert`, `badge`, `button`, `chart-bar`, `chart-card`, `chart-columns`, `chart-ring`, `chart-tone`, `checkbox`, `confirm-dialog`, `count`, `date-field`, `date-text`, `description-list`, `empty`, `empty-state`, `export-menu` (a list's **Export**: one button, a menu of CSV, Excel and PDF), `field`, `file-input`, `filter-bar`, `flags`, `help`, `input`, `meta-list`, `money`, `name-list`, `number-format`, `page`, `page-header`, `radio`, `scope-bar`, `scroll-box` (a box round a wide table; a Tab stop only while it scrolls), `section`, `segmented-control`, `select`, `status-roles`, `table`, `tabs`, `tag`, `term-badge`, `toast`, `tooltip` |
 
 ### Parts outside `components/ui/` that stay
 
@@ -77,10 +77,29 @@ same left edge: a narrower page is left-aligned in the content column, never cen
 | **Record** | header (breadcrumb, name, key facts, status, actions), tabs, a main column and a 320 px summary column | 1200 px | `/applications/[id]` and its Fees, Letter and Activity tabs; `/students?open=...` (the opened student); `/fee-collection/[enrolmentId]` and `/statement`; `/divisions` and `/divisions/[id]/cards` |
 | **Form** | header, one form column of 480 to 560 px, a summary that stays in view, Save and Cancel together, always visible | 960 px | `/fee-collection/[enrolmentId]/collect`, `/submissions/new`; the same rules inside a dialog (refund, cancel receipt) and inside a settings section (Invite staff) |
 | **Settings** | header, sub-navigation (tabs), full-width sections, label left and value right | 1200 px, the records' width | `/masters` and its five other tabs, `/masters/fees` |
-| **Dashboard** | header, a row of stat tiles, work queues | 1200 px | `/dashboard` |
+| **Dashboard** | header, the scope bar, a row of stat tiles, charts, then the lists that need action; each part shown by the user's role | 1200 px | `/dashboard` |
 
 Outside the five, unchanged in structure: the sign-in pages (`AuthShell`), the parent pages (`/apply`, `/apply/done`)
 and the print pages. A document preview (letter, cards, statement) is a Record tab with a sheet.
+
+### Charts (PR 6, Q31 A)
+
+Plain SVG and CSS from the tokens, no chart library, no script. Every chart is **a figure with its numbers as text**: the
+bars and arcs are `aria-hidden`, the label, number and percent are real text (a table for the columns), so a screen
+reader gets the same facts and nothing rests on colour. The arithmetic (percents that add up to 100, ring arcs) is
+`lib/charts.ts`, tested. A chart with no data shows its `empty` sentence through `EmptyState`, never an empty frame.
+
+| Component | For | Props that matter |
+|---|---|---|
+| `ChartBar` | counts or money by category: admissions steps, students by grade, payments by method, pending by grade | `items` (`label`, `value`, `text`, `tone`, `href`), `total` (what the percent is of; a funnel passes its first row), `share`, `legend`, `empty` |
+| `ChartRing` | parts of one whole: the year's fees | `segments` (`label`, `value`, `text`, `tone`), `center`, `empty`; the percents beside it add up to 100 |
+| `ChartColumns` | a series over time: money by month | `columns` (`label`, `value`, `text`), `tone`, `empty`; a short figure above each column |
+| `ChartCard` | the box on the page: a noun for a title, one line of note, the chart, a link row | `title`, `note`, `footer` |
+
+**Colour** (`chart-tone`): meaning uses the status dots (Collected is success, Pending warning, Not yet due neutral,
+Rejected danger), an institution uses its brand colour (Raiz Global purple, Raiz Learning Centre green) and says so in a
+legend; a single series is purple. A bar that leads somewhere (Pending by grade, to the call list for that grade) is a
+link in its label. The dashboard puts its charts two to a row from 1024 px and one per row below.
 
 **The page header**, the same on every staff page (`PageHeader`, stage 4, used from stage 5):
 

@@ -72,7 +72,7 @@ async function officer(browser: Browser, viewport: { width: number; height: numb
   return { ctx, page };
 }
 
-/** The accountant of Raiz Learning Centre, who starts on Fee accounts. */
+/** The accountant of Raiz Learning Centre, who starts on the dashboard (PR 6). */
 async function accountant(browser: Browser, viewport: { width: number; height: number }) {
   const ctx = await browser.newContext({ viewport });
   const page = await ctx.newPage();
@@ -80,7 +80,7 @@ async function accountant(browser: Browser, viewport: { width: number; height: n
   await page.fill('input[name="email"]', ACCOUNTANT);
   await page.fill('input[name="password"]', PASSWORD);
   await page.click('button:has-text("Sign in")');
-  await expect(page).toHaveURL(/\/fee-collection$/);
+  await expect(page).toHaveURL(/\/dashboard$/);
   return { ctx, page };
 }
 

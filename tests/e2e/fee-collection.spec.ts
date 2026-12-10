@@ -26,12 +26,14 @@ let userId = "";
 let placedEnrolment = "";
 let rzgEnrolment = "";
 
-/** The accountant's start page is Fee collection, not the dashboard `signIn` waits for. */
+/** The accountant starts on the dashboard (PR 6); the list is one click away, and these tests begin on it. */
 async function signInAccountant(page: Page) {
   await page.goto("/login");
   await page.fill('input[name="email"]', EMAIL);
   await page.fill('input[name="password"]', PASSWORD);
   await page.click('button:has-text("Sign in")');
+  await expect(page.getByTestId("dashboard-shell")).toBeVisible();
+  await page.goto("/fee-collection");
   await expect(page).toHaveURL(/\/fee-collection$/);
   // the list opens on Pending (the owner, 9 Dec 2026), and before the year starts nothing is due: these tests read All
   await expect(

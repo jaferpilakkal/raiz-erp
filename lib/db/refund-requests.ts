@@ -22,13 +22,19 @@ function approverScope(user: AuthUser) {
 }
 
 /** The sidebar's count: the pending requests the user may decide (0 for who may not refund). */
-export async function pendingRefundRequests(user: AuthUser): Promise<number> {
+export async function pendingRefundRequests(user: AuthUser, institutionId?: string): Promise<number> {
   const scope = approverScope(user);
   if (!scope) return 0;
   const [r] = await db()
     .select({ n: sql<number>`count(*)::int` })
     .from(refundRequest)
-    .where(and(scope, eq(refundRequest.status, "pending")));
+    .where(
+      and(
+        scope,
+        eq(refundRequest.status, "pending"),
+        institutionId ? eq(refundRequest.institutionId, institutionId) : undefined,
+      ),
+    );
   return r?.n ?? 0;
 }
 

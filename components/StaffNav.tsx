@@ -65,7 +65,7 @@ export function StaffNav({
     .sort((a, b) => b.href.length - a.href.length)[0]?.href;
 
   return (
-    <aside className="bg-sidebar text-sidebar-foreground [--ring:var(--sidebar-ring)] lg:sticky lg:top-0 lg:flex lg:h-screen lg:flex-col lg:gap-8 lg:px-4 lg:py-6">
+    <aside className="bg-sidebar text-sidebar-foreground [--ring:var(--sidebar-ring)] lg:sticky lg:top-0 lg:flex lg:h-screen lg:flex-col lg:overflow-y-auto lg:gap-8 lg:px-4 lg:py-6">
       <div className="flex items-center justify-between gap-3 px-4 max-lg:py-3 lg:px-2">
         <Link prefetch={false} href="/dashboard" className="rounded-md">
           <Image src="/brand/logo-white.png" alt="Raiz Learning Centre" width={120} height={40} priority />

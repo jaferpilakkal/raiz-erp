@@ -18,6 +18,15 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### The sidebar scrolls on short screens, branch `claude/sidebar-scroll`
+
+- **Asked**: the owner, 10 Dec 2026: in full screen the left panel cannot scroll to the bottom, so Sign out is out of
+  reach. Reproduced on production as super admin at 1536 × 700: the sidebar is pinned at the window's height (700 px)
+  with 761 px of content and no scroll of its own; the account button fell below the edge once the 8 Dec changes added
+  Refund requests.
+- **Fix**: `lg:overflow-y-auto` on the sidebar (`components/StaffNav.tsx`). Tried on the live page first: the account
+  button sits at 608–660 px and its menu's Sign out at 531–567 px. No test: one CSS class.
+
 ### The PC's live checks of 10 Dec 2026 and the month chart's labels, branch `claude/records-10dec-pc`
 - **Asked**: the build session's brief (PRs 1 to 6 of `docs/plans/changes-8dec.md`, each live-checked) and
   status's "next, on the PC" of 05:05 UAE. The PC slept from about 01:00 to 11:48 UAE on 10 Dec, in the middle of

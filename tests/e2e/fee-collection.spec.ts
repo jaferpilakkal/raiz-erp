@@ -35,6 +35,11 @@ async function signInAccountant(page: Page) {
   await expect(page.getByTestId("dashboard-shell")).toBeVisible();
   await page.goto("/fee-collection");
   await expect(page).toHaveURL(/\/fee-collection$/);
+  // the list opens on Pending (the owner, 9 Dec 2026), and before the year starts nothing is due: these tests read All
+  await expect(
+    page.getByRole("navigation", { name: "Payment" }).getByRole("link", { name: /^Pending/ }),
+  ).toHaveAttribute("aria-current", "page");
+  await page.goto("/fee-collection?payment=all");
 }
 
 /** Opens a list's Export menu; tried again until the page is live (a click before hydration does nothing). */
@@ -69,7 +74,7 @@ async function submitNamed(browser: Browser, name: string, institution: "Raiz Gl
 
 /** The officer confirms the form (with `date` when given) and approves it. */
 async function approve(page: Page, name: string, date?: string) {
-  await page.goto(`/submissions?q=${encodeURIComponent(name)}`);
+  await page.goto(`/submissions?status=all&q=${encodeURIComponent(name)}`);
   await page.getByRole("link", { name, exact: true }).click();
   await page.getByRole("link", { name: "Fees", exact: true }).click();
   if (date) await page.getByLabel("Admission date").fill(date);
@@ -139,7 +144,6 @@ for (const [size, viewport] of [
     const ctx = await browser.newContext({ viewport });
     const page = await ctx.newPage();
     await signInAccountant(page);
-    await expect(page).toHaveURL(/\/fee-collection$/);
     const suggestions = page.getByTestId("suggestions").getByRole("link");
     await page.getByLabel("Find a student").fill("muha");
     await expect(suggestions.filter({ hasText: RUN })).toHaveCount(3);
@@ -278,7 +282,7 @@ test("an officer sees an approved student with no division and one placed in a d
   page,
 }) => {
   await signIn(page, "officer.lc@raiz.test");
-  await page.goto("/fee-collection");
+  await page.goto("/fee-collection?payment=all");
   await expect(page.getByTestId("fee-students")).toContainText(names.imran);
   await expect(page.getByTestId("fee-students")).toContainText(names.placed);
   expect((await page.goto(`/fee-collection/${placedEnrolment}`))?.status()).toBe(200);
@@ -294,7 +298,7 @@ test("switching institution drops the division picked under the old one, so the 
   const [{ divisionId, institutionId }] = await sql<{ divisionId: string; institutionId: string }[]>`
     select division_id as "divisionId", institution_id as "institutionId" from enrolment where id = ${placedEnrolment}`;
   await signIn(page, "admin@raiz.test");
-  await page.goto(`/fee-collection?institution=${institutionId}&division=${divisionId}`);
+  await page.goto(`/fee-collection?payment=all&institution=${institutionId}&division=${divisionId}`);
   await expect(page.getByTestId("fee-students")).toContainText(names.placed);
   await page.getByLabel("Institution").selectOption({ label: "Raiz Global" });
   await expect(page).toHaveURL(/institution=/);

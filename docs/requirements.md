@@ -90,6 +90,9 @@ to the villa). Note shown to the parent: "Fees are calculated by the admission o
 - **Bulk approve** of selected rows, enabled only for rows with no open flags.
 - **Owner, 8 Dec 2026** (P2.12): Export offers CSV, Excel and PDF; the dashboard gains charts and percentages (its
   design approved first, Q31); an application's Activity shows the latest 5 entries, then "Show full activity".
+- **Owner, 9 Dec 2026**: a filter applies when it is chosen (no Search press; the typed search keeps its Search
+  button and Enter), on every list. Submissions opens on **Submitted**; "All" is one tab away and stays chosen
+  through the other filters and Export.
 
 ### 4.4 Review and verify (step 2, screen 5)
 - Submitted form shown as a locked record (student, father, mother, previous school · medical · residence).
@@ -200,6 +203,8 @@ Shawamekh 380, Shamkha 480, Al Falah 480, Riyad City 480, MBZ / Shabiya 480, Sam
 ### 4.10 Students and status (screen 12)
 - Students list per selected year (institution, grade · division, type, fee total with "discount · differs from
   standard" hint, enrolment status, student status), export, search.
+- **Owner, 9 Dec 2026**: the list opens on **Enrolled** ("All statuses" one choice away, kept once chosen); its
+  dropdowns apply when chosen, as on every list.
 - **Change status** is a normal action (client's "Update student status"): new status, effective date, reason
   (required for Rejected and Withdrawn).
 
@@ -265,6 +270,8 @@ Added by engineering (12 Nov 2026):
 - Staff passwords (M9b, owner's decision of 18 Nov 2026; not drawn in the wireframe): an invite or reset email links
   to "Set your password" (at least 12 characters, typed twice); "Forgot password?" on the sign-in page sends a reset
   link and never says whether the email has an account. Needed for the agreed sign-in rule (§6 Q9).
+- The sign-in frame's line under the logo (sign in, "Forgot password?", set password) reads **"Get Rooted With
+  Raiz"**, Raiz's tagline (the owner, 9 Dec 2026).
 - A student who does not take transport gets no "Transportation fee / year" line on the letter (M1; not drawn).
 - Masters (M2): "Copy from another centre" fills a centre that has no fees yet for that year, with the other centre's
   tuition, fee types with amounts and transport zones, only for grades the target runs; it never overwrites. A blank
@@ -499,6 +506,8 @@ the union, institution by institution.
   and mobiles, amount due, a Notes column). A **Month** picker (April … March) shows what each student should have
   paid up to and including that month against what is paid (the client's monthly payers); fees stay due by term and
   Pending without a month is unchanged. One-time fees count in their term's first month.
+- **Owner, 9 Dec 2026**: F1 opens on **Pending** ("All" one tab away, kept once chosen); its dropdowns apply when
+  chosen, as on every list.
 
 ## P2.3 Months, terms and the student's fees (F0, F2)
 - Ten billable months: **Term 1** April–June, **Term 2** September–December, **Term 3** January–March. A term is
@@ -550,7 +559,7 @@ the union, institution by institution.
 - A payment pays the **oldest unpaid term first**; anything more flows into the next term, even before it is due.
   An amount above Pending asks once before saving and names where the extra goes (owner, 8 Dec 2026). While nothing
   is due yet (before the year starts) a payment that stays within the first term that still owes saves without the
-  question; only what goes past that term asks (the owner, 9 Dec 2026, Q32 B, word for word: "For q32 , dont ask").
+  question; only what goes past that term asks (the owner, 10 Dec 2026, Q32 B, word for word: "For q32 , dont ask").
 - Saving the payment creates the **receipt** ⚙ with the next number. A payment and its receipt never change; a wrong
   one is cancelled (P2.6).
 - The receipt prints as **TAX INVOICE**, as today: logo, address, TRN, number, date of issue and the received date
@@ -599,7 +608,7 @@ the union, institution by institution.
   Letter tab sends the current version. With no email on file nothing is sent and the screen says so.
 - Needs the school's email account (go-live step B2); until then documents are printed or downloaded. Nothing goes by
   WhatsApp (deferred).
-- **Who is written to** (the owner, 9 Dec 2026, Q33, word for word: "Required email id is better and mothers"): every
+- **Who is written to** (the owner, 10 Dec 2026, Q33, word for word: "Required email id is better and mothers"): every
   mail to the family goes to the form's required **Email ID** (after approval the student's own Email ID, copied from
   the form) and to the **mother's** Email ID, the same address once. The father's Email ID is kept on file and not
   written to. Replaces "the father's and mother's email on file" above and in the decision logs of 8 Dec 2026.

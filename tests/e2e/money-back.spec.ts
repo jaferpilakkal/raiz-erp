@@ -46,7 +46,7 @@ async function submitNamed(browser: Browser, name: string) {
 }
 
 async function approve(page: Page, name: string) {
-  await page.goto(`/submissions?q=${encodeURIComponent(name)}`);
+  await page.goto(`/submissions?status=all&q=${encodeURIComponent(name)}`);
   await page.getByRole("link", { name, exact: true }).click();
   await page.getByRole("link", { name: "Fees", exact: true }).click();
   await page.getByRole("button", { name: "Confirm and continue" }).first().click();

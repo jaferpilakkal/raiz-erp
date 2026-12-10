@@ -52,7 +52,7 @@ async function submit(browser: Browser, name: string, email?: string) {
 
 /** Confirms and approves from the list; the page is left on the form's Fees tab. */
 async function approve(page: Page, name: string) {
-  await page.goto(`/submissions?q=${encodeURIComponent(name)}`);
+  await page.goto(`/submissions?status=all&q=${encodeURIComponent(name)}`);
   await page.getByRole("link", { name, exact: true }).click();
   await page.getByRole("link", { name: "Fees", exact: true }).click();
   await page.getByRole("button", { name: "Confirm and continue" }).first().click();

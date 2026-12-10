@@ -44,7 +44,7 @@ async function signInOfficer(page: Page) {
   await page.fill('input[name="password"]', PASSWORD);
   await page.click('button:has-text("Sign in")');
   await expect(page.getByTestId("dashboard-shell")).toBeVisible();
-  await page.goto("/fee-collection");
+  await page.goto("/fee-collection?payment=all");
 }
 
 async function submitNamed(browser: Browser, name: string) {
@@ -62,7 +62,7 @@ async function submitNamedAt(browser: Browser, name: string, institution: "Raiz 
 }
 
 async function approve(page: Page, name: string) {
-  await page.goto(`/submissions?q=${encodeURIComponent(name)}`);
+  await page.goto(`/submissions?status=all&q=${encodeURIComponent(name)}`);
   await page.getByRole("link", { name, exact: true }).click();
   await page.getByRole("link", { name: "Fees", exact: true }).click();
   await page.getByRole("button", { name: "Confirm and continue" }).first().click();
@@ -201,7 +201,7 @@ for (const [size, viewport, who] of [
     await expect.poll(() => unreachable(page)).toEqual([]);
 
     // F1: Term 1 is paid on the student's row, due or not (Q23 A)
-    await page.goto(`/fee-collection?q=${encodeURIComponent(who)}`);
+    await page.goto(`/fee-collection?payment=all&q=${encodeURIComponent(who)}`);
     const row = page.getByTestId("fee-students").locator("tr", { hasText: who });
     await expect(row).toContainText("Paid"); // case-sensitive: not "Unpaid" or "Part paid"
     expect(await overflow(page)).toBeLessThanOrEqual(0);

@@ -18,6 +18,30 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### The owner's changes of 9 Dec 2026, PR 1: tagline, filters, defaults, branch `claude/9dec-filters`
+- **Asked**: `docs/plans/changes-9dec.md` (the owner, 9 Dec 2026: "Yes. Go ahead"), built by cloud session
+  `cloud-20261209T2340Z` after the owner's "Go ahead and work on the remaining tasks" (10 Dec 2026). The plan
+  follows 8 Dec's PRs 5 and 6; PR 6 (the dashboard) is built alongside in its own worktree, touching other files.
+- **Plan**: tasks 2 to 5. No migration.
+- **Branch**: `claude/9dec-filters`, cut from `main` at `fad804c` (#177).
+- **Built**: `AuthShell`'s line "Get Rooted With Raiz"; `ReloadOnChange` ignores text and search boxes and drops
+  `class` with `institution`, and wraps the filter bars of Submissions, Students and Allocation; `parseFilters`,
+  `parseStudentFilters` and `parseCollectionFilters` give Submitted, Enrolled and Pending when the value is missing
+  (or unknown) and every row for `all`; the "All" tab and "All statuses" carry `all`, so it stays chosen through the
+  other filters, Export and the hidden fields.
+- **Decided on the way**: F1 keeps `payment=all` as a value (its enum and list already had it) rather than dropping
+  it; Students' Clear goes back to Enrolled (the status is a filter there, not a tab); the e2e specs that opened a
+  list by search to find a form or student in any status now open `status=all` or `payment=all`, and the ones that
+  pressed Search after a grade now wait for the reload instead (a click during the reload could race it).
+- **Checks**: `pnpm typecheck`, `pnpm lint`, `pnpm test` (839; the three parsers: missing, `all`, a bad value);
+  `tests/int/applications.test.ts` (the Submissions export route with no status gives Submitted rows only,
+  `status=all` every status), `collection.test.ts`, `students.test.ts`; `tests/e2e/filters.spec.ts` (the tagline on
+  sign-in and "Forgot password?"; per list the default tab or status, a dropdown reloading with no Search, typed
+  text waiting for Enter, "All" kept through another filter).
+- **Merged `main` in** (`6425c5a`, #179): three conflicts, each two entries or decision-log rows added at the same
+  place; both kept. The Q32 and Q33 records dated 9 Dec corrected to 10 Dec 2026 (the owner answered at ~03:55 UAE).
+- **Merged `main` in** again (`427edd3`, #180, the dashboard): one conflict, in this journal; both entries kept.
+
 ### The owner's changes of 8 Dec 2026, PR 6: the dashboard, branch `claude/8dec-dashboard`
 - **Asked**: tasks 23 to 25 of `docs/plans/changes-8dec.md`, the design the owner took as Q31 A ("go ahead", 9 Dec).
 - **Plan**: build exactly the "Design for approval (Q31)" block; no migration.
@@ -39,6 +63,9 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 - **CI**, first run on `082e689`: `check` green; `e2e` failed in `money-back.spec` (95 passed): its own accountant
   sign-in still expected the fee list, and the accountant now starts on the dashboard. It now expects
   `/dashboard`; `money-back` and `accountant` pass locally (11).
+- **Review**, round 2 (Codex on `a23d14e`): no findings. CI green.
+- **Merged**: `427edd3` (#180), 10 Dec 2026 04:45 UAE, by Auto-merge. No migration. Live check pending (the PC's
+  browser): the dashboard per role at desktop and 375 px.
 
 ### Q32 B and Q33: paying ahead before the year, and who is emailed, branch `claude/q32-q33`
 - **Asked**: the owner, 10 Dec 2026 ~03:55 UAE, in the chat of cloud session `cloud-20261209T2340Z` (started by the

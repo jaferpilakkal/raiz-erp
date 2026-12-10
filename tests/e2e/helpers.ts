@@ -66,7 +66,7 @@ export async function submitForm(browser: Browser, spec: string, label: string, 
 
 /** Opens the form from the list and confirms it on screen 5: Continue opens the Fees tab. */
 export async function confirmFromList(page: Page, name: string) {
-  await page.goto(`/submissions?q=${encodeURIComponent(name)}`);
+  await page.goto(`/submissions?status=all&q=${encodeURIComponent(name)}`);
   await page.getByRole("link", { name, exact: true }).click();
   await page.getByRole("link", { name: "Fees", exact: true }).click();
   await page.getByRole("button", { name: "Confirm and continue" }).first().click();

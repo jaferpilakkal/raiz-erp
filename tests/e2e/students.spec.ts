@@ -26,6 +26,11 @@ test("an officer withdraws an approved student: reason required, both statuses f
   const formId = await approve(page, name);
 
   await page.getByRole("link", { name: "Students", exact: true }).click(); // not "Fee accounts"
+  // the list opens on Enrolled; the status filter applies when chosen (the owner, 9 Dec 2026)
+  const status = page.getByRole("combobox", { name: "Status", exact: true });
+  await expect(status).toHaveValue("enrolled");
+  await status.selectOption({ label: "All statuses" });
+  await page.waitForURL(/status=all/);
   await page.getByLabel("Search").fill(name);
   await page.getByRole("button", { name: "Search" }).click();
   await expect(row(page, name)).toContainText("Approved");
@@ -56,7 +61,7 @@ test("an officer withdraws an approved student: reason required, both statuses f
   await expect(page.getByTestId("letter-version")).toHaveText("v2");
   await expect(page.getByTestId("letter-versions").locator("tbody").getByRole("row")).toHaveCount(2); // v1 is kept
 
-  const csv = await page.request.get(`/api/students/export?q=${encodeURIComponent(name)}`);
+  const csv = await page.request.get(`/api/students/export?status=all&q=${encodeURIComponent(name)}`);
   expect(csv.status()).toBe(200);
   expect(await csv.text()).toContain(`${name},Raiz Learning Centre,GRADE-3 · none,New,`);
   expect((await request.get("/api/students/export")).status()).toBe(401); // no session
@@ -148,7 +153,7 @@ test("a coordinator opens a student from the roll, renames them and adds a photo
 
   // another centre's officer: the row is not listed and opening it by id shows nothing
   await signIn(page, "officer@raiz.test");
-  await page.goto(`/students?q=${encodeURIComponent(renamed)}`);
+  await page.goto(`/students?status=all&q=${encodeURIComponent(renamed)}`);
   await expect(page.getByTestId("students")).toContainText("No students match.");
 });
 
@@ -163,7 +168,7 @@ test("carry-over: manual entry with the issued number and a backdated admission 
   await sendForm(page, "Confirm and save");
   await expect(page.getByRole("status")).toContainText("Form saved");
 
-  await page.goto(`/submissions?q=${encodeURIComponent(name)}`);
+  await page.goto(`/submissions?status=all&q=${encodeURIComponent(name)}`);
   await page.getByRole("link", { name, exact: true }).click();
   await page.getByRole("link", { name: "Fees", exact: true }).click();
   await page.getByLabel("Admission number").fill(issued);

@@ -18,6 +18,25 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### The owner's changes of 9 Dec 2026, PR 2: the letterhead page and the sign-in photo, branch `claude/9dec-letterhead`
+- **Asked**: the owner, in the plan's app session, 10 Dec 2026: the designer's letterhead band for both institutions
+  (after the agent showed it names Raiz Learning Centre), the logo as a watermark behind the admission letter, the
+  ribbon at its foot, the pupils' photo on the sign-in page, "the design responsibility is on you"; the buildings
+  image only if it is professionally good (not used). Lease `owner-20261210T0900Z`.
+- **Plan**: `docs/plans/changes-9dec.md` PR 2 (tasks 9 to 11), the design written there. No migration.
+- **Branch**: `claude/9dec-letterhead`, cut from `main` at `6fd3e1c` (#184) on 10 Dec 2026, 13:00 UAE.
+- **Built**: `letter-4` (the band edge to edge, the purple root mark at 7 %, the ribbon 5 mm above the foot; the
+  Letter tab mirrors it); the ribbon's shape in `lib/ribbon.ts`, shared with the sign-in panel; the sign-in panel's
+  photo in a white arch on the ribbon (md and wider).
+- **Decided on the way**: the mark is pale, not blurred (a blur under text reads as a fault; the designer's page draws
+  it sharp); the designer's social icons left out; the ribbon first drawn 64 pt high pushed the longest letter's
+  signatures onto a second page, so it is 46 pt and the band's space under it 10 pt.
+- **Checks**: `pnpm vitest run lib/documents` (the letter on one page with a band and the longest values, the older
+  ids); the sample letters rendered with the owner's band and looked at in the browser at 85 %, 100 %, 110 % and
+  300 % (band sharp and aligned with the text, mark pale behind the rows, ribbon whole and clear of the signatures).
+  `pnpm dev` did not finish compiling the sign-in page on the PC (2.6 GB free), so the panel is looked at on the PR's
+  Vercel preview.
+
 ### The PC's live checks of 10 Dec 2026 and the month chart's labels, branch `claude/records-10dec-pc`
 - **Asked**: the build session's brief (PRs 1 to 6 of `docs/plans/changes-8dec.md`, each live-checked) and
   status's "next, on the PC" of 05:05 UAE. The PC slept from about 01:00 to 11:48 UAE on 10 Dec, in the middle of

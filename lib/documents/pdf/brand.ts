@@ -32,6 +32,8 @@ const png = (path: string) => {
  * module (via `lib/documents/read.ts`) without ever rendering a PDF. */
 export const markPng = png("app/icon.png");
 export const markWhitePng = png("public/brand/mark-white.png"); // the card previews show the same file
+/** The root mark in purple, drawn pale behind the admission letter as the designer's letterhead page has it. */
+export const watermarkPng = png("public/brand/mark-watermark.png");
 
 export const BRAND = {
   purple: "#6e4099", // the title, section headings, the rule under the head

@@ -47,7 +47,7 @@ rules in `CLAUDE.md` come first and are not changed by anything below.
 | Typefaces (Poppins and Inter through `next/font`) | `app/layout.tsx` |
 | Density: `data-density="dense"` on the staff frame, `"comfortable"` on the parent pages and sign-in | `app/(staff)/layout.tsx`, `app/(public)/layout.tsx`, `components/AuthShell.tsx` |
 | Staff frame: sidebar, current page, who is signed in, sign out, phone menu | `components/StaffNav.tsx`, `app/(staff)/layout.tsx` |
-| Sign in, Forgot password, Set password frame: the deep purple panel with the logo, the tagline and (md and wider) the pupils' photo in a white arch on the ribbon; the ribbon | `components/AuthShell.tsx`, `public/brand/sign-in.webp`, `lib/ribbon.ts` |
+| Sign in, Forgot password, Set password frame: the deep purple panel with the logo and the tagline centred and (md and wider) the pupils' photo in a white arch on the ribbon; the ribbon | `components/AuthShell.tsx`, `public/brand/sign-in.webp`, `lib/ribbon.ts` |
 | Parent pages' brand bar | `app/(public)/layout.tsx` |
 | Logos, favicon, the letter's pale mark | `public/brand/logo-white.png`, `public/brand/logo-colour.png`, `public/brand/mark-white.png`, `app/icon.png`, `public/brand/mark-watermark.png` |
 | Display formats that exist today | `lib/format.ts` |

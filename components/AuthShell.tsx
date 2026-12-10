@@ -11,9 +11,10 @@ export function AuthShell({ title, children }: { title: string; children: ReactN
   return (
     <div data-density="comfortable" className="grid min-h-screen bg-card md:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
       <aside className="relative flex flex-col overflow-hidden bg-brand-deep text-white">
-        <div className="p-6 md:p-8 lg:p-12">
-          <Image src="/brand/logo-white.png" alt="Raiz Learning Centre" width={156} height={52} priority />
-          <p className="mt-6 max-w-[20ch] text-lg font-medium md:mt-8 md:text-2xl lg:text-3xl">Get Rooted With Raiz</p>
+        {/* centred over the arch (the owner, 10 Dec 2026) */}
+        <div className="flex flex-col items-center p-6 text-center md:p-8 lg:p-12">
+          <Image src="/brand/logo-white.png" alt="Raiz Learning Centre" width={192} height={64} priority />
+          <p className="mt-4 text-base font-medium md:mt-5 md:text-xl lg:text-2xl">Get Rooted With Raiz</p>
         </div>
         <div className="relative mt-auto hidden px-8 md:block lg:px-12">
           {/* the photo's own ground is white, so the arch is white too and the picture has no edge inside it; the arch

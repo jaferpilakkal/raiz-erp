@@ -240,12 +240,31 @@ action.
 - **Lists**: the oldest forms awaiting approval (as today), the students owing most (top 10, linked to their fees),
   this intake's facts (as today, as small bars).
 - The accountant starts on this dashboard (today they start on the fee list) and sees the fee parts only.
-- [ ] 23. Chart components (`chart-bar`, `chart-ring`, `chart-columns`) in `components/ui/` with their spec in
+- [x] 23. Chart components (`chart-bar`, `chart-ring`, `chart-columns`) in `components/ui/` with their spec in
       `docs/design-system.md`. Check: unit (a ring's arcs add up to 100%; zero data shows the empty state); axe in e2e.
 - [x] 24. `dashboardData` gains the fee and grade figures, scoped. Check: integration (an officer of one institution
       sees its figures only; the year's fees = collected + pending + not yet due).
-- [ ] 25. The page as designed, desktop and 375 px, captures in `docs/ui-audit/screenshots/8dec/`. Check: e2e,
+- [x] 25. The page as designed, desktop and 375 px, captures in `docs/ui-audit/screenshots/8dec/`. Check: e2e,
       captures looked at.
+
+**As built (PR 6).** One page for every role: `app/(staff)/dashboard/page.tsx` shows the admissions parts (four figures,
+Admissions this year, Students by grade, Awaiting approval, This intake) to roles that review or allocate, and the fee
+parts (Collected this year, Pending now, Today's collection, Refund requests waiting for whoever may refund; the
+year's fees ring, Money received by month, Payments by method, Pending by grade, Students owing most) to roles that
+read fees. The accountant now starts here (the redirect to the fee list is gone; Dashboard is in their sidebar) and
+sees fee parts only. `dashboardData` moved to `lib/db/dashboard.ts` (it reads fee figures through `lib/db/collection`,
+which sits above `applications` in the imports) and returns `admissions`, `grades` and `fees` beside its old fields.
+The year's fees are the plans term by term: collected is what is paid up to each term's total, pending what is due
+and unpaid (exactly the fee list's Pending tab), not yet due the rest, so the three add up to the year's fees; money
+paid above a term's total is not counted as collected. Money by month is net of refunds and runs April to March;
+Payments by method is money in (not net). Admissions this year: Submitted is every form of the year, Approved those
+past approval, Enrolled, then Needs info and Rejected, each against all forms. Students by grade counts the year's
+enrolled students, coloured by institution with a legend. Dropped: the "Your institutions" card (the scope bar
+names them). A phone shows the month columns without their short figures (no room); their full figures are in a
+table for a screen reader. New dev dependency `axe-core` (the e2e spec runs it; recorded in ADR-041 and the
+architecture). Captures in `docs/ui-audit/screenshots/8dec/` (officer and coordinator, 1440 and 375 px, with
+fictional demo pupils and money that were removed afterwards). Not seen with data in the captures: Pending by grade
+and Students owing most, because the year starts in April 2027, so nothing is due yet; their data is integration-tested.
 
 ## Definition of done (each PR)
 `pnpm typecheck`, `pnpm lint`, `pnpm test`; `pnpm test:int` and `pnpm e2e` in CI; Codex's gate; `db-push` after a

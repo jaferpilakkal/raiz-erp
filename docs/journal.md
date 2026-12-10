@@ -18,6 +18,21 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### The owner's changes of 8 Dec 2026, PR 6: the dashboard, branch `claude/8dec-dashboard`
+- **Asked**: tasks 23 to 25 of `docs/plans/changes-8dec.md`, the design the owner took as Q31 A ("go ahead", 9 Dec).
+- **Plan**: build exactly the "Design for approval (Q31)" block; no migration.
+- **Branch**: `claude/8dec-dashboard`, cut from `main` at `fad804c`, in its own worktree.
+- **Built**: `ChartBar`, `ChartRing`, `ChartColumns`, `ChartCard` (+ `chart-tone`) and `lib/charts.ts`, spec in the
+  design system; `lib/db/dashboard.ts` (`dashboardData`, `feeDashboard`, `gradeCounts`), `feeFigures` and
+  `pendingRefundRequests` take an optional pre-read list / institution; the page; the accountant's landing and
+  sidebar; e2e specs for the dashboard, accountant, fee-collection and admission updated.
+- **Decided on the way**: collected counts only up to each term's total, so the ring adds up; `dashboardData` moved
+  out of `applications` to avoid an import cycle; "Your institutions" card dropped (the scope bar covers it); `axe-core`
+  added as a dev dependency; month figures hidden on a phone.
+- **Checks**: `pnpm typecheck`, `lint`, `test` (846 passed); integration `dashboard.test.ts` (7) and `applications.test.ts`
+  (20); e2e dashboard (5), accountant, admission (11), login, fee-collection, collect, divisions, all green. A first
+  admission phone test timed out once on the public form and passed on rerun.
+
 ### The owner's changes of 9 Dec 2026: the plan, branch `claude/changes-9dec`
 - **Asked**: the owner, in an app session, 9 Dec 2026: the sign-in tagline, filters that apply when chosen, useful
   default filters, the Drive logo and letterhead for both institutions; to follow the 8 Dec changes. Understanding

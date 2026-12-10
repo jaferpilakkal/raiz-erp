@@ -5,7 +5,7 @@ import { compact } from "@/lib/charts";
 export type Column = { label: string; value: number; text: string };
 
 /**
- * Columns along a time axis (money by month). Each column carries a short figure above it and its label under it; the
+ * Columns along a time axis (money by month). Each column carries a short figure above it (from 640 px; a phone has no room) and its label under it; the
  * full figures are in a table for a screen reader. A negative month stands at zero and says so in its figure. No data
  * (every value 0): the empty sentence.
  */
@@ -27,7 +27,9 @@ export function ChartColumns({
       <ol className="flex h-40 items-end gap-1" aria-hidden="true">
         {columns.map((c) => (
           <li key={c.label} className="flex h-full min-w-0 flex-1 flex-col justify-end text-center" data-column>
-            <span className="tnum text-xs text-muted-foreground">{c.value === 0 ? "" : compact(c.value)}</span>
+            <span className="tnum hidden text-xs text-muted-foreground sm:block">
+              {c.value === 0 ? "" : compact(c.value)}
+            </span>
             <span
               className={`mt-1 block w-full rounded-t-sm ${TONE_BG[tone]}`}
               style={{ height: `${c.value > 0 ? Math.max((c.value / max) * 80, 2) : 0}%` }}

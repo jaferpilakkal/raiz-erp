@@ -10,7 +10,7 @@ export default async function StaffLayout({ children }: { children: React.ReactN
   const user = await requireUser();
   const has = (a: Parameters<typeof may>[1]) => may(user, a);
   const offered: (NavLink | false)[] = [
-    (has("application.review") || has("enrolment.allocate")) && {
+    (has("application.review") || has("enrolment.allocate") || has("fee.read")) && {
       href: "/dashboard",
       label: "Dashboard",
       icon: "dashboard",

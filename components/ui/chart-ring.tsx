@@ -52,7 +52,7 @@ export function ChartRing({
           </div>
         )}
       </div>
-      <dl className="grid min-w-0 flex-1 gap-2 text-sm" aria-label={label}>
+      <dl className="grid min-w-48 flex-1 gap-2 text-sm" aria-label={label}>
         {segments.map((s, i) => (
           <div key={s.label} className="flex items-start justify-between gap-3">
             <dt className="flex items-center gap-2">

@@ -17,10 +17,10 @@ export function ChartCard({
   children: ReactNode;
 }) {
   return (
-    <section className={`rounded-lg border bg-card ${className}`.trim()} data-testid={testId}>
+    <section className={`flex flex-col rounded-lg border bg-card ${className}`.trim()} data-testid={testId}>
       <h2 className="px-4 pt-3 text-base font-semibold">{title}</h2>
       {note && <p className="px-4 text-xs text-muted-foreground">{note}</p>}
-      <div className="px-4 py-3">{children}</div>
+      <div className="grow px-4 py-3">{children}</div>
       {footer && <div className="border-t px-4 py-3 text-sm">{footer}</div>}
     </section>
   );

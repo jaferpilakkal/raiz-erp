@@ -120,7 +120,9 @@ full set. "Must" is a gate; "should" is the default unless a documented reason e
 3. New logic has tests; fee changes keep every golden green.
 4. Schema changes: migration generated, `pnpm db:reset` clean, advisors clean, `docs/data-model.md` updated if the
    design changed.
-5. Verified in the browser (built-in browser pane or Playwright) for UI work, with a screenshot in the PR.
+5. Verified in the browser (built-in browser pane or Playwright) for UI work, with a screenshot in the PR; at 375 px
+   wide and at a short window (1536 × 600), where every pinned part and dialog must scroll to its last control
+   (`docs/design-system.md` → Principles, "Everything can be reached, any height").
 6. `docs/status.md` updated; `docs/decisions.md` has an ADR if a decision was made; `CLAUDE.md` map updated if a
    folder was added.
 7. Nothing claimed as working that was not run.

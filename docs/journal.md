@@ -18,6 +18,23 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### Everything can be reached on a short window, branch `claude/scroll-audit`
+
+- **Asked**: the owner, 10 Dec 2026, after the sidebar fix (#185): "Make scroll possible in any page, look for such
+  possible problems everywhere and fix if needed, keep this in mind while creating anything (add to docs)".
+- **Looked**: every `sticky`, `fixed`, `h-screen`, `max-h` and `overflow-hidden` in `app/` and `components/`, then a
+  script on production (super admin) over 26 screens at 1536 × 600, 1024 × 500 and 375 × 640: anything pinned taller
+  than the window without its own scroll, any `overflow-hidden` box cutting content, any locked page scroll.
+- **Found**: the application's Fees tab side panel (Summary, Approve) is pinned and 866 px tall at a 600 px window
+  (1,094 px at 1024 × 500), so Approve could sit below the edge until the page's end. Nothing else is trapped. The
+  confirm dialog had no height cap (fine today, its text is short).
+- **Fixed**: the Fees tab panel and Collect fee's summary panel are capped at the window's height and scroll; both
+  dialogs (`ConfirmDialog`, the URL `Dialog`) are capped and scroll.
+- **Left**: at 1024 px wide the Students list and the Letter tab's table make the page scroll sideways (tables only
+  scroll in their own box below 1024 px, so their headers can stay pinned). Nothing is cut off; noted only.
+- **Docs**: `docs/design-system.md` Principles ("Everything can be reached, any height"), the new-portal checklist and
+  Checking a change; `docs/standards.md` definition of done item 5.
+
 ### The sidebar scrolls on short screens, branch `claude/sidebar-scroll`
 
 - **Asked**: the owner, 10 Dec 2026: in full screen the left panel cannot scroll to the bottom, so Sign out is out of

@@ -32,7 +32,7 @@ export function Dialog({
       ref={ref}
       aria-labelledby={titleId}
       onClose={() => router.replace(closeHref, { scroll: false })}
-      className={`m-auto w-[min(28rem,calc(100%-2rem))] ${dialogSurface} backdrop:bg-foreground/40`}
+      className={`m-auto max-h-[calc(100dvh-2rem)] w-[min(28rem,calc(100%-2rem))] overflow-y-auto ${dialogSurface} backdrop:bg-foreground/40`}
     >
       <h2 id={titleId} className="mb-3 text-lg font-semibold">
         {title}

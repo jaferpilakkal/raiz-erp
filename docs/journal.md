@@ -18,6 +18,38 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### The PC's live checks of 10 Dec 2026 and the month chart's labels, branch `claude/records-10dec-pc`
+- **Asked**: the build session's brief (PRs 1 to 6 of `docs/plans/changes-8dec.md`, each live-checked) and
+  status's "next, on the PC" of 05:05 UAE. The PC slept from about 01:00 to 11:48 UAE on 10 Dec, in the middle of
+  PR 5's live check; meanwhile cloud session `cloud-20261209T2340Z`, started by the owner, built and merged #179,
+  #180 (PR 6) and #181 and left their live checks to the PC.
+- **Lease**: `cloud-20261209T2340Z`'s had expired at 05:01 UAE; taken again as `owner-20261209T0914Z` at 11:51 UAE.
+- **Live checks** (screenshots looked at, the owner's session in the app's browser as super admin): #177, #179,
+  #180 and #181, each written in its entry below. Written on production, fictional only, all on Livecheck Noor
+  Example: one payment of AED 100 (RLC-T1-2027-0016) and five mails to her two `@example.com` addresses (a receipt
+  sent again, a fee reminder twice because the first answer's toast had gone before it was looked at, the letter,
+  the new payment's receipt). Nobody signed in or out; no master, staff or division was touched.
+- **Found**: on the dashboard's Money received by month the labels run into each other wherever the chart is
+  narrow: at 375 px "Before Apr" is written over "Apr" and the months touch (a column is 20 px); the same at
+  1024 px, where two charts share a row (the chart is 313 px wide); at 1280 px (441 px) one pixel is left; at
+  1440 px (566 px) it is fine. The figures above the columns have the same fault waiting once neighbouring months
+  have money.
+- **Built**: `ChartColumns` goes by its own width, not the window's (a container query at 26rem): narrower than
+  that each column's `short` label (the dashboard gives a month's initial, "<" for "Before Apr" and ">" for
+  "After Mar"); from 26rem the full labels; the figures above the columns only from 31rem (measured on the live
+  page: "88.8k" is 32 px wide, and from 31rem a column is 32 px with 4 px between; they showed from a 640 px
+  window before, so not on a phone, and at 1024 and 1280 px they would have touched). So at 375 and 1024 px
+  initials, at 1280 px the months' names, from about 1366 px the figures too. A `wide`
+  column (the money before or after the year) takes two columns, in the bars and in the labels. The table a
+  screen reader gets is unchanged.
+- **Checks**: `pnpm typecheck`, `lint`, `test` (`chart-components.test.ts`: the short label beside the full one,
+  never both shown, and the wide column in both rows). In CI: `tests/e2e/dashboard.spec.ts` at 1440 and 375 px (no
+  label wider than its column; "May" on the desktop, "M" on a phone) and the integration suite. Docker is off on
+  the PC, so the page was not seen in a browser before CI; the live site is looked at after the merge.
+- **Not done here**: tasks 6 to 8 of `docs/plans/changes-9dec.md` (the logo and letterhead from Drive on screen
+  10): they change production's masters and stay with the owner's session. Issue #52 stays closed until the
+  owner reopens it (status, 10 Dec 05:05 UAE).
+
 ### The owner's changes of 9 Dec 2026, PR 1: tagline, filters, defaults, branch `claude/9dec-filters`
 - **Asked**: `docs/plans/changes-9dec.md` (the owner, 9 Dec 2026: "Yes. Go ahead"), built by cloud session
   `cloud-20261209T2340Z` after the owner's "Go ahead and work on the remaining tasks" (10 Dec 2026). The plan
@@ -46,6 +78,12 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 - **Merged**: `8c6323b` (#181), 10 Dec 2026 04:53 UAE, by Auto-merge. No migration. Live check pending (the PC's
   browser): the sign-in line, each list's default and its dropdowns, at desktop and 375 px. Tasks 6 to 8 of the plan
   (logo and letterhead) wait for the PC: the cloud cannot reach Drive, and the upload needs the owner's sign-in.
+- **Live check, 10 Dec 2026, 11:55 UAE: passed**. Submissions opens on Submitted, Fee accounts on Pending,
+  Students on Enrolled ("Showing Enrolled", Clear), at 1440 and 375 px. Students' Status set to "All statuses"
+  and Submissions' Institution set to Raiz Learning Centre each reloaded the list at once, with no Search (13
+  students; the tabs counted again, Submitted still chosen). Allocation loads with its grade filter. The sign-in
+  line was not looked at as a screenshot (a live check does not sign out): `/login` and `/forgot-password`, read
+  from inside the browser as a signed-out visitor, carry "Get Rooted With Raiz" and no longer the old line.
 
 ### The owner's changes of 8 Dec 2026, PR 6: the dashboard, branch `claude/8dec-dashboard`
 - **Asked**: tasks 23 to 25 of `docs/plans/changes-8dec.md`, the design the owner took as Q31 A ("go ahead", 9 Dec).
@@ -71,6 +109,14 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 - **Review**, round 2 (Codex on `a23d14e`): no findings. CI green.
 - **Merged**: `427edd3` (#180), 10 Dec 2026 04:45 UAE, by Auto-merge. No migration. Live check pending (the PC's
   browser): the dashboard per role at desktop and 375 px.
+- **Live check, 10 Dec 2026, 11:52 UAE: passed, one defect** (the super admin's dashboard only: a live check does
+  not sign in as anyone else). The top row (Awaiting approval 0, Needs info 0, Awaiting division 1, Enrolled 9;
+  Collected this year AED 21,770, 19% of AED 115,135; Pending now AED 0; Today's collection; Refund requests
+  waiting 0), the six charts and the three lists at 1440 and 375 px, no sideways scroll, no console error. The
+  figures agree: the ring's 19 + 0 + 81 and the grades' and the methods' percents add to 100, Collected and Not
+  yet due add to the year's fees. Seen as built: Payments by method adds to AED 23,030 (what was received) and
+  Money received by month to AED 21,770 (refunds taken off, as its note says). The defect: the month chart's
+  labels on a narrow chart, fixed in the entry of the PC's live checks above.
 
 ### Q32 B and Q33: paying ahead before the year, and who is emailed, branch `claude/q32-q33`
 - **Asked**: the owner, 10 Dec 2026 ~03:55 UAE, in the chat of cloud session `cloud-20261209T2340Z` (started by the
@@ -100,6 +146,13 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 - **Merged**: `6425c5a` (#179), 10 Dec 2026 04:18 UAE, by Auto-merge. No migration. Live check pending (the PC's
   browser): F3 before the year (no question within Term 1) and the parents' mails (the form's Email ID and the
   mother's).
+- **Live check, 10 Dec 2026, 11:54 UAE: passed**. F3 for Livecheck Noor Example before the year: the quick
+  amounts are "Term 1 AED 2,390" and "Year balance AED 9,250"; AED 100 goes to Term 1 with no "Pay ahead?"
+  question; saved as RLC-T1-2027-0016 (Cash, note "Livecheck test"). The "Payment saved" dialog said "Emailing to
+  livecheck.noor@example.com" (the form's Email ID, not the father's) and within ten seconds, by itself, "Emailed
+  to livecheck.noor@example.com at 10 Dec 2026, 11:54" with Send again. The Pending tab with "To Jun" now has a
+  tick on every row (before #179 five rows said "No email on file"). F3 at 375 px has no sideways scroll. No
+  console error.
 
 ### The owner's changes of 9 Dec 2026: the plan, branch `claude/changes-9dec`
 - **Asked**: the owner, in an app session, 9 Dec 2026: the sign-in tagline, filters that apply when chosen, useful
@@ -179,11 +232,23 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   Fix `31f0264`.
 - **Merged `main` in** (`1028ebf`, #178: another session's plan for the owner's changes of 9 Dec, docs only),
   as GitHub reported a conflict: one, in this journal, where both had added an entry; both are kept.
+- **Review**, round 3 (Codex on `2cff392`): no findings. `check` and `e2e` green on it (run 48399134481).
 - **Merged**: `fad804c` (#177), 10 Dec 2026 00:40 UAE, by Auto-merge. CI on `main` (48400441682) and the smoke
   test (48400670193) green.
 - **After merge**: `db-push` by the owner's session: dry run 48402193791 "Would push" exactly
   `20261209150429_email_send.sql`, apply 48402450163, dry run 48402606733 "Remote database is up to date" (read back
-  by cloud session `cloud-20261209T2340Z`, which wrote these lines). Live check pending (the PC's browser).
+  by cloud session `cloud-20261209T2340Z`, which wrote these lines).
+- **Live check, 10 Dec 2026, 00:59 UAE: passed** (on `fad804c`; mail to `@example.com` only, on Livecheck Noor
+  Example). Production's mail is set up and sends. The receipt dialog (RLC-T1-2027-0015) said "Not emailed" with
+  Send again, then "Emailed to livecheck.noor.father@example.com at 10 Dec 2026, 00:55" (desktop and 375 px). The
+  Pending tab with "To Jun" has the tick column, "No email on file" on the rows without an address (their ticks
+  off), "1 selected" with Send fee reminder, which answered "Sending a reminder for 1 student." The Letter tab
+  said "Not emailed" with Send to parents, then "Emailed to … at 10 Dec 2026, 00:59" (desktop and 375 px). No
+  error page, no console error. Go-live's mail settings are ticked on this. Not shown by it: a mail arriving in a
+  real inbox (an example.com address cannot show that; UAT steps 67 to 67f), the refund-request mail to staff and
+  the form's own mail (neither sent: a live check mails no real address). The PC then slept; the round of what
+  already worked (dashboard, submissions, a review page, students, fee accounts, a fee page, payments, refund
+  requests) was looked at 11:49 UAE on `00060a0`, each without an error page or a console error.
 
 
 ### The owner's changes of 8 Dec 2026, PR 4: today's collection, branch `claude/8dec-today`

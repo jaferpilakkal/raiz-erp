@@ -52,6 +52,14 @@ for (const [size, viewport] of SIZES) {
       await expect(page.getByTestId(id), id).toBeVisible();
     await expect(page.getByTestId("chart-admissions")).toContainText(/Submitted\s*\d+ · 100%/);
     expect(await textOf(page, "chart-fees")).toMatch(/Collected[\s\S]*AED [\d,]+ · \d+%[\s\S]*Not yet due/);
+    // the month axis: no label runs out of its column into the next one (a phone has about 20 px a column), so a
+    // phone shows a month's initial and the desktop its name. No columns when no money has been received yet
+    const axis = page.getByTestId("chart-months").locator("[data-axis-label]");
+    expect(await axis.evaluateAll((els) => els.filter((e) => e.scrollWidth > e.clientWidth).length)).toBe(0);
+    if (await axis.count()) {
+      await expect(axis.getByText("May", { exact: true })).toBeVisible({ visible: size === "desktop" });
+      await expect(axis.getByText("M", { exact: true }).first()).toBeVisible({ visible: size === "375" });
+    }
     // the lists
     await expect(page.getByTestId("awaiting")).toBeVisible();
     await expect(page.getByTestId("owing")).toBeVisible();

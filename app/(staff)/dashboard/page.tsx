@@ -311,7 +311,17 @@ export default async function DashboardPage({
                 <ChartColumns
                   label="Money received by month"
                   empty="No money has been received this year."
-                  columns={fees.byMonth.map((m) => ({ label: m.label, value: m.amount, text: formatMoney(m.amount) }))}
+                  columns={fees.byMonth.map((m) => {
+                    // money dated before or after the year's twelve months has a column of its own, two words long
+                    const outside = /^(Before|After) /.exec(m.label)?.[1];
+                    return {
+                      label: m.label,
+                      short: outside ? (outside === "Before" ? "<" : ">") : m.label.charAt(0),
+                      wide: !!outside,
+                      value: m.amount,
+                      text: formatMoney(m.amount),
+                    };
+                  })}
                 />
               </ChartCard>
             )}

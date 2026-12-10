@@ -4,12 +4,13 @@ import { fillForm, RUN, savePayment, sendForm, signIn, signOut } from "./helpers
 
 // The owner's changes of 8 Dec 2026, PR 5 (plan changes-8dec task 21): the parents' mails, read back from the local
 // mail catcher (Mailpit, the Supabase CLI's own; `playwright.config.ts` points the app at it). Two fictional students of
-// Raiz Learning Centre: one whose father has an address, one with none on file.
+// Raiz Learning Centre, each with the form's required Email ID (the address written to, with the mother's: Q33); the
+// second's is cleared after approval, as a student with no address on file.
 test.describe.configure({ mode: "serial" });
 
 const MAILPIT = process.env.MAILPIT_URL ?? "http://127.0.0.1:44324";
 const sql = postgres(process.env.DATABASE_URL!);
-const FATHER = `father-${RUN}@example.com`;
+const PARENT = `parent-${RUN}@example.com`;
 const names = { noor: `Mail Noor ${RUN}`, omar: `Mail Omar ${RUN}` };
 let trn: string | null = null;
 let rlc = "";
@@ -19,7 +20,7 @@ const DESKTOP = { width: 1440, height: 900 };
 const PHONE = { width: 375, height: 812 };
 
 type Mail = { ID: string; Subject: string; Attachments: number; To: { Address: string }[] };
-/** The father's mails with this subject, once the catcher holds `count` of them. */
+/** The parent's mails with this subject, once the catcher holds `count` of them. */
 async function mails(subject: string, count = 1): Promise<Mail[]> {
   let found: Mail[] = [];
   await expect
@@ -27,7 +28,7 @@ async function mails(subject: string, count = 1): Promise<Mail[]> {
       async () => {
         const res = await fetch(`${MAILPIT}/api/v1/messages?limit=500`);
         const { messages } = (await res.json()) as { messages: Mail[] };
-        found = messages.filter((m) => m.Subject === subject && m.To.some((t) => t.Address === FATHER));
+        found = messages.filter((m) => m.Subject === subject && m.To.some((t) => t.Address === PARENT));
         return found.length;
       },
       { timeout: 30_000 },
@@ -38,12 +39,12 @@ async function mails(subject: string, count = 1): Promise<Mail[]> {
 const textOf = async (id: string) =>
   ((await (await fetch(`${MAILPIT}/api/v1/message/${id}`)).json()) as { Text: string }).Text;
 
-async function submit(browser: Browser, name: string, fatherEmail?: string) {
+async function submit(browser: Browser, name: string, email?: string) {
   const ctx = await browser.newContext({ extraHTTPHeaders: { "x-forwarded-for": `e2e-mail-${RUN}-${name}` } });
   const page = await ctx.newPage();
   await page.goto("/apply");
   await fillForm(page, name, "Raiz Learning Centre");
-  if (fatherEmail) await page.locator('input[name="fatherEmail"]').fill(fatherEmail);
+  if (email) await page.getByLabel("Email ID").first().fill(email);
   await sendForm(page);
   await expect(page.getByTestId("reference")).toBeVisible();
   await ctx.close();
@@ -72,7 +73,7 @@ test.beforeAll(async ({ browser }) => {
     { trn: string | null; id: string }[]
   >`select trn, id from institution where short_code = 'RLC'`;
   await sql`update institution set trn = '100000000000003' where id = ${rlc}`; // fictional
-  await submit(browser, names.noor, FATHER);
+  await submit(browser, names.noor, PARENT);
   await submit(browser, names.omar);
 });
 
@@ -123,10 +124,10 @@ test("the form is acknowledged, approval sends the letter, and the Letter tab se
   // the row is written once the mail server has answered: reload until the line says so
   await expect(async () => {
     await page.reload();
-    await expect(box.getByTestId("email-state")).toContainText(`Emailed to ${FATHER} at`, { timeout: 2000 });
+    await expect(box.getByTestId("email-state")).toContainText(`Emailed to ${PARENT} at`, { timeout: 2000 });
   }).toPass({ timeout: 30_000 });
   await box.getByRole("button", { name: "Send to parents" }).click();
-  await expect(page.getByText(`Emailed to ${FATHER}.`)).toBeVisible();
+  await expect(page.getByText(`Emailed to ${PARENT}.`)).toBeVisible();
   await mails(`Admission letter · ${names.noor}`, 2);
   expect(await overflow(page)).toBeLessThanOrEqual(0);
   await page.setViewportSize(PHONE);
@@ -134,9 +135,11 @@ test("the form is acknowledged, approval sends the letter, and the Letter tab se
   await expect(box.getByRole("button", { name: "Send to parents" })).toBeVisible();
   expect(await overflow(page)).toBeLessThanOrEqual(0);
 
-  // no address on file: the tab says so and offers nothing to send
+  // no address on file (the form's Email ID is required, so it is cleared here by hand): the tab says so and offers
+  // nothing to send
   await page.setViewportSize(DESKTOP);
   await approve(page, names.omar);
+  await sql`update student set email = null where id = (select student_id from enrolment where id = ${await enrolmentOf(names.omar)})`;
   await page.getByRole("link", { name: "Letter", exact: true }).click();
   await expect(page.getByTestId("letter-email").getByTestId("email-state")).toHaveText("No email on file");
   await expect(page.getByRole("button", { name: "Send to parents" })).toHaveCount(0);
@@ -155,13 +158,13 @@ test("a payment's receipt goes to the parents; Send again sends it once more", a
   await expect(page.getByRole("dialog", { name: "Payment saved" })).toBeVisible();
   const no = (await page.getByTestId("receipt-no").textContent())!.trim();
   // straight after the save the mail is on its way ("Emailing to …"), or already out
-  await expect(page.getByTestId("receipt-email").getByTestId("email-state")).toContainText(FATHER);
+  await expect(page.getByTestId("receipt-email").getByTestId("email-state")).toContainText(PARENT);
   const [mail] = await mails(`Receipt ${no} · ${names.noor}`);
   expect(mail!.Attachments).toBe(1);
   expect(await textOf(mail!.ID)).toContain(no);
   // the open dialog learns what became of the mail by itself, and then offers Send again
   const saved = page.getByTestId("receipt-email");
-  await expect(saved.getByTestId("email-state")).toContainText(`Emailed to ${FATHER} at`, { timeout: 20_000 });
+  await expect(saved.getByTestId("email-state")).toContainText(`Emailed to ${PARENT} at`, { timeout: 20_000 });
   await expect(saved.getByRole("button", { name: "Send again" })).toBeVisible();
   await page.getByRole("button", { name: "Close", exact: true }).click();
 
@@ -174,15 +177,15 @@ test("a payment's receipt goes to the parents; Send again sends it once more", a
   const box = page.getByTestId("receipt-email");
   await expect(async () => {
     await open();
-    await expect(box.getByTestId("email-state")).toContainText(`Emailed to ${FATHER} at`, { timeout: 2000 });
+    await expect(box.getByTestId("email-state")).toContainText(`Emailed to ${PARENT} at`, { timeout: 2000 });
   }).toPass({ timeout: 30_000 });
   await box.getByRole("button", { name: "Send again" }).click();
-  await expect(page.getByText(`Emailed to ${FATHER}.`)).toBeVisible();
+  await expect(page.getByText(`Emailed to ${PARENT}.`)).toBeVisible();
   await mails(`Receipt ${no} · ${names.noor}`, 2);
   expect(await overflow(page)).toBeLessThanOrEqual(0);
   await page.setViewportSize(PHONE);
   await open();
-  await expect(box.getByTestId("email-state")).toContainText(`Emailed to ${FATHER} at`);
+  await expect(box.getByTestId("email-state")).toContainText(`Emailed to ${PARENT} at`);
   await expect(box.getByRole("button", { name: "Send again" })).toBeVisible();
   expect(await overflow(page)).toBeLessThanOrEqual(0);
 

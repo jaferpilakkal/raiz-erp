@@ -18,6 +18,28 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### The owner's changes of 8 Dec 2026, PR 6: the dashboard, branch `claude/8dec-dashboard`
+- **Asked**: tasks 23 to 25 of `docs/plans/changes-8dec.md`, the design the owner took as Q31 A ("go ahead", 9 Dec).
+- **Plan**: build exactly the "Design for approval (Q31)" block; no migration.
+- **Branch**: `claude/8dec-dashboard`, cut from `main` at `fad804c`, in its own worktree.
+- **Built**: `ChartBar`, `ChartRing`, `ChartColumns`, `ChartCard` (+ `chart-tone`) and `lib/charts.ts`, spec in the
+  design system; `lib/db/dashboard.ts` (`dashboardData`, `feeDashboard`, `gradeCounts`), `feeFigures` and
+  `pendingRefundRequests` take an optional pre-read list / institution; the page; the accountant's landing and
+  sidebar; e2e specs for the dashboard, accountant, fee-collection and admission updated.
+- **Decided on the way**: collected counts only up to each term's total, so the ring adds up; `dashboardData` moved
+  out of `applications` to avoid an import cycle; "Your institutions" card dropped (the scope bar covers it); `axe-core`
+  added as a dev dependency; month figures hidden on a phone.
+- **Review fixes**: a "Before Apr" / "After Mar" column in Money received by month (it showed nothing for money received before the year); bars that split one whole use `percents()` (add to 100) and the ring's centre uses the legend's rounded percent; `dashboardData` runs its parts together and returns `pastApproval`; pending by grade groups by institution and grade; the int test gained a cancelled receipt, an overpaid term, a payment before the year and a refund-request check (each of `isNull(cancelledAt)` and `Math.min` was removed in turn and the test failed); captures retaken with payments dated before today. `perInstitution` kept (tested; removing it was not trivial enough to be worth it).
+- **Checks**: `pnpm typecheck`, `lint`, `test` (846 passed); integration `dashboard.test.ts` (7) and `applications.test.ts`
+  (20); e2e dashboard (5), accountant, admission (11), login, fee-collection, collect, divisions, all green. A first
+  admission phone test timed out once on the public form and passed on rerun.
+- **PR**: [#180](https://github.com/jaferpilakkal/raiz-erp/pull/180), opened 10 Dec 2026 04:20 UAE with `approved`,
+  after `main` (#179) was merged in (`082e689`; one conflict in this journal, both entries kept). Codex's first
+  round: no findings.
+- **CI**, first run on `082e689`: `check` green; `e2e` failed in `money-back.spec` (95 passed): its own accountant
+  sign-in still expected the fee list, and the accountant now starts on the dashboard. It now expects
+  `/dashboard`; `money-back` and `accountant` pass locally (11).
+
 ### Q32 B and Q33: paying ahead before the year, and who is emailed, branch `claude/q32-q33`
 - **Asked**: the owner, 10 Dec 2026 ~03:55 UAE, in the chat of cloud session `cloud-20261209T2340Z` (started by the
   owner: "Take the lease and check what is happening now"), word for word: "For q32 , dont ask. Q33. Required email id
@@ -42,6 +64,10 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   within Term 1 no longer asks; the shared `savePayment` helper still waited for "Pay ahead?" above Pending. It now
   expects the question only above the first term that still owes while nothing is due (F3's "Term n" figure), and
   the pay-ahead step of `collect.spec` reads that figure without its term number. The four specs pass locally (24).
+- **Review**, round 2 (Codex on `218025d`, asked with `@codex review`): no findings.
+- **Merged**: `6425c5a` (#179), 10 Dec 2026 04:18 UAE, by Auto-merge. No migration. Live check pending (the PC's
+  browser): F3 before the year (no question within Term 1) and the parents' mails (the form's Email ID and the
+  mother's).
 
 ### The owner's changes of 9 Dec 2026: the plan, branch `claude/changes-9dec`
 - **Asked**: the owner, in an app session, 9 Dec 2026: the sign-in tagline, filters that apply when chosen, useful

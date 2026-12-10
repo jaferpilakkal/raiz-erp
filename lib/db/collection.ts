@@ -209,11 +209,17 @@ export type CollectionRow = Awaited<ReturnType<typeof collectionList>>["rows"][n
  * now** is F1's Pending tab: the students who owe something due today, and how much. Null for someone who does not
  * read fees; `today` is null without the payments log.
  */
-export async function feeFigures(user: AuthUser, f: { yearId: string; institutionId?: string }, today: string) {
+export async function feeFigures(
+  user: AuthUser,
+  f: { yearId: string; institutionId?: string },
+  today: string,
+  /** the whole list for the same filters, when the caller has it already: the pending ones are read from it */
+  all?: Awaited<ReturnType<typeof collectionList>>,
+) {
   if (!may(user, "fee.read")) return null;
   const [log, list] = await Promise.all([
     may(user, "payment.log") ? paymentsLog(user, { from: today, to: today, institutionId: f.institutionId }) : null,
-    collectionList(user, { ...f, payment: "pending" }, today),
+    all ? { rows: all.rows.filter((r) => r.pending > 0) } : collectionList(user, { ...f, payment: "pending" }, today),
   ]);
   return {
     today: log && {

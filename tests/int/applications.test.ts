@@ -6,7 +6,8 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { toCsv } from "@/lib/applications/csv";
 import { applicationsExport } from "@/lib/applications/export";
 import type { AuthUser } from "@/lib/authz";
-import { dashboardData, listApplications, statusCounts } from "@/lib/db/applications";
+import { listApplications, statusCounts } from "@/lib/db/applications";
+import { dashboardData } from "@/lib/db/dashboard";
 import { db } from "@/lib/db/client";
 import { rateLimit } from "@/lib/db/rate-limit";
 import {

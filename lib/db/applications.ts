@@ -1,4 +1,4 @@
-import { and, asc, count, desc, eq, ilike, inArray, isNull, min, or, sql, type SQL } from "drizzle-orm";
+import { and, asc, count, desc, eq, ilike, inArray, isNull, or, sql, type SQL } from "drizzle-orm";
 import { computeFlags, type Flag } from "@/lib/applications/flags";
 import { institutionsForAny, type Action, type AuthUser } from "@/lib/authz";
 import { env } from "@/lib/env";
@@ -52,7 +52,7 @@ export const listStatus = sql<ListStatus>`coalesce((select e.status::text from e
 
 export const escapeLike = (s: string) => s.replace(/[\\%_]/g, (c) => `\\${c}`);
 
-function where(
+export function where(
   user: AuthUser,
   yearId: string,
   f: Filters,
@@ -165,51 +165,4 @@ export async function statusCounts(
     out.all += r.n;
   }
   return out;
-}
-
-/** Counters for screen 2. Everything goes through the same scope as the lists; the institution filter narrows it. */
-export async function dashboardData(user: AuthUser, f: Pick<Filters, "institutionId"> = {}) {
-  const year = await currentYear();
-  if (!year) return null;
-  const action = DASHBOARD_ACTIONS;
-  const w = where(user, year.id, f, action);
-  const [oldest] = await db()
-    .select({ at: min(application.submittedAt) })
-    .from(application)
-    .where(and(w, eq(application.status, "submitted")));
-  const open = sql`${application.status} in ('submitted', 'needs_info', 'approved')`;
-  const [intake] = await db()
-    .select({
-      newCount: count(sql`case when ${application.admissionType} = 'new' then 1 end`),
-      rereg: count(sql`case when ${application.admissionType} = 're_registration' then 1 end`),
-      siblingClaims: count(
-        sql`case when ${application.siblingClaimed} and ${application.siblingVerdict} is null and ${application.status} in ('submitted', 'needs_info') then 1 end`,
-      ),
-      transport: count(sql`case when ${application.transportOptIn} then 1 end`),
-    })
-    .from(application)
-    .where(and(w, sql`${application.status} <> 'rejected'`));
-  const perInstitution = await db()
-    .select({ id: institution.id, name: institution.name, n: count(application.id) })
-    .from(institution)
-    .leftJoin(application, and(eq(application.institutionId, institution.id), w, open))
-    .where(
-      and(
-        institutionsForAny(user, action) === null
-          ? undefined
-          : inArray(institution.id, institutionsForAny(user, action) ?? []),
-        f.institutionId ? eq(institution.id, f.institutionId) : undefined,
-      ),
-    )
-    .groupBy(institution.id, institution.name)
-    .orderBy(asc(institution.name));
-  const oldestDays = oldest?.at ? Math.floor((Date.now() - oldest.at.getTime()) / 86_400_000) : null;
-  return {
-    year: year.label,
-    yearId: year.id,
-    counts: await statusCounts(user, f, action),
-    oldestDays,
-    intake,
-    perInstitution,
-  };
 }

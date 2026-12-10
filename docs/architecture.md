@@ -178,7 +178,7 @@ never a formula). Dev: `typescript`, `eslint`, `eslint-config-next`, `prettier`,
 of `lib/fees` in `pnpm test`), `jsqr` (M8, owner-approved: tests decode the cards' QR image back to the admission
 number; never shipped). Accepted for Phase 2 (ADR-029, the owner, 30 Nov 2026), added with PR 5 of the owner's changes
 of 8 Dec 2026: `nodemailer` (runtime: email to parents and staff through the school's Zoho Mail SMTP; dev
-`@types/nodemailer`). Anything else needs a line here and a reason.
+`@types/nodemailer`). Added with PR 6 (the dashboard): dev `axe-core` 4.14.0 (MPL-2.0, already in the lockfile through the lint tooling; the e2e spec for the dashboard runs it on the page for accessibility violations; never shipped). The dashboard's charts are components of our own (`components/ui/chart-*`, plain SVG and CSS), no chart library. Anything else needs a line here and a reason.
 
 **The app's own mail** (ADR-029, ADR-041): an action saves its step, then schedules `sendEmail` with `after()`
 (`lib/email/after.ts`), so a mail never holds or undoes a save. `lib/workflows/email.ts` works out who is written to,

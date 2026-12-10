@@ -120,7 +120,6 @@ test("the submission appears for exactly the right staff", async ({ browser }) =
       );
       const cells = staff.getByTestId("awaiting").locator("tbody td:nth-child(2)");
       for (const c of await cells.all()) await expect(c).toHaveText("Raiz Learning Centre");
-      await expect(staff.getByTestId("per-institution")).not.toContainText("Raiz Global");
     } else {
       // a one-institution officer asking for another institution still sees only their own
       await staff.goto(`/dashboard?institution=${RLC}`);

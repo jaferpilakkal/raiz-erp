@@ -102,13 +102,19 @@ for (const [size, viewport] of [
       await page.getByLabel("Confirm password").fill(PASS);
       await page.click('button:has-text("Set password")');
 
-      // the start page: Fee accounts, and a sidebar with nothing else
-      await expect(page).toHaveURL(/\/fee-collection$/);
-      await expect(page.getByRole("heading", { name: "Fee accounts", level: 1 })).toBeVisible();
-      await expect(page.getByTestId("fee-students")).toBeVisible(); // the approved form above is in the list
+      // the start page: the dashboard with the fee parts only (PR 6), and a sidebar with nothing else
+      await expect(page).toHaveURL(/\/dashboard$/);
+      await expect(page.getByRole("heading", { name: "Dashboard", level: 1 })).toBeVisible();
+      await expect(page.getByTestId("fee-figures")).toBeVisible();
+      await expect(page.getByTestId("chart-fees")).toBeVisible();
+      for (const id of ["kpi-approved", "kpi-enrolled", "awaiting", "chart-admissions", "chart-grades"])
+        await expect(page.getByTestId(id), id).toHaveCount(0);
       const nav = await mainNav(page);
       await expect(nav).toContainText("Finance");
-      await expect(nav.getByRole("link")).toHaveText(["Fee accounts", "Payments", /^Refund requests/]);
+      await expect(nav.getByRole("link")).toHaveText(["Dashboard", "Fee accounts", "Payments", /^Refund requests/]);
+      await page.goto("/fee-collection");
+      await expect(page.getByRole("heading", { name: "Fee accounts", level: 1 })).toBeVisible();
+      await expect(page.getByTestId("fee-students")).toBeVisible(); // the approved form above is in the list
       expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(
         0,
       );
@@ -127,8 +133,8 @@ for (const [size, viewport] of [
       expect((await page.request.get(letterUrl)).status()).toBe(404);
       expect((await page.request.get("/api/submissions/export")).status()).toBe(403);
       expect((await page.request.get("/api/students/export")).status()).toBe(403);
-      await page.goto("/dashboard");
-      await expect(page).toHaveURL(/\/fee-collection$/);
+      expect((await page.goto("/dashboard"))?.status()).toBe(200);
+      await expect(page).toHaveURL(/\/dashboard$/);
 
       // roles change (7 Dec 2026): the accountant reads a fee account (no lock switch, no Collect fee; nothing is overpaid),
       // cannot open the collect page, and opens the payments log

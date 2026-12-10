@@ -1283,3 +1283,9 @@ fees stay due by term.
 for Excel files); refund requests as a status on the refund (a refund is a money record and never changes); a
 notifications table for the in-app notice (the count of pending requests is the notice); a chart library such as
 Recharts (client-side, a dependency for six simple charts).
+
+   As built (PR 6, 10 Dec 2026): the six charts are `ChartBar`, `ChartRing` and `ChartColumns` in `components/ui/`
+   (spec in `docs/design-system.md`), no library. The one new dependency is dev `axe-core` 4.14.0, which the dashboard's
+   e2e spec injects into the page to check accessibility (it was already in the lockfile as a transitive package; this
+   pins it as a direct one). `dashboardData` moved to `lib/db/dashboard.ts` (it now reads fee figures, which come
+   through `lib/db/collection`, and `applications` is below that in the import order).

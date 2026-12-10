@@ -90,8 +90,14 @@ export async function unlock(page: Page, section: string | Locator) {
  * depends on the day the suite runs: before the year starts nothing is, so every payment asks.
  */
 export async function savePayment(page: Page) {
+  const digits = (s: string | null) => Number((s ?? "").replace(/[^\d]/g, ""));
   const amount = Number(await page.getByLabel("Amount (AED)").inputValue());
-  const pending = Number(((await page.getByTestId("pending-now").textContent()) ?? "").replace(/[^\d]/g, ""));
+  const pending = digits(await page.getByTestId("pending-now").textContent());
+  // "Pay ahead?" asks above Pending; while nothing is due, above the first term that still owes (Q32 B), which F3
+  // offers as its "Term n" figure
+  const term = page.getByRole("button", { name: /^Term \d AED / });
+  const within =
+    pending > 0 || !(await term.count()) ? pending : digits((await term.textContent())!.replace(/^Term \d/, ""));
   await page.getByRole("button", { name: /^Save payment/ }).click();
-  if (amount > pending) await page.getByRole("alertdialog").getByRole("button", { name: "Save payment" }).click();
+  if (amount > within) await page.getByRole("alertdialog").getByRole("button", { name: "Save payment" }).click();
 }

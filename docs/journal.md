@@ -35,6 +35,13 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   written to; a family whose form's Email ID equals the mother's gets one mail); `tests/e2e/collect.spec.ts` (with
   nothing due it pays 50 past the first owing term) and `tests/e2e/email.spec.ts` (the form's Email ID is the
   address; "No email on file" by clearing the student's address) in CI.
+- **PR**: [#179](https://github.com/jaferpilakkal/raiz-erp/pull/179), opened 10 Dec 2026 ~03:55 UAE with `approved`.
+  Codex's first round: no findings.
+- **CI**, first run on `56b75a3`: `check` green; `e2e` failed in four specs that save a payment (collect, email,
+  fee-changes, money-back). Root cause: CI's year starts in April 2027, so nothing is due and, with Q32 B, a payment
+  within Term 1 no longer asks; the shared `savePayment` helper still waited for "Pay ahead?" above Pending. It now
+  expects the question only above the first term that still owes while nothing is due (F3's "Term n" figure), and
+  the pay-ahead step of `collect.spec` reads that figure without its term number. The four specs pass locally (24).
 
 ### The owner's changes of 9 Dec 2026: the plan, branch `claude/changes-9dec`
 - **Asked**: the owner, in an app session, 9 Dec 2026: the sign-in tagline, filters that apply when chosen, useful

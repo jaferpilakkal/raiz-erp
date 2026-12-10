@@ -47,7 +47,27 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   label wider than its column; "May" on the desktop, "M" on a phone) and the integration suite. Docker is off on
   the PC, so the page was not seen in a browser before CI; the live site is looked at after the merge.
 - **Not done here**: tasks 6 to 8 of `docs/plans/changes-9dec.md` (the logo and letterhead from Drive on screen
-  10): they change production's masters and stay with the owner's session. Issue #52 (the autopilot's switch) is reopened by this session once this PR is merged and the chart looked at on the live site, as its brief and the issue's own note of 9 Dec say: with that the build of the owner's changes of 8 Dec is done.
+  10): they change production's masters and stay with the owner's session.
+- **PR**: [#183](https://github.com/jaferpilakkal/raiz-erp/pull/183), opened 10 Dec 2026 12:15 UAE with `approved`.
+- **CI**: `check` and `e2e` green on `b733058` (run 48502996293).
+- **Review**: Codex on `b733058`: no findings, one round.
+- **Merged**: `89773b6` (#183), 10 Dec 2026 12:22 UAE, by Auto-merge. CI on `main` (48504071539) and the smoke
+  test (48504186291) green. No migration.
+- **After merge**: **live check pending**. At 12:25 UAE the app's browser showed the Sign in page: it had been
+  signed out since the 11:55 UAE look (a live check never signs in; the owner was asked in the session). Seen
+  on the way, as screenshots at 375 and 1024 px: the sign-in page with its line "Get Rooted With Raiz", which
+  #181's live check had only read. Looked at instead of the live chart: `ChartColumns` rendered alone at 308,
+  313, 441, 508 and 566 px (the widths the chart has at 375, 1024, 1280, 1366 and 1440 px), with production's
+  figures and with a busy year that has money before and after it: initials at the first two, the months'
+  names from 441 px ("Before Apr" and "After Mar" on two lines there, within their two columns), the figures
+  from 508 px, every bar over its label, nothing touching. Left: the same look on the live dashboard at 375,
+  1024, 1280 and 1440 px once the browser is signed in, by this session or the next PC run. Known limit: with
+  money both before and after the year, the figures of two neighbouring months of AED 10,000 or more stand
+  about 2 px apart at about 1366 px (they overlapped there before).
+- **Issue #52** (the autopilot's switch): reopened by this session on 10 Dec 2026 with a comment, as its brief
+  and the issue's own note of 9 Dec say: the six PRs of `docs/plans/changes-8dec.md` are merged, their two
+  migrations applied and each live check passed. #183's look is a pending live check like any other.
+- **Records**: branch `claude/records-10dec-pc-2` (this entry's last five lines and status), no code.
 
 ### The owner's changes of 9 Dec 2026, PR 1: tagline, filters, defaults, branch `claude/9dec-filters`
 - **Asked**: `docs/plans/changes-9dec.md` (the owner, 9 Dec 2026: "Yes. Go ahead"), built by cloud session

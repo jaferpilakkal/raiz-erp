@@ -47,7 +47,29 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   label wider than its column; "May" on the desktop, "M" on a phone) and the integration suite. Docker is off on
   the PC, so the page was not seen in a browser before CI; the live site is looked at after the merge.
 - **Not done here**: tasks 6 to 8 of `docs/plans/changes-9dec.md` (the logo and letterhead from Drive on screen
-  10): they change production's masters and stay with the owner's session. Issue #52 (the autopilot's switch) is reopened by this session once this PR is merged and the chart looked at on the live site, as its brief and the issue's own note of 9 Dec say: with that the build of the owner's changes of 8 Dec is done.
+  10): they change production's masters and stay with the owner's session.
+- **PR**: [#183](https://github.com/jaferpilakkal/raiz-erp/pull/183), opened 10 Dec 2026 12:15 UAE with `approved`.
+- **CI**: `check` and `e2e` green on `b733058` (run 48502996293).
+- **Review**: Codex on `b733058`: no findings, one round.
+- **Merged**: `89773b6` (#183), 10 Dec 2026 12:22 UAE, by Auto-merge. CI on `main` (48504071539) and the smoke
+  test (48504186291) green. No migration.
+- **After merge**: at 12:25 UAE the app's browser showed the Sign in page: it had been signed out since the
+  11:55 UAE look (a live check never signs in; the owner was asked in the session and signed in at about 12:32
+  UAE). Seen on the way, as screenshots at 375 and 1024 px: the sign-in page with its line "Get Rooted With
+  Raiz", which #181's live check had only read. Looked at while waiting: `ChartColumns` rendered alone at 308,
+  313, 441, 508 and 566 px, with production's figures and with a busy year that has money before and after
+  it: every bar over its label, nothing touching. Known limit: with money both before and after the year, the
+  figures of two neighbouring months of AED 10,000 or more stand about 2 px apart at about 1366 px (they
+  overlapped there before).
+- **Live check, 10 Dec 2026, 12:34 UAE: passed** (the super admin's dashboard, Money received by month). At 375
+  and at 1024 px the labels read "< A M J J A S O N D J F M", 13 px apart, the first column's bar over its
+  "<", no figures; at 1280 px the months' names, "Before Apr" on two lines within its two columns, no
+  figures; at 1440 px the names on one line and "21.9k" above the first column. No label wider than its
+  column, no sideways scroll, no console error.
+- **Issue #52** (the autopilot's switch): reopened by this session on 10 Dec 2026 with a comment, as its brief
+  and the issue's own note of 9 Dec say: the six PRs of `docs/plans/changes-8dec.md` are merged, their two
+  migrations applied and each live check passed, #183's too.
+- **Records**: branch `claude/records-10dec-pc-2` (this entry's last five lines and status), no code.
 
 ### The owner's changes of 9 Dec 2026, PR 1: tagline, filters, defaults, branch `claude/9dec-filters`
 - **Asked**: `docs/plans/changes-9dec.md` (the owner, 9 Dec 2026: "Yes. Go ahead"), built by cloud session

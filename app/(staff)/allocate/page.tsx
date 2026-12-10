@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Select } from "@/components/ui/select";
 import { Field } from "@/components/ui/field";
 import { FilterBar } from "@/components/ui/filter-bar";
+import { ReloadOnChange } from "@/components/ReloadOnChange";
 import { Input } from "@/components/ui/input";
 import { inArray } from "drizzle-orm";
 import { db } from "@/lib/db/client";
@@ -82,27 +83,29 @@ export default async function AllocatePage({
         count={rows.length}
         meta={year && <MetaList>{formatYear(year.label, { ay: true })}</MetaList>}
       />
-      <FilterBar
-        label="Filter allocation"
-        applied={applied}
-        clearHref={applied.length ? "/allocate" : undefined}
-        align="end"
-      >
-        <Field label="Grade" className="w-44">
-          <Select name="grade" defaultValue={gradeFilter}>
-            <option value="">All grades</option>
-            {gradeNames.map((g) => (
-              <option key={g} value={g}>
-                {formatGrade(g)}
-              </option>
-            ))}
-          </Select>
-        </Field>
-        <Field label="Find by name" className="min-w-0 flex-[1_1_14rem]">
-          <Input name="q" defaultValue={find} placeholder="Student name" />
-        </Field>
-        <Button variant="secondary">Search</Button>
-      </FilterBar>
+      <ReloadOnChange>
+        <FilterBar
+          label="Filter allocation"
+          applied={applied}
+          clearHref={applied.length ? "/allocate" : undefined}
+          align="end"
+        >
+          <Field label="Grade" className="w-44">
+            <Select name="grade" defaultValue={gradeFilter}>
+              <option value="">All grades</option>
+              {gradeNames.map((g) => (
+                <option key={g} value={g}>
+                  {formatGrade(g)}
+                </option>
+              ))}
+            </Select>
+          </Field>
+          <Field label="Find by name" className="min-w-0 flex-[1_1_14rem]">
+            <Input name="q" defaultValue={find} placeholder="Student name" />
+          </Field>
+          <Button variant="secondary">Search</Button>
+        </FilterBar>
+      </ReloadOnChange>
       {!gradeFilter && rows.length > 0 && (
         <p className="text-sm text-muted-foreground">Choose a grade to allocate several at once</p>
       )}

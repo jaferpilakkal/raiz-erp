@@ -21,6 +21,7 @@ import { Tabs } from "@/components/ui/tabs";
 import { EmptyState } from "@/components/ui/empty-state";
 import { bulkApproveAction } from "@/lib/actions/review";
 import { parseFilters } from "@/lib/applications/filters";
+import { ReloadOnChange } from "@/components/ReloadOnChange";
 import { isReference } from "@/lib/applications/reference";
 import { SIBLING_FILTER_LABEL, siblingLabel, STATUS_LABEL } from "@/lib/applications/labels";
 import { requireUser } from "@/lib/auth";
@@ -69,7 +70,7 @@ export default async function SubmissionsPage({
   const qs = (over: Record<string, string | undefined>) => {
     const p = new URLSearchParams();
     const cur: Record<string, string | undefined> = {
-      status: f.status,
+      status: f.status ?? "all", // no status would be Submitted: "All" is carried as itself
       institution: f.institutionId,
       type: f.type,
       sibling: f.sibling,
@@ -148,57 +149,59 @@ export default async function SubmissionsPage({
       <Tabs
         label="Status"
         items={STATUS_TABS.map((t) => ({
-          href: `/submissions?${qs({ status: t === "all" ? undefined : t })}`,
+          href: `/submissions?${qs({ status: t })}`,
           label: TAB_LABEL[t],
           count: counts[t],
           current: (f.status ?? "all") === t,
         }))}
       />
-      <FilterBar
-        label="Filter submissions"
-        applied={applied}
-        clearHref={
-          applied.length
-            ? `/submissions?${qs({ institution: undefined, type: undefined, sibling: undefined, q: undefined })}`
-            : undefined
-        }
-        align="end"
-      >
-        {f.status && <input type="hidden" name="status" value={f.status} />}
-        {multi && (
-          <Field label="Institution" className="w-48">
-            <Select name="institution" defaultValue={f.institutionId ?? ""}>
-              <option value="">All my institutions</option>
-              {institutions.map((i) => (
-                <option key={i.id} value={i.id}>
-                  {i.name}
+      <ReloadOnChange>
+        <FilterBar
+          label="Filter submissions"
+          applied={applied}
+          clearHref={
+            applied.length
+              ? `/submissions?${qs({ institution: undefined, type: undefined, sibling: undefined, q: undefined })}`
+              : undefined
+          }
+          align="end"
+        >
+          <input type="hidden" name="status" value={f.status ?? "all"} />
+          {multi && (
+            <Field label="Institution" className="w-48">
+              <Select name="institution" defaultValue={f.institutionId ?? ""}>
+                <option value="">All my institutions</option>
+                {institutions.map((i) => (
+                  <option key={i.id} value={i.id}>
+                    {i.name}
+                  </option>
+                ))}
+              </Select>
+            </Field>
+          )}
+          <Field label="Type" className="w-44">
+            <Select name="type" defaultValue={f.type ?? ""}>
+              <option value="">All types</option>
+              <option value="new">New</option>
+              <option value="re_registration">Re-registration</option>
+            </Select>
+          </Field>
+          <Field label="Sibling" className="w-48">
+            <Select name="sibling" defaultValue={f.sibling ?? ""}>
+              <option value="">Any</option>
+              {Object.entries(SIBLING_FILTER_LABEL).map(([v, l]) => (
+                <option key={v} value={v}>
+                  {l}
                 </option>
               ))}
             </Select>
           </Field>
-        )}
-        <Field label="Type" className="w-44">
-          <Select name="type" defaultValue={f.type ?? ""}>
-            <option value="">All types</option>
-            <option value="new">New</option>
-            <option value="re_registration">Re-registration</option>
-          </Select>
-        </Field>
-        <Field label="Sibling" className="w-48">
-          <Select name="sibling" defaultValue={f.sibling ?? ""}>
-            <option value="">Any</option>
-            {Object.entries(SIBLING_FILTER_LABEL).map(([v, l]) => (
-              <option key={v} value={v}>
-                {l}
-              </option>
-            ))}
-          </Select>
-        </Field>
-        <Field label="Search" className="min-w-0 flex-[1_1_14rem]">
-          <Input name="q" defaultValue={f.q ?? ""} placeholder="Search name, admission no. or mobile" />
-        </Field>
-        <Button variant="secondary">Search</Button>
-      </FilterBar>
+          <Field label="Search" className="min-w-0 flex-[1_1_14rem]">
+            <Input name="q" defaultValue={f.q ?? ""} placeholder="Search name, admission no. or mobile" />
+          </Field>
+          <Button variant="secondary">Search</Button>
+        </FilterBar>
+      </ReloadOnChange>
       <ScrollBox data-testid="submissions" className="min-w-0 overflow-x-auto">
         <Table
           showCount

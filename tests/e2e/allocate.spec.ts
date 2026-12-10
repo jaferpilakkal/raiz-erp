@@ -24,8 +24,11 @@ test("a coordinator allocates a new student from Submissions; the row leaves the
   await expect(row).toContainText("Grade 3");
   // 13c.4: the filter narrows the list by grade and by name (the coordinator sees the name as text, not a link)
   const filter = page.getByRole("search", { name: "Filter allocation" });
-  await filter.getByRole("combobox", { name: "Grade", exact: true }).selectOption({ label: "Grade 3" });
-  await filter.getByRole("button", { name: "Search" }).click();
+  // a filter applies when chosen, no Search (the owner, 9 Dec 2026)
+  const [picked] = await filter
+    .getByRole("combobox", { name: "Grade", exact: true })
+    .selectOption({ label: "Grade 3" });
+  await page.waitForURL((u) => u.searchParams.get("grade") === picked);
   await expect(row).toBeVisible();
   await filter.getByLabel("Find by name").fill(`${name} no such`);
   await filter.getByRole("button", { name: "Search" }).click();
@@ -97,7 +100,7 @@ test("a coordinator allocates a new student from Submissions; the row leaves the
   await expect(page.getByTestId("roll")).toContainText(name);
 
   // Q21 A (the owner, 3 Dec 2026): later, the student's record in Students prints the same two cards
-  await page.goto(`/students?q=${encodeURIComponent(name)}`);
+  await page.goto(`/students?status=all&q=${encodeURIComponent(name)}`);
   await page.getByRole("link", { name, exact: true }).click();
   const opened = page.getByTestId("opened");
   for (const [i, button] of ["Print ID card", "Print OT card"].entries()) {
@@ -146,8 +149,9 @@ test("the allocation filter narrows by grade; a name links to its application", 
 
   const filter = page.getByRole("search", { name: "Filter allocation" });
   const grade = filter.getByRole("combobox", { name: "Grade", exact: true });
-  await grade.selectOption({ label: "Grade 3" });
-  await filter.getByRole("button", { name: "Search" }).click();
+  // a filter applies when chosen, no Search (the owner, 9 Dec 2026)
+  const [picked] = await grade.selectOption({ label: "Grade 3" });
+  await page.waitForURL((u) => u.searchParams.get("grade") === picked);
   await expect(row).toBeVisible();
   for (const row3 of await page
     .getByTestId("allocate")
@@ -161,8 +165,9 @@ test("the allocation filter narrows by grade; a name links to its application", 
       o.map((x) => (x as HTMLOptionElement).label).filter((l) => l && l !== "All grades" && l !== "Grade 3"),
     );
   if (other.length) {
-    await grade.selectOption({ label: other[0]! });
-    await filter.getByRole("button", { name: "Search" }).click();
+    // a filter applies when chosen, no Search (the owner, 9 Dec 2026)
+    const [picked] = await grade.selectOption({ label: other[0]! });
+    await page.waitForURL((u) => u.searchParams.get("grade") === picked);
     await expect(row).toHaveCount(0);
   }
   await signOut(page);
@@ -201,8 +206,11 @@ test("several students of one grade are allocated at once; the toast says how ma
   await expect(list.getByRole("checkbox")).toHaveCount(0);
 
   const filter = page.getByRole("search", { name: "Filter allocation" });
-  await filter.getByRole("combobox", { name: "Grade", exact: true }).selectOption({ label: "Grade 3" });
-  await filter.getByRole("button", { name: "Search" }).click();
+  // a filter applies when chosen, no Search (the owner, 9 Dec 2026)
+  const [picked] = await filter
+    .getByRole("combobox", { name: "Grade", exact: true })
+    .selectOption({ label: "Grade 3" });
+  await page.waitForURL((u) => u.searchParams.get("grade") === picked);
   await expect(page.getByText("Choose a grade to allocate several at once")).toHaveCount(0);
   for (const name of names) {
     await expect(list.getByRole("checkbox", { name: `Select ${name}` })).not.toBeChecked(); // nothing pre-ticked

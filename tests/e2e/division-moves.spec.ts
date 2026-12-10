@@ -99,7 +99,7 @@ test("a coordinator renames a division (screen 9 prints the new name) and moves 
 
   // an officer opens the same student: no Division switch (placing a student is the coordinator's step)
   await signIn(page, "officer.lc@raiz.test");
-  await page.goto(`/students?q=${encodeURIComponent(moves)}`);
+  await page.goto(`/students?status=all&q=${encodeURIComponent(moves)}`);
   await page.getByRole("link", { name: moves, exact: true }).click();
   await expect(page.getByTestId("record-title")).toContainText(`Grade 3 ${second}`);
   await expect(page.getByRole("heading", { name: "Division", exact: true })).toHaveCount(0);

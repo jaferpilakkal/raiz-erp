@@ -14,7 +14,10 @@ const filterSchema = z.object({
   month: field(z.coerce.number().int().min(1).max(10)),
 });
 
-/** F1's query string (the page's and the CSV route's) → filters; the year falls back to the current one at the caller. */
+/**
+ * F1's query string (the page's and the CSV route's) → filters; the year falls back to the current one at the caller.
+ * No payment filter (or an unknown one) is Pending; `all` is every student (the owner, 9 Dec 2026).
+ */
 export function parseCollectionFilters(
   sp: Record<string, string | string[] | undefined>,
 ): Partial<Omit<CollectionFilters, "yearId">> & { year?: string } {
@@ -25,7 +28,7 @@ export function parseCollectionFilters(
     institutionId: p.institution,
     gradeId: p.grade,
     divisionId: p.division,
-    payment: p.payment,
+    payment: p.payment ?? "pending",
     // a month and a term never go together: the month wins (the page clears one when the other is chosen)
     term: p.month ? undefined : p.term,
     month: p.month,

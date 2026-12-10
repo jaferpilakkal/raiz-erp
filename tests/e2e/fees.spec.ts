@@ -97,7 +97,7 @@ test("Continue opens the Fees tab; a fee and a discount change behind the switch
   await expect(page.getByTestId("activity")).toContainText("Approved");
 
   // 13d.3: the Students list tags a discounted fee with its word beside the amount (the full hint is the tooltip)
-  await page.goto(`/students?q=${encodeURIComponent(name)}`);
+  await page.goto(`/students?status=all&q=${encodeURIComponent(name)}`);
   const student = page.getByTestId("students").getByRole("row", { name: new RegExp(name) });
   await expect(student.getByTestId("fee-tag")).toContainText("Discount");
   await expect(student).toContainText("6,775");
@@ -110,7 +110,7 @@ test("before the number and date are confirmed, Approve is disabled with its rea
 }) => {
   const name = await parentSubmits(browser, "Unconfirmed");
   await signIn(page, "officer.lc@raiz.test");
-  await page.goto(`/submissions?q=${encodeURIComponent(name)}`);
+  await page.goto(`/submissions?status=all&q=${encodeURIComponent(name)}`);
   await page.getByRole("link", { name, exact: true }).click();
   // Details points to Fees, where the officer confirms with approval
   await page.getByRole("link", { name: "Confirmed on Fees, with approval" }).click();
@@ -137,7 +137,7 @@ test("bulk approve takes only confirmed forms without open flags", async ({ page
   await signIn(page, "officer.lc@raiz.test");
   for (const n of [...ready, noPhoto]) await confirmFromList(page, n);
 
-  await page.goto(`/submissions?q=${encodeURIComponent(`${RUN} Fees Bulk`)}`);
+  await page.goto(`/submissions?status=all&q=${encodeURIComponent(`${RUN} Fees Bulk`)}`);
   const box = (n: string) => page.getByLabel(`Select ${n}`);
   await expect(box(unconfirmed)).toBeDisabled();
   await expect(box(noPhoto)).toBeDisabled(); // "Photo missing" is an open flag
@@ -161,7 +161,7 @@ test("a photo added on screen 5 clears Photo missing, so bulk approve takes the 
   const name = await parentSubmits(browser, "Photo");
   await signIn(page, "officer.lc@raiz.test");
   const form = (await confirmFromList(page, name)).replace(/\/fees$/, "");
-  const list = `/submissions?q=${encodeURIComponent(name)}`;
+  const list = `/submissions?status=all&q=${encodeURIComponent(name)}`;
   const row = page.getByTestId("submissions").getByRole("row", { name: new RegExp(name) });
   await page.goto(list);
   await expect(row).toContainText("Photo missing");

@@ -8,13 +8,19 @@ describe("screen 12 filters", () => {
     expect(
       parseStudentFilters({ year: ID, institution: ID, class: `division:${ID}`, status: "withdrawn", q: " Rahman " }),
     ).toEqual({ year: ID, institutionId: ID, divisionId: ID, status: "withdrawn", q: "Rahman" });
-    expect(parseStudentFilters({ class: `grade:${ID}` })).toEqual({ gradeId: ID });
+    expect(parseStudentFilters({ class: `grade:${ID}`, status: "all" })).toEqual({ gradeId: ID });
     expect(
       parseStudentFilters({ year: "x", institution: "1; drop", class: `room:${ID}`, status: "submitted", q: "" }),
-    ).toEqual({});
+    ).toEqual({ status: "enrolled" });
     const notUuid = "0".repeat(36); // 36 characters of the right alphabet, but no uuid: Postgres would refuse it
-    expect(parseStudentFilters({ class: `grade:${notUuid}` })).toEqual({});
-    expect(parseStudentFilters({ class: `division:${"-".repeat(36)}` })).toEqual({});
+    expect(parseStudentFilters({ class: `grade:${notUuid}`, status: "all" })).toEqual({});
+    expect(parseStudentFilters({ class: `division:${"-".repeat(36)}`, status: "all" })).toEqual({});
+  });
+  it("opens on Enrolled: no status is Enrolled, `all` is every status (the owner, 9 Dec 2026)", () => {
+    expect(parseStudentFilters({})).toEqual({ status: "enrolled" });
+    expect(parseStudentFilters({ status: "" })).toEqual({ status: "enrolled" });
+    expect(parseStudentFilters({ status: "all" })).toEqual({});
+    expect(parseStudentFilters({ status: "withdrawn" })).toEqual({ status: "withdrawn" });
   });
 });
 

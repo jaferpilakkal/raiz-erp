@@ -29,8 +29,8 @@ const TABS: [PaymentFilter, string][] = [
 
 /**
  * Fee collection › Students (F1): find box, filters as URL parameters, payment tabs with counts, the list, Export
- * (CSV, Excel, and the call list as a PDF). Without a payment filter every student shows (the tabs count under the
- * other filters). With a Month the amount, Pending and Fully paid read what is owed up to that month (ADR-041).
+ * (CSV, Excel, and the call list as a PDF). Without a payment filter it opens on Pending, "All" one tab away (the
+ * owner, 9 Dec 2026; the tabs count under the other filters). With a Month the amount, Pending and Fully paid read what is owed up to that month (ADR-041).
  */
 export default async function FeeCollectionPage({
   searchParams,
@@ -159,7 +159,7 @@ export default async function FeeCollectionPage({
               </Select>
             </Field>
             {/* the tabs below carry the payment filter; a form field keeps it when another filter reloads the page */}
-            {f.payment && <input type="hidden" name="payment" value={f.payment} />}
+            <input type="hidden" name="payment" value={payment} />
           </>
         }
         tabs={

@@ -38,6 +38,7 @@ import { statusChoices } from "@/lib/workflows/transitions";
 import { Badge } from "@/components/ui/badge";
 import { Tag } from "@/components/ui/tag";
 import { FilterBar } from "@/components/ui/filter-bar";
+import { ReloadOnChange } from "@/components/ReloadOnChange";
 import { ROW_LINK, Table } from "@/components/ui/table";
 import { Help } from "@/components/ui/help";
 import { MetaList } from "@/components/ui/meta-list";
@@ -129,7 +130,8 @@ export default async function StudentsPage({
   const cls = f.divisionId ? `division:${f.divisionId}` : f.gradeId ? `grade:${f.gradeId}` : "";
   const qs = (over: Record<string, string | undefined>) => {
     const p = new URLSearchParams();
-    const cur = { year: yearId, institution: f.institutionId, class: cls, status: f.status, q: f.q, ...over };
+    // no status would be Enrolled: "All statuses" is carried as itself
+    const cur = { year: yearId, institution: f.institutionId, class: cls, status: f.status ?? "all", q: f.q, ...over };
     for (const [k, v] of Object.entries(cur)) if (v) p.set(k, v);
     return p.toString();
   };
@@ -149,59 +151,61 @@ export default async function StudentsPage({
         count={rows.length}
         actions={<ExportMenu href={`/api/students/export?${qs({})}`} />}
       />
-      <FilterBar
-        label="Student filters"
-        applied={applied}
-        clearHref={`/students?${new URLSearchParams({ year: yearId })}`}
-      >
-        <Field label="Academic year">
-          <Select className="w-auto" name="year" defaultValue={yearId}>
-            {years.map((y) => (
-              <option key={y.id} value={y.id}>
-                {formatYear(y.label, { ay: true })}
-              </option>
-            ))}
-          </Select>
-        </Field>
-        {multi && (
-          <Field label="Institution">
-            <Select className="w-auto" name="institution" defaultValue={f.institutionId ?? ""}>
-              <option value="">All my institutions</option>
-              {institutions.map((i) => (
-                <option key={i.id} value={i.id}>
-                  {i.name}
+      <ReloadOnChange>
+        <FilterBar
+          label="Student filters"
+          applied={applied}
+          clearHref={`/students?${new URLSearchParams({ year: yearId })}`}
+        >
+          <Field label="Academic year">
+            <Select className="w-auto" name="year" defaultValue={yearId}>
+              {years.map((y) => (
+                <option key={y.id} value={y.id}>
+                  {formatYear(y.label, { ay: true })}
                 </option>
               ))}
             </Select>
           </Field>
-        )}
-        <Field label="Grade, div.">
-          <Select className="w-auto" name="class" defaultValue={cls}>
-            <option value="">All grades and divisions</option>
-            {classes.map((c) => (
-              <option key={c.value} value={c.value}>
-                {formatClass(c.label)}
-              </option>
-            ))}
-          </Select>
-        </Field>
-        <Field label="Status">
-          <Select className="w-auto" name="status" defaultValue={f.status ?? ""}>
-            <option value="">All statuses</option>
-            {(["approved", "enrolled", "completed", "withdrawn"] as const).map((s) => (
-              <option key={s} value={s}>
-                {STATUS_LABEL[s]}
-              </option>
-            ))}
-          </Select>
-        </Field>
-        <Field label="Search" className="min-w-0 flex-[1_1_14rem]">
-          <Input name="q" defaultValue={f.q ?? ""} placeholder="Search name or admission no." />
-        </Field>
-        <Button variant="secondary" className="self-end">
-          Search
-        </Button>
-      </FilterBar>
+          {multi && (
+            <Field label="Institution">
+              <Select className="w-auto" name="institution" defaultValue={f.institutionId ?? ""}>
+                <option value="">All my institutions</option>
+                {institutions.map((i) => (
+                  <option key={i.id} value={i.id}>
+                    {i.name}
+                  </option>
+                ))}
+              </Select>
+            </Field>
+          )}
+          <Field label="Grade, div.">
+            <Select className="w-auto" name="class" defaultValue={cls}>
+              <option value="">All grades and divisions</option>
+              {classes.map((c) => (
+                <option key={c.value} value={c.value}>
+                  {formatClass(c.label)}
+                </option>
+              ))}
+            </Select>
+          </Field>
+          <Field label="Status">
+            <Select className="w-auto" name="status" defaultValue={f.status ?? "all"}>
+              <option value="all">All statuses</option>
+              {(["approved", "enrolled", "completed", "withdrawn"] as const).map((s) => (
+                <option key={s} value={s}>
+                  {STATUS_LABEL[s]}
+                </option>
+              ))}
+            </Select>
+          </Field>
+          <Field label="Search" className="min-w-0 flex-[1_1_14rem]">
+            <Input name="q" defaultValue={f.q ?? ""} placeholder="Search name or admission no." />
+          </Field>
+          <Button variant="secondary" className="self-end">
+            Search
+          </Button>
+        </FilterBar>
+      </ReloadOnChange>
 
       {/* min-w-0: a grid item grows to its table unless told it may shrink; from lg the header sticks to the page */}
       <ScrollBox className="min-w-0 overflow-x-auto lg:overflow-visible" data-testid="students">

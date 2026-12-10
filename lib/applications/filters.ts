@@ -9,7 +9,10 @@ const schema = z.object({
   q: z.string().max(80).optional().catch(undefined),
 });
 
-/** Query string → filters. Anything unrecognised is ignored, never an error. */
+/**
+ * Query string → filters. Anything unrecognised is ignored, never an error. No status (or an unknown one) is
+ * Submitted, the tab people work from; `all` is every status (the owner, 9 Dec 2026).
+ */
 export function parseFilters(sp: Record<string, string | string[] | undefined>): Filters {
   const one = (k: string) => (Array.isArray(sp[k]) ? sp[k][0] : sp[k]);
   const f = schema.parse({
@@ -20,6 +23,8 @@ export function parseFilters(sp: Record<string, string | string[] | undefined>):
     q: one("q"),
   });
   return Object.fromEntries(
-    Object.entries(f).filter(([, v]) => v !== undefined && v !== "" && v !== "all" && v !== "any"),
+    Object.entries({ ...f, status: f.status ?? "submitted" }).filter(
+      ([, v]) => v !== undefined && v !== "" && v !== "all" && v !== "any",
+    ),
   );
 }

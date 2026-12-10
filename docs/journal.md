@@ -18,6 +18,27 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### The owner's changes of 9 Dec 2026, PR 1: tagline, filters, defaults, branch `claude/9dec-filters`
+- **Asked**: `docs/plans/changes-9dec.md` (the owner, 9 Dec 2026: "Yes. Go ahead"), built by cloud session
+  `cloud-20261209T2340Z` after the owner's "Go ahead and work on the remaining tasks" (10 Dec 2026). The plan
+  follows 8 Dec's PRs 5 and 6; PR 6 (the dashboard) is built alongside in its own worktree, touching other files.
+- **Plan**: tasks 2 to 5. No migration.
+- **Branch**: `claude/9dec-filters`, cut from `main` at `fad804c` (#177).
+- **Built**: `AuthShell`'s line "Get Rooted With Raiz"; `ReloadOnChange` ignores text and search boxes and drops
+  `class` with `institution`, and wraps the filter bars of Submissions, Students and Allocation; `parseFilters`,
+  `parseStudentFilters` and `parseCollectionFilters` give Submitted, Enrolled and Pending when the value is missing
+  (or unknown) and every row for `all`; the "All" tab and "All statuses" carry `all`, so it stays chosen through the
+  other filters, Export and the hidden fields.
+- **Decided on the way**: F1 keeps `payment=all` as a value (its enum and list already had it) rather than dropping
+  it; Students' Clear goes back to Enrolled (the status is a filter there, not a tab); the e2e specs that opened a
+  list by search to find a form or student in any status now open `status=all` or `payment=all`, and the ones that
+  pressed Search after a grade now wait for the reload instead (a click during the reload could race it).
+- **Checks**: `pnpm typecheck`, `pnpm lint`, `pnpm test` (839; the three parsers: missing, `all`, a bad value);
+  `tests/int/applications.test.ts` (the Submissions export route with no status gives Submitted rows only,
+  `status=all` every status), `collection.test.ts`, `students.test.ts`; `tests/e2e/filters.spec.ts` (the tagline on
+  sign-in and "Forgot password?"; per list the default tab or status, a dropdown reloading with no Search, typed
+  text waiting for Enter, "All" kept through another filter).
+
 ### The owner's changes of 9 Dec 2026: the plan, branch `claude/changes-9dec`
 - **Asked**: the owner, in an app session, 9 Dec 2026: the sign-in tagline, filters that apply when chosen, useful
   default filters, the Drive logo and letterhead for both institutions; to follow the 8 Dec changes. Understanding

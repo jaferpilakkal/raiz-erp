@@ -8,9 +8,7 @@ export function AuthShell({ title, children }: { title: string; children: ReactN
       <aside className="flex flex-col justify-between overflow-hidden bg-brand-deep text-white">
         <div className="p-6 md:p-6">
           <Image src="/brand/logo-white.png" alt="Raiz Learning Centre" width={156} height={52} priority />
-          <p className="mt-6 max-w-[20ch] text-lg font-medium md:mt-8 md:text-2xl">
-            Admissions, students and fees for Raiz Buds and Raiz Junior Scholar.
-          </p>
+          <p className="mt-6 max-w-[20ch] text-lg font-medium md:mt-8 md:text-2xl">Get Rooted With Raiz</p>
         </div>
         <Ribbon />
       </aside>

@@ -63,6 +63,7 @@ the component set:
 | `Dialog` | `components/Dialog.tsx` | a modal shown from the URL |
 | `Disclosure` | `components/Disclosure.tsx` | a button that shows a panel under it (Request info, Reject, New division) |
 | `PickerForm` | `components/PickerForm.tsx` | the form round `ScopeBar` and `FilterBar` that reloads on change |
+| `ReloadOnChange` | `components/ReloadOnChange.tsx` | wraps a `FilterBar`: a dropdown or date applies when chosen; typed text waits for Search or Enter (the owner, 9 Dec 2026) |
 | `Val`, `recordGrid` | `components/RecordSections.tsx` | the form's record sections (screens 5 and 12) |
 
 ## The five page templates

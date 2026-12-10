@@ -60,11 +60,14 @@ const filterSchema = z.object({
     .regex(/^(grade|division):[^:]+$/)
     .optional()
     .catch(undefined),
-  status: z.enum(["approved", "enrolled", "completed", "withdrawn"]).optional().catch(undefined),
+  status: z.enum(["approved", "enrolled", "completed", "withdrawn", "all"]).optional().catch(undefined),
   q: z.string().trim().max(80).optional().catch(undefined),
 });
 
-/** Screen 12's query string → filters (the year falls back to the current one). Anything unrecognised is ignored. */
+/**
+ * Screen 12's query string → filters (the year falls back to the current one). Anything unrecognised is ignored. No
+ * status (or an unknown one) is Enrolled; `all` is every status (the owner, 9 Dec 2026).
+ */
 export function parseStudentFilters(
   sp: Record<string, string | string[] | undefined>,
 ): Partial<StudentFilters> & { year?: string } {
@@ -77,7 +80,7 @@ export function parseStudentFilters(
     institutionId: p.institution,
     gradeId: kind === "grade" ? id : undefined,
     divisionId: kind === "division" ? id : undefined,
-    status: p.status,
+    status: p.status === "all" ? undefined : (p.status ?? "enrolled"),
     q: p.q || undefined,
   };
   return Object.fromEntries(Object.entries(f).filter(([, v]) => v !== undefined));

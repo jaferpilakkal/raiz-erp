@@ -70,18 +70,18 @@ plan's own; tick a task in the commit that completes it. Questions go to the own
 - [x] 1. Records: this plan, status (Next 0c) and the journal.
 
 ## PR 1: tagline, filters, defaults (branch `claude/9dec-filters`)
-- [ ] 2. **Tagline**: `AuthShell`'s line reads "Get Rooted With Raiz". Check: the sign-in e2e reads it.
-- [ ] 3. **Dropdowns apply at once**: `ReloadOnChange` ignores text and search boxes and drops `class` with
+- [x] 2. **Tagline**: `AuthShell`'s line reads "Get Rooted With Raiz". Check: the sign-in e2e reads it.
+- [x] 3. **Dropdowns apply at once**: `ReloadOnChange` ignores text and search boxes and drops `class` with
       `institution`; Submissions, Students and Allocation wrap their filters in it; their Search button stays for the
       typed text. Check: e2e per list (choosing an option changes the rows and the URL with no click on Search;
       typing in the search box does not reload until Enter); the existing e2e that pressed Search after a dropdown
       still pass.
-- [ ] 4. **Defaults**: the three parsers give Submitted, Pending and Enrolled when the value is missing and nothing
+- [x] 4. **Defaults**: the three parsers give Submitted, Pending and Enrolled when the value is missing and nothing
       for `all`; the "All" tab or option carries `all`; the page header, its count, the tab marked current and Export
       follow. Check: unit of each parser (missing → default, `all` → none, a bad value → default); integration of one
       export route (no status → only Submitted rows); e2e updated where a test opened a list and expected every row
       (it now opens `?status=all` or `?payment=all`).
-- [ ] 5. Records: requirements (the sign-in line; "a filter applies when chosen"; the three defaults, "owner, 9 Dec
+- [x] 5. Records: requirements (the sign-in line; "a filter applies when chosen"; the three defaults, "owner, 9 Dec
       2026"), both decision logs (screen 13, F9), the design system's filter-bar line if it names the Search button,
       status and journal.
 

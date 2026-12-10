@@ -22,7 +22,7 @@ const png = (w = 600, h = 600) =>
     .toBuffer();
 
 const rows = (page: Page, q: string) =>
-  page.goto(`/submissions?q=${encodeURIComponent(q)}`).then(() => page.getByTestId("submissions"));
+  page.goto(`/submissions?status=all&q=${encodeURIComponent(q)}`).then(() => page.getByTestId("submissions"));
 
 test.describe("parent form on a phone", () => {
   test.use({ viewport: { width: 375, height: 812 }, extraHTTPHeaders: { "x-forwarded-for": ip(1) } });
@@ -177,7 +177,7 @@ test("screen 2: a cut awaiting list says so, and its link keeps the chosen insti
 
 test("the export holds only the caller's institutions", async ({ page }) => {
   await signIn(page, "officer@raiz.test");
-  const res = await page.request.get(`/api/submissions/export?q=${encodeURIComponent(`E2E ${RUN}`)}`);
+  const res = await page.request.get(`/api/submissions/export?status=all&q=${encodeURIComponent(`E2E ${RUN}`)}`);
   expect(res.status()).toBe(200);
   expect(res.headers()["content-type"]).toContain("text/csv");
   const csv = await res.text();
@@ -371,7 +371,7 @@ test.describe("documents (owner, 7 Dec 2026)", () => {
     await expect(page.getByTestId("reference")).toBeVisible();
 
     await signIn(page, "officer.lc@raiz.test");
-    await page.goto(`/submissions?q=${encodeURIComponent(name)}`);
+    await page.goto(`/submissions?status=all&q=${encodeURIComponent(name)}`);
     await page.getByRole("link", { name, exact: true }).click();
     const docs = page.locator("section[data-unlocked]", {
       has: page.getByRole("heading", { name: "Documents", exact: true }),

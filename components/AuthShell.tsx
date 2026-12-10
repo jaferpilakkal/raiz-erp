@@ -16,8 +16,9 @@ export function AuthShell({ title, children }: { title: string; children: ReactN
           <p className="mt-6 max-w-[20ch] text-lg font-medium md:mt-8 md:text-2xl lg:text-3xl">Get Rooted With Raiz</p>
         </div>
         <div className="relative mt-auto hidden px-8 md:block lg:px-12">
-          {/* the photo's own ground is white, so the arch is white too and the picture has no edge inside it */}
-          <div className="relative mx-auto aspect-[4/5] w-full max-w-sm overflow-hidden rounded-t-full bg-white">
+          {/* the photo's own ground is white, so the arch is white too and the picture has no edge inside it; the arch
+              shrinks on a short screen so the panel never scrolls */}
+          <div className="relative mx-auto aspect-[4/5] w-[min(100%,24rem,calc((100svh-18rem)*0.8))] overflow-hidden rounded-t-full bg-white">
             <Image
               src="/brand/sign-in.webp"
               alt="Two Raiz pupils in uniform reading a book together"

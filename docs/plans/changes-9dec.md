@@ -109,7 +109,8 @@ responsibility is on you"; the second image (the two buildings) only if it is pr
 - **The sign-in panel** (md and wider): the deep purple panel keeps the white logo and "Get Rooted With Raiz" at the
   top; below them the photo of the two pupils stands in a white arch (the photo's own ground is white, so the picture
   has no edge inside the arch), on the same ribbon as the letter's foot, which runs across the arch's base. On a phone
-  the photo is left out so the form stays near the top. The logo stays (it is the Raiz mark both institutions share);
+  the photo is left out so the form stays near the top. On a short screen the arch shrinks so the panel never scrolls. The
+  logo stays (Raiz Learning Centre's, as on the band the owner chose for both);
   the tagline stays. **The buildings image is not used**: its fisheye view and drawn-in signs look like a mock-up,
   not a photograph, next to a real form; one picture says enough.
 - [x] 9. **Letter `letter-4`**: `frame.tsx` draws an uploaded letterhead edge to edge; `letter.tsx` adds the mark
@@ -118,9 +119,10 @@ responsibility is on you"; the second image (the two buildings) only if it is pr
       tab (`LetterView`) mirrors it. `DOC_SAMPLES` renders take `DOC_LETTERHEAD` (a real band) to look at. Check: unit
       (one page with a band and the longest values; the older ids); the sample PDFs looked at with the real band (head
       sharp, mark pale behind the text, ribbon clear of the signatures).
-- [ ] 10. **Sign-in photo**: `public/brand/sign-in.webp` (900 px, 79 KB); `AuthShell` as designed above. Check: the
-      PR's Vercel preview at 1440, 1280, 1024, 768 and 375 px; e2e of the sign-in unchanged.
-- [ ] 11. Records: design system (Sign-in, the letter), status and journal.
+- [x] 10. **Sign-in photo**: `public/brand/sign-in.webp` (900 px, 79 KB); `AuthShell` as designed above. Check: a
+      static copy of the panel's markup at 1440 × 900, 1536 × 730, 1024 × 768, 768 × 1024 and 375 × 812 (the PR's
+      Vercel preview asks for a Vercel login); e2e of the sign-in unchanged.
+- [x] 11. Records: design system (Sign-in, the letter), status and journal.
 
 ## After PR 2 merges: logo and letterhead (production data, no code)
 - [x] 6. **The files**: the band the owner sent on 10 Dec (2000 × 440 px, the head of Drive "Raiz Works" ›
@@ -130,5 +132,5 @@ responsibility is on you"; the second image (the two buildings) only if it is pr
       through the lock switch, on the live site in the agent's browser. The owner signs in as super admin in the
       browser pane (the agent never types a password); the agent does the rest.
 - [ ] 8. **Live check** (screenshots looked at, the owner's rule of 3 Dec 2026): for each institution an admission
-      letter, a receipt, a refund letter and the term statement; the letter's band edge to edge and sharp, the mark
+      letter (the PDF and the Letter tab), a receipt, a refund letter and the term statement; the letter's band edge to edge and sharp, the mark
       pale, the ribbon whole; the logo sharp beside the name on the receipt. Records: go-live B8's logos and letterheads ticked, status and journal.

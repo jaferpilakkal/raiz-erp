@@ -34,8 +34,10 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 - **Checks**: `pnpm vitest run lib/documents` (the letter on one page with a band and the longest values, the older
   ids); the sample letters rendered with the owner's band and looked at in the browser at 85 %, 100 %, 110 % and
   300 % (band sharp and aligned with the text, mark pale behind the rows, ribbon whole and clear of the signatures).
-  `pnpm dev` did not finish compiling the sign-in page on the PC (2.6 GB free), so the panel is looked at on the PR's
-  Vercel preview.
+  `pnpm dev` did not finish compiling the sign-in page on the PC (2.6 GB free) and the PR's Vercel preview asks for a
+  Vercel login, so the panel was looked at on a static copy of its markup (the same classes, colours and Poppins) at
+  1440 × 900, 1536 × 730, 1024 × 768, 768 × 1024 and 375 × 812; at 1536 × 730 (a laptop at 125 %) the panel scrolled,
+  so the arch now shrinks with the window's height. The Letter tab is looked at in the live check.
 
 ### The PC's live checks of 10 Dec 2026 and the month chart's labels, branch `claude/records-10dec-pc`
 - **Asked**: the build session's brief (PRs 1 to 6 of `docs/plans/changes-8dec.md`, each live-checked) and

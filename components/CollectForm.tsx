@@ -213,7 +213,7 @@ export function CollectForm({
         </div>
       </div>
 
-      <div className="order-3 col-span-2 grid w-full gap-4 rounded-lg border bg-card p-4 lg:sticky lg:top-6 lg:col-span-1 lg:col-start-4 lg:row-span-3 lg:row-start-1">
+      <div className="order-3 col-span-2 grid w-full gap-4 rounded-lg border bg-card p-4 lg:sticky lg:top-6 lg:max-h-[calc(100dvh-3rem)] lg:overflow-y-auto lg:col-span-1 lg:col-start-4 lg:row-span-3 lg:row-start-1">
         <dl className="grid grid-cols-2 gap-4">
           <div>
             <dt className="text-xs text-muted-foreground">Pending</dt>

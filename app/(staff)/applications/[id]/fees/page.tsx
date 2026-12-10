@@ -354,7 +354,7 @@ export default async function FeesPage({ params }: { params: Promise<{ id: strin
           </div>
         </div>
 
-        <div className="grid content-start gap-5 lg:sticky lg:top-4 lg:col-span-2">
+        <div className="grid content-start gap-5 lg:sticky lg:top-4 lg:max-h-[calc(100dvh-2rem)] lg:overflow-y-auto lg:col-span-2">
           {needsConfirm && <ConfirmOnFees review={r} />}
           <Section title="Summary" surface="boxed">
             <div className="grid gap-4">

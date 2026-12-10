@@ -5,7 +5,7 @@ import type { FeePlan, LetterLine } from "@/lib/fees";
 import { formatAed } from "@/lib/format";
 
 /** Bump when the PDF layout changes; old versions keep the template they were made with (ADR-008). */
-export const LETTER_TEMPLATE = "letter-3"; // letter-3: the documents' frame, "Register" (plan doc-redesign), 1 Dec 2026
+export const LETTER_TEMPLATE = "letter-4"; // letter-4: letter-3 on the designer's letterhead page (plan changes-9dec), 10 Dec 2026
 
 type Text = string | null;
 export type LetterFacts = {

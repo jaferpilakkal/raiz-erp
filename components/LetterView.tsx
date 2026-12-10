@@ -1,9 +1,10 @@
 /* eslint-disable @next/next/no-img-element -- private images through 5-minute signed URLs, nothing to optimise */
 import { layoutRows, splitFees, type LetterRow, type LetterSnapshot } from "@/lib/documents/letter";
+import { RIBBON } from "@/lib/ribbon";
 
 export type LetterUrls = { letterhead: string | null; logo: string | null; photo: string | null };
 
-// letter-3's frame on screen (lib/documents/pdf/frame.tsx): purple capitals over a deep rule, ruled rows, the left
+// letter-4's frame on screen (lib/documents/pdf/frame.tsx): purple capitals over a deep rule, ruled rows, the left
 // half's labels wider than the right's, amounts right-aligned under "AED". Two fields to a row only when the letter
 // itself is wide (a container query, @xl = 36rem, inside its padding): beside the version box on a 1024 px screen it is about 450 px.
 // Below @sm (24rem, a phone) the labels narrow too, so a value beside the photo box keeps a date or a word whole.
@@ -36,21 +37,37 @@ const Field = ({ r, right = false }: { r: LetterRow; right?: boolean }) => (
   </div>
 );
 
-/** Screen 7: the letter as printed (letter-3), from its stored snapshot (the PDF renders the same snapshot). */
+/** Screen 7: the letter as printed (letter-4), from its stored snapshot (the PDF renders the same snapshot). */
 export function LetterView({ snap, urls }: { snap: LetterSnapshot; urls: LetterUrls }) {
   const [admission, ...rest] = snap.sections;
   const fees = splitFees(snap.fees);
   return (
     <article
       data-density="comfortable"
-      className="@container rounded-lg border bg-white p-4 text-xs sm:p-8"
+      className="@container relative isolate rounded-lg border bg-white p-4 pb-16 text-xs sm:p-8 sm:pb-20"
       data-testid="letter"
     >
+      {/* the letterhead page's own marks, as the PDF draws them: the pale root mark behind the text, the ribbon at the foot */}
+      <img
+        src="/brand/mark-watermark.png"
+        alt=""
+        className="pointer-events-none absolute top-1/2 left-1/2 -z-10 w-1/2 max-w-80 -translate-x-1/2 -translate-y-1/2 opacity-[0.07]"
+      />
+      <svg
+        viewBox={RIBBON.viewBox}
+        preserveAspectRatio="none"
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 bottom-3 -z-10 h-10 w-full sm:h-12"
+      >
+        <path d={RIBBON.yellow} fill="none" className="stroke-brand-yellow" strokeWidth={RIBBON.stroke} />
+        <path d={RIBBON.green} fill="none" className="stroke-brand-green" strokeWidth={RIBBON.stroke} />
+      </svg>
       {urls.letterhead ? (
+        // edge to edge across the top, as on paper
         <img
           src={urls.letterhead}
           alt={`${snap.institution.name} letterhead`}
-          className="mb-3 max-h-24 w-full object-contain object-left"
+          className="-mx-4 -mt-4 mb-3 block w-[calc(100%+2rem)] max-w-none rounded-t-md sm:-mx-8 sm:-mt-8 sm:w-[calc(100%+4rem)]"
         />
       ) : (
         <div className="mb-3 flex items-end justify-between gap-4 border-b-2 border-primary pb-2">

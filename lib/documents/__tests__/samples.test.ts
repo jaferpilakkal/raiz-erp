@@ -189,20 +189,22 @@ it.runIf(out)("renders every document with fictional data", async () => {
     "letter",
     await renderLetterPdf(buildLetterSnapshot(letterFacts), { letterhead: null, logo, photo: img }, LETTER_TEMPLATE),
   );
-  // the worst case for one page: an uploaded letterhead, long values everywhere, two discounts
-  const letterhead = await sharp({ create: { width: 2000, height: 300, channels: 3, background: "#ffffff" } })
-    .composite([
-      { input: await sharp(logo).resize({ height: 170 }).toBuffer(), top: 30, left: 1440 },
-      {
-        input: Buffer.from(
-          `<svg xmlns="http://www.w3.org/2000/svg" width="2000" height="44"><rect width="2000" height="44" fill="#6e4099"/></svg>`,
-        ),
-        top: 240,
-        left: 0,
-      },
-    ])
-    .png()
-    .toBuffer();
+  // the worst case for one page: an uploaded letterhead (DOC_LETTERHEAD names a real one), long values, two discounts
+  const letterhead = process.env.DOC_LETTERHEAD
+    ? readFileSync(process.env.DOC_LETTERHEAD)
+    : await sharp({ create: { width: 2000, height: 300, channels: 3, background: "#ffffff" } })
+        .composite([
+          { input: await sharp(logo).resize({ height: 170 }).toBuffer(), top: 30, left: 1440 },
+          {
+            input: Buffer.from(
+              `<svg xmlns="http://www.w3.org/2000/svg" width="2000" height="44"><rect width="2000" height="44" fill="#6e4099"/></svg>`,
+            ),
+            top: 240,
+            left: 0,
+          },
+        ])
+        .png()
+        .toBuffer();
   const long = buildLetterSnapshot({
     ...letterFacts,
     institution: { ...letterFacts.institution, letterheadPath: "letterhead" },

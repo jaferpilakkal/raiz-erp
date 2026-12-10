@@ -19,7 +19,8 @@ rules in `CLAUDE.md` come first and are not changed by anything below.
 ## Principles
 
 - **Raiz, not a template.** Deep purple sidebar, one purple action per view, the root mark. The yellow-and-green
-  ribbon appears on sign-in and the parent pages' bar only. Colour carries meaning; it is not decoration.
+  ribbon appears on sign-in, the parent pages' bar and the admission letter's foot only (one shape, `lib/ribbon.ts`,
+  the foot of the designer's letterhead page). Colour carries meaning; it is not decoration.
 - **A status is a dot and a word.** One `Badge`. No tinted pill, no second look for the same meaning.
 - **The page is white; a box is a hairline, not a fill.** One sunken tint for summary panels. Shadows only on what
   floats (menus, popovers, tooltips, toasts, dialogs).
@@ -46,9 +47,9 @@ rules in `CLAUDE.md` come first and are not changed by anything below.
 | Typefaces (Poppins and Inter through `next/font`) | `app/layout.tsx` |
 | Density: `data-density="dense"` on the staff frame, `"comfortable"` on the parent pages and sign-in | `app/(staff)/layout.tsx`, `app/(public)/layout.tsx`, `components/AuthShell.tsx` |
 | Staff frame: sidebar, current page, who is signed in, sign out, phone menu | `components/StaffNav.tsx`, `app/(staff)/layout.tsx` |
-| Sign in, Forgot password, Set password frame; the ribbon | `components/AuthShell.tsx` |
+| Sign in, Forgot password, Set password frame: the deep purple panel with the logo, the tagline and (md and wider) the pupils' photo in a white arch on the ribbon; the ribbon | `components/AuthShell.tsx`, `public/brand/sign-in.webp`, `lib/ribbon.ts` |
 | Parent pages' brand bar | `app/(public)/layout.tsx` |
-| Logos, favicon | `public/brand/logo-white.png`, `public/brand/logo-colour.png`, `public/brand/mark-white.png`, `app/icon.png` |
+| Logos, favicon, the letter's pale mark | `public/brand/logo-white.png`, `public/brand/logo-colour.png`, `public/brand/mark-white.png`, `app/icon.png`, `public/brand/mark-watermark.png` |
 | Display formats that exist today | `lib/format.ts` |
 | Guard test (font wiring, input edge, brand purple, contrast of the token pairs) | `lib/__tests__/design-tokens.test.ts` |
 | Colour guard, run by `pnpm lint` | `scripts/design-colours.mjs` (test: `scripts/__tests__/design-colours.test.ts`) |
@@ -234,7 +235,10 @@ Every printed document is drawn by `@react-pdf/renderer`, which reads none of th
   quarters. Everything starts on the left edge, the half, a quarter or ends on the right edge.
 - **Head.** The institution's name (12 pt semibold, deep purple) and address (and TRN on money documents) left, the logo
   right (34 pt high), a 1.5 pt purple rule under both, as Raiz's letterhead draws it. An uploaded letterhead replaces
-  it on the letter, at most 66 pt high.
+  it on the letter, edge to edge across the top (at most 130 pt high), as the designer's letterhead page prints it.
+- **The letter's page** (`letter-4`, the owner, 10 Dec 2026): the Raiz root mark in purple at 7 %, 300 pt wide,
+  behind the middle of the page; the yellow and green ribbon across the foot, 46 pt high, its lowest point 5 mm above
+  the edge (inside an office printer's reach); the signatures end above it. Money documents do not carry them.
 - **Title row.** The title (14 pt semibold purple, tracked) on the left half; the number and date as label-over-value
   in the right half's quarters; COPY or CANCELLED as an outlined stamp under the title.
 - **Type.** Labels and captions 7.5 pt grey; data 8.5 pt ink (line 1.25); prose and key totals 10 pt; institution
@@ -253,7 +257,7 @@ Every printed document is drawn by `@react-pdf/renderer`, which reads none of th
   25 × 31.25 mm; the name across the full width (11 pt, 8.5 pt when it would take three lines); the other facts beside
   a 17 mm QR whose foot lines up with the photo's; an empty value prints "–".
 - **Templates.** A layout change bumps the template id; old documents keep printing as they were made (ADR-008). The
-  current ids are `letter-3`, `card-3`, `receipt-v2`, `refund-letter-v2`, `credit-note-v2`; the older ids, on test
+  current ids are `letter-4`, `card-3`, `receipt-v2`, `refund-letter-v2`, `credit-note-v2`; the older ids, on test
   data only, print in them until the go-live wipe (ADR-035).
 - **Screens that mirror paper.** The Letter tab (`LetterView`), the card previews (`CardView`) and the term statement
   (`TermStatementSheet`, printed from `app/print/statement` on A4 with the same margins) follow the frame; they are

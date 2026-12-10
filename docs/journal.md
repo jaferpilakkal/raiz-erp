@@ -18,6 +18,31 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### The owner's changes of 9 Dec 2026, PR 2: the letterhead page and the sign-in photo, branch `claude/9dec-letterhead`
+- **Asked**: the owner, in the plan's app session, 10 Dec 2026: the designer's letterhead band for both institutions
+  (after the agent showed it names Raiz Learning Centre), the logo as a watermark behind the admission letter, the
+  ribbon at its foot, the pupils' photo on the sign-in page, "the design responsibility is on you"; the buildings
+  image only if it is professionally good (not used). Lease `owner-20261210T0900Z`.
+- **Plan**: `docs/plans/changes-9dec.md` PR 2 (tasks 9 to 11), the design written there. No migration.
+- **Branch**: `claude/9dec-letterhead`, cut from `main` at `6fd3e1c` (#184) on 10 Dec 2026, 13:00 UAE.
+- **Built**: `letter-4` (the band edge to edge, the purple root mark at 7 %, the ribbon 5 mm above the foot; the
+  Letter tab mirrors it); the ribbon's shape in `lib/ribbon.ts`, shared with the sign-in panel; the sign-in panel's
+  photo in a white arch on the ribbon (md and wider).
+- **Decided on the way**: the mark is pale, not blurred (a blur under text reads as a fault; the designer's page draws
+  it sharp); the designer's social icons left out; the ribbon first drawn 64 pt high pushed the longest letter's
+  signatures onto a second page, so it is 46 pt and the band's space under it 10 pt.
+- **Checks**: `pnpm vitest run lib/documents` (the letter on one page with a band and the longest values, the older
+  ids); the sample letters rendered with the owner's band and looked at in the browser at 85 %, 100 %, 110 % and
+  300 % (band sharp and aligned with the text, mark pale behind the rows, ribbon whole and clear of the signatures).
+  `pnpm dev` did not finish compiling the sign-in page on the PC (2.6 GB free) and the PR's Vercel preview asks for a
+  Vercel login, so the panel was looked at on a static copy of its markup (the same classes, colours and Poppins) at
+  1440 × 900, 1536 × 730, 1024 × 768, 768 × 1024 and 375 × 812; at 1536 × 730 (a laptop at 125 %) the panel scrolled,
+  so the arch now shrinks with the window's height. The Letter tab is looked at in the live check.
+- **Review**: Codex (P1): the letter reads its pale mark from disk, which Vercel's file tracing cannot see; added to
+  `outputFileTracingIncludes` beside the fonts and the white mark (`next.config.ts`).
+- **Merged main** (#187, everything reachable on a short window): the Letter tab's box no longer clips (`overflow-hidden`
+  removed; the band's top corners are rounded instead), so its wide table still scrolls the page as #187 found.
+
 ### Everything can be reached on a short window, branch `claude/scroll-audit`
 
 - **Asked**: the owner, 10 Dec 2026, after the sidebar fix (#185): "Make scroll possible in any page, look for such

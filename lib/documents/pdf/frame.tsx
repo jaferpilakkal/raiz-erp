@@ -6,7 +6,8 @@ import { Image, StyleSheet, Text, View } from "@react-pdf/renderer";
 import type { ReactNode } from "react";
 import { BRAND, FIGURES, FIGURES_BOLD, fit, POPPINS, POPPINS_BOLD, SIZE } from "./brand";
 
-const A4_WIDTH = 595.28;
+export const A4 = { width: 595.28, height: 841.89 };
+const A4_WIDTH = A4.width;
 export const MARGIN = { top: 40, x: 51, bottom: 40 }; // 14 mm, 18 mm, 14 mm
 export const WIDTH = A4_WIDTH - 2 * MARGIN.x; // the text block, 174 mm
 export const GUTTER = 18;
@@ -42,7 +43,16 @@ export const f = StyleSheet.create({
   name: { ...POPPINS_BOLD, fontSize: SIZE.name, color: BRAND.deep, lineHeight: 1.4 },
   small: { fontSize: SIZE.label, color: BRAND.muted, lineHeight: 1.4 },
   logo: { height: 34, width: 136, objectFit: "contain", objectPositionX: "100%" },
-  letterhead: { width: WIDTH, maxHeight: 66, objectFit: "contain", objectPositionX: 0, marginBottom: 14 },
+  // edge to edge across the top, as the designer's letterhead page prints it
+  letterhead: {
+    width: A4_WIDTH,
+    maxHeight: 130,
+    marginTop: -MARGIN.top,
+    marginLeft: -MARGIN.x,
+    objectFit: "contain",
+    objectPositionX: 0,
+    marginBottom: 10,
+  },
   titleRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 10 },
   title: { ...POPPINS_BOLD, fontSize: SIZE.title, letterSpacing: 0.6, color: BRAND.purple, lineHeight: 1.2 },
   sec: {
@@ -96,7 +106,7 @@ export const f = StyleSheet.create({
   },
   foot: {
     position: "absolute",
-    top: 841.89 - 30, // from the top: with the page's line height, react-pdf places `bottom` off the page
+    top: A4.height - 30, // from the top: with the page's line height, react-pdf places `bottom` off the page
     left: MARGIN.x,
     right: MARGIN.x,
     fontSize: 7,

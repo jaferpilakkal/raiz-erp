@@ -1,6 +1,6 @@
 # The owner's changes of 9 Dec 2026: plan
 
-**Asked** (the owner, in an app session, 9 Dec 2026): four changes, to be built **after** `docs/plans/changes-8dec.md`
+**Asked** (the owner, in an app session, 9 Dec 2026; the letterhead and the sign-in photo widened on 10 Dec): four changes, to be built **after** `docs/plans/changes-8dec.md`
 (its PRs 5 and 6 first). The understanding was shown first and confirmed word for word: "Yes. Go ahead". The owner
 also approved, with that answer, the defaults proposed for the lists that were not named (below). One PR after this
 plan's own; tick a task in the commit that completes it. Questions go to the owner on WhatsApp (workflow §11).
@@ -21,6 +21,16 @@ plan's own; tick a task in the commit that completes it. Questions go to the own
 4. **Logo and letterhead**: the designer's logo and letterhead from the Drive folder "Raiz Works" (the brand inputs of
    19 Nov 2026, status "In progress"), the **same pair for both institutions** (Raiz Global and Raiz Learning
    Centre), uploaded by the agent on screen 10.
+
+## The owner's answers (10 Dec 2026)
+After the agent found that the designer's letterhead names **Raiz Learning Centre** (its Baniyas address and phone)
+and recommended it for that institution only, the owner answered in the same session, 10 Dec 2026: "use the uploaded
+letterhead for both" (the band the owner sent: Raiz Learning Centre's name and address on the left, the Raiz and Raiz
+Global Learning marks on the right, the purple bar with the phone and website), "use logo watermark blurred behind the
+admission letter", "use the design stripes at the bottom" (the yellow and green ribbon at the foot of the designer's
+letterhead page), "plan this professionally and verify they appear professionally"; and on the sign-in page "use the
+third image" (two pupils in Raiz uniform reading a book) "and integrate it professionally ... the design
+responsibility is on you"; the second image (the two buildings) only if it is professionally good to add.
 
 ## What is there today (looked at 9 Dec 2026)
 - `components/AuthShell.tsx` line 12 holds the tagline.
@@ -59,10 +69,9 @@ plan's own; tick a task in the commit that completes it. Questions go to the own
   address, logo) stays covered by the tests; the uploads are production data entered on screen 10, as B8 says.
 
 ## Things the owner should know (not questions; told with the plan)
-- **One letterhead for both means one head on every admission letter**: with a letterhead uploaded, the letter no
-  longer prints the institution's own name and address under it. If the designer's letterhead names neither Raiz
-  Global nor Raiz Learning Centre, a parent's letter will not say which institution admitted the child (the receipts
-  still do). Seen at the live check; if it matters, the owner asks the designer for one band per institution.
+- **One letterhead for both** (the owner's answer of 10 Dec): Raiz Global's admission letters carry the band that
+  names Raiz Learning Centre and its address, as the owner chose; the band shows both institutions' marks. The
+  receipts, refund letters and credit notes still print each institution's own name, address and TRN.
 - **New letter versions**: a new logo or letterhead is a printed detail, so every unpaid family's letter gets a new
   version (requirements P2.11); production holds test data only, so nothing real changes.
 
@@ -85,14 +94,43 @@ plan's own; tick a task in the commit that completes it. Questions go to the own
       2026"), both decision logs (screen 13, F9), the design system's filter-bar line if it names the Search button,
       status and journal.
 
-## After PR 1 merges: logo and letterhead (production data, no code)
-- [ ] 6. **The files**: the letterhead (and the logo, to check it against the copy in the repository) from "Raiz
-      Works" in Drive. On 9 Dec 2026 the agent's Drive search was refused by the session's permission check: the
-      build session either has the Drive connector allowed or asks the owner to put the letterhead file in the
-      session's folder. Cropped and sized as decided above, kept outside git (artwork, not code).
+## PR 2: the letterhead page and the sign-in photo (branch `claude/9dec-letterhead`)
+**Design, decided by the agent (the owner gave it the design, 10 Dec 2026), checked on rendered PDFs.**
+- **The letter (`letter-4`)** follows the designer's letterhead page in Drive "Raiz Works": the uploaded band edge to
+  edge across the top (its own white space above the text, its purple bar running off both sides, its text lined up
+  with the letter's left margin); the Raiz root mark in purple at 7 % behind the middle of the page, 300 pt wide; the
+  yellow and green ribbon across the foot, 46 pt high, its lowest point 5 mm above the paper's edge so an office
+  printer does not cut it; the signatures end above it. Without an uploaded band the letter keeps its drawn head
+  (name, address, logo, purple rule) with the same mark and ribbon.
+- **Not blurred**: the owner asked for the mark "blurred"; the designer's own page draws it sharp and pale, and a
+  blurred mark under text reads as a printing fault or a smudge, so it is drawn pale (as the designer's), made from the
+  app's 256 px mark scaled up, which softens its edge a little. The social icons on the designer's page are left out:
+  the school's accounts are not in the app, and icons without names tell a parent nothing.
+- **The sign-in panel** (md and wider): the deep purple panel keeps the white logo and "Get Rooted With Raiz" at the
+  top; below them the photo of the two pupils stands in a white arch (the photo's own ground is white, so the picture
+  has no edge inside the arch), on the same ribbon as the letter's foot, which runs across the arch's base. On a phone
+  the photo is left out so the form stays near the top. On a short screen the arch shrinks so the panel never scrolls. The
+  logo stays (Raiz Learning Centre's, as on the band the owner chose for both);
+  the tagline stays. **The buildings image is not used**: its fisheye view and drawn-in signs look like a mock-up,
+  not a photograph, next to a real form; one picture says enough.
+- [x] 9. **Letter `letter-4`**: `frame.tsx` draws an uploaded letterhead edge to edge; `letter.tsx` adds the mark
+      (`public/brand/mark-watermark.png`) and the ribbon (`lib/ribbon.ts`, shared with the sign-in panel) behind the
+      page; `LETTER_TEMPLATE` is `letter-4`, the older ids print in it until the go-live wipe (ADR-035); the Letter
+      tab (`LetterView`) mirrors it. `DOC_SAMPLES` renders take `DOC_LETTERHEAD` (a real band) to look at. Check: unit
+      (one page with a band and the longest values; the older ids); the sample PDFs looked at with the real band (head
+      sharp, mark pale behind the text, ribbon clear of the signatures).
+- [x] 10. **Sign-in photo**: `public/brand/sign-in.webp` (900 px, 79 KB); `AuthShell` as designed above. Check: a
+      static copy of the panel's markup at 1440 × 900, 1536 × 730, 1024 × 768, 768 × 1024 and 375 × 812 (the PR's
+      Vercel preview asks for a Vercel login); e2e of the sign-in unchanged.
+- [x] 11. Records: design system (Sign-in, the letter), status and journal.
+
+## After PR 2 merges: logo and letterhead (production data, no code)
+- [x] 6. **The files**: the band the owner sent on 10 Dec (2000 × 440 px, the head of Drive "Raiz Works" ›
+      "Letterhead"), cropped to its ink with 56 px of air above: 2000 × 295 px PNG; the logo is "Logo png" from the
+      same folder. Kept outside git (artwork, not code).
 - [ ] 7. **Upload on screen 10** for Raiz Global and for Raiz Learning Centre: the same logo and the same letterhead,
       through the lock switch, on the live site in the agent's browser. The owner signs in as super admin in the
       browser pane (the agent never types a password); the agent does the rest.
 - [ ] 8. **Live check** (screenshots looked at, the owner's rule of 3 Dec 2026): for each institution an admission
-      letter, a receipt, a refund letter and the term statement; the letter's head as wide as the text and not
-      blurred, the logo sharp beside the name on the receipt. Records: go-live B8's logos and letterheads ticked, status and journal.
+      letter (the PDF and the Letter tab), a receipt, a refund letter and the term statement; the letter's band edge to edge and sharp, the mark
+      pale, the ribbon whole; the logo sharp beside the name on the receipt. Records: go-live B8's logos and letterheads ticked, status and journal.

@@ -226,13 +226,13 @@ describe("letter templates", () => {
     (await renderLetterPdf(snap, images, template)).toString("latin1");
   const pages = (doc: string) => doc.match(/\/Type\s*\/Page\b/g)?.length ?? 0;
 
-  it("letter-3 prints in Poppins, its amounts in Poppins Tabular, on one page; the older ids print it too", async () => {
-    expect(LETTER_TEMPLATE).toBe("letter-3");
-    const doc = await pdf("letter-3");
+  it("letter-4 prints in Poppins, its amounts in Poppins Tabular, on one page; the older ids print it too", async () => {
+    expect(LETTER_TEMPLATE).toBe("letter-4");
+    const doc = await pdf("letter-4");
     for (const face of ["Poppins-Regular", "Poppins-SemiBold", "PoppinsTabular-Regular"])
       expect(doc).toMatch(new RegExp(`/BaseFont\\s*/[A-Z]{6}\\+${face}\\b`));
     expect(pages(doc)).toBe(1);
-    for (const old of ["letter-1", "letter-2"]) expect(pages(await pdf(old))).toBe(1);
+    for (const old of ["letter-1", "letter-2", "letter-3"]) expect(pages(await pdf(old))).toBe(1);
   }, 30_000);
 
   it("stays one page with an uploaded letterhead, a long name, email, school, address and medical note", async () => {
@@ -251,7 +251,7 @@ describe("letter templates", () => {
         },
       }),
     );
-    expect(pages(await pdf("letter-3", snap, { ...none, letterhead }))).toBe(1);
+    expect(pages(await pdf("letter-4", snap, { ...none, letterhead }))).toBe(1);
   }, 30_000);
 
   it("refuses a template it has no renderer for", async () => {

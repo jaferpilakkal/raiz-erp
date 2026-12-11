@@ -30,6 +30,9 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 - **Checks**: reproduced with `tsx` importing `@/lib/workflows/retention`, gone after the fix; the modules every
   `scripts/ops` script imports load under tsx; typecheck, lint, unit 853 passed. The next nightly `backup` run is the
   real check.
+- **PR**: [#202](https://github.com/jaferpilakkal/raiz-erp/pull/202). **CI** green on `a057f3c` (check, e2e). **Review**: Codex
+  round 1, one P1: no regression test for the CommonJS load. Fixed: `scripts/__tests__/ops-imports.test.ts` loads
+  every `@/lib` module the ops scripts import under tsx (fails on the old `email.ts`, passes now).
 
 ### The owner's changes of 9 Dec 2026: the uploads, the live check and the sign-in header centred, branch `claude/signin-centre`
 - **Merged**: #186 as `2d4463e`, 10 Dec 2026, 14:47 UAE, after two `@codex review` rounds (Codex reviews only when a

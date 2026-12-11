@@ -18,6 +18,22 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### The nightly retention step fixed, branch `claude/retention-fix`
+- **Asked**: nobody; PC run `pc-20261211T1113Z` (11 Dec 2026, 15:25 UAE) found the `backup` workflow red on 10 and
+  11 Dec (runs 48522094289, 48772735241). The backup itself, its upload to R2 and the pruning pass; the step
+  "Retention (rejected applications older than 12 months)" (`scripts/ops/purge-rejected.ts`) fails with
+  `ERR_PACKAGE_PATH_NOT_EXPORTED`: `./en-us` of `@react-pdf/hyphenate`.
+- **Cause**: since PR 5 (every email, #177) `lib/workflows/retention.ts` imports `./email`, which imported
+  `lib/documents/read` and so react-pdf. tsx runs the ops scripts as CommonJS, and `@react-pdf/hyphenate` exports
+  only an `import` entry, so the require fails. The app (bundled by Next) was never affected.
+- **Fix**: `lib/workflows/email.ts` loads `lib/documents/read` when a mail is built (`await import`), not on import.
+- **Checks**: reproduced with `tsx` importing `@/lib/workflows/retention`, gone after the fix; the modules every
+  `scripts/ops` script imports load under tsx; typecheck, lint, unit 853 passed. The next nightly `backup` run is the
+  real check.
+- **PR**: [#202](https://github.com/jaferpilakkal/raiz-erp/pull/202). **CI** green on `a057f3c` (check, e2e). **Review**: Codex
+  round 1, one P1: no regression test for the CommonJS load. Fixed: `scripts/__tests__/ops-imports.test.ts` loads
+  every `@/lib` module the ops scripts import under tsx (fails on the old `email.ts`, passes now).
+
 ### The five portals after Release 1: final requirements, branch `claude/remaining-portals-spec`
 - **Asked**: the owner, 10–11 Dec 2026, in an app session: check their notes of 9 Dec for the five remaining portals
   against an AI-edited copy, then find every gap, confusion and contradiction before any planning.

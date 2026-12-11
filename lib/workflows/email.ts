@@ -10,13 +10,16 @@ import { enrolmentMail, formMail, parentAddresses, requestMail } from "@/lib/db/
 import { changeLog, document, emailSend } from "@/lib/db/schema";
 import { withActor } from "@/lib/db/with-actor";
 import type { LetterSnapshot } from "@/lib/documents/letter";
-import { letterFileName, letterPdf, MONEY_KINDS, moneyPdf } from "@/lib/documents/read";
 import type { ReceiptSnapshot } from "@/lib/documents/receipt";
 import { emailOn, withMailbox } from "@/lib/email/mailer";
 import { message, uniqueAddresses, type MailFacts } from "@/lib/email/messages";
 import { MONTH_SHORT } from "@/lib/fees/terms";
 import { formatClass, formatMoney } from "@/lib/format";
 import { recordPrints } from "./collection/print";
+
+// loaded when a mail is built: a static import pulls react-pdf into scripts/ops (tsx runs them as CommonJS, and
+// @react-pdf/hyphenate has only an "import" export), which broke the nightly retention step (10 Dec 2026)
+const pdfs = () => import("@/lib/documents/read");
 
 /** What to write about. Money documents are named by their rows: a refund is its letter, then its credit note. */
 export type EmailJob =
@@ -84,6 +87,7 @@ async function plan(job: EmailJob): Promise<Plan | null> {
       // every document a money document of one student, or nothing is sent
       const first = documents[0];
       if (!first || documents.length !== job.documentIds.length) return null;
+      const { MONEY_KINDS } = await pdfs();
       if (documents.some((d) => !MONEY_KINDS.includes(d.kind) || d.enrolmentId !== first.enrolmentId)) return null;
       const e = await enrolmentMail({ enrolmentId: first.enrolmentId });
       if (!e) return null;
@@ -155,6 +159,7 @@ export async function sendEmail(job: EmailJob, by: { id: string } | null): Promi
     })) ?? [];
 
   let attempts: Attempt[];
+  const { letterFileName, letterPdf, MONEY_KINDS, moneyPdf } = await pdfs();
   const money = p.documents.filter((d) => MONEY_KINDS.includes(d.kind));
   if (money.length) {
     if (!by) throw new Error("A money document is mailed by a member of staff");

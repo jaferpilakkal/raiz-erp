@@ -33,6 +33,10 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 - **PR**: [#202](https://github.com/jaferpilakkal/raiz-erp/pull/202). **CI** green on `a057f3c` (check, e2e). **Review**: Codex
   round 1, one P1: no regression test for the CommonJS load. Fixed: `scripts/__tests__/ops-imports.test.ts` loads
   every `@/lib` module the ops scripts import under tsx (fails on the old `email.ts`, passes now).
+- **Approved**: `approved` added by PC run `pc-20261211T1113Z`; Codex clean on `fd87cdd` and `a4fc387`; CI green on
+  `a4fc387` (check, e2e 48781212250). **Merged**: 11 Dec 2026, 16:27 UAE, `f401a7f`, by Auto-merge. **After merge**
+  (PC run `pc-20261211T1220Z`): CI on `main` 48782539646 and the smoke test 48782691790 green; no migration; live
+  check pending (the app's browser signed out; the owner asked at 16:35 UAE); the nightly `backup` run is the real check.
 
 ### The five portals after Release 1: final requirements, branch `claude/remaining-portals-spec`
 - **Asked**: the owner, 10–11 Dec 2026, in an app session: check their notes of 9 Dec for the five remaining portals

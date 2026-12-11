@@ -18,6 +18,17 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### The five portals after Release 1: final requirements, branch `claude/remaining-portals-spec`
+- **Asked**: the owner, 10–11 Dec 2026, in an app session: check their notes of 9 Dec for the five remaining portals
+  against an AI-edited copy, then find every gap, confusion and contradiction before any planning.
+- **Done**:
+  - a review (R1–R7) and six rounds of answers, the client's updates included (payroll, expenses, categories);
+  - the result written as one spec, `docs/remaining-portals.md`, and the rounds kept as
+    `docs/remaining-portals-history.md`;
+  - pointers added in `CLAUDE.md`'s doc map and blueprint §6.
+- **Not built**: no code, schema or UI. The wireframes come after Release 1's go-live.
+- **Open**: four client items (spec §8).
+
 ### The owner's changes of 9 Dec 2026: the uploads, the live check and the sign-in header centred, branch `claude/signin-centre`
 - **Merged**: #186 as `2d4463e`, 10 Dec 2026, 14:47 UAE, after two `@codex review` rounds (Codex reviews only when a
   PR opens; the gate waits for a review of the head) and two merges of `main` (#185, #187).

@@ -96,6 +96,13 @@ change log.
 | The year ends | All | Promote students: new enrolment and fee plan; carry balances; renew transport | Admission, Fee collection, Transport | Deferred (from AY 2028–29), D6 |
 
 ## 6. Decisions to settle before they get expensive
+
+**Settled for the five portals after Release 1** (the owner, 9–11 Dec 2026, `docs/remaining-portals.md`):
+- D1, D2, D4, D5, D7 and D9;
+- D3, by ADR-040;
+- D8 in part: remarks and appreciations are in, appraisals are later.
+
+D6 stays deferred. The text below is kept as written.
 Each needs a decision record (ADR) before the portal that needs it is built; the "when" says by which point.
 
 - **D1 — One family record.** Parents are stored once per child today, so two siblings carry two copies of the same

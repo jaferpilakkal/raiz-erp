@@ -335,7 +335,7 @@ screen A8's defaults answered.
 income and expenses by hand with VAT, deduction and extra charges; corrections by reversal; categories; month close;
 dashboard, reports and Excel exports.
 **Done means.** Balances equal opening balance plus income minus expenses plus or minus transfers for every account;
-a fee payment shows once as income in its account; nothing can be dated in a closed month; the accountant and the
+a fee payment shows once as income in its account; nothing can be dated in a closed month, and a fee payment recorded late posts on the day it was recorded so a closed month never changes; the accountant and the
 admins see only their institution.
 **Tests.** The plan's tasks 2 to 9.
 

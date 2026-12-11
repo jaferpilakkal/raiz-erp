@@ -327,6 +327,18 @@ first, production only after it is built and tested end to end (the owner, 27 No
 term totals match the client's sheet for every student; the smoke test covers fee collection.
 **Tests.** carry-over script dry run and its report; smoke test.
 
+## M17 — Accounts portal  (after Release 1's go-live; spec `docs/remaining-portals.md` §2; plan: `docs/plans/M17.md`)
+**Objective.** Each institution's money in and out kept in the ERP, with the reports its outside accountant needs.
+**Prerequisites.** The wireframe `docs/wireframes/raiz-accounts-wireframe.html` agreed with the client (§0), its
+screen A8's defaults answered.
+**Scope.** Money accounts, opening balances and transfers; fee payments arriving as income and checked at a day close;
+income and expenses by hand with VAT, deduction and extra charges; corrections by reversal; categories; month close;
+dashboard, reports and Excel exports.
+**Done means.** Balances equal opening balance plus income minus expenses plus or minus transfers for every account;
+a fee payment shows once as income in its account; nothing can be dated in a closed month; the accountant and the
+admins see only their institution.
+**Tests.** The plan's tasks 2 to 9.
+
 ## UI-R — UI redesign of both portals  (after the audit of 1 Dec 2026; before go-live, Q12 A; plan: `docs/plans/ui-redesign.md`)
 **Objective.** The staff portal reads as a professional back-office product: dense, calm, consistent. No rule,
 permission, flow, route or data changes (ADR-036). It ships before go-live: the client's UAT and go-live follow its

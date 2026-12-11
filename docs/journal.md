@@ -18,6 +18,16 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### Accounts portal wireframe and plan (M17), branch `claude/accounts-wireframe`
+- **Asked**: the owner, 11 Dec 2026, 19:01 UAE, in the Claude app: run the project to the end and stop only for
+  questions; the coordinator's brief: build the portals in order, Accounts first, PRs green, no merge or production
+  migration without the owner's yes. Lease `owner-20261211T1502Z`.
+- **Plan**: `docs/remaining-portals.md` §0 asks for a wireframe agreed with the client before a portal is built; so
+  first `docs/wireframes/raiz-accounts-wireframe.html` (A0 to A8, the fee wireframe's style, fictional figures) and
+  `docs/plans/M17.md`, roadmap M17. Asked the owner whether to build straight after the wireframe; open.
+- **Branch**: `claude/accounts-wireframe` from `main` `aa1ef3b`.
+- **PR**: #207 (draft).
+
 ### The nightly retention step fixed, branch `claude/retention-fix`
 - **Asked**: nobody; PC run `pc-20261211T1113Z` (11 Dec 2026, 15:25 UAE) found the `backup` workflow red on 10 and
   11 Dec (runs 48522094289, 48772735241). The backup itself, its upload to R2 and the pruning pass; the step

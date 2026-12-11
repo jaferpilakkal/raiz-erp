@@ -1,0 +1,590 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RAIZ ERP — Accounts Portal Wireframe</title>
+<style>
+:root{
+  --bg:#ececed; --panel:#f7f7f8; --card:#fff;
+  --line:#b9b9c2; --line2:#e3e3e8; --ink:#17171a; --mut:#6c6c77;
+  --note:#8a5a00; --noteBg:#fdf6e9; --noteLine:#e6cf9e;
+  --ok:#1f6b3f; --okBg:#eef7f1; --okLine:#bfe0cb;
+  --warn:#9b2c2c; --warnBg:#fcf2f2; --warnLine:#e3c3c3;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);
+  font:13px/1.5 "Inter",-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{display:flex;min-height:100vh}
+
+/* sidebar */
+.side{width:252px;flex:0 0 252px;background:#1d1d21;color:#d9d9de;padding:18px 0;
+      position:sticky;top:0;height:100vh;overflow:auto}
+.side h1{font-size:13px;letter-spacing:.1em;margin:0 18px 2px;color:#fff;text-transform:uppercase}
+.side .sub{font-size:11px;color:#8a8a95;margin:0 18px 16px;line-height:1.45}
+.side .grp{font-size:9.5px;letter-spacing:.14em;text-transform:uppercase;color:#71717d;margin:16px 18px 5px}
+.side a{display:block;padding:6.5px 18px;color:#c6c6cf;text-decoration:none;font-size:12.5px;
+        border-left:3px solid transparent;cursor:pointer}
+.side a:hover{background:#26262c;color:#fff}
+.side a.on{background:#2e2e36;color:#fff;border-left-color:#fff}
+.main{flex:1;padding:24px 30px 80px;max-width:1200px;min-width:0}
+@media(max-width:760px){
+  .wrap{display:block}
+  .side{width:auto;height:auto;position:static}
+  .main{padding:16px 12px 60px}
+}
+
+/* screen chrome */
+.screen{display:none}.screen.on{display:block}
+.crumb{font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--mut);margin-bottom:5px}
+.shead{margin:0 0 5px;font-size:19px;font-weight:650;letter-spacing:-.01em}
+.sdesc{margin:0 0 16px;color:var(--mut);max-width:74ch}
+
+/* primitives */
+.frame{background:var(--card);border:1px solid var(--line);border-radius:4px;overflow:hidden;margin-bottom:16px}
+.topbar{display:flex;align-items:center;gap:9px;padding:8px 12px;border-bottom:1px solid var(--line2);
+        background:var(--panel);font-size:12px;flex-wrap:wrap}
+.logo{width:21px;height:21px;border:1px solid var(--line);border-radius:3px;display:grid;
+      place-items:center;font-size:8.5px;color:var(--mut);background:#fff}
+.spacer{flex:1}
+.pill{border:1px solid var(--line);border-radius:999px;padding:1.5px 9px;font-size:11px;color:var(--mut);background:#fff}
+.tabs{display:flex;border-bottom:1px solid var(--line2);background:#fff;overflow:auto}
+.tab{padding:9px 13px;font-size:12px;color:var(--mut);border-bottom:2px solid transparent;white-space:nowrap}
+.tab.on{color:var(--ink);border-bottom-color:var(--ink);font-weight:600}
+.body{padding:15px}
+.cols{display:grid;gap:15px}
+.c2{grid-template-columns:1fr 1fr}.c3{grid-template-columns:repeat(3,1fr)}
+.c4{grid-template-columns:repeat(4,1fr)}.c21{grid-template-columns:2fr 1fr}.c12{grid-template-columns:1fr 2fr}
+@media(max-width:920px){.cols{grid-template-columns:1fr!important}}
+
+.box{border:1px solid var(--line2);border-radius:3px;padding:12px;background:#fff}
+.box h4{margin:0 0 9px;font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--mut);font-weight:650}
+.box h4 .r{float:right;text-transform:none;letter-spacing:0;font-weight:400;font-size:11px}
+.box.ok{border-color:var(--okLine);background:var(--okBg)} .box.ok h4{color:var(--ok)}
+.box.am{border-color:var(--noteLine);background:var(--noteBg)} .box.am h4{color:var(--note)}
+.box.rd{border-color:var(--warnLine);background:var(--warnBg)} .box.rd h4{color:var(--warn)}
+
+/* the lock toggle: deliberately small and quiet */
+.lock{float:right;display:inline-flex;align-items:center;gap:4px;font-size:10px;color:#b0b0b8;
+      text-transform:none;letter-spacing:0;font-weight:400}
+.lock .sw{width:20px;height:11px;border-radius:999px;background:#dedee3;position:relative;display:inline-block}
+.lock .sw::after{content:"";position:absolute;top:2px;left:2px;width:7px;height:7px;border-radius:50%;background:#fff}
+.lock.on{color:var(--note)}
+.lock.on .sw{background:var(--note)}
+.lock.on .sw::after{left:11px}
+
+.fld{margin-bottom:9px}
+.fld label{display:block;font-size:11px;color:var(--mut);margin-bottom:3px}
+.val{padding:3px 0 5px;font-size:12.5px;color:var(--ink);border-bottom:1px solid var(--line2);min-height:24px}
+.inp{height:29px;border:1px solid var(--line);border-radius:3px;background:#fff;display:flex;
+     align-items:center;padding:0 9px;color:#4a4a54;font-size:12px;gap:6px}
+.inp.e{color:#a7a7b0}
+.inp.sel::after{content:"▾";margin-left:auto;color:var(--mut)}
+.inp.ta{height:56px;align-items:flex-start;padding-top:6px}
+.inp.ro{background:#f2f2f4;color:var(--mut)}
+.row{display:grid;gap:9px}
+.row>*,.cols>*{min-width:0}
+.val,code{overflow-wrap:anywhere}
+.r2{grid-template-columns:1fr 1fr}.r3{grid-template-columns:repeat(3,1fr)}.r4{grid-template-columns:repeat(4,1fr)}
+@media(max-width:600px){.r3,.r4{grid-template-columns:1fr 1fr}}
+.radio{display:flex;gap:14px;font-size:12px;padding:5px 0;flex-wrap:wrap}
+.radio span::before{content:"○ ";color:var(--mut)}
+.radio span.on::before{content:"● ";color:var(--ink)}
+.std{display:block;font-size:10.5px;color:#a7a7b0}
+
+.btn{display:inline-flex;align-items:center;gap:5px;height:29px;padding:0 12px;border:1px solid var(--line);
+     border-radius:3px;background:#fff;font-size:12px;color:var(--ink)}
+.btn.p{background:#1d1d21;color:#fff;border-color:#1d1d21}
+.btn.sm{height:24px;padding:0 9px;font-size:11px}
+.btns{display:flex;gap:7px;flex-wrap:wrap;align-items:center}
+
+table{width:100%;border-collapse:collapse;font-size:12px}
+th{text-align:left;font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--mut);
+   font-weight:650;padding:7px 9px;border-bottom:1px solid var(--line);background:var(--panel);white-space:nowrap}
+th .x{font-weight:400;text-transform:none;letter-spacing:0}
+td{padding:7px 9px;border-bottom:1px solid var(--line2);color:#3b3b42}
+tr:last-child td{border-bottom:0}
+td.n,th.n{text-align:right;white-space:nowrap}
+tr.tot td{border-top:1px solid var(--line);font-weight:650;color:var(--ink)}
+tr.x td{color:#a7a7b0;text-decoration:line-through}
+.scroll{overflow-x:auto}
+
+/* month ticks */
+td.m,th.m{text-align:center;white-space:nowrap;padding:7px 5px;font-size:11.5px}
+td.m.off{color:#b3b3bb;text-decoration:line-through}
+.tb{border-left:1px solid var(--line)}
+.ck::before{content:"☑ ";color:var(--ink)}
+.un::before{content:"☐ ";color:var(--mut)}
+
+.tag{display:inline-block;font-size:10.5px;padding:1px 7px;border-radius:999px;
+     border:1px solid var(--line2);background:var(--panel);color:var(--mut);white-space:nowrap}
+.tag.g{background:var(--okBg);border-color:var(--okLine);color:var(--ok)}
+.tag.r{background:var(--warnBg);border-color:var(--warnLine);color:var(--warn)}
+.tag.y{background:var(--noteBg);border-color:var(--noteLine);color:var(--note)}
+.tag.k{background:#1d1d21;border-color:#1d1d21;color:#fff}
+
+.kpi{border:1px solid var(--line2);border-radius:3px;padding:10px 12px;background:#fff}
+.kpi .l{font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--mut)}
+.kpi .v{font-size:21px;font-weight:650;margin-top:2px;letter-spacing:-.02em}
+.kpi .d{font-size:11px;color:var(--mut)}
+.kpi table td{padding:3px 0;border:0;font-size:11.5px}
+
+.note{border:1px solid var(--noteLine);background:var(--noteBg);color:var(--note);
+      border-radius:3px;padding:9px 11px;font-size:12px;margin:0 0 13px}
+.auto-b{border:1px dashed var(--ok);background:var(--okBg);color:var(--ok);border-radius:3px;
+        padding:9px 11px;font-size:12px;margin:0 0 13px}
+.note ul,.auto-b ul{margin:5px 0 0 16px;padding:0}
+.note li,.auto-b li{margin-bottom:2px}
+
+/* swimlane */
+.lane{display:grid;grid-template-columns:150px 1fr 1fr 1fr;border:1px solid var(--line);
+      border-radius:4px;overflow:hidden;background:#fff;font-size:12px}
+.lane>div{border-right:1px solid var(--line2);border-bottom:1px solid var(--line2);padding:10px 11px;min-height:54px}
+.lane>div:nth-child(4n){border-right:0}
+.lane .hd{background:var(--panel);font-weight:650;font-size:10.5px;letter-spacing:.08em;
+          text-transform:uppercase;color:var(--mut);min-height:0;padding:8px 11px}
+.lane .role{background:var(--panel);font-weight:600;color:var(--ink);font-size:11.5px}
+.lane .act b{display:block;font-size:11.5px;margin-bottom:2px}
+.lane .act span{color:var(--mut);font-size:11px}
+.lane .no{background:#fafafb;color:#b3b3bb;font-size:11px}
+.lane .out{background:var(--okBg);color:var(--ok);font-size:11px}
+@media(max-width:760px){.lane{grid-template-columns:1fr}.lane>div{border-right:0}}
+
+.small{font-size:11.5px;color:var(--mut)}
+ul.tight{margin:5px 0 0 17px;padding:0}
+ul.tight li{margin-bottom:3px}
+
+/* suggestions under the search box */
+.sugg{border:1px solid var(--line);border-top:0;border-radius:0 0 3px 3px;background:#fff;
+      box-shadow:0 4px 10px rgba(0,0,0,.06)}
+.sugg div{padding:6px 9px;border-bottom:1px solid var(--line2);font-size:12px}
+.sugg div:last-child{border-bottom:0}
+.sugg b{background:#fff4c2}
+
+/* dialog */
+.dlg{max-width:560px;border:1px solid var(--line);border-radius:5px;background:#fff;
+     box-shadow:0 8px 24px rgba(0,0,0,.08);margin-bottom:16px}
+.dlg .dh{padding:10px 14px;border-bottom:1px solid var(--line2);font-weight:650}
+.dlg .db{padding:14px}
+.dlg .df{padding:10px 14px;border-top:1px solid var(--line2);display:flex;gap:7px;justify-content:flex-end}
+
+/* printed documents */
+.doc{background:#fff;border:1px solid var(--line);border-radius:3px;padding:22px 26px;font-size:11.5px;max-width:720px}
+.doc .dh{text-align:center;font-weight:700;letter-spacing:.06em;font-size:13px;
+         border-bottom:2px solid var(--ink);padding-bottom:9px;margin-bottom:13px}
+.doc .lh{display:flex;gap:10px;align-items:center;margin-bottom:12px}
+.doc .lh .logo{width:38px;height:38px}
+.doc .sec{font-size:10px;letter-spacing:.1em;text-transform:uppercase;font-weight:700;
+          background:#ececee;padding:4px 8px;margin:13px 0 8px}
+.doc .dr{display:grid;grid-template-columns:120px 1fr 110px 1fr;gap:5px 10px;padding:3px 0;align-items:center}
+@media(max-width:600px){.doc{padding:14px}.doc .dr{grid-template-columns:100px 1fr}}
+.doc .k{color:var(--mut);font-size:10.5px}
+.doc .v{border-bottom:1px dotted var(--line);min-height:16px;color:#2a2a30}
+.doc table td,.doc table th{padding:5px 7px}
+.doc .sign{display:grid;grid-template-columns:1fr 1fr;gap:40px;margin-top:26px}
+.doc .sign div{border-top:1px solid var(--ink);padding-top:5px;font-size:10.5px;color:var(--mut)}
+.doc .stamp{display:inline-block;border:2px solid var(--warn);color:var(--warn);font-weight:700;
+            letter-spacing:.12em;padding:2px 10px;transform:rotate(-4deg)}
+</style>
+<style>
+.bars{display:flex;align-items:flex-end;gap:6px;height:120px;padding:6px 0;border-bottom:1px solid var(--line2)}
+.bars div{flex:1;display:flex;gap:2px;align-items:flex-end;height:100%}
+.bars i{flex:1;background:#c9c9d1;display:block}
+.bars i.x{background:#7c7c88}
+.blab{display:flex;gap:6px;font-size:10px;color:var(--mut)}
+.blab span{flex:1;text-align:center}
+.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<nav class="side">
+  <h1>RAIZ ERP</h1>
+  <div class="sub">Accounts portal wireframe<br><b style="color:#fff">v0.1 · draft for the client</b> · 11 Dec 2026 · AY 2027–2028</div>
+
+  <div class="grp">Overview</div>
+  <a data-s="scope" class="on">A0 · Scope, accounts &amp; roles</a>
+
+  <div class="grp">Accounts</div>
+  <a data-s="dash">A1 · Dashboard</a>
+  <a data-s="dayclose">A2 · Day close</a>
+  <a data-s="income">A3 · Income</a>
+  <a data-s="expenses">A4 · Expenses</a>
+  <a data-s="accounts">A5 · Money accounts &amp; transfers</a>
+  <a data-s="reports">A6 · Reports &amp; month close</a>
+
+  <div class="grp">Settings</div>
+  <a data-s="categories">A7 · Categories</a>
+
+  <div class="grp">Build</div>
+  <a data-s="decisions">A8 · Decisions &amp; slices</a>
+
+  <div class="sub" style="margin-top:20px">⚙ = done by the system, no button.<br>
+  <span class="lock" style="float:none">🔒<span class="sw"></span></span> = locked; switch on to change.<br><br>
+  Accounts shows amounts in AED with fils (two decimals). Fees stay in whole dirhams.<br><br>
+  Entries are never changed: a mistake is reversed by a new entry.<br><br>
+  All names and numbers here are made up.</div>
+</nav>
+
+<main class="main">
+
+<!-- ============ A0 SCOPE ============ -->
+<section class="screen on" id="scope">
+  <div class="crumb">Overview</div>
+  <h2 class="shead">Accounts — what it does and who does it</h2>
+  <p class="sdesc">Each institution keeps its own books. Fee payments taken in the ERP arrive here by themselves; the
+  accountant checks them at the day close, enters every other income and every expense, moves money between accounts,
+  and closes each month. Reports feed Raiz's outside accountant, who keeps the statutory books.</p>
+
+  <div class="lane">
+    <div class="hd">Role</div><div class="hd">Every day</div><div class="hd">During the month</div><div class="hd">Month end</div>
+
+    <div class="role">Accountant<br><span class="small" style="font-weight:400">own institution</span></div>
+    <div class="act"><b>Day close</b><span>Counts each collector's cash and card, ticks or flags each payment, closes the day</span></div>
+    <div class="act"><b>Enters money in and out</b><span>Other income, expenses with VAT, transfers (cash to bank), salary and refunds by hand</span></div>
+    <div class="act"><b>Month close</b><span>Reports to Excel for the outside accountant, then closes the month</span></div>
+
+    <div class="role">Institution admin</div>
+    <div class="act"><b>Everything the accountant does</b><span>In their own institution</span></div>
+    <div class="act"><b>Settles flags</b><span>A flagged payment shows to them until a note or a cancelled receipt settles it</span></div>
+    <div class="no">—</div>
+
+    <div class="role">Super admin</div>
+    <div class="act"><b>Everything</b><span>In both institutions</span></div>
+    <div class="act"><b>Sets up</b><span>Money accounts and opening balances</span></div>
+    <div class="no">—</div>
+
+    <div class="role">Collectors<br><span class="small" style="font-weight:400">officer, accountant, admins</span></div>
+    <div class="act"><b>Take fees in Fee collection</b><span>As today; see their own flagged payments</span></div>
+    <div class="no">—</div>
+    <div class="no">—</div>
+
+    <div class="role">System ⚙</div>
+    <div class="out">A fee payment saved in Fee collection <b>arrives as income</b> (category Fees) in the right account by its mode</div>
+    <div class="out">Balances worked out from opening balance, income, expenses and transfers</div>
+    <div class="out">A closed month takes <b>no new entry dated in it</b></div>
+  </div>
+
+  <div class="cols c2" style="margin:16px 0">
+    <div class="box"><h4>Money accounts, per institution</h4>
+      <table>
+        <tr><th>Account</th><th>Payment modes that land here ⚙</th></tr>
+        <tr><td><b>Cash in hand</b></td><td>Cash</td></tr>
+        <tr><td><b>Card / Nomod</b></td><td>POS, Nomod</td></tr>
+        <tr><td><b>Bank — Example Bank</b></td><td>Account transfer</td></tr>
+        <tr><td class="small" colspan="2">A second bank account can be added. "Other" payments and transfers into a second bank are
+        given their account at the day close.</td></tr>
+      </table>
+    </div>
+    <div class="box"><h4>Rules on every screen</h4>
+      <ul class="tight">
+        <li>Amounts in AED with fils, stored as whole fils.</li>
+        <li>An entry is never changed or deleted: <b>Reverse</b> adds the opposite entry, and the right one is entered.</li>
+        <li>Income has two categories only: <b>Fees</b> and <b>Others</b> (a note is required).</li>
+        <li>Payroll and refunds paid in Fee collection are <b>not</b> posted by themselves: the accountant enters them under Salary and Refund.</li>
+        <li>Not in this portal: double-entry books, VAT return filing, financial statements, bank statement matching.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ============ A1 DASHBOARD ============ -->
+<section class="screen" id="dash">
+  <div class="crumb">Accounts</div>
+  <h2 class="shead">A1 · Dashboard</h2>
+  <p class="sdesc">The accountant's home page. Figures are for the institution chosen at the top (both, for the super admin).</p>
+  <div class="frame">
+    <div class="topbar"><div class="logo">R</div><b>Accounts</b><span class="pill">Raiz Learning Centre ▾</span><span class="spacer"></span><span class="pill">🔔 2</span><span class="pill">Accountant · Lina Example</span></div>
+    <div class="body">
+      <div class="cols c3" style="margin-bottom:15px">
+        <div class="kpi"><div class="l">Today · 14 Oct 2027</div>
+          <table><tr><td>Income</td><td class="num">4,250.00</td></tr><tr><td>Expense</td><td class="num">630.50</td></tr><tr><td><b>Balance</b></td><td class="num"><b>3,619.50</b></td></tr></table></div>
+        <div class="kpi"><div class="l">October 2027</div>
+          <table><tr><td>Income</td><td class="num">96,410.00</td></tr><tr><td>Expense</td><td class="num">71,882.25</td></tr><tr><td><b>Balance</b></td><td class="num"><b>24,527.75</b></td></tr></table></div>
+        <div class="kpi"><div class="l">Year 2027–2028</div>
+          <table><tr><td>Income</td><td class="num">812,300.00</td></tr><tr><td>Expense</td><td class="num">604,115.80</td></tr><tr><td><b>Balance</b></td><td class="num"><b>208,184.20</b></td></tr></table></div>
+      </div>
+      <div class="cols c21">
+        <div class="box"><h4>Income and expense by month <span class="r">dark = expense</span></h4>
+          <div class="bars">
+            <div><i style="height:80%"></i><i class="x" style="height:55%"></i></div>
+            <div><i style="height:40%"></i><i class="x" style="height:52%"></i></div>
+            <div><i style="height:30%"></i><i class="x" style="height:50%"></i></div>
+            <div><i style="height:10%"></i><i class="x" style="height:45%"></i></div>
+            <div><i style="height:12%"></i><i class="x" style="height:44%"></i></div>
+            <div><i style="height:90%"></i><i class="x" style="height:58%"></i></div>
+            <div><i style="height:60%"></i><i class="x" style="height:54%"></i></div>
+          </div>
+          <div class="blab"><span>Apr</span><span>May</span><span>Jun</span><span>Jul</span><span>Aug</span><span>Sep</span><span>Oct</span></div>
+        </div>
+        <div class="box am"><h4>Needs action</h4>
+          <ul class="tight">
+            <li><b>13 Oct</b> is not closed yet → Day close</li>
+            <li><b>1 flagged payment</b>: receipt RLC-0412, cash short 50.00</li>
+            <li>September is not closed yet → Month close</li>
+          </ul>
+        </div>
+      </div>
+      <div class="cols c2" style="margin-top:15px">
+        <div class="box"><h4>Balance per account</h4>
+          <table>
+            <tr><td>Cash in hand</td><td class="num">6,240.00</td></tr>
+            <tr><td>Card / Nomod</td><td class="num">18,905.00</td></tr>
+            <tr><td>Bank — Example Bank</td><td class="num">183,039.20</td></tr>
+          </table></div>
+        <div class="box"><h4>Top expense categories this month</h4>
+          <table>
+            <tr><td>Salary</td><td class="num">58,000.00</td></tr>
+            <tr><td>Rent</td><td class="num">9,500.00</td></tr>
+            <tr><td>Student Transportation</td><td class="num">2,310.00</td></tr>
+          </table></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ A2 DAY CLOSE ============ -->
+<section class="screen" id="dayclose">
+  <div class="crumb">Accounts</div>
+  <h2 class="shead">A2 · Day close</h2>
+  <p class="sdesc">One page per day. The fee payments taken that day in Fee collection, grouped by who collected them and how.
+  The accountant counts what was handed over, ticks each payment or flags it with a note, then closes the day.</p>
+  <div class="frame">
+    <div class="topbar"><div class="logo">R</div><b>Day close</b><span class="pill">13 Oct 2027 ▾</span><span class="pill">Raiz Learning Centre</span><span class="spacer"></span><span class="tag y">Open</span></div>
+    <div class="body">
+      <div class="box" style="margin-bottom:15px"><h4>Recorded against counted</h4>
+        <table>
+          <tr><th>Collector</th><th>Mode</th><th class="num">Recorded</th><th class="num">Counted</th><th>Difference</th></tr>
+          <tr><td>Hana Example (officer)</td><td>Cash</td><td class="num">4,200.00</td><td><div class="inp" style="width:110px">4,200.00</div></td><td><span class="tag g">Matches</span></td></tr>
+          <tr><td>Hana Example (officer)</td><td>POS</td><td class="num">2,700.00</td><td><div class="inp" style="width:110px">2,700.00</div></td><td><span class="tag g">Matches</span></td></tr>
+          <tr><td>Lina Example (accountant)</td><td>Cash</td><td class="num">1,550.00</td><td><div class="inp" style="width:110px">1,500.00</div></td><td><span class="tag r">Short 50.00</span></td></tr>
+          <tr><td>Lina Example (accountant)</td><td>Account transfer</td><td class="num">3,000.00</td><td><div class="inp" style="width:110px">3,000.00</div></td><td><span class="tag g">Matches</span></td></tr>
+        </table>
+      </div>
+      <div class="box"><h4>Payments <span class="r">7 payments · 11,450.00</span></h4>
+        <table>
+          <tr><th></th><th>Receipt</th><th>Student</th><th>Collector</th><th>Mode</th><th>Into account</th><th class="num">Amount</th><th>Flag</th></tr>
+          <tr><td>☑</td><td>RLC-0408</td><td>Omar Example</td><td>Hana</td><td>Cash</td><td>Cash in hand</td><td class="num">1,500.00</td><td></td></tr>
+          <tr><td>☑</td><td>RLC-0409</td><td>Sara Example</td><td>Hana</td><td>Cash</td><td>Cash in hand</td><td class="num">2,700.00</td><td></td></tr>
+          <tr><td>☑</td><td>RLC-0410</td><td>Yusuf Example</td><td>Hana</td><td>POS</td><td>Card / Nomod</td><td class="num">2,700.00</td><td></td></tr>
+          <tr><td>☐</td><td>RLC-0412</td><td>Maryam Example</td><td>Lina</td><td>Cash</td><td>Cash in hand</td><td class="num">1,550.00</td><td><span class="tag r">Flagged</span> <span class="small">"Parent paid 1,500, receipt says 1,550"</span></td></tr>
+          <tr><td>☑</td><td>RLC-0413</td><td>Adam Example</td><td>Lina</td><td>Account transfer</td><td><div class="inp sel" style="width:150px">Bank — Example Bank</div></td><td class="num">3,000.00</td><td></td></tr>
+        </table>
+        <div class="btns" style="margin-top:12px"><span class="btn">Flag…</span><span class="spacer"></span><span class="btn p">Close the day</span></div>
+        <p class="small">Close the day is open once every payment is ticked or flagged. A flag stays on the collector's and the admins' screens until a
+        note or a cancelled receipt in Fee collection settles it. A closed day is read-only.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ A3 INCOME ============ -->
+<section class="screen" id="income">
+  <div class="crumb">Accounts</div>
+  <h2 class="shead">A3 · Income</h2>
+  <p class="sdesc">Every income entry: fee payments from the ERP ⚙ and income entered by hand. Filters by day, month, custom dates,
+  category and account; Export to Excel.</p>
+  <div class="frame">
+    <div class="topbar"><div class="logo">R</div><b>Income</b><span class="pill">October 2027 ▾</span><span class="pill">All categories ▾</span><span class="pill">All accounts ▾</span><span class="spacer"></span><span class="btn">Export</span><span class="btn p">Add income</span></div>
+    <div class="body">
+      <table>
+        <tr><th>Date</th><th>Category</th><th>Details</th><th>Into</th><th class="num">Amount</th><th></th></tr>
+        <tr><td>14 Oct 2027</td><td>Fees</td><td>RLC-0415 · Huda Example ⚙</td><td>Cash in hand</td><td class="num">1,250.00</td><td></td></tr>
+        <tr><td>14 Oct 2027</td><td>Others</td><td>Hall hire for a community event</td><td>Bank — Example Bank</td><td class="num">800.00</td><td><span class="btn sm">Reverse</span></td></tr>
+        <tr><td>12 Oct 2027</td><td>Fees</td><td>Fees paid outside the ERP: book fair stall</td><td>Cash in hand</td><td class="num">300.00</td><td><span class="btn sm">Reverse</span></td></tr>
+      </table>
+    </div>
+  </div>
+  <div class="dlg"><div class="dh">Add income</div>
+    <div class="db">
+      <div class="row r2"><div class="fld"><label>Date</label><div class="inp">14 Oct 2027</div></div>
+        <div class="fld"><label>Amount (AED)</label><div class="inp">800.00</div></div></div>
+      <div class="row r2"><div class="fld"><label>Received into</label><div class="inp sel">Bank — Example Bank</div></div>
+        <div class="fld"><label>Category</label><div class="radio"><span>Fees</span><span class="on">Others</span></div></div></div>
+      <div class="fld"><label>Note <span class="std">required for Others</span></label><div class="inp ta">Hall hire for a community event</div></div>
+    </div>
+    <div class="df"><span class="btn">Cancel</span><span class="btn p">Save</span></div>
+  </div>
+  <p class="small">ERP fee payments have no Reverse here: a wrong one is put right by cancelling its receipt in Fee collection, which adds
+  the reversing entry ⚙.</p>
+</section>
+
+<!-- ============ A4 EXPENSES ============ -->
+<section class="screen" id="expenses">
+  <div class="crumb">Accounts</div>
+  <h2 class="shead">A4 · Expenses</h2>
+  <p class="sdesc">Every expense, with VAT, what was not paid and what was added. The net expense is the cost counted and the money that left the account.</p>
+  <div class="frame">
+    <div class="topbar"><div class="logo">R</div><b>Expenses</b><span class="pill">October 2027 ▾</span><span class="pill">All categories ▾</span><span class="pill">All accounts ▾</span><span class="spacer"></span><span class="btn">Export</span><span class="btn p">Add expense</span></div>
+    <div class="body">
+      <table>
+        <tr><th>Date</th><th>Particular</th><th>From</th><th>Category</th><th>Paid from</th><th class="num">VAT</th><th class="num">Net expense</th><th></th></tr>
+        <tr><td>14 Oct 2027</td><td>Printer toner</td><td>Example Office Supplies</td><td>Utilities - Printer</td><td>Card / Nomod</td><td class="num">50.00</td><td class="num">1,010.00</td><td><span class="btn sm">Reverse</span></td></tr>
+        <tr><td>12 Oct 2027</td><td>October salary</td><td>—</td><td>Salary</td><td>Bank — Example Bank</td><td class="num">0.00</td><td class="num">58,000.00</td><td><span class="btn sm">Reverse</span></td></tr>
+        <tr><td>11 Oct 2027</td><td style="color:var(--mut)">Reversal of: Water bottles (entered twice)</td><td>—</td><td>Refreshments</td><td>Cash in hand</td><td class="num">−6.00</td><td class="num">−126.00</td><td></td></tr>
+      </table>
+    </div>
+  </div>
+  <div class="dlg" style="max-width:640px"><div class="dh">Add expense</div>
+    <div class="db">
+      <div class="row r2"><div class="fld"><label>Date</label><div class="inp">14 Oct 2027</div></div>
+        <div class="fld"><label>Category</label><div class="inp sel">Utilities - Printer</div></div></div>
+      <div class="row r2"><div class="fld"><label>Particular</label><div class="inp">Printer toner</div></div>
+        <div class="fld"><label>Purchased from</label><div class="inp">Example Office Supplies</div></div></div>
+      <div class="row r2"><div class="fld"><label>Paid from</label><div class="inp sel">Card / Nomod</div></div>
+        <div class="fld"><label>Amount before VAT</label><div class="inp">1,000.00</div></div></div>
+      <div class="row r2"><div class="fld"><label>VAT</label><div class="inp">☑ VAT applicable &nbsp; 50.00 <span class="std" style="display:inline">5%, can be corrected to match the bill</span></div></div>
+        <div class="fld"><label>Total</label><div class="inp ro">1,050.00</div></div></div>
+      <div class="row r2"><div class="fld"><label>Deduction <span class="std">part of the total not paid</span></label><div class="inp">50.00 · Discount at the till</div></div>
+        <div class="fld"><label>Extra charges <span class="std">not on the bill</span></label><div class="inp">10.00 · Delivery</div></div></div>
+      <div class="row r2"><div class="fld"><label><b>Net expense</b></label><div class="inp ro"><b>1,010.00</b></div></div>
+        <div class="fld"><label>Bill photo <span class="std">optional · PDF, JPG or PNG under 2 MB</span></label><div class="inp e">Choose file</div></div></div>
+      <div class="fld"><label>Note</label><div class="inp ta e"></div></div>
+    </div>
+    <div class="df"><span class="btn">Cancel</span><span class="btn p">Save</span></div>
+  </div>
+  <div class="dlg"><div class="dh">Reverse this expense?</div>
+    <div class="db">Printer toner · 1,010.00 · 14 Oct 2027<div class="fld" style="margin-top:9px"><label>Reason</label><div class="inp">Entered twice</div></div>
+      <p class="small">A reversing entry of −1,010.00 is added today; the original stays. Enter the right one after.</p></div>
+    <div class="df"><span class="btn">Cancel</span><span class="btn p">Reverse</span></div>
+  </div>
+</section>
+
+<!-- ============ A5 ACCOUNTS ============ -->
+<section class="screen" id="accounts">
+  <div class="crumb">Accounts</div>
+  <h2 class="shead">A5 · Money accounts &amp; transfers</h2>
+  <p class="sdesc">Where the money is. Balance = opening balance + income − expenses ± transfers. A transfer is neither income nor expense.</p>
+  <div class="frame">
+    <div class="topbar"><div class="logo">R</div><b>Money accounts</b><span class="pill">Raiz Learning Centre</span><span class="spacer"></span><span class="btn">Add account</span><span class="btn p">Transfer</span></div>
+    <div class="body">
+      <table>
+        <tr><th>Account</th><th>Kind</th><th class="num">Opening balance</th><th>From</th><th class="num">Balance today</th></tr>
+        <tr><td>Cash in hand</td><td>Cash</td><td class="num">2,000.00</td><td>1 Apr 2027</td><td class="num">6,240.00</td></tr>
+        <tr><td>Card / Nomod</td><td>Card</td><td class="num">0.00</td><td>1 Apr 2027</td><td class="num">18,905.00</td></tr>
+        <tr><td>Bank — Example Bank</td><td>Bank</td><td class="num">150,000.00</td><td>1 Apr 2027</td><td class="num">183,039.20</td></tr>
+      </table>
+      <div class="box" style="margin-top:15px"><h4>Transfers this month</h4>
+        <table>
+          <tr><th>Date</th><th>From</th><th>To</th><th class="num">Amount</th><th>Note</th><th></th></tr>
+          <tr><td>13 Oct 2027</td><td>Cash in hand</td><td>Bank — Example Bank</td><td class="num">8,000.00</td><td>Cash deposit</td><td><span class="btn sm">Reverse</span></td></tr>
+          <tr><td>10 Oct 2027</td><td>Card / Nomod</td><td>Bank — Example Bank</td><td class="num">12,450.00</td><td>Settlement</td><td><span class="btn sm">Reverse</span></td></tr>
+        </table></div>
+    </div>
+  </div>
+  <div class="dlg"><div class="dh">Transfer</div>
+    <div class="db"><div class="row r2"><div class="fld"><label>Date</label><div class="inp">13 Oct 2027</div></div><div class="fld"><label>Amount (AED)</label><div class="inp">8,000.00</div></div></div>
+      <div class="row r2"><div class="fld"><label>From</label><div class="inp sel">Cash in hand</div></div><div class="fld"><label>To</label><div class="inp sel">Bank — Example Bank</div></div></div>
+      <div class="fld"><label>Note</label><div class="inp">Cash deposit</div></div></div>
+    <div class="df"><span class="btn">Cancel</span><span class="btn p">Save</span></div>
+  </div>
+  <p class="small">An account's name sits behind the 🔒 switch. Its opening balance is set once, by the super admin, before the first entry.</p>
+</section>
+
+<!-- ============ A6 REPORTS ============ -->
+<section class="screen" id="reports">
+  <div class="crumb">Accounts</div>
+  <h2 class="shead">A6 · Reports &amp; month close</h2>
+  <p class="sdesc">What the outside accountant needs each month. Every report exports to Excel.</p>
+  <div class="frame">
+    <div class="tabs"><div class="tab on">Profit and loss</div><div class="tab">Balance per account</div><div class="tab">VAT summary</div><div class="tab">Fees owed by age</div><div class="tab">Month close</div></div>
+    <div class="body">
+      <div class="btns" style="margin-bottom:10px"><span class="pill">Apr–Oct 2027 ▾</span><span class="spacer"></span><span class="btn">Export</span></div>
+      <table>
+        <tr><th>Category</th><th class="num">Aug</th><th class="num">Sep</th><th class="num">Oct</th><th class="num">Year</th></tr>
+        <tr><td><b>Income</b> · Fees</td><td class="num">12,300.00</td><td class="num">142,800.00</td><td class="num">95,610.00</td><td class="num">790,100.00</td></tr>
+        <tr><td><b>Income</b> · Others</td><td class="num">0.00</td><td class="num">1,200.00</td><td class="num">800.00</td><td class="num">22,200.00</td></tr>
+        <tr><td>Expense · Salary</td><td class="num">58,000.00</td><td class="num">58,000.00</td><td class="num">58,000.00</td><td class="num">406,000.00</td></tr>
+        <tr><td>Expense · Rent</td><td class="num">9,500.00</td><td class="num">9,500.00</td><td class="num">9,500.00</td><td class="num">66,500.00</td></tr>
+        <tr><td>Expense · other categories</td><td class="num">3,920.00</td><td class="num">6,115.00</td><td class="num">4,382.25</td><td class="num">131,615.80</td></tr>
+        <tr><td><b>Balance</b></td><td class="num"><b>−59,120.00</b></td><td class="num"><b>70,385.00</b></td><td class="num"><b>24,527.75</b></td><td class="num"><b>208,184.20</b></td></tr>
+      </table>
+    </div>
+  </div>
+  <div class="cols c2">
+    <div class="box"><h4>VAT summary · October 2027</h4>
+      <table><tr><td>VAT on receipts (from fee receipts ⚙)</td><td class="num">412.38</td></tr>
+        <tr><td>VAT on expenses</td><td class="num">286.90</td></tr>
+        <tr><td><b>Difference</b></td><td class="num"><b>125.48</b></td></tr></table>
+      <p class="small">For whoever files VAT. Filing itself stays outside the ERP.</p></div>
+    <div class="box"><h4>Month close</h4>
+      <table><tr><th>Month</th><th>State</th><th></th></tr>
+        <tr><td>August 2027</td><td><span class="tag g">Closed</span> 2 Sep by Lina</td><td></td></tr>
+        <tr><td>September 2027</td><td><span class="tag y">Open</span></td><td><span class="btn sm p">Close September</span></td></tr></table>
+      <p class="small">A month can be closed once every day in it is closed. After that, nothing dated in it can be added;
+      corrections go in the open month. A month is never reopened.</p></div>
+  </div>
+</section>
+
+<!-- ============ A7 CATEGORIES ============ -->
+<section class="screen" id="categories">
+  <div class="crumb">Settings</div>
+  <h2 class="shead">A7 · Categories</h2>
+  <p class="sdesc">Expense categories per institution, seeded from the client's list. Income has Fees and Others only.</p>
+  <div class="frame">
+    <div class="topbar"><div class="logo">R</div><b>Expense categories</b><span class="pill">Raiz Learning Centre</span><span class="spacer"></span><span class="btn p">Add category</span></div>
+    <div class="body">
+      <div class="box"><h4>Categories <span class="lock">🔒<span class="sw"></span></span></h4>
+        <table>
+          <tr><th>Name</th><th>Used</th><th>State</th></tr>
+          <tr><td>Car Expenses</td><td>4 entries</td><td><span class="tag g">On</span></td></tr>
+          <tr><td>Car Fuel</td><td>11 entries</td><td><span class="tag g">On</span></td></tr>
+          <tr><td>Cleaning Items</td><td>—</td><td><span class="tag g">On</span></td></tr>
+          <tr><td class="small" colspan="3">… Electronics - Assets · Finance &amp; Banking · Fitout &amp; Approval · Furniture - Assets · Marketing &amp; Digitalization · Mess · Minor Maintenance ·
+          Office Items · PRO Charges · Programs · Refreshments · Refund · Salary · Staff Welfare · Store · Student Transportation · Utilities - Printer ·
+          Utilities - Recharges · Utilities - Water &amp; Electricity · Rent · Donation · Miscellaneous · <b>Raiz Global Expenses</b></td></tr>
+          <tr><td style="color:var(--mut)">Old stationery code</td><td>2 entries</td><td><span class="tag">Off</span></td></tr>
+        </table>
+        <p class="small">With the switch on: rename a category, or switch one off. A category already used is switched off, never deleted; an
+        unused one can be removed. Raiz Global's list has <b>Raiz Learning Centre Expenses</b> in place of Raiz Global Expenses.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ A8 DECISIONS ============ -->
+<section class="screen" id="decisions">
+  <div class="crumb">Build</div>
+  <h2 class="shead">A8 · Decisions &amp; slices</h2>
+  <p class="sdesc">Everything here follows <code>docs/remaining-portals.md</code> §2 (final, 11 Dec 2026). The points below were not spelled out
+  there; each is a default for the client to confirm with the wireframe.</p>
+  <div class="box"><h4>Defaults to confirm</h4>
+    <table>
+      <tr><th>#</th><th>Point</th><th>Default</th></tr>
+      <tr><td>A1</td><td>Which account a fee payment lands in</td><td>Cash → Cash in hand; POS and Nomod → Card / Nomod; account transfer → the bank account (with two banks, chosen at the day close); Other → chosen at the day close</td></tr>
+      <tr><td>A2</td><td>A receipt cancelled after its day is closed</td><td>Its reversing entry is dated the day of the cancel, so the closed day never changes</td></tr>
+      <tr><td>A3</td><td>Refunds paid in Fee collection</td><td>Not posted by themselves (§2.6); the dashboard's Needs action lists refunds not yet entered under Refund, as a reminder</td></tr>
+      <tr><td>A4</td><td>Who sets money accounts and opening balances</td><td>Super admin, once, before the first entry; the accountant may add a further account with an opening balance of 0.00</td></tr>
+      <tr><td>A5</td><td>Who closes a day and a month</td><td>The accountant or an admin; a month only after all its days are closed; never reopened</td></tr>
+      <tr><td>A6</td><td>The first day in Accounts</td><td>Accounts starts on a go-live date; fee payments before it are not brought in as income, the opening balances cover them</td></tr>
+      <tr><td>A7</td><td>Salary sheets (§2.6)</td><td>The read-only finalized salary sheets arrive with HR's payroll; until then Salary is entered by hand as today</td></tr>
+    </table>
+  </div>
+  <div class="box" style="margin-top:15px"><h4>Build slices</h4>
+    <ol class="tight">
+      <li>Money accounts, opening balances, transfers, categories (A5, A7).</li>
+      <li>Income: fee payments arriving ⚙, income by hand, reversals (A3).</li>
+      <li>Expenses with VAT, deduction, extra charges and bill photo (A4).</li>
+      <li>Day close with counts and flags (A2).</li>
+      <li>Dashboard, filters, reports, exports, month close (A1, A6).</li>
+    </ol>
+  </div>
+</section>
+
+</main>
+</div>
+
+<script>
+document.querySelectorAll('.side a').forEach(function(a){
+  a.addEventListener('click', function(){
+    document.querySelectorAll('.side a').forEach(function(x){x.classList.remove('on')});
+    document.querySelectorAll('.screen').forEach(function(s){s.classList.remove('on')});
+    a.classList.add('on');
+    document.getElementById(a.dataset.s).classList.add('on');
+    window.scrollTo(0,0);
+  });
+});
+</script>
+</body>
+</html>

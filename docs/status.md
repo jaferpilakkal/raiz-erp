@@ -1,4 +1,6 @@
-_Last updated: 11 Dec 2026, 15:40 UAE (PC run `pc-20261211T1113Z`: the nightly `backup` run red on 10 and 11 Dec at its retention step (the backup itself uploads fine); fixed on `claude/retention-fix` (journal), PR open; no open question, no new WhatsApp reply since 9 Dec 12:59 UAE (the window is closed); **next, the owner's**: the UAT (Next 3) and go-live)._
+_Last updated: 11 Dec 2026, 16:15 UAE (PC run `pc-20261211T1113Z`: the nightly `backup` run red on 10 and 11 Dec at its retention step (the backup itself uploads fine); fixed on `claude/retention-fix` (journal), PR open; no open question, no new WhatsApp reply since 9 Dec 12:59 UAE (the window is closed); **next, the owner's**: the UAT (Next 3) and go-live)._
+
+_Earlier: 11 Dec 2026, 15:40 UAE (the owner's session, branch `claude/remaining-portals-spec`: **the requirements of the five portals after Release 1** (Accounts, HR, Teachers, Transportation, Parents, with circulars and a notification bell) settled with the owner from 9 to 11 Dec 2026 and written as `docs/remaining-portals.md`, the rounds kept in `docs/remaining-portals-history.md`; nothing built, no code; four client items wait (§8); **next, the owner's**: the UAT (Next 3) and go-live; the portals' wireframes come after go-live, Accounts first)._
 
 _Earlier: 11 Dec 2026, 14:40 UAE (cloud run `cloud-20261211T1036Z`: nothing a cloud run can do; CI on `main` (`dc92b67`) and the smoke test green, no open PR, no open question, no new WhatsApp reply since 9 Dec 12:59 UAE (the window is closed); **next, the owner's**: the UAT (Next 3) and go-live)._
 
@@ -994,6 +996,9 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
    the pupils' photo on the sign-in panel) **merged as `2d4463e` (#186)**; the logo and letterhead uploaded for both
    institutions on screen 10; live check passed (10 Dec 2026). The sign-in header centred (the owner, task 12):
    **merged as `a92ca5b` (#188)**, live check passed. **The plan is done.**
+0d. **The five portals after Release 1** (the owner, 9–11 Dec 2026): requirements final in
+   `docs/remaining-portals.md` (Accounts, HR, Teachers, Transportation then live tracking, Parents; circulars; a bell).
+   Next for them, after go-live: one wireframe per portal agreed for the client, Accounts first (blueprint §7).
 0b. **The roles change** (the owner's decisions of 7 Dec 2026 in an app session, held until the redesign's critique
    closed; settled, never asked again; to be written into requirements, a new ADR and F9's decision log by the plan):
    several roles per person, given per institution (a role column on `staff_access`, backfilled from

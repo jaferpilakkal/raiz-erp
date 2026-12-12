@@ -1,4 +1,4 @@
-# Remaining portals — final requirements (11 Dec 2026)
+# Remaining portals — final requirements (11 Dec 2026, additions 12 Dec 2026)
 
 What the five portals after Release 1 must do: **Accounts, HR, Teachers, Transportation, Parents**, plus
 **circulars**, which they share. The owner settled every point from 9 to 11 Dec 2026, some after asking the client.
@@ -6,6 +6,7 @@ How each answer was reached is in `docs/remaining-portals-history.md` (history o
 wins. The ninth portal, **Store**, is not covered here (blueprint §2).
 
 Everything here is decided. What still needs the client is in §8; the last flags, settled on 11 Dec, are listed in §9.
+The features the owner added on 12 Dec 2026, after comparing Raiz with ERPNext, Frappe and Odoo, are in §10.
 
 ## 0. Ground rules
 
@@ -15,9 +16,10 @@ Everything here is decided. What still needs the client is in §8; the last flag
   2. HR;
   3. Teachers;
   4. Transportation, then live bus tracking as its own step;
-  5. Parents.
+  5. Parents;
+  6. Year end and promotion (§10.4), built with the rest so it is ready long before the first year end.
 
-  Circulars arrive with Teachers (for teachers) and with Parents (for parents).
+  Online fee payment and the monthly reminder (§10.1) come with Parents. Circulars arrive with Teachers (for teachers) and with Parents (for parents).
 - **Wireframe first.** As in Phases 1 and 2, each portal gets a wireframe agreed for the client before it is built.
   The wireframe draws what this file says; it adds nothing this file lacks.
 - **Project rules hold in every portal:**
@@ -139,9 +141,11 @@ an hour**: a rolling hour, set by the sender's reputation.
 - **Insert-only:**
   - a finalized salary month never changes; arrears put things right;
   - an expense or income entry never changes; a mistake is reversed by a new entry.
-- **What posts by itself, and what does not:** fee payments taken in the ERP arrive in Accounts as income (§2.2).
-  Payroll and refunds paid in fee collection do **not** become expenses by themselves; the accountant enters both by
-  hand (§2.6).
+- **What posts by itself, and what does not** (changed 12 Dec 2026):
+  - fee payments taken in the ERP, and those paid by Nomod link (§10.1), arrive in Accounts as income (§2.2);
+  - refunds paid in fee collection arrive by themselves, and the accountant checks each at the day close;
+  - a salary month arrives as a Salary expense by itself once HR marks it **Paid** (§3.6);
+  - a salary advance paid mid-month is still entered by hand (§2.6).
 
 ### 1.6 Notifications: the bell and "Needs action"
 
@@ -260,10 +264,12 @@ the extra charges 10, and the **net expense 1,010**.
 Entries are never changed: a wrong one is **reversed** by a new entry, and the right one is entered.
 
 ### 2.6 Salary and refunds
-- The accountant sees each **finalized salary sheet**, read-only. They enter salary as an expense ("Salary") by hand,
-  only after checking it against the money that actually left the account.
-- A **salary advance** paid out mid-month is entered the same way, under "Salary", when it is paid.
-- Refunds paid in fee collection are entered by hand under "Refund".
+(Changed 12 Dec 2026.)
+- When HR marks a salary month **Paid** (§3.6), its net total posts by itself as a "Salary" expense, dated the day
+  paid, from the account HR chose. The accountant sees the salary sheet behind it, read-only.
+- A **salary advance** paid out mid-month is entered by hand, under "Salary", when it is paid.
+- Refunds paid in fee collection arrive by themselves under "Refund", and the accountant ticks or flags each one at
+  the day close.
 
 ### 2.7 Month close
 Once a month is closed, nothing dated in it can be added; corrections go in the open month.
@@ -277,10 +283,15 @@ Once a month is closed, nothing dated in it can be added; corrections go in the 
   - **VAT summary** (VAT on receipts against VAT on expenses) for whoever files VAT;
   - fees still owed, by age;
   - every list exported to Excel.
+- **Combined reports** (12 Dec 2026): the super admin can open every report for one institution or for all of them
+  together. Each institution's own reports stay as they are.
 
 ### 2.9 Later, and not at all
 - **Later:** bank reconciliation (upload the bank statement and match it), budgets per category, recurring expenses,
   a payee list with tax numbers, petty cash.
+- **Under review with the client (12 Dec 2026):** whether Accounts keeps full double-entry books after all, with card
+  and Nomod settlement, supplier bills, cash over/short and a balance sheet. Until the client answers, the line
+  below stands.
 - **Not at all:** the statutory books (double entry, VAT return filing, financial statements, e-invoicing). They stay
   with Raiz's accountant, fed by the exports (ADR-024). No Odoo or ERPNext, self-hosted or not.
 
@@ -321,7 +332,8 @@ HR's model, simplified.
 A raise or change is a new salary line "from" a month. Past months keep the salary they were paid on.
 
 ### 3.4 Leave
-As §1.4. HR also keeps the **holiday list** per institution and year.
+As §1.4. HR also keeps the **holiday list** per institution and year. Raiz records the leave taken; it does not apply
+the UAE sick-leave pay steps by itself (owner, 12 Dec 2026).
 
 ### 3.5 Removing a staff member (leaving)
 - HR records the **last working day** and the **reason** (resigned, contract ended, terminated).
@@ -347,13 +359,17 @@ As §1.4. HR also keeps the **holiday list** per institution and year.
 3. **Finalize:**
    - HR presses **Finalize** on the **first working day** of the month, for the month before. The dashboard reminds
      them that morning and lists unverified leaves (§1.4.5).
-   - Finalized **counts as paid**; there is no separate paid step.
    - Finalizing makes each person's **payslip** (PDF), the bank's **WPS salary file** and an Excel sheet.
-4. **After finalizing the month is fixed.**
+4. **Paid** (added 12 Dec 2026, replacing "finalized counts as paid"):
+   - once the bank has sent the salaries, HR presses **Paid**, picks the account the money left and the date
+     (today by default);
+   - Raiz then posts the month's net total to Accounts as a Salary expense (§2.6);
+   - a finalized month not yet marked Paid shows in HR's "Needs action" list.
+5. **After finalizing the month is fixed.**
    - Only leave records can still change. A leave verified late or reversed becomes an **arrear**, plus or minus, in
      the next month.
    - A wrong bonus, deduction or advance found later is also put right as an arrear next month, with a reason.
-5. **Net is never below 0.** What is left over becomes a minus arrear next month.
+6. **Net is never below 0.** What is left over becomes a minus arrear next month.
 
 ### 3.7 Expiry alerts
 As §1.6.
@@ -408,10 +424,13 @@ As §1.6.
   passport) or the office's notes. Everything else on the record is shown.
 - **Approve or reject parents' leave requests.** The parent is emailed the decision.
 - **Record absences:** full or half day, with a reason. Approved requests count as approved absences. The total
-  shows in the student's profile (coordinator, class teacher, parent).
+  shows in the student's profile (coordinator, class teacher, parent). An absence without an approved request emails
+  the parent the same day (§10.3).
 - **Remarks and appreciations about a student,** each with an optional file. Only class teachers write them.
   Everyone with access to the student's profile sees them, the parent included.
-- **Upload report cards** (a PDF per student per term) and **the timetable** (one file per division).
+- **Upload report cards** (a PDF per student per term) and **the timetable** (one file per division). The timetable
+  stays a file made outside Raiz (client, 12 Dec 2026).
+- **Subjects and marks** (§10.5): for the wireframe, final only once the client agrees.
 
 ### 4.7 Every teacher's login
 Their own leave, the remarks and appreciations about them, and teachers' circulars.
@@ -522,6 +541,7 @@ Students, pick-up points and parents' phones, for the supervisor.
   record behind the switch.
 - **Fees:**
   - total, pending, and this month's amount due;
+  - **Pay now:** a Nomod payment link for the pending amount (§10.1);
   - **payment history**, with each receipt to download.
 - **Downloads:** admission letter, ID card, OT card, timetable, report cards.
 - **Leave:**
@@ -539,8 +559,8 @@ Students, pick-up points and parents' phones, for the supervisor.
 
 ## 7. Across portals
 
-- **Year end** stays deferred with student promotion (blueprint D6). This covers class teachers, transport
-  placements, buses and the leave year.
+- **Year end and promotion** are now planned (§10.4, owner, 12 Dec 2026). This covers class teachers, transport
+  placements, buses and the leave year as well as students.
 - **One staff list** and **one family per set of siblings** are the two shared records the new portals add
   (blueprint D1, D2). Each has one owner: HR for staff, the office for families.
 - **Who owns what:**
@@ -565,6 +585,12 @@ Students, pick-up points and parents' phones, for the supervisor.
 - **The SA40:** does the device's Comm menu show "Cloud Server Setting" with ADMS, and what firmware is it on? Is
   ZKTeco's BioTime software in use? The owner shares it when attendance comes (§3.8).
 - **Tracking:** phones and data SIMs per bus (§5.9). The owner shares it when tracking comes.
+- **Nomod** (before Parents is built): an API key from the school's Nomod account, and a webhook set up in Nomod's
+  settings for completed payments (§10.1).
+- **Leaving certificate:** a sample of the TC the school issues today (§10.6).
+- **Subjects and marks:** whether the client wants marks in Raiz at all, and if so the grading scale and how
+  internal marks combine with the term exam (§10.5).
+- **Salary advances:** should an advance also post to Accounts by itself when HR records it as paid?
 
 ## 9. The final flags, settled 11 Dec 2026
 
@@ -580,3 +606,54 @@ All accepted as recommended; each now stands in the text.
 | F6 | parents are invited at approval, with the admission letter email | §1.3 |
 | F7 | the class teacher does not see fees, payment details, identity documents or the office's notes | §4.6 |
 | F8 | launch invitations queued at about 40 an hour | §1.3 |
+
+## 10. Added on 12 Dec 2026
+
+The owner compared Raiz with ERPNext, Frappe Education, Frappe HR and Odoo, and added these. Left out on purpose:
+gratuity (§3.5), the UAE sick-leave pay steps (§3.4), the VAT return (stays outside for now), expiry alerts for buses
+and drivers (they are contractors, §1.2), a timetable builder (§4.6) and a fixed-asset register.
+
+### 10.1 Online fee payment by Nomod link
+- Each family's fee page, and the parents' portal (§6), has **Pay now**: a Nomod payment link for the pending
+  amount, made through Nomod's API with the family's reference on it.
+- When Nomod reports the payment complete (its webhook), Raiz records it as a Nomod payment, pays the oldest term
+  first as at the counter, and emails the receipt. Nomod's report carries its fee, so Accounts knows the net amount
+  that will arrive.
+- A payment Raiz cannot match to a family goes to a "To check" list for the officer; nothing is guessed.
+- Each webhook is checked for Nomod's signature and recorded once, however often Nomod retries.
+
+### 10.2 Monthly fee reminder (28th)
+- On the **28th of every month**, Raiz emails every family with a pending amount: what is due, per child, and the
+  Nomod link to pay it.
+- Families with nothing pending get nothing. Every email sent is logged on the family's record.
+- The manual reminder (P2.8) stays for one-off reminders. WhatsApp stays deferred.
+
+### 10.3 Absence alert
+- When the class teacher records an absence that has no approved leave request, the parent gets an email the same
+  day, and it shows in their portal.
+
+### 10.4 Year end and promotion
+The deferred plan (`docs/deferred-items.md`, Promotion) is now in scope and built with the portals, so it is ready
+before the first year end on 31 March 2028:
+- pick a grade or division and move it up to the next grade, leaving out students held back or leaving;
+- a new fee plan from next year's structure (re-registration rate, no registration fee), with sibling eligibility
+  checked again;
+- students who leave become **Alumni**;
+- class teachers, transport places and the leave year roll over to the new year.
+
+### 10.5 Subjects and marks (wireframe first; final after the client agrees)
+The client keeps most academics outside Raiz, so uploading report-card PDFs stays. For the wireframe:
+- the class teacher sets their division's **subjects**;
+- **internal (CE) marks** per subject each month;
+- **end-of-term exam marks** per subject;
+- Raiz **prints the report card** from these marks.
+
+### 10.6 Leaving certificate (TC)
+- When a student is marked Withdrawn or Completed, the office can generate a **leaving certificate**: numbered,
+  versioned and printed like the other documents.
+
+### 10.7 Health record in the student's profile
+- A **health** section in the student's profile: conditions, allergies, medication and notes, starting from the
+  medical answers on the admission form.
+- The office keeps it, behind the switch. The class teacher sees it (§4.6), and the parent sees it read-only and can
+  ask the office to change it (§6).

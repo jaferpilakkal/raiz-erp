@@ -28,7 +28,7 @@ Designed in `docs/wireframes/raiz-fee-wireframe.html` (v0.4, agreed 24 Nov 2026;
   and receipts list them the same way.
 - **Withdrawal refunds.** A withdrawal needs a refund decision and a refund letter.
 
-## Promotion (from AY 2028–29)
+## Promotion (from AY 2028–29; planned 12 Dec 2026, see `docs/remaining-portals.md` §10.4)
 
 From next year a returning student is promoted, not re-entered:
 

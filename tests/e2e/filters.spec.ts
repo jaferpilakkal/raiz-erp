@@ -87,6 +87,14 @@ test("Students opens on Enrolled and Fee accounts on Pending; their dropdowns ap
   await search(page).fill("");
   await expect(combo(page, "Status")).toHaveValue("withdrawn");
   expect(await marked(page)).toBe(true);
+  // so is it when another dropdown was changed during the search
+  await search(page).fill("zz no such student");
+  await expect(combo(page, "Status")).toHaveValue("all");
+  await combo(page, "Institution").selectOption({ index: 1 });
+  await page.waitForURL(/institution=[^&]/);
+  await expect(combo(page, "Status")).toHaveValue("all");
+  await search(page).fill("");
+  await expect(combo(page, "Status")).toHaveValue("withdrawn");
   await search(page).fill("zz no such student");
   await expect(combo(page, "Status")).toHaveValue("all");
   await combo(page, "Status").selectOption({ label: "Enrolled" });

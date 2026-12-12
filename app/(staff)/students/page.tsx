@@ -192,7 +192,13 @@ export default async function StudentsPage({
           </Field>
           <Field label="Status">
             {/* keyed: the select shows "All statuses" while a search is on, without a reload */}
-            <Select key={f.status ?? "all"} className="w-auto" name="status" defaultValue={f.status ?? "all"}>
+            <Select
+              key={f.status ?? "all"}
+              className="w-auto"
+              name="status"
+              defaultValue={f.status ?? "all"}
+              data-chosen={status}
+            >
               <option value="all">All statuses</option>
               {(["approved", "enrolled", "completed", "withdrawn"] as const).map((s) => (
                 <option key={s} value={s}>

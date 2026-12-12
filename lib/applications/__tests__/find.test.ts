@@ -14,6 +14,12 @@ describe("matchesStudent (F1 find box)", () => {
     expect(m("imr", "Muhammad Imran")).toBe(true);
     expect(m("mad", "Muhammad Imran")).toBe(false);
   });
+  it("keeps matching as a full name is typed, from the start of any word on", () => {
+    for (const q of ["muhammad ", "muhammad i", "Muhammad  Imran"]) expect(m(q, "Muhammad Imran")).toBe(true);
+    expect(m("imran ali", "Muhammad Imran Ali")).toBe(true);
+    expect(m("muhammad ali", "Muhammad Imran Ali")).toBe(false);
+    expect(m("ammad im", "Muhammad Imran")).toBe(false);
+  });
   it("matches an admission number by its start or its last digits", () => {
     expect(m("RZ-2026", "Aisha Khan", "RZ-2026-054")).toBe(true);
     expect(m("rz-2026", "Aisha Khan", "RZ-2026-054")).toBe(true);

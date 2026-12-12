@@ -12,6 +12,8 @@ import { Input } from "@/components/ui/input";
 import { STATUS_ROLE } from "@/components/ui/status-roles";
 import { ROW_LINK, Table, type Column } from "@/components/ui/table";
 import { TermBadge } from "@/components/ui/term-badge";
+import { PageHeader } from "@/components/ui/page-header";
+import { Tabs, type TabItem } from "@/components/ui/tabs";
 import { matchesStudent } from "@/lib/applications/find";
 import { STATUS_LABEL } from "@/lib/applications/labels";
 import type { TermState } from "@/lib/fees/terms";
@@ -20,6 +22,8 @@ import { ScrollBox } from "@/components/ui/scroll-box";
 
 export type FindRow = {
   id: string;
+  /** In the open payment tab: the rows listed while nothing is typed. */
+  inTab: boolean;
   studentName: string;
   admissionNo: string;
   institutionName: string;
@@ -32,14 +36,16 @@ export type FindRow = {
 };
 
 /**
- * F1's filter bar (the find box first, then the server's filters) and table. The rows came from the server once; the
- * box narrows them in the browser, so no query leaves it (plan M11 decision 9). Suggestions open the student's fee
- * page (F2), and so does the name in each row.
+ * F1's header, filter bar (the find box first, then the server's filters), payment tabs and table. The rows came from
+ * the server once; the box narrows them in the browser, so no query leaves it (plan M11 decision 9). It looks in every
+ * tab, whichever is open, and opening a tab ends the search (the owner, 12 Dec 2026). Suggestions open the student's
+ * fee page (F2), and so does the name in each row.
  */
 /** "Pending" → "pending", "Due to Oct" → "due to Oct": the column's name inside a sentence. */
 const inSentence = (label: string) => label.charAt(0).toLowerCase() + label.slice(1);
 
 export function StudentFind({
+  actions,
   rows,
   multi,
   amountLabel = "Pending",
@@ -49,6 +55,8 @@ export function StudentFind({
   tabs,
   remind,
 }: {
+  actions: ReactNode;
+  /** Every student under the filters, in whichever payment tab. */
   rows: FindRow[];
   multi: boolean;
   /** The amount column's name: "Pending", or with a month "Due to Oct" (ADR-041). */
@@ -56,12 +64,16 @@ export function StudentFind({
   filters: ReactNode;
   applied: string[];
   clearHref: string;
-  tabs: ReactNode;
+  /** The payment tabs, "All" last. */
+  tabs: TabItem[];
   /** The Pending tab's "Send fee reminder" form (id `remind`): the rows then carry its tick boxes. */
   remind?: ReactNode;
 }) {
   const [q, setQ] = useState("");
-  const shown = rows.filter((r) => matchesStudent(q, { name: r.studentName, admissionNo: r.admissionNo }));
+  const searching = q.trim() !== "";
+  const shown = rows.filter((r) =>
+    searching ? matchesStudent(q, { name: r.studentName, admissionNo: r.admissionNo }) : r.inTab,
+  );
   const columns: Column<FindRow>[] = [
     {
       key: "student",
@@ -101,6 +113,7 @@ export function StudentFind({
   ];
   return (
     <div className="grid min-w-0 gap-4">
+      <PageHeader title="Fee accounts" count={shown.length} actions={actions} />
       <ReloadOnChange>
         <FilterBar label="Fee accounts" applied={applied} clearHref={clearHref} align="end">
           <div className="grid w-full max-w-xs gap-1 text-sm">
@@ -112,14 +125,12 @@ export function StudentFind({
                 id="find"
                 type="search"
                 autoComplete="off"
-                // the box is for arriving and typing; Enter must not submit the filters' form
-                autoFocus
-                onKeyDown={(e) => e.key === "Enter" && e.preventDefault()}
+                autoFocus // the box is for arriving and typing
                 value={q}
                 onChange={(e) => setQ(e.target.value)}
                 placeholder="Find a student: name or admission no."
               />
-              {q.trim() && (
+              {searching && (
                 <ul
                   aria-label="Suggestions"
                   data-testid="suggestions"
@@ -156,7 +167,9 @@ export function StudentFind({
           {filters}
         </FilterBar>
       </ReloadOnChange>
-      {tabs}
+      <div onClick={(e) => (e.target as Element).closest("a") && setQ("")}>
+        <Tabs label="Payment" items={tabs.map((t) => ({ ...t, current: searching ? t === tabs.at(-1) : t.current }))} />
+      </div>
       <ScrollBox className="min-w-0 overflow-x-auto" data-testid="fee-students">
         <Table
           showCount
@@ -171,7 +184,7 @@ export function StudentFind({
                   form: "remind",
                   name: (r) => `remind.${r.id}`,
                   allLabel: "Select every student shown",
-                  blocked: (r) => (r.noEmail ? "No email on file" : null),
+                  blocked: (r) => (!r.inTab ? "Not on the Pending tab" : r.noEmail ? "No email on file" : null),
                 }
               : undefined
           }

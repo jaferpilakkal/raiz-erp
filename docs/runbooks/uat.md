@@ -133,7 +133,8 @@ the shared setup (academic years, programs, grades, institution details).
     list. Try the same on a division with a student in it. — Refused: "… has students, enrolled or withdrawn."
 
 ## F. Students and status (officer, coordinator)
-35. Screen 12 (Students): filter by year, grade and status; search by name and by admission number; Export. — The CSV
+35. Screen 12 (Students): filter by year, grade and status; search by name and by admission number (matches appear as
+    you type, in every status whichever is chosen); Export. — The CSV
     opens; the re-registration shows type "Re-registration" and number `OLD-0042`.
 36. Open an enrolled student, change the father's name behind the switch. — The letter and the OT
     card get a new version.
@@ -212,7 +213,8 @@ Pending is 0 until the year starts; payments are still taken, against Term 1 fir
     accountant has two).
 53. The find box: type the first letters of a student's family name, one letter at a time. — The suggestions narrow
     with each letter; each shows name, admission number, grade and division, and pending. Type the last digits of an
-    admission number, then capital letters. — The student is found both ways. Pick one. — F2 opens.
+    admission number, then capital letters. — The student is found both ways, whichever payment tab is open. Pick
+    one. — F2 opens.
 54. Back on F1, filters Grade, Payment (All · Pending · Fully paid · Overpaid), Term, and Institution = Raiz Global. —
     The list narrows each time; with Raiz Global only the KG 1 student is left.
 55. "Export" above the list, then CSV. — A CSV downloads and opens in Excel: one row per listed student with admission

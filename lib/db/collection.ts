@@ -94,8 +94,9 @@ const mother = alias(guardian, "mother");
 /**
  * The Students list (F1): one query for the enrolments in scope, one each for all their plan lines and discounts (three
  * for the whole list, never one per student), then the pure fee engine per plan. Paid per term is Σ term_entry, one more grouped query (M12).
- * `today` is an ISO date. Rows by name; `counts` per payment filter under every other filter. `pending` is what is due
- * and unpaid today, or with `f.month` what is owed up to that month and unpaid (ADR-041).
+ * `today` is an ISO date. Rows by name; `all` and `counts` (per payment filter) are under every other filter, for the
+ * find box, which looks in every tab. `pending` is what is due and unpaid today, or with `f.month` what is owed up to
+ * that month and unpaid (ADR-041).
  */
 export async function collectionList(user: AuthUser, f: CollectionFilters, today: string) {
   const scope = collectionScope(user);
@@ -199,7 +200,7 @@ export async function collectionList(user: AuthUser, f: CollectionFilters, today
     overpaid: rows.filter(matches.overpaid).length,
     all: rows.length,
   };
-  return { rows: rows.filter(matches[f.payment ?? "all"]), counts };
+  return { rows: rows.filter(matches[f.payment ?? "all"]), all: rows, counts };
 }
 export type CollectionRow = Awaited<ReturnType<typeof collectionList>>["rows"][number];
 

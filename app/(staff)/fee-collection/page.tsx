@@ -1,12 +1,10 @@
 import { Page } from "@/components/ui/page";
-import { PageHeader } from "@/components/ui/page-header";
 import { Field } from "@/components/ui/field";
 import { Select } from "@/components/ui/select";
 import { notFound } from "next/navigation";
 import { ActionForm } from "@/components/ActionForm";
 import { StudentFind } from "@/components/StudentFind";
 import { ExportMenu } from "@/components/ui/export-menu";
-import { Tabs } from "@/components/ui/tabs";
 import { sendRemindersAction } from "@/lib/actions/email";
 import { requireUser } from "@/lib/auth";
 import { visibleInstitutions } from "@/lib/auth/profile";
@@ -55,11 +53,12 @@ export default async function FeeCollectionPage({
     .filter((c) => c.value.startsWith("division:") && (!gradeName || c.label.startsWith(`${gradeName} \u00b7 `)))
     .map((c) => ({ id: c.value.slice(9), label: c.label }));
   const divisionId = divisions.some((d) => d.id === f.divisionId) ? f.divisionId : undefined;
-  const { rows, counts } = await collectionList(user, { ...f, divisionId, yearId }, today());
+  const { rows, all, counts } = await collectionList(user, { ...f, divisionId, yearId }, today());
   const payment = f.payment ?? "all";
   // the Pending tab can remind the parents by email (the owner, 8 Dec 2026): only while email is set up
   const reminding = payment === "pending" && emailOn();
   const addresses = reminding ? await parentAddresses(rows.map((r) => r.id)) : null;
+  const inTab = new Set(rows);
   const multi = institutions.length > 1;
   const qs = (over: Record<string, string | undefined> = {}) => {
     const p = new URLSearchParams();
@@ -79,12 +78,8 @@ export default async function FeeCollectionPage({
 
   return (
     <Page template="list" className="grid gap-4">
-      <PageHeader
-        title="Fee accounts"
-        count={rows.length}
-        actions={<ExportMenu href={`/api/fee-collection/export?${qs()}`} />}
-      />
       <StudentFind
+        actions={<ExportMenu href={`/api/fee-collection/export?${qs()}`} />}
         multi={multi}
         amountLabel={amountLabel(f.month)}
         applied={[
@@ -162,17 +157,12 @@ export default async function FeeCollectionPage({
             <input type="hidden" name="payment" value={payment} />
           </>
         }
-        tabs={
-          <Tabs
-            label="Payment"
-            items={TABS.map(([key, label]) => ({
-              href: `/fee-collection?${qs({ payment: key })}`,
-              label,
-              count: counts[key],
-              current: payment === key,
-            }))}
-          />
-        }
+        tabs={TABS.map(([key, label]) => ({
+          href: `/fee-collection?${qs({ payment: key })}`,
+          label,
+          count: counts[key],
+          current: payment === key,
+        }))}
         remind={
           reminding && (
             <ActionForm id="remind" action={sendRemindersAction} submit="Send fee reminder">
@@ -188,8 +178,9 @@ export default async function FeeCollectionPage({
             </ActionForm>
           )
         }
-        rows={rows.map((r) => ({
+        rows={all.map((r) => ({
           id: r.id,
+          inTab: inTab.has(r),
           studentName: r.studentName,
           admissionNo: r.admissionNo,
           institutionName: r.institutionName,
@@ -197,7 +188,7 @@ export default async function FeeCollectionPage({
           withdrawn: r.status === "withdrawn",
           terms: r.terms.map((t) => ({ state: t.state })),
           pending: r.pending,
-          noEmail: addresses ? !addresses.has(r.id) : undefined,
+          noEmail: addresses && inTab.has(r) ? !addresses.has(r.id) : undefined,
         }))}
       />
     </Page>

@@ -44,7 +44,7 @@ import { Help } from "@/components/ui/help";
 import { MetaList } from "@/components/ui/meta-list";
 import { Tooltip } from "@/components/ui/tooltip";
 import { STATUS_ROLE } from "@/components/ui/status-roles";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button";
 import { Empty } from "@/components/ui/empty";
 import { Money } from "@/components/ui/money";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -108,6 +108,8 @@ export default async function StudentsPage({
   const user = await requireUser();
   if (!may(user, "student.unlock.details")) notFound();
   const { year, ...f } = parseStudentFilters(sp);
+  // the status that was chosen: a search looks in all of them, and it is back once the box is empty
+  const status = parseStudentFilters({ ...sp, q: undefined }).status ?? "all";
   const years = await academicYears();
   const yearId = years.find((y) => y.id === year)?.id ?? years.find((y) => y.isCurrent)?.id ?? years[0]?.id;
   if (!yearId) notFound();
@@ -131,7 +133,7 @@ export default async function StudentsPage({
   const qs = (over: Record<string, string | undefined>) => {
     const p = new URLSearchParams();
     // no status would be Enrolled: "All statuses" is carried as itself
-    const cur = { year: yearId, institution: f.institutionId, class: cls, status: f.status ?? "all", q: f.q, ...over };
+    const cur = { year: yearId, institution: f.institutionId, class: cls, status, q: f.q, ...over };
     for (const [k, v] of Object.entries(cur)) if (v) p.set(k, v);
     return p.toString();
   };
@@ -189,7 +191,14 @@ export default async function StudentsPage({
             </Select>
           </Field>
           <Field label="Status">
-            <Select className="w-auto" name="status" defaultValue={f.status ?? "all"}>
+            {/* keyed: the select shows "All statuses" while a search is on, without a reload */}
+            <Select
+              key={f.status ?? "all"}
+              className="w-auto"
+              name="status"
+              defaultValue={f.status ?? "all"}
+              data-chosen={status}
+            >
               <option value="all">All statuses</option>
               {(["approved", "enrolled", "completed", "withdrawn"] as const).map((s) => (
                 <option key={s} value={s}>
@@ -201,9 +210,6 @@ export default async function StudentsPage({
           <Field label="Search" className="min-w-0 flex-[1_1_14rem]">
             <Input name="q" defaultValue={f.q ?? ""} placeholder="Search name or admission no." />
           </Field>
-          <Button variant="secondary" className="self-end">
-            Search
-          </Button>
         </FilterBar>
       </ReloadOnChange>
 

@@ -1,4 +1,3 @@
-import Link from "next/link";
 import type { ReactNode } from "react";
 
 /**
@@ -33,9 +32,10 @@ export function FilterBar({
             ))}
           </ul>
           {clearHref && (
-            <Link href={clearHref} className="text-primary underline underline-offset-4 hover:no-underline">
+            // not a Link: the reload is what puts the dropdowns back to "All"
+            <a href={clearHref} className="text-primary underline underline-offset-4 hover:no-underline">
               Clear
-            </Link>
+            </a>
           )}
         </div>
       )}

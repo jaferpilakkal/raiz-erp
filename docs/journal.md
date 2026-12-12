@@ -38,7 +38,9 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   a production build (35 passed); all five search boxes looked at at 1440 px, Fee accounts and Submissions at 375 px.
 - **PR**: [#208](https://github.com/jaferpilakkal/raiz-erp/pull/208). **CI** green on `63dab31` (check, e2e). **Review**:
   Codex round 1, one P2: on Students another dropdown changed during a search lost the status chosen before it. Fixed:
-  the status box carries the chosen one (`data-chosen`), with an e2e step that failed first.
+  the status box carries the chosen one (`data-chosen`), with an e2e step that failed first. Round 2, one P1: no test that a
+  student found from another tab cannot be ticked for a reminder. Added to `email.spec.ts` (5 passed; the PC's mail
+  catcher was older than its SMTP port setting, so the local stack was restarted).
 
 ### The nightly retention step fixed, branch `claude/retention-fix`
 - **Asked**: nobody; PC run `pc-20261211T1113Z` (11 Dec 2026, 15:25 UAE) found the `backup` workflow red on 10 and

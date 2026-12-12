@@ -232,3 +232,30 @@ for (const [size, viewport] of [
     await signOut(page);
   });
 }
+
+test("a search on the Pending tab also finds who owes nothing, and only a student on the tab can be ticked", async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  await page.setViewportSize(DESKTOP);
+  await signIn(page, "officer.lc@raiz.test");
+  const list = page.getByTestId("fee-students");
+  const omar = list.getByRole("row").filter({ hasText: names.omar });
+  // he pays what is due to April, so he leaves the tab; the other still owes
+  await page.goto("/fee-collection?payment=pending&month=1");
+  const owed = (await omar.getByRole("cell").last().innerText()).replace(/\D/g, "");
+  await page.goto(`/fee-collection/${await enrolmentOf(names.omar)}/collect`);
+  await page.getByLabel("Amount (AED)").fill(owed);
+  await page.getByRole("group", { name: "Payment method" }).getByText("Cash", { exact: true }).click();
+  await savePayment(page);
+  await expect(page.getByRole("dialog", { name: "Payment saved" })).toBeVisible();
+
+  await page.goto("/fee-collection?payment=pending&month=1");
+  await expect(list.getByRole("checkbox", { name: `Select ${names.noor}` })).toBeEnabled();
+  await expect(omar).toHaveCount(0);
+  await page.getByLabel("Find a student").fill("mail");
+  await expect(list.getByRole("checkbox", { name: `Select ${names.omar}` })).toBeDisabled();
+  await expect(omar).toContainText("Not on the Pending tab");
+  await expect(list.getByRole("checkbox", { name: `Select ${names.noor}` })).toBeEnabled();
+  await signOut(page);
+});

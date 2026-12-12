@@ -53,7 +53,7 @@ owner's workflow to change it.** This is what keeps interconnected portals from 
 | Attendance, marks, lessons, mentoring, timetable | Teacher | Parents | Later |
 | Student appraisals and warnings, complaints | Open — see D8 | Parents | Later |
 | Stock, uniform and book distribution | Store | Accounts | Later |
-| Expenses, cash balance, VAT register | Accounts | — | Later (books in accounting software, ADR-024) |
+| Expenses, cash balance, VAT register | Accounts | — | Later (full books in the ERP, ADR-042) |
 | Salaries, leave, offer letters, employee documents | HR | Accounts (salary costs) | Later |
 | Documents (letters, cards, receipts…), each with versions | The portal whose step creates it | Every portal | Built pipeline |
 | Change log, unlock events, export log | Shared | Super admin | Built |
@@ -119,9 +119,8 @@ Each needs a decision record (ADR) before the portal that needs it is built; the
 - **D4 — Who owns transport use.** Today the fee plan holds it (area plus month ticks). When Transport coordination
   arrives it owns "this student rides from month X", and the fee months follow it automatically. Until then the
   accountant ticks by hand.
-- **D5 — What the Accounts portal holds.** ADR-024 keeps the official books in accounting software. The client's list
-  (expenses, monthly report, cash balance, VAT register) needs splitting into what the ERP shows and what the
-  accounting software does, and which software. When: before Accounts; the answer from the client in §9.
+- **D5 — What the Accounts portal holds.** Decided 12–13 Dec 2026 (ADR-042): full books in the ERP, per institution
+  (`docs/remaining-portals.md` §2). The VAT return, e-invoicing and a fixed-asset register stay outside.
 - **D6 — The year-end move up.** Promotion (deferred, from AY 2028–29) touches enrolment, fee plan, unpaid balances,
   divisions and transport. When: designed during 2027, before the 2028–29 intake opens.
 - **D7 — Logins beyond the office.** Parents (phone number and a one-time code), teachers and drivers on their phones.

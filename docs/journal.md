@@ -18,6 +18,18 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### Accounts as full books: the plan and the owner's last answers, branch `claude/accounts-full-books`
+- **Asked**: the owner, 12 Dec 2026 (full books in place of the cashbook, after asking the client), then on 13 Dec in an
+  app session: their list of changes matched against the notes, the open points answered one by one, "Draw it now".
+- **Plan**: `docs/remaining-portals.md` §2 rewritten; §2.15 holds the 13 Dec answers (cheques rare, post-dated ones on
+  their date, deposits held from vendors or staff, the financial year, 5 days, petty cash); §3.6 refuses Finalize while
+  an advance is not paid out and describes an advance from start to end; §0 the three working rules; **ADR-042** replaces
+  ADR-024's part on the books; blueprint D5 and the deferred list follow.
+- **Found while matching**: "no cheques" (fee wireframe F0, 24 Nov) stood against #211's open question; the Add menu
+  lacked Repay a person; nothing stopped payroll taking back an advance that was never paid out.
+- **Open**: the 50% limit on salary deductions (§2.15, point 8), asked again in chat.
+- **Checks**: docs only, no code. **PR**: [#211](https://github.com/jaferpilakkal/raiz-erp/pull/211).
+
 ### A search looks in every tab and lists as you type, branch `claude/live-search`
 - **Asked**: the owner, 12 Dec 2026, in an app session, with a screenshot of Fee accounts on Pending (0 of 13) saying
   "No students match": a student must appear whichever tab is open, on every screen with a search, by typing alone.

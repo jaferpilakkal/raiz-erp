@@ -646,7 +646,8 @@ by line key; after a family's first payment this correction is the only change t
 ---
 
 ## ADR-024 — Fee collection is built in the ERP; the statutory books stay in accounting software
-**Status:** Accepted · **Date:** 24 Nov 2026 (the owner: "let us build the fee plan ourselves")
+**Status:** Accepted · **Date:** 24 Nov 2026 (the owner: "let us build the fee plan ourselves") · the part on the books
+replaced by ADR-042 (13 Dec 2026)
 
 **Context.** Phase 2, fee collection (collect fees, invoices, refunds, refund letters) and later the accounts portal could be built
 here, run beside the ERP as an open-source ERP (ERPNext with its Education app, Odoo with OpenEduCat), or bought.
@@ -1289,3 +1290,33 @@ Recharts (client-side, a dependency for six simple charts).
    e2e spec injects into the page to check accessibility (it was already in the lockfile as a transitive package; this
    pins it as a direct one). `dashboardData` moved to `lib/db/dashboard.ts` (it now reads fee figures, which come
    through `lib/db/collection`, and `applications` is below that in the import order).
+
+---
+
+## ADR-042 — The Accounts portal keeps full books in the ERP
+**Status:** Accepted (the owner, 12 Dec 2026 after asking the client, confirmed 13 Dec: "It keeps full books") ·
+**Date:** 13 Dec 2026 · replaces the part of ADR-024 that left the books to accounting software
+
+**Context.** ADR-024 kept a general ledger out of the ERP: Accounts would be a list of money in and out, exported to
+the outside accountant's software. The owner then asked for supplier bills, card and Nomod settlement, balances owed by
+and to people, deposits, what one institution owes the other, and a balance sheet. Each of those is the second side of
+an entry, so a cashbook would have had to grow them one by one.
+
+**Decision.** `docs/remaining-portals.md` §2.
+1. **Every entry has two equal sides,** in integer fils, insert-only, per institution. A database rule refuses an entry
+   whose sides differ or that is dated in a closed month.
+2. **The accountant never types debits and credits.** Each form names something that happened; the server writes both
+   sides. Only the super admin's adjustment entry picks accounts directly.
+3. **Other portals post through one function,** not by writing the books' tables: fee payments, cancels and refunds from
+   Fee collection, a paid salary month and advances from HR (blueprint §8, rule 2).
+4. **Fees count when paid; everything else on its bill date.**
+5. **Still outside:** filing the VAT return, e-invoicing, fixed assets and depreciation, other currencies, and any link
+   to Odoo or ERPNext.
+
+**Alternatives.** The cashbook of ADR-024 (PR #207's first wireframe): no balance sheet, and money on its way to the
+bank is counted as if it had arrived. ERPNext or Odoo beside the ERP: two systems to keep in step, and a second place to
+learn for one accountant.
+
+**Consequences.** An error in the books now costs Raiz money, so the posting rules get golden tests like the fee
+engine's, and the trial balance is checked in CI on a fictional month. The outside accountant works from the reports and
+their Excel exports.

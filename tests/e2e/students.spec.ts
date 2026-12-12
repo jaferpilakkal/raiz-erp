@@ -26,13 +26,9 @@ test("an officer withdraws an approved student: reason required, both statuses f
   const formId = await approve(page, name);
 
   await page.getByRole("link", { name: "Students", exact: true }).click(); // not "Fee accounts"
-  // the list opens on Enrolled; the status filter applies when chosen (the owner, 9 Dec 2026)
-  const status = page.getByRole("combobox", { name: "Status", exact: true });
-  await expect(status).toHaveValue("enrolled");
-  await status.selectOption({ label: "All statuses" });
-  await page.waitForURL(/status=all/);
+  // the list opens on Enrolled; a search lists as it is typed, whatever the status (the owner, 9 and 12 Dec 2026)
+  await expect(page.getByRole("combobox", { name: "Status", exact: true })).toHaveValue("enrolled");
   await page.getByLabel("Search").fill(name);
-  await page.getByRole("button", { name: "Search" }).click();
   await expect(row(page, name)).toContainText("Approved");
   await expect(row(page, name)).toContainText("Active");
   await page.getByRole("link", { name: name, exact: true }).click();

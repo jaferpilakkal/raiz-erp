@@ -31,7 +31,6 @@ test("a coordinator allocates a new student from Submissions; the row leaves the
   await page.waitForURL((u) => u.searchParams.get("grade") === picked);
   await expect(row).toBeVisible();
   await filter.getByLabel("Find by name").fill(`${name} no such`);
-  await filter.getByRole("button", { name: "Search" }).click();
   await expect(row).toHaveCount(0);
   await page.getByRole("link", { name: "Clear" }).click();
   await expect(row).toBeVisible();

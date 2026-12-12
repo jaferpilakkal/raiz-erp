@@ -11,7 +11,11 @@ import { createPortal } from "react-dom";
  * A portal, because the link may sit in something that hides on the click (the phone menu closes as you tap).
  */
 export function LinkPending() {
-  const { pending } = useLinkStatus();
+  return <PendingBar pending={useLinkStatus().pending} />;
+}
+
+/** The same bar for a wait that no link started (a search box's list). */
+export function PendingBar({ pending }: { pending: boolean }) {
   if (!pending) return null;
   return createPortal(
     <span

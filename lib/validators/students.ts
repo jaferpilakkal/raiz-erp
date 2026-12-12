@@ -66,7 +66,8 @@ const filterSchema = z.object({
 
 /**
  * Screen 12's query string → filters (the year falls back to the current one). Anything unrecognised is ignored. No
- * status (or an unknown one) is Enrolled; `all` is every status (the owner, 9 Dec 2026).
+ * status (or an unknown one) is Enrolled; `all` is every status (the owner, 9 Dec 2026). A search looks in every
+ * status, whichever is chosen (the owner, 12 Dec 2026).
  */
 export function parseStudentFilters(
   sp: Record<string, string | string[] | undefined>,
@@ -80,7 +81,7 @@ export function parseStudentFilters(
     institutionId: p.institution,
     gradeId: kind === "grade" ? id : undefined,
     divisionId: kind === "division" ? id : undefined,
-    status: p.status === "all" ? undefined : (p.status ?? "enrolled"),
+    status: p.q || p.status === "all" ? undefined : (p.status ?? "enrolled"),
     q: p.q || undefined,
   };
   return Object.fromEntries(Object.entries(f).filter(([, v]) => v !== undefined));

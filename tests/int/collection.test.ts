@@ -229,6 +229,7 @@ describe("filters and tab counts (plan M11 decision 12)", () => {
     const open = await collectionList(ADMIN, { yearId: YEAR, payment: "pending" }, day);
     const all = await collectionList(ADMIN, { yearId: YEAR }, day);
     expect(open.counts).toEqual(all.counts);
+    expect(open.all).toEqual(all.rows); // what the find box looks in, whichever tab is open (the owner, 12 Dec 2026)
     expect(open.rows.length).toBe(open.counts.pending);
     expect(all.rows.length).toBe(all.counts.all);
     // before April nothing is due, so nobody is pending

@@ -1,33 +1,71 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useEffect, useRef, useTransition, type ReactNode } from "react";
+import { PendingBar } from "@/components/LinkPending";
 
 /**
- * Makes the named controls inside it reload the page with their values as the query, the way `PickerForm` does, but
- * around a `FilterBar` (which is itself the form): a filter applies when it is chosen (the owner, 9 Dec 2026). Typed
- * text waits for Search or Enter. A new institution drops the grade, division or class picked under the old one; on
- * the fee list a month drops the term and a term the month (ADR-041: one or the other).
+ * Makes the named controls inside it apply as they change, around a `FilterBar` (which is itself the form). A dropdown
+ * or date reloads the page with the form's values as the query, the way `PickerForm` does (the owner, 9 Dec 2026). The
+ * search box (`q`) lists what matches as it is typed, without a reload, so the box keeps its focus (the owner, 12 Dec
+ * 2026). A new institution drops the grade, division or class picked under the old one; on the fee list a month drops
+ * the term and a term the month (ADR-041: one or the other); a status drops the search, which looks in every status.
  */
 const DROPS: Record<string, string[]> = {
   institution: ["grade", "division", "class"],
   month: ["term"],
   term: ["month"],
+  status: ["q"],
 };
 export function ReloadOnChange({ children }: { children: ReactNode }) {
+  const router = useRouter();
+  const params = useSearchParams();
+  const [pending, start] = useTransition();
+  const box = useRef<HTMLDivElement>(null);
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+
+  const search = (input: HTMLInputElement) => {
+    clearTimeout(timer.current);
+    timer.current = undefined;
+    // the other filters are in the URL already, each from the moment it was chosen
+    const q = new URLSearchParams(location.search);
+    const typed = input.value.trim();
+    if (typed) q.set(input.name, typed);
+    else q.delete(input.name);
+    start(() => router.replace(`${location.pathname}?${q}`, { scroll: false }));
+  };
+
+  useEffect(() => () => clearTimeout(timer.current), []);
+  // a link (Clear, a tab) took the search out of the URL: empty the box too, unless it is being typed in
+  useEffect(() => {
+    const input = box.current?.querySelector<HTMLInputElement>("input[name=q]");
+    if (input && input !== document.activeElement) input.value = params.get("q") ?? "";
+  }, [params]);
+
   return (
     <div
+      ref={box}
       onChange={(e) => {
         const t = e.target as HTMLElement;
         const form = t.closest("form");
         if (!form || !t.getAttribute("name")) return;
-        if (t instanceof HTMLInputElement && (t.type === "text" || t.type === "search")) return;
+        clearTimeout(timer.current);
+        if (t instanceof HTMLInputElement && (t.type === "text" || t.type === "search")) {
+          timer.current = setTimeout(search, 300, t);
+          return;
+        }
         const q = new URLSearchParams();
         for (const [k, v] of new FormData(form)) if (typeof v === "string") q.set(k, v);
         for (const k of DROPS[t.getAttribute("name")!] ?? []) q.delete(k);
         location.search = q.toString();
       }}
+      // leaving the box applies what was typed at once, so a click on a link right after typing is not overtaken
+      onBlur={(e) => timer.current && search(e.target as HTMLElement as HTMLInputElement)}
+      // everything has applied already: Enter has nothing to send
+      onSubmit={(e) => e.preventDefault()}
     >
       {children}
+      <PendingBar pending={pending} />
     </div>
   );
 }

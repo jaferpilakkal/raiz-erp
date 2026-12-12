@@ -339,8 +339,8 @@ describe("rate limit (ADR-011)", () => {
   });
 });
 
-describe("the Submissions export opens on Submitted, as the list (the owner, 9 Dec 2026)", () => {
-  it("no status gives the Submitted rows only; status=all gives every status", async () => {
+describe("the Submissions export follows the list (the owner, 9 and 12 Dec 2026)", () => {
+  it("no status gives the Submitted rows only; a tab gives its own; a search gives every status", async () => {
     const seedOfficer = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb"; // Raiz Global only (supabase/seed.sql)
     const r = await submit({
       institutionId: RZG,
@@ -351,20 +351,26 @@ describe("the Submissions export opens on Submitted, as the list (the owner, 9 D
     await withActor(seedOfficer, "test", (tx) =>
       tx.update(application).set({ status: "rejected" }).where(eq(application.id, r.id)),
     );
+    const started = new Date(Date.now() - 1000).toISOString(); // the exports below, not the officer's earlier ones
     vi.resetModules();
     vi.doMock("@/lib/auth", () => ({ getUser: async () => ({ ...officer(RZG), id: seedOfficer }) }));
     try {
       const { GET } = await import("@/app/api/submissions/export/route");
       const csv = async (qs: string) =>
-        (await GET(new NextRequest(`http://localhost/api/submissions/export?q=${TAG}${qs}`))).text();
+        (await GET(new NextRequest(`http://localhost/api/submissions/export?${qs}`))).text();
       const plain = await csv("");
-      expect(plain).toContain("Global Child");
-      expect(plain).not.toContain("Rejected Child");
-      expect(await csv("&status=all")).toContain("Rejected Child");
-      expect(await csv("&status=rejected")).not.toContain("Global Child");
+      expect(plain).toContain(`${TAG} Global Child`);
+      expect(plain).not.toContain(`${TAG} Rejected Child`);
+      expect(await csv("status=all")).toContain(`${TAG} Rejected Child`);
+      expect(await csv("status=rejected")).not.toContain(`${TAG} Global Child`);
+      for (const tab of ["submitted", "rejected"]) {
+        const found = await csv(`status=${tab}&q=${TAG}`);
+        expect(found).toContain(`${TAG} Global Child`);
+        expect(found).toContain(`${TAG} Rejected Child`);
+      }
     } finally {
       vi.doUnmock("@/lib/auth");
-      await db().execute(sql`delete from export_log where actor_user_id = ${seedOfficer} and filters->>'q' = ${TAG}`);
+      await db().execute(sql`delete from export_log where actor_user_id = ${seedOfficer} and at >= ${started}`);
     }
   });
 });

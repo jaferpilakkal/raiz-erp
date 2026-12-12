@@ -90,9 +90,13 @@ to the villa). Note shown to the parent: "Fees are calculated by the admission o
 - **Bulk approve** of selected rows, enabled only for rows with no open flags.
 - **Owner, 8 Dec 2026** (P2.12): Export offers CSV, Excel and PDF; the dashboard gains charts and percentages (its
   design approved first, Q31); an application's Activity shows the latest 5 entries, then "Show full activity".
-- **Owner, 9 Dec 2026**: a filter applies when it is chosen (no Search press; the typed search keeps its Search
-  button and Enter), on every list. Submissions opens on **Submitted**; "All" is one tab away and stays chosen
-  through the other filters and Export.
+- **Owner, 9 Dec 2026**: a filter applies when it is chosen, on every list. Submissions opens on **Submitted**; "All"
+  is one tab away and stays chosen through the other filters and Export.
+- **Owner, 12 Dec 2026**, on every screen with a search box (Submissions, Students, Allocation, Fee accounts, the
+  sibling check): matches appear **as you type**, so there is no Search button, and a search finds its student
+  **whichever tab or status is open**. While there is text in the box, "All" is the tab shown; emptying it brings the
+  tab back, and opening a tab or choosing a status ends the search. The other filters (year, institution, grade …)
+  still narrow it, and Export follows what is listed. Replaces the Search button kept on 9 Dec.
 
 ### 4.4 Review and verify (step 2, screen 5)
 - Submitted form shown as a locked record (student, father, mother, previous school · medical · residence).
@@ -204,7 +208,7 @@ Shawamekh 380, Shamkha 480, Al Falah 480, Riyad City 480, MBZ / Shabiya 480, Sam
 - Students list per selected year (institution, grade · division, type, fee total with "discount · differs from
   standard" hint, enrolment status, student status), export, search.
 - **Owner, 9 Dec 2026**: the list opens on **Enrolled** ("All statuses" one choice away, kept once chosen); its
-  dropdowns apply when chosen, as on every list.
+  dropdowns apply when chosen, as on every list. A search looks in every status (§4.3, 12 Dec 2026).
 - **Change status** is a normal action (client's "Update student status"): new status, effective date, reason
   (required for Rejected and Withdrawn).
 
@@ -283,7 +287,7 @@ Added by engineering (12 Nov 2026):
   again. Admission numbers are upper-cased; letters, digits, "-" and "/" are accepted (legacy formats). Request info
   needs a note and Reject a reason. "Info received" moves a Needs info form back to Submitted (its place in the
   queue is its original submission time). The Emirates ID check warns "Not given" when there is no ID. The sibling
-  search matches a name or admission number (at least two characters, ten rows at most); grade and institution are
+  search matches a name or admission number as it is typed (at least two characters, ten rows at most); grade and institution are
   the pupil's latest enrolment.
 - Fees and approve (M5): Continue now opens the Fees tab. A line becomes the student's own only when the officer
   changes its box; saving with a box untouched never pins it, and a line set back to its standard amount follows the
@@ -492,8 +496,8 @@ Each ✓ holds in the institutions where the person has that role (Super Admin: 
 the union, institution by institution.
 
 ## P2.2 Find and list (F1)
-- One box finds a student by name or admission number as you type, narrowing with each letter. It matches the start of
-  any word in the name, and an admission number from its start or by its last digits; case ignored. Each suggestion
+- One box finds a student by name or admission number as you type, narrowing with each letter. It matches the name
+  from the start of any word on (so a full name too), and an admission number from its start or by its last digits; case ignored. Each suggestion
   shows name, admission number, grade and division, and pending.
 - Filters: academic year, grade, division, payment (all · pending · fully paid · overpaid), term; institution for
   staff with more than one.
@@ -508,6 +512,8 @@ the union, institution by institution.
   Pending without a month is unchanged. One-time fees count in their term's first month.
 - **Owner, 9 Dec 2026**: F1 opens on **Pending** ("All" one tab away, kept once chosen); its dropdowns apply when
   chosen, as on every list.
+- **Owner, 12 Dec 2026**: the find box looks in **every payment tab**, whichever is open (§4.3). A student found outside
+  the Pending tab cannot be ticked for a fee reminder there. Export keeps to the open tab: the box is not part of it.
 
 ## P2.3 Months, terms and the student's fees (F0, F2)
 - Ten billable months: **Term 1** April–June, **Term 2** September–December, **Term 3** January–March. A term is

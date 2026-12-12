@@ -144,6 +144,9 @@ for (const [size, viewport] of [
     const ctx = await browser.newContext({ viewport });
     const page = await ctx.newPage();
     await signInAccountant(page);
+    // nobody here is overpaid: the box looks in every tab, whichever is open (the owner, 12 Dec 2026)
+    await page.goto("/fee-collection?payment=overpaid");
+    const tab = (label: RegExp) => page.getByRole("navigation", { name: "Payment" }).getByRole("link", { name: label });
     const suggestions = page.getByTestId("suggestions").getByRole("link");
     await page.getByLabel("Find a student").fill("muha");
     await expect(suggestions.filter({ hasText: RUN })).toHaveCount(3);
@@ -151,7 +154,14 @@ for (const [size, viewport] of [
     await expect(suggestions.filter({ hasText: RUN })).toHaveCount(1);
     await expect(page.getByTestId("fee-students")).toContainText(names.imran);
     await expect(page.getByTestId("fee-students")).not.toContainText(names.saleh);
+    await expect(tab(/^All/)).toHaveAttribute("aria-current", "page");
     expect(await overflow(page)).toBeLessThanOrEqual(0);
+    // an empty box is back on the tab that was open; the full name finds its student too
+    await page.getByLabel("Find a student").fill("");
+    await expect(tab(/^Overpaid/)).toHaveAttribute("aria-current", "page");
+    await expect(page.getByTestId("fee-students")).not.toContainText(names.imran);
+    await page.getByLabel("Find a student").fill(names.imran);
+    await expect(page.getByTestId("fee-students")).toContainText(names.imran);
     await suggestions.filter({ hasText: RUN }).click();
 
     await expect(page).toHaveURL(/\/fee-collection\/[0-9a-f-]{36}$/);

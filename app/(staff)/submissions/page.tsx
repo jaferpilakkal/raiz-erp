@@ -13,7 +13,7 @@ import { Field } from "@/components/ui/field";
 import { FilterBar } from "@/components/ui/filter-bar";
 import { ROW_LINK, Table, type Column } from "@/components/ui/table";
 import { FLAG_LABEL } from "@/lib/applications/flags";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button";
 import { Empty } from "@/components/ui/empty";
 import { Flags } from "@/components/ui/flags";
 import { SIBLING_RESULT_ROLE, STATUS_ROLE } from "@/components/ui/status-roles";
@@ -60,17 +60,19 @@ export default async function SubmissionsPage({
   const user = await requireUser();
   if (!may(user, "application.review")) notFound();
   const f = parseFilters(sp);
+  // the tab that was open: a search looks in all of them, and the tab is back once the box is empty
+  const tab = parseFilters({ ...sp, q: undefined }).status ?? "all";
   const [institutions, rows, counts] = await Promise.all([
     visibleInstitutions(user, "application.review"),
     listApplications(user, f),
-    statusCounts(user, f),
+    statusCounts(user, { ...f, q: undefined }), // what each tab holds: opening one ends the search
   ]);
   const multi = institutions.length > 1;
   const canApprove = may(user, "application.approve");
   const qs = (over: Record<string, string | undefined>) => {
     const p = new URLSearchParams();
     const cur: Record<string, string | undefined> = {
-      status: f.status ?? "all", // no status would be Submitted: "All" is carried as itself
+      status: tab, // no status would be Submitted: "All" is carried as itself
       institution: f.institutionId,
       type: f.type,
       sibling: f.sibling,
@@ -149,10 +151,10 @@ export default async function SubmissionsPage({
       <Tabs
         label="Status"
         items={STATUS_TABS.map((t) => ({
-          href: `/submissions?${qs({ status: t })}`,
+          href: `/submissions?${qs({ status: t, q: undefined })}`,
           label: TAB_LABEL[t],
           count: counts[t],
-          current: (f.status ?? "all") === t,
+          current: t === (f.q ? "all" : tab),
         }))}
       />
       <ReloadOnChange>
@@ -166,7 +168,7 @@ export default async function SubmissionsPage({
           }
           align="end"
         >
-          <input type="hidden" name="status" value={f.status ?? "all"} />
+          <input type="hidden" name="status" value={tab} />
           {multi && (
             <Field label="Institution" className="w-48">
               <Select name="institution" defaultValue={f.institutionId ?? ""}>
@@ -199,7 +201,6 @@ export default async function SubmissionsPage({
           <Field label="Search" className="min-w-0 flex-[1_1_14rem]">
             <Input name="q" defaultValue={f.q ?? ""} placeholder="Search name, admission no. or mobile" />
           </Field>
-          <Button variant="secondary">Search</Button>
         </FilterBar>
       </ReloadOnChange>
       <ScrollBox data-testid="submissions" className="min-w-0 overflow-x-auto">

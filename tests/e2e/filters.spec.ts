@@ -2,12 +2,15 @@ import { expect, test, type Page } from "@playwright/test";
 import { signIn, signOut } from "./helpers";
 
 // The owner's changes of 9 Dec 2026 (docs/plans/changes-9dec.md, PR 1): the sign-in line, filter dropdowns that apply
-// when chosen (typed text waits for Search or Enter), and lists that open on the view people work from.
+// when chosen, and lists that open on the view people work from. The owner, 12 Dec 2026: every search box lists what
+// matches as it is typed, in every tab or status, whichever is open.
 
 /** Marks the page, so a reload (which drops the mark) can be told from none. */
 const mark = (page: Page) => page.evaluate(() => ((window as unknown as { kept: boolean }).kept = true));
 const marked = (page: Page) => page.evaluate(() => (window as unknown as { kept?: boolean }).kept === true);
 const combo = (page: Page, name: string) => page.getByRole("combobox", { name, exact: true });
+const search = (page: Page) => page.getByLabel("Search", { exact: true });
+const param = (page: Page, name: string) => new URL(page.url()).searchParams.get(name);
 
 test("the sign-in frame carries Raiz's tagline", async ({ page }) => {
   await page.goto("/login");
@@ -16,7 +19,7 @@ test("the sign-in frame carries Raiz's tagline", async ({ page }) => {
   await expect(page.getByText("Get Rooted With Raiz", { exact: true })).toBeVisible();
 });
 
-test("Submissions opens on Submitted; a dropdown applies at once, typed text on Enter; All stays chosen", async ({
+test("Submissions opens on Submitted; a dropdown applies at once, a search as it is typed; All stays chosen", async ({
   page,
 }) => {
   await signIn(page, "admin@raiz.test");
@@ -24,22 +27,39 @@ test("Submissions opens on Submitted; a dropdown applies at once, typed text on 
   const tabs = page.getByRole("navigation", { name: "Status" });
   await expect(tabs.getByRole("link", { name: /^Submitted/ })).toHaveAttribute("aria-current", "page");
 
-  // typing does not reload; Enter does
+  // typing lists what matches with no reload, from every tab ("All" is lit); Enter adds nothing
   await mark(page);
-  await page.getByLabel("Search", { exact: true }).fill("zz no such form");
-  await expect(page).not.toHaveURL(/q=zz/);
-  expect(await marked(page)).toBe(true);
-  await page.getByLabel("Search", { exact: true }).press("Enter");
+  await search(page).pressSequentially("zz no such form");
   await page.waitForURL(/q=zz/);
+  await expect(page.getByText("No forms match.")).toBeVisible();
+  await expect(tabs.getByRole("link", { name: /^All/ })).toHaveAttribute("aria-current", "page");
+  await search(page).press("Enter");
+  await expect(search(page)).toBeFocused();
+  expect(await marked(page)).toBe(true);
+  // emptying the box is back on the tab it was typed on
+  await search(page).fill("");
+  await page.waitForURL((u) => !u.searchParams.has("q"));
+  await expect(tabs.getByRole("link", { name: /^Submitted/ })).toHaveAttribute("aria-current", "page");
+  expect(await marked(page)).toBe(true);
 
-  // a dropdown reloads at once, without Search, and keeps the tab and the typed text
+  // a dropdown reloads at once and keeps the tab and the typed text
+  await search(page).fill("zz no such form");
+  await page.waitForURL(/q=zz/);
   await combo(page, "Type").selectOption({ label: "New" });
   await page.waitForURL(/type=new/);
-  expect(new URL(page.url()).searchParams.get("status")).toBe("submitted");
-  expect(new URL(page.url()).searchParams.get("q")).toBe("zz no such form");
+  expect(param(page, "status")).toBe("submitted");
+  expect(param(page, "q")).toBe("zz no such form");
+
+  // opening a tab ends the search and empties its box, also straight after typing
+  await search(page).fill("zz other");
+  await tabs.getByRole("link", { name: /^Approved/ }).click();
+  await page.waitForURL(/status=approved/);
+  expect(param(page, "q")).toBeNull();
+  await expect(search(page)).toHaveValue("");
 
   // "All" is carried as itself through the other filters and Export
   await page.getByRole("link", { name: "Clear" }).click();
+  await expect(combo(page, "Type")).toHaveValue(""); // the dropdown is cleared with the list
   await tabs.getByRole("link", { name: /^All/ }).click();
   await page.waitForURL(/status=all/);
   await combo(page, "Type").selectOption({ label: "Re-registration" });
@@ -58,11 +78,20 @@ test("Students opens on Enrolled and Fee accounts on Pending; their dropdowns ap
   await expect(combo(page, "Status")).toHaveValue("all");
   await combo(page, "Status").selectOption({ label: "Withdrawn" });
   await page.waitForURL(/status=withdrawn/);
-  // typing in the search box does not reload
+  // a search looks in every status, without a reload; emptied, the status is back; choosing a status ends it
+  // (students.spec finds an Approved student from Enrolled)
   await mark(page);
-  await page.getByLabel("Search", { exact: true }).fill("zz");
+  await search(page).fill("zz no such student");
+  await expect(page.getByText("No students match.")).toBeVisible();
+  await expect(combo(page, "Status")).toHaveValue("all");
+  await search(page).fill("");
+  await expect(combo(page, "Status")).toHaveValue("withdrawn");
   expect(await marked(page)).toBe(true);
-  await expect(page).not.toHaveURL(/q=zz/);
+  await search(page).fill("zz no such student");
+  await expect(combo(page, "Status")).toHaveValue("all");
+  await combo(page, "Status").selectOption({ label: "Enrolled" });
+  await page.waitForURL((u) => u.searchParams.get("status") === "enrolled" && !u.searchParams.has("q"));
+  await expect(search(page)).toHaveValue("");
 
   await page.goto("/fee-collection");
   const tabs = page.getByRole("navigation", { name: "Payment" });

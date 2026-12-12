@@ -4,10 +4,10 @@ import { changeStatusInput, parseStudentFilters } from "@/lib/validators/student
 const ID = "22222222-2222-4222-8222-222222222222";
 
 describe("screen 12 filters", () => {
-  it("reads the year, institution, grade or division, status and search; ignores anything else", () => {
+  it("reads the year, institution, grade or division and status; ignores anything else", () => {
     expect(
-      parseStudentFilters({ year: ID, institution: ID, class: `division:${ID}`, status: "withdrawn", q: " Rahman " }),
-    ).toEqual({ year: ID, institutionId: ID, divisionId: ID, status: "withdrawn", q: "Rahman" });
+      parseStudentFilters({ year: ID, institution: ID, class: `division:${ID}`, status: "withdrawn", q: "" }),
+    ).toEqual({ year: ID, institutionId: ID, divisionId: ID, status: "withdrawn" });
     expect(parseStudentFilters({ class: `grade:${ID}`, status: "all" })).toEqual({ gradeId: ID });
     expect(
       parseStudentFilters({ year: "x", institution: "1; drop", class: `room:${ID}`, status: "submitted", q: "" }),
@@ -21,6 +21,13 @@ describe("screen 12 filters", () => {
     expect(parseStudentFilters({ status: "" })).toEqual({ status: "enrolled" });
     expect(parseStudentFilters({ status: "all" })).toEqual({});
     expect(parseStudentFilters({ status: "withdrawn" })).toEqual({ status: "withdrawn" });
+  });
+  it("a search looks in every status, under the other filters (the owner, 12 Dec 2026)", () => {
+    expect(parseStudentFilters({ q: "Rahman" })).toEqual({ q: "Rahman" });
+    expect(
+      parseStudentFilters({ year: ID, institution: ID, class: `division:${ID}`, status: "withdrawn", q: " Rahman " }),
+    ).toEqual({ year: ID, institutionId: ID, divisionId: ID, q: "Rahman" });
+    expect(parseStudentFilters({ q: "  " })).toEqual({ status: "enrolled" });
   });
 });
 

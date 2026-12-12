@@ -147,8 +147,9 @@ an hour**: a rolling hour, set by the sender's reputation.
   - fee payments taken in the ERP, and those paid by Nomod link (§10.1), arrive in Accounts as income (§2.6);
   - refunds paid in fee collection arrive by themselves, and the accountant checks each at the day close;
   - a salary month arrives as a Salary expense by itself once HR marks it **Paid** (§3.6);
-  - a salary advance is money the staff member owes: the accountant enters it as "Money to a person" when paid,
-    and payroll takes it back (§2.5, §3.6; changed with full books, 12 Dec 2026);
+  - a salary advance starts in HR (**Add advance**, §3.6) and shows on the accountant's list as an advance to pay out;
+    the accountant records the account it was paid from, so the staff member owes it until payroll takes it back
+    (§2.5; changed with full books, 12 Dec 2026);
   - card, Nomod and cheque money waits until it is settled into the bank (§2.6).
 
 ### 1.6 Notifications: the bell and "Needs action"
@@ -278,7 +279,7 @@ Each is a plain form; the two sides Raiz writes are shown under it before saving
 | **Income to collect later** | Customer, date, amount, due date, note. Counts as income on the date; sits in Owed by customers. |
 | **Receive owed income** | One or more open items of a customer, the amount, the account and date. |
 | **Transfer** | From one money account to another: cash to the bank, bank to bank, topping up petty cash. |
-| **Money to a person** | A director's or staff member's personal use of cash or the company card, or a salary advance: the person, amount, from which account, reason. Goes to Owed by that person. |
+| **Money to a person** | A director's or staff member's personal use of cash or the company card: the person, amount, from which account, reason. Goes to Owed by that person. A salary advance is not entered here from nothing: HR adds it (§3.6), it waits on the accountant's list as an advance to pay out, and paying it asks only for the account it left from. |
 | **Money back from a person** | The person, amount, into which account. Lowers what they owe, however it is paid back. |
 | **A person paid for the school** | The person, the expense (as Expense paid now), and Owed to that person; **Repay a person** clears it. |
 | **Deposit paid / deposit back** | Ejari, DEWA, a supplier's deposit: not an expense; sits in Deposits paid until returned. |
@@ -467,8 +468,8 @@ the UAE sick-leave pay steps by itself (owner, 12 Dec 2026).
      changed.
    - **Add deduction:** one staff member, an amount, a reason.
    - **Add advance:** one staff member, an amount, and the **months to recover** it (default 1: in full the same
-     month; otherwise an equal part each month). It shows in an **Advance** column. The cash paid out for it is entered
-     by the accountant as "Money to a person" (§2.5), so the staff member owes it until payroll takes it back.
+     month; otherwise an equal part each month). It shows in an **Advance** column. HR always starts an advance; it then waits on the
+     accountant's list until the cash is paid out (§2.5), and the staff member owes it until payroll takes it back.
 
    Everything on the draft can be changed until finalizing.
 3. **Finalize:**

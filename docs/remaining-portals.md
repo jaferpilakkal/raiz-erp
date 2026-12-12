@@ -346,9 +346,9 @@ after a set number of days (default 5).
    accountant decides.
 4. **One institution paying for the other:** the payer enters **Paid for the other institution** with the other's
    category; Raiz writes "Owed by the other institution" in the payer's books and the expense plus "Owed to the other
-   institution" in the other's books. A **Transfer** to the other institution settles it: the money leaves the payer's
-   account, and it waits in the other's To check until its accountant picks the account it reached. Combined reports
-   leave out what they owe each other.
+   institution" in the other's books. The institution that owes settles it with a **Transfer** back to the one that
+   paid: the money leaves the owing institution's account and waits in the other's To check until its accountant picks
+   the account it reached; both balances go down. Combined reports leave out what they owe each other.
 5. **Petty cash:** a small box of cash for daily buying, held by one named person. Each box is its own money account:
    - topped up by a transfer from cash or the bank, which is not an expense;
    - each purchase from it is entered as Expense paid now, paid from the box;

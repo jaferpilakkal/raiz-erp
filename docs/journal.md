@@ -29,6 +29,8 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   lacked Repay a person; nothing stopped payroll taking back an advance that was never paid out.
 - **Open**: the 50% limit on salary deductions (§2.15, point 8), asked again in chat.
 - **Checks**: docs only, no code. **PR**: [#211](https://github.com/jaferpilakkal/raiz-erp/pull/211).
+- **Review**: Codex on `3ac5320`, one finding: §2.7 case 4 read as if the institution that paid also sent the money to
+  settle it; reworded, the one that owes sends it back.
 
 ### A search looks in every tab and lists as you type, branch `claude/live-search`
 - **Asked**: the owner, 12 Dec 2026, in an app session, with a screenshot of Fee accounts on Pending (0 of 13) saying

@@ -270,6 +270,19 @@ are shown everywhere; the accounting group is shown only in the reports.
 ### 2.5 What the accountant enters
 Each is a plain form; the two sides Raiz writes are shown under it before saving.
 
+The **Add** button groups the forms by one question, is money leaving, coming in, or not moving now (owner, 12 Dec
+2026; the way Zoho Books splits its Add button into Money out and Money in):
+
+| Group | Forms |
+|---|---|
+| **Money out** | Expense paid now · Pay a bill · Transfer · Money to a person · Deposit paid · Paid for the other institution |
+| **Money in** | Other income received · Receive owed income · Money back from a person · Deposit back · Settle a payout |
+| **No money moving now** | Bill to pay later · Income to collect later · A person paid for the school · Bank match · Reverse · Adjustment entry (super admin only) |
+
+"A person" is a staff member or a director. Directors are on no other list, so the super admin adds each one once in
+setup, by name only, with no login (§2.13). A director taking money and paying it back is what Zoho Books calls
+owner's drawings and owner's contribution; here it stays as Money to a person and Money back from a person.
+
 | Form | What it records |
 |---|---|
 | **Expense paid now** | Date · particular · purchased from · category · paid from (a money account) · amount before VAT · VAT applicable (5%, correctable to match the bill) · deduction with reason · extra charges with reason · **net expense** · note · bill photo. The rules of the client's sheet stay: net = before VAT + VAT − deduction + extra. VAT goes to VAT to reclaim. |
@@ -386,8 +399,8 @@ after a set number of days (default 5).
 ### 2.13 Who does what, setup and go-live
 - **Accountant and institution admin,** own institution: every form in §2.5 except adjustment entries; day close,
   bank match, month close; reports; add, rename and switch off categories, customers and suppliers.
-- **Super admin:** all of that in both institutions, plus setup (money accounts, petty-cash boxes, the go-live date,
-  opening balances) and adjustment entries.
+- **Super admin:** all of that in both institutions, plus setup (money accounts, petty-cash boxes, directors by name,
+  the go-live date, opening balances) and adjustment entries.
 - **HR:** posts salary only through Paid (§3.6). **Collectors** take fees in Fee collection as today and see their
   own flags. Others: no access.
 - **Go-live, per institution:** the super admin sets a go-live date and enters the opening balances on it: each money

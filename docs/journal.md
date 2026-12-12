@@ -41,6 +41,12 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   the status box carries the chosen one (`data-chosen`), with an e2e step that failed first. Round 2, one P1: no test that a
   student found from another tab cannot be ticked for a reminder. Added to `email.spec.ts` (5 passed; the PC's mail
   catcher was older than its SMTP port setting, so the local stack was restarted).
+- **Approved**: `approved` added by the owner's session; Codex clean on `a1458a5`, CI green on it (check, e2e 48970664920).
+  **Merged**: 12 Dec 2026, 15:57 UAE, `1bbe4cf`, by Auto-merge. **After merge**: CI on `main` 48971381850 and the smoke
+  test 48971464400 green; no migration. **Live check** passed, 12 Dec, 1440 px, signed in as super admin: on Fee
+  accounts' empty Pending tab (the owner's screenshot) "yara" lists its student from Fully paid; Submissions finds an
+  enrolled form from Submitted, Students a withdrawn one from Enrolled, Allocation lists as typed. The sibling check was
+  not looked at live (no open form there); e2e and the local app cover it.
 
 ### The nightly retention step fixed, branch `claude/retention-fix`
 - **Asked**: nobody; PC run `pc-20261211T1113Z` (11 Dec 2026, 15:25 UAE) found the `backup` workflow red on 10 and
@@ -60,7 +66,7 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 - **Approved**: `approved` added by PC run `pc-20261211T1113Z`; Codex clean on `fd87cdd` and `a4fc387`; CI green on
   `a4fc387` (check, e2e 48781212250). **Merged**: 11 Dec 2026, 16:27 UAE, `f401a7f`, by Auto-merge. **After merge**
   (PC run `pc-20261211T1220Z`): CI on `main` 48782539646 and the smoke test 48782691790 green; no migration; live
-  check pending (the app's browser signed out; the WhatsApp request failed, window closed); the nightly `backup` run is the real check.
+  check pending (the app's browser signed out; the WhatsApp request failed, window closed); the nightly `backup` run is the real check: green on 12 Dec 2026 (48970092327).
 
 ### The five portals after Release 1: final requirements, branch `claude/remaining-portals-spec`
 - **Asked**: the owner, 10–11 Dec 2026, in an app session: check their notes of 9 Dec for the five remaining portals

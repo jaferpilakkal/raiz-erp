@@ -3,7 +3,7 @@
 These came up while designing Phase 1 (the Admission Portal) and were agreed to be **out of Phase 1**.
 None of them are in the Phase 1 wireframe. Pick them up with the portal they belong to.
 
-Last updated: 27 Nov 2026 (staging first after go-live)
+Last updated: 13 Dec 2026 (cheques in Fee collection, with Accounts)
 
 ---
 
@@ -27,6 +27,8 @@ Designed in `docs/wireframes/raiz-fee-wireframe.html` (v0.4, agreed 24 Nov 2026;
 - **Discounts on invoices and receipts.** The admission letter names every discount applied. Decide whether invoices
   and receipts list them the same way.
 - **Withdrawal refunds.** A withdrawal needs a refund decision and a refund letter.
+- **Cheques.** Rare (the owner, 13 Dec 2026). A Cheque mode comes with the Accounts portal
+  (`docs/remaining-portals.md` §2.7, case 1); until then a cheque is recorded as Other, with a note.
 
 ## Promotion (from AY 2028–29; planned 12 Dec 2026, see `docs/remaining-portals.md` §10.4)
 

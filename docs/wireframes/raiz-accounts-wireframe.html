@@ -194,6 +194,20 @@ ul.tight li{margin-bottom:3px}
 .blab{display:flex;gap:6px;font-size:10px;color:var(--mut)}
 .blab span{flex:1;text-align:center}
 .num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+
+td.num{font-size:12px} th.num{font-size:inherit}
+.lk{color:var(--ink);text-decoration:underline;cursor:pointer;text-transform:none;letter-spacing:0;font-weight:500;white-space:nowrap}
+.btn[data-go]{cursor:pointer}
+.addc{grid-template-columns:290px 1fr;align-items:start}
+.mg{padding:9px 13px 3px;font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--mut);font-weight:650}
+button.mi{display:block;width:100%;text-align:left;font:inherit;font-size:12.5px;border:0;background:none;padding:6px 13px;cursor:pointer;color:var(--ink);border-left:3px solid transparent}
+button.mi:hover{background:var(--panel)} button.mi.on{background:var(--panel);border-left-color:var(--ink);font-weight:600}
+button.mi:focus-visible,.side a:focus-visible,.lk:focus-visible,.btn:focus-visible{outline:2px solid #3b6fd4;outline-offset:-2px}
+.sides{display:grid;grid-template-columns:1fr 1fr;gap:18px;padding:11px 14px;background:var(--okBg);border-top:1px dashed var(--okLine);font-size:12px}
+.sides b{font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--ok)}
+.sides p{margin:4px 0 0;display:flex;justify-content:space-between;gap:10px} .sides i{font-style:normal;font-variant-numeric:tabular-nums;white-space:nowrap}
+tr.open>td{background:var(--panel)} tr.open td td{background:transparent}
+@media(max-width:600px){.sides{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -201,389 +215,504 @@ ul.tight li{margin-bottom:3px}
 
 <nav class="side">
   <h1>RAIZ ERP</h1>
-  <div class="sub">Accounts portal wireframe<br><b style="color:#fff">v0.1 · draft for the client</b> · 11 Dec 2026 · AY 2027–2028</div>
+  <div class="sub">Accounts portal wireframe<br><b style="color:#fff">v0.2 · full books · for approval</b><br>13 Dec 2026</div>
 
   <div class="grp">Overview</div>
-  <a data-s="scope" class="on">A0 · Scope, accounts &amp; roles</a>
-
-  <div class="grp">Accounts</div>
+  <a data-s="scope" class="on">A0 · What it does &amp; who does it</a>
+  <div class="grp">Every day</div>
   <a data-s="dash">A1 · Dashboard</a>
-  <a data-s="dayclose">A2 · Day close</a>
-  <a data-s="income">A3 · Income</a>
-  <a data-s="expenses">A4 · Expenses</a>
-  <a data-s="accounts">A5 · Money accounts &amp; transfers</a>
-  <a data-s="reports">A6 · Reports &amp; month close</a>
-
+  <a data-s="add">A2 · Add: the 20 forms</a>
+  <a data-s="entries">A3 · Entries</a>
+  <a data-s="day">A4 · Day close</a>
+  <a data-s="way">A5 · Money on its way</a>
+  <div class="grp">During the month</div>
+  <a data-s="owed">A6 · Owed &amp; advances</a>
+  <a data-s="accounts">A7 · Money accounts &amp; books</a>
+  <div class="grp">Month end</div>
+  <a data-s="month">A8 · Bank match &amp; month close</a>
+  <a data-s="reports">A9 · Reports</a>
   <div class="grp">Settings</div>
-  <a data-s="categories">A7 · Categories</a>
-
-  <div class="grp">Build</div>
-  <a data-s="decisions">A8 · Decisions &amp; slices</a>
+  <a data-s="setup">A10 · Setup &amp; categories</a>
+  <div class="grp">For approval</div>
+  <a data-s="decisions">A11 · Decisions &amp; questions</a>
 
   <div class="sub" style="margin-top:20px">⚙ = done by the system, no button.<br>
   <span class="lock" style="float:none">🔒<span class="sw"></span></span> = locked; switch on to change.<br><br>
-  Accounts shows amounts in AED with fils (two decimals). Fees stay in whole dirhams.<br><br>
-  Entries are never changed: a mistake is reversed by a new entry.<br><br>
-  All names and numbers here are made up.</div>
+  Amounts in AED with fils. All names and figures are made up, and they add up across the screens.<br><br>
+  Grey sketch style: the real screens follow the design system.</div>
 </nav>
 
 <main class="main">
 
-<!-- ============ A0 SCOPE ============ -->
+<!-- ============ A0 ============ -->
 <section class="screen on" id="scope">
   <div class="crumb">Overview</div>
-  <h2 class="shead">Accounts — what it does and who does it</h2>
-  <p class="sdesc">Each institution keeps its own books. Fee payments taken in the ERP arrive here by themselves; the
-  accountant checks them at the day close, enters every other income and every expense, moves money between accounts,
-  and closes each month. Reports feed Raiz's outside accountant, who keeps the statutory books.</p>
-
+  <h2 class="shead">A0 · What it does &amp; who does it</h2>
+  <p class="sdesc">Each institution keeps its own full books. Fees, refunds and salaries arrive by themselves; the accountant records everything else on one simple form, and Raiz writes both sides of every entry. Then the books are checked against the real cash and the real bank.</p>
+  <div class="cols c3" style="margin-bottom:16px">
+    <div class="box"><h4>1 · Record what happened</h4>Fees, refunds, cancelled receipts and salaries arrive ⚙. The accountant adds the rest from one <b>Add</b> button (A2).</div>
+    <div class="box"><h4>2 · Check it against the money</h4>Cash is counted each day (A4). Card, Nomod and cheque money waits until it reaches the bank (A5). The bank is matched each month (A8).</div>
+    <div class="box"><h4>3 · Read the result</h4>What came in, what went out, what the school has and what it owes: on the dashboard (A1) and in the reports (A9).</div>
+  </div>
   <div class="lane">
     <div class="hd">Role</div><div class="hd">Every day</div><div class="hd">During the month</div><div class="hd">Month end</div>
-
     <div class="role">Accountant<br><span class="small" style="font-weight:400">own institution</span></div>
-    <div class="act"><b>Day close</b><span>Counts each collector's cash and card, ticks or flags each payment, closes the day</span></div>
-    <div class="act"><b>Enters money in and out</b><span>Other income, expenses with VAT, transfers (cash to bank), salary and refunds by hand</span></div>
-    <div class="act"><b>Month close</b><span>Reports to Excel for the outside accountant, then closes the month</span></div>
-
-    <div class="role">Institution admin</div>
-    <div class="act"><b>Everything the accountant does</b><span>In their own institution</span></div>
-    <div class="act"><b>Settles flags</b><span>A flagged payment shows to them until a note or a cancelled receipt settles it</span></div>
-    <div class="no">—</div>
-
-    <div class="role">Super admin</div>
-    <div class="act"><b>Everything</b><span>In both institutions</span></div>
-    <div class="act"><b>Sets up</b><span>Money accounts and opening balances</span></div>
-    <div class="no">—</div>
-
-    <div class="role">Collectors<br><span class="small" style="font-weight:400">officer, accountant, admins</span></div>
-    <div class="act"><b>Take fees in Fee collection</b><span>As today; see their own flagged payments</span></div>
-    <div class="no">—</div>
-    <div class="no">—</div>
-
-    <div class="role">System ⚙</div>
-    <div class="out">A fee payment saved in Fee collection <b>arrives as income</b> (category Fees) in the right account by its mode</div>
-    <div class="out">Balances worked out from opening balance, income, expenses and transfers</div>
-    <div class="out">A closed month takes <b>no new entry dated in it</b></div>
+    <div class="act"><b>Adds entries, closes the day</b><span>Counts cash, checks the card machine's total, ticks or flags each payment</span></div>
+    <div class="act"><b>Settles payouts, pays bills</b><span>Also pays out the salary advances HR has added</span></div>
+    <div class="act"><b>Matches the bank, closes the month</b><span>Reports to Excel for the outside accountant</span></div>
+    <div class="role">Institution admin<br><span class="small" style="font-weight:400">own institution</span></div>
+    <div class="act"><b>All the accountant does</b><span>Sees flags and every cash difference</span></div><div class="act"><b>Same</b></div><div class="act"><b>Same</b></div>
+    <div class="role">Super admin<br><span class="small" style="font-weight:400">both institutions</span></div>
+    <div class="act"><b>Everything</b><span>One institution or both together</span></div>
+    <div class="act"><b>Sets up</b><span>Go-live date, opening balances, accounts, petty-cash boxes, directors</span></div>
+    <div class="act"><b>Adjustment entries</b><span>Corrections no form covers</span></div>
+    <div class="role">HR</div>
+    <div class="act"><b>Adds a salary advance</b><span>It waits for the accountant to pay it out</span></div><div class="act"><b>Marks salaries Paid</b><span>Posts the month here ⚙</span></div><div class="no">No access to Accounts</div>
+    <div class="role">Collectors</div>
+    <div class="act"><b>Take fees in Fee collection</b><span>See their own flagged payments</span></div><div class="no">—</div><div class="no">—</div>
   </div>
-
-  <div class="cols c2" style="margin:16px 0">
-    <div class="box"><h4>Money accounts, per institution</h4>
-      <table>
-        <tr><th>Account</th><th>Payment modes that land here ⚙</th></tr>
-        <tr><td><b>Cash in hand</b></td><td>Cash</td></tr>
-        <tr><td><b>Card / Nomod</b></td><td>POS, Nomod</td></tr>
-        <tr><td><b>Bank — Example Bank</b></td><td>Account transfer</td></tr>
-        <tr><td class="small" colspan="2">A second bank account can be added. "Other" payments and transfers into a second bank are
-        given their account at the day close.</td></tr>
-      </table>
-    </div>
-    <div class="box"><h4>Rules on every screen</h4>
-      <ul class="tight">
-        <li>Amounts in AED with fils, stored as whole fils.</li>
-        <li>An entry is never changed or deleted: <b>Reverse</b> adds the opposite entry, and the right one is entered.</li>
-        <li>Income has two categories only: <b>Fees</b> and <b>Others</b> (a note is required).</li>
-        <li>Payroll and refunds paid in Fee collection are <b>not</b> posted by themselves: the accountant enters them under Salary and Refund.</li>
-        <li>Not in this portal: double-entry books, VAT return filing, financial statements, bank statement matching.</li>
-      </ul>
-    </div>
+  <div class="cols c2" style="margin-top:16px">
+    <div class="box"><h4>Rules on every screen</h4><ul class="tight">
+      <li>Amounts in AED with fils. Every entry has two equal sides.</li>
+      <li>An entry is never changed or deleted: <b>Reverse</b> adds the opposite entry.</li>
+      <li>Fees count on the day they are paid. Everything else counts on its bill date.</li>
+      <li>Moving money is not income or expense: cash to the bank, a payout, a deposit, an advance.</li>
+      <li>A closed day or month never changes. A month is never reopened.</li></ul></div>
+    <div class="box"><h4>Not in this portal</h4><ul class="tight">
+      <li>Later: uploading a bank statement, budgets, recurring bills, a supplier list with tax numbers.</li>
+      <li>Not planned: filing the VAT return, e-invoicing, a fixed-asset register, other currencies, Odoo or ERPNext.</li></ul></div>
   </div>
 </section>
 
-<!-- ============ A1 DASHBOARD ============ -->
+<!-- ============ A1 ============ -->
 <section class="screen" id="dash">
-  <div class="crumb">Accounts</div>
+  <div class="crumb">Every day</div>
   <h2 class="shead">A1 · Dashboard</h2>
-  <p class="sdesc">The accountant's home page. Figures are for the institution chosen at the top (both, for the super admin).</p>
-  <div class="frame">
-    <div class="topbar"><div class="logo">R</div><b>Accounts</b><span class="pill">Raiz Learning Centre ▾</span><span class="spacer"></span><span class="pill">🔔 2</span><span class="pill">Accountant · Lina Example</span></div>
+  <p class="sdesc">The accountant's home page, for the institution chosen at the top. The super admin can choose both together.</p>
+  <div class="frame"><div class="topbar"><div class="logo">R</div><b>Accounts</b><span class="pill">Raiz Learning Centre ▾</span><span class="spacer"></span><span class="pill">🔔 3</span><span class="pill">Accountant · Lina Example</span><span class="btn p" data-go="add">+ Add</span></div>
     <div class="body">
-      <div class="cols c3" style="margin-bottom:15px">
-        <div class="kpi"><div class="l">Today · 14 Oct 2027</div>
-          <table><tr><td>Income</td><td class="num">4,250.00</td></tr><tr><td>Expense</td><td class="num">630.50</td></tr><tr><td><b>Balance</b></td><td class="num"><b>3,619.50</b></td></tr></table></div>
-        <div class="kpi"><div class="l">October 2027</div>
-          <table><tr><td>Income</td><td class="num">96,410.00</td></tr><tr><td>Expense</td><td class="num">71,882.25</td></tr><tr><td><b>Balance</b></td><td class="num"><b>24,527.75</b></td></tr></table></div>
-        <div class="kpi"><div class="l">Year 2027–2028</div>
-          <table><tr><td>Income</td><td class="num">812,300.00</td></tr><tr><td>Expense</td><td class="num">604,115.80</td></tr><tr><td><b>Balance</b></td><td class="num"><b>208,184.20</b></td></tr></table></div>
-      </div>
-      <div class="cols c21">
-        <div class="box"><h4>Income and expense by month <span class="r">dark = expense</span></h4>
-          <div class="bars">
-            <div><i style="height:80%"></i><i class="x" style="height:55%"></i></div>
-            <div><i style="height:40%"></i><i class="x" style="height:52%"></i></div>
-            <div><i style="height:30%"></i><i class="x" style="height:50%"></i></div>
-            <div><i style="height:10%"></i><i class="x" style="height:45%"></i></div>
-            <div><i style="height:12%"></i><i class="x" style="height:44%"></i></div>
-            <div><i style="height:90%"></i><i class="x" style="height:58%"></i></div>
-            <div><i style="height:60%"></i><i class="x" style="height:54%"></i></div>
-          </div>
-          <div class="blab"><span>Apr</span><span>May</span><span>Jun</span><span>Jul</span><span>Aug</span><span>Sep</span><span>Oct</span></div>
-        </div>
-        <div class="box am"><h4>Needs action</h4>
-          <ul class="tight">
-            <li><b>13 Oct</b> is not closed yet → Day close</li>
-            <li><b>1 flagged payment</b>: receipt RLC-0412, cash short 50.00</li>
-            <li>September is not closed yet → Month close</li>
-          </ul>
-        </div>
-      </div>
-      <div class="cols c2" style="margin-top:15px">
-        <div class="box"><h4>Balance per account</h4>
-          <table>
-            <tr><td>Cash in hand</td><td class="num">6,240.00</td></tr>
-            <tr><td>Card / Nomod</td><td class="num">18,905.00</td></tr>
-            <tr><td>Bank — Example Bank</td><td class="num">183,039.20</td></tr>
-          </table></div>
-        <div class="box"><h4>Top expense categories this month</h4>
-          <table>
-            <tr><td>Salary</td><td class="num">58,000.00</td></tr>
-            <tr><td>Rent</td><td class="num">9,500.00</td></tr>
-            <tr><td>Student Transportation</td><td class="num">2,310.00</td></tr>
-          </table></div>
-      </div>
-    </div>
-  </div>
-</section>
-
-<!-- ============ A2 DAY CLOSE ============ -->
-<section class="screen" id="dayclose">
-  <div class="crumb">Accounts</div>
-  <h2 class="shead">A2 · Day close</h2>
-  <p class="sdesc">One page per day. The fee payments taken that day in Fee collection, grouped by who collected them and how.
-  The accountant counts what was handed over, ticks each payment or flags it with a note, then closes the day.</p>
-  <div class="frame">
-    <div class="topbar"><div class="logo">R</div><b>Day close</b><span class="pill">13 Oct 2027 ▾</span><span class="pill">Raiz Learning Centre</span><span class="spacer"></span><span class="tag y">Open</span></div>
-    <div class="body">
-      <div class="box" style="margin-bottom:15px"><h4>Recorded against counted</h4>
-        <table>
-          <tr><th>Collector</th><th>Mode</th><th class="num">Recorded</th><th class="num">Counted</th><th>Difference</th></tr>
-          <tr><td>Hana Example (officer)</td><td>Cash</td><td class="num">4,200.00</td><td><div class="inp" style="width:110px">4,200.00</div></td><td><span class="tag g">Matches</span></td></tr>
-          <tr><td>Hana Example (officer)</td><td>POS</td><td class="num">2,700.00</td><td><div class="inp" style="width:110px">2,700.00</div></td><td><span class="tag g">Matches</span></td></tr>
-          <tr><td>Lina Example (accountant)</td><td>Cash</td><td class="num">1,550.00</td><td><div class="inp" style="width:110px">1,500.00</div></td><td><span class="tag r">Short 50.00</span></td></tr>
-          <tr><td>Lina Example (accountant)</td><td>Account transfer</td><td class="num">3,000.00</td><td><div class="inp" style="width:110px">3,000.00</div></td><td><span class="tag g">Matches</span></td></tr>
-        </table>
-      </div>
-      <div class="box"><h4>Payments <span class="r">7 payments · 11,450.00</span></h4>
-        <table>
-          <tr><th></th><th>Receipt</th><th>Student</th><th>Collector</th><th>Mode</th><th>Into account</th><th class="num">Amount</th><th>Flag</th></tr>
-          <tr><td>☑</td><td>RLC-0408</td><td>Omar Example</td><td>Hana</td><td>Cash</td><td>Cash in hand</td><td class="num">1,500.00</td><td></td></tr>
-          <tr><td>☑</td><td>RLC-0409</td><td>Sara Example</td><td>Hana</td><td>Cash</td><td>Cash in hand</td><td class="num">2,700.00</td><td></td></tr>
-          <tr><td>☑</td><td>RLC-0410</td><td>Yusuf Example</td><td>Hana</td><td>POS</td><td>Card / Nomod</td><td class="num">2,700.00</td><td></td></tr>
-          <tr><td>☐</td><td>RLC-0412</td><td>Maryam Example</td><td>Lina</td><td>Cash</td><td>Cash in hand</td><td class="num">1,550.00</td><td><span class="tag r">Flagged</span> <span class="small">"Parent paid 1,500, receipt says 1,550"</span></td></tr>
-          <tr><td>☑</td><td>RLC-0413</td><td>Adam Example</td><td>Lina</td><td>Account transfer</td><td><div class="inp sel" style="width:150px">Bank — Example Bank</div></td><td class="num">3,000.00</td><td></td></tr>
-        </table>
-        <div class="btns" style="margin-top:12px"><span class="btn">Flag…</span><span class="spacer"></span><span class="btn p">Close the day</span></div>
-        <p class="small">Close the day is open once every payment is ticked or flagged. A flag stays on the collector's and the admins' screens until a
-        note or a cancelled receipt in Fee collection settles it. A closed day is read-only.</p>
-      </div>
-    </div>
-  </div>
-</section>
-
-<!-- ============ A3 INCOME ============ -->
-<section class="screen" id="income">
-  <div class="crumb">Accounts</div>
-  <h2 class="shead">A3 · Income</h2>
-  <p class="sdesc">Every income entry: fee payments from the ERP ⚙ and income entered by hand. Filters by day, month, custom dates,
-  category and account; Export to Excel.</p>
-  <div class="frame">
-    <div class="topbar"><div class="logo">R</div><b>Income</b><span class="pill">October 2027 ▾</span><span class="pill">All categories ▾</span><span class="pill">All accounts ▾</span><span class="spacer"></span><span class="btn">Export</span><span class="btn p">Add income</span></div>
-    <div class="body">
-      <table>
-        <tr><th>Date</th><th>Category</th><th>Details</th><th>Into</th><th class="num">Amount</th><th></th></tr>
-        <tr><td>14 Oct 2027</td><td>Fees</td><td>RLC-0415 · Huda Example ⚙</td><td>Cash in hand</td><td class="num">1,250.00</td><td></td></tr>
-        <tr><td>14 Oct 2027</td><td>Others</td><td>Hall hire for a community event</td><td>Bank — Example Bank</td><td class="num">800.00</td><td><span class="btn sm">Reverse</span></td></tr>
-        <tr><td>12 Oct 2027</td><td>Fees</td><td>Fees paid outside the ERP: book fair stall</td><td>Cash in hand</td><td class="num">300.00</td><td><span class="btn sm">Reverse</span></td></tr>
-      </table>
-    </div>
-  </div>
-  <div class="dlg"><div class="dh">Add income</div>
-    <div class="db">
-      <div class="row r2"><div class="fld"><label>Date</label><div class="inp">14 Oct 2027</div></div>
-        <div class="fld"><label>Amount (AED)</label><div class="inp">800.00</div></div></div>
-      <div class="row r2"><div class="fld"><label>Received into</label><div class="inp sel">Bank — Example Bank</div></div>
-        <div class="fld"><label>Category</label><div class="radio"><span>Fees</span><span class="on">Others</span></div></div></div>
-      <div class="fld"><label>Note <span class="std">required for Others</span></label><div class="inp ta">Hall hire for a community event</div></div>
-    </div>
-    <div class="df"><span class="btn">Cancel</span><span class="btn p">Save</span></div>
-  </div>
-  <p class="small">ERP fee payments have no Reverse here: a wrong one is put right by cancelling its receipt in Fee collection, which adds
-  the reversing entry ⚙.</p>
-</section>
-
-<!-- ============ A4 EXPENSES ============ -->
-<section class="screen" id="expenses">
-  <div class="crumb">Accounts</div>
-  <h2 class="shead">A4 · Expenses</h2>
-  <p class="sdesc">Every expense, with VAT, what was not paid and what was added. The net expense is the cost counted and the money that left the account.</p>
-  <div class="frame">
-    <div class="topbar"><div class="logo">R</div><b>Expenses</b><span class="pill">October 2027 ▾</span><span class="pill">All categories ▾</span><span class="pill">All accounts ▾</span><span class="spacer"></span><span class="btn">Export</span><span class="btn p">Add expense</span></div>
-    <div class="body">
-      <table>
-        <tr><th>Date</th><th>Particular</th><th>From</th><th>Category</th><th>Paid from</th><th class="num">VAT</th><th class="num">Net expense</th><th></th></tr>
-        <tr><td>14 Oct 2027</td><td>Printer toner</td><td>Example Office Supplies</td><td>Utilities - Printer</td><td>Card / Nomod</td><td class="num">50.00</td><td class="num">1,010.00</td><td><span class="btn sm">Reverse</span></td></tr>
-        <tr><td>12 Oct 2027</td><td>October salary</td><td>—</td><td>Salary</td><td>Bank — Example Bank</td><td class="num">0.00</td><td class="num">58,000.00</td><td><span class="btn sm">Reverse</span></td></tr>
-        <tr><td>11 Oct 2027</td><td style="color:var(--mut)">Reversal of: Water bottles (entered twice)</td><td>—</td><td>Refreshments</td><td>Cash in hand</td><td class="num">−6.00</td><td class="num">−126.00</td><td></td></tr>
-      </table>
-    </div>
-  </div>
-  <div class="dlg" style="max-width:640px"><div class="dh">Add expense</div>
-    <div class="db">
-      <div class="row r2"><div class="fld"><label>Date</label><div class="inp">14 Oct 2027</div></div>
-        <div class="fld"><label>Category</label><div class="inp sel">Utilities - Printer</div></div></div>
-      <div class="row r2"><div class="fld"><label>Particular</label><div class="inp">Printer toner</div></div>
-        <div class="fld"><label>Purchased from</label><div class="inp">Example Office Supplies</div></div></div>
-      <div class="row r2"><div class="fld"><label>Paid from</label><div class="inp sel">Card / Nomod</div></div>
-        <div class="fld"><label>Amount before VAT</label><div class="inp">1,000.00</div></div></div>
-      <div class="row r2"><div class="fld"><label>VAT</label><div class="inp">☑ VAT applicable &nbsp; 50.00 <span class="std" style="display:inline">5%, can be corrected to match the bill</span></div></div>
-        <div class="fld"><label>Total</label><div class="inp ro">1,050.00</div></div></div>
-      <div class="row r2"><div class="fld"><label>Deduction <span class="std">part of the total not paid</span></label><div class="inp">50.00 · Discount at the till</div></div>
-        <div class="fld"><label>Extra charges <span class="std">not on the bill</span></label><div class="inp">10.00 · Delivery</div></div></div>
-      <div class="row r2"><div class="fld"><label><b>Net expense</b></label><div class="inp ro"><b>1,010.00</b></div></div>
-        <div class="fld"><label>Bill photo <span class="std">optional · PDF, JPG or PNG under 2 MB</span></label><div class="inp e">Choose file</div></div></div>
-      <div class="fld"><label>Note</label><div class="inp ta e"></div></div>
-    </div>
-    <div class="df"><span class="btn">Cancel</span><span class="btn p">Save</span></div>
-  </div>
-  <div class="dlg"><div class="dh">Reverse this expense?</div>
-    <div class="db">Printer toner · 1,010.00 · 14 Oct 2027<div class="fld" style="margin-top:9px"><label>Reason</label><div class="inp">Entered twice</div></div>
-      <p class="small">A reversing entry of −1,010.00 is added today; the original stays. Enter the right one after.</p></div>
-    <div class="df"><span class="btn">Cancel</span><span class="btn p">Reverse</span></div>
-  </div>
-</section>
-
-<!-- ============ A5 ACCOUNTS ============ -->
-<section class="screen" id="accounts">
-  <div class="crumb">Accounts</div>
-  <h2 class="shead">A5 · Money accounts &amp; transfers</h2>
-  <p class="sdesc">Where the money is. Balance = opening balance + income − expenses ± transfers. A transfer is neither income nor expense.</p>
-  <div class="frame">
-    <div class="topbar"><div class="logo">R</div><b>Money accounts</b><span class="pill">Raiz Learning Centre</span><span class="spacer"></span><span class="btn">Add account</span><span class="btn p">Transfer</span></div>
-    <div class="body">
-      <table>
-        <tr><th>Account</th><th>Kind</th><th class="num">Opening balance</th><th>From</th><th class="num">Balance today</th></tr>
-        <tr><td>Cash in hand</td><td>Cash</td><td class="num">2,000.00</td><td>1 Apr 2027</td><td class="num">6,240.00</td></tr>
-        <tr><td>Card / Nomod</td><td>Card</td><td class="num">0.00</td><td>1 Apr 2027</td><td class="num">18,905.00</td></tr>
-        <tr><td>Bank — Example Bank</td><td>Bank</td><td class="num">150,000.00</td><td>1 Apr 2027</td><td class="num">183,039.20</td></tr>
-      </table>
-      <div class="box" style="margin-top:15px"><h4>Transfers this month</h4>
-        <table>
-          <tr><th>Date</th><th>From</th><th>To</th><th class="num">Amount</th><th>Note</th><th></th></tr>
-          <tr><td>13 Oct 2027</td><td>Cash in hand</td><td>Bank — Example Bank</td><td class="num">8,000.00</td><td>Cash deposit</td><td><span class="btn sm">Reverse</span></td></tr>
-          <tr><td>10 Oct 2027</td><td>Card / Nomod</td><td>Bank — Example Bank</td><td class="num">12,450.00</td><td>Settlement</td><td><span class="btn sm">Reverse</span></td></tr>
+      <div class="cols c21" style="margin-bottom:15px">
+        <div class="box am"><h4>Needs action</h4><table>
+          <tr><td><span class="tag r">Late</span></td><td>Nomod money waiting <b>9 days</b>: 6,300.00</td><td><a class="lk" data-go="way">Settle</a></td></tr>
+          <tr><td><span class="tag y">Today</span></td><td>Salary advance to pay out: <b>Omar Example, 800.00</b></td><td><a class="lk" data-go="owed">Pay out</a></td></tr>
+          <tr><td><span class="tag y">Today</span></td><td><b>13 Oct</b> is not closed</td><td><a class="lk" data-go="day">Day close</a></td></tr>
+          <tr><td><span class="tag y">Tomorrow</span></td><td>Bill due 15 Oct: Example Bus Company, 2,310.00</td><td><a class="lk" data-go="add" data-f="paybill">Pay</a></td></tr>
+          <tr><td><span class="tag">6 days</span></td><td>Bill due 20 Oct: Example Stationers, 441.00</td><td><a class="lk" data-go="add" data-f="paybill">Pay</a></td></tr>
+          <tr><td><span class="tag">Open</span></td><td>1 item in To check: 315.00 in the bank, not explained</td><td><a class="lk" data-go="way">Look</a></td></tr>
+          <tr><td><span class="tag">34 days</span></td><td>Ahmed Example owes 500.00 (advance; the last part comes off October's salary)</td><td><a class="lk" data-go="owed">Look</a></td></tr>
+          <tr><td><span class="tag">Open</span></td><td>September is not closed</td><td><a class="lk" data-go="month">Month close</a></td></tr>
         </table></div>
+        <div class="box"><h4>Money today · 14 Oct 2027</h4><table>
+          <tr><td>Cash in hand</td><td class="num">15,913.00</td></tr><tr><td>Bank — Example Bank</td><td class="num">200,629.50</td></tr><tr class="tot"><td>Total</td><td class="num">216,542.50</td></tr></table>
+          <h4 style="margin-top:14px">On its way to the bank</h4><table>
+          <tr><td>Card waiting <span class="small">3 days</span></td><td class="num">6,825.00</td></tr>
+          <tr><td>Nomod waiting <span class="tag r">9 days</span></td><td class="num">10,500.00</td></tr>
+          <tr><td>Cheques waiting <span class="small">7 days</span></td><td class="num">2,100.00</td></tr></table></div>
+      </div>
+      <div class="cols c3" style="margin-bottom:15px"><div class="kpi"><div class="l">Today</div><table><tr><td>Income</td><td class="num">1,200.00</td></tr><tr><td>Expenses</td><td class="num">960.00</td></tr><tr><td><b>Left</b></td><td class="num"><b>240.00</b></td></tr></table></div><div class="kpi"><div class="l">October so far</div><table><tr><td>Income</td><td class="num">77,000.00</td></tr><tr><td>Expenses</td><td class="num">69,966.00</td></tr><tr><td><b>Left</b></td><td class="num"><b>7,034.00</b></td></tr></table></div><div class="kpi"><div class="l">This year · since 1 Sep 2027</div><table><tr><td>Income</td><td class="num">218,200.00</td></tr><tr><td>Expenses</td><td class="num">143,928.50</td></tr><tr><td><b>Left</b></td><td class="num"><b>74,271.50</b></td></tr></table></div></div>
+      <div class="cols c3">
+        <div class="box"><h4>Income and expenses by month</h4>
+          <div class="bars"><div><i style="height:100%"></i><i class="x" style="height:52%"></i></div><div><i style="height:54%"></i><i class="x" style="height:49%"></i></div></div>
+          <div class="blab"><span>Sep<br>141,200.00<br>73,962.50</span><span>Oct so far<br>77,000.00<br>69,966.00</span></div><p class="small">Light = income, dark = expenses.</p></div>
+        <div class="box"><h4>Owed to the school <a class="lk r" data-go="owed">All</a></h4><table>
+          <tr><td>Raiz Global</td><td class="num">1,050.00</td></tr><tr><td>People</td><td class="num">1,000.00</td></tr><tr><td>Customers</td><td class="num">800.00</td></tr><tr><td>Deposits paid</td><td class="num">12,000.00</td></tr></table>
+          <p class="small">Fees still owed are in Fee collection, not here.</p></div>
+        <div class="box"><h4>Owed by the school <a class="lk r" data-go="owed">All</a></h4><table>
+          <tr><td>Suppliers</td><td class="num">2,751.00</td></tr><tr><td>Deposits held</td><td class="num">2,000.00</td></tr><tr><td>People</td><td class="num">200.00</td></tr></table></div>
+      </div>
     </div>
   </div>
-  <div class="dlg"><div class="dh">Transfer</div>
-    <div class="db"><div class="row r2"><div class="fld"><label>Date</label><div class="inp">13 Oct 2027</div></div><div class="fld"><label>Amount (AED)</label><div class="inp">8,000.00</div></div></div>
-      <div class="row r2"><div class="fld"><label>From</label><div class="inp sel">Cash in hand</div></div><div class="fld"><label>To</label><div class="inp sel">Bank — Example Bank</div></div></div>
-      <div class="fld"><label>Note</label><div class="inp">Cash deposit</div></div></div>
-    <div class="df"><span class="btn">Cancel</span><span class="btn p">Save</span></div>
-  </div>
-  <p class="small">An account's name sits behind the 🔒 switch. Its opening balance is set once, by the super admin, before the first entry.</p>
 </section>
 
-<!-- ============ A6 REPORTS ============ -->
-<section class="screen" id="reports">
-  <div class="crumb">Accounts</div>
-  <h2 class="shead">A6 · Reports &amp; month close</h2>
-  <p class="sdesc">What the outside accountant needs each month. Every report exports to Excel.</p>
-  <div class="frame">
-    <div class="tabs"><div class="tab on">Profit and loss</div><div class="tab">Balance per account</div><div class="tab">VAT summary</div><div class="tab">Fees owed by age</div><div class="tab">Month close</div></div>
+<!-- ============ A2 ============ -->
+<section class="screen" id="add">
+  <div class="crumb">Every day</div>
+  <h2 class="shead">A2 · Add: the 20 forms</h2>
+  <p class="sdesc">One button, three groups: is money leaving, coming in, or not moving now? Choose a form to see it. Under each form, Raiz shows both sides before saving; the accountant never types them.</p>
+  <div class="cols addc">
+    <div class="frame" id="menu"></div>
+    <div id="form"></div>
+  </div>
+</section>
+
+<!-- ============ A3 ============ -->
+<section class="screen" id="entries">
+  <div class="crumb">Every day</div>
+  <h2 class="shead">A3 · Entries</h2>
+  <p class="sdesc">Everything in the books, newest first. ⚙ marks what Raiz posted by itself. Opening an entry shows both sides.</p>
+  <div class="frame"><div class="topbar"><div class="logo">R</div><b>Entries</b><span class="pill">Raiz Learning Centre ▾</span><span class="pill">October 2027 ▾</span><span class="pill">All categories ▾</span><span class="pill">All accounts ▾</span><span class="pill">Person or supplier ▾</span><span class="spacer"></span><span class="btn">Export</span><span class="btn p" data-go="add">+ Add</span></div>
+    <div class="body scroll"><table>
+      <tr><th>Date</th><th>What</th><th>Details</th><th class="num">Amount</th><th></th></tr>
+      <tr><td>14 Oct</td><td>Expense paid now</td><td>Printer toner · Example Office Supplies · from Bank</td><td class="num">1,010.00</td><td><span class="btn sm">Reverse</span></td></tr>
+      <tr class="open"><td colspan="5"><div class="cols c2"><div><b>Where it went</b><table><tr><td>Utilities - Printer</td><td class="num">960.00</td></tr><tr><td>VAT to reclaim</td><td class="num">50.00</td></tr></table></div><div><b>Where it came from</b><table><tr><td>Bank — Example Bank</td><td class="num">1,010.00</td></tr></table><span class="small">Bill photo · saved by Lina Example, 14 Oct, 10:12</span></div></div></td></tr>
+      <tr><td>14 Oct</td><td>Fee payment ⚙</td><td>RLC-0415 · Huda Example · cash</td><td class="num">1,260.00</td><td class="small">cancel in Fee collection</td></tr>
+      <tr><td>13 Oct</td><td>Refund ⚙</td><td>Nadia Example · from Bank</td><td class="num">525.00</td><td></td></tr>
+      <tr><td>13 Oct</td><td>Transfer</td><td>Cash in hand → Bank</td><td class="num">20,000.00</td><td><span class="btn sm">Reverse</span></td></tr>
+      <tr><td>12 Oct</td><td>A person paid for the school</td><td>Printer ink · Sara Example · Office Items</td><td class="num">200.00</td><td><span class="btn sm">Reverse</span></td></tr>
+      <tr><td>11 Oct</td><td>Paid for the other institution</td><td>Cleaning items for Raiz Global · from Bank</td><td class="num">1,050.00</td><td><span class="btn sm">Reverse</span></td></tr>
+      <tr><td>4 Oct</td><td>Salary · September ⚙</td><td>12 staff · net 57,500.00 from Bank · <u>open the salary sheet</u> (read-only)</td><td class="num">58,000.00</td><td class="small">put right in HR</td></tr>
+    </table></div></div>
+  <div class="dlg"><div class="dh">Reverse this entry?</div><div class="db">Printer toner · 1,010.00 · 14 Oct 2027
+    <div class="fld" style="margin-top:9px"><label>Reason</label><div class="inp">Entered twice</div></div>
+    <p class="small">The opposite entry is added today; this one stays. Then add the right one.</p></div>
+    <div class="df"><span class="btn">Cancel</span><span class="btn p">Reverse</span></div></div>
+  <p class="small">Entries posted by Raiz have no Reverse here. They are put right where they came from: a receipt is cancelled in Fee collection, a salary mistake becomes an arrear in HR.</p>
+</section>
+
+<!-- ============ A4 ============ -->
+<section class="screen" id="day">
+  <div class="crumb">Every day</div>
+  <h2 class="shead">A4 · Day close</h2>
+  <p class="sdesc">One page per day. Count the cash, check the card machine's total, tick or flag each payment, then close the day.</p>
+  <div class="frame"><div class="topbar"><div class="logo">R</div><b>Day close</b><span class="pill">Raiz Learning Centre ▾</span><span class="pill">13 Oct 2027 ▾</span><span class="spacer"></span><span class="tag y">Open</span></div>
     <div class="body">
-      <div class="btns" style="margin-bottom:10px"><span class="pill">Apr–Oct 2027 ▾</span><span class="spacer"></span><span class="btn">Export</span></div>
-      <table>
-        <tr><th>Category</th><th class="num">Aug</th><th class="num">Sep</th><th class="num">Oct</th><th class="num">Year</th></tr>
-        <tr><td><b>Income</b> · Fees</td><td class="num">12,300.00</td><td class="num">142,800.00</td><td class="num">95,610.00</td><td class="num">790,100.00</td></tr>
-        <tr><td><b>Income</b> · Others</td><td class="num">0.00</td><td class="num">1,200.00</td><td class="num">800.00</td><td class="num">22,200.00</td></tr>
-        <tr><td>Expense · Salary</td><td class="num">58,000.00</td><td class="num">58,000.00</td><td class="num">58,000.00</td><td class="num">406,000.00</td></tr>
-        <tr><td>Expense · Rent</td><td class="num">9,500.00</td><td class="num">9,500.00</td><td class="num">9,500.00</td><td class="num">66,500.00</td></tr>
-        <tr><td>Expense · other categories</td><td class="num">3,920.00</td><td class="num">6,115.00</td><td class="num">4,382.25</td><td class="num">131,615.80</td></tr>
-        <tr><td><b>Balance</b></td><td class="num"><b>−59,120.00</b></td><td class="num"><b>70,385.00</b></td><td class="num"><b>24,527.75</b></td><td class="num"><b>208,184.20</b></td></tr>
-      </table>
-    </div>
+      <div class="box" style="margin-bottom:15px"><h4>1 · Recorded against counted</h4><div class="scroll"><table>
+        <tr><th>Collector</th><th>Mode</th><th class="num">Recorded</th><th>Counted</th><th>Difference</th></tr>
+        <tr><td>Hana Example</td><td>Cash</td><td class="num">4,200.00</td><td><div class="inp" style="width:110px">4,200.00</div></td><td><span class="tag g">Matches</span></td></tr>
+        <tr><td>Hana Example</td><td>POS <span class="small">the card machine's day total</span></td><td class="num">2,625.00</td><td><div class="inp" style="width:110px">2,625.00</div></td><td><span class="tag g">Matches</span></td></tr>
+        <tr><td>Lina Example</td><td>Cash</td><td class="num">1,575.00</td><td><div class="inp" style="width:110px">1,525.00</div></td><td><span class="tag r">Short 50.00</span><div class="inp" style="margin-top:5px;width:210px">Reason: wrong change given</div></td></tr>
+        <tr><td>Lina Example</td><td>Account transfer</td><td class="num">3,150.00</td><td class="small" colspan="2">nothing to count: checked at the bank match</td></tr>
+        <tr><td>Payment link ⚙</td><td>Nomod</td><td class="num">2,100.00</td><td class="small" colspan="2">nothing to count: checked when settled</td></tr>
+      </table></div><p class="small">A difference needs a reason. Closing the day books it to <b>Cash over/short</b> ⚙, and the admins see every difference in one list.</p></div>
+      <div class="box"><h4>2 · Payments, refunds and cancelled receipts <span class="r">6 payments · 13,650.00 · 1 refund · 525.00</span></h4><div class="scroll"><table>
+        <tr><th></th><th>Document</th><th>Student</th><th>Collector</th><th>Mode</th><th>Account</th><th class="num">Amount</th><th>Flag</th></tr>
+        <tr><td>☑</td><td>RLC-0408</td><td>Faisal Example</td><td>Hana</td><td>Cash</td><td>Cash in hand</td><td class="num">2,100.00</td><td></td></tr>
+        <tr><td>☑</td><td>RLC-0409</td><td>Salma Example</td><td>Hana</td><td>Cash</td><td>Cash in hand</td><td class="num">2,100.00</td><td></td></tr>
+        <tr><td>☑</td><td>RLC-0410</td><td>Yusuf Example</td><td>Hana</td><td>POS</td><td>Card waiting</td><td class="num">2,625.00</td><td></td></tr>
+        <tr><td>☐</td><td>RLC-0412</td><td>Maryam Example</td><td>Lina</td><td>Cash</td><td>Cash in hand</td><td class="num">1,575.00</td><td><span class="tag r">Flagged</span> <span class="small">"Cash is 50 short"</span></td></tr>
+        <tr><td>☑</td><td>RLC-0413</td><td>Adam Example</td><td>Lina</td><td>Account transfer</td><td>Bank — Example Bank</td><td class="num">3,150.00</td><td></td></tr>
+        <tr><td>☑</td><td>RLC-0414</td><td>Zayd Example</td><td>Link ⚙</td><td>Nomod</td><td>Nomod waiting</td><td class="num">2,100.00</td><td></td></tr>
+        <tr><td>☑</td><td>Refund RLC-CN-0021</td><td>Nadia Example</td><td>Lina</td><td>Account transfer</td><td>Bank — Example Bank</td><td class="num">−525.00</td><td></td></tr>
+      </table></div>
+      <div class="btns" style="margin-top:12px"><span class="btn">Flag…</span><span class="spacer"></span><span class="btn p">Close 13 October</span></div>
+      <p class="small">Close opens once every line is ticked or flagged. A flag stays with the collector and the admins until a note or a cancelled receipt settles it. Mode "Other", or a second bank account, asks for the account here. A petty-cash box, once there is one, gets the same count.</p></div>
+    </div></div>
+</section>
+
+<!-- ============ A5 ============ -->
+<section class="screen" id="way">
+  <div class="crumb">Every day</div>
+  <h2 class="shead">A5 · Money on its way</h2>
+  <p class="sdesc">Card, Nomod and cheque money has been paid by the parent but is not in the bank yet. It waits here until it arrives. Card and Nomod money turns red after 5 days.</p>
+  <div class="frame"><div class="topbar"><div class="logo">R</div><b>Money on its way</b><span class="pill">Raiz Learning Centre ▾</span><span class="spacer"></span><span class="btn p">Settle a payout</span></div>
+    <div class="body"><div class="cols c3">
+      <div class="kpi"><div class="l">Card waiting</div><div class="v">6,825.00</div><div class="d">oldest 3 days</div></div>
+      <div class="kpi"><div class="l">Nomod waiting</div><div class="v">10,500.00</div><div class="d"><span class="tag r">oldest 9 days</span></div></div>
+      <div class="kpi"><div class="l">Cheques waiting</div><div class="v">2,100.00</div><div class="d">oldest 7 days</div></div></div>
+      <div class="scroll" style="margin-top:14px"><table>
+        <tr><th>Paid on</th><th>Kind</th><th>Receipts</th><th class="num">Amount</th><th>Waiting</th></tr>
+        <tr><td>5 Oct</td><td>Nomod</td><td>3 receipts</td><td class="num">6,300.00</td><td><span class="tag r">9 days</span></td></tr>
+        <tr><td>7 Oct</td><td>Cheque</td><td>RLC-0391 · cheque 000123</td><td class="num">2,100.00</td><td>until it clears</td></tr>
+        <tr><td>11 Oct</td><td>Card (POS)</td><td>2 receipts</td><td class="num">4,200.00</td><td>3 days</td></tr>
+        <tr><td>12 Oct</td><td>Nomod</td><td>1 receipt</td><td class="num">2,100.00</td><td>2 days</td></tr>
+        <tr><td>13 Oct</td><td>Card (POS)</td><td>1 receipt</td><td class="num">2,625.00</td><td>1 day</td></tr>
+        <tr><td>13 Oct</td><td>Nomod</td><td>1 receipt</td><td class="num">2,100.00</td><td>1 day</td></tr></table></div></div></div>
+  <div class="cols c2">
+    <div class="dlg"><div class="dh">Settle a payout</div><div class="db">
+      <div class="radio"><span class="on">Card</span><span>Nomod</span><span>Cheque</span></div>
+      <div class="row r2"><div class="fld"><label>Reached the bank on</label><div class="inp">14 Oct 2027</div></div><div class="fld"><label>Into</label><div class="inp sel">Bank — Example Bank</div></div></div>
+      <div class="fld"><label>Payments it covers · suggested by date ⚙</label><table><tr><td>☑ 11 Oct · 2 receipts</td><td class="num">4,200.00</td></tr><tr><td>☐ 13 Oct · 1 receipt</td><td class="num">2,625.00</td></tr></table></div>
+      <div class="row r2"><div class="fld"><label>Amount that arrived</label><div class="inp">4,137.00</div></div><div class="fld"><label>Provider's fee ⚙</label><div class="inp ro">63.00</div></div></div></div>
+      <div class="sides"><div><b>Where it went</b><p>Bank — Example Bank <i>4,137.00</i></p><p>Card and Nomod fees <i>63.00</i></p></div><div><b>Where it came from</b><p>Card waiting <i>4,200.00</i></p></div></div>
+      <div class="df"><span class="btn">Cancel</span><span class="btn p">Settle</span></div></div>
+    <div><div class="box am"><h4>To check <span class="r">1 item</span></h4><table>
+        <tr><td>12 Oct</td><td>315.00 reached the bank; no payment matches it<br><span class="small">Note: asked Nomod support</span></td><td><span class="btn sm">Sort out…</span></td></tr></table>
+        <p class="small">What comes here: a payout that matches no payment, a chargeback, money the provider holds back, or money sent by the other institution. It stays until it is sorted.</p></div>
+      <div class="box" style="margin-top:15px"><h4>Cheques</h4><ul class="tight">
+        <li>Fee collection gets a <b>Cheque</b> mode when Accounts is built.</li>
+        <li>A post-dated cheque is recorded on the cheque's own date. Until then the fee stays owed.</li>
+        <li>If a cheque bounces, its receipt is cancelled in Fee collection and the fee is owed again.</li></ul></div></div>
+  </div>
+</section>
+
+<!-- ============ A6 ============ -->
+<section class="screen" id="owed">
+  <div class="crumb">During the month</div>
+  <h2 class="shead">A6 · Owed &amp; advances</h2>
+  <p class="sdesc">Who owes the school, whom the school owes, and for how long. There is no separate people page: this is it.</p>
+  <div class="frame"><div class="topbar"><div class="logo">R</div><b>Salary advances to pay out</b><span class="small">added by HR, waiting for the accountant</span><span class="spacer"></span><span class="tag y">1 waiting</span></div>
+    <div class="body scroll"><table><tr><th>Person</th><th>Added by HR</th><th class="num">Amount</th><th>Recovered over</th><th></th></tr>
+      <tr><td>Omar Example</td><td>14 Oct 2027 · Rana Example</td><td class="num">800.00</td><td>1 month</td><td><span class="btn sm p">Pay out</span></td></tr></table></div></div>
+  <div class="cols c2">
+    <div class="dlg"><div class="dh">Pay out an advance</div><div class="db"><div class="row r2"><div class="fld"><label>Person</label><div class="inp ro">Omar Example</div></div><div class="fld"><label>Amount</label><div class="inp ro">800.00</div></div></div>
+      <div class="row r2"><div class="fld"><label>Paid from</label><div class="inp sel">Cash in hand</div></div><div class="fld"><label>Date</label><div class="inp">14 Oct 2027</div></div></div></div>
+      <div class="sides"><div><b>Where it went</b><p>Owed by Omar Example <i>800.00</i></p></div><div><b>Where it came from</b><p>Cash in hand <i>800.00</i></p></div></div>
+      <div class="df"><span class="btn">Cancel</span><span class="btn p">Pay out</span></div></div>
+    <div class="box" style="margin-bottom:16px"><h4>An advance, start to end · Ahmed Example, 1,000.00 over 2 months</h4><table>
+      <tr><th>When</th><th>Who</th><th>What</th><th class="num">Owed after</th></tr>
+      <tr><td>10 Sep</td><td>HR</td><td>Add advance</td><td class="num">0.00</td></tr>
+      <tr><td>10 Sep</td><td>Accountant</td><td>Pay out, from cash</td><td class="num">1,000.00</td></tr>
+      <tr><td>1 Oct</td><td>HR</td><td>Finalize September: 500.00 comes off the net pay</td><td class="num">1,000.00</td></tr>
+      <tr><td>4 Oct</td><td>HR</td><td>Paid: posted here ⚙</td><td class="num">500.00</td></tr>
+      <tr><td>early Nov</td><td>HR</td><td>Paid, for October</td><td class="num">0.00</td></tr></table>
+      <p class="small">An advance is never an expense: the expense is the month's pay before the advance comes off. HR cannot Finalize while an advance is still waiting to be paid out. A loan is an advance over more months.</p></div>
   </div>
   <div class="cols c2">
-    <div class="box"><h4>VAT summary · October 2027</h4>
-      <table><tr><td>VAT on receipts (from fee receipts ⚙)</td><td class="num">412.38</td></tr>
-        <tr><td>VAT on expenses</td><td class="num">286.90</td></tr>
-        <tr><td><b>Difference</b></td><td class="num"><b>125.48</b></td></tr></table>
-      <p class="small">For whoever files VAT. Filing itself stays outside the ERP.</p></div>
-    <div class="box"><h4>Month close</h4>
-      <table><tr><th>Month</th><th>State</th><th></th></tr>
-        <tr><td>August 2027</td><td><span class="tag g">Closed</span> 2 Sep by Lina</td><td></td></tr>
-        <tr><td>September 2027</td><td><span class="tag y">Open</span></td><td><span class="btn sm p">Close September</span></td></tr></table>
-      <p class="small">A month can be closed once every day in it is closed. After that, nothing dated in it can be added;
-      corrections go in the open month. A month is never reopened.</p></div>
+    <div class="box scroll"><h4>Owed to the school <span class="r">Export</span></h4><table>
+      <tr><th>Who</th><th>For</th><th>Age</th><th class="num">Amount</th></tr>
+      <tr><td>Ahmed Example <span class="tag">staff</span></td><td>Salary advance</td><td><span class="tag y">34 days</span></td><td class="num">500.00</td></tr>
+      <tr><td>Khalid Example <span class="tag">director</span></td><td>Personal use, company card</td><td>5 days</td><td class="num">500.00</td></tr>
+      <tr><td>Community Club Example</td><td>Hall hire, due 25 Oct</td><td>4 days</td><td class="num">800.00</td></tr>
+      <tr><td>Raiz Global</td><td>Cleaning items</td><td>3 days</td><td class="num">1,050.00</td></tr>
+      <tr><td>Example Landlord</td><td>Deposit paid: Ejari</td><td>from go-live</td><td class="num">10,000.00</td></tr>
+      <tr><td>DEWA</td><td>Deposit paid</td><td>from go-live</td><td class="num">2,000.00</td></tr>
+      <tr class="tot"><td colspan="3">Total</td><td class="num">14,850.00</td></tr></table></div>
+    <div class="box scroll"><h4>Owed by the school <span class="r">Export</span></h4><table>
+      <tr><th>Who</th><th>For</th><th>Age</th><th class="num">Amount</th></tr>
+      <tr><td>Example Bus Company</td><td>September bill, due 15 Oct</td><td>14 days</td><td class="num">2,310.00</td></tr>
+      <tr><td>Example Stationers</td><td>Bill 2291, due 20 Oct</td><td>6 days</td><td class="num">441.00</td></tr>
+      <tr><td>Sara Example <span class="tag">staff</span></td><td>Paid for printer ink</td><td>2 days</td><td class="num">200.00</td></tr>
+      <tr><td>Example Canteen Services <span class="tag">vendor</span></td><td>Deposit held</td><td>8 days</td><td class="num">2,000.00</td></tr>
+      <tr class="tot"><td colspan="3">Total</td><td class="num">4,951.00</td></tr></table>
+      <p class="small">Filter by age: under 30 days, 30–60, over 60. VAT is in the reports (A9).</p></div>
   </div>
 </section>
 
-<!-- ============ A7 CATEGORIES ============ -->
-<section class="screen" id="categories">
+<!-- ============ A7 ============ -->
+<section class="screen" id="accounts">
+  <div class="crumb">During the month</div>
+  <h2 class="shead">A7 · Money accounts &amp; books</h2>
+  <p class="sdesc">Where the money is. Opening any account shows its book: every line, with the balance after it. Every person, supplier and category has a book too.</p>
+  <div class="frame"><div class="topbar"><div class="logo">R</div><b>Money accounts</b><span class="pill">Raiz Learning Centre ▾</span><span class="spacer"></span><span class="btn p" data-go="add" data-f="transfer">Transfer</span></div>
+    <div class="body scroll"><table><tr><th>Account</th><th class="num">At go-live, 1 Sep 2027</th><th class="num">Balance today</th></tr>
+      <tr><td><b>Cash in hand</b></td><td class="num">2,000.00</td><td class="num">15,913.00</td></tr>
+      <tr><td><b>Bank — Example Bank</b></td><td class="num">150,000.00</td><td class="num">200,629.50</td></tr>
+      <tr class="tot"><td>Total</td><td class="num">152,000.00</td><td class="num">216,542.50</td></tr></table>
+      <p class="small">No petty-cash box yet. The super admin adds one in Setup (A10), and it then appears here as its own account.</p></div></div>
+  <div class="frame"><div class="topbar"><div class="logo">R</div><b>Book of Cash in hand</b><span class="pill">Raiz Learning Centre ▾</span><span class="pill">October 2027 ▾</span><span class="spacer"></span><span class="btn">Export</span></div>
+    <div class="body scroll"><table><tr><th>Date</th><th>What</th><th class="num">In</th><th class="num">Out</th><th class="num">Balance</th></tr><tr><td>1 Oct</td><td>Brought forward</td><td></td><td></td><td class="num">3,951.00</td></tr><tr><td>5 Oct</td><td>Refreshments</td><td class="num"></td><td class="num">84.00</td><td class="num">3,867.00</td></tr><tr><td>7 Oct</td><td>Car fuel</td><td class="num"></td><td class="num">189.00</td><td class="num">3,678.00</td></tr><tr><td>1–12 Oct</td><td>Fees in cash, 11 receipts ⚙</td><td class="num">25,200.00</td><td class="num"></td><td class="num">28,878.00</td></tr><tr><td>13 Oct</td><td>Cash taken to Bank — Example Bank</td><td class="num"></td><td class="num">20,000.00</td><td class="num">8,878.00</td></tr><tr><td>13 Oct</td><td>Fees in cash, 3 receipts ⚙</td><td class="num">5,775.00</td><td class="num"></td><td class="num">14,653.00</td></tr><tr><td>14 Oct</td><td>Fees in cash, 1 receipt ⚙</td><td class="num">1,260.00</td><td class="num"></td><td class="num">15,913.00</td></tr></table></div></div>
+</section>
+
+<!-- ============ A8 ============ -->
+<section class="screen" id="month">
+  <div class="crumb">Month end</div>
+  <h2 class="shead">A8 · Bank match &amp; month close</h2>
+  <p class="sdesc">First the bank is matched to its statement, then the month is closed. A closed month is never reopened.</p>
+  <div class="cols c21">
+    <div class="frame"><div class="topbar"><div class="logo">R</div><b>Bank match</b><span class="pill">Raiz Learning Centre ▾</span><span class="pill">Bank — Example Bank ▾</span><span class="pill">September 2027 ▾</span></div>
+      <div class="body"><div class="row r3"><div class="fld"><label>Statement's closing balance</label><div class="inp">220,175.50</div></div><div class="fld"><label>Raiz's balance ⚙</label><div class="inp ro">220,175.50</div></div><div class="fld"><label>Difference</label><div style="padding-top:4px"><span class="tag g">0.00 · matched</span></div></div></div>
+        <div class="scroll"><table><tr><th></th><th>Date</th><th>What</th><th class="num">In</th><th class="num">Out</th></tr>
+          <tr><td>☑</td><td>2 Sep</td><td>Salary, August ⚙</td><td></td><td class="num">58,000.00</td></tr>
+          <tr><td>☑</td><td>20 Sep</td><td>Card payout</td><td class="num">31,027.50</td><td></td></tr>
+          <tr><td>☑</td><td>22 Sep</td><td>Nomod payout</td><td class="num">20,475.00</td><td></td></tr>
+          <tr><td>☑</td><td>25 Sep</td><td>Cash taken to the bank</td><td class="num">38,000.00</td><td></td></tr>
+          <tr><td colspan="5" class="small">… 17 more lines, all ticked</td></tr>
+          <tr><td>☑</td><td>30 Sep</td><td>Bank charge <span class="tag">only on the statement, added here</span></td><td></td><td class="num">25.00</td></tr></table></div>
+        <div class="btns" style="margin-top:10px"><span class="btn">Add bank charge or interest</span><span class="spacer"></span><span class="btn p">Finish the match</span></div></div></div>
+    <div class="box"><h4>Close September 2027</h4><table>
+      <tr><td><span class="tag g">✓</span></td><td>Every day is closed (30 of 30)</td></tr>
+      <tr><td><span class="tag g">✓</span></td><td>Nothing in To check without a note</td></tr>
+      <tr><td><span class="tag g">✓</span></td><td>Every bank account is matched</td></tr></table>
+      <div class="btns" style="margin:12px 0"><span class="btn p">Close September</span></div>
+      <p class="small">Opens only when all three are ✓. After it, nothing dated in September can be added in any way. A mistake found later is fixed with an entry in an open month that names the one it fixes.</p>
+      <p class="small">Card, Nomod or cheque money still waiting does not stop the close.</p>
+      <h4 style="margin-top:16px">Year end ⚙</h4><p class="small">The year runs 1 April to 31 March. On 1 April the year's profit moves to "Profit kept from earlier years". Nothing to press.</p></div>
+  </div>
+</section>
+
+<!-- ============ A9 ============ -->
+<section class="screen" id="reports">
+  <div class="crumb">Month end</div>
+  <h2 class="shead">A9 · Reports</h2>
+  <p class="sdesc">Each report for any dates, with Export to Excel. All of them read the same books.</p>
+  <div class="cols c2">
+    <div class="frame"><div class="topbar"><div class="logo">R</div><b>Profit and loss</b><span class="pill">Raiz Learning Centre ▾</span><span class="spacer"></span><span class="btn sm">Export</span></div><div class="body scroll"><table>
+      <tr><th></th><th class="num">Sep</th><th class="num">1–14 Oct</th><th class="num">Year</th></tr>
+      <tr><td>Fees</td><td class="num">140,000.00</td><td class="num">76,200.00</td><td class="num">216,200.00</td></tr><tr><td>Others</td><td class="num">1,200.00</td><td class="num">800.00</td><td class="num">2,000.00</td></tr>
+      <tr class="tot"><td>Income</td><td class="num">141,200.00</td><td class="num">77,000.00</td><td class="num">218,200.00</td></tr><tr><td>Salary</td><td class="num">58,000.00</td><td class="num">58,000.00</td><td class="num">116,000.00</td></tr><tr><td>Rent</td><td class="num">9,500.00</td><td class="num">9,500.00</td><td class="num">19,000.00</td></tr><tr><td>Student Transportation</td><td class="num">2,200.00</td><td class="num">0.00</td><td class="num">2,200.00</td></tr><tr><td>Office Items</td><td class="num">860.00</td><td class="num">620.00</td><td class="num">1,480.00</td></tr><tr><td>Utilities - Water &amp; Electricity</td><td class="num">1,240.00</td><td class="num">0.00</td><td class="num">1,240.00</td></tr><tr><td>Refund</td><td class="num">1,000.00</td><td class="num">500.00</td><td class="num">1,500.00</td></tr><tr><td>Refreshments</td><td class="num">120.00</td><td class="num">80.00</td><td class="num">200.00</td></tr><tr><td>Car Fuel</td><td class="num">0.00</td><td class="num">180.00</td><td class="num">180.00</td></tr><tr><td>Utilities - Printer</td><td class="num">0.00</td><td class="num">960.00</td><td class="num">960.00</td></tr><tr><td>Card and Nomod fees</td><td class="num">997.50</td><td class="num">126.00</td><td class="num">1,123.50</td></tr><tr><td>Bank charges</td><td class="num">25.00</td><td class="num">0.00</td><td class="num">25.00</td></tr><tr><td>Cash over/short</td><td class="num">20.00</td><td class="num">0.00</td><td class="num">20.00</td></tr><tr class="tot"><td>Expenses</td><td class="num">73,962.50</td><td class="num">69,966.00</td><td class="num">143,928.50</td></tr>
+      <tr class="tot"><td>Profit</td><td class="num">67,237.50</td><td class="num">7,034.00</td><td class="num">74,271.50</td></tr></table></div></div>
+    <div class="frame"><div class="topbar"><div class="logo">R</div><b>Trial balance</b><span class="pill">Raiz Learning Centre ▾</span><span class="pill">14 Oct 2027 ▾</span><span class="spacer"></span><span class="btn sm">Export</span></div><div class="body scroll"><table>
+      <tr><th>Account</th><th class="num">Debit</th><th class="num">Credit</th></tr><tr><td>Cash in hand</td><td class="num">15,913.00</td><td class="num"></td></tr><tr><td>Bank — Example Bank</td><td class="num">200,629.50</td><td class="num"></td></tr><tr><td>Card waiting</td><td class="num">6,825.00</td><td class="num"></td></tr><tr><td>Nomod waiting</td><td class="num">10,500.00</td><td class="num"></td></tr><tr><td>Cheques waiting</td><td class="num">2,100.00</td><td class="num"></td></tr><tr><td>To check</td><td class="num"></td><td class="num">315.00</td></tr><tr><td>Owed by customers</td><td class="num">800.00</td><td class="num"></td></tr><tr><td>Owed by people</td><td class="num">1,000.00</td><td class="num"></td></tr><tr><td>Owed by Raiz Global</td><td class="num">1,050.00</td><td class="num"></td></tr><tr><td>Deposits paid</td><td class="num">12,000.00</td><td class="num"></td></tr><tr><td>VAT to reclaim</td><td class="num">705.00</td><td class="num"></td></tr><tr><td>Bills owed</td><td class="num"></td><td class="num">2,751.00</td></tr><tr><td>Owed to people</td><td class="num"></td><td class="num">200.00</td></tr><tr><td>Deposits held</td><td class="num"></td><td class="num">2,000.00</td></tr><tr><td>VAT owed</td><td class="num"></td><td class="num">12,635.00</td></tr><tr><td>Opening balances</td><td class="num"></td><td class="num">159,350.00</td></tr><tr><td>Fees</td><td class="num"></td><td class="num">216,200.00</td></tr><tr><td>Others</td><td class="num"></td><td class="num">2,000.00</td></tr><tr><td>Salary</td><td class="num">116,000.00</td><td class="num"></td></tr><tr><td>Rent</td><td class="num">19,000.00</td><td class="num"></td></tr><tr><td>Student Transportation</td><td class="num">2,200.00</td><td class="num"></td></tr><tr><td>Office Items</td><td class="num">1,480.00</td><td class="num"></td></tr><tr><td>Utilities - Water &amp; Electricity</td><td class="num">1,240.00</td><td class="num"></td></tr><tr><td>Refund</td><td class="num">1,500.00</td><td class="num"></td></tr><tr><td>Refreshments</td><td class="num">200.00</td><td class="num"></td></tr><tr><td>Car Fuel</td><td class="num">180.00</td><td class="num"></td></tr><tr><td>Utilities - Printer</td><td class="num">960.00</td><td class="num"></td></tr><tr><td>Card and Nomod fees</td><td class="num">1,123.50</td><td class="num"></td></tr><tr><td>Bank charges</td><td class="num">25.00</td><td class="num"></td></tr><tr><td>Cash over/short</td><td class="num">20.00</td><td class="num"></td></tr><tr class="tot"><td>Total <span class="tag g">equal</span></td><td class="num">395,451.00</td><td class="num">395,451.00</td></tr></table>
+      <p class="small">For the outside accountant: the only report that uses their words.</p></div></div>
+  </div>
+  <div class="frame"><div class="topbar"><div class="logo">R</div><b>Balance sheet</b><span class="pill">14 Oct 2027 ▾</span><span class="pill">Both institutions ▾</span><span class="small">both together: super admin only</span><span class="spacer"></span><span class="btn sm">Export</span></div><div class="body scroll"><table>
+    <tr><th></th><th class="num">Raiz Learning Centre</th><th class="num">Raiz Global</th><th class="num">Owed to each other</th><th class="num">Together</th></tr>
+    <tr><td>Money: cash and bank</td><td class="num">216,542.50</td><td class="num">72,000.00</td><td></td><td class="num">288,542.50</td></tr>
+    <tr><td>Money on its way</td><td class="num">19,425.00</td><td class="num">0.00</td><td></td><td class="num">19,425.00</td></tr>
+    <tr><td>Owed to the school, with VAT to reclaim</td><td class="num">15,555.00</td><td class="num">50.00</td><td class="num">−1,050.00</td><td class="num">14,555.00</td></tr>
+    <tr class="tot"><td>What the school has</td><td class="num">251,522.50</td><td class="num">72,050.00</td><td class="num">−1,050.00</td><td class="num">322,522.50</td></tr>
+    <tr><td>Owed by the school, with VAT and To check</td><td class="num">17,901.00</td><td class="num">4,050.00</td><td class="num">−1,050.00</td><td class="num">20,901.00</td></tr>
+    <tr><td>Opening balances</td><td class="num">159,350.00</td><td class="num">81,000.00</td><td></td><td class="num">240,350.00</td></tr>
+    <tr><td>Profit this year</td><td class="num">74,271.50</td><td class="num">−13,000.00</td><td></td><td class="num">61,271.50</td></tr>
+    <tr class="tot"><td>What it owes + its own money</td><td class="num">251,522.50</td><td class="num">72,050.00</td><td class="num">−1,050.00</td><td class="num">322,522.50</td></tr></table></div></div>
+  <div class="cols c2">
+    <div class="box"><h4>VAT summary</h4><table><tr><th></th><th class="num">Sep</th><th class="num">1–14 Oct</th></tr>
+      <tr><td>VAT owed, on fees less refunds</td><td class="num">6,950.00</td><td class="num">3,785.00</td></tr>
+      <tr><td>VAT to reclaim, on bills</td><td class="num">221.00</td><td class="num">84.00</td></tr>
+      <tr class="tot"><td>Difference</td><td class="num">6,729.00</td><td class="num">3,701.00</td></tr></table>
+      <p class="small">For whoever files VAT. Filing stays outside Raiz.</p></div>
+    <div class="box scroll"><h4>Day close history</h4><table><tr><th>Day</th><th>Closed by</th><th>Difference</th><th>Reason</th></tr>
+      <tr><td>12 Oct</td><td>Lina Example</td><td>0.00</td><td></td></tr><tr><td>11 Oct</td><td>Lina Example</td><td>0.00</td><td></td></tr>
+      <tr><td>21 Sep</td><td>Lina Example</td><td><span class="tag r">Short 20.00</span></td><td>Not found after two counts</td></tr></table></div>
+  </div>
+  <p class="small">Also: owed to and by the school, by age (A6), and the book of any account (A7).</p>
+</section>
+
+<!-- ============ A10 ============ -->
+<section class="screen" id="setup">
   <div class="crumb">Settings</div>
-  <h2 class="shead">A7 · Categories</h2>
-  <p class="sdesc">Expense categories per institution, seeded from the client's list. Income has Fees and Others only.</p>
-  <div class="frame">
-    <div class="topbar"><div class="logo">R</div><b>Expense categories</b><span class="pill">Raiz Learning Centre</span><span class="spacer"></span><span class="btn p">Add category</span></div>
-    <div class="body">
-      <div class="box"><h4>Categories <span class="lock">🔒<span class="sw"></span></span></h4>
-        <table>
-          <tr><th>Name</th><th>Used</th><th>State</th></tr>
-          <tr><td>Car Expenses</td><td>4 entries</td><td><span class="tag g">On</span></td></tr>
-          <tr><td>Car Fuel</td><td>11 entries</td><td><span class="tag g">On</span></td></tr>
-          <tr><td>Cleaning Items</td><td>—</td><td><span class="tag g">On</span></td></tr>
-          <tr><td class="small" colspan="3">… Electronics - Assets · Finance &amp; Banking · Fitout &amp; Approval · Furniture - Assets · Marketing &amp; Digitalization · Mess · Minor Maintenance ·
-          Office Items · PRO Charges · Programs · Refreshments · Refund · Salary · Staff Welfare · Store · Student Transportation · Utilities - Printer ·
-          Utilities - Recharges · Utilities - Water &amp; Electricity · Rent · Donation · Miscellaneous · <b>Raiz Global Expenses</b></td></tr>
-          <tr><td style="color:var(--mut)">Old stationery code</td><td>2 entries</td><td><span class="tag">Off</span></td></tr>
-        </table>
-        <p class="small">With the switch on: rename a category, or switch one off. A category already used is switched off, never deleted; an
-        unused one can be removed. Raiz Global's list has <b>Raiz Learning Centre Expenses</b> in place of Raiz Global Expenses.</p>
-      </div>
-    </div>
+  <h2 class="shead">A10 · Setup &amp; categories</h2>
+  <p class="sdesc">Setup is the super admin's, once per institution. Categories are the accountant's and the admins'.</p>
+  <div class="cols c2">
+    <div class="box"><h4>Go-live <span class="lock">🔒<span class="sw"></span></span></h4>
+      <div class="fld"><label>Accounts starts on</label><div class="val">1 September 2027</div></div>
+      <table><tr><th>Opening balance</th><th class="num">Has</th><th class="num">Owes</th></tr>
+        <tr><td>Cash in hand</td><td class="num">2,000.00</td><td></td></tr><tr><td>Bank — Example Bank</td><td class="num">150,000.00</td><td></td></tr>
+        <tr><td>Deposits paid: Ejari, DEWA</td><td class="num">12,000.00</td><td></td></tr><tr><td>VAT to reclaim</td><td class="num">400.00</td><td></td></tr>
+        <tr><td>Unpaid bill: Example Bus Company</td><td></td><td class="num">3,150.00</td></tr><tr><td>VAT owed</td><td></td><td class="num">1,900.00</td></tr>
+        <tr><td>The rest: the school's own money ⚙</td><td></td><td class="num">159,350.00</td></tr>
+        <tr class="tot"><td>Total</td><td class="num">164,400.00</td><td class="num">164,400.00</td></tr></table>
+      <p class="small">Fee payments before this date are not brought in. Fees still owed stay in Fee collection.</p></div>
+    <div><div class="box"><h4>Money accounts <span class="lock">🔒<span class="sw"></span></span></h4><table>
+        <tr><td>Cash in hand</td><td class="small">cash payments land here ⚙</td></tr><tr><td>Bank — Example Bank</td><td class="small">account transfers land here ⚙</td></tr></table>
+        <div class="btns" style="margin-top:9px"><span class="btn sm">Add bank account</span><span class="btn sm">Add petty-cash box</span></div>
+        <p class="small"><b>A petty-cash box</b> is a small box of cash for daily buying, held by one named person. It is filled by a transfer, each purchase is paid from it, and it is counted like the main cash. There is none until the super admin adds one.</p></div>
+      <div class="box" style="margin-top:15px"><h4>Directors <span class="lock">🔒<span class="sw"></span></span></h4><table><tr><td>Khalid Example</td><td class="small">name only, no login</td></tr></table>
+        <div class="btns" style="margin-top:9px"><span class="btn sm">Add director</span></div></div></div>
   </div>
+  <div class="box" style="margin-top:15px"><h4>Expense categories <span class="lock">🔒<span class="sw"></span></span></h4>
+    <p style="margin:0 0 8px"><b>From the client's list (25):</b> Car Expenses · Car Fuel · Cleaning Items · Electronics - Assets · Finance &amp; Banking · Fitout &amp; Approval · Furniture - Assets · Marketing &amp; Digitalization · Mess · Minor Maintenance · Office Items · PRO Charges · Programs · Refreshments · Refund · Salary · Staff Welfare · Store · Student Transportation · Utilities - Printer · Utilities - Recharges · Utilities - Water &amp; Electricity · Rent · Donation · Miscellaneous</p>
+    <p style="margin:0 0 8px"><b>Needed by the books (3):</b> Card and Nomod fees · Bank charges · Cash over/short</p>
+    <p class="small">Switch on to add, rename or switch off a category. One already used is switched off, never deleted. Income has two: Fees, and Others with a note. "Raiz Global Expenses" and "Raiz Learning Centre Expenses" are gone: use <b>Paid for the other institution</b>.</p></div>
 </section>
 
-<!-- ============ A8 DECISIONS ============ -->
+<!-- ============ A11 ============ -->
 <section class="screen" id="decisions">
-  <div class="crumb">Build</div>
-  <h2 class="shead">A8 · Decisions &amp; slices</h2>
-  <p class="sdesc">Everything here follows <code>docs/remaining-portals.md</code> §2 (final, 11 Dec 2026). The points below were not spelled out
-  there; each is a default for the client to confirm with the wireframe.</p>
-  <div class="box"><h4>Defaults to confirm</h4>
-    <table>
-      <tr><th>#</th><th>Point</th><th>Default</th></tr>
-      <tr><td>A1</td><td>Which account a fee payment lands in</td><td>Cash → Cash in hand; POS and Nomod → Card / Nomod; account transfer → the bank account (with two banks, chosen at the day close); Other → chosen at the day close</td></tr>
-      <tr><td>A2</td><td>A receipt cancelled after its day is closed</td><td>Its reversing entry is dated the day of the cancel, so the closed day never changes</td></tr>
-      <tr><td>A3</td><td>Refunds paid in Fee collection</td><td>Not posted by themselves (§2.6); the dashboard's Needs action lists refunds not yet entered under Refund, as a reminder</td></tr>
-      <tr><td>A4</td><td>Who sets money accounts and opening balances</td><td>Super admin, once, before the first entry; the accountant may add a further account with an opening balance of 0.00</td></tr>
-      <tr><td>A5</td><td>Who closes a day and a month</td><td>The accountant or an admin; a month only after all its days are closed; never reopened</td></tr>
-      <tr><td>A6</td><td>The first day in Accounts</td><td>Accounts starts on a go-live date; fee payments before it are not brought in as income, the opening balances cover them</td></tr>
-      <tr><td>A7</td><td>Salary sheets (§2.6)</td><td>The read-only finalized salary sheets arrive with HR's payroll; until then Salary is entered by hand as today</td></tr>
-    </table>
-  </div>
-  <div class="box" style="margin-top:15px"><h4>Build slices</h4>
-    <ol class="tight">
-      <li>Money accounts, opening balances, transfers, categories (A5, A7).</li>
-      <li>Income: fee payments arriving ⚙, income by hand, reversals (A3).</li>
-      <li>Expenses with VAT, deduction, extra charges and bill photo (A4).</li>
-      <li>Day close with counts and flags (A2).</li>
-      <li>Dashboard, filters, reports, exports, month close (A1, A6).</li>
-    </ol>
-  </div>
+  <div class="crumb">For approval</div>
+  <h2 class="shead">A11 · Decisions &amp; questions</h2>
+  <p class="sdesc">Five points that came up while drawing, each with a suggested answer, then what was already agreed.</p>
+  <div class="box am"><h4>Questions for you</h4><div class="scroll"><table>
+    <tr><th>#</th><th>Question</th><th>Suggested answer</th></tr>
+    <tr><td>Q1</td><td><b>Counting the whole cash box.</b> The day close counts what each collector took. Cash also leaves the box for purchases. Should the whole box be counted once a day too?</td><td>Yes: one more line on A4, "The cash box should hold … / counted …". Without it, a purchase somebody forgot to enter stays hidden.</td></tr>
+    <tr><td>Q2</td><td><b>VAT on other income.</b> A hall hire may carry 5% VAT. The form has no VAT field today.</td><td>Ask the outside accountant. If yes, add the same VAT tick as on expenses.</td></tr>
+    <tr><td>Q3</td><td><b>The expense figure.</b> The client's sheet counts the net expense with VAT (1,010.00). In full books the VAT goes to VAT to reclaim, so the category shows 960.00. The account still goes down by 1,010.00.</td><td>Keep it so. If the school cannot reclaim the VAT on something, the VAT tick is left off and the whole amount is the expense.</td></tr>
+    <tr><td>Q4</td><td><b>A fee recorded late,</b> dated back into a day or month already closed.</td><td>It counts here on the day it was recorded, marked "late", so a closed day or month never changes.</td></tr>
+    <tr><td>Q5</td><td><b>The month a salary counts in.</b> September's salary is paid in early October. Is it an expense of September or of October?</td><td>October, the month it is paid, as the notes have it and as drawn here. It matters most at year end: March's salary would fall in the next year. Ask the outside accountant whether that is fine.</td></tr>
+  </table></div></div>
+  <div class="box" style="margin-top:15px"><h4>Agreed · 9 to 13 December 2026</h4><div class="scroll"><table>
+    <tr><td>Books</td><td>Full books, two sides to every entry, separate per institution; the accountant fills simple forms.</td></tr>
+    <tr><td>When things count</td><td>Fees on the day paid; everything else on its bill date.</td></tr>
+    <tr><td>Cheques</td><td>Rare. A Cheque mode comes with this portal; a post-dated cheque counts on its own date.</td></tr>
+    <tr><td>Deposits</td><td>None from parents. The school may pay one, or hold one from a vendor, a staff member or anyone else.</td></tr>
+    <tr><td>Waiting money</td><td>Card and Nomod money turns red after 5 days.</td></tr>
+    <tr><td>Financial year</td><td>1 April to 31 March.</td></tr>
+    <tr><td>Between the institutions</td><td>"Owed by the other institution" replaces the two expense categories.</td></tr>
+    <tr><td>Petty cash</td><td>No box at the start; the super admin adds one when needed.</td></tr>
+    <tr><td>Advances and loans</td><td>Start in HR, paid out here, recovered through payroll. No separate loans.</td></tr>
+    <tr><td>Adjustment entries</td><td>Super admin only.</td></tr>
+  </table></div></div>
+  <div class="box" style="margin-top:15px"><h4>After approval</h4><ul class="tight"><li>The build plan is written from this wireframe.</li><li>Building starts after Release 1 (Admission and Fee collection) is live.</li></ul></div>
 </section>
 
 </main>
 </div>
 
 <script>
-document.querySelectorAll('.side a').forEach(function(a){
-  a.addEventListener('click', function(){
-    document.querySelectorAll('.side a').forEach(function(x){x.classList.remove('on')});
-    document.querySelectorAll('.screen').forEach(function(s){s.classList.remove('on')});
-    a.classList.add('on');
-    document.getElementById(a.dataset.s).classList.add('on');
-    window.scrollTo(0,0);
-  });
+// The Add forms: [id, name, short hint, fields, where it went, where it came from, note]; a string instead of the
+// fields names the screen that does the job. A field is [label, value, kind]: sel (a picker), ro (filled by Raiz),
+// ta (a long note), e (empty).
+var D = '14 Oct 2027', BANK = 'Bank — Example Bank', CASH = 'Cash in hand';
+var GROUPS = [
+  ['Money out', [
+    ['expense', 'Expense paid now', 'bought and paid',
+      [['Date', D], ['Category', 'Utilities - Printer', 'sel'], ['Particular', 'Printer toner'], ['Purchased from', 'Example Office Supplies'],
+       ['Paid from', BANK, 'sel'], ['Amount before VAT', '1,000.00'], ['☑ VAT applicable · 5%, can be corrected to match the bill', '50.00'], ['Total', '1,050.00', 'ro'],
+       ['Deduction · part of the bill not paid, with the reason', '50.00 · Discount at the till'], ['Extra charges · not on the bill, with the reason', '10.00 · Delivery'],
+       ['Net expense · leaves the account', '1,010.00', 'ro'], ['Bill photo · optional, PDF, JPG or PNG under 2 MB', 'Choose file', 'e'], ['Note', '', 'ta']],
+      [['Utilities - Printer', '960.00'], ['VAT to reclaim', '50.00']], [[BANK, '1,010.00']]],
+    ['paybill', 'Pay a bill', 'a bill entered earlier',
+      [['Supplier', 'Example Bus Company', 'sel'], ['Open bills', '☑ September, due 15 Oct · 2,310.00', 'ro'], ['Amount · all or part', '2,310.00'], ['Paid from', BANK, 'sel'], ['Date', D]],
+      [['Bills owed: Example Bus Company', '2,310.00']], [[BANK, '2,310.00']], 'Not an expense now: it already counted on the bill date.'],
+    ['transfer', 'Transfer', 'between two accounts of the school',
+      [['From', CASH, 'sel'], ['To', BANK, 'sel'], ['Amount', '20,000.00'], ['Date', '13 Oct 2027'], ['Note', 'Cash taken to the bank', 'ta']],
+      [[BANK, '20,000.00']], [[CASH, '20,000.00']], 'Also fills a petty-cash box. Choosing Raiz Global under "To" settles what the school owes it; the money waits in their To check until their accountant picks the account it reached.'],
+    ['toperson', 'Money to a person', 'personal use by a director or staff member',
+      [['Person · staff or director', 'Khalid Example (director)', 'sel'], ['Amount', '500.00'], ['Paid from', BANK, 'sel'], ['Date', '9 Oct 2027'], ['Reason', 'Personal purchase on the company card', 'ta']],
+      [['Owed by Khalid Example', '500.00']], [[BANK, '500.00']], 'Not an expense: they owe it back. A salary advance does not start here: HR adds it, and it waits on A6 to be paid out.'],
+    ['repay', 'Repay a person', 'give back what they paid for the school',
+      [['Person', 'Sara Example (staff)', 'sel'], ['The school owes them now ⚙', '200.00', 'ro'], ['Amount · not more than that', '200.00'], ['Paid from', CASH, 'sel'], ['Date', D]],
+      [['Owed to Sara Example', '200.00']], [[CASH, '200.00']], 'The expense already counted on the day they bought it.'],
+    ['deppaid', 'Deposit paid', 'a deposit the school gives',
+      [['Paid to', 'Example Landlord'], ['For', 'Ejari deposit, second classroom'], ['Amount', '1,500.00'], ['Paid from', BANK, 'sel'], ['Date', D]],
+      [['Deposits paid: Example Landlord', '1,500.00']], [[BANK, '1,500.00']], 'Not an expense: it comes back.'],
+    ['depreturn', 'Return a deposit', 'give back a deposit the school holds',
+      [['Who gave it', 'Example Canteen Services (vendor)', 'sel'], ['The school holds now ⚙', '2,000.00', 'ro'], ['Amount · not more than that', '2,000.00'], ['Paid from', BANK, 'sel'], ['Date', D]],
+      [['Deposits held: Example Canteen Services', '2,000.00']], [[BANK, '2,000.00']]],
+    ['forother', 'Paid for the other institution', 'one pays the other’s cost',
+      [['For', 'Raiz Global', 'ro'], ['Their category', 'Cleaning Items', 'sel'], ['Particular', 'Cleaning items'], ['Purchased from', 'Example Cleaning Shop'], ['Amount before VAT', '1,000.00'], ['☑ VAT applicable', '50.00'], ['Paid from', BANK, 'sel'], ['Date', '11 Oct 2027']],
+      [['Owed by Raiz Global', '1,050.00']], [[BANK, '1,050.00']], 'Raiz writes the other half in Raiz Global’s books ⚙: Cleaning Items 1,000.00 and VAT to reclaim 50.00, against Owed to Raiz Learning Centre 1,050.00.']]],
+  ['Money in', [
+    ['income', 'Other income received', 'not a fee taken in Raiz',
+      [['Date', '16 Sep 2027'], ['Amount', '1,200.00'], ['Received into', BANK, 'sel'], ['Category · Others, or Fees taken outside Raiz', 'Others', 'sel'], ['Note · required for Others', 'Hall hire for a community event', 'ta']],
+      [[BANK, '1,200.00']], [['Others', '1,200.00']]],
+    ['getowed', 'Receive owed income', 'a customer pays what they owe',
+      [['Customer', 'Community Club Example', 'sel'], ['Open items', '☑ Hall hire, due 25 Oct · 800.00', 'ro'], ['Amount · all or part', '800.00'], ['Received into', BANK, 'sel'], ['Date', D]],
+      [[BANK, '800.00']], [['Owed by Community Club Example', '800.00']], 'Not income now: it already counted on its own date.'],
+    ['fromperson', 'Money back from a person', 'they return what they owe',
+      [['Person', 'Khalid Example (director)', 'sel'], ['They owe now ⚙', '500.00', 'ro'], ['Amount · not more than that', '500.00'], ['Received into', BANK, 'sel'], ['Date', D]],
+      [[BANK, '500.00']], [['Owed by Khalid Example', '500.00']], 'Any way of paying back goes here: cash, card or transfer.'],
+    ['depback', 'Deposit back', 'a deposit the school gave comes back',
+      [['From', 'DEWA', 'sel'], ['Paid earlier ⚙', '2,000.00', 'ro'], ['Amount', '2,000.00'], ['Received into', BANK, 'sel'], ['Date', D]],
+      [[BANK, '2,000.00']], [['Deposits paid: DEWA', '2,000.00']]],
+    ['deptaken', 'Deposit taken', 'a deposit given to the school',
+      [['From · a vendor, staff member or anyone else', 'Example Canteen Services (vendor)'], ['For', 'Canteen contract'], ['Amount', '2,000.00'], ['Received into', BANK, 'sel'], ['Date', '6 Oct 2027']],
+      [[BANK, '2,000.00']], [['Deposits held: Example Canteen Services', '2,000.00']], 'Not income: the school has to give it back. None are taken from parents.'],
+    ['settle', 'Settle a payout', '', 'way']]],
+  ['No money moving now', [
+    ['billlater', 'Bill to pay later', 'the bill is here, the payment is not',
+      [['Supplier', 'Example Stationers'], ['Bill number', '2291'], ['Bill date', '8 Oct 2027'], ['Due date', '20 Oct 2027'], ['Category', 'Office Items', 'sel'], ['Particular', 'Exercise books'], ['Amount before VAT', '420.00'], ['☑ VAT applicable', '21.00'],
+       ['Deduction', '', 'e'], ['Extra charges', '', 'e'], ['Net expense', '441.00', 'ro'], ['Bill photo · optional', 'Choose file', 'e'], ['Note', '', 'ta']],
+      [['Office Items', '420.00'], ['VAT to reclaim', '21.00']], [['Bills owed: Example Stationers', '441.00']], 'Counts as an expense on the bill date.'],
+    ['incomelater', 'Income to collect later', 'earned, not yet paid to the school',
+      [['Customer', 'Community Club Example'], ['Amount', '800.00'], ['Date', '10 Oct 2027'], ['Due date', '25 Oct 2027'], ['Note', 'Hall hire, 10 October', 'ta']],
+      [['Owed by Community Club Example', '800.00']], [['Others', '800.00']], 'Not for school fees: those stay in Fee collection.'],
+    ['personpaid', 'A person paid for the school', 'they used their own money',
+      [['Person · staff or director', 'Sara Example (staff)', 'sel'], ['Date', '12 Oct 2027'], ['Category', 'Office Items', 'sel'], ['Particular', 'Printer ink'], ['Purchased from', 'Example Stationers'], ['Amount before VAT', '200.00'], ['☐ VAT applicable', '0.00'],
+       ['Deduction', '', 'e'], ['Extra charges', '', 'e'], ['Net expense', '200.00', 'ro'], ['Bill photo · optional', 'Choose file', 'e'], ['Note', '', 'ta']],
+      [['Office Items', '200.00']], [['Owed to Sara Example', '200.00']], 'Later, Repay a person gives the money back.'],
+    ['match', 'Bank match', '', 'month'],
+    ['reverse', 'Reverse', '', 'entries'],
+    ['adjust', 'Adjustment entry', 'super admin only',
+      [['Date · an open month only', D], ['Where it went', 'Furniture - Assets · 860.00', 'sel'], ['Where it came from', 'Office Items · 860.00', 'sel'], ['Note · required', 'September’s office items were a table; fixed for the outside accountant', 'ta']],
+      [['Furniture - Assets', '860.00']], [['Office Items', '860.00']], 'For a correction no form covers. Two or more accounts; saving is refused unless both sides are equal.']]]];
+
+function esc(t) { return t.replace(/&/g, '&amp;').replace(/</g, '&lt;'); }
+function $(id) { return document.getElementById(id); }
+function side(title, rows) {
+  return '<div><b>' + title + '</b>' + rows.map(function (r) { return '<p>' + esc(r[0]) + ' <i>' + r[1] + '</i></p>'; }).join('') + '</div>';
+}
+function go(id) {
+  document.querySelectorAll('.side a').forEach(function (a) { a.classList.toggle('on', a.dataset.s === id); });
+  document.querySelectorAll('.screen').forEach(function (s) { s.classList.toggle('on', s.id === id); });
+  window.scrollTo(0, 0);
+}
+function show(id) {
+  GROUPS.forEach(function (g) { g[1].forEach(function (f) {
+    if (f[0] !== id) return;
+    if (typeof f[3] === 'string') return go(f[3]);
+    document.querySelectorAll('.mi').forEach(function (b) { b.classList.toggle('on', b.dataset.f === id); });
+    $('form').innerHTML = '<div class="dlg" style="max-width:640px"><div class="dh">' + f[1] + ' <span class="small" style="font-weight:400">· ' + f[2] + '</span></div><div class="db"><div class="row r2">' +
+      f[3].map(function (x) {
+        return '<div class="fld"' + (x[2] === 'ta' ? ' style="grid-column:1/-1"' : '') + '><label>' + esc(x[0]) + '</label><div class="inp ' + (x[2] || '') + '">' + esc(x[1]) + '</div></div>';
+      }).join('') + '</div>' + (f[6] ? '<p class="small" style="margin:4px 0 0">' + f[6] + '</p>' : '') + '</div><div class="sides">' +
+      side('Where it went', f[4]) + side('Where it came from', f[5]) + '</div><div class="df"><span class="btn">Cancel</span><span class="btn p">Save</span></div></div>';
+  }); });
+}
+$('menu').innerHTML = GROUPS.map(function (g) {
+  return '<div class="mg">' + g[0] + '</div>' + g[1].map(function (f) { return '<button class="mi" data-f="' + f[0] + '">' + f[1] + (typeof f[3] === 'string' ? ' →' : '') + '</button>'; }).join('');
+}).join('') + '<div style="height:8px"></div>';
+show('expense');
+document.querySelectorAll('.side a, .lk, .btn[data-go]').forEach(function (a) {
+  a.tabIndex = 0;
+  a.setAttribute('role', 'button');
+  a.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); a.click(); } });
+});
+document.addEventListener('click', function (e) {
+  var t = e.target.closest('[data-s],[data-go],.mi');
+  if (!t) return;
+  if (t.dataset.s) return go(t.dataset.s);
+  if (t.dataset.go) go(t.dataset.go);
+  if (t.dataset.f) show(t.dataset.f);
 });
 </script>
 </body>

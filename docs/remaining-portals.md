@@ -280,7 +280,7 @@ Each is a plain form; the two sides Raiz writes are shown under it before saving
 | **Receive owed income** | One or more open items of a customer, the amount, the account and date. |
 | **Transfer** | From one money account to another: cash to the bank, bank to bank, topping up petty cash. |
 | **Money to a person** | A director's or staff member's personal use of cash or the company card: the person, amount, from which account, reason. Goes to Owed by that person. A salary advance is not entered here from nothing: HR adds it (§3.6), it waits on the accountant's list as an advance to pay out, and paying it asks only for the account it left from. |
-| **Money back from a person** | The person, amount, into which account. Lowers what they owe, however it is paid back. |
+| **Money back from a person** | The person, amount, into which account. Picking the person shows what they owe now, and the amount cannot be more. Lowers what they owe, however it is paid back. There is no separate people page: who owes what is in the Owed report (§2.12) and on the dashboard (owner, 12 Dec 2026). |
 | **A person paid for the school** | The person, the expense (as Expense paid now), and Owed to that person; **Repay a person** clears it. |
 | **Deposit paid / deposit back** | Ejari, DEWA, a supplier's deposit: not an expense; sits in Deposits paid until returned. |
 | **Paid for the other institution** | §2.7, case 4. |

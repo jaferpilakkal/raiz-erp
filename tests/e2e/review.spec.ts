@@ -308,7 +308,6 @@ test("a Raiz Global officer finds a Raiz Learning Centre sibling; other staff ca
   const url = await openFromList(page, name);
 
   await page.getByLabel("Search all institutions").fill("Omar");
-  await page.getByRole("button", { name: "Search" }).click();
   const hit = page.getByTestId("sibling-hits").locator("label", { hasText: "RZ-2023-044" });
   await expect(hit).toContainText("Omar Rahman");
   // MetaList draws the separators, so each fact is matched on its own

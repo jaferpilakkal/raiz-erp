@@ -11,11 +11,19 @@ describe("parseFilters (Submissions): opens on Submitted (the owner, 9 Dec 2026)
   });
   it("`all` is every status; another tab is itself; the other filters read as before", () => {
     expect(parseFilters({ status: "all", sibling: "any" })).toEqual({});
-    expect(parseFilters({ status: ["approved", "all"], institution: ID, type: "new", q: "Noor" })).toEqual({
+    expect(parseFilters({ status: ["approved", "all"], institution: ID, type: "new" })).toEqual({
       status: "approved",
+      institutionId: ID,
+      type: "new",
+    });
+  });
+  it("a search looks in every tab, under the other filters; a blank one is no search (the owner, 12 Dec 2026)", () => {
+    expect(parseFilters({ q: "Noor" })).toEqual({ q: "Noor" });
+    expect(parseFilters({ status: "approved", institution: ID, type: "new", q: " Noor " })).toEqual({
       institutionId: ID,
       type: "new",
       q: "Noor",
     });
+    expect(parseFilters({ status: "approved", q: "  " })).toEqual({ status: "approved" });
   });
 });

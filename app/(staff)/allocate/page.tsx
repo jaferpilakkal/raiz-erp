@@ -17,7 +17,7 @@ import { Dialog } from "@/components/Dialog";
 import { LinkPending } from "@/components/LinkPending";
 import { PrintButton } from "@/components/PrintButton";
 import { Alert } from "@/components/ui/alert";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ROW_LINK, Table } from "@/components/ui/table";
 import { allocateOneAction } from "@/lib/actions/divisions";
@@ -103,7 +103,6 @@ export default async function AllocatePage({
           <Field label="Find by name" className="min-w-0 flex-[1_1_14rem]">
             <Input name="q" defaultValue={find} placeholder="Student name" />
           </Field>
-          <Button variant="secondary">Search</Button>
         </FilterBar>
       </ReloadOnChange>
       {!gradeFilter && rows.length > 0 && (

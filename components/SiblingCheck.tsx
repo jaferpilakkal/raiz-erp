@@ -42,27 +42,37 @@ export function SiblingCheck({
   const [problem, setProblem] = useState<{ message: string; at: number } | null>(null);
   const [pending, start] = useTransition();
   const alert = useRef<HTMLDivElement>(null);
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
   useEffect(() => alert.current?.focus(), [problem]);
+  useEffect(() => () => clearTimeout(timer.current), []);
 
   const show = (r: ActionResult) => setProblem(r.ok ? null : { message: r.error.message, at: Date.now() });
 
   const body = (
     <>
+      {/* lists as it is typed (the owner, 12 Dec 2026), from the two characters the search needs */}
       <form
         role="search"
-        className="flex gap-2"
-        onSubmit={(e) => {
-          e.preventDefault();
-          const q = String(new FormData(e.currentTarget).get("q") ?? "");
-          start(async () => {
-            const r = await searchSiblingsAction(q);
-            if (r.ok) setHits(r.hits);
-            show(r);
-          });
+        onSubmit={(e) => e.preventDefault()}
+        onChange={(e) => {
+          const box = e.target as HTMLElement as HTMLInputElement;
+          const q = box.value.trim();
+          clearTimeout(timer.current);
+          if (q.length < 2) return setHits(null);
+          timer.current = setTimeout(
+            () =>
+              start(async () => {
+                const r = await searchSiblingsAction(q);
+                if (box.value.trim() !== q) return; // typed on since: the newer search answers
+                if (r.ok) setHits(r.hits);
+                show(r);
+              }),
+            300,
+          );
         }}
       >
-        <span className="relative min-w-0 flex-1">
+        <span className="relative block">
           <Search
             aria-hidden="true"
             className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
@@ -75,9 +85,6 @@ export function SiblingCheck({
             className="w-full pl-9" // design-scale: allow room for the search icon
           />
         </span>
-        <Button variant="secondary" disabled={pending} className="self-center">
-          Search
-        </Button>
       </form>
       <form
         className="flex flex-col gap-2"

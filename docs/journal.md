@@ -18,6 +18,30 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### A search looks in every tab and lists as you type, branch `claude/live-search`
+- **Asked**: the owner, 12 Dec 2026, in an app session, with a screenshot of Fee accounts on Pending (0 of 13) saying
+  "No students match": a student must appear whichever tab is open, on every screen with a search, by typing alone.
+- **Cause**: F1 sent the browser only the open tab's rows, so the find box could not see the others (hidden until
+  F1 began to open on Pending, 9 Dec); Submissions and Students applied the status together with the search, and the
+  text waited for Search or Enter. A full name typed past its space matched nobody on F1.
+- **Decided** (written in requirements §4.3, §4.10, P2.2 and both decision logs): while there is text, every tab and
+  status is searched and "All" is shown; emptying the box brings the tab back; opening a tab or choosing a status ends
+  the search; the other filters still narrow. The Search buttons go, which replaces the 9 Dec rule that kept them.
+- **Built**: the rule in the parsers (`parseFilters`, `parseStudentFilters`), so page, Export and the export log agree;
+  `ReloadOnChange` sends the search box 300 ms after the last letter with `router.replace` (no reload, focus kept);
+  `collectionList` also returns `all`; `StudentFind` owns F1's header and tabs; `SiblingCheck` searches from two
+  characters. No migration.
+- **Found on the way**: "Clear" was a soft link, so a dropdown kept showing its old choice over an unfiltered list; it
+  reloads now, as choosing a filter does (`FilterBar`).
+- **Checks**: new tests failed first, then passed; unit 857 passed, typecheck, lint; integration `applications`,
+  `collection`, `students`, `email`; e2e `filters`, `students`, `allocate`, `fee-collection`, `review`, `login` against
+  a production build (35 passed); all five search boxes looked at at 1440 px, Fee accounts and Submissions at 375 px.
+- **PR**: [#208](https://github.com/jaferpilakkal/raiz-erp/pull/208). **CI** green on `63dab31` (check, e2e). **Review**:
+  Codex round 1, one P2: on Students another dropdown changed during a search lost the status chosen before it. Fixed:
+  the status box carries the chosen one (`data-chosen`), with an e2e step that failed first. Round 2, one P1: no test that a
+  student found from another tab cannot be ticked for a reminder. Added to `email.spec.ts` (5 passed; the PC's mail
+  catcher was older than its SMTP port setting, so the local stack was restarted).
+
 ### The nightly retention step fixed, branch `claude/retention-fix`
 - **Asked**: nobody; PC run `pc-20261211T1113Z` (11 Dec 2026, 15:25 UAE) found the `backup` workflow red on 10 and
   11 Dec (runs 48522094289, 48772735241). The backup itself, its upload to R2 and the pruning pass; the step

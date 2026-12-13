@@ -68,7 +68,7 @@ export function DocumentUpload({
   return (
     <div data-slot="field" className={`grid content-start gap-1 text-sm ${className ?? ""}`}>
       <label htmlFor={id}>
-        <span className="font-medium">{label}</span>
+        <span className="font-semibold">{label}</span>
       </label>
       <input
         type="hidden"
@@ -110,7 +110,7 @@ export function DocumentUpload({
         aria-live="polite"
         className={`text-xs ${shown ? "text-destructive" : "text-muted-foreground"}`}
       >
-        {sending ? "Sending…" : (shown ?? `A photo or a PDF, up to 2 MB; ${MAX_PARTS} files at most`)}
+        {sending ? "Sending…" : (shown ?? `A photo, or a PDF up to 2 MB. ${MAX_PARTS} files at most.`)}
       </p>
     </div>
   );

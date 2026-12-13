@@ -22,8 +22,8 @@ export function SelectAll({ form, label }: { form: string; label: string }) {
 }
 
 /**
- * The bar above a list that appears as soon as a row box of the form `form` is ticked: "3 selected" and the bulk
- * action(s) in `children`. It stays mounted, only hidden, so the action's form keeps existing for the row boxes and
+ * The bar that floats at the foot of the window as soon as a row box of the form `form` is ticked: "3 selected" and the
+ * bulk action(s) in `children`. It stays mounted, only hidden, so the action's form keeps existing for the row boxes and
  * keeps its result.
  */
 export function BulkBar({ form, children }: { form: string; children: ReactNode }) {
@@ -50,17 +50,19 @@ export function BulkBar({ form, children }: { form: string; children: ReactNode 
     };
   }, [form]);
   return (
-    <div
-      ref={bar}
-      role="region"
-      aria-label="Selection"
-      hidden={count === 0 && !result}
-      className="flex min-h-10 items-center gap-4 rounded-md bg-accent px-3 text-sm [&[hidden]]:hidden"
-    >
-      <span className="font-medium tabular-nums" aria-live="polite">
-        {count} selected
-      </span>
-      {children}
+    // the outer box keeps room under the list, so the bar never covers the last row
+    <div hidden={count === 0 && !result} className="h-14">
+      <div
+        ref={bar}
+        role="region"
+        aria-label="Selection"
+        className="fixed inset-x-4 bottom-4 z-20 mx-auto flex max-h-[calc(100dvh-2rem)] w-fit flex-wrap items-center gap-x-5 gap-y-2 overflow-y-auto rounded-lg bg-brand-deep py-2 pr-2 pl-5 text-sm text-white shadow-[var(--shadow-menu)] [--ring:var(--sidebar-ring)] lg:left-[15.5rem] [&_select]:bg-card [&_select]:text-foreground [&_button]:border-white [&_button]:bg-white [&_button]:text-brand-deep [&_button]:hover:border-brand-yellow [&_button]:hover:bg-brand-yellow" // design-scale: allow the bar floats
+      >
+        <span className="font-semibold tabular-nums" aria-live="polite">
+          {count} selected
+        </span>
+        {children}
+      </div>
     </div>
   );
 }

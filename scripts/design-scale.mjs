@@ -1,5 +1,6 @@
 // Design-system rule (docs/plans/ui-redesign.md §3 decision 11, §4.1-4.2): app/ and components/ (outside
-// components/ui/) stay on the type, spacing and radius scale. Refused: an arbitrary font size, a half-step spacing
+// components/ui/) stay on the type, spacing and radius scale. Refused: an arbitrary font size, a font weight other than
+// 400 and 600 (the two the brand prints and the equal-width figures have, ADR-044), a half-step spacing
 // (px-2.5, gap-1.5), rounded-xl and larger, a shadow class, toLocaleString(, and a typed "—", "–" or "·" in JSX text.
 // Every file is held to it (the list of files still to migrate was emptied and deleted at stage 13); the paper
 // mirrors below keep the paper's own sizes, spacings and separators.
@@ -20,6 +21,10 @@ const V = "(?:[a-z-]+:)*"; // variants (md:, hover:)
 const SPACING = "(?:p|px|py|pt|pb|pl|pr|ps|pe|m|mx|my|mt|mb|ml|mr|ms|me|gap|gap-x|gap-y|space-x|space-y)";
 const classRules = [
   [new RegExp(String.raw`^${V}text-\[[^\]]*\d(?:px|rem|em|pt)\]$`), "arbitrary font size: use a type step"],
+  [
+    new RegExp(String.raw`^${V}font-(?:thin|extralight|light|medium|bold|extrabold|black)$`),
+    "font weight: font-normal or font-semibold only",
+  ],
   [new RegExp(String.raw`^${V}-?${SPACING}-\d+\.5$`), "half-step spacing: use the 4, 8, 12, 16, 24, 32, 48 scale"],
   [
     new RegExp(String.raw`^${V}rounded(?:-(?:t|b|l|r|s|e|tl|tr|bl|br|ss|se|es|ee))?-(?:xl|2xl|3xl|4xl)$`),

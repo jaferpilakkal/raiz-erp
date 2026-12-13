@@ -63,7 +63,7 @@ export type CollectionFilters = {
   /** Judges the payment filter by this term alone. */
   term?: Term;
   /**
-   * The monthly view (ADR-041): a billable month, 1 = April … 10 = March. The amount, the Pending and Fully paid
+   * The monthly view (ADR-041): a billable month, 1 = April … 10 = March. The amount, the Pending and Nothing due
    * filters and their counts then read what is owed up to and including that month; `term` is ignored.
    */
   month?: number;
@@ -555,6 +555,7 @@ export async function owedFor(user: AuthUser, enrolmentId: string, today: string
     studentName: f.header.studentName,
     admissionNo: f.header.admissionNo,
     grade: f.header.grade,
+    fatherName: f.header.fatherName, // whoever pays gives this name at the desk
     terms: f.terms.map((t) => ({
       n: t.n,
       total: t.total,

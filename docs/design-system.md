@@ -1,33 +1,90 @@
 # Design system
 
-How every RAIZ ERP screen looks: the admission portal, fee collection and every portal after them. ADR-018 splits the
-work: the wireframe decides what is on a screen (fields, options, actions, order, flows); this file decides how it
-looks. The brand comes from the designer's folder "Raiz Works" (brand book, logo, letterhead, brochures). The first
-look, direction **A, "Roots"** (`docs/design/directions/index.html`), was chosen on 19 Nov 2026; the redesign of
-1 Dec 2026 (ADR-036, ADR-037; the plan is `docs/plans/ui-redesign.md`, the direction the owner approved is
-`docs/design/redesign/index.html`) keeps the brand colours and changes the rest: Inter on staff screens, true-grey
-neutrals, five status roles, one `Badge`, two densities, a display-format layer, five page templates. The audit it
-answers is `docs/ui-audit/` (start at `04-summary.md`); `docs/ui-audit.md` is the older one.
+How every RAIZ ERP screen looks: the admission portal, fee collection and every portal after them. The wireframe
+decides what is on a screen (fields, options, actions, order, flows; ADR-018); **this file decides how it looks**. The
+brand comes from the designer's folder "Raiz Works" (brand book, logo, letterhead, brochures, uniforms).
 
-**State of the build.** Done (the UI redesign's stages 1 to 13, `docs/plans/ui-redesign.md`): every staff and public
-screen is built from the parts below, and the lint guards hold every file in `app/` and `components/`. Measured at the close (`docs/ui-audit/07-progress.md`):
-Impeccable's audit 17 / 20 (target met); its critique 26 / 40, short of the 33 target, so stage 13 closed with the
-score recorded (the owner, Q22 A, 4 Dec 2026) and the critique's visual leftovers go to a follow-up that keeps 33 as
-its target. The product
-rules in `CLAUDE.md` come first and are not changed by anything below.
+How it got here: direction "Roots" (19 Nov 2026), the redesign for speed (ADR-036, ADR-037, December 2026), and the
+**brand redesign** (ADR-044), approved whole by the owner on 13 Dec 2026 after the audit
+`docs/design/brand-audit/index.html`. The six sample pages beside that audit are the look in full. Where an older
+document says otherwise (Inter, grey neutrals, boxed sections), this file is right.
+
+## The idea
+
+**Raiz on paper and Raiz on screen are one school.** A parent holds a brochure, a child wears the uniform, an officer
+opens the ERP: the same purple, the same letters, the same roots. And a person at the desk works in it all day, so
+the brand sits in the frame and the type, and the working area stays white, quiet and quick to read.
+
+Five rules decide everything else:
+
+1. **The brand book's four colours, exactly, each with one job.** Nothing is "a purple like Raiz's".
+2. **One typeface, Poppins, in the two weights the brand prints.** Figures are all one width, so money lines up.
+3. **Lines and space, not boxes.** A part of a page is a purple label with a line running on from it, as the brand book
+   sets its own pages. A box means one thing only: this is open for changes, or this floats.
+4. **One thing stands out on a page.** One primary button; one dark tile, and it is always "Pending now".
+5. **An institution has its colour, always beside its name.** Raiz Global is green, Raiz Learning Centre purple.
+
+## Colours
+
+Tokens in `app/globals.css`; the printed documents take the same four from `lib/documents/pdf/brand.ts`.
+
+| Colour | Value | Its job | Never |
+|---|---|---|---|
+| Purple `brand-purple`, `primary` | `#743c9d` | the primary button, links, the part labels, the current page, Raiz Learning Centre; the sign-in panel and the parent form's header | a decoration |
+| Deep purple `brand-deep`, `sidebar` | `#361f53` | the staff menu, the page title, the "Pending now" tile, the bar of selected rows | a second dark tile |
+| Green `brand-green` | `#00ab7b` | the root mark on purple, the ribbon, Raiz Global's bar | text, or a fill under white text (2.95:1) |
+| Yellow `brand-yellow` | `#ffd43f` | on deep purple: the current page's icon, the waiting count, "Raiz!"; on the parent form: the part labels; the ribbon; selected text | a staff page's white area; a warning |
+
+- **Neutrals** carry a little of the purple: ink `#231b2e`, secondary text `#5d5569`, hints `#6f667c`, lines `#e6e1ec`,
+  control edges `#8b8398`, the sunken tint `#f8f6fb`, the hover and selected tint `#efe9f5`.
+- **Status** colours are apart from the brand and mean only status: neutral, info, warning, success, danger, each a dot, a
+  text and a soft tint (`components/ui/status-roles.ts` maps every status word to one). Money is success when
+  collected, warning when pending, neutral when not yet due.
+- Nothing is told by colour alone: a dot has its word, a bar its number, an institution its name.
+
+## Type
+
+- **Poppins**, Regular (400) and SemiBold (600), nothing else; `font-medium` and `font-bold` fail the build. SemiBold is for
+  titles, part labels, the current tab, a student's name in a list, and the figure that matters. Not for a table's
+  header, which is Regular in secondary text.
+- **Figures.** Staff screens read their digits from a digits-only cut of Poppins Tabular (`app/fonts`, the same figures the
+  receipts print), so columns line up with no class to remember.
+- Sizes: the six steps, set per density.
+
+| Step | Staff (dense) | Parent form, sign-in (comfortable) | For |
+|---|---|---|---|
+| `xs` | 12 / 16 | 13 / 18 | table headers, notes, hints |
+| `sm` | 13 / 20 | 14 / 20 | tables, controls, most staff text |
+| `base` | 14 / 20 | 16 / 24 | part labels, text a parent reads |
+| `lg` | 16 / 24 | 18 / 26 | a dialog's title |
+| `xl` | 20 / 28 | 24 / 32 | a total |
+| `2xl` | 24 / 32 | 28 / 36 | the page title; the number in a `Figure` |
+
+`text-display` is the tagline on the sign-in page and nothing else.
+
+## Shapes
+
+- Corners: 4 px (tags, checkboxes), 6 px (controls, buttons), 8 px (dialogs, menus, the dark tile). Nothing is rounder.
+- Spacing: 4, 8, 12, 16, 24, 32, 48. More space between two parts than inside either.
+- Two shadows, only under what floats: a menu, a dialog, the bar of selected rows.
+- **The ribbon** (`Ribbon`, `lib/ribbon.ts`), the yellow and green waves at the foot of the letterhead: large on sign-in and the
+  parent form, thin above the account in the staff menu, at the letter's foot and on the cards. Never inside a page.
+- **The root mark**: green and white on deep purple (`logo-deep.png`), colour on white, pale lilac over an empty list
+  (`mark-lilac.png`). Never stretched, recoloured by hand or used as a bullet.
+- **The pupils' photo** (`pupils.webp`, the brand's own): sign-in and the parent form's header. Never on a staff page.
 
 ## Principles
 
-- **Raiz, not a template.** Deep purple sidebar, one purple action per view, the root mark. The yellow-and-green
-  ribbon appears on sign-in, the parent pages' bar and the admission letter's foot only (one shape, `lib/ribbon.ts`,
-  the foot of the designer's letterhead page). Colour carries meaning; it is not decoration.
 - **A status is a dot and a word.** One `Badge`. No tinted pill, no second look for the same meaning.
-- **The page is white; a box is a hairline, not a fill.** One sunken tint for summary panels. Shadows only on what
-  floats (menus, popovers, tooltips, toasts, dialogs).
+- **An institution is a bar and its name** (`InstitutionName`; `lib/institutions.ts` decides the colour from the name). A
+  bar, never a dot: a dot is a status. The same colour draws its columns in a chart.
 - **Two densities, one component.** Staff screens are dense (a tool used all day); the parent form and sign-in are
   comfortable (used once, often on a phone). A component reads the density; it does not have two versions.
 - **Nothing prints a raw value.** Dates, money, grades, phone numbers and empty values go through the format layer.
 - **A component sets the look, a page composes.** Pages write no visual classes of their own.
+- **An empty list says why**, and when filters emptied it, has the button that clears them (`EmptyList`).
+- **What cannot be used yet is not drawn greyed out on every row**: it appears once it can be used (Allocate, once a
+  division is chosen; the bar of selected rows, once one is ticked).
 - **Same content, any width.** Nothing scrolls sideways on a 375 px phone; a wide table scrolls inside its own box.
 - **Everything can be reached, any height.** Whatever is pinned to the window (`sticky`, `fixed`, `h-screen`: the sidebar,
   a side panel, a dialog) is capped at the window's height and scrolls itself (`max-h-[calc(100dvh-…)]` or `h-screen`
@@ -44,19 +101,20 @@ rules in `CLAUDE.md` come first and are not changed by anything below.
 | What | File |
 |---|---|
 | Colours, type steps, densities, radius, shadows, base styles for inputs, focus, tables | `app/globals.css` |
-| Typefaces (Poppins and Inter through `next/font`) | `app/layout.tsx` |
+| Typefaces: Poppins through `next/font`, and its equal-width digits for the staff screens | `app/layout.tsx`, `app/fonts/` (made as `lib/documents/pdf/fonts/README.md` says) |
 | Density: `data-density="dense"` on the staff frame, `"comfortable"` on the parent pages and sign-in | `app/(staff)/layout.tsx`, `app/(public)/layout.tsx`, `components/AuthShell.tsx` |
 | Staff frame: sidebar, current page, who is signed in, sign out, phone menu | `components/StaffNav.tsx`, `app/(staff)/layout.tsx` |
-| Sign in, Forgot password, Set password frame: the deep purple panel with the logo and the tagline centred and (md and wider) the pupils' photo in a white arch on the ribbon; the ribbon | `components/AuthShell.tsx`, `public/brand/sign-in.webp`, `lib/ribbon.ts` |
-| Parent pages' brand bar | `app/(public)/layout.tsx` |
-| Logos, favicon, the letter's pale mark | `public/brand/logo-white.png`, `public/brand/logo-colour.png`, `public/brand/mark-white.png`, `app/icon.png`, `public/brand/mark-watermark.png` |
+| Sign in, Forgot password, Set password frame: the brand purple with the logo, the tagline "Get Rooted with Raiz!", the pupils and the ribbon (on a phone a band above the form) | `components/AuthShell.tsx`, `components/Ribbon.tsx`, `lib/ribbon.ts`, `public/brand/pupils.webp` |
+| An institution's colour and its mark | `lib/institutions.ts`, `components/ui/institution-name.tsx` |
+| A parent page's head (logo, title, the pupils, the ribbon) | `components/ParentHeader.tsx` |
+| Logos, favicon, the pale marks | `public/brand/logo-deep.png` (green and white, for purple), `public/brand/mark-lilac.png` (empty lists), `public/brand/logo-white.png`, `public/brand/logo-colour.png`, `public/brand/mark-white.png`, `app/icon.png`, `public/brand/mark-watermark.png` |
 | Display formats that exist today | `lib/format.ts` |
 | Guard test (font wiring, input edge, brand purple, contrast of the token pairs) | `lib/__tests__/design-tokens.test.ts` |
 | Colour guard, run by `pnpm lint` | `scripts/design-colours.mjs` (test: `scripts/__tests__/design-colours.test.ts`) |
 | Scale guard, run by `pnpm lint` | `scripts/design-scale.mjs` (test: `scripts/__tests__/design-scale.test.ts`) |
-| The plan, stage by stage, with the numbers each stage must meet | `docs/plans/ui-redesign.md` |
+| The brand redesign's plan (19 corrections) and the older plan, stage by stage | `docs/plans/brand-redesign.md`, `docs/plans/ui-redesign.md` |
 | The product register: who uses it, what it must not look like | `PRODUCT.md` |
-| The components, one file each | `components/ui/`: `alert`, `badge`, `button`, `chart-bar`, `chart-card`, `chart-columns`, `chart-ring`, `chart-tone`, `checkbox`, `confirm-dialog`, `count`, `date-field`, `date-text`, `description-list`, `empty`, `empty-state`, `export-menu` (a list's **Export**: one button, a menu of CSV, Excel and PDF), `field`, `file-input`, `filter-bar`, `flags`, `help`, `input`, `meta-list`, `money`, `name-list`, `number-format`, `page`, `page-header`, `radio`, `scope-bar`, `scroll-box` (a box round a wide table; a Tab stop only while it scrolls), `section`, `segmented-control`, `select`, `status-roles`, `table`, `tabs`, `tag`, `term-badge`, `toast`, `tooltip` |
+| The components, one file each | `components/ui/`: `alert`, `badge`, `button`, `chart-bar`, `chart-card`, `chart-columns`, `chart-share`, `chart-tone`, `checkbox`, `confirm-dialog`, `count`, `date-field`, `date-text`, `description-list`, `empty`, `empty-state`, `export-menu` (a list's **Export**: one button, a menu of CSV, Excel and PDF), `field`, `file-input`, `figures` (`Figures`, `Figure`, `OwedTile`: the one dark tile of a page, what a family owes today; `Meter`; `PAIRS`), `filter-bar`, `flags`, `help`, `input`, `institution-name`, `meta-list`, `money`, `name-list`, `number-format`, `page`, `page-header`, `radio`, `scope-bar`, `scroll-box` (a box round a wide table; a Tab stop only while it scrolls), `section`, `segmented-control`, `select`, `status-roles`, `table`, `tabs`, `tag`, `term-badge`, `toast`, `tooltip` |
 
 ### Parts outside `components/ui/` that stay
 
@@ -65,7 +123,8 @@ the component set:
 
 | Part | File | What it is |
 |---|---|---|
-| `LockSection` | `components/LockSection.tsx` | the lock switch's section (the product rule) |
+| `LockSection` | `components/LockSection.tsx` | the lock switch's section (the product rule): a label with its line and the switch at the line's end; a box appears round it only while it is unlocked |
+| `Ribbon` | `components/Ribbon.tsx` | the ribbon (Shapes, above) |
 | `Dialog` | `components/Dialog.tsx` | a modal shown from the URL |
 | `Disclosure` | `components/Disclosure.tsx` | a button that shows a panel under it (Request info, Reject, New division) |
 | `PickerForm` | `components/PickerForm.tsx` | the form round `ScopeBar` and `FilterBar` that reloads on change |
@@ -79,11 +138,11 @@ same left edge: a narrower page is left-aligned in the content column, never cen
 
 | Template | Structure | Width | Routes |
 |---|---|---|---|
-| **List** | header (title, count, actions), scope and filter bar, table, a bulk bar above the table once a row is ticked | full | `/submissions`, `/allocate`, `/students` (the list), `/fee-collection`, `/fee-collection/payments` |
+| **List** | header (title, count, actions), scope and filter bar, table, a deep purple bar at the foot of the window once a row is ticked ("2 selected" and what can be done with them) | full | `/submissions`, `/allocate`, `/students` (the list), `/fee-collection`, `/fee-collection/payments` |
 | **Record** | header (breadcrumb, name, key facts, status, actions), tabs, a main column and a 320 px summary column | 1200 px | `/applications/[id]` and its Fees, Letter and Activity tabs; `/students?open=...` (the opened student); `/fee-collection/[enrolmentId]` and `/statement`; `/divisions` and `/divisions/[id]/cards` |
 | **Form** | header, one form column of 480 to 560 px, a summary that stays in view, Save and Cancel together, always visible | 960 px | `/fee-collection/[enrolmentId]/collect`, `/submissions/new`; the same rules inside a dialog (refund, cancel receipt) and inside a settings section (Invite staff) |
 | **Settings** | header, sub-navigation (tabs), full-width sections, label left and value right | 1200 px, the records' width | `/masters` and its five other tabs, `/masters/fees` |
-| **Dashboard** | header, the scope bar, a row of stat tiles, charts, then the lists that need action; each part shown by the user's role | 1200 px | `/dashboard` |
+| **Dashboard** | header, the scope bar, the figures, the list that waits for this person, then the charts; each part shown by the user's role | 1200 px | `/dashboard` |
 
 Outside the five, unchanged in structure: the sign-in pages (`AuthShell`), the parent pages (`/apply`, `/apply/done`)
 and the print pages. A document preview (letter, cards, statement) is a Record tab with a sheet.
@@ -97,26 +156,29 @@ reader gets the same facts and nothing rests on colour. The arithmetic (percents
 
 | Component | For | Props that matter |
 |---|---|---|
-| `ChartBar` | counts or money by category: admissions steps, students by grade, payments by method, pending by grade | `items` (`label`, `value`, `text`, `tone`, `href`), `total` (what the percent is of; a funnel passes its first row), `share`, `legend`, `empty` |
-| `ChartRing` | parts of one whole: the year's fees | `segments` (`label`, `value`, `text`, `tone`), `center`, `empty`; the percents beside it add up to 100 |
-| `ChartColumns` | a series over time: money by month | `columns` (`label`, `value`, `text`, `short`, `wide`), `tone`, `empty`; sized by the chart's own width: under 26rem (a phone, two charts to a row at 1024 px) the `short` labels (a month's initial), from 26rem the full labels, from 31rem a short figure above each column too; a `wide` column ("Before Apr") takes two columns |
-| `ChartCard` | the box on the page: a noun for a title, one line of note, the chart, a link row | `title`, `note`, `footer` |
+| `ChartBar` | counts or money by category: admissions steps, payments by method, pending by grade; a bar is as long as the percent printed beside it, so two charts side by side can be compared | `items` (`label`, `value`, `text`, `tone`, `href`), `total` (what the percent is of; a funnel passes its first row), `share`, `legend`, `empty` |
+| `ChartShare` | parts of one whole as one wide bar: the year's fees | `parts` (`label`, `value`, `text`, `tone`), `empty`; the percents under it add up to 100 |
+| `ChartColumns` | an ordered series: money by month, students by grade | `columns` (`label`, `name`, `value`, `text`, `short`, `wide`, `tone`), `head` (the two headers of the table a screen reader gets), `legend`, `empty`; sized by the chart's own width: under 26rem (a phone, two charts to a row at 1024 px) the `short` labels (a month's initial), from 26rem the full labels, from 31rem a short figure above each column too (at any width when every figure has three signs at most, as students by grade); a `wide` column ("Before Apr") takes two columns |
+| `ChartCard` | a chart's part of the page: a noun for a title on its line, one line of note under it, the chart, a link row | `title`, `note`, `footer` |
 
 **Colour** (`chart-tone`): meaning uses the status dots (Collected is success, Pending warning, Not yet due neutral,
-Rejected danger), an institution uses its brand colour (Raiz Global purple, Raiz Learning Centre green) and says so in a
+Rejected danger), an institution uses its own colour (Raiz Global green, Raiz Learning Centre purple) and says so in a
 legend; a single series is purple. A bar that leads somewhere (Pending by grade, to the call list for that grade) is a
-link in its label. The dashboard puts its charts two to a row from 1024 px and one per row below.
+link in its label. **Order on the dashboard** (the owner, 13 Dec 2026): the figures, then what waits for this person, then
+fees, then the charts, two to a row from 1024 px and one per row below. The dark "Pending now" tile comes first among the
+fee figures.
 
 **The page header**, the same on every staff page (`PageHeader`, stage 4, used from stage 5):
 
 1. a breadcrumb, 12 px, on every page below a list ("Fee accounts / Bilal Sample"): the way back;
-2. the title: a noun, 20 px, 600, with nothing joined to it by a dot; a list's count beside it as a `Count`; a
+2. the title: a noun, 24 px, 600, deep purple, with nothing joined to it by a dot; a list's count beside it as a `Count`; a
    record's status beside it as a `Badge`;
 3. a meta line of plain facts (`MetaList`): institution, grade and class, admission type, year;
 4. actions on the right: one primary, the rest secondary;
 5. under it, tabs or the scope bar. Filters never share the title's row.
 
-**The staff sidebar** (stage 5): Dashboard; Admissions (Submissions); Academics (Allocation, Divisions, Students);
+**The staff sidebar** (deep purple, 14.5 rem; the logo with its green mark at the top; the current page in brand purple with
+a yellow icon; the thin ribbon above the account): Dashboard; Admissions (Submissions); Academics (Allocation, Divisions, Students);
 Finance (Fee accounts, Payments, Refund requests for whoever may refund, with a yellow count of what waits); Accounts (Setup & categories; the portal's screens join it one by one, M17); Settings (Masters, Fee structure). Addresses do not change; Fee structure is still
 `/masters/fees`. Below 1024 px the sidebar folds into a top bar with a Menu button. Content sits in a column with a
 skip link to it.
@@ -144,7 +206,7 @@ skip link to it.
   - Every empty value is the one mark "–", not "—", "none", "Not assigned" or "Not uploaded yet".
   - The sidebar says "Allocation" (the wireframe's Submissions for the coordinator), "Fee accounts" (F1's Students), "Payments" (F6's Payments log) and "Fee structure" (screen 11's Fees); sign out is in the account menu under the name.
   - A page is titled by its sidebar name ("Allocation", "Fee accounts", "Payments", "Fee structure"), a record by its name; the role is no longer the dashboard's title ("Dashboard"). Every page below a list has a breadcrumb back to it; widths follow the page template (`components/ui/page.tsx`).
-  - The dashboard's tiles read "Awaiting approval", "Needs info", "Awaiting allocation", "Enrolled" (the wireframe's "Submitted · awaiting approval" and "Approved · awaiting division"); its queue is titled "Awaiting approval", the order an arrow on the Student column.
+  - The dashboard's tiles read "Awaiting approval", "Needs info", "Awaiting division", "Enrolled" (the wireframe's "Submitted · awaiting approval" and "Approved · awaiting division"); its queue is titled "Awaiting approval", the order an arrow on the Student column.
   - A dialog closes with "Close", not "Done"; the lock switch asks in the app's own dialog ("Unlock" / "Cancel"), the same words as before.
   - Masters: an add action is a button ("Add grade", "Add year", "Add program", "Add staff member", "Add area") that shows the blank row, not a "+ Grade" placeholder; section titles carry no middle dot ("Raiz Learning Centre staff members", "Receipts", "Fees by grade" with the unit "AED per grade" as the table's caption); "Monthly (10 months)", not "Monthly × 10"; a super admin's institutions read "All institutions".
 - The word "edit" stays out, in every form (`pnpm lint`, `scripts/no-edit-wording.mjs`).
@@ -158,13 +220,13 @@ skip link to it.
 |---|---|
 | How money was paid | "Payment method" (column "Method"); a refund's: "Refund method" |
 | A bank payment | "Account transfer", as the receipt prints it; in Masters the section is "Bank account" |
-| `/allocate` | "Allocation"; the dashboard's tile "Awaiting allocation" |
+| `/allocate` | "Allocation"; the dashboard's figure "Awaiting division" |
 | `/students`, `/fee-collection` | "Students", "Fee accounts" |
 | The three "Fees" | settings: "Fee structure"; an application's tab: "Fees"; a student's fee page link: "Fee account" |
 | Admission type | "New admission", "Re-registration" (in a column headed "Type": "New", "Re-registration") |
 | Admission number | "Admission number"; in table headers and tight labels "Admission no." |
 | The school unit | "Institution" |
-| Due and not yet paid, today | "Pending"; not yet due: "Not yet due"; left this year: "Year balance" |
+| Due and not yet paid, today | One student's or the dashboard's figure: "Pending now"; a term's, a list's column and tab, and printed papers: "Pending"; nobody owing yet or any more: "Nothing due"; not yet due: "Not yet due"; left this year: "Year balance" |
 | No photo | "Photo missing" |
 | History | "Activity" (an application's tab and a student's card); "Payments" (the page and a student's card) |
 | Receipt number | "Receipt no." |
@@ -181,7 +243,8 @@ Both run in `pnpm lint` (the `lint` script in `package.json`), beside `scripts/n
   `neutral-500` (under 4.5:1 on white). A line that must break the rule carries `design-colours: allow` and why:
   today the browser's `themeColor` (a literal) and the tab of a step not open yet (an inactive control, which WCAG
   1.4.3 exempts).
-- **Scale, `scripts/design-scale.mjs`.** Refuses, in `app/` and `components/` outside `components/ui/`, an arbitrary
+- **Scale, `scripts/design-scale.mjs`.** Refuses, in `app/` and `components/`, any weight but `font-normal` and
+  `font-semibold`; and outside `components/ui/` an arbitrary
   font size (`text-[...px]`), a half-step spacing (`px-2.5`, `gap-1.5`), `rounded-xl` and larger, a shadow class,
   `toLocaleString(`, and a typed "—", "–" or "·" in JSX text. A line that must break a rule carries
   `design-scale: allow` and why.
@@ -264,10 +327,13 @@ Every printed document is drawn by `@react-pdf/renderer`, which reads none of th
   (`TermStatementSheet`, printed from `app/print/statement` on A4 with the same margins) follow the frame; they are
   exempt from the 13 px floor.
 
-## Checking a change
+## Checking a screen
 
-Build, then for every screen at 1440 and 375 px: no sideways scrolling, axe-core clean (WCAG 2.0–2.2 A/AA), and a
-look against the mock-up. Then at a short window (1536 × 600 and 1024 × 500): nothing pinned (sidebar, side panel,
-dialog) is taller than the window without its own scroll, and no `overflow-hidden` box cuts its content off. The audit's script did this on 19 Nov 2026: 23 screens, no page wider than the phone,
-no axe violation. If a style change seems to have no effect after `pnpm build`, delete `.next` and build again: on
-this PC Turbopack once kept an older compiled `globals.css`.
+Every screen is looked at before it merges and again on the live site: at 1440 and 375 px no sideways scrolling, axe-core
+clean (WCAG 2.0 to 2.2 A/AA), beside the sample pages; then at a short window (1536 × 600 and 1024 × 500), nothing
+pinned (sidebar, side panel, dialog) taller than the window without its own scroll, and no `overflow-hidden` box that cuts
+its content off.
+
+`docs/ui-audit/tools/capture.sh` photographs every screen at both widths, on a local database the e2e suite has filled with
+fictional data. A new screen adds its line to `docs/ui-audit/tools/shots.mjs`. If a style change seems to have no effect after `pnpm
+build`, delete `.next` and build again: Turbopack once kept an older compiled `globals.css`.

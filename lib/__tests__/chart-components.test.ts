@@ -3,8 +3,8 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { ChartBar } from "@/components/ui/chart-bar";
 import { ChartColumns } from "@/components/ui/chart-columns";
-import { ChartRing } from "@/components/ui/chart-ring";
-import { compact, percents, ringArcs, sharePercent } from "@/lib/charts";
+import { ChartShare } from "@/components/ui/chart-share";
+import { compact, percents, sharePercent } from "@/lib/charts";
 
 const text = (html: string) => html.replace(/<[^>]*>/g, "");
 
@@ -16,13 +16,7 @@ describe("chart arithmetic", () => {
   });
   it("no data is all zeros, never a division by zero", () => {
     expect(percents([0, 0, 0])).toEqual([0, 0, 0]);
-    expect(ringArcs([0, 0]).map((a) => a.length)).toEqual([0, 0]);
     expect(sharePercent(5, 0)).toBe(0);
-  });
-  it("a ring's arcs add up to the whole circle and follow one another", () => {
-    const arcs = ringArcs([250, 500, 250]);
-    expect(arcs.reduce((s, a) => s + a.length, 0)).toBeCloseTo(100, 9);
-    expect(arcs.map((a) => a.start)).toEqual([0, 25, 75]);
   });
   it("compact labels", () => {
     expect([950, 1000, 12_340, 999_999, 1_250_000, -4200].map(compact)).toEqual([
@@ -36,31 +30,32 @@ describe("chart arithmetic", () => {
   });
 });
 
-describe("ChartRing", () => {
-  const segments = [
+describe("ChartShare", () => {
+  const parts = [
     { label: "Collected", value: 600, text: "AED 600", tone: "success" as const },
     { label: "Pending", value: 300, text: "AED 300", tone: "warning" as const },
     { label: "Not yet due", value: 100, text: "AED 100", tone: "neutral" as const },
   ];
-  it("draws one arc per part, all of them 100, and says each number and percent as text", () => {
-    const html = renderToStaticMarkup(createElement(ChartRing, { label: "Fees", segments, empty: "None." }));
-    const arcs = [...html.matchAll(/data-arc="([\d.]+)"/g)].map((m) => Number(m[1]));
-    expect(arcs).toHaveLength(3);
-    expect(arcs.reduce((a, b) => a + b, 0)).toBeCloseTo(100, 6);
+  it("draws one part per value, as wide as its share, and says each number and percent as text", () => {
+    const html = renderToStaticMarkup(createElement(ChartShare, { label: "Fees", parts, empty: "None." }));
+    expect([...html.matchAll(/data-part="true"[^>]*flex-grow:(\d+)/g)].map((m) => Number(m[1]))).toEqual([
+      600, 300, 100,
+    ]);
     expect(text(html)).toContain("Collected");
     expect(text(html)).toContain("AED 600 · 60%");
     expect(text(html)).toContain("AED 100 · 10%");
   });
-  it("zero data shows the empty state and no ring", () => {
-    const html = renderToStaticMarkup(
-      createElement(ChartRing, {
-        label: "Fees",
-        segments: segments.map((s) => ({ ...s, value: 0 })),
-        empty: "No fees yet.",
-      }),
+  it("a part of nothing has no width but still says so; no data at all shows the empty state", () => {
+    const some = parts.map((p, i) => ({ ...p, value: i === 1 ? 0 : p.value, text: i === 1 ? "AED 0" : p.text }));
+    const html = renderToStaticMarkup(createElement(ChartShare, { label: "Fees", parts: some, empty: "None." }));
+    expect(html.match(/data-part/g)).toHaveLength(2);
+    expect(text(html)).toContain("PendingAED 0 · 0%");
+    const none = parts.map((p) => ({ ...p, value: 0 }));
+    const empty = renderToStaticMarkup(
+      createElement(ChartShare, { label: "Fees", parts: none, empty: "No fees yet." }),
     );
-    expect(text(html)).toBe("No fees yet.");
-    expect(html).not.toContain("<svg");
+    expect(text(empty)).toBe("No fees yet.");
+    expect(empty).not.toContain("data-part");
   });
 });
 
@@ -90,6 +85,7 @@ describe("ChartBar", () => {
     );
     const shares = [...text(html).matchAll(/ \u00b7 (\d+)%/g)].map((m) => Number(m[1]));
     expect(shares).toEqual([34, 33, 33]);
+    for (const m of html.matchAll(/width:([\d.]+)%/g)) expect(Number(m[1])).toBeCloseTo(100 / 3, 5);
   });
   it("a share against a given total (a funnel against its first row)", () => {
     const html = renderToStaticMarkup(
@@ -105,6 +101,8 @@ describe("ChartBar", () => {
     );
     expect(text(html)).toContain("Submitted10 · 100%");
     expect(text(html)).toContain("Enrolled4 · 40%");
+    // one scale: the bar is as long as the percent beside it
+    expect([...html.matchAll(/width:([\d.]+)%/g)].map((m) => Number(m[1]))).toEqual([100, 40]);
   });
   it("zero data shows the empty state", () => {
     const html = renderToStaticMarkup(
@@ -132,6 +130,19 @@ describe("ChartColumns", () => {
       }),
     );
     expect(text(none)).toBe("No money yet.");
+  });
+
+  it("a figure of three signs at most stands above its column at any width, a longer one only in a wide chart", () => {
+    const draw = (value: number) =>
+      renderToStaticMarkup(
+        createElement(ChartColumns, {
+          label: "By grade",
+          empty: "None.",
+          columns: [{ label: "7", value, text: String(value) }],
+        }),
+      );
+    expect(draw(120)).not.toContain("hidden @min");
+    expect(draw(1200)).toContain("hidden @min-[31rem]:block");
   });
 
   it("a column's short label stands in while the chart is narrow, and a wide column takes two columns", () => {

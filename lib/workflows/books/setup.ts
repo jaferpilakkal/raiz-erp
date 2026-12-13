@@ -106,6 +106,11 @@ export function saveOpening(actorId: string, input: OpeningInput, today: string)
         ? done
         : fail("busy", "Someone else started the books at the same moment. Reload the page.");
     const before = await currentOpening(tx, institutionId);
+    if (before !== input.replaces)
+      return fail(
+        "stale",
+        "Someone else saved the opening balances since you opened them. Reload the page to see their changes.",
+      );
     if (before)
       await postEntry(
         tx,
@@ -129,6 +134,8 @@ export function saveOpening(actorId: string, input: OpeningInput, today: string)
 export function saveMoneyAccounts(actorId: string, input: MoneyAccountsInput): Promise<SetupResult> {
   const { institutionId, name, active, holder, newBank, newBox, newBoxHolder } = input;
   return save(actorId, async (tx) => {
+    // as a close does: it waits for the entries being written, and the next ones see which accounts are still in use
+    await tx.select({ id: books.id }).from(books).where(eq(books.institutionId, institutionId)).for("update");
     const own = await tx
       .select()
       .from(bookAccount)

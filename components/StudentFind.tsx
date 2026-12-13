@@ -6,7 +6,7 @@ import { useState, type ReactNode } from "react";
 import { LinkPending } from "@/components/LinkPending";
 import { ReloadOnChange } from "@/components/ReloadOnChange";
 import { Badge } from "@/components/ui/badge";
-import { EmptyState } from "@/components/ui/empty-state";
+import { EmptyList, EmptyState } from "@/components/ui/empty-state";
 import { FilterBar } from "@/components/ui/filter-bar";
 import { Input } from "@/components/ui/input";
 import { STATUS_ROLE } from "@/components/ui/status-roles";
@@ -19,6 +19,7 @@ import { STATUS_LABEL } from "@/lib/applications/labels";
 import type { TermState } from "@/lib/fees/terms";
 import { formatClass, formatMoney } from "@/lib/format";
 import { ScrollBox } from "@/components/ui/scroll-box";
+import { InstitutionName } from "@/components/ui/institution-name";
 
 export type FindRow = {
   id: string;
@@ -52,6 +53,7 @@ export function StudentFind({
   filters,
   applied,
   clearHref,
+  none,
   tabs,
   remind,
 }: {
@@ -64,6 +66,8 @@ export function StudentFind({
   filters: ReactNode;
   applied: string[];
   clearHref: string;
+  /** What an empty tab means, when no filter is the reason. */
+  none: string;
   /** The payment tabs, "All" last. */
   tabs: TabItem[];
   /** The Pending tab's "Send fee reminder" form (id `remind`): the rows then carry its tick boxes. */
@@ -94,7 +98,7 @@ export function StudentFind({
           {
             key: "inst",
             header: "Institution",
-            cell: (r: FindRow) => <span className="whitespace-nowrap">{r.institutionName}</span>,
+            cell: (r: FindRow) => <InstitutionName name={r.institutionName} />,
           },
         ]
       : []),
@@ -116,8 +120,8 @@ export function StudentFind({
       <PageHeader title="Fee accounts" count={shown.length} actions={actions} />
       <ReloadOnChange>
         <FilterBar label="Fee accounts" applied={applied} clearHref={clearHref} align="end">
-          <div className="grid w-full max-w-xs gap-1 text-sm">
-            <label htmlFor="find" className="font-medium">
+          <div className="grid w-full gap-1 text-sm sm:w-64">
+            <label htmlFor="find" className="font-semibold">
               Find a student
             </label>
             <div className="relative">
@@ -128,7 +132,7 @@ export function StudentFind({
                 autoFocus // the box is for arriving and typing
                 value={q}
                 onChange={(e) => setQ(e.target.value)}
-                placeholder="Find a student: name or admission no."
+                placeholder="Name or admission no."
               />
               {searching && (
                 <ul
@@ -143,7 +147,7 @@ export function StudentFind({
                         href={`/fee-collection/${r.id}`}
                         className="block px-3 py-2 hover:bg-muted"
                       >
-                        <span className="font-medium">{r.studentName}</span>
+                        <span className="font-semibold">{r.studentName}</span>
                         <MetaList>
                           {r.admissionNo}
                           {formatClass(r.grade)}
@@ -189,7 +193,13 @@ export function StudentFind({
               : undefined
           }
           bulk={remind}
-          empty={<EmptyState centered>No students match.</EmptyState>}
+          empty={
+            searching ? (
+              <EmptyState centered>No student matches this search.</EmptyState>
+            ) : (
+              <EmptyList what="students" none={none} applied={applied} clearHref={clearHref} />
+            )
+          }
         />
       </ScrollBox>
     </div>

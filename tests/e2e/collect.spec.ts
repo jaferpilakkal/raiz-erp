@@ -180,6 +180,7 @@ for (const [size, viewport, who] of [
     await expect(page.getByRole("dialog", { name: "Payment saved" })).toBeVisible();
     await expect(page.getByTestId("receipt-no").locator("xpath=..")).toContainText(aed(total));
     await expect(page.getByRole("link", { name: "Print receipt" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Next student" })).toHaveAttribute("href", "/fee-collection");
     const no = (await page.getByTestId("receipt-no").textContent())!.trim();
     expect(no).toMatch(/^RLC-T1-\d{4}-\d{4}$/);
     expect(await overflow(page)).toBeLessThanOrEqual(0);
@@ -297,7 +298,7 @@ test("Collect fee offers the figures: a click fills the amount and the split fol
   const year = figures.getByRole("button", { name: /^Year balance AED / });
   const balance = num(await year.textContent());
   expect(balance).toBeGreaterThan(0);
-  const pending = figures.getByRole("button", { name: /^Pending AED / });
+  const pending = figures.getByRole("button", { name: /^Pending now AED / });
   if (await pending.count()) {
     const due = num(await pending.textContent());
     await pending.click();

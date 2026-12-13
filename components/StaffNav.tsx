@@ -22,6 +22,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
 import { LinkPending } from "@/components/LinkPending";
+import { Ribbon } from "@/components/Ribbon";
 
 // one icon per link (docs/design-system.md → Icons); the layout is a server component, so it names the icon
 const ICONS = {
@@ -45,8 +46,8 @@ export type NavIcon = keyof typeof ICONS;
 export type NavLink = { href: string; label: string; icon: NavIcon; group?: string; count?: number };
 
 /**
- * The staff frame's sidebar (docs/design-system.md → App shell): deep purple, the white logo, the links the role may
- * use, and who is signed in. Below `lg` it folds into a top bar with a Menu button.
+ * The staff frame's sidebar (docs/design-system.md → App shell): deep purple, the logo with its green mark, the
+ * links the role may use, the ribbon, and who is signed in. Below `lg` it folds into a top bar with a Menu button.
  */
 export function StaffNav({
   links,
@@ -67,10 +68,10 @@ export function StaffNav({
     .sort((a, b) => b.href.length - a.href.length)[0]?.href;
 
   return (
-    <aside className="bg-sidebar text-sidebar-foreground [--ring:var(--sidebar-ring)] lg:sticky lg:top-0 lg:flex lg:h-screen lg:flex-col lg:overflow-y-auto lg:gap-8 lg:px-4 lg:py-6">
+    <aside className="bg-sidebar text-sidebar-foreground [--ring:var(--sidebar-ring)] lg:sticky lg:top-0 lg:flex lg:h-screen lg:flex-col lg:overflow-y-auto lg:gap-6 lg:px-3 lg:pt-5 lg:pb-3">
       <div className="flex items-center justify-between gap-3 px-4 max-lg:py-3 lg:px-2">
         <Link prefetch={false} href="/dashboard" className="rounded-md">
-          <Image src="/brand/logo-white.png" alt="Raiz Learning Centre" width={120} height={40} priority />
+          <Image src="/brand/logo-deep.png" alt="Raiz Learning Centre" width={126} height={42} priority />
           <LinkPending />
         </Link>
         <button
@@ -78,31 +79,32 @@ export function StaffNav({
           aria-expanded={open}
           aria-controls="staff-menu"
           onClick={() => setOpen(!open)}
-          className="inline-flex items-center gap-2 rounded-lg border border-sidebar-border px-3 py-2 text-sm font-medium lg:hidden"
+          className="inline-flex items-center gap-2 rounded-lg border border-sidebar-border px-3 py-2 text-sm font-semibold lg:hidden"
         >
           {open ? <X aria-hidden="true" className="size-4" /> : <Menu aria-hidden="true" className="size-4" />}
           Menu
         </button>
       </div>
-      <div id="staff-menu" className={`${open ? "flex" : "hidden"} flex-col gap-6 max-lg:p-4 lg:flex lg:flex-1`}>
+      <div id="staff-menu" className={`${open ? "flex" : "hidden"} flex-col gap-4 max-lg:p-4 lg:flex lg:flex-1`}>
         <nav aria-label="Main" className="flex flex-col gap-1">
           {links.map((l, i) => {
             const Icon = ICONS[l.icon];
             return (
               <Fragment key={l.href}>
                 {l.group && l.group !== links[i - 1]?.group && (
-                  <p className="mt-4 px-3 mb-1 text-xs first:mt-0 font-semibold tracking-wide text-sidebar-foreground uppercase">
-                    {l.group}
-                  </p>
+                  <p className="mt-4 mb-1 px-3 text-xs text-sidebar-foreground first:mt-0">{l.group}</p>
                 )}
                 <Link
                   prefetch={false}
                   href={l.href}
                   onClick={() => setOpen(false)}
                   aria-current={l.href === current ? "page" : undefined}
-                  className="flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-sidebar-foreground hover:bg-sidebar-accent aria-[current=page]:bg-sidebar-current aria-[current=page]:font-semibold aria-[current=page]:text-white aria-[current=page]:hover:bg-sidebar-current"
+                  className="group/link flex min-h-9 items-center gap-3 rounded-lg px-3 py-1 text-sm text-sidebar-foreground transition-colors hover:bg-sidebar-accent hover:text-white aria-[current=page]:bg-primary aria-[current=page]:font-semibold aria-[current=page]:text-white max-lg:min-h-11"
                 >
-                  <Icon aria-hidden="true" className="size-4 shrink-0" />
+                  <Icon
+                    aria-hidden="true"
+                    className="size-4 shrink-0 group-aria-[current=page]/link:text-sidebar-primary"
+                  />
                   {l.label}
                   {!!l.count && (
                     <span
@@ -119,6 +121,7 @@ export function StaffNav({
             );
           })}
         </nav>
+        <Ribbon thin className="mt-auto h-7 shrink-0 max-lg:hidden lg:-mx-3 lg:w-[calc(100%+1.5rem)]" />
         <AccountMenu name={name} role={role} signOut={signOut} />
       </div>
     </aside>
@@ -160,7 +163,7 @@ function AccountMenu({ name, role, signOut }: { name: string; role: string; sign
   return (
     <div
       ref={box}
-      className="relative mt-auto border-t border-sidebar-border py-4 text-sm"
+      className="relative text-sm max-lg:border-t max-lg:border-sidebar-border max-lg:pt-4"
       onBlur={(e) => {
         if (!box.current?.contains(e.relatedTarget as Node | null)) setOpen(false); // Tab out of the menu folds it
       }}
@@ -181,7 +184,7 @@ function AccountMenu({ name, role, signOut }: { name: string; role: string; sign
           {initials(name)}
         </span>
         <span className="min-w-0 flex-1">
-          <span className="block [overflow-wrap:anywhere] font-medium text-white">{name}</span>
+          <span className="block [overflow-wrap:anywhere] font-semibold text-white">{name}</span>
           <span className="block text-xs">{role}</span>
         </span>
         <ChevronsUpDown aria-hidden="true" className="size-4 shrink-0" />

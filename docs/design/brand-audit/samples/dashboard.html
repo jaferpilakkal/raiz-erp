@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#361f53">
+<title>Dashboard · Raiz ERP</title>
+<link rel="stylesheet" href="raiz.css">
+<style>
+.top{gap:8px}
+.two-one{display:grid;grid-template-columns:minmax(0,1fr) 280px;gap:24px 40px}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:32px 40px}
+.facts div{display:flex;justify-content:space-between;min-height:36px;align-items:center;border-bottom:1px solid var(--line)}
+.facts dd{font-weight:600}
+.fees .hint+.hint,.go{margin-top:6px}
+.year{display:grid;gap:8px;margin-top:8px}
+figcaption{font-weight:600}
+figcaption small{margin-left:8px;color:var(--muted);font-size:12px;font-weight:400}
+.seg{display:flex;gap:2px;height:28px}
+.seg i{display:flex;align-items:center;min-width:0;padding:0 10px;border-radius:4px;font:600 12px/1 var(--num);color:#fff}
+.seg .c{background:#1f7a55}.seg .p{background:#a85f00}.seg .n{background:#dcd5e5;color:var(--ink)}
+.key{display:flex;flex-wrap:wrap;gap:4px 28px;color:var(--muted);font-size:12px}
+.key li{display:flex;align-items:center;gap:8px}
+.key li::before{content:"";width:10px;height:10px;border-radius:2px;background:#1f7a55}
+.key .p::before{background:#a85f00}.key .n::before{background:#dcd5e5}
+.key b{color:var(--ink);font-weight:600}
+.cols{display:grid;grid-template-columns:minmax(0,1.4fr) repeat(11,minmax(0,1fr));height:200px}
+.cols li{display:flex;flex-direction:column;align-items:center;justify-content:end;min-width:0;font-size:12px;white-space:nowrap}
+.cols i{flex:none;width:24px;max-width:70%;height:calc((100% - 46px)*var(--v));border-radius:4px 4px 0 0;background:var(--purple)}
+.cols b{font-weight:600;line-height:20px}
+.cols .rg i{background:var(--green)}
+.cols span{flex:none;width:100%;height:26px;padding-top:4px;border-top:1px solid var(--edge);color:var(--muted);text-align:center;line-height:20px}
+.under{display:flex;font-size:12px;margin-top:-4px}
+.under span{min-width:0}
+.bars li{display:grid;grid-template-columns:120px minmax(0,1fr) 60px 36px;align-items:center;gap:12px;min-height:32px}
+.bars.three li{grid-template-columns:120px minmax(0,1fr) 60px;min-height:25px}
+.bars a{color:var(--purple);text-decoration:none}.bars a:hover{text-decoration:underline}
+.bars i{display:block;height:10px;border-radius:0 4px 4px 0;background:var(--tint-2)}
+.bars.three i{background:none}
+.bars u{display:block;height:100%;min-width:3px;border-radius:0 4px 4px 0;background:var(--purple)}
+.bars .w{background:var(--warn)}.bars .ok{background:var(--ok)}.bars .bad{background:var(--bad)}
+.bars b,.bars em{font-style:normal;text-align:right}.bars b{font-weight:600}.bars em{color:var(--muted);font-size:12px}
+@media(max-width:1180px){.two,.two-one{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.fees{grid-template-columns:minmax(0,1fr)}.fees>div:not(.owed){padding-left:0;border:0}.cols b{font-size:11px}.cols span{font-size:11px}.bars li{grid-template-columns:104px minmax(0,1fr) 60px 36px;gap:8px}.bars.three li{grid-template-columns:104px minmax(0,1fr) 60px}}
+</style>
+</head>
+<body>
+<div class="staff">
+<header class="side">
+<img src="../assets/logo-deep.png" alt="Raiz Learning Centre" width="126" height="42">
+<button class="topbar" type="button" aria-expanded="false" onclick="this.ariaExpanded=this.parentNode.classList.toggle('open')"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16"/><path d="M4 12h16"/><path d="M4 19h16"/></svg>Menu</button>
+<nav aria-label="Main"><a href="dashboard.html" aria-current="page"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/></svg>Dashboard</a><p>Admissions</p><a href="submissions.html"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg>Submissions</a><p>Academics</p><a href="#"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 5h8"/><path d="M13 12h8"/><path d="M13 19h8"/><path d="m3 17 2 2 4-4"/><path d="m3 7 2 2 4-4"/></svg>Allocation</a><a href="#"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M21 9H3"/><path d="M21 15H3"/></svg>Divisions</a><a href="#"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z"/><path d="M22 10v6"/><path d="M6 12.5V16a6 3 0 0 0 12 0v-3.5"/></svg>Students</a><p>Finance</p><a href="student-fees.html"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/></svg>Fee accounts</a><a href="#"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 17V7"/><path d="M16 8h-6a2 2 0 0 0 0 4h4a2 2 0 0 1 0 4H8"/><path d="M4 3a1 1 0 0 1 1-1 1.3 1.3 0 0 1 .7.2l.933.6a1.3 1.3 0 0 0 1.4 0l.934-.6a1.3 1.3 0 0 1 1.4 0l.933.6a1.3 1.3 0 0 0 1.4 0l.933-.6a1.3 1.3 0 0 1 1.4 0l.934.6a1.3 1.3 0 0 0 1.4 0l.933-.6A1.3 1.3 0 0 1 19 2a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1 1.3 1.3 0 0 1-.7-.2l-.933-.6a1.3 1.3 0 0 0-1.4 0l-.934.6a1.3 1.3 0 0 1-1.4 0l-.933-.6a1.3 1.3 0 0 0-1.4 0l-.933.6a1.3 1.3 0 0 1-1.4 0l-.934-.6a1.3 1.3 0 0 0-1.4 0l-.933.6a1.3 1.3 0 0 1-.7.2 1 1 0 0 1-1-1z"/></svg>Payments</a><a href="#"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11"/></svg>Refund requests<b>1<span class="sr"> waiting</span></b></a><p>Settings</p><a href="#"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915"/><circle cx="12" cy="12" r="3"/></svg>Masters</a><a href="#"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h18"/><path d="M9 3v18"/><rect x="3" y="3" width="18" height="18" rx="2"/></svg>Fee structure</a></nav>
+<svg class="ribbon" viewBox="0 0 600 80" preserveAspectRatio="none" aria-hidden="true"><path class="y" stroke-width="12" d="M-10 40 C 110 24, 230 56, 330 66 S 520 44, 610 26"/><path class="g" stroke-width="12" d="M-10 64 C 90 60, 180 74, 290 50 S 470 6, 610 14"/></svg>
+<button class="me" type="button"><span aria-hidden="true">NK</span><span><strong>Nadia Karim</strong><small>Super Admin</small></span><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/></svg></button>
+</header>
+<main class="page">
+<div class="part top"><div class="head"><div><h1>Dashboard</h1></div></div>
+<nav class="tabs" aria-label="Institution"><a href="#" aria-current="page">Raiz Global + Raiz Learning Centre</a><a href="#">Raiz Global</a><a href="#">Raiz Learning Centre</a></nav></div>
+
+<section class="part"><h2 class="rule">Admissions AY 2027–2028</h2>
+<div class="figs"><div><p>Awaiting approval</p><p class="big">11</p><p class="hint">Oldest 6 days</p></div><div><p>Needs info</p><p class="big">6</p><p class="hint">3% of 212 forms</p></div><div><p>Awaiting division</p><p class="big">14</p><p class="hint">7% of 212 forms</p></div><div><p>Enrolled</p><p class="big">173</p><p class="hint">82% of 212 forms</p></div></div></section>
+
+<div class="two-one">
+<section class="part"><h2 class="rule">Awaiting approval <small>oldest first</small></h2>
+<div class="scroll" tabindex="0" role="region" aria-label="Awaiting approval"><table><thead><tr><th>Student</th><th>Institution</th><th>Type</th><th>Grade</th><th>Flags</th></tr></thead><tbody><tr><td><a href="#">Aisha Rahman</a></td><td><span class="inst rg">Raiz Global</span></td><td>New</td><td>KG 1</td><td><span class="none">–</span></td></tr><tr><td><a href="#">Zayan Farooq</a></td><td><span class="inst rlc">Raiz Learning Centre</span></td><td>New</td><td>Grade 4</td><td><span class="st warn">Sibling to verify</span></td></tr><tr><td><a href="#">Meera Nair</a></td><td><span class="inst rlc">Raiz Learning Centre</span></td><td>New</td><td>Grade 1</td><td><span class="none">–</span></td></tr><tr><td><a href="#">Omar Haddad</a></td><td><span class="inst rlc">Raiz Learning Centre</span></td><td>Re-registration</td><td>Grade 7</td><td><span class="st bad">Emirates ID expired</span></td></tr><tr><td><a href="#">Layla Mansour</a></td><td><span class="inst rg">Raiz Global</span></td><td>New</td><td>KG 2</td><td><span class="st">Photo missing</span></td></tr><tr><td><a href="#">Arjun Menon</a></td><td><span class="inst rlc">Raiz Learning Centre</span></td><td>New</td><td>Grade 3</td><td><span class="st">Photo missing</span></td></tr></tbody></table></div>
+<p class="hint">6 of 11 shown &nbsp; <a href="submissions.html">All forms awaiting approval</a></p></section>
+<section class="part"><h2 class="rule">This intake</h2>
+<dl class="facts"><div><dt>New admissions</dt><dd class="num">131</dd></div><div><dt>Re-registrations</dt><dd class="num">73</dd></div><div><dt>Sibling claims to verify</dt><dd class="num">3</dd></div><div><dt>Transport opted in</dt><dd class="num">88</dd></div></dl></section>
+</div>
+
+<section class="part"><h2 class="rule">Fees AY 2027–2028</h2>
+<div class="figs fees">
+<div class="owed"><p>Pending now</p><p class="big">AED 98,420</p><p>31 students</p><p class="go"><a href="#">Call list: students with fees pending</a></p></div>
+<div><p>Collected this year</p><p class="big">AED 861,750</p><p class="hint">57% of AED 1,512,300</p></div>
+<div><p>Today’s collection</p><p class="big">AED 11,240</p><p class="hint">4 receipts<br>POS 7,250 · Nomod 2,000 · Cash 1,990</p><p class="hint"><a href="#">Today in the payments log</a></p></div>
+<div><p>Refund requests waiting</p><p class="big">1</p><p class="hint">Waiting for a decision</p><p class="hint"><a href="#">Refund requests</a></p></div>
+</div>
+<figure class="year"><figcaption>The year’s fees <small>every fee plan of the year</small></figcaption>
+<div class="seg" role="img" aria-label="Collected 57%, pending 6%, not yet due 37%"><i class="c" style="flex:57">57%</i><i class="p" style="flex:6.5">6%</i><i class="n" style="flex:36.5">37%</i></div>
+<ul class="key"><li class="c">Collected <b class="num">AED 861,750</b></li><li class="p">Pending <b class="num">AED 98,420</b></li><li class="n">Not yet due <b class="num">AED 552,130</b></li></ul></figure>
+</section>
+
+<div class="two">
+<section class="part"><h2 class="rule">Money received by month <small>AED, net of refunds</small></h2><ol class="cols"><li class=""><b class="num">238k</b><i style="--v:0.803"></i><span>Apr</span></li><li class=""><b class="num">122k</b><i style="--v:0.410"></i><span>May</span></li><li class=""><b class="num">64k</b><i style="--v:0.217"></i><span>Jun</span></li><li class=""><b class="num">13k</b><i style="--v:0.043"></i><span>Jul</span></li><li class=""><b class="num">29k</b><i style="--v:0.097"></i><span>Aug</span></li><li class=""><b class="num">297k</b><i style="--v:1.000"></i><span>Sep</span></li><li class=""><b class="num">99k</b><i style="--v:0.333"></i><span>Oct</span></li><li class=""><b class="num"></b><i style="--v:0.000"></i><span>Nov</span></li><li class=""><b class="num"></b><i style="--v:0.000"></i><span>Dec</span></li><li class=""><b class="num"></b><i style="--v:0.000"></i><span>Jan</span></li><li class=""><b class="num"></b><i style="--v:0.000"></i><span>Feb</span></li><li class=""><b class="num"></b><i style="--v:0.000"></i><span>Mar</span></li></ol></section>
+<section class="part"><h2 class="rule">Pending by grade <small>AED, due and unpaid</small></h2><ul class="bars three"><li><span><a href="#">KG 1</a></span><i><u class="w" style="width:40.5%"></u></i><b class="num">9,870</b></li><li><span><a href="#">KG 2</a></span><i><u class="w" style="width:29.7%"></u></i><b class="num">7,240</b></li><li><span><a href="#">Grade 1</a></span><i><u class="w" style="width:51.9%"></u></i><b class="num">12,650</b></li><li><span><a href="#">Grade 3</a></span><i><u class="w" style="width:100.0%"></u></i><b class="num">24,380</b></li><li><span><a href="#">Grade 4</a></span><i><u class="w" style="width:48.8%"></u></i><b class="num">11,900</b></li><li><span><a href="#">Grade 5</a></span><i><u class="w" style="width:34.7%"></u></i><b class="num">8,460</b></li><li><span><a href="#">Grade 7</a></span><i><u class="w" style="width:60.8%"></u></i><b class="num">14,820</b></li><li><span><a href="#">Grade 9</a></span><i><u class="w" style="width:37.3%"></u></i><b class="num">9,100</b></li></ul></section>
+<section class="part"><h2 class="rule">Students by grade <small>enrolled this year</small></h2><ol class="cols"><li class="rg"><b class="num">14</b><i style="--v:0.636"></i><span>Pre-KG</span></li><li class="rg"><b class="num">22</b><i style="--v:1.000"></i><span>KG 1</span></li><li class="rg"><b class="num">19</b><i style="--v:0.864"></i><span>KG 2</span></li><li class="rlc"><b class="num">18</b><i style="--v:0.818"></i><span>1</span></li><li class="rlc"><b class="num">16</b><i style="--v:0.727"></i><span>2</span></li><li class="rlc"><b class="num">21</b><i style="--v:0.955"></i><span>3</span></li><li class="rlc"><b class="num">15</b><i style="--v:0.682"></i><span>4</span></li><li class="rlc"><b class="num">13</b><i style="--v:0.591"></i><span>5</span></li><li class="rlc"><b class="num">12</b><i style="--v:0.545"></i><span>6</span></li><li class="rlc"><b class="num">9</b><i style="--v:0.409"></i><span>7</span></li><li class="rlc"><b class="num">8</b><i style="--v:0.364"></i><span>8</span></li><li class="rlc"><b class="num">6</b><i style="--v:0.273"></i><span>9</span></li></ol><div class="under"><span style="flex:3.4"><span class="inst rg">Raiz Global</span></span><span style="flex:9"><span class="inst rlc">Raiz Learning Centre</span></span></div></section>
+<section class="part"><h2 class="rule">Payments by method <small>AED received this year</small></h2><ul class="bars "><li><span>POS</span><i><u class="" style="width:36.3%"></u></i><b class="num">312,400</b><em class="num">36%</em></li><li><span>Account transfer</span><i><u class="" style="width:31.9%"></u></i><b class="num">274,850</b><em class="num">32%</em></li><li><span>Cash</span><i><u class="" style="width:18.4%"></u></i><b class="num">158,300</b><em class="num">18%</em></li><li><span>Nomod</span><i><u class="" style="width:12.1%"></u></i><b class="num">104,200</b><em class="num">12%</em></li><li><span>Other</span><i><u class="" style="width:1.4%"></u></i><b class="num">12,000</b><em class="num">2%</em></li></ul></section>
+<section class="part"><h2 class="rule">Admissions this year <small>share of all forms</small></h2><ul class="bars "><li><span>Submitted</span><i><u class="" style="width:100.0%"></u></i><b class="num">212</b><em class="num">100%</em></li><li><span>Approved</span><i><u class="" style="width:88.2%"></u></i><b class="num">187</b><em class="num">88%</em></li><li><span>Enrolled</span><i><u class="ok" style="width:81.6%"></u></i><b class="num">173</b><em class="num">82%</em></li><li><span>Needs info</span><i><u class="w" style="width:2.8%"></u></i><b class="num">6</b><em class="num">3%</em></li><li><span>Rejected</span><i><u class="bad" style="width:3.8%"></u></i><b class="num">8</b><em class="num">4%</em></li></ul></section>
+<section class="part"><h2 class="rule">Students owing most</h2><div class="scroll" tabindex="0" role="region" aria-label="Students owing most"><table><thead><tr><th>Student</th><th>Institution</th><th>Grade</th><th class="r">Pending (AED)</th></tr></thead><tbody><tr><td><a href="student-fees.html">Salma Qureshi</a></td><td><span class="inst rlc">Raiz Learning Centre</span></td><td>Grade 3</td><td class="r">7,860</td></tr><tr><td><a href="student-fees.html">Kabir Thomas</a></td><td><span class="inst rlc">Raiz Learning Centre</span></td><td>Grade 7</td><td class="r">6,740</td></tr><tr><td><a href="student-fees.html">Noor Aziz</a></td><td><span class="inst rlc">Raiz Learning Centre</span></td><td>Grade 1</td><td class="r">5,920</td></tr><tr><td><a href="student-fees.html">Rayan Khalil</a></td><td><span class="inst rg">Raiz Global</span></td><td>KG 1</td><td class="r">4,850</td></tr><tr><td><a href="student-fees.html">Ananya Iyer</a></td><td><span class="inst rlc">Raiz Learning Centre</span></td><td>Grade 3</td><td class="r">4,310</td></tr></tbody></table></div></section>
+</div>
+</main>
+</div>
+
+</body>
+</html>

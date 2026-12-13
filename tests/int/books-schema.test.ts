@@ -305,7 +305,7 @@ describe("what an entry says", () => {
           await tx.execute(sql`set local session_replication_role = origin`);
           const source = kind === "payment" ? { paymentId: id } : { refundId: id };
           if (what === "entry")
-            await write(tx, by, "2027-09-17", [], { kind: kind === "payment" ? "fee" : "refund", ...source });
+            await write(tx, by, "2027-10-05", [], { kind: kind === "payment" ? "fee" : "refund", ...source });
           else
             await tx.insert(bookItem).values({
               institutionId: by.id,

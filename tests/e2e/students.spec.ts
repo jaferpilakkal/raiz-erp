@@ -150,7 +150,7 @@ test("a coordinator opens a student from the roll, renames them and adds a photo
   // another centre's officer: the row is not listed and opening it by id shows nothing
   await signIn(page, "officer@raiz.test");
   await page.goto(`/students?status=all&q=${encodeURIComponent(renamed)}`);
-  await expect(page.getByTestId("students")).toContainText("No students match.");
+  await expect(page.getByTestId("students")).toContainText("No students match these filters.");
 });
 
 test("carry-over: manual entry with the issued number and a backdated admission date; letter v1 prints that date", async ({

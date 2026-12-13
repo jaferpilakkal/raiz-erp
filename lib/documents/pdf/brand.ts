@@ -36,10 +36,10 @@ export const markWhitePng = png("public/brand/mark-white.png"); // the card prev
 export const watermarkPng = png("public/brand/mark-watermark.png");
 
 export const BRAND = {
-  purple: "#6e4099", // the title, section headings, the rule under the head
-  deep: "#2e1a47", // names, totals, the cards' band
-  green: "#47a87e",
-  yellow: "#fcd535",
+  purple: "#743c9d", // the title, section headings, the rule under the head
+  deep: "#361f53", // names, totals, the cards' band
+  green: "#00ab7b",
+  yellow: "#ffd43f",
   ink: "#1f1a27",
   muted: "#5f586b",
   line: "#c9c0d6", // cut lines, empty photo boxes

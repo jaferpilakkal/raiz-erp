@@ -1,41 +1,42 @@
 import { useId, type ReactNode } from "react";
 
+/** The title of a part of a staff page: the brand book's label with a line running on to the edge (ADR-044). */
+export const SECTION_TITLE = "text-base leading-6 font-semibold text-primary";
+export const SectionLine = () => <span aria-hidden="true" className="h-px min-w-4 flex-1 bg-border" />;
+
 /**
- * A title (16 px, 600), an optional hint beside it, actions on the right, then the content (plan §6). Told apart from
- * its neighbours by space; `boxed` draws the box for one object, `sunken` the summary panel.
+ * A part of a page: its title with a line, an optional hint beside the title, actions at the line's end, then the
+ * content. Told apart from its neighbours by the line and by space, never by a box; `sunken` is the summary panel.
  */
 export function Section({
   title,
   hint,
   actions,
   surface,
+  testId,
+  className = "",
   children,
 }: {
   title: string;
   hint?: ReactNode;
   actions?: ReactNode;
-  surface?: "boxed" | "sunken";
+  surface?: "sunken";
+  testId?: string;
+  className?: string;
   children: ReactNode;
 }) {
   const id = useId();
-  const box =
-    surface === "boxed"
-      ? "rounded-lg border border-border bg-card p-4"
-      : surface === "sunken"
-        ? "rounded-lg bg-muted p-4"
-        : "";
   return (
-    <section aria-labelledby={id} className="flex flex-col gap-3">
-      <div className="flex items-center justify-between gap-4">
-        <div className="flex items-center gap-2">
-          <h2 id={id} className="text-lg font-semibold">
-            {title}
-          </h2>
-          {hint}
-        </div>
+    <section aria-labelledby={id} data-testid={testId} className={`flex min-w-0 flex-col gap-3 ${className}`.trim()}>
+      <div className="flex min-h-8 items-center gap-3">
+        <h2 id={id} className={SECTION_TITLE}>
+          {title}
+        </h2>
+        {hint}
+        <SectionLine />
         {actions && <div className="flex items-center gap-2">{actions}</div>}
       </div>
-      <div className={box}>{children}</div>
+      <div className={surface === "sunken" ? "rounded-lg bg-muted p-4" : "min-w-0"}>{children}</div>
     </section>
   );
 }

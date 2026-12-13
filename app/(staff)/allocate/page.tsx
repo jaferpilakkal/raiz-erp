@@ -18,7 +18,7 @@ import { LinkPending } from "@/components/LinkPending";
 import { PrintButton } from "@/components/PrintButton";
 import { Alert } from "@/components/ui/alert";
 import { buttonVariants } from "@/components/ui/button";
-import { EmptyState } from "@/components/ui/empty-state";
+import { EmptyList } from "@/components/ui/empty-state";
 import { ROW_LINK, Table } from "@/components/ui/table";
 import { allocateOneAction } from "@/lib/actions/divisions";
 import { requireUser } from "@/lib/auth";
@@ -26,6 +26,7 @@ import { authorize, may } from "@/lib/authz";
 import { allocatedStudent, allocationQueue } from "@/lib/db/divisions";
 import { formatAdmissionType, formatGrade, formatSeats, formatYear, isFull } from "@/lib/format";
 import { ScrollBox } from "@/components/ui/scroll-box";
+import { InstitutionName } from "@/components/ui/institution-name";
 
 /**
  * Every approved student waiting for a division, across grades, each allocated from its own row (owner, 23 Nov 2026).
@@ -74,7 +75,7 @@ export default async function AllocatePage({
   const bulkDivisions = bulkGrade?.divisions ?? [];
   const bulkOn = bulkGrade !== null && bulkDivisions.length > 0;
   const multi = institutions.length > 1;
-  const centre = (id: string) => institutions.find((i) => i.id === id)?.name;
+  const nameOf = (id: string) => institutions.find((i) => i.id === id)?.name ?? "";
 
   return (
     <Page template="list" className="grid gap-4">
@@ -124,7 +125,7 @@ export default async function AllocatePage({
             bulkOn ? (
               <BulkAllocate id="allocate-many" institutionId={bulkGrade.institutionId} gradeId={bulkGrade.gradeId}>
                 <label className="flex items-center gap-2">
-                  <span className="text-muted-foreground">Move selected to</span>
+                  <span>Move selected to</span>
                   <Select className="w-auto" name="divisionId" required defaultValue="">
                     {/* no division chosen for you: one click must not allocate and print cards (Q20 A) */}
                     <option value="">Choose…</option>
@@ -140,9 +141,12 @@ export default async function AllocatePage({
             ) : undefined
           }
           empty={
-            <EmptyState centered>
-              {queue.length ? "No student matches." : "No approved students are waiting for a division."}
-            </EmptyState>
+            <EmptyList
+              what="students"
+              none="No approved students are waiting for a division."
+              applied={queue.length ? applied : []}
+              clearHref="/allocate"
+            />
           }
           columns={[
             { key: "no", header: "Adm. no.", type: "date", cell: (r) => r.admissionNo },
@@ -156,10 +160,18 @@ export default async function AllocatePage({
                     <LinkPending />
                   </Link>
                 ) : (
-                  <span className="font-medium">{r.name}</span>
+                  <span className="font-semibold">{r.name}</span>
                 ),
             },
-            ...(multi ? [{ key: "inst", header: "Institution", cell: (r: Row) => centre(r.institutionId) }] : []),
+            ...(multi
+              ? [
+                  {
+                    key: "inst",
+                    header: "Institution",
+                    cell: (r: Row) => <InstitutionName name={nameOf(r.institutionId)} />,
+                  },
+                ]
+              : []),
             { key: "grade", header: "Grade", type: "date", cell: (r) => formatGrade(r.grade) },
             {
               key: "type",
@@ -176,6 +188,7 @@ export default async function AllocatePage({
               cell: (r) =>
                 r.divisions.length ? (
                   <Select
+                    size="sm"
                     className="w-auto"
                     name="divisionId"
                     form={`allocate-${r.id}`}
@@ -219,7 +232,7 @@ export default async function AllocatePage({
       </ScrollBox>
       {done && (
         <Dialog title="Allocated" closeHref="/allocate">
-          <p className="font-medium">{done.name}</p>
+          <p className="font-semibold">{done.name}</p>
           <MetaList>
             {done.admissionNo}
             {formatGrade(done.grade)}

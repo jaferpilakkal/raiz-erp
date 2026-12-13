@@ -32,7 +32,11 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 - **Checked** on `592746f`: every screen photographed at 1440 and 375 px and looked at. Put right: a chart with one grade
   was one slab (a column is at most 64 px now); a chart's note sat beside its title and broke it in two (it is under
   the title now); on a phone the four admission counts are two to a row and a receipt number stays on one line; "Keep
-  receipt" is a button beside "Cancel receipt"; the activity's lines start with a capital, and an application's Activity lost its boxes and its long dash.
+  receipt" is a button beside "Cancel receipt"; the activity's lines start with a capital, and an application's Activity
+  lost its boxes and its long dash.
+- **PR**: [#220](https://github.com/jaferpilakkal/raiz-erp/pull/220); CI and e2e green on `ca6c62f`.
+- **Review**, round 1 (Codex on `ca6c62f`), one finding, agreed: on a phone the students-by-grade columns had no number
+  a sighted person could read. A figure of three signs at most now stands above its column at any width.
 
 ### Brand redesign, PR 2: the look, branch `claude/brand-look`
 - **Asked**: the approved plan, `docs/plans/brand-redesign.md`, corrections 1 to 6, 13 and 14 (ADR-044).

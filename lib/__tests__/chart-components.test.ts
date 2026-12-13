@@ -132,6 +132,19 @@ describe("ChartColumns", () => {
     expect(text(none)).toBe("No money yet.");
   });
 
+  it("a figure of three signs at most stands above its column at any width, a longer one only in a wide chart", () => {
+    const draw = (value: number) =>
+      renderToStaticMarkup(
+        createElement(ChartColumns, {
+          label: "By grade",
+          empty: "None.",
+          columns: [{ label: "7", value, text: String(value) }],
+        }),
+      );
+    expect(draw(120)).not.toContain("hidden @min");
+    expect(draw(1200)).toContain("hidden @min-[31rem]:block");
+  });
+
   it("a column's short label stands in while the chart is narrow, and a wide column takes two columns", () => {
     const html = renderToStaticMarkup(
       createElement(ChartColumns, {

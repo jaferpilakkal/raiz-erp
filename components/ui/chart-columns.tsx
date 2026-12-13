@@ -23,8 +23,8 @@ const width = (c: Column) => (c.wide ? "max-w-32 flex-[2]" : "max-w-16 flex-1");
  * Columns in an order that means something (money by month, students by grade), sized by the chart's own width, not the
  * window's (two charts share a row at 1024 px, where each is as narrow as on a phone). Under 26rem the labels are the
  * short ones; from 26rem the full ones; from 31rem a short figure stands above each column too ("88.8k" needs 32 px and
- * a column is then 32 px with 4 px between). So nothing runs into its neighbour. The full figures are in a table for a
- * screen reader. A negative month stands at zero and says so in its figure. No data (every value 0): the empty
+ * a column is then 32 px with 4 px between); figures of three signs at most (students by grade) fit at any width and
+ * always stand there. So nothing runs into its neighbour. The full figures are in a table for a screen reader. A negative month stands at zero and says so in its figure. No data (every value 0): the empty
  * sentence.
  */
 export function ChartColumns({
@@ -43,6 +43,7 @@ export function ChartColumns({
 }) {
   if (!columns.some((c) => c.value !== 0)) return <EmptyState>{empty}</EmptyState>;
   const max = Math.max(...columns.map((c) => c.value), 1);
+  const figure = columns.every((c) => compact(c.value).length <= 3) ? "" : "hidden @min-[31rem]:block";
   return (
     <div className="@container">
       {legend && <Legend items={legend} />}
@@ -53,7 +54,7 @@ export function ChartColumns({
             className={`flex h-full min-w-0 ${width(c)} flex-col justify-end text-center`}
             data-column
           >
-            <span className="tnum hidden text-xs text-muted-foreground @min-[31rem]:block">
+            <span className={`tnum text-xs text-muted-foreground ${figure}`}>
               {c.value === 0 ? "" : compact(c.value)}
             </span>
             <span

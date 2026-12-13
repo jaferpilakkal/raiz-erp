@@ -78,12 +78,20 @@ export function MatchForm({
     },
     { key: "date", header: "Date", type: "date", cell: (l) => <DateText value={l.date} /> },
     { key: "what", header: "What", cell: (l) => <span className="whitespace-nowrap">{entryLabel(l.kind)}</span> },
-    { key: "details", header: "Details", cell: (l) => <MetaList>{l.details}</MetaList> },
+    {
+      key: "details",
+      header: "Details",
+      cell: (l) => (
+        <div className="min-w-48">
+          <MetaList>{l.details}</MetaList>
+        </div>
+      ),
+    },
     { key: "in", header: "In", type: "fils", cell: (l) => (l.fils > 0 ? l.fils : "") },
     { key: "out", header: "Out", type: "fils", cell: (l) => (l.fils < 0 ? -l.fils : "") },
   ];
   const figures = (
-    <div className="grid w-full max-w-2xl gap-4 text-sm sm:grid-cols-3">
+    <div className="grid w-full max-w-4xl gap-4 text-sm lg:grid-cols-3">
       {finished ? (
         <Fact label="Statement's closing balance">
           <Money value={finished.statement} bare fils />

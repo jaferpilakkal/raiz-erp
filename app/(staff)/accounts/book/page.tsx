@@ -71,7 +71,13 @@ export default async function BookPage({
           </span>
         ),
     },
-    { key: "details", header: "Details", cell: (r) => !r.receipts && <MetaList>{r.details}</MetaList> },
+    {
+      key: "details",
+      header: "Details",
+      cell: (r) => (
+        <div className="min-w-48">{!r.receipts && r.kind !== "opening" && <MetaList>{r.details}</MetaList>}</div>
+      ),
+    },
     {
       key: "in",
       header: book.holdsMoney ? "In" : "Added",

@@ -11,15 +11,31 @@ const sql = postgres(process.env.DATABASE_URL!);
 let trn: string | null = null;
 let paidBy = ""; // the enrolment the day close's payment is for
 test.afterAll(async () => {
-  // money rows are insert-only by trigger; masters.spec expects the first receipt number next
-  if (paidBy)
-    await sql.begin(async (tx) => {
-      await tx`set local session_replication_role = replica`;
-      for (const t of ["document", "term_entry", "payment"])
-        await tx`delete from ${tx(t)} where enrolment_id = ${paidBy}`;
-      await tx`delete from number_counter where institution_id = ${RLC}`;
-      await tx`update institution set trn = ${trn} where id = ${RLC}`;
-    });
+  await sql.begin(async (tx) => {
+    // money rows are insert-only by trigger
+    await tx`set local session_replication_role = replica`;
+    // the other specs' fees would reach books that have started, and their staff could not be deleted then
+    for (const t of [
+      "bank_match_line",
+      "bank_match",
+      "receipt_flag",
+      "day_close_box",
+      "day_close_collector",
+      "day_close",
+      "book_line",
+      "book_entry",
+      "book_item",
+      "book_party",
+      "books",
+    ])
+      await tx`delete from ${tx(t)} where institution_id = ${RLC}`;
+    await tx`delete from book_account where institution_id = ${RLC} and name in ('Example Bank', 'Example category')`;
+    if (!paidBy) return;
+    for (const t of ["document", "term_entry", "payment"])
+      await tx`delete from ${tx(t)} where enrolment_id = ${paidBy}`;
+    await tx`delete from number_counter where institution_id = ${RLC}`; // masters.spec expects the first number next
+    await tx`update institution set trn = ${trn} where id = ${RLC}`;
+  });
   await sql.end();
 });
 
@@ -424,7 +440,7 @@ test("the reports read the same books, and all institutions together is the supe
   await page.getByTestId("export-xlsx").click();
   expect((await download).suggestedFilename()).toBe("trial-balance.xlsx");
   await page.getByRole("link", { name: "Day close history" }).click();
-  await expect(report.getByRole("row").nth(1)).toContainText("Matches");
+  await expect(report.getByRole("row").nth(1)).toContainText("Cash in hand: Short 50.00");
   await expect(page.getByText("All institutions together")).toHaveCount(0);
   await signOut(page);
 

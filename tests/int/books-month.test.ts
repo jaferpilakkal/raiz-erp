@@ -129,7 +129,7 @@ describe("Bank match (A8, plan M17 decision 10)", () => {
       return bankOf;
     });
     const list = openingInput.parse({ institutionId: one.id, goLive: on(1), balance: { [theirs]: "1,000.00" } });
-    expect(await saveOpening(SUPER, list, TODAY)).toMatchObject({ ok: false, code: "matched" });
+    expect(await saveOpening(SUPER, list, TODAY)).toMatchObject({ ok: false, error: { code: "matched" } });
     await cleanBooks([one.id]);
   });
 

@@ -89,14 +89,16 @@ export default async function EntriesPage({
       key: "details",
       header: "Details",
       cell: (e) => (
-        <MetaList>
-          {e.details}
-          {e.reverses && (
-            <>
-              reverses {entryLabel(e.reverses.kind)}, <DateText value={e.reverses.date} />
-            </>
-          )}
-        </MetaList>
+        <div className="min-w-48">
+          <MetaList>
+            {e.details}
+            {e.reverses && (
+              <>
+                reverses {entryLabel(e.reverses.kind)}, <DateText value={e.reverses.date} />
+              </>
+            )}
+          </MetaList>
+        </div>
       ),
     },
     { key: "amount", header: "Amount", type: "fils", cell: (e) => e.fils },

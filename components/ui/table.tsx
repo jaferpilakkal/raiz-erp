@@ -5,7 +5,8 @@ import { Money } from "@/components/ui/money";
 import { ScrollBox } from "@/components/ui/scroll-box";
 import { Tooltip } from "@/components/ui/tooltip";
 
-export type ColumnType = "text" | "numeric" | "money" | "date" | "status" | "actions";
+/** `money` holds whole dirhams, `fils` the books' amounts with two decimals. */
+export type ColumnType = "text" | "numeric" | "money" | "fils" | "date" | "status" | "actions";
 
 export type Column<R> = {
   key: string;
@@ -35,6 +36,7 @@ const ALIGN: Record<ColumnType, string> = {
   text: "text-left",
   numeric: "text-right tabular-nums",
   money: "text-right tabular-nums",
+  fils: "text-right tabular-nums",
   date: "text-left whitespace-nowrap",
   status: "text-left whitespace-nowrap",
   actions: "text-right whitespace-nowrap",
@@ -42,7 +44,7 @@ const ALIGN: Record<ColumnType, string> = {
 
 /**
  * The one table (plan §6): 32 px header (sticky), 36 px rows, 40 px when a row holds a control (an actions column; a
- * selection box's 24 px target fits the 36 px row, §4.6). A `money` column is right-aligned and its header says "(AED)", and a plain number (or null) in it is drawn by `<Money bare />`.
+ * selection box's 24 px target fits the 36 px row, §4.6). A `money` or `fils` column is right-aligned and its header says "(AED)", and a plain number (or null) in it is drawn by `<Money bare />`.
  * `selected` ticks rows and shows the bulk bar above, only while something is selected. `totals` is a row of cells by
  * column key. With no rows it shows `empty` instead of the table. Selection boxes are native checkboxes named
  * "select" so a form can submit them; the page decides what a selection does through `bulk`.
@@ -138,10 +140,10 @@ export function Table<R>({
                   >
                     {c.hint ? (
                       <span className="inline-flex items-center gap-1.5">
-                        {c.type === "money" ? `${c.header} (AED)` : c.header}
+                        {isMoney(c) ? `${c.header} (AED)` : c.header}
                         {c.hint}
                       </span>
-                    ) : c.type === "money" ? (
+                    ) : isMoney(c) ? (
                       `${c.header} (AED)`
                     ) : (
                       c.header
@@ -207,6 +209,8 @@ export function Table<R>({
   );
 }
 
+const isMoney = (c: { type?: ColumnType }) => c.type === "money" || c.type === "fils";
+
 /** The `<td>`s of one row; a cell that spans skips the columns it covers. */
 function cells<R>(columns: Column<R>[], get: (c: Column<R>) => ReactNode | CellSpan, money = true) {
   const out: ReactNode[] = [];
@@ -217,7 +221,11 @@ function cells<R>(columns: Column<R>[], get: (c: Column<R>) => ReactNode | CellS
     const v = isSpan(raw) ? raw.content : raw;
     out.push(
       <td key={c.key} colSpan={span > 1 ? span : undefined} className={`px-3 py-0 ${ALIGN[c.type ?? "text"]}`}>
-        {money && c.type === "money" && (typeof v === "number" || v == null) ? <Money value={v} bare /> : v}
+        {money && isMoney(c) && (typeof v === "number" || v == null) ? (
+          <Money value={v} bare fils={c.type === "fils"} />
+        ) : (
+          v
+        )}
       </td>,
     );
     i += span;

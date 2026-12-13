@@ -111,7 +111,13 @@ for (const [size, viewport] of [
         await expect(page.getByTestId(id), id).toHaveCount(0);
       const nav = await mainNav(page);
       await expect(nav).toContainText("Finance");
-      await expect(nav.getByRole("link")).toHaveText(["Dashboard", "Fee accounts", "Payments", /^Refund requests/]);
+      await expect(nav.getByRole("link")).toHaveText([
+        "Dashboard",
+        "Fee accounts",
+        "Payments",
+        /^Refund requests/,
+        "Setup & categories",
+      ]);
       await page.goto("/fee-collection");
       await expect(page.getByRole("heading", { name: "Fee accounts", level: 1 })).toBeVisible();
       await expect(page.getByTestId("fee-students")).toBeVisible(); // the approved form above is in the list

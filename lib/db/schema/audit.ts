@@ -33,7 +33,7 @@ export const exportLog = pgTable("export_log", {
   rowCount: integer("row_count").notNull(),
 });
 
-export const unlockRecord = pgEnum("unlock_record", ["application", "enrolment", "division", "masters"]);
+export const unlockRecord = pgEnum("unlock_record", ["application", "enrolment", "division", "masters", "books"]);
 
 /**
  * One row per lock switch turned on, written before the section opens (screen 13: "records who unlocked"), so an
@@ -47,7 +47,7 @@ export const unlockEvent = pgTable(
     // no FK, as change_log: an audit row must not stop a staff account being deleted (ADR-021)
     actorUserId: uuid("actor_user_id").notNull(),
     record: unlockRecord("record").notNull(),
-    /** The application, enrolment or division; for masters the institution, program or staff member, if any. */
+    /** The application, enrolment or division; for books the institution; for masters the institution, program or staff member, if any. */
     recordId: uuid("record_id"),
     /** Masters only: the year of a fee table, fee type or transport section. */
     academicYearId: uuid("academic_year_id").references(() => academicYear.id),

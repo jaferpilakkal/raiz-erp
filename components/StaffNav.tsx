@@ -11,6 +11,7 @@ import {
   Rows3,
   Undo2,
   Settings,
+  SlidersHorizontal,
   Table2,
   Wallet,
   X,
@@ -32,13 +33,14 @@ const ICONS = {
   "fee-accounts": Wallet,
   payments: Receipt,
   "refund-requests": Undo2,
+  "accounts-setup": SlidersHorizontal,
   masters: Settings,
   "fee-structure": Table2,
 } satisfies Record<string, LucideIcon>;
 
 export type NavIcon = keyof typeof ICONS;
 
-/** A sidebar link; links of one `group` sit together under its heading (Admissions, Academics, Finance, Settings). */
+/** A sidebar link; links of one `group` sit together under its heading (Admissions, Academics, Finance, Accounts, Settings). */
 /** `count` is what waits behind the link (pending refund requests); nothing is drawn for 0. */
 export type NavLink = { href: string; label: string; icon: NavIcon; group?: string; count?: number };
 

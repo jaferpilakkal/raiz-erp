@@ -1,0 +1,53 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import type { z } from "zod";
+import { requireUser } from "@/lib/auth";
+import { authorize, type Action } from "@/lib/authz";
+import { today } from "@/lib/db/applications";
+import { moneyAccountsInput, namesInput, openingInput } from "@/lib/validators/books";
+import { formToObject } from "@/lib/validators/masters";
+import {
+  saveCategories,
+  saveDirectors,
+  saveMoneyAccounts,
+  saveOpening,
+  type SetupResult,
+} from "@/lib/workflows/books/setup";
+import type { ActionResult } from "./auth";
+
+/** validate → authorize in the form's institution → one workflow → typed result. */
+async function guarded<S extends z.ZodType<{ institutionId: string }>>(
+  action: Action,
+  schema: S,
+  institutionId: string,
+  form: FormData,
+  workflow: (actorId: string, data: z.output<S>) => Promise<SetupResult>,
+): Promise<ActionResult> {
+  const parsed = schema.safeParse({ ...formToObject(form), institutionId });
+  if (!parsed.success) {
+    const fields: Record<string, string> = {};
+    for (const i of parsed.error.issues) fields[i.path.join(".")] ??= i.message;
+    return { ok: false, error: { code: "invalid", message: [...new Set(Object.values(fields))].join(" "), fields } };
+  }
+  const user = await requireUser();
+  if (!authorize(user, action, { institutionId: parsed.data.institutionId }).ok)
+    return { ok: false, error: { code: "out_of_scope", message: "You cannot change this." } };
+  const r = await workflow(user.id, parsed.data);
+  if (r.ok) revalidatePath("/accounts", "layout");
+  return r;
+}
+
+export async function saveOpeningAction(institutionId: string, form: FormData) {
+  return guarded("accounts.manage", openingInput, institutionId, form, (id, d) => saveOpening(id, d, today()));
+}
+export async function saveMoneyAccountsAction(institutionId: string, form: FormData) {
+  return guarded("accounts.manage", moneyAccountsInput, institutionId, form, saveMoneyAccounts);
+}
+export async function saveDirectorsAction(institutionId: string, form: FormData) {
+  return guarded("accounts.manage", namesInput, institutionId, form, saveDirectors);
+}
+/** The accountant's and the admins' own list (§2.13). */
+export async function saveCategoriesAction(institutionId: string, form: FormData) {
+  return guarded("accounts.use", namesInput, institutionId, form, saveCategories);
+}

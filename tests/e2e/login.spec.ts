@@ -49,7 +49,7 @@ test("the account menu folds on Escape and when Tab leaves it", async ({ page })
 const sidebars = [
   {
     email: "admin@raiz.test",
-    headings: ["Admissions", "Academics", "Finance", "Settings"],
+    headings: ["Admissions", "Academics", "Finance", "Accounts", "Settings"],
     links: [
       ["Dashboard", "/dashboard"],
       ["Submissions", "/submissions"],
@@ -59,6 +59,7 @@ const sidebars = [
       ["Fee accounts", "/fee-collection"],
       ["Payments", "/fee-collection/payments"],
       ["Refund requests", "/fee-collection/refund-requests"], // for whoever may refund (the owner, 8 Dec 2026)
+      ["Setup & categories", "/accounts/setup"],
       ["Masters", "/masters"],
       ["Fee structure", "/masters/fees"],
     ],

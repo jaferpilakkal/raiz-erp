@@ -1,0 +1,1 @@
+ALTER TYPE "public"."unlock_record" ADD VALUE 'books';

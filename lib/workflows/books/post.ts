@@ -25,6 +25,15 @@ export async function openBooks(tx: Tx, institutionId: string) {
   return { goLive: b.goLive, closedTo: day };
 }
 
+/** An entry's lines as they were written, for the entry that reverses it. */
+export async function linesOf(tx: Tx, entryId: string): Promise<Line[]> {
+  const rows = await tx
+    .select({ account: bookLine.accountId, item: bookLine.itemId, fils: bookLine.amountFils })
+    .from(bookLine)
+    .where(eq(bookLine.entryId, entryId));
+  return rows.map(({ account, item, fils }) => ({ at: item ? { item } : { account }, fils }));
+}
+
 /** Writes one entry and returns its id. Its lines' items are locked in one order, so two entries never wait for each other. */
 export async function postEntry(tx: Tx, head: EntryHead, lines: Line[]): Promise<string> {
   const { institutionId } = head;

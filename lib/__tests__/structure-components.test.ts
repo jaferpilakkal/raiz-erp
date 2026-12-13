@@ -50,9 +50,9 @@ describe("MetaList", () => {
 });
 
 describe("Section", () => {
-  it("is named by its title and boxes or sinks only when asked", () => {
-    expect(html(Section, { title: "Fees" }, "x")).not.toContain("border-border");
-    expect(html(Section, { title: "Fees", surface: "boxed" }, "x")).toContain("border-border");
+  it("is named by its title, drawn as a label with a line and no box, and sinks only when asked", () => {
+    expect(html(Section, { title: "Fees" }, "x")).toContain("h-px");
+    expect(html(Section, { title: "Fees" }, "x")).not.toMatch(/rounded|border-border/);
     expect(html(Section, { title: "Fees", surface: "sunken" }, "x")).toContain("bg-muted");
     expect(html(Section, { title: "Fees" }, "x")).toMatch(/aria-labelledby="([^"]+)".*<h2 id="\1"/);
   });
@@ -214,10 +214,10 @@ describe("SegmentedControl", () => {
     expect(out.match(/name="mode"/g)).toHaveLength(2);
     expect(out.match(/checked=""/g)).toHaveLength(1);
   });
-  it("takes 2 to 5 choices", () => {
+  it("takes 2 to 6 choices", () => {
     const one = [options[0]];
-    const six = Array.from({ length: 6 }, (_, i) => ({ value: `${i}`, label: `${i}` }));
+    const seven = Array.from({ length: 7 }, (_, i) => ({ value: `${i}`, label: `${i}` }));
     expect(() => html(SegmentedControl, { name: "m", legend: "l", options: one })).toThrow();
-    expect(() => html(SegmentedControl, { name: "m", legend: "l", options: six })).toThrow();
+    expect(() => html(SegmentedControl, { name: "m", legend: "l", options: seven })).toThrow();
   });
 });

@@ -27,7 +27,7 @@ export function ReasonAction({
     >
       <ActionForm action={action} submit={label} danger={name === "reason"}>
         <label className="flex w-full flex-col gap-2">
-          <span className="font-medium">{prompt}</span>
+          <span className="font-semibold">{prompt}</span>
           <Textarea name={name} required maxLength={1000} rows={3} />
         </label>
       </ActionForm>

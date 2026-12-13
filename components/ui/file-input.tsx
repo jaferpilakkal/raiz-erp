@@ -8,7 +8,7 @@ function FileInput({ className, ...props }: Omit<React.ComponentProps<"input">, 
       type="file"
       data-slot="file-input"
       className={cn(
-        "text-sm text-muted-foreground file:mr-3 file:min-h-9 file:cursor-pointer file:rounded-lg file:border file:border-input file:bg-card file:px-4 file:font-medium file:text-foreground hover:file:border-primary hover:file:text-primary",
+        "text-sm text-muted-foreground file:mr-3 file:min-h-9 file:cursor-pointer file:rounded-lg file:border file:border-input file:bg-card file:px-4 file:font-semibold file:text-foreground hover:file:border-primary hover:file:text-primary",
         className,
       )}
       {...props}

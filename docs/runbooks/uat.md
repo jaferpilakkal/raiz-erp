@@ -49,8 +49,8 @@ the shared setup (academic years, programs, grades, institution details).
    one Amount (AED) for those grades. Add one only if the school charges it: a fee type cannot be removed afterwards.
    Otherwise press Cancel. (An existing fee type's months or term can be changed behind the switch; a change reaches
    only forms not yet approved.)
-7. Fees, beside the Institution and Academic year pickers: "Copy fees from" with the other institution chosen, then "Copy". — Refused: "This centre already has
-   fees for this year." Nothing changes (it copies only into a centre with no fees for that year).
+7. Fees, beside the Institution and Academic year pickers: "Copy fees from" with the other institution chosen, then "Copy". — Refused: "This institution
+   already has fees for this year." Nothing changes (it copies only into an institution with no fees for that year).
 8. Masters → Staff members: unlock one centre's list, press "Add staff member" and type a real class teacher's name, Save. —
    The name is listed. Unlock, untick its Active box, Save. — Listed with an "Inactive" tag. Tick it again and Save. (Names
    are never deleted, only switched off: enter the school's real class teachers, for step 30.)
@@ -63,6 +63,9 @@ the shared setup (academic years, programs, grades, institution details).
    passport). Press Review. — Every section's answers are listed, each with Change. Change one section, then back on
    the review the new value shows. "Confirm and submit". — A reference is shown. (Every form below ends the same way:
    Review, then Confirm and submit.)
+9a. On the phone, open `/apply` again, type a child's name and a few answers, add a photo, then close the page and open
+   `/apply` once more. — "Your earlier answers are filled in. Choose the photo and the documents again."; the answers are
+   there, the photo is not. "Start again". — The form is empty, and stays empty when the page is opened again.
 10. Submit a second form for a Raiz Buds KG 1 child, no photo, no transport. — A reference is shown.
 11. A third form: Raiz Junior Scholar Grade 7, "Re-registration (already studying at Raiz)", "Existing admission
     number" `OLD-0042` (invented), no photo, no sibling, no transport. — A reference is shown.
@@ -79,8 +82,9 @@ the shared setup (academic years, programs, grades, institution details).
     Passport as its PDF; Sponsor's Emirates ID and Other say none sent. Unlock Documents, add an "Other" file, Save. —
     It opens.
 16. Fees tab: "Officer confirms" sits above Approve. Confirm grade, type, admission number (the next free one) and
-    admission date. — The tab reloads with that grade's fees and Approve ready. (Details shows "Confirmed on Fees, with
-    approval" before this, and the confirmed record behind the switch after it.)
+    admission date. — The tab reloads with that grade's fees and Approve ready. (Before this, Details says "Not
+    confirmed yet. This is done on Fees, before approval." and its main button is "Continue to fees"; after it, Details
+    shows the confirmed record behind the switch.)
 17. Open the second form's Fees tab and, under "Officer confirms", type the first form's admission number. — Refused: "… is already
     on another open form. Next free now: …". Nothing is saved. Confirm it with the next free number instead.
 18. Sibling search: find a fictional sibling entered earlier; or, for one not in the system, choose "Verified: apply
@@ -209,13 +213,13 @@ Pending is 0 until the year starts; payments are still taken, against Term 1 fir
 52. Finance → Fee accounts (F1). — Academic year 2027–2028; the list holds every approved student of both
     institutions, with the Grade 3 student (step 39) marked Withdrawn; per row Adm. no., Institution, Grade · div.,
     Term 1, Term 2, Term 3 (each Not due · Unpaid · Part paid · Paid · Overpaid, "–" for a term with nothing to pay)
-    and Pending; the student's name opens their fees. Tabs show counts: Pending · Fully paid · Overpaid · All. The Institution filter shows (this
+    and Pending; the student's name opens their fees. Tabs show counts: Pending · Nothing due · Overpaid · All. The Institution filter shows (this
     accountant has two).
 53. The find box: type the first letters of a student's family name, one letter at a time. — The suggestions narrow
     with each letter; each shows name, admission number, grade and division, and pending. Type the last digits of an
     admission number, then capital letters. — The student is found both ways, whichever payment tab is open. Pick
     one. — F2 opens.
-54. Back on F1, filters Grade, Payment (All · Pending · Fully paid · Overpaid), Term, and Institution = Raiz Global. —
+54. Back on F1, filters Grade, Payment (All · Pending · Nothing due · Overpaid), Term, and Institution = Raiz Global. —
     The list narrows each time; with Raiz Global only the KG 1 student is left.
 55. "Export" above the list, then CSV. — A CSV downloads and opens in Excel: one row per listed student with admission
     number, grade and division, the parents' names and phone numbers, and each term's total, paid and pending.
@@ -224,8 +228,9 @@ Pending is 0 until the year starts; payments are still taken, against Term 1 fir
     what is paid.
 56. Open the first student (F2, Enrolled, Grade 7). — The header shows name, admission number, "Grade 7 A", the
     institution, AY 2027–2028 and the status, with "Statement"; for the accountant no "Collect fee" and no 🔒
-    anywhere on the page (signed in as the officer, the same page has "Collect fee" and the 🔒s). Three term cards show
-    Total, Paid, Pending and their state; the year follows; "Fee lines and months 🔒" has the ten month columns, every
+    anywhere on the page (signed in as the officer, the same page has "Collect fee" and the 🔒s). The three terms show
+    their total, a bar of what is paid, Paid, then Pending (or "Due from" a date when the term is not due yet) and their
+    state; beside them the dark box shows "Pending now" with the year, paid and still to come; "Fee lines and months 🔒" has the ten month columns, every
     monthly line (tuition, transport) ticked, and a Term total row. With nothing unticked the terms equal the letter's
     yearly table (step 22), Term 1 including the "on admission" fees; each term's tuition is shared across its months in
     whole dirhams, the first months one dirham more when it does not divide.
@@ -243,18 +248,18 @@ Pending is 0 until the year starts; payments are still taken, against Term 1 fir
     tuition line re-prices across its months and the year falls by 100. Unlock again, clear it, Save. — Back.
 
 ## L. Collect fee and the receipt (officer)
-60. On the first student, "Collect fee" (F3). — The title names the student. The form has Amount (AED), empty, with
-    the figures it can take offered beside it (Pending, Year balance: a click fills the amount); Received on (today);
+60. On the first student, "Collect fee" (F3). — The title names the student, with the class and the father's name. The form has Amount (AED), empty, with
+    the figures it can take offered beside it (Pending now, Year balance: a click fills the amount); Received on (today);
     Payment method (POS · Cash · Nomod · Account transfer · Other), none chosen, marked required; Reference (marked required once a
     method other than Cash is picked); Note; "This payment" lists each term with what is pending and the part this
     payment pays, and a Total; the button reads "Save payment · AED <amount>" once an amount is typed.
 61. Try each, one at a time; none may save: an amount above the year's balance; POS with no reference; Other with no
     note; a Received on date after today; an amount of 0 or of 100.50 ("Whole dirhams only"); no payment method chosen
     ("Choose a payment method"). — Each is refused with a message, nothing is recorded.
-62. Amount 1,000, Cash, Received on today, "Save payment". — An amount above Pending asks first ("Pay ahead?":
+62. Amount 1,000, Cash, Received on today, "Save payment". — An amount above Pending now asks first ("Pay ahead?":
     before the year starts, "Nothing is due now. AED 1,000 goes ahead to Term 1."); "Change amount" goes back
-    with nothing saved, "Save payment" saves. "Payment saved" shows the receipt number with Print
-    receipt and Download. The receipt: **TAX INVOICE** with the logo, address
+    with nothing saved, "Save payment" saves. "Payment saved" shows the receipt number with "Next
+    student" (back to Fee accounts), Print receipt and Download. The receipt: **TAX INVOICE** with the logo, address
     and TRN of the institution; an Invoice no. in the format and first number of step 49; the date; student, adm. no.,
     parent, grade · division, academic year; Term 1's fee lines with its total (discounts named under tuition as on
     the letter); "Payments for Term 1" listing this payment; Total paid and Pending; "Amount before VAT 952.38 · VAT 5%
@@ -312,7 +317,7 @@ Pending is 0 until the year starts; payments are still taken, against Term 1 fir
     refund". — The request reads Approved with its credit note number; F2 shows the refund row with its Refund
     letter and Credit note, as in step 69.
 70. Super admin, the `OLD-0042` student: collect 200, POS, reference `000001` (a wrong amount). On F2, click that
-    payment's receipt number: the Receipt dialog has "Cancel" at its foot (the row itself has none). — Its facts, a
+    payment's receipt number: the Receipt dialog has "Cancel receipt" at its foot (the row itself has none). — Its facts, a
     Reason box and "Cancel receipt". With the reason empty. — Refused. "Wrong amount typed",
     "Cancel receipt". — The receipt keeps its number and the row is marked cancelled; its PDF prints CANCELLED with its
     credit note number (the next one after step 69's); the 200 leaves Term 1's payments. Collect 120 as a new payment.
@@ -391,11 +396,11 @@ the repository.
 85. Screen 10, Receipts box of the institution of the `OLD-0042` student: unlock, set First number as the report's last
     line says (one above the highest imported number's counter), Save. — Saved; note the next number it shows (numbers
     were already taken this year in this UAT). Put First number back to B8's value and Save.
-86. Super admin, `OLD-0042` F2, row UAT-0002 (a carried-over payment has no receipt, so its Cancel is on the row): Cancel, Reason "Typed 300
+86. Super admin, `OLD-0042` F2, row UAT-0002 (a carried-over payment has no receipt, so "Cancel payment" is on the row): press it, Reason "Typed 300
     instead of 30", "Cancel payment". — The row is
     marked cancelled and keeps its number; no credit note number is made (the sheet's tax invoice is not ours to
     reverse); the 300 leaves the terms; the Payments log shows it cancelled with no credit note, and the next credit
-    note number in the series is unchanged. The accountant and the officer see no Cancel on that row.
+    note number in the series is unchanged. The accountant and the officer see no "Cancel payment" on that row.
 87. Super admin, KG 1 student: unlock the fee lines, untick one tuition month with a reason, Save. — Term 1 is
     Overpaid, by money that came from the sheet. "Refund" the overpaid, as in step 69. — Allowed: the refund letter
     prints with a credit note number from the series, the VAT split as usual.

@@ -85,7 +85,7 @@ export default async function StaffLayout({ children }: { children: React.ReactN
   const links = offered.filter((l): l is NavLink => Boolean(l));
 
   return (
-    <div data-density="dense" className="min-h-screen lg:grid lg:grid-cols-[15.5rem_minmax(0,1fr)]">
+    <div data-density="dense" className="min-h-screen lg:grid lg:grid-cols-[14.5rem_minmax(0,1fr)]">
       <a
         href="#content"
         className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-lg focus:bg-card focus:px-4 focus:py-2"
@@ -98,14 +98,14 @@ export default async function StaffLayout({ children }: { children: React.ReactN
         role={roleText(user)}
         signOut={
           <form action={logoutAction}>
-            <button className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-sm font-medium text-white hover:bg-sidebar-accent">
+            <button className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-sm font-semibold text-white hover:bg-sidebar-accent">
               <LogOut aria-hidden="true" className="size-4" />
               Sign out
             </button>
           </form>
         }
       />
-      <main id="content" className="min-w-0 px-4 py-6 sm:px-6 lg:py-8">
+      <main id="content" className="min-w-0 px-4 py-6 sm:px-6 lg:px-8 lg:py-7">
         {children}
       </main>
       <Toaster />

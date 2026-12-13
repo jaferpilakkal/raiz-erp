@@ -82,7 +82,7 @@ describe("startBooks (plan M17, decision 6)", () => {
     const gone = await paid(e, 2100, ago(5), "account_transfer");
     await paid(e, 1050, ago(3), "pos");
     expect(await cancel(gone.paymentId)).toMatchObject({ ok: true });
-    await lowerTuition(e, 3000); // 1,000 a term: Term 1 is overpaid
+    await lowerTuition(e, 3000); // Term 1 comes to 900 and is overpaid
     expect(await refund(e, 1, 525)).toMatchObject({ ok: true });
     expect(await entries(b.id)).toEqual([]);
   });
@@ -207,6 +207,14 @@ describe("Fee collection posts as it happens (plan M17, decisions 4 and 5)", () 
     expect(await cancel(r.paymentId)).toMatchObject({ ok: true });
     expect(await balance(b, "cash")).toBe(1000);
     expect(await balance(b, "cash_over_short")).toBe(-1000);
+  });
+
+  it("cash taken in the evening, after the count, is not set against that day's surplus", async () => {
+    const b = await school("EVENING");
+    await close(b, TODAY, 5000);
+    await paid(await pupil(b.id), 1260, TODAY);
+    expect(await last(b)).toMatchObject({ late: true, lines: { cash: 1260, fees: -1200, vat_owed: -60 } });
+    expect(await balance(b, "cash_over_short")).toBe(-50);
   });
 
   it("a wrong receipt of a day that closed short clears the shortage when it is cancelled", async () => {

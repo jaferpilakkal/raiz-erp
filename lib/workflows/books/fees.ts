@@ -57,8 +57,11 @@ async function differenceOf(tx: Tx, institutionId: string, day: string): Promise
   return { item: d.id, fils: Number(fils) };
 }
 
-/** Cash of a day already counted is in that day's difference, so it is first set against it (§2.8). */
-const counted = async (tx: Tx, institutionId: string, day: string, closedTo: string | null, lines: Line[]) =>
+/**
+ * Cash of a day already counted is in that day's difference, so it is first set against it (§2.8). What is paid or given
+ * back in the evening after the count is not: those notes were not in the box yet.
+ */
+export const counted = async (tx: Tx, institutionId: string, day: string, closedTo: string | null, lines: Line[]) =>
   closedTo && day <= closedTo ? againstDifference(lines, await differenceOf(tx, institutionId, day)) : lines;
 
 export async function postPayment(tx: Tx, paymentId: string, today: string): Promise<void> {
@@ -83,7 +86,7 @@ export async function postPayment(tx: Tx, paymentId: string, today: string): Pro
       paymentId,
       createdBy: p.createdBy,
     },
-    await counted(tx, p.institutionId, p.receivedOn, b.closedTo, lines),
+    p.receivedOn < today ? await counted(tx, p.institutionId, p.receivedOn, b.closedTo, lines) : lines,
   );
 }
 
@@ -97,6 +100,7 @@ export async function postRefund(tx: Tx, refundId: string, today: string): Promi
     reference: r.reference ?? undefined,
     refundId,
   });
+  const lines = refundLines(r.beforeVatFils, r.vatFils, from);
   await postEntry(
     tx,
     {
@@ -108,7 +112,7 @@ export async function postRefund(tx: Tx, refundId: string, today: string): Promi
       refundId,
       createdBy: r.createdBy,
     },
-    await counted(tx, r.institutionId, r.refundedOn, b.closedTo, refundLines(r.beforeVatFils, r.vatFils, from)),
+    r.refundedOn < today ? await counted(tx, r.institutionId, r.refundedOn, b.closedTo, lines) : lines,
   );
 }
 

@@ -25,12 +25,12 @@ export default async function ActivityPage({
   const entries = full ? log : log.slice(-SHORT_ACTIVITY);
   return (
     <Page template="record" className="grid gap-4">
-      <ReviewHeader review={review} showContinue={false} />
-      <ol className="grid gap-3 text-sm" data-testid="activity">
+      <ReviewHeader review={review} />
+      <ol className="divide-y text-sm" data-testid="activity">
         {entries.map((e, i) => (
-          <li key={i} className="rounded-lg border bg-card px-4 py-4">
+          <li key={i} className="py-3 first:pt-0">
             <div className="flex flex-wrap justify-between gap-2">
-              <span className="font-medium">
+              <span className="font-semibold">
                 {e.title ?? REASON_LABEL[e.reason ?? ""] ?? (e.action === "insert" ? "Created" : "Changed")}
               </span>
               <MetaList>
@@ -39,10 +39,10 @@ export default async function ActivityPage({
               </MetaList>
             </div>
             {e.changes.length > 0 && (
-              <ul className="mt-3 grid gap-2 border-t py-3">
+              <ul className="mt-2 grid gap-2">
                 {e.changes.map((c) => (
                   <li key={c.label}>
-                    <div className="font-medium">{c.label}</div>
+                    <div>{c.label}</div>
                     <dl className="mt-1 grid grid-cols-[3rem_1fr] gap-x-3 gap-y-1">
                       <dt className="text-muted-foreground">From</dt>
                       <dd className="text-muted-foreground">{c.from}</dd>
@@ -57,7 +57,7 @@ export default async function ActivityPage({
         ))}
       </ol>
       {!full && (
-        <Link href="?activity=all" scroll={false} className="justify-self-start text-sm font-medium underline">
+        <Link href="?activity=all" scroll={false} className="justify-self-start text-sm font-semibold underline">
           Show full activity
           <LinkPending />
         </Link>

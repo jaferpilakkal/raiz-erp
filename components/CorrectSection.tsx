@@ -59,7 +59,7 @@ export function CorrectSection({
 function FeeCheck({ p }: { p: CorrectPreview }) {
   return (
     <div className="col-span-full flex flex-col gap-3 border-t py-3 text-sm" data-testid="fee-check">
-      <p className="font-medium">The new fees</p>
+      <p className="font-semibold">The new fees</p>
       {p.lines.length > 0 ? (
         <ScrollBox className="overflow-x-auto">
           <Table
@@ -123,7 +123,7 @@ function FeeCheck({ p }: { p: CorrectPreview }) {
         </Alert>
       )}
       <input type="hidden" name="fees" value={p.fees} />
-      <Checkbox className="min-h-10 font-medium" name="checked" label="I have checked the new fees" />
+      <Checkbox className="min-h-10 font-semibold" name="checked" label="I have checked the new fees" />
     </div>
   );
 }

@@ -48,7 +48,7 @@ export async function testBooks(name: string, goLive: string | null): Promise<Te
   });
 }
 
-/** A Grade 7 pupil who owes 9,000 of tuition, 3,000 a term: the enrolment's id. */
+/** A Grade 7 pupil who owes 9,000 of tuition, by term 2,700, 3,600 and 2,700 (30/40/30): the enrolment's id. */
 export async function pupil(institutionId: string): Promise<string> {
   const tuition = { annualNew: 9000, annualRereg: 9000 };
   const plan = computeFeePlan({
@@ -148,7 +148,14 @@ export const ago = (days: number) => new Date(Date.parse(TODAY) - days * 86_400_
 export const pay = (enrolmentId: string, amount: number, receivedOn = TODAY, mode = "cash") =>
   collectPayment(
     ADMIN,
-    collectInput.parse({ enrolmentId, amount, mode, reference: mode === "cash" ? "" : "REF-1", receivedOn }),
+    collectInput.parse({
+      enrolmentId,
+      amount,
+      mode,
+      reference: mode === "cash" ? "" : "REF-1",
+      note: mode === "other" ? "Example voucher" : "",
+      receivedOn,
+    }),
     TODAY,
   );
 export async function paid(...args: Parameters<typeof pay>) {

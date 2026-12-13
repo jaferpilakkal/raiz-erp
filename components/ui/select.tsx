@@ -17,7 +17,11 @@ function Select({
   return (
     <select
       data-slot="select"
-      className={cn(inputVariants({ size }), "appearance-none bg-[right_0.5rem_center] bg-no-repeat pr-8", className)}
+      className={cn(
+        inputVariants({ size }),
+        "appearance-none bg-[position:right_0.5rem_center] bg-no-repeat pr-8",
+        className,
+      )}
       style={{ backgroundImage: ARROW, ...style }}
       {...props}
     />

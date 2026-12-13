@@ -72,34 +72,34 @@ it("a cheque is taken only where the books have started, from that day on", asyn
 describe("money from a cheque that has not cleared", () => {
   it("is not carried or refunded until the cheque is settled", async () => {
     const e = await pupil(b.id);
-    const p = await paid(e, 3000, TODAY, "cheque");
-    await lowerTuition(e, 6000); // 2,000 a term: Term 1 has 1,000 too much, all of it the cheque's
-    expect(await carry(e, 1, 1000)).toEqual(waiting);
+    const p = await paid(e, 2700, TODAY, "cheque");
+    await lowerTuition(e, 6000); // Term 1 comes to 1,800: 900 too much, all of it the cheque's
+    expect(await carry(e, 1, 900)).toEqual(waiting);
     expect(await refund(e, 1, 1)).toEqual(waiting);
     expect(await request(e, 1, 1)).toEqual(waiting);
-    await clear(p.paymentId, 300000);
+    await clear(p.paymentId, 270000);
     expect(await refund(e, 1, 400)).toMatchObject({ ok: true });
-    expect(await carry(e, 1, 600)).toMatchObject({ ok: true, amount: 600 });
+    expect(await carry(e, 1, 500)).toMatchObject({ ok: true, amount: 500 });
   });
   it("leaves the money beside it free", async () => {
     const e = await pupil(b.id);
     await paid(e, 2000);
-    await paid(e, 1000, TODAY, "cheque");
-    await lowerTuition(e, 4500); // 1,500 a term: 1,500 too much, 1,000 of it waits
-    expect(await refund(e, 1, 501)).toEqual(waiting);
-    expect(await refund(e, 1, 500)).toMatchObject({ ok: true });
-    expect(await carry(e, 1, 1000)).toEqual(waiting);
+    await paid(e, 700, TODAY, "cheque");
+    await lowerTuition(e, 4500); // Term 1 comes to 1,350: 1,350 too much, 700 of it waits
+    expect(await refund(e, 1, 651)).toEqual(waiting);
+    expect(await refund(e, 1, 650)).toMatchObject({ ok: true });
+    expect(await carry(e, 1, 700)).toEqual(waiting);
   });
 });
 
 it("a bounced cheque's receipt is cancelled and the fee is owed again", async () => {
   const e = await pupil(b.id);
   const before = await balance(b, "cheque_waiting");
-  const p = await paid(e, 3000, TODAY, "cheque");
+  const p = await paid(e, 2700, TODAY, "cheque");
   await lowerTuition(e, 6000);
-  expect(await carry(e, 1, 1000)).toEqual(waiting);
+  expect(await carry(e, 1, 900)).toEqual(waiting);
   const cancel = cancelInput.parse({ paymentId: p.paymentId, reason: "The cheque bounced" });
   expect(await cancelReceipt(ADMIN, cancel, TODAY)).toMatchObject({ ok: true });
   expect(await balance(b, "cheque_waiting")).toBe(before);
-  expect((await owedFor(ADMIN, e, TODAY))!.terms[0].owed).toBe(2000);
+  expect((await owedFor(ADMIN, e, TODAY))!.terms[0].owed).toBe(1800);
 });

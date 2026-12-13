@@ -52,6 +52,7 @@ export async function booksSetup(institutionId: string) {
     goLive: started?.goLive ?? null,
     /** A day is closed: the opening list stays as it is. */
     closed: !!closed,
+    openingId,
     opening,
     money: accounts.filter((a) => ["cash", "bank", "petty_cash"].includes(a.type)),
     vat: accounts.filter((a) => a.key === "vat_reclaim" || a.key === "vat_owed"),

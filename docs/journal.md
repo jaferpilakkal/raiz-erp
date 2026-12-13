@@ -115,6 +115,9 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   entry in the other institution's books is reversed from where it was entered. A cash entry cannot be reversed on a day
   whose cash is already counted: it waits for the next day. A bill that was paid asks for the payment to be reversed first.
 - **Shared**: the two-sides part of the Add form is now `Sides`; `filsCell` writes fils into any list's export.
+- **With it, a fault of task 5**: Collect fee did not open where the books had started, since Cheque is its sixth way to
+  pay and the shared switch took five. It takes six now; the card payment in `tests/e2e/accounts.spec.ts` (task 10) walks
+  that page.
 - **Tested**: unit tests here; `tests/int/books-entries.test.ts` and `tests/e2e/accounts.spec.ts` in CI.
 
 ### M17 task 7, Add: money in, not moving now, the adjustment entry (A2), branch `claude/accounts-add-in` into `accounts`

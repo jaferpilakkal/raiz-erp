@@ -57,6 +57,14 @@ test("every Accounts screen", async ({ page }) => {
   };
   await follow("a7-book-bank", at("/money"), /^Example Bank$/);
   await follow("a7-book-supplier", at("/owed"), /^Example Bus Company$/);
+  // Fee collection's page with the sixth way to pay
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto(`/fee-collection?institution=${RLC}`);
+  await page.getByRole("main").getByRole("link", { name: /Example/ }).first().click(); // prettier-ignore
+  await page.waitForURL(/fee-collection\/[0-9a-f-]{36}/);
+  await page.goto(`${page.url().split("?")[0]}/collect`);
+  await page.getByText("Cheque", { exact: true }).first().click({ timeout: 5000 }).catch(() => console.log("f3: no Cheque")); // prettier-ignore
+  await shoot(page, "f3-collect-cheque");
   await follow("a3-reverse", at("/entries", { month: "2027-10" }), /^Reverse/);
   await follow("a5-sort-out", at("/on-its-way"), /^Sort out/);
   await follow("a8-bank-charge", at("/month-close"), /^Add bank charge/);

@@ -1,10 +1,23 @@
 import { expect, test } from "@playwright/test";
+import postgres from "postgres";
 import { signIn, signOut, unlock } from "./helpers";
 
 // M17: the Accounts portal, in Raiz Learning Centre's books. Fictional names and figures (the wireframe's).
 test.describe.configure({ mode: "serial" });
 const RLC = "22222222-2222-4222-8222-222222222222";
 const TODAY = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Dubai" });
+
+const sql = postgres(process.env.DATABASE_URL!);
+test.afterAll(async () => {
+  // the other specs' fees would reach books that have started, and their staff could not be deleted then
+  await sql.begin(async (tx) => {
+    await tx`set local session_replication_role = replica`;
+    for (const t of ["book_line", "book_entry", "book_item", "book_party", "books"])
+      await tx`delete from ${tx(t)} where institution_id = ${RLC}`;
+    await tx`delete from book_account where institution_id = ${RLC} and name in ('Example Bank', 'Example category')`;
+  });
+  await sql.end();
+});
 
 test("the super admin sets up the accounts and starts the books", async ({ page }) => {
   await signIn(page, "admin@raiz.test");
@@ -213,7 +226,7 @@ test.describe("on a phone", () => {
   test("Add fits the width, its forms in a picker", async ({ page }) => {
     await signIn(page, "admin.lc@raiz.test");
     await page.goto("/accounts/add");
-    await page.getByLabel("Form", { exact: true }).selectOption({ label: "Transfer" });
+    await page.locator("select[name=form]").selectOption({ label: "Transfer" });
     await expect(page.getByRole("heading", { name: "Transfer", level: 2 })).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
   });

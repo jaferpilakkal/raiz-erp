@@ -23,7 +23,7 @@ import { formatFils } from "@/lib/format";
 function Worked({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
   return (
     <div className="grid content-start gap-1 text-sm">
-      <span className="font-medium">{label}</span>
+      <span className="font-semibold">{label}</span>
       <output className="flex min-h-9 items-center">{children}</output>
       {hint && <span className="text-xs text-muted-foreground">{hint}</span>}
     </div>
@@ -195,7 +195,7 @@ export function EntryForm({
             {pays.ticks ? (
               theirs.length > 0 && (
                 <fieldset className="grid content-start gap-1 text-sm">
-                  <legend className="mb-1 font-medium">{pays.total}</legend>
+                  <legend className="mb-1 font-semibold">{pays.total}</legend>
                   {theirs.map((o) => (
                     <Checkbox
                       key={o.item}

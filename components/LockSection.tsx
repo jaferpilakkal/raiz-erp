@@ -5,6 +5,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { SECTION_TITLE, SectionLine } from "@/components/ui/section";
 import { Tooltip } from "@/components/ui/tooltip";
 import type { ActionResult } from "@/lib/actions/auth";
 
@@ -23,8 +24,6 @@ type Props = {
   closed?: boolean;
   /** Lay the fields out in the form grid (one column up to 480 px, two above); a section with its own layout leaves it off. */
   grid?: boolean;
-  /** Drawn without its own border, to sit inside a card shared with another section (Details: Photo above Student). */
-  flat?: boolean;
 };
 
 type Failure = Extract<ActionResult, { ok: false }>["error"];
@@ -49,7 +48,6 @@ export function LockSection({
   confirmText = "Unlock this section? Changes are recorded with your name.",
   closed = false,
   grid = false,
-  flat = false,
 }: Props) {
   const [unlocked, setUnlocked] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -139,15 +137,13 @@ export function LockSection({
   );
   return (
     <section
-      className={
-        flat
-          ? "min-w-0 p-4 data-[unlocked=true]:bg-accent/30"
-          : "min-w-0 rounded-lg border bg-card p-4 data-[unlocked=true]:border-primary"
-      }
+      // locked, a titled part of the page; unlocked, the one box on it, so what is open to change is plain
+      className="min-w-0 data-[unlocked=true]:rounded-lg data-[unlocked=true]:border data-[unlocked=true]:border-primary data-[unlocked=true]:p-4"
       data-unlocked={unlocked}
     >
-      <div className="mb-4 flex min-h-9 items-center justify-between gap-2">
-        <h2 className="text-base font-semibold">{title}</h2>
+      <div className="mb-3 flex min-h-8 items-center gap-3">
+        <h2 className={SECTION_TITLE}>{title}</h2>
+        <SectionLine />
         {!closed && (
           <Tooltip content={unlocked ? "Lock this section" : "Unlock to change"}>
             <Button

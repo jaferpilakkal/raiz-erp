@@ -210,7 +210,7 @@ describe("terms, due and pending", () => {
 });
 
 describe("filters and tab counts (plan M11 decision 12)", () => {
-  it("payment: Pending is whoever owes a due term, Fully paid whoever owes none, Overpaid nobody before M12", async () => {
+  it("payment: Pending is whoever owes a due term, Nothing due whoever owes none, Overpaid nobody before M12", async () => {
     const day = "2027-11-15";
     expect((await mineOf(ADMIN, {}, day)).rows.length).toBe(9);
     expect(names(await mineOf(ADMIN, { payment: "pending" }, day))).toEqual([
@@ -243,7 +243,7 @@ describe("filters and tab counts (plan M11 decision 12)", () => {
     expect((await mineOf(ADMIN, { payment: "pending", term: 1 }, "2027-11-15")).rows.length).toBe(8);
   });
 
-  it("month: the amount, Pending and Fully paid read what is owed up to that month, whatever today is (ADR-041)", async () => {
+  it("month: the amount, Pending and Nothing due read what is owed up to that month, whatever today is (ADR-041)", async () => {
     // tuition 6,800 is 680 a month: to April 680, to June all of Term 1, to October 3,400, to March the year
     const day = "2027-11-15";
     const a1 = async (f: Partial<CollectionFilters>, today = day) =>

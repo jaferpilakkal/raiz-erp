@@ -50,9 +50,9 @@ describe("MetaList", () => {
 });
 
 describe("Section", () => {
-  it("is named by its title and boxes or sinks only when asked", () => {
-    expect(html(Section, { title: "Fees" }, "x")).not.toContain("border-border");
-    expect(html(Section, { title: "Fees", surface: "boxed" }, "x")).toContain("border-border");
+  it("is named by its title, drawn as a label with a line and no box, and sinks only when asked", () => {
+    expect(html(Section, { title: "Fees" }, "x")).toContain("h-px");
+    expect(html(Section, { title: "Fees" }, "x")).not.toMatch(/rounded|border-border/);
     expect(html(Section, { title: "Fees", surface: "sunken" }, "x")).toContain("bg-muted");
     expect(html(Section, { title: "Fees" }, "x")).toMatch(/aria-labelledby="([^"]+)".*<h2 id="\1"/);
   });

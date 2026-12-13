@@ -32,6 +32,11 @@ const amount = (mayBeNone: boolean) =>
 export const openingInput = z.object({
   institutionId: id,
   goLive: z.iso.date("Choose the day Accounts starts on"),
+  /** The opening entry the form was filled from; empty before the first save. */
+  replaces: z
+    .union([z.literal(""), id])
+    .default("")
+    .transform((s) => s || null),
   /** By account: cash, the banks and petty-cash boxes, VAT to reclaim and VAT owed. */
   balance: z.record(id, amount(true)).default({}),
   row: z

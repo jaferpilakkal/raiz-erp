@@ -22,7 +22,7 @@ const fail = (code: string, message: string, fields?: Record<string, string>): F
   ok: false,
   error: { code, message, ...(fields && { fields }) },
 });
-const TEACHER = "Pick an active class teacher of this centre.";
+const TEACHER = "Pick an active class teacher of this institution.";
 
 /** No FK ties a class teacher to the division's centre (staff_member is per centre), so this does. */
 async function teacherOfCentre(tx: Tx, institutionId: string, teacherId: string) {
@@ -88,7 +88,7 @@ export async function createDivision(actorId: string, input: NewDivisionInput): 
         and(eq(institutionProgram.programId, grade.programId), eq(institutionProgram.institutionId, d.institutionId)),
       )
       .where(and(eq(grade.id, d.gradeId), eq(grade.isActive, true)));
-    if (!g) return fail("grade_not_run", "This centre does not run that grade.");
+    if (!g) return fail("grade_not_run", "This institution does not run that grade.");
     if (d.classTeacherId && !(await teacherOfCentre(tx, d.institutionId, d.classTeacherId)))
       return fail("teacher", TEACHER);
     await lockDivisionNames(tx, d);

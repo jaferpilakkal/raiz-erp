@@ -11,15 +11,6 @@ export const TONE_BG: Record<ChartTone, string> = {
   info: "bg-status-info-dot",
   neutral: "bg-status-neutral-dot",
 };
-export const TONE_STROKE: Record<ChartTone, string> = {
-  purple: "stroke-brand-purple",
-  green: "stroke-brand-green",
-  success: "stroke-status-success-dot",
-  warning: "stroke-status-warning-dot",
-  danger: "stroke-status-danger-dot",
-  info: "stroke-status-info-dot",
-  neutral: "stroke-status-neutral-dot",
-};
 
 /** A legend: a dot and a word, so no meaning rests on colour alone. */
 export function Legend({ items }: { items: { tone: ChartTone; label: string }[] }) {

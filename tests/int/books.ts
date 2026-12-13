@@ -48,7 +48,7 @@ export async function testBooks(name: string, goLive: string | null): Promise<Te
   });
 }
 
-/** A Grade 7 pupil who owes 9,000 of tuition, 3,000 a term: the enrolment's id. */
+/** A Grade 7 pupil who owes 9,000 of tuition, by term 2,700, 3,600 and 2,700 (30/40/30): the enrolment's id. */
 export async function pupil(institutionId: string): Promise<string> {
   const tuition = { annualNew: 9000, annualRereg: 9000 };
   const plan = computeFeePlan({

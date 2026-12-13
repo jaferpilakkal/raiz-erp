@@ -199,6 +199,7 @@ export default async function BooksSetupPage({
           fields={
             <OpeningFields
               goLive={s.goLive}
+              openingId={s.openingId}
               accounts={[...s.money.filter((a) => a.isActive || balanceOf(a.id)), ...s.vat].map((a) => ({
                 id: a.id,
                 name: a.name,

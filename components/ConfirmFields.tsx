@@ -55,7 +55,7 @@ export function ConfirmFields(p: {
           if (t.name === "admissionType") setType(t.value as "new" | "re_registration");
         }}
       >
-        <legend className="mb-1 flex items-center gap-2 font-medium">
+        <legend className="mb-1 flex items-center gap-2 font-semibold">
           Admission type
           <Hint label="Admission type">
             From the form. Re-registration waives the registration fee and uses the re-registration tuition rate.
@@ -79,7 +79,7 @@ export function ConfirmFields(p: {
       {p.numberFixed ? (
         // after approval the number is the student's for life (ADR-023): shown, never sent
         <div className="flex flex-col gap-2 text-sm">
-          <span className="font-medium">Admission number</span>
+          <span className="font-semibold">Admission number</span>
           <span className="inline-flex items-center gap-2">
             {p.admissionNo}
             <Tooltip content="For life: it stays as approved.">

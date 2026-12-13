@@ -40,7 +40,7 @@ lists of twenty rows, one way to do each thing, help that appears when it is nee
 
 - Next.js, Tailwind CSS, native form controls restyled, Radix only for tooltip, popover and toast (ADR-037).
 - What is on each screen (fields, options, actions, order) comes from the agreed wireframes; the design system
-  decides how it looks (ADR-018, ADR-036). The plan in force: `docs/plans/ui-redesign.md`.
+  decides how it looks (ADR-018, ADR-044): `docs/design-system.md`. The plan in force: `docs/plans/brand-redesign.md`.
 - Two densities: dense for staff (12 and 13 px text, 32 and 36 px controls, 36 px table rows), comfortable for the
   parent form and sign-in (16 px text, 44 px controls).
 
@@ -50,9 +50,11 @@ lists of twenty rows, one way to do each thing, help that appears when it is nee
   Notion's admin**: quiet, exact, quick to scan, the same everywhere.
 - **It must not be** bold, distinctive or marketing-style: no hero type, no gradients, no decorative cards, no colour
   for its own sake, no motion that makes a task slower. A reviewer should not ask it to be more expressive.
-- The brand lives in small things: Raiz purple (`#6e4099`) for the one primary action and links, the deep purple
-  sidebar with the white logo, the ribbon on sign-in. Yellow and green stay in the logo and on the parent pages.
-- Type: Inter with tabular figures on staff screens; Poppins on sign-in, the parent form and printed documents.
+- The brand sits in the frame and the type, not in the working area (ADR-044): the brand book's purple `#743c9d` for
+  the one primary action, links and part labels; the deep purple `#361f53` menu with the green root mark; green for
+  Raiz Global and purple for Raiz Learning Centre, always beside the name; yellow `#ffd43f` only on purple and on the
+  parent form. Lines and space instead of boxes.
+- Type: Poppins everywhere, Regular and SemiBold only; figures of one width on staff screens and printed documents.
 - Voice: plain product words, sentence case, one term per concept (the glossary in the plan's §8).
 
 ## Evidence on Hand

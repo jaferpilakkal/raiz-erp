@@ -88,6 +88,7 @@ export const payment = pgTable(
       foreignColumns: [enrolment.id, enrolment.institutionId, enrolment.academicYearId],
     }),
     unique("payment_id_enrolment").on(t.id, t.enrolmentId),
+    unique("payment_id_institution").on(t.id, t.institutionId),
     // a cancelled imported payment frees its sheet number for the corrected row (M16 Q8 A)
     uniqueIndex("payment_receipt_no_unique")
       .on(t.receiptNo)
@@ -150,6 +151,7 @@ export const refund = pgTable(
       foreignColumns: [enrolment.id, enrolment.institutionId, enrolment.academicYearId],
     }),
     unique("refund_id_enrolment").on(t.id, t.enrolmentId),
+    unique("refund_id_institution").on(t.id, t.institutionId),
     check("refund_term", sql`${t.term} between 1 and 3`),
     check("refund_amount", sql`${t.amount} > 0 and ${t.amount} <= 9999999`),
     check("refund_reference", sql`${t.mode} = 'cash' or nullif(trim(${t.reference}), '') is not null`),

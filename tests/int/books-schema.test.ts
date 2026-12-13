@@ -1,0 +1,339 @@
+import "./setup";
+import { and, eq, isNull, sql } from "drizzle-orm";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { db, type Tx } from "@/lib/db/client";
+import {
+  bookAccount,
+  bookEntry,
+  bookItem,
+  bookLine,
+  books,
+  dayClose,
+  institution,
+  monthClose,
+  payment,
+  refund,
+} from "@/lib/db/schema";
+import { withActor } from "@/lib/db/with-actor";
+import { cleanBooks, SUPER, testBooks, type TestBooks } from "./books";
+import { YEAR } from "./forms";
+
+// M17 task 1: the rules the database keeps whatever the code above it does (plan M17, decision 2).
+const GO_LIVE = "2027-09-01";
+let a: TestBooks;
+let b: TestBooks;
+let none: TestBooks; // its books are not started
+let bank: string;
+let petty: string;
+
+const refused = async (write: Promise<unknown>) => {
+  try {
+    await write;
+    return "";
+  } catch (e) {
+    return (e as { cause?: { message?: string } }).cause?.message ?? (e as Error).message;
+  }
+};
+type Line = { accountId: string; amountFils: number; itemId?: string };
+const line = (accountId: string, amountFils: number, itemId?: string): Line => ({ accountId, amountFils, itemId });
+const write = async (
+  tx: Tx,
+  inst: TestBooks,
+  entryDate: string,
+  lines: Line[],
+  over: Partial<typeof bookEntry.$inferInsert> = {},
+) => {
+  const [{ id }] = await tx
+    .insert(bookEntry)
+    .values({ institutionId: inst.id, kind: "transfer", entryDate, what: "Example", createdBy: SUPER, ...over })
+    .returning({ id: bookEntry.id });
+  if (lines.length) await tx.insert(bookLine).values(lines.map((l) => ({ ...l, entryId: id, institutionId: inst.id })));
+  return id;
+};
+const post = (...args: [TestBooks, string, Line[], Partial<typeof bookEntry.$inferInsert>?]) =>
+  withActor(SUPER, "test", (tx) => write(tx, ...args));
+const item = async (inst: TestBooks, key: string, side: 1 | -1, what = "Example item") =>
+  (
+    await withActor(SUPER, "test", (tx) =>
+      tx
+        .insert(bookItem)
+        .values({ institutionId: inst.id, accountId: inst.account[key], side, what, openedOn: GO_LIVE })
+        .returning({ id: bookItem.id }),
+    )
+  )[0].id;
+const closeDay = (day: string) =>
+  withActor(SUPER, "test", (tx) => tx.insert(dayClose).values({ institutionId: a.id, day, closedBy: SUPER }));
+
+beforeAll(async () => {
+  [a, b, none] = [await testBooks("BKA", GO_LIVE), await testBooks("BKB", GO_LIVE), await testBooks("BKN", null)];
+  [{ id: bank }, { id: petty }] = await withActor(SUPER, "test", (tx) =>
+    tx
+      .insert(bookAccount)
+      .values([
+        { institutionId: a.id, type: "bank", name: "Example Bank" },
+        { institutionId: a.id, type: "petty_cash", name: "Petty cash, Kavya Example", holder: "Kavya Example" },
+      ])
+      .returning({ id: bookAccount.id }),
+  );
+});
+afterAll(() => cleanBooks([a.id, b.id, none.id]));
+
+describe("the accounts list", () => {
+  it("every institution has the accounts Raiz posts to, the older ones too", async () => {
+    const without = await db()
+      .select({ id: institution.id })
+      .from(institution)
+      .leftJoin(bookAccount, and(eq(bookAccount.institutionId, institution.id), eq(bookAccount.key, "cash")))
+      .where(isNull(bookAccount.id));
+    expect(without).toEqual([]);
+    expect(Object.keys(a.account)).toHaveLength(24);
+  });
+  it("what an account is never changes, its name may", async () => {
+    const set = (v: Partial<typeof bookAccount.$inferInsert>) =>
+      withActor(SUPER, "test", (tx) => tx.update(bookAccount).set(v).where(eq(bookAccount.id, a.account.others)));
+    expect(await refused(set({ type: "expense" }))).toBe("books_account_fixed");
+    expect(await refused(set({ key: "other" }))).toBe("books_account_fixed");
+    expect(await refused(set({ name: "fees" }))).toContain("book_account_name"); // "Fees" is there already
+    expect(await refused(set({ name: "Other income" }))).toBe("");
+  });
+});
+
+describe("an entry's two sides are equal, checked when the transaction commits", () => {
+  it.each<[string, () => Line[]]>([
+    ["no lines", () => []],
+    ["one line", () => [line(bank, 100)]],
+    ["sides that differ by one fils", () => [line(bank, 10000), line(a.account.cash, -9999)]],
+  ])("refuses %s", async (_, lines) => {
+    const before = await db().$count(bookEntry);
+    expect(await refused(post(a, "2027-09-02", lines()))).toBe("books_not_balanced");
+    expect(await db().$count(bookEntry)).toBe(before);
+  });
+  it("accepts equal sides over three lines, and refuses a line of nothing", async () => {
+    const lines = [line(bank, 413700), line(a.account.card_fees, 6300), line(a.account.fees, -420000)];
+    expect(await refused(post(a, "2027-09-02", lines))).toBe("");
+    expect(await refused(post(a, "2027-09-02", [line(bank, 0), line(petty, 0)]))).toContain("book_line_amount");
+  });
+});
+
+describe("rows never change", () => {
+  it("refuses an update, a delete and a truncate of the books, entries, lines and closes", async () => {
+    await post(a, "2027-09-02", [line(bank, 100), line(petty, -100)]);
+    await closeDay("2027-09-01");
+    await withActor(SUPER, "test", (tx) =>
+      tx.insert(monthClose).values({ institutionId: b.id, month: "2027-09-01", closedBy: SUPER }),
+    );
+    const run = (q: ReturnType<typeof sql>) => refused(withActor(SUPER, "test", (tx) => tx.execute(q)));
+    for (const t of ["books", "book_entry", "book_line", "day_close", "month_close"]) {
+      const table = sql.identifier(t);
+      const kept = `${t} rows are kept: a correction is a new row`;
+      expect(await run(sql`update ${table} set institution_id = ${b.id}`)).toBe(kept);
+      expect(await run(sql`delete from ${table}`)).toBe(kept);
+      expect(await run(sql`truncate ${table} cascade`)).toMatch(/rows are kept/);
+    }
+    expect(await run(sql`truncate book_item cascade`)).toMatch(/rows are kept/);
+  });
+  it("adds no line to an entry already saved", async () => {
+    const id = await post(a, "2027-09-02", [line(bank, 100), line(petty, -100)]);
+    const add = withActor(SUPER, "test", (tx) =>
+      tx
+        .insert(bookLine)
+        .values([line(bank, 5), line(petty, -5)].map((l) => ({ ...l, entryId: id, institutionId: a.id }))),
+    );
+    expect(await refused(add)).toBe("books_entry_sealed");
+  });
+  it("lets only the note of an open item change", async () => {
+    const id = await item(a, "bills", -1);
+    const set = (v: Partial<typeof bookItem.$inferInsert>) =>
+      refused(withActor(SUPER, "test", (tx) => tx.update(bookItem).set(v).where(eq(bookItem.id, id))));
+    expect(await set({ note: "Invoice asked for" })).toBe("");
+    expect(await set({ what: "Something else" })).toBe("books_item_fixed");
+    expect(await set({ dueOn: "2027-12-01" })).toBe("books_item_fixed");
+    expect(await refused(withActor(SUPER, "test", (tx) => tx.delete(bookItem).where(eq(bookItem.id, id))))).toBe(
+      "books_item_fixed",
+    );
+  });
+});
+
+describe("the day an entry may be dated", () => {
+  const cash = () => [line(bank, 100), line(a.account.cash, -100)];
+  it("refuses books not started and a day before go-live", async () => {
+    const own = [line(none.account.card_fees, 100), line(none.account.fees, -100)];
+    expect(await refused(post(none, "2027-09-02", own))).toBe("books_not_started");
+    expect(await refused(post(a, "2027-08-31", cash()))).toBe("books_before_go_live");
+    expect(await refused(post(a, GO_LIVE, [line(bank, 100), line(a.account.fees, -100)]))).toBe("");
+  });
+  it("refuses cash and petty cash in a closed day, and accepts the bank", async () => {
+    await closeDay("2027-09-06");
+    expect(await refused(post(a, "2027-09-06", cash()))).toBe("books_day_closed");
+    expect(await refused(post(a, "2027-09-06", [line(bank, 100), line(petty, -100)]))).toBe("books_day_closed");
+    expect(await refused(post(a, "2027-09-06", [line(bank, 100), line(a.account.fees, -100)]))).toBe("");
+    expect(await refused(post(a, "2027-09-07", cash()))).toBe("");
+    expect(await refused(closeDay("2027-09-06"))).toContain("day_close_once");
+  });
+  it("refuses everything in a closed month, its last day too", async () => {
+    await withActor(SUPER, "test", (tx) =>
+      tx.insert(monthClose).values({ institutionId: a.id, month: "2027-11-01", closedBy: SUPER }),
+    );
+    const lines = [line(bank, 100), line(a.account.fees, -100)];
+    expect(await refused(post(a, "2027-11-01", lines))).toBe("books_month_closed");
+    expect(await refused(post(a, "2027-11-30", lines))).toBe("books_month_closed");
+    expect(await refused(post(a, "2027-12-01", lines))).toBe("");
+  });
+  it("a close names the month by its first day, and needs started books", async () => {
+    const close = (institutionId: string, month: string) =>
+      refused(
+        withActor(SUPER, "test", (tx) => tx.insert(monthClose).values({ institutionId, month, closedBy: SUPER })),
+      );
+    expect(await close(a.id, "2027-10-15")).toContain("month_close_first_day");
+    expect(await close(none.id, "2027-10-01")).toBe("books_not_started");
+  });
+});
+
+describe("two people at the same moment", () => {
+  /** Runs `first` and holds its transaction open until `second` waits for it, then lets both finish. */
+  const race = async (first: (tx: Tx) => Promise<unknown>, second: () => Promise<unknown>) => {
+    let release!: () => void;
+    let written!: () => void;
+    const held = new Promise<void>((r) => (release = r));
+    const ready = new Promise<void>((r) => (written = r));
+    const one = withActor(SUPER, "test", async (tx) => {
+      await first(tx);
+      written();
+      await held;
+    });
+    await ready;
+    let done = false;
+    const two = refused(second()).finally(() => (done = true));
+    await new Promise((r) => setTimeout(r, 300));
+    const waited = !done;
+    release();
+    await one;
+    return { waited, second: await two };
+  };
+  const cashOn = (day: string) => (tx: Tx) => write(tx, a, day, [line(bank, 100), line(a.account.cash, -100)]);
+
+  it("a day's close waits for a cash entry being saved", async () => {
+    expect(await race(cashOn("2027-09-13"), () => closeDay("2027-09-13"))).toEqual({ waited: true, second: "" });
+  });
+  it("a cash entry waits for the close, and is then refused", async () => {
+    const close = (tx: Tx) => tx.insert(dayClose).values({ institutionId: a.id, day: "2027-09-14", closedBy: SUPER });
+    expect(await race(close, () => withActor(SUPER, "test", cashOn("2027-09-14")))).toEqual({
+      waited: true,
+      second: "books_day_closed",
+    });
+  });
+  it("one bill is not paid twice", async () => {
+    const bill = await item(a, "bills", -1);
+    await post(a, "2027-09-15", [line(a.account.refund, 10000), line(a.account.bills, -10000, bill)]);
+    const pay = (tx: Tx) => write(tx, a, "2027-09-15", [line(a.account.bills, 6000, bill), line(bank, -6000)]);
+    expect(await race(pay, () => withActor(SUPER, "test", pay))).toEqual({ waited: true, second: "books_item_passed" });
+  });
+});
+
+describe("open items", () => {
+  it("an item cannot pass zero, on either side", async () => {
+    const bill = await item(a, "bills", -1);
+    const pay = (fils: number) => post(a, "2027-09-16", [line(a.account.bills, fils, bill), line(bank, -fils)]);
+    expect(await refused(pay(100))).toBe("books_item_passed"); // nothing is owed yet
+    await post(a, "2027-09-16", [line(a.account.refund, 10000), line(a.account.bills, -10000, bill)]);
+    expect(await refused(pay(10001))).toBe("books_item_passed");
+    expect(await refused(pay(4000))).toBe("");
+    expect(await refused(pay(6000))).toBe("");
+    expect(await refused(pay(1))).toBe("books_item_passed");
+    const debt = await item(a, "people_owe", 1);
+    expect(await refused(post(a, "2027-09-16", [line(bank, 1), line(a.account.people_owe, -1, debt)]))).toBe(
+      "books_item_passed",
+    );
+  });
+  it("an account kept by item needs one", async () => {
+    expect(await refused(post(a, "2027-09-16", [line(a.account.bills, -100), line(bank, 100)]))).toBe(
+      "books_item_missing",
+    );
+  });
+  it("a line stays inside its institution and its item's account", async () => {
+    const theirs = await item(b, "bills", -1);
+    const mine = await item(a, "bills", -1);
+    const other = (l: Line) => refused(post(a, "2027-09-16", [l, line(bank, 100)]));
+    expect(await other(line(b.account.cash, -100))).toContain("book_line_account_fk");
+    expect(await other(line(a.account.bills, -100, theirs))).toContain("book_line_item_fk");
+    expect(await other(line(a.account.owe_people, -100, mine))).toContain("book_line_item_fk");
+  });
+});
+
+describe("what an entry says", () => {
+  const lines = () => [line(bank, 100), line(a.account.fees, -100)];
+  it.each<[string, Partial<typeof bookEntry.$inferInsert>, string]>([
+    ["a fee without its payment", { kind: "fee" }, "book_entry_source"],
+    ["a reversal of nothing", { kind: "reversal" }, "book_entry_reversal"],
+    ["an adjustment without a note", { kind: "adjustment", note: " " }, "book_entry_note"],
+    ["a bill with half its figures", { kind: "expense", beforeVatFils: 100, vatFils: 5 }, "book_entry_bill"],
+    [
+      "a deduction without its reason",
+      { kind: "expense", beforeVatFils: 100, vatFils: 5, deductionFils: 10, extraFils: 0 },
+      "book_entry_bill_reasons",
+    ],
+  ])("refuses %s", async (_, over, constraint) => {
+    expect(await refused(post(a, "2027-09-17", lines(), over))).toContain(`"${constraint}"`);
+  });
+  it.each(["payment", "refund"] as const)("a %s is in its own institution's books, never the other's", async (kind) => {
+    // the other institution's payment or refund, and what names it, in one transaction that is always taken back
+    const named = (by: TestBooks, what: "entry" | "item") =>
+      refused(
+        withActor(SUPER, "test", async (tx) => {
+          const money = {
+            enrolmentId: crypto.randomUUID(),
+            institutionId: b.id,
+            academicYearId: YEAR,
+            amount: 105,
+            mode: "cash" as const,
+            beforeVatFils: 10000,
+            vatFils: 500,
+            createdBy: SUPER,
+          };
+          const no = `BKB-${crypto.randomUUID()}`;
+          await tx.execute(sql`set local session_replication_role = replica`); // no pupil is needed for this
+          const [{ id }] =
+            kind === "payment"
+              ? await tx
+                  .insert(payment)
+                  .values({ ...money, receivedOn: "2026-12-01", receiptNo: no })
+                  .returning({ id: payment.id })
+              : await tx
+                  .insert(refund)
+                  .values({ ...money, term: 1, refundedOn: "2026-12-01", reason: "Example", creditNoteNo: no })
+                  .returning({ id: refund.id });
+          await tx.execute(sql`set local session_replication_role = origin`);
+          const source = kind === "payment" ? { paymentId: id } : { refundId: id };
+          if (what === "entry")
+            await write(tx, by, "2027-10-05", [], { kind: kind === "payment" ? "fee" : "refund", ...source });
+          else
+            await tx.insert(bookItem).values({
+              institutionId: by.id,
+              accountId: by.account.card_waiting,
+              side: 1,
+              what: "Example",
+              openedOn: GO_LIVE,
+              ...source,
+            });
+          throw new Error("accepted");
+        }),
+      );
+    for (const what of ["entry", "item"] as const) {
+      expect(await named(b, what)).toBe("accepted");
+      expect(await named(a, what)).toContain(`book_${what}_${kind}_fk`);
+    }
+  });
+  it("an entry is reversed once", async () => {
+    const id = await post(a, "2027-09-17", lines());
+    const reverse = () =>
+      post(a, "2027-09-18", [line(bank, -100), line(a.account.fees, 100)], { kind: "reversal", reversesId: id });
+    expect(await refused(reverse())).toBe("");
+    expect(await refused(reverse())).toContain("book_entry_reverses_id_unique");
+  });
+  it("the books start once", async () => {
+    const again = withActor(SUPER, "test", (tx) =>
+      tx.insert(books).values({ institutionId: a.id, goLive: GO_LIVE, startedBy: SUPER }),
+    );
+    expect(await refused(again)).toContain("books_institution_id_unique");
+  });
+});

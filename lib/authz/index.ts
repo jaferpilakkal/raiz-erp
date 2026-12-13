@@ -53,6 +53,9 @@ export const ACTIONS = [
   "receipt.cancel",
   "refund.request", // the officer asks; whoever holds fee.refund approves or declines (owner, 8 Dec 2026)
   "payment.log",
+  // the Accounts portal (plan M17, decision 13)
+  "accounts.use",
+  "accounts.manage", // go-live, opening balances, money accounts, directors, adjustments, both institutions together
 ] as const;
 export type Action = (typeof ACTIONS)[number];
 
@@ -79,8 +82,9 @@ const officer: Action[] = [
 ];
 const coordinator: Action[] = ["division.manage", "enrolment.allocate", "student.unlock.details", "document.read"];
 // refunds, never cancels a receipt (owner, 8 Dec 2026; before that read-only)
-const accountant: Action[] = ["fee.read", "fee.refund", "payment.log"];
-const institutionAdmin: Action[] = ACTIONS.filter((a) => a !== "masters.manage");
+const accountant: Action[] = ["fee.read", "fee.refund", "payment.log", "accounts.use"];
+const superAdminOnly: readonly Action[] = ["masters.manage", "accounts.manage"];
+const institutionAdmin: Action[] = ACTIONS.filter((a) => !superAdminOnly.includes(a));
 
 /** What each role may do; read through `authorize`, `may` and `institutionsFor`, never by a page. */
 export const can: Record<Role, ReadonlySet<Action>> = {

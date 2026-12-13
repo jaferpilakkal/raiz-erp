@@ -4,7 +4,16 @@ import { and, eq, sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { db, type Db, type Tx } from "@/lib/db/client";
 import { studentFees } from "@/lib/db/collection";
-import { changeLog, institution, numberCounter, refund, refundRequest } from "@/lib/db/schema";
+import {
+  bookEntry,
+  bookItem,
+  bookLine,
+  changeLog,
+  institution,
+  numberCounter,
+  refund,
+  refundRequest,
+} from "@/lib/db/schema";
 import { withActor } from "@/lib/db/with-actor";
 import { collectInput, feeLinesInput, refundInput } from "@/lib/validators/collection";
 import { saveFeeLines } from "@/lib/workflows/collection/fees";
@@ -17,6 +26,7 @@ import { refundOverpaid } from "@/lib/workflows/collection/money";
 import { takeNumber } from "@/lib/workflows/collection/numbers";
 import { countTestData, main, REASON, removeFiles, wipeIn } from "@/scripts/ops/wipe-test-data";
 import type { AuthUser } from "@/lib/authz";
+import { cleanBooks, testBooks, type TestBooks } from "./books";
 import { code, fixtures, OFFICER, RLC, YEAR } from "./forms";
 
 // The pre-go-live wipe (docs/runbooks/go-live.md B9, B11): every form and what it made goes; masters, staff, divisions
@@ -52,6 +62,7 @@ const KEPT = [
   "staff_access",
   "export_log",
   "unlock_event",
+  "book_account",
 ];
 const rows = async (exec: Db | Tx, table: string) =>
   (await exec.execute<{ n: number }>(sql`select count(*)::int as n from ${sql.identifier(table)}`))[0].n;
@@ -75,6 +86,7 @@ const COLLECTOR: AuthUser = {
 };
 let trn: string | null;
 let enrolmentId: string;
+let accounts: TestBooks; // another institution's started books, with a bill in them
 const setTrn = (v: string | null) =>
   withActor(OFFICER, "test", (tx) => tx.update(institution).set({ trn: v }).where(eq(institution.id, RLC)));
 
@@ -174,8 +186,25 @@ beforeAll(async () => {
     }),
   );
   await withActor(OFFICER, "test", receipt); // a counter row, as a payment would leave
+  accounts = await testBooks("BKW", "2027-05-01");
+  await withActor(OFFICER, "test", async (tx) => {
+    const own = { institutionId: accounts.id };
+    const [bill] = await tx
+      .insert(bookItem)
+      .values({ ...own, accountId: accounts.account.bills!, side: -1, what: "WIPE bill", openedOn: "2027-05-01" })
+      .returning();
+    const [entry] = await tx
+      .insert(bookEntry)
+      .values({ ...own, kind: "bill", entryDate: "2027-05-01", what: "WIPE bill", createdBy: OFFICER })
+      .returning();
+    await tx.insert(bookLine).values([
+      { ...own, entryId: entry!.id, accountId: accounts.account.refund!, amountFils: 100 },
+      { ...own, entryId: entry!.id, accountId: accounts.account.bills!, itemId: bill!.id, amountFils: -100 },
+    ]);
+  });
 }, 30_000);
 afterAll(async () => {
+  await cleanBooks([accounts.id]);
   await db().transaction(async (tx) => {
     await tx.execute(sql`set local session_replication_role = replica`); // money rows are insert-only by trigger
     await tx.execute(
@@ -226,6 +255,7 @@ describe("wiping the test data before go-live", () => {
     expect(before.prints).toBeGreaterThanOrEqual(1);
     expect(before.feeNotes).toBeGreaterThanOrEqual(1);
     expect(before.emails).toBeGreaterThanOrEqual(1);
+    expect(before.bookEntries).toBeGreaterThanOrEqual(1);
     const [{ n: audit }] = await earlierAudit(db());
 
     await expect(
@@ -245,11 +275,21 @@ describe("wiping the test data before go-live", () => {
           feeNotes: 0,
           prints: 0,
           emails: 0,
+          bookEntries: 0,
           counters: 0,
         });
         expect(await receipt(tx)).toBe("RLC-T1-2027-0001"); // numbering restarts at the first number
         expect(await keptCounts(tx)).toEqual(kept);
-        for (const t of ["fee_plan_line", "discount", "refund_request"]) expect(await rows(tx, t)).toBe(0);
+        for (const t of [
+          "fee_plan_line",
+          "discount",
+          "refund_request",
+          "books",
+          "book_line",
+          "book_item",
+          "book_party",
+        ])
+          expect(await rows(tx, t)).toBe(0);
         // the audit log keeps every earlier row and records each delete as the wipe's
         expect((await earlierAudit(tx))[0].n).toBe(audit);
         const mine = await tx
@@ -270,9 +310,10 @@ describe("wiping the test data before go-live", () => {
         expect(on).toBe("O");
         // every money guard is back on: a later change to a payment is refused
         const guards = await tx.execute<{ on: string }>(
-          sql`select tgenabled as on from pg_trigger where tgname in ('document_print_no_change', 'term_entry_no_change', 'fee_change_note_no_change', 'refund_no_change', 'payment_guard', 'email_send_no_change')`,
+          sql`select tgenabled as on from pg_trigger where tgname in ('document_print_no_change', 'term_entry_no_change', 'fee_change_note_no_change', 'refund_no_change', 'payment_guard', 'email_send_no_change',
+            'books_no_change', 'book_entry_no_change', 'book_line_no_change', 'book_item_guard')`,
         );
-        expect(guards.map((g) => g.on)).toEqual(["O", "O", "O", "O", "O", "O"]);
+        expect(guards.map((g) => g.on)).toEqual(Array(10).fill("O"));
         throw new Rollback();
       }),
     ).rejects.toThrow(Rollback);

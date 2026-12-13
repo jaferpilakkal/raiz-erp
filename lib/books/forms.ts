@@ -356,7 +356,18 @@ export function sideName(key: AccountKey | null | undefined, account: string, wh
   }
 }
 
-/** Where the money or value went and where it came from, by name; lines of one name are one row. */
+export type Side = { name: string; fils: number };
+/** Where the money or value went and where it came from; lines of one name are one row. */
+export function bySide(lines: Side[]): { to: Side[]; from: Side[] } {
+  const side = (sign: number) => {
+    const rows = new Map<string, number>();
+    for (const { name, fils } of lines) if (fils * sign > 0) rows.set(name, (rows.get(name) ?? 0) + Math.abs(fils));
+    return [...rows].map(([name, fils]) => ({ name, fils }));
+  };
+  return { to: side(1), from: side(-1) };
+}
+
+/** The two sides of what a form is about to post, by name. */
 export function sides(lines: Line[], c: Choices, who?: string) {
   const offered = [...c.money, ...c.categories, ...c.income, ...(c.other?.categories ?? [])];
   const nameOf = (at: Place) => {
@@ -368,11 +379,5 @@ export function sides(lines: Line[], c: Choices, who?: string) {
       ? sideName(open.key, c.names[open.key] ?? open.key, open.who)
       : (offered.find((o) => o.value === id)?.label ?? "");
   };
-  const side = (sign: number) => {
-    const rows = new Map<string, number>();
-    for (const { at, fils } of lines)
-      if (fils * sign > 0) rows.set(nameOf(at), (rows.get(nameOf(at)) ?? 0) + Math.abs(fils));
-    return [...rows].map(([name, fils]) => ({ name, fils }));
-  };
-  return { to: side(1), from: side(-1) };
+  return bySide(lines.map(({ at, fils }) => ({ name: nameOf(at), fils })));
 }

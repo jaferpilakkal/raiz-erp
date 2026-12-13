@@ -3,12 +3,20 @@
 import { revalidatePath } from "next/cache";
 import type { z } from "zod";
 import { requireUser } from "@/lib/auth";
-import { authorize, type Action } from "@/lib/authz";
+import { authorize, type Action, type AuthUser } from "@/lib/authz";
 import { today } from "@/lib/db/applications";
 import { FORMS } from "@/lib/books/forms";
-import { adjustmentInput, entryInput, moneyAccountsInput, namesInput, openingInput } from "@/lib/validators/books";
+import {
+  adjustmentInput,
+  entryInput,
+  moneyAccountsInput,
+  namesInput,
+  openingInput,
+  reverseInput,
+} from "@/lib/validators/books";
 import { formToObject } from "@/lib/validators/masters";
 import { addAdjustment, addEntry } from "@/lib/workflows/books/entries";
+import { reverseEntry } from "@/lib/workflows/books/reverse";
 import type { BooksResult } from "@/lib/workflows/books/run";
 import { saveCategories, saveDirectors, saveMoneyAccounts, saveOpening } from "@/lib/workflows/books/setup";
 import type { ActionResult } from "./auth";
@@ -19,7 +27,7 @@ async function guarded<S extends z.ZodType<{ institutionId: string }>>(
   schema: S,
   institutionId: string,
   form: FormData,
-  workflow: (actorId: string, data: z.output<S>) => Promise<BooksResult>,
+  workflow: (actorId: string, data: z.output<S>, user: AuthUser) => Promise<BooksResult>,
 ): Promise<ActionResult> {
   const parsed = schema.safeParse({ ...formToObject(form), institutionId });
   if (!parsed.success) {
@@ -30,7 +38,7 @@ async function guarded<S extends z.ZodType<{ institutionId: string }>>(
   const user = await requireUser();
   if (!authorize(user, action, { institutionId: parsed.data.institutionId }).ok)
     return { ok: false, error: { code: "out_of_scope", message: "You cannot change this." } };
-  const r = await workflow(user.id, parsed.data);
+  const r = await workflow(user.id, parsed.data, user);
   if (r.ok) revalidatePath("/accounts", "layout");
   return r;
 }
@@ -68,4 +76,15 @@ export async function addAdjustmentAction(
     addAdjustment(id, d, today()),
   );
   return r.ok ? { ok: true, message: "Adjustment entry: saved." } : r;
+}
+
+export async function reverseEntryAction(
+  institutionId: string,
+  _prev: ActionResult | undefined,
+  form: FormData,
+): Promise<ActionResult> {
+  const r = await guarded("accounts.use", reverseInput, institutionId, form, (id, d, user) =>
+    reverseEntry(id, d, today(), authorize(user, "accounts.manage", d).ok),
+  );
+  return r.ok ? { ok: true, message: "Reversed: the opposite entry is dated today." } : r;
 }

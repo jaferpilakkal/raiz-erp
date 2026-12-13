@@ -184,3 +184,29 @@ export const adjustmentInput = z.object({
     .refine((rows) => rows.reduce((sum, r) => sum + r.fils, 0) === 0, "Both sides have to be equal."),
 });
 export type AdjustmentInput = z.output<typeof adjustmentInput>;
+
+export const reverseInput = z.object({
+  institutionId: id,
+  entryId: id,
+  reason: text(300, "Say why it is reversed."),
+});
+export type ReverseInput = z.output<typeof reverseInput>;
+
+// a blank or unknown value (an "All" picker sends "") is dropped, never an error: the page and its export read alike
+const picked = <T extends z.ZodType>(t: T) => t.optional().catch(undefined);
+const entryQuery = z.object({
+  month: picked(z.union([z.literal("all"), z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/)])),
+  category: picked(id),
+  account: picked(id),
+  who: picked(z.string().trim().min(1).max(120)),
+});
+export type EntryFilters = { month: string | null; category?: string; account?: string; who?: string };
+
+/** The query string of Entries (A3) and of its export: this month unless another, or `all`, is asked for. */
+export function parseEntryFilters(sp: Record<string, string | string[] | undefined>, today: string): EntryFilters {
+  const one = (k: string) => (Array.isArray(sp[k]) ? sp[k][0] : sp[k]);
+  const { month, ...rest } = entryQuery.parse(
+    Object.fromEntries(Object.keys(entryQuery.shape).map((k) => [k, one(k)])),
+  );
+  return { ...rest, month: month === "all" ? null : (month ?? today.slice(0, 7)) };
+}

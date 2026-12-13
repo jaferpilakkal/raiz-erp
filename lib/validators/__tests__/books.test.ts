@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { adjustmentInput, entryInput, moneyAccountsInput, openingInput } from "../books";
+import { adjustmentInput, entryInput, parseEntryFilters, moneyAccountsInput, openingInput } from "../books";
 
 const ID = "11111111-1111-4111-8111-111111111111";
 const open = (over: object) => openingInput.safeParse({ institutionId: ID, goLive: "2027-09-01", ...over });
@@ -103,4 +103,19 @@ describe("an adjustment entry", () => {
     ["a row with neither", [row("", ""), row("", "1")], {}, "Give each row an amount on one side."],
     ["no note", [row("1", ""), row("", "1")], { note: " " }, "Say in the note why this is needed."],
   ])("refuses %s", (_, rows, over, message) => expect(refusals(rows, over)).toContain(message));
+});
+
+describe("the filters of Entries (A3)", () => {
+  const read = (q: Record<string, string>) => parseEntryFilters(q, "2027-10-14");
+  it("is this month unless another or all of them are asked for", () => {
+    expect(read({})).toEqual({ month: "2027-10" });
+    expect(read({ month: "2027-09", category: ID, who: " Sara Example " })).toEqual({
+      month: "2027-09",
+      category: ID,
+      who: "Sara Example",
+    });
+    expect(read({ month: "all" }).month).toBeNull();
+  });
+  it("drops what it does not know", () =>
+    expect(read({ month: "2027-13", category: "", account: "x'--", who: "" })).toEqual({ month: "2027-10" }));
 });

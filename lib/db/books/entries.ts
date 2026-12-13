@@ -1,0 +1,220 @@
+// The list of everything in an institution's books (A3), and what its filters offer.
+import { and, asc, desc, eq, exists, gte, inArray, isNotNull, lt, max, or, sql, type SQL } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
+import { bySide, sideName, type Option, type Side } from "@/lib/books/forms";
+import { detailsOf, type EntryKind } from "@/lib/books/kinds";
+import type { AccountKey } from "@/lib/books/rules";
+import type { Db, Tx } from "@/lib/db/client";
+import {
+  bookAccount,
+  bookEntry,
+  bookItem,
+  bookLine,
+  bookParty,
+  books,
+  enrolment,
+  institution,
+  payment,
+  refund,
+  student,
+  userProfile,
+} from "@/lib/db/schema";
+import type { EntryFilters } from "@/lib/validators/books";
+
+export type EntryRow = {
+  id: string;
+  kind: EntryKind;
+  date: string;
+  late: boolean;
+  what: string;
+  who: string[];
+  details: string[];
+  /** One side's total: both are equal. */
+  fils: number;
+  to: Side[];
+  from: Side[];
+  bill: { beforeVat: number; vat: number; deduction: number; extra: number } | null;
+  deductionReason: string | null;
+  extraReason: string | null;
+  note: string | null;
+  hasPhoto: boolean;
+  savedBy: string;
+  savedAt: Date;
+  /** The entry this one reverses, and the day this one was reversed. */
+  reverses: { kind: EntryKind; date: string } | null;
+  reversedOn: string | null;
+};
+
+const HOLDS_MONEY = ["cash", "bank", "petty_cash", "waiting", "to_check"];
+const COUNTS = ["income", "expense"];
+
+/** Everybody the books know, by the name their own record has now. */
+const parties = (q: Db | Tx, institutionId: string) => {
+  const of = alias(institution, "of");
+  return q
+    .select({ id: bookParty.id, name: sql<string>`coalesce(${bookParty.name}, ${userProfile.fullName}, ${of.name})` })
+    .from(bookParty)
+    .leftJoin(userProfile, eq(userProfile.userId, bookParty.userId))
+    .leftJoin(of, eq(of.id, bookParty.otherId))
+    .where(eq(bookParty.institutionId, institutionId));
+};
+
+/** The entries the filters leave, newest first; at most `limit` of them. */
+export async function entriesList(q: Db | Tx, institutionId: string, f: EntryFilters, limit?: number) {
+  const people = await parties(q, institutionId);
+  const nameOf = new Map(people.map((p) => [p.id, p.name]));
+  const lineWith = (cond: SQL) =>
+    exists(
+      q
+        .select({ one: sql`1` })
+        .from(bookLine)
+        .leftJoin(bookItem, eq(bookItem.id, bookLine.itemId))
+        .where(and(eq(bookLine.entryId, bookEntry.id), cond)),
+    );
+  const them = people.filter((p) => p.name === f.who).map((p) => p.id);
+  const where = and(
+    eq(bookEntry.institutionId, institutionId),
+    f.month ? gte(bookEntry.entryDate, `${f.month}-01`) : undefined,
+    f.month ? lt(bookEntry.entryDate, sql`(${`${f.month}-01`}::date + interval '1 month')::date`) : undefined,
+    f.category ? lineWith(eq(bookLine.accountId, f.category)) : undefined,
+    f.account ? lineWith(eq(bookLine.accountId, f.account)) : undefined,
+    f.who
+      ? or(
+          eq(bookEntry.purchasedFrom, f.who),
+          them.length ? inArray(bookEntry.partyId, them) : undefined,
+          them.length ? lineWith(inArray(bookItem.partyId, them)) : undefined,
+        )
+      : undefined,
+  );
+  const newest = [desc(bookEntry.entryDate), desc(bookEntry.createdAt), desc(bookEntry.id)];
+  const original = alias(bookEntry, "original");
+  const undo = alias(bookEntry, "undo");
+  const entries = q
+    .select({
+      entry: bookEntry,
+      student: student.fullName,
+      savedBy: userProfile.fullName,
+      reversesKind: original.kind,
+      reversesDate: original.entryDate,
+      reversedOn: undo.entryDate,
+    })
+    .from(bookEntry)
+    .innerJoin(userProfile, eq(userProfile.userId, bookEntry.createdBy))
+    .leftJoin(original, eq(original.id, bookEntry.reversesId))
+    .leftJoin(undo, eq(undo.reversesId, bookEntry.id))
+    .leftJoin(payment, eq(payment.id, bookEntry.paymentId))
+    .leftJoin(refund, eq(refund.id, bookEntry.refundId))
+    .leftJoin(enrolment, eq(enrolment.id, sql`coalesce(${payment.enrolmentId}, ${refund.enrolmentId})`))
+    .leftJoin(student, eq(student.id, enrolment.studentId))
+    .where(where)
+    .orderBy(...newest)
+    .$dynamic();
+  const ids = q
+    .select({ id: bookEntry.id })
+    .from(bookEntry)
+    .where(where)
+    .orderBy(...newest)
+    .$dynamic();
+  const lines = q
+    .select({
+      entryId: bookLine.entryId,
+      fils: bookLine.amountFils,
+      account: bookAccount.name,
+      key: bookAccount.key,
+      type: bookAccount.type,
+      item: bookItem.what,
+      partyId: bookItem.partyId,
+    })
+    .from(bookLine)
+    .innerJoin(bookAccount, eq(bookAccount.id, bookLine.accountId))
+    .leftJoin(bookItem, eq(bookItem.id, bookLine.itemId))
+    .where(inArray(bookLine.entryId, limit ? ids.limit(limit) : ids))
+    .orderBy(sql`abs(${bookLine.amountFils}) desc`, asc(bookAccount.sort));
+
+  const [rows, all] = await Promise.all([limit ? entries.limit(limit) : entries, lines]);
+  const linesOf = Map.groupBy(all, (l) => l.entryId);
+  return rows.map(({ entry: e, ...r }): EntryRow => {
+    const named = (linesOf.get(e.id) ?? []).map((l) => ({
+      ...l,
+      // a day's difference is known by its day, everything else by its account and whose it is
+      name:
+        l.key === "cash_over_short" && l.item
+          ? l.item
+          : sideName(l.key as AccountKey | null, l.account, l.partyId && nameOf.get(l.partyId)),
+    }));
+    const { to, from } = bySide(named);
+    const money = (sign: number) => [
+      ...new Set(named.filter((l) => HOLDS_MONEY.includes(l.type) && l.fils * sign > 0).map((l) => l.name)),
+    ];
+    const who = [r.student, e.partyId && nameOf.get(e.partyId), e.purchasedFrom].filter((x): x is string => !!x);
+    const reverses = r.reversesKind && { kind: r.reversesKind, date: r.reversesDate! };
+    return {
+      id: e.id,
+      kind: e.kind,
+      date: e.entryDate,
+      late: e.late,
+      what: e.what,
+      who,
+      details: detailsOf({
+        kind: e.kind,
+        what: e.what,
+        who,
+        categories: [...new Set(named.filter((l) => COUNTS.includes(l.type)).map((l) => l.name))],
+        from: money(-1),
+        into: money(1),
+      }),
+      fils: to.reduce((sum, s) => sum + s.fils, 0),
+      to,
+      from,
+      bill:
+        e.beforeVatFils === null
+          ? null
+          : { beforeVat: e.beforeVatFils, vat: e.vatFils!, deduction: e.deductionFils!, extra: e.extraFils! },
+      deductionReason: e.deductionReason,
+      extraReason: e.extraReason,
+      note: e.note,
+      hasPhoto: !!e.billPath,
+      savedBy: r.savedBy,
+      savedAt: e.createdAt,
+      reverses: reverses || null,
+      reversedOn: r.reversedOn,
+    };
+  });
+}
+
+/** What the filters offer: the months since the books started, every account used or not, everybody named in an entry. */
+export async function entryFilters(q: Db | Tx, institutionId: string, today: string) {
+  const ofThis = eq(bookEntry.institutionId, institutionId);
+  const [[b], [{ last }], accounts, people, shops] = await Promise.all([
+    q.select({ goLive: books.goLive }).from(books).where(eq(books.institutionId, institutionId)),
+    q
+      .select({ last: max(bookEntry.entryDate) })
+      .from(bookEntry)
+      .where(ofThis),
+    q
+      .select({ id: bookAccount.id, name: bookAccount.name, type: bookAccount.type })
+      .from(bookAccount)
+      .where(eq(bookAccount.institutionId, institutionId))
+      .orderBy(asc(bookAccount.sort), asc(bookAccount.createdAt)),
+    parties(q, institutionId),
+    q
+      .selectDistinct({ name: bookEntry.purchasedFrom })
+      .from(bookEntry)
+      .where(and(ofThis, isNotNull(bookEntry.purchasedFrom))),
+  ]);
+  const months: string[] = [];
+  const end = (last && last > today ? last : today).slice(0, 7); // a late fee of a closed evening counts tomorrow
+  for (let m = (b?.goLive ?? today).slice(0, 7); m <= end;) {
+    months.unshift(m);
+    const [y, n] = m.split("-").map(Number);
+    m = n === 12 ? `${y + 1}-01` : `${y}-${String(n + 1).padStart(2, "0")}`;
+  }
+  const options = (counts: boolean): Option[] =>
+    accounts.filter((a) => COUNTS.includes(a.type) === counts).map((a) => ({ value: a.id, label: a.name }));
+  return {
+    months,
+    categories: options(true),
+    accounts: options(false),
+    who: [...new Set([...people, ...shops].map((p) => p.name!))].sort((a, z) => a.localeCompare(z)),
+  };
+}

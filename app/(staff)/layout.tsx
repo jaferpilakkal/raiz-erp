@@ -46,6 +46,12 @@ export default async function StaffLayout({ children }: { children: React.ReactN
     },
     has("accounts.use") && { href: "/accounts/add", label: "Add", icon: "accounts-add", group: "Accounts" },
     has("accounts.use") && {
+      href: "/accounts/entries",
+      label: "Entries",
+      icon: "accounts-entries",
+      group: "Accounts",
+    },
+    has("accounts.use") && {
       href: "/accounts/setup",
       label: "Setup & categories",
       icon: "accounts-setup",

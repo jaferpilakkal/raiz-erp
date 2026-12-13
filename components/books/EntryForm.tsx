@@ -2,6 +2,7 @@
 
 import { Fragment, useState, type ChangeEvent, type ReactNode } from "react";
 import { ActionForm } from "@/components/ActionForm";
+import { Sides } from "@/components/books/Sides";
 import { DocumentUpload } from "@/components/DocumentUpload";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -25,27 +26,6 @@ function Worked({ label, hint, children }: { label: string; hint?: string; child
       <span className="font-semibold">{label}</span>
       <output className="flex min-h-9 items-center">{children}</output>
       {hint && <span className="text-xs text-muted-foreground">{hint}</span>}
-    </div>
-  );
-}
-
-/** One side of the entry, as it will be saved. */
-function Side({ title, rows }: { title: string; rows: { name: string; fils: number }[] }) {
-  return (
-    <div className="grid content-start gap-2">
-      <h3 className="text-sm font-semibold">{title}</h3>
-      {rows.length ? (
-        <ul className="grid gap-1">
-          {rows.map((r) => (
-            <li key={r.name} className="flex justify-between gap-4 text-sm">
-              <span className="min-w-0 break-words">{r.name}</span>
-              <Money value={r.fils} bare fils />
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <EmptyState>Shown once the form is filled in.</EmptyState>
-      )}
     </div>
   );
 }
@@ -348,15 +328,7 @@ export function EntryForm({
         ))}
       </div>
       {form.note && <p className="w-full text-sm text-muted-foreground">{form.note}</p>}
-      <div
-        role="group"
-        aria-label="What will be saved"
-        className="grid w-full gap-6 rounded-lg bg-muted p-4 sm:grid-cols-2"
-        data-testid="sides"
-      >
-        <Side title="Where it went" rows={shown?.to ?? []} />
-        <Side title="Where it came from" rows={shown?.from ?? []} />
-      </div>
+      <Sides label="What will be saved" to={shown?.to ?? []} from={shown?.from ?? []} />
     </ActionForm>
   );
 }

@@ -60,6 +60,7 @@ const sidebars = [
       ["Payments", "/fee-collection/payments"],
       ["Refund requests", "/fee-collection/refund-requests"], // for whoever may refund (the owner, 8 Dec 2026)
       ["Add", "/accounts/add"],
+      ["Entries", "/accounts/entries"],
       ["Setup & categories", "/accounts/setup"],
       ["Masters", "/masters"],
       ["Fee structure", "/masters/fees"],

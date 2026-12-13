@@ -271,6 +271,11 @@ export function CancelReceiptForm({
     <ActionForm
       submit={imported ? "Cancel payment" : "Cancel receipt"}
       danger
+      after={
+        <Link href={closeHref} className={buttonVariants({ variant: "secondary" })}>
+          {imported ? "Keep payment" : "Keep receipt"}
+        </Link>
+      }
       action={async (_prev, form) => {
         const r = await cancelReceiptAction(Object.fromEntries(form));
         if (r.ok) router.replace(closeHref, { scroll: false });
@@ -290,12 +295,6 @@ export function CancelReceiptForm({
             onChange={(e) => setReason(e.target.value)}
           />
         </Field>
-        <Link
-          href={closeHref}
-          className={buttonVariants({ variant: "link", className: "order-last justify-self-start" })}
-        >
-          {imported ? "Keep payment" : "Keep receipt"}
-        </Link>
       </div>
     </ActionForm>
   );

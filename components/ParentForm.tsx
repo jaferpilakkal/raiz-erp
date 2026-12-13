@@ -37,9 +37,13 @@ export function ParentForm(props: Pick<ComponentProps<typeof AdmissionForm>, "ac
   };
 
   return (
-    <div ref={box} onChange={keep}>
+    <div ref={box} onChange={keep} className="group">
       {answers && (
-        <Alert tone="info" testId="draft" className="mt-6 flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
+        <Alert
+          tone="info"
+          testId="draft"
+          className="mt-6 flex flex-wrap items-center justify-between gap-x-6 gap-y-2 group-has-data-review:hidden"
+        >
           <p>Your earlier answers are filled in. Choose the photo and the documents again.</p>
           <Button
             type="button"

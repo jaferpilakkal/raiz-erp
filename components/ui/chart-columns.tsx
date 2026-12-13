@@ -16,7 +16,8 @@ export type Column = {
   tone?: ChartTone;
 };
 
-const width = (c: Column) => (c.wide ? "flex-[2]" : "flex-1");
+// capped, so that a chart with one or two columns is not a slab
+const width = (c: Column) => (c.wide ? "max-w-32 flex-[2]" : "max-w-16 flex-1");
 
 /**
  * Columns in an order that means something (money by month, students by grade), sized by the chart's own width, not the

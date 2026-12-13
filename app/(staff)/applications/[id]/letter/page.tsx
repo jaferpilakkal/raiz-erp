@@ -21,7 +21,6 @@ import { ReviewHeader } from "../header";
 import { loadReview } from "../load";
 
 const btn = buttonVariants({ variant: "secondary" });
-const panel = "rounded-lg border bg-card p-4 text-sm";
 const WHY = {
   approval: "on approval",
   change: "after a change",
@@ -43,7 +42,7 @@ export default async function LetterPage({ params }: { params: Promise<{ id: str
     return (
       <Page template="record" className="grid gap-4">
         <ReviewHeader review={r} />
-        <p className={panel} data-testid="no-letter">
+        <p className="text-sm text-muted-foreground" data-testid="no-letter">
           {r.status === "approved"
             ? "This form was approved before admission letters were generated, so it has no letter."
             : "The admission letter is generated when the form is approved."}

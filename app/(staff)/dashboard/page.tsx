@@ -123,7 +123,7 @@ export default async function DashboardPage({
           )}
           {showAdmissions && (
             <Section title={`Admissions ${formatYear(data.year, { ay: true })}`}>
-              <Figures>
+              <Figures counts>
                 <Figure label="Awaiting approval" value={counts.submitted}>
                   <Note>{data.oldestDays === null ? undefined : oldestNote(data.oldestDays)}</Note>
                 </Figure>
@@ -319,11 +319,7 @@ export default async function DashboardPage({
           <div className="grid items-start gap-x-8 gap-y-6 lg:grid-cols-2" data-testid="charts">
             {!canReview && intake}
             {fees && (
-              <ChartCard
-                title="Money received by month"
-                note="April to March, net of refunds; money before or after has its own column"
-                testId="chart-months"
-              >
+              <ChartCard title="Money received by month" note="April to March, net of refunds" testId="chart-months">
                 <ChartColumns
                   label="Money received by month"
                   empty="No money has been received this year."

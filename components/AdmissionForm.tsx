@@ -605,7 +605,7 @@ export function AdmissionForm({
 
           {reviewing && (
             <>
-              <div className={`grid gap-1 ${parent ? "border-b py-8" : "mb-6"}`}>
+              <div data-review className={`grid gap-1 ${parent ? "border-b py-8" : "mb-6"}`}>
                 <h2 ref={focusOnMount} tabIndex={-1} className="text-xl font-semibold outline-none">
                   Check the form
                 </h2>
@@ -621,7 +621,7 @@ export function AdmissionForm({
                   const answers = <DescriptionList items={s.answers} columns={2} />;
                   return parent ? (
                     <section key={s.id} aria-label={s.title} className={PART}>
-                      <div className="flex items-center justify-between gap-3 pt-6 pb-4 lg:flex-col lg:items-start lg:p-0">
+                      <div className="flex items-center justify-between gap-3 pt-6 pb-4 lg:flex-col lg:items-start lg:justify-start lg:p-0">
                         <h3>
                           <PartLabel>{s.title}</PartLabel>
                         </h3>

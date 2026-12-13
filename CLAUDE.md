@@ -114,6 +114,7 @@ Playwright · GitHub Actions (CI's `check` and `e2e` on Avrea's runners, ADR-032
 | The redesign's direction, approved by the owner (Q17 A, 1 Dec 2026): three screens and the four sidebars drawn, a specimen of the system | `docs/design/redesign/` |
 | Who uses the product and how often, its register, what it must not look like (read by Impeccable) | `PRODUCT.md` |
 | The UI redesign's plan: fourteen stages, the proposed system, the numbers each stage must meet (ADR-037) | `docs/plans/ui-redesign.md` |
+| The brand and design audit of 13 Dec 2026 with six sample pages, and the plan that builds them (ADR-044) | `docs/design/brand-audit/`, `docs/plans/brand-redesign.md` |
 | How all nine portals fit together: shared data and owners, cross-portal flows, build order, open decisions | `docs/blueprint.md` |
 | Phase 2 — Fee collection: the wireframe v0.4, agreed by the owner for the client on 24 Nov 2026 | `docs/wireframes/raiz-fee-wireframe.html` |
 | Accounts portal (built on its own branch, live after Release 1, ADR-043): the wireframe v1.0, full books, approved by the owner on 13 Dec 2026 | `docs/wireframes/raiz-accounts-wireframe.html` |

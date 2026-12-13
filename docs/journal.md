@@ -34,9 +34,11 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 - **Review**: two findings of Codex on #211 (`2bf105f`, `3a6e904`) settled here: the bank match compares ticked lines and
   carries the rest forward; money from an uncleared cheque cannot be carried or refunded.
   On `f7c82bc`, one: a closed day did not refuse a forgotten cash purchase, which would take the cash twice; §2.8 and
-  A4 now date it on the day it is found and set it against the booked shortage.
+  A4 now date it on the day it is found and set it against the booked shortage. On `c319327`, two: the same gap for a
+  cash fee recorded late (§2.8, A4: it takes the place of the booked surplus), and the change to CLAUDE.md's product
+  rules, which is now named in the PR for the owner.
 - **Building**: the owner, 13 Dec, afternoon: "I would suggest building to start now". ADR-043: on the branch `accounts`,
-  never on `main` before Release 1 is signed off. The HR summary was given in chat; its three questions are in §3.9.
+  never on `main` before Release 1 is signed off. The HR summary was given in chat; its three questions were answered the same evening (§3.9).
 - **PR**: #207, which also carries every commit of #211.
 
 ### Accounts as full books: the plan and the owner's last answers, branch `claude/accounts-full-books`
@@ -54,6 +56,18 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   settle it; reworded, the one that owes sends it back. On `2bf105f`, one finding: the day close booked the count
   against cash receipts only, so cash spent counted twice; §2.8 now counts the box against the cash book.
 - **The owner, 13 Dec, afternoon**: VAT stays out of both income and expenses (§2.15, point 8).
+
+### Brand redesign: the audit, the plan and the decisions, branch `claude/brand-redesign`
+- **Asked**: the owner, 13 Dec 2026, in an app session: a brand and design audit of the app against the designer's "Raiz
+  Works" folder, with sample pages; then "Plan the entire correction based on the updated findings, I approve every
+  correction", a correction that is not only looks to reach the whole app, a live test, a second audit, and the design
+  rules packaged for every new portal.
+- **Found**: brand 14 / 28, design 25 / 40, build 18 / 20 (`docs/design/brand-audit/index.html`, six sample pages).
+  Impeccable updated to 4.13.11 and its scanner run again on `app` and `components`: 0 findings.
+- **Plan**: `docs/plans/brand-redesign.md`: 19 corrections, each traced to every screen, export, test and document it
+  reaches; six PRs; no migration. ADR-044 (042 and 043 are on the branch `accounts`), requirements P2.13.
+- **Told**: the Accounts session, which builds its screens from the same parts.
+- **PR**: this one, documents only.
 
 ### A search looks in every tab and lists as you type, branch `claude/live-search`
 - **Asked**: the owner, 12 Dec 2026, in an app session, with a screenshot of Fee accounts on Pending (0 of 13) saying

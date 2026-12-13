@@ -681,3 +681,18 @@ Asked in an app session, 8 Dec 2026; the owner approved the recommended answers 
 7. Activity: the latest 5, then "Show full activity" (§4.3, F2).
 8. A dashboard with charts and percentages, today's collection and pending now; its design approved first (Q31).
 9. A Month picker on the fee list for monthly payers; fees stay due by term (P2.2).
+
+## P2.13 The owner's changes of 13 Dec 2026: the brand redesign
+The owner read the brand and design audit (`docs/design/brand-audit/`) and approved every correction, 13 Dec 2026, in an
+app session. Plan `docs/plans/brand-redesign.md`, ADR-044. What changes for a person using the app (each is written into its
+section above by the pull request that builds it):
+1. The sign-in photo is the brand's own group photo; the tagline reads "Get Rooted with Raiz!".
+2. Fee accounts' tab "Fully paid" reads **"Nothing due"**: it also holds families with nothing due yet. What it counts
+   does not change.
+3. What a student owes today is called **"Pending now"** on every screen; each term shows what is left of it.
+4. After a payment, **"Next student"** goes back to Fee accounts; the red button is named "Cancel receipt".
+5. An application shows its next step as one main button from the start.
+6. The dashboard's waiting list sits under the admission figures; every figure, chart and list stays.
+7. The parent form says where the letter and receipts are sent and which institution has which grades, shows how far the
+   parent is, and keeps the typed answers on the phone until the form is sent.
+8. Raiz Global is green and Raiz Learning Centre purple wherever a colour stands for them.

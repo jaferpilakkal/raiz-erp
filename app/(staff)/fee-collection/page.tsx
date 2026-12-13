@@ -20,7 +20,7 @@ import { parseCollectionFilters } from "@/lib/validators/collection";
 
 const TABS: [PaymentFilter, string][] = [
   ["pending", "Pending"],
-  ["paid", "Fully paid"],
+  ["paid", "Nothing due"],
   ["overpaid", "Overpaid"],
   ["all", "All"],
 ];
@@ -36,7 +36,7 @@ const NONE = {
 /**
  * Fee collection › Students (F1): find box, filters as URL parameters, payment tabs with counts, the list, Export
  * (CSV, Excel, and the call list as a PDF). Without a payment filter it opens on Pending, "All" one tab away (the
- * owner, 9 Dec 2026; the tabs count under the other filters). With a Month the amount, Pending and Fully paid read what is owed up to that month (ADR-041).
+ * owner, 9 Dec 2026; the tabs count under the other filters). With a Month the amount, Pending and Nothing due read what is owed up to that month (ADR-041).
  */
 export default async function FeeCollectionPage({
   searchParams,

@@ -15,6 +15,8 @@ export type Column<R> = {
   /** A second, smaller line under the header. */
   sub?: ReactNode;
   type?: ColumnType;
+  /** Shaded from header to total: the months of the current term. */
+  shaded?: boolean;
   cell: (row: R) => ReactNode | CellSpan;
 };
 
@@ -133,7 +135,7 @@ export function Table<R>({
                   <th
                     key={c.key}
                     scope="col"
-                    className={`sticky top-0 z-10 border-b border-border bg-background px-3 py-0 text-xs font-normal text-muted-foreground ${ALIGN[c.type ?? "text"]}`}
+                    className={`sticky top-0 z-10 border-b border-border px-3 py-0 text-xs font-normal text-muted-foreground ${c.shaded ? "bg-accent" : "bg-background"} ${ALIGN[c.type ?? "text"]}`}
                   >
                     {c.hint ? (
                       <span className="inline-flex items-center gap-1.5">

@@ -18,6 +18,26 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### Brand redesign, PR 3 and 4: words, next steps and the dashboard, branch `claude/brand-words`
+- **Asked**: the approved plan, `docs/plans/brand-redesign.md`, corrections 7 to 12, 15 and 16 (ADR-044). One pull request
+  for both: the dashboard's dark tile and lines are the parts PR 3 makes (`components/ui/figures.tsx`).
+- **Built**: "Pending now" for what is owed today, on the one dark tile a page may have (a student's fees, Collect fee, the
+  dashboard); the three terms by lines with a bar of what is paid; "Nothing due" for "Fully paid" (tab, filter, export
+  title); after a payment "Next student"; "Cancel receipt" and "Cancel payment"; the father's name on Collect fee; an
+  application's "Continue to fees" from the moment the form arrives; "institution" for "centre" in every message. The
+  dashboard: figures, then the waiting list with "This intake", then fees, then the charts; `ChartShare` for `ChartRing`;
+  a bar as long as its percent; students by grade as columns in the institution's colour.
+- **Not changed**: what a tab counts, its address (`payment=paid`), any figure, right or stored value; the printed
+  receipt and statement; no migration. The dashboard's line "Signed in as …" went: the menu's foot says it on every page.
+- **Checked** on `592746f`: every screen photographed at 1440 and 375 px and looked at. Put right: a chart with one grade
+  was one slab (a column is at most 64 px now); a chart's note sat beside its title and broke it in two (it is under
+  the title now); on a phone the four admission counts are two to a row and a receipt number stays on one line; "Keep
+  receipt" is a button beside "Cancel receipt"; the activity's lines start with a capital, and an application's Activity
+  lost its boxes and its long dash.
+- **PR**: [#220](https://github.com/jaferpilakkal/raiz-erp/pull/220); CI and e2e green on `ca6c62f`.
+- **Review**, round 1 (Codex on `ca6c62f`), one finding, agreed: on a phone the students-by-grade columns had no number
+  a sighted person could read. A figure of three signs at most now stands above its column at any width.
+
 ### Brand redesign, PR 2: the look, branch `claude/brand-look`
 - **Asked**: the approved plan, `docs/plans/brand-redesign.md`, corrections 1 to 6, 13 and 14 (ADR-044).
 - **Built**: the brand book's four colours and greys with a little purple; Poppins on the staff screens with a

@@ -70,10 +70,10 @@ Each merges and reaches the live site on its own. Tick a task in the commit that
 - [x] 1.1 The audit report and samples, this plan, ADR-044, requirements P2.13, status, journal.
 
 ### PR 2: the look (corrections 1 to 6, 13, 14)
-- [ ] 2.1 Tokens, fonts, two weights, guards and their tests.
-- [ ] 2.2 Sidebar, sign-in, institution colours and mark.
-- [ ] 2.3 Sections, locks, tabs, page header, bulk bar, empty lists.
-- [ ] 2.4 Printed documents' colours; design-system, `PRODUCT.md`, requirements, UAT.
+- [x] 2.1 Tokens, fonts, two weights, guards and their tests.
+- [x] 2.2 Sidebar, sign-in, institution colours and mark.
+- [x] 2.3 Sections, locks, tabs, page header, bulk bar, empty lists.
+- [x] 2.4 Printed documents' colours; design-system, `PRODUCT.md`, requirements, UAT.
 - Check: unit, int and e2e green; every staff screen looked at at 1440 and 375 px; axe clean; no sideways scroll.
 
 ### PR 3: words and next steps (corrections 7 to 12)

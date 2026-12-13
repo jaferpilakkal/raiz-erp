@@ -41,7 +41,7 @@ function Field({
   return (
     <div data-slot="field" className={cn("grid grid-cols-[auto_1fr] gap-y-1 text-sm", className)}>
       <label htmlFor={htmlFor} className="contents">
-        <span className="col-start-1 row-start-1 font-medium">{label}</span>
+        <span className="col-start-1 row-start-1 font-semibold">{label}</span>
         <span className="col-span-2 row-start-2 flex flex-col gap-1">{control}</span>
       </label>
       {required && (

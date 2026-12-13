@@ -13,6 +13,7 @@ import { Badge } from "@/components/ui/badge";
 import { STATUS_ROLE } from "@/components/ui/status-roles";
 import { STATUS_LABEL } from "@/lib/applications/labels";
 import { buttonVariants } from "@/components/ui/button";
+import { InstitutionName } from "@/components/ui/institution-name";
 import type { Review } from "@/lib/db/review";
 import { formatAdmissionType, formatGrade } from "@/lib/format";
 import { OPEN_STATUSES } from "@/lib/workflows/transitions";
@@ -53,7 +54,7 @@ export function ReviewHeader({
             <div data-testid="review-pill">
               <MetaList>
                 {r.admissionNo}
-                {r.institutionName}
+                <InstitutionName name={r.institutionName} />
                 {formatGrade(r.gradeName)}
                 {formatAdmissionType(r.admissionType)}
               </MetaList>

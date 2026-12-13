@@ -172,7 +172,7 @@ export function CollectForm({
           </Field>
         </div>
         <div className="grid gap-1 text-sm">
-          <span className="font-medium" aria-hidden="true">
+          <span className="font-semibold" aria-hidden="true">
             Payment method
             <span className="ml-1 text-destructive">*</span>
           </span>
@@ -232,14 +232,14 @@ export function CollectForm({
           <p className="-mt-2 text-xs text-muted-foreground" data-testid="year-includes-overpaid">
             Includes <Money value={overpaid} /> overpaid in {overpaidTerms.length > 1 ? "Terms" : "Term"}{" "}
             {overpaidTerms.join(" and ")}, not yet carried.{" "}
-            <Link href={`/fee-collection/${enrolmentId}`} className="font-medium underline">
+            <Link href={`/fee-collection/${enrolmentId}`} className="font-semibold underline">
               Open the student&apos;s fees
             </Link>
           </p>
         )}
         <div data-testid="this-payment">
           <div className="mb-1 flex items-center gap-2">
-            <p className="text-sm font-medium">This payment</p>
+            <p className="text-sm font-semibold">This payment</p>
             <Hint label="this payment">
               It pays the oldest unpaid term first; anything more flows into the next term.
             </Hint>
@@ -280,7 +280,7 @@ export function CollectForm({
                 header: "This payment",
                 type: "numeric",
                 cell: ({ t, share }) => (
-                  <span className="font-medium" data-testid={`share-${t.n}`}>
+                  <span className="font-semibold" data-testid={`share-${t.n}`}>
                     <Money value={share} />
                   </span>
                 ),
@@ -303,7 +303,7 @@ export function CollectForm({
             totals={{ term: "Total", share: <Money value={over ? 0 : amount} /> }}
           />
           {over && (
-            <p className="mt-2 text-sm font-medium text-destructive" role="status">
+            <p className="mt-2 text-sm font-semibold text-destructive" role="status">
               That is more than the balance left for this year.
             </p>
           )}

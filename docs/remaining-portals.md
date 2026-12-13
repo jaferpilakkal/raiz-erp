@@ -1,6 +1,6 @@
 # Remaining portals — final requirements (11 Dec 2026, additions 12 Dec 2026)
 
-What the five portals after Release 1 must do: **Accounts, HR, Teachers, Transportation, Parents**, plus
+What the five portals besides Release 1 (Admission + Fee collection) must do: **Accounts, HR, Teachers, Transportation, Parents**, plus
 **circulars**, which they share. The owner settled every point from 9 to 11 Dec 2026, some after asking the client.
 How each answer was reached is in `docs/remaining-portals-history.md` (history only); where the two differ, this file
 wins. The ninth portal, **Store**, is not covered here (blueprint §2).
@@ -11,9 +11,9 @@ The features the owner added on 12 Dec 2026, after comparing Raiz with ERPNext, 
 
 ## 0. Ground rules
 
-- **When.** They go live after Release 1 (Admission + Fee collection). Accounts is built from 13 Dec 2026 on its own
-  branch, merged into `main` only after Release 1 is signed off (the owner; ADR-043). One portal is built at a time, and
-  the next one is drawn meanwhile.
+- **When.** All are part of one handover, **by 3 January 2027** (the owner, 13 Dec 2026; ADR-045). None waits for Release
+  1, its sign-off or next year. A portal is built as soon as its drawing is approved and merged into `main` when it is
+  finished; two can be built at the same time when neither changes the other's tables.
 - **Build order**, easiest first, each portal standing on the one before:
   1. Accounts;
   2. HR;
@@ -32,7 +32,8 @@ The features the owner added on 12 Dec 2026, after comparing Raiz with ERPNext, 
      it is answered.
 
   The Accounts wireframe was approved by the owner on 13 Dec 2026, who then asked for building to start at once
-  (ADR-043). The HR wireframe, `docs/wireframes/raiz-hr-wireframe.html` v0.1, waits for their approval.
+  (ADR-043). The HR wireframe, `docs/wireframes/raiz-hr-wireframe.html` v0.2, has their two answers (§3.10) and waits for
+  their approval.
 - **Project rules hold in every portal:**
   - every saved record sits behind the 🔒 switch, and the word "edit" never appears;
   - workflow actions are ordinary buttons;
@@ -69,9 +70,12 @@ The admission officer and today's roles keep their Release 1 rights.
 - **One staff list for the group,** with one record per person, kept in HR. Each person is **employed by one
   institution**, which pays them. They may hold roles in either institution or both. Nobody is paid by both today (the
   owner, 13 Dec 2026).
+- **Adding someone to staff** is HR's or the super admin's, and asks for no role. Without a role a person has no login.
 - **A login is part of the staff record** (its Access part). Roles are given there by the same people who may give
-  them today (ADR-040). The teacher role is given by the coordinator when they add someone to the teachers list (§4.1).
-  Giving a first role emails the person an invitation.
+  them today (ADR-040): the super admin, and the institution admin in their own institution. Many people can hold the
+  same role, and one person can hold several. Giving a first role emails the person an invitation.
+- **Teacher is a role like the others.** It can be given in two places, with the same result: in the Access part, or by
+  the coordinator adding the person to the teachers list (§4.1). A job title such as "Teacher, Science" gives no role.
 - **Every login belongs to a staff record.** A database rule enforces it. The super admin (the developer's account)
   and parents are the exceptions.
 - **Making a staff member inactive** ends their login the same moment, and takes them off the teachers list and any
@@ -157,7 +161,8 @@ an hour**: a rolling hour, set by the sender's reputation.
 - **What posts by itself, and what does not** (changed 12 Dec 2026):
   - fee payments taken in the ERP, and those paid by Nomod link (§10.1), arrive in Accounts as income (§2.6);
   - refunds paid in fee collection arrive by themselves, and the accountant checks each at the day close;
-  - a salary month arrives as a Salary expense by itself once HR marks it **Paid** (§3.6);
+  - a salary month arrives as a Salary expense by itself once HR **finalizes** it, and leaves the bank once they mark it
+    **Paid** (§3.6);
   - a salary advance starts in HR (**Add advance**, §3.6) and shows on the accountant's list as an advance to pay out;
     the accountant records the account it was paid from, so the staff member owes it until payroll takes it back
     (§2.5; changed with full books, 12 Dec 2026);
@@ -250,9 +255,10 @@ admin can also see them combined (§2.12).
   collection's "fees owed" list, not in the books, so the same debt is never shown twice.
 - **Everything else counts on its bill date:** a supplier bill is an expense on the day it is billed, even if paid
   later; income billed to someone else (a hall rental) is income on the day it is billed, even if received later.
-  The one exception is salary, which counts in the month it is paid (the owner, 13 Dec): September's salary, paid in
-  October, is an October expense.
   Until paid, each sits on an "owed" list (§2.5).
+- **Salary counts in the month worked** (the owner, 13 Dec, replacing "in the month it is paid"): September's salary is a
+  September expense, whether the bank sends it on 30 September or 1 October. From Finalize until Paid it stands on the
+  owed list as **Salaries to pay** (§2.6).
 - **A move of money is not income or expense:** cash taken to the bank, a payout settled, a deposit paid, money lent
   to a person and returned.
 
@@ -265,7 +271,7 @@ are shown everywhere; the accounting group is shown only in the reports.
 | **Money** | Cash in hand · each bank account · Petty cash (one per box, if used) |
 | **Money on its way** | Card waiting (POS) · Nomod waiting (counter and payment link) · Cheques waiting · To check |
 | **Owed to the school** | Owed by customers (one per customer) · Owed by people (one per person: a director's or staff member's personal use, salary advances) · Owed by the other institution · Deposits paid (Ejari, DEWA, a supplier's deposit) · Paid in advance (rent paid ahead) · VAT to reclaim |
-| **Owed by the school** | Bills owed (one per supplier) · Owed to people (one per person: a bill they paid for the school) · Deposits held (one per vendor, staff member or other person who gave one) · Owed to the other institution · VAT owed |
+| **Owed by the school** | Bills owed (one per supplier) · Owed to people (one per person: a bill they paid for the school) · Deposits held (one per vendor, staff member or other person who gave one) · Owed to the other institution · Salaries to pay (one per salary run) · VAT owed |
 | **School's own money** | Opening balances · Profit kept from earlier years |
 | **Income** | Fees · Others (a note is required). No more are added (the client, 11 Dec). |
 | **Expenses** | The client's categories (§2.4) · Card and Nomod fees · Bank charges · Cash over/short |
@@ -328,7 +334,8 @@ owner's drawings and owner's contribution; here it stays as Money to a person an
 | **Fee payment** in Fee collection (counter or Nomod link) | Fees income (before VAT) and VAT owed, against the money account for its mode: cash → Cash in hand; account transfer → the bank (with two banks, chosen at the day close); POS → Card waiting; Nomod → Nomod waiting; cheque → Cheques waiting; other → chosen at the day close. |
 | **Receipt cancelled** | The opposite entry, dated the day of the cancel, so a closed day never changes. |
 | **Refund** paid in Fee collection | Refund (expense) and VAT owed reduced, against the account it was paid from. Checked at the day close. |
-| **Salary month marked Paid** in HR (§3.6) | Salary expense for the month's pay (after unpaid leave and deductions, before advances come off); the net from the account HR picks; each advance recovered lowers Owed by that person. The accountant sees the salary sheet behind it, read-only. |
+| **Salary month, or one person's last salary, finalized** in HR (§3.6) | Salary expense for the month's pay (after unpaid leave and deductions, before advances come off); each advance recovered lowers Owed by that person; the net goes to Salaries to pay. Dated in the month worked: the day of Finalize, or that month's last day when Finalize comes after it. The accountant sees the salary sheet behind it, read-only. |
+| **The same marked Paid** in HR | Salaries to pay goes down, and so does each account HR picks, on the day paid. No expense: it was counted at Finalize. |
 | **Cash difference** at the day close | Cash over/short, with the reason (§2.8). |
 | **Payout settled** | Card or Nomod waiting goes down by the payments covered, the bank goes up by what arrived, and the gap is a Card and Nomod fees expense. |
 | **Paid for the other institution** | The matching entry in the other institution's books (§2.7, case 4). |
@@ -402,7 +409,8 @@ after a set number of days (default 5).
 - **Month close** is open once:
   - every day in the month is closed;
   - nothing from the month is left in To check without a note;
-  - every bank account is matched for the month.
+  - every bank account is matched for the month;
+  - once HR runs the salaries: the month's are finalized, last salaries included, so a salary never meets a closed month.
 - Card, Nomod and cheque money still waiting at month end can stay waiting; it is settled in the next month.
 - Closed by the accountant or an admin. A closed month is **never reopened**: nothing dated in it can be added, by
   any path (a database rule). A mistake found later is fixed with an entry in an open month that names the one it
@@ -444,7 +452,7 @@ after a set number of days (default 5).
   bank match, month close; reports; add, rename and switch off categories, customers and suppliers.
 - **Super admin:** all of that in both institutions, plus setup (money accounts, petty-cash boxes, directors by name,
   the go-live date, opening balances) and adjustment entries.
-- **HR:** posts salary only through Paid (§3.6). **Collectors** take fees in Fee collection as today and see their
+- **HR:** posts salary only through Finalize and Paid (§3.6). **Collectors** take fees in Fee collection as today and see their
   own flags. Others: no access.
 - **Go-live, per institution:** the super admin sets a go-live date and enters the opening balances on it: each money
   account, deposits paid and held, people's open balances, unpaid bills and owed income, VAT owed or to reclaim. The rest goes
@@ -474,8 +482,8 @@ after a set number of days (default 5).
 9. **No check of the legal limit on salary deductions** (§3.6): Raiz does not warn HR above 50% of a month's pay and has
    no consent tick. HR watches both.
 10. **VAT on other income:** the same VAT tick as on expenses (§2.5).
-11. **A fee recorded late** for a closed day counts on the day it is recorded; **salary** counts in the month it is paid
-    (§2.2).
+11. **A fee recorded late** for a closed day counts on the day it is recorded; **salary** counts in the month worked
+    (§2.2, changed by the owner the same day, §3.10).
 
 ---
 
@@ -565,8 +573,8 @@ the UAE sick-leave pay steps by itself (owner, 12 Dec 2026). A certified sick da
    - once the bank has sent the salaries (the same day or the 1st), HR presses **Paid**, picks the account the money left (one for the bank file and, when
      somebody is paid by hand, one for that money) and the date
      (today by default);
-   - Raiz then posts the month to Accounts by itself (§2.6): the month's pay before advances come off as a Salary expense, the
-     net paid from that account, and each advance recovered off what that person owes;
+   - Raiz then takes the money out of that account in Accounts by itself. The month's pay was already counted at
+     Finalize, as that month's Salary expense, with each advance recovered off what that person owes (§2.6);
    - a finalized month not yet marked Paid shows in HR's "Needs action" list.
 5. **After finalizing the month is fixed.**
    - Only leave records can still change. A leave verified late or reversed becomes an **arrear**, plus or minus, in
@@ -581,8 +589,8 @@ months, with no interest.
 |---|---|---|---|
 | **Add advance** | HR | state **To pay out**; the accountant's bell and Needs action show it | nothing yet |
 | **Pay out** | Accountant | asks the account and date; state **Paid out**; HR's bell and the draft show it | the account goes down; **Owed by that person** goes up |
-| **Finalize** | HR | takes off this month's part; refused while the advance is still To pay out | nothing yet |
-| **Paid** | HR | posts the month; state **Recovered** once nothing is left | Salary expense for the month's pay before the advance comes off; the net from the bank; **Owed by that person** goes down by the part |
+| **Finalize** | HR | takes off this month's part; refused while the advance is still To pay out; state **Recovered** once nothing is left | Salary expense for the month's pay before the advance comes off; **Owed by that person** goes down by the part; the net waits in Salaries to pay |
+| **Paid** | HR | nothing more on the advance | Salaries to pay goes down, the bank too |
 
 - HR can remove an advance only while it is To pay out. After that it comes back through payroll, or as Money back from
   a person (§2.5).
@@ -614,12 +622,10 @@ As §1.6.
 bank's routing code. Banks differ in the file's format, so the client's bank and its empty format are needed before this
 part is built (§8).
 
-### 3.10 Waiting for the owner (asked 13 Dec 2026, on H11 of the wireframe)
-1. **The month a salary counts in.** The owner's rule is the month it is paid (§2.2). With Finalize on the last working
-   day and the payment on that day or the 1st, one month's books can hold two salaries and the month before none.
-   Recommended: it counts in the month worked; from Finalize until Paid it stands in Accounts as "Salaries to pay".
-   Until they answer, §2.2 and §2.6 stand.
-2. **HR's own record.** Recommended: only the super admin changes HR's own salary, bonus, advance and leave.
+### 3.10 The two questions of the drawing, answered (the owner, 13 Dec 2026)
+1. **The month a salary counts in:** the month worked, "for now" (§2.2, §2.6). It replaces "the month it is paid".
+2. **HR's own record:** HR may change it like any other. The super admin watches, and the change log shows who changed
+   what.
 
 ---
 
@@ -628,9 +634,12 @@ part is built (§8).
 **Who:** the academic coordinator, the institution admin, the super admin; teachers in their own login.
 
 ### 4.1 The teachers list
+- **The list is everyone who holds the teacher role in that institution.** Nothing else makes a person a teacher; a job
+  title does not.
 - The coordinator adds **any active staff member** from the group's staff list. This gives them the **teacher role**
-  in that institution, and an invitation if they have no login.
-- Taking someone off the teachers list leaves them on staff and ends any class-teacher place.
+  in that institution, and an invitation if they have no login. An admin giving the role in HR (§1.2) puts them on the
+  list just the same.
+- Taking someone off the teachers list takes the role away, leaves them on staff and ends any class-teacher place.
 - Leaving staff (HR, §3.5) takes them off automatically.
 - Only HR removes a person from staff.
 

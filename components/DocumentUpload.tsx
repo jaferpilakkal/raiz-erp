@@ -68,7 +68,7 @@ export function DocumentUpload({
   return (
     <div data-slot="field" className={`grid content-start gap-1 text-sm ${className ?? ""}`}>
       <label htmlFor={id}>
-        <span className="font-medium">{label}</span>
+        <span className="font-semibold">{label}</span>
       </label>
       <input
         type="hidden"

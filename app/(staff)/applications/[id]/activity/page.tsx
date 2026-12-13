@@ -30,7 +30,7 @@ export default async function ActivityPage({
         {entries.map((e, i) => (
           <li key={i} className="rounded-lg border bg-card px-4 py-4">
             <div className="flex flex-wrap justify-between gap-2">
-              <span className="font-medium">
+              <span className="font-semibold">
                 {e.title ?? REASON_LABEL[e.reason ?? ""] ?? (e.action === "insert" ? "Created" : "Changed")}
               </span>
               <MetaList>
@@ -42,7 +42,7 @@ export default async function ActivityPage({
               <ul className="mt-3 grid gap-2 border-t py-3">
                 {e.changes.map((c) => (
                   <li key={c.label}>
-                    <div className="font-medium">{c.label}</div>
+                    <div className="font-semibold">{c.label}</div>
                     <dl className="mt-1 grid grid-cols-[3rem_1fr] gap-x-3 gap-y-1">
                       <dt className="text-muted-foreground">From</dt>
                       <dd className="text-muted-foreground">{c.from}</dd>
@@ -57,7 +57,7 @@ export default async function ActivityPage({
         ))}
       </ol>
       {!full && (
-        <Link href="?activity=all" scroll={false} className="justify-self-start text-sm font-medium underline">
+        <Link href="?activity=all" scroll={false} className="justify-self-start text-sm font-semibold underline">
           Show full activity
           <LinkPending />
         </Link>

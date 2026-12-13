@@ -221,7 +221,7 @@ table.pay td:first-child{min-width:150px} table.pay th,table.pay td{padding-left
 
 <nav class="side">
   <h1>RAIZ ERP</h1>
-  <div class="sub">HR portal wireframe<br><b style="color:#fff">v0.1 · for your approval</b><br>13 Dec 2026</div>
+  <div class="sub">HR portal wireframe<br><b style="color:#fff">v0.2 · for your approval</b><br>13 Dec 2026</div>
 
   <div class="grp">Overview</div>
   <a data-s="scope" class="on">H0 · What it does &amp; who does it</a>
@@ -241,7 +241,7 @@ table.pay td:first-child{min-width:150px} table.pay th,table.pay td{padding-left
   <div class="grp">Settings</div>
   <a data-s="setup">H10 · Lists, holidays &amp; start</a>
   <div class="grp">For you</div>
-  <a data-s="decisions">H11 · Decisions &amp; questions</a>
+  <a data-s="decisions">H11 · Decisions</a>
 
   <div class="sub" style="margin-top:20px">⚙ = done by the system, no button.<br>
   <span class="lock" style="float:none">🔒<span class="sw"></span></span> = locked; switch on to change.<br><br>
@@ -266,7 +266,7 @@ table.pay td:first-child{min-width:150px} table.pay th,table.pay td{padding-left
     <div class="role">HR<br><span class="small" style="font-weight:400">own institution</span></div>
     <div class="act"><b>Adds, changes, removes staff</b><span>Documents and their expiry dates too</span></div><div class="act"><b>Enters and verifies leave</b><span>Keeps the holiday list</span></div><div class="act"><b>Bonus, deduction, advance, Finalize, Paid</b></div>
     <div class="role">Super admin<br><span class="small" style="font-weight:400">both institutions</span></div>
-    <div class="act"><b>All HR does</b><span>Gives logins and roles</span></div><div class="act"><b>All HR does</b></div><div class="act"><b>All HR does</b></div>
+    <div class="act"><b>All HR does</b><span>Gives logins and roles in both</span></div><div class="act"><b>All HR does</b></div><div class="act"><b>All HR does</b></div>
     <div class="role">Institution admin<br><span class="small" style="font-weight:400">own institution</span></div>
     <div class="act"><b>Reads everything, salaries included</b><span>Gives logins and roles, as today</span></div><div class="act"><b>Reads</b></div><div class="act"><b>Reads</b></div>
     <div class="role">Academic coordinator<br><span class="small" style="font-weight:400">own institution</span></div>
@@ -348,7 +348,7 @@ table.pay td:first-child{min-width:150px} table.pay th,table.pay td{padding-left
           <div class="btns"><span class="btn sm">Add allowance</span><span class="spacer"></span><span class="btn sm">Cancel</span><span class="btn sm p">Save</span></div></div>
           <p class="small">The switch is on here, to show a raise. Months already finalized keep the old salary.</p></div>
         <div class="box"><h4>Bank <span class="lock">🔒<span class="sw"></span></span></h4><div class="row r2"><div class="fld"><label>Bank</label><div class="val">Example Bank</div></div><div class="fld"><label>IBAN</label><div class="val">AE00 0000 0000 0000 0000 001</div></div></div><p class="small">Needed for the bank's salary file.</p>
-          <h4 style="margin-top:16px">Login and roles <span class="lock">🔒<span class="sw"></span></span></h4><table><tr><td>Raiz Learning Centre</td><td>Teacher</td></tr><tr><td>Raiz Global</td><td class="small">none</td></tr></table><p class="small">Given by an admin, as today. The first role emails an invitation. The teacher role is given from the teachers list, in the Teachers portal.</p></div>
+          <h4 style="margin-top:16px">Login and roles <span class="lock">🔒<span class="sw"></span></span></h4><table><tr><td>Raiz Learning Centre</td><td>Teacher</td></tr><tr><td>Raiz Global</td><td class="small">none</td></tr></table><p class="small">Given by an admin, as today. One person can have several roles, and many people the same one. The first role emails an invitation.<br><b>Teacher</b> is a role like the others. Giving it here, or the coordinator adding him to the teachers list, is the same thing: he is on that list while he has it. The job title gives no role.</p></div>
         <div class="box"><h4>Documents <span class="lock">🔒<span class="sw"></span></span></h4><div class="scroll"><table><tr><th>Document</th><th>Number</th><th>Expires</th><th></th></tr>
           <tr><td>Emirates ID</td><td>784-0000-0000000-0</td><td>2 Feb 2029</td><td><u>open</u></td></tr><tr><td>Visa</td><td></td><td>9 Nov 2027 <span class="tag y">15 days</span></td><td><u>open</u></td></tr><tr><td>Passport</td><td></td><td>11 May 2031</td><td><u>open</u></td></tr><tr><td>Work permit</td><td></td><td>30 Jan 2029</td><td><u>open</u></td></tr>
           <tr><td>Spouse's Emirates ID</td><td class="small" colspan="3">if applicable</td></tr></table></div></div>
@@ -373,6 +373,7 @@ table.pay td:first-child{min-width:150px} table.pay th,table.pay td{padding-left
         <tr><td>Emirates ID</td><td><span class="btn sm">Choose</span></td><td class="small">date, and the number</td></tr><tr><td>Passport</td><td><span class="btn sm">Choose</span></td><td class="small">date</td></tr><tr><td>Visa</td><td><span class="btn sm">Choose</span></td><td class="small">date</td></tr><tr><td>Work permit</td><td><span class="btn sm">Choose</span></td><td class="small">date</td></tr><tr><td>Spouse's Emirates ID</td><td><span class="btn sm">Choose</span></td><td class="small">if applicable</td></tr></table></div></div>
     </div>
     <p class="small"><span style="color:var(--warn)">*</span> required. She joined on 18 October, so October pays 14 days out of 30. A missing Emirates ID or ministry number only shows a quiet note on the staff list.</p>
+    <p class="small">No role is asked here. Without one she has no login; an admin gives roles later, on her profile (H3).</p>
     <div class="btns"><span class="spacer"></span><span class="btn">Cancel</span><span class="btn p">Add staff member</span></div></div></div>
 </section>
 
@@ -391,7 +392,7 @@ table.pay td:first-child{min-width:150px} table.pay th,table.pay td{padding-left
     <div class="frame"><div class="topbar"><div class="logo">R</div><b>2 · Last salary</b><span class="pill">Raiz Learning Centre</span><span class="tag y">Due by 29 Oct 2027</span></div><div class="body"><b>Ibrahim Example</b> · Office assistant · 3,500 a month
       <table style="margin-top:9px"><tr><td>1 to 15 October: 15 days of 30</td><td class="num">1,750.00</td></tr><tr><td>Unpaid leave: 1 day, off basic (2,200 ÷ 30)</td><td class="num">−73.33</td></tr><tr><td>Arrears from September</td><td class="num">0.00</td></tr><tr><td>Advance still owed</td><td class="num">0.00</td></tr><tr class="tot"><td>To receive</td><td class="num">1,676.67</td></tr></table>
       <div class="btns" style="margin-top:12px"><span class="btn sm">Add deduction</span><span class="btn sm">Add bonus</span><span class="spacer"></span><span class="btn p">Finalize last salary</span></div>
-      <p class="small">It does not wait for the month. Finalize makes his payslip and bank file, then <b>Paid</b> sends it to Accounts, as on H8. The law gives 14 days after the last day.</p>
+      <p class="small">It does not wait for the month. Finalize makes his payslip and bank file and counts it in October; <b>Paid</b> then takes the money from the bank, as on H8. The law gives 14 days after the last day.</p>
       <p class="small">If he still owed an advance, the last salary would take what it can. The rest stays in Accounts as owed by him until he pays it back.</p></div></div>
   </div>
 </section>
@@ -451,7 +452,7 @@ table.pay td:first-child{min-width:150px} table.pay th,table.pay td{padding-left
   <div class="crumb">Salary</div>
   <h2 class="shead">H8 · Finalize &amp; Paid</h2>
   <p class="sdesc">On the last working day HR finalizes the month. The bank pays the same day or on the 1st, and HR then presses Paid.</p>
-  <div class="btns" style="margin-bottom:15px"><span class="tag g">Draft, all October</span> → <span class="tag g">Finalized, Friday 29 October</span> → <span class="tag k">Paid, Monday 1 November</span> → <span class="tag">In Accounts ⚙</span></div>
+  <div class="btns" style="margin-bottom:15px"><span class="tag g">Draft, all October</span> → <span class="tag g">Finalized, Friday 29 October: October's expense in Accounts ⚙</span> → <span class="tag k">Paid, Monday 1 November: the money leaves the bank ⚙</span></div>
   <div class="cols c2" style="align-items:start">
     <div class="dlg"><div class="dh">1 · Finalize October 2027?</div><div class="db">
       <p style="margin-top:0"><b>12 people, 55,313.34 to pay.</b> After this, October never changes.</p>
@@ -469,8 +470,9 @@ table.pay td:first-child{min-width:150px} table.pay th,table.pay td{padding-left
       <div class="dr"><span class="k">Name</span><span class="v">Omar Example</span><span class="k">Job title</span><span class="v">Teacher, Science</span><span class="k">Joined</span><span class="v">15 Jan 2025</span><span class="k">Paid to</span><span class="v">AE00 … 0001</span></div>
       <div class="sec">Pay</div><table><tr><td>Basic salary</td><td class="num">3,400.00</td></tr><tr><td>Housing allowance</td><td class="num">1,000.00</td></tr><tr><td>Transport allowance</td><td class="num">600.00</td></tr><tr class="tot"><td>The month's pay</td><td class="num">5,000.00</td></tr></table>
       <div class="sec">Taken off</div><table><tr><td>Advance of 15 October, part 1 of 1</td><td class="num">−800.00</td></tr><tr class="tot"><td>To receive (AED)</td><td class="num">4,200.00</td></tr></table></div>
-    <div class="box"><h4>4 · What arrives in Accounts ⚙</h4><div class="cols c2"><div><b>Where it went</b><table><tr><td>Salary</td><td class="num">56,613.34</td></tr></table></div><div><b>Where it came from</b><table><tr><td>Bank</td><td class="num">53,680.01</td></tr><tr><td>Cash in hand</td><td class="num">1,633.33</td></tr><tr><td>Owed by Ahmed Example</td><td class="num">500.00</td></tr><tr><td>Owed by Omar Example</td><td class="num">800.00</td></tr></table></div></div>
-      <p class="small">Both sides are 56,613.34. The advances were never an expense; they are paid back here. It counts on the day it is paid (see question 1 on H11).</p></div>
+    <div class="box"><h4>4 · What arrives in Accounts ⚙</h4><p style="margin:0 0 6px"><b>On Finalize, 29 October</b></p><div class="cols c2"><div><b>Where it went</b><table><tr><td>Salary</td><td class="num">56,613.34</td></tr></table></div><div><b>Where it came from</b><table><tr><td>Salaries to pay</td><td class="num">55,313.34</td></tr><tr><td>Owed by Ahmed Example</td><td class="num">500.00</td></tr><tr><td>Owed by Omar Example</td><td class="num">800.00</td></tr></table></div></div>
+      <p style="margin:12px 0 6px"><b>On Paid, 1 November</b></p><div class="cols c2"><div><b>Where it went</b><table><tr><td>Salaries to pay</td><td class="num">55,313.34</td></tr></table></div><div><b>Where it came from</b><table><tr><td>Bank</td><td class="num">53,680.01</td></tr><tr><td>Cash in hand</td><td class="num">1,633.33</td></tr></table></div></div>
+      <p class="small">October's salary counts in October, the month worked, whenever it is paid. The advances were never an expense; they are paid back here.</p></div>
   </div>
 </section>
 
@@ -487,9 +489,9 @@ table.pay td:first-child{min-width:150px} table.pay th,table.pay td{padding-left
   <div class="box"><h4>From start to end</h4><div class="scroll"><table><tr><th>Step</th><th>Who</th><th>What happens</th></tr>
     <tr><td>Add advance</td><td>HR</td><td>The accountant sees it in Needs action. Nobody owes anything yet, and HR can still remove it.</td></tr>
     <tr><td>Pay out</td><td>Accountant</td><td>Chooses the account and the date. HR gets a bell. From now the person owes it.</td></tr>
-    <tr><td>Finalize</td><td>HR</td><td>This month's part comes off what the person receives. Refused while an advance in that month is not paid out.</td></tr>
-    <tr><td>Paid</td><td>HR</td><td>What the person owes goes down by the part. At zero the advance shows "Recovered".</td></tr></table></div>
-    <p class="small">Shown on 29 October, before October is marked Paid. After Paid, Omar and Ahmed owe nothing.</p></div>
+    <tr><td>Finalize</td><td>HR</td><td>This month's part comes off what the person receives, and off what they owe. At zero the advance shows "Recovered". Refused while an advance in that month is not paid out.</td></tr>
+    <tr><td>Paid</td><td>HR</td><td>The net pay leaves the bank. Nothing more happens to the advance.</td></tr></table></div>
+    <p class="small">Shown on 29 October, before October is finalized. After Finalize, Omar and Ahmed owe nothing.</p></div>
 </section>
 
 <!-- ============ H10 ============ -->
@@ -508,12 +510,8 @@ table.pay td:first-child{min-width:150px} table.pay th,table.pay td{padding-left
 <!-- ============ H11 ============ -->
 <section class="screen" id="decisions">
   <div class="crumb">For you</div>
-  <h2 class="shead">H11 · Decisions &amp; questions</h2>
-  <p class="sdesc">Two questions for you first, then what was settled while drawing, then what you already agreed.</p>
-  <div class="box am" style="margin-bottom:15px"><h4>Two questions, with a suggested answer</h4><div class="scroll"><table>
-    <tr><th>Question</th><th>Suggested answer</th></tr>
-    <tr><td><b>1 · Which month does a salary count in?</b> You said: the month it is paid. Salaries can now be paid on the last day or on the 1st. If September's is paid on 1 October and October's on 29 October, the reports show two salaries in October and none in September.</td><td>Count it in the month the staff worked. From Finalize until Paid, Accounts shows it as "Salaries to pay". Every month then has exactly one salary.</td></tr>
-    <tr><td><b>2 · Who handles HR's own salary?</b> As drawn, HR can change their own salary, bonus and leave.</td><td>Only the super admin can, for HR's own record. HR sees it, read-only.</td></tr></table></div></div>
+  <h2 class="shead">H11 · Decisions</h2>
+  <p class="sdesc">What was settled while drawing, then what you already agreed. Nothing is open; the drawing waits for your approval.</p>
   <div class="box" style="margin-bottom:15px"><h4>Settled while drawing · say if you disagree</h4><div class="scroll"><table>
     <tr><td>Removing staff</td><td>Nothing is deleted. The leaving can be taken back until the last day; after it, "Make active again" continues the same record.</td></tr>
     <tr><td>No ministry number yet</td><td>A new person's number can arrive late. They are left out of the bank file and paid by hand; Paid asks which account that money left.</td></tr>
@@ -528,7 +526,10 @@ table.pay td:first-child{min-width:150px} table.pay th,table.pay td{padding-left
     <tr><td>Sick leave</td><td>A certified sick day is paid in full, probation included. Raiz does not apply the law's pay steps.</td></tr>
     <tr><td>Advances and loans</td><td>Start in HR, paid out by the accountant, taken back by the salary. No separate loans.</td></tr>
     <tr><td>Half-salary limit</td><td>Raiz does not check it.</td></tr>
-    <tr><td>Paid</td><td>Pressed once the bank has sent the money; the month then goes to Accounts.</td></tr>
+    <tr><td>The month a salary counts in</td><td>The month worked. From Finalize until Paid, Accounts shows it as "Salaries to pay".</td></tr>
+    <tr><td>HR's own salary and leave</td><td>HR may change them like anyone's. The super admin watches, and the change log keeps who changed what.</td></tr>
+    <tr><td>Adding staff and roles</td><td>HR or the super admin adds a person, without a role. Admins give roles after that: several to one person, or one role to many. Teacher is one of them.</td></tr>
+    <tr><td>Paid</td><td>Pressed once the bank has sent the money; it then leaves the bank in Accounts too.</td></tr>
     <tr><td>Gratuity</td><td>Not in the system.</td></tr></table></div></div>
 </section>
 

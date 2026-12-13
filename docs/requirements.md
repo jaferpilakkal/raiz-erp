@@ -274,8 +274,9 @@ Added by engineering (12 Nov 2026):
 - Staff passwords (M9b, owner's decision of 18 Nov 2026; not drawn in the wireframe): an invite or reset email links
   to "Set your password" (at least 12 characters, typed twice); "Forgot password?" on the sign-in page sends a reset
   link and never says whether the email has an account. Needed for the agreed sign-in rule (§6 Q9).
-- The sign-in frame's line under the logo (sign in, "Forgot password?", set password) reads **"Get Rooted With
-  Raiz"**, Raiz's tagline (the owner, 9 Dec 2026).
+- The sign-in frame's line under the logo (sign in, "Forgot password?", set password) reads **"Get Rooted with
+  Raiz!"**, Raiz's tagline (the owner, 9 Dec 2026; its wording as the brochures print it and the brand's own group photo
+  beside it, 13 Dec 2026, P2.13).
 - A student who does not take transport gets no "Transportation fee / year" line on the letter (M1; not drawn).
 - Masters (M2): "Copy from another centre" fills a centre that has no fees yet for that year, with the other centre's
   tuition, fee types with amounts and transport zones, only for grades the target runs; it never overwrites. A blank

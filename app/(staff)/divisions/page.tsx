@@ -31,6 +31,7 @@ import { may } from "@/lib/authz";
 import { divisionScreen } from "@/lib/db/divisions";
 import { formatAdmissionType, formatGrade, formatSeats, formatYear, isFull } from "@/lib/format";
 import { ScrollBox } from "@/components/ui/scroll-box";
+import { InstitutionName } from "@/components/ui/institution-name";
 
 const quiet = "text-muted-foreground";
 const one = (v: string | string[] | undefined) => (typeof v === "string" ? v : undefined);
@@ -94,7 +95,7 @@ export default async function DivisionsPage({
           )}
           {s.institutions.length === 1 && (
             <Field label="Institution">
-              <span className="py-2 font-medium">{inst?.name}</span>
+              <span className="py-2 font-semibold">{inst?.name}</span>
             </Field>
           )}
           {(s.grades.length > 0 || s.allInstitutions) && (
@@ -124,7 +125,7 @@ export default async function DivisionsPage({
         <div className="grid items-start gap-5 lg:grid-cols-2">
           <div className="grid min-w-0 gap-5">
             <div className="min-w-0" data-testid="divisions">
-              <Section title={grade ? `${formatGrade(grade.name)} divisions` : "All divisions"} surface="boxed">
+              <Section title={grade ? `${formatGrade(grade.name)} divisions` : "All divisions"}>
                 <ScrollBox className="overflow-x-auto">
                   <Table
                     label="Divisions"
@@ -153,7 +154,13 @@ export default async function DivisionsPage({
                         ),
                       },
                       ...(s.allInstitutions
-                        ? [{ key: "institution", header: "Institution", cell: (x: Row) => x.institution }]
+                        ? [
+                            {
+                              key: "institution",
+                              header: "Institution",
+                              cell: (x: Row) => <InstitutionName name={x.institution} />,
+                            },
+                          ]
                         : []),
                       ...(s.allGrades
                         ? [{ key: "grade", header: "Grade", cell: (x: Row) => formatGrade(x.grade) }]
@@ -166,9 +173,7 @@ export default async function DivisionsPage({
                 </ScrollBox>
                 {/* a division belongs to its grade: it is named "A", and prints as "GRADE-7 · A" (owner, 23 Nov 2026) */}
                 {!inst || !grade ? (
-                  <p className={`mt-4 border-t pt-3 text-sm ${quiet}`}>
-                    Choose one grade to add a division or allocate students.
-                  </p>
+                  <p className={`mt-3 text-sm ${quiet}`}>Choose one grade to add a division or allocate students.</p>
                 ) : (
                   <Disclosure
                     label={`New division in ${formatGrade(grade.name)}`}
@@ -176,7 +181,7 @@ export default async function DivisionsPage({
                     variant="ghost"
                     size="sm"
                     testId="new-division"
-                    className="mt-4 border-t py-3 text-sm"
+                    className="mt-2 text-sm"
                     panelClassName="mt-3"
                   >
                     <ActionForm
@@ -205,7 +210,6 @@ export default async function DivisionsPage({
               <div className="min-w-0" data-testid="queue">
                 <Section
                   title="Approved, no division yet"
-                  surface="boxed"
                   hint={
                     <>
                       <span className="text-sm font-normal text-muted-foreground">{formatGrade(grade.name)}</span>
@@ -234,7 +238,7 @@ export default async function DivisionsPage({
                       bulk={
                         <ActionForm id="allocate" action={allocateAction} submit="Allocate" primary>
                           <label className="flex items-center gap-2">
-                            <span className={quiet}>Move selected to</span>
+                            <span>Move selected to</span>
                             <Select className="w-auto" name="divisionId" defaultValue={d?.id}>
                               {s.divisions.map((x) => (
                                 <option key={x.id} value={x.id}>
@@ -251,7 +255,11 @@ export default async function DivisionsPage({
                           header: "Adm. no.",
                           cell: (q) => <span className="whitespace-nowrap">{q.admissionNo}</span>,
                         },
-                        { key: "name", header: "Student", cell: (q) => <span className="font-medium">{q.name}</span> },
+                        {
+                          key: "name",
+                          header: "Student",
+                          cell: (q) => <span className="font-semibold">{q.name}</span>,
+                        },
                         {
                           key: "type",
                           header: "Type",
@@ -322,7 +330,7 @@ export default async function DivisionsPage({
                 }
               />
               <div className="min-w-0" data-testid="roll">
-                <Section title="Roll" surface="boxed">
+                <Section title="Roll">
                   <ScrollBox className="overflow-x-auto">
                     <Table
                       label="Roll"
@@ -360,7 +368,7 @@ export default async function DivisionsPage({
                       ]}
                     />
                   </ScrollBox>
-                  <div className="mt-4 flex flex-wrap gap-2 border-t py-4">
+                  <div className="mt-4 flex flex-wrap gap-2">
                     <PrintButton href={`/print/divisions/${d.id}`} label="Print class list" variant="secondary" />
                     {/* one button per card (owner, 7 Dec 2026); screen 9 stays a link away */}
                     <PrintButton href={`/api/divisions/${d.id}/cards/id`} label="Print ID cards" variant="secondary" />
@@ -375,7 +383,7 @@ export default async function DivisionsPage({
                     </Link>
                   </div>
                   {/* a workflow button, not behind the switch (the owner, 8 Dec 2026) */}
-                  <div className="flex flex-wrap items-center gap-2 border-t pt-4" data-testid="remove-division">
+                  <div className="mt-4 flex flex-wrap items-center gap-2" data-testid="remove-division">
                     <RemoveDivision
                       key={d.id}
                       id={d.id}

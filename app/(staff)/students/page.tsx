@@ -47,11 +47,12 @@ import { STATUS_ROLE } from "@/components/ui/status-roles";
 import { buttonVariants } from "@/components/ui/button";
 import { Empty } from "@/components/ui/empty";
 import { Money } from "@/components/ui/money";
-import { EmptyState } from "@/components/ui/empty-state";
+import { EmptyList } from "@/components/ui/empty-state";
 import { formatAdmissionType, formatClass, formatGrade, formatYear } from "@/lib/format";
 import { ScrollBox } from "@/components/ui/scroll-box";
 import { PrintButton } from "@/components/PrintButton";
 import { ExportMenu } from "@/components/ui/export-menu";
+import { InstitutionName } from "@/components/ui/institution-name";
 
 /** A student's "GRADE-3 A" class key (middle dot between grade and division) as "Grade 3 A"; with no division, "Grade 3". */
 const NONE = " \u00b7 none";
@@ -72,11 +73,7 @@ const Box = ({
   testId?: string;
 }) => (
   <div data-testid={testId}>
-    <Section
-      title={title}
-      surface="boxed"
-      hint={right && <span className="text-sm font-normal text-muted-foreground">{right}</span>}
-    >
+    <Section title={title} hint={right && <span className="text-sm font-normal text-muted-foreground">{right}</span>}>
       {children}
     </Section>
   </div>
@@ -130,6 +127,7 @@ export default async function StudentsPage({
   const multi = institutions.length > 1;
   type Row = (typeof rows)[number];
   const cls = f.divisionId ? `division:${f.divisionId}` : f.gradeId ? `grade:${f.gradeId}` : "";
+  const clearHref = `/students?${new URLSearchParams({ year: yearId })}`;
   const qs = (over: Record<string, string | undefined>) => {
     const p = new URLSearchParams();
     // no status would be Enrolled: "All statuses" is carried as itself
@@ -154,11 +152,7 @@ export default async function StudentsPage({
         actions={<ExportMenu href={`/api/students/export?${qs({})}`} />}
       />
       <ReloadOnChange>
-        <FilterBar
-          label="Student filters"
-          applied={applied}
-          clearHref={`/students?${new URLSearchParams({ year: yearId })}`}
-        >
+        <FilterBar label="Student filters" applied={applied} clearHref={clearHref}>
           <Field label="Academic year">
             <Select className="w-auto" name="year" defaultValue={yearId}>
               {years.map((y) => (
@@ -220,7 +214,9 @@ export default async function StudentsPage({
           label="Students"
           rows={rows}
           rowId={(r) => r.id}
-          empty={<EmptyState centered>No students match.</EmptyState>}
+          empty={
+            <EmptyList what="students" none="No students in this year yet." applied={applied} clearHref={clearHref} />
+          }
           columns={[
             { key: "no", header: "Adm. no.", type: "date", cell: (r) => r.admissionNo },
             {
@@ -245,8 +241,10 @@ export default async function StudentsPage({
                     header: "Institution",
                     cell: (r: Row) => (
                       <Tooltip content={r.institutionName}>
-                        <span tabIndex={0} className="cursor-help whitespace-nowrap">
-                          {r.institutionName.replace(/^Raiz\s+/, "")}
+                        <span tabIndex={0} className="cursor-help">
+                          <InstitutionName name={r.institutionName}>
+                            {r.institutionName.replace(/^Raiz\s+/, "")}
+                          </InstitutionName>
                         </span>
                       </Tooltip>
                     ),
@@ -343,7 +341,7 @@ async function Opened({
             <Help label="status changes">
               <div className="grid gap-3">
                 <div>
-                  <p className="font-medium">Enrolment status (per year)</p>
+                  <p className="font-semibold">Enrolment status (per year)</p>
                   <Moves
                     rows={[
                       ["Submitted", ["Approved", "Needs info", "Rejected"]],
@@ -354,7 +352,7 @@ async function Opened({
                   />
                 </div>
                 <div>
-                  <p className="font-medium">Student status (lifelong)</p>
+                  <p className="font-semibold">Student status (lifelong)</p>
                   <Moves
                     rows={[
                       ["Active", ["Withdrawn", "Alumni"]],
@@ -371,7 +369,7 @@ async function Opened({
           </div>
           <MetaList>
             <span>{o.student.admissionNo}</span>
-            <span>{o.institutionName}</span>
+            <InstitutionName name={o.institutionName} />
             <span>{klassText(o.klass)}</span>
             <span>{formatYear(o.yearLabel, { ay: true })}</span>
           </MetaList>

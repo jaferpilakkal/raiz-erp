@@ -25,6 +25,14 @@ const TABS: [PaymentFilter, string][] = [
   ["all", "All"],
 ];
 
+/** What an empty tab means, when no filter is the reason. */
+const NONE = {
+  pending: "Nobody owes a fee that is due.",
+  paid: "Every student owes something that is due.",
+  overpaid: "Nobody has paid more than their fees.",
+  all: "No students in this year yet.",
+} as const;
+
 /**
  * Fee collection › Students (F1): find box, filters as URL parameters, payment tabs with counts, the list, Export
  * (CSV, Excel, and the call list as a PDF). Without a payment filter it opens on Pending, "All" one tab away (the
@@ -90,6 +98,7 @@ export default async function FeeCollectionPage({
           ...(f.month ? [amountLabel(f.month)] : []),
         ]}
         clearHref={`/fee-collection?${qs({ institution: undefined, grade: undefined, division: undefined, term: undefined, month: undefined })}`}
+        none={NONE[payment]}
         filters={
           <>
             <Field label="Academic year">

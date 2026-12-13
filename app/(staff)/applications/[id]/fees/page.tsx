@@ -287,7 +287,7 @@ export default async function FeesPage({ params }: { params: Promise<{ id: strin
           />
 
           <div data-testid="tuition">
-            <Section title="Tuition worked out" surface="boxed">
+            <Section title="Tuition worked out">
               <Table<{ key: string; label: ReactNode; amount: number; minus: boolean }>
                 label="Tuition worked out"
                 rowId={(x) => x.key}
@@ -356,7 +356,7 @@ export default async function FeesPage({ params }: { params: Promise<{ id: strin
 
         <div className="grid content-start gap-5 lg:sticky lg:top-4 lg:max-h-[calc(100dvh-2rem)] lg:overflow-y-auto lg:col-span-2">
           {needsConfirm && <ConfirmOnFees review={r} />}
-          <Section title="Summary" surface="boxed">
+          <Section title="Summary">
             <div className="grid gap-4">
               <div className="flex items-baseline justify-between gap-3">
                 <span className="text-sm text-muted-foreground">Total fee</span>

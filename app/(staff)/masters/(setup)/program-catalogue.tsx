@@ -42,7 +42,7 @@ export async function ProgramCatalogue() {
           rowId={(p) => p.id}
           empty={null}
           columns={[
-            { key: "program", header: "Program", cell: (p) => <span className="font-medium">{p.name}</span> },
+            { key: "program", header: "Program", cell: (p) => <span className="font-semibold">{p.name}</span> },
             {
               key: "grades",
               header: "Grades",

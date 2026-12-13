@@ -2,7 +2,7 @@ import { and, asc, desc, eq, getTableColumns, ilike, inArray, like, ne, or, sql 
 import { likePattern, nextAdmissionNo } from "@/lib/applications/admission-no";
 import { documentTitle, STATUS_LABEL } from "@/lib/applications/labels";
 import { discountLabel } from "@/lib/fees";
-import { formatAed, formatDate } from "@/lib/format";
+import { EMPTY, formatAed, formatDate } from "@/lib/format";
 import { OPEN_STATUSES } from "@/lib/workflows/transitions";
 import { duplicate, escapeLike, listStatus } from "./applications";
 import { db, type Db, type Tx } from "./client";
@@ -298,12 +298,12 @@ const ENUM_LABEL: Record<string, Record<string, string>> = {
 type Json = Record<string, unknown>;
 const off = (d: Json | null) =>
   !d
-    ? "—"
+    ? EMPTY
     : [Number(d.percent) > 0 && `${d.percent}%`, Number(d.flat_amount) > 0 && `AED ${formatAed(Number(d.flat_amount))}`]
         .filter(Boolean)
-        .join(" + ") || "—";
+        .join(" + ") || EMPTY;
 const lineValue = (l: Json) => (l.is_removed ? "Removed" : formatAed(Number(l.amount)));
-const standard = (l: Json) => (l.standard_amount === null ? "—" : formatAed(Number(l.standard_amount)));
+const standard = (l: Json) => (l.standard_amount === null ? EMPTY : formatAed(Number(l.standard_amount)));
 
 /** One fee line or discount change behind the switch, as old → new (before approval a row is the change itself). */
 function feeChange(table: string, o: Json | null, n: Json | null) {
@@ -374,7 +374,7 @@ export async function activityLog(id: string) {
       names.set(s.id, `${s.name} (${s.no})`);
 
   const show = (col: string, v: unknown): string => {
-    if (v === null || v === undefined || v === "") return "—";
+    if (v === null || v === undefined || v === "") return EMPTY;
     if (typeof v === "boolean") return v ? "Yes" : "No";
     const s = String(v);
     if (ENUM_LABEL[col]?.[s]) return ENUM_LABEL[col][s];

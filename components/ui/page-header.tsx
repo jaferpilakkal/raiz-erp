@@ -47,7 +47,7 @@ export function PageHeader({
       <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
         <div className="flex min-w-0 flex-col gap-1">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-            <h1 className="text-xl font-semibold">{title}</h1>
+            <h1 className="text-2xl font-semibold tracking-tight text-brand-deep">{title}</h1>
             {count != null && <Count>{count}</Count>}
             {status}
           </div>

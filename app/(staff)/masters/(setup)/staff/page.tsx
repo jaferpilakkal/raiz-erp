@@ -116,7 +116,7 @@ export default async function StaffAccessPage({ searchParams }: { searchParams: 
         />
       )}
 
-      <Section title="Invite staff" surface="boxed">
+      <Section title="Invite staff">
         <ActionForm
           action={inviteStaffAction}
           submit="Send invite"

@@ -62,7 +62,7 @@ export function ActionForm({
           {refusalLinks?.[state.error.code] && (
             <>
               {" "}
-              <Link href={refusalLinks[state.error.code]!.href} className="font-medium underline">
+              <Link href={refusalLinks[state.error.code]!.href} className="font-semibold underline">
                 {refusalLinks[state.error.code]!.label}
               </Link>
             </>

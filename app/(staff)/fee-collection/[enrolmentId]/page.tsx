@@ -12,6 +12,7 @@ import { LinkPending } from "@/components/LinkPending";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { STATUS_ROLE } from "@/components/ui/status-roles";
+import { Figure, Figures, Meter, OwedTile, PAIRS } from "@/components/ui/figures";
 import { TermBadge } from "@/components/ui/term-badge";
 import { buttonVariants } from "@/components/ui/button";
 import { DateText } from "@/components/ui/date-text";
@@ -39,6 +40,7 @@ import { uniqueAddresses } from "@/lib/email/messages";
 import { discountLabel } from "@/lib/fees";
 import { formatAdmissionType, formatClass, formatDiscount, formatMoney, formatPhone, formatYear } from "@/lib/format";
 import { ScrollBox } from "@/components/ui/scroll-box";
+import { InstitutionName } from "@/components/ui/institution-name";
 
 const MONTHS = ["Apr", "May", "Jun", "Sep", "Oct", "Nov", "Dec", "Jan", "Feb", "Mar"];
 const SPANS = [3, 4, 3]; // the months of Terms 1, 2 and 3
@@ -68,7 +70,6 @@ const signed = (n: number) => (
     <Money value={Math.abs(n)} bare />
   </>
 );
-const KPI = "grid content-start gap-2 rounded-lg border bg-card p-4";
 
 /**
  * Fee collection › one student's fees (F2), read-only for now: the terms, the fee lines with their months, discounts,
@@ -130,7 +131,7 @@ export default async function StudentFeesPage({
               {canRefund && (
                 <>
                   {" "}
-                  <Link href="/fee-collection/refund-requests" className="font-medium underline">
+                  <Link href="/fee-collection/refund-requests" className="font-semibold underline">
                     Open refund requests
                   </Link>
                 </>
@@ -201,6 +202,7 @@ export default async function StudentFeesPage({
             key: `m${i}`,
             header: m,
             type: "numeric" as const,
+            shaded: TERM_STARTS.filter((s) => s <= i).length === fees.currentTerm,
             cell: (l: (typeof lines)[number]) => {
               if (l.basis !== "one_time") {
                 const f = l.figures[i];
@@ -217,7 +219,7 @@ export default async function StudentFeesPage({
             header: "Year (AED)",
             type: "numeric" as const,
             cell: (l) => (
-              <span className="font-medium">
+              <span className="font-semibold">
                 <Money value={l.annual} bare />
               </span>
             ),
@@ -263,7 +265,7 @@ export default async function StudentFeesPage({
             <MetaList>
               {h.admissionNo}
               {formatClass(h.grade)}
-              {h.institutionName}
+              <InstitutionName name={h.institutionName} />
               {formatYear(h.yearLabel, { ay: true })}
               {h.fatherName ? `Father ${h.fatherName}` : null}
               {h.fatherName && h.fatherPhone ? formatPhone(h.fatherPhone) : null}
@@ -296,70 +298,68 @@ export default async function StudentFeesPage({
         {canCollect && balance <= 0 && <EmptyState>Nothing left to pay this year.</EmptyState>}
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4" data-testid="terms">
+      <Figures testId="terms">
         {terms.map((t) => (
-          <div key={t.n} className={KPI} data-testid={`term-${t.n}`}>
-            <p className="text-sm text-muted-foreground">
-              Term {t.n} ({t.months})
-            </p>
-            <p className="text-2xl font-semibold">
-              <Money value={t.total} />
-            </p>
-            <dl className="grid grid-cols-2 gap-x-3 text-sm">
+          <Figure
+            key={t.n}
+            testId={`term-${t.n}`}
+            label={
+              <p>
+                Term {t.n} ({t.months})
+              </p>
+            }
+            status={<TermBadge state={t.state} />}
+            value={<Money value={t.total} />}
+          >
+            <Meter value={t.paid} total={t.total} />
+            <dl className={PAIRS}>
               <dt>Paid</dt>
-              <dd className="text-right">
+              <dd>
                 <Money value={t.paid} />
               </dd>
               {t.due ? (
                 <>
                   <dt>Pending</dt>
-                  <dd className="text-right font-medium">
+                  <dd className="font-semibold">
                     <Money value={Math.max(t.total - t.paid, 0)} />
                   </dd>
                 </>
               ) : (
                 <>
                   <dt>Due from</dt>
-                  <dd className="text-right">
+                  <dd>
                     <DateText value={t.dueFrom} />
                   </dd>
                 </>
               )}
             </dl>
-            <div>
-              <TermBadge state={t.state} />
-            </div>
-          </div>
+          </Figure>
         ))}
-        <div className={`${KPI} bg-muted/40`} data-testid="year-box">
-          <p className="text-sm text-muted-foreground">Year</p>
-          <p className="text-2xl font-semibold">
-            <Money value={year.total} />
-          </p>
-          <dl className="grid grid-cols-2 gap-x-3 text-sm">
+        <OwedTile value={year.dueNow} testId="year-box">
+          <dl className={PAIRS}>
+            <dt>Year</dt>
+            <dd>
+              <Money value={year.total} />
+            </dd>
             <dt>Paid</dt>
-            <dd className="text-right">
+            <dd>
               <Money value={year.paid} />
             </dd>
-            <dt>Due now</dt>
-            <dd className="text-right font-medium">
-              <Money value={year.dueNow} />
-            </dd>
             <dt>Still to come</dt>
-            <dd className="text-right">
+            <dd data-testid="year-to-come">
               <Money value={year.toCome} />
             </dd>
             {fees.overpaid > 0 && (
               <>
                 <dt>Overpaid, not carried</dt>
-                <dd className="text-right" data-testid="year-overpaid">
+                <dd data-testid="year-overpaid">
                   <Money value={fees.overpaid} />
                 </dd>
               </>
             )}
           </dl>
-        </div>
-      </div>
+        </OwedTile>
+      </Figures>
 
       {overpaidTerms.map((t) => (
         <Alert key={t.n} tone="warning" className="grid gap-3" testId={`overpaid-${t.n}`}>
@@ -417,9 +417,7 @@ export default async function StudentFeesPage({
         </div>
       ) : (
         <div className="min-w-0" data-testid="fee-lines">
-          <Section title="Fee lines and months" surface="boxed">
-            {linesView}
-          </Section>
+          <Section title="Fee lines and months">{linesView}</Section>
         </div>
       )}
 
@@ -440,15 +438,13 @@ export default async function StudentFeesPage({
         </div>
       ) : (
         <div className="min-w-0" data-testid="discounts">
-          <Section title="Discounts" surface="boxed">
-            {discountsView}
-          </Section>
+          <Section title="Discounts">{discountsView}</Section>
         </div>
       )}
 
       <div className="grid gap-5">
         <div className="min-w-0" data-testid="payments">
-          <Section title="Payments" surface="boxed">
+          <Section title="Payments">
             {ledger.length ? (
               <ScrollBox className="overflow-x-auto">
                 <Table
@@ -477,7 +473,7 @@ export default async function StudentFeesPage({
                           ) : p.documentId ? (
                             <Link
                               href={`${back}?receipt=${p.documentId}&view=1`}
-                              className={buttonVariants({ variant: "link" })}
+                              className={buttonVariants({ variant: "link", className: "whitespace-nowrap!" })}
                             >
                               {p.receiptNo}
                             </Link>
@@ -585,7 +581,7 @@ export default async function StudentFeesPage({
                                 className={buttonVariants({ variant: "ghost-danger", size: "sm" })}
                                 data-testid="cancel-receipt"
                               >
-                                Cancel
+                                Cancel payment
                               </Link>
                             )}
                           </>
@@ -638,7 +634,7 @@ export default async function StudentFeesPage({
           </Section>
         </div>
         <div className="min-w-0" data-testid="activity">
-          <Section title="Activity" surface="boxed">
+          <Section title="Activity">
             {activity.length ? (
               <ol className="grid gap-3 text-sm">
                 {activity.map((a, i) => (
@@ -647,7 +643,9 @@ export default async function StudentFeesPage({
                       <p data-testid="fee-note">{a.text}</p>
                     ) : (
                       <div className="flex flex-wrap justify-between gap-2">
-                        <span className="font-medium">{a.title ?? REASON_LABEL[a.reason ?? ""] ?? "Changed"}</span>
+                        <span className="inline-block font-semibold first-letter:uppercase">
+                          {a.title ?? REASON_LABEL[a.reason ?? ""] ?? "Changed"}
+                        </span>
                         <span className="text-muted-foreground">
                           <MetaList>
                             {a.actorName ?? "System"}
@@ -672,7 +670,7 @@ export default async function StudentFeesPage({
               <Link
                 href={`${back}?activity=all`}
                 scroll={false}
-                className="mt-3 inline-block text-sm font-medium underline"
+                className="mt-3 inline-block text-sm font-semibold underline"
               >
                 Show full activity
               </Link>
@@ -746,11 +744,18 @@ export default async function StudentFeesPage({
             Paid to {shown.terms.map((t) => `Term ${t.term} ${formatMoney(t.amount)}`).join(", ")}
           </p>
           <div className="mt-4 flex flex-wrap gap-2">
+            {/* straight after a save the family is served: the list, its box ready, is where the next one starts */}
+            {!view && canCollect && (
+              <Link href="/fee-collection" className={buttonVariants()}>
+                Next student
+                <LinkPending />
+              </Link>
+            )}
             <a
               href={`/api/documents/${shown.documentId}?via=print`}
               target="_blank"
               rel="noopener"
-              className={buttonVariants()}
+              className={buttonVariants({ variant: view || !canCollect ? "primary" : "secondary" })}
             >
               Print receipt
             </a>
@@ -775,7 +780,7 @@ export default async function StudentFeesPage({
                 className={buttonVariants({ variant: "ghost-danger", size: "sm" })}
                 data-testid="cancel-receipt"
               >
-                Cancel
+                Cancel receipt
               </Link>
             </div>
           )}

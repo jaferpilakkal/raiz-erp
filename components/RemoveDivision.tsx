@@ -24,7 +24,7 @@ export function RemoveDivision({ id, name, backHref }: { id: string; name: strin
         Remove division
       </Button>
       {error && (
-        <p role="alert" className="basis-full text-sm font-medium text-destructive">
+        <p role="alert" className="basis-full text-sm font-semibold text-destructive">
           {error}
         </p>
       )}

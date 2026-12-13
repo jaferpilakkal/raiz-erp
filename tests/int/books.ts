@@ -148,7 +148,14 @@ export const ago = (days: number) => new Date(Date.parse(TODAY) - days * 86_400_
 export const pay = (enrolmentId: string, amount: number, receivedOn = TODAY, mode = "cash") =>
   collectPayment(
     ADMIN,
-    collectInput.parse({ enrolmentId, amount, mode, reference: mode === "cash" ? "" : "REF-1", receivedOn }),
+    collectInput.parse({
+      enrolmentId,
+      amount,
+      mode,
+      reference: mode === "cash" ? "" : "REF-1",
+      note: mode === "other" ? "Example voucher" : "",
+      receivedOn,
+    }),
     TODAY,
   );
 export async function paid(...args: Parameters<typeof pay>) {

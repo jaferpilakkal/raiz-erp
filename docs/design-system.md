@@ -179,7 +179,7 @@ fee figures.
 
 **The staff sidebar** (deep purple, 14.5 rem; the logo with its green mark at the top; the current page in brand purple with
 a yellow icon; the thin ribbon above the account): Dashboard; Admissions (Submissions); Academics (Allocation, Divisions, Students);
-Finance (Fee accounts, Payments, Refund requests for whoever may refund, with a yellow count of what waits); Accounts (Add, Entries, Setup & categories; the portal's screens join it one by one, M17); Settings (Masters, Fee structure). Addresses do not change; Fee structure is still
+Finance (Fee accounts, Payments, Refund requests for whoever may refund, with a yellow count of what waits); Accounts (Add, Entries, Day close, Setup & categories; the portal's screens join it one by one, M17); Settings (Masters, Fee structure). Addresses do not change; Fee structure is still
 `/masters/fees`. Below 1024 px the sidebar folds into a top bar with a Menu button. Content sits in a column with a
 skip link to it.
 

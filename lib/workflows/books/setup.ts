@@ -1,12 +1,12 @@
 // Setup (A10): the go-live date with the opening balances, the money accounts, the directors and the expense
 // categories. Each save runs behind the 🔒 switch, in one transaction with the actor set (audit reason "unlock"); its
 // action has authorized the actor.
-import { and, eq, inArray, sum } from "drizzle-orm";
+import { and, eq, inArray, isNotNull, sum } from "drizzle-orm";
 import { OPENING_KINDS } from "@/lib/books/opening";
 import { opposite, type Line } from "@/lib/books/rules";
 import { currentOpening } from "@/lib/db/books/setup";
 import type { Tx } from "@/lib/db/client";
-import { bookAccount, bookLine, bookParty, books, dayClose } from "@/lib/db/schema";
+import { bankMatch, bookAccount, bookLine, bookParty, books, dayClose } from "@/lib/db/schema";
 import type { MoneyAccountsInput, NamesInput, OpeningInput } from "@/lib/validators/books";
 import { partyNamed, personNamed } from "./party";
 import { linesOf, postEntry } from "./post";
@@ -81,6 +81,13 @@ export function saveOpening(actorId: string, input: OpeningInput, today: string)
       .limit(1);
     if (closed)
       return fail("day_closed", "A day is closed already, so the opening balances stay. Use an adjustment entry.");
+    const [matched] = await tx
+      .select({ id: bankMatch.id })
+      .from(bankMatch)
+      .where(and(eq(bankMatch.institutionId, institutionId), isNotNull(bankMatch.finishedAt)))
+      .limit(1);
+    if (matched)
+      return fail("matched", "A bank month is matched already, so the opening balances stay. Use an adjustment entry.");
 
     const lines = await openingLines(tx, input);
     if (!lines) return fail("invalid", "Check the opening balances.");

@@ -209,6 +209,14 @@ describe("Fee collection posts as it happens (plan M17, decisions 4 and 5)", () 
     expect(await balance(b, "cash_over_short")).toBe(-1000);
   });
 
+  it("cash taken in the evening, after the count, is not set against that day's surplus", async () => {
+    const b = await school("EVENING");
+    await close(b, TODAY, 5000);
+    await paid(await pupil(b.id), 1260, TODAY);
+    expect(await last(b)).toMatchObject({ late: true, lines: { cash: 1260, fees: -1200, vat_owed: -60 } });
+    expect(await balance(b, "cash_over_short")).toBe(-50);
+  });
+
   it("a wrong receipt of a day that closed short clears the shortage when it is cancelled", async () => {
     const b = await school("SHORT");
     const r = await paid(await pupil(b.id), 1050, ago(2));

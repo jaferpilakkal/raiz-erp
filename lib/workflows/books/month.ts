@@ -62,6 +62,7 @@ export function finishMatch(actorId: string, input: FinishMatchInput, today: str
   if (monthEnd(month) > today)
     return Promise.resolve(fail("not_over", `${formatMonth(month)} is not over yet: match it once it is.`));
   return run(actorId, "books", async (tx) => {
+    await openBooks(tx, institutionId); // an opening list being saved again is waited for, and then refused
     const matchId = await nextMatch(tx, input);
     const { carried, lines } = await matchOf(tx, institutionId, account, month);
     const ticked = lines.reduce((sum, l) => sum + (l.ticked ? l.fils : 0), carried);

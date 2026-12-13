@@ -117,8 +117,7 @@ export function chooseAccount(
     const [it] = await tx
       .select()
       .from(bookItem)
-      .where(and(eq(bookItem.id, item), eq(bookItem.institutionId, institutionId)))
-      .for("update");
+      .where(and(eq(bookItem.id, item), eq(bookItem.institutionId, institutionId)));
     const [to] = await tx
       .select({ id: bookAccount.id, key: bookAccount.key })
       .from(bookAccount)
@@ -131,6 +130,11 @@ export function chooseAccount(
         ),
       );
     if (!it || !(it.paymentId || it.refundId) || !to) return fail("not_found", "Choose the account from the list.");
+    // the receipt first and then its item, the order a cancel takes them in
+    const [{ day }] = it.paymentId
+      ? await tx.select({ day: payment.receivedOn }).from(payment).where(eq(payment.id, it.paymentId)).for("key share")
+      : await tx.select({ day: refund.refundedOn }).from(refund).where(eq(refund.id, it.refundId!));
+    await tx.select({ id: bookItem.id }).from(bookItem).where(eq(bookItem.id, it.id)).for("update");
     const [{ left }] = await tx
       .select({ left: sum(bookLine.amountFils) })
       .from(bookLine)
@@ -138,10 +142,6 @@ export function chooseAccount(
     const fils = Number(left);
     if (!fils) return fail("chosen", "Its account is chosen already.");
     const { date, late } = countsOn(it.openedOn, today, b.closedTo);
-    // cash lay in the box from the day it was received, so that day's count may have it already
-    const [{ day }] = it.paymentId
-      ? await tx.select({ day: payment.receivedOn }).from(payment).where(eq(payment.id, it.paymentId))
-      : await tx.select({ day: refund.refundedOn }).from(refund).where(eq(refund.id, it.refundId!));
     const lines = entry([to.key === "cash" ? { key: "cash" } : { account: to.id }, fils], [{ item: it.id }, -fils]);
     await postEntry(
       tx,
@@ -155,7 +155,7 @@ export function chooseAccount(
         refundId: it.refundId,
         createdBy: actorId,
       },
-      await counted(tx, institutionId, day, b.closedTo, lines),
+      await counted(tx, institutionId, day, b.closedTo, lines), // cash lay in the box on the day it was received
     );
     return done;
   });

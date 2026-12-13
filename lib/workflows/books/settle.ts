@@ -16,6 +16,8 @@ export async function settlePayout(actorId: string, input: SettleInput, today: s
     const covered = now.waiting.filter((w) => w.key === kind && items.includes(w.item));
     if (covered.length < items.length)
       return fail("settled", "One of these payments was settled or cancelled meanwhile. Look at the list again.");
+    if (covered.some((w) => w.day > date))
+      return fail("before_paid", "One of these payments was received after that day. Check the date.");
     const to = now.into.find((o) => o.value === input.into);
     if (!to) return fail("not_offered", "Choose the account it reached.");
     const cheque = kind === "cheque_waiting";

@@ -5,9 +5,11 @@ import { monthEnd } from "@/lib/books/dates";
 import { entry, move, type Line } from "@/lib/books/rules";
 import { banksOf, matchOf, monthToClose } from "@/lib/db/books/month";
 import { db } from "@/lib/db/client";
-import { bookAccount, bookItem } from "@/lib/db/schema";
+import { bankMatch, bookAccount, bookItem } from "@/lib/db/schema";
 import { withActor } from "@/lib/db/with-actor";
+import { openingInput } from "@/lib/validators/books";
 import { postEntry } from "@/lib/workflows/books/post";
+import { saveOpening } from "@/lib/workflows/books/setup";
 import { ago, cleanBooks, close, entries, paid, pupil, SUPER, testBooks, TODAY, type TestBooks } from "./books";
 import { authUserFor } from "./users";
 
@@ -107,6 +109,28 @@ describe("Bank match (A8, plan M17 decision 10)", () => {
     expect(await finish("220,235.50")).toBe("difference");
     expect(await tick(await lineOf(10_00), "no")).toBe("ok");
     expect(await finish("220,235.50")).toBe("ok");
+  });
+
+  it("keeps the opening list as it is from then on", async () => {
+    const one = await testBooks("BKN", on(1));
+    const [{ id: theirs }] = await withActor(SUPER, "test", async (tx) => {
+      const bankOf = await tx
+        .insert(bookAccount)
+        .values({ institutionId: one.id, type: "bank", name: "Example Bank" })
+        .returning({ id: bookAccount.id });
+      await tx.insert(bankMatch).values({
+        institutionId: one.id,
+        accountId: bankOf[0].id,
+        month: on(1),
+        statementFils: 0,
+        finishedBy: SUPER,
+        finishedAt: new Date(),
+      });
+      return bankOf;
+    });
+    const list = openingInput.parse({ institutionId: one.id, goLive: on(1), balance: { [theirs]: "1,000.00" } });
+    expect(await saveOpening(SUPER, list, TODAY)).toMatchObject({ ok: false, code: "matched" });
+    await cleanBooks([one.id]);
   });
 
   it("is closed then: nothing in it changes, and the line left over is offered next month", async () => {

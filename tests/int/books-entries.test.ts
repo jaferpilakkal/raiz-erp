@@ -4,12 +4,14 @@ import { NextRequest } from "next/server";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Role } from "@/lib/authz";
 import type { FormKind } from "@/lib/books/forms";
+import { move } from "@/lib/books/rules";
 import { formChoices } from "@/lib/db/books/add";
 import { entriesList, entryFilters } from "@/lib/db/books/entries";
 import { db } from "@/lib/db/client";
 import { bookAccount, bookEntry, exportLog, institution } from "@/lib/db/schema";
 import { withActor } from "@/lib/db/with-actor";
 import type { EntryFilters } from "@/lib/validators/books";
+import { postEntry } from "@/lib/workflows/books/post";
 import { csvRows, xlsxRows } from "../xlsx";
 import {
   ago,
@@ -180,6 +182,29 @@ describe("Reverse", () => {
     expect(await reverse(b, theirs.id)).toBe("out_of_scope");
     as("admission_officer", a.id);
     expect(await reverse(a, (await named(a, "Exercise books")).id)).toBe("out_of_scope");
+  });
+
+  it("leaves an adjustment entry to the super admin, who made it", async () => {
+    const c = await testBooks("ENTC", ago(60));
+    const id = await withActor(SUPER, "test", (tx) =>
+      postEntry(
+        tx,
+        {
+          institutionId: c.id,
+          kind: "adjustment",
+          entryDate: TODAY,
+          what: "Adjustment",
+          note: "Auditor",
+          createdBy: SUPER,
+        },
+        move({ key: "others" }, { key: "cash" }, 100),
+      ),
+    );
+    as("accountant", c.id);
+    expect(await reverse(c, id)).toBe("super_admin");
+    as("super_admin");
+    expect(await reverse(c, id)).toBe("ok");
+    await cleanBooks([c.id]);
   });
 
   it("refuses a bill already paid, until the payment is reversed", async () => {

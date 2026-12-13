@@ -115,6 +115,7 @@ Playwright · GitHub Actions (CI's `check` and `e2e` on Avrea's runners, ADR-032
 | The UI redesign's plan: fourteen stages, the proposed system, the numbers each stage must meet (ADR-037) | `docs/plans/ui-redesign.md` |
 | How all nine portals fit together: shared data and owners, cross-portal flows, build order, open decisions | `docs/blueprint.md` |
 | Phase 2 — Fee collection: the wireframe v0.4, agreed by the owner for the client on 24 Nov 2026 | `docs/wireframes/raiz-fee-wireframe.html` |
+| Accounts portal (after Release 1): the wireframe v1.0, full books, approved by the owner on 13 Dec 2026 | `docs/wireframes/raiz-accounts-wireframe.html` |
 | What the five portals after Release 1 must do (Accounts, HR, Teachers, Transportation, Parents), final 11 Dec 2026 | `docs/remaining-portals.md` (how it was settled: `docs/remaining-portals-history.md`) |
 | Out of Phase 1 | `docs/deferred-items.md` |
 | Design-phase record (historical, do not update) | `docs/handoff.md` |

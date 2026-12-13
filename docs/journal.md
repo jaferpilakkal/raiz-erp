@@ -18,7 +18,7 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
-### Accounts wireframe v0.2, full books, branch `claude/accounts-wireframe`
+### Accounts wireframe v1.0, full books, branch `claude/accounts-wireframe`
 - **Asked**: the owner, 11 Dec 2026 (v0.1, a cashbook); then 13 Dec 2026, in an app session, after confirming the
   Accounts summary: "Yes. Draw it now". Building waits for their approval and for Release 1's go-live.
 - **Plan**: `docs/wireframes/raiz-accounts-wireframe.html` redrawn from `docs/remaining-portals.md` §2 as 12 screens
@@ -29,7 +29,11 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   and the day close counts the cash box against the cash book, not against receipts (Codex on #211).
 - **Checked**: every screen at 1280 and 375 px, all 20 forms and every link, both sides of each form equal, no
   console error.
-- **PR**: #207, not merged until the owner approves.
+- **Approved**: the owner, 13 Dec 2026, in the app ("Drawing approved"), with the last answers: no 50% check in HR; a VAT
+  tick on income like the one on expenses; a late fee counts on the day recorded; salary counts in the month paid.
+- **Review**: two findings of Codex on #211 (`2bf105f`, `3a6e904`) settled here: the bank match compares ticked lines and
+  carries the rest forward; money from an uncleared cheque cannot be carried or refunded.
+- **PR**: #207, which also carries every commit of #211.
 
 ### Accounts as full books: the plan and the owner's last answers, branch `claude/accounts-full-books`
 - **Asked**: the owner, 12 Dec 2026 (full books in place of the cashbook, after asking the client), then on 13 Dec in an
@@ -40,7 +44,7 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   ADR-024's part on the books; blueprint D5 and the deferred list follow.
 - **Found while matching**: "no cheques" (fee wireframe F0, 24 Nov) stood against #211's open question; the Add menu
   lacked Repay a person; nothing stopped payroll taking back an advance that was never paid out.
-- **Open**: the 50% limit on salary deductions (§2.15, point 9), asked again in chat.
+- **Settled last**: no check of the 50% limit on salary deductions (§2.15, point 9).
 - **Checks**: docs only, no code. **PR**: [#211](https://github.com/jaferpilakkal/raiz-erp/pull/211).
 - **Review**: Codex on `3ac5320`, one finding: §2.7 case 4 read as if the institution that paid also sent the money to
   settle it; reworded, the one that owes sends it back. On `2bf105f`, one finding: the day close booked the count

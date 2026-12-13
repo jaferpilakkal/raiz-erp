@@ -29,7 +29,7 @@ The features the owner added on 12 Dec 2026, after comparing Raiz with ERPNext, 
   3. a design question is checked against the owner's notes, this plan and how Odoo, ERPNext and Zoho handle it before
      it is answered.
 
-  The Accounts wireframe is drawn now; **building starts only after Release 1 is live**.
+  The Accounts wireframe was approved by the owner on 13 Dec 2026; **building starts only after Release 1 is live**.
 - **Project rules hold in every portal:**
   - every saved record sits behind the 🔒 switch, and the word "edit" never appears;
   - workflow actions are ordinary buttons;
@@ -221,7 +221,7 @@ an hour**: a rolling hour, set by the sender's reputation.
 ## 2. Accounts portal
 
 (Rewritten 12 Dec 2026: the owner chose **full books** after asking the client (ADR-042). Agreed with the owner on
-12 and 13 Dec; §2.15 lists the last answers and the one point still open.)
+12 and 13 Dec; §2.15 lists the last answers.)
 
 **Who:** the accountant, the institution admin, the super admin. **Each institution keeps its own books**; the super
 admin can also see them combined (§2.12).
@@ -242,10 +242,13 @@ admin can also see them combined (§2.12).
   database rule refuses an entry whose two sides differ.
 
 ### 2.2 When things count
-- **Fees count when paid**, on the payment's date (the owner, 12 Dec). Fees still owed stay in Fee collection's "fees
-  owed" list, not in the books, so the same debt is never shown twice.
+- **Fees count when paid**, on the payment's date (the owner, 12 Dec). A fee recorded late, for a day or month already
+  closed, counts on the day it is recorded and is marked "late" (the owner, 13 Dec). Fees still owed stay in Fee
+  collection's "fees owed" list, not in the books, so the same debt is never shown twice.
 - **Everything else counts on its bill date:** a supplier bill is an expense on the day it is billed, even if paid
   later; income billed to someone else (a hall rental) is income on the day it is billed, even if received later.
+  The one exception is salary, which counts in the month it is paid (the owner, 13 Dec): September's salary, paid in
+  October, is an October expense.
   Until paid, each sits on an "owed" list (§2.5).
 - **A move of money is not income or expense:** cash taken to the bank, a payout settled, a deposit paid, money lent
   to a person and returned.
@@ -300,8 +303,8 @@ owner's drawings and owner's contribution; here it stays as Money to a person an
 | **Expense paid now** | Date · particular · purchased from · category · paid from (a money account) · amount before VAT · VAT applicable (5%, correctable to match the bill) · deduction with reason · extra charges with reason · **net expense** · note · bill photo. The rules of the client's sheet stay: net = before VAT + VAT − deduction + extra, and that is what leaves the account. VAT goes to VAT to reclaim, so the category counts the net expense less the VAT. VAT that cannot be reclaimed: the tick is left off and the whole amount is the expense. |
 | **Bill to pay later** | The same fields, plus supplier, bill number and due date; no "paid from". The expense counts on the bill date; the bill sits in Bills owed. |
 | **Pay a bill** | One or more open bills of a supplier, the amount (all or part), the account and date. |
-| **Other income received** | Date · amount · received into · note (category Others; Fees taken outside the ERP also allowed). |
-| **Income to collect later** | Customer, date, amount, due date, note. Counts as income on the date; sits in Owed by customers. |
+| **Other income received** | Date · amount before VAT · VAT applicable (the same tick as on expenses; the VAT goes to VAT owed) · received into · note (category Others; Fees taken outside the ERP also allowed). |
+| **Income to collect later** | Customer, date, amount before VAT, VAT applicable (as above), due date, note. Counts as income, before VAT, on the date; the total with VAT sits in Owed by customers. |
 | **Receive owed income** | One or more open items of a customer, the amount, the account and date. |
 | **Transfer** | From one money account to another: cash to the bank, bank to bank, topping up petty cash. Also to the other institution, to settle what is owed between them (§2.7, case 4). |
 | **Money to a person** | A director's or staff member's personal use of cash or the company card: the person, amount, from which account, reason. Goes to Owed by that person. A salary advance is not entered here from nothing: HR adds it (§3.6), it waits on the accountant's list as an advance to pay out, and paying it asks only for the account it left from and the date. An advance is never an expense: the expense is the month's pay before the advance comes off, when the month is paid. |
@@ -337,7 +340,8 @@ after a set number of days (default 5).
 1. **Cheques** (rare; the owner, 13 Dec 2026, in place of "no cheques" of 24 Nov): Fee collection gains a **Cheque**
    mode, built with Accounts. Until then a cheque is recorded as **Other**, with a note. A cheque received waits in
    Cheques waiting and is settled into the bank when it clears. A bounced cheque reverses its payment in Fee collection
-   (the receipt is cancelled), so the fee is owed again.
+   (the receipt is cancelled), so the fee is owed again. Money from a cheque that has not cleared cannot be carried to
+   another term or refunded, so its receipt can always be cancelled.
    **A post-dated cheque counts on its own date:** the payment is recorded that day, not when the cheque is handed
    over, so the fee stays owed until then.
 2. **Deposits:** one the school gives (Ejari, DEWA, a supplier's) sits in Deposits paid, not an expense; one the school
@@ -382,8 +386,9 @@ after a set number of days (default 5).
 ### 2.9 Bank match and month close
 - **Bank match (each bank account, each month):** the accountant types the statement's closing balance, ticks the
   entries the statement shows, and adds what only the statement has (bank charges, interest, a card surcharge) as
-  entries. The month's match is done when Raiz's balance equals the statement's. Uploading the statement and matching
-  it by itself comes later (§2.14).
+  entries. A line the statement does not show yet (a transfer made on the last day) stays unticked and moves to the
+  next month's match. The month's match is done when Raiz's balance of ticked lines, carried on from the last match,
+  equals the statement's. Uploading the statement and matching it by itself comes later (§2.14).
 - **Month close** is open once:
   - every day in the month is closed;
   - nothing from the month is left in To check without a note;
@@ -418,7 +423,7 @@ after a set number of days (default 5).
   - trial balance;
   - the book of any account (every line, with a running balance), including the cash book of each money account;
   - owed to and owed by the school, by age (under 30 days, 30–60, over 60);
-  - VAT summary: VAT owed on fees against VAT to reclaim on bills, for whoever files the return;
+  - VAT summary: VAT owed on fees and other income against VAT to reclaim on bills, for whoever files the return;
   - day close history, with every difference and who closed the day.
 - **Combined:** the super admin can open every report for one institution or all together; combined figures leave
   out what the institutions owe each other.
@@ -444,7 +449,7 @@ after a set number of days (default 5).
 - **Not at all:** a fixed-asset register and depreciation (§10), the VAT return filing (stays outside for now),
   e-invoicing, other currencies (AED only), and Odoo or ERPNext alongside Raiz.
 
-### 2.15 The last answers (the owner, 13 Dec 2026) and what is still open
+### 2.15 The last answers (the owner, 13 Dec 2026)
 1. **Full books** stand; ADR-042 replaces ADR-024 on this point.
 2. **Cheques** may come, rarely: a Cheque mode in Fee collection, built with Accounts; a post-dated cheque counts on
    its date (§2.7, case 1).
@@ -456,8 +461,11 @@ after a set number of days (default 5).
 8. **VAT stays out of both income and expenses** (confirmed 13 Dec): fees count before VAT, expenses less the VAT that
    can be reclaimed; the VAT sits in VAT owed and VAT to reclaim until it is settled with the government. Both
    institutions are registered for VAT.
-9. **Still open — the legal limit on salary deductions** (§3.6): warn HR when a person's deductions pass 50% of their
-   month's pay, and tick "written consent kept on paper" on an advance? Recommended: yes. Accounts does not wait for it.
+9. **No check of the legal limit on salary deductions** (§3.6): Raiz does not warn HR above 50% of a month's pay and has
+   no consent tick. HR watches both.
+10. **VAT on other income:** the same VAT tick as on expenses (§2.5).
+11. **A fee recorded late** for a closed day counts on the day it is recorded; **salary** counts in the month it is paid
+    (§2.2).
 
 ---
 
@@ -557,7 +565,8 @@ months, with no interest.
   a person (§2.5).
 - Someone who leaves: the last salary recovers what it can; the rest stays in the Owed report until they pay it back.
 - The law (Federal Decree-Law 33 of 2021, Art. 25): recovering a loan needs the worker's written consent and no
-  interest, and all deductions together may not pass 50% of the wage. What Raiz does about it is open (§2.15).
+  interest, and all deductions together may not pass 50% of the wage. Raiz checks neither (§2.15); HR
+  does.
 
 ### 3.7 Expiry alerts
 As §1.6.

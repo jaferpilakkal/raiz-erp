@@ -1,10 +1,27 @@
 import { expect, test } from "@playwright/test";
-import { signIn, signOut, unlock } from "./helpers";
+import postgres from "postgres";
+import { confirmFromList, savePayment, signIn, signOut, submitForm, unlock } from "./helpers";
 
 // M17: the Accounts portal, in Raiz Learning Centre's books. Fictional names and figures (the wireframe's).
 test.describe.configure({ mode: "serial" });
 const RLC = "22222222-2222-4222-8222-222222222222";
 const TODAY = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Dubai" });
+
+const sql = postgres(process.env.DATABASE_URL!);
+let trn: string | null = null;
+let paidBy = ""; // the enrolment the day close's payment is for
+test.afterAll(async () => {
+  // money rows are insert-only by trigger; masters.spec expects the first receipt number next
+  if (paidBy)
+    await sql.begin(async (tx) => {
+      await tx`set local session_replication_role = replica`;
+      for (const t of ["document", "term_entry", "payment"])
+        await tx`delete from ${tx(t)} where enrolment_id = ${paidBy}`;
+      await tx`delete from number_counter where institution_id = ${RLC}`;
+      await tx`update institution set trn = ${trn} where id = ${RLC}`;
+    });
+  await sql.end();
+});
 
 test("the super admin sets up the accounts and starts the books", async ({ page }) => {
   await signIn(page, "admin@raiz.test");
@@ -189,10 +206,84 @@ test("the super admin saves an adjustment entry once both sides are equal", asyn
   await expect(page.getByText("Adjustment entry: saved.")).toBeVisible();
 });
 
+test("a day closes once its cash is counted and every receipt is ticked or flagged", async ({ page, browser }) => {
+  test.setTimeout(120_000);
+  // the officer takes 100 in cash
+  const name = await submitForm(browser, "Day close", "RLC");
+  await signIn(page, "officer.lc@raiz.test");
+  await confirmFromList(page, name);
+  await page.getByRole("button", { name: "Approve" }).click();
+  await expect(page.getByTestId("review-status")).toHaveText("Approved");
+  [{ trn }] = await sql<{ trn: string | null }[]>`select trn from institution where id = ${RLC}`;
+  [{ id: paidBy }] = await sql<{ id: string }[]>`select e.id from enrolment e
+    join application a on a.id = e.application_id where a.student_name = ${name}`;
+  await sql`update institution set trn = '100000000000003' where id = ${RLC}`; // fictional
+  await page.goto(`/fee-collection/${paidBy}/collect`);
+  await page.getByLabel("Amount (AED)").fill("100");
+  await page.getByRole("group", { name: "Payment method" }).getByText("Cash", { exact: true }).click();
+  await savePayment(page);
+  const no = (await page.getByTestId("receipt-no").textContent())!.trim();
+  await page.getByRole("button", { name: "Close", exact: true }).click();
+  await signOut(page);
+
+  await signIn(page, "admin.lc@raiz.test");
+  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Day close" }).click();
+  await expect(page.getByTestId("day-state")).toHaveText("Open");
+  const box = page.getByTestId("box");
+  await expect(box.getByRole("row")).toHaveText([
+    "In the box in the morning0.00",
+    "Cash received: 1 fee payment100.00",
+    "Opening balances2,000.00",
+    "The box should hold2,100.00",
+  ]);
+  await expect(page.getByTestId("collectors").getByRole("row", { name: /Cash/ })).toContainText("100.00");
+  // nothing counted: the browser points at it and the day stays open
+  const close = page.getByRole("button", { name: /^Close / });
+  await close.click();
+  await page.getByLabel("Cash counted in Cash in hand (AED)").fill("2,050.00");
+  await expect(page.getByTestId("difference")).toHaveText("Short 50.00");
+  await page.getByLabel("Reason").fill("Wrong change given");
+
+  const receipt = page.getByTestId("day-documents").getByRole("row", { name: new RegExp(no) });
+  await receipt.getByRole("link", { name: `Flag ${no}` }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByLabel("What is not right").fill("Cash is 50 short");
+  await dialog.getByRole("button", { name: "Flag" }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(receipt).toContainText("Cash is 50 short");
+  await expect(page.getByLabel("Cash counted in Cash in hand (AED)")).toHaveValue("2,050.00"); // the count is kept
+  await close.click();
+  await expect(page.getByText(/ is closed\.$/)).toBeVisible();
+  await expect(page.getByTestId("day-state")).toHaveText("Closed");
+  await expect(box).toContainText("Wrong change given");
+  await expect(page.getByRole("checkbox")).toHaveCount(0);
+  // no more cash today
+  await page.goto("/accounts/add?form=expense");
+  await page.getByLabel("Category").selectOption({ label: "Refreshments" });
+  await page.getByLabel("Particular").fill("Tape");
+  await page.getByLabel("Paid from").selectOption({ label: "Cash in hand" });
+  await page.getByLabel("Amount before VAT (AED)").fill("10");
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect(
+    page.getByRole("alert").filter({ hasText: "The cash of that day is counted and closed." }),
+  ).toBeVisible();
+  await signOut(page);
+
+  // the collector sees the flag, and settles it with a note
+  await signIn(page, "officer.lc@raiz.test");
+  await page.goto("/fee-collection/payments");
+  await expect(page.getByTestId("flags")).toContainText("Cash is 50 short");
+  await page.getByRole("link", { name: `Settle the flag on ${no}` }).click();
+  await dialog.getByLabel("How it was settled").fill("Wrong change, agreed");
+  await dialog.getByRole("button", { name: "Settle" }).click();
+  await expect(page.getByText("Flag settled.")).toBeVisible();
+  await expect(page.getByTestId("flags")).toHaveCount(0);
+});
+
 test("an officer has no Accounts", async ({ page }) => {
   await signIn(page, "officer.lc@raiz.test");
   await expect(page.getByRole("link", { name: "Setup & categories" })).toHaveCount(0);
-  for (const path of ["/accounts/setup", "/accounts/add", "/accounts/entries"])
+  for (const path of ["/accounts/setup", "/accounts/add", "/accounts/entries", "/accounts/day-close"])
     expect((await page.goto(path))?.status()).toBe(404);
 });
 
@@ -208,6 +299,12 @@ test.describe("on a phone", () => {
     await signIn(page, "admin.lc@raiz.test");
     await page.goto("/accounts/entries");
     await expect(page.getByTestId("entries")).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+  });
+  test("Day close fits the width", async ({ page }) => {
+    await signIn(page, "admin.lc@raiz.test");
+    await page.goto("/accounts/day-close");
+    await expect(page.getByTestId("day-documents")).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
   });
   test("Add fits the width, its forms in a picker", async ({ page }) => {

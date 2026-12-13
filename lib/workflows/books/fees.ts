@@ -1,6 +1,6 @@
 // What Fee collection's money posts by itself (plan M17, decisions 4 and 5), inside Fee collection's own transactions.
 // Nothing happens for an institution whose books have not started, or for money received before they did.
-import { and, eq, sql, sum } from "drizzle-orm";
+import { and, eq, isNull, sql, sum } from "drizzle-orm";
 import { countsOn } from "@/lib/books/dates";
 import {
   againstDifference,
@@ -13,7 +13,7 @@ import {
   type Place,
 } from "@/lib/books/rules";
 import type { Tx } from "@/lib/db/client";
-import { bookAccount, bookEntry, bookItem, bookLine, payment, refund } from "@/lib/db/schema";
+import { bookAccount, bookEntry, bookItem, bookLine, payment, receiptFlag, refund } from "@/lib/db/schema";
 import { openBooks, postEntry } from "./post";
 
 type Mode = (typeof payment.$inferSelect)["mode"];
@@ -122,7 +122,7 @@ export async function postCancel(tx: Tx, paymentId: string, day: string): Promis
   const b = await openBooks(tx, p.institutionId);
   if (!b) return;
   const [fee] = await tx
-    .select({ on: bookEntry.entryDate })
+    .select({ id: bookEntry.id, on: bookEntry.entryDate })
     .from(bookEntry)
     .where(and(eq(bookEntry.paymentId, paymentId), eq(bookEntry.kind, "fee")));
   if (!fee) return; // received before the books started, or carried over from the sheet
@@ -168,4 +168,9 @@ export async function postCancel(tx: Tx, paymentId: string, day: string): Promis
     },
     await counted(tx, p.institutionId, fee.on, b.closedTo, lines),
   );
+  // a flag on the receipt is settled with it (§2.8)
+  await tx
+    .update(receiptFlag)
+    .set({ settledNote: "Receipt cancelled", settledBy: p.cancelledBy!, settledAt: new Date() })
+    .where(and(eq(receiptFlag.entryId, fee.id), isNull(receiptFlag.settledAt)));
 }

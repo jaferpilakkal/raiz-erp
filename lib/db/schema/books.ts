@@ -17,7 +17,7 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 import { userProfile } from "./access";
-import { payment, refund } from "./collection";
+import { payment, paymentMode, refund } from "./collection";
 import { institution } from "./masters";
 
 // ---- M17, the Accounts portal: full double-entry books per institution (plan M17, ADR-042) ----
@@ -354,7 +354,95 @@ export const dayClose = pgTable(
       .references(() => userProfile.userId),
     closedAt: timestamp("closed_at", { withTimezone: true }).notNull().defaultNow(),
   },
-  (t) => [unique("day_close_once").on(t.institutionId, t.day)],
+  (t) => [
+    unique("day_close_once").on(t.institutionId, t.day),
+    unique("day_close_id_institution").on(t.id, t.institutionId),
+  ],
+);
+
+/** What a cash or petty-cash box should have held when its day closed, and what was counted in it. */
+export const dayCloseBox = pgTable(
+  "day_close_box",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    institutionId: uuid("institution_id").notNull(),
+    dayCloseId: uuid("day_close_id").notNull(),
+    accountId: uuid("account_id").notNull(),
+    expectedFils: fils("expected_fils").notNull(),
+    countedFils: fils("counted_fils").notNull(),
+    reason: text("reason"),
+  },
+  (t) => [
+    foreignKey({
+      name: "day_close_box_day_fk",
+      columns: [t.dayCloseId, t.institutionId],
+      foreignColumns: [dayClose.id, dayClose.institutionId],
+    }),
+    foreignKey({
+      name: "day_close_box_account_fk",
+      columns: [t.accountId, t.institutionId],
+      foreignColumns: [bookAccount.id, bookAccount.institutionId],
+    }),
+    unique("day_close_box_once").on(t.dayCloseId, t.accountId),
+    check("day_close_box_reason", sql`(${t.countedFils} <> ${t.expectedFils}) = (${t.reason} is not null)`),
+  ],
+);
+
+/** What a collector handed over, cash or the card machine's day total, beside their receipts. It books nothing. */
+export const dayCloseCollector = pgTable(
+  "day_close_collector",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    institutionId: uuid("institution_id").notNull(),
+    dayCloseId: uuid("day_close_id").notNull(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => userProfile.userId),
+    mode: paymentMode("mode").notNull(),
+    receiptsFils: fils("receipts_fils").notNull(),
+    handedFils: fils("handed_fils").notNull(),
+  },
+  (t) => [
+    foreignKey({
+      name: "day_close_collector_day_fk",
+      columns: [t.dayCloseId, t.institutionId],
+      foreignColumns: [dayClose.id, dayClose.institutionId],
+    }),
+    unique("day_close_collector_once").on(t.dayCloseId, t.userId, t.mode),
+  ],
+);
+
+/**
+ * A payment, refund or cancelled receipt that is not right, by its entry: the collector and the admins see it until a
+ * note settles it, or its receipt is cancelled. Only the settling is written later (trigger).
+ */
+export const receiptFlag = pgTable(
+  "receipt_flag",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    institutionId: uuid("institution_id").notNull(),
+    entryId: uuid("entry_id").notNull().unique(),
+    note: text("note").notNull(),
+    flaggedBy: uuid("flagged_by")
+      .notNull()
+      .references(() => userProfile.userId),
+    flaggedAt: timestamp("flagged_at", { withTimezone: true }).notNull().defaultNow(),
+    settledNote: text("settled_note"),
+    settledBy: uuid("settled_by").references(() => userProfile.userId),
+    settledAt: timestamp("settled_at", { withTimezone: true }),
+  },
+  (t) => [
+    foreignKey({
+      name: "receipt_flag_entry_fk",
+      columns: [t.entryId, t.institutionId],
+      foreignColumns: [bookEntry.id, bookEntry.institutionId],
+    }),
+    check("receipt_flag_note", notBlank(t.note)),
+    check(
+      "receipt_flag_settled",
+      sql`num_nonnulls(${t.settledNote}, ${t.settledBy}, ${t.settledAt}) in (0, 3) and (${t.settledNote} is null or ${notBlank(t.settledNote)})`,
+    ),
+  ],
 );
 
 /** A closed month, by its first day: nothing at all can be dated in it (trigger). Never opened again. */

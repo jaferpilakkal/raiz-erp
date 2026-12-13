@@ -46,7 +46,7 @@ export type Line = { at: Place; fils: number };
 export type Open = { item: string; fils: number };
 export type Bill = { beforeVat: number; vat: number; deduction: number; extra: number };
 
-const entry = (...lines: [Place, number][]): Line[] =>
+export const entry = (...lines: [Place, number][]): Line[] =>
   lines.filter(([, fils]) => fils !== 0).map(([at, fils]) => ({ at, fils }));
 const total = (open: { fils: number }[]) => open.reduce((sum, o) => sum + o.fils, 0);
 

@@ -16,6 +16,8 @@ import {
   bookParty,
   books,
   dayClose,
+  dayCloseBox,
+  dayCloseCollector,
   document,
   documentPrint,
   emailSend,
@@ -25,6 +27,7 @@ import {
   monthClose,
   numberCounter,
   payment,
+  receiptFlag,
   refund,
   refundRequest,
   student,
@@ -100,9 +103,12 @@ export async function wipeIn(tx: Tx, expected: number): Promise<Counts> {
   // payments and refunds, a mail its document, form or year, a print its document, a document its payment, an entry
   // its payment. The books' accounts list stays, as the other masters.
   const guards = [
+    ["receipt_flag", "receipt_flag_guard"],
     ["book_line", "book_line_no_change"],
     ["book_entry", "book_entry_no_change"],
     ["book_item", "book_item_guard"],
+    ["day_close_box", "day_close_box_no_change"],
+    ["day_close_collector", "day_close_collector_no_change"],
     ["day_close", "day_close_no_change"],
     ["month_close", "month_close_no_change"],
     ["books", "books_no_change"],
@@ -116,7 +122,18 @@ export async function wipeIn(tx: Tx, expected: number): Promise<Counts> {
   ] as const;
   for (const [t, g] of guards)
     await tx.execute(sql`alter table ${sql.identifier(t)} disable trigger ${sql.identifier(g)}`);
-  for (const t of [bookLine, bookEntry, bookItem, bookParty, dayClose, monthClose, books])
+  for (const t of [
+    receiptFlag,
+    bookLine,
+    bookEntry,
+    bookItem,
+    bookParty,
+    dayCloseBox,
+    dayCloseCollector,
+    dayClose,
+    monthClose,
+    books,
+  ])
     await tx.delete(t).where(sql`true`);
   await tx.delete(emailSend).where(sql`true`);
   await tx.delete(documentPrint).where(sql`true`);

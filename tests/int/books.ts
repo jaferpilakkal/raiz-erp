@@ -114,6 +114,9 @@ export async function cleanBooks(ids: string[]) {
   await db().transaction(async (tx) => {
     await tx.execute(sql`set local session_replication_role = replica`);
     for (const t of [
+      "receipt_flag",
+      "day_close_box",
+      "day_close_collector",
       "book_line",
       "book_entry",
       "book_item",

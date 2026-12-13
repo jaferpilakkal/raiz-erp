@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { adjustmentInput, entryInput, parseEntryFilters, moneyAccountsInput, openingInput } from "../books";
+import {
+  adjustmentInput,
+  closeDayInput,
+  entryInput,
+  parseEntryFilters,
+  moneyAccountsInput,
+  openingInput,
+} from "../books";
 
 const ID = "11111111-1111-4111-8111-111111111111";
 const open = (over: object) => openingInput.safeParse({ institutionId: ID, goLive: "2027-09-01", ...over });
@@ -118,4 +125,18 @@ describe("the filters of Entries (A3)", () => {
   });
   it("drops what it does not know", () =>
     expect(read({ month: "2027-13", category: "", account: "x'--", who: "" })).toEqual({ month: "2027-10" }));
+});
+
+describe("closing a day (A4)", () => {
+  const read = (over: object) => closeDayInput.safeParse({ institutionId: ID, day: "2027-10-13", ...over });
+  const box = (counted: string) => ({ box: { [ID]: { shown: "1465300", counted, reason: " " } } });
+  it("reads a count of nothing as nothing, and a blank as not counted", () => {
+    expect(read(box("0")).data?.box[ID]).toEqual({ shown: 1465300, counted: 0, reason: undefined });
+    expect(read(box("")).error?.issues[0].message).toBe("Count the cash first.");
+    expect(read(box("12.345")).error?.issues[0].message).toBe("Type what was counted in dirhams, like 1,000.00.");
+  });
+  it("leaves out what a collector did not hand over yet, and refuses a mode with nothing to count", () => {
+    expect(read({ handed: { [ID]: { cash: "4,200", pos: "" } } }).data?.handed[ID]).toEqual({ cash: 4200_00 });
+    expect(read({ handed: { [ID]: { nomod: "1" } } }).success).toBe(false);
+  });
 });

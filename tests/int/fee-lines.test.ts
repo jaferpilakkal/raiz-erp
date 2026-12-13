@@ -279,7 +279,7 @@ describe("saveFeeLines: unticking months (plan M13 decision 3)", () => {
     await assertMoneyHeld(id);
   });
 
-  it("Q23 A: a term overpaid before it is due reads Overpaid, and the student is under Overpaid, not Fully paid", async () => {
+  it("Q23 A: a term overpaid before it is due reads Overpaid, and the student is under Overpaid, not Nothing due", async () => {
     const id = await pupil("Q23", { withDivision: true });
     expect(await termTotals(id)).toEqual([3317, 3622, 2716]);
     expect(await pay(id, 3317, "2027-04-10")).toMatchObject({ ok: true, split: [3317, 0, 0] });

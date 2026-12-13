@@ -214,7 +214,10 @@ if (MONEY) {
     await page.getByLabel("Amount (AED)").fill(String(amount));
     await page.getByRole("group", { name: "Payment method" }).getByText(mode, { exact: true }).click(); // no method is chosen at first (13c.2)
     if (mode !== "Cash") await page.getByLabel("Reference").fill(`AUDIT-${term}`);
-    await page.getByRole("button", { name: "Save payment" }).click();
+    await page.getByRole("button", { name: /^Save payment/ }).click();
+    // an amount above what is pending asks first (requirements P2.5)
+    const ahead = page.getByRole("alertdialog").getByRole("button", { name: "Save payment" });
+    await Promise.race([page.waitForURL(/\?receipt=/), ahead.waitFor().then(() => ahead.click())]);
     await page.waitForURL(/\?receipt=/);
   };
   // Terms 1 and 2 paid, then a Term 2 month of transport unticked (the last one still ticked: the e2e suite leaves
@@ -311,6 +314,25 @@ const unlockBy = (label) => async (page) => {
   await cap(page, "01-login", "/login");
   await cap(page, "02-forgot-password", "/forgot-password");
   await cap(page, "03-apply", "/apply");
+  await cap(page, "05-apply-filled", "/apply", async (p) => {
+    await p.locator('select[name="institutionId"]').selectOption({ index: 1 });
+    await p.getByLabel("Name of the student").fill("Aisha Rahman");
+    await p.getByLabel("Name of the father").fill("Imran Rahman");
+    await p.getByLabel("Villa details").scrollIntoViewIfNeeded();
+  });
+  await cap(page, "05b-apply-kept", "/apply"); // the same phone again: its answers come back (lib/applications/draft.ts)
+  await cap(page, "05c-apply-review", "/apply", async (p) => {
+    await p.locator('select[name="gradeId"]').selectOption({ index: 1 });
+    await p.getByLabel("New admission").check();
+    await p.getByLabel("Date of birth").fill("2022-03-14");
+    await p.getByLabel("Gender").selectOption("girl");
+    await p.getByLabel("Nationality & state").fill("Indian, Kerala");
+    await p.getByLabel("Email ID").first().fill("parent@example.com");
+    await p.getByLabel("Mobile number").fill("50 000 0000");
+    await p.locator('select[name="areaId"]').selectOption({ index: 1 });
+    await p.getByLabel("Villa details").fill("Villa 1, Street 2");
+    await p.getByRole("button", { name: "Review", exact: true }).click();
+  });
   await cap(page, "04-apply-done", "/apply/done?ref=JX5U-F8V2");
   await ctx.close();
 }
@@ -323,6 +345,10 @@ const unlockBy = (label) => async (page) => {
   await page.goto(BASE + "/submissions?status=submitted", { waitUntil: "networkidle" });
   ids.submitted = (await firstHref(page, /^\/applications\/[0-9a-f-]+$/))?.split("/")[2];
   ids.approved = E.APP_APPROVED;
+  await cap(page, "11b-submissions-selected", "/submissions?status=submitted", async (p) => {
+    for (const i of [0, 1, 2]) await p.locator('main tbody input[type="checkbox"]:enabled').nth(i).check();
+  });
+  await cap(page, "11c-submissions-empty", "/submissions?q=nobody+by+this+name");
   await cap(page, "12-submissions-new", "/submissions/new");
   if (ids.submitted) {
     await cap(page, "13-application-details-open", `/applications/${ids.submitted}`);
@@ -402,6 +428,7 @@ const unlockBy = (label) => async (page) => {
     });
   }
   await cap(page, "62-payments-log", "/fee-collection/payments");
+  await cap(page, "63-refund-requests", "/fee-collection/refund-requests");
   await ctx.close();
 }
 
@@ -409,7 +436,7 @@ const unlockBy = (label) => async (page) => {
 const ROLES = [
   ["70-officer", "officer.both@raiz.test", ["/dashboard", "/submissions", "/students", "/fee-collection"]],
   ["71-coordinator", "coordinator@raiz.test", ["/dashboard", "/allocate", "/divisions", "/students"]],
-  ["72-accountant", E.ACCOUNTANT_EMAIL, ["/fee-collection", "/fee-collection/payments"]],
+  ["72-accountant", E.ACCOUNTANT_EMAIL, ["/dashboard", "/fee-collection", "/fee-collection/payments"]],
 ];
 for (const [tag, email, urls] of ROLES) {
   if (!email) continue;

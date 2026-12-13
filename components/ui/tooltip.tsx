@@ -5,7 +5,7 @@ import { Tooltip as T } from "radix-ui";
 
 /** The floating surface shared by the tooltip: one of the two shadows (docs/design-system.md → Surfaces). */
 export const tooltipClass =
-  "z-50 max-w-64 rounded-md bg-foreground px-2.5 py-1.5 text-xs font-medium text-background shadow-[var(--shadow-menu)]";
+  "z-50 max-w-64 rounded-md bg-foreground px-2.5 py-1.5 text-xs text-background shadow-[var(--shadow-menu)]";
 
 /**
  * Text on hover and on keyboard focus. Wraps ONE focusable child (it is the trigger, so it keeps its own role and

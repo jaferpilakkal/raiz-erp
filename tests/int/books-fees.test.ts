@@ -82,7 +82,7 @@ describe("startBooks (plan M17, decision 6)", () => {
     const gone = await paid(e, 2100, ago(5), "account_transfer");
     await paid(e, 1050, ago(3), "pos");
     expect(await cancel(gone.paymentId)).toMatchObject({ ok: true });
-    await lowerTuition(e, 3000); // 1,000 a term: Term 1 is overpaid
+    await lowerTuition(e, 3000); // Term 1 comes to 900 and is overpaid
     expect(await refund(e, 1, 525)).toMatchObject({ ok: true });
     expect(await entries(b.id)).toEqual([]);
   });

@@ -25,15 +25,18 @@ const KINDS = Object.entries(OPENING_KINDS) as [OpeningKind, (typeof OPENING_KIN
 /** The go-live date and the opening list; the rest, the school's own money, is worked out as it is typed. */
 export function OpeningFields({
   goLive,
+  openingId,
   accounts,
   saved,
   people,
 }: {
   goLive: string | null;
+  openingId: string | null;
   accounts: OpeningAccount[];
   saved: OpeningRow[];
   people: string[];
 }) {
+  const [replaces] = useState(openingId ?? ""); // kept as the list was opened, like the fields
   const [items, setItems] = useState(() => saved.map((r, n) => ({ ...r, n })));
   const [next, setNext] = useState(saved.length);
   // what is typed now, by field name: only the amounts and kinds are read from it
@@ -86,6 +89,7 @@ export function OpeningFields({
         if (t.name) setTyped((v) => ({ ...v, [t.name]: t.value }));
       }}
     >
+      <input type="hidden" name="replaces" value={replaces} />
       {goLive ? (
         <p className="text-sm">
           Accounts starts on <DateText value={goLive} />

@@ -51,9 +51,8 @@ test("the officer opens a form from the queue, confirms it, and a correction beh
   await expect(page.getByRole("heading", { name, level: 1 })).toBeVisible();
   await expect(page.getByTestId("review-status")).toHaveText("Submitted");
 
-  // Officer confirms is on the Fees tab, with approval (13e.3); Details points there
-  await expect(page.getByRole("link", { name: "Confirmed on Fees, with approval" })).toBeVisible();
-  await page.getByRole("link", { name: "Fees", exact: true }).click();
+  // Officer confirms is on the Fees tab, with approval (13e.3); Details leads there from the start (13 Dec 2026)
+  await page.getByRole("link", { name: "Continue to fees" }).click();
   // Officer confirms: next free number and today's date (Asia/Dubai) are offered; Continue saves them
   const confirm = section(page, "Officer confirms");
   await expect(confirm.getByLabel("Admission number")).toHaveValue(/^RZ-2027-\d{3,}$/);
@@ -102,11 +101,11 @@ test("the officer opens a form from the queue, confirms it, and a correction beh
       .locator("li li")
       .filter({ has: page.getByText(label, { exact: true }) });
   await expect(entry.locator("li").filter({ hasText: "Father's profession" }).locator("dd")).toHaveText([
-    "—",
+    "–",
     "Engineer",
   ]);
   await expect(entry).toContainText("Demo Officer (Learning Centre)");
-  await expect(change("Admission number").locator("dd")).toHaveText(["—", no]);
+  await expect(change("Admission number").locator("dd")).toHaveText(["–", no]);
   await expect(page.getByTestId("activity")).toContainText("Submitted by the parent");
   await signOut(page);
 });

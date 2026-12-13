@@ -132,6 +132,48 @@ test("the accounts keeper adds an expense, pays a bill and repays nobody", async
   await expect(page.getByRole("link", { name: "Adjustment entry" })).toHaveCount(0);
 });
 
+test("an entry opens to both its sides, and is reversed once with a reason", async ({ page }) => {
+  await signIn(page, "admin.lc@raiz.test");
+  await page.goto("/accounts/add?form=expense");
+  await page.getByLabel("Category").selectOption({ label: "Refreshments" });
+  await page.getByLabel("Particular").fill("Drinking water for e2e");
+  await page.getByLabel("Paid from").selectOption({ label: "Example Bank" });
+  await page.getByLabel("Amount before VAT (AED)").fill("84");
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByText("Expense paid now: saved.")).toBeVisible();
+
+  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Entries" }).click();
+  const entry = page.getByTestId("entries").getByRole("row", { name: /Drinking water for e2e/ });
+  await expect(entry).toHaveCount(1);
+  await expect(entry).toContainText("84.00");
+  await entry.getByRole("link", { name: "Expense paid now" }).click();
+  await expect(page.getByTestId("sides").getByRole("listitem")).toHaveText(["Refreshments84.00", "Example Bank84.00"]);
+  await expect(page.getByTestId("entry-open")).toContainText("saved by");
+
+  await entry.getByRole("link", { name: "Reverse" }).click();
+  const dialog = page.getByRole("dialog", { name: "Reverse this entry?" });
+  await expect(dialog.getByTestId("reverse-facts")).toContainText("84.00");
+  await dialog.getByRole("link", { name: "Cancel" }).click();
+  await expect(dialog).toHaveCount(0);
+  await entry.getByRole("link", { name: "Reverse" }).click();
+  await dialog.getByLabel("Reason").fill("Entered twice");
+  await dialog.getByRole("button", { name: "Reverse" }).click();
+  await expect(page.getByText("Reversed: the opposite entry is dated today.")).toBeVisible();
+  await expect(dialog).toHaveCount(0);
+  await expect(entry).toHaveCount(2); // the entry, marked, and its opposite
+  await expect(entry.filter({ hasText: "Reversal" })).toContainText("reverses Expense paid now");
+  await expect(entry.getByRole("link", { name: "Reverse" })).toHaveCount(0);
+
+  // a filter narrows the list, and the export follows it
+  await page.getByLabel("Category").selectOption({ label: "Refreshments" });
+  await expect(page).toHaveURL(/category=/);
+  await expect(entry).toHaveCount(2);
+  await page.getByTestId("export").click();
+  const download = page.waitForEvent("download");
+  await page.getByTestId("export-csv").click();
+  expect((await download).suggestedFilename()).toBe("entries.csv");
+});
+
 test("the super admin saves an adjustment entry once both sides are equal", async ({ page }) => {
   await signIn(page, "admin@raiz.test");
   await page.goto(`/accounts/add?institution=${RLC}&form=adjustment`);
@@ -150,7 +192,8 @@ test("the super admin saves an adjustment entry once both sides are equal", asyn
 test("an officer has no Accounts", async ({ page }) => {
   await signIn(page, "officer.lc@raiz.test");
   await expect(page.getByRole("link", { name: "Setup & categories" })).toHaveCount(0);
-  for (const path of ["/accounts/setup", "/accounts/add"]) expect((await page.goto(path))?.status()).toBe(404);
+  for (const path of ["/accounts/setup", "/accounts/add", "/accounts/entries"])
+    expect((await page.goto(path))?.status()).toBe(404);
 });
 
 test.describe("on a phone", () => {
@@ -159,6 +202,12 @@ test.describe("on a phone", () => {
     await signIn(page, "admin.lc@raiz.test");
     await page.goto("/accounts/setup");
     await expect(page.getByTestId("opening")).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+  });
+  test("Entries fits the width", async ({ page }) => {
+    await signIn(page, "admin.lc@raiz.test");
+    await page.goto("/accounts/entries");
+    await expect(page.getByTestId("entries")).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
   });
   test("Add fits the width, its forms in a picker", async ({ page }) => {

@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  BookText,
   ChevronsUpDown,
   CirclePlus,
   GraduationCap,
@@ -35,6 +36,7 @@ const ICONS = {
   payments: Receipt,
   "refund-requests": Undo2,
   "accounts-add": CirclePlus,
+  "accounts-entries": BookText,
   "accounts-setup": SlidersHorizontal,
   masters: Settings,
   "fee-structure": Table2,

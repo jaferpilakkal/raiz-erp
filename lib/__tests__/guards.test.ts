@@ -161,7 +161,7 @@ describe("portal write boundary (blueprint §8, data-model §10 'Ownership for t
           ? path === "lib/workflows/email.ts"
             ? []
             : [`${path}: writes email_send, which only lib/workflows/email.ts may`]
-          : path.startsWith("lib/workflows/books/") !== BOOKS.includes(t)
+          : t !== "export_log" && path.startsWith("lib/workflows/books/") !== BOOKS.includes(t)
             ? [`${path}: writes ${t}; the books' tables and lib/workflows/books/ belong together`]
             : path.startsWith("lib/workflows/collection/")
               ? COLLECTION_MAY.has(t)
@@ -202,8 +202,8 @@ describe("portal write boundary (blueprint §8, data-model §10 'Ownership for t
     const raw = `await tx.execute(sql\`insert into ${t} (id) values (1)\`);`;
     expect(violations("lib/workflows/collection/pay.ts", raw)).toEqual([]);
   });
-  it("lets the books write each of their tables", () => {
-    for (const t of BOOKS)
+  it("lets the books write each of their tables, and the log of exports", () => {
+    for (const t of [...BOOKS, "export_log"])
       expect(
         violations("lib/workflows/books/post.ts", `await tx.execute(sql\`insert into ${t} (id) values (1)\`);`),
       ).toEqual([]);

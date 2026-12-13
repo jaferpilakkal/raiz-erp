@@ -117,6 +117,7 @@ for (const [size, viewport] of [
         "Payments",
         /^Refund requests/,
         "Add",
+        "Entries",
         "Setup & categories",
       ]);
       await page.goto("/fee-collection");

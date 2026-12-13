@@ -182,7 +182,7 @@ export default async function PaymentsLogPage({
       </ReloadOnChange>
 
       <dl className="flex flex-wrap items-baseline gap-x-8 gap-y-2" data-testid="payments-totals">
-        {PAYMENT_MODES.map((m) => (
+        {PAYMENT_MODES.filter((m) => m !== "cheque" || totals.byMode[m]).map((m) => (
           <div key={m}>
             <dt className="text-xs text-muted-foreground">{MODE_LABEL[m]}</dt>
             <dd className="font-semibold">

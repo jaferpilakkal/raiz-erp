@@ -18,6 +18,18 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### M17 task 5, Cheque mode, branch `claude/accounts-cheque` into `accounts`
+- **Asked**: plan M17, task 5 (decision 7).
+- **Plan**: Collect fee offers Cheque where the institution's books have started, with the cheque's number as its
+  reference; `collectPayment` refuses it elsewhere. The money waits in Cheques waiting. Until it is settled it cannot be
+  carried, refunded or asked back (`cheque_waiting`), so a bounced cheque's receipt can always be cancelled. A refund is
+  never paid by cheque, and the go-live import takes none.
+- **Left as it was**: the Payments log shows a Cheque total only on a day that has one.
+- **With it, Codex's two findings on task 4 (#226)**: an opening list opened before somebody else's save is refused
+  (`stale`) instead of replacing theirs; a bank account being switched off waits for the entries being written, so none
+  can reach it afterwards. Both in `tests/int/books-setup.test.ts`.
+- **Tested**: `tests/int/cheques.test.ts` in CI; the validator here.
+
 ### M17 task 4, Setup (A10), branch `claude/accounts-setup` into `accounts`
 - **Asked**: plan M17, task 4.
 - **Plan**: `/accounts/setup` in the settings template, four sections behind the switch: Go-live with the opening
@@ -27,6 +39,9 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 - **House parts that grew**: `Money` and `Table` show fils (a column of type `fils`), because the books keep them.
 - **Tested**: unit tests of the form here; `tests/int/books-setup.test.ts` (the wireframe's list, 164,400.00 on each
   side) and `tests/e2e/accounts.spec.ts` in CI.
+- **CI**: the first run failed in five other specs, whose fees now reached the books this one had started; the spec
+  clears them at its end.
+- **Merged**: PR #226, 14 Dec 2026, as `5c8c287`; its two findings are fixed with task 5.
 
 ### M17 task 3, Fee collection posts by itself, branch `claude/accounts-posting` into `accounts`
 - **Asked**: plan M17, task 3 (decisions 4, 5 and 6).

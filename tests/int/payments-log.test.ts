@@ -158,7 +158,7 @@ describe("paymentsLog", () => {
       received: 6417,
       net: 6417,
       refunds: 0,
-      byMode: { cash: 1000, pos: 3917, nomod: 1500, account_transfer: 0, other: 0 },
+      byMode: { cash: 1000, pos: 3917, nomod: 1500, account_transfer: 0, cheque: 0, other: 0 },
     });
   });
 
@@ -198,7 +198,7 @@ describe("feeFigures: the dashboard's Today's collection and Pending now (the ow
     received: 0,
     refunds: 0,
     net: 0,
-    byMode: { cash: 0, pos: 0, nomod: 0, account_transfer: 0, other: 0 },
+    byMode: { cash: 0, pos: 0, nomod: 0, account_transfer: 0, cheque: 0, other: 0 },
     receipts: 0,
   };
 
@@ -208,7 +208,7 @@ describe("feeFigures: the dashboard's Today's collection and Pending now (the ow
       received: 5417,
       refunds: 0,
       net: 5417,
-      byMode: { cash: 0, pos: 3917, nomod: 1500, account_transfer: 0, other: 0 },
+      byMode: { cash: 0, pos: 3917, nomod: 1500, account_transfer: 0, cheque: 0, other: 0 },
       receipts: 2,
     });
     expect(figures?.pending).toEqual(await pendingOn(COLLECTOR));

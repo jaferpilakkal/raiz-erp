@@ -43,6 +43,7 @@ const MESSAGE: Record<CollectCode, string> = {
   out_of_scope: "This student is not available to you.",
   invalid: "Received on cannot be after today.",
   no_trn: "Add the institution's TRN in Masters before taking payments.",
+  no_cheques: "A cheque can be taken from the day Accounts starts on.",
   over_balance: "That is more than the balance left for this year.",
   no_numbers_left: "The receipt numbers for this year are used up. Set a longer format on screen 10.",
 };
@@ -125,6 +126,8 @@ const CARRY_MESSAGE: Record<CarryCode, string> = {
   out_of_scope: "This student is not available to you.",
   no_next_term: "Term 3 has no next term to carry to.",
   not_overpaid: "Nothing is overpaid in this term any more.",
+  cheque_waiting:
+    "Part of this money is a cheque that has not cleared yet. Carry it once the cheque is settled in Accounts.",
   changed: "The overpaid amount has changed. Check the figure and carry again.",
 };
 
@@ -152,6 +155,8 @@ const REFUND_MESSAGE: Record<RefundCode, string> = {
   invalid: "Check the refund details and try again.",
   not_overpaid: "Nothing is overpaid in this term any more.",
   over_overpaid: "The refund is more than the term has overpaid.",
+  cheque_waiting:
+    "Part of this money is a cheque that has not cleared yet. Refund it once the cheque is settled in Accounts.",
   no_trn: "Set the institution's TRN on screen 10 before recording a refund.",
   no_numbers_left: "No credit note numbers are left this year. Set a longer format on screen 10.",
 };
@@ -183,6 +188,8 @@ const REQUEST_MESSAGE: Record<RequestCode | "invalid", string> = {
   invalid: "Check the amount and the reason and try again.",
   not_overpaid: "Nothing is overpaid in this term any more.",
   over_overpaid: "The request is more than the term has overpaid.",
+  cheque_waiting:
+    "Part of this money is a cheque that has not cleared yet. Ask for it once the cheque is settled in Accounts.",
   already_requested: "A refund is already requested for this term.",
 };
 

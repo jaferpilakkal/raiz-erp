@@ -1,26 +1,33 @@
 import "./setup";
-import { eq, sql } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import type { AuthUser } from "@/lib/authz";
 import { nextDay } from "@/lib/books/dates";
-import { ACCOUNT_KEYS, cashDifference, settle, type Line } from "@/lib/books/rules";
-import { today } from "@/lib/db/applications";
+import { ACCOUNT_KEYS, settle, type Line } from "@/lib/books/rules";
 import { db } from "@/lib/db/client";
-import { bookAccount, bookItem, dayClose } from "@/lib/db/schema";
+import { bookAccount, bookItem } from "@/lib/db/schema";
 import { withActor } from "@/lib/db/with-actor";
-import { cancelInput, collectInput, refundInput } from "@/lib/validators/collection";
+import { cancelInput, refundInput } from "@/lib/validators/collection";
 import { postEntry } from "@/lib/workflows/books/post";
 import { startBooks } from "@/lib/workflows/books/start";
-import { collectPayment } from "@/lib/workflows/collection/collect";
 import { cancelReceipt, refundOverpaid } from "@/lib/workflows/collection/money";
-import { cleanBooks, lowerTuition, pupil, SUPER, testBooks, type TestBooks } from "./books";
-import { rolesFor } from "./users";
+import {
+  ADMIN,
+  ago,
+  balance,
+  cleanBooks,
+  close,
+  entries,
+  lowerTuition,
+  paid,
+  pay,
+  pupil,
+  SUPER,
+  testBooks,
+  TODAY,
+  type TestBooks,
+} from "./books";
 
-// M17 task 3: Fee collection's money reaches the books by itself, from the go-live date on. Dates count back from the
-// machine's, since a cancel is dated by the database's clock.
-const ADMIN: AuthUser = { id: SUPER, ...rolesFor("super_admin", []), isActive: true, institutionIds: [] };
-const TODAY = today();
-const ago = (days: number) => new Date(Date.parse(TODAY) - days * 86_400_000).toISOString().slice(0, 10);
+// M17 task 3: Fee collection's money reaches the books by itself, from the go-live date on.
 const GO_LIVE = ago(30);
 
 const made: string[] = [];
@@ -31,17 +38,6 @@ async function school(name: string, goLive: string | null = GO_LIVE): Promise<Te
 }
 afterAll(() => cleanBooks(made));
 
-const pay = (enrolmentId: string, amount: number, receivedOn = TODAY, mode = "cash") =>
-  collectPayment(
-    ADMIN,
-    collectInput.parse({ enrolmentId, amount, mode, reference: mode === "cash" ? "" : "REF-1", receivedOn }),
-    TODAY,
-  );
-async function paid(...args: Parameters<typeof pay>) {
-  const r = await pay(...args);
-  if (!r.ok) throw new Error(r.code);
-  return r;
-}
 const cancel = (paymentId: string) =>
   cancelReceipt(ADMIN, cancelInput.parse({ paymentId, reason: "Typed twice" }), TODAY);
 const refund = (enrolmentId: string, term: number, amount: number, refundedOn = TODAY) =>
@@ -58,35 +54,7 @@ const refund = (enrolmentId: string, term: number, amount: number, refundedOn = 
     }),
     TODAY,
   );
-type Row = { kind: string; day: string; late: boolean; lines: Record<string, number> };
-/** Every entry of the institution in the order it counts, its lines in AED by account key or name. */
-async function entries(institutionId: string): Promise<Row[]> {
-  return db().execute<Row>(sql`
-    select e.kind, e.entry_date::text as day, e.late, jsonb_object_agg(coalesce(a.key, a.name), l.aed) as lines
-    from book_entry e
-      join (select entry_id, account_id, sum(amount_fils) / 100.0 as aed from book_line group by 1, 2) l on l.entry_id = e.id
-      join book_account a on a.id = l.account_id
-    where e.institution_id = ${institutionId} group by e.id order by e.entry_date, e.created_at, e.kind`);
-}
 const last = async (b: TestBooks) => (await entries(b.id)).at(-1);
-const balance = async (b: TestBooks, key: string) =>
-  Number(
-    (
-      await db().execute<{ aed: string | null }>(
-        sql`select sum(amount_fils) / 100.0 as aed from book_line where account_id = ${b.account[key]}`,
-      )
-    )[0].aed ?? 0,
-  );
-const close = (b: TestBooks, day: string, difference = 0) =>
-  withActor(SUPER, "test", async (tx) => {
-    if (difference)
-      await postEntry(
-        tx,
-        { institutionId: b.id, kind: "cash_difference", entryDate: day, what: "Cash difference", createdBy: SUPER },
-        cashDifference({ key: "cash" }, difference, `Cash difference, ${day}`),
-      );
-    await tx.insert(dayClose).values({ institutionId: b.id, day, closedBy: SUPER });
-  });
 
 const start = (institutionId: string, balances: Line[] = []) =>
   withActor(SUPER, "test", (tx) =>
@@ -114,7 +82,7 @@ describe("startBooks (plan M17, decision 6)", () => {
     const gone = await paid(e, 2100, ago(5), "account_transfer");
     await paid(e, 1050, ago(3), "pos");
     expect(await cancel(gone.paymentId)).toMatchObject({ ok: true });
-    await lowerTuition(e, 3000); // 1,000 a term: Term 1 is overpaid
+    await lowerTuition(e, 3000); // Term 1 comes to 900 and is overpaid
     expect(await refund(e, 1, 525)).toMatchObject({ ok: true });
     expect(await entries(b.id)).toEqual([]);
   });

@@ -191,7 +191,11 @@ export function CollectForm({
           </div>
         </div>
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="Reference" htmlFor="reference" required={mode !== "" && mode !== "cash"}>
+          <Field
+            label={mode === "cheque" ? "Cheque number" : "Reference"}
+            htmlFor="reference"
+            required={mode !== "" && mode !== "cash"}
+          >
             <Input
               id="reference"
               name="reference"

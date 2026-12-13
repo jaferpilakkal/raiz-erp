@@ -4,6 +4,11 @@ import { institutionsFor, may, type AuthUser } from "@/lib/authz";
 import { db } from "@/lib/db/client";
 import { books, institution } from "@/lib/db/schema";
 
+/** The day the institution's books started; null when they have not. */
+export const goLiveOf = async (institutionId: string): Promise<string | null> =>
+  (await db().select({ goLive: books.goLive }).from(books).where(eq(books.institutionId, institutionId)))[0]?.goLive ??
+  null;
+
 export type BooksOf = { id: string; name: string; goLive: string | null };
 
 /** The institutions whose books the user may use and the one chosen (`?institution=`, else the first); null for nobody's. */

@@ -6,11 +6,14 @@ How each answer was reached is in `docs/remaining-portals-history.md` (history o
 wins. The ninth portal, **Store**, is not covered here (blueprint §2).
 
 Everything here is decided. What still needs the client is in §8; the last flags, settled on 11 Dec, are listed in §9.
-The features the owner added on 12 Dec 2026, after comparing Raiz with ERPNext, Frappe and Odoo, are in §10.
+The features the owner added on 12 Dec 2026, after comparing Raiz with ERPNext, Frappe and Odoo, are in §10. Accounts
+(§2) was rewritten the same day for full books, and its open points were settled by the owner on 13 Dec 2026 (§2.15).
 
 ## 0. Ground rules
 
-- **When.** Next year, after Release 1 (Admission + Fee collection) is live (blueprint §7).
+- **When.** They go live after Release 1 (Admission + Fee collection). Accounts is built from 13 Dec 2026 on its own
+  branch, merged into `main` only after Release 1 is signed off (the owner; ADR-043). One portal is built at a time, and
+  the next one is drawn meanwhile.
 - **Build order**, easiest first, each portal standing on the one before:
   1. Accounts;
   2. HR;
@@ -22,6 +25,14 @@ The features the owner added on 12 Dec 2026, after comparing Raiz with ERPNext, 
   Online fee payment and the monthly reminder (§10.1) come with Parents. Circulars arrive with Teachers (for teachers) and with Parents (for parents).
 - **Wireframe first.** As in Phases 1 and 2, each portal gets a wireframe agreed for the client before it is built.
   The wireframe draws what this file says; it adds nothing this file lacks.
+- **How each portal is worked** (the owner, 13 Dec 2026):
+  1. the written summary is confirmed with the owner before a wireframe is drawn;
+  2. work stops at the wireframe until the owner approves it, and again when the portal is complete;
+  3. a design question is checked against the owner's notes, this plan and how Odoo, ERPNext and Zoho handle it before
+     it is answered.
+
+  The Accounts wireframe was approved by the owner on 13 Dec 2026, who then asked for building to start at once
+  (ADR-043).
 - **Project rules hold in every portal:**
   - every saved record sits behind the 🔒 switch, and the word "edit" never appears;
   - workflow actions are ordinary buttons;
@@ -42,7 +53,7 @@ Roles are given per institution, and a person with several roles gets all their 
 | Role | Accounts | HR | Teachers | Transportation | Parents' side |
 |---|---|---|---|---|---|
 | Super admin | all | all | all | all | all |
-| Institution admin (own institution) | all | read-only | all | all | management circulars; contact-detail requests |
+| Institution admin (own institution) | all | read-only, salaries included | all | all | management circulars; contact-detail requests |
 | Accountant (own institution) | all, plus today's fee rights | — | — | — | — |
 | HR (staff employed by own institution) | — | all | — | — | — |
 | Academic coordinator (own institution) | — | adds teachers' leave only | all | — | academic circulars |
@@ -56,7 +67,8 @@ The admission officer and today's roles keep their Release 1 rights.
 
 **Staff**
 - **One staff list for the group,** with one record per person, kept in HR. Each person is **employed by one
-  institution**, which pays them. They may hold roles in either institution or both.
+  institution**, which pays them. They may hold roles in either institution or both. Nobody is paid by both today (the
+  owner, 13 Dec 2026).
 - **A login is part of the staff record** (its Access part). Roles are given there by the same people who may give
   them today (ADR-040). The teacher role is given by the coordinator when they add someone to the teachers list (§4.1).
   Giving a first role emails the person an invitation.
@@ -134,6 +146,7 @@ an hour**: a rolling hour, set by the sender's reputation.
 ### 1.5 Money
 
 - **Fees** stay in whole dirhams (Release 1 rules unchanged).
+- **Accounts keeps full books** (two sides to every entry; §2), chosen by the owner on 12 Dec 2026.
 - **The Accounts portal** keeps amounts in **fils** (bills carry fils, and so does 5% VAT), stored as whole fils,
   never floats.
 - **Payroll** is worked out in **fils** too: a day of 5,500 ÷ 30 is 183.33, and the WPS file uses two decimals.
@@ -142,10 +155,13 @@ an hour**: a rolling hour, set by the sender's reputation.
   - a finalized salary month never changes; arrears put things right;
   - an expense or income entry never changes; a mistake is reversed by a new entry.
 - **What posts by itself, and what does not** (changed 12 Dec 2026):
-  - fee payments taken in the ERP, and those paid by Nomod link (§10.1), arrive in Accounts as income (§2.2);
+  - fee payments taken in the ERP, and those paid by Nomod link (§10.1), arrive in Accounts as income (§2.6);
   - refunds paid in fee collection arrive by themselves, and the accountant checks each at the day close;
   - a salary month arrives as a Salary expense by itself once HR marks it **Paid** (§3.6);
-  - a salary advance paid mid-month is still entered by hand (§2.6).
+  - a salary advance starts in HR (**Add advance**, §3.6) and shows on the accountant's list as an advance to pay out;
+    the accountant records the account it was paid from, so the staff member owes it until payroll takes it back
+    (§2.5; changed with full books, 12 Dec 2026);
+  - card, Nomod and cheque money waits until it is settled into the bank (§2.6).
 
 ### 1.6 Notifications: the bell and "Needs action"
 
@@ -157,9 +173,12 @@ an hour**: a rolling hour, set by the sender's reputation.
   - **HR:** unverified leaves, documents expiring, payroll due;
   - **transport coordinator** (and super admin): new transport requests;
   - **class teacher:** new leave requests;
+  - **accountant:** salary advances to pay out (§3.6);
   - **office:** contact-detail requests.
 - **Things that happened:**
-  - **parent:** a new circular, a leave or transport request decided, a new remark or appreciation about their child;
+  - **parent:** a new circular, a leave or transport request decided, a new remark or appreciation about their child,
+    an absence recorded without an approved request (§10.3), the monthly fee reminder (§10.2);
+  - **HR:** a salary advance paid out;
   - **teacher:** a new teachers' circular, a new remark or appreciation about them.
 
 **"Needs action" on the dashboard**
@@ -204,96 +223,259 @@ an hour**: a rolling hour, set by the sender's reputation.
 
 ## 2. Accounts portal
 
-**Who:** the accountant, the institution admin, the super admin. **Each institution keeps its own books**: income,
-expenses, categories and balances are entered and shown per institution, and nothing is split between them.
+(Rewritten 12 Dec 2026: the owner chose **full books** after asking the client (ADR-042). Agreed with the owner on
+12 and 13 Dec; §2.15 lists the last answers.)
 
-### 2.1 Money accounts
-- Cash in hand, each bank account, and card / Nomod, per institution.
-- Each has an **opening balance**.
-- **Transfers** between them (cash taken to the bank) are neither income nor expense.
-- Balances come from these.
+**Who:** the accountant, the institution admin, the super admin. **Each institution keeps its own books**; the super
+admin can also see them combined (§2.12).
 
-### 2.2 Income
-- **Payments taken in the ERP** arrive by themselves, with the mode recorded at collection. They are checked at the
-  **day close**:
-  - per collector and mode: recorded against counted ("Cash 4,200 — counted 4,200");
-  - each payment ticked, or **flagged** with a note;
-  - a flag shows to the collector and the admins until a receipt cancel or a note settles it;
-  - the day is then closed.
-- **Income from outside the ERP** is entered by hand:
-  - date, amount, received into (account), category, note;
-  - **income has two categories only** (the client, 11 Dec): **Fees** (ERP payments, and fees taken outside it) and
-    **Others**, where a note is required.
+### 2.1 How it works
+- **Every entry has two sides** that are always equal: where the money or value went, and where it came from. The
+  accountant never types debits or credits. They pick what happened on a plain form ("expense paid in cash",
+  "bill to pay later", "money taken to the bank"), and Raiz writes both sides.
+- **Two layers of work:**
+  1. **Record what happened.** Fee payments, refunds, cancelled receipts and salaries arrive by themselves; the
+     accountant enters everything else.
+  2. **Check it against the real money.** Cash is counted at the day close (§2.8); card, Nomod and cheque money waits
+     until it reaches the bank and is settled (§2.6); each bank account is matched to its statement at month end
+     (§2.9).
+- **Every book is kept separately:** each money account, each person and supplier owed, each income and expense
+  category. A report's "cash" is all the money accounts added together, each listed underneath.
+- **Self-check:** all the lines in the books always add up to zero; the trial balance (§2.12) shows it, and a
+  database rule refuses an entry whose two sides differ.
 
-### 2.3 Expenses
+### 2.2 When things count
+- **Fees count when paid**, on the payment's date (the owner, 12 Dec). A fee recorded late, for a day or month already
+  closed, counts on the day it is recorded and is marked "late" (the owner, 13 Dec). Fees still owed stay in Fee
+  collection's "fees owed" list, not in the books, so the same debt is never shown twice.
+- **Everything else counts on its bill date:** a supplier bill is an expense on the day it is billed, even if paid
+  later; income billed to someone else (a hall rental) is income on the day it is billed, even if received later.
+  The one exception is salary, which counts in the month it is paid (the owner, 13 Dec): September's salary, paid in
+  October, is an October expense.
+  Until paid, each sits on an "owed" list (§2.5).
+- **A move of money is not income or expense:** cash taken to the bank, a payout settled, a deposit paid, money lent
+  to a person and returned.
 
-| Field | Notes |
+### 2.3 The accounts list (per institution)
+Raiz sets these up; the super admin adds the institution's own (each bank account, each petty-cash box). Plain names
+are shown everywhere; the accounting group is shown only in the reports.
+
+| Group | Accounts |
 |---|---|
-| Date | |
-| Particular | what was bought |
-| Purchased from | |
-| Category | §2.4 |
-| Paid from | cash, bank, card: one of the money accounts |
-| Amount before VAT | |
-| VAT applicable | tick; when ticked, VAT = 5% of the amount before VAT, to the fils, correctable to match the bill |
-| VAT | 0 when not ticked |
-| Total | amount before VAT + VAT |
-| Deduction | part of the total that was not paid; with a short reason |
-| Extra charges | a cost of this purchase that is not on the bill (e.g. delivery); with a short reason |
-| **Net expense** | **total − deduction + extra charges**: the cost counted, and the money that left the account |
-| Note | |
-| Bill photo | optional |
+| **Money** | Cash in hand · each bank account · Petty cash (one per box, if used) |
+| **Money on its way** | Card waiting (POS) · Nomod waiting (counter and payment link) · Cheques waiting · To check |
+| **Owed to the school** | Owed by customers (one per customer) · Owed by people (one per person: a director's or staff member's personal use, salary advances) · Owed by the other institution · Deposits paid (Ejari, DEWA, a supplier's deposit) · Paid in advance (rent paid ahead) · VAT to reclaim |
+| **Owed by the school** | Bills owed (one per supplier) · Owed to people (one per person: a bill they paid for the school) · Deposits held (one per vendor, staff member or other person who gave one) · Owed to the other institution · VAT owed |
+| **School's own money** | Opening balances · Profit kept from earlier years |
+| **Income** | Fees · Others (a note is required). No more are added (the client, 11 Dec). |
+| **Expenses** | The client's categories (§2.4) · Card and Nomod fees · Bank charges · Cash over/short |
 
-Example: a bill of 1,000 + 50 VAT = 1,050, of which only 1,000 was paid, plus delivery of 10. The deduction is 50,
-the extra charges 10, and the **net expense 1,010**.
-
-### 2.4 Categories
-- **Expense categories, per institution,** seeded from the client's list:
+### 2.4 Expense categories
+- **Per institution,** seeded from the client's list:
 
   Car Expenses · Car Fuel · Cleaning Items · Electronics - Assets · Finance & Banking · Fitout & Approval ·
   Furniture - Assets · Marketing & Digitalization · Mess · Minor Maintenance · Office Items · PRO Charges · Programs ·
   Refreshments · Refund · Salary · Staff Welfare · Store · Student Transportation · Utilities - Printer ·
   Utilities - Recharges · Utilities - Water & Electricity · Rent · Donation · Miscellaneous
 
-  Raiz Learning Centre's list also has **Raiz Global Expenses**; Raiz Global's has **Raiz Learning Centre
-  Expenses**. A cost of the other institution is entered whole by the one that paid it, under that category.
-- **Income categories:** Fees and Others only (§2.2); no more are added.
-- The accountant can add and rename categories. One already used is switched off, never deleted.
+- **Raiz Global Expenses / Raiz Learning Centre Expenses** are replaced by "Owed by the other institution" (§2.7,
+  case 4; the owner, 13 Dec 2026). That leaves 25 categories from the client's list, plus the three Raiz needs: Card
+  and Nomod fees, Bank charges, Cash over/short.
+- Electronics and Furniture stay expense categories: there is no fixed-asset register (§10). The outside accountant
+  can spread a large one with an adjustment entry (§2.10).
+- The accountant can add and rename categories behind the 🔒 switch. One already used is switched off, never deleted.
 
-### 2.5 Corrections
-Entries are never changed: a wrong one is **reversed** by a new entry, and the right one is entered.
+### 2.5 What the accountant enters
+Each is a plain form; the two sides Raiz writes are shown under it before saving.
 
-### 2.6 Salary and refunds
-(Changed 12 Dec 2026.)
-- When HR marks a salary month **Paid** (§3.6), its net total posts by itself as a "Salary" expense, dated the day
-  paid, from the account HR chose. The accountant sees the salary sheet behind it, read-only.
-- A **salary advance** paid out mid-month is entered by hand, under "Salary", when it is paid.
-- Refunds paid in fee collection arrive by themselves under "Refund", and the accountant ticks or flags each one at
-  the day close.
+The **Add** button groups the forms by one question, is money leaving, coming in, or not moving now (owner, 12 Dec
+2026; the way Zoho Books splits its Add button into Money out and Money in):
 
-### 2.7 Month close
-Once a month is closed, nothing dated in it can be added; corrections go in the open month.
+| Group | Forms |
+|---|---|
+| **Money out** | Expense paid now · Pay a bill · Transfer · Money to a person · Repay a person · Deposit paid · Return a deposit · Paid for the other institution |
+| **Money in** | Other income received · Receive owed income · Money back from a person · Deposit back · Deposit taken · Settle a payout |
+| **No money moving now** | Bill to pay later · Income to collect later · A person paid for the school · Bank match · Reverse · Adjustment entry (super admin only) |
 
-### 2.8 Dashboard, filters, reports
-- **Dashboard:** income, expense and balance for the day, month and year, with charts.
-- **Filters:** day, month, custom dates, category, account.
-- **Reports:**
-  - income and expense by category per month (a simple profit and loss);
-  - balance per account;
-  - **VAT summary** (VAT on receipts against VAT on expenses) for whoever files VAT;
-  - fees still owed, by age;
-  - every list exported to Excel.
-- **Combined reports** (12 Dec 2026): the super admin can open every report for one institution or for all of them
-  together. Each institution's own reports stay as they are.
+"A person" is a staff member or a director. Directors are on no other list, so the super admin adds each one once in
+setup, by name only, with no login (§2.13). A director taking money and paying it back is what Zoho Books calls
+owner's drawings and owner's contribution; here it stays as Money to a person and Money back from a person.
 
-### 2.9 Later, and not at all
-- **Later:** bank reconciliation (upload the bank statement and match it), budgets per category, recurring expenses,
-  a payee list with tax numbers, petty cash.
-- **Under review with the client (12 Dec 2026):** whether Accounts keeps full double-entry books after all, with card
-  and Nomod settlement, supplier bills, cash over/short and a balance sheet. Until the client answers, the line
-  below stands.
-- **Not at all:** the statutory books (double entry, VAT return filing, financial statements, e-invoicing). They stay
-  with Raiz's accountant, fed by the exports (ADR-024). No Odoo or ERPNext, self-hosted or not.
+| Form | What it records |
+|---|---|
+| **Expense paid now** | Date · particular · purchased from · category · paid from (a money account) · amount before VAT · VAT applicable (5%, correctable to match the bill) · deduction with reason · extra charges with reason · **net expense** · note · bill photo. The rules of the client's sheet stay: net = before VAT + VAT − deduction + extra, and that is what leaves the account. VAT goes to VAT to reclaim, so the category counts the net expense less the VAT. VAT that cannot be reclaimed: the tick is left off and the whole amount is the expense. |
+| **Bill to pay later** | The same fields, plus supplier, bill number and due date; no "paid from". The expense counts on the bill date; the bill sits in Bills owed. |
+| **Pay a bill** | One or more open bills of a supplier, the amount (all or part), the account and date. |
+| **Other income received** | Date · amount before VAT · VAT applicable (the same tick as on expenses; the VAT goes to VAT owed) · received into · note (category Others; Fees taken outside the ERP also allowed). |
+| **Income to collect later** | Customer, date, amount before VAT, VAT applicable (as above), due date, note. Counts as income, before VAT, on the date; the total with VAT sits in Owed by customers. |
+| **Receive owed income** | One or more open items of a customer, the amount, the account and date. |
+| **Transfer** | From one money account to another: cash to the bank, bank to bank, topping up petty cash. Also to the other institution, to settle what is owed between them (§2.7, case 4). |
+| **Money to a person** | A director's or staff member's personal use of cash or the company card: the person, amount, from which account, reason. Goes to Owed by that person. A salary advance is not entered here from nothing: HR adds it (§3.6), it waits on the accountant's list as an advance to pay out, and paying it asks only for the account it left from and the date. An advance is never an expense: the expense is the month's pay before the advance comes off, when the month is paid. |
+| **Money back from a person** | The person, amount, into which account. Picking the person shows what they owe now, and the amount cannot be more. Lowers what they owe, however it is paid back. There is no separate people page: who owes what is in the Owed report (§2.12) and on the dashboard (owner, 12 Dec 2026). |
+| **A person paid for the school** | The person and the expense (the fields of Expense paid now, without "paid from"). The expense counts that day; the school owes that person the amount. |
+| **Repay a person** | The person, amount, from which account, date. Picking the person shows what the school owes them, and the amount cannot be more. |
+| **Deposit paid / Deposit back** | A deposit the school gives: Ejari, DEWA, a supplier's. Not an expense; sits in Deposits paid until it comes back. |
+| **Deposit taken / Return a deposit** | A deposit the school is given by a vendor, a staff member or anyone else (the owner, 13 Dec 2026; none from parents): who gave it, what for, amount, account, date. Not income; sits in Deposits held until returned. Returning shows what is held, and the amount cannot be more. A deposit the school keeps is moved to Others by an adjustment entry (§2.10). |
+| **Paid for the other institution** | §2.7, case 4. |
+| **Settle a payout** | §2.6. |
+| **Bank match** | §2.9. |
+| **Reverse** | Any entry made by hand: adds the opposite entry today; the original stays. Entries made by Raiz are put right where they came from (a receipt cancelled in Fee collection, an arrear in HR). |
+| **Adjustment entry** | §2.10, super admin only. |
+
+### 2.6 What Raiz posts by itself ⚙
+| Event | Entry |
+|---|---|
+| **Fee payment** in Fee collection (counter or Nomod link) | Fees income (before VAT) and VAT owed, against the money account for its mode: cash → Cash in hand; account transfer → the bank (with two banks, chosen at the day close); POS → Card waiting; Nomod → Nomod waiting; cheque → Cheques waiting; other → chosen at the day close. |
+| **Receipt cancelled** | The opposite entry, dated the day of the cancel, so a closed day never changes. |
+| **Refund** paid in Fee collection | Refund (expense) and VAT owed reduced, against the account it was paid from. Checked at the day close. |
+| **Salary month marked Paid** in HR (§3.6) | Salary expense for the month's pay (after unpaid leave and deductions, before advances come off); the net from the account HR picks; each advance recovered lowers Owed by that person. The accountant sees the salary sheet behind it, read-only. |
+| **Cash difference** at the day close | Cash over/short, with the reason (§2.8). |
+| **Payout settled** | Card or Nomod waiting goes down by the payments covered, the bank goes up by what arrived, and the gap is a Card and Nomod fees expense. |
+| **Paid for the other institution** | The matching entry in the other institution's books (§2.7, case 4). |
+
+**Settling card and Nomod money.** When a payout shows in the bank, the accountant opens **Settle**, picks the
+payments it covers (Raiz suggests them by date), and types the amount that arrived and the date. Raiz books the gap
+as the provider's fee. A payout that matches nothing, a chargeback, or money the provider holds back goes to **To
+check** with a note, and stays there until it is sorted. The dashboard shows how long money has waited; it turns red
+after a set number of days (default 5).
+
+### 2.7 Cases that will come up
+1. **Cheques** (rare; the owner, 13 Dec 2026, in place of "no cheques" of 24 Nov): Fee collection gains a **Cheque**
+   mode, built with Accounts. Until then a cheque is recorded as **Other**, with a note. A cheque received waits in
+   Cheques waiting and is settled into the bank when it clears. A bounced cheque reverses its payment in Fee collection
+   (the receipt is cancelled), so the fee is owed again. Money from a cheque that has not cleared cannot be carried to
+   another term or refunded, so its receipt can always be cancelled.
+   **A post-dated cheque counts on its own date:** the payment is recorded that day, not when the cheque is handed
+   over, so the fee stays owed until then.
+2. **Deposits:** one the school gives (Ejari, DEWA, a supplier's) sits in Deposits paid, not an expense; one the school
+   is given (a vendor, a staff member, anyone else) sits in Deposits held, not income. Each until it is returned.
+3. **Rent paid a year ahead:** counted in full when paid, or spread by month with adjustment entries; the outside
+   accountant decides.
+4. **One institution paying for the other:** the payer enters **Paid for the other institution** with the other's
+   category; Raiz writes "Owed by the other institution" in the payer's books and the expense plus "Owed to the other
+   institution" in the other's books. The institution that owes settles it with a **Transfer** back to the one that
+   paid: the money leaves the owing institution's account and waits in the other's To check until its accountant picks
+   the account it reached; both balances go down. Combined reports leave out what they owe each other.
+5. **Petty cash:** a small box of cash for daily buying, held by one named person. Each box is its own money account:
+   - topped up by a transfer from cash or the bank, which is not an expense;
+   - each purchase from it is entered as Expense paid now, paid from the box;
+   - counted at its own close; a difference goes to Cash over/short with a reason.
+
+   There is none at the start; the super admin adds a box, with its holder's name, when the school wants one.
+6. **A card chargeback, or money the provider holds back:** To check until sorted.
+7. **Bank interest or charges** seen only on the statement: added at the bank match (§2.9).
+8. **Wrong account picked** (entered as cash, but the bank paid): reversed and entered again.
+9. **Personal use by a director or staff member,** of cash or the company card: Money to a person; paid back by any
+   means. Open balances show on the dashboard by person and age.
+
+### 2.8 Day close (each day, per institution)
+- **The cash box against the cash book:** the accountant counts all the cash in the box. Raiz shows what it should
+  hold: the cash book's balance at the end of the day, which is the morning's balance plus cash received, less cash
+  spent, refunded or taken to the bank. Only this difference is booked, so an expense already entered is never
+  counted twice, and a purchase somebody forgot to enter shows up the same day.
+- **Per collector and mode,** recorded against handed over, to show whose receipts to look at; nothing is booked here:
+  - cash handed over against the collector's cash receipts;
+  - POS: the card machine's day total against the card receipts;
+  - Nomod and account transfer: listed, nothing to count (they are checked when settled or matched).
+- **Each payment, refund and cancelled receipt of the day** is ticked, or flagged with a note. A flag shows to the
+  collector and the admins until a note or a cancelled receipt settles it.
+- **A cash-box difference** needs a reason before the day closes; Raiz books it to Cash over/short, so the cash book
+  matches the box from the next day. The admin sees every difference in one list, with who closed the day.
+- The open account choices (a second bank, mode Other) are made here.
+- **Closed** by the accountant or an admin; a closed day is read-only. Each petty-cash box has the same count.
+- **Nothing that moves cash can be dated in a closed day** (a database rule, like the month's). A cash purchase found
+  later is entered on the day it is found. If that closed day booked a shortage for it, the form's "Paid from" offers
+  **Cash difference, 13 Oct** in place of the cash box, up to the amount still open: the purchase takes the place of the
+  shortage, and the cash book does not go down twice. **A cash fee recorded late is the same the other way round:** if
+  the closed day it was received on booked a surplus, Raiz posts the fee against that surplus ⚙, up to the amount still
+  open, and only the rest to Cash in hand, so the same notes are not counted twice. Bank entries can still be dated in a closed day until its month
+  is closed, because the bank match adds them.
+- Income counts on the day paid, so a fee paid on Tuesday is in Tuesday's close and Tuesday's count, whatever day the
+  money reaches the bank. Cash taken to the bank the next day is a transfer.
+
+### 2.9 Bank match and month close
+- **Bank match (each bank account, each month):** the accountant types the statement's closing balance, ticks the
+  entries the statement shows, and adds what only the statement has (bank charges, interest, a card surcharge) as
+  entries. A line the statement does not show yet (a transfer made on the last day) stays unticked and moves to the
+  next month's match. The month's match is done when Raiz's balance of ticked lines, carried on from the last match,
+  equals the statement's. Uploading the statement and matching it by itself comes later (§2.14).
+- **Month close** is open once:
+  - every day in the month is closed;
+  - nothing from the month is left in To check without a note;
+  - every bank account is matched for the month.
+- Card, Nomod and cheque money still waiting at month end can stay waiting; it is settled in the next month.
+- Closed by the accountant or an admin. A closed month is **never reopened**: nothing dated in it can be added, by
+  any path (a database rule). A mistake found later is fixed with an entry in an open month that names the one it
+  fixes.
+
+### 2.10 Adjustment entries (super admin only)
+- For a correction no form covers, usually from the outside accountant at month or year end: a cost in the wrong
+  category in a closed month, rent spread by month, a year-end fix.
+- The super admin picks two or more accounts and the amount on each side; Raiz refuses it unless the two sides are
+  equal. A note is required, it can be dated only in an open month, and it can be reversed like any entry.
+- Example: a 2,000 printer saved in May under Office Items, found in August: Electronics - Assets +2,000, Office
+  Items −2,000, note "Fix for May printer, per auditor", dated in August.
+
+### 2.11 Year end
+- The financial year runs **1 April to 31 March**. The year's profit moves to "Profit kept from earlier
+  years" by itself on the first day of the new year; nothing to press. The last month of the year is closed like any
+  month.
+
+### 2.12 Dashboard and reports
+- **Dashboard:** money in each account today; money on its way with days waiting; owed to and owed by the school
+  (customers, suppliers, people, deposits, the other institution) with the late ones first; the day's, month's and year's
+  income and expenses with a chart; **Needs action:** advances to pay out, days not closed, To check items, payouts
+  waiting more than 5 days (in red), bills due within 7 days, people's balances open over 30 days, bank accounts not matched for last month, months not
+  closed.
+- **Reports**, each for any dates and exported to Excel (recorded in the export log):
+  - profit and loss, by category and month;
+  - balance sheet (what the school has and owes on a date);
+  - trial balance;
+  - the book of any account (every line, with a running balance), including the cash book of each money account;
+  - owed to and owed by the school, by age (under 30 days, 30–60, over 60);
+  - VAT summary: VAT owed on fees and other income against VAT to reclaim on bills, for whoever files the return;
+  - day close history, with every difference and who closed the day.
+- **Combined:** the super admin can open every report for one institution or all together; combined figures leave
+  out what the institutions owe each other.
+- **Filters:** dates, category, account, person, supplier.
+
+### 2.13 Who does what, setup and go-live
+- **Accountant and institution admin,** own institution: every form in §2.5 except adjustment entries; day close,
+  bank match, month close; reports; add, rename and switch off categories, customers and suppliers.
+- **Super admin:** all of that in both institutions, plus setup (money accounts, petty-cash boxes, directors by name,
+  the go-live date, opening balances) and adjustment entries.
+- **HR:** posts salary only through Paid (§3.6). **Collectors** take fees in Fee collection as today and see their
+  own flags. Others: no access.
+- **Go-live, per institution:** the super admin sets a go-live date and enters the opening balances on it: each money
+  account, deposits paid and held, people's open balances, unpaid bills and owed income, VAT owed or to reclaim. The rest goes
+  to Opening balances. Fee payments before the go-live date are not brought in; fees still owed stay in Fee
+  collection.
+- **Rules:** amounts in fils; entries insert-only (a mistake is reversed); every entry's two sides equal; nothing dated
+  in a closed month or before go-live; RLS on with no policies, like every table.
+
+### 2.14 Later, and not at all
+- **Later:** uploading a bank statement and matching it by itself; budgets per category; recurring bills; a supplier
+  list with tax numbers.
+- **Not at all:** a fixed-asset register and depreciation (§10), the VAT return filing (stays outside for now),
+  e-invoicing, other currencies (AED only), and Odoo or ERPNext alongside Raiz.
+
+### 2.15 The last answers (the owner, 13 Dec 2026)
+1. **Full books** stand; ADR-042 replaces ADR-024 on this point.
+2. **Cheques** may come, rarely: a Cheque mode in Fee collection, built with Accounts; a post-dated cheque counts on
+   its date (§2.7, case 1).
+3. **Deposits:** none from parents; the school may hold one from a vendor, a staff member or anyone else (§2.5).
+4. **Financial year:** 1 April to 31 March (§2.11).
+5. **One institution paying for the other:** "Owed by the other institution", in place of the two categories (§2.4).
+6. **Waiting card or Nomod money** turns red after 5 days (§2.12).
+7. **Petty cash:** no box at the start; the super admin adds one when needed (§2.7, case 5).
+8. **VAT stays out of both income and expenses** (confirmed 13 Dec): fees count before VAT, expenses less the VAT that
+   can be reclaimed; the VAT sits in VAT owed and VAT to reclaim until it is settled with the government. Both
+   institutions are registered for VAT.
+9. **No check of the legal limit on salary deductions** (§3.6): Raiz does not warn HR above 50% of a month's pay and has
+   no consent tick. HR watches both.
+10. **VAT on other income:** the same VAT tick as on expenses (§2.5).
+11. **A fee recorded late** for a closed day counts on the day it is recorded; **salary** counts in the month it is paid
+    (§2.2).
 
 ---
 
@@ -317,6 +499,7 @@ HR's model, simplified.
 | Emergency contact number | required |
 | **Basic salary** and **allowances** (named; types from a short list HR can add to) | required |
 | Bank and IBAN | required (the WPS salary file needs them) |
+| Ministry person number (14 digits, on the labour card) | optional until it arrives; needed for the bank file (§3.6) |
 | Contract type, probation end | optional |
 | Photo | optional |
 | Emirates ID: document, number, expiry | optional, shown as optional; a quiet marker while missing |
@@ -333,12 +516,18 @@ A raise or change is a new salary line "from" a month. Past months keep the sala
 
 ### 3.4 Leave
 As §1.4. HR also keeps the **holiday list** per institution and year. Raiz records the leave taken; it does not apply
-the UAE sick-leave pay steps by itself (owner, 12 Dec 2026).
+the UAE sick-leave pay steps by itself (owner, 12 Dec 2026). A certified sick day is paid in full, probation included
+(owner, 13 Dec 2026).
 
 ### 3.5 Removing a staff member (leaving)
 - HR records the **last working day** and the **reason** (resigned, contract ended, terminated).
 - The person becomes inactive after that day (§1.2).
-- Their last salary carries any arrears owed either way.
+- **Their last salary can be finalized on its own** (the owner, 13 Dec 2026), without waiting for the month: the days
+  employed ÷ 30, less unpaid leave and deductions, plus or minus arrears, less what is left of an advance. It has its own
+  Finalize and Paid, and the person leaves the month's draft. The law gives 14 days after the contract ends (Federal
+  Decree-Law 33 of 2021, art. 53); HR's dashboard shows the date.
+- **Nothing is deleted.** The record, documents, leaves and payslips stay, under the "Inactive" filter. HR can take the
+  leaving back until the last working day; after it, **Make active again** starts a new joining date on the same record.
 - **Gratuity is not in the system.** UAE law requires it, so it is worked out outside.
 
 ### 3.6 Monthly payroll (per institution)
@@ -347,29 +536,59 @@ the UAE sick-leave pay steps by itself (owner, 12 Dec 2026).
    - unpaid-leave deductions: each unpaid day is the chosen figure ÷ 30, a half day ÷ 60;
    - bonuses, manual deductions, advance recoveries, arrears;
    - **net**.
+   The current month's draft is open all month, so an advance is added on the day it is agreed.
 2. **Before finalizing, HR can:**
    - **Add bonus:** pick staff from the list and enter one amount; each picked person gets it, and each can be
      changed.
    - **Add deduction:** one staff member, an amount, a reason.
    - **Add advance:** one staff member, an amount, and the **months to recover** it (default 1: in full the same
-     month; otherwise an equal part each month). It shows in an **Advance** column. The cash paid out for it is entered
-     by the accountant by hand, under Salary (§2.6).
+     month; otherwise an equal part each month). It shows in an **Advance** column. HR always starts an advance; it then waits on the
+     accountant's list until the cash is paid out (§2.5), and the staff member owes it until payroll takes it back.
+     See "A salary advance, start to end" below.
 
    Everything on the draft can be changed until finalizing.
 3. **Finalize:**
-   - HR presses **Finalize** on the **first working day** of the month, for the month before. The dashboard reminds
-     them that morning and lists unverified leaves (§1.4.5).
+   - HR presses **Finalize** on the **last working day of the month**, for that month (the owner, 13 Dec 2026). The
+     dashboard reminds them from the 25th and lists unverified leaves (§1.4.5). The money may go out the same day or on
+     the 1st of the next month, which is the last day the law allows (MOHRE Ministerial Resolution 340 of 2026, art. 1).
+     A leave after Finalize becomes an arrear, like any late one.
+   - Before it, Raiz lists what to look at; none of these blocks: unverified leaves, whoever has no ministry number (they
+     are left out of the bank file and paid by hand), and **whoever would receive less than 85%** of their pay (the
+     owner, 13 Dec 2026; under the same resolution less than that counts as not paid).
+   - A month joined or left part-way pays the days employed, ÷ 30.
+   - Finalizing is **refused while an advance in it is not paid out** (the owner asked for the block on Paid;
+     moved here by the lead, 13 Dec 2026): it fixes the net pay and
+     makes the bank file, so it would take back money the person never got. The accountant records the payout, or HR
+     removes the advance.
    - Finalizing makes each person's **payslip** (PDF), the bank's **WPS salary file** and an Excel sheet.
 4. **Paid** (added 12 Dec 2026, replacing "finalized counts as paid"):
-   - once the bank has sent the salaries, HR presses **Paid**, picks the account the money left and the date
+   - once the bank has sent the salaries (the same day or the 1st), HR presses **Paid**, picks the account the money left and the date
      (today by default);
-   - Raiz then posts the month's net total to Accounts as a Salary expense (§2.6);
+   - Raiz then posts the month to Accounts by itself (§2.6): the month's pay before advances come off as a Salary expense, the
+     net paid from that account, and each advance recovered off what that person owes;
    - a finalized month not yet marked Paid shows in HR's "Needs action" list.
 5. **After finalizing the month is fixed.**
    - Only leave records can still change. A leave verified late or reversed becomes an **arrear**, plus or minus, in
      the next month.
    - A wrong bonus, deduction or advance found later is also put right as an arrear next month, with a reason.
 6. **Net is never below 0.** What is left over becomes a minus arrear next month.
+
+**A salary advance, start to end.** There is no separate loans feature: a loan is an advance recovered over more
+months, with no interest.
+
+| Step | Who | What Raiz does | In the books |
+|---|---|---|---|
+| **Add advance** | HR | state **To pay out**; the accountant's bell and Needs action show it | nothing yet |
+| **Pay out** | Accountant | asks the account and date; state **Paid out**; HR's bell and the draft show it | the account goes down; **Owed by that person** goes up |
+| **Finalize** | HR | takes off this month's part; refused while the advance is still To pay out | nothing yet |
+| **Paid** | HR | posts the month; state **Recovered** once nothing is left | Salary expense for the month's pay before the advance comes off; the net from the bank; **Owed by that person** goes down by the part |
+
+- HR can remove an advance only while it is To pay out. After that it comes back through payroll, or as Money back from
+  a person (§2.5).
+- Someone who leaves: the last salary recovers what it can; the rest stays in the Owed report until they pay it back.
+- The law (Federal Decree-Law 33 of 2021, Art. 25): recovering a loan needs the worker's written consent and no
+  interest, and all deductions together may not pass 50% of the wage. Raiz checks neither (§2.15); HR
+  does.
 
 ### 3.7 Expiry alerts
 As §1.6.
@@ -383,6 +602,16 @@ As §1.6.
 - Staff see their own payslips in their login.
 - Staff ask for leave in their login.
 - Appraisals (blueprint D8).
+
+### 3.9 The owner's last answers (13 Dec 2026, with the approved summary)
+1. **Payday.** Finalize on the last working day of the month; the payment may still go out on the 1st of the next
+   month (§3.6).
+2. **Leaving.** One person's last salary can be finalized on its own (§3.5).
+3. **85%.** A small note to HR when someone would receive less than 85% of their pay; it blocks nothing (§3.6).
+
+**For the bank file** Raiz also keeps each person's ministry number (§3.2), the institution's employer number and its
+bank's routing code. Banks differ in the file's format, so the client's bank and its empty format are needed before this
+part is built (§8).
 
 ---
 
@@ -582,6 +811,7 @@ Students, pick-up points and parents' phones, for the supervisor.
   filled-in staff form or a row of their staff spreadsheet, with fictional or blanked data. It checks the details in
   §3.2 (date of birth, nationality, contract type, probation end and so on), which came from the review rather than
   the client. If there is no such file, the owner confirms §3.2 instead.
+- **The salary file** (before payroll is built): the bank's name and its empty WPS file format (§3.6).
 - **The SA40:** does the device's Comm menu show "Cloud Server Setting" with ADMS, and what firmware is it on? Is
   ZKTeco's BioTime software in use? The owner shares it when attendance comes (§3.8).
 - **Tracking:** phones and data SIMs per bus (§5.9). The owner shares it when tracking comes.
@@ -590,7 +820,6 @@ Students, pick-up points and parents' phones, for the supervisor.
 - **Leaving certificate:** a sample of the TC the school issues today (§10.6).
 - **Subjects and marks:** whether the client wants marks in Raiz at all, and if so the grading scale and how
   internal marks combine with the term exam (§10.5).
-- **Salary advances:** should an advance also post to Accounts by itself when HR records it as paid?
 
 ## 9. The final flags, settled 11 Dec 2026
 
@@ -599,7 +828,7 @@ All accepted as recommended; each now stands in the text.
 | Flag | Decision | Where |
 |---|---|---|
 | F1 | payroll worked out in fils; salaries entered in whole dirhams | §1.5 |
-| F2 | the accountant enters a salary advance by hand, under Salary, when paid | §2.6, §3.6 |
+| F2 | the accountant enters a salary advance by hand, under Salary, when paid (replaced 12 Dec 2026: with full books an advance is owed by the staff member and recovered through payroll) | §2.5, §3.6 |
 | F3 | a **bell** for every user, alongside the dashboards' "Needs action" lists | §1.6 |
 | F4 | the staff record as listed; bank and IBAN required for the WPS file | §3.2 |
 | F5 | contact-detail requests go to the institution admin and the admission officer | §6 |

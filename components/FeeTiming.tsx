@@ -37,7 +37,7 @@ export function MonthTicks({
   };
   return (
     <fieldset className="grid gap-2">
-      <legend className="mb-2 text-sm font-medium">{label}</legend>
+      <legend className="mb-2 text-sm font-semibold">{label}</legend>
       <div className="flex flex-wrap gap-x-3 gap-y-1">
         {MONTH_SHORT.map((m, i) => (
           <Checkbox key={m} label={m} checked={!!(value & (1 << i))} onChange={() => set(value ^ (1 << i))} />
@@ -91,7 +91,7 @@ export function NewFeeTypeFields({ grades }: { grades: { id: string; name: strin
       <Button
         type="button"
         variant="link"
-        className="w-fit font-medium"
+        className="w-fit font-semibold"
         aria-expanded={open}
         aria-controls={panel}
         onClick={() => setOpen(!open)}
@@ -104,7 +104,7 @@ export function NewFeeTypeFields({ grades }: { grades: { id: string; name: strin
           <Input name="name" placeholder="e.g. Lab fee" maxLength={120} />
         </Field>
         <fieldset>
-          <legend className="mb-1 font-medium">Charged</legend>
+          <legend className="mb-1 font-semibold">Charged</legend>
           <Radio
             className="mr-5"
             label="One-time"
@@ -124,7 +124,7 @@ export function NewFeeTypeFields({ grades }: { grades: { id: string; name: strin
         </fieldset>
         {basis === "monthly" ? <MonthTicks name="months" /> : <TermField name="term" />}
         <fieldset aria-label="Applies to">
-          <legend className="mb-1 flex items-center gap-2 font-medium">
+          <legend className="mb-1 flex items-center gap-2 font-semibold">
             Applies to
             <Hint label="who pays a fee type">
               A fee for selected students is added to a student&apos;s fees by the officer.
@@ -140,7 +140,7 @@ export function NewFeeTypeFields({ grades }: { grades: { id: string; name: strin
           <Radio className="mr-5" label="Selected students only" name="appliesTo" value="selected" />
         </fieldset>
         <fieldset className="grid gap-2">
-          <legend className="mb-1 font-medium">Grades</legend>
+          <legend className="mb-1 font-semibold">Grades</legend>
           <div>
             <Radio
               className="mr-5"

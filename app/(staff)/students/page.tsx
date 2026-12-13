@@ -52,6 +52,7 @@ import { formatAdmissionType, formatClass, formatGrade, formatYear } from "@/lib
 import { ScrollBox } from "@/components/ui/scroll-box";
 import { PrintButton } from "@/components/PrintButton";
 import { ExportMenu } from "@/components/ui/export-menu";
+import { InstitutionName } from "@/components/ui/institution-name";
 
 /** A student's "GRADE-3 A" class key (middle dot between grade and division) as "Grade 3 A"; with no division, "Grade 3". */
 const NONE = " \u00b7 none";
@@ -72,11 +73,7 @@ const Box = ({
   testId?: string;
 }) => (
   <div data-testid={testId}>
-    <Section
-      title={title}
-      surface="boxed"
-      hint={right && <span className="text-sm font-normal text-muted-foreground">{right}</span>}
-    >
+    <Section title={title} hint={right && <span className="text-sm font-normal text-muted-foreground">{right}</span>}>
       {children}
     </Section>
   </div>
@@ -245,8 +242,10 @@ export default async function StudentsPage({
                     header: "Institution",
                     cell: (r: Row) => (
                       <Tooltip content={r.institutionName}>
-                        <span tabIndex={0} className="cursor-help whitespace-nowrap">
-                          {r.institutionName.replace(/^Raiz\s+/, "")}
+                        <span tabIndex={0} className="cursor-help">
+                          <InstitutionName name={r.institutionName}>
+                            {r.institutionName.replace(/^Raiz\s+/, "")}
+                          </InstitutionName>
                         </span>
                       </Tooltip>
                     ),
@@ -343,7 +342,7 @@ async function Opened({
             <Help label="status changes">
               <div className="grid gap-3">
                 <div>
-                  <p className="font-medium">Enrolment status (per year)</p>
+                  <p className="font-semibold">Enrolment status (per year)</p>
                   <Moves
                     rows={[
                       ["Submitted", ["Approved", "Needs info", "Rejected"]],
@@ -354,7 +353,7 @@ async function Opened({
                   />
                 </div>
                 <div>
-                  <p className="font-medium">Student status (lifelong)</p>
+                  <p className="font-semibold">Student status (lifelong)</p>
                   <Moves
                     rows={[
                       ["Active", ["Withdrawn", "Alumni"]],
@@ -371,7 +370,7 @@ async function Opened({
           </div>
           <MetaList>
             <span>{o.student.admissionNo}</span>
-            <span>{o.institutionName}</span>
+            <InstitutionName name={o.institutionName} />
             <span>{klassText(o.klass)}</span>
             <span>{formatYear(o.yearLabel, { ay: true })}</span>
           </MetaList>

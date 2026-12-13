@@ -40,7 +40,7 @@ export function CarryButton({ enrolmentId, term, amount }: { enrolmentId: string
         Carry to Term {term + 1}
       </Button>
       {error && (
-        <p role="alert" className="text-sm font-medium text-destructive">
+        <p role="alert" className="text-sm font-semibold text-destructive">
           {error}
         </p>
       )}
@@ -172,7 +172,7 @@ export function RefundForm({
         {pays && (
           <>
             <fieldset>
-              <legend className="mb-1 text-sm font-medium">Paid back by</legend>
+              <legend className="mb-1 text-sm font-semibold">Paid back by</legend>
               <div className="flex flex-wrap gap-x-5">
                 {modes.map(([value, label]) => (
                   <Radio

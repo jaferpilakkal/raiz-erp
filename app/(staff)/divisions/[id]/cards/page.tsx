@@ -55,12 +55,12 @@ export default async function CardsPage({ params }: { params: Promise<{ id: stri
 
       <div className="grid items-start gap-5 lg:grid-cols-3">
         <div className="min-w-0">
-          <Section title="ID card (student)" surface="boxed">
+          <Section title="ID card (student)">
             {idCard && idQr ? <CardView snap={idCard} photo={photo} qr={idQr} testId="id-card" /> : none}
           </Section>
         </div>
         <div className="min-w-0">
-          <Section title="OT card (parent)" surface="boxed">
+          <Section title="OT card (parent)">
             {ot && otQr ? <CardView snap={ot} photo={null} qr={otQr} testId="ot-card" /> : none}
           </Section>
         </div>
@@ -69,7 +69,6 @@ export default async function CardsPage({ params }: { params: Promise<{ id: stri
           <div className="min-w-0" data-testid="card-counts">
             <Section
               title={`Division ${s.name}`}
-              surface="boxed"
               hint={
                 <Hint label="card updates">
                   Kept current automatically. A card generated without a photo shows a placeholder and regenerates when

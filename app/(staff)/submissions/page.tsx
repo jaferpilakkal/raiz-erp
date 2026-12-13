@@ -32,6 +32,7 @@ import { formatAdmissionType, formatGrade } from "@/lib/format";
 import { OPEN_STATUSES } from "@/lib/workflows/transitions";
 import { ScrollBox } from "@/components/ui/scroll-box";
 import { ExportMenu } from "@/components/ui/export-menu";
+import { InstitutionName } from "@/components/ui/institution-name";
 
 const TAB_LABEL = {
   all: "All",
@@ -100,7 +101,15 @@ export default async function SubmissionsPage({
         </Link>
       ),
     },
-    ...(multi ? [{ key: "inst", header: "Institution", cell: (r: ApplicationRow) => r.institutionName }] : []),
+    ...(multi
+      ? [
+          {
+            key: "inst",
+            header: "Institution",
+            cell: (r: ApplicationRow) => <InstitutionName name={r.institutionName} />,
+          },
+        ]
+      : []),
     { key: "type", header: "Type", cell: (r) => formatAdmissionType(r.admissionType, { short: true }) },
     { key: "grade", header: "Grade", cell: (r) => formatGrade(r.gradeName) },
     {

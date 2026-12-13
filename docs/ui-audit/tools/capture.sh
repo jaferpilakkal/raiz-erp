@@ -2,7 +2,8 @@
 # UI audit: capture every route of the LOCAL app (local Supabase stack, seed users, the e2e suite's leftover data).
 # Never point this at a remote database. Run from the repo root once the app is built:
 #   pnpm db:reset && pnpm build && pnpm e2e ; bash docs/ui-audit/tools/capture.sh
-# Output: docs/ui-audit/evidence/{shots,full,html,metrics.json}
+# Output: docs/ui-audit/evidence/{shots,full,html,metrics.json}. On GitHub, with nothing on this PC: push any commit to a
+# branch named shots/<name> and download the run's artifact (.github/workflows/captures.yml).
 set -u
 OUT="${1:-docs/ui-audit/evidence}"
 DB="docker exec -i supabase_db_raiz-erp psql -U postgres -At"
@@ -17,7 +18,7 @@ $DB -v pw="$SEED_PASSWORD" <<'SQL' >/dev/null
 insert into auth.users (instance_id, id, aud, role, email, encrypted_password, email_confirmed_at,
                         raw_app_meta_data, raw_user_meta_data, created_at, updated_at,
                         confirmation_token, recovery_token, email_change, email_change_token_new)
-values ('00000000-0000-0000-0000-000000000000', 'ffffffff-ffff-4fff-8fff-ffffffffffff', 'authenticated',
+values ('00000000-0000-0000-0000-000000000000', 'abababab-abab-4bab-8bab-abababababab', 'authenticated',
         'authenticated', 'accountant@raiz.test', extensions.crypt(:'pw', extensions.gen_salt('bf')), now(),
         '{"provider":"email","providers":["email"]}', '{}', now(), now(), '', '', '', '')
 on conflict do nothing;
@@ -27,9 +28,9 @@ select gen_random_uuid(), u.id, u.id::text, 'email',
 from auth.users u where u.email = 'accountant@raiz.test'
   and not exists (select 1 from auth.identities i where i.user_id = u.id);
 insert into public.user_profile (user_id, full_name, role)
-values ('ffffffff-ffff-4fff-8fff-ffffffffffff', 'Demo Accountant Example Name', 'accountant') on conflict do nothing;
-insert into public.staff_access (user_id, institution_id)
-select 'ffffffff-ffff-4fff-8fff-ffffffffffff', id from public.institution on conflict do nothing;
+values ('abababab-abab-4bab-8bab-abababababab', 'Demo Accountant Example Name', null) on conflict do nothing;
+insert into public.staff_access (user_id, institution_id, role)
+select 'abababab-abab-4bab-8bab-abababababab', id, 'accountant' from public.institution on conflict do nothing;
 SQL
 export ACCOUNTANT_EMAIL=accountant@raiz.test
 
@@ -59,3 +60,4 @@ export PAID_ENROLMENT=$(echo "$PAYROW" | cut -d' ' -f1) PAYMENT=$(echo "$PAYROW"
 echo "approved=$APP_APPROVED enrolled=$ENROLLED division=$DIVISION paid=$PAID_ENROLMENT overpaid=$OVERPAID"
 
 node docs/ui-audit/tools/shots.mjs "$OUT"
+node docs/ui-audit/tools/shots.mjs "$OUT-375" --375

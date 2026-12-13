@@ -275,7 +275,7 @@ export default async function FeesPage({ searchParams }: { searchParams: Promise
                 {
                   key: "grade",
                   header: "Grade",
-                  cell: (g) => <span className="font-medium whitespace-nowrap">{formatGrade(g.name)}</span>,
+                  cell: (g) => <span className="font-semibold whitespace-nowrap">{formatGrade(g.name)}</span>,
                 },
                 ...feeColumns(
                   (typeId, g) => {
@@ -303,7 +303,7 @@ export default async function FeesPage({ searchParams }: { searchParams: Promise
                 {
                   key: "grade",
                   header: "Grade",
-                  cell: (g) => <span className="font-medium whitespace-nowrap">{formatGrade(g.name)}</span>,
+                  cell: (g) => <span className="font-semibold whitespace-nowrap">{formatGrade(g.name)}</span>,
                 },
                 ...feeColumns(
                   (typeId, g) => {
@@ -370,7 +370,7 @@ export default async function FeesPage({ searchParams }: { searchParams: Promise
             rowId={(r) => r.id}
             empty={null}
             columns={[
-              { key: "name", header: "Fee type", cell: (r) => <span className="font-medium">{r.name}</span> },
+              { key: "name", header: "Fee type", cell: (r) => <span className="font-semibold">{r.name}</span> },
               { key: "charged", header: "Charged", cell: (r) => r.charged },
               { key: "applies", header: "Applies to", cell: (r) => r.applies },
             ]}
@@ -385,7 +385,7 @@ export default async function FeesPage({ searchParams }: { searchParams: Promise
                 rowId={(t) => t.id}
                 empty={null}
                 columns={[
-                  { key: "name", header: "Fee type", cell: (t) => <span className="font-medium">{t.name}</span> },
+                  { key: "name", header: "Fee type", cell: (t) => <span className="font-semibold">{t.name}</span> },
                   {
                     key: "charged",
                     header: "Charged",

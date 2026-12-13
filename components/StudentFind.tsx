@@ -19,6 +19,7 @@ import { STATUS_LABEL } from "@/lib/applications/labels";
 import type { TermState } from "@/lib/fees/terms";
 import { formatClass, formatMoney } from "@/lib/format";
 import { ScrollBox } from "@/components/ui/scroll-box";
+import { InstitutionName } from "@/components/ui/institution-name";
 
 export type FindRow = {
   id: string;
@@ -94,7 +95,7 @@ export function StudentFind({
           {
             key: "inst",
             header: "Institution",
-            cell: (r: FindRow) => <span className="whitespace-nowrap">{r.institutionName}</span>,
+            cell: (r: FindRow) => <InstitutionName name={r.institutionName} />,
           },
         ]
       : []),
@@ -117,7 +118,7 @@ export function StudentFind({
       <ReloadOnChange>
         <FilterBar label="Fee accounts" applied={applied} clearHref={clearHref} align="end">
           <div className="grid w-full max-w-xs gap-1 text-sm">
-            <label htmlFor="find" className="font-medium">
+            <label htmlFor="find" className="font-semibold">
               Find a student
             </label>
             <div className="relative">
@@ -143,7 +144,7 @@ export function StudentFind({
                         href={`/fee-collection/${r.id}`}
                         className="block px-3 py-2 hover:bg-muted"
                       >
-                        <span className="font-medium">{r.studentName}</span>
+                        <span className="font-semibold">{r.studentName}</span>
                         <MetaList>
                           {r.admissionNo}
                           {formatClass(r.grade)}

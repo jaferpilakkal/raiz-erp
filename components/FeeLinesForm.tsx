@@ -288,7 +288,7 @@ function Unlocked({
               header: "Year (AED)",
               type: "numeric" as const,
               cell: ({ r }) => (
-                <span className="font-medium">
+                <span className="font-semibold">
                   <Money value={lineOf.get(lineKey(r, plan.rows))?.annual ?? 0} bare />
                 </span>
               ),
@@ -321,7 +321,7 @@ function Unlocked({
 
       {add ? (
         <fieldset className="grid gap-3 rounded-lg border p-4 sm:grid-cols-3">
-          <legend className="px-2 text-sm font-medium">
+          <legend className="px-2 text-sm font-semibold">
             <span className="inline-flex items-center gap-2">
               Add fee
               <Hint label="Add fee">For this student only.</Hint>

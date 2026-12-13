@@ -1,11 +1,12 @@
 import type { ReactNode } from "react";
+import { Section } from "@/components/ui/section";
 
-/** The box a chart sits in on a dashboard: a title (a noun), an optional one-line note, the chart, an optional link row. */
+/** A chart's part of a dashboard: a title (a noun), an optional short note beside it, the chart, an optional link row. */
 export function ChartCard({
   title,
   note,
   footer,
-  className = "",
+  className,
   testId,
   children,
 }: {
@@ -17,11 +18,14 @@ export function ChartCard({
   children: ReactNode;
 }) {
   return (
-    <section className={`flex flex-col rounded-lg border bg-card ${className}`.trim()} data-testid={testId}>
-      <h2 className="px-4 pt-3 text-base font-semibold">{title}</h2>
-      {note && <p className="px-4 text-xs text-muted-foreground">{note}</p>}
-      <div className="grow px-4 py-3">{children}</div>
-      {footer && <div className="border-t px-4 py-3 text-sm">{footer}</div>}
-    </section>
+    <Section
+      title={title}
+      hint={note && <span className="text-xs text-muted-foreground">{note}</span>}
+      className={className}
+      testId={testId}
+    >
+      {children}
+      {footer && <div className="pt-3 text-sm">{footer}</div>}
+    </Section>
   );
 }

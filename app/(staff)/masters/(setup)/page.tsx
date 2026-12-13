@@ -238,7 +238,7 @@ export default async function InstitutionsPage({ searchParams }: { searchParams:
                   <FileInput name="letterhead" accept="image/png,image/jpeg,image/webp" />
                 </Field>
                 <fieldset className="col-span-full flex flex-col gap-1 text-sm">
-                  <legend className="mb-1 font-medium">Programs run here</legend>
+                  <legend className="mb-1 font-semibold">Programs run here</legend>
                   <div className="flex flex-wrap gap-x-5">
                     {programs.map((p) => (
                       <Checkbox key={p.id} label={p.name} name={`programs.${p.id}`} defaultChecked={ran.includes(p)} />

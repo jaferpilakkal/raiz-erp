@@ -47,7 +47,7 @@ const ALIGN: Record<ColumnType, string> = {
  * column key. With no rows it shows `empty` instead of the table. Selection boxes are native checkboxes named
  * "select" so a form can submit them; the page decides what a selection does through `bulk`.
  * `select` is the client-side form of the same thing for a list whose boxes belong to a form elsewhere (`bulk` holds
- * that form): the header box ticks every box that can be ticked, the bar shows as soon as one is ticked, and a row
+ * that form): the header box ticks every box that can be ticked, the bar floats in as soon as one is ticked, and a row
  * that `blocked` answers with a reason shows a disabled box that says why in a tooltip.
  */
 export function Table<R>({
@@ -103,14 +103,13 @@ export function Table<R>({
   const rowH = columns.some((c) => c.type === "actions") ? "h-10" : "h-9";
   return (
     <div className="flex min-w-0 flex-col gap-2">
-      {select && <BulkBar form={select.form}>{bulk}</BulkBar>}
       {!select && picked.size > 0 && (
         <div
           role="region"
           aria-label="Selection"
           className="flex min-h-10 items-center gap-4 rounded-md bg-accent px-3 text-sm"
         >
-          <span className="font-medium tabular-nums">{picked.size} selected</span>
+          <span className="font-semibold tabular-nums">{picked.size} selected</span>
           {bulk}
         </div>
       )}
@@ -134,7 +133,7 @@ export function Table<R>({
                   <th
                     key={c.key}
                     scope="col"
-                    className={`sticky top-0 z-10 border-b border-border bg-background px-3 py-0 text-xs font-medium text-muted-foreground ${ALIGN[c.type ?? "text"]}`}
+                    className={`sticky top-0 z-10 border-b border-border bg-background px-3 py-0 text-xs font-normal text-muted-foreground ${ALIGN[c.type ?? "text"]}`}
                   >
                     {c.hint ? (
                       <span className="inline-flex items-center gap-1.5">
@@ -203,6 +202,7 @@ export function Table<R>({
           {rows.length === 1 ? "1 row" : `${rows.length} rows`}
         </p>
       )}
+      {select && <BulkBar form={select.form}>{bulk}</BulkBar>}
     </div>
   );
 }
@@ -251,4 +251,4 @@ function RowBox<R>({ r, select, label }: { r: R; select: SelectSpec<R>; label: s
 }
 
 /** The one way a list row opens: its name, as a link. */
-export const ROW_LINK = "font-medium text-primary underline-offset-4 hover:underline";
+export const ROW_LINK = "font-semibold text-primary underline-offset-4 hover:underline";

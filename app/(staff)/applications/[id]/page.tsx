@@ -128,7 +128,6 @@ export default async function ReviewPage({ params }: { params: Promise<{ id: str
             transport="asked"
             lead={
               <LockSection
-                flat
                 title="Photo"
                 closed={!open}
                 onSave={savePhotoAction.bind(null, r.id)}
@@ -181,7 +180,7 @@ export default async function ReviewPage({ params }: { params: Promise<{ id: str
             />
           ) : (
             // confirmed on the Fees tab, with approval (13e.3)
-            <Section title="Officer confirms" surface="boxed">
+            <Section title="Officer confirms">
               <p className="text-sm">
                 <Link
                   href={`/applications/${r.id}/fees`}
@@ -196,7 +195,6 @@ export default async function ReviewPage({ params }: { params: Promise<{ id: str
 
           <Section
             title="Sibling verification"
-            surface="boxed"
             hint={
               <Hint label="Sibling verification">
                 Applies when the sibling joined Raiz earlier and is active; age is not checked. Not in the search?
@@ -216,7 +214,6 @@ export default async function ReviewPage({ params }: { params: Promise<{ id: str
 
           <Section
             title="Checks"
-            surface="boxed"
             hint={<Hint label="Checks">These warn rather than block, except a duplicate admission number.</Hint>}
           >
             <ul className="flex flex-col" data-testid="checks">

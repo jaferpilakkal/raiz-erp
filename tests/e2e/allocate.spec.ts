@@ -51,13 +51,10 @@ test("a coordinator allocates a new student from Submissions; the row leaves the
   await page.getByRole("link", { name: "Allocation", exact: true }).click();
   // no division is chosen for you (Q20 A): Allocate with "Choose…" sends nothing
   await expect(row.getByLabel(`Division for ${name}`)).toHaveValue("");
-  // 13d.4: Allocate is disabled and quiet until a division is chosen, then it is the row's primary button
-  await expect(row.getByRole("button", { name: "Allocate" })).toBeDisabled();
-  await expect(row.getByRole("button", { name: "Allocate" })).toHaveAttribute("data-variant", "secondary");
-  await row.getByRole("button", { name: "Allocate" }).click({ force: true });
-  await expect(page.getByRole("dialog", { name: "Allocated" })).toBeHidden();
+  // Allocate is the row's primary button, and is there only once a division is chosen (13 Dec 2026)
+  await expect(row.getByRole("button", { name: "Allocate" })).toBeHidden();
   await row.getByLabel(`Division for ${name}`).selectOption({ label: `${division}, 0 of 25` });
-  await expect(row.getByRole("button", { name: "Allocate" })).toBeEnabled();
+  await expect(row.getByRole("button", { name: "Allocate" })).toBeVisible();
   await expect(row.getByRole("button", { name: "Allocate" })).toHaveAttribute("data-variant", "primary");
   await page.setViewportSize({ width: 375, height: 800 });
   expect(await overflow(page)).toBeLessThanOrEqual(0);
@@ -213,10 +210,8 @@ test("several students of one grade are allocated at once; the toast says how ma
   await expect(page.getByText("Choose a grade to allocate several at once")).toHaveCount(0);
   for (const name of names) {
     await expect(list.getByRole("checkbox", { name: `Select ${name}` })).not.toBeChecked(); // nothing pre-ticked
-    // each row keeps its own Allocate
-    await expect(
-      list.getByRole("row", { name: new RegExp(name) }).getByRole("button", { name: "Allocate" }),
-    ).toBeVisible();
+    // each row keeps its own division, for one student at a time
+    await expect(list.getByRole("combobox", { name: `Division for ${name}` })).toBeVisible();
   }
 
   await list.getByRole("checkbox", { name: `Select ${names[0]}` }).check();

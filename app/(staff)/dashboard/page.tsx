@@ -26,6 +26,7 @@ import { dashboardData } from "@/lib/db/dashboard";
 import { MODE_LABEL, PAYMENT_MODES } from "@/lib/db/payments";
 import { formatAdmissionType, formatGrade, formatMoney, formatYear, oldestNote } from "@/lib/format";
 import { ScrollBox } from "@/components/ui/scroll-box";
+import { InstitutionName } from "@/components/ui/institution-name";
 
 // a figure: a label, its value (a count) and under it what it is of; always one line tall, so the tiles stay the same
 // height with or without context
@@ -390,7 +391,7 @@ export default async function DashboardPage({
                             {
                               key: "institution",
                               header: "Institution",
-                              cell: (r: (typeof queue)[number]) => r.institutionName,
+                              cell: (r: (typeof queue)[number]) => <InstitutionName name={r.institutionName} />,
                             },
                           ]
                         : []),
@@ -464,7 +465,7 @@ export default async function DashboardPage({
                             {
                               key: "institution",
                               header: "Institution",
-                              cell: (r: (typeof fees.topOwing)[number]) => r.institutionName,
+                              cell: (r: (typeof fees.topOwing)[number]) => <InstitutionName name={r.institutionName} />,
                             },
                           ]
                         : []),

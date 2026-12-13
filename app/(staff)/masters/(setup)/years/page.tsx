@@ -31,7 +31,7 @@ export default async function YearsPage() {
           rowId={(y) => y.id}
           empty={null}
           columns={[
-            { key: "year", header: "Year", cell: (y) => <span className="font-medium">{formatYear(y.label)}</span> },
+            { key: "year", header: "Year", cell: (y) => <span className="font-semibold">{formatYear(y.label)}</span> },
             { key: "starts", header: "Starts", type: "date", cell: (y) => <DateText value={y.startDate} /> },
             { key: "ends", header: "Ends", type: "date", cell: (y) => <DateText value={y.endDate} /> },
             { key: "current", header: "Current", cell: (y) => (y.isCurrent ? <Tag>Current</Tag> : null) },

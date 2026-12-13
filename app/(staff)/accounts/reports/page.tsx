@@ -42,7 +42,7 @@ export default async function ReportsPage({
   if (!of.length || firstDay(of) > today())
     return (
       <Page template="list">
-        <BooksHeader {...header} />
+        <BooksHeader {...header} keep={typeof q.report === "string" ? { report: q.report } : {}} />
         <EmptyState>
           {of.length ? (
             <>

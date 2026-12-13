@@ -1320,3 +1320,29 @@ learn for one accountant.
 **Consequences.** An error in the books now costs Raiz money, so the posting rules get golden tests like the fee
 engine's, and the trial balance is checked in CI on a fictional month. The outside accountant works from the reports and
 their Excel exports.
+
+---
+
+## ADR-043 — Accounts is built before go-live, on its own branch
+**Status:** Accepted (the owner, 13 Dec 2026: "I would suggest building to start now") · **Date:** 13 Dec 2026 ·
+changes ADR-042's and the blueprint's order (building only after Release 1 is live)
+
+**Context.** What is left for Release 1 is mostly the owner's and the client's: the restore drill, the real tax number
+and bank details, the client's UAT, the wipe, sign-off. `main` deploys to the live site, which is where the UAT runs,
+and its migrations go to the one production database.
+
+**Decision.**
+1. Accounts is built on the long-lived branch **`accounts`**. Each task is a branch of its own with a PR **into
+   `accounts`**; CI, Codex and the `approved` label work as on `main`.
+2. **Nothing of it reaches `main`,** the live site or the production database before Release 1 is signed off. Its
+   migrations are applied only to the local stack and CI until then.
+3. **Release 1 comes first.** A fix the UAT asks for is made on `main` and merged into `accounts` the same day.
+4. `accounts` is merged into `main` once, through a PR the owner approves, after sign-off and once staging exists
+   (ADR-030). Migrations not yet applied anywhere are put after `main`'s newest first.
+
+**Alternatives.** Waiting for go-live (the time is lost). Merging to `main` behind a switch: its tables and its changes
+to Fee collection would land in the product the client is accepting. Staging now: a second project to keep for work that
+the local stack can show.
+
+**Consequences.** The owner sees Accounts from the local stack, not on the live site, until staging exists. The final
+merge is large, so `main` is merged in often and the last review covers the whole difference.

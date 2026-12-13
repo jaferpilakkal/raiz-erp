@@ -33,6 +33,10 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   tick on income like the one on expenses; a late fee counts on the day recorded; salary counts in the month paid.
 - **Review**: two findings of Codex on #211 (`2bf105f`, `3a6e904`) settled here: the bank match compares ticked lines and
   carries the rest forward; money from an uncleared cheque cannot be carried or refunded.
+  On `f7c82bc`, one: a closed day did not refuse a forgotten cash purchase, which would take the cash twice; §2.8 and
+  A4 now date it on the day it is found and set it against the booked shortage.
+- **Building**: the owner, 13 Dec, afternoon: "I would suggest building to start now". ADR-043: on the branch `accounts`,
+  never on `main` before Release 1 is signed off. The HR summary was given in chat; its three questions are in §3.9.
 - **PR**: #207, which also carries every commit of #211.
 
 ### Accounts as full books: the plan and the owner's last answers, branch `claude/accounts-full-books`

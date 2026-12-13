@@ -11,7 +11,9 @@ The features the owner added on 12 Dec 2026, after comparing Raiz with ERPNext, 
 
 ## 0. Ground rules
 
-- **When.** Next year, after Release 1 (Admission + Fee collection) is live (blueprint §7).
+- **When.** They go live after Release 1 (Admission + Fee collection). Accounts is built from 13 Dec 2026 on its own
+  branch, merged into `main` only after Release 1 is signed off (the owner; ADR-043). One portal is built at a time, and
+  the next one is drawn meanwhile.
 - **Build order**, easiest first, each portal standing on the one before:
   1. Accounts;
   2. HR;
@@ -29,7 +31,8 @@ The features the owner added on 12 Dec 2026, after comparing Raiz with ERPNext, 
   3. a design question is checked against the owner's notes, this plan and how Odoo, ERPNext and Zoho handle it before
      it is answered.
 
-  The Accounts wireframe was approved by the owner on 13 Dec 2026; **building starts only after Release 1 is live**.
+  The Accounts wireframe was approved by the owner on 13 Dec 2026, who then asked for building to start at once
+  (ADR-043).
 - **Project rules hold in every portal:**
   - every saved record sits behind the 🔒 switch, and the word "edit" never appears;
   - workflow actions are ordinary buttons;
@@ -380,6 +383,11 @@ after a set number of days (default 5).
   matches the box from the next day. The admin sees every difference in one list, with who closed the day.
 - The open account choices (a second bank, mode Other) are made here.
 - **Closed** by the accountant or an admin; a closed day is read-only. Each petty-cash box has the same count.
+- **Nothing that moves cash can be dated in a closed day** (a database rule, like the month's). A cash purchase found
+  later is entered on the day it is found. If that closed day booked a shortage for it, the form's "Paid from" offers
+  **Cash difference, 13 Oct** in place of the cash box, up to the amount still open: the purchase takes the place of the
+  shortage, and the cash book does not go down twice. Bank entries can still be dated in a closed day until its month
+  is closed, because the bank match adds them.
 - Income counts on the day paid, so a fee paid on Tuesday is in Tuesday's close and Tuesday's count, whatever day the
   money reaches the bank. Cash taken to the bank the next day is a transfer.
 
@@ -581,6 +589,22 @@ As §1.6.
 - Staff ask for leave in their login.
 - Appraisals (blueprint D8).
 
+### 3.9 Waiting for the owner (asked 13 Dec 2026, with the HR summary)
+Found while checking §3 against the law, Zoho Payroll, Frappe HR and Odoo; nothing here is decided.
+1. **Payday.** Since 1 June 2026 a month's wages are due by the 1st of the next month, with no extension for a weekend
+   (MOHRE Ministerial Resolution 340 of 2026, art. 1). Finalize on the first working day (§3.6) can be late.
+   Recommended: a reminder on the 25th, finalized and paid before the month ends; leave after that becomes an arrear.
+   The wireframe's example (August's salary paid on 2 September, A8) then changes too.
+2. **Leaving.** Wages are due within 14 days of the contract's end (Federal Decree-Law 33 of 2021, art. 53).
+   Recommended: one person's last salary can be finalized on its own.
+3. **85%.** The same resolution counts a person as paid at 85% or more of the wage, when the rest is a lawful deduction.
+   Recommended: a small note to HR below that, which blocks nothing.
+
+Settled by the lead: a month joined or left part-way pays the days employed, ÷ 30 (L4 in the history); the bank file
+also needs each person's ministry number (14 digits), the employer's number and both banks' routing codes, so the staff
+record and the institution get them. Banks differ in the file's format: the client's bank and its empty format are
+needed before this part is built (§8).
+
 ---
 
 ## 4. Teachers portal
@@ -779,6 +803,7 @@ Students, pick-up points and parents' phones, for the supervisor.
   filled-in staff form or a row of their staff spreadsheet, with fictional or blanked data. It checks the details in
   §3.2 (date of birth, nationality, contract type, probation end and so on), which came from the review rather than
   the client. If there is no such file, the owner confirms §3.2 instead.
+- **The salary file** (before payroll is built): the bank's name and its empty WPS file format (§3.9).
 - **The SA40:** does the device's Comm menu show "Cloud Server Setting" with ADMS, and what firmware is it on? Is
   ZKTeco's BioTime software in use? The owner shares it when attendance comes (§3.8).
 - **Tracking:** phones and data SIMs per bus (§5.9). The owner shares it when tracking comes.

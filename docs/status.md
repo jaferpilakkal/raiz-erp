@@ -1,4 +1,4 @@
-_Last updated: 13 Dec 2026, 16:30 UAE (the owner's session, lease `owner-20261213T1200Z`, branch `claude/accounts-wireframe`: **the owner approved the Accounts wireframe**, v1.0, full books, 12 screens, and answered the last questions (`docs/remaining-portals.md` §2.15); PR #207 carries the notes of #211 too; the build plan `docs/plans/M17.md` is written from it and building starts after Release 1 is live; **next, the owner's**: the UAT (Next 3) and go-live)._
+_Last updated: 13 Dec 2026, 17:00 UAE (the owner's session, lease `owner-20261213T1300Z`, branch `claude/accounts-wireframe`: **the owner approved the Accounts wireframe** (v1.0, 12 screens) **and asked for building to start now**: on the branch `accounts`, never on `main` before Release 1 is signed off (ADR-043); **next**: the build plan `docs/plans/M17.md` (Next 0d); the HR summary waits for the owner's three answers (`docs/remaining-portals.md` §3.9); for Release 1, the owner's: the UAT (Next 3) and go-live)._
 
 _Earlier: 13 Dec 2026, 02:45 UAE (the owner's session, lease `owner-20261212T2230Z`, branch `claude/accounts-full-books`: **the Accounts plan is full books** (`docs/remaining-portals.md` §2, ADR-042), the owner's answers of 13 Dec written in, PR #211; one point open, the 50% limit on salary deductions (§2.15); **next**: the Accounts wireframe redrawn from it on `claude/accounts-wireframe` (PR #207, which waits for the owner's approval); building starts after go-live; **next, the owner's**: the UAT (Next 3) and go-live)._
 
@@ -1018,7 +1018,10 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
    **merged as `a92ca5b` (#188)**, live check passed. **The plan is done.**
 0d. **The five portals after Release 1** (the owner, 9–11 Dec 2026): requirements final in
    `docs/remaining-portals.md` (Accounts, HR, Teachers, Transportation then live tracking, Parents; circulars; a bell).
-   Next for them, after go-live: one wireframe per portal agreed for the client, Accounts first (blueprint §7).
+   **Accounts is built now on the branch `accounts`** (ADR-043). First its plan, `docs/plans/M17.md`, in a fresh session,
+   from: `docs/remaining-portals.md` §0, §1 and §2, the wireframe `docs/wireframes/raiz-accounts-wireframe.html` v1.0,
+   ADR-042 and ADR-043, roadmap M17, `docs/data-model.md`, `docs/standards.md`. HR is drawn meanwhile, once its summary
+   is confirmed (§3.9).
 0b. **The roles change** (the owner's decisions of 7 Dec 2026 in an app session, held until the redesign's critique
    closed; settled, never asked again; to be written into requirements, a new ADR and F9's decision log by the plan):
    several roles per person, given per institution (a role column on `staff_access`, backfilled from

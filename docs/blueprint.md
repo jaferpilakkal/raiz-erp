@@ -144,7 +144,8 @@ Admission ──> Fee collection ──> Accounts (income, VAT register)
 1. **Release 1 = Phase 1 — Admission and Phase 2 — Fee collection, one go-live** (the owner, 24 Nov 2026: what Raiz
    needs now). Phase 2 is built now; one acceptance test covers both; the test data is wiped; both go live together,
    and the 2027–28 applications and payments taken outside the system are carried over.
-2. Everything below waits until next year.
+2. Everything below goes live after Release 1. Accounts is built meanwhile on its own branch (the owner, 13 Dec 2026,
+   ADR-043); the next portal is drawn while one is built.
 3. **Accounts.** Receipts carry VAT from Phase 2, so a monthly VAT register is needed soon after.
 4. **HR.** Brings the one staff record (D2) that Teacher and Bus need.
 5. **Teacher.**

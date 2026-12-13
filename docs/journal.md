@@ -27,10 +27,12 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   ADR-024's part on the books; blueprint D5 and the deferred list follow.
 - **Found while matching**: "no cheques" (fee wireframe F0, 24 Nov) stood against #211's open question; the Add menu
   lacked Repay a person; nothing stopped payroll taking back an advance that was never paid out.
-- **Open**: the 50% limit on salary deductions (§2.15, point 8), asked again in chat.
+- **Open**: the 50% limit on salary deductions (§2.15, point 9), asked again in chat.
 - **Checks**: docs only, no code. **PR**: [#211](https://github.com/jaferpilakkal/raiz-erp/pull/211).
 - **Review**: Codex on `3ac5320`, one finding: §2.7 case 4 read as if the institution that paid also sent the money to
-  settle it; reworded, the one that owes sends it back.
+  settle it; reworded, the one that owes sends it back. On `2bf105f`, one finding: the day close booked the count
+  against cash receipts only, so cash spent counted twice; §2.8 now counts the box against the cash book.
+- **The owner, 13 Dec, afternoon**: VAT stays out of both income and expenses (§2.15, point 8).
 
 ### A search looks in every tab and lists as you type, branch `claude/live-search`
 - **Asked**: the owner, 12 Dec 2026, in an app session, with a screenshot of Fee accounts on Pending (0 of 13) saying

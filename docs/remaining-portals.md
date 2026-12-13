@@ -297,7 +297,7 @@ owner's drawings and owner's contribution; here it stays as Money to a person an
 
 | Form | What it records |
 |---|---|
-| **Expense paid now** | Date · particular · purchased from · category · paid from (a money account) · amount before VAT · VAT applicable (5%, correctable to match the bill) · deduction with reason · extra charges with reason · **net expense** · note · bill photo. The rules of the client's sheet stay: net = before VAT + VAT − deduction + extra. VAT goes to VAT to reclaim. |
+| **Expense paid now** | Date · particular · purchased from · category · paid from (a money account) · amount before VAT · VAT applicable (5%, correctable to match the bill) · deduction with reason · extra charges with reason · **net expense** · note · bill photo. The rules of the client's sheet stay: net = before VAT + VAT − deduction + extra, and that is what leaves the account. VAT goes to VAT to reclaim, so the category counts the net expense less the VAT. VAT that cannot be reclaimed: the tick is left off and the whole amount is the expense. |
 | **Bill to pay later** | The same fields, plus supplier, bill number and due date; no "paid from". The expense counts on the bill date; the bill sits in Bills owed. |
 | **Pay a bill** | One or more open bills of a supplier, the amount (all or part), the account and date. |
 | **Other income received** | Date · amount · received into · note (category Others; Fees taken outside the ERP also allowed). |
@@ -362,13 +362,17 @@ after a set number of days (default 5).
    means. Open balances show on the dashboard by person and age.
 
 ### 2.8 Day close (each day, per institution)
-- **Per collector and mode,** recorded against counted:
-  - cash counted against the cash receipts;
+- **The cash box against the cash book:** the accountant counts all the cash in the box. Raiz shows what it should
+  hold: the cash book's balance at the end of the day, which is the morning's balance plus cash received, less cash
+  spent, refunded or taken to the bank. Only this difference is booked, so an expense already entered is never
+  counted twice, and a purchase somebody forgot to enter shows up the same day.
+- **Per collector and mode,** recorded against handed over, to show whose receipts to look at; nothing is booked here:
+  - cash handed over against the collector's cash receipts;
   - POS: the card machine's day total against the card receipts;
   - Nomod and account transfer: listed, nothing to count (they are checked when settled or matched).
 - **Each payment, refund and cancelled receipt of the day** is ticked, or flagged with a note. A flag shows to the
   collector and the admins until a note or a cancelled receipt settles it.
-- **A cash difference** needs a reason before the day closes; Raiz books it to Cash over/short, so the cash book
+- **A cash-box difference** needs a reason before the day closes; Raiz books it to Cash over/short, so the cash book
   matches the box from the next day. The admin sees every difference in one list, with who closed the day.
 - The open account choices (a second bank, mode Other) are made here.
 - **Closed** by the accountant or an admin; a closed day is read-only. Each petty-cash box has the same count.
@@ -449,7 +453,10 @@ after a set number of days (default 5).
 5. **One institution paying for the other:** "Owed by the other institution", in place of the two categories (§2.4).
 6. **Waiting card or Nomod money** turns red after 5 days (§2.12).
 7. **Petty cash:** no box at the start; the super admin adds one when needed (§2.7, case 5).
-8. **Still open — the legal limit on salary deductions** (§3.6): warn HR when a person's deductions pass 50% of their
+8. **VAT stays out of both income and expenses** (confirmed 13 Dec): fees count before VAT, expenses less the VAT that
+   can be reclaimed; the VAT sits in VAT owed and VAT to reclaim until it is settled with the government. Both
+   institutions are registered for VAT.
+9. **Still open — the legal limit on salary deductions** (§3.6): warn HR when a person's deductions pass 50% of their
    month's pay, and tick "written consent kept on paper" on an advance? Recommended: yes. Accounts does not wait for it.
 
 ---

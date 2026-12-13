@@ -66,7 +66,7 @@ export function SettleForm({
   const arrived = v.arrived || (left ? formatFils(left) : ""); // an amount already in To check is known
   const fils = cheque ? total : filsFrom(arrived); // a cheque clears in full
   const lines =
-    to && fils
+    to && fils !== null
       ? payoutLines(v.kind, covered, fils, left === undefined ? { account: to.value } : { item: to.value }, v.note)
       : null;
   const shown = lines && sides(lines, { names, money: into, open: covered.map((w) => ({ ...w, partyId: null, who: null, what: w.no, dueOn: null })) }); // prettier-ignore
@@ -184,7 +184,11 @@ export function SettleForm({
             </Field>
             {covered.length ? (
               <Worked label="Provider's fee">
-                {fils && fils <= total ? <Money value={total - fils} fils /> : "Shown once the amount is typed"}
+                {fils !== null && fils <= total ? (
+                  <Money value={total - fils} fils />
+                ) : (
+                  "Shown once the amount is typed"
+                )}
               </Worked>
             ) : (
               <Field label="Note" hint="No payment is ticked: the money waits in To check under this note." required>

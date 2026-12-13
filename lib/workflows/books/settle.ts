@@ -16,6 +16,8 @@ export async function settlePayout(actorId: string, input: SettleInput, today: s
     const covered = now.waiting.filter((w) => w.key === kind && items.includes(w.item));
     if (covered.length < items.length)
       return fail("settled", "One of these payments was settled or cancelled meanwhile. Look at the list again.");
+    if (covered.some((w) => w.day > date))
+      return fail("before_paid", "One of these payments was received after that day. Check the date.");
     const to = now.into.find((o) => o.value === input.into);
     if (!to) return fail("not_offered", "Choose the account it reached.");
     const cheque = kind === "cheque_waiting";
@@ -23,8 +25,10 @@ export async function settlePayout(actorId: string, input: SettleInput, today: s
       return cheque
         ? fail("invalid", "Tick the cheque that cleared.")
         : fail("no_note", "No payment is ticked: say in the note what is known about it.");
-    const arrived = cheque ? covered.reduce((sum, w) => sum + w.fils, 0) : input.arrived;
-    if (!arrived) return fail("invalid", "Enter the amount that arrived.");
+    const total = covered.reduce((sum, w) => sum + w.fils, 0);
+    const arrived = cheque ? total : input.arrived;
+    // nothing arrives when what is taken back comes to the same as the payments
+    if (!arrived && (!items.length || total)) return fail("invalid", "Enter the amount that arrived.");
     const into = to.left === undefined ? { account: to.value } : { item: to.value };
     const lines = payoutLines(kind, covered, arrived, into, note);
     if (!lines)

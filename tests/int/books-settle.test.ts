@@ -93,6 +93,7 @@ describe("Money on its way (A5)", () => {
     const both = await ticks(no.card1, no.card2);
     expect(await settle("card_waiting", "", both)).toBe("invalid");
     expect(await settle("card_waiting", "4,200.01", both)).toBe("too_much");
+    expect(await settle("card_waiting", "4,137.00", both, { date: ago(4) })).toBe("before_paid");
     expect(await settle("nomod_waiting", "100", both)).toBe("settled"); // another kind's payments
     expect(await settle("card_waiting", "4,137.00", both)).toBe("ok");
     expect(await last()).toEqual({ "Example Bank": 4137, card_fees: 63, card_waiting: -4200 });

@@ -71,7 +71,7 @@ export function payoutLines(
   note?: string,
 ): Line[] | null {
   if (covered.length)
-    return key === "cheque_waiting" && arrived !== total(covered) ? null : settle(covered, arrived, into);
+    return (key === "cheque_waiting" || !arrived) && arrived !== total(covered) ? null : settle(covered, arrived, into);
   if (key === "cheque_waiting" || !arrived || !note || "item" in into) return null;
   return move({ opens: { key: "to_check", what: WAITING[key].payout, note } }, into, arrived);
 }

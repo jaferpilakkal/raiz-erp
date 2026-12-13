@@ -327,6 +327,21 @@ first, production only after it is built and tested end to end (the owner, 27 No
 term totals match the client's sheet for every student; the smoke test covers fee collection.
 **Tests.** carry-over script dry run and its report; smoke test.
 
+## M17 — Accounts portal  (built from 13 Dec 2026 on its own branch, live after Release 1; ADR-043; spec `docs/remaining-portals.md` §2, ADR-042)
+**Objective.** Each institution keeps its own full books in the ERP, with the reports its outside accountant needs.
+**Prerequisites.** The wireframe `docs/wireframes/raiz-accounts-wireframe.html` approved by the owner
+on 13 Dec 2026; then the plan `docs/plans/M17.md`, written from it (the cashbook plan of 11 Dec
+2026 was removed).
+**Scope.** Fee payments, refunds and salaries posting by themselves; the 20 Add forms, each writing two equal sides;
+reversal; day close; money on its way and settling payouts; who owes whom, with salary advances to pay out; money
+accounts and the book of each; bank match and month close; the reports with Excel; setup, opening balances and
+categories.
+**Not in this milestone.** Salary months and advances to pay out post from HR: M17 builds the posting function and the
+accounts they need, HR brings the rest.
+**Done means.** Every entry's two sides are equal and the trial balance and balance sheet agree on any date; a fee
+payment shows once as income; a closed day or month never changes; the accountant and the institution admin see only
+their institution.
+
 ## UI-R — UI redesign of both portals  (after the audit of 1 Dec 2026; before go-live, Q12 A; plan: `docs/plans/ui-redesign.md`)
 **Objective.** The staff portal reads as a professional back-office product: dense, calm, consistent. No rule,
 permission, flow, route or data changes (ADR-036). It ships before go-live: the client's UAT and go-live follow its

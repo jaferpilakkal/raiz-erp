@@ -2,8 +2,7 @@
 # UI audit: capture every route of the LOCAL app (local Supabase stack, seed users, the e2e suite's leftover data).
 # Never point this at a remote database. Run from the repo root once the app is built:
 #   pnpm db:reset && pnpm build && pnpm e2e ; bash docs/ui-audit/tools/capture.sh
-# Output: docs/ui-audit/evidence/{shots,full,html,metrics.json}. On GitHub, with nothing on this PC: push any commit to a
-# branch named shots/<name> and download the run's artifact (.github/workflows/captures.yml).
+# Output: docs/ui-audit/evidence/{shots,full,html,metrics.json}, and the same again at 375 px in evidence-375
 set -u
 OUT="${1:-docs/ui-audit/evidence}"
 DB="docker exec -i supabase_db_raiz-erp psql -U postgres -At"

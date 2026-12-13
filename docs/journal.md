@@ -26,11 +26,15 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   (a box only while a section is unlocked); an institution's name behind a bar in its colour, the same on the dashboard;
   tabs underlined in purple; the bulk bar floating at the foot of the window; empty lists with the pale mark, the reason
   and "Clear filters"; the same colours on the letter, cards, receipts and exports' PDF.
-- **Checked**: every screen photographed at 1440 and 375 px in GitHub Actions (`captures.yml`, new) and looked at. Found
+- **Checked**: every screen photographed at 1440 and 375 px in GitHub Actions and looked at (the workflow is its own PR, for the owner to read). Found
   and put right: the institution's name and the closed Letter tab sat a pixel or two off their line, two-line table rows
   touched their rules, a list's tick boxes were off its header's box, two links in boxes were centred, the filter row of
   Fee accounts wrapped at 1440. End-to-end on the first commit: 103 of 104, the one failure the old tagline in its test.
 - **Not changed**: no figure, rule, right or stored value; no migration.
+- **PR**: [#216](https://github.com/jaferpilakkal/raiz-erp/pull/216). CI on `1e9aee0`: `check` green; e2e 100 passed, one
+  failed: a test's "Clear" also matched the empty list's new "Clear filters", so it asks for the exact word now.
+- **Review**, round 1 (Codex on `1e9aee0`): one finding, the notice that the owner reads a change under `.github/`. The
+  workflow is taken out to its own PR (branch `claude/captures`), as in #177.
 
 ### Brand redesign: the audit, the plan and the decisions, branch `claude/brand-redesign`
 - **Asked**: the owner, 13 Dec 2026, in an app session: a brand and design audit of the app against the designer's "Raiz

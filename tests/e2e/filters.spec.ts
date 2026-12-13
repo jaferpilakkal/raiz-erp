@@ -58,7 +58,7 @@ test("Submissions opens on Submitted; a dropdown applies at once, a search as it
   await expect(search(page)).toHaveValue("");
 
   // "All" is carried as itself through the other filters and Export
-  await page.getByRole("link", { name: "Clear" }).click();
+  await page.getByRole("link", { name: "Clear", exact: true }).click();
   await expect(combo(page, "Type")).toHaveValue(""); // the dropdown is cleared with the list
   await tabs.getByRole("link", { name: /^All/ }).click();
   await page.waitForURL(/status=all/);

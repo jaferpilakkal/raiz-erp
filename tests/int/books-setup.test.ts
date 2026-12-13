@@ -8,6 +8,7 @@ import { booksSetup } from "@/lib/db/books/setup";
 import { db } from "@/lib/db/client";
 import { bookAccount, bookParty, dayClose, unlockEvent } from "@/lib/db/schema";
 import { withActor } from "@/lib/db/with-actor";
+import { openBooks, postEntry } from "@/lib/workflows/books/post";
 import { cleanBooks, SUPER, testBooks, type TestBooks } from "./books";
 import { rolesFor } from "./users";
 
@@ -139,15 +140,24 @@ describe("the opening balances", () => {
     expect(s.opening.find((l) => l.key === "deposits_paid")).toMatchObject({ what: "Deposit paid" });
   });
   it("saved again, the old entry is reversed and the new one stands", async () => {
-    expect(code(await actions.saveOpeningAction(a.id, opening(a, bank, { [`balance.${bank}`]: "100,000" })))).toBe(
-      "ok",
-    );
+    const again = async (over: Record<string, string> = {}) =>
+      code(
+        await actions.saveOpeningAction(
+          a.id,
+          opening(a, bank, { replaces: (await booksSetup(a.id)).openingId!, ...over }),
+        ),
+      );
+    const first = (await booksSetup(a.id)).openingId!;
+    expect(await again({ [`balance.${bank}`]: "100,000" })).toBe("ok");
+    // a list opened before that save, or before the books started, changes nothing
+    expect(await again({ replaces: first })).toBe("stale");
+    expect(await again({ replaces: "" })).toBe("stale");
     expect(await balances(a)).toEqual({ ...LIST, "Example Bank": 100000, opening: -109350 });
     expect((await booksSetup(a.id)).opening).toHaveLength(7);
-    expect(code(await actions.saveOpeningAction(a.id, opening(a, bank)))).toBe("ok");
+    expect(await again()).toBe("ok");
     expect(await balances(a)).toEqual(LIST);
     // the supplier is on the list once, whatever the case it was typed in
-    expect(code(await actions.saveOpeningAction(a.id, opening(a, bank, { "row.1.who": "example bus COMPANY" })))).toBe("ok"); // prettier-ignore
+    expect(await again({ "row.1.who": "example bus COMPANY" })).toBe("ok");
     const names = await db().select({ name: bookParty.name }).from(bookParty).where(eq(bookParty.institutionId, a.id));
     expect(names.map((n) => n.name).sort()).toEqual(["Ejari, DEWA", "Example Bus Company"]);
   });
@@ -181,6 +191,25 @@ describe("the lists", () => {
     // cash in hand is not on this list: a crafted name leaves it as it is
     expect(code(await save({ [`name.${a.account.cash}`]: "Mine" }))).toBe("ok");
     expect((await account(a, "Cash in hand")).id).toBe(a.account.cash);
+  });
+  it("an account being switched off waits for the entry that is reaching it", async () => {
+    expect(code(await actions.saveMoneyAccountsAction(a.id, form({ newBank: "Second Bank" })))).toBe("ok");
+    const { id } = await account(a, "Second Bank");
+    const { off } = await withActor(SUPER, "test", async (tx) => {
+      await openBooks(tx, a.id);
+      const off = actions.saveMoneyAccountsAction(a.id, form({ [`name.${id}`]: "Second Bank" }));
+      await new Promise((r) => setTimeout(r, 300)); // it is at the lock by now
+      await postEntry(
+        tx,
+        { institutionId: a.id, kind: "transfer", entryDate: DAY, what: "Transfer", createdBy: SUPER },
+        [
+          { at: { account: id }, fils: 500 },
+          { at: { key: "cash" }, fils: -500 },
+        ],
+      );
+      return { off };
+    });
+    expect(code(await off)).toBe("has_money");
   });
   it("a category is renamed or switched off; one the books need stays on", async () => {
     const rent = await account(a, "Rent");

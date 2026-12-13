@@ -30,7 +30,7 @@ export function SegmentedControl({
         {options.map((o) => (
           <label
             key={o.value}
-            className="relative flex min-h-8 cursor-pointer items-center border-t border-input px-3 first:border-t-0 sm:border-t-0 sm:border-l text-sm font-medium whitespace-nowrap sm:first:border-l-0 has-[:checked]:bg-primary has-[:checked]:text-primary-foreground has-[:focus-visible]:z-10 has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:-outline-offset-2 has-[:focus-visible]:outline-primary"
+            className="relative flex min-h-8 cursor-pointer items-center border-t border-input px-3 first:border-t-0 sm:border-t-0 sm:border-l text-sm font-semibold whitespace-nowrap sm:first:border-l-0 has-[:checked]:bg-primary has-[:checked]:text-primary-foreground has-[:focus-visible]:z-10 has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:-outline-offset-2 has-[:focus-visible]:outline-primary"
           >
             <input
               type="radio"

@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#361f53">
+<title>Admission form 2027–2028 · Raiz</title>
+<link rel="stylesheet" href="raiz.css">
+<style>
+body{font-size:16px;line-height:24px}
+.wrap{width:100%;max-width:1072px;margin:0 auto;padding:0 24px}
+header{position:relative;overflow:hidden;background:var(--purple);color:#fff}
+header .wrap{position:relative;z-index:1;display:flex;justify-content:space-between;gap:32px;height:272px}
+.title{padding-top:32px}
+.title img{display:block;margin-bottom:28px}
+h1{font-size:40px;line-height:1.15;font-weight:400;letter-spacing:-.02em}
+h1 strong{color:var(--yellow);font-weight:600;white-space:nowrap}
+.title p{margin-top:8px;font-size:14px}
+.title p span{white-space:nowrap}
+header .pupils{align-self:end;width:356px;height:auto}
+header>.ribbon{position:absolute;left:0;bottom:8px;height:112px}
+main{padding-bottom:64px}
+section{display:grid;grid-template-columns:232px minmax(0,1fr);gap:24px 40px;padding:40px 0;border-bottom:1px solid var(--line)}
+h2{position:sticky;top:24px;align-self:start;font-size:17px;line-height:37px;color:var(--deep);text-wrap:wrap}
+h2 span{padding:5px 14px;border-radius:9px;background:var(--yellow);-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:22px 16px}
+.s2{grid-column:span 2}.s3{grid-column:span 3}.s6{grid-column:span 6}
+.field>label,.label,.row>label:first-child{font-size:14px;line-height:20px;font-weight:600}
+.in,select.in{min-height:46px}
+textarea.in{padding-top:10px}
+.hint{font-size:13px}
+.note{color:var(--muted);font-size:14px}
+.row{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 12px}
+.same{display:inline-flex;align-items:center;gap:8px;font-size:14px;line-height:20px;cursor:pointer}
+.tel{display:grid;grid-template-columns:124px minmax(0,1fr);gap:8px}
+input[type=radio],input[type=checkbox]{width:18px;height:18px;margin:0;flex:none}
+.radios input{margin-top:3px!important}
+.radios{display:flex;flex-wrap:wrap;gap:4px 28px}
+.radios label{display:flex;align-items:flex-start;gap:10px;min-height:44px;padding-top:10px;cursor:pointer;font-size:15px}
+.radios small{display:block;color:var(--muted);font-size:13px;line-height:18px}
+fieldset{min-width:0}
+legend{padding:0;margin-bottom:4px}
+.file{width:100%;font-size:14px;color:var(--muted)}
+.file::file-selector-button{min-height:44px;margin-right:12px;padding:0 16px;border:1px solid var(--edge);border-radius:var(--r);background:#fff;color:var(--ink);font:600 14px/20px var(--font);cursor:pointer}
+.file:hover::file-selector-button{background:var(--tint-2)}
+.in:disabled{background:var(--tint);color:var(--muted)}
+.send{padding:32px 0 0 272px}
+.send .btn{min-height:48px;padding:0 40px;font-size:16px}
+@media(max-width:860px){
+header .wrap{height:232px}
+.title{padding-top:24px}
+.title img{width:120px;height:40px;margin-bottom:18px}
+h1{font-size:28px}
+h1 strong{display:block}
+header .pupils{position:absolute;right:0;bottom:0;width:188px}
+header>.ribbon{height:64px;bottom:6px}
+section{display:block;padding:0 0 28px}
+h2{top:0;z-index:2;margin:0 -24px 10px;padding:10px 24px;background:#fff}
+.grid{gap:18px 12px}
+.s2,.s3{grid-column:span 6}
+.send{padding:24px 0 0}
+.send .btn{width:100%}
+}
+@media(max-width:480px){.title p{max-width:150px;font-size:13px;line-height:19px}.title p span:last-child{margin-left:-5px}}
+</style>
+</head>
+<body>
+<header>
+<div class="wrap">
+<div class="title"><img src="../assets/logo-white.png" alt="Raiz Learning Centre" width="144" height="48">
+<h1>Admission form <strong>2027–2028</strong></h1>
+<p><span>Raiz Global &nbsp;·</span> <span>&nbsp;Raiz Learning Centre</span></p></div>
+<img class="pupils" src="../assets/pupils.webp" alt="" width="1400" height="968">
+</div>
+<svg class="ribbon" viewBox="0 0 600 80" preserveAspectRatio="none" aria-hidden="true"><path class="y" stroke-width="12" d="M-10 40 C 110 24, 230 56, 330 66 S 520 44, 610 26"/><path class="g" stroke-width="12" d="M-10 64 C 90 60, 180 74, 290 50 S 470 6, 610 14"/></svg>
+</header>
+<main class="wrap">
+<form onsubmit="return false">
+<section aria-labelledby="h-adm"><h2 id="h-adm"><span>Admission</span></h2><div class="grid"><div class="field s2"><label for="inst">Institution <span class="req" aria-hidden="true">*</span></label><select class="in" id="inst" name="inst" required aria-describedby="inst-h"><option value="">Choose…</option><option>Raiz Global</option><option>Raiz Learning Centre</option></select><p class="hint" id="inst-h">Raiz Global: Pre-KG to KG 2.<br>Raiz Learning Centre: Grades 1 to 9.</p></div><div class="field s2"><label for="prog">Program <span class="req" aria-hidden="true">*</span></label><select class="in" id="prog" name="prog" required><option value="">Choose…</option></select></div><div class="field s2"><label for="grade">Grade <span class="req" aria-hidden="true">*</span></label><select class="in" id="grade" name="grade" required><option value="">Choose…</option></select></div><fieldset class="field s3"><legend class="label">Admission type <span class="req" aria-hidden="true">*</span></legend><div class="radios"><label><input type="radio" name="type" value="new" required><span>New admission</span></label><label><input type="radio" name="type" value="re" required><span>Re-registration<small>Already studying at Raiz</small></span></label></div></fieldset><fieldset class="field s3"><legend class="label">Does the student have an elder brother or sister currently studying at any Raiz institution?</legend><div class="radios"><label><input type="radio" name="sib" value="no" checked><span>No</span></label><label><input type="radio" name="sib" value="yes"><span>Yes</span></label></div></fieldset><p class="s6 note">Fees are calculated by the admission office and confirmed on approval.</p></div></section>
+<section aria-labelledby="h-stu"><h2 id="h-stu"><span>Student details</span></h2><div class="grid"><div class="field s6"><label for="name">Name of the student <span class="req" aria-hidden="true">*</span></label><input class="in" id="name" name="name" type="text" required></div><div class="field s2"><label for="dob">Date of birth <span class="req" aria-hidden="true">*</span></label><input class="in" id="dob" name="dob" type="date" required></div><div class="field s2"><label for="gender">Gender <span class="req" aria-hidden="true">*</span></label><select class="in" id="gender" name="gender" required><option value="">Choose…</option><option>Girl</option><option>Boy</option></select></div><div class="field s2"><label for="nat">Nationality &amp; state <span class="req" aria-hidden="true">*</span></label><input class="in" id="nat" name="nat" type="text" required placeholder="Indian, Kerala"></div><div class="field s2"><label for="eid">Emirates ID number</label><input class="in" id="eid" name="eid" type="text" placeholder="784-2019-1234567-1"></div><div class="field s2"><label for="valid">Valid to</label><input class="in" id="valid" name="valid" type="date"></div><div class="field s2"><label for="email">Email ID <span class="req" aria-hidden="true">*</span></label><input class="in" id="email" name="email" type="email" required aria-describedby="email-h"><p class="hint" id="email-h">The admission letter and receipts go to this address.</p></div><div class="field s3"><div class="row"><label for="mob">Mobile number <span class="req" aria-hidden="true">*</span></label></div><div class="tel"><select class="in" aria-label="Mobile number, country code"><option>UAE +971</option><option>India +91</option></select><input class="in" id="mob" name="mob" type="tel" placeholder="50 000 0000" required></div></div><div class="field s3"><div class="row"><label for="wa">WhatsApp number</label><label class="same"><input type="checkbox" data-same="wa" data-from="mob"> Same as mobile</label></div><div class="tel"><select class="in" aria-label="WhatsApp number, country code"><option>UAE +971</option><option>India +91</option></select><input class="in" id="wa" name="wa" type="tel" placeholder="50 000 0000"></div></div><div class="field s6"><label for="photo">Student photo</label><input class="file" id="photo" name="photo" type="file"></div></div></section>
+<section aria-labelledby="h-doc"><h2 id="h-doc"><span>Documents</span></h2><div class="grid"><div class="field s3"><label for="d0">Emirates ID</label><input class="file" id="d0" name="d0" type="file" aria-describedby="d0-h"><p class="hint" id="d0-h">A photo or a PDF, up to 2 MB; 2 files at most</p></div><div class="field s3"><label for="d1">Sponsor’s Emirates ID (optional)</label><input class="file" id="d1" name="d1" type="file" aria-describedby="d1-h"><p class="hint" id="d1-h">A photo or a PDF, up to 2 MB; 2 files at most</p></div><div class="field s3"><label for="d2">Passport</label><input class="file" id="d2" name="d2" type="file" aria-describedby="d2-h"><p class="hint" id="d2-h">A photo or a PDF, up to 2 MB; 2 files at most</p></div><div class="field s3"><label for="d3">Other</label><input class="file" id="d3" name="d3" type="file" aria-describedby="d3-h"><p class="hint" id="d3-h">A photo or a PDF, up to 2 MB; 2 files at most</p></div></div></section>
+<section aria-labelledby="h-father"><h2 id="h-father"><span>Father</span></h2><div class="grid"><div class="field s3"><label for="fathern">Name of the father</label><input class="in" id="fathern" name="fathern" type="text"></div><div class="field s3"><label for="fatherp">Profession</label><input class="in" id="fatherp" name="fatherp" type="text"></div><div class="field s3"><div class="row"><label for="fatherm">Mobile</label></div><div class="tel"><select class="in" aria-label="Mobile, country code"><option>UAE +971</option><option>India +91</option></select><input class="in" id="fatherm" name="fatherm" type="tel" placeholder="50 000 0000"></div></div><div class="field s3"><div class="row"><label for="fatherw">WhatsApp</label><label class="same"><input type="checkbox" data-same="fatherw" data-from="fatherm"> Same as mobile</label></div><div class="tel"><select class="in" aria-label="WhatsApp, country code"><option>UAE +971</option><option>India +91</option></select><input class="in" id="fatherw" name="fatherw" type="tel" placeholder="50 000 0000"></div></div><div class="field s6"><label for="fathere">Email ID</label><input class="in" id="fathere" name="fathere" type="email"></div></div></section>
+<section aria-labelledby="h-mother"><h2 id="h-mother"><span>Mother</span></h2><div class="grid"><div class="field s3"><label for="mothern">Name of the mother</label><input class="in" id="mothern" name="mothern" type="text"></div><div class="field s3"><label for="motherp">Profession</label><input class="in" id="motherp" name="motherp" type="text"></div><div class="field s3"><div class="row"><label for="motherm">Mobile</label></div><div class="tel"><select class="in" aria-label="Mobile, country code"><option>UAE +971</option><option>India +91</option></select><input class="in" id="motherm" name="motherm" type="tel" placeholder="50 000 0000"></div></div><div class="field s3"><div class="row"><label for="motherw">WhatsApp</label><label class="same"><input type="checkbox" data-same="motherw" data-from="motherm"> Same as mobile</label></div><div class="tel"><select class="in" aria-label="WhatsApp, country code"><option>UAE +971</option><option>India +91</option></select><input class="in" id="motherw" name="motherw" type="tel" placeholder="50 000 0000"></div></div><div class="field s6"><label for="mothere">Email ID</label><input class="in" id="mothere" name="mothere" type="email"></div></div></section>
+<section aria-labelledby="h-prev"><h2 id="h-prev"><span>Previous academic information</span></h2><div class="grid"><div class="field s3"><label for="ps">Previous school</label><input class="in" id="ps" name="ps" type="text"></div><div class="field s3"><label for="cc">Completed class</label><input class="in" id="cc" name="cc" type="text"></div><div class="field s3"><label for="cs">Country of school</label><input class="in" id="cs" name="cs" type="text" placeholder="UAE / Other"></div><div class="field s3"><label for="cu">Curriculum</label><input class="in" id="cu" name="cu" type="text" placeholder="CBSE / Other"></div><div class="field s6"><label for="med">Medical information</label><textarea class="in" id="med" name="med" rows="3"></textarea></div></div></section>
+<section aria-labelledby="h-res"><h2 id="h-res"><span>Residence &amp; transportation</span></h2><div class="grid"><div class="field s3"><label for="area">Area <span class="req" aria-hidden="true">*</span></label><select class="in" id="area" name="area" required><option value="">Choose…</option><option>Al Shawamekh</option><option>Al Wathba</option><option>Baniyas</option><option>MBZ</option><option>Shabiya</option></select></div><div class="field s3"><label for="villa">Villa details <span class="req" aria-hidden="true">*</span></label><input class="in" id="villa" name="villa" type="text" required></div><fieldset class="field s3"><legend class="label">Transportation required?</legend><div class="radios"><label><input type="radio" name="tr" value="no" checked><span>No</span></label><label><input type="radio" name="tr" value="yes"><span>Yes</span></label></div></fieldset></div></section>
+<div class="send"><button class="btn primary" type="submit">Review</button></div>
+</form>
+</main>
+<script>
+const grades={"Raiz Global":["Raiz Buds",["Pre-KG","KG 1","KG 2"]],"Raiz Learning Centre":["Raiz Junior Scholar",[1,2,3,4,5,6,7,8,9].map(n=>"Grade "+n)]};
+const $=id=>document.getElementById(id);
+const fill=(el,list,pick)=>{el.replaceChildren(new Option("Choose…",""),...list.map(x=>new Option(x,x)));if(pick)el.value=pick};
+$("inst").onchange=e=>{const g=grades[e.target.value];fill($("prog"),g?[g[0]]:[],g&&g[0]);fill($("grade"),g?g[1]:[])};
+for(const c of document.querySelectorAll("[data-same]"))c.onchange=()=>{const t=$(c.dataset.same),f=$(c.dataset.from);t.disabled=c.checked;t.value=c.checked?f.value:"";f.oninput=()=>{if(c.checked)t.value=f.value}};
+</script>
+</body>
+</html>

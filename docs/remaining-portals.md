@@ -386,7 +386,9 @@ after a set number of days (default 5).
 - **Nothing that moves cash can be dated in a closed day** (a database rule, like the month's). A cash purchase found
   later is entered on the day it is found. If that closed day booked a shortage for it, the form's "Paid from" offers
   **Cash difference, 13 Oct** in place of the cash box, up to the amount still open: the purchase takes the place of the
-  shortage, and the cash book does not go down twice. Bank entries can still be dated in a closed day until its month
+  shortage, and the cash book does not go down twice. **A cash fee recorded late is the same the other way round:** if
+  the closed day it was received on booked a surplus, Raiz posts the fee against that surplus ⚙, up to the amount still
+  open, and only the rest to Cash in hand, so the same notes are not counted twice. Bank entries can still be dated in a closed day until its month
   is closed, because the bank match adds them.
 - Income counts on the day paid, so a fee paid on Tuesday is in Tuesday's close and Tuesday's count, whatever day the
   money reaches the bank. Cash taken to the bank the next day is a transfer.
@@ -497,6 +499,7 @@ HR's model, simplified.
 | Emergency contact number | required |
 | **Basic salary** and **allowances** (named; types from a short list HR can add to) | required |
 | Bank and IBAN | required (the WPS salary file needs them) |
+| Ministry person number (14 digits, on the labour card) | optional until it arrives; needed for the bank file (§3.6) |
 | Contract type, probation end | optional |
 | Photo | optional |
 | Emirates ID: document, number, expiry | optional, shown as optional; a quiet marker while missing |
@@ -519,7 +522,12 @@ the UAE sick-leave pay steps by itself (owner, 12 Dec 2026). A certified sick da
 ### 3.5 Removing a staff member (leaving)
 - HR records the **last working day** and the **reason** (resigned, contract ended, terminated).
 - The person becomes inactive after that day (§1.2).
-- Their last salary carries any arrears owed either way.
+- **Their last salary can be finalized on its own** (the owner, 13 Dec 2026), without waiting for the month: the days
+  employed ÷ 30, less unpaid leave and deductions, plus or minus arrears, less what is left of an advance. It has its own
+  Finalize and Paid, and the person leaves the month's draft. The law gives 14 days after the contract ends (Federal
+  Decree-Law 33 of 2021, art. 53); HR's dashboard shows the date.
+- **Nothing is deleted.** The record, documents, leaves and payslips stay, under the "Inactive" filter. HR can take the
+  leaving back until the last working day; after it, **Make active again** starts a new joining date on the same record.
 - **Gratuity is not in the system.** UAE law requires it, so it is worked out outside.
 
 ### 3.6 Monthly payroll (per institution)
@@ -540,15 +548,21 @@ the UAE sick-leave pay steps by itself (owner, 12 Dec 2026). A certified sick da
 
    Everything on the draft can be changed until finalizing.
 3. **Finalize:**
-   - HR presses **Finalize** on the **first working day** of the month, for the month before. The dashboard reminds
-     them that morning and lists unverified leaves (§1.4.5).
+   - HR presses **Finalize** on the **last working day of the month**, for that month (the owner, 13 Dec 2026). The
+     dashboard reminds them from the 25th and lists unverified leaves (§1.4.5). The money may go out the same day or on
+     the 1st of the next month, which is the last day the law allows (MOHRE Ministerial Resolution 340 of 2026, art. 1).
+     A leave after Finalize becomes an arrear, like any late one.
+   - Before it, Raiz lists what to look at; none of these blocks: unverified leaves, whoever has no ministry number (they
+     are left out of the bank file and paid by hand), and **whoever would receive less than 85%** of their pay (the
+     owner, 13 Dec 2026; under the same resolution less than that counts as not paid).
+   - A month joined or left part-way pays the days employed, ÷ 30.
    - Finalizing is **refused while an advance in it is not paid out** (the owner asked for the block on Paid;
      moved here by the lead, 13 Dec 2026): it fixes the net pay and
      makes the bank file, so it would take back money the person never got. The accountant records the payout, or HR
      removes the advance.
    - Finalizing makes each person's **payslip** (PDF), the bank's **WPS salary file** and an Excel sheet.
 4. **Paid** (added 12 Dec 2026, replacing "finalized counts as paid"):
-   - once the bank has sent the salaries, HR presses **Paid**, picks the account the money left and the date
+   - once the bank has sent the salaries (the same day or the 1st), HR presses **Paid**, picks the account the money left and the date
      (today by default);
    - Raiz then posts the month to Accounts by itself (§2.6): the month's pay before advances come off as a Salary expense, the
      net paid from that account, and each advance recovered off what that person owes;
@@ -589,21 +603,15 @@ As §1.6.
 - Staff ask for leave in their login.
 - Appraisals (blueprint D8).
 
-### 3.9 Waiting for the owner (asked 13 Dec 2026, with the HR summary)
-Found while checking §3 against the law, Zoho Payroll, Frappe HR and Odoo; nothing here is decided.
-1. **Payday.** Since 1 June 2026 a month's wages are due by the 1st of the next month, with no extension for a weekend
-   (MOHRE Ministerial Resolution 340 of 2026, art. 1). Finalize on the first working day (§3.6) can be late.
-   Recommended: a reminder on the 25th, finalized and paid before the month ends; leave after that becomes an arrear.
-   The wireframe's example (August's salary paid on 2 September, A8) then changes too.
-2. **Leaving.** Wages are due within 14 days of the contract's end (Federal Decree-Law 33 of 2021, art. 53).
-   Recommended: one person's last salary can be finalized on its own.
-3. **85%.** The same resolution counts a person as paid at 85% or more of the wage, when the rest is a lawful deduction.
-   Recommended: a small note to HR below that, which blocks nothing.
+### 3.9 The owner's last answers (13 Dec 2026, with the approved summary)
+1. **Payday.** Finalize on the last working day of the month; the payment may still go out on the 1st of the next
+   month (§3.6).
+2. **Leaving.** One person's last salary can be finalized on its own (§3.5).
+3. **85%.** A small note to HR when someone would receive less than 85% of their pay; it blocks nothing (§3.6).
 
-Settled by the lead: a month joined or left part-way pays the days employed, ÷ 30 (L4 in the history); the bank file
-also needs each person's ministry number (14 digits), the employer's number and both banks' routing codes, so the staff
-record and the institution get them. Banks differ in the file's format: the client's bank and its empty format are
-needed before this part is built (§8).
+**For the bank file** Raiz also keeps each person's ministry number (§3.2), the institution's employer number and its
+bank's routing code. Banks differ in the file's format, so the client's bank and its empty format are needed before this
+part is built (§8).
 
 ---
 
@@ -803,7 +811,7 @@ Students, pick-up points and parents' phones, for the supervisor.
   filled-in staff form or a row of their staff spreadsheet, with fictional or blanked data. It checks the details in
   §3.2 (date of birth, nationality, contract type, probation end and so on), which came from the review rather than
   the client. If there is no such file, the owner confirms §3.2 instead.
-- **The salary file** (before payroll is built): the bank's name and its empty WPS file format (§3.9).
+- **The salary file** (before payroll is built): the bank's name and its empty WPS file format (§3.6).
 - **The SA40:** does the device's Comm menu show "Cloud Server Setting" with ADMS, and what firmware is it on? Is
   ZKTeco's BioTime software in use? The owner shares it when attendance comes (§3.8).
 - **Tracking:** phones and data SIMs per bus (§5.9). The owner shares it when tracking comes.

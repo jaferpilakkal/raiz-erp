@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#361f53">
+<title>Submissions · Raiz ERP</title>
+<link rel="stylesheet" href="raiz.css">
+<style>
+.top{gap:8px}
+.filters{display:grid;grid-template-columns:208px 160px 136px minmax(220px,1fr);gap:12px}
+.tick{width:36px;padding-right:0}
+input[type=checkbox]{display:block;width:16px;height:16px;margin:0}
+tr.on,tr.on:hover{background:var(--tint-2)}
+.tabs b{font-size:12px;font-weight:400;color:var(--muted)}
+.nothing{display:grid;justify-items:center;gap:8px;padding:64px 16px;color:var(--muted);text-align:center}
+[hidden]{display:none!important}
+.nothing .btn{margin-top:8px}
+.bulk{position:sticky;bottom:16px;justify-self:center;display:flex;align-items:center;gap:20px;padding:10px 10px 10px 20px;border-radius:12px;background:var(--deep);color:#fff;box-shadow:0 8px 24px rgb(54 31 83/.28)}
+.bulk .btn,.bulk .btn:hover{border-color:#fff;background:#fff;color:var(--deep)}
+.bulk .btn:hover{border-color:var(--yellow);background:var(--yellow)}
+@media(max-width:900px){.filters{grid-template-columns:repeat(3,minmax(0,1fr))}.filters>:last-child{grid-column:1/-1;order:-1}}
+@media(max-width:560px){.filters{grid-template-columns:repeat(2,minmax(0,1fr))}.filters>:first-child{grid-column:1/-1}.head .acts{width:100%}}
+</style>
+</head>
+<body>
+<div class="staff">
+<header class="side">
+<img src="../assets/logo-deep.png" alt="Raiz Learning Centre" width="126" height="42">
+<button class="topbar" type="button" aria-expanded="false" onclick="this.ariaExpanded=this.parentNode.classList.toggle('open')"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16"/><path d="M4 12h16"/><path d="M4 19h16"/></svg>Menu</button>
+<nav aria-label="Main"><a href="dashboard.html"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/></svg>Dashboard</a><p>Admissions</p><a href="submissions.html" aria-current="page"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg>Submissions</a><p>Academics</p><a href="#"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 5h8"/><path d="M13 12h8"/><path d="M13 19h8"/><path d="m3 17 2 2 4-4"/><path d="m3 7 2 2 4-4"/></svg>Allocation</a><a href="#"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M21 9H3"/><path d="M21 15H3"/></svg>Divisions</a><a href="#"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z"/><path d="M22 10v6"/><path d="M6 12.5V16a6 3 0 0 0 12 0v-3.5"/></svg>Students</a><p>Finance</p><a href="student-fees.html"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/></svg>Fee accounts</a><a href="#"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 17V7"/><path d="M16 8h-6a2 2 0 0 0 0 4h4a2 2 0 0 1 0 4H8"/><path d="M4 3a1 1 0 0 1 1-1 1.3 1.3 0 0 1 .7.2l.933.6a1.3 1.3 0 0 0 1.4 0l.934-.6a1.3 1.3 0 0 1 1.4 0l.933.6a1.3 1.3 0 0 0 1.4 0l.933-.6a1.3 1.3 0 0 1 1.4 0l.934.6a1.3 1.3 0 0 0 1.4 0l.933-.6A1.3 1.3 0 0 1 19 2a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1 1.3 1.3 0 0 1-.7-.2l-.933-.6a1.3 1.3 0 0 0-1.4 0l-.934.6a1.3 1.3 0 0 1-1.4 0l-.933-.6a1.3 1.3 0 0 0-1.4 0l-.933.6a1.3 1.3 0 0 1-1.4 0l-.934-.6a1.3 1.3 0 0 0-1.4 0l-.933.6a1.3 1.3 0 0 1-.7.2 1 1 0 0 1-1-1z"/></svg>Payments</a><a href="#"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11"/></svg>Refund requests<b>1<span class="sr"> waiting</span></b></a><p>Settings</p><a href="#"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915"/><circle cx="12" cy="12" r="3"/></svg>Masters</a><a href="#"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h18"/><path d="M9 3v18"/><rect x="3" y="3" width="18" height="18" rx="2"/></svg>Fee structure</a></nav>
+<svg class="ribbon" viewBox="0 0 600 80" preserveAspectRatio="none" aria-hidden="true"><path class="y" stroke-width="12" d="M-10 40 C 110 24, 230 56, 330 66 S 520 44, 610 26"/><path class="g" stroke-width="12" d="M-10 64 C 90 60, 180 74, 290 50 S 470 6, 610 14"/></svg>
+<button class="me" type="button"><span aria-hidden="true">NK</span><span><strong>Nadia Karim</strong><small>Super Admin</small></span><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/></svg></button>
+</header>
+<main class="page">
+<div class="part top"><div class="head"><div><h1>Submissions <small id="n">11</small></h1></div>
+<div class="acts"><button class="btn" type="button">Export<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button><button class="btn primary" type="button"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg>Manual entry</button></div></div>
+<div class="tabs" id="tabs" role="group" aria-label="Status"></div></div>
+<form class="filters" onsubmit="return false">
+<div class="field"><label for="fi">Institution</label><select class="in" id="fi"><option value="">All my institutions</option><option value="rg">Raiz Global</option><option value="rlc">Raiz Learning Centre</option></select></div>
+<div class="field"><label for="ft">Type</label><select class="in" id="ft"><option value="">All types</option><option>New</option><option>Re-registration</option></select></div>
+<div class="field"><label for="fs">Sibling</label><select class="in" id="fs"><option value="">Any</option><option>Claimed</option><option>Verified</option></select></div>
+<div class="field"><label for="q">Search</label><input class="in" id="q" type="search" placeholder="Search name, admission no. or mobile" autocomplete="off"></div>
+</form>
+<div id="list" class="scroll" tabindex="0" role="region" aria-label="Submissions"><table><thead><tr><th class="tick"><input type="checkbox" id="all" aria-label="Select every form that can be approved"></th><th>Adm. no.</th><th>Student</th><th>Institution</th><th>Type</th><th>Grade</th><th>Sibling</th><th>Transport</th><th>Status</th><th>Flags</th></tr></thead><tbody id="rows"></tbody></table></div>
+<div id="none" class="nothing" hidden><img src="../assets/mark-lilac.png" alt="" width="96" height="96"><p id="why"></p><button class="btn" type="button" id="clear">Clear filters</button></div>
+<div class="bulk" id="bulk" hidden><span id="picked" role="status"></span><button class="btn" type="button">Approve</button></div>
+</main>
+</div>
+<script>
+// made-up families: 212 forms, the same figures as the dashboard sample
+const F="Aisha Omar Zayan Meera Rayan Sara Hamdan Ananya Yusuf Layla Adam Fatima Kabir Noor Ishaan Mariam Dev Huda Arjun Salma".split(" "),L="Rahman Haddad Farooq Nair Siddiqui Menon Khalil Pillai Qureshi Thomas Mansour Iyer Saleh Varghese Aziz Kurian Hassan".split(" ");
+const G=["Pre-KG","KG 1","KG 2",...Array.from({length:9},(_,i)=>"Grade "+(i+1))],AR=["Baniyas","Al Wathba","Shabiya","MBZ","Al Shawamekh"];
+const S=[["Submitted",11,""],["Needs info",6,"warn"],["Approved",14,"info"],["Enrolled",173,"ok"],["Rejected",8,"bad"]];
+const esc=s=>s.replace(/[&<>"]/g,c=>"&#"+c.charCodeAt(0)+";");
+let k=0,adm=260;const all=S.flatMap(([s,n,tone])=>Array.from({length:n},()=>{const i=k++,g=(i*5+i%7)%12,re=i%3===1;return{id:i,s,tone,name:F[(i*7+3)%20]+" "+L[(i*5+i%4)%17],adm:s==="Approved"||s==="Enrolled"||re?(re?"RZ-2026-":"RZ-2027-")+String(adm--).padStart(3,"0"):"",i:g<3?"rg":"rlc",type:re?"Re-registration":"New",g:G[g],sib:i%9===4?(s==="Submitted"||s==="Needs info"?"Claimed":"Verified"):"",tr:i%5<2?AR[i%5+i%3]:"",fl:i%11===3?["bad","Emirates ID expired"]:i%4===2?["","Photo missing"]:null}}));
+const $=id=>document.getElementById(id);let tab="Submitted";const on=new Set();
+const dash='<span class="none">–</span>',I={rg:"Raiz Global",rlc:"Raiz Learning Centre"};
+function draw(){
+ const q=$("q").value.trim().toLowerCase(),f=r=>(!$("fi").value||r.i===$("fi").value)&&(!$("ft").value||r.type===$("ft").value)&&(!$("fs").value||r.sib===$("fs").value);
+ const base=all.filter(f),rows=base.filter(r=>q?(r.name+" "+r.adm).toLowerCase().includes(q):tab==="All"||r.s===tab);
+ $("tabs").innerHTML=["All",...S.map(s=>s[0])].map(t=>`<button type="button" data-t="${t}" aria-pressed="${t===(q?"All":tab)}">${t}<b>${t==="All"?base.length:base.filter(r=>r.s===t).length}</b></button>`).join("");
+ $("n").textContent=rows.length;
+ $("rows").innerHTML=rows.slice(0,60).map(r=>`<tr class="${on.has(r.id)?"on":""}"><td class="tick">${r.s==="Submitted"?`<input type="checkbox" data-id="${r.id}" aria-label="Select ${r.name}"${on.has(r.id)?" checked":""}>`:""}</td><td class="num">${r.adm||dash}</td><td><a href="#">${r.name}</a></td><td><span class="inst ${r.i}">${I[r.i]}</span></td><td>${r.type}</td><td>${r.g}</td><td>${r.sib?`<span class="st ${r.sib==="Verified"?"ok":"warn"}">${r.sib}</span>`:dash}</td><td>${r.tr||dash}</td><td><span class="st ${r.tone}">${r.s}</span></td><td>${r.fl?`<span class="st ${r.fl[0]}">${r.fl[1]}</span>`:dash}</td></tr>`).join("");
+ $("list").hidden=!rows.length;$("none").hidden=!!rows.length;
+ $("why").innerHTML=q?`No form matches “${esc($("q").value.trim())}” in any status.`:`No form is in ${tab} with these filters.`;
+ $("bulk").hidden=!on.size;$("picked").textContent=on.size===1?"1 form selected":on.size+" forms selected";
+ const can=rows.filter(r=>r.s==="Submitted");$("all").disabled=!can.length;$("all").checked=can.length>0&&can.every(r=>on.has(r.id));
+}
+$("tabs").onclick=e=>{const b=e.target.closest("button");if(b){tab=b.dataset.t;$("q").value="";on.clear();draw();document.querySelector(`[data-t="${tab}"]`).focus()}};
+$("rows").onchange=e=>{const i=+e.target.dataset.id;e.target.checked?on.add(i):on.delete(i);draw();document.querySelector(`[data-id="${i}"]`)?.focus()};
+$("all").onchange=e=>{const t=e.target.checked;for(const c of document.querySelectorAll("[data-id]"))t?on.add(+c.dataset.id):on.delete(+c.dataset.id);draw()};
+for(const x of ["q","fi","ft","fs"])$(x).oninput=()=>{on.clear();draw()}; // never approve a form the list no longer shows
+$("clear").onclick=()=>{for(const x of ["q","fi","ft","fs"])$(x).value="";draw();$("q").focus()};
+draw();</script>
+</body>
+</html>

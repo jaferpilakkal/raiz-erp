@@ -46,7 +46,7 @@ export function RoleInstitutions({
       <div className={all ? "hidden" : "flex flex-col gap-3"}>
         {lines.map((line) => (
           <fieldset key={line.id} className="flex flex-col gap-1">
-            <legend className="mb-1 font-medium">{line.name}</legend>
+            <legend className="mb-1 font-semibold">{line.name}</legend>
             <div className="flex flex-wrap gap-x-5">
               {roles.map(([value, label]) => (
                 <Checkbox

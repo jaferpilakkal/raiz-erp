@@ -39,7 +39,7 @@ export default async function StaffMembersPage() {
         view={
           <ul className="divide-y text-sm" data-testid={`staff-members-${i.shortCode}`}>
             {own.map((m) => (
-              <li key={m.id} className={`py-2 ${m.isActive ? "font-medium" : "text-muted-foreground"}`}>
+              <li key={m.id} className={`py-2 ${m.isActive ? "font-semibold" : "text-muted-foreground"}`}>
                 {m.fullName} {!m.isActive && <Tag>Inactive</Tag>}
               </li>
             ))}

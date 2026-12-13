@@ -2,10 +2,10 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 
-/* Raiz design system, direction A "Roots" (docs/design-system.md, ADR-018). Light only. */
+/* Raiz design system (docs/design-system.md, ADR-018, ADR-044): the brand book's colours and type. Light only. */
 
 @theme inline {
-  /* --font-ui is Poppins by default and Inter under [data-density="dense"] (the staff portal) */
+  /* --font-ui is Poppins; under [data-density="dense"] (the staff portal) its figures are all one width */
   --font-sans: var(--font-ui), ui-sans-serif, system-ui, sans-serif;
   --font-heading: var(--font-ui), ui-sans-serif, system-ui, sans-serif;
   --font-mono: ui-monospace, "SFMono-Regular", Consolas, monospace;
@@ -23,6 +23,9 @@
   --text-xl--line-height: var(--step-xl-lh);
   --text-2xl: var(--step-2xl);
   --text-2xl--line-height: var(--step-2xl-lh);
+  /* the one display line: the tagline on sign-in, sized by its panel */
+  --text-display: clamp(1.625rem, 4.6vw, 4.25rem);
+  --text-display--line-height: 1.08;
 
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -51,14 +54,13 @@
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-ring: var(--sidebar-ring);
-  --color-sidebar-current: var(--sidebar-current);
   --color-subtle-foreground: var(--subtle-foreground);
 
-  /* brand */
-  --color-brand-purple: #6e4099;
-  --color-brand-deep: #2e1a47;
-  --color-brand-green: #47a87e;
-  --color-brand-yellow: #fcd535;
+  /* the four colours of the brand book */
+  --color-brand-purple: #743c9d;
+  --color-brand-deep: #361f53;
+  --color-brand-green: #00ab7b; /* shapes only: white on it is 2.95:1 */
+  --color-brand-yellow: #ffd43f;
 
   /* status: five roles, each a dot, a text and a soft colour (docs/plans/ui-redesign.md 4.4) */
   --color-status-neutral-dot: var(--status-neutral-dot);
@@ -77,17 +79,17 @@
   --color-status-danger-text: var(--status-danger-text);
   --color-status-danger-soft: var(--status-danger-soft);
 
-  /* true-grey neutrals: no purple tint */
-  --color-neutral-50: oklch(0.985 0 0);
-  --color-neutral-100: oklch(0.967 0 0);
-  --color-neutral-200: oklch(0.922 0 0);
-  --color-neutral-300: oklch(0.87 0 0);
-  --color-neutral-400: oklch(0.708 0 0);
-  --color-neutral-500: oklch(0.5 0 0);
-  --color-neutral-600: oklch(0.44 0 0);
-  --color-neutral-700: oklch(0.38 0 0);
-  --color-neutral-800: oklch(0.29 0 0);
-  --color-neutral-900: oklch(0.22 0 0);
+  /* neutrals with a little of the purple */
+  --color-neutral-50: oklch(0.985 0.005 305);
+  --color-neutral-100: oklch(0.967 0.008 305);
+  --color-neutral-200: oklch(0.922 0.014 305);
+  --color-neutral-300: oklch(0.87 0.02 305);
+  --color-neutral-400: oklch(0.708 0.025 305);
+  --color-neutral-500: oklch(0.5 0.03 305);
+  --color-neutral-600: oklch(0.44 0.03 305);
+  --color-neutral-700: oklch(0.38 0.03 305);
+  --color-neutral-800: oklch(0.29 0.03 305);
+  --color-neutral-900: oklch(0.22 0.03 305);
 
   --radius-sm: 0.25rem; /* 4 px: tags, checkboxes */
   --radius-md: 0.375rem; /* 6 px: controls, buttons, menu items */
@@ -101,38 +103,37 @@
 :root {
   --radius: 0.5rem;
   --background: #ffffff;
-  --foreground: #18181b;
+  --foreground: #231b2e;
   --card: #ffffff;
-  --card-foreground: #18181b;
+  --card-foreground: #231b2e;
   --popover: #ffffff;
-  --popover-foreground: #18181b;
-  --primary: #6e4099;
-  --primary-hover: #5b3382;
+  --popover-foreground: #231b2e;
+  --primary: #743c9d;
+  --primary-hover: #5c2e7e;
   --primary-foreground: #ffffff;
-  --secondary: #f1f1f3;
-  --secondary-foreground: #18181b;
-  --muted: #f7f7f8;
-  --muted-foreground: #52525b;
-  --subtle-foreground: #6b6b76;
-  --accent: #f1f1f3;
-  --accent-foreground: #18181b;
+  --secondary: #efe9f5;
+  --secondary-foreground: #231b2e;
+  --muted: #f8f6fb;
+  --muted-foreground: #5d5569;
+  --subtle-foreground: #6f667c;
+  --accent: #efe9f5;
+  --accent-foreground: #231b2e;
   --destructive: #b42318;
-  --border: #e0e0e4;
-  --input: #8a8a94; /* 3.4:1 on white: control edges meet WCAG 1.4.11 */
-  --ring: #6e4099;
-  --sidebar: #2e1a47;
-  --sidebar-foreground: #c9bcdb;
-  --sidebar-primary: #fcd535;
-  --sidebar-primary-foreground: #2e1a47;
+  --border: #e6e1ec;
+  --input: #8b8398; /* 3.6:1 on white: control edges meet WCAG 1.4.11 */
+  --ring: #743c9d;
+  --sidebar: #361f53;
+  --sidebar-foreground: #d3c7e1;
+  --sidebar-primary: #ffd43f;
+  --sidebar-primary-foreground: #361f53;
   --sidebar-accent: rgb(255 255 255 / 0.1);
   --sidebar-accent-foreground: #ffffff;
-  --sidebar-current: #875bb7;
   --sidebar-border: rgb(255 255 255 / 0.14);
-  --sidebar-ring: #fcd535;
+  --sidebar-ring: #ffd43f;
 
-  --status-neutral-dot: #8a8a94;
-  --status-neutral-text: #3f3f46;
-  --status-neutral-soft: #f1f1f3;
+  --status-neutral-dot: #8b8398;
+  --status-neutral-text: #453d51;
+  --status-neutral-soft: #efe9f5;
   --status-info-dot: #2e6fd9;
   --status-info-text: #1d4f91;
   --status-info-soft: #eaf2fd;
@@ -147,8 +148,8 @@
   --status-danger-soft: #fdeceb;
 
   /* the only two shadows: what floats */
-  --shadow-menu: 0 4px 12px rgb(0 0 0 / 0.1);
-  --shadow-dialog: 0 16px 48px rgb(0 0 0 / 0.2);
+  --shadow-menu: 0 4px 12px rgb(54 31 83 / 0.16);
+  --shadow-dialog: 0 16px 48px rgb(54 31 83 / 0.28);
 }
 
 /* type steps, size / line height: comfortable (parent form, sign-in, and the document previews inside the staff
@@ -171,9 +172,9 @@
   font-variant-numeric: normal;
 }
 
-/* the staff portal: Inter, tabular figures, smaller steps */
+/* the staff portal: Poppins with figures of one width (app/fonts, only the digits 0 to 9), smaller steps */
 [data-density="dense"] {
-  --font-ui: var(--font-inter);
+  --font-ui: var(--font-figures), var(--font-poppins);
   --step-xs: 0.75rem;
   --step-xs-lh: 1rem;
   --step-sm: 0.8125rem;
@@ -186,7 +187,6 @@
   --step-xl-lh: 1.75rem;
   --step-2xl: 1.5rem;
   --step-2xl-lh: 2rem;
-  font-variant-numeric: tabular-nums;
 }
 
 @layer base {
@@ -204,8 +204,13 @@
   }
   body {
     @apply bg-background text-foreground antialiased;
+    caret-color: var(--primary);
     font-size: var(--step-base);
     line-height: var(--step-base-lh);
+  }
+  ::selection {
+    background-color: var(--color-brand-yellow);
+    color: var(--color-brand-deep);
   }
   h1,
   h2,
@@ -277,7 +282,7 @@
     text-align: left;
     font-size: var(--step-xs);
     line-height: var(--step-xs-lh);
-    font-weight: 500;
+    font-weight: 400;
     color: var(--muted-foreground);
     white-space: nowrap;
   }

@@ -9,7 +9,7 @@ import { db } from "@/lib/db/client";
 import { bookAccount, bookEntry, bookParty } from "@/lib/db/schema";
 import { withActor } from "@/lib/db/with-actor";
 import { postEntry } from "@/lib/workflows/books/post";
-import { removeDocuments, stagePart } from "@/lib/workflows/uploads";
+import { stagePart } from "@/lib/workflows/uploads";
 import { ago, balance, cleanBooks, close, entries, SUPER, TODAY, testBooks, type TestBooks } from "./books";
 import { rolesFor } from "./users";
 
@@ -17,6 +17,27 @@ import { rolesFor } from "./users";
 const session = vi.hoisted(() => ({ user: null as unknown }));
 vi.mock("@/lib/auth", () => ({ requireUser: async () => session.user, getUser: async () => session.user }));
 vi.mock("next/cache", () => ({ revalidatePath: () => undefined }));
+// Storage in memory: CI's check job has no Storage key
+const storage = vi.hoisted(() => new Map<string, Buffer>());
+vi.mock("@/lib/auth/supabase", async (real) => ({
+  ...(await real<typeof import("@/lib/auth/supabase")>()),
+  supabaseAdmin: () => ({
+    storage: {
+      from: (bucket: string) => ({
+        upload: async (path: string, body: Buffer) => (storage.set(`${bucket}/${path}`, body), { error: null }),
+        download: async (path: string) => {
+          const b = storage.get(`${bucket}/${path}`);
+          return b ? { data: new Blob([new Uint8Array(b)]), error: null } : { data: null, error: new Error("none") };
+        },
+        remove: async (paths: string[]) => (paths.forEach((p) => storage.delete(`${bucket}/${p}`)), { error: null }),
+        createSignedUrl: async (path: string) =>
+          storage.has(`${bucket}/${path}`)
+            ? { data: { signedUrl: `http://localhost/signed/${path}` }, error: null }
+            : { data: null, error: new Error("none") },
+      }),
+    },
+  }),
+}));
 const { addEntryAction } = await import("@/lib/actions/books");
 const { GET } = await import("@/app/api/books/bill/[id]/route");
 
@@ -83,15 +104,7 @@ beforeAll(async () => {
   [printer, theirCleaning] = [await account(a, "Utilities - Printer"), await account(b, "Cleaning Items")];
 });
 beforeEach(() => void as("accountant", a.id));
-afterAll(async () => {
-  const photos = (
-    await db().execute<{ path: string }>(
-      sql`select bill_path as path from book_entry where institution_id = ${a.id} and bill_path is not null`,
-    )
-  ).map((r) => r.path);
-  await removeDocuments(photos);
-  await cleanBooks(made);
-});
+afterAll(() => cleanBooks(made));
 
 describe("the forms between this school's own accounts", () => {
   it("expense: the category counts the net less the VAT, and the bill's figures are kept as typed", async () => {

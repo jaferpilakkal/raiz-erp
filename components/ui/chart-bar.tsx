@@ -15,8 +15,9 @@ export type BarItem = {
 };
 
 /**
- * Horizontal bars, one row each: the label and its number as text above a thin bar. `total` is what the percent is of
- * (default: the rows' sum; a funnel passes its first row); `share` off drops the percent. No data (every value 0): the
+ * Horizontal bars, one row each: the label and its number as text above a thin bar. A bar is as long as the percent
+ * beside it says: `total` is what that percent is of (default: the rows' sum; a funnel passes its first row). `share`
+ * off drops the percent, and the longest row then fills the width. No data (every value 0): the
  * empty sentence. Plain CSS, no script: the numbers are text, the bars only help the eye (`aria-hidden`).
  */
 export function ChartBar({
@@ -45,7 +46,7 @@ export function ChartBar({
       <ul className="grid gap-3" aria-label={label}>
         {items.map((i, n) => {
           const percent = split ? split[n] : sharePercent(i.value, whole);
-          const width = i.value > 0 ? Math.max((i.value / max) * 100, 2) : 0;
+          const width = i.value > 0 ? Math.max((i.value / (share ? whole : max)) * 100, 1) : 0;
           const name = i.href ? (
             <Link prefetch={false} href={i.href} className="underline-offset-2 hover:underline">
               {i.label}

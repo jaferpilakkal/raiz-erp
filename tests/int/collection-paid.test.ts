@@ -207,7 +207,7 @@ describe("paid in the lists (plan M12 decision 14)", () => {
       /,3317,3317,0,3622,3622,0,2716,0,0,0$/,
     );
 
-    // Q23 A: Term 3 paid before it is due reads Paid, and the student stays in Fully paid
+    // Q23 A: Term 3 paid before it is due reads Paid, and the student stays in Nothing due
     expect(await pay(COLLECTOR, id, 2716, { reference: "POS-4" })).toMatchObject({ ok: true });
     expect(await cells()).toEqual([
       [3317, "Paid"],

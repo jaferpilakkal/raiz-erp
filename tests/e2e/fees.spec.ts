@@ -112,8 +112,8 @@ test("before the number and date are confirmed, Approve is disabled with its rea
   await signIn(page, "officer.lc@raiz.test");
   await page.goto(`/submissions?status=all&q=${encodeURIComponent(name)}`);
   await page.getByRole("link", { name, exact: true }).click();
-  // Details points to Fees, where the officer confirms with approval
-  await page.getByRole("link", { name: "Confirmed on Fees, with approval" }).click();
+  // Details leads to Fees, where the officer confirms with approval
+  await page.getByRole("link", { name: "Continue to fees" }).click();
   await expect(page).toHaveURL(/\/applications\/[0-9a-f-]+\/fees$/);
   const approve = page.getByRole("button", { name: "Approve" });
   await expect(approve).toBeDisabled();

@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#361f53">
+<title>Sign in · Raiz ERP</title>
+<link rel="stylesheet" href="raiz.css">
+<style>
+body{font-size:16px;line-height:24px}
+.split{display:grid;grid-template-columns:minmax(0,11fr) minmax(0,9fr);min-height:100svh}
+.panel{position:relative;display:flex;flex-direction:column;overflow:hidden;background:var(--purple);color:#fff;padding:48px 56px 0}
+.logo{width:168px;height:56px}
+.say{margin-top:clamp(28px,7svh,72px);font-size:clamp(40px,4.6vw,68px);line-height:1.08;letter-spacing:-.02em}
+.say strong{color:var(--yellow);font-weight:600}
+.panel .ribbon{position:absolute;left:0;bottom:7%;height:clamp(96px,17svh,170px)}
+.pupils{position:relative;width:min(100%,calc(54svh*1.446));height:auto;margin:auto auto 0}
+main{display:grid;place-items:center;padding:32px 24px}
+form{display:grid;gap:20px;width:100%;max-width:384px}
+h1{color:var(--deep);font-size:32px;line-height:40px;letter-spacing:-.01em}
+.in,.btn{min-height:48px}
+form a{justify-self:start}
+@media(max-width:767px){
+.split{display:block}
+.panel{height:236px;padding:24px 24px 0}
+.logo{width:120px;height:40px}
+.say{margin-top:20px;font-size:26px}
+.panel .ribbon{bottom:8px;height:64px}
+.pupils{position:absolute;right:-6px;bottom:0;width:224px;margin:0}
+main{padding:36px 24px}
+h1{font-size:28px;line-height:36px}
+}</style>
+</head>
+<body>
+<div class="split">
+<header class="panel">
+<img class="logo" src="../assets/logo-white.png" alt="Raiz Learning Centre" width="168" height="56">
+<p class="say">Get Rooted<br>with <strong>Raiz!</strong></p>
+<svg class="ribbon" viewBox="0 0 600 80" preserveAspectRatio="none" aria-hidden="true"><path class="y" stroke-width="12" d="M-10 40 C 110 24, 230 56, 330 66 S 520 44, 610 26"/><path class="g" stroke-width="12" d="M-10 64 C 90 60, 180 74, 290 50 S 470 6, 610 14"/></svg>
+<img class="pupils" src="../assets/pupils.webp" alt="Four Raiz pupils, the younger two in green uniforms and the older two in purple" width="1400" height="968">
+</header>
+<main>
+<form onsubmit="return false">
+<h1>Sign in</h1>
+<div class="field"><label for="email">Email <span class="req" aria-hidden="true">*</span></label><input class="in" id="email" type="email" autocomplete="username" required></div>
+<div class="field"><label for="pw">Password <span class="req" aria-hidden="true">*</span></label><input class="in" id="pw" type="password" autocomplete="current-password" required></div>
+<button class="btn primary" type="submit">Sign in</button>
+<a href="#">Forgot password?</a>
+</form>
+</main>
+</div>
+
+</body>
+</html>

@@ -15,6 +15,8 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { DateText } from "@/components/ui/date-text";
 import { Money } from "@/components/ui/money";
 import { buttonVariants } from "@/components/ui/button";
+import { OwedTile, PAIRS } from "@/components/ui/figures";
+import { SECTION_TITLE, SectionLine } from "@/components/ui/section";
 import { Table } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
 import { formatMoney } from "@/lib/format";
@@ -28,7 +30,7 @@ type TermFigures = { n: 1 | 2 | 3; total: number; due: boolean; dueFrom: string;
  * F3's form (plan M12 decision 13): "This payment" fills as the amount is typed, with the same `allocate` the server
  * uses; the server's figures are the ones saved. Above the year's balance it shows the refusal instead of a split.
  * The fields sit in the form column and join the summary's form through `form=`, so Save payment and Cancel can sit
- * in the summary that stays in view. An amount above Pending asks once before it is saved (requirements P2.5).
+ * in the summary that stays in view. An amount above "Pending now" asks once before it is saved (requirements P2.5).
  */
 export function CollectForm({
   enrolmentId,
@@ -61,17 +63,17 @@ export function CollectForm({
   const [note, setNote] = useState("");
   const amount = /^\d{1,7}$/.test(typed.trim()) ? Number(typed) : 0;
   const over = amount > balance;
-  // the figures offered under Amount: each above 0, the oldest term only when it differs from Pending; a click fills
+  // the figures offered under Amount: each above 0, the oldest term only when it differs from Pending now; a click fills
   // the box with an existing figure, nothing is filled on arrival (Q20 A)
   const oldest = terms.find((t) => t.owed > 0);
   const figures = [
-    { key: "pending", label: "Pending", value: dueNow },
+    { key: "pending", label: "Pending now", value: dueNow },
     ...(oldest && oldest.owed !== dueNow ? [{ key: "term", label: `Term ${oldest.n}`, value: oldest.owed }] : []),
     { key: "year", label: "Year balance", value: balance },
   ].filter((f) => f.value > 0);
   const split: [number, number, number] =
     amount && !over ? allocate(amount, terms.map((t) => t.owed) as [number, number, number]) : [0, 0, 0];
-  // above Pending: the shares that land on terms not yet due; the dialog names them and its Save payment submits again
+  // above Pending now: the shares that land on terms not yet due; the dialog names them and its Save payment submits again
   const ahead = paidAhead(split, terms.map((t) => t.due) as [boolean, boolean, boolean]);
   const [asking, setAsking] = useState(false);
   const confirmed = useRef(false);
@@ -140,6 +142,7 @@ export function CollectForm({
                 inputMode="numeric"
                 autoComplete="off"
                 required
+                className="h-14 text-2xl font-semibold"
                 value={typed}
                 onChange={(e) => setTyped(e.target.value)}
               />
@@ -172,7 +175,7 @@ export function CollectForm({
           </Field>
         </div>
         <div className="grid gap-1 text-sm">
-          <span className="font-medium" aria-hidden="true">
+          <span className="font-semibold" aria-hidden="true">
             Payment method
             <span className="ml-1 text-destructive">*</span>
           </span>
@@ -217,36 +220,31 @@ export function CollectForm({
         </div>
       </div>
 
-      <div className="order-3 col-span-2 grid w-full gap-4 rounded-lg border bg-card p-4 lg:sticky lg:top-6 lg:max-h-[calc(100dvh-3rem)] lg:overflow-y-auto lg:col-span-1 lg:col-start-4 lg:row-span-3 lg:row-start-1">
-        <dl className="grid grid-cols-2 gap-4">
-          <div>
-            <dt className="text-xs text-muted-foreground">Pending</dt>
-            <dd className="text-xl font-semibold" data-testid="pending-now">
-              <Money value={dueNow} />
-            </dd>
-          </div>
-          <div>
-            <dt className="text-xs text-muted-foreground">Year balance</dt>
-            <dd className="text-xl font-semibold">
+      <div className="order-3 col-span-2 grid w-full gap-5 lg:sticky lg:top-6 lg:max-h-[calc(100dvh-3rem)] lg:overflow-y-auto lg:col-span-1 lg:col-start-4 lg:row-span-3 lg:row-start-1">
+        <OwedTile value={dueNow} valueTestId="pending-now">
+          <dl className={PAIRS}>
+            <dt>Year balance</dt>
+            <dd>
               <Money value={balance} />
             </dd>
-          </div>
-        </dl>
+          </dl>
+        </OwedTile>
         {overpaid > 0 && (
           <p className="-mt-2 text-xs text-muted-foreground" data-testid="year-includes-overpaid">
             Includes <Money value={overpaid} /> overpaid in {overpaidTerms.length > 1 ? "Terms" : "Term"}{" "}
             {overpaidTerms.join(" and ")}, not yet carried.{" "}
-            <Link href={`/fee-collection/${enrolmentId}`} className="font-medium underline">
+            <Link href={`/fee-collection/${enrolmentId}`} className="font-semibold underline">
               Open the student&apos;s fees
             </Link>
           </p>
         )}
         <div data-testid="this-payment">
-          <div className="mb-1 flex items-center gap-2">
-            <p className="text-sm font-medium">This payment</p>
+          <div className="mb-1 flex items-center gap-3">
+            <h2 className={SECTION_TITLE}>This payment</h2>
             <Hint label="this payment">
               It pays the oldest unpaid term first; anything more flows into the next term.
             </Hint>
+            <SectionLine />
           </div>
           <Table
             label="This payment by term"
@@ -284,7 +282,7 @@ export function CollectForm({
                 header: "This payment",
                 type: "numeric",
                 cell: ({ t, share }) => (
-                  <span className="font-medium" data-testid={`share-${t.n}`}>
+                  <span className="font-semibold" data-testid={`share-${t.n}`}>
                     <Money value={share} />
                   </span>
                 ),
@@ -307,7 +305,7 @@ export function CollectForm({
             totals={{ term: "Total", share: <Money value={over ? 0 : amount} /> }}
           />
           {over && (
-            <p className="mt-2 text-sm font-medium text-destructive" role="status">
+            <p className="mt-2 text-sm font-semibold text-destructive" role="status">
               That is more than the balance left for this year.
             </p>
           )}

@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#361f53">
+<title>Collect fee, Aisha Rahman · Raiz ERP</title>
+<link rel="stylesheet" href="raiz.css">
+<style>
+.collect{display:grid;grid-template-columns:minmax(0,560px) minmax(340px,1fr);gap:32px 56px;align-items:start}
+.left{display:grid;gap:22px}
+.amount{min-height:60px;font-size:28px;font-weight:600;letter-spacing:-.01em}
+.quick{display:flex;flex-wrap:wrap;gap:8px}
+.quick b{font-weight:600}
+.half{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 16px}
+.day{max-width:272px}
+fieldset legend{margin-bottom:6px;padding:0}
+.modes{display:flex;flex-wrap:wrap;gap:8px}
+.modes label{position:relative}
+.modes input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.modes span{display:flex;align-items:center;min-height:40px;padding:0 16px;border:1px solid var(--edge);border-radius:var(--r);transition:background-color .15s ease-out}
+.modes label:hover span{background:var(--tint-2)}
+.modes input:checked+span{border-color:var(--purple);background:var(--purple);color:#fff;font-weight:600}
+.modes input:focus-visible+span{outline:2px solid var(--purple);outline-offset:2px}
+.left .acts .btn{min-height:44px;padding:0 24px}
+.right{display:grid;gap:14px}
+.right .owed{grid-template-columns:1fr 1fr;gap:16px}
+.right .owed p:first-child{color:var(--lilac)}
+.right td{height:52px;line-height:18px}
+.right td small{display:block;color:var(--muted);font-size:12px}
+.right td:last-child{font-size:15px;font-weight:600}
+.right td:nth-child(2){color:var(--muted);font-size:12px}
+.right td .ico{width:14px;height:14px;vertical-align:-2px;color:var(--ok)}
+.right tr.z td:last-child{color:var(--muted);font-weight:400}
+.right tfoot td:last-child{font-size:18px}
+.over{color:var(--bad-text);font-weight:600}
+[hidden]{display:none!important}
+@media(max-width:1180px){.collect{grid-template-columns:minmax(0,1fr)}.left{max-width:560px}}
+@media(max-width:1023px){.collect{display:flex;flex-direction:column;align-items:stretch;gap:22px}.left,.right{display:contents}.owed{order:-2}.field:has(#amount){order:-1}.right h2,.right table,.over{order:0}.right table{margin-top:-12px}.left>:not(:first-child){order:1}}
+@media(max-width:560px){.half{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<div class="staff">
+<header class="side">
+<img src="../assets/logo-deep.png" alt="Raiz Learning Centre" width="126" height="42">
+<button class="topbar" type="button" aria-expanded="false" onclick="this.ariaExpanded=this.parentNode.classList.toggle('open')"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16"/><path d="M4 12h16"/><path d="M4 19h16"/></svg>Menu</button>
+<nav aria-label="Main"><a href="dashboard.html"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/></svg>Dashboard</a><p>Admissions</p><a href="submissions.html"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg>Submissions</a><p>Academics</p><a href="#"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 5h8"/><path d="M13 12h8"/><path d="M13 19h8"/><path d="m3 17 2 2 4-4"/><path d="m3 7 2 2 4-4"/></svg>Allocation</a><a href="#"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M21 9H3"/><path d="M21 15H3"/></svg>Divisions</a><a href="#"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z"/><path d="M22 10v6"/><path d="M6 12.5V16a6 3 0 0 0 12 0v-3.5"/></svg>Students</a><p>Finance</p><a href="student-fees.html" aria-current="page"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/></svg>Fee accounts</a><a href="#"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 17V7"/><path d="M16 8h-6a2 2 0 0 0 0 4h4a2 2 0 0 1 0 4H8"/><path d="M4 3a1 1 0 0 1 1-1 1.3 1.3 0 0 1 .7.2l.933.6a1.3 1.3 0 0 0 1.4 0l.934-.6a1.3 1.3 0 0 1 1.4 0l.933.6a1.3 1.3 0 0 0 1.4 0l.933-.6a1.3 1.3 0 0 1 1.4 0l.934.6a1.3 1.3 0 0 0 1.4 0l.933-.6A1.3 1.3 0 0 1 19 2a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1 1.3 1.3 0 0 1-.7-.2l-.933-.6a1.3 1.3 0 0 0-1.4 0l-.934.6a1.3 1.3 0 0 1-1.4 0l-.933-.6a1.3 1.3 0 0 0-1.4 0l-.933.6a1.3 1.3 0 0 1-1.4 0l-.934-.6a1.3 1.3 0 0 0-1.4 0l-.933.6a1.3 1.3 0 0 1-.7.2 1 1 0 0 1-1-1z"/></svg>Payments</a><a href="#"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11"/></svg>Refund requests<b>1<span class="sr"> waiting</span></b></a><p>Settings</p><a href="#"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915"/><circle cx="12" cy="12" r="3"/></svg>Masters</a><a href="#"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h18"/><path d="M9 3v18"/><rect x="3" y="3" width="18" height="18" rx="2"/></svg>Fee structure</a></nav>
+<svg class="ribbon" viewBox="0 0 600 80" preserveAspectRatio="none" aria-hidden="true"><path class="y" stroke-width="12" d="M-10 40 C 110 24, 230 56, 330 66 S 520 44, 610 26"/><path class="g" stroke-width="12" d="M-10 64 C 90 60, 180 74, 290 50 S 470 6, 610 14"/></svg>
+<button class="me" type="button"><span aria-hidden="true">NK</span><span><strong>Nadia Karim</strong><small>Super Admin</small></span><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/></svg></button>
+</header>
+<main class="page">
+<div class="head"><div><p class="crumb"><a href="#">Fee accounts</a><span>/</span><a href="student-fees.html">Aisha Rahman</a><span>/</span><span>Collect fee</span></p><h1>Aisha Rahman</h1><ul class="meta"><li class="num">RZ-2027-014</li><li>Grade 3 B</li><li>Father Imran Rahman</li></ul></div></div>
+<form class="collect" onsubmit="return false">
+<div class="left">
+<div class="field"><label for="amount">Amount (AED) <span class="req" aria-hidden="true">*</span></label><input class="in amount num" id="amount" inputmode="numeric" autocomplete="off" required autofocus>
+<div class="quick"><button class="btn small" type="button" data-v="1920">Pending now <b class="num">AED 1,920</b></button><button class="btn small" type="button" data-v="4860">Year balance <b class="num">AED 4,860</b></button></div></div>
+<div class="field day"><label for="on">Received on <span class="req" aria-hidden="true">*</span></label><input class="in" id="on" type="date" value="2027-10-14" max="2027-10-14" required></div>
+<fieldset class="field"><legend class="label">Payment method <span class="req" aria-hidden="true">*</span></legend><div class="modes"><label><input type="radio" name="mode" value="POS" required><span>POS</span></label><label><input type="radio" name="mode" value="Cash" required><span>Cash</span></label><label><input type="radio" name="mode" value="Nomod" required><span>Nomod</span></label><label><input type="radio" name="mode" value="Account transfer" required><span>Account transfer</span></label><label><input type="radio" name="mode" value="Other" required><span>Other</span></label></div></fieldset>
+<div class="half">
+<div class="field"><label for="ref">Reference<span id="refstar" hidden> <span class="req" aria-hidden="true">*</span></span></label><input class="in" id="ref" maxlength="100" autocomplete="off"></div>
+<div class="field"><label for="note">Note</label><input class="in" id="note" maxlength="300" autocomplete="off"></div></div>
+<div class="acts"><button class="btn primary" type="submit" id="save">Save payment</button><a class="btn" href="student-fees.html">Cancel</a></div>
+</div>
+<section class="right" aria-label="This payment">
+<div class="owed"><div><p>Pending now</p><p class="big">AED 1,920</p></div><div><p>Year balance</p><p class="big">AED 4,860</p></div></div>
+<h2 class="rule">This payment <small>oldest unpaid term first</small></h2>
+<table><tbody id="split"></tbody><tfoot><tr><th>Total</th><td></td><td class="r" id="total">0</td></tr></tfoot></table>
+<p class="over" id="over" role="status" hidden>That is more than the balance left for this year.</p>
+</section></form>
+</main>
+</div>
+<script>
+const T=[{n:1,owed:0,due:true},{n:2,owed:1920,due:true},{n:3,owed:2940,due:false}];
+const $=id=>document.getElementById(id),f=n=>n.toLocaleString("en-US"),check="<svg class=\"ico\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M20 6 9 17l-5-5\"/></svg>";
+function draw(){
+ const v=$("amount").value.trim(),a=/^\d{1,7}$/.test(v)?+v:0,over=a>4860;let left=over?0:a;
+ $("split").innerHTML=T.filter(t=>t.owed).map(t=>{const s=Math.min(left,t.owed);left-=s;return`<tr class="${s?"":"z"}"><td>Term ${t.n}<small>${t.due?"pending AED "+f(t.owed):"AED "+f(t.owed)+" due 1 Jan 2028"}</small></td><td>${s&&s===t.owed?check+" clears it":""}</td><td class="r">${s?f(s):"–"}</td></tr>`}).join("");
+ $("total").textContent=f(over?0:a);$("over").hidden=!over;$("save").textContent=a&&!over?"Save payment · AED "+f(a):"Save payment";
+}
+$("amount").oninput=draw;
+for(const b of document.querySelectorAll("[data-v]"))b.onclick=()=>{$("amount").value=b.dataset.v;draw()};
+for(const r of document.querySelectorAll("[name=mode]"))r.onchange=()=>{const need=r.value!=="Cash";$("ref").required=need;$("refstar").hidden=!need;$("note").required=r.value==="Other"};
+draw();</script>
+</body>
+</html>

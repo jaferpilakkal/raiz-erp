@@ -33,6 +33,7 @@ export default async function CollectPage({ params }: { params: Promise<{ enrolm
           <MetaList>
             {owed.admissionNo}
             {formatClass(owed.grade)}
+            {owed.fatherName ? `Father ${owed.fatherName}` : null}
           </MetaList>
         }
       />

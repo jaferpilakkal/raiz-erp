@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
+import { BRAND } from "../documents/pdf/brand";
 
 // The UI audit found every screen in Times New Roman: `--font-sans: var(--font-sans)` referred to itself, so the
 // browser dropped it with no error (docs/ui-audit.md, root cause 1). These keep the wiring honest, and hold every
@@ -44,14 +45,24 @@ const c = (name: string) => {
 };
 
 describe("design tokens", () => {
-  it("the UI font is Poppins by default and Inter under dense, and no variable refers to itself", () => {
+  it("the UI font is Poppins; under dense its equal-width figures stand before it; no variable refers to itself", () => {
     expect(resolveVar(root["--font-ui"], root)).toBe("--font-poppins");
-    expect(resolveVar(dense["--font-ui"], { ...root, ...dense })).toBe("--font-inter");
+    expect(dense["--font-ui"]).toBe("var(--font-figures), var(--font-poppins)");
     expect(css).toMatch(/--font-sans:\s*var\(--font-ui\)/);
     for (const [name, value] of Object.entries({ ...root, ...dense })) expect(value).not.toContain(`var(${name})`);
     expect(layout).toMatch(/Poppins\(\{[^}]*variable:\s*"--font-poppins"/);
-    expect(layout).toMatch(/Inter\(\{[^}]*variable:\s*"--font-inter"/);
-    expect(layout).toContain("${inter.variable}");
+    // digits only: without the range, the figures' face would be asked for letters it does not have
+    expect(layout).toMatch(/localFont\(\{[\s\S]*variable:\s*"--font-figures"[\s\S]*"unicode-range", value: "U\+30-39"/);
+    expect(layout).toContain("${figures.variable}");
+  });
+
+  it("the brand's four colours are the brand book's, on screen and on paper (ADR-044)", () => {
+    const book = { purple: "#743c9d", deep: "#361f53", green: "#00ab7b", yellow: "#ffd43f" };
+    for (const [name, hex] of Object.entries(book)) {
+      expect(css).toContain(`--color-brand-${name}: ${hex};`);
+      expect(BRAND[name as keyof typeof book], `${name} on paper`).toBe(hex);
+    }
+    expect(contrast(book.deep, book.yellow), "a section label on yellow").toBeGreaterThanOrEqual(4.5);
   });
 
   it("the document previews inside the staff portal keep the printed face and sizes (comfortable, not dense)", () => {
@@ -76,13 +87,14 @@ describe("design tokens", () => {
   it("control edges are 3:1 on white; the primary is the brand purple", () => {
     expect(contrast(c("--input"), c("--card"))).toBeGreaterThanOrEqual(3);
     expect(contrast(c("--ring"), c("--background"))).toBeGreaterThanOrEqual(3);
-    expect(root["--primary"]).toBe("#6e4099");
+    expect(root["--primary"]).toBe("#743c9d");
   });
 
-  it("the sidebar: links 4.5:1 on it; the current link's fill 3:1 against it, white text 4.5:1 on the fill", () => {
+  it("the sidebar: links 4.5:1 on it; the current link white on the primary, its yellow icon 3:1 on that", () => {
     expect(contrast(c("--sidebar-foreground"), c("--sidebar"))).toBeGreaterThanOrEqual(4.5);
-    expect(contrast(c("--sidebar-current"), c("--sidebar"))).toBeGreaterThanOrEqual(3);
-    expect(contrast("#ffffff", c("--sidebar-current"))).toBeGreaterThanOrEqual(4.5);
+    // the fill is close to the sidebar's own purple: the yellow icon and the weight are what mark the current link
+    expect(contrast("#ffffff", c("--primary"))).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(c("--sidebar-primary"), c("--primary"))).toBeGreaterThanOrEqual(3);
   });
 
   it("each of the five status roles: dot 3:1 on white, text 4.5:1 on its soft fill and on white", () => {
@@ -123,7 +135,6 @@ describe("design tokens", () => {
     const line = css.match(/\n {2}\[data-density="dense"\] select \{([^}]*)\}/)?.[1] ?? "";
     expect(line).toMatch(/line-height:\s*1rem/);
     expect(css).toMatch(/@media \(width < 40rem\)\s*\{\s*\[data-density="dense"\][^{]*\{[^}]*font-size:\s*1rem/);
-    expect(css).toMatch(/\[data-density="dense"\] \{[^}]*font-variant-numeric:\s*tabular-nums/);
   });
 
   it("placeholders use the tertiary ink at full opacity", () => {

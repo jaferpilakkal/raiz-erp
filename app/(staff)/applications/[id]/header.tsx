@@ -13,6 +13,7 @@ import { Badge } from "@/components/ui/badge";
 import { STATUS_ROLE } from "@/components/ui/status-roles";
 import { STATUS_LABEL } from "@/lib/applications/labels";
 import { buttonVariants } from "@/components/ui/button";
+import { InstitutionName } from "@/components/ui/institution-name";
 import type { Review } from "@/lib/db/review";
 import { formatAdmissionType, formatGrade } from "@/lib/format";
 import { OPEN_STATUSES } from "@/lib/workflows/transitions";
@@ -24,12 +25,10 @@ import { OPEN_STATUSES } from "@/lib/workflows/transitions";
  */
 export function ReviewHeader({
   review: r,
-  showContinue = false,
   actions,
   feesHref,
 }: {
   review: Review;
-  showContinue?: boolean;
   actions?: ReactNode;
   /** Fee collection's page for this student, for those who may open it (approved forms only). */
   feesHref?: string | null;
@@ -53,7 +52,7 @@ export function ReviewHeader({
             <div data-testid="review-pill">
               <MetaList>
                 {r.admissionNo}
-                {r.institutionName}
+                <InstitutionName name={r.institutionName} />
                 {formatGrade(r.gradeName)}
                 {formatAdmissionType(r.admissionType)}
               </MetaList>
@@ -71,7 +70,7 @@ export function ReviewHeader({
                   />
                 )}
                 {r.status === "needs_info" && (
-                  <ActionForm action={infoReceivedAction.bind(null, r.id)} submit="Info received" />
+                  <ActionForm action={infoReceivedAction.bind(null, r.id)} submit="Info received" primary />
                 )}
                 {open && (
                   <ReasonAction label="Reject" prompt="Reason" name="reason" action={rejectAction.bind(null, r.id)} />
@@ -82,8 +81,8 @@ export function ReviewHeader({
                     <LinkPending />
                   </Link>
                 )}
-                {/* once confirmed; before that, Details links to Fees, where "Officer confirms" sits (13e.3) */}
-                {open && !showContinue && r.admissionNo && (
+                {/* the next step, from the start: Fees is where the officer confirms, prices and approves (13e.3) */}
+                {r.status === "submitted" && (
                   <Link prefetch={false} href={`/applications/${r.id}/fees`} className={buttonVariants()}>
                     Continue to fees
                     <ArrowRight aria-hidden="true" className="size-4" />

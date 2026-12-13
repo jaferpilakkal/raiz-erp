@@ -15,6 +15,7 @@ import { Disclosure } from "@/components/Disclosure";
 import { Empty } from "@/components/ui/empty";
 import { CHECK_ROLE } from "@/components/ui/status-roles";
 import { EmptyState } from "@/components/ui/empty-state";
+import { InstitutionName } from "@/components/ui/institution-name";
 import { formatGrade } from "@/lib/format";
 
 /**
@@ -108,7 +109,7 @@ export function SiblingCheck({
                       <MetaList>
                         {h.admissionNo}
                         {h.gradeName ? formatGrade(h.gradeName) : <Empty />}
-                        {h.institutionName ?? <Empty />}
+                        {h.institutionName ? <InstitutionName name={h.institutionName} /> : <Empty />}
                       </MetaList>
                     </span>
                   </span>
@@ -134,7 +135,7 @@ export function SiblingCheck({
         </div>
       </form>
       {problem && (
-        <Alert ref={alert} key={problem.at} tone="danger" refusal className="font-medium">
+        <Alert ref={alert} key={problem.at} tone="danger" refusal className="font-semibold">
           {problem.message}
         </Alert>
       )}

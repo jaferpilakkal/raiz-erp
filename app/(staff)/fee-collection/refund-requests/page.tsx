@@ -12,6 +12,7 @@ import { Page } from "@/components/ui/page";
 import { PageHeader } from "@/components/ui/page-header";
 import { ScrollBox } from "@/components/ui/scroll-box";
 import { ROW_LINK, Table, type Column } from "@/components/ui/table";
+import { InstitutionName } from "@/components/ui/institution-name";
 import { requireUser } from "@/lib/auth";
 import { institutionsFor } from "@/lib/authz";
 import { today } from "@/lib/db/applications";
@@ -68,7 +69,13 @@ export default async function RefundRequestsPage({
     },
     // only for who decides in more than one institution
     ...(mine === null || mine.length > 1
-      ? [{ key: "institution", header: "Institution", cell: (r) => r.institution } as Column<RefundRequestRow>]
+      ? [
+          {
+            key: "institution",
+            header: "Institution",
+            cell: (r) => <InstitutionName name={r.institution} />,
+          } as Column<RefundRequestRow>,
+        ]
       : []),
     { key: "term", header: "Term", cell: (r) => <span className="whitespace-nowrap">Term {r.term}</span> },
     { key: "amount", header: "Amount", type: "money", cell: (r) => r.amount },
@@ -120,7 +127,7 @@ export default async function RefundRequestsPage({
           rows={rows}
           rowId={(r) => r.id}
           rowTestId={() => "refund-request"}
-          empty={<EmptyState>No refund is waiting, and none was decided in the last 30 days.</EmptyState>}
+          empty={<EmptyState centered>No refund is waiting, and none was decided in the last 30 days.</EmptyState>}
         />
       </ScrollBox>
       {approving && (

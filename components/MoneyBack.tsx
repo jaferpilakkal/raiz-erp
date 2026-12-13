@@ -244,7 +244,10 @@ export function DeclineRequestForm({ requestId, closeHref }: { requestId: string
             onChange={(e) => setReason(e.target.value)}
           />
         </Field>
-        <Link href={closeHref} className={`${buttonVariants({ variant: "link" })} order-last self-start`}>
+        <Link
+          href={closeHref}
+          className={buttonVariants({ variant: "link", className: "order-last justify-self-start" })}
+        >
           Keep request
         </Link>
       </div>
@@ -287,7 +290,10 @@ export function CancelReceiptForm({
             onChange={(e) => setReason(e.target.value)}
           />
         </Field>
-        <Link href={closeHref} className={`${buttonVariants({ variant: "link" })} order-last self-start`}>
+        <Link
+          href={closeHref}
+          className={buttonVariants({ variant: "link", className: "order-last justify-self-start" })}
+        >
           {imported ? "Keep payment" : "Keep receipt"}
         </Link>
       </div>

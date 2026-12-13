@@ -216,7 +216,7 @@ function cells<R>(columns: Column<R>[], get: (c: Column<R>) => ReactNode | CellS
     const span = isSpan(raw) ? Math.max(1, Math.min(raw.span, columns.length - i)) : 1;
     const v = isSpan(raw) ? raw.content : raw;
     out.push(
-      <td key={c.key} colSpan={span > 1 ? span : undefined} className={`px-3 py-0 ${ALIGN[c.type ?? "text"]}`}>
+      <td key={c.key} colSpan={span > 1 ? span : undefined} className={`px-3 py-1 ${ALIGN[c.type ?? "text"]}`}>
         {money && c.type === "money" && (typeof v === "number" || v == null) ? <Money value={v} bare /> : v}
       </td>,
     );
@@ -239,7 +239,7 @@ function RowBox<R>({ r, select, label }: { r: R; select: SelectSpec<R>; label: s
   );
   // a disabled box takes no hover or focus, so its wrapper carries the tooltip and is the keyboard stop
   return why === null ? (
-    box
+    <span className="inline-flex size-6 items-center justify-center">{box}</span>
   ) : (
     <Tooltip content={why}>
       <span tabIndex={0} className="inline-flex size-6 items-center justify-center rounded-sm">

@@ -18,7 +18,7 @@ import { LinkPending } from "@/components/LinkPending";
 import { PrintButton } from "@/components/PrintButton";
 import { Alert } from "@/components/ui/alert";
 import { buttonVariants } from "@/components/ui/button";
-import { EmptyState } from "@/components/ui/empty-state";
+import { EmptyList } from "@/components/ui/empty-state";
 import { ROW_LINK, Table } from "@/components/ui/table";
 import { allocateOneAction } from "@/lib/actions/divisions";
 import { requireUser } from "@/lib/auth";
@@ -141,9 +141,12 @@ export default async function AllocatePage({
             ) : undefined
           }
           empty={
-            <EmptyState centered>
-              {queue.length ? "No student matches." : "No approved students are waiting for a division."}
-            </EmptyState>
+            <EmptyList
+              what="students"
+              none="No approved students are waiting for a division."
+              applied={queue.length ? applied : []}
+              clearHref="/allocate"
+            />
           }
           columns={[
             { key: "no", header: "Adm. no.", type: "date", cell: (r) => r.admissionNo },
@@ -185,6 +188,7 @@ export default async function AllocatePage({
               cell: (r) =>
                 r.divisions.length ? (
                   <Select
+                    size="sm"
                     className="w-auto"
                     name="divisionId"
                     form={`allocate-${r.id}`}

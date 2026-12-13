@@ -1,5 +1,6 @@
 import Image from "next/image";
 import type { ReactNode } from "react";
+import { buttonVariants } from "@/components/ui/button";
 
 /**
  * "Nothing here yet": one sentence, and an optional action. `centered` is for a whole list with nothing in it: the pale
@@ -26,5 +27,36 @@ export function EmptyState({
       <p className="max-w-prose text-sm text-muted-foreground">{children}</p>
       {action}
     </div>
+  );
+}
+
+/** A list with nothing in it says why: `none` when that is simply so, or that the filters hide it, with the way out. */
+export function EmptyList({
+  what,
+  none,
+  applied,
+  clearHref,
+}: {
+  /** What the list holds: "forms", "students". */
+  what: string;
+  none: string;
+  applied: string[];
+  clearHref?: string;
+}) {
+  if (!applied.length) return <EmptyState centered>{none}</EmptyState>;
+  return (
+    <EmptyState
+      centered
+      action={
+        clearHref && (
+          // not a Link: the reload is what puts the dropdowns back to "All", as in the filter bar
+          <a href={clearHref} className={buttonVariants({ variant: "secondary", size: "sm" })}>
+            Clear filters
+          </a>
+        )
+      }
+    >
+      No {what} match these filters.
+    </EmptyState>
   );
 }

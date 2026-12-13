@@ -92,7 +92,7 @@ export default async function CardsPage({ params }: { params: Promise<{ id: stri
                 ]}
               />
               {s.roll.length > 0 && (
-                <div className="mt-4 flex flex-wrap gap-2 border-t py-4">
+                <div className="mt-4 flex flex-wrap gap-2">
                   <Tooltip content="One card per page, 85.6 × 54 mm">
                     <PrintButton href={`/api/divisions/${s.id}/cards/id`} label="Print ID cards" />
                   </Tooltip>

@@ -127,7 +127,7 @@ export default async function RefundRequestsPage({
           rows={rows}
           rowId={(r) => r.id}
           rowTestId={() => "refund-request"}
-          empty={<EmptyState>No refund is waiting, and none was decided in the last 30 days.</EmptyState>}
+          empty={<EmptyState centered>No refund is waiting, and none was decided in the last 30 days.</EmptyState>}
         />
       </ScrollBox>
       {approving && (

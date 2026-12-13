@@ -18,6 +18,20 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### Brand redesign, PR 2: the look, branch `claude/brand-look`
+- **Asked**: the approved plan, `docs/plans/brand-redesign.md`, corrections 1 to 6, 13 and 14 (ADR-044).
+- **Built**: the brand book's four colours and greys with a little purple; Poppins on the staff screens with a
+  figures-only face of equal widths; two weights, held by the scale guard; the green mark, the yellow icon and the ribbon
+  in the sidebar; the group photo and "Get Rooted with Raiz!" on the sign-in pages; sections as a purple title on a line
+  (a box only while a section is unlocked); an institution's name behind a bar in its colour, the same on the dashboard;
+  tabs underlined in purple; the bulk bar floating at the foot of the window; empty lists with the pale mark, the reason
+  and "Clear filters"; the same colours on the letter, cards, receipts and exports' PDF.
+- **Checked**: every screen photographed at 1440 and 375 px in GitHub Actions (`captures.yml`, new) and looked at. Found
+  and put right: the institution's name and the closed Letter tab sat a pixel or two off their line, two-line table rows
+  touched their rules, a list's tick boxes were off its header's box, two links in boxes were centred, the filter row of
+  Fee accounts wrapped at 1440. End-to-end on the first commit: 103 of 104, the one failure the old tagline in its test.
+- **Not changed**: no figure, rule, right or stored value; no migration.
+
 ### Brand redesign: the audit, the plan and the decisions, branch `claude/brand-redesign`
 - **Asked**: the owner, 13 Dec 2026, in an app session: a brand and design audit of the app against the designer's "Raiz
   Works" folder, with sample pages; then "Plan the entire correction based on the updated findings, I approve every
@@ -28,7 +42,7 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 - **Plan**: `docs/plans/brand-redesign.md`: 19 corrections, each traced to every screen, export, test and document it
   reaches; six PRs; no migration. ADR-044 (042 and 043 are on the branch `accounts`), requirements P2.13.
 - **Told**: the Accounts session, which builds its screens from the same parts.
-- **PR**: this one, documents only.
+- **PR**: [#215](https://github.com/jaferpilakkal/raiz-erp/pull/215), documents only; CI green; merged as `866621a`.
 
 ### A search looks in every tab and lists as you type, branch `claude/live-search`
 - **Asked**: the owner, 12 Dec 2026, in an app session, with a screenshot of Fee accounts on Pending (0 of 13) saying

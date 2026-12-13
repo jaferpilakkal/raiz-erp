@@ -47,7 +47,7 @@ import { STATUS_ROLE } from "@/components/ui/status-roles";
 import { buttonVariants } from "@/components/ui/button";
 import { Empty } from "@/components/ui/empty";
 import { Money } from "@/components/ui/money";
-import { EmptyState } from "@/components/ui/empty-state";
+import { EmptyList } from "@/components/ui/empty-state";
 import { formatAdmissionType, formatClass, formatGrade, formatYear } from "@/lib/format";
 import { ScrollBox } from "@/components/ui/scroll-box";
 import { PrintButton } from "@/components/PrintButton";
@@ -127,6 +127,7 @@ export default async function StudentsPage({
   const multi = institutions.length > 1;
   type Row = (typeof rows)[number];
   const cls = f.divisionId ? `division:${f.divisionId}` : f.gradeId ? `grade:${f.gradeId}` : "";
+  const clearHref = `/students?${new URLSearchParams({ year: yearId })}`;
   const qs = (over: Record<string, string | undefined>) => {
     const p = new URLSearchParams();
     // no status would be Enrolled: "All statuses" is carried as itself
@@ -151,11 +152,7 @@ export default async function StudentsPage({
         actions={<ExportMenu href={`/api/students/export?${qs({})}`} />}
       />
       <ReloadOnChange>
-        <FilterBar
-          label="Student filters"
-          applied={applied}
-          clearHref={`/students?${new URLSearchParams({ year: yearId })}`}
-        >
+        <FilterBar label="Student filters" applied={applied} clearHref={clearHref}>
           <Field label="Academic year">
             <Select className="w-auto" name="year" defaultValue={yearId}>
               {years.map((y) => (
@@ -217,7 +214,9 @@ export default async function StudentsPage({
           label="Students"
           rows={rows}
           rowId={(r) => r.id}
-          empty={<EmptyState centered>No students match.</EmptyState>}
+          empty={
+            <EmptyList what="students" none="No students in this year yet." applied={applied} clearHref={clearHref} />
+          }
           columns={[
             { key: "no", header: "Adm. no.", type: "date", cell: (r) => r.admissionNo },
             {

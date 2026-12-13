@@ -9,8 +9,12 @@ const BAR = { green: "bg-brand-green", purple: "bg-brand-purple" } as const;
  */
 export function InstitutionName({ name, children }: { name: string; children?: ReactNode }) {
   return (
-    <span className="inline-flex items-center gap-2 whitespace-nowrap">
-      <span aria-hidden="true" className={`h-3.5 w-1 shrink-0 rounded-sm ${BAR[institutionTone(name)]}`} />
+    <span className="whitespace-nowrap">
+      {/* inline, not flex: the name then keeps the baseline of the words around it */}
+      <span
+        aria-hidden="true"
+        className={`mr-2 inline-block h-3.5 w-1 rounded-sm align-[-0.125em] ${BAR[institutionTone(name)]}`}
+      />
       {children ?? name}
     </span>
   );

@@ -53,7 +53,7 @@ export function OfficerConfirmForm({
           {err.suggestion && ` Next free now: ${err.suggestion}.`}
         </p>
       )}
-      <div className="-mx-4 -mb-4 flex gap-2 rounded-b-lg border-t bg-muted px-4 py-3">
+      <div className="flex gap-2">
         <Button pending={pending}>Confirm and continue</Button>
       </div>
     </form>

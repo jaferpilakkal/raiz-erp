@@ -244,7 +244,7 @@ export default async function InstitutionsPage({ searchParams }: { searchParams:
                       <Checkbox key={p.id} label={p.name} name={`programs.${p.id}`} defaultChecked={ran.includes(p)} />
                     ))}
                   </div>
-                  <a href="#program-catalogue" className={buttonVariants({ variant: "link" })}>
+                  <a href="#program-catalogue" className={buttonVariants({ variant: "link", className: "self-start" })}>
                     Manage programs
                   </a>
                 </fieldset>

@@ -314,6 +314,7 @@ export default async function FeesPage({ searchParams }: { searchParams: Promise
                         defaultValue={amountOf(ft.id, g.id) ?? ""}
                         aria-label={`${ft.name} ${formatGrade(g.name)}`}
                         inputMode="numeric"
+                        size="sm"
                         className="w-20 text-right"
                       />
                     );
@@ -324,6 +325,7 @@ export default async function FeesPage({ searchParams }: { searchParams: Promise
                       defaultValue={tuitionOf(g.id)?.[k] ?? ""}
                       aria-label={`Tuition ${formatAdmissionType(k === "annualNew" ? "new" : "re_registration")} ${formatGrade(g.name)}`}
                       inputMode="numeric"
+                      size="sm"
                       className="w-20 text-right"
                     />
                   ),
@@ -459,6 +461,7 @@ export default async function FeesPage({ searchParams }: { searchParams: Promise
                     defaultValue={rateOf(a.id) ?? ""}
                     aria-label={`${a.name} per month`}
                     inputMode="numeric"
+                    size="sm"
                     className="w-20 text-right"
                   />
                 ),
@@ -471,13 +474,14 @@ export default async function FeesPage({ searchParams }: { searchParams: Promise
                 cells={
                   <>
                     <td>
-                      <Input name="newArea.name" aria-label="New area" />
+                      <Input size="sm" name="newArea.name" aria-label="New area" />
                     </td>
                     <td className="text-right">
                       <Input
                         name="newArea.monthly"
                         aria-label="New area per month"
                         inputMode="numeric"
+                        size="sm"
                         className="w-20 text-right"
                       />
                     </td>

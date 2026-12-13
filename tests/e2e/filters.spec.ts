@@ -14,9 +14,9 @@ const param = (page: Page, name: string) => new URL(page.url()).searchParams.get
 
 test("the sign-in frame carries Raiz's tagline", async ({ page }) => {
   await page.goto("/login");
-  await expect(page.getByText("Get Rooted With Raiz", { exact: true })).toBeVisible();
+  await expect(page.getByText("Get Rooted with Raiz!", { exact: true })).toBeVisible();
   await page.goto("/forgot-password");
-  await expect(page.getByText("Get Rooted With Raiz", { exact: true })).toBeVisible();
+  await expect(page.getByText("Get Rooted with Raiz!", { exact: true })).toBeVisible();
 });
 
 test("Submissions opens on Submitted; a dropdown applies at once, a search as it is typed; All stays chosen", async ({
@@ -31,7 +31,7 @@ test("Submissions opens on Submitted; a dropdown applies at once, a search as it
   await mark(page);
   await search(page).pressSequentially("zz no such form");
   await page.waitForURL(/q=zz/);
-  await expect(page.getByText("No forms match.")).toBeVisible();
+  await expect(page.getByText("No forms match these filters.")).toBeVisible();
   await expect(tabs.getByRole("link", { name: /^All/ })).toHaveAttribute("aria-current", "page");
   await search(page).press("Enter");
   await expect(search(page)).toBeFocused();
@@ -82,7 +82,7 @@ test("Students opens on Enrolled and Fee accounts on Pending; their dropdowns ap
   // (students.spec finds an Approved student from Enrolled)
   await mark(page);
   await search(page).fill("zz no such student");
-  await expect(page.getByText("No students match.")).toBeVisible();
+  await expect(page.getByText("No students match these filters.")).toBeVisible();
   await expect(combo(page, "Status")).toHaveValue("all");
   await search(page).fill("");
   await expect(combo(page, "Status")).toHaveValue("withdrawn");

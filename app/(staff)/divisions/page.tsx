@@ -173,9 +173,7 @@ export default async function DivisionsPage({
                 </ScrollBox>
                 {/* a division belongs to its grade: it is named "A", and prints as "GRADE-7 · A" (owner, 23 Nov 2026) */}
                 {!inst || !grade ? (
-                  <p className={`mt-4 border-t pt-3 text-sm ${quiet}`}>
-                    Choose one grade to add a division or allocate students.
-                  </p>
+                  <p className={`mt-3 text-sm ${quiet}`}>Choose one grade to add a division or allocate students.</p>
                 ) : (
                   <Disclosure
                     label={`New division in ${formatGrade(grade.name)}`}
@@ -183,7 +181,7 @@ export default async function DivisionsPage({
                     variant="ghost"
                     size="sm"
                     testId="new-division"
-                    className="mt-4 border-t py-3 text-sm"
+                    className="mt-2 text-sm"
                     panelClassName="mt-3"
                   >
                     <ActionForm
@@ -370,7 +368,7 @@ export default async function DivisionsPage({
                       ]}
                     />
                   </ScrollBox>
-                  <div className="mt-4 flex flex-wrap gap-2 border-t py-4">
+                  <div className="mt-4 flex flex-wrap gap-2">
                     <PrintButton href={`/print/divisions/${d.id}`} label="Print class list" variant="secondary" />
                     {/* one button per card (owner, 7 Dec 2026); screen 9 stays a link away */}
                     <PrintButton href={`/api/divisions/${d.id}/cards/id`} label="Print ID cards" variant="secondary" />
@@ -385,7 +383,7 @@ export default async function DivisionsPage({
                     </Link>
                   </div>
                   {/* a workflow button, not behind the switch (the owner, 8 Dec 2026) */}
-                  <div className="flex flex-wrap items-center gap-2 border-t pt-4" data-testid="remove-division">
+                  <div className="mt-4 flex flex-wrap items-center gap-2" data-testid="remove-division">
                     <RemoveDivision
                       key={d.id}
                       id={d.id}

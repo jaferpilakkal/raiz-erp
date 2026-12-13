@@ -1,16 +1,23 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { draftValues, forgetDraft, readDraft, saveDraft } from "../draft";
+import { draftValues, forgetDraft, forgetSentDraft, readDraft, saveDraft } from "../draft";
 
 const store = new Map<string, string>();
+const storage = (kept: Map<string, string>) => ({
+  getItem: (k: string) => kept.get(k) ?? null,
+  setItem: (k: string, v: string) => void kept.set(k, v),
+  removeItem: (k: string) => void kept.delete(k),
+});
+/** A browser tab: the kept answers are shared by every tab, the note of whose they are is not. */
+const openTab = () => {
+  const session = storage(new Map());
+  return () => vi.stubGlobal("sessionStorage", session);
+};
 const DAY = 24 * 60 * 60 * 1000;
 
 beforeEach(() => {
   store.clear();
-  vi.stubGlobal("localStorage", {
-    getItem: (k: string) => store.get(k) ?? null,
-    setItem: (k: string, v: string) => void store.set(k, v),
-    removeItem: (k: string) => void store.delete(k),
-  });
+  vi.stubGlobal("localStorage", storage(store));
+  openTab()();
 });
 afterEach(() => vi.unstubAllGlobals());
 
@@ -40,12 +47,35 @@ describe("the parent's draft", () => {
     expect(readDraft()).toBeUndefined();
   });
 
+  it("a received form removes its own answers, not those of a child begun in another tab", () => {
+    const [first, second] = [openTab(), openTab()];
+    first();
+    saveDraft({ studentName: "Aisha Example" }, 1);
+    forgetSentDraft();
+    expect(readDraft(2)).toBeUndefined();
+
+    second();
+    saveDraft({ studentName: "Omar Example" }, 3);
+    first();
+    forgetSentDraft(); // the confirmation page reloaded
+    expect(readDraft(4)).toEqual({ studentName: "Omar Example" });
+  });
+
+  it("answers brought back and sent without a change are removed too", () => {
+    saveDraft({ studentName: "Aisha Example" }, 1);
+    openTab()();
+    readDraft(2);
+    forgetSentDraft();
+    expect(store.size).toBe(0);
+  });
+
   it("a browser that refuses storage does not break the form", () => {
     const refuse = () => {
       throw new Error("denied");
     };
     vi.stubGlobal("localStorage", { getItem: refuse, setItem: refuse, removeItem: refuse });
     expect(() => saveDraft({ studentName: "Aisha Example" })).not.toThrow();
+    expect(forgetSentDraft).not.toThrow();
     expect(readDraft()).toBeUndefined();
   });
 });

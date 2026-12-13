@@ -17,6 +17,7 @@ export const draftValues = (form: Iterable<[string, FormDataEntryValue]>): Draft
 export function saveDraft(values: Draft, now = Date.now()) {
   try {
     localStorage.setItem(KEY, JSON.stringify({ at: now, values }));
+    sessionStorage.setItem(KEY, String(now)); // which answers are this tab's, for forgetSentDraft
   } catch {}
 }
 
@@ -26,11 +27,23 @@ export function forgetDraft() {
   } catch {}
 }
 
+/** Once the form is received: removes the answers this tab sent, never another child's begun since in another tab. */
+export function forgetSentDraft() {
+  try {
+    const kept = JSON.parse(localStorage.getItem(KEY) ?? "null") as { at: number } | null;
+    if (kept && String(kept.at) === sessionStorage.getItem(KEY)) forgetDraft();
+    sessionStorage.removeItem(KEY);
+  } catch {}
+}
+
 /** The answers kept in the last seven days; older ones are removed. */
 export function readDraft(now = Date.now()): Draft | undefined {
   try {
     const kept = JSON.parse(localStorage.getItem(KEY) ?? "null") as { at: number; values: Draft } | null;
-    if (kept && now - kept.at < KEPT_MS) return kept.values;
+    if (kept && now - kept.at < KEPT_MS) {
+      sessionStorage.setItem(KEY, String(kept.at));
+      return kept.values;
+    }
   } catch {}
   forgetDraft();
   return undefined;

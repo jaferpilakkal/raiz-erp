@@ -82,7 +82,10 @@ export function StaffNav({
   const [open, setOpen] = useState(false);
   const nav = useRef<HTMLElement>(null);
   // a menu longer than the window opens at the page one is on
-  useEffect(() => nav.current?.querySelector("[aria-current=page]")?.scrollIntoView({ block: "nearest" }), [path]);
+  useEffect(() => {
+    // a block body: newer browsers return a promise here, which React would take for a cleanup
+    nav.current?.querySelector("[aria-current=page]")?.scrollIntoView({ block: "nearest" });
+  }, [path]);
   // the longest matching link is the current one, so /masters/fees marks Fees, not Masters
   const current = links
     .filter((l) => path === l.href || path.startsWith(`${l.href}/`))

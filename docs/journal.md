@@ -18,6 +18,18 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### Brand redesign: the audit, the plan and the decisions, branch `claude/brand-redesign`
+- **Asked**: the owner, 13 Dec 2026, in an app session: a brand and design audit of the app against the designer's "Raiz
+  Works" folder, with sample pages; then "Plan the entire correction based on the updated findings, I approve every
+  correction", a correction that is not only looks to reach the whole app, a live test, a second audit, and the design
+  rules packaged for every new portal.
+- **Found**: brand 14 / 28, design 25 / 40, build 18 / 20 (`docs/design/brand-audit/index.html`, six sample pages).
+  Impeccable updated to 4.13.11 and its scanner run again on `app` and `components`: 0 findings.
+- **Plan**: `docs/plans/brand-redesign.md`: 19 corrections, each traced to every screen, export, test and document it
+  reaches; six PRs; no migration. ADR-044 (042 and 043 are on the branch `accounts`), requirements P2.13.
+- **Told**: the Accounts session, which builds its screens from the same parts.
+- **PR**: this one, documents only.
+
 ### A search looks in every tab and lists as you type, branch `claude/live-search`
 - **Asked**: the owner, 12 Dec 2026, in an app session, with a screenshot of Fee accounts on Pending (0 of 13) saying
   "No students match": a student must appear whichever tab is open, on every screen with a search, by typing alone.

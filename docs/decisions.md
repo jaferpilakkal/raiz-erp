@@ -1289,3 +1289,40 @@ Recharts (client-side, a dependency for six simple charts).
    e2e spec injects into the page to check accessibility (it was already in the lockfile as a transitive package; this
    pins it as a direct one). `dashboardData` moved to `lib/db/dashboard.ts` (it now reads fee figures, which come
    through `lib/db/collection`, and `applications` is below that in the import order).
+
+## ADR-044 — The brand redesign: the brand book's colours, type and shapes on every screen
+**Status:** Accepted (the owner, 13 Dec 2026, in an app session after reading `docs/design/brand-audit/`: "I approve
+every correction") · **Date:** 13 Dec 2026 · replaces ADR-036 §10 (Inter on staff screens, Q13 A) and the limits of
+ADR-036 §3 on where the ribbon and the yellow appear · plan `docs/plans/brand-redesign.md`. Numbers 042 and 043 belong
+to the branch `accounts`.
+
+**Context.** The brand and design audit of 13 Dec 2026 compared the app with the designer's folder "Raiz Works". The
+build was sound (18 / 20) and the printed documents carried the brand, but the screens did not (14 / 28): the staff
+area could belong to any school, the parent form had almost no brand, the two institutions had each other's colours, and
+the sign-in photo showed another school's uniforms. Six wording and flow findings came with it.
+
+**Decision.**
+1. **The brand book is the source of every colour**: purple `#743c9d`, green `#00ab7b`, yellow `#ffd43f`, deep purple
+   `#361f53`; the greys carry a little of the purple. Screens, charts and printed documents use the same four. Green never
+   carries text.
+2. **Poppins everywhere, in two weights** (400, 600). The reason for Inter was that Poppins figures did not line up; a
+   digits-only cut of "Poppins Tabular" (made for the PDFs, ADR-035) now stands first in the staff screens' font list.
+3. **An institution keeps its own colour on every screen**: Raiz Global (Raiz Buds) green, Raiz Learning Centre (Raiz
+   Junior Scholar) purple, as their brochures and uniforms have them, never by position in a list, always beside the name.
+4. **The brand's shapes are part of the interface**: a label with a line heads a part of a staff page, instead of a box
+   round it; the ribbon is at the foot of the sidebar, on sign-in and on the parent form; the yellow label heads a section
+   of the parent form.
+5. **The deep purple tile means "what is owed now"** and nothing else, one to a page.
+6. **Printed documents change colour now**, all at once and without new template ids, because production holds only test
+   data that is wiped before go-live. After go-live a colour change is a layout change and needs a new id (ADR-008).
+7. **A parent's typed answers stay on the parent's own phone** until the form is sent (or 7 days): text answers only, no
+   file, nothing sent before Submit. Staff's Manual entry keeps nothing.
+8. **The rules bind every later portal.** They are written in `docs/design-system.md` and, where a program can check them,
+   in `pnpm lint` and the token test.
+
+**Alternatives.** Colours corrected only (the staff area would still be any admin tool with a purple sidebar). Inter for
+figures with Poppins for words (two faces in one table row). Drafts on the server (a family's data stored before the
+parent chose to send it).
+
+**Consequences.** The look agreed on 1 Dec 2026 (`docs/design/redesign/`) stays the base for structure, density, tables and
+page templates; its surface is replaced. A third institution is purple until it is given a colour.

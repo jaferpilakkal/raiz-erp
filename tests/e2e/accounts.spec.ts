@@ -395,8 +395,10 @@ test("the bank's lines are ticked against its statement, and the month says what
   await expect(ticked).toContainText("149,975.00");
   const charge = page.getByRole("checkbox", { name: /^Bank charge of .* is on the statement$/ });
   await expect(charge).toBeChecked();
+  const saved = page.waitForResponse((r) => r.request().method() === "POST");
   await charge.click();
-  await expect(ticked).toContainText("150,000.00");
+  await expect(ticked).toContainText("150,000.00"); // shown at once, saved a moment later
+  await (await saved).finished();
   await page.reload();
   await expect(charge).not.toBeChecked(); // kept as it was made
 
@@ -464,7 +466,7 @@ test("an officer has no Accounts", async ({ page }) => {
     "/accounts/on-its-way",
     "/accounts/owed",
     "/accounts/money",
-    "/accounts/book",
+    "/accounts/money/book",
     "/accounts/month-close",
     "/accounts/reports",
   ])
@@ -497,7 +499,7 @@ test.describe("on a phone", () => {
     await expect(page.getByTestId("to-check")).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
   });
-  for (const path of ["", "owed", "money", "book", "month-close", "reports"])
+  for (const path of ["", "owed", "money", "money/book", "month-close", "reports"])
     test(`${path || "the dashboard"} fits the width`, async ({ page }) => {
       await signIn(page, "admin.lc@raiz.test");
       await page.goto(`/accounts/${path}`);
@@ -509,7 +511,7 @@ test.describe("on a phone", () => {
   test("Add fits the width, its forms in a picker", async ({ page }) => {
     await signIn(page, "admin.lc@raiz.test");
     await page.goto("/accounts/add");
-    await page.getByLabel("Form", { exact: true }).selectOption({ label: "Transfer" });
+    await page.locator("select[name=form]").selectOption({ label: "Transfer" });
     await expect(page.getByRole("heading", { name: "Transfer", level: 2 })).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
   });

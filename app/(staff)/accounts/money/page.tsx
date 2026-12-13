@@ -53,7 +53,7 @@ export default async function MoneyAccountsPage({ searchParams }: { searchParams
               cell: (r) => (
                 <>
                   <Link
-                    href={`/accounts/book?${new URLSearchParams({ institution: one.id, of: r.id })}`}
+                    href={`/accounts/money/book?${new URLSearchParams({ institution: one.id, of: r.id })}`}
                     className={ROW_LINK}
                   >
                     {r.name}

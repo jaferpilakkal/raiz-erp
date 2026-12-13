@@ -47,7 +47,7 @@ export default async function OwedPage({
         r.partyId && (
           <span className="inline-flex items-center gap-2">
             <Link
-              href={`/accounts/book?${new URLSearchParams({ institution: one.id, of: r.partyId, month: "all" })}`}
+              href={`/accounts/money/book?${new URLSearchParams({ institution: one.id, of: r.partyId, month: "all" })}`}
               className={ROW_LINK}
             >
               {r.who}

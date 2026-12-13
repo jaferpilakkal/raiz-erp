@@ -70,7 +70,7 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 ### M17 task 11, Owed (A6), money accounts and books (A7), branch `claude/accounts-owed` into `accounts`
 - **Asked**: plan M17, task 11.
 - **Plan**: no new table. `/accounts/owed`: two lists from the open items, an age filter, each with its export.
-  `/accounts/money`: each money account at go-live and today, and Transfer. `/accounts/book`: the book of any account,
+  `/accounts/money`: each money account at go-live and today, and Transfer. `/accounts/money/book`: the book of any account,
   supplier, person or the other institution, a month or all of it, the balance after every line.
 - **Decided**: one export route serves every Accounts list (`/api/books/<list>/export`). A day's fee payments are one line
   in a book, as drawn. A book reads the way it grows: what the school owes a supplier goes up with a bill. An amount that

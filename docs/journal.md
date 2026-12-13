@@ -18,6 +18,18 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### Brand redesign, PR 3 and 4: words, next steps and the dashboard, branch `claude/brand-words`
+- **Asked**: the approved plan, `docs/plans/brand-redesign.md`, corrections 7 to 12, 15 and 16 (ADR-044). One pull request
+  for both: the dashboard's dark tile and lines are the parts PR 3 makes (`components/ui/figures.tsx`).
+- **Built**: "Pending now" for what is owed today, on the one dark tile a page may have (a student's fees, Collect fee, the
+  dashboard); the three terms by lines with a bar of what is paid; "Nothing due" for "Fully paid" (tab, filter, export
+  title); after a payment "Next student"; "Cancel receipt" and "Cancel payment"; the father's name on Collect fee; an
+  application's "Continue to fees" from the moment the form arrives; "institution" for "centre" in every message. The
+  dashboard: figures, then the waiting list with "This intake", then fees, then the charts; `ChartShare` for `ChartRing`;
+  a bar as long as its percent; students by grade as columns in the institution's colour.
+- **Not changed**: what a tab counts, its address (`payment=paid`), any figure, right or stored value; the printed
+  receipt and statement; no migration. The dashboard's line "Signed in as …" went: the menu's foot says it on every page.
+
 ### Brand redesign, PR 2: the look, branch `claude/brand-look`
 - **Asked**: the approved plan, `docs/plans/brand-redesign.md`, corrections 1 to 6, 13 and 14 (ADR-044).
 - **Built**: the brand book's four colours and greys with a little purple; Poppins on the staff screens with a
@@ -31,6 +43,7 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   touched their rules, a list's tick boxes were off its header's box, two links in boxes were centred, the filter row of
   Fee accounts wrapped at 1440. End-to-end on the first commit: 103 of 104, the one failure the old tagline in its test.
 - **Not changed**: no figure, rule, right or stored value; no migration.
+- **PR**: [#216](https://github.com/jaferpilakkal/raiz-erp/pull/216).
 
 ### Brand redesign: the audit, the plan and the decisions, branch `claude/brand-redesign`
 - **Asked**: the owner, 13 Dec 2026, in an app session: a brand and design audit of the app against the designer's "Raiz

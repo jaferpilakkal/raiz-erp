@@ -114,7 +114,7 @@ Tokens in `app/globals.css`; the printed documents take the same four from `lib/
 | Scale guard, run by `pnpm lint` | `scripts/design-scale.mjs` (test: `scripts/__tests__/design-scale.test.ts`) |
 | The brand redesign's plan (19 corrections) and the older plan, stage by stage | `docs/plans/brand-redesign.md`, `docs/plans/ui-redesign.md` |
 | The product register: who uses it, what it must not look like | `PRODUCT.md` |
-| The components, one file each | `components/ui/`: `alert`, `badge`, `button`, `chart-bar`, `chart-card`, `chart-columns`, `chart-ring`, `chart-tone`, `checkbox`, `confirm-dialog`, `count`, `date-field`, `date-text`, `description-list`, `empty`, `empty-state`, `export-menu` (a list's **Export**: one button, a menu of CSV, Excel and PDF), `field`, `file-input`, `filter-bar`, `flags`, `help`, `input`, `institution-name`, `meta-list`, `money`, `name-list`, `number-format`, `page`, `page-header`, `radio`, `scope-bar`, `scroll-box` (a box round a wide table; a Tab stop only while it scrolls), `section`, `segmented-control`, `select`, `status-roles`, `table`, `tabs`, `tag`, `term-badge`, `toast`, `tooltip` |
+| The components, one file each | `components/ui/`: `alert`, `badge`, `button`, `chart-bar`, `chart-card`, `chart-columns`, `chart-share`, `chart-tone`, `checkbox`, `confirm-dialog`, `count`, `date-field`, `date-text`, `description-list`, `empty`, `empty-state`, `export-menu` (a list's **Export**: one button, a menu of CSV, Excel and PDF), `field`, `file-input`, `figures` (`Figures`, `Figure`, `OwedTile`: the one dark tile of a page, what a family owes today; `Meter`; `PAIRS`), `filter-bar`, `flags`, `help`, `input`, `institution-name`, `meta-list`, `money`, `name-list`, `number-format`, `page`, `page-header`, `radio`, `scope-bar`, `scroll-box` (a box round a wide table; a Tab stop only while it scrolls), `section`, `segmented-control`, `select`, `status-roles`, `table`, `tabs`, `tag`, `term-badge`, `toast`, `tooltip` |
 
 ### Parts outside `components/ui/` that stay
 
@@ -142,7 +142,7 @@ same left edge: a narrower page is left-aligned in the content column, never cen
 | **Record** | header (breadcrumb, name, key facts, status, actions), tabs, a main column and a 320 px summary column | 1200 px | `/applications/[id]` and its Fees, Letter and Activity tabs; `/students?open=...` (the opened student); `/fee-collection/[enrolmentId]` and `/statement`; `/divisions` and `/divisions/[id]/cards` |
 | **Form** | header, one form column of 480 to 560 px, a summary that stays in view, Save and Cancel together, always visible | 960 px | `/fee-collection/[enrolmentId]/collect`, `/submissions/new`; the same rules inside a dialog (refund, cancel receipt) and inside a settings section (Invite staff) |
 | **Settings** | header, sub-navigation (tabs), full-width sections, label left and value right | 1200 px, the records' width | `/masters` and its five other tabs, `/masters/fees` |
-| **Dashboard** | header, the scope bar, a row of stat tiles, charts, then the lists that need action; each part shown by the user's role | 1200 px | `/dashboard` |
+| **Dashboard** | header, the scope bar, the figures, the list that waits for this person, then the charts; each part shown by the user's role | 1200 px | `/dashboard` |
 
 Outside the five, unchanged in structure: the sign-in pages (`AuthShell`), the parent pages (`/apply`, `/apply/done`)
 and the print pages. A document preview (letter, cards, statement) is a Record tab with a sheet.
@@ -156,15 +156,17 @@ reader gets the same facts and nothing rests on colour. The arithmetic (percents
 
 | Component | For | Props that matter |
 |---|---|---|
-| `ChartBar` | counts or money by category: admissions steps, students by grade, payments by method, pending by grade | `items` (`label`, `value`, `text`, `tone`, `href`), `total` (what the percent is of; a funnel passes its first row), `share`, `legend`, `empty` |
-| `ChartRing` | parts of one whole: the year's fees | `segments` (`label`, `value`, `text`, `tone`), `center`, `empty`; the percents beside it add up to 100 |
-| `ChartColumns` | a series over time: money by month | `columns` (`label`, `value`, `text`, `short`, `wide`), `tone`, `empty`; sized by the chart's own width: under 26rem (a phone, two charts to a row at 1024 px) the `short` labels (a month's initial), from 26rem the full labels, from 31rem a short figure above each column too; a `wide` column ("Before Apr") takes two columns |
+| `ChartBar` | counts or money by category: admissions steps, payments by method, pending by grade; a bar is as long as the percent printed beside it, so two charts side by side can be compared | `items` (`label`, `value`, `text`, `tone`, `href`), `total` (what the percent is of; a funnel passes its first row), `share`, `legend`, `empty` |
+| `ChartShare` | parts of one whole as one wide bar: the year's fees | `parts` (`label`, `value`, `text`, `tone`), `empty`; the percents under it add up to 100 |
+| `ChartColumns` | an ordered series: money by month, students by grade | `columns` (`label`, `name`, `value`, `text`, `short`, `wide`, `tone`), `head` (the two headers of the table a screen reader gets), `legend`, `empty`; sized by the chart's own width: under 26rem (a phone, two charts to a row at 1024 px) the `short` labels (a month's initial), from 26rem the full labels, from 31rem a short figure above each column too; a `wide` column ("Before Apr") takes two columns |
 | `ChartCard` | the box on the page: a noun for a title, one line of note, the chart, a link row | `title`, `note`, `footer` |
 
 **Colour** (`chart-tone`): meaning uses the status dots (Collected is success, Pending warning, Not yet due neutral,
 Rejected danger), an institution uses its own colour (Raiz Global green, Raiz Learning Centre purple) and says so in a
 legend; a single series is purple. A bar that leads somewhere (Pending by grade, to the call list for that grade) is a
-link in its label. The dashboard puts its charts two to a row from 1024 px and one per row below.
+link in its label. **Order on the dashboard** (the owner, 13 Dec 2026): the figures, then what waits for this person, then
+fees, then the charts, two to a row from 1024 px and one per row below. The dark "Pending now" tile comes first among the
+fee figures.
 
 **The page header**, the same on every staff page (`PageHeader`, stage 4, used from stage 5):
 
@@ -224,7 +226,7 @@ skip link to it.
 | Admission type | "New admission", "Re-registration" (in a column headed "Type": "New", "Re-registration") |
 | Admission number | "Admission number"; in table headers and tight labels "Admission no." |
 | The school unit | "Institution" |
-| Due and not yet paid, today | "Pending"; not yet due: "Not yet due"; left this year: "Year balance" |
+| Due and not yet paid, today | One student's or the dashboard's figure: "Pending now"; a term's, a list's column and tab, and printed papers: "Pending"; nobody owing yet or any more: "Nothing due"; not yet due: "Not yet due"; left this year: "Year balance" |
 | No photo | "Photo missing" |
 | History | "Activity" (an application's tab and a student's card); "Payments" (the page and a student's card) |
 | Receipt number | "Receipt no." |

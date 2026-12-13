@@ -25,7 +25,7 @@ export default async function ActivityPage({
   const entries = full ? log : log.slice(-SHORT_ACTIVITY);
   return (
     <Page template="record" className="grid gap-4">
-      <ReviewHeader review={review} showContinue={false} />
+      <ReviewHeader review={review} />
       <ol className="grid gap-3 text-sm" data-testid="activity">
         {entries.map((e, i) => (
           <li key={i} className="rounded-lg border bg-card px-4 py-4">

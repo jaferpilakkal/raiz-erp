@@ -111,7 +111,8 @@ to the villa). Note shown to the parent: "Fees are calculated by the admission o
   joined Raiz earlier and is active; the officer judges it, age is not checked. A sibling not yet in the system is
   verified by hand: Verified with no one chosen (owner, 23 Nov 2026).
 - Checks panel: Emirates ID valid past AY end, duplicate (name + DOB), photo uploaded, sibling claim. Warn, not block.
-- Actions: Request info, Reject, Continue to fees. Tabs: Details, Fees, Letter, Activity log.
+- Actions: Request info, Reject, and **Continue to fees** as the one main button from the moment the form arrives (owner,
+  13 Dec 2026, P2.13). Tabs: Details, Fees, Letter, Activity log.
 
 ### 4.5 Fees (step 2, screen 6; masters screen 11)
 - Fees belong to an **institution + academic year**: tuition (per grade, new vs re-registration), fee types (per grade
@@ -278,8 +279,8 @@ Added by engineering (12 Nov 2026):
   Raiz!"**, Raiz's tagline (the owner, 9 Dec 2026; its wording as the brochures print it and the brand's own group photo
   beside it, 13 Dec 2026, P2.13).
 - A student who does not take transport gets no "Transportation fee / year" line on the letter (M1; not drawn).
-- Masters (M2): "Copy from another centre" fills a centre that has no fees yet for that year, with the other centre's
-  tuition, fee types with amounts and transport zones, only for grades the target runs; it never overwrites. A blank
+- Masters (M2): "Copy fees from another institution" fills an institution that has no fees yet for that year, with the
+  other's tuition, fee types with amounts and transport zones, only for grades the target runs; it never overwrites. A blank
   fee box means "—" (the fee type does not apply to that grade). The fee rules panel is shown read-only: the rules are
   fixed in the fee engine. A super admin cannot change their own role.
 - Review (M4): "Continue to fees →" saves the officer's confirmation (program · grade, type, admission number, date);
@@ -500,7 +501,7 @@ the union, institution by institution.
 - One box finds a student by name or admission number as you type, narrowing with each letter. It matches the name
   from the start of any word on (so a full name too), and an admission number from its start or by its last digits; case ignored. Each suggestion
   shows name, admission number, grade and division, and pending.
-- Filters: academic year, grade, division, payment (all · pending · fully paid · overpaid), term; institution for
+- Filters: academic year, grade, division, payment (all · pending · nothing due · overpaid), term; institution for
   staff with more than one.
 - Term states: Not due · Unpaid · Part paid · Paid · Overpaid; "—" for a term with nothing to pay.
   "Not due" only while nothing is paid on a term not yet due; money paid ahead shows as Part paid, Paid or Overpaid
@@ -518,7 +519,8 @@ the union, institution by institution.
 
 ## P2.3 Months, terms and the student's fees (F0, F2)
 - Ten billable months: **Term 1** April–June, **Term 2** September–December, **Term 3** January–March. A term is
-  **due** from its first day: 1 April, 1 September, 1 January. **Pending** = what is due so far and unpaid.
+  **due** from its first day: 1 April, 1 September, 1 January. **Pending** = what is due so far and unpaid;
+  a student's own figure for today is labelled **"Pending now"** on every screen (owner, 13 Dec 2026).
 - Every monthly line, **tuition included**, has ten month ticks, all ticked at first. Unticking a month removes its
   amount from its term; term, year and pending follow. Whole months only (no part months).
 - Tuition stays 30 / 40 / 30 (Part 1 §4.5). Each term's tuition is shared across its months in whole dirhams; when it
@@ -560,11 +562,12 @@ the union, institution by institution.
 - Amount (whole dirhams, never more than the year's balance), **mode** POS · Cash · Nomod · Account transfer · Other
   (no cheques), **reference** (needed except for Cash), note (needed for Other), **received on** (today by default;
   earlier allowed, never later).
-- **Figures offered** (owner, 7 Dec 2026, Q27 C, ADR-039): buttons fill the amount with the pending figure, the oldest
+- **Figures offered** (owner, 7 Dec 2026, Q27 C, ADR-039): buttons fill the amount with Pending now, the oldest
   owed term or the year balance; nothing is filled on arrival. The mode is marked required, Save payment shows the
-  amount, and the saved payment's receipt opens as "Payment saved" with its number.
+  amount, and the saved payment's receipt opens as "Payment saved" with its number and **"Next student"**, back to Fee
+  accounts (owner, 13 Dec 2026). The father's name stands beside the student's: whoever pays gives it at the desk.
 - A payment pays the **oldest unpaid term first**; anything more flows into the next term, even before it is due.
-  An amount above Pending asks once before saving and names where the extra goes (owner, 8 Dec 2026). While nothing
+  An amount above Pending now asks once before saving and names where the extra goes (owner, 8 Dec 2026). While nothing
   is due yet (before the year starts) a payment that stays within the first term that still owes saves without the
   question; only what goes past that term asks (the owner, 10 Dec 2026, Q32 B, word for word: "For q32 , dont ask").
 - Saving the payment creates the **receipt** ⚙ with the next number. A payment and its receipt never change; a wrong
@@ -591,8 +594,8 @@ the union, institution by institution.
   do not apply; no refund policy is quoted (one can be added if Raiz writes one).
 - **Cancelling a receipt:** super admin only, with a reason. The receipt keeps its number and prints CANCELLED; a
   credit note reverses its VAT; its amount leaves the term's payments. Receipts, credit notes and refund letters are
-  never deleted. A cancellation that would leave a term with less than nothing paid is refused (P2.11). Cancel sits at
-  the foot of the payment's receipt, not in its row; a cancelled row shows its reason and links its credit note
+  never deleted. A cancellation that would leave a term with less than nothing paid is refused (P2.11). **"Cancel receipt"** sits
+  at the foot of the payment's receipt ("Cancel payment" on the row of a carried-over payment, which has no receipt), not in its row; a cancelled row shows its reason and links its credit note
   (owner, 7 Dec 2026, Q27 C, ADR-039).
 
 ## P2.7 Payments log and settings (F6, F7)

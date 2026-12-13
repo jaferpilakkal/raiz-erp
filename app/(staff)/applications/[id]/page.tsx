@@ -6,7 +6,7 @@ import { Field } from "@/components/ui/field";
 import { ConfirmFields } from "@/components/ConfirmFields";
 import { CorrectSection } from "@/components/CorrectSection";
 import { LockSection } from "@/components/LockSection";
-import Link from "next/link";
+import { EmptyState } from "@/components/ui/empty-state";
 import { RecordSections, recordGrid, Val, type Section as RecordSection } from "@/components/RecordSections";
 import { SiblingCheck } from "@/components/SiblingCheck";
 import { Badge } from "@/components/ui/badge";
@@ -115,7 +115,7 @@ export default async function ReviewPage({ params }: { params: Promise<{ id: str
 
   return (
     <Page template="record" className="grid gap-4">
-      <ReviewHeader review={r} showContinue={!confirmed} feesHref={enrolmentId && `/fee-collection/${enrolmentId}`} />
+      <ReviewHeader review={r} feesHref={enrolmentId && `/fee-collection/${enrolmentId}`} />
       <div className="grid gap-5 lg:grid-cols-3">
         <div className="grid content-start gap-5 lg:col-span-2">
           {/* the form's photo (Q16), as on screen 12; a decided form's photo is the student's */}
@@ -181,15 +181,7 @@ export default async function ReviewPage({ params }: { params: Promise<{ id: str
           ) : (
             // confirmed on the Fees tab, with approval (13e.3)
             <Section title="Officer confirms">
-              <p className="text-sm">
-                <Link
-                  href={`/applications/${r.id}/fees`}
-                  prefetch={false}
-                  className="text-primary underline underline-offset-4"
-                >
-                  Confirmed on Fees, with approval
-                </Link>
-              </p>
+              <EmptyState>Not confirmed yet. This is done on Fees, before approval.</EmptyState>
             </Section>
           )}
 

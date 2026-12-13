@@ -1,49 +1,62 @@
 import { EmptyState } from "@/components/ui/empty-state";
-import { TONE_BG, type ChartTone } from "@/components/ui/chart-tone";
+import { Legend, TONE_BG, type ChartTone } from "@/components/ui/chart-tone";
 import { compact } from "@/lib/charts";
 
 export type Column = {
   label: string;
+  /** The whole name, for the table a screen reader gets, when the label under a column is cut ("7"). */
+  name?: string;
   value: number;
   text: string;
   /** The label while the chart is narrow (a column is then about 20 px): a month's initial. */
   short?: string;
   /** Two columns wide: a label of two words ("Before Apr"). */
   wide?: boolean;
+  /** An institution's colour; the page then passes a `legend`. */
+  tone?: ChartTone;
 };
 
 const width = (c: Column) => (c.wide ? "flex-[2]" : "flex-1");
 
 /**
- * Columns along a time axis (money by month), sized by the chart's own width, not the window's (two charts share a
- * row at 1024 px, where each is as narrow as on a phone). Under 26rem the labels are the short ones; from 26rem the
- * full ones; from 31rem a short figure stands above each column too ("88.8k" needs 32 px and a column is then 32 px
- * with 4 px between). So nothing runs into its neighbour. The full figures are in a table for a screen reader. A
- * negative month stands at zero and says so in its figure. No data (every value 0): the empty sentence.
+ * Columns in an order that means something (money by month, students by grade), sized by the chart's own width, not the
+ * window's (two charts share a row at 1024 px, where each is as narrow as on a phone). Under 26rem the labels are the
+ * short ones; from 26rem the full ones; from 31rem a short figure stands above each column too ("88.8k" needs 32 px and
+ * a column is then 32 px with 4 px between). So nothing runs into its neighbour. The full figures are in a table for a
+ * screen reader. A negative month stands at zero and says so in its figure. No data (every value 0): the empty
+ * sentence.
  */
 export function ChartColumns({
   label,
   columns,
-  tone = "purple",
+  head = ["Month", "Amount"],
+  legend,
   empty,
 }: {
   label: string;
   columns: Column[];
-  tone?: ChartTone;
+  /** The two headers of the table a screen reader gets. */
+  head?: [string, string];
+  legend?: { tone: ChartTone; label: string }[];
   empty: string;
 }) {
   if (!columns.some((c) => c.value !== 0)) return <EmptyState>{empty}</EmptyState>;
   const max = Math.max(...columns.map((c) => c.value), 1);
   return (
     <div className="@container">
+      {legend && <Legend items={legend} />}
       <ol className="flex h-40 items-end gap-1" aria-hidden="true">
         {columns.map((c) => (
-          <li key={c.label} className={`flex h-full min-w-0 ${width(c)} flex-col justify-end text-center`} data-column>
+          <li
+            key={c.name ?? c.label}
+            className={`flex h-full min-w-0 ${width(c)} flex-col justify-end text-center`}
+            data-column
+          >
             <span className="tnum hidden text-xs text-muted-foreground @min-[31rem]:block">
               {c.value === 0 ? "" : compact(c.value)}
             </span>
             <span
-              className={`mt-1 block w-full rounded-t-sm ${TONE_BG[tone]}`}
+              className={`mt-1 block w-full rounded-t-sm ${TONE_BG[c.tone ?? "purple"]}`}
               style={{ height: `${c.value > 0 ? Math.max((c.value / max) * 80, 2) : 0}%` }}
             />
           </li>
@@ -51,7 +64,11 @@ export function ChartColumns({
       </ol>
       <ol className="flex gap-1 border-t pt-1" aria-hidden="true">
         {columns.map((c) => (
-          <li key={c.label} className={`min-w-0 ${width(c)} text-center text-xs text-muted-foreground`} data-axis-label>
+          <li
+            key={c.name ?? c.label}
+            className={`min-w-0 ${width(c)} text-center text-xs text-muted-foreground`}
+            data-axis-label
+          >
             {c.short === undefined ? (
               c.label
             ) : (
@@ -67,14 +84,14 @@ export function ChartColumns({
         <caption>{label}</caption>
         <thead>
           <tr>
-            <th scope="col">Month</th>
-            <th scope="col">Amount</th>
+            <th scope="col">{head[0]}</th>
+            <th scope="col">{head[1]}</th>
           </tr>
         </thead>
         <tbody>
           {columns.map((c) => (
-            <tr key={c.label}>
-              <th scope="row">{c.label}</th>
+            <tr key={c.name ?? c.label}>
+              <th scope="row">{c.name ?? c.label}</th>
               <td>{c.text}</td>
             </tr>
           ))}

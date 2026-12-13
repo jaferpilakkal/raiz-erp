@@ -12,6 +12,7 @@ import { LinkPending } from "@/components/LinkPending";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { STATUS_ROLE } from "@/components/ui/status-roles";
+import { Figure, Figures, Meter, OwedTile, PAIRS } from "@/components/ui/figures";
 import { TermBadge } from "@/components/ui/term-badge";
 import { buttonVariants } from "@/components/ui/button";
 import { DateText } from "@/components/ui/date-text";
@@ -69,7 +70,6 @@ const signed = (n: number) => (
     <Money value={Math.abs(n)} bare />
   </>
 );
-const KPI = "grid content-start gap-2 rounded-lg border bg-card p-4";
 
 /**
  * Fee collection › one student's fees (F2), read-only for now: the terms, the fee lines with their months, discounts,
@@ -202,6 +202,7 @@ export default async function StudentFeesPage({
             key: `m${i}`,
             header: m,
             type: "numeric" as const,
+            shaded: TERM_STARTS.filter((s) => s <= i).length === fees.currentTerm,
             cell: (l: (typeof lines)[number]) => {
               if (l.basis !== "one_time") {
                 const f = l.figures[i];
@@ -297,70 +298,68 @@ export default async function StudentFeesPage({
         {canCollect && balance <= 0 && <EmptyState>Nothing left to pay this year.</EmptyState>}
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4" data-testid="terms">
+      <Figures testId="terms">
         {terms.map((t) => (
-          <div key={t.n} className={KPI} data-testid={`term-${t.n}`}>
-            <p className="text-sm text-muted-foreground">
-              Term {t.n} ({t.months})
-            </p>
-            <p className="text-2xl font-semibold">
-              <Money value={t.total} />
-            </p>
-            <dl className="grid grid-cols-2 gap-x-3 text-sm">
+          <Figure
+            key={t.n}
+            testId={`term-${t.n}`}
+            label={
+              <p>
+                Term {t.n} ({t.months})
+              </p>
+            }
+            status={<TermBadge state={t.state} />}
+            value={<Money value={t.total} />}
+          >
+            <Meter value={t.paid} total={t.total} />
+            <dl className={PAIRS}>
               <dt>Paid</dt>
-              <dd className="text-right">
+              <dd>
                 <Money value={t.paid} />
               </dd>
               {t.due ? (
                 <>
                   <dt>Pending</dt>
-                  <dd className="text-right font-semibold">
+                  <dd className="font-semibold">
                     <Money value={Math.max(t.total - t.paid, 0)} />
                   </dd>
                 </>
               ) : (
                 <>
                   <dt>Due from</dt>
-                  <dd className="text-right">
+                  <dd>
                     <DateText value={t.dueFrom} />
                   </dd>
                 </>
               )}
             </dl>
-            <div>
-              <TermBadge state={t.state} />
-            </div>
-          </div>
+          </Figure>
         ))}
-        <div className={`${KPI} bg-muted/40`} data-testid="year-box">
-          <p className="text-sm text-muted-foreground">Year</p>
-          <p className="text-2xl font-semibold">
-            <Money value={year.total} />
-          </p>
-          <dl className="grid grid-cols-2 gap-x-3 text-sm">
+        <OwedTile value={year.dueNow} testId="year-box">
+          <dl className={PAIRS}>
+            <dt>Year</dt>
+            <dd>
+              <Money value={year.total} />
+            </dd>
             <dt>Paid</dt>
-            <dd className="text-right">
+            <dd>
               <Money value={year.paid} />
             </dd>
-            <dt>Due now</dt>
-            <dd className="text-right font-semibold">
-              <Money value={year.dueNow} />
-            </dd>
             <dt>Still to come</dt>
-            <dd className="text-right">
+            <dd data-testid="year-to-come">
               <Money value={year.toCome} />
             </dd>
             {fees.overpaid > 0 && (
               <>
                 <dt>Overpaid, not carried</dt>
-                <dd className="text-right" data-testid="year-overpaid">
+                <dd data-testid="year-overpaid">
                   <Money value={fees.overpaid} />
                 </dd>
               </>
             )}
           </dl>
-        </div>
-      </div>
+        </OwedTile>
+      </Figures>
 
       {overpaidTerms.map((t) => (
         <Alert key={t.n} tone="warning" className="grid gap-3" testId={`overpaid-${t.n}`}>
@@ -582,7 +581,7 @@ export default async function StudentFeesPage({
                                 className={buttonVariants({ variant: "ghost-danger", size: "sm" })}
                                 data-testid="cancel-receipt"
                               >
-                                Cancel
+                                Cancel payment
                               </Link>
                             )}
                           </>
@@ -743,11 +742,18 @@ export default async function StudentFeesPage({
             Paid to {shown.terms.map((t) => `Term ${t.term} ${formatMoney(t.amount)}`).join(", ")}
           </p>
           <div className="mt-4 flex flex-wrap gap-2">
+            {/* straight after a save the family is served: the list, its box ready, is where the next one starts */}
+            {!view && canCollect && (
+              <Link href="/fee-collection" className={buttonVariants()}>
+                Next student
+                <LinkPending />
+              </Link>
+            )}
             <a
               href={`/api/documents/${shown.documentId}?via=print`}
               target="_blank"
               rel="noopener"
-              className={buttonVariants()}
+              className={buttonVariants({ variant: view || !canCollect ? "primary" : "secondary" })}
             >
               Print receipt
             </a>
@@ -772,7 +778,7 @@ export default async function StudentFeesPage({
                 className={buttonVariants({ variant: "ghost-danger", size: "sm" })}
                 data-testid="cancel-receipt"
               >
-                Cancel
+                Cancel receipt
               </Link>
             </div>
           )}

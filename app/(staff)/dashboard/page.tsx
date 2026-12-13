@@ -1,11 +1,12 @@
 import Link from "next/link";
-import type { ReactNode } from "react";
+import { Fragment, type ReactNode } from "react";
 import { LinkPending } from "@/components/LinkPending";
 import { buttonVariants } from "@/components/ui/button";
 import { ChartBar } from "@/components/ui/chart-bar";
 import { ChartCard } from "@/components/ui/chart-card";
 import { ChartColumns } from "@/components/ui/chart-columns";
-import { ChartRing } from "@/components/ui/chart-ring";
+import { ChartShare } from "@/components/ui/chart-share";
+import { Figure, Figures, OwedTile, PAIRS } from "@/components/ui/figures";
 import { Flags } from "@/components/ui/flags";
 import { ArrowDown } from "lucide-react";
 import { ScopeBar } from "@/components/ui/scope-bar";
@@ -13,12 +14,12 @@ import { ROW_LINK, Table } from "@/components/ui/table";
 import { Tabs } from "@/components/ui/tabs";
 import { EmptyState } from "@/components/ui/empty-state";
 import { parseFilters } from "@/lib/applications/filters";
-import { MetaList } from "@/components/ui/meta-list";
 import { Page } from "@/components/ui/page";
 import { PageHeader } from "@/components/ui/page-header";
+import { Section } from "@/components/ui/section";
 import { requireUser } from "@/lib/auth";
 import { visibleInstitutions } from "@/lib/auth/profile";
-import { may, rolesOf, roleText } from "@/lib/authz";
+import { may, rolesOf } from "@/lib/authz";
 import { percents, sharePercent } from "@/lib/charts";
 import { DASHBOARD_SCOPE, listApplications } from "@/lib/db/applications";
 import { dashboardData } from "@/lib/db/dashboard";
@@ -28,43 +29,20 @@ import { ScrollBox } from "@/components/ui/scroll-box";
 import { InstitutionName } from "@/components/ui/institution-name";
 import { institutionTone } from "@/lib/institutions";
 
-// a figure: a label, its value (a count) and under it what it is of; always one line tall, so the tiles stay the same
-// height with or without context
-const Kpi = ({ label, value, note, testId }: { label: string; value: number; note?: string; testId?: string }) => (
-  <div className="flex flex-col rounded-lg border bg-card px-4 py-4" data-testid={testId}>
-    <div className="text-sm text-muted-foreground">{label}</div>
-    <div data-value className="tnum mt-1 text-2xl font-semibold">
-      {value}
-    </div>
-    <div className="min-h-4 text-xs text-muted-foreground">{note}</div>
-  </div>
-);
-
-const card = "rounded-lg border bg-card";
-const cardTitle = "px-4 py-3 text-base font-semibold";
 // a list of counts: a line between rows, the number right-aligned
-const facts = "divide-y border-t px-4 text-sm";
 const Fact = ({ label, n }: { label: string; n: ReactNode }) => (
-  <div className="flex justify-between gap-4 py-3">
+  <div className="flex justify-between gap-4 py-2">
     <dt>{label}</dt>
     <dd className="tnum font-semibold">{n}</dd>
   </div>
 );
-
-// a fee card's headline: the figure, and under it what it counts
-const Figure = ({ amount, count: n, note }: { amount?: number; count?: number; note: string }) => (
-  <div className="px-4 pb-4">
-    <div data-value className="tnum text-2xl font-semibold">
-      {amount !== undefined ? formatMoney(amount) : n}
-    </div>
-    <div className="text-xs text-muted-foreground" data-testid="figure-note">
-      {note}
-    </div>
-  </div>
+// what a figure is of; always one line tall, so a row of figures stays level with or without it
+const Note = ({ children }: { children?: ReactNode }) => (
+  <p className="min-h-4 text-xs text-muted-foreground" data-testid="figure-note">
+    {children}
+  </p>
 );
-const cardLink = "border-t px-4 py-3 text-sm";
 const count = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
-const sectionTitle = "-mb-2 text-sm font-semibold text-muted-foreground";
 
 const QUEUE = 20; // the awaiting list shows this many, oldest first, and says so when there are more
 
@@ -106,24 +84,26 @@ export default async function DashboardPage({
   const formShare = (n: number) => (forms > 0 ? `${sharePercent(n, forms)}% of ${count(forms, "form")}` : undefined);
   const gradeLabel = (grade: string, institution: string, both: boolean) =>
     both ? `${formatGrade(grade)}, ${institution}` : formatGrade(grade);
+  const intake = data && showAdmissions && (
+    <Section title="This intake">
+      <dl className="divide-y text-sm">
+        <Fact label="New admissions" n={data.intake.newCount} />
+        <Fact label="Re-registrations" n={data.intake.rereg} />
+        <Fact label="Sibling claims to verify" n={data.intake.siblingClaims} />
+        <Fact label="Transport opted in" n={data.intake.transport} />
+      </dl>
+    </Section>
+  );
   return (
-    <Page template="dashboard" data-testid="dashboard-shell" data-role={rolesOf(user).join(" ")} className="grid gap-5">
+    <Page template="dashboard" data-testid="dashboard-shell" data-role={rolesOf(user).join(" ")} className="grid gap-8">
       <PageHeader
         title="Dashboard"
         meta={
-          <div data-testid="dashboard-institutions">
-            {institutions.length ? (
-              <MetaList>
-                {`Signed in as ${roleText(user)}`}
-                {!multi && institutions[0]?.name}
-              </MetaList>
-            ) : (
-              <MetaList>
-                {`Signed in as ${roleText(user)}`}
-                No institution assigned yet
-              </MetaList>
-            )}
-          </div>
+          institutions.length > 1 ? undefined : institutions[0] ? (
+            <InstitutionName name={institutions[0].name} />
+          ) : (
+            "No institution assigned yet"
+          )
         }
       />
       {data && counts && (
@@ -142,72 +122,142 @@ export default async function DashboardPage({
             </ScopeBar>
           )}
           {showAdmissions && (
-            <>
-              <h2 className={sectionTitle}>Admissions {formatYear(data.year, { ay: true })}</h2>
-              <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-                <Kpi
-                  label="Awaiting approval"
-                  value={counts.submitted}
-                  note={data.oldestDays === null ? undefined : oldestNote(data.oldestDays)}
-                />
-                <Kpi label="Needs info" value={counts.needs_info} note={formShare(counts.needs_info)} />
-                <Kpi
-                  label="Awaiting division"
-                  value={counts.approved}
-                  note={formShare(counts.approved)}
-                  testId="kpi-approved"
-                />
-                <Kpi label="Enrolled" value={counts.enrolled} note={formShare(counts.enrolled)} testId="kpi-enrolled" />
+            <Section title={`Admissions ${formatYear(data.year, { ay: true })}`}>
+              <Figures>
+                <Figure label="Awaiting approval" value={counts.submitted}>
+                  <Note>{data.oldestDays === null ? undefined : oldestNote(data.oldestDays)}</Note>
+                </Figure>
+                <Figure label="Needs info" value={counts.needs_info}>
+                  <Note>{formShare(counts.needs_info)}</Note>
+                </Figure>
+                <Figure label="Awaiting division" value={counts.approved} testId="kpi-approved">
+                  <Note>{formShare(counts.approved)}</Note>
+                </Figure>
+                <Figure label="Enrolled" value={counts.enrolled} testId="kpi-enrolled">
+                  <Note>{formShare(counts.enrolled)}</Note>
+                </Figure>
+              </Figures>
+            </Section>
+          )}
+          {/* what waits for this person comes before any chart (the owner, 13 Dec 2026) */}
+          {canReview && (
+            <div className="grid items-start gap-x-8 gap-y-6 lg:grid-cols-3">
+              <div className="min-w-0 lg:col-span-2" data-testid="awaiting">
+                <Section title="Awaiting approval">
+                  <ScrollBox className="overflow-x-auto">
+                    <Table
+                      label="Awaiting approval"
+                      rows={queue}
+                      rowId={(r) => r.id}
+                      empty={<EmptyState centered>Nothing is waiting for approval.</EmptyState>}
+                      columns={[
+                        {
+                          key: "student",
+                          header: "Student",
+                          hint: (
+                            <span className="inline-flex items-center text-muted-foreground">
+                              <ArrowDown className="size-3" aria-hidden="true" />
+                              <span className="sr-only">Oldest first</span>
+                            </span>
+                          ),
+                          cell: (r) => (
+                            <Link prefetch={false} href={`/applications/${r.id}`} className={ROW_LINK}>
+                              {r.studentName}
+                              <LinkPending />
+                            </Link>
+                          ),
+                        },
+                        ...(multi
+                          ? [
+                              {
+                                key: "institution",
+                                header: "Institution",
+                                cell: (r: (typeof queue)[number]) => <InstitutionName name={r.institutionName} />,
+                              },
+                            ]
+                          : []),
+                        {
+                          key: "type",
+                          header: "Type",
+                          cell: (r) => formatAdmissionType(r.admissionType, { short: true }),
+                        },
+                        {
+                          key: "grade",
+                          header: "Grade",
+                          cell: (r) => <span className="whitespace-nowrap">{formatGrade(r.gradeName)}</span>,
+                        },
+                        { key: "flags", header: "Flags", cell: (r) => <Flags flags={r.flags} /> },
+                      ]}
+                    />
+                  </ScrollBox>
+                  {counts.submitted > queue.length && (
+                    <p
+                      className="flex flex-wrap items-center gap-x-3 pt-3 text-sm text-muted-foreground"
+                      data-testid="awaiting-more"
+                    >
+                      <span>
+                        {queue.length} of {counts.submitted} shown
+                      </span>
+                      <Link
+                        prefetch={false}
+                        href={`/submissions${query("status=submitted")}`}
+                        className={buttonVariants({ variant: "link" })}
+                      >
+                        All forms awaiting approval
+                        <LinkPending />
+                      </Link>
+                    </p>
+                  )}
+                </Section>
               </div>
-            </>
+              {intake}
+            </div>
           )}
           {fees && (
-            <>
-              <h2 className={sectionTitle}>Fees {formatYear(data.year, { ay: true })}</h2>
-              <div className="grid items-start gap-3 sm:grid-cols-2 lg:grid-cols-4" data-testid="fee-figures">
-                <div className={card} data-testid="collected-year">
-                  <h2 className={cardTitle}>Collected this year</h2>
-                  <Figure
-                    amount={fees.year.collected}
-                    note={
-                      fees.year.total > 0
-                        ? `${collectedPercent}% of ${formatMoney(fees.year.total)}`
-                        : "No fees set yet"
-                    }
-                  />
-                </div>
-                <div className={card} data-testid="pending-now">
-                  <h2 className={cardTitle}>Pending now</h2>
-                  <Figure amount={fees.pendingNow.amount} note={count(fees.pendingNow.students, "student")} />
-                  <p className={cardLink}>
+            <Section title={`Fees ${formatYear(data.year, { ay: true })}`}>
+              <Figures testId="fee-figures">
+                <OwedTile value={fees.pendingNow.amount} testId="pending-now">
+                  <p data-testid="figure-note">{count(fees.pendingNow.students, "student")}</p>
+                  <p>
                     <Link
                       prefetch={false}
                       href={`/fee-collection${query("payment=pending")}`}
-                      className={buttonVariants({ variant: "link" })}
+                      className="underline underline-offset-4"
                     >
                       Call list: students with fees pending
                       <LinkPending />
                     </Link>
                   </p>
-                </div>
+                </OwedTile>
+                <Figure label="Collected this year" value={formatMoney(fees.year.collected)} testId="collected-year">
+                  <Note>
+                    {fees.year.total > 0
+                      ? `${collectedPercent}% of ${formatMoney(fees.year.total)}`
+                      : "No fees set yet"}
+                  </Note>
+                </Figure>
                 {fees.today && (
-                  <div className={card} data-testid="today-collection">
-                    <h2 className={cardTitle}>Today’s collection</h2>
-                    <Figure amount={fees.today.received} note={count(fees.today.receipts, "receipt")} />
+                  <Figure label="Today’s collection" value={formatMoney(fees.today.received)} testId="today-collection">
+                    <Note>{count(fees.today.receipts, "receipt")}</Note>
                     {fees.today.received > 0 && (
-                      <dl className={facts}>
+                      <dl className={PAIRS}>
                         {PAYMENT_MODES.filter((m) => fees.today!.byMode[m] > 0).map((m) => (
-                          <Fact key={m} label={MODE_LABEL[m]} n={formatMoney(fees.today!.byMode[m])} />
+                          <Fragment key={m}>
+                            <dt>{MODE_LABEL[m]}</dt>
+                            <dd>{formatMoney(fees.today!.byMode[m])}</dd>
+                          </Fragment>
                         ))}
                       </dl>
                     )}
                     {fees.today.refunds > 0 && (
-                      <dl className={facts} data-testid="today-net">
-                        <Fact label="Refunds today" n={formatMoney(-fees.today.refunds)} />
-                        <Fact label="Net" n={formatMoney(fees.today.net)} />
+                      <dl className={`${PAIRS} border-t pt-1`} data-testid="today-net">
+                        <dt>Refunds today</dt>
+                        <dd>{formatMoney(-fees.today.refunds)}</dd>
+                        <dt>Net</dt>
+                        <dd className="font-semibold">{formatMoney(fees.today.net)}</dd>
                       </dl>
                     )}
-                    <p className={cardLink}>
+                    <p className="text-sm">
                       <Link
                         prefetch={false}
                         href={`/fee-collection/payments${query()}`}
@@ -217,16 +267,12 @@ export default async function DashboardPage({
                         <LinkPending />
                       </Link>
                     </p>
-                  </div>
+                  </Figure>
                 )}
                 {fees.refundRequests !== null && (
-                  <div className={card} data-testid="refund-requests-waiting">
-                    <h2 className={cardTitle}>Refund requests waiting</h2>
-                    <Figure
-                      count={fees.refundRequests}
-                      note={fees.refundRequests === 0 ? "Nothing to decide" : "Waiting for a decision"}
-                    />
-                    <p className={cardLink}>
+                  <Figure label="Refund requests waiting" value={fees.refundRequests} testId="refund-requests-waiting">
+                    <Note>{fees.refundRequests === 0 ? "Nothing to decide" : "Waiting for a decision"}</Note>
+                    <p className="text-sm">
                       <Link
                         prefetch={false}
                         href="/fee-collection/refund-requests"
@@ -236,49 +282,17 @@ export default async function DashboardPage({
                         <LinkPending />
                       </Link>
                     </p>
-                  </div>
+                  </Figure>
                 )}
-              </div>
-            </>
-          )}
-          <div className="grid gap-5 lg:grid-cols-2" data-testid="charts">
-            {showAdmissions && (
-              <ChartCard title="Admissions this year" note="Share of all forms submitted" testId="chart-admissions">
-                <ChartBar
-                  label="Admissions this year"
-                  total={forms}
-                  empty="No forms have been submitted this year."
-                  items={[
-                    { label: "Submitted", value: forms },
-                    { label: "Approved", value: approved },
-                    { label: "Enrolled", value: counts.enrolled, tone: "success" },
-                    { label: "Needs info", value: counts.needs_info, tone: "warning" },
-                    { label: "Rejected", value: counts.rejected, tone: "danger" },
-                  ]}
-                />
-              </ChartCard>
-            )}
-            {showAdmissions && (
-              <ChartCard title="Students by grade" note="Enrolled this year" testId="chart-grades">
-                <ChartBar
-                  label="Students by grade"
-                  empty="No students are enrolled yet."
-                  legend={names.length > 1 ? names.map((n) => ({ tone: institutionTone(n), label: n })) : undefined}
-                  items={data.grades.map((g) => ({
-                    label: gradeLabel(g.gradeName, g.institutionName, names.length > 1),
-                    value: g.n,
-                    tone: institutionTone(g.institutionName),
-                  }))}
-                />
-              </ChartCard>
-            )}
-            {fees && (
-              <ChartCard title="The year’s fees" note="Every fee plan of the year" testId="chart-fees">
-                <ChartRing
+              </Figures>
+              <div className="mt-6" data-testid="chart-fees">
+                <p className="mb-2 text-sm">
+                  The year’s fees <span className="text-muted-foreground">every fee plan of the year</span>
+                </p>
+                <ChartShare
                   label="The year’s fees"
                   empty="No fees are set for this year yet."
-                  center={{ value: `${collectedPercent}%`, note: "collected" }}
-                  segments={[
+                  parts={[
                     {
                       label: "Collected",
                       value: fees.year.collected,
@@ -299,8 +313,11 @@ export default async function DashboardPage({
                     },
                   ]}
                 />
-              </ChartCard>
-            )}
+              </div>
+            </Section>
+          )}
+          <div className="grid items-start gap-x-8 gap-y-6 lg:grid-cols-2" data-testid="charts">
+            {!canReview && intake}
             {fees && (
               <ChartCard
                 title="Money received by month"
@@ -325,6 +342,44 @@ export default async function DashboardPage({
               </ChartCard>
             )}
             {fees && (
+              <ChartCard
+                title="Pending by grade"
+                note="Due and unpaid; a grade opens its call list"
+                testId="chart-pending"
+              >
+                <ChartBar
+                  label="Pending by grade"
+                  share={false}
+                  empty="Nothing is pending."
+                  items={fees.pendingByGrade.map((g) => ({
+                    label: gradeLabel(g.gradeName, g.institutionName, multi),
+                    value: g.amount,
+                    text: formatMoney(g.amount),
+                    tone: "warning",
+                    href: `/fee-collection${query("payment=pending", `grade=${g.gradeId}`, institutionId ? "" : `institution=${g.institutionId}`)}`,
+                  }))}
+                />
+              </ChartCard>
+            )}
+            {showAdmissions && (
+              <ChartCard title="Students by grade" note="Enrolled this year" testId="chart-grades">
+                <ChartColumns
+                  label="Students by grade"
+                  empty="No students are enrolled yet."
+                  head={["Grade", "Students"]}
+                  legend={names.length > 1 ? names.map((n) => ({ tone: institutionTone(n), label: n })) : undefined}
+                  columns={data.grades.map((g) => ({
+                    // a column is narrow: "KG 1" (it may break in two lines), and a grade by its number alone
+                    label: formatGrade(g.gradeName).replace(/^Grade /, ""),
+                    name: gradeLabel(g.gradeName, g.institutionName, names.length > 1),
+                    value: g.n,
+                    text: String(g.n),
+                    tone: institutionTone(g.institutionName),
+                  }))}
+                />
+              </ChartCard>
+            )}
+            {fees && (
               <ChartCard title="Payments by method" note="Money received this year" testId="chart-methods">
                 <ChartBar
                   label="Payments by method"
@@ -337,145 +392,63 @@ export default async function DashboardPage({
                 />
               </ChartCard>
             )}
-            {fees && (
-              <ChartCard
-                title="Pending by grade"
-                note="Due and unpaid; a grade opens its call list"
-                testId="chart-pending"
-              >
+            {showAdmissions && (
+              <ChartCard title="Admissions this year" note="Share of all forms submitted" testId="chart-admissions">
                 <ChartBar
-                  label="Pending by grade"
-                  empty="Nothing is pending."
-                  items={fees.pendingByGrade.map((g) => ({
-                    label: gradeLabel(g.gradeName, g.institutionName, multi),
-                    value: g.amount,
-                    text: formatMoney(g.amount),
-                    tone: "warning",
-                    href: `/fee-collection${query("payment=pending", `grade=${g.gradeId}`, institutionId ? "" : `institution=${g.institutionId}`)}`,
-                  }))}
+                  label="Admissions this year"
+                  total={forms}
+                  empty="No forms have been submitted this year."
+                  items={[
+                    { label: "Submitted", value: forms },
+                    { label: "Approved", value: approved },
+                    { label: "Enrolled", value: counts.enrolled, tone: "success" },
+                    { label: "Needs info", value: counts.needs_info, tone: "warning" },
+                    { label: "Rejected", value: counts.rejected, tone: "danger" },
+                  ]}
                 />
               </ChartCard>
             )}
-          </div>
-          <div className="grid items-start gap-5 lg:grid-cols-3">
-            {canReview && (
-              <div className={`${card} overflow-hidden lg:col-span-2`} data-testid="awaiting">
-                <h2 className={cardTitle}>Awaiting approval</h2>
-                <ScrollBox className="overflow-x-auto border-t px-3 py-3">
-                  <Table
-                    label="Awaiting approval"
-                    rows={queue}
-                    rowId={(r) => r.id}
-                    empty={<EmptyState centered>Nothing is waiting for approval.</EmptyState>}
-                    columns={[
-                      {
-                        key: "student",
-                        header: "Student",
-                        hint: (
-                          <span className="inline-flex items-center text-muted-foreground">
-                            <ArrowDown className="size-3" aria-hidden="true" />
-                            <span className="sr-only">Oldest first</span>
-                          </span>
-                        ),
-                        cell: (r) => (
-                          <Link prefetch={false} href={`/applications/${r.id}`} className={ROW_LINK}>
-                            {r.studentName}
-                            <LinkPending />
-                          </Link>
-                        ),
-                      },
-                      ...(multi
-                        ? [
-                            {
-                              key: "institution",
-                              header: "Institution",
-                              cell: (r: (typeof queue)[number]) => <InstitutionName name={r.institutionName} />,
-                            },
-                          ]
-                        : []),
-                      {
-                        key: "type",
-                        header: "Type",
-                        cell: (r) => formatAdmissionType(r.admissionType, { short: true }),
-                      },
-                      {
-                        key: "grade",
-                        header: "Grade",
-                        cell: (r) => <span className="whitespace-nowrap">{formatGrade(r.gradeName)}</span>,
-                      },
-                      { key: "flags", header: "Flags", cell: (r) => <Flags flags={r.flags} /> },
-                    ]}
-                  />
-                </ScrollBox>
-                {counts.submitted > queue.length && (
-                  <p
-                    className="flex flex-wrap items-center gap-x-3 border-t px-4 py-3 text-sm text-muted-foreground"
-                    data-testid="awaiting-more"
-                  >
-                    <span>
-                      {queue.length} of {counts.submitted} shown
-                    </span>
-                    <Link
-                      prefetch={false}
-                      href={`/submissions${query("status=submitted")}`}
-                      className={buttonVariants({ variant: "link" })}
-                    >
-                      All forms awaiting approval
-                      <LinkPending />
-                    </Link>
-                  </p>
-                )}
-              </div>
-            )}
-            {showAdmissions && (
-              <div className={card}>
-                <h2 className={cardTitle}>This intake</h2>
-                <dl className={facts}>
-                  <Fact label="New admissions" n={data.intake.newCount} />
-                  <Fact label="Re-registrations" n={data.intake.rereg} />
-                  <Fact label="Sibling claims to verify" n={data.intake.siblingClaims} />
-                  <Fact label="Transport opted in" n={data.intake.transport} />
-                </dl>
-              </div>
-            )}
             {fees && (
-              <div className={`${card} overflow-hidden lg:col-span-3`} data-testid="owing">
-                <h2 className={cardTitle}>Students owing most</h2>
-                <ScrollBox className="overflow-x-auto border-t px-3 py-3">
-                  <Table
-                    label="Students owing most"
-                    rows={fees.topOwing}
-                    rowId={(r) => r.enrolmentId}
-                    empty={<EmptyState centered>Nobody owes a fee that is due.</EmptyState>}
-                    columns={[
-                      {
-                        key: "student",
-                        header: "Student",
-                        cell: (r) => (
-                          <Link prefetch={false} href={`/fee-collection/${r.enrolmentId}`} className={ROW_LINK}>
-                            {r.studentName}
-                            <LinkPending />
-                          </Link>
-                        ),
-                      },
-                      ...(multi
-                        ? [
-                            {
-                              key: "institution",
-                              header: "Institution",
-                              cell: (r: (typeof fees.topOwing)[number]) => <InstitutionName name={r.institutionName} />,
-                            },
-                          ]
-                        : []),
-                      {
-                        key: "grade",
-                        header: "Grade",
-                        cell: (r) => <span className="whitespace-nowrap">{formatGrade(r.gradeName)}</span>,
-                      },
-                      { key: "pending", header: "Pending", type: "money" as const, cell: (r) => r.pending },
-                    ]}
-                  />
-                </ScrollBox>
+              <div className="min-w-0" data-testid="owing">
+                <Section title="Students owing most">
+                  <ScrollBox className="overflow-x-auto">
+                    <Table
+                      label="Students owing most"
+                      rows={fees.topOwing}
+                      rowId={(r) => r.enrolmentId}
+                      empty={<EmptyState centered>Nobody owes a fee that is due.</EmptyState>}
+                      columns={[
+                        {
+                          key: "student",
+                          header: "Student",
+                          cell: (r) => (
+                            <Link prefetch={false} href={`/fee-collection/${r.enrolmentId}`} className={ROW_LINK}>
+                              {r.studentName}
+                              <LinkPending />
+                            </Link>
+                          ),
+                        },
+                        ...(multi
+                          ? [
+                              {
+                                key: "institution",
+                                header: "Institution",
+                                cell: (r: (typeof fees.topOwing)[number]) => (
+                                  <InstitutionName name={r.institutionName} />
+                                ),
+                              },
+                            ]
+                          : []),
+                        {
+                          key: "grade",
+                          header: "Grade",
+                          cell: (r) => <span className="whitespace-nowrap">{formatGrade(r.gradeName)}</span>,
+                        },
+                        { key: "pending", header: "Pending", type: "money" as const, cell: (r) => r.pending },
+                      ]}
+                    />
+                  </ScrollBox>
+                </Section>
               </div>
             )}
           </div>

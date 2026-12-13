@@ -1,6 +1,6 @@
 // What is left this year, told once (round 13c.1): the year's balance is total − paid, which counts a term paid above
 // its total against the other terms. `overpaid` is that money (a term's paid above its total, not yet carried or
-// refunded), so Due now + Still to come − overpaid = the balance F3 caps a payment at. Pure, whole dirhams.
+// refunded), so Pending now + Still to come − overpaid = the balance F3 caps a payment at. Pure, whole dirhams.
 export type TermMoney = { n: number; total: number; paid: number; due: boolean };
 
 export function yearBalance(terms: readonly TermMoney[]) {

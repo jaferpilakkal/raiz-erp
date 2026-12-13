@@ -80,6 +80,14 @@ to the villa). Note shown to the parent: "Fees are calculated by the admission o
 - **Review before submitting**, on the parent's form and on manual entry: every section summarised, a **Change**
   button per section back to it, then **Confirm and submit** (manual entry: **Confirm and save**).
 
+**Owner changes of 13 Dec 2026** (P2.13), on the parent's form and not on manual entry:
+- Each section's yellow label stays in view while its questions scroll by and says how far along the form it is ("3 of 7").
+- Under Institution, the grades each institution runs, read from Masters; under Email ID, "The admission letter and
+  receipts go to this address."
+- **The typed answers are kept on the parent's own phone or computer** until the form is sent, so a call or a closed page
+  loses nothing: never the photo or a document, never on the school's side, gone once the form is sent, when the parent
+  presses **Start again**, or after seven days. The form says so beside Review.
+
 ### 4.3 Submissions and dashboard (screens 2, 4)
 - Dashboard counters: Submitted · awaiting approval (with oldest age), Needs info, Approved · awaiting division,
   Enrolled; "Awaiting approval, oldest first" list with flags (sibling to verify, Emirates ID expired, photo missing);

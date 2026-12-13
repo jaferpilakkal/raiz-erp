@@ -63,6 +63,9 @@ the shared setup (academic years, programs, grades, institution details).
    passport). Press Review. — Every section's answers are listed, each with Change. Change one section, then back on
    the review the new value shows. "Confirm and submit". — A reference is shown. (Every form below ends the same way:
    Review, then Confirm and submit.)
+9a. On the phone, open `/apply` again, type a child's name and a few answers, add a photo, then close the page and open
+   `/apply` once more. — "Your earlier answers are filled in. Choose the photo and the documents again."; the answers are
+   there, the photo is not. "Start again". — The form is empty, and stays empty when the page is opened again.
 10. Submit a second form for a Raiz Buds KG 1 child, no photo, no transport. — A reference is shown.
 11. A third form: Raiz Junior Scholar Grade 7, "Re-registration (already studying at Raiz)", "Existing admission
     number" `OLD-0042` (invented), no photo, no sibling, no transport. — A reference is shown.

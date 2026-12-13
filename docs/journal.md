@@ -18,6 +18,20 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### Brand redesign, PR 5: the parent form, branch `claude/brand-parent`
+- **Asked**: the approved plan, `docs/plans/brand-redesign.md`, corrections 17 to 19 (ADR-044).
+- **Built**: a purple head with the logo, the pupils and the ribbon (`ParentHeader`); each part under a yellow label with
+  its place ("3 of 7"); one order of boxes on a phone and on a computer; a line under Institution with each one's grades;
+  "Same as mobile" beside the WhatsApp number; the typed answers kept in the parent's browser until the form is sent, 7
+  days at most, with "Start again" (`ParentForm`, `lib/applications/draft.ts`: text only, never the photo, a document, its
+  token or the bots' box).
+- **Not changed**: the fields, options, checks and what is stored; the office's Manual entry keeps nothing and takes the
+  staff look; no migration.
+- **Checked**: every screen photographed at 1440 and 375 px and looked at; its new e2e test passes. Put right: a box beside
+  one with a hint sat lower than it, "Change" on the check page fell to the foot of its part, the notice of the earlier
+  answers showed there too, and the country code had the browser's own arrow. Looked at again after the fixes: 105 of 105
+  end-to-end tests passed; the country code's arrow sat in its corner, put right in `Select` for every dropdown.
+
 ### Brand redesign, PR 3 and 4: words, next steps and the dashboard, branch `claude/brand-words`
 - **Asked**: the approved plan, `docs/plans/brand-redesign.md`, corrections 7 to 12, 15 and 16 (ADR-044). One pull request
   for both: the dashboard's dark tile and lines are the parts PR 3 makes (`components/ui/figures.tsx`).
@@ -54,7 +68,8 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 - **PR**: [#216](https://github.com/jaferpilakkal/raiz-erp/pull/216). CI on `1e9aee0`: `check` green; e2e 100 passed, one
   failed: a test's "Clear" also matched the empty list's new "Clear filters", so it asks for the exact word now.
 - **Review**, round 1 (Codex on `1e9aee0`): one finding, the notice that the owner reads a change under `.github/`. The
-  workflow is taken out to its own PR (branch `claude/captures`), as in #177.
+  workflow is taken out to its own PR (branch `claude/captures`), as in #177. Round 2 on `08a007e`: clean. Merged as
+  `6140b65`, the smoke test green.
 
 ### Accounts wireframe v1.0, full books, branch `claude/accounts-wireframe`
 - **Asked**: the owner, 11 Dec 2026 (v0.1, a cashbook); then 13 Dec 2026, in an app session, after confirming the

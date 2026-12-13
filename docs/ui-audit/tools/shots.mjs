@@ -320,6 +320,19 @@ const unlockBy = (label) => async (page) => {
     await p.getByLabel("Name of the father").fill("Imran Rahman");
     await p.getByLabel("Villa details").scrollIntoViewIfNeeded();
   });
+  await cap(page, "05b-apply-kept", "/apply"); // the same phone again: its answers come back (lib/applications/draft.ts)
+  await cap(page, "05c-apply-review", "/apply", async (p) => {
+    await p.locator('select[name="gradeId"]').selectOption({ index: 1 });
+    await p.getByLabel("New admission").check();
+    await p.getByLabel("Date of birth").fill("2022-03-14");
+    await p.getByLabel("Gender").selectOption("girl");
+    await p.getByLabel("Nationality & state").fill("Indian, Kerala");
+    await p.getByLabel("Email ID").first().fill("parent@example.com");
+    await p.getByLabel("Mobile number").fill("50 000 0000");
+    await p.locator('select[name="areaId"]').selectOption({ index: 1 });
+    await p.getByLabel("Villa details").fill("Villa 1, Street 2");
+    await p.getByRole("button", { name: "Review", exact: true }).click();
+  });
   await cap(page, "04-apply-done", "/apply/done?ref=JX5U-F8V2");
   await ctx.close();
 }

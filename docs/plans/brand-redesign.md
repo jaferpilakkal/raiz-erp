@@ -87,8 +87,8 @@ Each merges and reaches the live site on its own. Tick a task in the commit that
 - Check: as PR 2, for an officer, a coordinator, an accountant and the super admin.
 
 ### PR 5: the parent form (corrections 17 to 19)
-- [ ] 5.1 Header, labels, progress, the four lines of wording.
-- [ ] 5.2 Answers kept until sent.
+- [x] 5.1 Header, labels, progress, the four lines of wording.
+- [x] 5.2 Answers kept until sent.
 - Check: as PR 2 at 375 px first; the draft survives a reload, is gone after sending, and never holds a file.
 
 ### PR 6: finalise

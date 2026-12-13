@@ -76,6 +76,40 @@ test.describe("parent form on a phone", () => {
   });
 });
 
+test.describe("answers kept on the phone (owner, 13 Dec 2026)", () => {
+  test.use({ viewport: { width: 375, height: 812 }, extraHTTPHeaders: { "x-forwarded-for": ip(6) } });
+  const kept = (page: Page) => page.evaluate(() => localStorage.getItem("raiz-admission-form") ?? "");
+
+  test("a half-filled form comes back, never with a file, and is gone once sent", async ({ page }) => {
+    const name = nextName("Draft");
+    await page.goto("/apply");
+    await expect(page.getByText("Raiz Global: Pre-KG to KG 2.")).toBeVisible();
+    await expect(page.getByText("Raiz Learning Centre: Grade 1 to Grade 9.")).toBeVisible();
+    await expect(page.getByText("The admission letter and receipts go to this address.")).toBeVisible();
+    await page.setInputFiles('input[name="photo"]', { name: "kept.png", mimeType: "image/png", buffer: await png() });
+    await fillForm(page, name, "Raiz Learning Centre");
+    await expect.poll(() => kept(page)).toContain("Villa 1, Street 2");
+    expect(await kept(page)).not.toContain("kept.png");
+
+    await page.reload();
+    await expect(page.getByTestId("draft")).toBeVisible();
+    await expect(page.getByLabel("Name of the student")).toHaveValue(name);
+    await expect(page.locator('select[name="gradeId"] option:checked')).toHaveText("Grade 3");
+    await expect(page.getByLabel("New admission")).toBeChecked();
+
+    await page.getByRole("button", { name: "Start again" }).click();
+    await expect(page.getByLabel("Name of the student")).toHaveValue("");
+    await expect(page.getByTestId("draft")).toHaveCount(0);
+    expect(await kept(page)).toBe("");
+
+    await fillForm(page, name, "Raiz Learning Centre");
+    await expect.poll(() => kept(page)).toContain("Villa 1, Street 2");
+    await sendForm(page);
+    await expect(page.getByTestId("reference")).toBeVisible();
+    await expect.poll(() => kept(page)).toBe("");
+  });
+});
+
 test("the submission appears for exactly the right staff", async ({ browser }) => {
   // The previous test submitted "Phone" to Raiz Global; here we add a Raiz Learning Centre form beside it.
   const lcName = nextName("LC");

@@ -110,7 +110,7 @@ export function DocumentUpload({
         aria-live="polite"
         className={`text-xs ${shown ? "text-destructive" : "text-muted-foreground"}`}
       >
-        {sending ? "Sending…" : (shown ?? `A photo or a PDF, up to 2 MB; ${MAX_PARTS} files at most`)}
+        {sending ? "Sending…" : (shown ?? `A photo, or a PDF up to 2 MB. ${MAX_PARTS} files at most.`)}
       </p>
     </div>
   );

@@ -18,6 +18,16 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### Brand redesign, PR 5: the parent form, branch `claude/brand-parent`
+- **Asked**: the approved plan, `docs/plans/brand-redesign.md`, corrections 17 to 19 (ADR-044).
+- **Built**: a purple head with the logo, the pupils and the ribbon (`ParentHeader`); each part under a yellow label with
+  its place ("3 of 7"); one order of boxes on a phone and on a computer; a line under Institution with each one's grades;
+  "Same as mobile" beside the WhatsApp number; the typed answers kept in the parent's browser until the form is sent, 7
+  days at most, with "Start again" (`ParentForm`, `lib/applications/draft.ts`: text only, never the photo, a document, its
+  token or the bots' box).
+- **Not changed**: the fields, options, checks and what is stored; the office's Manual entry keeps nothing and takes the
+  staff look; no migration.
+
 ### Brand redesign, PR 3 and 4: words, next steps and the dashboard, branch `claude/brand-words`
 - **Asked**: the approved plan, `docs/plans/brand-redesign.md`, corrections 7 to 12, 15 and 16 (ADR-044). One pull request
   for both: the dashboard's dark tile and lines are the parts PR 3 makes (`components/ui/figures.tsx`).

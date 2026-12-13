@@ -30,8 +30,8 @@ Tokens in `app/globals.css`; the printed documents take the same four from `lib/
 
 | Colour | Value | Its job | Never |
 |---|---|---|---|
-| Purple `brand-purple`, `primary` | `#743c9d` | the primary button, links, the part labels, the current page, Raiz Learning Centre | a decoration |
-| Deep purple `brand-deep`, `sidebar` | `#361f53` | the staff menu, the parent form's header, the page title, the "Pending now" tile, the bar of selected rows | a second dark tile |
+| Purple `brand-purple`, `primary` | `#743c9d` | the primary button, links, the part labels, the current page, Raiz Learning Centre; the sign-in panel and the parent form's header | a decoration |
+| Deep purple `brand-deep`, `sidebar` | `#361f53` | the staff menu, the page title, the "Pending now" tile, the bar of selected rows | a second dark tile |
 | Green `brand-green` | `#00ab7b` | the root mark on purple, the ribbon, Raiz Global's bar | text, or a fill under white text (2.95:1) |
 | Yellow `brand-yellow` | `#ffd43f` | on deep purple: the current page's icon, the waiting count, "Raiz!"; on the parent form: the part labels; the ribbon; selected text | a staff page's white area; a warning |
 
@@ -106,7 +106,7 @@ Tokens in `app/globals.css`; the printed documents take the same four from `lib/
 | Staff frame: sidebar, current page, who is signed in, sign out, phone menu | `components/StaffNav.tsx`, `app/(staff)/layout.tsx` |
 | Sign in, Forgot password, Set password frame: the brand purple with the logo, the tagline "Get Rooted with Raiz!", the pupils and the ribbon (on a phone a band above the form) | `components/AuthShell.tsx`, `components/Ribbon.tsx`, `lib/ribbon.ts`, `public/brand/pupils.webp` |
 | An institution's colour and its mark | `lib/institutions.ts`, `components/ui/institution-name.tsx` |
-| Parent pages' brand bar | `app/(public)/layout.tsx` |
+| A parent page's head (logo, title, the pupils, the ribbon) | `components/ParentHeader.tsx` |
 | Logos, favicon, the pale marks | `public/brand/logo-deep.png` (green and white, for purple), `public/brand/mark-lilac.png` (empty lists), `public/brand/logo-white.png`, `public/brand/logo-colour.png`, `public/brand/mark-white.png`, `app/icon.png`, `public/brand/mark-watermark.png` |
 | Display formats that exist today | `lib/format.ts` |
 | Guard test (font wiring, input edge, brand purple, contrast of the token pairs) | `lib/__tests__/design-tokens.test.ts` |

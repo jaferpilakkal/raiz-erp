@@ -12,6 +12,7 @@ function Field({
   required = false,
   hint,
   error,
+  aside,
   className,
   children,
 }: {
@@ -20,6 +21,8 @@ function Field({
   required?: boolean;
   hint?: React.ReactNode;
   error?: React.ReactNode;
+  /** A small control at the end of the label's line ("Same as mobile"), outside the label. */
+  aside?: React.ReactNode;
   className?: string;
   children: React.ReactNode;
 }) {
@@ -49,6 +52,7 @@ function Field({
           *
         </span>
       )}
+      {aside && <div className="col-start-2 row-start-1 self-end justify-self-end">{aside}</div>}
       {hint && (
         <p id={hintId} className="col-span-2 text-xs text-muted-foreground">
           {hint}

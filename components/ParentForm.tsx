@@ -1,0 +1,67 @@
+"use client";
+
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ComponentProps } from "react";
+import { AdmissionForm } from "@/components/AdmissionForm";
+import { Alert } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import { draftValues, forgetDraft, readDraft, saveDraft } from "@/lib/applications/draft";
+
+const never = () => () => {};
+
+/**
+ * Screen 3 as a parent sees it. The typed answers are kept on this phone or computer until the form is sent (the owner,
+ * 13 Dec 2026), so a call or a closed page loses nothing; the photo and the documents are not kept.
+ */
+export function ParentForm(props: Pick<ComponentProps<typeof AdmissionForm>, "action" | "options">) {
+  // the server cannot know what this device keeps, so it is read after the page has come alive
+  const here = useSyncExternalStore(
+    never,
+    () => true,
+    () => false,
+  );
+  const kept = useMemo(() => (here ? readDraft() : undefined), [here]);
+  const [startAgain, setStartAgain] = useState(false);
+  const answers = startAgain ? undefined : kept;
+  const box = useRef<HTMLDivElement>(null);
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+
+  useEffect(() => () => clearTimeout(timer.current), []);
+
+  // a moment later, so a choice that fills another box (institution, program) is kept with it
+  const keep = () => {
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => {
+      const form = box.current?.querySelector("form");
+      if (form) saveDraft(draftValues(new FormData(form)));
+    }, 300);
+  };
+
+  return (
+    <div ref={box} onChange={keep}>
+      {answers && (
+        <Alert tone="info" testId="draft" className="mt-6 flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
+          <p>Your earlier answers are filled in. Choose the photo and the documents again.</p>
+          <Button
+            type="button"
+            variant="secondary"
+            onClick={() => {
+              clearTimeout(timer.current);
+              forgetDraft();
+              setStartAgain(true);
+            }}
+          >
+            Start again
+          </Button>
+        </Alert>
+      )}
+      {/* the form reads its first answers once, so it starts anew when they come or go */}
+      <AdmissionForm key={answers ? "kept" : startAgain ? "again" : "new"} parent initial={answers} {...props} />
+    </div>
+  );
+}
+
+/** On the page that says the form was received: this device no longer needs the answers. */
+export function ForgetDraft() {
+  useEffect(forgetDraft, []);
+  return null;
+}

@@ -46,6 +46,9 @@ full set. "Must" is a gate; "should" is the default unless a documented reason e
 ### 1.6 Sensitive data and privacy (UAE PDPL applies)
 - Collect only what the form needs. Sibling search returns the minimal fields. Emirates IDs are masked in lists.
 - No PII in logs, error reports, analytics, URLs or query strings. Exports (CSV) are a staff action that is audited.
+- Kept on a device by the app: only the parent's half-filled admission form (`lib/applications/draft.ts`), typed answers
+  alone and no file, in that browser's local storage; removed when the form is sent, on "Start again" and after seven
+  days. Nothing on a staff screen is ever kept on a device.
 - Rejected applications and their photos are purged after the agreed retention (requirements §6 Q10) by a scheduled
   job added at M9. Deleting a student is not a feature; withdrawal is.
 - Seeds, tests, docs and screenshots use fictional people only.

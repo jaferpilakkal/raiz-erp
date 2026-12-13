@@ -31,7 +31,7 @@ export async function ConfirmOnFees({ review: r }: { review: Review }) {
     </span>
   );
   return (
-    <Section title="Officer confirms" surface="boxed">
+    <Section title="Officer confirms">
       <OfficerConfirmForm
         action={confirmAction.bind(null, r.id)}
         version={r.version}

@@ -229,8 +229,8 @@ for (const [size, viewport, carry, refund, cancel, refunder, who, asks] of [
     const year = page.getByTestId("year-box");
     await expect(year).toContainText("Overpaid, not carried");
     await expect(page.getByTestId("year-overpaid")).toHaveText("AED 330");
-    const dueNow = num(await year.locator("dd").nth(1).textContent());
-    const toCome = num(await year.locator("dd").nth(2).textContent());
+    const dueNow = num(await year.locator("[data-value]").textContent());
+    const toCome = num(await page.getByTestId("year-to-come").textContent());
     await page.getByTestId("collect-fee").click();
     await expect(page.getByRole("button", { name: "Save payment" })).toBeVisible();
     await expect(page.getByTestId("year-includes-overpaid")).toContainText(

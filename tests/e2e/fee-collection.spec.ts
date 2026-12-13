@@ -173,7 +173,7 @@ for (const [size, viewport] of [
     await page.goBack();
     await expect(page.getByRole("heading", { name: names.imran, level: 1 })).toBeVisible();
     for (const n of [1, 2, 3]) await expect(page.getByTestId(`term-${n}`)).toContainText(`Term ${n}`);
-    await expect(page.getByTestId("year-box")).toContainText("Still to come");
+    await expect(page.getByTestId("year-box")).toContainText(/Pending now[\s\S]*Still to come/);
     const tuition = page.getByTestId("fee-line").filter({ hasText: "Tuition fee" });
     await expect(tuition.locator("td")).toHaveCount(13); // particular, charged, ten months, year
     await expect(tuition.locator("td").nth(2)).not.toHaveText(""); // April is ticked for a student admitted today

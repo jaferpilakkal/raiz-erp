@@ -1,5 +1,6 @@
 import type { InputHTMLAttributes } from "react";
 import { inputVariants } from "@/components/ui/input";
+import { Select } from "@/components/ui/select";
 
 /** The stored "+971500000000" as typed into a PhoneInput: without the code. */
 export const localPhone = (v: string | null | undefined) => (v ?? "").replace(/^\+971/, "");
@@ -15,9 +16,9 @@ export function PhoneInput({
 }: InputHTMLAttributes<HTMLInputElement> & { id: string }) {
   return (
     <span className="flex gap-2">
-      <select aria-label="Country code" defaultValue="+971" className={`${className} w-auto! shrink-0`}>
+      <Select aria-label="Country code" defaultValue="+971" className={`${className} w-auto! shrink-0 pr-8`}>
         <option value="+971">UAE +971</option>
-      </select>
+      </Select>
       <input type="tel" placeholder="50 000 0000" {...input} className={`${className} min-w-0 flex-1`} />
     </span>
   );

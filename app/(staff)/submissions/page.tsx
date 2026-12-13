@@ -18,7 +18,7 @@ import { Empty } from "@/components/ui/empty";
 import { Flags } from "@/components/ui/flags";
 import { SIBLING_RESULT_ROLE, STATUS_ROLE } from "@/components/ui/status-roles";
 import { Tabs } from "@/components/ui/tabs";
-import { EmptyState } from "@/components/ui/empty-state";
+import { EmptyList } from "@/components/ui/empty-state";
 import { bulkApproveAction } from "@/lib/actions/review";
 import { parseFilters } from "@/lib/applications/filters";
 import { ReloadOnChange } from "@/components/ReloadOnChange";
@@ -32,6 +32,7 @@ import { formatAdmissionType, formatGrade } from "@/lib/format";
 import { OPEN_STATUSES } from "@/lib/workflows/transitions";
 import { ScrollBox } from "@/components/ui/scroll-box";
 import { ExportMenu } from "@/components/ui/export-menu";
+import { InstitutionName } from "@/components/ui/institution-name";
 
 const TAB_LABEL = {
   all: "All",
@@ -40,6 +41,15 @@ const TAB_LABEL = {
   approved: "Approved",
   enrolled: "Enrolled",
   rejected: "Rejected",
+};
+/** What an empty tab means, when no filter is the reason. */
+const NONE: Record<keyof typeof TAB_LABEL, string> = {
+  all: "No forms yet. A form appears here when a parent sends it.",
+  submitted: "No form is waiting for approval.",
+  needs_info: "No form is waiting for information from a parent.",
+  approved: "No approved student is waiting for a division.",
+  enrolled: "No student is enrolled yet.",
+  rejected: "No form has been rejected.",
 };
 /** Bulk approve takes only forms with a confirmed number and no open flags (requirements §6 Q2); the server re-checks. */
 const blockedReason = (r: ApplicationRow) =>
@@ -88,6 +98,9 @@ export default async function SubmissionsPage({
     f.sibling && f.sibling !== "any" && `Sibling: ${SIBLING_FILTER_LABEL[f.sibling]}`,
     f.q && `Search: ${f.q}`,
   ].filter((x): x is string => !!x);
+  const clearHref = applied.length
+    ? `/submissions?${qs({ institution: undefined, type: undefined, sibling: undefined, q: undefined })}`
+    : undefined;
   const columns: Column<ApplicationRow>[] = [
     { key: "adm", header: "Adm. no.", cell: (r) => r.admissionNo ?? r.claimedAdmissionNo ?? <Empty /> },
     {
@@ -100,7 +113,15 @@ export default async function SubmissionsPage({
         </Link>
       ),
     },
-    ...(multi ? [{ key: "inst", header: "Institution", cell: (r: ApplicationRow) => r.institutionName }] : []),
+    ...(multi
+      ? [
+          {
+            key: "inst",
+            header: "Institution",
+            cell: (r: ApplicationRow) => <InstitutionName name={r.institutionName} />,
+          },
+        ]
+      : []),
     { key: "type", header: "Type", cell: (r) => formatAdmissionType(r.admissionType, { short: true }) },
     { key: "grade", header: "Grade", cell: (r) => formatGrade(r.gradeName) },
     {
@@ -158,16 +179,7 @@ export default async function SubmissionsPage({
         }))}
       />
       <ReloadOnChange>
-        <FilterBar
-          label="Filter submissions"
-          applied={applied}
-          clearHref={
-            applied.length
-              ? `/submissions?${qs({ institution: undefined, type: undefined, sibling: undefined, q: undefined })}`
-              : undefined
-          }
-          align="end"
-        >
+        <FilterBar label="Filter submissions" applied={applied} clearHref={clearHref} align="end">
           <input type="hidden" name="status" value={tab} />
           {multi && (
             <Field label="Institution" className="w-48">
@@ -222,7 +234,7 @@ export default async function SubmissionsPage({
           }
           bulk={<ActionForm id="bulk-approve" action={bulkApproveAction} submit="Approve" />}
           columns={columns}
-          empty={<EmptyState centered>No forms match.</EmptyState>}
+          empty={<EmptyList what="forms" none={NONE[tab]} applied={applied} clearHref={clearHref} />}
         />
       </ScrollBox>
       {rows.length === LIST_CAP && (

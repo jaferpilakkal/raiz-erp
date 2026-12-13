@@ -72,7 +72,7 @@ export async function pupil(institutionId: string): Promise<string> {
         term: l.term ?? null,
       })),
     );
-    const no = `BOOKS-${crypto.randomUUID().slice(0, 13)}`;
+    const no = `BOOKS-${crypto.randomUUID().slice(0, 13).toUpperCase()}`;
     const [s] = await tx
       .insert(student)
       .values({ admissionNo: no, fullName: `Example ${no}`, dob: "2015-01-01", gender: "girl", status: "active" })

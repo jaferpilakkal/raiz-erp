@@ -18,6 +18,16 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### M17 task 4, Setup (A10), branch `claude/accounts-setup` into `accounts`
+- **Asked**: plan M17, task 4.
+- **Plan**: `/accounts/setup` in the settings template, four sections behind the switch: Go-live with the opening
+  balances, Money accounts, Directors, Expense categories. The first three are the super admin's (`accounts.manage`),
+  the categories whoever keeps the books' (`accounts.use`). Saving the opening list again, until the first day is
+  closed, reverses the old entry and posts the new one: entries never change.
+- **House parts that grew**: `Money` and `Table` show fils (a column of type `fils`), because the books keep them.
+- **Tested**: unit tests of the form here; `tests/int/books-setup.test.ts` (the wireframe's list, 164,400.00 on each
+  side) and `tests/e2e/accounts.spec.ts` in CI.
+
 ### M17 task 3, Fee collection posts by itself, branch `claude/accounts-posting` into `accounts`
 - **Asked**: plan M17, task 3 (decisions 4, 5 and 6).
 - **Plan**: `lib/workflows/books/`: `post.ts` is the one way into the books, `fees.ts` posts a payment, a refund and a

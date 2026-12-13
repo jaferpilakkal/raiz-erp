@@ -1,0 +1,52 @@
+import type { ReactNode } from "react";
+import { PickerForm } from "@/components/PickerForm";
+import { Field } from "@/components/ui/field";
+import { InstitutionName } from "@/components/ui/institution-name";
+import { PageHeader } from "@/components/ui/page-header";
+import { ScopeBar } from "@/components/ui/scope-bar";
+import { Select } from "@/components/ui/select";
+import type { BooksOf } from "@/lib/db/books/scope";
+
+/** An Accounts screen's title and whose books it shows: a picker for whoever keeps more than one. */
+export function BooksHeader({
+  title,
+  all,
+  one,
+  actions,
+}: {
+  title: string;
+  all: BooksOf[];
+  one: BooksOf;
+  actions?: ReactNode;
+}) {
+  return (
+    <div className="mb-5 flex flex-col gap-3">
+      <PageHeader
+        title={title}
+        actions={actions}
+        meta={
+          all.length === 1 && (
+            <p className="text-sm text-muted-foreground">
+              <InstitutionName name={one.name} />
+            </p>
+          )
+        }
+      />
+      {all.length > 1 && (
+        <PickerForm key={one.id}>
+          <ScopeBar label="Scope">
+            <Field label="Institution">
+              <Select name="institution" defaultValue={one.id} className="w-auto">
+                {all.map((i) => (
+                  <option key={i.id} value={i.id}>
+                    {i.name}
+                  </option>
+                ))}
+              </Select>
+            </Field>
+          </ScopeBar>
+        </PickerForm>
+      )}
+    </div>
+  );
+}

@@ -179,7 +179,7 @@ fee figures.
 
 **The staff sidebar** (deep purple, 14.5 rem; the logo with its green mark at the top; the current page in brand purple with
 a yellow icon; the thin ribbon above the account): Dashboard; Admissions (Submissions); Academics (Allocation, Divisions, Students);
-Finance (Fee accounts, Payments, Refund requests for whoever may refund, with a yellow count of what waits); Settings (Masters, Fee structure). Addresses do not change; Fee structure is still
+Finance (Fee accounts, Payments, Refund requests for whoever may refund, with a yellow count of what waits); Accounts (Setup & categories; the portal's screens join it one by one, M17); Settings (Masters, Fee structure). Addresses do not change; Fee structure is still
 `/masters/fees`. Below 1024 px the sidebar folds into a top bar with a Menu button. Content sits in a column with a
 skip link to it.
 
@@ -274,7 +274,8 @@ RAIZ ERP.
    an empty value is `Empty`. No `toLocaleString(`, no typed dash or dot.
 8. Type from the six steps only; spacing from 4, 8, 12, 16, 24, 32, 48; radius 4, 6, 8; shadows only on what floats.
 9. Every table is a `Table` in a `ScrollBox` with `overflow-x-auto` (it takes a Tab stop while it scrolls); a list sits straight on the page; money columns are headed
-   "(AED)" with figures only, right-aligned.
+   "(AED)" with figures only, right-aligned. Whole dirhams are a column of type `money`; the books keep fils, so a
+   column of Accounts is of type `fils` (two decimals, a true minus).
 10. Copy follows the Copy section: noun titles, one term per concept, a required mark that follows the rule, no
     build-voice strings.
 11. Printed output is a document: it follows the Documents section, never the screen styles.

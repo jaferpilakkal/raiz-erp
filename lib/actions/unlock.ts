@@ -58,6 +58,16 @@ const SECTIONS: Record<
   },
   // screen 8 (saveDivisionAction)
   division: { scope: divisionInstitution, sections: { division: "division.manage" } },
+  // Accounts, Setup (lib/actions/books.ts); the record is the institution
+  books: {
+    scope: async (id) => id,
+    sections: {
+      opening: "accounts.manage",
+      money_accounts: "accounts.manage",
+      directors: "accounts.manage",
+      categories: "accounts.use",
+    },
+  },
   // the masters pages (lib/actions/masters.ts)
   masters: {
     scope: null,

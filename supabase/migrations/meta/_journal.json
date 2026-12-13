@@ -330,6 +330,13 @@
       "when": 1797168689121,
       "tag": "20261213133129_m17_books",
       "breakpoints": true
+    },
+    {
+      "idx": 47,
+      "version": "7",
+      "when": 1797170141616,
+      "tag": "20261213135541_m17_unlock_books",
+      "breakpoints": true
     }
   ]
 }

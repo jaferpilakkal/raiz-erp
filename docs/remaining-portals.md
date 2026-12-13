@@ -32,7 +32,7 @@ The features the owner added on 12 Dec 2026, after comparing Raiz with ERPNext, 
      it is answered.
 
   The Accounts wireframe was approved by the owner on 13 Dec 2026, who then asked for building to start at once
-  (ADR-043).
+  (ADR-043). The HR wireframe, `docs/wireframes/raiz-hr-wireframe.html` v0.1, waits for their approval.
 - **Project rules hold in every portal:**
   - every saved record sits behind the 🔒 switch, and the word "edit" never appears;
   - workflow actions are ordinary buttons;
@@ -133,7 +133,7 @@ an hour**: a rolling hour, set by the sender's reputation.
    counts as **unpaid from basic**.
 6. **A verification can be taken back or changed.** That is how a paid leave becomes unpaid. Once a month's salary is
    finalized, the difference becomes an arrear in the next month (§3.6).
-7. **The staff profile shows the year's totals:** days off, of which paid and unpaid. There is no allowance and no
+7. **The staff profile shows the year's totals** (the school year, April to March): days off, of which paid and unpaid. There is no allowance and no
    balance.
 8. **Long leave (teachers):**
    - the coordinator ticks "long leave" when entering a teacher's leave;
@@ -562,7 +562,8 @@ the UAE sick-leave pay steps by itself (owner, 12 Dec 2026). A certified sick da
      removes the advance.
    - Finalizing makes each person's **payslip** (PDF), the bank's **WPS salary file** and an Excel sheet.
 4. **Paid** (added 12 Dec 2026, replacing "finalized counts as paid"):
-   - once the bank has sent the salaries (the same day or the 1st), HR presses **Paid**, picks the account the money left and the date
+   - once the bank has sent the salaries (the same day or the 1st), HR presses **Paid**, picks the account the money left (one for the bank file and, when
+     somebody is paid by hand, one for that money) and the date
      (today by default);
    - Raiz then posts the month to Accounts by itself (§2.6): the month's pay before advances come off as a Salary expense, the
      net paid from that account, and each advance recovered off what that person owes;
@@ -612,6 +613,13 @@ As §1.6.
 **For the bank file** Raiz also keeps each person's ministry number (§3.2), the institution's employer number and its
 bank's routing code. Banks differ in the file's format, so the client's bank and its empty format are needed before this
 part is built (§8).
+
+### 3.10 Waiting for the owner (asked 13 Dec 2026, on H11 of the wireframe)
+1. **The month a salary counts in.** The owner's rule is the month it is paid (§2.2). With Finalize on the last working
+   day and the payment on that day or the 1st, one month's books can hold two salaries and the month before none.
+   Recommended: it counts in the month worked; from Finalize until Paid it stands in Accounts as "Salaries to pay".
+   Until they answer, §2.2 and §2.6 stand.
+2. **HR's own record.** Recommended: only the super admin changes HR's own salary, bonus, advance and leave.
 
 ---
 

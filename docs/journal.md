@@ -18,6 +18,19 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### HR wireframe v0.1, branch `claude/hr-wireframe`
+- **Asked**: the owner, 13 Dec 2026, in an app session: "summary approved", with the answers to its three questions
+  (§3.9), and "is removing a staff included in hr portal?": yes, §3.5, now its own screen (H5).
+- **Plan**: `docs/wireframes/raiz-hr-wireframe.html`, 12 screens (H0 to H11) over one made-up October 2027: 12 people,
+  a joiner, a leaver, unpaid leave, a bonus, two advances. It uses the same staff and advances as the Accounts wireframe.
+- **Found while drawing**: with Finalize on the last working day, "counts in the month paid" can put two salaries in one
+  month; HR can change their own salary. Both are asked on H11 with a suggested answer (§3.10). Settled by the lead:
+  someone without a ministry number is paid by hand from an account of their own on Paid; the leave year is the school
+  year.
+- **Checked**: the month computed in fils, both sides of its Accounts entry equal; every screen at 1280 and 375 px; no
+  dead link, no console error.
+- **PR**: waits for the owner's approval.
+
 ### Accounts wireframe v1.0, full books, branch `claude/accounts-wireframe`
 - **Asked**: the owner, 11 Dec 2026 (v0.1, a cashbook); then 13 Dec 2026, in an app session, after confirming the
   Accounts summary: "Yes. Draw it now". Building waits for their approval and for Release 1's go-live.

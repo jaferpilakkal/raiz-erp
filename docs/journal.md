@@ -18,6 +18,19 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### M17 task 6, Add: money out (A2), branch `claude/accounts-add` into `accounts`
+- **Asked**: plan M17, task 6.
+- **Plan**: `/accounts/add`, the forms in the drawing's three groups; the eight of Money out. One table (`FORMS`) says
+  what each form asks and one function (`formLines`) gives its lines: the page shows its two sides from it before saving
+  and `addEntry` posts the same. The values chosen are looked up again in what the books offer (`formChoices`), so
+  nothing else can be posted. An open cash difference or an amount in To check stands in for a money account while
+  something is left of it. Paid for the other institution, and a Transfer to it, write both books in one transaction.
+- **The bill photo** goes the way the form's documents go (staged, then one PDF in the private bucket) and opens only
+  through `/api/books/bill/[id]`.
+- **House part that grew**: `ActionForm` can keep what was chosen after a refusal (React's own reset emptied pickers).
+- **Tested**: unit tests with the wireframe's names and figures under each form, and of the validator, here;
+  `tests/int/books-add.test.ts` and `tests/e2e/accounts.spec.ts` in CI.
+
 ### M17 task 5, Cheque mode, branch `claude/accounts-cheque` into `accounts`
 - **Asked**: plan M17, task 5 (decision 7).
 - **Plan**: Collect fee offers Cheque where the institution's books have started, with the cheque's number as its

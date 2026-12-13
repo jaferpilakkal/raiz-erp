@@ -34,6 +34,21 @@ export async function partyOfStaff(tx: Tx, institutionId: string, userId: string
   return found.id;
 }
 
+/** The other institution, as a party of this one's books: its name is its own record's. */
+export async function partyOfOther(tx: Tx, institutionId: string, otherId: string): Promise<string> {
+  const [made] = await tx
+    .insert(bookParty)
+    .values({ institutionId, kind: "institution", otherId })
+    .onConflictDoNothing()
+    .returning({ id: bookParty.id });
+  if (made) return made.id;
+  const [found] = await tx
+    .select({ id: bookParty.id })
+    .from(bookParty)
+    .where(and(eq(bookParty.institutionId, institutionId), eq(bookParty.otherId, otherId)));
+  return found.id;
+}
+
 /** A person typed by name on the opening list: somebody with a login when there is one, else a name on the list. */
 export async function personNamed(tx: Tx, institutionId: string, name: string): Promise<string> {
   const staff = (await peopleWithLogin(tx, institutionId)).find((p) => p.name.toLowerCase() === name.toLowerCase());

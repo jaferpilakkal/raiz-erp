@@ -2,6 +2,7 @@
 
 import {
   ChevronsUpDown,
+  CirclePlus,
   GraduationCap,
   Inbox,
   LayoutDashboard,
@@ -33,6 +34,7 @@ const ICONS = {
   "fee-accounts": Wallet,
   payments: Receipt,
   "refund-requests": Undo2,
+  "accounts-add": CirclePlus,
   "accounts-setup": SlidersHorizontal,
   masters: Settings,
   "fee-structure": Table2,

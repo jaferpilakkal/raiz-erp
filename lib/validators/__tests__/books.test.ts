@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { moneyAccountsInput, openingInput } from "../books";
+import { entryInput, moneyAccountsInput, openingInput } from "../books";
 
 const ID = "11111111-1111-4111-8111-111111111111";
 const open = (over: object) => openingInput.safeParse({ institutionId: ID, goLive: "2027-09-01", ...over });
@@ -34,5 +34,57 @@ describe("moneyAccountsInput", () => {
     expect(box({ newBoxHolder: "Kavya Example" })).toBe(false);
     expect(box({ newBox: "Petty cash", newBoxHolder: "Kavya Example" })).toBe(true);
     expect(box({ newBox: "", newBoxHolder: "", newBank: "" })).toBe(true);
+  });
+});
+
+describe("an Add form", () => {
+  const UUID = "33333333-3333-4333-8333-333333333333";
+  const expense = {
+    institutionId: UUID,
+    form: "expense",
+    date: "2027-10-14",
+    category: UUID,
+    what: "Printer toner",
+    money: UUID,
+    beforeVat: "1,000.00",
+    vat: "50.00",
+  };
+  const refusals = (over: Record<string, unknown>) => {
+    const r = entryInput.safeParse({ ...expense, ...over });
+    return r.success ? [] : r.error.issues.map((i) => i.message);
+  };
+
+  it("takes a bill's figures as fils, with nothing for what is left empty", () =>
+    expect(entryInput.parse(expense)).toMatchObject({
+      kind: "expense",
+      bill: { beforeVat: 1000_00, vat: 50_00, deduction: 0, extra: 0 },
+      deductionReason: undefined,
+      photo: [],
+    }));
+
+  it("names what is missing", () => {
+    expect(refusals({ category: "", beforeVat: "" })).toEqual(["Fill in: Category.", "Fill in: Amount before VAT."]);
+    expect(refusals({ form: "pay_bill", party: "", amount: "" })).toEqual(["Fill in: Supplier.", "Fill in: Amount."]);
+    expect(refusals({ purchasedFrom: "", note: "" })).toEqual([]);
+  });
+
+  it("wants a reason with a deduction and extra charges, and the amount with a reason", () => {
+    expect(refusals({ deduction: "50" })).toEqual(["Give the deduction its amount and its reason."]);
+    expect(refusals({ extraReason: "Delivery" })).toEqual(["Give the extra charges their amount and their reason."]);
+    expect(refusals({ deduction: "1,000", deductionReason: "All of it" })).toEqual([
+      "The deduction takes the whole bill away.",
+    ]);
+  });
+
+  it("drops what its form does not ask", () => {
+    const d = entryInput.parse({ ...expense, form: "deposit_paid", who: "Example Landlord", amount: "1,500", deduction: "9" }); // prettier-ignore
+    expect(d).toMatchObject({ who: "Example Landlord", fils: 1500_00, bill: undefined, category: undefined });
+  });
+
+  it("wants a note with money sent to To check", () => {
+    const transfer = { form: "transfer", to: "to_check", amount: "90" };
+    expect(refusals(transfer)).toEqual(["Say in the note what has to be checked."]);
+    expect(refusals({ ...transfer, note: "Chargeback" })).toEqual([]);
+    expect(refusals({ to: "to_check" })).toEqual([]); // an expense has no To
   });
 });

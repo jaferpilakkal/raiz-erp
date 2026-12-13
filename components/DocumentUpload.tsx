@@ -23,7 +23,8 @@ export function DocumentUpload({
   className,
   fileClassName,
 }: {
-  docKey: DocumentKey;
+  /** One of the form's documents, or the photo of a bill (Accounts). */
+  docKey: DocumentKey | "bill";
   label: string;
   /** The tokens a refused submit sent back. */
   tokens?: string;

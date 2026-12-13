@@ -20,6 +20,7 @@ export function ActionForm({
   after,
   toastLink,
   onSubmit,
+  keeps = false,
 }: {
   action: (prev: ActionResult | undefined, form: FormData) => Promise<ActionResult>;
   submit: string;
@@ -39,6 +40,8 @@ export function ActionForm({
   toastLink?: (form: FormData) => { href: string; label: string } | undefined;
   /** Sees the submit before the action runs; `preventDefault()` holds it back (F3 asks before paying ahead). */
   onSubmit?: FormEventHandler<HTMLFormElement>;
+  /** Holds its fields in state: React's reset after the action is refused, so a refusal keeps what was chosen too. */
+  keeps?: boolean;
 }) {
   // the toast is raised when the action returns, not from an effect: a successful action often revalidates the page
   // and removes this very form, and an effect would never run
@@ -50,7 +53,13 @@ export function ActionForm({
   const alert = useRef<HTMLDivElement>(null);
   useEffect(() => alert.current?.focus(), [state]); // a refusal takes focus, so it is heard and seen
   return (
-    <form id={id} action={run} onSubmit={onSubmit} className={className}>
+    <form
+      id={id}
+      action={run}
+      onSubmit={onSubmit}
+      onReset={keeps ? (e) => e.preventDefault() : undefined}
+      className={className}
+    >
       {children}
       <Button variant={danger ? "danger" : primary ? "primary" : "secondary"} pending={pending}>
         {submit}

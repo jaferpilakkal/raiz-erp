@@ -1,0 +1,51 @@
+// Every save of the books runs here: one transaction with the actor set, its refusals answered in sentences.
+import type { Tx } from "@/lib/db/client";
+import { withActor } from "@/lib/db/with-actor";
+import { pgError } from "@/lib/workflows/form";
+
+export type BooksResult = { ok: true } | { ok: false; error: { code: string; message: string } };
+export const done: BooksResult = { ok: true };
+export const fail = (code: string, message: string): BooksResult => ({ ok: false, error: { code, message } });
+
+/** Thrown inside a save to undo what it has written so far, and answer with a sentence. */
+export class Refused extends Error {
+  constructor(
+    readonly code: string,
+    message: string,
+  ) {
+    super(message);
+  }
+}
+
+/** The rules the database keeps (`supabase/migrations/…_m17_books.sql`), in the words of whoever runs into one. */
+const REFUSALS: Record<string, string> = {
+  books_not_started: "Accounts has not started here yet. The super admin starts it in Setup & categories.",
+  books_before_go_live: "That date is before Accounts started.",
+  books_month_closed: "That month is closed. Use a date in an open month.",
+  books_day_closed:
+    "The cash of that day is counted and closed. Use the day you found it; if that count was short, take it from that day's cash difference.",
+  books_item_passed: "That is more than is still open. Somebody may have entered it already: look again.",
+};
+
+/** One of the rules above, met before the database does. */
+export const refused = (code: keyof typeof REFUSALS) => fail(code, REFUSALS[code]);
+
+export async function run(
+  actorId: string,
+  reason: string,
+  fn: (tx: Tx) => Promise<BooksResult>,
+  refusals: Record<string, string> = {},
+): Promise<BooksResult> {
+  try {
+    return await withActor(actorId, reason, fn);
+  } catch (e) {
+    if (e instanceof Refused) return fail(e.code, e.message);
+    const { code, constraint } = pgError(e);
+    const raised = String((e as { cause?: Error }).cause?.message ?? "");
+    const words = { ...REFUSALS, ...refusals };
+    const known = Object.keys(words).find((k) => k === constraint || k === raised);
+    if (known) return fail(known, words[known]);
+    if (code === "40001" || code === "40P01") return fail("busy", "Someone else saved at the same moment. Try again.");
+    throw e;
+  }
+}

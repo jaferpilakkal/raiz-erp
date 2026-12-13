@@ -7,16 +7,11 @@ import { opposite, type Line } from "@/lib/books/rules";
 import { currentOpening } from "@/lib/db/books/setup";
 import type { Tx } from "@/lib/db/client";
 import { bookAccount, bookLine, bookParty, books, dayClose } from "@/lib/db/schema";
-import { withActor } from "@/lib/db/with-actor";
 import type { MoneyAccountsInput, NamesInput, OpeningInput } from "@/lib/validators/books";
-import { pgError } from "@/lib/workflows/form";
 import { partyNamed, personNamed } from "./party";
 import { linesOf, postEntry } from "./post";
+import { done, fail, run, type BooksResult } from "./run";
 import { postOpening, startBooks } from "./start";
-
-export type SetupResult = { ok: true } | { ok: false; error: { code: string; message: string } };
-const done: SetupResult = { ok: true };
-const fail = (code: string, message: string): SetupResult => ({ ok: false, error: { code, message } });
 
 const REFUSALS: Record<string, string> = {
   books_item_passed:
@@ -25,19 +20,7 @@ const REFUSALS: Record<string, string> = {
   book_party_name: "That name is already on the list.",
 };
 
-/** Runs one save; a rule the database keeps is answered in a sentence. */
-async function save(actorId: string, run: (tx: Tx) => Promise<SetupResult>): Promise<SetupResult> {
-  try {
-    return await withActor(actorId, "unlock", run);
-  } catch (e) {
-    const { code, constraint } = pgError(e);
-    const raised = String((e as { cause?: Error }).cause?.message ?? "");
-    const known = Object.keys(REFUSALS).find((k) => k === constraint || k === raised);
-    if (known) return fail(known, REFUSALS[known]);
-    if (code === "40001" || code === "40P01") return fail("busy", "Someone else saved at the same moment. Try again.");
-    throw e;
-  }
-}
+const save = (actorId: string, fn: (tx: Tx) => Promise<BooksResult>) => run(actorId, "unlock", fn, REFUSALS);
 
 /** The typed list as lines: the accounts by id, then one open item per row. */
 async function openingLines(tx: Tx, { institutionId, balance, row }: OpeningInput): Promise<Line[] | null> {
@@ -77,7 +60,7 @@ async function openingLines(tx: Tx, { institutionId, balance, row }: OpeningInpu
  * The go-live date with the opening balances. The first save starts the books; until the first day is closed the list
  * can be saved again, which reverses the old entry and posts the new one. The date stays.
  */
-export function saveOpening(actorId: string, input: OpeningInput, today: string): Promise<SetupResult> {
+export function saveOpening(actorId: string, input: OpeningInput, today: string): Promise<BooksResult> {
   const { institutionId, goLive } = input;
   return save(actorId, async (tx) => {
     const by = { institutionId, goLive, createdBy: actorId };
@@ -126,7 +109,7 @@ export function saveOpening(actorId: string, input: OpeningInput, today: string)
 }
 
 /** The bank accounts and petty-cash boxes: renamed, switched off once empty, added. Cash in hand is Raiz's own. */
-export function saveMoneyAccounts(actorId: string, input: MoneyAccountsInput): Promise<SetupResult> {
+export function saveMoneyAccounts(actorId: string, input: MoneyAccountsInput): Promise<BooksResult> {
   const { institutionId, name, active, holder, newBank, newBox, newBoxHolder } = input;
   return save(actorId, async (tx) => {
     const own = await tx

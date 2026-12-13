@@ -1,6 +1,9 @@
 import { z } from "zod";
+import { FORM_KINDS, FORMS, TO_CHECK, type Ask } from "@/lib/books/forms";
 import { filsFrom } from "@/lib/books/money";
 import { OPENING_KINDS, type OpeningKind } from "@/lib/books/opening";
+import { billTotals } from "@/lib/books/rules";
+import { partTokens } from "@/lib/validators/documents";
 
 // The Accounts portal's forms (plan M17). Amounts arrive as typed ("1,000.00") and leave as integer fils.
 
@@ -81,3 +84,73 @@ export type MoneyAccountsInput = z.output<typeof moneyAccountsInput>;
 
 export const namesInput = z.object({ ...list, newName: optional(80) });
 export type NamesInput = z.output<typeof namesInput>;
+
+const chosen = z
+  .union([z.literal(""), id])
+  .default("")
+  .transform((s) => s || undefined);
+
+/** One of the Add forms (A2). What its form does not ask is dropped, so a crafted field never reaches the books. */
+export const entryInput = z
+  .object({
+    institutionId: id,
+    form: z.enum(FORM_KINDS),
+    date: z.iso.date("Choose the date"),
+    category: chosen,
+    person: chosen,
+    party: chosen,
+    money: chosen,
+    to: z.union([z.literal(TO_CHECK), chosen]),
+    what: optional(160),
+    who: optional(120),
+    purchasedFrom: optional(120),
+    note: optional(300),
+    amount: amount(true),
+    beforeVat: amount(true),
+    vat: amount(true),
+    deduction: amount(true),
+    deductionReason: optional(160),
+    extra: amount(true),
+    extraReason: optional(160),
+    item: z.record(id, z.literal("on")).default({}),
+    doc: z.object({ bill: partTokens }).default({ bill: [] }),
+  })
+  .transform((d, ctx) => {
+    const { fields } = FORMS[d.form];
+    const refuse = (path: string, message: string) => ctx.addIssue({ code: "custom", path: [path], message });
+    const asks = (a: Ask) => fields.some((f) => f.ask === a);
+    const typed = (a: Ask) => (a === "figures" ? d.beforeVat : a in d ? d[a as keyof typeof d] : true);
+    for (const f of fields) if (!f.optional && !typed(f.ask)) refuse(f.ask, `Fill in: ${f.label}.`);
+
+    const [deduction, extra] = asks("extras") ? [d.deduction, d.extra] : [0, 0];
+    const bill = asks("figures") ? { beforeVat: d.beforeVat, vat: d.vat, deduction, extra } : undefined;
+    if (asks("extras")) {
+      if (!!deduction !== !!d.deductionReason)
+        refuse("deductionReason", "Give the deduction its amount and its reason.");
+      if (!!extra !== !!d.extraReason) refuse("extraReason", "Give the extra charges their amount and their reason.");
+    }
+    if (bill?.beforeVat && billTotals(bill).cost <= 0) refuse("deduction", "The deduction takes the whole bill away.");
+    if (d.to === TO_CHECK && asks("to") && !d.note) refuse("note", "Say in the note what has to be checked.");
+    const kept = <K extends Ask & keyof typeof d>(a: K) => (asks(a) ? d[a] : undefined);
+    return {
+      institutionId: d.institutionId,
+      kind: d.form,
+      date: d.date,
+      category: kept("category"),
+      person: kept("person"),
+      party: kept("party"),
+      money: kept("money"),
+      to: kept("to"),
+      what: kept("what"),
+      who: kept("who"),
+      purchasedFrom: kept("purchasedFrom"),
+      note: kept("note"),
+      fils: asks("amount") ? d.amount : undefined,
+      bill,
+      deductionReason: deduction ? d.deductionReason : undefined,
+      extraReason: extra ? d.extraReason : undefined,
+      items: Object.keys(d.item),
+      photo: asks("photo") ? d.doc.bill : [],
+    };
+  });
+export type EntryInput = z.output<typeof entryInput>;

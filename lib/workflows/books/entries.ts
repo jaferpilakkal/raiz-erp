@@ -2,13 +2,13 @@
 // touches the other institution writes its other half there in the same transaction. Its action has authorized the actor.
 import { randomUUID } from "node:crypto";
 import { countsOn } from "@/lib/books/dates";
-import { FORMS, formLines, openOf, whatOf, type Choices } from "@/lib/books/forms";
-import { expense, payOff } from "@/lib/books/rules";
-import { formChoices, openItems } from "@/lib/db/books/add";
+import { FORMS, formLines, needsNote, openOf, whatOf, type Choices } from "@/lib/books/forms";
+import { expense, payOff, type Line } from "@/lib/books/rules";
+import { adjustmentPlaces, formChoices, openItems } from "@/lib/db/books/add";
 import type { Tx } from "@/lib/db/client";
-import type { EntryInput } from "@/lib/validators/books";
+import type { AdjustmentInput, EntryInput } from "@/lib/validators/books";
 import { dropParts, joinStaged, removeDocuments, storeDocuments } from "@/lib/workflows/uploads";
-import { partyNamed, partyOfOther, partyOfStaff } from "./party";
+import { partyOfOther, partyOfStaff, personNamed } from "./party";
 import { openBooks, postEntry, type EntryHead } from "./post";
 import { done, fail, Refused, refused, run, type BooksResult } from "./run";
 
@@ -16,7 +16,7 @@ import { done, fail, Refused, refused, run, type BooksResult } from "./run";
 async function partyFor(tx: Tx, input: EntryInput, c: Choices): Promise<string | null> {
   const { institutionId, kind, who, person, party } = input;
   if (kind === "paid_for_other") return c.other && partyOfOther(tx, institutionId, c.other.id);
-  if (who) return partyNamed(tx, institutionId, who);
+  if (who) return personNamed(tx, institutionId, who); // a staff member stays one party, however they are entered
   if (person) {
     const p = c.people.find((x) => x.value === person);
     return p ? (p.kind === "staff" ? partyOfStaff(tx, institutionId, p.value) : p.value) : null;
@@ -90,6 +90,7 @@ export async function addEntry(actorId: string, input: EntryInput, today: string
     const r = await run(actorId, "books", async (tx) => {
       if (!(await openBooks(tx, institutionId))) return refused("books_not_started");
       const c = await formChoices(tx, institutionId);
+      if (needsNote(kind, input, c) && !input.note) return fail("no_note", "Say in the note what it is for.");
       const partyId = await partyFor(tx, input, c);
       const lines = formLines(kind, input, c, partyId ?? undefined);
       const asksWho = FORMS[kind].fields.some((f) => ["who", "person", "party", "other"].includes(f.ask));
@@ -122,4 +123,22 @@ export async function addEntry(actorId: string, input: EntryInput, today: string
   } finally {
     await (saved ? dropParts(photo) : removeDocuments(photo.map((p) => p.path)));
   }
+}
+
+/** An adjustment entry (§2.10), the super admin's: the sides are equal (its validator) and only what is offered moves. */
+export async function addAdjustment(actorId: string, input: AdjustmentInput, today: string): Promise<BooksResult> {
+  const { institutionId, date, note, row } = input;
+  if (date > today) return fail("after_today", "The date is after today.");
+  return run(actorId, "books", async (tx) => {
+    if (!(await openBooks(tx, institutionId))) return refused("books_not_started");
+    const { accounts, items } = await adjustmentPlaces(tx, institutionId);
+    const lines = row.flatMap(({ place, fils }): Line[] => {
+      if (accounts.some((a) => a.value === place)) return [{ at: { account: place }, fils }];
+      return items.some((i) => i.value === place) ? [{ at: { item: place }, fils }] : [];
+    });
+    if (lines.length < row.length) return fail("not_offered", "One of the choices is no longer there. Choose again.");
+    const head = { institutionId, entryDate: date, what: note.slice(0, 160), note, createdBy: actorId };
+    await postEntry(tx, { ...head, kind: "adjustment" }, lines);
+    return done;
+  });
 }

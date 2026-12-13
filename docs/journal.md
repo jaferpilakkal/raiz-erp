@@ -18,6 +18,16 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### M17 task 7, Add: money in, not moving now, the adjustment entry (A2), branch `claude/accounts-add-in` into `accounts`
+- **Asked**: plan M17, task 7.
+- **Plan**: the five forms of Money in and the three of No money moving now join the table of task 6, with the same page
+  and the same save. The adjustment entry is a form of its own, for the super admin: two or more accounts or open items,
+  an amount on one side of each, saved only when the sides are equal and the note says why.
+- **Decided here**: "Fees taken outside Raiz" counts in the income account Fees; income to collect later needs its note,
+  which names the open item. The menu's links to Settle a payout, Bank match and Reverse come with their screens.
+- **Found by a test**: zod runs a whole-form rule even after a row of it failed; the rule now sits on the rows.
+- **Tested**: as task 6.
+
 ### M17 task 6, Add: money out (A2), branch `claude/accounts-add` into `accounts`
 - **Asked**: plan M17, task 6.
 - **Plan**: `/accounts/add`, the forms in the drawing's three groups; the eight of Money out. One table (`FORMS`) says

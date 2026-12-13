@@ -38,7 +38,7 @@ vi.mock("@/lib/auth/supabase", async (real) => ({
     },
   }),
 }));
-const { addEntryAction } = await import("@/lib/actions/books");
+const { addAdjustmentAction, addEntryAction } = await import("@/lib/actions/books");
 const { GET } = await import("@/app/api/books/bill/[id]/route");
 
 const as = (role: Role, ...institutionIds: string[]) =>
@@ -182,9 +182,107 @@ describe("the forms between this school's own accounts", () => {
 
   it("moves money to To check only with a note", async () => {
     const fields = { money: bank, to: "to_check", amount: "90" };
-    expect(await add(a, "transfer", fields)).toBe("invalid");
+    expect(await add(a, "transfer", fields)).toBe("no_note");
     expect(await add(a, "transfer", { ...fields, note: "Chargeback, receipt 12" })).toBe("ok");
     expect(await open(a, "Chargeback, receipt 12")).toMatchObject({ key: "to_check", fils: 90_00 });
+  });
+});
+
+describe("money in", () => {
+  it("other income: the VAT goes to VAT owed; Others needs a note, fees taken outside Raiz do not", async () => {
+    const fields = { money: bank, beforeVat: "1,200.00", vat: "60.00" };
+    expect(await add(a, "other_income", { ...fields, category: a.account.others })).toBe("no_note");
+    expect(await add(a, "other_income", { ...fields, category: a.account.others, note: "Hall hire" })).toBe("ok");
+    expect((await last(a)).lines).toEqual({ "Example Bank": 1260, others: -1200, vat_owed: -60 });
+    expect(await add(a, "other_income", { ...fields, category: a.account.fees })).toBe("ok");
+    expect((await last(a)).lines).toEqual({ "Example Bank": 1260, fees: -1200, vat_owed: -60 });
+    expect(await add(a, "other_income", { ...fields, category: printer, note: "x" })).toBe("not_offered");
+  });
+
+  it("income to collect later counts now, and is paid later in parts, never more than is owed", async () => {
+    const hall = {
+      who: "Community Club Example",
+      dueOn: ago(-11),
+      beforeVat: "800",
+      vat: "40",
+      note: "Hall hire, club",
+    };
+    expect(await add(a, "income_later", hall)).toBe("ok");
+    expect((await last(a)).lines).toEqual({ customers: 840, others: -800, vat_owed: -40 });
+    const item = await open(a, "Hall hire, club");
+    expect(item).toMatchObject({ key: "customers", who: "Community Club Example", dueOn: ago(-11), fils: 840_00 });
+    const pay = { party: item.partyId!, [`item.${item.item}`]: "on", money: bank };
+    expect(await add(a, "receive_owed", { ...pay, amount: "840.01" })).toBe("more_than_open");
+    expect(await add(a, "receive_owed", { ...pay, amount: "500" })).toBe("ok");
+    expect((await last(a)).lines).toEqual({ "Example Bank": 500, customers: -500 });
+    expect((await open(a, "Hall hire, club")).fils).toBe(340_00);
+  });
+
+  it("money back from a person, a deposit back, a deposit taken", async () => {
+    const owes = await open(a, "Personal purchase");
+    expect(await add(a, "from_person", { party: owes.partyId!, money: bank, amount: "500.01" })).toBe("more_than_open");
+    expect(await add(a, "from_person", { party: owes.partyId!, money: bank, amount: "500" })).toBe("ok");
+    expect((await last(a)).lines).toEqual({ "Example Bank": 500, people_owe: -500 });
+
+    const { partyId } = await open(a, "Ejari deposit");
+    expect(await add(a, "deposit_back", { party: partyId!, money: bank, amount: "1,600" })).toBe("ok"); // both of theirs
+    expect((await last(a)).lines).toEqual({ "Example Bank": 1600, deposits_paid: -1600 });
+
+    expect(await add(a, "deposit_taken", { who: "Example Vendor", what: "Shop deposit", money: bank, amount: "750" })).toBe("ok"); // prettier-ignore
+    expect((await last(a)).lines).toEqual({ "Example Bank": 750, deposits_held: -750 });
+  });
+});
+
+describe("no money moving now", () => {
+  it("a bill counts on its date and waits in Bills owed with its number and due date", async () => {
+    const fields = { who: "Example Stationers", reference: "2291", date: ago(2), dueOn: ago(-6), category: printer, what: "Exercise books", beforeVat: "420", vat: "21" }; // prettier-ignore
+    expect(await add(a, "bill", fields)).toBe("ok");
+    const entry = (await entries(a.id)).find((e) => e.kind === "bill")!;
+    expect(entry).toMatchObject({ day: ago(2), lines: { "Utilities - Printer": 420, vat_reclaim: 21, bills: -441 } });
+    expect(await open(a, "Exercise books")).toMatchObject({ who: "Example Stationers", dueOn: ago(-6), fils: -441_00 });
+    const [row] = await db().execute<{ reference: string }>(
+      sql`select reference from book_item where institution_id = ${a.id} and what = 'Exercise books'`,
+    );
+    expect(row.reference).toBe("2291");
+  });
+
+  it("a person who paid for the school is owed it, until they are repaid", async () => {
+    const khalid = (await formChoices(db(), a.id)).people.find((p) => p.name === "Khalid Example")!;
+    expect(await add(a, "person_paid", { person: khalid.value, category: printer, what: "Cable", beforeVat: "200" })).toBe("ok"); // prettier-ignore
+    expect((await last(a)).lines).toEqual({ "Utilities - Printer": 200, owe_people: -200 });
+    expect(await open(a, "Cable")).toMatchObject({ key: "owe_people", who: "Khalid Example", fils: -200_00 });
+  });
+});
+
+describe("an adjustment entry", () => {
+  const adjust = async (rows: [string, string, string][], over: Record<string, string> = {}) => {
+    const f = new FormData();
+    for (const [k, v] of Object.entries({ date: TODAY, note: "Per the outside accountant", ...over })) f.set(k, v);
+    rows.forEach(([place, to, from], i) => {
+      f.set(`row.${i}.place`, place);
+      f.set(`row.${i}.to`, to);
+      f.set(`row.${i}.from`, from);
+    });
+    const r = await addAdjustmentAction(a.id, undefined, f);
+    return r.ok ? "ok" : r.error.code;
+  };
+  it("is the super admin's, and lowers an open item by no more than is open", async () => {
+    const held = (await open(a, "Shop deposit")).item;
+    const keep = (sum: string): [string, string, string][] => [
+      [held, sum, ""],
+      [a.account.others, "", sum],
+    ];
+    for (const role of ["accountant", "institution_admin"] as const) {
+      as(role, a.id);
+      expect(await adjust(keep("750"))).toBe("out_of_scope");
+    }
+    as("super_admin");
+    expect(await adjust(keep("750.01"))).toBe("books_item_passed");
+    expect(await adjust(keep("750"), { note: "" })).toBe("invalid");
+    expect(await adjust(keep("750"))).toBe("ok");
+    expect(await last(a)).toMatchObject({ kind: "adjustment", lines: { deposits_held: 750, others: -750 } });
+    expect(await adjust([[b.account.cash, "1", ""], [a.account.cash, "", "1"]])).toBe("not_offered"); // prettier-ignore
+    expect(await adjust([[a.account.bills, "1", ""], [a.account.cash, "", "1"]])).toBe("not_offered"); // prettier-ignore
   });
 });
 

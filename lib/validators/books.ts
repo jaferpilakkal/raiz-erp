@@ -101,6 +101,11 @@ export const entryInput = z
     institutionId: id,
     form: z.enum(FORM_KINDS),
     date: z.iso.date("Choose the date"),
+    dueOn: z
+      .union([z.literal(""), z.iso.date()])
+      .default("")
+      .transform((s) => s || undefined),
+    reference: optional(60),
     category: chosen,
     person: chosen,
     party: chosen,
@@ -135,12 +140,13 @@ export const entryInput = z
       if (!!extra !== !!d.extraReason) refuse("extraReason", "Give the extra charges their amount and their reason.");
     }
     if (bill?.beforeVat && billTotals(bill).cost <= 0) refuse("deduction", "The deduction takes the whole bill away.");
-    if (d.to === TO_CHECK && asks("to") && !d.note) refuse("note", "Say in the note what has to be checked.");
     const kept = <K extends Ask & keyof typeof d>(a: K) => (asks(a) ? d[a] : undefined);
     return {
       institutionId: d.institutionId,
       kind: d.form,
       date: d.date,
+      dueOn: kept("dueOn"),
+      reference: kept("reference"),
       category: kept("category"),
       person: kept("person"),
       party: kept("party"),
@@ -159,3 +165,22 @@ export const entryInput = z
     };
   });
 export type EntryInput = z.output<typeof entryInput>;
+
+/** An adjustment entry (§2.10): two or more accounts or open items, an amount on one side of each, the sides equal. */
+export const adjustmentInput = z.object({
+  institutionId: id,
+  date: z.iso.date("Choose the date"),
+  note: text(300, "Say in the note why this is needed."),
+  row: z
+    .record(
+      z.string(),
+      z
+        .object({ place: z.uuid("Choose the account of each row."), to: amount(true), from: amount(true) })
+        .refine((r) => !r.to !== !r.from, "Give each row an amount on one side."),
+    )
+    .default({})
+    .transform((rows) => Object.values(rows).map((r) => ({ place: r.place, fils: r.to - r.from })))
+    .refine((rows) => rows.length > 1, "Choose two or more accounts.")
+    .refine((rows) => rows.reduce((sum, r) => sum + r.fils, 0) === 0, "Both sides have to be equal."),
+});
+export type AdjustmentInput = z.output<typeof adjustmentInput>;

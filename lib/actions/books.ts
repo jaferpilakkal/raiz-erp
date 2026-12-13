@@ -13,17 +13,20 @@ import {
   closeDayInput,
   entryInput,
   flagInput,
+  itemNoteInput,
   moneyAccountsInput,
   namesInput,
   openingInput,
   reverseInput,
   settleFlagInput,
+  settleInput,
 } from "@/lib/validators/books";
 import { formToObject } from "@/lib/validators/masters";
 import { chooseAccount, closeDay, flagReceipt, settleFlag } from "@/lib/workflows/books/day";
 import { addAdjustment, addEntry } from "@/lib/workflows/books/entries";
 import { reverseEntry } from "@/lib/workflows/books/reverse";
 import type { BooksResult } from "@/lib/workflows/books/run";
+import { saveItemNote, settlePayout } from "@/lib/workflows/books/settle";
 import { saveCategories, saveDirectors, saveMoneyAccounts, saveOpening } from "@/lib/workflows/books/setup";
 import type { ActionResult } from "./auth";
 
@@ -131,4 +134,21 @@ export async function settleFlagAction(
   const r = await guarded("payment.log", settleFlagInput, institutionId, form, (id, d) => settleFlag(id, d, anyone));
   if (r.ok) revalidatePath("/fee-collection/payments");
   return r.ok ? { ok: true, message: "Flag settled." } : r;
+}
+
+export async function settlePayoutAction(
+  institutionId: string,
+  _prev: ActionResult | undefined,
+  form: FormData,
+): Promise<ActionResult> {
+  const r = await guarded("accounts.use", settleInput, institutionId, form, (id, d) => settlePayout(id, d, today()));
+  return r.ok ? { ok: true, message: "Settled." } : r;
+}
+export async function saveItemNoteAction(
+  institutionId: string,
+  _prev: ActionResult | undefined,
+  form: FormData,
+): Promise<ActionResult> {
+  const r = await guarded("accounts.use", itemNoteInput, institutionId, form, saveItemNote);
+  return r.ok ? { ok: true, message: "Note saved." } : r;
 }

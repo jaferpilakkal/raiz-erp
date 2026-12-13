@@ -119,6 +119,7 @@ for (const [size, viewport] of [
         "Add",
         "Entries",
         "Day close",
+        "Money on its way",
         "Setup & categories",
       ]);
       await page.goto("/fee-collection");

@@ -117,7 +117,7 @@ link in its label. The dashboard puts its charts two to a row from 1024 px and o
 5. under it, tabs or the scope bar. Filters never share the title's row.
 
 **The staff sidebar** (stage 5): Dashboard; Admissions (Submissions); Academics (Allocation, Divisions, Students);
-Finance (Fee accounts, Payments, Refund requests for whoever may refund, with a yellow count of what waits); Accounts (Add, Entries, Day close, Setup & categories; the portal's screens join it one by one, M17); Settings (Masters, Fee structure). Addresses do not change; Fee structure is still
+Finance (Fee accounts, Payments, Refund requests for whoever may refund, with a yellow count of what waits); Accounts (Add, Entries, Day close, Money on its way, Setup & categories; the portal's screens join it one by one, M17); Settings (Masters, Fee structure). Addresses do not change; Fee structure is still
 `/masters/fees`. Below 1024 px the sidebar folds into a top bar with a Menu button. Content sits in a column with a
 skip link to it.
 

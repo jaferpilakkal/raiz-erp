@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import postgres from "postgres";
 import { confirmFromList, savePayment, signIn, signOut, submitForm, unlock } from "./helpers";
 
@@ -206,10 +206,24 @@ test("the super admin saves an adjustment entry once both sides are equal", asyn
   await expect(page.getByText("Adjustment entry: saved.")).toBeVisible();
 });
 
-test("a day closes once its cash is counted and every receipt is ticked or flagged", async ({ page, browser }) => {
+/** The officer takes 100 from this file's pupil: the receipt's number. */
+async function take100(page: Page, mode: "Cash" | "POS") {
+  await page.goto(`/fee-collection/${paidBy}/collect`);
+  await page.getByLabel("Amount (AED)").fill("100");
+  await page.getByRole("group", { name: "Payment method" }).getByText(mode, { exact: true }).click();
+  if (mode === "POS") await page.getByLabel("Reference").fill("POS-1");
+  await savePayment(page);
+  const no = (await page.getByTestId("receipt-no").textContent())!.trim();
+  await page.getByRole("button", { name: "Close", exact: true }).click();
+  return no;
+}
+
+test("a card payment waits until its payout is settled; one that matches nothing waits in To check", async ({
+  page,
+  browser,
+}) => {
   test.setTimeout(120_000);
-  // the officer takes 100 in cash
-  const name = await submitForm(browser, "Day close", "RLC");
+  const name = await submitForm(browser, "Accounts", "RLC");
   await signIn(page, "officer.lc@raiz.test");
   await confirmFromList(page, name);
   await page.getByRole("button", { name: "Approve" }).click();
@@ -218,12 +232,51 @@ test("a day closes once its cash is counted and every receipt is ticked or flagg
   [{ id: paidBy }] = await sql<{ id: string }[]>`select e.id from enrolment e
     join application a on a.id = e.application_id where a.student_name = ${name}`;
   await sql`update institution set trn = '100000000000003' where id = ${RLC}`; // fictional
-  await page.goto(`/fee-collection/${paidBy}/collect`);
-  await page.getByLabel("Amount (AED)").fill("100");
-  await page.getByRole("group", { name: "Payment method" }).getByText("Cash", { exact: true }).click();
-  await savePayment(page);
-  const no = (await page.getByTestId("receipt-no").textContent())!.trim();
-  await page.getByRole("button", { name: "Close", exact: true }).click();
+  await take100(page, "POS");
+  await signOut(page);
+
+  await signIn(page, "admin.lc@raiz.test");
+  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Money on its way" }).click();
+  await expect(page.getByTestId("totals")).toContainText("Card waitingAED 100.00oldest 0 days");
+  const waiting = page.getByTestId("waiting").getByRole("row", { name: /Card \(POS\)/ });
+  await expect(waiting).toContainText("1 receipt");
+  // the oldest day is ticked already; more than it comes to is refused
+  await expect(page.getByTestId("covers").getByRole("checkbox")).toBeChecked();
+  await page.getByLabel("Into").selectOption({ label: "Example Bank" });
+  await page.getByLabel("Amount that arrived (AED)").fill("100.01");
+  await expect(page.getByText("Not more than 100.00.")).toBeVisible();
+  await page.getByLabel("Amount that arrived (AED)").fill("98.50");
+  await expect(page.getByTestId("sides").getByRole("listitem")).toHaveText([
+    "Example Bank98.50",
+    "Card and Nomod fees1.50",
+    "Card waiting100.00",
+  ]);
+  await page.getByRole("button", { name: "Settle", exact: true }).click();
+  await expect(page.getByText("Settled.")).toBeVisible();
+  await expect(waiting).toHaveCount(0);
+
+  // nothing to tick: the money waits under its note, and is sorted out from there
+  await page.getByText("Nomod", { exact: true }).click();
+  await page.getByLabel("Into").selectOption({ label: "Example Bank" });
+  await page.getByLabel("Amount that arrived (AED)").fill("315");
+  await page.getByLabel("Note").fill("Asked Nomod support");
+  await page.getByRole("button", { name: "Settle", exact: true }).click();
+  const check = page.getByTestId("to-check").getByRole("row", { name: /Nomod payout/ });
+  await expect(check).toContainText("Asked Nomod support");
+  await expect(check).toContainText("315.00");
+  await check.getByRole("link", { name: "Sort out Nomod payout" }).click();
+  const dialog = page.getByRole("dialog", { name: "Sort out" });
+  await dialog.getByLabel("What is known so far").fill("They answer on Monday");
+  await dialog.getByRole("button", { name: "Save note" }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(check).toContainText("They answer on Monday");
+  await signOut(page);
+});
+
+test("a day closes once its cash is counted and every receipt is ticked or flagged", async ({ page }) => {
+  test.setTimeout(60_000);
+  await signIn(page, "officer.lc@raiz.test");
+  const no = await take100(page, "Cash");
   await signOut(page);
 
   await signIn(page, "admin.lc@raiz.test");
@@ -252,6 +305,7 @@ test("a day closes once its cash is counted and every receipt is ticked or flagg
   await expect(dialog).toHaveCount(0);
   await expect(receipt).toContainText("Cash is 50 short");
   await expect(page.getByLabel("Cash counted in Cash in hand (AED)")).toHaveValue("2,050.00"); // the count is kept
+  for (const line of await page.getByTestId("day-documents").getByRole("checkbox").all()) await line.check();
   await close.click();
   await expect(page.getByText(/ is closed\.$/)).toBeVisible();
   await expect(page.getByTestId("day-state")).toHaveText("Closed");
@@ -283,7 +337,13 @@ test("a day closes once its cash is counted and every receipt is ticked or flagg
 test("an officer has no Accounts", async ({ page }) => {
   await signIn(page, "officer.lc@raiz.test");
   await expect(page.getByRole("link", { name: "Setup & categories" })).toHaveCount(0);
-  for (const path of ["/accounts/setup", "/accounts/add", "/accounts/entries", "/accounts/day-close"])
+  for (const path of [
+    "/accounts/setup",
+    "/accounts/add",
+    "/accounts/entries",
+    "/accounts/day-close",
+    "/accounts/on-its-way",
+  ])
     expect((await page.goto(path))?.status()).toBe(404);
 });
 
@@ -305,6 +365,12 @@ test.describe("on a phone", () => {
     await signIn(page, "admin.lc@raiz.test");
     await page.goto("/accounts/day-close");
     await expect(page.getByTestId("day-documents")).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+  });
+  test("Money on its way fits the width", async ({ page }) => {
+    await signIn(page, "admin.lc@raiz.test");
+    await page.goto("/accounts/on-its-way");
+    await expect(page.getByTestId("to-check")).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
   });
   test("Add fits the width, its forms in a picker", async ({ page }) => {

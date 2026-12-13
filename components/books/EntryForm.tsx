@@ -3,6 +3,7 @@
 import { Fragment, useState, type ChangeEvent, type ReactNode } from "react";
 import { ActionForm } from "@/components/ActionForm";
 import { Sides } from "@/components/books/Sides";
+import { Worked } from "@/components/books/Worked";
 import { DocumentUpload } from "@/components/DocumentUpload";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -18,17 +19,6 @@ import { canBe, categoriesOf, FORMS, formLines, needsNote, openOf, sides, TO_CHE
 import { filsFrom, vatOf } from "@/lib/books/money";
 import { billTotals } from "@/lib/books/rules";
 import { formatFils } from "@/lib/format";
-
-/** A figure Raiz works out, shown in a field's place. */
-function Worked({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
-  return (
-    <div className="grid content-start gap-1 text-sm">
-      <span className="font-semibold">{label}</span>
-      <output className="flex min-h-9 items-center">{children}</output>
-      {hint && <span className="text-xs text-muted-foreground">{hint}</span>}
-    </div>
-  );
-}
 
 /**
  * One Add form (A2). Everything typed is held in state, so a refused save keeps it; the two sides under it are the

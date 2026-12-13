@@ -18,6 +18,19 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### M17 task 10, Money on its way (A5), branch `claude/accounts-on-its-way` into `accounts`
+- **Asked**: plan M17, task 10.
+- **Plan**: no new table: what waits is the open items of the three waiting accounts. `/accounts/on-its-way` shows the
+  three totals, a row a day and kind, the settle form and To check; `settlePayout` takes the ticked payments off and
+  books the gap as Card and Nomod fees.
+- **Decided**: the oldest day is ticked when the form opens, with whatever the provider has to take back; a day opens to
+  its receipts, for a payout that covers only some. A cheque is settled in full and never turns red. A payout with
+  nothing ticked needs a note and waits in To check; Sort out writes that note again and leads to the form that uses the
+  amount (Settle, Other income, Transfer, Expense), where To check is offered as the account. A cheque that comes back
+  after it cleared takes its money out of the bank again by the same form.
+- **Tested**: unit tests here (the wireframe's six rows and 4,137.00 + 63.00); `tests/int/books-settle.test.ts` and
+  `tests/e2e/accounts.spec.ts` in CI.
+
 ### M17 task 9, Day close (A4), branch `claude/accounts-day-close` into `accounts`
 - **Asked**: plan M17, task 9 (decision 8).
 - **Plan**: migration `m17_day_close` (`day_close_box`, `day_close_collector`, `receipt_flag`); `/accounts/day-close`, one

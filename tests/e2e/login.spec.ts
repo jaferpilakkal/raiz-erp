@@ -62,6 +62,7 @@ const sidebars = [
       ["Add", "/accounts/add"],
       ["Entries", "/accounts/entries"],
       ["Day close", "/accounts/day-close"],
+      ["Money on its way", "/accounts/on-its-way"],
       ["Setup & categories", "/accounts/setup"],
       ["Masters", "/masters"],
       ["Fee structure", "/masters/fees"],

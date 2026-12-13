@@ -22,6 +22,7 @@ type Mode = (typeof payment.$inferSelect)["mode"];
 async function placeOf(tx: Tx, institutionId: string, mode: Mode, item: Omit<NewItem, "key">): Promise<Place> {
   if (mode === "cash") return { key: "cash" };
   if (mode === "pos") return { opens: { key: "card_waiting", ...item } };
+  if (mode === "cheque") return { opens: { key: "cheque_waiting", ...item } };
   if (mode === "nomod") return { opens: { key: "nomod_waiting", ...item } };
   if (mode === "account_transfer") {
     const banks = await tx

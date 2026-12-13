@@ -18,6 +18,15 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### M17 task 5, Cheque mode, branch `claude/accounts-cheque` into `accounts`
+- **Asked**: plan M17, task 5 (decision 7).
+- **Plan**: Collect fee offers Cheque where the institution's books have started, with the cheque's number as its
+  reference; `collectPayment` refuses it elsewhere. The money waits in Cheques waiting. Until it is settled it cannot be
+  carried, refunded or asked back (`cheque_waiting`), so a bounced cheque's receipt can always be cancelled. A refund is
+  never paid by cheque, and the go-live import takes none.
+- **Left as it was**: the Payments log shows a Cheque total only on a day that has one.
+- **Tested**: `tests/int/cheques.test.ts` in CI; the validator here.
+
 ### M17 task 4, Setup (A10), branch `claude/accounts-setup` into `accounts`
 - **Asked**: plan M17, task 4.
 - **Plan**: `/accounts/setup` in the settings template, four sections behind the switch: Go-live with the opening

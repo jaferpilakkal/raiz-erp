@@ -7,7 +7,7 @@ import { logTotals } from "./payments-totals";
 import { division, enrolment, grade, payment, refund, student, termEntry, userProfile } from "./schema";
 
 export type PaymentMode = (typeof payment.$inferSelect)["mode"];
-export const PAYMENT_MODES: readonly PaymentMode[] = ["cash", "pos", "nomod", "account_transfer", "other"];
+export const PAYMENT_MODES: readonly PaymentMode[] = ["cash", "pos", "nomod", "account_transfer", "cheque", "other"];
 // the labels are the receipt's own (`MODE`), so the receipt, F2, F6 and the CSV name a mode alike
 export { MODE as MODE_LABEL } from "@/lib/documents/receipt";
 

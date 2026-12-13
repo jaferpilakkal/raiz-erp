@@ -10,12 +10,19 @@ import { supabaseAdmin } from "@/lib/auth/supabase";
 import { db, type Db, type Tx } from "@/lib/db/client";
 import {
   application,
+  bookEntry,
+  bookItem,
+  bookLine,
+  bookParty,
+  books,
+  dayClose,
   document,
   documentPrint,
   emailSend,
   enrolment,
   feeChangeNote,
   feePlan,
+  monthClose,
   numberCounter,
   payment,
   refund,
@@ -42,6 +49,8 @@ export type Counts = {
   prints: number;
   /** Mails sent and tried (`email_send`). */
   emails: number;
+  /** Entries of the Accounts portal, in books started on test data. */
+  bookEntries: number;
   /** Objects in the form's buckets: photos, documents and staged document files (ADR-038). */
   files: number;
   counters: number;
@@ -65,6 +74,7 @@ export async function countTestData(exec: Db | Tx): Promise<Counts> {
     (select count(*) from fee_change_note)::int as "feeNotes",
     (select count(*) from document_print)::int as prints,
     (select count(*) from email_send)::int as emails,
+    (select count(*) from book_entry)::int as "bookEntries",
     (select count(*) from storage.objects where bucket_id in ('photos', 'documents', 'uploads'))::int as files,
     (select count(*) from number_counter)::int as counters`);
   return c;
@@ -85,10 +95,17 @@ export async function wipeIn(tx: Tx, expected: number): Promise<Counts> {
     );
   // Document versions and money rows are never deleted (triggers document_no_change, document_print_no_change,
   // term_entry_no_change, fee_change_note_no_change, payment_guard, refund_no_change, and a mail's row by
-  // email_send_no_change); this is the one exception, audited like the rest. The guards are off only
-  // inside this transaction: a failure rolls the switch back with everything else. Order: a mail names its document,
-  // form or year, a print its document, a document its payment, an entry its payment.
+  // email_send_no_change, and the books' own guards); this is the one exception, audited like the rest. The guards are
+  // off only inside this transaction: a failure rolls the switch back with everything else. Order: the books name
+  // payments and refunds, a mail its document, form or year, a print its document, a document its payment, an entry
+  // its payment. The books' accounts list stays, as the other masters.
   const guards = [
+    ["book_line", "book_line_no_change"],
+    ["book_entry", "book_entry_no_change"],
+    ["book_item", "book_item_guard"],
+    ["day_close", "day_close_no_change"],
+    ["month_close", "month_close_no_change"],
+    ["books", "books_no_change"],
     ["email_send", "email_send_no_change"],
     ["document", "document_no_change"],
     ["document_print", "document_print_no_change"],
@@ -99,6 +116,8 @@ export async function wipeIn(tx: Tx, expected: number): Promise<Counts> {
   ] as const;
   for (const [t, g] of guards)
     await tx.execute(sql`alter table ${sql.identifier(t)} disable trigger ${sql.identifier(g)}`);
+  for (const t of [bookLine, bookEntry, bookItem, bookParty, dayClose, monthClose, books])
+    await tx.delete(t).where(sql`true`);
   await tx.delete(emailSend).where(sql`true`);
   await tx.delete(documentPrint).where(sql`true`);
   await tx.delete(document).where(sql`true`);
@@ -145,7 +164,7 @@ export async function removeFiles(exec: Db | Tx): Promise<number> {
 
 const show = (c: Counts) =>
   `${c.applications} applications, ${c.students} students, ${c.guardians} guardians, ${c.enrolments} enrolments, ` +
-  `${c.feePlans} fee plans, ${c.documents} documents, ${c.payments} payments, ${c.refunds} refunds, ${c.termEntries} term entries, ${c.feeNotes} fee change notes, ${c.prints} prints, ${c.emails} emails, ${c.files} files (photos and documents), ${c.counters} number counters`;
+  `${c.feePlans} fee plans, ${c.documents} documents, ${c.payments} payments, ${c.refunds} refunds, ${c.termEntries} term entries, ${c.feeNotes} fee change notes, ${c.prints} prints, ${c.emails} emails, ${c.bookEntries} entries in the books, ${c.files} files (photos and documents), ${c.counters} number counters`;
 
 /** The whole run. Exported so the tests can drive it. */
 export async function main(argv: string[]): Promise<void> {

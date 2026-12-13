@@ -18,6 +18,14 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### Auto-merge starts CI on the branch a PR went into, branch `claude/accounts-ci`
+- **Asked**: the Accounts portal is built on the long-lived branch `accounts` (ADR-043, PR #207): its PRs need the same
+  gates as those into `main`.
+- **Found**: CI, the Codex review and Auto-merge work for a PR into `accounts` as they are (#212 merged by itself on
+  13 Dec 2026); but after any merge Auto-merge started CI on `main`, never on the branch merged into.
+- **Fix**: it reads the PR's base and starts CI there. For a PR into `main` nothing changes.
+- **Tested**: `scripts/__tests__/auto-merge.test.ts`, a PR into `accounts`; the new test failed before the change.
+
 ### A search looks in every tab and lists as you type, branch `claude/live-search`
 - **Asked**: the owner, 12 Dec 2026, in an app session, with a screenshot of Fee accounts on Pending (0 of 13) saying
   "No students match": a student must appear whichever tab is open, on every screen with a search, by typing alone.

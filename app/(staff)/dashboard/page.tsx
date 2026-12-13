@@ -6,7 +6,6 @@ import { ChartBar } from "@/components/ui/chart-bar";
 import { ChartCard } from "@/components/ui/chart-card";
 import { ChartColumns } from "@/components/ui/chart-columns";
 import { ChartRing } from "@/components/ui/chart-ring";
-import type { ChartTone } from "@/components/ui/chart-tone";
 import { Flags } from "@/components/ui/flags";
 import { ArrowDown } from "lucide-react";
 import { ScopeBar } from "@/components/ui/scope-bar";
@@ -26,6 +25,8 @@ import { dashboardData } from "@/lib/db/dashboard";
 import { MODE_LABEL, PAYMENT_MODES } from "@/lib/db/payments";
 import { formatAdmissionType, formatGrade, formatMoney, formatYear, oldestNote } from "@/lib/format";
 import { ScrollBox } from "@/components/ui/scroll-box";
+import { InstitutionName } from "@/components/ui/institution-name";
+import { institutionTone } from "@/lib/institutions";
 
 // a figure: a label, its value (a count) and under it what it is of; always one line tall, so the tiles stay the same
 // height with or without context
@@ -97,9 +98,7 @@ export default async function DashboardPage({
     const q = [...parts, institutionId ? `institution=${institutionId}` : ""].filter(Boolean).join("&");
     return q ? `?${q}` : "";
   };
-  // an institution's colour in the grade chart: the first one purple, the next green (a legend names them)
   const names = [...new Set((data?.grades ?? []).map((g) => g.institutionName))];
-  const toneOf = (name: string): ChartTone => (names.indexOf(name) === 0 ? "purple" : "green");
   const counts = data?.counts;
   const forms = counts?.all ?? 0;
   const approved = data?.pastApproval ?? 0;
@@ -264,11 +263,11 @@ export default async function DashboardPage({
                 <ChartBar
                   label="Students by grade"
                   empty="No students are enrolled yet."
-                  legend={names.length > 1 ? names.map((n) => ({ tone: toneOf(n), label: n })) : undefined}
+                  legend={names.length > 1 ? names.map((n) => ({ tone: institutionTone(n), label: n })) : undefined}
                   items={data.grades.map((g) => ({
                     label: gradeLabel(g.gradeName, g.institutionName, names.length > 1),
                     value: g.n,
-                    tone: toneOf(g.institutionName),
+                    tone: institutionTone(g.institutionName),
                   }))}
                 />
               </ChartCard>
@@ -390,7 +389,7 @@ export default async function DashboardPage({
                             {
                               key: "institution",
                               header: "Institution",
-                              cell: (r: (typeof queue)[number]) => r.institutionName,
+                              cell: (r: (typeof queue)[number]) => <InstitutionName name={r.institutionName} />,
                             },
                           ]
                         : []),
@@ -464,7 +463,7 @@ export default async function DashboardPage({
                             {
                               key: "institution",
                               header: "Institution",
-                              cell: (r: (typeof fees.topOwing)[number]) => r.institutionName,
+                              cell: (r: (typeof fees.topOwing)[number]) => <InstitutionName name={r.institutionName} />,
                             },
                           ]
                         : []),

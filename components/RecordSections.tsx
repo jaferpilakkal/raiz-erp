@@ -23,7 +23,7 @@ const empty = (v: ReactNode) => v === null || v === undefined || v === "";
 export const Val = ({ label, children, wide }: { label: string; children: ReactNode; wide?: boolean }) => (
   <div className={wide ? "sm:col-span-full" : undefined}>
     <dt className="text-xs text-muted-foreground">{label}</dt>
-    <dd className={`mt-1 break-words ${empty(children) ? "text-muted-foreground" : "font-medium"}`}>
+    <dd className={`mt-1 break-words ${empty(children) ? "text-muted-foreground" : ""}`}>
       {empty(children) ? <Empty /> : children}
     </dd>
   </div>
@@ -83,7 +83,7 @@ export function RecordSections({
   unlock: (section: Section) => () => Promise<ActionResult>;
   closed?: boolean;
   transport: "asked" | "shown";
-  /** A section drawn in the same card, above Student (Details: the photo, so "Photo missing" is not a card of its own). */
+  /** A section drawn above Student (Details: the photo). */
   lead?: ReactNode;
 }) {
   const version = <input type="hidden" name="version" value={r.version} />;
@@ -131,7 +131,6 @@ export function RecordSections({
   const student = (
     <LockSection
       title="Student"
-      flat={lead !== undefined}
       closed={closed}
       grid
       onUnlock={unlock("student")}
@@ -184,14 +183,8 @@ export function RecordSections({
 
   return (
     <>
-      {lead !== undefined ? (
-        <div className="min-w-0 divide-y overflow-hidden rounded-lg border bg-card">
-          {lead}
-          {student}
-        </div>
-      ) : (
-        student
-      )}
+      {lead}
+      {student}
       <div className="grid gap-5 sm:grid-cols-2">
         {parent("father", "Father")}
         {parent("mother", "Mother")}
@@ -238,7 +231,7 @@ export function RecordSections({
             <Input label="Villa details" name="villaDetails" defaultValue={r.villaDetails ?? ""} required />
             {transport === "asked" ? (
               <fieldset className="flex flex-col gap-2 text-sm">
-                <legend className="mb-2 font-medium">Transport</legend>
+                <legend className="mb-2 font-semibold">Transport</legend>
                 <div className="flex gap-6">
                   <Radio label="Yes" name="transportOptIn" value="yes" defaultChecked={r.transportOptIn} />
                   <Radio label="No" name="transportOptIn" value="no" defaultChecked={!r.transportOptIn} />

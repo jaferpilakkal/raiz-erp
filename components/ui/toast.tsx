@@ -81,11 +81,15 @@ function ToastItem({ item }: { item: Item }) {
       onBlur={(e) => {
         if (!e.currentTarget.contains(e.relatedTarget)) resumeToast(item.id, "focus"); // focus left the toast
       }}
-      className="pointer-events-auto flex items-center gap-3 rounded-lg border bg-popover py-2 pr-2 pl-4 text-sm font-medium text-popover-foreground shadow-[var(--shadow-menu)]"
+      className="pointer-events-auto flex items-center gap-3 rounded-lg border bg-popover py-2 pr-2 pl-4 text-sm text-popover-foreground shadow-[var(--shadow-menu)]"
     >
       <span>{item.message}</span>
       {item.link && (
-        <Link prefetch={false} href={item.link.href} className="font-medium text-primary underline underline-offset-2">
+        <Link
+          prefetch={false}
+          href={item.link.href}
+          className="font-semibold text-primary underline underline-offset-2"
+        >
           {item.link.label}
         </Link>
       )}

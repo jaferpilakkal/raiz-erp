@@ -71,7 +71,7 @@ function G({
   const error = useContext(Errors)[name];
   return (
     <fieldset className="flex min-w-0 flex-col gap-1 text-sm sm:col-span-3">
-      <legend className="mb-1 font-medium">
+      <legend className="mb-1 font-semibold">
         {label}
         {required && (
           <span aria-hidden="true" className="ml-1 text-destructive">

@@ -39,6 +39,7 @@ import { uniqueAddresses } from "@/lib/email/messages";
 import { discountLabel } from "@/lib/fees";
 import { formatAdmissionType, formatClass, formatDiscount, formatMoney, formatPhone, formatYear } from "@/lib/format";
 import { ScrollBox } from "@/components/ui/scroll-box";
+import { InstitutionName } from "@/components/ui/institution-name";
 
 const MONTHS = ["Apr", "May", "Jun", "Sep", "Oct", "Nov", "Dec", "Jan", "Feb", "Mar"];
 const SPANS = [3, 4, 3]; // the months of Terms 1, 2 and 3
@@ -130,7 +131,7 @@ export default async function StudentFeesPage({
               {canRefund && (
                 <>
                   {" "}
-                  <Link href="/fee-collection/refund-requests" className="font-medium underline">
+                  <Link href="/fee-collection/refund-requests" className="font-semibold underline">
                     Open refund requests
                   </Link>
                 </>
@@ -217,7 +218,7 @@ export default async function StudentFeesPage({
             header: "Year (AED)",
             type: "numeric" as const,
             cell: (l) => (
-              <span className="font-medium">
+              <span className="font-semibold">
                 <Money value={l.annual} bare />
               </span>
             ),
@@ -263,7 +264,7 @@ export default async function StudentFeesPage({
             <MetaList>
               {h.admissionNo}
               {formatClass(h.grade)}
-              {h.institutionName}
+              <InstitutionName name={h.institutionName} />
               {formatYear(h.yearLabel, { ay: true })}
               {h.fatherName ? `Father ${h.fatherName}` : null}
               {h.fatherName && h.fatherPhone ? formatPhone(h.fatherPhone) : null}
@@ -313,7 +314,7 @@ export default async function StudentFeesPage({
               {t.due ? (
                 <>
                   <dt>Pending</dt>
-                  <dd className="text-right font-medium">
+                  <dd className="text-right font-semibold">
                     <Money value={Math.max(t.total - t.paid, 0)} />
                   </dd>
                 </>
@@ -342,7 +343,7 @@ export default async function StudentFeesPage({
               <Money value={year.paid} />
             </dd>
             <dt>Due now</dt>
-            <dd className="text-right font-medium">
+            <dd className="text-right font-semibold">
               <Money value={year.dueNow} />
             </dd>
             <dt>Still to come</dt>
@@ -417,9 +418,7 @@ export default async function StudentFeesPage({
         </div>
       ) : (
         <div className="min-w-0" data-testid="fee-lines">
-          <Section title="Fee lines and months" surface="boxed">
-            {linesView}
-          </Section>
+          <Section title="Fee lines and months">{linesView}</Section>
         </div>
       )}
 
@@ -440,15 +439,13 @@ export default async function StudentFeesPage({
         </div>
       ) : (
         <div className="min-w-0" data-testid="discounts">
-          <Section title="Discounts" surface="boxed">
-            {discountsView}
-          </Section>
+          <Section title="Discounts">{discountsView}</Section>
         </div>
       )}
 
       <div className="grid gap-5">
         <div className="min-w-0" data-testid="payments">
-          <Section title="Payments" surface="boxed">
+          <Section title="Payments">
             {ledger.length ? (
               <ScrollBox className="overflow-x-auto">
                 <Table
@@ -638,7 +635,7 @@ export default async function StudentFeesPage({
           </Section>
         </div>
         <div className="min-w-0" data-testid="activity">
-          <Section title="Activity" surface="boxed">
+          <Section title="Activity">
             {activity.length ? (
               <ol className="grid gap-3 text-sm">
                 {activity.map((a, i) => (
@@ -647,7 +644,7 @@ export default async function StudentFeesPage({
                       <p data-testid="fee-note">{a.text}</p>
                     ) : (
                       <div className="flex flex-wrap justify-between gap-2">
-                        <span className="font-medium">{a.title ?? REASON_LABEL[a.reason ?? ""] ?? "Changed"}</span>
+                        <span className="font-semibold">{a.title ?? REASON_LABEL[a.reason ?? ""] ?? "Changed"}</span>
                         <span className="text-muted-foreground">
                           <MetaList>
                             {a.actorName ?? "System"}
@@ -672,7 +669,7 @@ export default async function StudentFeesPage({
               <Link
                 href={`${back}?activity=all`}
                 scroll={false}
-                className="mt-3 inline-block text-sm font-medium underline"
+                className="mt-3 inline-block text-sm font-semibold underline"
               >
                 Show full activity
               </Link>

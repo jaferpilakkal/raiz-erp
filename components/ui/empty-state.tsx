@@ -1,8 +1,10 @@
+import Image from "next/image";
 import type { ReactNode } from "react";
+import { buttonVariants } from "@/components/ui/button";
 
 /**
- * "Nothing here yet": one sentence, and an optional action beside it (plan §6). `centered` is for a table's empty row,
- * inside a `<td colSpan>`. Not the dash for one missing value; that is `Empty`.
+ * "Nothing here yet": one sentence, and an optional action. `centered` is for a whole list with nothing in it: the pale
+ * root mark over the sentence. Not the dash for one missing value; that is `Empty`.
  */
 export function EmptyState({
   children,
@@ -13,16 +15,48 @@ export function EmptyState({
   action?: ReactNode;
   centered?: boolean;
 }) {
-  const text = (
-    <p className={centered ? "py-8 text-center text-sm text-muted-foreground" : "text-sm text-muted-foreground"}>
-      {children}
-    </p>
-  );
-  if (!action) return text;
   return (
-    <div className={`flex flex-wrap items-center gap-3 ${centered ? "justify-center py-8" : ""}`}>
-      <p className="text-sm text-muted-foreground">{children}</p>
+    <div
+      className={
+        centered
+          ? "flex flex-col items-center gap-3 px-4 py-10 text-center whitespace-normal"
+          : "flex flex-wrap items-center gap-3"
+      }
+    >
+      {centered && <Image src="/brand/mark-lilac.png" alt="" width={64} height={64} />}
+      <p className="max-w-prose text-sm text-muted-foreground">{children}</p>
       {action}
     </div>
+  );
+}
+
+/** A list with nothing in it says why: `none` when that is simply so, or that the filters hide it, with the way out. */
+export function EmptyList({
+  what,
+  none,
+  applied,
+  clearHref,
+}: {
+  /** What the list holds: "forms", "students". */
+  what: string;
+  none: string;
+  applied: string[];
+  clearHref?: string;
+}) {
+  if (!applied.length) return <EmptyState centered>{none}</EmptyState>;
+  return (
+    <EmptyState
+      centered
+      action={
+        clearHref && (
+          // not a Link: the reload is what puts the dropdowns back to "All", as in the filter bar
+          <a href={clearHref} className={buttonVariants({ variant: "secondary", size: "sm" })}>
+            Clear filters
+          </a>
+        )
+      }
+    >
+      No {what} match these filters.
+    </EmptyState>
   );
 }

@@ -42,6 +42,8 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   payment in To check are the banks and Cash in hand. A settled flag stays on its line with its note. The collector sees
   their open flags at the top of Payments, whatever the dates chosen there, and settles them with a note there.
   A receipt cancelled on its own day is not counted as handed over.
+- **Codex (#231)**: a collector moved to another institution still saw their old flags; they see them only where they may
+  open Payments now.
 - **Tested**: unit tests here (the wireframe's 14,653.00 and short 50.00); `tests/int/books-day.test.ts` and
   `tests/e2e/accounts.spec.ts` in CI.
 

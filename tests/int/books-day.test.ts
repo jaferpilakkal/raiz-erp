@@ -219,6 +219,8 @@ describe("Day close (A4, plan M17 decision 8)", () => {
     const [flag] = await openFlags(lina);
     expect(flag).toMatchObject({ note: "Cash is 50 short", day: DAY, collector: "Demo Officer (Both)" });
     expect((await openFlags(keeper)).map((f) => f.id)).toEqual([flag.id]);
+    // moved to another institution, they no longer see it
+    expect(await openFlags(authUserFor(lina.id, "admission_officer", crypto.randomUUID()))).toEqual([]);
     const settle = { flagId: flag.id, note: "Wrong change, agreed" };
     session.user = hana;
     expect(await send(settleFlagAction, settle)).toBe("settled");

@@ -1,6 +1,6 @@
 // One day of an institution's books as it is closed (A4): the boxes, who took what, and each document of the day.
 import { and, asc, eq, inArray, isNull, max, or, sql } from "drizzle-orm";
-import { institutionsFor, may, type AuthUser } from "@/lib/authz";
+import { institutionsFor, type AuthUser } from "@/lib/authz";
 import { nextDay } from "@/lib/books/dates";
 import { boxRows, collectorRows, type BoxMove, type Mode } from "@/lib/books/day";
 import type { EntryKind } from "@/lib/books/kinds";
@@ -172,9 +172,10 @@ export async function dayPage(institutionId: string, goLive: string, today: stri
 }
 export type DayPage = Awaited<ReturnType<typeof dayPage>>;
 
-/** The flags still open that concern the user: on what they took themselves, and all of the books they may use. */
+/** The flags still open that concern the user: all of the books they may use, and where they see Payments their own. */
 export async function openFlags(user: AuthUser) {
-  const ids = may(user, "accounts.use") ? institutionsFor(user, "accounts.use") : [];
+  const books = institutionsFor(user, "accounts.use");
+  const log = institutionsFor(user, "payment.log");
   return db()
     .select({
       id: receiptFlag.id,
@@ -193,9 +194,12 @@ export async function openFlags(user: AuthUser) {
     .where(
       and(
         isNull(receiptFlag.settledAt),
-        ids === null
+        books === null || log === null
           ? undefined
-          : or(eq(bookEntry.createdBy, user.id), ids.length ? inArray(receiptFlag.institutionId, [...ids]) : undefined),
+          : or(
+              inArray(receiptFlag.institutionId, [...books]),
+              and(eq(bookEntry.createdBy, user.id), inArray(receiptFlag.institutionId, [...log])),
+            ),
       ),
     )
     .orderBy(asc(bookEntry.entryDate), asc(receiptFlag.flaggedAt));

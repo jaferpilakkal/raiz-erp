@@ -32,7 +32,7 @@ test("a coordinator allocates a new student from Submissions; the row leaves the
   await expect(row).toBeVisible();
   await filter.getByLabel("Find by name").fill(`${name} no such`);
   await expect(row).toHaveCount(0);
-  await page.getByRole("link", { name: "Clear" }).click();
+  await page.getByRole("link", { name: "Clear", exact: true }).click();
   await expect(row).toBeVisible();
 
   // the division is made under its grade, named without the grade

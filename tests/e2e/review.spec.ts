@@ -101,11 +101,11 @@ test("the officer opens a form from the queue, confirms it, and a correction beh
       .locator("li li")
       .filter({ has: page.getByText(label, { exact: true }) });
   await expect(entry.locator("li").filter({ hasText: "Father's profession" }).locator("dd")).toHaveText([
-    "—",
+    "–",
     "Engineer",
   ]);
   await expect(entry).toContainText("Demo Officer (Learning Centre)");
-  await expect(change("Admission number").locator("dd")).toHaveText(["—", no]);
+  await expect(change("Admission number").locator("dd")).toHaveText(["–", no]);
   await expect(page.getByTestId("activity")).toContainText("Submitted by the parent");
   await signOut(page);
 });

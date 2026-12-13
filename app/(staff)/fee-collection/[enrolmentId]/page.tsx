@@ -473,7 +473,7 @@ export default async function StudentFeesPage({
                           ) : p.documentId ? (
                             <Link
                               href={`${back}?receipt=${p.documentId}&view=1`}
-                              className={buttonVariants({ variant: "link" })}
+                              className={buttonVariants({ variant: "link", className: "whitespace-nowrap!" })}
                             >
                               {p.receiptNo}
                             </Link>
@@ -643,7 +643,9 @@ export default async function StudentFeesPage({
                       <p data-testid="fee-note">{a.text}</p>
                     ) : (
                       <div className="flex flex-wrap justify-between gap-2">
-                        <span className="font-semibold">{a.title ?? REASON_LABEL[a.reason ?? ""] ?? "Changed"}</span>
+                        <span className="inline-block font-semibold first-letter:uppercase">
+                          {a.title ?? REASON_LABEL[a.reason ?? ""] ?? "Changed"}
+                        </span>
                         <span className="text-muted-foreground">
                           <MetaList>
                             {a.actorName ?? "System"}

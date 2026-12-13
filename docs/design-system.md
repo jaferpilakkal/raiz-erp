@@ -159,7 +159,7 @@ reader gets the same facts and nothing rests on colour. The arithmetic (percents
 | `ChartBar` | counts or money by category: admissions steps, payments by method, pending by grade; a bar is as long as the percent printed beside it, so two charts side by side can be compared | `items` (`label`, `value`, `text`, `tone`, `href`), `total` (what the percent is of; a funnel passes its first row), `share`, `legend`, `empty` |
 | `ChartShare` | parts of one whole as one wide bar: the year's fees | `parts` (`label`, `value`, `text`, `tone`), `empty`; the percents under it add up to 100 |
 | `ChartColumns` | an ordered series: money by month, students by grade | `columns` (`label`, `name`, `value`, `text`, `short`, `wide`, `tone`), `head` (the two headers of the table a screen reader gets), `legend`, `empty`; sized by the chart's own width: under 26rem (a phone, two charts to a row at 1024 px) the `short` labels (a month's initial), from 26rem the full labels, from 31rem a short figure above each column too; a `wide` column ("Before Apr") takes two columns |
-| `ChartCard` | the box on the page: a noun for a title, one line of note, the chart, a link row | `title`, `note`, `footer` |
+| `ChartCard` | a chart's part of the page: a noun for a title on its line, one line of note under it, the chart, a link row | `title`, `note`, `footer` |
 
 **Colour** (`chart-tone`): meaning uses the status dots (Collected is success, Pending warning, Not yet due neutral,
 Rejected danger), an institution uses its own colour (Raiz Global green, Raiz Learning Centre purple) and says so in a
@@ -333,14 +333,6 @@ clean (WCAG 2.0 to 2.2 A/AA), beside the sample pages; then at a short window (1
 pinned (sidebar, side panel, dialog) taller than the window without its own scroll, and no `overflow-hidden` box that cuts
 its content off.
 
-GitHub takes the pictures (`.github/workflows/captures.yml`): it builds the commit, fills a fresh local database with
-fictional data by running the e2e suite, and photographs every screen at both widths.
-
-```sh
-git push origin HEAD:refs/heads/shots/<name>     # starts it, about 20 minutes
-gh run download <run id> -n captures             # the pictures, and e2e.log
-git push origin --delete shots/<name>            # when done
-```
-
-A new screen adds its line to `docs/ui-audit/tools/shots.mjs`. If a style change seems to have no effect after `pnpm
+`docs/ui-audit/tools/capture.sh` photographs every screen at both widths, on a local database the e2e suite has filled with
+fictional data. A new screen adds its line to `docs/ui-audit/tools/shots.mjs`. If a style change seems to have no effect after `pnpm
 build`, delete `.next` and build again: Turbopack once kept an older compiled `globals.css`.

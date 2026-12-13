@@ -5,10 +5,13 @@ import { Money } from "@/components/ui/money";
 export const PAIRS = "grid grid-cols-[1fr_auto] gap-x-3 gap-y-1 text-sm [&_dd]:text-right";
 const BIG = "text-2xl font-semibold tracking-tight whitespace-nowrap";
 
-/** Up to four figures in a row, told apart by lines and not by boxes (ADR-044). Holds `Figure`s and an `OwedTile`. */
-export function Figures({ children, testId }: { children: ReactNode; testId?: string }) {
+/**
+ * Up to four figures in a row, told apart by lines and not by boxes (ADR-044). Holds `Figure`s and an `OwedTile`.
+ * `counts`: short enough to stand two to a row on a phone.
+ */
+export function Figures({ children, counts, testId }: { children: ReactNode; counts?: boolean; testId?: string }) {
   return (
-    <div className="grid gap-y-6 sm:grid-cols-2 lg:grid-cols-4" data-testid={testId}>
+    <div className={`grid gap-y-6 sm:grid-cols-2 lg:grid-cols-4 ${counts ? "grid-cols-2" : ""}`} data-testid={testId}>
       {children}
     </div>
   );

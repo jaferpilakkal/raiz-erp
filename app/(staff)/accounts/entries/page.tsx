@@ -1,0 +1,273 @@
+import { Cog } from "lucide-react";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { BooksHeader } from "@/components/books/BooksHeader";
+import { DialogForm } from "@/components/books/DialogForm";
+import { Sides } from "@/components/books/Sides";
+import { Dialog } from "@/components/Dialog";
+import { ReloadOnChange } from "@/components/ReloadOnChange";
+import { Badge } from "@/components/ui/badge";
+import { buttonVariants } from "@/components/ui/button";
+import { DateText } from "@/components/ui/date-text";
+import { EmptyState } from "@/components/ui/empty-state";
+import { ExportMenu } from "@/components/ui/export-menu";
+import { Field } from "@/components/ui/field";
+import { FilterBar } from "@/components/ui/filter-bar";
+import { Textarea } from "@/components/ui/input";
+import { MetaList } from "@/components/ui/meta-list";
+import { Money } from "@/components/ui/money";
+import { Page } from "@/components/ui/page";
+import { Select } from "@/components/ui/select";
+import { ROW_LINK, Table, type Column } from "@/components/ui/table";
+import { reverseEntryAction } from "@/lib/actions/books";
+import { requireUser } from "@/lib/auth";
+import { BY_RAIZ, entryLabel, mayReverse } from "@/lib/books/kinds";
+import { today } from "@/lib/db/applications";
+import { entriesList, entryFilters, type EntryRow } from "@/lib/db/books/entries";
+import { booksScope } from "@/lib/db/books/scope";
+import { db } from "@/lib/db/client";
+import { formatMonth } from "@/lib/format";
+import { parseEntryFilters } from "@/lib/validators/books";
+
+/** The most rows the page draws: a month is far below it, and "All months" is for one supplier or account. */
+const MOST = 500;
+
+/** A3, Entries: everything in the books, newest first. A row opens to show both sides; one made by hand has Reverse. */
+export default async function EntriesPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const user = await requireUser();
+  const q = await searchParams;
+  const scope = await booksScope(user, typeof q.institution === "string" ? q.institution : undefined);
+  if (!scope) notFound();
+  const { one } = scope;
+  const f = parseEntryFilters(q, today());
+  const month = f.month ?? "all";
+  const [rows, offered] = await Promise.all([entriesList(db(), one.id, f, MOST), entryFilters(db(), one.id, today())]);
+
+  const kept = new URLSearchParams({ institution: one.id, month });
+  for (const k of ["category", "account", "who"] as const) if (f[k]) kept.set(k, f[k]);
+  const href = (more: Record<string, string> = {}) =>
+    `/accounts/entries?${new URLSearchParams([...kept, ...Object.entries(more)])}`;
+  const opened = rows.find((e) => e.id === q.open);
+  const reversing = rows.find((e) => e.id === q.reverse && mayReverse(e.kind) && !e.reversedOn);
+  const back = href(opened && { open: opened.id });
+  const label = (id?: string) => [...offered.categories, ...offered.accounts].find((o) => o.value === id)?.label;
+  const applied = [label(f.category), label(f.account), f.who].filter((x): x is string => !!x);
+
+  const columns: Column<EntryRow>[] = [
+    { key: "date", header: "Date", type: "date", cell: (e) => <DateText value={e.date} /> },
+    {
+      key: "what",
+      header: "What",
+      cell: (e) => (
+        <span className="inline-flex items-center gap-2 whitespace-nowrap">
+          <Link
+            href={href(e === opened ? {} : { open: e.id })}
+            scroll={false}
+            prefetch={false}
+            aria-expanded={e === opened}
+            className={ROW_LINK}
+          >
+            {entryLabel(e.kind)}
+          </Link>
+          {e.kind in BY_RAIZ && (
+            <span title="Posted by Raiz">
+              <Cog aria-hidden="true" className="size-4 text-subtle-foreground" />
+              <span className="sr-only">Posted by Raiz</span>
+            </span>
+          )}
+          {e.late && <Badge role="warning">Late</Badge>}
+        </span>
+      ),
+    },
+    {
+      key: "details",
+      header: "Details",
+      cell: (e) => (
+        <MetaList>
+          {e.details}
+          {e.reverses && (
+            <>
+              reverses {entryLabel(e.reverses.kind)}, <DateText value={e.reverses.date} />
+            </>
+          )}
+        </MetaList>
+      ),
+    },
+    { key: "amount", header: "Amount", type: "fils", cell: (e) => e.fils },
+    {
+      key: "actions",
+      header: "",
+      type: "actions",
+      cell: (e) =>
+        e.reversedOn ? (
+          <Badge role="neutral">
+            Reversed <DateText value={e.reversedOn} />
+          </Badge>
+        ) : mayReverse(e.kind) ? (
+          <Link
+            href={href({ ...(opened && { open: opened.id }), reverse: e.id })}
+            scroll={false}
+            prefetch={false}
+            className={buttonVariants({ variant: "secondary", size: "sm" })}
+            aria-label={`Reverse ${e.what}`}
+          >
+            Reverse
+          </Link>
+        ) : (
+          <span className="text-xs text-muted-foreground">{BY_RAIZ[e.kind]}</span>
+        ),
+    },
+  ];
+
+  const pick = (
+    name: string,
+    title: string,
+    value: string | undefined,
+    options: { value: string; label: string }[],
+  ) => (
+    <Field label={title}>
+      <Select name={name} defaultValue={value ?? ""} className="w-auto max-w-56">
+        <option value="">All</option>
+        {options.map((o) => (
+          <option key={o.value} value={o.value}>
+            {o.label}
+          </option>
+        ))}
+      </Select>
+    </Field>
+  );
+
+  return (
+    <Page template="list">
+      <BooksHeader
+        title="Entries"
+        {...scope}
+        keep={{ month }}
+        actions={
+          one.goLive && (
+            <>
+              <ExportMenu href={`/api/books/entries/export?${kept}`} />
+              <Link href={`/accounts/add?institution=${one.id}`} className={buttonVariants()}>
+                Add
+              </Link>
+            </>
+          )
+        }
+      />
+      {one.goLive === null ? (
+        <EmptyState>Accounts has not started here yet. The super admin starts it in Setup &amp; categories.</EmptyState>
+      ) : (
+        <div className="grid gap-4">
+          <ReloadOnChange>
+            <FilterBar label="Entries" applied={applied} clearHref={`/accounts/entries?institution=${one.id}`}>
+              <input type="hidden" name="institution" value={one.id} />
+              <Field label="Month">
+                <Select name="month" defaultValue={month} className="w-auto">
+                  {offered.months.map((m) => (
+                    <option key={m} value={m}>
+                      {formatMonth(m)}
+                    </option>
+                  ))}
+                  <option value="all">All months</option>
+                </Select>
+              </Field>
+              {pick("category", "Category", f.category, offered.categories)}
+              {pick("account", "Account", f.account, offered.accounts)}
+              {pick(
+                "who",
+                "Person or supplier",
+                f.who,
+                offered.who.map((w) => ({ value: w, label: w })),
+              )}
+            </FilterBar>
+          </ReloadOnChange>
+          <Table
+            label="Entries"
+            testId="entries"
+            showCount
+            columns={columns}
+            rows={rows}
+            rowId={(e) => e.id}
+            rowCurrent={(e) => e === opened}
+            rowAfter={(e) =>
+              e === opened && (
+                <tr className="border-b border-border" data-testid="entry-open">
+                  <td colSpan={columns.length} className="px-3 py-4">
+                    <EntryDetail entry={e} />
+                  </td>
+                </tr>
+              )
+            }
+            empty={<EmptyState centered>Nothing in the books here.</EmptyState>}
+          />
+          {rows.length === MOST && (
+            <p className="text-sm text-muted-foreground">
+              These are the newest {MOST}. Choose a month, or use Export for all of them.
+            </p>
+          )}
+        </div>
+      )}
+      {reversing && (
+        <Dialog title="Reverse this entry?" closeHref={back} closeButton={false}>
+          <div className="mb-4 text-sm" data-testid="reverse-facts">
+            <MetaList>
+              {reversing.what}
+              <Money value={reversing.fils} fils />
+              <DateText value={reversing.date} />
+            </MetaList>
+          </div>
+          <DialogForm action={reverseEntryAction.bind(null, one.id)} submit="Reverse" closeHref={back}>
+            <input type="hidden" name="entryId" value={reversing.id} />
+            <Field label="Reason" htmlFor="reverse-reason" required>
+              <Textarea id="reverse-reason" name="reason" required maxLength={300} rows={2} />
+            </Field>
+            <p className="text-sm text-muted-foreground">
+              The opposite entry is added today; this one stays. Then add the right one.
+            </p>
+          </DialogForm>
+        </Dialog>
+      )}
+    </Page>
+  );
+}
+
+/** Both sides of an entry, the bill as it was typed, its photo, and who saved it when. */
+function EntryDetail({ entry: e }: { entry: EntryRow }) {
+  return (
+    <div className="grid gap-3">
+      <Sides to={e.to} from={e.from} />
+      {e.bill && (e.deductionReason || e.extraReason) && (
+        <MetaList>
+          <>
+            Before VAT <Money value={e.bill.beforeVat} bare fils />
+          </>
+          {e.deductionReason && (
+            <>
+              Deduction <Money value={e.bill.deduction} bare fils />, {e.deductionReason}
+            </>
+          )}
+          {e.extraReason && (
+            <>
+              Extra charges <Money value={e.bill.extra} bare fils />, {e.extraReason}
+            </>
+          )}
+        </MetaList>
+      )}
+      {e.note && e.note !== e.what && <p className="text-sm">{e.note}</p>}
+      <MetaList>
+        {e.hasPhoto && (
+          <a href={`/api/books/bill/${e.id}`} target="_blank" rel="noreferrer" className={ROW_LINK}>
+            Bill photo
+          </a>
+        )}
+        <>
+          saved by {e.savedBy}, <DateText value={e.savedAt} />
+        </>
+      </MetaList>
+    </div>
+  );
+}

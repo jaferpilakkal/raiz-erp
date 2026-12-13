@@ -1,0 +1,39 @@
+# Trial branch only, never merged: photographs every Accounts screen with the wireframe's data.
+name: Pictures
+on:
+  push:
+    branches: [claude/accounts-trial]
+permissions:
+  contents: read
+jobs:
+  pictures:
+    runs-on: avrea-ubuntu-latest
+    env:
+      PICTURES_TODAY: "2027-10-14"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install --with-deps chromium
+      - name: Start local Supabase and export its keys
+        run: |
+          pnpm exec supabase start -x studio,imgproxy,edge-runtime,logflare,vector
+          pnpm exec supabase status -o env | sed 's/^/export /' > /tmp/sb.env
+          . /tmp/sb.env
+          {
+            echo "DATABASE_URL=$DB_URL"
+            echo "SUPABASE_URL=$API_URL"
+            echo "SUPABASE_PUBLISHABLE_KEY=$ANON_KEY"
+            echo "SUPABASE_SECRET_KEY=$SERVICE_ROLE_KEY"
+          } > .env.local
+      - run: pnpm exec vitest run --config vitest.int.config.ts tests/int/pictures-seed.test.ts
+      - run: pnpm exec playwright test --config playwright.pictures.config.ts
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pictures
+          path: pictures

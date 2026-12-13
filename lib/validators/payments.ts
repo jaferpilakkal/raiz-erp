@@ -6,7 +6,7 @@ const field = <T extends z.ZodType>(t: T) => t.optional().catch(undefined);
 const schema = z.object({
   from: field(z.iso.date()),
   to: field(z.iso.date()),
-  mode: field(z.enum(["pos", "cash", "nomod", "account_transfer", "other"])),
+  mode: field(z.enum(["pos", "cash", "nomod", "account_transfer", "other", "cheque"])),
   by: field(z.uuid()),
   institution: field(z.uuid()), // the dashboard's institution tab; F6 has no picker for it
 });

@@ -1,0 +1,58 @@
+import type { bookEntry } from "@/lib/db/schema";
+import { FORMS, type FormKind } from "./forms";
+
+export type EntryKind = (typeof bookEntry.$inferSelect)["kind"];
+
+/** The kinds no Add form makes. */
+const LABEL: Record<Exclude<EntryKind, FormKind>, string> = {
+  settle: "Payout settled",
+  bank_charge: "Bank charge",
+  bank_interest: "Bank interest",
+  adjustment: "Adjustment entry",
+  reversal: "Reversal",
+  opening: "Opening balances",
+  fee: "Fee payment",
+  fee_cancel: "Receipt cancelled",
+  refund: "Refund",
+  account_choice: "Account of a payment",
+  cash_difference: "Cash difference",
+  paid_by_other: "Paid by the other institution",
+  transfer_in: "Transfer from the other institution",
+  salary: "Salary",
+  advance: "Salary advance",
+  salary_paid: "Salaries paid",
+};
+export const entryLabel = (kind: EntryKind) =>
+  kind in FORMS ? FORMS[kind as FormKind].label : LABEL[kind as keyof typeof LABEL];
+
+/** What Raiz posts by itself has no Reverse: where it is put right instead, or nothing when there is nothing to do. */
+export const BY_RAIZ: Partial<Record<EntryKind, string>> = {
+  opening: "Set in Setup & categories",
+  fee: "Cancel in Fee collection",
+  fee_cancel: "",
+  refund: "",
+  account_choice: "",
+  cash_difference: "",
+  paid_by_other: "Reversed where it was entered",
+  transfer_in: "Reversed where it was entered",
+  salary: "Put right in HR",
+  advance: "Put right in HR",
+  salary_paid: "Put right in HR",
+};
+export const mayReverse = (kind: EntryKind) => kind !== "reversal" && !(kind in BY_RAIZ);
+
+/** An entry in short facts: what, who, the category, and the money it left or reached. */
+export const detailsOf = (e: {
+  kind: EntryKind;
+  what: string;
+  who: readonly string[];
+  categories: readonly string[];
+  from: readonly string[];
+  into: readonly string[];
+}): string[] => [
+  ...(e.what === entryLabel(e.kind) ? [] : [e.what]),
+  ...e.who,
+  ...(e.kind in BY_RAIZ ? [] : e.categories),
+  ...e.from.map((m) => `from ${m}`),
+  ...e.into.map((m) => `into ${m}`),
+];

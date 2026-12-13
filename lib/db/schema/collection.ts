@@ -47,7 +47,7 @@ export const numberCounter = pgTable(
   ],
 );
 
-export const paymentMode = pgEnum("payment_mode", ["pos", "cash", "nomod", "account_transfer", "other"]);
+export const paymentMode = pgEnum("payment_mode", ["pos", "cash", "nomod", "account_transfer", "other", "cheque"]);
 export const termEntryKind = pgEnum("term_entry_kind", ["payment", "cancellation", "carry_out", "carry_in", "refund"]);
 export const printVia = pgEnum("print_via", ["print", "download", "email"]);
 

@@ -1,0 +1,204 @@
+// Day close (A4): the cash counted against the books, each document of the day ticked or flagged, then the day is
+// closed and no cash can be dated in it again. Until then, the account of a payment is chosen here too.
+import { and, eq, inArray, isNull, sum } from "drizzle-orm";
+import { countsOn, nextDay } from "@/lib/books/dates";
+import { cashDifference, entry } from "@/lib/books/rules";
+import { boxesOf, dayDocuments, firstBusyDay, firstOpenDay, receiptsOf, type Box } from "@/lib/db/books/day";
+import type { Tx } from "@/lib/db/client";
+import {
+  bookAccount,
+  bookEntry,
+  bookItem,
+  bookLine,
+  books,
+  dayClose,
+  dayCloseBox,
+  dayCloseCollector,
+  receiptFlag,
+} from "@/lib/db/schema";
+import { formatDate } from "@/lib/format";
+import type { AccountChoiceInput, CloseDayInput, FlagInput, SettleFlagInput } from "@/lib/validators/books";
+import { openBooks, postEntry } from "./post";
+import { done, fail, refused, run, type BooksResult } from "./run";
+
+/**
+ * Closes the days from `first` to `last` with the counts of the last one, and returns its id. The days before it had
+ * nothing to count: their boxes stay as full as they were in the morning of the last.
+ */
+export async function closeDays(
+  tx: Tx,
+  { actorId, institutionId, first, last }: { actorId: string; institutionId: string; first: string; last: string },
+  counts: (Box & { counted: number; reason?: string })[],
+): Promise<string> {
+  const days: string[] = [];
+  for (let d = first; d <= last; d = nextDay(d)) days.push(d);
+  const closed = await tx
+    .insert(dayClose)
+    .values(days.map((day) => ({ institutionId, day, closedBy: actorId })))
+    .returning({ id: dayClose.id, day: dayClose.day });
+  if (counts.length)
+    await tx.insert(dayCloseBox).values(
+      closed.flatMap(({ id, day }) =>
+        counts.map((c) => ({
+          institutionId,
+          dayCloseId: id,
+          accountId: c.id,
+          expectedFils: day === last ? c.shouldHold : c.rows[0].fils,
+          countedFils: day === last ? c.counted : c.rows[0].fils,
+          reason: day === last && c.counted !== c.shouldHold ? c.reason : null,
+        })),
+      ),
+    );
+  return closed.find((d) => d.day === last)!.id;
+}
+
+export function closeDay(actorId: string, input: CloseDayInput, today: string): Promise<BooksResult> {
+  const { institutionId, day } = input;
+  return run(actorId, "books", async (tx) => {
+    // held for the writers: nothing is posted between the count and the close
+    const [b] = await tx
+      .select({ goLive: books.goLive })
+      .from(books)
+      .where(eq(books.institutionId, institutionId))
+      .for("update");
+    if (!b) return refused("books_not_started");
+    if (day < b.goLive) return refused("books_before_go_live");
+    if (day > today) return fail("not_over", "That day is still to come.");
+    const first = await firstOpenDay(tx, institutionId, b.goLive);
+    if (day < first) return fail("closed", "That day is closed already.");
+    const busy = await firstBusyDay(tx, institutionId, first, day);
+    if (busy && busy < day) return fail("earlier_open", `Close ${formatDate(busy)} first: days close in order.`);
+
+    const boxes = await boxesOf(tx, institutionId, day);
+    const documents = await dayDocuments(tx, institutionId, day);
+    if (boxes.some((x) => input.box[x.id]?.shown !== x.shouldHold))
+      return fail("moved", "Something was entered meanwhile, so the cash figures are new. Look again, then close.");
+    if (documents.some((d) => !d.flag && !input.tick[d.id]))
+      return fail("unticked", "Tick or flag every payment, refund and cancelled receipt first.");
+    const counts = boxes.map((x) => {
+      const { counted, reason } = input.box[x.id];
+      return { ...x, counted, difference: counted - x.shouldHold, reason };
+    });
+    const unsaid = counts.find((c) => c.difference && !c.reason);
+    if (unsaid) return fail("reason", `${unsaid.name} does not match the books. Give the reason.`);
+
+    for (const c of counts)
+      if (c.difference)
+        await postEntry(
+          tx,
+          { institutionId, kind: "cash_difference", entryDate: day, what: c.name, note: c.reason, createdBy: actorId },
+          cashDifference({ account: c.id }, c.difference, `Cash difference, ${formatDate(day)}`),
+        );
+
+    const dayCloseId = await closeDays(tx, { actorId, institutionId, first, last: day }, counts);
+    const handed = receiptsOf(documents).flatMap((c) => {
+      const handedFils = c.counted ? input.handed[c.collectorId]?.[c.mode as "cash" | "pos"] : undefined;
+      return handedFils === undefined
+        ? []
+        : [{ institutionId, dayCloseId, userId: c.collectorId, mode: c.mode, receiptsFils: c.fils, handedFils }];
+    });
+    if (handed.length) await tx.insert(dayCloseCollector).values(handed);
+    return done;
+  });
+}
+
+/** Where the money of a payment or refund in To check is: a second entry of the same payment, so the first stays. */
+export function chooseAccount(
+  actorId: string,
+  { institutionId, item, account }: AccountChoiceInput,
+  today: string,
+): Promise<BooksResult> {
+  return run(actorId, "books", async (tx) => {
+    const b = await openBooks(tx, institutionId);
+    if (!b) return refused("books_not_started");
+    const [it] = await tx
+      .select()
+      .from(bookItem)
+      .where(and(eq(bookItem.id, item), eq(bookItem.institutionId, institutionId)))
+      .for("update");
+    const [to] = await tx
+      .select({ id: bookAccount.id })
+      .from(bookAccount)
+      .where(
+        and(
+          eq(bookAccount.id, account),
+          eq(bookAccount.institutionId, institutionId),
+          eq(bookAccount.isActive, true),
+          inArray(bookAccount.type, ["cash", "bank"]),
+        ),
+      );
+    if (!it || !(it.paymentId || it.refundId) || !to) return fail("not_found", "Choose the account from the list.");
+    const [{ left }] = await tx
+      .select({ left: sum(bookLine.amountFils) })
+      .from(bookLine)
+      .where(eq(bookLine.itemId, it.id));
+    const fils = Number(left);
+    if (!fils) return fail("chosen", "Its account is chosen already.");
+    const { date, late } = countsOn(it.openedOn, today, b.closedTo);
+    await postEntry(
+      tx,
+      {
+        institutionId,
+        kind: "account_choice",
+        entryDate: date,
+        late,
+        what: it.what,
+        paymentId: it.paymentId,
+        refundId: it.refundId,
+        createdBy: actorId,
+      },
+      entry([{ account: to.id }, fils], [{ item: it.id }, -fils]),
+    );
+    return done;
+  });
+}
+
+/** Marks a document of an open day as not right. */
+export function flagReceipt(actorId: string, { institutionId, entryId, note }: FlagInput): Promise<BooksResult> {
+  return run(
+    actorId,
+    "books",
+    async (tx) => {
+      const b = await openBooks(tx, institutionId);
+      const [e] = await tx
+        .select({ day: bookEntry.entryDate })
+        .from(bookEntry)
+        .where(
+          and(
+            eq(bookEntry.id, entryId),
+            eq(bookEntry.institutionId, institutionId),
+            inArray(bookEntry.kind, ["fee", "refund", "fee_cancel"]),
+          ),
+        );
+      if (!b || !e || (b.closedTo && e.day <= b.closedTo))
+        return fail("closed", "Only a payment, refund or cancelled receipt of an open day can be flagged.");
+      await tx.insert(receiptFlag).values({ institutionId, entryId, note, flaggedBy: actorId });
+      return done;
+    },
+    { receipt_flag_entry_id_unique: "This one is flagged already." },
+  );
+}
+
+/** The note that settles a flag: from whoever took the money, or from anyone who keeps these books (`anyone`). */
+export function settleFlag(
+  actorId: string,
+  { institutionId, flagId, note }: SettleFlagInput,
+  anyone: boolean,
+): Promise<BooksResult> {
+  return run(actorId, "books", async (tx) => {
+    const theirs = tx.select({ id: bookEntry.id }).from(bookEntry).where(eq(bookEntry.createdBy, actorId));
+    const settled = await tx
+      .update(receiptFlag)
+      .set({ settledNote: note, settledBy: actorId, settledAt: new Date() })
+      .where(
+        and(
+          eq(receiptFlag.id, flagId),
+          eq(receiptFlag.institutionId, institutionId),
+          isNull(receiptFlag.settledAt),
+          anyone ? undefined : inArray(receiptFlag.entryId, theirs),
+        ),
+      )
+      .returning({ id: receiptFlag.id });
+    return settled.length ? done : fail("settled", "This flag is settled already, or is not yours.");
+  });
+}

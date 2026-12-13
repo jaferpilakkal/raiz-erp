@@ -13,9 +13,10 @@ import { computeFeePlan } from "@/lib/fees";
 import { allocate, vatSplit } from "@/lib/fees/terms";
 import type { CollectInput } from "@/lib/validators/collection";
 import { postPayment } from "@/lib/workflows/books/fees";
+import { openBooks } from "@/lib/workflows/books/post";
 import { NoNumbersLeft, takeNumber } from "./numbers";
 
-export type CollectCode = "out_of_scope" | "invalid" | "no_trn" | "over_balance" | "no_numbers_left";
+export type CollectCode = "out_of_scope" | "invalid" | "no_trn" | "no_cheques" | "over_balance" | "no_numbers_left";
 export type CollectResult =
   | { ok: true; paymentId: string; documentId: string; receiptNo: string; split: [number, number, number] }
   | { ok: false; code: CollectCode };
@@ -89,6 +90,11 @@ export async function collectPayment(
         .from(institution)
         .where(eq(institution.id, e.institutionId));
       if (!inst?.trn?.trim()) return refuse("no_trn");
+      // a cheque waits in the books until it clears, so it needs them (M17 decision 7)
+      if (input.mode === "cheque") {
+        const b = await openBooks(tx, e.institutionId);
+        if (!b || input.receivedOn < b.goLive) return refuse("no_cheques");
+      }
 
       // a screen 6 save commits only after it has updated this row, so holding it here keeps the plan's lines and
       // discounts from changing between the reads below; an unfrozen plan has nothing to collect

@@ -17,7 +17,7 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 import { userProfile } from "./access";
-import { payment, refund } from "./collection";
+import { payment, paymentMode, refund } from "./collection";
 import { institution } from "./masters";
 
 // ---- M17, the Accounts portal: full double-entry books per institution (plan M17, ADR-042) ----
@@ -211,6 +211,7 @@ export const bookEntryKind = pgEnum("book_entry_kind", [
   "transfer_in", // the other half of a transfer between the institutions
   "salary",
   "advance",
+  "salary_paid",
 ]);
 
 /** One event in the books. Never changed or deleted (trigger): a mistake is reversed by a new entry. */
@@ -333,6 +334,7 @@ export const bookLine = pgTable(
       columns: [t.itemId, t.accountId, t.institutionId],
       foreignColumns: [bookItem.id, bookItem.accountId, bookItem.institutionId],
     }),
+    unique("book_line_id_account").on(t.id, t.accountId),
     index("book_line_entry").on(t.entryId),
     index("book_line_account").on(t.accountId),
     index("book_line_item").on(t.itemId),
@@ -354,7 +356,95 @@ export const dayClose = pgTable(
       .references(() => userProfile.userId),
     closedAt: timestamp("closed_at", { withTimezone: true }).notNull().defaultNow(),
   },
-  (t) => [unique("day_close_once").on(t.institutionId, t.day)],
+  (t) => [
+    unique("day_close_once").on(t.institutionId, t.day),
+    unique("day_close_id_institution").on(t.id, t.institutionId),
+  ],
+);
+
+/** What a cash or petty-cash box should have held when its day closed, and what was counted in it. */
+export const dayCloseBox = pgTable(
+  "day_close_box",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    institutionId: uuid("institution_id").notNull(),
+    dayCloseId: uuid("day_close_id").notNull(),
+    accountId: uuid("account_id").notNull(),
+    expectedFils: fils("expected_fils").notNull(),
+    countedFils: fils("counted_fils").notNull(),
+    reason: text("reason"),
+  },
+  (t) => [
+    foreignKey({
+      name: "day_close_box_day_fk",
+      columns: [t.dayCloseId, t.institutionId],
+      foreignColumns: [dayClose.id, dayClose.institutionId],
+    }),
+    foreignKey({
+      name: "day_close_box_account_fk",
+      columns: [t.accountId, t.institutionId],
+      foreignColumns: [bookAccount.id, bookAccount.institutionId],
+    }),
+    unique("day_close_box_once").on(t.dayCloseId, t.accountId),
+    check("day_close_box_reason", sql`(${t.countedFils} <> ${t.expectedFils}) = (${t.reason} is not null)`),
+  ],
+);
+
+/** What a collector handed over, cash or the card machine's day total, beside their receipts. It books nothing. */
+export const dayCloseCollector = pgTable(
+  "day_close_collector",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    institutionId: uuid("institution_id").notNull(),
+    dayCloseId: uuid("day_close_id").notNull(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => userProfile.userId),
+    mode: paymentMode("mode").notNull(),
+    receiptsFils: fils("receipts_fils").notNull(),
+    handedFils: fils("handed_fils").notNull(),
+  },
+  (t) => [
+    foreignKey({
+      name: "day_close_collector_day_fk",
+      columns: [t.dayCloseId, t.institutionId],
+      foreignColumns: [dayClose.id, dayClose.institutionId],
+    }),
+    unique("day_close_collector_once").on(t.dayCloseId, t.userId, t.mode),
+  ],
+);
+
+/**
+ * A payment, refund or cancelled receipt that is not right, by its entry: the collector and the admins see it until a
+ * note settles it, or its receipt is cancelled. Only the settling is written later (trigger).
+ */
+export const receiptFlag = pgTable(
+  "receipt_flag",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    institutionId: uuid("institution_id").notNull(),
+    entryId: uuid("entry_id").notNull().unique(),
+    note: text("note").notNull(),
+    flaggedBy: uuid("flagged_by")
+      .notNull()
+      .references(() => userProfile.userId),
+    flaggedAt: timestamp("flagged_at", { withTimezone: true }).notNull().defaultNow(),
+    settledNote: text("settled_note"),
+    settledBy: uuid("settled_by").references(() => userProfile.userId),
+    settledAt: timestamp("settled_at", { withTimezone: true }),
+  },
+  (t) => [
+    foreignKey({
+      name: "receipt_flag_entry_fk",
+      columns: [t.entryId, t.institutionId],
+      foreignColumns: [bookEntry.id, bookEntry.institutionId],
+    }),
+    check("receipt_flag_note", notBlank(t.note)),
+    check(
+      "receipt_flag_settled",
+      sql`num_nonnulls(${t.settledNote}, ${t.settledBy}, ${t.settledAt}) in (0, 3) and (${t.settledNote} is null or ${notBlank(t.settledNote)})`,
+    ),
+  ],
 );
 
 /** A closed month, by its first day: nothing at all can be dated in it (trigger). Never opened again. */
@@ -374,5 +464,57 @@ export const monthClose = pgTable(
   (t) => [
     unique("month_close_once").on(t.institutionId, t.month),
     check("month_close_first_day", sql`extract(day from ${t.month}) = 1`),
+  ],
+);
+
+/** A bank account's match with its statement for one month (A8). Once finished it never changes (trigger). */
+export const bankMatch = pgTable(
+  "bank_match",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    institutionId: uuid("institution_id").notNull(),
+    accountId: uuid("account_id").notNull(),
+    month: date("month").notNull(),
+    /** The statement's closing balance, which the ticked lines came to when it was finished. */
+    statementFils: fils("statement_fils"),
+    finishedBy: uuid("finished_by").references(() => userProfile.userId),
+    finishedAt: timestamp("finished_at", { withTimezone: true }),
+  },
+  (t) => [
+    foreignKey({
+      name: "bank_match_account_fk",
+      columns: [t.accountId, t.institutionId],
+      foreignColumns: [bookAccount.id, bookAccount.institutionId],
+    }),
+    unique("bank_match_once").on(t.accountId, t.month),
+    unique("bank_match_id_account").on(t.id, t.accountId, t.institutionId),
+    check("bank_match_first_day", sql`extract(day from ${t.month}) = 1`),
+    check("bank_match_finished", sql`num_nonnulls(${t.statementFils}, ${t.finishedBy}, ${t.finishedAt}) in (0, 3)`),
+  ],
+);
+
+/** A line of the books that the statement shows: ticked once, in one month. The unticked stay for the next month. */
+export const bankMatchLine = pgTable(
+  "bank_match_line",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    institutionId: uuid("institution_id").notNull(),
+    matchId: uuid("match_id").notNull(),
+    accountId: uuid("account_id").notNull(),
+    lineId: uuid("line_id").notNull().unique(),
+  },
+  (t) => [
+    // the match's own account, and a line of that account
+    foreignKey({
+      name: "bank_match_line_match_fk",
+      columns: [t.matchId, t.accountId, t.institutionId],
+      foreignColumns: [bankMatch.id, bankMatch.accountId, bankMatch.institutionId],
+    }),
+    foreignKey({
+      name: "bank_match_line_line_fk",
+      columns: [t.lineId, t.accountId],
+      foreignColumns: [bookLine.id, bookLine.accountId],
+    }),
+    index("bank_match_line_match").on(t.matchId),
   ],
 );

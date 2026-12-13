@@ -4,6 +4,13 @@ export function nextDay(day: string): string {
   return d.toISOString().slice(0, 10);
 }
 
+/** The last day of a month written as "2027-09". */
+export const monthEnd = (month: string) =>
+  new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5, 7)), 0)).toISOString().slice(0, 10);
+export const nextMonth = (month: string) => nextDay(monthEnd(month)).slice(0, 7);
+/** How many days there are from one day to another, both counted. */
+export const daysBetween = (from: string, to: string) => (Date.parse(to) - Date.parse(from)) / 86_400_000 + 1;
+
 /** The first day of the financial year a day is in: 1 April (remaining-portals §2.11). */
 export const yearStart = (day: string) => `${Number(day.slice(0, 4)) - (day.slice(5) < "04-01" ? 1 : 0)}-04-01`;
 

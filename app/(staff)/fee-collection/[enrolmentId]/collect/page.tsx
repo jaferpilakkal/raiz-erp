@@ -9,7 +9,8 @@ import { authorize } from "@/lib/authz";
 import { today } from "@/lib/db/applications";
 import { owedFor } from "@/lib/db/collection";
 import { formatClass } from "@/lib/format";
-import { MODE } from "@/lib/documents/receipt";
+import { goLiveOf } from "@/lib/db/books/scope";
+import { modesFor } from "@/lib/documents/receipt";
 
 /** Fee collection › Collect fee (F3): 404 outside the user's scope or without `fee.collect` for the student's institution. */
 export default async function CollectPage({ params }: { params: Promise<{ enrolmentId: string }> }) {
@@ -19,6 +20,7 @@ export default async function CollectPage({ params }: { params: Promise<{ enrolm
   const now = today();
   const owed = id.success ? await owedFor(user, id.data, now) : null;
   if (!id.success || !owed || !authorize(user, "fee.collect", { institutionId: owed.institutionId }).ok) notFound();
+  const goLive = await goLiveOf(owed.institutionId);
 
   return (
     <Page template="form" className="grid gap-5">
@@ -45,7 +47,7 @@ export default async function CollectPage({ params }: { params: Promise<{ enrolm
         dueNow={owed.dueNow}
         overpaid={owed.overpaid}
         overpaidTerms={owed.overpaidTerms}
-        modes={Object.entries(MODE)}
+        modes={modesFor(!!goLive && goLive <= now)}
         mastersLink={authorize(user, "institution.settings", { institutionId: owed.institutionId }).ok}
       />
     </Page>

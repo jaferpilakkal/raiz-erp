@@ -1,0 +1,113 @@
+// What the books offer the Add forms (A2) now: the page draws its pickers from it, and the save looks the chosen values
+// up in it again, so a value that is not offered is never posted.
+import { and, asc, eq, inArray, ne, sql, sum } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
+import { sideName, type Choices, type OpenItem, type Option } from "@/lib/books/forms";
+import type { AccountKey } from "@/lib/books/rules";
+import type { Db, Tx } from "@/lib/db/client";
+import { bookAccount, bookItem, bookLine, bookParty, books, institution, userProfile } from "@/lib/db/schema";
+import { formatFils } from "@/lib/format";
+import { peopleWithLogin } from "./people";
+
+const MONEY = ["cash", "bank", "petty_cash"];
+/** Open items that can stand in for a money account: a counted difference, an amount nobody has placed yet. */
+const STAND_INS: AccountKey[] = ["cash_over_short", "to_check"];
+
+/** Every item of the institution that is still open, the one due or started first on top. */
+export async function openItems(q: Db | Tx, institutionId: string): Promise<OpenItem[]> {
+  const of = alias(institution, "of");
+  const fils = sum(bookLine.amountFils).mapWith(Number);
+  const rows = await q
+    .select({
+      item: bookItem.id,
+      key: bookAccount.key,
+      partyId: bookItem.partyId,
+      who: sql<string | null>`coalesce(${bookParty.name}, ${userProfile.fullName}, ${of.name})`,
+      what: bookItem.what,
+      dueOn: bookItem.dueOn,
+      fils,
+    })
+    .from(bookItem)
+    .innerJoin(bookAccount, eq(bookAccount.id, bookItem.accountId))
+    .innerJoin(bookLine, eq(bookLine.itemId, bookItem.id))
+    .leftJoin(bookParty, eq(bookParty.id, bookItem.partyId))
+    .leftJoin(userProfile, eq(userProfile.userId, bookParty.userId))
+    .leftJoin(of, eq(of.id, bookParty.otherId))
+    .where(eq(bookItem.institutionId, institutionId))
+    .groupBy(bookItem.id, bookAccount.key, bookParty.name, userProfile.fullName, of.name)
+    .having(ne(sum(bookLine.amountFils), "0"))
+    .orderBy(sql`coalesce(${bookItem.dueOn}, ${bookItem.openedOn})`, asc(bookItem.createdAt));
+  return rows as OpenItem[]; // only Raiz's own accounts, which have a key, hold items
+}
+
+export async function formChoices(q: Db | Tx, institutionId: string): Promise<Choices> {
+  // shortcut: Raiz has two institutions, so "the other" is the first that keeps books; a third needs a picker
+  const [other] = await q
+    .select({ id: institution.id, name: institution.name })
+    .from(institution)
+    .innerJoin(books, eq(books.institutionId, institution.id))
+    .where(ne(institution.id, institutionId))
+    .orderBy(asc(institution.name))
+    .limit(1);
+  const [accounts, parties, logins, open] = await Promise.all([
+    q
+      .select()
+      .from(bookAccount)
+      .where(inArray(bookAccount.institutionId, [institutionId, ...(other ? [other.id] : [])]))
+      .orderBy(asc(bookAccount.sort), asc(bookAccount.createdAt)),
+    q
+      .select({ id: bookParty.id, kind: bookParty.kind, name: bookParty.name })
+      .from(bookParty)
+      .where(and(eq(bookParty.institutionId, institutionId), eq(bookParty.isActive, true)))
+      .orderBy(asc(bookParty.name)),
+    peopleWithLogin(q, institutionId),
+    openItems(q, institutionId),
+  ]);
+  const own = accounts.filter((a) => a.institutionId === institutionId);
+  const categoriesOf = (id: string) =>
+    accounts
+      .filter((a) => a.institutionId === id && a.type === "expense" && a.isActive && a.key !== "cash_over_short")
+      .map((a) => ({ value: a.id, label: a.name }));
+  return {
+    names: Object.fromEntries(own.filter((a) => a.key).map((a) => [a.key, a.name])),
+    money: [
+      ...own.filter((a) => MONEY.includes(a.type) && a.isActive).map((a) => ({ value: a.id, label: a.name })),
+      ...open.filter((o) => STAND_INS.includes(o.key)).map((o) => ({ value: o.item, label: o.what, left: o.fils })),
+    ],
+    categories: categoriesOf(institutionId),
+    income: ["others", "fees"].flatMap((key) =>
+      own
+        .filter((a) => a.key === key)
+        .map((a) => ({ value: a.id, label: key === "fees" ? "Fees taken outside Raiz" : a.name })),
+    ),
+    people: [
+      ...parties.flatMap((p) =>
+        p.kind === "director" ? [{ value: p.id, name: p.name!, kind: "director" as const }] : [],
+      ),
+      ...logins.map((l) => ({ value: l.userId, name: l.name, kind: "staff" as const })),
+    ],
+    known: parties.flatMap((p) => (p.kind === "outside" ? [p.name!] : [])),
+    open,
+    other: other ? { ...other, categories: categoriesOf(other.id) } : null,
+  };
+}
+
+/** What an adjustment entry can move: every account kept as one sum, and every item still open. */
+export async function adjustmentPlaces(
+  q: Db | Tx,
+  institutionId: string,
+): Promise<Record<"accounts" | "items", Option[]>> {
+  const accounts = await q
+    .select()
+    .from(bookAccount)
+    .where(and(eq(bookAccount.institutionId, institutionId), eq(bookAccount.isActive, true)))
+    .orderBy(asc(bookAccount.sort), asc(bookAccount.createdAt));
+  const names = new Map(accounts.map((a) => [a.key, a.name]));
+  return {
+    accounts: accounts.filter((a) => !a.byItem).map((a) => ({ value: a.id, label: a.name })),
+    items: (await openItems(q, institutionId)).map((o) => ({
+      value: o.item,
+      label: `${sideName(o.key, names.get(o.key) ?? o.key, o.who)}, ${o.what} (${formatFils(Math.abs(o.fils))})`,
+    })),
+  };
+}

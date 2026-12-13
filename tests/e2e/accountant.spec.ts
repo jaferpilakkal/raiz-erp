@@ -116,6 +116,15 @@ for (const [size, viewport] of [
         "Fee accounts",
         "Payments",
         /^Refund requests/,
+        "Accounts dashboard",
+        "Add",
+        "Entries",
+        "Day close",
+        "Money on its way",
+        "Owed & advances",
+        "Money accounts",
+        "Bank match & month close",
+        "Reports",
         "Setup & categories",
       ]);
       await page.goto("/fee-collection");

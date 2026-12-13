@@ -18,7 +18,8 @@ export type Filters = {
 };
 
 /** Calendar date in the display timezone (Asia/Dubai), YYYY-MM-DD. */
-export const today = () => new Date().toLocaleDateString("en-CA", { timeZone: env().APP_TIMEZONE });
+export const today = () =>
+  process.env.PICTURES_TODAY ?? new Date().toLocaleDateString("en-CA", { timeZone: env().APP_TIMEZONE });
 
 export async function currentYear() {
   const [y] = await db()

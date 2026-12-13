@@ -5,15 +5,12 @@ import type { z } from "zod";
 import { requireUser } from "@/lib/auth";
 import { authorize, type Action } from "@/lib/authz";
 import { today } from "@/lib/db/applications";
-import { moneyAccountsInput, namesInput, openingInput } from "@/lib/validators/books";
+import { FORMS } from "@/lib/books/forms";
+import { entryInput, moneyAccountsInput, namesInput, openingInput } from "@/lib/validators/books";
 import { formToObject } from "@/lib/validators/masters";
-import {
-  saveCategories,
-  saveDirectors,
-  saveMoneyAccounts,
-  saveOpening,
-  type SetupResult,
-} from "@/lib/workflows/books/setup";
+import { addEntry } from "@/lib/workflows/books/entries";
+import type { BooksResult } from "@/lib/workflows/books/run";
+import { saveCategories, saveDirectors, saveMoneyAccounts, saveOpening } from "@/lib/workflows/books/setup";
 import type { ActionResult } from "./auth";
 
 /** validate → authorize in the form's institution → one workflow → typed result. */
@@ -22,7 +19,7 @@ async function guarded<S extends z.ZodType<{ institutionId: string }>>(
   schema: S,
   institutionId: string,
   form: FormData,
-  workflow: (actorId: string, data: z.output<S>) => Promise<SetupResult>,
+  workflow: (actorId: string, data: z.output<S>) => Promise<BooksResult>,
 ): Promise<ActionResult> {
   const parsed = schema.safeParse({ ...formToObject(form), institutionId });
   if (!parsed.success) {
@@ -50,4 +47,14 @@ export async function saveDirectorsAction(institutionId: string, form: FormData)
 /** The accountant's and the admins' own list (§2.13). */
 export async function saveCategoriesAction(institutionId: string, form: FormData) {
   return guarded("accounts.use", namesInput, institutionId, form, saveCategories);
+}
+
+/** One of the Add forms (A2): the form's name travels in it, so one action serves them all. */
+export async function addEntryAction(
+  institutionId: string,
+  _prev: ActionResult | undefined,
+  form: FormData,
+): Promise<ActionResult> {
+  const r = await guarded("accounts.use", entryInput, institutionId, form, (id, d) => addEntry(id, d, today()));
+  return r.ok ? { ok: true, message: `${FORMS[form.get("form") as keyof typeof FORMS].label}: saved.` } : r;
 }

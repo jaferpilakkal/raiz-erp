@@ -44,6 +44,7 @@ export default async function StaffLayout({ children }: { children: React.ReactN
       group: "Finance",
       count: await pendingRefundRequests(user),
     },
+    has("accounts.use") && { href: "/accounts/add", label: "Add", icon: "accounts-add", group: "Accounts" },
     has("accounts.use") && {
       href: "/accounts/setup",
       label: "Setup & categories",

@@ -1,0 +1,288 @@
+import "./setup";
+import { eq, sql } from "drizzle-orm";
+import sharp from "sharp";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import type { Role } from "@/lib/authz";
+import type { FormKind } from "@/lib/books/forms";
+import { formChoices } from "@/lib/db/books/add";
+import { db } from "@/lib/db/client";
+import { bookAccount, bookEntry, bookParty } from "@/lib/db/schema";
+import { withActor } from "@/lib/db/with-actor";
+import { postEntry } from "@/lib/workflows/books/post";
+import { stagePart } from "@/lib/workflows/uploads";
+import { ago, balance, cleanBooks, close, entries, SUPER, TODAY, testBooks, type TestBooks } from "./books";
+import { rolesFor } from "./users";
+
+// M17 task 6, Add: the eight money-out forms through their real action, with only the session stubbed.
+const session = vi.hoisted(() => ({ user: null as unknown }));
+vi.mock("@/lib/auth", () => ({ requireUser: async () => session.user, getUser: async () => session.user }));
+vi.mock("next/cache", () => ({ revalidatePath: () => undefined }));
+// Storage in memory: CI's check job has no Storage key
+const storage = vi.hoisted(() => new Map<string, Buffer>());
+vi.mock("@/lib/auth/supabase", async (real) => ({
+  ...(await real<typeof import("@/lib/auth/supabase")>()),
+  supabaseAdmin: () => ({
+    storage: {
+      from: (bucket: string) => ({
+        upload: async (path: string, body: Buffer) => (storage.set(`${bucket}/${path}`, body), { error: null }),
+        download: async (path: string) => {
+          const b = storage.get(`${bucket}/${path}`);
+          return b ? { data: new Blob([new Uint8Array(b)]), error: null } : { data: null, error: new Error("none") };
+        },
+        remove: async (paths: string[]) => (paths.forEach((p) => storage.delete(`${bucket}/${p}`)), { error: null }),
+        createSignedUrl: async (path: string) =>
+          storage.has(`${bucket}/${path}`)
+            ? { data: { signedUrl: `http://localhost/signed/${path}` }, error: null }
+            : { data: null, error: new Error("none") },
+      }),
+    },
+  }),
+}));
+const { addEntryAction } = await import("@/lib/actions/books");
+const { GET } = await import("@/app/api/books/bill/[id]/route");
+
+const as = (role: Role, ...institutionIds: string[]) =>
+  (session.user = { id: SUPER, ...rolesFor(role, institutionIds), isActive: true, institutionIds, fullName: "Test", email: null }); // prettier-ignore
+/** Saves a form as the page sends it, dated today unless told otherwise; "ok" or the refusal's code. */
+async function add(b: TestBooks, kind: FormKind, fields: Record<string, string>) {
+  const f = new FormData();
+  for (const [k, v] of Object.entries({ form: kind, date: TODAY, ...fields })) f.set(k, v);
+  const r = await addEntryAction(b.id, undefined, f);
+  return r.ok ? "ok" : r.error.code;
+}
+const last = async (b: TestBooks) => (await entries(b.id)).at(-1)!;
+const rows = (b: TestBooks) =>
+  db().select().from(bookEntry).where(eq(bookEntry.institutionId, b.id)).orderBy(bookEntry.createdAt);
+
+let a: TestBooks; // the school
+let b: TestBooks; // the other institution
+let bank: string;
+let printer: string;
+let theirCleaning: string;
+const made: string[] = [];
+
+/** A category or money account of the institution, by name. */
+const account = async (of: TestBooks, name: string) =>
+  (await db().select().from(bookAccount).where(eq(bookAccount.institutionId, of.id))).find((x) => x.name === name)!.id;
+const open = async (of: TestBooks, what: string) => (await formChoices(db(), of.id)).open.find((o) => o.what === what)!;
+
+beforeAll(async () => {
+  [a, b] = [await testBooks("ADDA", ago(40)), await testBooks("ADDB", ago(40))];
+  made.push(a.id, b.id);
+  bank = await withActor(SUPER, "test", async (tx) => {
+    const [{ id }] = await tx
+      .insert(bookAccount)
+      .values({ institutionId: a.id, type: "bank", name: "Example Bank" })
+      .returning({ id: bookAccount.id });
+    await tx.insert(bookParty).values({ institutionId: a.id, kind: "director", name: "Khalid Example" });
+    // money to spend, two bills, a person's outlay and a deposit held
+    const party = async (name: string) =>
+      (
+        await tx
+          .insert(bookParty)
+          .values({ institutionId: a.id, kind: "outside", name })
+          .returning({ id: bookParty.id })
+      )[0].id;
+    const bus = await party("Example Bus Company");
+    const opens = (key: "bills" | "owe_people" | "deposits_held", what: string, partyId: string, fils: number, dueOn?: string) =>
+      ({ at: { opens: { key, what, partyId, dueOn } }, fils: -fils }); // prettier-ignore
+    await postEntry(
+      tx,
+      { institutionId: a.id, kind: "opening", entryDate: ago(40), what: "Opening balances", createdBy: SUPER },
+      [
+        { at: { account: id }, fils: 100_000_00 },
+        { at: { key: "cash" }, fils: 5_000_00 },
+        opens("bills", "September", bus, 2310_00, ago(5)),
+        opens("bills", "October", bus, 2310_00, TODAY),
+        opens("owe_people", "Printer ink", await party("Sara Example"), 200_00),
+        opens("deposits_held", "Canteen contract", await party("Example Canteen Services"), 2000_00),
+        { at: { key: "opening" }, fils: -98_180_00 },
+      ],
+    );
+    return id;
+  });
+  [printer, theirCleaning] = [await account(a, "Utilities - Printer"), await account(b, "Cleaning Items")];
+});
+beforeEach(() => void as("accountant", a.id));
+afterAll(() => cleanBooks(made));
+
+describe("the forms between this school's own accounts", () => {
+  it("expense: the category counts the net less the VAT, and the bill's figures are kept as typed", async () => {
+    const fields = {
+      category: printer,
+      what: "Printer toner",
+      purchasedFrom: "Example Office Supplies",
+      money: bank,
+      beforeVat: "1,000.00",
+      vat: "50.00",
+      deduction: "50",
+      deductionReason: "Discount at the till",
+      extra: "10",
+      extraReason: "Delivery",
+    };
+    expect(await add(a, "expense", fields)).toBe("ok");
+    expect(await last(a)).toMatchObject({
+      kind: "expense",
+      day: TODAY,
+      lines: { "Utilities - Printer": 960, vat_reclaim: 50, "Example Bank": -1010 },
+    });
+    expect((await rows(a)).at(-1)).toMatchObject({
+      what: "Printer toner",
+      purchasedFrom: "Example Office Supplies",
+      beforeVatFils: 1000_00,
+      vatFils: 50_00,
+      deductionFils: 50_00,
+      deductionReason: "Discount at the till",
+      extraFils: 10_00,
+      extraReason: "Delivery",
+    });
+  });
+
+  it("pay a bill: all of the first and part of the second, then never more than is left", async () => {
+    const [sep, oct] = [await open(a, "September"), await open(a, "October")];
+    const both = { party: sep.partyId!, [`item.${sep.item}`]: "on", [`item.${oct.item}`]: "on", money: bank };
+    expect(await add(a, "pay_bill", { ...both, amount: "3,000.00" })).toBe("ok");
+    expect(await last(a)).toMatchObject({ kind: "pay_bill", lines: { bills: 3000, "Example Bank": -3000 } });
+    const left = (await formChoices(db(), a.id)).open.filter((o) => o.key === "bills");
+    expect(left.map((o) => [o.what, o.fils])).toEqual([["October", -1620_00]]);
+    expect(await add(a, "pay_bill", { party: oct.partyId!, [`item.${oct.item}`]: "on", money: bank, amount: "1,620.01" })).toBe("more_than_open"); // prettier-ignore
+  });
+
+  it("repay a person: refuses more than the school owes them", async () => {
+    const { partyId } = await open(a, "Printer ink");
+    const fields = { party: partyId!, money: a.account.cash };
+    expect(await add(a, "repay_person", { ...fields, amount: "200.01" })).toBe("more_than_open");
+    expect(await add(a, "repay_person", { ...fields, amount: "200" })).toBe("ok");
+    expect((await last(a)).lines).toEqual({ owe_people: 200, cash: -200 });
+    expect(await add(a, "repay_person", { ...fields, amount: "1" })).toBe("more_than_open");
+  });
+
+  it("transfer, money to a person, deposit paid, return a deposit", async () => {
+    expect(await add(a, "transfer", { money: a.account.cash, to: bank, amount: "1,000", note: "Cash taken to the bank" })).toBe("ok"); // prettier-ignore
+    expect((await last(a)).lines).toEqual({ cash: -1000, "Example Bank": 1000 });
+
+    const khalid = (await formChoices(db(), a.id)).people.find((p) => p.name === "Khalid Example")!;
+    expect(khalid.kind).toBe("director");
+    expect(await add(a, "to_person", { person: khalid.value, amount: "500", money: bank, what: "Personal purchase" })).toBe("ok"); // prettier-ignore
+    expect((await last(a)).lines).toEqual({ people_owe: 500, "Example Bank": -500 });
+    expect(await open(a, "Personal purchase")).toMatchObject({ who: "Khalid Example", fils: 500_00 });
+
+    expect(await add(a, "deposit_paid", { who: "Example Landlord", what: "Ejari deposit", amount: "1,500", money: bank })).toBe("ok"); // prettier-ignore
+    expect((await last(a)).lines).toEqual({ deposits_paid: 1500, "Example Bank": -1500 });
+
+    const { partyId } = await open(a, "Canteen contract");
+    expect(await add(a, "deposit_return", { party: partyId!, amount: "2,000", money: bank })).toBe("ok");
+    expect((await last(a)).lines).toEqual({ deposits_held: 2000, "Example Bank": -2000 });
+  });
+
+  it("finds a name typed before, whatever its letter case", async () => {
+    expect(await add(a, "deposit_paid", { who: "example landlord", what: "Second deposit", amount: "100", money: bank })).toBe("ok"); // prettier-ignore
+    expect((await open(a, "Second deposit")).partyId).toBe((await open(a, "Ejari deposit")).partyId);
+  });
+
+  it("moves money to To check only with a note", async () => {
+    const fields = { money: bank, to: "to_check", amount: "90" };
+    expect(await add(a, "transfer", fields)).toBe("invalid");
+    expect(await add(a, "transfer", { ...fields, note: "Chargeback, receipt 12" })).toBe("ok");
+    expect(await open(a, "Chargeback, receipt 12")).toMatchObject({ key: "to_check", fils: 90_00 });
+  });
+});
+
+describe("the other institution", () => {
+  it("paid for it: both books say so; the transfer back waits in the payer's To check", async () => {
+    const fields = { category: theirCleaning, what: "Cleaning items", purchasedFrom: "Example Cleaning Shop", beforeVat: "1,000", vat: "50", money: bank }; // prettier-ignore
+    expect(await add(a, "paid_for_other", fields)).toBe("ok");
+    expect((await last(a)).lines).toEqual({ other_owes: 1050, "Example Bank": -1050 });
+    expect(await last(b)).toMatchObject({
+      kind: "paid_by_other",
+      late: false,
+      lines: { "Cleaning Items": 1000, vat_reclaim: 50, owe_other: -1050 },
+    });
+    const pair = [(await rows(a)).at(-1)!, (await rows(b)).at(-1)!];
+    expect(pair[0].pairId).toBe(pair[1].pairId);
+
+    // they settle part of it, from their cash
+    as("accountant", b.id);
+    const back = { money: b.account.cash, to: a.id };
+    expect(await add(b, "transfer", { ...back, amount: "1,050.01" })).toBe("more_than_open");
+    expect(await add(b, "transfer", { ...back, amount: "1,000" })).toBe("ok");
+    expect((await last(b)).lines).toEqual({ owe_other: 1000, cash: -1000 });
+    expect(await last(a)).toMatchObject({ kind: "transfer_in", lines: { other_owes: -1000, to_check: 1000 } });
+    expect([await balance(a, "other_owes"), await balance(b, "owe_other")]).toEqual([50, -50]);
+
+    // and this school's accountant picks the account it reached
+    as("accountant", a.id);
+    const waiting = await open(a, "Transfer from the other institution");
+    expect(await add(a, "transfer", { money: waiting.item, to: bank, amount: "1,000" })).toBe("ok");
+    expect((await last(a)).lines).toEqual({ to_check: -1000, "Example Bank": 1000 });
+  });
+});
+
+describe("a closed day", () => {
+  it("refuses cash, takes the bank, and offers the day's cash difference for a purchase found later", async () => {
+    const day = ago(3);
+    for (let n = 40; n > 3; n--) await close(a, ago(n));
+    await close(a, day, -84_00); // 84.00 short
+    const water = { category: await account(a, "Refreshments"), what: "Drinking water", beforeVat: "84" };
+    expect(await add(a, "expense", { ...water, money: a.account.cash, date: day })).toBe("books_day_closed");
+    expect(await add(a, "expense", { ...water, what: "Bank water", money: bank, date: day })).toBe("ok");
+
+    const cash = await balance(a, "cash");
+    const short = (await formChoices(db(), a.id)).money.find((m) => m.left === 84_00)!;
+    expect(short.label).toBe(`Cash difference, ${day}`);
+    expect(await add(a, "expense", { ...water, money: short.value })).toBe("ok");
+    expect((await last(a)).lines).toEqual({ Refreshments: 84, cash_over_short: -84 });
+    expect([await balance(a, "cash"), await balance(a, "cash_over_short")]).toEqual([cash, 0]);
+    expect(await add(a, "expense", { ...water, money: short.value })).toBe("not_offered");
+  });
+
+  it("refuses a date after today or before the books started", async () => {
+    const fields = { money: bank, to: a.account.cash, amount: "1" };
+    expect(await add(a, "transfer", { ...fields, date: ago(-1) })).toBe("after_today");
+    expect(await add(a, "transfer", { ...fields, date: ago(41) })).toBe("books_before_go_live");
+  });
+});
+
+describe("who may, and what a crafted form gets", () => {
+  const fields = () => ({ money: bank, to: a.account.cash, amount: "1" });
+  it("is the institution's own accountant and admins", async () => {
+    as("accountant", b.id);
+    expect(await add(a, "transfer", fields())).toBe("out_of_scope");
+    as("admission_officer", a.id);
+    expect(await add(a, "transfer", fields())).toBe("out_of_scope");
+    as("institution_admin", a.id);
+    expect(await add(a, "transfer", fields())).toBe("ok");
+  });
+
+  it("takes only what is offered: no other account, no other school's account, no unknown person", async () => {
+    const before = (await rows(a)).length;
+    expect(await add(a, "transfer", { ...fields(), money: a.account.vat_owed })).toBe("not_offered");
+    expect(await add(a, "transfer", { ...fields(), to: b.account.cash })).toBe("not_offered");
+    expect(await add(a, "expense", { category: a.account.vat_owed, what: "x", money: bank, beforeVat: "1" })).toBe("not_offered"); // prettier-ignore
+    expect(await add(a, "to_person", { person: crypto.randomUUID(), amount: "1", money: bank, what: "x" })).toBe("not_offered"); // prettier-ignore
+    expect(await rows(a)).toHaveLength(before);
+  });
+});
+
+describe("the bill photo", () => {
+  it("is kept as one PDF, opens for whoever keeps these books, and for nobody else", async () => {
+    const jpg = await sharp({ create: { width: 40, height: 40, channels: 3, background: "white" } }).jpeg().toBuffer(); // prettier-ignore
+    const staged = await stagePart(jpg);
+    if (!staged.ok) throw new Error(staged.message);
+    const fields = { category: printer, what: "With a photo", money: bank, beforeVat: "1", "doc.bill": staged.token };
+    expect(await add(a, "expense", fields)).toBe("ok");
+    const entry = (await rows(a)).find((r) => r.what === "With a photo")!;
+    expect(entry.billPath).toMatch(new RegExp(`^books/${a.id}/[0-9a-f-]{36}\\.pdf$`));
+    expect(await add(a, "expense", fields)).toBe("photo_gone"); // a staged file is used once
+
+    const status = async (id: string) =>
+      (await GET(new Request("http://localhost/"), { params: Promise.resolve({ id }) })).status;
+    expect(await status(entry.id)).toBe(307);
+    const without = (await rows(a)).find((r) => !r.billPath)!;
+    expect(await status(without.id)).toBe(404);
+    as("accountant", b.id);
+    expect(await status(entry.id)).toBe(404);
+    as("admission_officer", a.id);
+    expect(await status(entry.id)).toBe(404);
+  });
+});

@@ -26,9 +26,22 @@ export async function stagePart(bytes: Buffer): Promise<StageResult> {
   return error ? { ok: false, reason: "not_stored", message: PART_ERROR.not_stored } : { ok: true, token };
 }
 
+/** Staged files joined into one PDF, and where it goes. */
+export type Stored = { path: string; pdf: Buffer; tokens: string[] };
 /** A document joined from its parts, named from its content under the record's folder. */
-export type Joined = { key: DocumentKey; path: string; pdf: Buffer; tokens: string[] };
+export type Joined = Stored & { key: DocumentKey };
 export type JoinResult = { ok: true; docs: Joined[] } | { ok: false; field: `doc.${DocumentKey}`; message: string };
+
+/** The staged files as one PDF; null when one is no longer in `uploads` (swept after a day) or cannot be read. */
+export async function joinStaged(tokens: string[]): Promise<Buffer | null> {
+  const read: Part[] = [];
+  for (const t of tokens) {
+    const { data, error } = await supabaseAdmin().storage.from(UPLOADS).download(partPath(t));
+    if (error || !data) return null;
+    read.push({ kind: t.endsWith(".pdf") ? "pdf" : "jpg", bytes: Buffer.from(await data.arrayBuffer()) });
+  }
+  return joinParts(read).catch(() => null);
+}
 
 /**
  * Each document that has parts, joined into one PDF at `<folder>/<key>-<hash>.pdf` (folder `applications/<id>` or
@@ -39,19 +52,8 @@ export async function joinDocuments(folder: string, parts: DocumentParts): Promi
   for (const { key, label } of DOCUMENTS) {
     const tokens = parts[key];
     if (!tokens.length) continue;
-    const again = { ok: false, field: `doc.${key}`, message: `${label}: choose the file again.` } as const;
-    const read: Part[] = [];
-    for (const t of tokens) {
-      const { data, error } = await supabaseAdmin().storage.from(UPLOADS).download(partPath(t));
-      if (error || !data) return again;
-      read.push({ kind: t.endsWith(".pdf") ? "pdf" : "jpg", bytes: Buffer.from(await data.arrayBuffer()) });
-    }
-    let pdf: Buffer;
-    try {
-      pdf = await joinParts(read);
-    } catch {
-      return again;
-    }
+    const pdf = await joinStaged(tokens);
+    if (!pdf) return { ok: false, field: `doc.${key}`, message: `${label}: choose the file again.` };
     const hash = createHash("sha256").update(pdf).digest("hex").slice(0, 12);
     docs.push({ key, path: `${folder}/${key}-${hash}.pdf`, pdf, tokens });
   }
@@ -68,7 +70,7 @@ export const docColumns = (docs: Joined[]) =>
  * Stores the joined documents; on a refusal removes what this call stored and returns false, except `keep`: the
  * record's own files, which a re-sent file of the same content overwrote in place (same content, same name).
  */
-export async function storeDocuments(docs: Joined[], keep: string[] = []): Promise<boolean> {
+export async function storeDocuments(docs: Stored[], keep: string[] = []): Promise<boolean> {
   const stored: string[] = [];
   for (const d of docs) {
     const { error } = await supabaseAdmin()
@@ -88,7 +90,7 @@ export async function removeDocuments(paths: string[]) {
 }
 
 /** After the commit: the parts are not needed any more. A failure here is left to the daily sweep, never to the save. */
-export async function dropParts(docs: Joined[]) {
+export async function dropParts(docs: Stored[]) {
   const paths = docs.flatMap((d) => d.tokens.map(partPath));
   try {
     if (paths.length) await supabaseAdmin().storage.from(UPLOADS).remove(paths);

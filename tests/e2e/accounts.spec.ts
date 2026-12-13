@@ -78,10 +78,62 @@ test("an institution admin sees their own setup, and changes only the categories
   await expect(page.getByText("Example category")).toBeVisible();
 });
 
+test("the accounts keeper adds an expense, pays a bill and repays nobody", async ({ page }) => {
+  await signIn(page, "admin.lc@raiz.test");
+  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Add", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Add", level: 1 })).toBeVisible();
+  const sides = page.getByTestId("sides");
+
+  // Expense paid now: the VAT is worked out, and both sides show before saving
+  await page.getByLabel("Category").selectOption({ label: "Utilities - Printer" });
+  await page.getByLabel("Particular").fill("Printer toner");
+  await page.getByLabel("Purchased from").fill("Example Office Supplies");
+  await page.getByLabel("Paid from").selectOption({ label: "Example Bank" });
+  await page.getByLabel("Amount before VAT (AED)").fill("1,000.00");
+  await page.getByLabel("VAT applicable, 5%").check();
+  await expect(page.getByLabel("VAT (AED), can be corrected to match the bill")).toHaveValue("50.00");
+  await page.getByLabel("Deduction (AED)").fill("50");
+  await page.getByLabel("Extra charges (AED)").fill("10");
+  await expect(sides.getByRole("listitem")).toHaveText([
+    "Utilities - Printer960.00",
+    "VAT to reclaim50.00",
+    "Example Bank1,010.00",
+  ]);
+  // a missing reason is refused by the form itself, and nothing typed is lost
+  await page.getByRole("button", { name: "Save" }).click();
+  await page.getByLabel("Why part of the bill is not paid").fill("Discount at the till");
+  await page.getByLabel("What they are for").fill("Delivery");
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByText("Expense paid now: saved.")).toBeVisible();
+  await expect(page.getByLabel("Particular")).toHaveValue("");
+
+  // Pay a bill: the supplier's one open bill is ticked and its amount filled in; more than that is refused
+  await page.getByRole("navigation", { name: "Forms" }).getByRole("link", { name: "Pay a bill" }).click();
+  await page.getByLabel("Supplier").selectOption({ label: "Example Bus Company" });
+  await expect(page.getByRole("checkbox", { name: /August transport/ })).toBeChecked();
+  await expect(page.getByLabel("Amount (AED)")).toHaveValue("3,150.00");
+  await page.getByLabel("Paid from").selectOption({ label: "Example Bank" });
+  await page.getByLabel("Amount (AED)").fill("3,150.01");
+  await expect(page.getByText("Not more than 3,150.00.")).toBeVisible();
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByRole("alert").filter({ hasText: "That is more than is open now." })).toBeVisible();
+  await expect(page.getByLabel("Supplier")).toHaveValue(/.+/); // a refusal keeps what was chosen
+  await page.getByLabel("Amount (AED)").fill("3,000");
+  await expect(sides.getByRole("listitem")).toHaveText([
+    "Bills owed: Example Bus Company3,000.00",
+    "Example Bank3,000.00",
+  ]);
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByText("Pay a bill: saved.")).toBeVisible();
+
+  await page.getByRole("navigation", { name: "Forms" }).getByRole("link", { name: "Repay a person" }).click();
+  await expect(page.getByText("The school owes nobody now.")).toBeVisible();
+});
+
 test("an officer has no Accounts", async ({ page }) => {
   await signIn(page, "officer.lc@raiz.test");
   await expect(page.getByRole("link", { name: "Setup & categories" })).toHaveCount(0);
-  expect((await page.goto("/accounts/setup"))?.status()).toBe(404);
+  for (const path of ["/accounts/setup", "/accounts/add"]) expect((await page.goto(path))?.status()).toBe(404);
 });
 
 test.describe("on a phone", () => {
@@ -90,6 +142,13 @@ test.describe("on a phone", () => {
     await signIn(page, "admin.lc@raiz.test");
     await page.goto("/accounts/setup");
     await expect(page.getByTestId("opening")).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+  });
+  test("Add fits the width, its forms in a picker", async ({ page }) => {
+    await signIn(page, "admin.lc@raiz.test");
+    await page.goto("/accounts/add");
+    await page.locator("select[name=form]").selectOption({ label: "Transfer" });
+    await expect(page.getByRole("heading", { name: "Transfer", level: 2 })).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
   });
 });

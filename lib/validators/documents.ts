@@ -15,16 +15,17 @@ export const MAX_PART_BYTES = 2 * 1024 * 1024;
 /** A staged part's token, as `stagePart` named it in the `uploads` bucket: a random UUID and the part's kind. */
 export const PART_TOKEN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(jpg|pdf)$/;
 
-const parts = z.preprocess(
+/** One hidden `doc.<key>` box: the staged parts' tokens, space-separated, in the order they were chosen. */
+export const partTokens = z.preprocess(
   (v) => (typeof v === "string" ? v.split(" ").filter(Boolean) : (v ?? [])),
   z
     .array(z.string().regex(PART_TOKEN, "Choose the file again"))
     .max(MAX_PARTS, `${MAX_PARTS} files at most for one document`),
 );
 
-/** The hidden `doc.<key>` boxes: each document's staged parts, space-separated, in the order they were chosen. */
+/** The form's documents: the staged parts of each. */
 export const documentParts = z
-  .object({ emiratesId: parts, sponsorEmiratesId: parts, passport: parts, other: parts })
+  .object({ emiratesId: partTokens, sponsorEmiratesId: partTokens, passport: partTokens, other: partTokens })
   .default({ emiratesId: [], sponsorEmiratesId: [], passport: [], other: [] });
 export type DocumentParts = z.output<typeof documentParts>;
 

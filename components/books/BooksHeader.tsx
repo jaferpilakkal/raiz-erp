@@ -13,11 +13,14 @@ export function BooksHeader({
   all,
   one,
   actions,
+  keep = {},
 }: {
   title: string;
   all: BooksOf[];
   one: BooksOf;
   actions?: ReactNode;
+  /** What stays chosen in the address when the institution changes. */
+  keep?: Record<string, string>;
 }) {
   return (
     <div className="mb-5 flex flex-col gap-3">
@@ -34,6 +37,9 @@ export function BooksHeader({
       />
       {all.length > 1 && (
         <PickerForm key={one.id}>
+          {Object.entries(keep).map(([name, value]) => (
+            <input key={name} type="hidden" name={name} value={value} />
+          ))}
           <ScopeBar label="Scope">
             <Field label="Institution">
               <Select name="institution" defaultValue={one.id} className="w-auto">

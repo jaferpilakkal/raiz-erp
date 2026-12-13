@@ -13,7 +13,7 @@ import { Input } from "@/components/ui/input";
 import { Money } from "@/components/ui/money";
 import { Select } from "@/components/ui/select";
 import { addEntryAction } from "@/lib/actions/books";
-import { canBe, FORMS, formLines, openOf, sides, TO_CHECK, whoOf, type Answers, type Ask, type Choices, type FormKind } from "@/lib/books/forms"; // prettier-ignore
+import { canBe, categoriesOf, FORMS, formLines, needsNote, openOf, sides, TO_CHECK, whoOf, type Answers, type Ask, type Choices, type FormKind } from "@/lib/books/forms"; // prettier-ignore
 import { filsFrom, vatOf } from "@/lib/books/money";
 import { billTotals } from "@/lib/books/rules";
 import { formatFils } from "@/lib/format";
@@ -167,7 +167,13 @@ export function EntryForm({
           </Field>
         );
       case "category":
-        return select(ask, label, kind === "paid_for_other" ? choices.other!.categories : choices.categories);
+        return select(ask, label, categoriesOf(kind, choices));
+      case "dueOn":
+        return (
+          <Field label={label}>
+            <DateField name="dueOn" value={v.dueOn ?? ""} onChange={take()} />
+          </Field>
+        );
       case "person":
         return select(
           ask,
@@ -175,7 +181,7 @@ export function EntryForm({
           choices.people.map((p) => ({ value: p.value, label: `${p.name} (${p.kind})` })),
         );
       case "money":
-        return select(ask, label, moneyOptions("from"));
+        return select(ask, label, moneyOptions(form.group === "in" ? "into" : "from"));
       case "to":
         return select(ask, label, [
           ...moneyOptions("into").filter((o) => o.value !== v.money),
@@ -264,12 +270,14 @@ export function EntryForm({
                   onChange={take()}
                   inputMode="decimal"
                   autoComplete="off"
-                  aria-label="VAT (AED), can be corrected to match the bill"
+                  aria-label="VAT (AED), can be corrected"
                   className="tabular-nums"
                 />
               )}
             </div>
-            <Worked label="Total">
+            <Worked
+              label={kind === "income_later" ? "Total to collect" : form.group === "in" ? "Total received" : "Total"}
+            >
               <Money value={beforeVat + bill.vat} fils />
             </Worked>
           </>
@@ -303,7 +311,9 @@ export function EntryForm({
           </Field>
         );
       case "note":
-        return text("note", label, v.to !== TO_CHECK, 300);
+        return text("note", label, optional && !needsNote(kind, chosen, choices), 300);
+      case "reference":
+        return text(ask, label, optional, 60);
       case "what":
       case "purchasedFrom":
         return text(ask, label, optional, ask === "what" ? 160 : 120);

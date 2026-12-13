@@ -6,9 +6,9 @@ import { requireUser } from "@/lib/auth";
 import { authorize, type Action } from "@/lib/authz";
 import { today } from "@/lib/db/applications";
 import { FORMS } from "@/lib/books/forms";
-import { entryInput, moneyAccountsInput, namesInput, openingInput } from "@/lib/validators/books";
+import { adjustmentInput, entryInput, moneyAccountsInput, namesInput, openingInput } from "@/lib/validators/books";
 import { formToObject } from "@/lib/validators/masters";
-import { addEntry } from "@/lib/workflows/books/entries";
+import { addAdjustment, addEntry } from "@/lib/workflows/books/entries";
 import type { BooksResult } from "@/lib/workflows/books/run";
 import { saveCategories, saveDirectors, saveMoneyAccounts, saveOpening } from "@/lib/workflows/books/setup";
 import type { ActionResult } from "./auth";
@@ -57,4 +57,15 @@ export async function addEntryAction(
 ): Promise<ActionResult> {
   const r = await guarded("accounts.use", entryInput, institutionId, form, (id, d) => addEntry(id, d, today()));
   return r.ok ? { ok: true, message: `${FORMS[form.get("form") as keyof typeof FORMS].label}: saved.` } : r;
+}
+
+export async function addAdjustmentAction(
+  institutionId: string,
+  _prev: ActionResult | undefined,
+  form: FormData,
+): Promise<ActionResult> {
+  const r = await guarded("accounts.manage", adjustmentInput, institutionId, form, (id, d) =>
+    addAdjustment(id, d, today()),
+  );
+  return r.ok ? { ok: true, message: "Adjustment entry: saved." } : r;
 }

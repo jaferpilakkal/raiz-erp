@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { entryInput, moneyAccountsInput, openingInput } from "../books";
+import { adjustmentInput, entryInput, moneyAccountsInput, openingInput } from "../books";
 
 const ID = "11111111-1111-4111-8111-111111111111";
 const open = (over: object) => openingInput.safeParse({ institutionId: ID, goLive: "2027-09-01", ...over });
@@ -80,11 +80,27 @@ describe("an Add form", () => {
     const d = entryInput.parse({ ...expense, form: "deposit_paid", who: "Example Landlord", amount: "1,500", deduction: "9" }); // prettier-ignore
     expect(d).toMatchObject({ who: "Example Landlord", fils: 1500_00, bill: undefined, category: undefined });
   });
+});
 
-  it("wants a note with money sent to To check", () => {
-    const transfer = { form: "transfer", to: "to_check", amount: "90" };
-    expect(refusals(transfer)).toEqual(["Say in the note what has to be checked."]);
-    expect(refusals({ ...transfer, note: "Chargeback" })).toEqual([]);
-    expect(refusals({ to: "to_check" })).toEqual([]); // an expense has no To
-  });
+describe("an adjustment entry", () => {
+  const row = (to: string, from: string) => ({ place: ID, to, from });
+  const refusals = (rows: object[], over: object = {}) => {
+    const r = adjustmentInput.safeParse({
+      institutionId: ID,
+      date: "2027-10-14",
+      note: "September's office items were a table",
+      row: Object.fromEntries(rows.map((x, i) => [i, x])),
+      ...over,
+    });
+    return r.success ? r.data.row.map((x) => x.fils) : r.error.issues.map((x) => x.message);
+  };
+  it("signs where it went as plus and where it came from as minus", () =>
+    expect(refusals([row("860.00", ""), row("", "500"), row("", "360.00")])).toEqual([860_00, -500_00, -360_00]));
+  it.each([
+    ["sides that differ by 1 fils", [row("860", ""), row("", "859.99")], {}, "Both sides have to be equal."],
+    ["one account", [row("860", "")], {}, "Choose two or more accounts."],
+    ["a row with both sides", [row("1", "1"), row("", "1")], {}, "Give each row an amount on one side."],
+    ["a row with neither", [row("", ""), row("", "1")], {}, "Give each row an amount on one side."],
+    ["no note", [row("1", ""), row("", "1")], { note: " " }, "Say in the note why this is needed."],
+  ])("refuses %s", (_, rows, over, message) => expect(refusals(rows, over)).toContain(message));
 });

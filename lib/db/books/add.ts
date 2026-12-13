@@ -2,10 +2,11 @@
 // up in it again, so a value that is not offered is never posted.
 import { and, asc, eq, inArray, ne, sql, sum } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
-import type { Choices, OpenItem } from "@/lib/books/forms";
+import { sideName, type Choices, type OpenItem, type Option } from "@/lib/books/forms";
 import type { AccountKey } from "@/lib/books/rules";
 import type { Db, Tx } from "@/lib/db/client";
 import { bookAccount, bookItem, bookLine, bookParty, books, institution, userProfile } from "@/lib/db/schema";
+import { formatFils } from "@/lib/format";
 import { peopleWithLogin } from "./people";
 
 const MONEY = ["cash", "bank", "petty_cash"];
@@ -74,6 +75,11 @@ export async function formChoices(q: Db | Tx, institutionId: string): Promise<Ch
       ...open.filter((o) => STAND_INS.includes(o.key)).map((o) => ({ value: o.item, label: o.what, left: o.fils })),
     ],
     categories: categoriesOf(institutionId),
+    income: ["others", "fees"].flatMap((key) =>
+      own
+        .filter((a) => a.key === key)
+        .map((a) => ({ value: a.id, label: key === "fees" ? "Fees taken outside Raiz" : a.name })),
+    ),
     people: [
       ...parties.flatMap((p) =>
         p.kind === "director" ? [{ value: p.id, name: p.name!, kind: "director" as const }] : [],
@@ -83,5 +89,25 @@ export async function formChoices(q: Db | Tx, institutionId: string): Promise<Ch
     known: parties.flatMap((p) => (p.kind === "outside" ? [p.name!] : [])),
     open,
     other: other ? { ...other, categories: categoriesOf(other.id) } : null,
+  };
+}
+
+/** What an adjustment entry can move: every account kept as one sum, and every item still open. */
+export async function adjustmentPlaces(
+  q: Db | Tx,
+  institutionId: string,
+): Promise<Record<"accounts" | "items", Option[]>> {
+  const accounts = await q
+    .select()
+    .from(bookAccount)
+    .where(and(eq(bookAccount.institutionId, institutionId), eq(bookAccount.isActive, true)))
+    .orderBy(asc(bookAccount.sort), asc(bookAccount.createdAt));
+  const names = new Map(accounts.map((a) => [a.key, a.name]));
+  return {
+    accounts: accounts.filter((a) => !a.byItem).map((a) => ({ value: a.id, label: a.name })),
+    items: (await openItems(q, institutionId)).map((o) => ({
+      value: o.item,
+      label: `${sideName(o.key, names.get(o.key) ?? o.key, o.who)}, ${o.what} (${formatFils(Math.abs(o.fils))})`,
+    })),
   };
 }

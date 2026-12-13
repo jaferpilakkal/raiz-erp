@@ -1,9 +1,11 @@
 // The forms behind Add (A2): what each asks, in the drawing's order, and the lines it posts. The screen shows the two
 // sides of the same lines the server posts, so what is shown is what is saved.
-import { expense, move, payOff, type AccountKey, type Bill, type Line, type Place } from "./rules";
+import { expense, income, move, payOff, type AccountKey, type Bill, type Line, type Place } from "./rules";
 
 export type Ask =
   | "date"
+  | "dueOn"
+  | "reference"
   | "category"
   | "what"
   | "purchasedFrom"
@@ -35,6 +37,7 @@ const maybe = (what: Ask, label: string): Field => ({ ask: what, label, optional
 const date = ask("date", "Date");
 const amount = ask("amount", "Amount");
 const paidFrom = ask("money", "Paid from");
+const receivedInto = ask("money", "Received into");
 const billFigures = [ask("figures", "Amount before VAT"), maybe("extras", "Deduction and extra charges")];
 
 const forms = {
@@ -112,6 +115,94 @@ const forms = {
     ],
     note: "Raiz writes the other half in their books: the category and the VAT, against what they now owe this school.",
   },
+  other_income: {
+    label: "Other income received",
+    hint: "Not a fee taken in Raiz",
+    group: "in",
+    fields: [
+      date,
+      ask("category", "Category"),
+      ask("figures", "Amount before VAT"),
+      receivedInto,
+      maybe("note", "Note"),
+    ],
+  },
+  receive_owed: {
+    label: "Receive owed income",
+    hint: "A customer pays what they owe",
+    group: "in",
+    fields: [ask("party", "Customer"), amount, receivedInto, date],
+    note: "Not income now: it already counted on its own date.",
+    pays: { key: "customers", total: "Open items", ticks: true, none: "No customer owes the school now." },
+  },
+  from_person: {
+    label: "Money back from a person",
+    hint: "They return what they owe",
+    group: "in",
+    fields: [ask("party", "Person"), amount, receivedInto, date],
+    note: "Any way of paying back goes here: cash, card or transfer.",
+    pays: { key: "people_owe", total: "They owe now", none: "No person owes the school now." },
+  },
+  deposit_back: {
+    label: "Deposit back",
+    hint: "A deposit the school gave comes back",
+    group: "in",
+    fields: [ask("party", "From"), amount, receivedInto, date],
+    pays: { key: "deposits_paid", total: "Paid earlier", none: "The school has no deposit out now." },
+  },
+  deposit_taken: {
+    label: "Deposit taken",
+    hint: "A deposit given to the school",
+    group: "in",
+    fields: [ask("who", "From"), ask("what", "For"), amount, receivedInto, date],
+    note: "Not income: the school has to give it back. None are taken from parents.",
+  },
+  bill: {
+    label: "Bill to pay later",
+    hint: "The bill is here, the payment is not",
+    group: "later",
+    fields: [
+      ask("who", "Supplier"),
+      maybe("reference", "Bill number"),
+      ask("date", "Bill date"),
+      maybe("dueOn", "Due date"),
+      ask("category", "Category"),
+      ask("what", "Particular"),
+      ...billFigures,
+      maybe("photo", "Bill photo"),
+      maybe("note", "Note"),
+    ],
+    note: "Counts as an expense on the bill date.",
+  },
+  income_later: {
+    label: "Income to collect later",
+    hint: "Earned, not yet paid to the school",
+    group: "later",
+    fields: [
+      ask("who", "Customer"),
+      date,
+      maybe("dueOn", "Due date"),
+      ask("figures", "Amount before VAT"),
+      ask("note", "Note"),
+    ],
+    note: "Not for school fees: those stay in Fee collection.",
+  },
+  person_paid: {
+    label: "A person paid for the school",
+    hint: "They used their own money",
+    group: "later",
+    fields: [
+      ask("person", "Person"),
+      date,
+      ask("category", "Category"),
+      ask("what", "Particular"),
+      maybe("purchasedFrom", "Purchased from"),
+      ...billFigures,
+      maybe("photo", "Bill photo"),
+      maybe("note", "Note"),
+    ],
+    note: "Later, Repay a person gives the money back.",
+  },
 } satisfies Record<string, Form>;
 export type FormKind = keyof typeof forms;
 export const FORMS: Record<FormKind, Form> = forms;
@@ -140,6 +231,8 @@ export type Choices = {
   names: Partial<Record<AccountKey, string>>;
   money: MoneyOption[];
   categories: Option[];
+  /** Others, and Fees taken outside Raiz. */
+  income: Option[];
   people: Person[];
   /** Names on the list already, offered while a new one is typed. */
   known: string[];
@@ -154,6 +247,8 @@ export const TO_CHECK = "to_check";
 export type Answers = {
   category?: string;
   what?: string;
+  dueOn?: string;
+  reference?: string;
   who?: string;
   person?: string;
   party?: string;
@@ -191,6 +286,15 @@ export function whoOf(kind: FormKind, a: Answers, c: Choices): string | undefine
 export const whatOf = (kind: FormKind, a: Answers, c: Choices): string =>
   a.what || [...new Set(openOf(kind, a, c).map((o) => o.what))].join(", ").slice(0, 160) || a.note || FORMS[kind].label;
 
+/** Whether the note has to say what nothing else on the form does: what to check, what income under Others was for. */
+export const needsNote = (kind: FormKind, a: Answers, c: Choices): boolean =>
+  (kind === "transfer" && a.to === TO_CHECK) ||
+  (kind === "other_income" && c.income.find((o) => o.value === a.category)?.label === c.names.others);
+
+/** What a form's Category offers. */
+export const categoriesOf = (kind: FormKind, c: Choices): Option[] =>
+  kind === "other_income" ? c.income : kind === "paid_for_other" ? (c.other?.categories ?? []) : c.categories;
+
 /** The lines a form posts; null while something is missing or no longer offered, or when it pays off more than is open. */
 export function formLines(kind: FormKind, a: Answers, c: Choices, partyId?: string): Line[] | null {
   const { bill, fils } = a;
@@ -198,32 +302,40 @@ export function formLines(kind: FormKind, a: Answers, c: Choices, partyId?: stri
     const m = c.money.find((o) => o.value === value && canBe(side, o));
     return m ? (m.left === undefined ? { account: m.value } : { item: m.value }) : null;
   };
-  const opens = (key: AccountKey): Place => ({ opens: { key, what: whatOf(kind, a, c), partyId, note: a.note } });
-  const categories = kind === "paid_for_other" ? c.other?.categories : c.categories;
-  const category = categories?.some((o) => o.value === a.category) ? { account: a.category! } : null;
-  const money = place(a.money, "from");
-  if (!money) return null;
+  const opens = (key: AccountKey): Place => ({
+    opens: { key, what: whatOf(kind, a, c), partyId, dueOn: a.dueOn, reference: a.reference, note: a.note },
+  });
+  const category = categoriesOf(kind, c).some((o) => o.value === a.category) ? { account: a.category! } : null;
+  const money = place(a.money, FORMS[kind].group === "in" ? "into" : "from");
   switch (kind) {
     case "expense":
-      return bill && category ? expense(bill, category, money) : null;
+      return bill && category && money ? expense(bill, category, money) : null;
+    case "bill":
+      return bill && category ? expense(bill, category, opens("bills")) : null;
+    case "person_paid":
+      return bill && category ? expense(bill, category, opens("owe_people")) : null;
+    case "other_income":
+      return bill && category && money ? income(bill.beforeVat, bill.vat, category, money) : null;
+    case "income_later":
+      return bill ? income(bill.beforeVat, bill.vat, { key: "others" }, opens("customers")) : null;
     case "paid_for_other":
-      return bill && category ? move(money, opens("other_owes"), bill.beforeVat + bill.vat) : null;
+      return bill && category && money ? move(money, opens("other_owes"), bill.beforeVat + bill.vat) : null;
   }
-  if (!fils) return null;
+  if (!fils || !money) return null;
   switch (kind) {
     case "to_person":
       return move(money, opens("people_owe"), fils);
     case "deposit_paid":
       return move(money, opens("deposits_paid"), fils);
+    case "deposit_taken":
+      return move(opens("deposits_held"), money, fils);
     case "transfer": {
       if (a.to === TO_CHECK) return move(money, opens("to_check"), fils);
       if (a.to && a.to === c.other?.id) return payOff(openOf(kind, a, c), fils, money);
       const to = a.to === a.money ? null : place(a.to, "into");
       return to && move(money, to, fils);
     }
-    case "pay_bill":
-    case "repay_person":
-    case "deposit_return":
+    default:
       return payOff(openOf(kind, a, c), fils, money);
   }
 }
@@ -246,7 +358,7 @@ export function sideName(key: AccountKey | null | undefined, account: string, wh
 
 /** Where the money or value went and where it came from, by name; lines of one name are one row. */
 export function sides(lines: Line[], c: Choices, who?: string) {
-  const offered = [...c.money, ...c.categories, ...(c.other?.categories ?? [])];
+  const offered = [...c.money, ...c.categories, ...c.income, ...(c.other?.categories ?? [])];
   const nameOf = (at: Place) => {
     if ("key" in at) return c.names[at.key] ?? at.key;
     if ("opens" in at) return sideName(at.opens.key, c.names[at.opens.key] ?? at.opens.key, who);

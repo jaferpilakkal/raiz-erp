@@ -78,7 +78,7 @@ test("the accounts keeper adds an expense, pays a bill and repays nobody", async
   await page.getByLabel("Paid from").selectOption({ label: "Example Bank" });
   await page.getByLabel("Amount before VAT (AED)").fill("1,000.00");
   await page.getByLabel("VAT applicable, 5%").check();
-  await expect(page.getByLabel("VAT (AED), can be corrected to match the bill")).toHaveValue("50.00");
+  await expect(page.getByLabel("VAT (AED), can be corrected")).toHaveValue("50.00");
   await page.getByLabel("Deduction (AED)").fill("50");
   await page.getByLabel("Extra charges (AED)").fill("10");
   await expect(sides.getByRole("listitem")).toHaveText([
@@ -115,6 +115,36 @@ test("the accounts keeper adds an expense, pays a bill and repays nobody", async
 
   await page.getByRole("navigation", { name: "Forms" }).getByRole("link", { name: "Repay a person" }).click();
   await expect(page.getByText("The school owes nobody now.")).toBeVisible();
+
+  // Other income under Others wants its note; the VAT goes to VAT owed
+  await page.getByRole("navigation", { name: "Forms" }).getByRole("link", { name: "Other income received" }).click();
+  await page.getByLabel("Category").selectOption({ label: "Others" });
+  await page.getByLabel("Amount before VAT (AED)").fill("1,200");
+  await page.getByLabel("VAT applicable, 5%").check();
+  await page.getByLabel("Received into").selectOption({ label: "Example Bank" });
+  await expect(page.getByLabel("Note")).toHaveAttribute("required", "");
+  await page.getByLabel("Note").fill("Hall hire for a community event");
+  await expect(sides.getByRole("listitem")).toHaveText(["Example Bank1,260.00", "Others1,200.00", "VAT owed60.00"]);
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByText("Other income received: saved.")).toBeVisible();
+
+  // no adjustment entry for them
+  await expect(page.getByRole("link", { name: "Adjustment entry" })).toHaveCount(0);
+});
+
+test("the super admin saves an adjustment entry once both sides are equal", async ({ page }) => {
+  await signIn(page, "admin@raiz.test");
+  await page.goto(`/accounts/add?institution=${RLC}&form=adjustment`);
+  await page.getByLabel("Row 1, account").selectOption({ label: "Furniture - Assets" });
+  await page.getByLabel("Row 1, where it went").fill("860.00");
+  await page.getByLabel("Row 2, account").selectOption({ label: "Office Items" });
+  await page.getByLabel("Row 2, where it came from").fill("800.00");
+  await page.getByLabel("Note").fill("The office items were a table");
+  await expect(page.getByText("Both sides have to be equal.")).toBeVisible();
+  await page.getByLabel("Row 2, where it came from").fill("860.00");
+  await expect(page.getByText("Both sides have to be equal.")).toHaveCount(0);
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByText("Adjustment entry: saved.")).toBeVisible();
 });
 
 test("an officer has no Accounts", async ({ page }) => {

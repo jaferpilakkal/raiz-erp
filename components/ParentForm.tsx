@@ -77,7 +77,7 @@ export function ParentForm(props: Pick<ComponentProps<typeof AdmissionForm>, "ac
 }
 
 /** On the page that says the form was received: this device no longer needs the answers. */
-export function ForgetDraft() {
-  useEffect(forgetSentDraft, []);
+export function ForgetDraft({ reference }: { reference: string }) {
+  useEffect(() => forgetSentDraft(reference), [reference]);
   return null;
 }

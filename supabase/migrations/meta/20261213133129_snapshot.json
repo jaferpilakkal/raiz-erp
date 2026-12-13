@@ -1,5 +1,5 @@
 {
-  "id": "5bad9f3f-3577-4f89-b99e-bb32a8295033",
+  "id": "215fcafe-cfe8-4547-bcbe-7109a4f895bb",
   "prevId": "1b8c56c0-ef20-4fdb-aec7-8b7f840e6db7",
   "version": "7",
   "dialect": "postgresql",
@@ -3931,6 +3931,14 @@
             "id",
             "enrolment_id"
           ]
+        },
+        "payment_id_institution": {
+          "name": "payment_id_institution",
+          "nullsNotDistinct": false,
+          "columns": [
+            "id",
+            "institution_id"
+          ]
         }
       },
       "policies": {},
@@ -4108,6 +4116,14 @@
           "columns": [
             "id",
             "enrolment_id"
+          ]
+        },
+        "refund_id_institution": {
+          "name": "refund_id_institution",
+          "nullsNotDistinct": false,
+          "columns": [
+            "id",
+            "institution_id"
           ]
         }
       },
@@ -5138,32 +5154,6 @@
           "onDelete": "no action",
           "onUpdate": "no action"
         },
-        "book_entry_payment_id_payment_id_fk": {
-          "name": "book_entry_payment_id_payment_id_fk",
-          "tableFrom": "book_entry",
-          "tableTo": "payment",
-          "columnsFrom": [
-            "payment_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "book_entry_refund_id_refund_id_fk": {
-          "name": "book_entry_refund_id_refund_id_fk",
-          "tableFrom": "book_entry",
-          "tableTo": "refund",
-          "columnsFrom": [
-            "refund_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
         "book_entry_created_by_user_profile_user_id_fk": {
           "name": "book_entry_created_by_user_profile_user_id_fk",
           "tableFrom": "book_entry",
@@ -5183,6 +5173,36 @@
           "tableTo": "book_party",
           "columnsFrom": [
             "party_id",
+            "institution_id"
+          ],
+          "columnsTo": [
+            "id",
+            "institution_id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "book_entry_payment_fk": {
+          "name": "book_entry_payment_fk",
+          "tableFrom": "book_entry",
+          "tableTo": "payment",
+          "columnsFrom": [
+            "payment_id",
+            "institution_id"
+          ],
+          "columnsTo": [
+            "id",
+            "institution_id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "book_entry_refund_fk": {
+          "name": "book_entry_refund_fk",
+          "tableFrom": "book_entry",
+          "tableTo": "refund",
+          "columnsFrom": [
+            "refund_id",
             "institution_id"
           ],
           "columnsTo": [
@@ -5403,32 +5423,6 @@
         }
       },
       "foreignKeys": {
-        "book_item_payment_id_payment_id_fk": {
-          "name": "book_item_payment_id_payment_id_fk",
-          "tableFrom": "book_item",
-          "tableTo": "payment",
-          "columnsFrom": [
-            "payment_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "book_item_refund_id_refund_id_fk": {
-          "name": "book_item_refund_id_refund_id_fk",
-          "tableFrom": "book_item",
-          "tableTo": "refund",
-          "columnsFrom": [
-            "refund_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
         "book_item_account_fk": {
           "name": "book_item_account_fk",
           "tableFrom": "book_item",
@@ -5450,6 +5444,36 @@
           "tableTo": "book_party",
           "columnsFrom": [
             "party_id",
+            "institution_id"
+          ],
+          "columnsTo": [
+            "id",
+            "institution_id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "book_item_payment_fk": {
+          "name": "book_item_payment_fk",
+          "tableFrom": "book_item",
+          "tableTo": "payment",
+          "columnsFrom": [
+            "payment_id",
+            "institution_id"
+          ],
+          "columnsTo": [
+            "id",
+            "institution_id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "book_item_refund_fk": {
+          "name": "book_item_refund_fk",
+          "tableFrom": "book_item",
+          "tableTo": "refund",
+          "columnsFrom": [
+            "refund_id",
             "institution_id"
           ],
           "columnsTo": [

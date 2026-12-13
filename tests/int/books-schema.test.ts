@@ -2,9 +2,21 @@ import "./setup";
 import { and, eq, isNull, sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { db, type Tx } from "@/lib/db/client";
-import { bookAccount, bookEntry, bookItem, bookLine, books, dayClose, institution, monthClose } from "@/lib/db/schema";
+import {
+  bookAccount,
+  bookEntry,
+  bookItem,
+  bookLine,
+  books,
+  dayClose,
+  institution,
+  monthClose,
+  payment,
+  refund,
+} from "@/lib/db/schema";
 import { withActor } from "@/lib/db/with-actor";
 import { cleanBooks, SUPER, testBooks, type TestBooks } from "./books";
+import { YEAR } from "./forms";
 
 // M17 task 1: the rules the database keeps whatever the code above it does (plan M17, decision 2).
 const GO_LIVE = "2027-09-01";
@@ -262,6 +274,54 @@ describe("what an entry says", () => {
     ],
   ])("refuses %s", async (_, over, constraint) => {
     expect(await refused(post(a, "2027-09-17", lines(), over))).toContain(`"${constraint}"`);
+  });
+  it.each(["payment", "refund"] as const)("a %s is in its own institution's books, never the other's", async (kind) => {
+    // the other institution's payment or refund, and what names it, in one transaction that is always taken back
+    const named = (by: TestBooks, what: "entry" | "item") =>
+      refused(
+        withActor(SUPER, "test", async (tx) => {
+          const money = {
+            enrolmentId: crypto.randomUUID(),
+            institutionId: b.id,
+            academicYearId: YEAR,
+            amount: 105,
+            mode: "cash" as const,
+            beforeVatFils: 10000,
+            vatFils: 500,
+            createdBy: SUPER,
+          };
+          const no = `BKB-${crypto.randomUUID()}`;
+          await tx.execute(sql`set local session_replication_role = replica`); // no pupil is needed for this
+          const [{ id }] =
+            kind === "payment"
+              ? await tx
+                  .insert(payment)
+                  .values({ ...money, receivedOn: "2026-12-01", receiptNo: no })
+                  .returning({ id: payment.id })
+              : await tx
+                  .insert(refund)
+                  .values({ ...money, term: 1, refundedOn: "2026-12-01", reason: "Example", creditNoteNo: no })
+                  .returning({ id: refund.id });
+          await tx.execute(sql`set local session_replication_role = origin`);
+          const source = kind === "payment" ? { paymentId: id } : { refundId: id };
+          if (what === "entry")
+            await write(tx, by, "2027-09-17", [], { kind: kind === "payment" ? "fee" : "refund", ...source });
+          else
+            await tx.insert(bookItem).values({
+              institutionId: by.id,
+              accountId: by.account.card_waiting,
+              side: 1,
+              what: "Example",
+              openedOn: GO_LIVE,
+              ...source,
+            });
+          throw new Error("accepted");
+        }),
+      );
+    for (const what of ["entry", "item"] as const) {
+      expect(await named(b, what)).toBe("accepted");
+      expect(await named(a, what)).toContain(`book_${what}_${kind}_fk`);
+    }
   });
   it("an entry is reversed once", async () => {
     const id = await post(a, "2027-09-17", lines());

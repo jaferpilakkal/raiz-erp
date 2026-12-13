@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { PickerForm } from "@/components/PickerForm";
 import { Field } from "@/components/ui/field";
+import { InstitutionName } from "@/components/ui/institution-name";
 import { PageHeader } from "@/components/ui/page-header";
 import { ScopeBar } from "@/components/ui/scope-bar";
 import { Select } from "@/components/ui/select";
@@ -23,7 +24,13 @@ export function BooksHeader({
       <PageHeader
         title={title}
         actions={actions}
-        meta={all.length === 1 && <p className="text-sm text-muted-foreground">{one.name}</p>}
+        meta={
+          all.length === 1 && (
+            <p className="text-sm text-muted-foreground">
+              <InstitutionName name={one.name} />
+            </p>
+          )
+        }
       />
       {all.length > 1 && (
         <PickerForm key={one.id}>

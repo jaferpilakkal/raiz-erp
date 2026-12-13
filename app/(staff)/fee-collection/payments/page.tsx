@@ -185,14 +185,14 @@ export default async function PaymentsLogPage({
         {PAYMENT_MODES.map((m) => (
           <div key={m}>
             <dt className="text-xs text-muted-foreground">{MODE_LABEL[m]}</dt>
-            <dd className="font-medium">
+            <dd className="font-semibold">
               <Money value={totals.byMode[m]} />
             </dd>
           </div>
         ))}
         <div>
           <dt className="text-xs text-muted-foreground">Refunds</dt>
-          <dd className="font-medium">
+          <dd className="font-semibold">
             <Money value={totals.refunds} />
           </dd>
         </div>

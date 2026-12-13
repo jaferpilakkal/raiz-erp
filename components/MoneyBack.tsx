@@ -40,7 +40,7 @@ export function CarryButton({ enrolmentId, term, amount }: { enrolmentId: string
         Carry to Term {term + 1}
       </Button>
       {error && (
-        <p role="alert" className="text-sm font-medium text-destructive">
+        <p role="alert" className="text-sm font-semibold text-destructive">
           {error}
         </p>
       )}
@@ -172,7 +172,7 @@ export function RefundForm({
         {pays && (
           <>
             <fieldset>
-              <legend className="mb-1 text-sm font-medium">Paid back by</legend>
+              <legend className="mb-1 text-sm font-semibold">Paid back by</legend>
               <div className="flex flex-wrap gap-x-5">
                 {modes.map(([value, label]) => (
                   <Radio
@@ -244,7 +244,10 @@ export function DeclineRequestForm({ requestId, closeHref }: { requestId: string
             onChange={(e) => setReason(e.target.value)}
           />
         </Field>
-        <Link href={closeHref} className={`${buttonVariants({ variant: "link" })} order-last self-start`}>
+        <Link
+          href={closeHref}
+          className={buttonVariants({ variant: "link", className: "order-last justify-self-start" })}
+        >
           Keep request
         </Link>
       </div>
@@ -268,6 +271,11 @@ export function CancelReceiptForm({
     <ActionForm
       submit={imported ? "Cancel payment" : "Cancel receipt"}
       danger
+      after={
+        <Link href={closeHref} className={buttonVariants({ variant: "secondary" })}>
+          {imported ? "Keep payment" : "Keep receipt"}
+        </Link>
+      }
       action={async (_prev, form) => {
         const r = await cancelReceiptAction(Object.fromEntries(form));
         if (r.ok) router.replace(closeHref, { scroll: false });
@@ -287,9 +295,6 @@ export function CancelReceiptForm({
             onChange={(e) => setReason(e.target.value)}
           />
         </Field>
-        <Link href={closeHref} className={`${buttonVariants({ variant: "link" })} order-last self-start`}>
-          {imported ? "Keep payment" : "Keep receipt"}
-        </Link>
       </div>
     </ActionForm>
   );

@@ -72,7 +72,7 @@ export async function pupil(institutionId: string): Promise<string> {
         term: l.term ?? null,
       })),
     );
-    const no = `BOOKS-${crypto.randomUUID().slice(0, 13)}`;
+    const no = `BOOKS-${crypto.randomUUID().slice(0, 13).toUpperCase()}`;
     const [s] = await tx
       .insert(student)
       .values({ admissionNo: no, fullName: `Example ${no}`, dob: "2015-01-01", gender: "girl", status: "active" })
@@ -95,7 +95,7 @@ export async function pupil(institutionId: string): Promise<string> {
 /** Brings the pupil's tuition down, so that what they paid is overpaid. */
 export const lowerTuition = (enrolmentId: string, amount: number) =>
   withActor(SUPER, "test", (tx) =>
-    tx.execute(sql`update fee_plan_line set amount = ${amount} where kind = 'tuition'
+    tx.execute(sql`update fee_plan_line set amount = ${amount}, is_overridden = true where kind = 'tuition'
       and fee_plan_id = (select fee_plan_id from enrolment where id = ${enrolmentId})`),
   );
 

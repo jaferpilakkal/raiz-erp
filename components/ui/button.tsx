@@ -10,7 +10,7 @@ import { Slot } from "radix-ui";
 // (app/globals.css), so no ring here. Each variant sets its own border colour, so `buttonVariants()` on a Link needs
 // no class merge. `link` is text: it takes no height, ignores `size` and wraps (so `whitespace-nowrap` is per variant).
 const base = cva(
-  "group/button inline-flex shrink-0 items-center justify-center gap-2 rounded-lg border bg-clip-padding font-medium transition-colors select-none disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+  "group/button inline-flex shrink-0 items-center justify-center gap-2 rounded-lg border bg-clip-padding font-semibold transition-colors select-none disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
   {
     variants: {
       variant: {

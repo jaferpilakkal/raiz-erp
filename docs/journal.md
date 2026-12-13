@@ -73,6 +73,59 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 - **PR**: [#212](https://github.com/jaferpilakkal/raiz-erp/pull/212), commit `60f4de4`: the first PR with the base
   `accounts`. CI and the Codex review start by themselves; Codex found nothing.
 
+### Brand redesign, PR 5: the parent form, branch `claude/brand-parent`
+- **Asked**: the approved plan, `docs/plans/brand-redesign.md`, corrections 17 to 19 (ADR-044).
+- **Built**: a purple head with the logo, the pupils and the ribbon (`ParentHeader`); each part under a yellow label with
+  its place ("3 of 7"); one order of boxes on a phone and on a computer; a line under Institution with each one's grades;
+  "Same as mobile" beside the WhatsApp number; the typed answers kept in the parent's browser until the form is sent, 7
+  days at most, with "Start again" (`ParentForm`, `lib/applications/draft.ts`: text only, never the photo, a document, its
+  token or the bots' box).
+- **Not changed**: the fields, options, checks and what is stored; the office's Manual entry keeps nothing and takes the
+  staff look; no migration.
+- **Checked**: every screen photographed at 1440 and 375 px and looked at; its new e2e test passes. Put right: a box beside
+  one with a hint sat lower than it, "Change" on the check page fell to the foot of its part, the notice of the earlier
+  answers showed there too, and the country code had the browser's own arrow. Looked at again after the fixes: 105 of 105
+  end-to-end tests passed; the country code's arrow sat in its corner, put right in `Select` for every dropdown.
+
+### Brand redesign, PR 3 and 4: words, next steps and the dashboard, branch `claude/brand-words`
+- **Asked**: the approved plan, `docs/plans/brand-redesign.md`, corrections 7 to 12, 15 and 16 (ADR-044). One pull request
+  for both: the dashboard's dark tile and lines are the parts PR 3 makes (`components/ui/figures.tsx`).
+- **Built**: "Pending now" for what is owed today, on the one dark tile a page may have (a student's fees, Collect fee, the
+  dashboard); the three terms by lines with a bar of what is paid; "Nothing due" for "Fully paid" (tab, filter, export
+  title); after a payment "Next student"; "Cancel receipt" and "Cancel payment"; the father's name on Collect fee; an
+  application's "Continue to fees" from the moment the form arrives; "institution" for "centre" in every message. The
+  dashboard: figures, then the waiting list with "This intake", then fees, then the charts; `ChartShare` for `ChartRing`;
+  a bar as long as its percent; students by grade as columns in the institution's colour.
+- **Not changed**: what a tab counts, its address (`payment=paid`), any figure, right or stored value; the printed
+  receipt and statement; no migration. The dashboard's line "Signed in as …" went: the menu's foot says it on every page.
+- **Checked** on `592746f`: every screen photographed at 1440 and 375 px and looked at. Put right: a chart with one grade
+  was one slab (a column is at most 64 px now); a chart's note sat beside its title and broke it in two (it is under
+  the title now); on a phone the four admission counts are two to a row and a receipt number stays on one line; "Keep
+  receipt" is a button beside "Cancel receipt"; the activity's lines start with a capital, and an application's Activity
+  lost its boxes and its long dash.
+- **PR**: [#220](https://github.com/jaferpilakkal/raiz-erp/pull/220); CI and e2e green on `ca6c62f`.
+- **Review**, round 1 (Codex on `ca6c62f`), one finding, agreed: on a phone the students-by-grade columns had no number
+  a sighted person could read. A figure of three signs at most now stands above its column at any width.
+
+### Brand redesign, PR 2: the look, branch `claude/brand-look`
+- **Asked**: the approved plan, `docs/plans/brand-redesign.md`, corrections 1 to 6, 13 and 14 (ADR-044).
+- **Built**: the brand book's four colours and greys with a little purple; Poppins on the staff screens with a
+  figures-only face of equal widths; two weights, held by the scale guard; the green mark, the yellow icon and the ribbon
+  in the sidebar; the group photo and "Get Rooted with Raiz!" on the sign-in pages; sections as a purple title on a line
+  (a box only while a section is unlocked); an institution's name behind a bar in its colour, the same on the dashboard;
+  tabs underlined in purple; the bulk bar floating at the foot of the window; empty lists with the pale mark, the reason
+  and "Clear filters"; the same colours on the letter, cards, receipts and exports' PDF.
+- **Checked**: every screen photographed at 1440 and 375 px in GitHub Actions and looked at (the workflow is its own PR, for the owner to read). Found
+  and put right: the institution's name and the closed Letter tab sat a pixel or two off their line, two-line table rows
+  touched their rules, a list's tick boxes were off its header's box, two links in boxes were centred, the filter row of
+  Fee accounts wrapped at 1440. End-to-end on the first commit: 103 of 104, the one failure the old tagline in its test.
+- **Not changed**: no figure, rule, right or stored value; no migration.
+- **PR**: [#216](https://github.com/jaferpilakkal/raiz-erp/pull/216). CI on `1e9aee0`: `check` green; e2e 100 passed, one
+  failed: a test's "Clear" also matched the empty list's new "Clear filters", so it asks for the exact word now.
+- **Review**, round 1 (Codex on `1e9aee0`): one finding, the notice that the owner reads a change under `.github/`. The
+  workflow is taken out to its own PR (branch `claude/captures`), as in #177. Round 2 on `08a007e`: clean. Merged as
+  `6140b65`, the smoke test green.
+
 ### Accounts wireframe v1.0, full books, branch `claude/accounts-wireframe`
 - **Asked**: the owner, 11 Dec 2026 (v0.1, a cashbook); then 13 Dec 2026, in an app session, after confirming the
   Accounts summary: "Yes. Draw it now". Building waits for their approval and for Release 1's go-live.
@@ -89,9 +142,11 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 - **Review**: two findings of Codex on #211 (`2bf105f`, `3a6e904`) settled here: the bank match compares ticked lines and
   carries the rest forward; money from an uncleared cheque cannot be carried or refunded.
   On `f7c82bc`, one: a closed day did not refuse a forgotten cash purchase, which would take the cash twice; §2.8 and
-  A4 now date it on the day it is found and set it against the booked shortage.
+  A4 now date it on the day it is found and set it against the booked shortage. On `c319327`, two: the same gap for a
+  cash fee recorded late (§2.8, A4: it takes the place of the booked surplus), and the change to CLAUDE.md's product
+  rules, which is now named in the PR for the owner.
 - **Building**: the owner, 13 Dec, afternoon: "I would suggest building to start now". ADR-043: on the branch `accounts`,
-  never on `main` before Release 1 is signed off. The HR summary was given in chat; its three questions are in §3.9.
+  never on `main` before Release 1 is signed off. The HR summary was given in chat; its three questions were answered the same evening (§3.9).
 - **PR**: #207, which also carries every commit of #211.
 
 ### Accounts as full books: the plan and the owner's last answers, branch `claude/accounts-full-books`
@@ -109,6 +164,18 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   settle it; reworded, the one that owes sends it back. On `2bf105f`, one finding: the day close booked the count
   against cash receipts only, so cash spent counted twice; §2.8 now counts the box against the cash book.
 - **The owner, 13 Dec, afternoon**: VAT stays out of both income and expenses (§2.15, point 8).
+
+### Brand redesign: the audit, the plan and the decisions, branch `claude/brand-redesign`
+- **Asked**: the owner, 13 Dec 2026, in an app session: a brand and design audit of the app against the designer's "Raiz
+  Works" folder, with sample pages; then "Plan the entire correction based on the updated findings, I approve every
+  correction", a correction that is not only looks to reach the whole app, a live test, a second audit, and the design
+  rules packaged for every new portal.
+- **Found**: brand 14 / 28, design 25 / 40, build 18 / 20 (`docs/design/brand-audit/index.html`, six sample pages).
+  Impeccable updated to 4.13.11 and its scanner run again on `app` and `components`: 0 findings.
+- **Plan**: `docs/plans/brand-redesign.md`: 19 corrections, each traced to every screen, export, test and document it
+  reaches; six PRs; no migration. ADR-044 (042 and 043 are on the branch `accounts`), requirements P2.13.
+- **Told**: the Accounts session, which builds its screens from the same parts.
+- **PR**: [#215](https://github.com/jaferpilakkal/raiz-erp/pull/215), documents only; CI green; merged as `866621a`.
 
 ### A search looks in every tab and lists as you type, branch `claude/live-search`
 - **Asked**: the owner, 12 Dec 2026, in an app session, with a screenshot of Fee accounts on Pending (0 of 13) saying

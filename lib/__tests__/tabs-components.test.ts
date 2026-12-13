@@ -41,13 +41,14 @@ describe("Tabs", () => {
 describe("EmptyState", () => {
   it("is one muted sentence", () => {
     const out = html(es({}, "No payments yet."));
-    expect(out).toBe('<p class="text-sm text-muted-foreground">No payments yet.</p>');
+    expect(out).toContain('text-sm text-muted-foreground">No payments yet.</p>');
+    expect(out).not.toContain("<img");
   });
   it("shows an action after the sentence when given one", () => {
     const out = html(es({ action: createElement("button", null, "Add") }, "No grades yet"));
     expect(out.indexOf("No grades yet")).toBeLessThan(out.indexOf("<button>"));
   });
-  it("centered is for a table row", () => {
-    expect(html(es({ centered: true }, "x"))).toContain("text-center");
+  it("centered is for a whole empty list: the pale root mark over the sentence", () => {
+    expect(html(es({ centered: true }, "x"))).toMatch(/text-center.*mark-lilac/);
   });
 });

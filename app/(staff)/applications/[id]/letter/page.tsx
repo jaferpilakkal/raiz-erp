@@ -21,7 +21,6 @@ import { ReviewHeader } from "../header";
 import { loadReview } from "../load";
 
 const btn = buttonVariants({ variant: "secondary" });
-const panel = "rounded-lg border bg-card p-4 text-sm";
 const WHY = {
   approval: "on approval",
   change: "after a change",
@@ -43,7 +42,7 @@ export default async function LetterPage({ params }: { params: Promise<{ id: str
     return (
       <Page template="record" className="grid gap-4">
         <ReviewHeader review={r} />
-        <p className={panel} data-testid="no-letter">
+        <p className="text-sm text-muted-foreground" data-testid="no-letter">
           {r.status === "approved"
             ? "This form was approved before admission letters were generated, so it has no letter."
             : "The admission letter is generated when the form is approved."}
@@ -71,7 +70,7 @@ export default async function LetterPage({ params }: { params: Promise<{ id: str
 
         <div className="grid gap-5">
           <div data-testid="letter-box">
-            <Section title="Letter" surface="boxed">
+            <Section title="Letter">
               <DescriptionList
                 items={[
                   { label: "Status", value: "Generated" },
@@ -79,7 +78,7 @@ export default async function LetterPage({ params }: { params: Promise<{ id: str
                   {
                     label: "Version",
                     value: (
-                      <span data-testid="letter-version" className="font-medium">
+                      <span data-testid="letter-version" className="font-semibold">
                         v{cur.version}
                       </span>
                     ),
@@ -117,7 +116,6 @@ export default async function LetterPage({ params }: { params: Promise<{ id: str
 
           <Section
             title="Versions"
-            surface="boxed"
             hint={
               <Hint label="versions">
                 If any printed detail or fee changes after approval, the letter is generated again as a new version, and
@@ -132,7 +130,11 @@ export default async function LetterPage({ params }: { params: Promise<{ id: str
                 rowId={(d) => d.id}
                 empty={null}
                 columns={[
-                  { key: "version", header: "Version", cell: (d) => <span className="font-medium">v{d.version}</span> },
+                  {
+                    key: "version",
+                    header: "Version",
+                    cell: (d) => <span className="font-semibold">v{d.version}</span>,
+                  },
                   {
                     key: "generated",
                     header: "Generated",

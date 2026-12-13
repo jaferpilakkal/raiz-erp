@@ -1,0 +1,704 @@
+/* Sample pages for the brand audit of 13 Dec 2026. Prototypes: the app does not use this file. */
+
+@font-face {
+  font-family: "Poppins";
+  src: url("../assets/fonts/Poppins-Regular.ttf");
+  font-weight: 400;
+}
+@font-face {
+  font-family: "Poppins";
+  src: url("../assets/fonts/Poppins-SemiBold.ttf");
+  font-weight: 600;
+}
+/* the cut the app already uses in its PDFs: every digit the same width, so columns of money line up */
+@font-face {
+  font-family: "Poppins Tabular";
+  src: url("../assets/fonts/PoppinsTabular-Regular.ttf");
+  font-weight: 400;
+}
+@font-face {
+  font-family: "Poppins Tabular";
+  src: url("../assets/fonts/PoppinsTabular-SemiBold.ttf");
+  font-weight: 600;
+}
+
+:root {
+  /* brand book swatches */
+  --purple: #743c9d;
+  --purple-dark: #5c2e7e;
+  --deep: #361f53;
+  --green: #00ab7b;
+  --yellow: #ffd43f;
+  /* neutrals, tinted from the deep purple */
+  --ink: #231b2e;
+  --muted: #5d5569;
+  --line: #e6e1ec;
+  --edge: #8b8398;
+  --tint: #f8f6fb;
+  --tint-2: #efe9f5;
+  --lilac: #d3c7e1;
+  /* status: as in the app */
+  --ok: #2e9467;
+  --warn: #c77700;
+  --bad: #d92d20;
+  --info: #2e6fd9;
+  --off: #8b8398;
+  --bad-text: #b42318;
+  --r: 8px;
+  --font: "Poppins", system-ui, sans-serif;
+  --num: "Poppins Tabular", "Poppins", system-ui, sans-serif;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+html {
+  -webkit-text-size-adjust: 100%;
+}
+body {
+  margin: 0;
+  background: #fff;
+  color: var(--ink);
+  font: 400 13px/20px var(--font);
+  accent-color: var(--purple);
+  caret-color: var(--purple);
+}
+::selection {
+  background: var(--yellow);
+  color: var(--deep);
+}
+h1,
+h2,
+h3,
+p,
+dl,
+dd,
+ul,
+ol,
+fieldset,
+figure {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+ul,
+ol {
+  list-style: none;
+}
+h1,
+h2,
+h3 {
+  font-weight: 600;
+  text-wrap: balance;
+}
+a {
+  color: var(--purple);
+  text-underline-offset: 3px;
+  text-decoration-thickness: 1px;
+}
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+:focus-visible {
+  outline: 2px solid var(--purple);
+  outline-offset: 2px;
+}
+.num {
+  font-family: var(--num);
+}
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.ico {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* buttons */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 0 16px;
+  border: 1px solid var(--edge);
+  border-radius: var(--r);
+  background: #fff;
+  color: var(--ink);
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 0.15s ease-out, border-color 0.15s ease-out;
+}
+.btn:hover {
+  background: var(--tint-2);
+}
+.btn:active {
+  background: var(--lilac);
+}
+.btn.primary {
+  border-color: var(--purple);
+  background: var(--purple);
+  color: #fff;
+}
+.btn.primary:hover {
+  border-color: var(--purple-dark);
+  background: var(--purple-dark);
+}
+.btn.primary:active {
+  background: var(--deep);
+}
+.btn:disabled {
+  opacity: 0.5;
+  pointer-events: none;
+}
+.btn.small {
+  min-height: 32px;
+  padding: 0 12px;
+  font-weight: 400;
+}
+.btn.icon {
+  width: 32px;
+  min-height: 32px;
+  padding: 0;
+  border-color: var(--line);
+  color: var(--muted);
+}
+
+/* fields */
+.field {
+  display: grid;
+  gap: 6px;
+  align-content: start;
+  min-width: 0;
+}
+.field > label,
+.field > .label {
+  font-weight: 600;
+}
+.req {
+  color: var(--bad-text);
+}
+.in,
+select.in {
+  width: 100%;
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--edge);
+  border-radius: var(--r);
+  background-color: #fff;
+}
+select.in {
+  appearance: none;
+  padding-right: 32px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%235d5569' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' viewBox='0 0 24 24'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 10px center;
+}
+.in::placeholder {
+  color: #6f667c;
+  opacity: 1;
+}
+.in:hover {
+  border-color: var(--purple);
+}
+.in:focus-visible {
+  border-color: var(--purple);
+  outline: 3px solid var(--lilac);
+  outline-offset: 0;
+}
+.hint {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 18px;
+}
+
+/* the ribbon: lib/ribbon.ts, the two lines at the foot of the letterhead */
+.ribbon {
+  display: block;
+  width: 100%;
+  fill: none;
+}
+.ribbon .y {
+  stroke: var(--yellow);
+}
+.ribbon .g {
+  stroke: var(--green);
+}
+
+/* ---------- staff shell ---------- */
+.staff {
+  display: grid;
+  grid-template-columns: 232px minmax(0, 1fr);
+  min-height: 100vh;
+  background: linear-gradient(to right, var(--deep) 232px, #fff 232px);
+}
+.side {
+  position: sticky;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--purple) transparent;
+  background: var(--deep);
+  color: var(--lilac);
+  padding: 22px 12px 12px;
+}
+.side > img {
+  width: 126px;
+  height: 42px;
+  margin: 0 0 20px 8px;
+}
+.side nav {
+  display: grid;
+  gap: 2px;
+}
+.side nav p {
+  margin: 14px 0 2px 12px;
+  font-size: 12px;
+  line-height: 16px;
+}
+.side nav a {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 34px;
+  padding: 0 12px;
+  border-radius: var(--r);
+  color: #e9e2f1;
+  text-decoration: none;
+  transition: background-color 0.15s ease-out;
+}
+.side nav a:hover {
+  background: rgb(255 255 255 / 0.08);
+}
+.side nav a[aria-current] {
+  background: var(--purple);
+  color: #fff;
+  font-weight: 600;
+}
+.side nav a[aria-current] .ico {
+  color: var(--yellow);
+}
+.side nav b {
+  margin-left: auto;
+  padding: 0 8px;
+  border-radius: 99px;
+  background: var(--yellow);
+  color: var(--deep);
+  font-size: 12px;
+}
+.side :focus-visible {
+  outline-color: var(--yellow);
+  outline-offset: -2px;
+}
+.side .ribbon {
+  flex: none;
+  width: calc(100% + 24px);
+  height: 26px;
+  margin: auto -12px 10px;
+}
+.side .ribbon path {
+  vector-effect: non-scaling-stroke;
+  stroke-width: 2.5px;
+}
+.me {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 8px;
+  border: 0;
+  border-radius: var(--r);
+  background: none;
+  text-align: left;
+  cursor: pointer;
+}
+.me:hover {
+  background: rgb(255 255 255 / 0.08);
+}
+.me > span:first-child {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--yellow);
+  color: var(--deep);
+  font-size: 12px;
+  font-weight: 600;
+}
+.me strong {
+  display: block;
+  color: #fff;
+}
+.me small {
+  font-size: 12px;
+}
+.me .ico {
+  margin-left: auto;
+}
+.topbar {
+  display: none;
+}
+.page {
+  display: grid;
+  gap: 24px;
+  align-content: start;
+  min-width: 0;
+  padding: 26px 32px 48px;
+}
+.head {
+  display: flex;
+  align-items: end;
+  gap: 8px 24px;
+}
+.head > div:first-child {
+  min-width: 0;
+  margin-right: auto;
+}
+.head h1 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  color: var(--deep);
+  font-size: 24px;
+  line-height: 32px;
+  letter-spacing: -0.01em;
+}
+.head h1 > small {
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+.crumb {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 2px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  color: var(--muted);
+}
+.meta li:not(:last-child)::after {
+  content: "·";
+  margin: 0 8px;
+}
+.acts {
+  display: flex;
+  gap: 8px;
+}
+
+/* the brand book's label and line: it names a part of the page without drawing a box round it */
+.rule {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--purple);
+  font-size: 14px;
+  line-height: 24px;
+}
+.rule::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--line);
+}
+.rule small {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 400;
+}
+.rule .btn {
+  order: 1;
+}
+.part {
+  display: grid;
+  gap: 12px;
+  align-content: start;
+  min-width: 0;
+}
+
+/* status: a dot and the word, as in the app */
+.st {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 400;
+  letter-spacing: 0;
+  white-space: nowrap;
+}
+.st::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--off);
+}
+.st.ok::before {
+  background: var(--ok);
+}
+.st.warn::before {
+  background: var(--warn);
+}
+.st.bad::before {
+  background: var(--bad);
+}
+.st.info::before {
+  background: var(--info);
+}
+/* an institution: an upright bar, never a dot, always beside its name */
+.inst {
+  white-space: nowrap;
+}
+.inst::before {
+  content: "";
+  display: inline-block;
+  width: 4px;
+  height: 14px;
+  margin-right: 8px;
+  vertical-align: -2px;
+  border-radius: 2px;
+  background: var(--purple);
+}
+.inst.rg::before {
+  background: var(--green);
+}
+
+/* tabs */
+.tabs {
+  display: flex;
+  gap: 4px;
+  overflow-x: auto;
+  border-bottom: 1px solid var(--line);
+  scrollbar-width: none;
+}
+.tabs a,
+.tabs button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 12px;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  background: none;
+  color: var(--muted);
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.tabs a:hover,
+.tabs button:hover {
+  color: var(--purple);
+}
+.tabs [aria-current],
+.tabs [aria-pressed="true"] {
+  border-color: var(--purple);
+  color: var(--deep);
+  font-weight: 600;
+}
+.tabs :focus-visible {
+  outline-offset: -3px;
+}
+
+/* tables */
+.scroll {
+  overflow-x: auto;
+  min-width: 0;
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+th,
+td {
+  height: 36px;
+  padding: 0 12px;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  white-space: nowrap;
+}
+th {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 400;
+}
+tbody tr:hover {
+  background: var(--tint);
+}
+td a {
+  color: var(--purple);
+  font-weight: 600;
+  text-decoration: none;
+}
+td a:hover {
+  text-decoration: underline;
+}
+.r {
+  text-align: right;
+}
+td.r,
+tfoot .r {
+  font-family: var(--num);
+}
+.none {
+  color: #6f667c;
+}
+tfoot td,
+tfoot th {
+  border: 0;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 600;
+}
+td strong {
+  font-weight: 600;
+}
+
+/* the owed tile: deep purple means "what is owed now", on every screen that shows it */
+.owed {
+  display: grid;
+  align-content: start;
+  gap: 2px;
+  padding: 16px 20px;
+  border-radius: 12px;
+  background: var(--deep);
+  color: #fff;
+}
+.owed p:first-child {
+  color: var(--lilac);
+}
+.big {
+  font-size: 26px;
+  line-height: 34px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+.owed a {
+  color: #fff;
+}
+.owed :focus-visible {
+  outline-color: var(--yellow);
+}
+
+/* figures in a row, split by lines instead of boxes */
+.figs {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.figs > div:not(.owed) {
+  padding: 4px 20px;
+  border-left: 1px solid var(--line);
+}
+.figs > div:not(.owed):first-child {
+  padding-left: 0;
+  border: 0;
+}
+.figs > .owed + div {
+  border: 0;
+}
+.figs p:first-child {
+  color: var(--muted);
+}
+.figs .owed p:first-child {
+  color: var(--lilac);
+}
+.pairs {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 2px 12px;
+}
+.pairs dd {
+  font-family: var(--num);
+  text-align: right;
+}
+
+@media (max-width: 1023px) {
+  .staff {
+    display: block;
+    background: none;
+  }
+  .side {
+    position: static;
+    height: auto;
+    padding: 12px 16px;
+  }
+  .side:not(.open) > nav,
+  .side:not(.open) > .ribbon,
+  .side:not(.open) > .me {
+    display: none;
+  }
+  .side.open > nav {
+    margin: 12px 0 20px;
+  }
+  .side nav a {
+    min-height: 44px;
+  }
+  .head {
+    flex-wrap: wrap;
+  }
+  .side > img {
+    margin: 0;
+  }
+  .topbar {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    position: absolute;
+    top: 15px;
+    right: 16px;
+    min-height: 36px;
+    padding: 0 12px;
+    border: 1px solid var(--lilac);
+    border-radius: var(--r);
+    background: none;
+    color: #fff;
+  }
+  .page {
+    padding: 20px 16px 40px;
+  }
+  .figs {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px 0;
+  }
+  .figs > div:not(.owed):nth-child(odd) {
+    padding-left: 0;
+    border: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+    animation: none !important;
+  }
+}

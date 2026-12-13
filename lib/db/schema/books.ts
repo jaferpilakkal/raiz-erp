@@ -141,8 +141,8 @@ export const bookItem = pgTable(
     dueOn: date("due_on"),
     reference: text("reference"),
     note: text("note"),
-    paymentId: uuid("payment_id").references(() => payment.id),
-    refundId: uuid("refund_id").references(() => refund.id),
+    paymentId: uuid("payment_id"),
+    refundId: uuid("refund_id"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
@@ -155,6 +155,17 @@ export const bookItem = pgTable(
       name: "book_item_party_fk",
       columns: [t.partyId, t.institutionId],
       foreignColumns: [bookParty.id, bookParty.institutionId],
+    }),
+    // the same institution's payment or refund, never the other's
+    foreignKey({
+      name: "book_item_payment_fk",
+      columns: [t.paymentId, t.institutionId],
+      foreignColumns: [payment.id, payment.institutionId],
+    }),
+    foreignKey({
+      name: "book_item_refund_fk",
+      columns: [t.refundId, t.institutionId],
+      foreignColumns: [refund.id, refund.institutionId],
     }),
     unique("book_item_id_account").on(t.id, t.accountId, t.institutionId),
     index("book_item_account").on(t.accountId),
@@ -227,8 +238,8 @@ export const bookEntry = pgTable(
     extraFils: fils("extra_fils"),
     extraReason: text("extra_reason"),
     billPath: text("bill_path"),
-    paymentId: uuid("payment_id").references(() => payment.id),
-    refundId: uuid("refund_id").references(() => refund.id),
+    paymentId: uuid("payment_id"),
+    refundId: uuid("refund_id"),
     reversesId: uuid("reverses_id").unique(),
     /** The same event in the other institution's books. */
     pairId: uuid("pair_id"),
@@ -243,6 +254,16 @@ export const bookEntry = pgTable(
       name: "book_entry_party_fk",
       columns: [t.partyId, t.institutionId],
       foreignColumns: [bookParty.id, bookParty.institutionId],
+    }),
+    foreignKey({
+      name: "book_entry_payment_fk",
+      columns: [t.paymentId, t.institutionId],
+      foreignColumns: [payment.id, payment.institutionId],
+    }),
+    foreignKey({
+      name: "book_entry_refund_fk",
+      columns: [t.refundId, t.institutionId],
+      foreignColumns: [refund.id, refund.institutionId],
     }),
     foreignKey({
       name: "book_entry_reverses_fk",

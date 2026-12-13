@@ -135,17 +135,20 @@ CREATE TABLE "month_close" (
 	CONSTRAINT "month_close_first_day" CHECK (extract(day from "month_close"."month") = 1)
 );
 --> statement-breakpoint
+-- before the foreign keys that need them (drizzle-kit writes them last)
+ALTER TABLE "payment" ADD CONSTRAINT "payment_id_institution" UNIQUE("id","institution_id");--> statement-breakpoint
+ALTER TABLE "refund" ADD CONSTRAINT "refund_id_institution" UNIQUE("id","institution_id");--> statement-breakpoint
 ALTER TABLE "book_account" ADD CONSTRAINT "book_account_institution_id_institution_id_fk" FOREIGN KEY ("institution_id") REFERENCES "public"."institution"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "book_entry" ADD CONSTRAINT "book_entry_institution_id_institution_id_fk" FOREIGN KEY ("institution_id") REFERENCES "public"."institution"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
-ALTER TABLE "book_entry" ADD CONSTRAINT "book_entry_payment_id_payment_id_fk" FOREIGN KEY ("payment_id") REFERENCES "public"."payment"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
-ALTER TABLE "book_entry" ADD CONSTRAINT "book_entry_refund_id_refund_id_fk" FOREIGN KEY ("refund_id") REFERENCES "public"."refund"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "book_entry" ADD CONSTRAINT "book_entry_created_by_user_profile_user_id_fk" FOREIGN KEY ("created_by") REFERENCES "public"."user_profile"("user_id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "book_entry" ADD CONSTRAINT "book_entry_party_fk" FOREIGN KEY ("party_id","institution_id") REFERENCES "public"."book_party"("id","institution_id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "book_entry" ADD CONSTRAINT "book_entry_payment_fk" FOREIGN KEY ("payment_id","institution_id") REFERENCES "public"."payment"("id","institution_id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "book_entry" ADD CONSTRAINT "book_entry_refund_fk" FOREIGN KEY ("refund_id","institution_id") REFERENCES "public"."refund"("id","institution_id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "book_entry" ADD CONSTRAINT "book_entry_reverses_fk" FOREIGN KEY ("reverses_id","institution_id") REFERENCES "public"."book_entry"("id","institution_id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
-ALTER TABLE "book_item" ADD CONSTRAINT "book_item_payment_id_payment_id_fk" FOREIGN KEY ("payment_id") REFERENCES "public"."payment"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
-ALTER TABLE "book_item" ADD CONSTRAINT "book_item_refund_id_refund_id_fk" FOREIGN KEY ("refund_id") REFERENCES "public"."refund"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "book_item" ADD CONSTRAINT "book_item_account_fk" FOREIGN KEY ("account_id","institution_id") REFERENCES "public"."book_account"("id","institution_id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "book_item" ADD CONSTRAINT "book_item_party_fk" FOREIGN KEY ("party_id","institution_id") REFERENCES "public"."book_party"("id","institution_id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "book_item" ADD CONSTRAINT "book_item_payment_fk" FOREIGN KEY ("payment_id","institution_id") REFERENCES "public"."payment"("id","institution_id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "book_item" ADD CONSTRAINT "book_item_refund_fk" FOREIGN KEY ("refund_id","institution_id") REFERENCES "public"."refund"("id","institution_id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "book_line" ADD CONSTRAINT "book_line_entry_fk" FOREIGN KEY ("entry_id","institution_id") REFERENCES "public"."book_entry"("id","institution_id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "book_line" ADD CONSTRAINT "book_line_account_fk" FOREIGN KEY ("account_id","institution_id") REFERENCES "public"."book_account"("id","institution_id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "book_line" ADD CONSTRAINT "book_line_item_fk" FOREIGN KEY ("item_id","account_id","institution_id") REFERENCES "public"."book_item"("id","account_id","institution_id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint

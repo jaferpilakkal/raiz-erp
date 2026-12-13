@@ -28,6 +28,12 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   does not fail one; the check now wants all four or none.
 - **Tested**: unit tests here; the integration tests (`tests/int/books-schema.test.ts`, with two people at the same
   moment) in CI, because the PC has no memory left for the local stack.
+- **PR**: [#213](https://github.com/jaferpilakkal/raiz-erp/pull/213). First CI run (`b11e345`): one older test listed
+  the tables a new institution logs and missed `book_account` (`770c8ba`); then green.
+- **Review**, Codex, one P2, right: an entry or open item could name the other institution's payment or refund, because
+  those keys checked the id alone. Now composite keys with the institution, with a test for each; the migration was
+  generated again (it has run nowhere but CI). drizzle-kit writes the two new UNIQUE constraints after the foreign keys
+  that need them, so they were moved up by hand.
 
 ### M17, the Accounts portal: its plan, branch `claude/accounts-plan` into `accounts`
 - **Asked**: the owner, 13 Dec 2026: building starts now, apart from the live site (ADR-043). The task came from the

@@ -12,6 +12,7 @@ import { contentHash } from "@/lib/documents/letter";
 import { computeFeePlan } from "@/lib/fees";
 import { allocate, vatSplit } from "@/lib/fees/terms";
 import type { CollectInput } from "@/lib/validators/collection";
+import { postPayment } from "@/lib/workflows/books/fees";
 import { NoNumbersLeft, takeNumber } from "./numbers";
 
 export type CollectCode = "out_of_scope" | "invalid" | "no_trn" | "over_balance" | "no_numbers_left";
@@ -156,6 +157,7 @@ export async function collectPayment(
           paymentId: p!.id,
         })
         .returning({ id: document.id });
+      await postPayment(tx, p!.id, today);
       return { ok: true, paymentId: p!.id, documentId: d!.id, receiptNo, split };
     });
   } catch (err) {

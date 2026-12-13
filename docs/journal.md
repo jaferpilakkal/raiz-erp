@@ -18,6 +18,15 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### M17 task 3, Fee collection posts by itself, branch `claude/accounts-posting` into `accounts`
+- **Asked**: plan M17, task 3 (decisions 4, 5 and 6).
+- **Plan**: `lib/workflows/books/`: `post.ts` is the one way into the books, `fees.ts` posts a payment, a refund and a
+  cancelled receipt inside Fee collection's own transactions, `start.ts` starts the books and brings in what Fee
+  collection received since the go-live date through the same three functions.
+- **Found while writing**: holding payments back with a share lock while the books start could deadlock with a cancel,
+  which locks its payment's row first; the lock is exclusive.
+- **Tested**: typecheck, lint and unit tests here; `tests/int/books-fees.test.ts` in CI.
+
 ### M17 task 2, the posting rules, branch `claude/accounts-rules` into `accounts`
 - **Asked**: plan M17, task 2.
 - **Plan**: `lib/books`, no I/O: `rules.ts` turns each form and each event of Fee collection into lines that add up to

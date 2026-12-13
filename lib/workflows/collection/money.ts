@@ -19,6 +19,7 @@ import {
 } from "@/lib/documents/refund";
 import { contentHash } from "@/lib/documents/letter";
 import { vatSplit } from "@/lib/fees/terms";
+import { postCancel, postRefund } from "@/lib/workflows/books/fees";
 import { NoNumbersLeft, takeNumber } from "./numbers";
 import type {
   ApproveRequestInput,
@@ -205,6 +206,7 @@ async function refundIn(tx: Tx, actor: AuthUser, e: Locked, input: RefundInput, 
   };
   const letterId = await store("refund_letter", buildRefundSnapshot(facts.letter), REFUND_LETTER_TEMPLATE);
   const creditNoteId = await store("credit_note", buildCreditNoteSnapshot(facts.creditNote), CREDIT_NOTE_TEMPLATE);
+  await postRefund(tx, r!.id, today);
   return { ok: true, refundId: r!.id, creditNoteNo, letterId, creditNoteId };
 }
 
@@ -412,6 +414,7 @@ export async function cancelReceipt(actor: AuthUser, input: CancelInput, today: 
         .update(payment)
         .set({ cancelledAt: new Date(), cancelledBy: actor.id, cancelReason: input.reason, creditNoteNo })
         .where(eq(payment.id, p.id));
+      await postCancel(tx, p.id, today);
       if (!creditNoteNo) return { ok: true, creditNoteNo: null, creditNoteId: null };
       const snapshot = buildCreditNoteSnapshot(await cancelFacts(tx, p.id, today));
       const [d] = await tx

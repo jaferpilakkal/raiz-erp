@@ -62,6 +62,14 @@ describe("settling", () => {
     expect(payoutLines("cheque_waiting", of("cheque_waiting"), 2099_00, BANK)).toBeNull();
     expect(payoutLines("cheque_waiting", of("cheque_waiting"), 2100_00, BANK)).toHaveLength(2);
   });
+  it("settles payments and what is taken back when they come to nothing, and only then for nothing", () => {
+    const back = wait("0301", "card_waiting", "2027-10-11", -2100);
+    expect(payoutLines("card_waiting", [a, back], 0, BANK)).toEqual([
+      { at: { item: "0405" }, fils: -2100_00 },
+      { at: { item: "0301" }, fils: 2100_00 },
+    ]);
+    expect(payoutLines("card_waiting", [a], 0, BANK)).toBeNull();
+  });
   it("takes a cheque that came back after it cleared out of the bank again", () =>
     expect(payoutLines("cheque_waiting", [wait("0391", "cheque_waiting", TODAY, -2100)], -2100_00, BANK)).toEqual([
       { at: BANK, fils: -2100_00 },

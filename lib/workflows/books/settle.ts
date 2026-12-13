@@ -23,8 +23,10 @@ export async function settlePayout(actorId: string, input: SettleInput, today: s
       return cheque
         ? fail("invalid", "Tick the cheque that cleared.")
         : fail("no_note", "No payment is ticked: say in the note what is known about it.");
-    const arrived = cheque ? covered.reduce((sum, w) => sum + w.fils, 0) : input.arrived;
-    if (!arrived) return fail("invalid", "Enter the amount that arrived.");
+    const total = covered.reduce((sum, w) => sum + w.fils, 0);
+    const arrived = cheque ? total : input.arrived;
+    // nothing arrives when what is taken back comes to the same as the payments
+    if (!arrived && (!items.length || total)) return fail("invalid", "Enter the amount that arrived.");
     const into = to.left === undefined ? { account: to.value } : { item: to.value };
     const lines = payoutLines(kind, covered, arrived, into, note);
     if (!lines)

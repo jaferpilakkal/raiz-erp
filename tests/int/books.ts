@@ -136,6 +136,7 @@ export async function cleanBooks(ids: string[]) {
     ])
       // prettier-ignore
       await tx.execute(sql`delete from ${sql.identifier(t)} where ${of}`);
+    await tx.execute(sql`delete from unlock_event where ${inArray(sql`record_id`, ids)}`);
     await tx.execute(sql`delete from document where enrolment_id in ${pupils}`);
     await tx.execute(sql`delete from term_entry where enrolment_id in ${pupils}`);
     await tx.execute(sql`delete from student where id in (select student_id from enrolment where ${of})`);
@@ -156,7 +157,14 @@ export const ago = (days: number) => new Date(Date.parse(TODAY) - days * 86_400_
 export const pay = (enrolmentId: string, amount: number, receivedOn = TODAY, mode = "cash") =>
   collectPayment(
     ADMIN,
-    collectInput.parse({ enrolmentId, amount, mode, reference: mode === "cash" ? "" : "REF-1", receivedOn }),
+    collectInput.parse({
+      enrolmentId,
+      amount,
+      mode,
+      reference: mode === "cash" ? "" : "REF-1",
+      note: mode === "other" ? "Example voucher" : "",
+      receivedOn,
+    }),
     TODAY,
   );
 export async function paid(...args: Parameters<typeof pay>) {

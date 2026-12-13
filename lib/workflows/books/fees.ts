@@ -58,7 +58,7 @@ async function differenceOf(tx: Tx, institutionId: string, day: string): Promise
 }
 
 /** Cash of a day already counted is in that day's difference, so it is first set against it (§2.8). */
-const counted = async (tx: Tx, institutionId: string, day: string, closedTo: string | null, lines: Line[]) =>
+export const counted = async (tx: Tx, institutionId: string, day: string, closedTo: string | null, lines: Line[]) =>
   closedTo && day <= closedTo ? againstDifference(lines, await differenceOf(tx, institutionId, day)) : lines;
 
 export async function postPayment(tx: Tx, paymentId: string, today: string): Promise<void> {

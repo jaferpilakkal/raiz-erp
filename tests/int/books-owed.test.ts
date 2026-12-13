@@ -20,6 +20,7 @@ const session = vi.hoisted(() => ({ user: null as unknown }));
 vi.mock("@/lib/auth", () => ({ requireUser: async () => session.user, getUser: async () => session.user }));
 vi.mock("next/cache", () => ({ revalidatePath: () => undefined }));
 const { addEntryAction, saveSupplierAction } = await import("@/lib/actions/books");
+const { unlockAction } = await import("@/lib/actions/unlock");
 const { GET } = await import("@/app/api/books/[list]/export/route");
 
 const GO_LIVE = ago(40);
@@ -152,6 +153,7 @@ describe("the books (A7)", () => {
     const bus = await party("Example Bus Company");
     const club = await party("Community Club Example");
     const rename = (fields: Record<string, string>) => saveSupplierAction(a.id, form(fields));
+    expect(await unlockAction("books", "supplier", a.id)).toEqual({ ok: true });
     expect(await rename({ [`name.${bus}`]: "Community Club Example", [`active.${bus}`]: "on" })).toMatchObject({
       ok: false,
       error: { code: "book_party_name" },
@@ -188,5 +190,16 @@ describe("their exports", () => {
     expect((await get("book", { institution: a.id, of: b.account.cash })).status).toBe(404);
     expect((await get("nothing", { institution: a.id })).status).toBe(404);
     expect((await get("book", { institution: b.id, of: b.account.cash })).status).toBe(403);
+  });
+});
+
+describe("a customer who is a supplier too", () => {
+  it("says who owes whom by the balance, for a customer the school owes more", async () => {
+    const club = await party("Community Club Example");
+    const bill = { who: "Community Club Example", category: printer, what: "Posters" };
+    await add("bill", { ...bill, date: TODAY, reference: "77", beforeVat: "900" });
+    expect(await book(club)).toMatchObject({ closing: 60_00, balanceIs: "what the school owes them" });
+    await add("income_later", { date: TODAY, who: "Community Club Example", beforeVat: "100", note: "Hall hire" });
+    expect(await book(club)).toMatchObject({ closing: 40_00, balanceIs: "what they owe the school" });
   });
 });

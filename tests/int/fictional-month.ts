@@ -1,6 +1,6 @@
 // The wireframe's September and October 2027 (docs/wireframes/raiz-accounts-wireframe.html v1.1), posted into two
 // institutions' books through the real workflows (plan M17, decision 15). What it comes to is lib/books/__tests__/golden.
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import type { AuthUser } from "@/lib/authz";
 import type { FormKind } from "@/lib/books/forms";
 import type { WaitingKey } from "@/lib/books/waiting";
@@ -37,6 +37,21 @@ async function must<T extends Result>(what: string, result: Promise<T>): Promise
 
 /** `school` is the wireframe's Raiz Learning Centre, `other` its Raiz Global; their books have not started. */
 export async function fictionalMonth(admin: AuthUser, school: string, other: string) {
+  // a payment is never received after it was saved (payment_received_on), and these days have not come yet
+  const savedOn = (t: "payment" | "refund", at: string) =>
+    db().execute(sql.raw(`alter table ${t} alter column created_at set default ${at}`));
+  const each = async (at: string) => {
+    for (const t of ["payment", "refund"] as const) await savedOn(t, at);
+  };
+  await each(`'${DAY} 20:00+04'`);
+  try {
+    await post(admin, school, other);
+  } finally {
+    await each("now()");
+  }
+}
+
+async function post(admin: AuthUser, school: string, other: string) {
   const actor = admin.id;
   /** An account by its key or its name. */
   const account = async (of: string, name: string) => {

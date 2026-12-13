@@ -43,7 +43,9 @@ const page = (day?: string) => dayPage(a.id, GO_LIVE, TODAY, day);
 const take = async (who: AuthUser, child: number, amount: number, mode: string, receivedOn = DAY) => {
   const enrolmentId = children[child];
   const reference = mode === "cash" ? "" : "REF-1";
-  const r = await collectPayment(who, collectInput.parse({ enrolmentId, amount, mode, reference, receivedOn }), TODAY);
+  const note = mode === "other" ? "Example voucher" : "";
+  const input = collectInput.parse({ enrolmentId, amount, mode, reference, note, receivedOn });
+  const r = await collectPayment(who, input, TODAY);
   if (!r.ok) throw new Error(r.code);
   return r;
 };
@@ -128,10 +130,10 @@ describe("Day close (A4, plan M17 decision 8)", () => {
     ]);
     expect(p.boxes[0].shouldHold).toBe(14_653_00);
     expect(p.collectors.map((c) => [c.collectorId, c.mode, c.fils, c.counted])).toEqual([
-      [hana.id, "cash", 4200_00, true],
-      [hana.id, "pos", 2625_00, true],
       [lina.id, "cash", 1575_00, true],
       [lina.id, "account_transfer", 3150_00, false],
+      [hana.id, "cash", 4200_00, true],
+      [hana.id, "pos", 2625_00, true],
     ]);
     expect(p.documents.map((d) => [d.mode, d.fils, d.places.join(), !!d.unplaced])).toEqual([
       ["cash", 2100_00, "Cash in hand", false],
@@ -253,5 +255,22 @@ describe("Day close (A4, plan M17 decision 8)", () => {
     const item = (await page(TODAY)).documents.at(-1)!.unplaced!;
     expect(await send(chooseAccountAction, { item, account: a.account.cash })).toBe("ok");
     expect((await page(TODAY)).boxes[0].shouldHold).toBe(14_653_00);
+  });
+
+  it("sets cash chosen for a payment of a counted day against that day's surplus first", async () => {
+    await take(lina, 0, 50, "other", TODAY);
+    const item = (await page(TODAY)).documents.at(-1)!.unplaced!;
+    const over = await balance(a, "cash_over_short");
+    const box = `box.${a.account.cash}`;
+    // the 50 lies in the box already, and the count finds 30 of it
+    const counted = await filled(TODAY, "14,683.00", { [`${box}.reason`]: "Not known yet" });
+    expect(await send(closeDayAction, counted)).toBe("ok");
+    expect(await balance(a, "cash_over_short")).toBe(over - 30);
+    expect(await send(chooseAccountAction, { item, account: a.account.cash })).toBe("ok");
+    expect((await entries(a.id)).at(-1)).toMatchObject({
+      kind: "account_choice",
+      late: true,
+      lines: { cash_over_short: 30, cash: 20, to_check: -50 },
+    });
   });
 });

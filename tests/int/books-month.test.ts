@@ -44,7 +44,7 @@ const finish = (statement: string, month = MONTH) => send(finishMatchAction, { a
 const closing = () => send(closeMonthAction, { month: MONTH });
 const post = (day: string, what: string, lines: Line[], kind: "opening" | "adjustment" = "adjustment") =>
   withActor(SUPER, "test", (tx) =>
-    postEntry(tx, { institutionId: a.id, kind, entryDate: day, what, createdBy: SUPER }, lines),
+    postEntry(tx, { institutionId: a.id, kind, entryDate: day, what, note: what, createdBy: SUPER }, lines),
   );
 const match = (month = MONTH) => matchOf(db(), a.id, bank, month);
 const lineOf = async (fils: number, month = MONTH) => (await match(month)).lines.find((l) => l.fils === fils)!.id;

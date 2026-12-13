@@ -130,10 +130,19 @@ export async function bookOf(q: Db | Tx, institutionId: string, id: string, mont
   const [[forward], entries, [owes]] = await Promise.all([
     month ? before.where(and(own, lt(bookEntry.entryDate, `${month}-01`))) : [{ fils: 0 }],
     entriesList(q, institutionId, account ? { month, account: id } : { month, party: id }),
-    // a supplier's book is read from what the school owes them, a customer's from what they owe
-    account ? [] : q.select({ side: sum(bookItem.side).mapWith(Number) }).from(bookItem).where(eq(bookItem.partyId, id)), // prettier-ignore
+    // read from whoever owes the other now; once nothing is owed, from what they owed most often
+    account
+      ? []
+      : q
+          .select({
+            side: sum(bookItem.side).mapWith(Number),
+            fils: sql<number>`(select coalesce(sum(l.amount_fils), 0) from book_line l join book_item i on i.id = l.item_id
+              where i.party_id = ${id})`.mapWith(Number),
+          })
+          .from(bookItem)
+          .where(eq(bookItem.partyId, id)),
   ]);
-  const sign = (account ? ["income", "owed_by", "own"].includes(account.type) : (owes?.side ?? 0) < 0) ? -1 : 1;
+  const sign = (account ? ["income", "owed_by", "own"].includes(account.type) : (owes.fils || owes.side) < 0) ? -1 : 1;
   const name = (account?.name ?? party.name)!;
   const rows = entries.reverse().map((e) => ({
     id: e.id,

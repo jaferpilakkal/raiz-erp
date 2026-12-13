@@ -51,21 +51,31 @@ describe("the parent's draft", () => {
     const [first, second] = [openTab(), openTab()];
     first();
     saveDraft({ studentName: "Aisha Example" }, 1);
-    forgetSentDraft();
+    forgetSentDraft("RLC-1");
     expect(readDraft(2)).toBeUndefined();
 
     second();
     saveDraft({ studentName: "Omar Example" }, 3);
     first();
-    forgetSentDraft(); // the confirmation page reloaded
+    forgetSentDraft("RLC-1"); // the confirmation page reloaded
     expect(readDraft(4)).toEqual({ studentName: "Omar Example" });
+  });
+
+  it("the page of a received form, opened again, leaves the answers of a child begun since in the same tab", () => {
+    saveDraft({ studentName: "Aisha Example" }, 1);
+    forgetSentDraft("RLC-1");
+    saveDraft({ studentName: "Omar Example" }, 2);
+    forgetSentDraft("RLC-1"); // the browser's Back
+    expect(readDraft(3)).toEqual({ studentName: "Omar Example" });
+    forgetSentDraft("RLC-2");
+    expect(store.size).toBe(0);
   });
 
   it("answers brought back and sent without a change are removed too", () => {
     saveDraft({ studentName: "Aisha Example" }, 1);
     openTab()();
     readDraft(2);
-    forgetSentDraft();
+    forgetSentDraft("RLC-1");
     expect(store.size).toBe(0);
   });
 
@@ -75,7 +85,7 @@ describe("the parent's draft", () => {
     };
     vi.stubGlobal("localStorage", { getItem: refuse, setItem: refuse, removeItem: refuse });
     expect(() => saveDraft({ studentName: "Aisha Example" })).not.toThrow();
-    expect(forgetSentDraft).not.toThrow();
+    expect(() => forgetSentDraft("RLC-1")).not.toThrow();
     expect(readDraft()).toBeUndefined();
   });
 });

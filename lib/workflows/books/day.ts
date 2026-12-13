@@ -14,10 +14,13 @@ import {
   dayClose,
   dayCloseBox,
   dayCloseCollector,
+  payment,
   receiptFlag,
+  refund,
 } from "@/lib/db/schema";
 import { formatDate } from "@/lib/format";
 import type { AccountChoiceInput, CloseDayInput, FlagInput, SettleFlagInput } from "@/lib/validators/books";
+import { counted } from "./fees";
 import { openBooks, postEntry } from "./post";
 import { done, fail, refused, run, type BooksResult } from "./run";
 
@@ -117,7 +120,7 @@ export function chooseAccount(
       .where(and(eq(bookItem.id, item), eq(bookItem.institutionId, institutionId)))
       .for("update");
     const [to] = await tx
-      .select({ id: bookAccount.id })
+      .select({ id: bookAccount.id, key: bookAccount.key })
       .from(bookAccount)
       .where(
         and(
@@ -135,6 +138,11 @@ export function chooseAccount(
     const fils = Number(left);
     if (!fils) return fail("chosen", "Its account is chosen already.");
     const { date, late } = countsOn(it.openedOn, today, b.closedTo);
+    // cash lay in the box from the day it was received, so that day's count may have it already
+    const [{ day }] = it.paymentId
+      ? await tx.select({ day: payment.receivedOn }).from(payment).where(eq(payment.id, it.paymentId))
+      : await tx.select({ day: refund.refundedOn }).from(refund).where(eq(refund.id, it.refundId!));
+    const lines = entry([to.key === "cash" ? { key: "cash" } : { account: to.id }, fils], [{ item: it.id }, -fils]);
     await postEntry(
       tx,
       {
@@ -147,7 +155,7 @@ export function chooseAccount(
         refundId: it.refundId,
         createdBy: actorId,
       },
-      entry([{ account: to.id }, fils], [{ item: it.id }, -fils]),
+      await counted(tx, institutionId, day, b.closedTo, lines),
     );
     return done;
   });

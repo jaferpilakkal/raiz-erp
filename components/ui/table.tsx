@@ -125,7 +125,11 @@ export function Table<R>({
                 {selectable && (
                   <th scope="col" className="sticky top-0 z-10 w-8 border-b border-border bg-background px-2 py-0">
                     {select ? (
-                      <SelectAll form={select.form} label={select.allLabel} />
+                      <SelectAll
+                        form={select.form}
+                        label={select.allLabel}
+                        disabled={rows.every((r) => select.blocked?.(r))}
+                      />
                     ) : (
                       <span className="sr-only">Select</span>
                     )}

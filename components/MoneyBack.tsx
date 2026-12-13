@@ -127,6 +127,11 @@ export function RefundForm({
     <ActionForm
       submit={REFUND_KINDS[kind].submit}
       primary
+      after={
+        <Link href={closeHref} className={buttonVariants({ variant: "secondary" })}>
+          Cancel
+        </Link>
+      }
       action={async (_prev, form) => {
         const r = await REFUND_KINDS[kind].action(Object.fromEntries(form));
         if (r.ok) router.replace(closeHref, { scroll: false });
@@ -225,6 +230,11 @@ export function DeclineRequestForm({ requestId, closeHref }: { requestId: string
     <ActionForm
       submit="Decline"
       danger
+      after={
+        <Link href={closeHref} className={buttonVariants({ variant: "secondary" })}>
+          Keep request
+        </Link>
+      }
       action={async (_prev, form) => {
         const r = await declineRefundRequestAction(Object.fromEntries(form));
         if (r.ok) router.replace(closeHref, { scroll: false });
@@ -244,12 +254,6 @@ export function DeclineRequestForm({ requestId, closeHref }: { requestId: string
             onChange={(e) => setReason(e.target.value)}
           />
         </Field>
-        <Link
-          href={closeHref}
-          className={buttonVariants({ variant: "link", className: "order-last justify-self-start" })}
-        >
-          Keep request
-        </Link>
       </div>
     </ActionForm>
   );

@@ -18,6 +18,19 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### Brand redesign, PR 6: the second audit and the rules for new portals, branch `claude/brand-final`
+- **Asked**: the owner, 13 Dec 2026: "test live, audit again and finalize", then every new portal follows the same design
+  (the approved plan, `docs/plans/brand-redesign.md`, 6.1 to 6.3).
+- **The second audit**: pictures of 63 screens at 1440 and 375 px, judged by a reviewer who had not built them: brand
+  21 / 28 (it was 14), ease of use 28 / 40 (25). 22 findings fixed, 6 left with their reasons:
+  `docs/ui-audit/08-second-brand-audit.md`. No right, figure or stored value changes; no migration. The fee notes in a
+  student's Activity are drawn as the other lines (`noteLines`), the dashboard also reads the year's overpaid money.
+- **The rules**: `DESIGN.md` (the summary a design tool reads), the sixteen-point "New portal checklist" in
+  `docs/design-system.md`, named from `CLAUDE.md`, `docs/workflow.md`, `docs/blueprint.md` and
+  `docs/remaining-portals.md`; rows in both wireframes' decision logs; three tests in `guards.test.ts` that fail when a
+  staff page has no template, a second dark tile, or brand yellow or green of its own.
+- **Also**: institutions by their full name on Students; "Super Admin" under the name in the menu.
+
 ### Brand redesign, PR 5: the parent form, branch `claude/brand-parent`
 - **Asked**: the approved plan, `docs/plans/brand-redesign.md`, corrections 17 to 19 (ADR-044).
 - **Built**: a purple head with the logo, the pupils and the ribbon (`ParentHeader`); each part under a yellow label with

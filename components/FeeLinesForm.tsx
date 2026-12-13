@@ -176,7 +176,8 @@ function Unlocked({
 
   return (
     <div className="grid gap-4">
-      <ScrollBox className="overflow-x-auto">
+      {/* tighter cells than a list's, so the eleven months and the year fit beside each other at 1440 px */}
+      <ScrollBox className="overflow-x-auto [&_td]:px-1 [&_th]:px-1">
         <Table
           label="Fee lines"
           rows={plan.rows.map((r, n) => ({ r, n }))}
@@ -214,7 +215,7 @@ function Unlocked({
                       inputMode="numeric"
                       disabled={s.removed}
                       onChange={(e) => set(r.id, { amount: e.target.value })}
-                      className="w-20 px-2 py-1"
+                      className="w-16 px-2 py-1"
                     />
                     {std !== null && (
                       <span className={small}>
@@ -276,7 +277,7 @@ function Unlocked({
                         onChange={(e) =>
                           set(r.id, { figures: s.figures.map((f, j) => (j === i ? e.target.value : f)) })
                         }
-                        className="w-16 px-1 py-1 text-right text-xs"
+                        className="w-12 px-1 py-1 text-right text-xs"
                       />
                     )}
                   </div>

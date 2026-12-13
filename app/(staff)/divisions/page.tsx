@@ -272,7 +272,9 @@ export default async function DivisionsPage({
                       ]}
                     />
                   </ScrollBox>
-                  {s.divisions.length === 0 && <p className={`mt-4 text-sm ${quiet}`}>Create a division first.</p>}
+                  {s.divisions.length === 0 && s.queue.length > 0 && (
+                    <p className={`mt-4 text-sm ${quiet}`}>Create a division first.</p>
+                  )}
                 </Section>
               </div>
             )}

@@ -24,8 +24,9 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 - **Plan**: `docs/wireframes/raiz-accounts-wireframe.html` redrawn from `docs/remaining-portals.md` §2 as 12 screens
   (A0 to A11) over one made-up set of books, so a figure is the same on every screen and the trial balance and balance
   sheet agree. The cashbook plan `docs/plans/M17.md` is removed; the new one is written from the approved wireframe.
-- **Found while drawing**, asked on A11 with a suggested answer: counting the whole cash box daily; VAT on other
-  income; the expense figure without reclaimable VAT; a fee recorded late into a closed day; the month a salary counts in.
+- **Found while drawing**, asked on A11 with a suggested answer: VAT on other income; a fee recorded late into a closed
+  day; the month a salary counts in. Two more were settled on 13 Dec: VAT stays out of income and expenses (the owner),
+  and the day close counts the cash box against the cash book, not against receipts (Codex on #211).
 - **Checked**: every screen at 1280 and 375 px, all 20 forms and every link, both sides of each form equal, no
   console error.
 - **PR**: #207, not merged until the owner approves.
@@ -39,8 +40,12 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   ADR-024's part on the books; blueprint D5 and the deferred list follow.
 - **Found while matching**: "no cheques" (fee wireframe F0, 24 Nov) stood against #211's open question; the Add menu
   lacked Repay a person; nothing stopped payroll taking back an advance that was never paid out.
-- **Open**: the 50% limit on salary deductions (§2.15, point 8), asked again in chat.
+- **Open**: the 50% limit on salary deductions (§2.15, point 9), asked again in chat.
 - **Checks**: docs only, no code. **PR**: [#211](https://github.com/jaferpilakkal/raiz-erp/pull/211).
+- **Review**: Codex on `3ac5320`, one finding: §2.7 case 4 read as if the institution that paid also sent the money to
+  settle it; reworded, the one that owes sends it back. On `2bf105f`, one finding: the day close booked the count
+  against cash receipts only, so cash spent counted twice; §2.8 now counts the box against the cash book.
+- **The owner, 13 Dec, afternoon**: VAT stays out of both income and expenses (§2.15, point 8).
 
 ### A search looks in every tab and lists as you type, branch `claude/live-search`
 - **Asked**: the owner, 12 Dec 2026, in an app session, with a screenshot of Fee accounts on Pending (0 of 13) saying

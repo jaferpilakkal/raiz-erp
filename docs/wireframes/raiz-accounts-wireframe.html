@@ -347,6 +347,7 @@ tr.open>td{background:var(--panel)} tr.open td td{background:transparent}
       <tr class="open"><td colspan="5"><div class="cols c2"><div><b>Where it went</b><table><tr><td>Utilities - Printer</td><td class="num">960.00</td></tr><tr><td>VAT to reclaim</td><td class="num">50.00</td></tr></table></div><div><b>Where it came from</b><table><tr><td>Bank — Example Bank</td><td class="num">1,010.00</td></tr></table><span class="small">Bill photo · saved by Lina Example, 14 Oct, 10:12</span></div></div></td></tr>
       <tr><td>14 Oct</td><td>Fee payment ⚙</td><td>RLC-0415 · Huda Example · cash</td><td class="num">1,260.00</td><td class="small">cancel in Fee collection</td></tr>
       <tr><td>13 Oct</td><td>Refund ⚙</td><td>Nadia Example · from Bank</td><td class="num">525.00</td><td></td></tr>
+      <tr><td>13 Oct</td><td>Expense paid now</td><td>Drinking water · Example Grocery · Refreshments · from Cash in hand</td><td class="num">84.00</td><td><span class="btn sm">Reverse</span></td></tr>
       <tr><td>13 Oct</td><td>Transfer</td><td>Cash in hand → Bank</td><td class="num">20,000.00</td><td><span class="btn sm">Reverse</span></td></tr>
       <tr><td>12 Oct</td><td>A person paid for the school</td><td>Printer ink · Sara Example · Office Items</td><td class="num">200.00</td><td><span class="btn sm">Reverse</span></td></tr>
       <tr><td>11 Oct</td><td>Paid for the other institution</td><td>Cleaning items for Raiz Global · from Bank</td><td class="num">1,050.00</td><td><span class="btn sm">Reverse</span></td></tr>
@@ -363,18 +364,23 @@ tr.open>td{background:var(--panel)} tr.open td td{background:transparent}
 <section class="screen" id="day">
   <div class="crumb">Every day</div>
   <h2 class="shead">A4 · Day close</h2>
-  <p class="sdesc">One page per day. Count the cash, check the card machine's total, tick or flag each payment, then close the day.</p>
+  <p class="sdesc">One page per day. Count the cash box against the cash book, check each collector, tick or flag each payment, then close the day.</p>
   <div class="frame"><div class="topbar"><div class="logo">R</div><b>Day close</b><span class="pill">Raiz Learning Centre ▾</span><span class="pill">13 Oct 2027 ▾</span><span class="spacer"></span><span class="tag y">Open</span></div>
     <div class="body">
-      <div class="box" style="margin-bottom:15px"><h4>1 · Recorded against counted</h4><div class="scroll"><table>
-        <tr><th>Collector</th><th>Mode</th><th class="num">Recorded</th><th>Counted</th><th>Difference</th></tr>
+      <div class="box" style="margin-bottom:15px"><h4>1 · The cash box against the cash book</h4><div class="cols c2"><table>
+          <tr><td>In the box in the morning</td><td class="num">28,962.00</td></tr><tr><td>Cash received: 3 fee payments</td><td class="num">5,775.00</td></tr><tr><td>Cash spent: drinking water</td><td class="num">−84.00</td></tr><tr><td>Taken to the bank</td><td class="num">−20,000.00</td></tr>
+          <tr class="tot"><td>The box should hold ⚙</td><td class="num">14,653.00</td></tr></table>
+        <div><div class="fld"><label>Cash counted</label><div class="inp">14,603.00</div></div><div class="fld"><label>Difference ⚙</label><div style="padding-top:4px"><span class="tag r">Short 50.00</span></div></div><div class="fld"><label>Reason</label><div class="inp">Wrong change given</div></div></div></div>
+        <p class="small">The drinking water was entered as an expense, so it is already taken off and never shows as missing. A purchase nobody entered does show. Closing the day books the difference to <b>Cash over/short</b> ⚙, and the admins see every difference in one list.</p></div>
+      <div class="box" style="margin-bottom:15px"><h4>2 · Each collector <span class="r">shows whose receipts to look at; books nothing</span></h4><div class="scroll"><table>
+        <tr><th>Collector</th><th>Mode</th><th class="num">Receipts</th><th>Handed over</th><th>Difference</th></tr>
         <tr><td>Hana Example</td><td>Cash</td><td class="num">4,200.00</td><td><div class="inp" style="width:110px">4,200.00</div></td><td><span class="tag g">Matches</span></td></tr>
         <tr><td>Hana Example</td><td>POS <span class="small">the card machine's day total</span></td><td class="num">2,625.00</td><td><div class="inp" style="width:110px">2,625.00</div></td><td><span class="tag g">Matches</span></td></tr>
-        <tr><td>Lina Example</td><td>Cash</td><td class="num">1,575.00</td><td><div class="inp" style="width:110px">1,525.00</div></td><td><span class="tag r">Short 50.00</span><div class="inp" style="margin-top:5px;width:210px">Reason: wrong change given</div></td></tr>
+        <tr><td>Lina Example</td><td>Cash</td><td class="num">1,575.00</td><td><div class="inp" style="width:110px">1,525.00</div></td><td><span class="tag r">Short 50.00</span></td></tr>
         <tr><td>Lina Example</td><td>Account transfer</td><td class="num">3,150.00</td><td class="small" colspan="2">nothing to count: checked at the bank match</td></tr>
         <tr><td>Payment link ⚙</td><td>Nomod</td><td class="num">2,100.00</td><td class="small" colspan="2">nothing to count: checked when settled</td></tr>
-      </table></div><p class="small">A difference needs a reason. Closing the day books it to <b>Cash over/short</b> ⚙, and the admins see every difference in one list.</p></div>
-      <div class="box"><h4>2 · Payments, refunds and cancelled receipts <span class="r">6 payments · 13,650.00 · 1 refund · 525.00</span></h4><div class="scroll"><table>
+      </table></div></div>
+      <div class="box"><h4>3 · Payments, refunds and cancelled receipts <span class="r">6 payments · 13,650.00 · 1 refund · 525.00</span></h4><div class="scroll"><table>
         <tr><th></th><th>Document</th><th>Student</th><th>Collector</th><th>Mode</th><th>Account</th><th class="num">Amount</th><th>Flag</th></tr>
         <tr><td>☑</td><td>RLC-0408</td><td>Faisal Example</td><td>Hana</td><td>Cash</td><td>Cash in hand</td><td class="num">2,100.00</td><td></td></tr>
         <tr><td>☑</td><td>RLC-0409</td><td>Salma Example</td><td>Hana</td><td>Cash</td><td>Cash in hand</td><td class="num">2,100.00</td><td></td></tr>
@@ -385,7 +391,7 @@ tr.open>td{background:var(--panel)} tr.open td td{background:transparent}
         <tr><td>☑</td><td>Refund RLC-CN-0021</td><td>Nadia Example</td><td>Lina</td><td>Account transfer</td><td>Bank — Example Bank</td><td class="num">−525.00</td><td></td></tr>
       </table></div>
       <div class="btns" style="margin-top:12px"><span class="btn">Flag…</span><span class="spacer"></span><span class="btn p">Close 13 October</span></div>
-      <p class="small">Close opens once every line is ticked or flagged. A flag stays with the collector and the admins until a note or a cancelled receipt settles it. Mode "Other", or a second bank account, asks for the account here. A petty-cash box, once there is one, gets the same count.</p></div>
+      <p class="small">Close opens once the cash is counted and every line is ticked or flagged. A flag stays with the collector and the admins until a note or a cancelled receipt settles it. Mode "Other", or a second bank account, asks for the account here. A petty-cash box, once there is one, gets the same count.</p></div>
     </div></div>
 </section>
 
@@ -480,7 +486,7 @@ tr.open>td{background:var(--panel)} tr.open td td{background:transparent}
       <tr class="tot"><td>Total</td><td class="num">152,000.00</td><td class="num">216,542.50</td></tr></table>
       <p class="small">No petty-cash box yet. The super admin adds one in Setup (A10), and it then appears here as its own account.</p></div></div>
   <div class="frame"><div class="topbar"><div class="logo">R</div><b>Book of Cash in hand</b><span class="pill">Raiz Learning Centre ▾</span><span class="pill">October 2027 ▾</span><span class="spacer"></span><span class="btn">Export</span></div>
-    <div class="body scroll"><table><tr><th>Date</th><th>What</th><th class="num">In</th><th class="num">Out</th><th class="num">Balance</th></tr><tr><td>1 Oct</td><td>Brought forward</td><td></td><td></td><td class="num">3,951.00</td></tr><tr><td>5 Oct</td><td>Refreshments</td><td class="num"></td><td class="num">84.00</td><td class="num">3,867.00</td></tr><tr><td>7 Oct</td><td>Car fuel</td><td class="num"></td><td class="num">189.00</td><td class="num">3,678.00</td></tr><tr><td>1–12 Oct</td><td>Fees in cash, 11 receipts ⚙</td><td class="num">25,200.00</td><td class="num"></td><td class="num">28,878.00</td></tr><tr><td>13 Oct</td><td>Cash taken to Bank — Example Bank</td><td class="num"></td><td class="num">20,000.00</td><td class="num">8,878.00</td></tr><tr><td>13 Oct</td><td>Fees in cash, 3 receipts ⚙</td><td class="num">5,775.00</td><td class="num"></td><td class="num">14,653.00</td></tr><tr><td>14 Oct</td><td>Fees in cash, 1 receipt ⚙</td><td class="num">1,260.00</td><td class="num"></td><td class="num">15,913.00</td></tr></table></div></div>
+    <div class="body scroll"><table><tr><th>Date</th><th>What</th><th class="num">In</th><th class="num">Out</th><th class="num">Balance</th></tr><tr><td>1 Oct</td><td>Brought forward</td><td></td><td></td><td class="num">3,951.00</td></tr><tr><td>7 Oct</td><td>Car fuel</td><td class="num"></td><td class="num">189.00</td><td class="num">3,762.00</td></tr><tr><td>1–12 Oct</td><td>Fees in cash, 11 receipts ⚙</td><td class="num">25,200.00</td><td class="num"></td><td class="num">28,962.00</td></tr><tr><td>13 Oct</td><td>Fees in cash, 3 receipts ⚙</td><td class="num">5,775.00</td><td class="num"></td><td class="num">34,737.00</td></tr><tr><td>13 Oct</td><td>Drinking water</td><td class="num"></td><td class="num">84.00</td><td class="num">34,653.00</td></tr><tr><td>13 Oct</td><td>Cash taken to Bank — Example Bank</td><td class="num"></td><td class="num">20,000.00</td><td class="num">14,653.00</td></tr><tr><td>14 Oct</td><td>Fees in cash, 1 receipt ⚙</td><td class="num">1,260.00</td><td class="num"></td><td class="num">15,913.00</td></tr></table></div></div>
 </section>
 
 <!-- ============ A8 ============ -->
@@ -580,17 +586,17 @@ tr.open>td{background:var(--panel)} tr.open td td{background:transparent}
 <section class="screen" id="decisions">
   <div class="crumb">For approval</div>
   <h2 class="shead">A11 · Decisions &amp; questions</h2>
-  <p class="sdesc">Five points that came up while drawing, each with a suggested answer, then what was already agreed.</p>
+  <p class="sdesc">Three points that came up while drawing, each with a suggested answer, then what was already agreed.</p>
   <div class="box am"><h4>Questions for you</h4><div class="scroll"><table>
     <tr><th>#</th><th>Question</th><th>Suggested answer</th></tr>
-    <tr><td>Q1</td><td><b>Counting the whole cash box.</b> The day close counts what each collector took. Cash also leaves the box for purchases. Should the whole box be counted once a day too?</td><td>Yes: one more line on A4, "The cash box should hold … / counted …". Without it, a purchase somebody forgot to enter stays hidden.</td></tr>
-    <tr><td>Q2</td><td><b>VAT on other income.</b> A hall hire may carry 5% VAT. The form has no VAT field today.</td><td>Ask the outside accountant. If yes, add the same VAT tick as on expenses.</td></tr>
-    <tr><td>Q3</td><td><b>The expense figure.</b> The client's sheet counts the net expense with VAT (1,010.00). In full books the VAT goes to VAT to reclaim, so the category shows 960.00. The account still goes down by 1,010.00.</td><td>Keep it so. If the school cannot reclaim the VAT on something, the VAT tick is left off and the whole amount is the expense.</td></tr>
-    <tr><td>Q4</td><td><b>A fee recorded late,</b> dated back into a day or month already closed.</td><td>It counts here on the day it was recorded, marked "late", so a closed day or month never changes.</td></tr>
-    <tr><td>Q5</td><td><b>The month a salary counts in.</b> September's salary is paid in early October. Is it an expense of September or of October?</td><td>October, the month it is paid, as the notes have it and as drawn here. It matters most at year end: March's salary would fall in the next year. Ask the outside accountant whether that is fine.</td></tr>
+    <tr><td>Q1</td><td><b>VAT on other income.</b> A hall hire may carry 5% VAT. The form has no VAT field today.</td><td>Ask the outside accountant. If yes, add the same VAT tick as on expenses.</td></tr>
+    <tr><td>Q2</td><td><b>A fee recorded late,</b> dated back into a day or month already closed.</td><td>It counts here on the day it was recorded, marked "late", so a closed day or month never changes.</td></tr>
+    <tr><td>Q3</td><td><b>The month a salary counts in.</b> September's salary is paid in early October. Is it an expense of September or of October?</td><td>October, the month it is paid, as the notes have it and as drawn here. It matters most at year end: March's salary would fall in the next year. Ask the outside accountant whether that is fine.</td></tr>
   </table></div></div>
   <div class="box" style="margin-top:15px"><h4>Agreed · 9 to 13 December 2026</h4><div class="scroll"><table>
     <tr><td>Books</td><td>Full books, two sides to every entry, separate per institution; the accountant fills simple forms.</td></tr>
+    <tr><td>VAT</td><td>Kept out of both income and expenses. It waits in VAT owed and VAT to reclaim. If VAT on a purchase cannot be reclaimed, the tick is left off and the whole amount is the expense.</td></tr>
+    <tr><td>Cash count</td><td>Once a day the whole cash box is counted against the cash book's balance.</td></tr>
     <tr><td>When things count</td><td>Fees on the day paid; everything else on its bill date.</td></tr>
     <tr><td>Cheques</td><td>Rare. A Cheque mode comes with this portal; a post-dated cheque counts on its own date.</td></tr>
     <tr><td>Deposits</td><td>None from parents. The school may pay one, or hold one from a vendor, a staff member or anyone else.</td></tr>

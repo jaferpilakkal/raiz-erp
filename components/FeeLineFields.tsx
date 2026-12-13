@@ -100,7 +100,7 @@ export function AddFeeFields({ options }: { options: Addable[] }) {
       <Button
         type="button"
         variant="link"
-        className="w-fit font-medium"
+        className="w-fit font-semibold"
         aria-expanded={open}
         aria-controls={panel}
         onClick={() => setOpen(!open)}

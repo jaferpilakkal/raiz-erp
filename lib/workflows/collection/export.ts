@@ -9,7 +9,7 @@ import { filsCell, renderList, type ExportFormat, type ListExport } from "@/lib/
 import { amountLabel } from "@/lib/fees/terms";
 import { formatClass, formatDate, formatPhone, formatYear } from "@/lib/format";
 
-const PAYMENT_LABEL = { pending: "Pending", paid: "Fully paid", overpaid: "Overpaid", all: null } as const;
+const PAYMENT_LABEL = { pending: "Pending", paid: "Nothing due", overpaid: "Overpaid", all: null } as const;
 
 /** The list's filters in words, for a printed list; a picked institution, grade or division is named from the rows it kept. */
 async function pendingFilters(f: CollectionFilters, rows: CollectionRow[], today: string) {

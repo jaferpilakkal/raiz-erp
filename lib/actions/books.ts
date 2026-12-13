@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import type { z } from "zod";
 import { requireUser } from "@/lib/auth";
-import { authorize, type Action } from "@/lib/authz";
+import { authorize, type Action, type AuthUser } from "@/lib/authz";
 import { today } from "@/lib/db/applications";
 import { formatDate } from "@/lib/format";
 import { FORMS } from "@/lib/books/forms";
@@ -33,7 +33,7 @@ async function guarded<S extends z.ZodType<{ institutionId: string }>>(
   schema: S,
   institutionId: string,
   form: FormData,
-  workflow: (actorId: string, data: z.output<S>) => Promise<BooksResult>,
+  workflow: (actorId: string, data: z.output<S>, user: AuthUser) => Promise<BooksResult>,
 ): Promise<ActionResult> {
   const parsed = schema.safeParse({ ...formToObject(form), institutionId });
   if (!parsed.success) {
@@ -44,7 +44,7 @@ async function guarded<S extends z.ZodType<{ institutionId: string }>>(
   const user = await requireUser();
   if (!authorize(user, action, { institutionId: parsed.data.institutionId }).ok)
     return { ok: false, error: { code: "out_of_scope", message: "You cannot change this." } };
-  const r = await workflow(user.id, parsed.data);
+  const r = await workflow(user.id, parsed.data, user);
   if (r.ok) revalidatePath("/accounts", "layout");
   return r;
 }
@@ -89,7 +89,9 @@ export async function reverseEntryAction(
   _prev: ActionResult | undefined,
   form: FormData,
 ): Promise<ActionResult> {
-  const r = await guarded("accounts.use", reverseInput, institutionId, form, (id, d) => reverseEntry(id, d, today()));
+  const r = await guarded("accounts.use", reverseInput, institutionId, form, (id, d, user) =>
+    reverseEntry(id, d, today(), authorize(user, "accounts.manage", d).ok),
+  );
   return r.ok ? { ok: true, message: "Reversed: the opposite entry is dated today." } : r;
 }
 

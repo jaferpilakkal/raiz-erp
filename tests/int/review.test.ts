@@ -264,7 +264,7 @@ describe("lock-switch saves", () => {
     expect((log.new as Record<string, unknown>).father_profession).toBe("Engineer");
     const entries = await activityLog(l);
     expect(entries.at(-1)).toMatchObject({ actorName: "Demo Officer (Learning Centre)", reason: "unlock" });
-    expect(entries.at(-1)!.changes).toContainEqual({ label: "Father's profession", from: "—", to: "Engineer" });
+    expect(entries.at(-1)!.changes).toContainEqual({ label: "Father's profession", from: "–", to: "Engineer" });
   });
 
   it("a stale form is refused and changes nothing", async () => {

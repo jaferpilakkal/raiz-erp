@@ -1,0 +1,128 @@
+/** The accounts Raiz itself posts to (`book_account.key`), made with every institution; an integration test keeps them equal. */
+export const ACCOUNT_KEYS = [
+  "cash",
+  "card_waiting",
+  "nomod_waiting",
+  "cheque_waiting",
+  "to_check",
+  "customers",
+  "people_owe",
+  "other_owes",
+  "deposits_paid",
+  "prepaid",
+  "vat_reclaim",
+  "bills",
+  "owe_people",
+  "deposits_held",
+  "owe_other",
+  "vat_owed",
+  "opening",
+  "fees",
+  "others",
+  "refund",
+  "salary",
+  "card_fees",
+  "bank_charges",
+  "cash_over_short",
+] as const;
+export type AccountKey = (typeof ACCOUNT_KEYS)[number];
+
+/** An open item an entry starts: a bill, a debt, a deposit, a payment on its way. Its side is its line's sign. */
+export type NewItem = {
+  key: AccountKey;
+  what: string;
+  partyId?: string;
+  dueOn?: string;
+  reference?: string;
+  note?: string;
+  paymentId?: string;
+  refundId?: string;
+};
+/** Where one side of an entry sits: an account by Raiz's key or by id, an open item, or one the entry starts. */
+export type Place = { key: AccountKey } | { account: string } | { item: string } | { opens: NewItem };
+/** Plus is where the money or value went, minus where it came from; an entry's lines add up to zero. */
+export type Line = { at: Place; fils: number };
+/** An open item with its balance: plus is owed to the school, minus owed by it. */
+export type Open = { item: string; fils: number };
+export type Bill = { beforeVat: number; vat: number; deduction: number; extra: number };
+
+const entry = (...lines: [Place, number][]): Line[] =>
+  lines.filter(([, fils]) => fils !== 0).map(([at, fils]) => ({ at, fils }));
+const total = (open: { fils: number }[]) => open.reduce((sum, o) => sum + o.fils, 0);
+
+/** The client's sheet: net = before VAT + VAT − deduction + extra, what leaves the account; the category counts it less the VAT. */
+export function billTotals({ beforeVat, vat, deduction, extra }: Bill) {
+  const cost = beforeVat - deduction + extra;
+  return { net: cost + vat, cost };
+}
+
+/** Expense paid now, Bill to pay later, A person paid for the school, the other half of Paid for the other institution. */
+export function expense(bill: Bill, category: Place, from: Place): Line[] {
+  const { net, cost } = billTotals(bill);
+  return entry([category, cost], [{ key: "vat_reclaim" }, bill.vat], [from, -net]);
+}
+
+/** A fee, Other income received, Income to collect later. */
+export const income = (beforeVat: number, vat: number, category: Place, into: Place): Line[] =>
+  entry([into, beforeVat + vat], [category, -beforeVat], [{ key: "vat_owed" }, -vat]);
+
+export const refund = (beforeVat: number, vat: number, from: Place): Line[] =>
+  entry([{ key: "refund" }, beforeVat], [{ key: "vat_owed" }, vat], [from, -beforeVat - vat]);
+
+/** Transfer, Money to a person, Deposit paid, Deposit taken, an advance, a payout nothing matches. */
+export const move = (from: Place, to: Place, fils: number): Line[] => entry([to, fils], [from, -fils]);
+
+/**
+ * Pay a bill, Repay a person, Return a deposit, Receive owed income, Money back from a person, Deposit back: `fils` off
+ * the open items in the order given, against a money account. Null when that is more than they come to.
+ */
+export function payOff(open: Open[], fils: number, money: Place): Line[] | null {
+  const sign = Math.sign(total(open));
+  if (fils > Math.abs(total(open))) return null;
+  let left = fils;
+  const lines = open.map((o): [Place, number] => {
+    const part = Math.min(left, Math.abs(o.fils));
+    left -= part;
+    return [{ item: o.item }, -sign * part];
+  });
+  return entry(...lines, [money, sign * fils]);
+}
+
+/** The payments a payout covers, each taken off in full, and the provider's fee: what they come to less what arrived. */
+export function settle(covered: Open[], arrived: number, into: Place): Line[] | null {
+  const fee = total(covered) - arrived;
+  if (fee < 0) return null;
+  return entry(
+    [into, arrived],
+    [{ key: "card_fees" }, fee],
+    ...covered.map((o): [Place, number] => [{ item: o.item }, -o.fils]),
+  );
+}
+
+/**
+ * Counted less what the box should hold. The difference stays open, so that a purchase found later can be set against a
+ * shortage, and a receipt recorded late against a surplus (§2.8).
+ */
+export const cashDifference = (box: Place, fils: number, what: string): Line[] =>
+  entry([box, fils], [{ opens: { key: "cash_over_short", what } }, -fils]);
+
+/** Cash of a day already counted is in that day's difference: what is open of it is set off first, the box moves by the rest. */
+export function againstDifference(lines: Line[], difference: Open | null): Line[] {
+  return lines.flatMap((l) => {
+    if (!difference || !("key" in l.at) || l.at.key !== "cash" || l.fils * difference.fils >= 0) return [l];
+    const part = Math.sign(l.fils) * Math.min(Math.abs(l.fils), Math.abs(difference.fils));
+    return entry([{ item: difference.item }, part], [l.at, l.fils - part]);
+  });
+}
+
+/** A salary month: `gross` before advances come off, each advance recovered, the rest from `from` (§2.6). */
+export const salary = (gross: number, recovered: Open[], from: Place): Line[] =>
+  entry([{ key: "salary" }, gross], ...recovered.map((o): [Place, number] => [{ item: o.item }, -o.fils]), [
+    from,
+    total(recovered) - gross,
+  ]);
+
+/** The balances typed at go-live; the rest is the school's own money (§2.13). */
+export const opening = (lines: Line[]): Line[] => [...lines, ...entry([{ key: "opening" }, -total(lines)])];
+
+export const opposite = <L extends { fils: number }>(lines: L[]): L[] => lines.map((l) => ({ ...l, fils: -l.fils }));

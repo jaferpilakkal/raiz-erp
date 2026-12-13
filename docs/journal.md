@@ -18,6 +18,15 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### M17 task 2, the posting rules, branch `claude/accounts-rules` into `accounts`
+- **Asked**: plan M17, task 2.
+- **Plan**: `lib/books`, no I/O: `rules.ts` turns each form and each event of Fee collection into lines that add up to
+  zero; `money.ts` reads typed amounts and works out 5% VAT; `dates.ts` says which day an entry counts on.
+- **Found**: Codex on #207 (`c319327`): cash received before a close whose receipt is recorded after it would be counted
+  twice, once in that day's surplus and once by the receipt. `againstDifference` sets it against the surplus first; a
+  surplus is therefore an open item too, as a shortage is (plan, decisions 5 and 8).
+- **Tested**: 48 unit tests with the wireframe's figures.
+
 ### M17 task 1, the books' tables and rules, branch `claude/accounts-books` into `accounts`
 - **Asked**: plan M17, task 1 (decisions 1, 2 and 13).
 - **Plan**: eight tables in the migration `m17_books`; the rules that must hold whatever the code does are triggers: two

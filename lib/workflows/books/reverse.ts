@@ -13,6 +13,8 @@ export async function reverseEntry(
   actorId: string,
   { institutionId, entryId, reason }: ReverseInput,
   today: string,
+  /** Whoever may make an adjustment entry may reverse one. */
+  adjusts: boolean,
 ): Promise<BooksResult> {
   return run(
     actorId,
@@ -24,6 +26,8 @@ export async function reverseEntry(
         .where(and(eq(bookEntry.id, entryId), eq(bookEntry.institutionId, institutionId)));
       if (!entry || !mayReverse(entry.kind))
         return fail("not_by_hand", "This entry is not reversed here: it is put right where it came from.");
+      if (entry.kind === "adjustment" && !adjusts)
+        return fail("super_admin", "An adjustment entry is reversed by the super admin.");
       // one order for both halves, so two reversals never wait for each other
       const halves = entry.pairId
         ? await tx

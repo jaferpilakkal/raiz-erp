@@ -18,6 +18,14 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### M17, the Accounts portal: its plan, branch `claude/accounts-plan` into `accounts`
+- **Asked**: the owner, 13 Dec 2026: building starts now, apart from the live site (ADR-043). The task came from the
+  session that drew the wireframe.
+- **Plan**: `docs/plans/M17.md`, 18 tasks from the wireframe v1.0 and `docs/remaining-portals.md` §2. One mechanism, the
+  open item, carries bills, debts, deposits, waiting payments, To check and cash differences. The gaps the drawing
+  leaves are decided there (decisions 4, 8, 9 and 14) and told to the owner.
+- **Branch**: `accounts`, cut from `claude/accounts-wireframe` at `c319327` (PR #207 not merged yet).
+
 ### Accounts wireframe v1.0, full books, branch `claude/accounts-wireframe`
 - **Asked**: the owner, 11 Dec 2026 (v0.1, a cashbook); then 13 Dec 2026, in an app session, after confirming the
   Accounts summary: "Yes. Draw it now". Building waits for their approval and for Release 1's go-live.

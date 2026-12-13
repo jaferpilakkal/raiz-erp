@@ -36,6 +36,45 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 - **Review**, round 1 (Codex on `1e9aee0`): one finding, the notice that the owner reads a change under `.github/`. The
   workflow is taken out to its own PR (branch `claude/captures`), as in #177.
 
+### Accounts wireframe v1.0, full books, branch `claude/accounts-wireframe`
+- **Asked**: the owner, 11 Dec 2026 (v0.1, a cashbook); then 13 Dec 2026, in an app session, after confirming the
+  Accounts summary: "Yes. Draw it now". Building waits for their approval and for Release 1's go-live.
+- **Plan**: `docs/wireframes/raiz-accounts-wireframe.html` redrawn from `docs/remaining-portals.md` §2 as 12 screens
+  (A0 to A11) over one made-up set of books, so a figure is the same on every screen and the trial balance and balance
+  sheet agree. The cashbook plan `docs/plans/M17.md` is removed; the new one is written from the approved wireframe.
+- **Found while drawing**, asked on A11 with a suggested answer: VAT on other income; a fee recorded late into a closed
+  day; the month a salary counts in. Two more were settled on 13 Dec: VAT stays out of income and expenses (the owner),
+  and the day close counts the cash box against the cash book, not against receipts (Codex on #211).
+- **Checked**: every screen at 1280 and 375 px, all 20 forms and every link, both sides of each form equal, no
+  console error.
+- **Approved**: the owner, 13 Dec 2026, in the app ("Drawing approved"), with the last answers: no 50% check in HR; a VAT
+  tick on income like the one on expenses; a late fee counts on the day recorded; salary counts in the month paid.
+- **Review**: two findings of Codex on #211 (`2bf105f`, `3a6e904`) settled here: the bank match compares ticked lines and
+  carries the rest forward; money from an uncleared cheque cannot be carried or refunded.
+  On `f7c82bc`, one: a closed day did not refuse a forgotten cash purchase, which would take the cash twice; §2.8 and
+  A4 now date it on the day it is found and set it against the booked shortage. On `c319327`, two: the same gap for a
+  cash fee recorded late (§2.8, A4: it takes the place of the booked surplus), and the change to CLAUDE.md's product
+  rules, which is now named in the PR for the owner.
+- **Building**: the owner, 13 Dec, afternoon: "I would suggest building to start now". ADR-043: on the branch `accounts`,
+  never on `main` before Release 1 is signed off. The HR summary was given in chat; its three questions were answered the same evening (§3.9).
+- **PR**: #207, which also carries every commit of #211.
+
+### Accounts as full books: the plan and the owner's last answers, branch `claude/accounts-full-books`
+- **Asked**: the owner, 12 Dec 2026 (full books in place of the cashbook, after asking the client), then on 13 Dec in an
+  app session: their list of changes matched against the notes, the open points answered one by one, "Draw it now".
+- **Plan**: `docs/remaining-portals.md` §2 rewritten; §2.15 holds the 13 Dec answers (cheques rare, post-dated ones on
+  their date, deposits held from vendors or staff, the financial year, 5 days, petty cash); §3.6 refuses Finalize while
+  an advance is not paid out and describes an advance from start to end; §0 the three working rules; **ADR-042** replaces
+  ADR-024's part on the books; blueprint D5 and the deferred list follow.
+- **Found while matching**: "no cheques" (fee wireframe F0, 24 Nov) stood against #211's open question; the Add menu
+  lacked Repay a person; nothing stopped payroll taking back an advance that was never paid out.
+- **Settled last**: no check of the 50% limit on salary deductions (§2.15, point 9).
+- **Checks**: docs only, no code. **PR**: [#211](https://github.com/jaferpilakkal/raiz-erp/pull/211).
+- **Review**: Codex on `3ac5320`, one finding: §2.7 case 4 read as if the institution that paid also sent the money to
+  settle it; reworded, the one that owes sends it back. On `2bf105f`, one finding: the day close booked the count
+  against cash receipts only, so cash spent counted twice; §2.8 now counts the box against the cash book.
+- **The owner, 13 Dec, afternoon**: VAT stays out of both income and expenses (§2.15, point 8).
+
 ### Brand redesign: the audit, the plan and the decisions, branch `claude/brand-redesign`
 - **Asked**: the owner, 13 Dec 2026, in an app session: a brand and design audit of the app against the designer's "Raiz
   Works" folder, with sample pages; then "Plan the entire correction based on the updated findings, I approve every
@@ -96,7 +135,8 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 - **Approved**: `approved` added by PC run `pc-20261211T1113Z`; Codex clean on `fd87cdd` and `a4fc387`; CI green on
   `a4fc387` (check, e2e 48781212250). **Merged**: 11 Dec 2026, 16:27 UAE, `f401a7f`, by Auto-merge. **After merge**
   (PC run `pc-20261211T1220Z`): CI on `main` 48782539646 and the smoke test 48782691790 green; no migration; live
-  check pending (the app's browser signed out; the WhatsApp request failed, window closed); the nightly `backup` run is the real check: green on 12 Dec 2026 (48970092327).
+  check passed 11 Dec 2026, 19:20 UAE (PC run `pc-20261211T1514Z`, after the owner signed in again: dashboard, Fee accounts,
+  payments log, a receipt with its mail state, no console error); the nightly `backup` run is the real check: green on 12 Dec 2026 (48970092327).
 
 ### The five portals after Release 1: final requirements, branch `claude/remaining-portals-spec`
 - **Asked**: the owner, 10–11 Dec 2026, in an app session: check their notes of 9 Dec for the five remaining portals

@@ -1,13 +1,17 @@
 import "./setup";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { NextRequest } from "next/server";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { BALANCES, EXPENSES, INCOME, PROFIT, SHEET, TRIAL_TOTAL, VAT } from "@/lib/books/__tests__/golden";
 import type { ReportName } from "@/lib/books/reports";
+import { move, type Place } from "@/lib/books/rules";
 import { closedDays, reportOf } from "@/lib/db/books/reports";
 import { db } from "@/lib/db/client";
-import { exportLog, institution } from "@/lib/db/schema";
+import { bookAccount, exportLog, institution } from "@/lib/db/schema";
+import { withActor } from "@/lib/db/with-actor";
 import { parseReportQuery } from "@/lib/validators/books";
+import { postEntry } from "@/lib/workflows/books/post";
+import { reverseEntry } from "@/lib/workflows/books/reverse";
 import { ADMIN, cleanBooks, SUPER, testBooks, type TestBooks } from "./books";
 import { DAY, fictionalMonth, GO_LIVE } from "./fictional-month";
 import { authUserFor } from "./users";
@@ -78,6 +82,32 @@ describe("the wireframe's September and October 2027 (A9)", () => {
     const r = await rows("trial-balance", undefined, { ...days(), on: "2028-04-01" });
     expect(r.get("Profit kept from earlier years")).toEqual([null, PROFIT[2]]);
     expect(r.has("Fees")).toBe(false);
+  });
+
+  it("VAT paid to the government leaves the month's VAT as it is, a correction of the VAT itself does not", async () => {
+    const [{ id: bank }] = await db()
+      .select({ id: bookAccount.id })
+      .from(bookAccount)
+      .where(and(eq(bookAccount.institutionId, school.id), eq(bookAccount.type, "bank")));
+    const head = { institutionId: school.id, entryDate: DAY, what: "VAT", note: "Example", createdBy: SUPER };
+    const adjust = (from: Place, fils: number) =>
+      withActor(SUPER, "test", (tx) =>
+        postEntry(tx, { ...head, kind: "adjustment" }, move(from, { key: "vat_owed" }, fils)),
+      );
+    const reverse = async (entryId: string) => {
+      const input = { institutionId: school.id, entryId, reason: "Example" };
+      expect(await reverseEntry(SUPER, input, DAY, true)).toEqual({ ok: true });
+    };
+    const vat = async () => [...(await rows("vat-summary")).values()];
+
+    const paid = await adjust({ account: bank }, 1_000_00);
+    expect(await vat()).toEqual(VAT);
+    await reverse(paid);
+    expect(await vat()).toEqual(VAT);
+    const corrected = await adjust({ key: "others" }, 100_00);
+    expect(await vat()).toEqual([[7_010, 3_725], VAT[1], [6_789, 3_641]]);
+    await reverse(corrected);
+    expect(await vat()).toEqual(VAT);
   });
 });
 

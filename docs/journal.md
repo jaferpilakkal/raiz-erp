@@ -30,6 +30,7 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   government, or a month would show VAT that never came about in it. Days asked for before the go-live, after today or
   backwards are moved to the nearest that make sense.
 - **Tested**: unit tests with every figure of A9 here; the same through the workflows, and the exports, in CI.
+- **Codex (#238)**: that VAT paid to the government does not change a month's VAT had no test.
 
 ### M17 task 15, what HR posts, branch `claude/accounts-salaries` into `accounts`
 - **Asked**: plan M17, task 15; the owner, 13 Dec 2026, evening: salary counts in the month worked, not when it is paid.

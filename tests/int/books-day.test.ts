@@ -1,5 +1,5 @@
 import "./setup";
-import { and, asc, eq } from "drizzle-orm";
+import { and, asc, eq, sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import type { AuthUser } from "@/lib/authz";
 import { entry } from "@/lib/books/rules";
@@ -296,5 +296,25 @@ describe("Day close (A4, plan M17 decision 8)", () => {
       late: true,
       lines: { cash_over_short: 30, cash: 20, to_check: -50 },
     });
+  });
+
+  it("is kept by the database: a closed day's counts, and a flag once it is settled", async () => {
+    const write = (q: ReturnType<typeof sql>) =>
+      withActor(SUPER, "test", (tx) => tx.execute(q)).then(
+        () => "written",
+        (e: { cause?: Error }) => e.cause?.message,
+      );
+    const own = sql`institution_id = ${a.id}`;
+    for (const t of ["day_close_box", "day_close_collector"]) {
+      const table = sql.identifier(t);
+      const kept = `${t} rows are kept: a correction is a new row`;
+      expect(await write(sql`update ${table} set institution_id = institution_id where ${own}`)).toBe(kept);
+      expect(await write(sql`delete from ${table} where ${own}`)).toBe(kept);
+      expect(await write(sql`truncate ${table}`)).toMatch(/rows are kept/);
+    }
+    const settled = sql`${own} and settled_at is not null`;
+    expect(await write(sql`update receipt_flag set note = 'Other' where ${settled}`)).toBe("books_flag_settled");
+    expect(await write(sql`delete from receipt_flag where ${settled}`)).toBe("books_flag_settled");
+    expect(await write(sql`truncate receipt_flag`)).toMatch(/rows are kept/);
   });
 });

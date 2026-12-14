@@ -11,17 +11,18 @@ import { entriesList } from "./entries";
 const OPENING = sql`(e.kind = 'opening' or exists (
   select 1 from book_entry o where o.id = e.reverses_id and o.kind = 'opening'))`;
 /**
- * Lines a statement to `day` may show: dated up to it, or a fee recorded late that the bank had by then (decision 4
- * gives it a later day here than it has on the statement).
+ * The day from which a statement may show a line: its own, or the day a fee was received or a refund given, when it
+ * counts later here: recorded late (decision 4), or its account chosen afterwards. A cancel has its own day.
  */
-const upTo = (day: string) => sql`(e.entry_date <= ${day} or (e.late and exists (
-  select 1 from payment p where p.id = e.payment_id and p.received_on <= ${day}
-  union all select 1 from refund r where r.id = e.refund_id and r.refunded_on <= ${day})))`;
+const SHOWN = sql`least(e.entry_date,
+  (select p.received_on from payment p where p.id = e.payment_id and e.kind <> 'fee_cancel'),
+  (select r.refunded_on from refund r where r.id = e.refund_id))`;
 
 export type Bank = { id: string; name: string; matchedTo: string | null; next: string | null };
 /**
  * Every bank account: the last month matched, and the next one to match. `next` is null while nothing is in it yet, and
- * once a switched-off account has nothing left to match.
+ * once each line of a switched-off account is in a finished match. A match never starts in a month that is closed: what
+ * only that statement has could no longer be entered.
  */
 export async function banksOf(q: Db | Tx, institutionId: string): Promise<Bank[]> {
   const rows = await q.execute<{
@@ -30,21 +31,25 @@ export async function banksOf(q: Db | Tx, institutionId: string): Promise<Bank[]
     isActive: boolean;
     matchedTo: string | null;
     first: string | null;
-    last: string | null;
+    open: boolean | null;
   }>(sql`
     select a.id, a.name, a.is_active as "isActive",
       (select to_char(max(m.month), 'YYYY-MM') from bank_match m
         where m.account_id = a.id and m.finished_at is not null) as "matchedTo",
-      to_char(d.first, 'YYYY-MM') as first, to_char(d.last, 'YYYY-MM') as last
+      to_char(d.first, 'YYYY-MM') as first, d.open
     from book_account a left join lateral (
-        select min(e.entry_date) as first, max(e.entry_date) as last
-        from book_line l join book_entry e on e.id = l.entry_id where l.account_id = a.id) d on true
+        select greatest(min(${SHOWN}), (select max(c.month) + interval '1 month' from month_close c
+            where c.institution_id = a.institution_id)) as first,
+          bool_or(not ${OPENING} and not exists (
+            select 1 from bank_match_line t join bank_match m on m.id = t.match_id
+            where t.line_id = l.id and m.finished_at is not null)) as open
+        from book_line l join book_entry e on e.id = l.entry_id where l.account_id = a.id having count(*) > 0) d on true
     where a.institution_id = ${institutionId} and a.type = 'bank'
     order by a.sort, a.created_at`);
-  return rows.map(({ first, last, isActive, ...b }) => {
-    const next = b.matchedTo ? nextMonth(b.matchedTo) : first;
-    return { ...b, next: isActive || (next && last && last >= next) ? next : null };
-  });
+  return rows.map(({ first, open, isActive, ...b }) => ({
+    ...b,
+    next: isActive || open ? (b.matchedTo ? nextMonth(b.matchedTo) : first) : null,
+  }));
 }
 
 /** What the lines ticked in the months before `month` come to, with what the bank held when Accounts started. */
@@ -94,7 +99,7 @@ export async function matchOf(q: Db | Tx, institutionId: string, accountId: stri
         and ${
           finished
             ? sql`t.match_id = ${match.id}`
-            : sql`not ${OPENING} and ${upTo(monthEnd(month))}
+            : sql`not ${OPENING} and ${SHOWN} <= ${monthEnd(month)}
           and (t.id is null or t.match_id = ${match?.id ?? null})`
         }
       order by e.entry_date, e.created_at, l.id`),

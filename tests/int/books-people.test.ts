@@ -96,4 +96,12 @@ describe("what HR posts (remaining-portals §2.6)", () => {
     const before = ago(Number(TODAY.slice(8)) + 40).slice(0, 7);
     expect(await post((tx) => postSalaryMonth(tx, { ...month, month: before, recovered: [] }, TODAY))).toBeNull();
   });
+
+  it("a salary that only pays back an advance is an expense, with nothing left to pay", async () => {
+    const last = { ...by(), month: TODAY.slice(0, 7), what: "One last salary", gross: 500_00 };
+    const recovered = [{ item: advance, fils: 500_00 }];
+    expect(await post((tx) => postSalaryMonth(tx, { ...last, recovered }, TODAY))).toBeNull();
+    expect((await entries(a.id)).at(-1)).toMatchObject({ kind: "salary", lines: { salary: 500, people_owe: -500 } });
+    expect(await owedItems(db(), a.id, "owed_to")).toEqual([]);
+  });
 });

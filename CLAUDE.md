@@ -115,10 +115,11 @@ Playwright · GitHub Actions (CI's `check` and `e2e` on Avrea's runners, ADR-032
 | Who uses the product and how often, its register, what it must not look like (read by Impeccable) | `PRODUCT.md` |
 | The UI redesign's plan: fourteen stages, the proposed system, the numbers each stage must meet (ADR-037) | `docs/plans/ui-redesign.md` |
 | The brand and design audit of 13 Dec 2026 with six sample pages, and the plan that builds them (ADR-044) | `docs/design/brand-audit/`, `docs/plans/brand-redesign.md` |
-| How all nine portals fit together: shared data and owners, cross-portal flows, build order, open decisions | `docs/blueprint.md` |
+| How all nine portals fit together: shared data and owners, which change affects which portal, what the tables must change for it, build order | `docs/blueprint.md` |
 | Phase 2 — Fee collection: the wireframe v0.4, agreed by the owner for the client on 24 Nov 2026 | `docs/wireframes/raiz-fee-wireframe.html` |
 | Accounts portal (built on the branch `accounts`, merged when finished, ADR-045): the wireframe v1.1, full books, approved by the owner on 13 Dec 2026 | `docs/wireframes/raiz-accounts-wireframe.html` |
-| HR portal: the wireframe v1.0, approved by the owner on 14 Dec 2026 | `docs/wireframes/raiz-hr-wireframe.html` |
+| HR portal: the wireframe v1.1, approved by the owner on 14 Dec 2026, then corrected (its screen H14 lists what) | `docs/wireframes/raiz-hr-wireframe.html` |
+| Teachers, Transportation, Parents, and Re-registration and year end: the wireframes v1.0, approved by the owner on 14 Dec 2026 | `docs/wireframes/raiz-teachers-wireframe.html`, `raiz-transport-wireframe.html`, `raiz-parents-wireframe.html`, `raiz-year-end-wireframe.html` |
 | What the five portals besides Release 1 must do (Accounts, HR, Teachers, Transportation, Parents), final 11 Dec 2026 | `docs/remaining-portals.md` (how it was settled: `docs/remaining-portals-history.md`) |
 | Out of Phase 1 | `docs/deferred-items.md` |
 | Design-phase record (historical, do not update) | `docs/handoff.md` |

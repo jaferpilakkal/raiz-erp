@@ -151,6 +151,8 @@ for (const [size, viewport, acc, off] of [
     await lines.getByRole("button", { name: "Save" }).click();
     await expect(lines.getByRole("button", { name: "Save" })).toHaveCount(0, { timeout: 30_000 }); // relocked: saved
     await expect(page.getByTestId("term-2").locator("p").nth(1)).toHaveText(money(term2 - 330));
+    const change = page.getByRole("listitem").filter({ has: page.getByTestId("fee-note") });
+    await expect(change).toContainText(/unlocked fee lines/i); // what was done, then its notes on lines of their own
     await expect(page.getByTestId("fee-note")).toContainText("unticked December transport (330)");
     await expect(page.getByTestId("fee-note")).toContainText("reason: family away in December");
     await expect(page.getByTestId("fee-note")).toContainText(`Term 2 ${aed(term2)} → ${aed(term2 - 330)}`);

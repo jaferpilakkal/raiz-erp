@@ -138,7 +138,15 @@ test("a coordinator opens a student from the roll, renames them and adds a photo
   await page.setViewportSize({ width: 375, height: 800 });
   await page.reload();
   expect(await overflow(page)).toBeLessThanOrEqual(0);
+  // the list is wider than a phone: its edge fades while there is more to the right, and not where it all fits
+  const list = page.getByRole("table", { name: "Students" }).locator("..");
+  await expect(list).toHaveAttribute("data-more", "true");
+  await list.evaluate((el) => (el.scrollLeft = el.scrollWidth));
+  await expect(list).not.toHaveAttribute("data-more", "true");
+  await list.evaluate((el) => (el.scrollLeft = 0));
+  await expect(list).toHaveAttribute("data-more", "true");
   await page.setViewportSize({ width: 1280, height: 800 });
+  await expect(list).not.toHaveAttribute("data-more", "true");
 
   await page.goto(divisionUrl);
   await expect(page.getByTestId("roll")).not.toContainText("Photo missing");

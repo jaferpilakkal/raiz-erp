@@ -7,6 +7,7 @@ import { db } from "@/lib/db/client";
 import { bookAccount, bookItem } from "@/lib/db/schema";
 import { withActor } from "@/lib/db/with-actor";
 import { cancelInput, refundInput } from "@/lib/validators/collection";
+import { chooseAccount } from "@/lib/workflows/books/day";
 import { postEntry } from "@/lib/workflows/books/post";
 import { startBooks } from "@/lib/workflows/books/start";
 import { cancelReceipt, refundOverpaid } from "@/lib/workflows/collection/money";
@@ -226,6 +227,23 @@ describe("Fee collection posts as it happens (plan M17, decisions 4 and 5)", () 
     expect(await balance(b, "cash")).toBe(0);
     expect(await balance(b, "cash_over_short")).toBe(0);
     expect(await balance(b, "fees")).toBe(0);
+  });
+
+  it("a cancelled receipt whose cash was chosen later leaves the shortage of its own day alone", async () => {
+    const b = await school("CHOSEN");
+    await paid(await pupil(b.id), 105, ago(2));
+    const r = await paid(await pupil(b.id), 1050, ago(2), "other");
+    await close(b, ago(2), -5000);
+    const [{ item }] = await db()
+      .select({ item: bookItem.id })
+      .from(bookItem)
+      .where(eq(bookItem.paymentId, r.paymentId));
+    const choice = { institutionId: b.id, item, account: b.account.cash };
+    expect(await chooseAccount(SUPER, choice, TODAY)).toEqual({ ok: true });
+    expect(await balance(b, "cash")).toBe(1105);
+    expect(await cancel(r.paymentId)).toMatchObject({ ok: true });
+    expect(await balance(b, "cash")).toBe(55);
+    expect(await balance(b, "cash_over_short")).toBe(50);
   });
 
   it("the books of one institution know nothing of the other's", async () => {

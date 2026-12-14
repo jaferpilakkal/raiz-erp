@@ -126,7 +126,7 @@ export async function postCancel(tx: Tx, paymentId: string, day: string): Promis
   const b = await openBooks(tx, p.institutionId);
   if (!b) return;
   const [fee] = await tx
-    .select({ id: bookEntry.id, on: bookEntry.entryDate })
+    .select({ id: bookEntry.id })
     .from(bookEntry)
     .where(and(eq(bookEntry.paymentId, paymentId), eq(bookEntry.kind, "fee")));
   if (!fee) return; // received before the books started, or carried over from the sheet
@@ -144,9 +144,10 @@ export async function postCancel(tx: Tx, paymentId: string, day: string): Promis
     fils: string;
     side: number | null;
     held: string | null;
+    day: string;
   }>(sql`
     select l.account_id as account, a.key, l.item_id as item, sum(l.amount_fils) as fils, i.side,
-      (select sum(x.amount_fils) from book_line x where x.item_id = l.item_id) as held
+      (select sum(x.amount_fils) from book_line x where x.item_id = l.item_id) as held, max(e.entry_date)::text as day
     from book_line l join book_entry e on e.id = l.entry_id join book_account a on a.id = l.account_id
       left join book_item i on i.id = l.item_id
     where e.payment_id = ${paymentId}
@@ -158,6 +159,7 @@ export async function postCancel(tx: Tx, paymentId: string, day: string): Promis
     if (l.item) return { at: { opens: { key: l.key!, what: p.receiptNo, paymentId } }, fils };
     return { at: l.key ? { key: l.key } : { account: l.account }, fils };
   });
+  const cash = posted.find((l) => l.key === "cash"); // in the books from its day on, the day its account was chosen
   const { date, late } = countsOn(day, day, b.closedTo);
   await postEntry(
     tx,
@@ -170,7 +172,7 @@ export async function postCancel(tx: Tx, paymentId: string, day: string): Promis
       paymentId,
       createdBy: p.cancelledBy!,
     },
-    await counted(tx, p.institutionId, fee.on, b.closedTo, lines),
+    cash ? await counted(tx, p.institutionId, cash.day, b.closedTo, lines) : lines,
   );
   // a flag on the receipt is settled with it (§2.8)
   await tx

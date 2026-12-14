@@ -1,6 +1,6 @@
 // Day close (A4): the cash counted against the books, each document of the day ticked or flagged, then the day is
 // closed and no cash can be dated in it again. Until then, the account of a payment is chosen here too.
-import { and, eq, getTableColumns, inArray, isNull, sum } from "drizzle-orm";
+import { and, eq, getTableColumns, inArray, isNull, sql, sum } from "drizzle-orm";
 import { countsOn, nextDay } from "@/lib/books/dates";
 import { cashDifference, entry } from "@/lib/books/rules";
 import { boxesOf, dayDocuments, firstBusyDay, firstOpenDay, receiptsOf, type Box } from "@/lib/db/books/day";
@@ -18,6 +18,7 @@ import {
   receiptFlag,
   refund,
 } from "@/lib/db/schema";
+import { env } from "@/lib/env";
 import { formatDate } from "@/lib/format";
 import type { AccountChoiceInput, CloseDayInput, FlagInput, SettleFlagInput } from "@/lib/validators/books";
 import { counted } from "./fees";
@@ -105,6 +106,10 @@ export function closeDay(actorId: string, input: CloseDayInput, today: string): 
   });
 }
 
+/** The day a payment or refund was recorded, where the school is. */
+const recordedOn = (at: typeof payment.createdAt | typeof refund.createdAt) =>
+  sql<string>`(${at} at time zone ${env().APP_TIMEZONE})::date::text`;
+
 /** Where the money of a payment or refund in To check is: a second entry of the same payment, so the first stays. */
 export function chooseAccount(
   actorId: string,
@@ -133,9 +138,19 @@ export function chooseAccount(
       );
     if (!it || !(it.paymentId || it.refundId) || !to) return fail("not_found", "Choose the account from the list.");
     // the receipt first and then its item, the order a cancel takes them in
-    const [{ day }] = it.paymentId
-      ? await tx.select({ day: payment.receivedOn }).from(payment).where(eq(payment.id, it.paymentId)).for("key share")
-      : await tx.select({ day: refund.refundedOn }).from(refund).where(eq(refund.id, it.refundId!));
+    const [own] = it.paymentId
+      ? await tx
+          .select({ day: payment.receivedOn, recorded: recordedOn(payment.createdAt) })
+          .from(payment)
+          .where(eq(payment.id, it.paymentId))
+          .for("key share")
+      : await tx
+          .select({ day: refund.refundedOn, recorded: recordedOn(refund.createdAt) })
+          .from(refund)
+          .where(eq(refund.id, it.refundId!));
+    // the count that met the cash: of its own day when recorded later, else of the day it counts on, which is the next
+    // one for money of the evening after the count
+    const day = own.recorded > own.day ? own.day : it.openedOn;
     await tx.select({ id: bookItem.id }).from(bookItem).where(eq(bookItem.id, it.id)).for("update");
     const [{ left }] = await tx
       .select({ left: sum(bookLine.amountFils) })
@@ -157,7 +172,7 @@ export function chooseAccount(
         refundId: it.refundId,
         createdBy: actorId,
       },
-      await counted(tx, institutionId, day, b.closedTo, lines), // cash lay in the box on the day it was received
+      await counted(tx, institutionId, day, b.closedTo, lines),
     );
     return done;
   });

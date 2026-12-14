@@ -2,6 +2,7 @@ import "./setup";
 import { and, asc, eq, sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import type { AuthUser } from "@/lib/authz";
+import { nextDay } from "@/lib/books/dates";
 import { entry } from "@/lib/books/rules";
 import { formChoices } from "@/lib/db/books/add";
 import { dayPage, openFlags } from "@/lib/db/books/day";
@@ -289,6 +290,15 @@ describe("Day close (A4, plan M17 decision 8)", () => {
     // the 50 lies in the box already, and the count finds 30 of it
     const counted = await filled(TODAY, "14,683.00", { [`${box}.reason`]: "Not known yet" });
     expect(await send(closeDayAction, counted)).toBe("ok");
+    expect(await balance(a, "cash_over_short")).toBe(over - 30);
+    // money of the evening after the count was not in the box yet: the surplus is not its own
+    await take(lina, 0, 40, "other", TODAY);
+    const [evening] = await db()
+      .select({ id: bookItem.id })
+      .from(bookItem)
+      .where(and(eq(bookItem.institutionId, a.id), eq(bookItem.openedOn, nextDay(TODAY))));
+    expect(await send(chooseAccountAction, { item: evening.id, account: a.account.cash })).toBe("ok");
+    expect((await entries(a.id)).at(-1)).toMatchObject({ kind: "account_choice", lines: { cash: 40, to_check: -40 } });
     expect(await balance(a, "cash_over_short")).toBe(over - 30);
     expect(await send(chooseAccountAction, { item, account: a.account.cash })).toBe("ok");
     expect((await entries(a.id)).at(-1)).toMatchObject({

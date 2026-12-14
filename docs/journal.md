@@ -29,7 +29,9 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   posts to the books of an institution until its super admin starts them in Setup, so Fee collection works as before.
 - **Codex (#249)**: two people with the same list of Setup open (money accounts, directors, categories) or the same
   supplier: the second save undid the first. The form now carries what it was opened with (`lib/books/seen.ts`), and a
-  save over somebody else's is refused, as the opening balances and every other lock switch do.
+  save over somebody else's is refused, as the opening balances and every other lock switch do. And cash taken by mode
+  Other in the evening after the count, its account chosen later, was set against that day's surplus; it belongs to the
+  next day's count. Found beside it: cancelling a receipt whose cash was chosen later took the shortage of another day.
 - **Staging**: none. The owner asked about it first, then for the live site; production holds test data only (ADR-045).
 
 ### M17 tasks 16 to 18, the whole portal looked at, reviewed and recorded, branch `claude/accounts-finish` into `accounts`

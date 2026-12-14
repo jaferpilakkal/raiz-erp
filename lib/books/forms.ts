@@ -225,6 +225,8 @@ export type OpenItem = {
   what: string;
   dueOn: string | null;
   fils: number;
+  /** The money of a payment or refund. */
+  receipt?: boolean;
 };
 /** What the books offer a form now. Open items are the oldest first. */
 export type Choices = {

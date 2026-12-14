@@ -29,8 +29,47 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   posts to the books of an institution until its super admin starts them in Setup, so Fee collection works as before.
 - **Codex (#249)**: two people with the same list of Setup open (money accounts, directors, categories) or the same
   supplier: the second save undid the first. The form now carries what it was opened with (`lib/books/seen.ts`), and a
-  save over somebody else's is refused, as the opening balances and every other lock switch do.
+  save over somebody else's is refused, as the opening balances and every other lock switch do. And cash taken by mode
+  Other in the evening after the count, its account chosen later, was set against that day's surplus; it belongs to the
+  next day's count. Found beside it: cancelling a receipt whose cash was chosen later took the shortage of another day.
+  Once a day was closed, the account of such a payment could only be given by a plain transfer, which keeps no link to
+  its receipt: Sort out on Money on its way now asks "Choose its account", and the Add forms no longer offer that money.
 - **Staging**: none. The owner asked about it first, then for the live site; production holds test data only (ADR-045).
+
+### Re-registration and year end drawn, all drawings and portal links checked, branch `claude/portal-wireframes`
+- **Asked**: the owner, 14 Dec 2026: "Draw it. and along with that, Again check the new drawings inclduing HR are consistent
+  with the notes , Also, importantly, make another review of all portals inter connections are consistent, database relations
+  are also taken into considerations (which change affects others), and give me the final report". This confirms the
+  re-registration plan (`docs/remaining-portals.md` §10.4).
+- **Done**: `raiz-year-end-wireframe.html` v0.1 (Y0 to Y12). A second reader checked about 350 rules of the notes against the
+  drawings and found 38 points; nearly all were right and are corrected in the drawings, the notes or both. New on the
+  drawings: the student's page for the office (T12), families and their requests (P11), online payments to match (P12),
+  Add arrear (H7), sign in and forgot password (P1). The links between the portals were traced through the tables on `main`
+  and on `accounts`: `docs/blueprint.md` §3, §5, §5.1.
+- **The gaps that mattered most**: on a day a class teacher is away nobody could record the class's absences (now the
+  coordinator does); an advance could not be booked for staff without a login (§5.1); approving next year's answer would have
+  changed this year's bus area (§5.1).
+- **Left as they are**: example names and numbers that differ from the Release 1 drawings (another Aisha, another receipt
+  format); both are made up.
+- **Checked**: every changed screen looked at; a script opened all 68 screens at 1280 and 375 px: nothing wider than the
+  screen, no cut table, no dead link, no page error.
+- **Review**: Codex, one finding on the first version (CLAUDE.md's rule that portals wait for Release 1): the rule was the
+  owner's own decision of 13 Dec 2026 (ADR-045) and reached `main` with another PR. The merged version had no findings.
+- **Approved**: the owner, 14 Dec 2026: "Approve all", to the question "Do you approve the five drawings?". Teachers,
+  Transportation, Parents and Re-registration and year end are v1.0; HR stays v1.1.
+- **PR**: #247, label `approved` after that answer.
+
+### Teachers, Transportation and Parents wireframes v0.1, branch `claude/portal-wireframes`
+- **Asked**: the owner, 14 Dec 2026, answering seven questions on the summary of the four portals: no lesson updates (no
+  subjects or subject teachers; the timetable is an upload); no complaint box; pick-up order with Call and WhatsApp, no bus
+  attendance; KG 2 to Grade 1 keeps the admission number (to be confirmed with the client), at the re-registration rate;
+  unpaid fees do not stop a child moving up; the year end "is decided by reregistration next year, (no complete form
+  filling needed), plan this"; a leaving child's fees and documents stay open until nothing is owed.
+- **Done**: the answers in `docs/remaining-portals.md` §1.2 to §6, §8 and §10.4; the re-registration plan (§10.4), which
+  waits for the owner; three drawings in the brand look (ADR-044); the gaps they showed in §11.
+- **Checked**: every screen looked at in a browser; none wider than a 375 px phone; no dead link, no duplicate id, no
+  "edit"; names, dates, leave and money compared between the three drawings and the HR wireframe.
+- **PR**: waits for the owner's approval before the label `approved`.
 
 ### M17 tasks 16 to 18, the whole portal looked at, reviewed and recorded, branch `claude/accounts-finish` into `accounts`
 - **Asked**: plan M17, tasks 16, 17 and 18.

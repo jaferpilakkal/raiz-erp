@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { BooksHeader } from "@/components/books/BooksHeader";
+import { ChooseAccountDialog } from "@/components/books/ChooseAccountDialog";
 import { DialogForm } from "@/components/books/DialogForm";
 import { SettleForm } from "@/components/books/SettleForm";
 import { Dialog } from "@/components/Dialog";
@@ -30,7 +31,7 @@ const days = (n: number) => `${n} day${n === 1 ? "" : "s"}`;
 export default async function OnItsWayPage({
   searchParams,
 }: {
-  searchParams: Promise<{ institution?: string; from?: string; sort?: string }>;
+  searchParams: Promise<{ institution?: string; from?: string; sort?: string; choose?: string }>;
 }) {
   const user = await requireUser();
   const q = await searchParams;
@@ -44,9 +45,10 @@ export default async function OnItsWayPage({
         <EmptyState>Accounts has not started here yet. The super admin starts it in Setup &amp; categories.</EmptyState>
       </Page>
     );
-  const { waiting, toCheck, into, names } = await onItsWay(db(), one.id);
+  const { waiting, toCheck, into, places, names } = await onItsWay(db(), one.id);
   const rows = byDay(waiting, today());
   const sorting = toCheck.find((t) => t.item === q.sort);
+  const choosing = toCheck.find((t) => t.receipt && t.item === q.choose);
   const href = (more: Record<string, string> = {}) =>
     `/accounts/on-its-way?${new URLSearchParams({ institution: one.id, ...more })}`;
   const add = (form: string) => `/accounts/add?${new URLSearchParams({ institution: one.id, form })}`;
@@ -175,7 +177,14 @@ export default async function OnItsWayPage({
               <Money value={Math.abs(sorting.fils)} fils />
               <DateText value={sorting.day} />
             </MetaList>
-            {sorting.fils < 0 ? (
+            {sorting.receipt ? (
+              <p>
+                <Link href={href({ choose: sorting.item })} scroll={false} className={ROW_LINK}>
+                  Choose its account
+                </Link>
+                , once you know where the money is.
+              </p>
+            ) : sorting.fils < 0 ? (
               <>
                 <p>
                   <Link href={`${href({ from: sorting.item })}#settle`} className={ROW_LINK}>
@@ -221,6 +230,15 @@ export default async function OnItsWayPage({
             </Field>
           </DialogForm>
         </Dialog>
+      )}
+      {choosing && (
+        <ChooseAccountDialog
+          institutionId={one.id}
+          item={choosing.item}
+          no={choosing.what}
+          places={places}
+          closeHref={href()}
+        />
       )}
     </Page>
   );

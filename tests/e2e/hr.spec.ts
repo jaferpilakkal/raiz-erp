@@ -145,9 +145,9 @@ test("leave is entered on the day, counted in working days, and verified", async
   await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Leave" }).click();
   await page.getByRole("link", { name: "Add leave" }).click();
   const add = page.getByRole("dialog", { name: "Add leave" });
-  await add.getByLabel("Who", { exact: true }).selectOption({ label: NAME });
+  await add.getByRole("combobox", { name: "Who" }).selectOption({ label: NAME });
   await add.getByLabel("From").fill(from);
-  await add.getByLabel("To", { exact: true }).fill(to);
+  await add.locator('[name="to"]').fill(to);
   await expect(add.getByText(/Counts \d+ working days/)).toBeVisible();
   await add.getByRole("button", { name: "Add leave" }).click();
   const row = page.getByTestId("leave").getByRole("row", { name: new RegExp(NAME) });

@@ -41,7 +41,9 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 - **Every screen beside the drawing** (also `2986030`): the coordinator's fill-in form was jumbled, the profile's advances
   ran past the edge, the sections of HR setup touched, and Paid did not name who has no email. Added or put right.
 - **CI**: on `67d8ae1` `check` green, `e2e` red: four old tests list the menu exactly and did not know HR's entries, and
-  signing in waited for the general dashboard, where HR does not start.
+  signing in waited for the general dashboard, where HR does not start. Then the new HR test itself, twice: it left a page
+  before its save was done, and looked a field up by a label that also holds the list's choices. Reading it through found
+  one fault in the app: a figure's dialog stayed open and empty after its last part was removed (`2f6fcc9`).
 - **Pictures**: `docs/ui-audit/tools/capture-hr.sh` fills a local database with the drawing's people through HR's own
   workflows and sets the app's clock to 25 and 29 October 2027, so each figure can be held against the drawing. A push to
   `shots/hr<anything>` takes them at 1440, 375 and 1536 × 600.

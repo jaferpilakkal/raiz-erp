@@ -348,6 +348,37 @@ test("a day closes once its cash is counted and every receipt is ticked or flagg
   await expect(page.getByTestId("flags")).toHaveCount(0);
 });
 
+test("Owed leads to a supplier's book, and a money account to its own", async ({ page }) => {
+  await signIn(page, "admin.lc@raiz.test");
+  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Owed & advances" }).click();
+  const by = page.getByTestId("owed-by-the-school");
+  await expect(by.getByRole("row", { name: /Example Bus Company/ })).toContainText("150.00"); // 3,150 less 3,000 paid
+  await expect(by.getByRole("row", { name: /Example Bus Company/ })).toContainText("from go-live");
+  await by.getByRole("link", { name: "Example Bus Company" }).click();
+  await expect(page.getByRole("heading", { name: "Book of Example Bus Company", level: 1 })).toBeVisible();
+  await expect(page.getByText("The balance is what the school owes them.")).toBeVisible();
+  const book = page.getByTestId("book");
+  await expect(book.getByRole("row")).toHaveCount(4); // the heading, brought forward, the opening bill, the payment
+  await expect(book.getByRole("row").last()).toContainText("150.00");
+
+  // its name changes behind the switch
+  await unlock(page, "Name");
+  await page.getByLabel("Name", { exact: true }).fill("Example Bus Company LLC");
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByRole("heading", { name: "Book of Example Bus Company LLC", level: 1 })).toBeVisible();
+
+  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Money accounts" }).click();
+  const accounts = page.getByTestId("money-accounts");
+  await expect(accounts.getByRole("row", { name: /Example Bank/ })).toContainText("150,000.00");
+  await accounts.getByRole("link", { name: "Example Bank" }).click();
+  await expect(page.getByRole("heading", { name: "Book of Example Bank", level: 1 })).toBeVisible();
+  await expect(book).toContainText("Drinking water for e2e");
+  const download = page.waitForEvent("download");
+  await page.getByTestId("export").click();
+  await page.getByTestId("export-xlsx").click();
+  expect((await download).suggestedFilename()).toBe("book.xlsx");
+});
+
 test("an officer has no Accounts", async ({ page }) => {
   await signIn(page, "officer.lc@raiz.test");
   await expect(page.getByRole("link", { name: "Setup & categories" })).toHaveCount(0);
@@ -357,6 +388,9 @@ test("an officer has no Accounts", async ({ page }) => {
     "/accounts/entries",
     "/accounts/day-close",
     "/accounts/on-its-way",
+    "/accounts/owed",
+    "/accounts/money",
+    "/accounts/money/book",
   ])
     expect((await page.goto(path))?.status()).toBe(404);
 });
@@ -387,6 +421,15 @@ test.describe("on a phone", () => {
     await expect(page.getByTestId("to-check")).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
   });
+  for (const path of ["owed", "money", "money/book"])
+    test(`${path} fits the width`, async ({ page }) => {
+      await signIn(page, "admin.lc@raiz.test");
+      await page.goto(`/accounts/${path}`);
+      await expect(page.getByRole("table").first()).toBeVisible();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(
+        0,
+      );
+    });
   test("Add fits the width, its forms in a picker", async ({ page }) => {
     await signIn(page, "admin.lc@raiz.test");
     await page.goto("/accounts/add");

@@ -128,6 +128,7 @@ export async function cleanBooks(ids: string[]) {
     ])
       // prettier-ignore
       await tx.execute(sql`delete from ${sql.identifier(t)} where ${of}`);
+    await tx.execute(sql`delete from unlock_event where ${inArray(sql`record_id`, ids)}`);
     await tx.execute(sql`delete from document where enrolment_id in ${pupils}`);
     await tx.execute(sql`delete from term_entry where enrolment_id in ${pupils}`);
     await tx.execute(sql`delete from student where id in (select student_id from enrolment where ${of})`);

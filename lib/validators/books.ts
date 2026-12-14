@@ -2,6 +2,7 @@ import { z } from "zod";
 import { FORM_KINDS, FORMS, TO_CHECK, type Ask } from "@/lib/books/forms";
 import { filsFrom } from "@/lib/books/money";
 import { OPENING_KINDS, type OpeningKind } from "@/lib/books/opening";
+import { AGES, type Age } from "@/lib/books/owed";
 import { billTotals } from "@/lib/books/rules";
 import { WAITING_KEYS } from "@/lib/books/waiting";
 import { partTokens } from "@/lib/validators/documents";
@@ -275,6 +276,14 @@ const entryQuery = z.object({
   who: picked(z.string().trim().min(1).max(120)),
 });
 export type EntryFilters = { month: string | null; category?: string; account?: string; who?: string };
+
+/** The query string of a book (A7): whose it is, and its month. */
+export const parseBookQuery = (sp: Record<string, string | string[] | undefined>, today: string) => ({
+  of: picked(id).parse(sp.of),
+  month: parseEntryFilters(sp, today).month,
+});
+export const parseAge = (value: unknown): Age | undefined =>
+  typeof value === "string" && Object.hasOwn(AGES, value) ? (value as Age) : undefined;
 
 /** The query string of Entries (A3) and of its export: this month unless another, or `all`, is asked for. */
 export function parseEntryFilters(sp: Record<string, string | string[] | undefined>, today: string): EntryFilters {

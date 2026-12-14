@@ -18,6 +18,18 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### M17 task 11, Owed (A6), money accounts and books (A7), branch `claude/accounts-owed` into `accounts`
+- **Asked**: plan M17, task 11.
+- **Plan**: no new table. `/accounts/owed`: two lists from the open items, an age filter, each with its export.
+  `/accounts/money`: each money account at go-live and today, and Transfer. `/accounts/money/book`: the book of any account,
+  supplier, person or the other institution, a month or all of it, the balance after every line.
+- **Decided**: one export route serves every Accounts list (`/api/books/<list>/export`). A day's fee payments are one line
+  in a book, as drawn. A book reads the way it grows: what the school owes a supplier goes up with a bill. An amount that
+  was there at go-live says "from go-live", since its real age is not known. A supplier's or customer's name is changed, or
+  no longer offered, behind the switch on their own book. Salary advances to pay out join this screen with the HR portal.
+- **Tested**: unit tests here (the wireframe's October cash book and the ages); `tests/int/books-owed.test.ts` and
+  `tests/e2e/accounts.spec.ts` in CI.
+
 ### M17 task 10, Money on its way (A5), branch `claude/accounts-on-its-way` into `accounts`
 - **Asked**: plan M17, task 10.
 - **Plan**: no new table: what waits is the open items of the three waiting accounts. `/accounts/on-its-way` shows the

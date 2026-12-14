@@ -33,7 +33,7 @@ const session = vi.hoisted(() => ({ user: null as unknown }));
 vi.mock("@/lib/auth", () => ({ requireUser: async () => session.user, getUser: async () => session.user }));
 vi.mock("next/cache", () => ({ revalidatePath: () => undefined }));
 const { addEntryAction, reverseEntryAction } = await import("@/lib/actions/books");
-const { GET } = await import("@/app/api/books/entries/export/route");
+const { GET } = await import("@/app/api/books/[list]/export/route");
 
 const as = (role: Role, ...institutionIds: string[]) =>
   (session.user = { id: SUPER, ...rolesFor(role, institutionIds), isActive: true, institutionIds, fullName: "Test", email: null }); // prettier-ignore
@@ -243,7 +243,9 @@ describe("Reverse", () => {
 
 describe("the export", () => {
   const get = (q: Record<string, string>) =>
-    GET(new NextRequest(`http://localhost/api/books/entries/export?${new URLSearchParams(q)}`));
+    GET(new NextRequest(`http://localhost/api/books/entries/export?${new URLSearchParams(q)}`), {
+      params: Promise.resolve({ list: "entries" }),
+    });
 
   it("holds the filtered list in fils, as a CSV and as numbers in Excel, and is recorded", async () => {
     const csv = await get({ institution: a.id, month: "all", category: printer });

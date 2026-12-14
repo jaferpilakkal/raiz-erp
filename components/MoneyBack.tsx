@@ -78,9 +78,9 @@ const REFUND_KINDS = {
 };
 
 /**
- * The refund box's form (F5): Amount, Date, Paid back by, Reference, Reason; saves and closes the box. The officer's
+ * The refund box's form (F5): Amount, Date, Refund method, Reference, Reason; saves and closes the box. The officer's
  * request (`kind="request"`) is its Amount and Reason; approving one (`kind="approve"`, with `requestId`) is its
- * Date, Paid back by and Reference, the amount and the reason being the request's.
+ * Date, Refund method and Reference, the amount and the reason being the request's.
  */
 export function RefundForm({
   enrolmentId,
@@ -127,6 +127,11 @@ export function RefundForm({
     <ActionForm
       submit={REFUND_KINDS[kind].submit}
       primary
+      after={
+        <Link href={closeHref} className={buttonVariants({ variant: "secondary" })}>
+          Cancel
+        </Link>
+      }
       action={async (_prev, form) => {
         const r = await REFUND_KINDS[kind].action(Object.fromEntries(form));
         if (r.ok) router.replace(closeHref, { scroll: false });
@@ -172,7 +177,7 @@ export function RefundForm({
         {pays && (
           <>
             <fieldset>
-              <legend className="mb-1 text-sm font-semibold">Paid back by</legend>
+              <legend className="mb-1 text-sm font-semibold">Refund method</legend>
               <div className="flex flex-wrap gap-x-5">
                 {modes.map(([value, label]) => (
                   <Radio
@@ -225,6 +230,11 @@ export function DeclineRequestForm({ requestId, closeHref }: { requestId: string
     <ActionForm
       submit="Decline"
       danger
+      after={
+        <Link href={closeHref} className={buttonVariants({ variant: "secondary" })}>
+          Keep request
+        </Link>
+      }
       action={async (_prev, form) => {
         const r = await declineRefundRequestAction(Object.fromEntries(form));
         if (r.ok) router.replace(closeHref, { scroll: false });
@@ -244,12 +254,6 @@ export function DeclineRequestForm({ requestId, closeHref }: { requestId: string
             onChange={(e) => setReason(e.target.value)}
           />
         </Field>
-        <Link
-          href={closeHref}
-          className={buttonVariants({ variant: "link", className: "order-last justify-self-start" })}
-        >
-          Keep request
-        </Link>
       </div>
     </ActionForm>
   );

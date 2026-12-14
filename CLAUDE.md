@@ -108,7 +108,7 @@ Playwright · GitHub Actions (CI's `check` and `e2e` on Avrea's runners, ADR-032
 | Done / in progress / next / pending decisions | `docs/status.md` |
 | How each change went from request to merge (plan, commits, PR, CI, reviews, merge) | `docs/journal.md` |
 | The development process explained for a beginner, with every term | `docs/development-guide.md` |
-| How every screen looks: colours, type, components, app shell | `docs/design-system.md` |
+| How every screen looks: the idea, colours, type, components, app shell, and the **New portal checklist** every new portal and its wireframe follows | `docs/design-system.md` (its summary for design tools: `DESIGN.md`) |
 | What the UI looked like before the design system, measured | `docs/ui-audit.md` |
 | The UI quality audit of 1 Dec 2026 (start at `04-summary.md`) and the redesign's ground rules (ADR-036) | `docs/ui-audit/` |
 | The redesign's direction, approved by the owner (Q17 A, 1 Dec 2026): three screens and the four sidebars drawn, a specimen of the system | `docs/design/redesign/` |

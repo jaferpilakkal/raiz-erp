@@ -96,6 +96,9 @@ test("a coordinator opens a student from the roll, renames them and adds a photo
   await page.getByTestId("roll").getByRole("link", { name: first }).click();
   await expect(page.getByTestId("record-title")).toContainText(first);
   await expect(page.getByTestId("record-title")).toContainText(`Grade 3 ${division}`);
+  const openRow = page.getByTestId("students").locator('tr[aria-current="true"]'); // the open student, marked in the list
+  await expect(openRow).toHaveCount(1);
+  await expect(openRow).toContainText(first);
   await expect(page.getByTestId("change-status")).toHaveCount(0); // officers change status
   await expect(page.getByTestId("opened")).toContainText("Photo missing");
 
@@ -132,19 +135,48 @@ test("a coordinator opens a student from the roll, renames them and adds a photo
   await student.getByLabel("Name").fill("Typed for the wrong child");
   await page.getByRole("link", { name: second, exact: true }).click();
   await expect(page.getByTestId("record-title")).toContainText(second);
+  await expect(openRow).toHaveCount(1);
+  await expect(openRow).toContainText(second);
   await expect(student.getByRole("switch")).toHaveAttribute("aria-checked", "false");
   await expect(student.getByLabel("Name")).toHaveCount(0);
 
   await page.setViewportSize({ width: 375, height: 800 });
   await page.reload();
   expect(await overflow(page)).toBeLessThanOrEqual(0);
+  // the list is wider than a phone: its edge fades while there is more to the right, and not where it all fits
+  const list = page.getByRole("table", { name: "Students" }).locator("..");
+  await expect(list).toHaveAttribute("data-more", "true");
+  await list.evaluate((el) => (el.scrollLeft = el.scrollWidth));
+  await expect(list).not.toHaveAttribute("data-more", "true");
+  await list.evaluate((el) => (el.scrollLeft = 0));
+  await expect(list).toHaveAttribute("data-more", "true");
   await page.setViewportSize({ width: 1280, height: 800 });
+  await expect(list).not.toHaveAttribute("data-more", "true");
 
   await page.goto(divisionUrl);
   await expect(page.getByTestId("roll")).not.toContainText("Photo missing");
   await page.getByRole("link", { name: "View cards" }).click();
   await expect(page.getByTestId("id-card")).toContainText(renamed);
   await expect(page.getByTestId("card-counts").getByRole("row", { name: /Photo missing/ })).toContainText("0");
+  await signOut(page);
+
+  // an enrolled student has two ways on: neither is chosen beforehand, nor again after a refusal (Codex, PR #233)
+  await signIn(page, "officer.lc@raiz.test");
+  await page.goto(`/students?q=${encodeURIComponent(second)}`);
+  await page.getByRole("link", { name: second, exact: true }).click();
+  const box = page.getByTestId("change-status");
+  const status = box.getByLabel("New status");
+  const update = box.getByRole("button", { name: "Update status" });
+  await expect(status.locator("option")).toHaveText(["Choose…", "Completed", "Withdrawn"]);
+  await expect(status).toHaveValue("");
+  await update.click(); // the browser holds it back: a status must be chosen
+  await expect(status).toBeFocused();
+  await status.selectOption("withdrawn");
+  await update.click();
+  await expect(box.getByRole("alert")).toHaveText("Write the reason for the withdrawal");
+  await expect(status).toHaveValue("");
+  await page.reload();
+  await expect(box).toContainText("Enrolled"); // neither click changed it
   await signOut(page);
 
   // another centre's officer: the row is not listed and opening it by id shows nothing

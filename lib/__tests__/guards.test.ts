@@ -1,5 +1,5 @@
 import { readdirSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { getTableName, is } from "drizzle-orm";
 import { PgTable } from "drizzle-orm/pg-core";
 import { describe, expect, it } from "vitest";
@@ -214,5 +214,27 @@ describe("portal write boundary (blueprint §8, data-model §10 'Ownership for t
     ],
   ])("refuses %s", (_, path, src) => {
     expect(violations(path, src)).toHaveLength(1);
+  });
+});
+
+describe("every staff page looks like Raiz (ADR-044)", () => {
+  // what a new portal could get wrong without seeing it; the rest is docs/design-system.md, "New portal checklist"
+  const STAFF = "app/(staff)";
+  const files = readdirSync(STAFF, { recursive: true, encoding: "utf8" }).map((f) => f.replaceAll("\\", "/"));
+  const src = (f: string) => readFileSync(join(STAFF, f), "utf8");
+
+  it("declares one of the five page templates, itself or in a layout above it", () => {
+    const framed = files.filter((f) => /(^|\/)layout\.tsx$/.test(f) && src(f).includes("<Page ")).map(dirname);
+    const bare = files.filter(
+      (f) => /(^|\/)page\.tsx$/.test(f) && !src(f).includes("<Page ") && !framed.some((d) => f.startsWith(`${d}/`)),
+    );
+    expect(bare).toEqual([]);
+  });
+
+  it("has at most one dark tile, and leaves the brand's yellow, green, ribbon and photo to the frame", () => {
+    for (const f of files.filter((n) => n.endsWith(".tsx"))) {
+      expect(src(f).split("<OwedTile").length - 1, f).toBeLessThanOrEqual(1);
+      expect(src(f), f).not.toMatch(/brand-yellow|brand-green|<Ribbon|pupils\.webp/);
+    }
   });
 });

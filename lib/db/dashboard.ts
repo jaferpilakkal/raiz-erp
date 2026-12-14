@@ -58,7 +58,7 @@ function yearMonths(startDate: string) {
  * The fee parts of the dashboard, null for someone who does not read fees. The year's fees are the enrolments' fee plans
  * term by term: per term, `collected` is what is paid up to the term's total, `pending` what is due and still unpaid and
  * `notYetDue` what is unpaid and not yet due, so the three always add up to the year's fees (money paid above a term's
- * total is not collected against a fee; it waits to be carried or refunded). Pending is exactly the fee list's Pending tab.
+ * total is not collected against a fee; it waits to be carried or refunded, and is `overpaid`). Pending is exactly the fee list's Pending tab.
  */
 export async function feeDashboard(user: AuthUser, f: { yearId: string; institutionId?: string }, today: string) {
   const scope = collectionScope(user);
@@ -74,10 +74,12 @@ export async function feeDashboard(user: AuthUser, f: { yearId: string; institut
   let collected = 0;
   let pending = 0;
   let notYetDue = 0;
+  let overpaid = 0;
   for (const r of list.rows)
     for (const t of r.terms) {
       total += t.total;
       collected += Math.min(t.paid, t.total);
+      overpaid += Math.max(t.paid - t.total, 0);
       const owed = Math.max(t.total - t.paid, 0);
       if (t.due) pending += owed;
       else notYetDue += owed;
@@ -173,7 +175,7 @@ export async function feeDashboard(user: AuthUser, f: { yearId: string; institut
       pending: r.pending,
     }));
   return {
-    year: { total, collected, pending, notYetDue },
+    year: { total, collected, pending, notYetDue, overpaid },
     pendingNow: figures!.pending,
     today: figures!.today,
     refundRequests: may(user, "fee.refund") ? requests : null,

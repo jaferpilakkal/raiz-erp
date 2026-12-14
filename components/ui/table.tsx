@@ -35,8 +35,8 @@ export type SelectSpec<R> = {
 
 const ALIGN: Record<ColumnType, string> = {
   text: "text-left",
-  numeric: "text-right tabular-nums",
-  money: "text-right tabular-nums",
+  numeric: "text-right",
+  money: "text-right",
   date: "text-left whitespace-nowrap",
   status: "text-left whitespace-nowrap",
   actions: "text-right whitespace-nowrap",
@@ -125,7 +125,11 @@ export function Table<R>({
                 {selectable && (
                   <th scope="col" className="sticky top-0 z-10 w-8 border-b border-border bg-background px-2 py-0">
                     {select ? (
-                      <SelectAll form={select.form} label={select.allLabel} />
+                      <SelectAll
+                        form={select.form}
+                        label={select.allLabel}
+                        disabled={rows.every((r) => select.blocked?.(r))}
+                      />
                     ) : (
                       <span className="sr-only">Select</span>
                     )}
@@ -200,9 +204,7 @@ export function Table<R>({
         </table>
       </ScrollBox>
       {showCount && (
-        <p className="text-xs text-subtle-foreground tabular-nums">
-          {rows.length === 1 ? "1 row" : `${rows.length} rows`}
-        </p>
+        <p className="text-xs text-subtle-foreground">{rows.length === 1 ? "1 row" : `${rows.length} rows`}</p>
       )}
       {select && <BulkBar form={select.form}>{bulk}</BulkBar>}
     </div>
@@ -218,7 +220,11 @@ function cells<R>(columns: Column<R>[], get: (c: Column<R>) => ReactNode | CellS
     const span = isSpan(raw) ? Math.max(1, Math.min(raw.span, columns.length - i)) : 1;
     const v = isSpan(raw) ? raw.content : raw;
     out.push(
-      <td key={c.key} colSpan={span > 1 ? span : undefined} className={`px-3 py-1 ${ALIGN[c.type ?? "text"]}`}>
+      <td
+        key={c.key}
+        colSpan={span > 1 ? span : undefined}
+        className={`px-3 py-1 ${ALIGN[c.type ?? "text"]} ${c.type === "numeric" || c.type === "money" ? "tabular-nums" : ""}`}
+      >
         {money && c.type === "money" && (typeof v === "number" || v == null) ? <Money value={v} bare /> : v}
       </td>,
     );

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { yearBalance } from "../year-balance";
 
 describe("yearBalance", () => {
-  it("Pending now + Still to come − overpaid is the year balance (Term 2 overpaid by 330)", () => {
+  it("Pending now + Not yet due − overpaid is the year balance (Term 2 overpaid by 330)", () => {
     // terms 1 and 2 paid in full, then Term 2 fell by 330; Term 3 not yet due
     const b = yearBalance([
       { n: 1, total: 1200, paid: 1200, due: true },

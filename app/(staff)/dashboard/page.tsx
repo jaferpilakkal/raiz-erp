@@ -8,7 +8,6 @@ import { ChartColumns } from "@/components/ui/chart-columns";
 import { ChartShare } from "@/components/ui/chart-share";
 import { Figure, Figures, OwedTile, PAIRS } from "@/components/ui/figures";
 import { Flags } from "@/components/ui/flags";
-import { ArrowDown } from "lucide-react";
 import { ScopeBar } from "@/components/ui/scope-bar";
 import { ROW_LINK, Table } from "@/components/ui/table";
 import { Tabs } from "@/components/ui/tabs";
@@ -44,7 +43,7 @@ const Note = ({ children }: { children?: ReactNode }) => (
 );
 const count = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
 
-const QUEUE = 20; // the awaiting list shows this many, oldest first, and says so when there are more
+const QUEUE = 6; // the awaiting list shows this many, oldest first, and links to the rest: the fees stay in view
 
 export default async function DashboardPage({
   searchParams,
@@ -147,6 +146,7 @@ export default async function DashboardPage({
                   <ScrollBox className="overflow-x-auto">
                     <Table
                       label="Awaiting approval"
+                      caption="Oldest first"
                       rows={queue}
                       rowId={(r) => r.id}
                       empty={<EmptyState centered>Nothing is waiting for approval.</EmptyState>}
@@ -154,12 +154,6 @@ export default async function DashboardPage({
                         {
                           key: "student",
                           header: "Student",
-                          hint: (
-                            <span className="inline-flex items-center text-muted-foreground">
-                              <ArrowDown className="size-3" aria-hidden="true" />
-                              <span className="sr-only">Oldest first</span>
-                            </span>
-                          ),
                           cell: (r) => (
                             <Link prefetch={false} href={`/applications/${r.id}`} className={ROW_LINK}>
                               {r.studentName}
@@ -235,6 +229,11 @@ export default async function DashboardPage({
                       ? `${collectedPercent}% of ${formatMoney(fees.year.total)}`
                       : "No fees set yet"}
                   </Note>
+                  {fees.year.overpaid > 0 && (
+                    <p className="text-xs text-muted-foreground" data-testid="collected-overpaid">
+                      Not counting {formatMoney(fees.year.overpaid)} overpaid
+                    </p>
+                  )}
                 </Figure>
                 {fees.today && (
                   <Figure label="Today’s collection" value={formatMoney(fees.today.received)} testId="today-collection">
@@ -328,7 +327,7 @@ export default async function DashboardPage({
                     const outside = /^(Before|After) /.exec(m.label)?.[1];
                     return {
                       label: m.label,
-                      short: outside ? (outside === "Before" ? "<" : ">") : m.label.charAt(0),
+                      short: outside ?? m.label.charAt(0),
                       wide: !!outside,
                       value: m.amount,
                       text: formatMoney(m.amount),
@@ -396,7 +395,7 @@ export default async function DashboardPage({
                   empty="No forms have been submitted this year."
                   items={[
                     { label: "Submitted", value: forms },
-                    { label: "Approved", value: approved },
+                    { label: "Approved so far", value: approved },
                     { label: "Enrolled", value: counts.enrolled, tone: "success" },
                     { label: "Needs info", value: counts.needs_info, tone: "warning" },
                     { label: "Rejected", value: counts.rejected, tone: "danger" },

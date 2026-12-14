@@ -39,7 +39,9 @@ The features the owner added on 12 Dec 2026, after comparing Raiz with ERPNext, 
   - money records are insert-only, so a mistake is put right with a new record;
   - documents come from completing a step;
   - deferred work stays deferred;
-  - all data access is server-side.
+  - all data access is server-side;
+  - every screen looks like the rest of Raiz ERP, from its wireframe on: the "New portal checklist" in
+    `docs/design-system.md` (the owner, 13 Dec 2026, ADR-044).
 - **Files:** PDF, JPG or PNG, under 2 MB, stored privately like today's documents.
 
 ---

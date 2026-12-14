@@ -14,12 +14,15 @@ export function Dialog({
   closeHref,
   children,
   closeButton = true,
+  footer,
 }: {
   title: string;
   closeHref: string;
   children: ReactNode;
   /** false when the content holds its own way out (one way out per dialog); Esc still closes */
   closeButton?: boolean;
+  /** An action at the other end of Close's line (a receipt's Cancel receipt). */
+  footer?: ReactNode;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const router = useRouter();
@@ -39,8 +42,9 @@ export function Dialog({
       </h2>
       {children}
       {closeButton && (
-        <div className="mt-6 flex justify-end border-t pt-4">
-          <Button variant="secondary" onClick={() => ref.current?.close()}>
+        <div className="mt-6 flex items-center gap-2 border-t pt-4">
+          {footer}
+          <Button variant="secondary" className="ml-auto" onClick={() => ref.current?.close()}>
             Close
           </Button>
         </div>

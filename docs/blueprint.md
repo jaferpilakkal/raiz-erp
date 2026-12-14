@@ -72,7 +72,7 @@ these, as Phase 1 did.
 | Numbering in each institution's own format | `lib/applications/admission-no.ts` (ADR-019) | Built for admission numbers; receipts reuse the rules |
 | Email to parents | — | Phase 2 slice 6, then reused; WhatsApp later |
 | CSV exports, logged | `export_log` | Built |
-| Design system, app shell, sidebar | `docs/design-system.md`, `StaffNav` | Built; each portal adds a sidebar group |
+| Design system, app shell, sidebar | `docs/design-system.md` (start at its "New portal checklist"), `components/ui/`, `StaffNav` | Built in the brand's look (ADR-044); each portal adds a sidebar group and follows the checklist from its wireframe on |
 | Fee calculation (pure, golden tests) | `lib/fees` | Built; Phase 2 adds the collection maths beside it |
 | Backups, restore, CI gates, smoke test | `.github/workflows`, `docs/runbooks` | Built |
 | Logins for parents, teachers and drivers | — | Later: phone sign-in for parents, ADR-002 revisited (D7) |

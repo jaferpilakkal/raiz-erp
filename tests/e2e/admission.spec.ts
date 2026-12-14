@@ -31,9 +31,10 @@ test.describe("parent form on a phone", () => {
     page,
   }) => {
     const name = nextName("Phone");
-    const call = page.getByRole("link", { name: "+971 50 902 8343" }); // the school's number, on both parent pages
+    const call = page.getByRole("link", { name: "+971 50 000 0101" }); // Raiz Global's number (seed), on both parent pages
     await page.goto("/apply");
-    await expect(call).toHaveAttribute("href", "tel:+971509028343");
+    await expect(call).toHaveAttribute("href", "tel:+971500000101");
+    await expect(page.getByRole("link", { name: "+971 2 555 0102" })).toBeVisible(); // Raiz Learning Centre's own
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
     await fillForm(page, name, "Raiz Global");
 

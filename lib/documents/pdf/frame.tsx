@@ -123,7 +123,7 @@ export function Head({
   letterhead = null,
 }: {
   name: string;
-  lines: string[];
+  lines: (string | undefined)[];
   logo: Buffer | null;
   letterhead?: Buffer | null;
 }) {

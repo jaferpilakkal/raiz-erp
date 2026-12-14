@@ -7,6 +7,7 @@ import { renderCardsPdf } from "../pdf/cards";
 // Wireframe screen 9 (fictional): Aisha, GRADE-7 · 7-A at Raiz Learning Centre.
 const facts = (over: Partial<CardFacts> = {}): CardFacts => ({
   institutionName: "Raiz Learning Centre",
+  institutionPhone: "+97125550102",
   yearLabel: "2027-2028",
   admissionNo: "RZ-2024-118",
   studentName: " Aisha Rahman ",
@@ -42,8 +43,12 @@ describe("ID card (requirements §4.9)", () => {
         { label: "Grade · division", value: "GRADE-7 · 7-A" },
       ],
       qr: QR,
-      footer: "If found, return to the school office",
+      footer: "If found, return to the school office, +971 2 555 0102",
     });
+  });
+
+  it("has no number to call when Masters has none", () => {
+    expect(buildIdCard(facts({ institutionPhone: null })).footer).toBe("If found, return to the school office");
   });
 
   it("keeps a null photo, which prints the placeholder", () => {

@@ -9,6 +9,7 @@ export const CARD_TEMPLATE = "card-3"; // card-3: the "Register" redesign (plan 
 type Text = string | null;
 export type CardFacts = {
   institutionName: string;
+  institutionPhone: Text;
   yearLabel: string; // "2027-2028"
   admissionNo: string;
   studentName: string;
@@ -59,7 +60,7 @@ export function buildIdCard(f: CardFacts): CardSnapshot {
       { label: "Grade · division", value: klass(f) },
     ],
     qr: qrText(f),
-    footer: "If found, return to the school office",
+    footer: `If found, return to the school office${f.institutionPhone ? `, ${formatPhone(f.institutionPhone)}` : ""}`,
   };
 }
 

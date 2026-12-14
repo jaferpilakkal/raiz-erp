@@ -18,6 +18,23 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### A phone number for each institution, in Masters, branch `claude/school-phone`
+- **Asked** (the owner, 14 Dec 2026): "There should be an option to change that number. add that to masters and keep
+  seperate numbers for both institutions, and add that number to any where else if support or school contact comes across
+  the project".
+- **Built**: `institution.phone`, a UAE mobile or landline, on the institution record behind the switch (screen 10). Shown
+  on the two parent pages (each institution by name), in the foot of every email to parents, on the ID card's return line,
+  and under the address on letters without a letterhead, receipts and credit notes. Left alone: the refund letter and the
+  term statement (they print no contact details) and the mail staff get about a refund request.
+- **Documents**: a changed number is a changed printed detail, so it writes new versions of that institution's letters (the
+  ones that print it) and ID cards; money documents already issued stay as they are. No number means no key in the
+  snapshot, so a letter under a letterhead gets no needless version.
+- **Migration** `20261213120000_institution_phone`: adds the column and fills both with the number shown until now. It is
+  dated before the Accounts branch's migrations on purpose: `supabase db push` refuses a migration older than the last one
+  applied, and theirs reach production after this one.
+- **Tests**: the validator, the letter, card, receipt, credit note and mail builders; `tests/int/documents.test.ts` and
+  `email.test.ts`; `tests/e2e/masters.spec.ts` (change the number, see it on the form) and `admission.spec.ts`.
+
 ### The portals still to draw: all drawn first, branch `claude/hr-wireframe`
 - **Asked**: the owner, 14 Dec 2026: draw all the remaining portals now, check them against each other, then build one by
   one, or draw and build each in turn? Recommended: all first, with Accounts still being built. The owner: "Yes, all

@@ -18,6 +18,18 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### HR portal (M18): the build plan, branch `claude/m18-hr-plan-e83ecc`
+- **Asked**: the owner, 14 Dec 2026, through the portals session: HR's drawing v1.1 is approved; write its build plan, build
+  it, show pictures of the finished portal and wait for their approval before it is live.
+- **Plan**: `docs/plans/M18.md`, 16 tasks, one PR each into a new branch `hr` (as Accounts had `accounts`), so nothing
+  half-built reaches the live site. ADR-046 (the staff record carries the login; a month is settled by parts), ADR-047 (one
+  daily run by the clock, on Vercel). Roadmap § M18.
+- **Read for it**: the drawing screen by screen, `docs/remaining-portals.md` §1 and §3, blueprint §5.1, the tables on
+  `main` and on `accounts`. Found: the nightly `backup` workflow already runs by the clock, but the mailbox's password is
+  only in Vercel, so the emails need a run there.
+- **Waits for the client**: the bank's name and empty salary file (only the file HR downloads for the bank), the sample staff
+  file (only a check of the staff record). Six small gaps of the drawing are decided in the plan, told to the owner.
+
 ### The Accounts portal goes live, branch `claude/accounts-live` into `main`
 - **Asked** (the owner, 14 Dec 2026): "bring the accounts portal live", after the portal's page with its screens and the
   question whether it may go to the live site. That is the approval ADR-045 asks for.

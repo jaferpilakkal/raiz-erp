@@ -199,3 +199,7 @@ portal calls that portal's workflow function, inside the same `withActor` transa
 (for example a withdrawal unticking fee months). A guard test enforces the first from M10. Phase 2 lives in
 `app/(staff)/fee-collection` and `lib/workflows/collection` (`lib/workflows/fees` is Phase 1's fee and discount saves), its maths beside the fee engine in `lib/fees`. Admission and fee collection go live together (Release 1), so
 Phase 2 needs no staging project or production switch before then (ADR-030, ADR-031).
+
+**Accounts (M17)** is the third portal: `app/(staff)/accounts`, `lib/workflows/books` (its writes), `lib/db/books` (its
+reads), `lib/books` (its maths, no I/O) and the tables of data-model §13. A fee payment, a cancelled receipt and a
+refund post in the transaction that records them, so the two portals can never disagree.

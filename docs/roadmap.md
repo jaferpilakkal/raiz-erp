@@ -341,6 +341,9 @@ accounts they need, HR brings the rest.
 **Done means.** Every entry's two sides are equal and the trial balance and balance sheet agree on any date; a fee
 payment shows once as income; a closed day or month never changes; the accountant and the institution admin see only
 their institution.
+**Built 13 and 14 Dec 2026** on `accounts`, in 15 tasks (PRs #212 to #240). Learned: the trial of all tasks together on
+one branch found what no single task's tests could (Cheque did not open in Collect fee); the fictional month posted
+through the real workflows is the test that caught the most; a close and an entry must lock the same row.
 
 ## UI-R — UI redesign of both portals  (after the audit of 1 Dec 2026; before go-live, Q12 A; plan: `docs/plans/ui-redesign.md`)
 **Objective.** The staff portal reads as a professional back-office product: dense, calm, consistent. No rule,

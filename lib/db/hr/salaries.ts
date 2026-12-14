@@ -19,8 +19,9 @@ import {
   staffSalaryAllowance,
   userProfile,
 } from "@/lib/db/schema";
+import type { SlipLine, SlipSnapshot } from "@/lib/documents/slip";
 import { monthBefore } from "@/lib/hr/days";
-import { salaryLine as workOut, type Person } from "@/lib/payroll";
+import { FIGURES, salaryLine as workOut, type Person } from "@/lib/payroll";
 import { holidaysOf } from "./leave";
 
 const ym = (c: typeof salaryRun.month | typeof staffSalary.fromMonth | typeof salaryPart.month | typeof salaryAdvance.firstMonth | typeof salaryLine.month) => sql<string>`to_char(${c}, 'YYYY-MM')`; // prettier-ignore
@@ -36,6 +37,8 @@ export async function salaryMonths(institutionId: string, today: string, q: Db |
       finalizedOn: salaryRun.finalizedOn,
       finalizedBy: userProfile.fullName,
       paidOn: salaryPaid.paidOn,
+      /** Accounts had started: the money leaves its accounts. */
+      inBooks: sql<boolean>`${salaryRun.itemId} is not null`,
     })
     .from(salaryRun)
     .leftJoin(salaryPaid, eq(salaryPaid.runId, salaryRun.id))
@@ -106,7 +109,6 @@ export async function draftOf(
       jobTitle: hrListItem.name,
       joinedOn: sql<string>`${staffMember.joinedOn}`,
       lastDay: staffMember.lastDay,
-      email: staffMember.email,
       ministryNo: staffMember.ministryNo,
       iban: sql<string>`${staffMember.iban}`,
       bank: sql<string>`${staffMember.bank}`,
@@ -207,6 +209,8 @@ export async function draftOf(
     );
     return {
       ...m,
+      /** Left out of the bank's file. */
+      byHand: m.ministryNo === null,
       line,
       /** What HR added to this month, and can take off again while it is open. */
       added: mine(adjustments).map((a) => a.id),
@@ -246,3 +250,111 @@ export const adjustmentInstitution = async (id: string): Promise<string | null> 
       .innerJoin(staffMember, eq(staffMember.id, salaryAdjustment.staffId))
       .where(eq(salaryAdjustment.id, id))
   )[0]?.id ?? null;
+
+/** What HR saw when it pressed Finalize: the same three figures, or somebody has changed something since. */
+export const seenIn = (rows: { line: { pay: number; net: number } }[]) =>
+  [rows.length, rows.reduce((s, r) => s + r.line.pay, 0), rows.reduce((s, r) => s + r.line.net, 0)].join("-");
+
+/** One person on the sheet, of a draft or of a finalized month. */
+export type SheetRow = Pick<
+  DraftRow,
+  "id" | "name" | "jobTitle" | "joinedOn" | "byHand" | "added" | "unverified" | "waiting"
+> & {
+  line: Pick<DraftRow["line"], (typeof FIGURES)[number][0] | "carried" | "items">;
+  /** The finalized line, whose slip this is. */
+  lineId?: string;
+};
+
+/** A finalized run as it was fixed: from its lines, never from what the records say now. */
+export async function sheetOf(runId: string, q: Db | Tx = db()): Promise<SheetRow[]> {
+  const lines = await q.select().from(salaryLine).where(eq(salaryLine.runId, runId));
+  return lines
+    .map(({ snapshot, ...l }) => {
+      const { name, jobTitle, joined, items } = snapshot as SlipSnapshot;
+      const about = { id: l.staffId, lineId: l.id, name, jobTitle, joinedOn: joined, byHand: l.byHand };
+      return { ...about, line: { ...l, items }, added: [], unverified: [], waiting: [] };
+    })
+    .sort((a, b) => a.name.localeCompare(b.name) || a.id.localeCompare(b.id));
+}
+
+/** What the slips print: of one line, or of every line of a run. Null when the id is neither. */
+export async function slipsOf(id: string): Promise<{ institutionId: string; slips: SlipLine[] } | null> {
+  const rows = await db()
+    .select({
+      institutionId: salaryRun.institutionId,
+      snapshot: salaryLine.snapshot,
+      pay: salaryLine.pay,
+      net: salaryLine.net,
+      carried: salaryLine.carried,
+    })
+    .from(salaryLine)
+    .innerJoin(salaryRun, eq(salaryRun.id, salaryLine.runId))
+    .where(or(eq(salaryLine.id, id), eq(salaryLine.runId, id)));
+  if (!rows.length) return null;
+  const slips = rows.map((r) => ({ ...r, snapshot: r.snapshot as SlipSnapshot }));
+  return {
+    institutionId: rows[0].institutionId,
+    slips: slips.sort((a, b) => a.snapshot.name.localeCompare(b.snapshot.name)),
+  };
+}
+
+/** One person's slips, the newest first (H3). */
+export const personSlips = (staffId: string) =>
+  db()
+    .select({ lineId: salaryLine.id, month: ym(salaryLine.month), net: salaryLine.net, paidOn: salaryPaid.paidOn })
+    .from(salaryLine)
+    .leftJoin(salaryPaid, eq(salaryPaid.runId, salaryLine.runId))
+    .where(eq(salaryLine.staffId, staffId))
+    .orderBy(desc(salaryLine.month));
+
+/** Whose month it is, for whoever may act on it; null when there is no such run. */
+export const runInstitution = async (id: string): Promise<string | null> =>
+  (await db().select({ id: salaryRun.institutionId }).from(salaryRun).where(eq(salaryRun.id, id)))[0]?.id ?? null;
+
+/** The advances HR added that nobody has paid out yet, the oldest first: what the accountant is asked for (A1, A6). */
+export const advancesToPay = (q: Db | Tx, institutionId: string) =>
+  q
+    .select({
+      id: salaryAdvance.id,
+      who: staffMember.fullName,
+      fils: salaryAdvance.fils,
+      months: salaryAdvance.months,
+      addedOn: salaryAdvance.addedOn,
+      addedBy: userProfile.fullName,
+    })
+    .from(salaryAdvance)
+    .innerJoin(staffMember, eq(staffMember.id, salaryAdvance.staffId))
+    .leftJoin(userProfile, eq(userProfile.userId, salaryAdvance.addedBy))
+    .where(and(eq(staffMember.institutionId, institutionId), isNull(salaryAdvance.paidOn)))
+    .orderBy(asc(salaryAdvance.addedOn), asc(salaryAdvance.id));
+
+/**
+ * Whether a month's salaries are in the books, before Accounts closes it (plan M18, decision 8): "none" where nobody
+ * was employed, or HR started later, so that no month waits for a salary nobody can finalize any more.
+ */
+export async function salariesIn(
+  q: Db | Tx,
+  institutionId: string,
+  month: string,
+  today: string,
+): Promise<"none" | "open" | "done"> {
+  const [start, end] = [`${month}-01`, monthEnd(month)];
+  const here = sql`from staff_member m where m.institution_id = ${institutionId} and m.joined_on <= ${end}`;
+  const [r] = await q.execute<{
+    stays: boolean;
+    left: boolean;
+    waits: boolean;
+    run: boolean;
+    first: string | null;
+  }>(sql`
+    select exists (select 1 ${here} and (m.last_day is null or m.last_day > ${end})) as stays,
+      exists (select 1 ${here} and m.last_day between ${start} and ${end}) as left,
+      exists (select 1 ${here} and m.last_day between ${start} and ${end}
+        and not exists (select 1 from salary_line l where l.staff_id = m.id and l.month >= ${start})) as waits,
+      exists (select 1 from salary_run r where r.institution_id = ${institutionId} and r.kind = 'month'
+        and r.month = ${start}) as run,
+      (select to_char(min(r.month), 'YYYY-MM') from salary_run r
+        where r.institution_id = ${institutionId} and r.kind = 'month') as first`);
+  if ((!r.stays && !r.left) || month < (r.first ?? monthBefore(today.slice(0, 7)))) return "none";
+  return (r.stays && !r.run) || r.waits ? "open" : "done";
+}

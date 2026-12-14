@@ -1,4 +1,4 @@
-import { asc, inArray, isNull } from "drizzle-orm";
+import { and, asc, inArray, isNull } from "drizzle-orm";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { notFound } from "next/navigation";
@@ -30,7 +30,11 @@ export default async function StaffMembersPage() {
       .from(institution)
       .where(mine ? inArray(institution.id, [...mine]) : undefined)
       .orderBy(asc(institution.name)),
-    db().select().from(staffMember).where(isNull(staffMember.joinedOn)).orderBy(asc(staffMember.fullName)),
+    db()
+      .select()
+      .from(staffMember)
+      .where(and(isNull(staffMember.joinedOn), isNull(staffMember.userId)))
+      .orderBy(asc(staffMember.fullName)),
   ]);
   return insts.map((i) => {
     const own = members.filter((m) => m.institutionId === i.id);

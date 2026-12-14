@@ -325,3 +325,13 @@ export const advanceInput = z
   })
   .transform(({ amount, ...d }) => ({ ...d, fils: amount }));
 export type AdvanceInput = z.output<typeof advanceInput>;
+
+/** Finalize (H8): `seen` is what the sheet came to when the button was pressed. */
+export const finalizeInput = z.object({ institutionId: id, month: aMonth, seen: z.string().max(60) });
+export type FinalizeInput = z.output<typeof finalizeInput>;
+const account = z.uuid("Choose the account").optional();
+export const paidInput = z.object({ paidOn: day, bankFrom: account, handFrom: account });
+export type PaidInput = z.output<typeof paidInput>;
+/** The accountant pays out an advance (A6). */
+export const payAdvanceInput = z.object({ from: account, date: day });
+export type PayAdvanceInput = z.output<typeof payAdvanceInput>;

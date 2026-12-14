@@ -6,9 +6,8 @@ import { BooksHeader } from "@/components/books/BooksHeader";
 import { DialogForm } from "@/components/books/DialogForm";
 import { Dialog } from "@/components/Dialog";
 import { AdvanceFields } from "@/components/hr/AdjustmentFields";
-import { Badge } from "@/components/ui/badge";
+import { ADVANCE_COLUMNS } from "@/components/hr/advances";
 import { buttonVariants } from "@/components/ui/button";
-import { DateText } from "@/components/ui/date-text";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Field } from "@/components/ui/field";
 import { Page } from "@/components/ui/page";
@@ -21,12 +20,10 @@ import { today } from "@/lib/db/applications";
 import { leavePeople } from "@/lib/db/hr/leave";
 import { advanceList, salaryMonths, type AdvanceRow } from "@/lib/db/hr/salaries";
 import { hrScope } from "@/lib/db/hr/scope";
-import { formatDate, formatMonth } from "@/lib/format";
+import { formatDate } from "@/lib/format";
 import { monthsFrom } from "@/lib/hr/days";
 
 const STATE = { open: "Open", recovered: "Recovered" } as const;
-const over = ({ months, first }: AdvanceRow) =>
-  months === 1 ? `1 month, ${formatMonth(first)}` : `${months} months, from ${formatMonth(first)}`;
 
 /** H9, Advances: HR adds one, the accountant pays it out, the salary takes it back. */
 export default async function AdvancesPage({
@@ -49,26 +46,7 @@ export default async function AdvancesPage({
   ]);
   const here = `/hr/advances?institution=${one.id}${state === "open" ? "" : `&state=${state}`}`;
 
-  const columns: Column<AdvanceRow>[] = [
-    { key: "who", header: "Who", cell: (a) => a.name },
-    { key: "added", header: "Added", type: "date", cell: (a) => <DateText value={a.addedOn} /> },
-    { key: "amount", header: "Amount", type: "fils", cell: (a) => a.fils },
-    { key: "over", header: "Taken back over", cell: over },
-    {
-      key: "state",
-      header: "State",
-      type: "status",
-      cell: (a) =>
-        !a.paidOn ? (
-          <Badge role="warning">To pay out</Badge>
-        ) : a.owed > 0 ? (
-          <Badge role="neutral">{`Paid out ${formatDate(a.paidOn)}`}</Badge>
-        ) : (
-          <Badge role="success">Recovered</Badge>
-        ),
-    },
-    { key: "owed", header: "Still owed", type: "fils", cell: (a) => (a.paidOn ? Math.max(a.owed, 0) : 0) },
-  ];
+  const columns: Column<AdvanceRow>[] = [{ key: "who", header: "Who", cell: (a) => a.name }, ...ADVANCE_COLUMNS];
   if (manages && rows.some((a) => !a.paidOn))
     columns.push({
       key: "actions",

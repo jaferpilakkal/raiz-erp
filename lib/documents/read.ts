@@ -12,6 +12,7 @@ import { LETTER_TEMPLATE, type LetterSnapshot } from "./letter";
 import { CARD_TEMPLATES, renderCardsPdf } from "./pdf/cards";
 import { renderCreditNotePdf, renderRefundLetterPdf } from "./pdf/refund";
 import { renderReceiptPdf } from "./pdf/receipt";
+import { renderSlipsPdf } from "./pdf/slip";
 import {
   CREDIT_NOTE_TEMPLATES,
   REFUND_LETTER_TEMPLATES,
@@ -20,6 +21,7 @@ import {
 } from "./refund";
 import { RECEIPT_TEMPLATES, type ReceiptSnapshot } from "./receipt";
 import { LETTER_TEMPLATES, renderLetterPdf } from "./pdf/letter";
+import type { SlipLine } from "./slip";
 
 /** Money documents are read under fee collection's rule (ADR-028), never under `document.read`. */
 export const MONEY_KINDS = ["receipt", "credit_note", "refund_letter"];
@@ -155,3 +157,7 @@ export function letterFileName(snap: LetterSnapshot, version: number) {
   const no = snap.sections.flatMap((x) => x.rows).find((r) => r.label === "Admission number")?.value ?? "";
   return `admission-letter-${no.replace(/[^A-Za-z0-9-]+/g, "-")}-v${version}.pdf`;
 }
+
+/** Salary slips (H8) of one institution's month, a page each. */
+export const slipsPdf = async (slips: SlipLine[]) =>
+  renderSlipsPdf(slips, await image("institution-assets", slips[0].snapshot.institution.logo));

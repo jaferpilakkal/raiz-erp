@@ -5,6 +5,7 @@ import { ActionForm } from "@/components/ActionForm";
 import { DialogForm } from "@/components/books/DialogForm";
 import { Seen } from "@/components/books/Seen";
 import { Dialog } from "@/components/Dialog";
+import { ADVANCE_COLUMNS } from "@/components/hr/advances";
 import { SalaryFields } from "@/components/hr/SalaryFields";
 import { BankFields, FileFields, JobFields, PersonFields } from "@/components/hr/StaffFields";
 import { LinkPending } from "@/components/LinkPending";
@@ -15,6 +16,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { DateField } from "@/components/ui/date-field";
 import { DateText } from "@/components/ui/date-text";
 import { DescriptionList } from "@/components/ui/description-list";
+import { EmptyState } from "@/components/ui/empty-state";
 import { Field } from "@/components/ui/field";
 import { InstitutionName } from "@/components/ui/institution-name";
 import { MetaList } from "@/components/ui/meta-list";
@@ -23,7 +25,7 @@ import { PageHeader } from "@/components/ui/page-header";
 import { Section } from "@/components/ui/section";
 import { Select } from "@/components/ui/select";
 import { STATUS_ROLE } from "@/components/ui/status-roles";
-import { Table } from "@/components/ui/table";
+import { ROW_LINK, Table } from "@/components/ui/table";
 import { Tag } from "@/components/ui/tag";
 import {
   makeActiveAgainAction,
@@ -41,6 +43,7 @@ import { nextMonth } from "@/lib/books/dates";
 import { stamp } from "@/lib/books/seen";
 import { today } from "@/lib/db/applications";
 import { holidaysOf, leavesOf } from "@/lib/db/hr/leave";
+import { advancesOf, personSlips } from "@/lib/db/hr/salaries";
 import { loginOf, sectionOf, staffRecord } from "@/lib/db/hr/staff";
 import { formatIban, formatMonth, formatPhone } from "@/lib/format";
 import { leftText } from "@/lib/hr/expiry";
@@ -76,10 +79,12 @@ export default async function StaffProfilePage({
   const active = !m.lastDay || m.lastDay >= day;
   const here = `/hr/staff/${id}`;
   const year = schoolYear(day);
-  const [login, leaves, holidays] = await Promise.all([
+  const [login, leaves, holidays, advances, slips] = await Promise.all([
     loginOf(m.userId),
     leavesOf(id, year),
     holidaysOf(m.institutionId, year),
+    advancesOf([id]),
+    personSlips(id),
   ]);
   const leave = leaveTotals(leaves, year, holidays);
   const manages = institutionsFor(user, "staff.manage"); // null: every institution
@@ -376,6 +381,46 @@ export default async function StaffProfilePage({
               { label: "Unpaid", value: daysText(leave.unpaid) },
               ...(leave.open ? [{ label: "To verify", value: daysText(leave.open) }] : []),
             ]}
+          />
+        </Section>
+        <Section title="Advances">
+          <Table
+            label="Advances"
+            testId="person-advances"
+            rows={advances}
+            rowId={(a) => a.id}
+            columns={ADVANCE_COLUMNS}
+            empty={<EmptyState>No advance.</EmptyState>}
+          />
+        </Section>
+        <Section title="Salary slips">
+          <Table
+            label="Salary slips"
+            testId="person-slips"
+            rows={slips}
+            rowId={(s) => s.lineId}
+            columns={[
+              { key: "month", header: "Month", cell: (s) => formatMonth(s.month) },
+              { key: "net", header: "Received", type: "fils", cell: (s) => s.net },
+              { key: "paid", header: "Paid", type: "date", cell: (s) => (s.paidOn ? <DateText value={s.paidOn} /> : "Not paid yet") }, // prettier-ignore
+              {
+                key: "open",
+                header: "",
+                type: "actions",
+                cell: (s) => (
+                  <a
+                    href={`/api/salary-slips/${s.lineId}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className={ROW_LINK}
+                    aria-label={`Open the slip of ${formatMonth(s.month)}`}
+                  >
+                    Open
+                  </a>
+                ),
+              },
+            ]}
+            empty={<EmptyState>No month is finalized yet.</EmptyState>}
           />
         </Section>
       </div>

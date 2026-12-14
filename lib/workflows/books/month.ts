@@ -124,6 +124,8 @@ export function closeMonth(
     if (next.toCheck) return fail("to_check", "Something in To check has no note yet.");
     if (next.unmatched.length)
       return fail("unmatched", `Not matched yet: ${next.unmatched.map((u) => u.name).join(", ")}.`);
+    if (next.salaries === "open")
+      return fail("salaries_open", `HR has not finalized the salaries of ${formatMonth(month)} yet.`);
 
     // the last days with nothing to count close with it, or a fee recorded late would still be dated in them
     const first = await firstOpenDay(tx, institutionId, b.goLive);

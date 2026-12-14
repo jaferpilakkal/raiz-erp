@@ -21,7 +21,7 @@ export async function joinList(q: Db | Tx = db()) {
     .from(staffAccess)
     .innerJoin(userProfile, eq(userProfile.userId, staffAccess.userId))
     .innerJoin(authUsers, eq(authUsers.id, staffAccess.userId))
-    .leftJoin(staffMember, eq(staffMember.userId, staffAccess.userId))
+    .leftJoin(staffMember, and(eq(staffMember.userId, staffAccess.userId), isNotNull(staffMember.joinedOn)))
     .where(isNull(staffMember.id))
     .orderBy(asc(userProfile.fullName), asc(userProfile.userId), asc(staffAccess.role));
   const logins = new Map<string, { userId: string; name: string; email: string | null; roles: string }>();
@@ -32,7 +32,7 @@ export async function joinList(q: Db | Tx = db()) {
   const names = await q
     .select({ id: staffMember.id, name: staffMember.fullName, institutionId: staffMember.institutionId })
     .from(staffMember)
-    .where(and(isNull(staffMember.joinedOn), eq(staffMember.isActive, true)))
+    .where(and(isNull(staffMember.joinedOn), isNull(staffMember.userId), eq(staffMember.isActive, true)))
     .orderBy(asc(staffMember.fullName), asc(staffMember.id));
   const divisions = names.length
     ? await q

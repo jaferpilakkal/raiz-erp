@@ -4,12 +4,12 @@ import { alias } from "drizzle-orm/pg-core";
 import type { Option } from "@/lib/books/forms";
 import { bookRows, type Owed } from "@/lib/books/owed";
 import type { Db, Tx } from "@/lib/db/client";
-import { bookAccount, bookEntry, bookItem, bookLine, bookParty, institution, userProfile } from "@/lib/db/schema";
+import { bookAccount, bookEntry, bookItem, bookLine, bookParty, institution, staffMember } from "@/lib/db/schema";
 import { entriesList } from "./entries";
 import { currentOpening } from "./setup";
 
 const who = (of: ReturnType<typeof alias<typeof institution, "of">>) =>
-  sql<string | null>`coalesce(${bookParty.name}, ${userProfile.fullName}, ${of.name})`;
+  sql<string | null>`coalesce(${bookParty.name}, ${staffMember.fullName}, ${of.name})`;
 
 /** Every open item of one side, the oldest first: `owed_to` the school, or `owed_by` it. */
 export async function owedItems(q: Db | Tx, institutionId: string, side: "owed_to" | "owed_by"): Promise<Owed[]> {
@@ -33,10 +33,10 @@ export async function owedItems(q: Db | Tx, institutionId: string, side: "owed_t
     .innerJoin(bookLine, eq(bookLine.itemId, bookItem.id))
     .innerJoin(bookEntry, eq(bookEntry.id, bookLine.entryId))
     .leftJoin(bookParty, eq(bookParty.id, bookItem.partyId))
-    .leftJoin(userProfile, eq(userProfile.userId, bookParty.userId))
+    .leftJoin(staffMember, eq(staffMember.id, bookParty.staffId))
     .leftJoin(of, eq(of.id, bookParty.otherId))
     .where(and(eq(bookItem.institutionId, institutionId), eq(bookAccount.type, side)))
-    .groupBy(bookItem.id, bookAccount.key, bookParty.name, bookParty.kind, userProfile.fullName, of.name)
+    .groupBy(bookItem.id, bookAccount.key, bookParty.name, bookParty.kind, staffMember.fullName, of.name)
     .having(ne(sum(bookLine.amountFils), "0"))
     .orderBy(asc(bookItem.openedOn), asc(bookItem.createdAt));
   return rows as Owed[]; // only Raiz's own accounts, which have a key, hold items
@@ -53,6 +53,7 @@ export async function moneyAccounts(q: Db | Tx, institutionId: string, today: st
     .select({
       id: bookAccount.id,
       name: bookAccount.name,
+      type: bookAccount.type,
       holder: bookAccount.holder,
       start: part(sql`${bookEntry.id} = ${openingId}`),
       now: part(sql`${bookEntry.entryDate} <= ${today}`), // a late fee of a closed evening counts tomorrow
@@ -83,7 +84,7 @@ export async function bookList(q: Db | Tx, institutionId: string): Promise<{ tit
     q
       .select({ value: bookParty.id, label: who(of) })
       .from(bookParty)
-      .leftJoin(userProfile, eq(userProfile.userId, bookParty.userId))
+      .leftJoin(staffMember, eq(staffMember.id, bookParty.staffId))
       .leftJoin(of, eq(of.id, bookParty.otherId))
       .where(eq(bookParty.institutionId, institutionId))
       .orderBy(asc(who(of))),
@@ -116,7 +117,7 @@ export async function bookOf(q: Db | Tx, institutionId: string, id: string, mont
     q
       .select({ name: who(of), kind: bookParty.kind, isActive: bookParty.isActive })
       .from(bookParty)
-      .leftJoin(userProfile, eq(userProfile.userId, bookParty.userId))
+      .leftJoin(staffMember, eq(staffMember.id, bookParty.staffId))
       .leftJoin(of, eq(of.id, bookParty.otherId))
       .where(and(eq(bookParty.id, id), eq(bookParty.institutionId, institutionId))),
   ]);

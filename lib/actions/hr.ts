@@ -6,7 +6,7 @@ import { z } from "zod";
 import { requireUser } from "@/lib/auth";
 import { authorize, type Action } from "@/lib/authz";
 import { leaveInstitution } from "@/lib/db/hr/leave";
-import { adjustmentInstitution, advanceInstitution } from "@/lib/db/hr/salaries";
+import { adjustmentInstitution, advanceInstitution, runInstitution } from "@/lib/db/hr/salaries";
 import { staffInstitution } from "@/lib/db/hr/scope";
 import {
   addStaffInput,
@@ -15,11 +15,14 @@ import {
   bonusInput,
   comeBackInput,
   deductionInput,
+  finalizeInput,
   holidaysInput,
   hrListsInput,
   joinInput,
   leaveInput,
   leavingInput,
+  paidInput,
+  payAdvanceInput,
   salaryInput,
   staffFilesInput,
   staffInputs,
@@ -28,6 +31,7 @@ import {
 } from "@/lib/validators/hr";
 import { formToObject, staffAccessInput } from "@/lib/validators/masters";
 import type { BooksResult } from "@/lib/workflows/books/run";
+import { finalizeMonth, markPaid, payAdvance } from "@/lib/workflows/hr/finalize";
 import { addLeave, removeLeave, saveHolidays, verifyLeave } from "@/lib/workflows/hr/leave";
 import { makeActiveAgain, removeStaff, takeBackLeaving } from "@/lib/workflows/hr/leaving";
 import { saveHrLists } from "@/lib/workflows/hr/lists";
@@ -259,4 +263,42 @@ export async function removeAdvanceAction(
     async () => (isId(id) ? advanceInstitution(id) : null),
     (actorId) => removeAdvance(actorId, id),
   );
+}
+
+/** H8: the month fixed for good, and then marked Paid. */
+export async function finalizeMonthAction(
+  institutionId: string,
+  _prev: ActionResult | undefined,
+  form: FormData,
+): Promise<ActionResult> {
+  return guarded("hr.manage", finalizeInput, form, async () => institutionId, finalizeMonth, { institutionId });
+}
+export async function markPaidAction(
+  runId: string,
+  _prev: ActionResult | undefined,
+  form: FormData,
+): Promise<ActionResult> {
+  return guarded(
+    "hr.manage",
+    paidInput,
+    form,
+    async () => (isId(runId) ? runInstitution(runId) : null),
+    (actorId, data) => markPaid(actorId, runId, data),
+  );
+}
+/** The accountant's part of an advance (A6). */
+export async function payAdvanceAction(
+  id: string,
+  _prev: ActionResult | undefined,
+  form: FormData,
+): Promise<ActionResult> {
+  const r = await guarded(
+    "accounts.use",
+    payAdvanceInput,
+    form,
+    async () => (isId(id) ? advanceInstitution(id) : null),
+    (actorId, data) => payAdvance(actorId, id, data),
+  );
+  if (r.ok) revalidatePath("/accounts", "layout");
+  return r;
 }

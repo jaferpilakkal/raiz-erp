@@ -3,6 +3,7 @@ import { and, eq, max, sql } from "drizzle-orm";
 import { daysBetween, monthEnd, nextDay, nextMonth } from "@/lib/books/dates";
 import type { EntryKind } from "@/lib/books/kinds";
 import type { Db, Tx } from "@/lib/db/client";
+import { salariesIn } from "@/lib/db/hr/salaries";
 import { bankMatch, monthClose, userProfile } from "@/lib/db/schema";
 import { firstBusyDay, firstOpenDay } from "./day";
 import { entriesList } from "./entries";
@@ -124,14 +125,14 @@ export async function firstOpenMonth(q: Db | Tx, institutionId: string, goLive: 
   return month ? nextMonth(month.slice(0, 7)) : goLive.slice(0, 7);
 }
 
-/** The next month to close and what it waits for (§2.9): its days, To check without a note, each bank account. */
+/** The next month to close and what it waits for (§2.9): its days, To check without a note, each bank account, the salaries. */
 export async function monthToClose(q: Db | Tx, institutionId: string, goLive: string, today: string) {
   const month = await firstOpenMonth(q, institutionId, goLive);
   const from = goLive > `${month}-01` ? goLive : `${month}-01`;
   const to = monthEnd(month);
   const until = to < today ? to : today;
   const open = await firstOpenDay(q, institutionId, goLive);
-  const [busy, [{ toCheck }], banks] = await Promise.all([
+  const [busy, [{ toCheck }], banks, salaries] = await Promise.all([
     open > until ? null : firstBusyDay(q, institutionId, open, until),
     q.execute<{ toCheck: number }>(sql`
       select count(*)::int as "toCheck" from (
@@ -140,6 +141,7 @@ export async function monthToClose(q: Db | Tx, institutionId: string, goLive: st
         where i.institution_id = ${institutionId} and i.opened_on <= ${to} and nullif(trim(i.note), '') is null
         group by i.id having sum(l.amount_fils) <> 0) t`),
     banksOf(q, institutionId),
+    salariesIn(q, institutionId, month, today),
   ]);
   const over = to <= today;
   const unmatched = banks.filter((b) => b.next && b.next <= month);
@@ -151,7 +153,8 @@ export async function monthToClose(q: Db | Tx, institutionId: string, goLive: st
     days: { closed: Math.max(daysBetween(from, busy ?? nextDay(until)) - 1, 0), of: daysBetween(from, to) },
     toCheck,
     unmatched,
-    ready: over && !busy && !toCheck && !unmatched.length,
+    salaries,
+    ready: over && !busy && !toCheck && !unmatched.length && salaries !== "open",
   };
 }
 export type MonthToClose = Awaited<ReturnType<typeof monthToClose>>;

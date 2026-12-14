@@ -5,9 +5,9 @@ import { alias } from "drizzle-orm/pg-core";
 import { sideName, type Choices, type OpenItem, type Option } from "@/lib/books/forms";
 import type { AccountKey } from "@/lib/books/rules";
 import type { Db, Tx } from "@/lib/db/client";
-import { bookAccount, bookItem, bookLine, bookParty, books, institution, userProfile } from "@/lib/db/schema";
+import { bookAccount, bookItem, bookLine, bookParty, books, institution, staffMember } from "@/lib/db/schema";
 import { formatFils } from "@/lib/format";
-import { peopleWithLogin } from "./people";
+import { peopleOf } from "./people";
 
 const MONEY = ["cash", "bank", "petty_cash"];
 /**
@@ -25,7 +25,7 @@ export async function openItems(q: Db | Tx, institutionId: string): Promise<Open
       item: bookItem.id,
       key: bookAccount.key,
       partyId: bookItem.partyId,
-      who: sql<string | null>`coalesce(${bookParty.name}, ${userProfile.fullName}, ${of.name})`,
+      who: sql<string | null>`coalesce(${bookParty.name}, ${staffMember.fullName}, ${of.name})`,
       what: bookItem.what,
       dueOn: bookItem.dueOn,
       receipt: sql<boolean>`${bookItem.paymentId} is not null or ${bookItem.refundId} is not null`,
@@ -35,10 +35,10 @@ export async function openItems(q: Db | Tx, institutionId: string): Promise<Open
     .innerJoin(bookAccount, eq(bookAccount.id, bookItem.accountId))
     .innerJoin(bookLine, eq(bookLine.itemId, bookItem.id))
     .leftJoin(bookParty, eq(bookParty.id, bookItem.partyId))
-    .leftJoin(userProfile, eq(userProfile.userId, bookParty.userId))
+    .leftJoin(staffMember, eq(staffMember.id, bookParty.staffId))
     .leftJoin(of, eq(of.id, bookParty.otherId))
     .where(eq(bookItem.institutionId, institutionId))
-    .groupBy(bookItem.id, bookAccount.key, bookParty.name, userProfile.fullName, of.name)
+    .groupBy(bookItem.id, bookAccount.key, bookParty.name, staffMember.fullName, of.name)
     .having(ne(sum(bookLine.amountFils), "0"))
     .orderBy(sql`coalesce(${bookItem.dueOn}, ${bookItem.openedOn})`, asc(bookItem.createdAt));
   return rows as OpenItem[]; // only Raiz's own accounts, which have a key, hold items
@@ -53,7 +53,7 @@ export async function formChoices(q: Db | Tx, institutionId: string): Promise<Ch
     .where(ne(institution.id, institutionId))
     .orderBy(asc(institution.name))
     .limit(1);
-  const [accounts, parties, logins, open] = await Promise.all([
+  const [accounts, parties, staff, open] = await Promise.all([
     q
       .select()
       .from(bookAccount)
@@ -64,7 +64,7 @@ export async function formChoices(q: Db | Tx, institutionId: string): Promise<Ch
       .from(bookParty)
       .where(and(eq(bookParty.institutionId, institutionId), eq(bookParty.isActive, true)))
       .orderBy(asc(bookParty.name)),
-    peopleWithLogin(q, institutionId),
+    peopleOf(q, institutionId),
     openItems(q, institutionId),
   ]);
   const own = accounts.filter((a) => a.institutionId === institutionId);
@@ -90,7 +90,7 @@ export async function formChoices(q: Db | Tx, institutionId: string): Promise<Ch
       ...parties.flatMap((p) =>
         p.kind === "director" ? [{ value: p.id, name: p.name!, kind: "director" as const }] : [],
       ),
-      ...logins.map((l) => ({ value: l.userId, name: l.name, kind: "staff" as const })),
+      ...staff.map((p) => ({ value: p.id, name: p.name, kind: "staff" as const })),
     ],
     known: parties.flatMap((p) => (p.kind === "outside" ? [p.name!] : [])),
     open,

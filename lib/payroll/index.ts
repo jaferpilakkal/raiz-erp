@@ -214,3 +214,16 @@ export function salaryLine(p: Person, { month, first, holidays, last }: Month): 
 
 /** Receives less than 85% of the month's pay: under the law that counts as not paid (remaining-portals §3.6). */
 export const below85 = (l: { pay: number; net: number }) => l.net * 100 < l.pay * 85;
+
+/** The figures of the sheet in the drawing's order (H7), and what each one's dialog calls it. */
+export const FIGURES = [
+  ["basic", "Basic", "basic salary"],
+  ["allowances", "Allowances", "allowances"],
+  ["leave", "Unpaid leave", "unpaid leave"],
+  ["bonus", "Bonus", "bonus"],
+  ["deduction", "Deduction", "deduction"],
+  ["arrears", "Arrears", "arrears"],
+  ["pay", "Month's pay", "month's pay"],
+  ["advance", "Advance", "advance"],
+  ["net", "To receive", "to receive"],
+] as const satisfies readonly [keyof Line, string, string][];

@@ -36,7 +36,7 @@ export const classTeacherOf = (institutionId: string) =>
   and(
     eq(staffMember.isActive, true),
     or(
-      and(isNull(staffMember.joinedOn), eq(staffMember.institutionId, institutionId)),
+      and(isNull(staffMember.joinedOn), isNull(staffMember.userId), eq(staffMember.institutionId, institutionId)),
       exists(teachesAt(institutionId)),
     ),
   )!;

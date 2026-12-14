@@ -26,7 +26,7 @@ import { authorize } from "@/lib/authz";
 import { OPENING_KINDS, type OpeningKind } from "@/lib/books/opening";
 import { seenOf } from "@/lib/books/seen";
 import { db } from "@/lib/db/client";
-import { peopleWithLogin } from "@/lib/db/books/people";
+import { peopleOf } from "@/lib/db/books/people";
 import { booksScope } from "@/lib/db/books/scope";
 import { booksSetup, type BooksSetup } from "@/lib/db/books/setup";
 import { formatFils } from "@/lib/format";
@@ -75,7 +75,7 @@ export default async function BooksSetupPage({
   if (!scope) notFound();
   const { all, one } = scope;
   const manages = authorize(user, "accounts.manage", { institutionId: one.id }).ok;
-  const [s, staff] = await Promise.all([booksSetup(one.id), peopleWithLogin(db(), one.id)]);
+  const [s, staff] = await Promise.all([booksSetup(one.id), peopleOf(db(), one.id)]);
 
   const balanceOf = (id: string) => {
     const line = s.opening.find((r) => r.accountId === id);

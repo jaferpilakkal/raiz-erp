@@ -3,6 +3,7 @@ import { lateFirst, needsAction, owedByKind, resultByMonth, resultOf } from "@/l
 import { yearStart } from "@/lib/books/dates";
 import { oldest, WAITING_KEYS } from "@/lib/books/waiting";
 import type { Db, Tx } from "@/lib/db/client";
+import { advancesToPay } from "@/lib/db/hr/salaries";
 import { firstBusyDay, firstOpenDay } from "./day";
 import { banksOf, firstOpenMonth } from "./month";
 import { moneyAccounts, owedItems } from "./owed";
@@ -18,7 +19,7 @@ export async function accountsDashboard(q: Db | Tx, of: Started[], today: string
     sumsOf(q, of, { from: today, to: today, only: COUNTS }),
     Promise.all(
       of.map(async (i) => {
-        const [{ waiting, toCheck, names }, to, by, money, banks, openMonth, open] = await Promise.all([
+        const [{ waiting, toCheck, names }, to, by, money, banks, openMonth, open, advances] = await Promise.all([
           onItsWay(q, i.id),
           owedItems(q, i.id, "owed_to"),
           owedItems(q, i.id, "owed_by"),
@@ -26,9 +27,10 @@ export async function accountsDashboard(q: Db | Tx, of: Started[], today: string
           banksOf(q, i.id),
           firstOpenMonth(q, i.id, i.goLive),
           firstOpenDay(q, i.id, i.goLive),
+          advancesToPay(q, i.id),
         ]);
         const busy = await firstBusyDay(q, i.id, open, today);
-        const pending = { institutionId: i.id, waiting, toCheck, owed: [...to, ...by], openMonth, banks };
+        const pending = { institutionId: i.id, waiting, toCheck, advances, owed: [...to, ...by], openMonth, banks };
         const openDay = busy === today ? null : busy; // today is closed in the evening
         return {
           ...{ waiting, names, owed: pending.owed },

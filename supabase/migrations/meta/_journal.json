@@ -407,6 +407,20 @@
       "when": 1797277178079,
       "tag": "20261214193938_m18_salaries",
       "breakpoints": true
+    },
+    {
+      "idx": 58,
+      "version": "7",
+      "when": 1797277645803,
+      "tag": "20261214194725_m18_books_people",
+      "breakpoints": true
+    },
+    {
+      "idx": 59,
+      "version": "7",
+      "when": 1797277651716,
+      "tag": "20261214194731_m18_books_people_only",
+      "breakpoints": true
     }
   ]
 }

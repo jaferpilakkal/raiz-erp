@@ -77,6 +77,7 @@ export default async function MonthClosePage({
   const at = (more: Record<string, string> = {}) =>
     `/accounts/month-close?${new URLSearchParams({ institution: one.id, ...(bank && { account: bank.id }), ...(month && { month }), ...more })}`;
   const closing = formatMonth(close.month);
+  const checks = close.salaries === "none" ? "three" : "four";
 
   return (
     <Page template="list">
@@ -186,6 +187,9 @@ export default async function MonthClosePage({
                   </Link>
                 ))}
               </Done>
+              {close.salaries !== "none" && (
+                <Done done={close.salaries === "done"}>HR has finalized the salaries of {closing}</Done>
+              )}
             </ul>
             {close.ready ? (
               <Link href={at({ close: close.month })} scroll={false} prefetch={false} className={buttonVariants()}>
@@ -194,10 +198,10 @@ export default async function MonthClosePage({
             ) : (
               <p className="text-muted-foreground">
                 {close.over ? (
-                  "The month can be closed once all three are done."
+                  `The month can be closed once all ${checks} are done.`
                 ) : (
                   <>
-                    The month can be closed from <DateText value={monthEnd(close.month)} />, once all three are done.
+                    The month can be closed from <DateText value={monthEnd(close.month)} />, once all {checks} are done.
                   </>
                 )}{" "}
                 Card, Nomod or cheque money still waiting does not stop it.

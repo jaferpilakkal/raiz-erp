@@ -1,9 +1,10 @@
 // Once, when HR starts (H13, plan M18 decision 10): every login and class teacher's name of today is joined to its staff
 // record, and from then on the database refuses a role for a login without one.
-import { eq, sql } from "drizzle-orm";
+import { and, eq, isNull, sql } from "drizzle-orm";
 import { hrStarted, joinList } from "@/lib/db/hr/start";
 import { division, hrStart, staffAccess, staffMember } from "@/lib/db/schema";
 import type { JoinInput } from "@/lib/validators/hr";
+import { movePartyTo } from "@/lib/workflows/books/party";
 import { done, fail, run, type BooksResult } from "@/lib/workflows/books/run";
 
 const CHANGED = fail("stale", "The list has changed since you opened it. Reload the page and check it again.");
@@ -21,6 +22,11 @@ export function confirmJoin(actorId: string, input: JoinInput): Promise<BooksRes
       for (const login of logins) {
         const to = input.login[login.userId]?.to;
         if (!to) return CHANGED;
+        const [bare] = await tx // the name the books knew this login by
+          .update(staffMember)
+          .set({ userId: null, isActive: false })
+          .where(and(eq(staffMember.userId, login.userId), isNull(staffMember.joinedOn)))
+          .returning({ id: staffMember.id });
         if (to === "none") {
           await tx.delete(staffAccess).where(eq(staffAccess.userId, login.userId)); // no role, no login
           continue;
@@ -33,6 +39,7 @@ export function confirmJoin(actorId: string, input: JoinInput): Promise<BooksRes
           .update(staffMember)
           .set({ userId: login.userId, email: record.email ?? login.email?.toLowerCase() })
           .where(eq(staffMember.id, to));
+        if (bare) await movePartyTo(tx, bare.id, to);
       }
       for (const name of names) {
         const to = input.name[name.id]?.to;

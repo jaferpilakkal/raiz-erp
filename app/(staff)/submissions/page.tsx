@@ -102,7 +102,7 @@ export default async function SubmissionsPage({
     ? `/submissions?${qs({ institution: undefined, type: undefined, sibling: undefined, q: undefined })}`
     : undefined;
   const columns: Column<ApplicationRow>[] = [
-    { key: "adm", header: "Adm. no.", cell: (r) => r.admissionNo ?? r.claimedAdmissionNo ?? <Empty /> },
+    { key: "adm", header: "Adm. no.", type: "date", cell: (r) => r.admissionNo ?? r.claimedAdmissionNo ?? <Empty /> },
     {
       key: "student",
       header: "Student",
@@ -123,7 +123,7 @@ export default async function SubmissionsPage({
         ]
       : []),
     { key: "type", header: "Type", cell: (r) => formatAdmissionType(r.admissionType, { short: true }) },
-    { key: "grade", header: "Grade", cell: (r) => formatGrade(r.gradeName) },
+    { key: "grade", header: "Grade", type: "date", cell: (r) => formatGrade(r.gradeName) },
     {
       key: "sibling",
       header: "Sibling",

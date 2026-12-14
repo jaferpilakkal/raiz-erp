@@ -91,9 +91,11 @@ test.describe("answers kept on the phone (owner, 13 Dec 2026)", () => {
     await expect.poll(() => kept(page)).toContain("Villa 1, Street 2");
     expect(await kept(page)).not.toContain("kept.png");
 
+    // closed right after the last letter: that answer is kept too
+    await page.getByLabel("Name of the student").fill(`${name} Junior`);
     await page.reload();
     await expect(page.getByTestId("draft")).toBeVisible();
-    await expect(page.getByLabel("Name of the student")).toHaveValue(name);
+    await expect(page.getByLabel("Name of the student")).toHaveValue(`${name} Junior`);
     await expect(page.locator('select[name="gradeId"] option:checked')).toHaveText("Grade 3");
     await expect(page.getByLabel("New admission")).toBeChecked();
 

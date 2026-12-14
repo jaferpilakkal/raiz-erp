@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type Compon
 import { AdmissionForm } from "@/components/AdmissionForm";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { draftValues, forgetDraft, readDraft, saveDraft } from "@/lib/applications/draft";
+import { draftValues, forgetDraft, forgetSentDraft, readDraft, saveDraft } from "@/lib/applications/draft";
 
 const never = () => () => {};
 
@@ -25,16 +25,27 @@ export function ParentForm(props: Pick<ComponentProps<typeof AdmissionForm>, "ac
   const box = useRef<HTMLDivElement>(null);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
-  useEffect(() => () => clearTimeout(timer.current), []);
-
+  const save = () => {
+    if (!timer.current) return;
+    clearTimeout(timer.current);
+    timer.current = undefined;
+    const form = box.current?.querySelector("form");
+    if (form) saveDraft(draftValues(new FormData(form)));
+  };
   // a moment later, so a choice that fills another box (institution, program) is kept with it
   const keep = () => {
     clearTimeout(timer.current);
-    timer.current = setTimeout(() => {
-      const form = box.current?.querySelector("form");
-      if (form) saveDraft(draftValues(new FormData(form)));
-    }, 300);
+    timer.current = setTimeout(save, 300);
   };
+
+  // a page closed or reloaded within that moment keeps the last answer too
+  useEffect(() => {
+    window.addEventListener("pagehide", save);
+    return () => {
+      window.removeEventListener("pagehide", save);
+      clearTimeout(timer.current);
+    };
+  }, []);
 
   return (
     <div ref={box} onChange={keep} className="group">
@@ -50,6 +61,7 @@ export function ParentForm(props: Pick<ComponentProps<typeof AdmissionForm>, "ac
             variant="secondary"
             onClick={() => {
               clearTimeout(timer.current);
+              timer.current = undefined;
               forgetDraft();
               setStartAgain(true);
             }}
@@ -65,7 +77,7 @@ export function ParentForm(props: Pick<ComponentProps<typeof AdmissionForm>, "ac
 }
 
 /** On the page that says the form was received: this device no longer needs the answers. */
-export function ForgetDraft() {
-  useEffect(forgetDraft, []);
+export function ForgetDraft({ reference }: { reference: string }) {
+  useEffect(() => forgetSentDraft(reference), [reference]);
   return null;
 }

@@ -41,6 +41,7 @@ raise.
 | Masters listed institutions without their colour | with it |
 | Three empty messages at once on Divisions | one per panel |
 | Bold text in two weights | one semibold |
+| Seen on the live site: admission numbers and grades broken over two lines (Submissions, Divisions), a scroll bar under the divisions | one line each; the list has the wider side |
 
 ## Left as it is, and why
 

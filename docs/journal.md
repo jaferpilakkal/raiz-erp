@@ -31,6 +31,13 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   staff page has no template, a second dark tile, or brand yellow or green of its own.
 - **Also**: institutions by their full name on Students; "Super Admin" under the name in the menu.
 
+### Parent form: the page of a sent form keeps another child's answers, branch `claude/draft-per-form`
+- **Asked**: Codex's review of the merge of `main` into `accounts`
+  ([#223](https://github.com/jaferpilakkal/raiz-erp/pull/223)), one finding on `main`'s code, agreed: after one child's
+  form was sent and a second child's begun in the same tab, going Back to the first one's "received" page removed the
+  second child's answers.
+- **Fixed**: `forgetSentDraft` removes the kept answers once for each reference; a test for it.
+
 ### Brand redesign, PR 5: the parent form, branch `claude/brand-parent`
 - **Asked**: the approved plan, `docs/plans/brand-redesign.md`, corrections 17 to 19 (ADR-044).
 - **Built**: a purple head with the logo, the pupils and the ribbon (`ParentHeader`); each part under a yellow label with

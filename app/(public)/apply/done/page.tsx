@@ -16,7 +16,7 @@ export default async function DonePage({ searchParams }: { searchParams: Promise
       <main className="mx-auto grid w-full max-w-5xl gap-8 px-4 py-10 sm:px-6">
         {isReference(ref) && (
           <div className="grid justify-items-start gap-2">
-            <ForgetDraft />
+            <ForgetDraft reference={ref} />
             <p>Your reference. Please keep it.</p>
             <strong
               data-testid="reference"

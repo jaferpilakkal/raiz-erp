@@ -29,6 +29,7 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   The column chart draws a second bar per month; `components/books/Figure.tsx` went, the house `Figures` took its place.
 - **Tested**: unit tests with the wireframe's list, line by line, and the limits (5, 7 and 30 days); the fictional month
   through the workflows gives every figure of A1, in CI.
+- **Codex (#240)**: the line of a bank not matched yet opened the first bank; it opens its own bank and month now.
 
 ### M17 task 13, Reports and the fictional month, branch `claude/accounts-reports` into `accounts`
 - **Asked**: plan M17, task 13 (A9, decisions 11, 12 and 15).

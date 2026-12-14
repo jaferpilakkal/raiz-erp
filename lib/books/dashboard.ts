@@ -20,7 +20,7 @@ export type Pending = {
   openDay: string | null;
   /** The month after the last closed one. */
   openMonth: string;
-  banks: { name: string; next: string | null }[];
+  banks: { id: string; name: string; next: string | null }[];
 };
 export type Action = {
   tag: string;
@@ -88,7 +88,7 @@ export function needsAction(p: Pending, names: Partial<Record<AccountKey, string
   const month = today.slice(0, 7);
   for (const b of p.banks)
     if (b.next && b.next < month)
-      list.push({ ...open, text: `${b.name} is not matched for ${formatMonth(b.next)}`, link: "Bank match", href: to("month-close") }); // prettier-ignore
+      list.push({ ...open, text: `${b.name} is not matched for ${formatMonth(b.next)}`, link: "Bank match", href: to("month-close", { account: b.id, month: b.next }) }); // prettier-ignore
   if (p.openMonth < month)
     list.push({ ...open, text: `${formatMonth(p.openMonth)} is not closed`, link: "Month close", href: to("month-close") }); // prettier-ignore
   return lateFirst(list);

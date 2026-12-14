@@ -86,7 +86,7 @@ export default async function ReviewPage({ params }: { params: Promise<{ id: str
   const confirmView = (
     <dl className={`${recordGrid} sm:grid-cols-2`} data-testid="officer-confirms">
       <Val label="Program and grade">
-        {r.programName}, {formatGrade(r.gradeName)}
+        {r.programName}, <span className="whitespace-nowrap">{formatGrade(r.gradeName)}</span>
       </Val>
       <Val label="Admission type">{formatAdmissionType(r.admissionType)}</Val>
       <Val label="Admission number">

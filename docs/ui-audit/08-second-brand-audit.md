@@ -65,6 +65,12 @@ scores.
 |---|---|---|---|
 | Brand | 14 / 28 | 21 / 28 | **23 / 28** |
 | Ease of use | 25 / 40 | 28 / 40 | **29 / 40** |
+| Build quality | 18 / 20 | | **19 / 20** |
+
+Build quality is the builder's own measure, not the reviewer's: accessibility 4 (axe finds nothing on the live sign-in
+page and parent form, nor on the staff screens the browser tests scan), speed 3 (the largest part shows after 0.4 to 1.2 s,
+but about 4.5 s on the first visit after a quiet spell, while the server wakes), one set of colours and sizes 4, phone and
+desktop 4, no template patterns 4 (Impeccable 4.13.11's scanner: 0 in 141 files).
 
 Nothing that blocks or misleads. The two parts scored 4 of 4: shapes, and photos. Consistency scored 2 of 4, for several
 names for one thing; the first four rows below are its answer, made after the score.
@@ -79,6 +85,8 @@ names for one thing; the first four rows below are its answer, made after the sc
 | The dashboard's waiting list ran to 20 rows and pushed the fees down | six, as in the approved sample, and the link to the rest |
 | On a phone the unlocked fee lines hid the fees' names | the name stays in place while the rest scrolls |
 | Digits of one width in column headers ("1 0 months") | in the cells only |
+| Seen on the live site: two scroll bars under a wide list on a phone, one box inside the other | one |
+| Seen on the live site: "Grade" and "4" on two lines in Officer confirms | one line |
 
 Left, with the reason:
 

@@ -37,8 +37,11 @@ export async function firstBusyDay(q: Db | Tx, institutionId: string, from: stri
 }
 
 export type Box = { id: string; name: string; rows: { label: string; fils: number }[]; shouldHold: number };
-/** Every cash and petty-cash box in use: what it held in the morning, what came and went, what it should hold. */
-export async function boxesOf(q: Db | Tx, institutionId: string, day: string): Promise<Box[]> {
+/**
+ * Every cash and petty-cash box in use, or the ones a closed day `counted`: what it held in the morning, what came and
+ * went, what it should hold.
+ */
+export async function boxesOf(q: Db | Tx, institutionId: string, day: string, counted?: string[]): Promise<Box[]> {
   const boxes = await q.execute<{ id: string; name: string; active: boolean; morning: string | null }>(sql`
     select a.id, a.name, a.is_active as active, (
       select sum(l.amount_fils) from book_line l join book_entry e on e.id = l.entry_id
@@ -56,7 +59,7 @@ export async function boxesOf(q: Db | Tx, institutionId: string, day: string): P
   return boxes.flatMap((b) => {
     const own = moves.filter((m) => m.box === b.id).map((m): BoxMove => ({ ...m, fils: Number(m.fils) }));
     const morning = Number(b.morning ?? 0);
-    if (!b.active && !morning && !own.length) return [];
+    if (counted ? !counted.includes(b.id) : !b.active && !morning && !own.length) return [];
     const rows = boxRows(morning, own);
     return [{ id: b.id, name: b.name, rows, shouldHold: rows.reduce((sum, r) => sum + r.fils, 0) }];
   });
@@ -126,8 +129,19 @@ export async function dayPage(institutionId: string, goLive: string, today: stri
   const busy = open > today ? null : await firstBusyDay(q, institutionId, open, today);
   const wanted = asked ?? busy ?? today;
   const day = wanted < goLive ? goLive : wanted > today ? today : wanted;
-  const [boxes, documents, places, closes] = await Promise.all([
-    boxesOf(q, institutionId, day),
+  const [closed = null] = await q
+    .select({ id: dayClose.id, at: dayClose.closedAt, by: userProfile.fullName })
+    .from(dayClose)
+    .innerJoin(userProfile, eq(userProfile.userId, dayClose.closedBy))
+    .where(and(eq(dayClose.institutionId, institutionId), eq(dayClose.day, day)));
+  const [counts, handed] = closed
+    ? await Promise.all([
+        q.select().from(dayCloseBox).where(eq(dayCloseBox.dayCloseId, closed.id)),
+        q.select().from(dayCloseCollector).where(eq(dayCloseCollector.dayCloseId, closed.id)),
+      ])
+    : [[], []];
+  const [boxes, documents, places] = await Promise.all([
+    boxesOf(q, institutionId, day, closed ? counts.map((c) => c.accountId) : undefined),
     dayDocuments(q, institutionId, day),
     q
       .select({ value: bookAccount.id, label: bookAccount.name })
@@ -140,19 +154,7 @@ export async function dayPage(institutionId: string, goLive: string, today: stri
         ),
       )
       .orderBy(asc(bookAccount.sort), asc(bookAccount.createdAt)),
-    q
-      .select({ id: dayClose.id, at: dayClose.closedAt, by: userProfile.fullName })
-      .from(dayClose)
-      .innerJoin(userProfile, eq(userProfile.userId, dayClose.closedBy))
-      .where(and(eq(dayClose.institutionId, institutionId), eq(dayClose.day, day))),
   ]);
-  const closed = closes.at(0) ?? null;
-  const [counts, handed] = closed
-    ? await Promise.all([
-        q.select().from(dayCloseBox).where(eq(dayCloseBox.dayCloseId, closed.id)),
-        q.select().from(dayCloseCollector).where(eq(dayCloseCollector.dayCloseId, closed.id)),
-      ])
-    : [[], []];
   return {
     day,
     /** An earlier day that has to be closed first. */

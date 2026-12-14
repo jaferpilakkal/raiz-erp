@@ -18,6 +18,13 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### Parent form: the school's number, branch `claude/parent-phone`
+- **Asked**: whether the parent form shows the school's number, +971 50 902 8343, for parents who need help (the number on
+  the letterhead and the banner); the owner, 14 Dec 2026: "Yes, show it".
+- **Built**: one line at the foot of the two parent pages (`app/(public)/layout.tsx`), a link that dials. The number is in
+  the code, not in Masters: one number for both institutions, and no screen for it was asked for.
+- **Tests**: `tests/e2e/admission.spec.ts`, the link on the form and on the page after it, at 375 px.
+
 ### Brand redesign: the owner's three answers, branch `claude/brand-answers`
 - **Asked** (the owner, 14 Dec 2026): merge the picture workflow ("yes merge it"); "You can take the logo from design";
   for the parent form's phone number, "student phone number, if not father's".

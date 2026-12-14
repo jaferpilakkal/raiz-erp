@@ -24,6 +24,8 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 - **Built**: one line at the foot of the two parent pages (`app/(public)/layout.tsx`), a link that dials. The number is in
   the code, not in Masters: one number for both institutions, and no screen for it was asked for.
 - **Tests**: `tests/e2e/admission.spec.ts`, the link on the form and on the page after it, at 375 px.
+- **Merged** ([#244](https://github.com/jaferpilakkal/raiz-erp/pull/244), `0eb8d9e`) and looked at live, 1440 and 375 px.
+  The line above it was wider than the form's own lines; put right on `claude/parent-phone-line`.
 
 ### Brand redesign: the owner's three answers, branch `claude/brand-answers`
 - **Asked** (the owner, 14 Dec 2026): merge the picture workflow ("yes merge it"); "You can take the logo from design";

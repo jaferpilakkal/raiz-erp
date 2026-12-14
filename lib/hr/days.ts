@@ -79,3 +79,6 @@ export const monthBefore = (month: string) =>
 /** A month and the ones after it, `n` together. */
 export const monthsFrom = (month: string, n: number): string[] =>
   n ? [month, ...monthsFrom(nextMonth(month), n - 1)] : [];
+
+export const daysAfter = (day: string, n: number) =>
+  new Date(Date.parse(day) + n * 86_400_000).toISOString().slice(0, 10);

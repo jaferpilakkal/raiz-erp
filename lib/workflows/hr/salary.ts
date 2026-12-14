@@ -3,7 +3,7 @@
 import { eq } from "drizzle-orm";
 import { today } from "@/lib/db/applications";
 import type { Tx } from "@/lib/db/client";
-import { salaryMonths } from "@/lib/db/hr/salaries";
+import { lastSalaryOf, salaryMonths } from "@/lib/db/hr/salaries";
 import { salaryAdjustment, salaryAdvance } from "@/lib/db/schema";
 import { formatMonth } from "@/lib/format";
 import type { AdjustmentsInput, AdvanceInput } from "@/lib/validators/hr";
@@ -24,8 +24,9 @@ async function openTo(tx: Tx, staffId: string, institutionId: string, month: str
     throw new Refused("finalized", `${m.fullName}'s salary of ${formatMonth(month)} is finalized.`);
   if (m.joinedOn.slice(0, 7) > month)
     throw new Refused("not_employed", `${m.fullName} joins in ${formatMonth(m.joinedOn)}.`);
-  if (m.lastDay && m.lastDay.slice(0, 7) < month) throw new Refused("left", `${m.fullName} left before that month.`);
-  return m;
+  const last = await lastSalaryOf(m, today(), tx);
+  if (m.lastDay && (!last || last.month < month)) throw new Refused("left", `${m.fullName} left before that month.`);
+  return { ...m, lastMonth: last?.month };
 }
 
 /** A bonus for everyone ticked, a deduction or an arrear for one person, in the month that is open (§3.6). */
@@ -39,7 +40,7 @@ export function addAdjustments(actorId: string, input: AdjustmentsInput): Promis
       for (const { staffId, fils } of [...rows].sort((a, b) => a.staffId.localeCompare(b.staffId))) {
         const m = await openTo(tx, staffId, institutionId, month);
         // the month itself is open, or it is the month of their last salary, which does not wait for the others
-        if (!drafts.includes(month) && m.lastDay?.slice(0, 7) !== month)
+        if (!drafts.includes(month) && m.lastMonth !== month)
           return fail("finalized", `${formatMonth(month)} is not open. Reload the page.`);
         await tx.insert(salaryAdjustment).values({ staffId, kind, month: `${month}-01`, fils, what, enteredBy: actorId }); // prettier-ignore
       }

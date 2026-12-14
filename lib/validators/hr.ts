@@ -335,3 +335,4 @@ export type PaidInput = z.output<typeof paidInput>;
 /** The accountant pays out an advance (A6). */
 export const payAdvanceInput = z.object({ from: account, date: day });
 export type PayAdvanceInput = z.output<typeof payAdvanceInput>;
+export const finalizeLastInput = finalizeInput.pick({ seen: true });

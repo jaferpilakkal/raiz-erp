@@ -1,6 +1,6 @@
 // The month's salaries (H7), its advances (H9), and what Finalize and the last salary are worked out from. The draft is
 // never stored: it is worked out on each read, by the function Finalize uses (plan M18, decision 3).
-import { and, asc, desc, eq, gt, inArray, isNotNull, isNull, lte, min, or, sql, sum } from "drizzle-orm";
+import { and, asc, between, desc, eq, gt, gte, inArray, isNotNull, isNull, lte, min, or, sql, sum } from "drizzle-orm";
 import { monthEnd, nextMonth } from "@/lib/books/dates";
 import { db, type Db, type Tx } from "@/lib/db/client";
 import {
@@ -189,7 +189,7 @@ export async function draftOf(
       if (s !== salary.at(-1)) salary.push(s);
       if (name) (s.allowances as { name: string; amount: number }[]).push({ name, amount: amount! });
     }
-    const waiting = mine(advances).filter((a) => !a.paidOn && a.first <= month);
+    const waiting = mine(advances).filter((a) => !a.paidOn && (a.first <= month || only !== undefined));
     const line = workOut(
       {
         joined: m.joinedOn,
@@ -358,3 +358,57 @@ export async function salariesIn(
   if ((!r.stays && !r.left) || month < (r.first ?? monthBefore(today.slice(0, 7)))) return "none";
   return (r.stays && !r.run) || r.waits ? "open" : "done";
 }
+
+/**
+ * A leaver's last salary (H5): the month it is counted in, and its run once it is finalized. It is the month they left
+ * in, or the one after the last they were paid for when the leaving was written down late. Null: they are not leaving,
+ * or left before HR started paying here.
+ */
+export async function lastSalaryOf(
+  m: { id: string; institutionId: string; lastDay: string | null },
+  today: string,
+  q: Db | Tx = db(),
+) {
+  if (!m.lastDay) return null;
+  const left = m.lastDay.slice(0, 7);
+  const [line] = await q
+    .select({
+      id: salaryRun.id,
+      lineId: salaryLine.id,
+      kind: salaryRun.kind,
+      month: ym(salaryLine.month),
+      finalizedOn: salaryRun.finalizedOn,
+      paidOn: salaryPaid.paidOn,
+      inBooks: sql<boolean>`${salaryRun.itemId} is not null`,
+    })
+    .from(salaryLine)
+    .innerJoin(salaryRun, eq(salaryRun.id, salaryLine.runId))
+    .leftJoin(salaryPaid, eq(salaryPaid.runId, salaryRun.id))
+    .where(and(eq(salaryLine.staffId, m.id), gte(salaryLine.month, `${left}-01`)))
+    .orderBy(desc(salaryLine.month))
+    .limit(1);
+  if (line?.kind === "last") return { month: line.month, run: line, before: null };
+  const month = line ? nextMonth(line.month) : left;
+  const { runs, drafts } = await salaryMonths(m.institutionId, today, q);
+  if (month < (runs.at(-1)?.month ?? drafts.at(-1)!)) return null;
+  // the months before it are paid with everybody else's, so they come first
+  return { month, run: null, before: runs.length && month > drafts[0] ? drafts[0] : null };
+}
+
+/** Whoever has a last salary of their own in a month, so is not on its sheet (H7). */
+export const leaversOf = (institutionId: string, month: string) =>
+  db()
+    .select({ id: staffMember.id, name: staffMember.fullName, finalizedOn: salaryRun.finalizedOn })
+    .from(staffMember)
+    .leftJoin(salaryLine, and(eq(salaryLine.staffId, staffMember.id), eq(salaryLine.month, `${month}-01`)))
+    .leftJoin(salaryRun, eq(salaryRun.id, salaryLine.runId))
+    .where(
+      and(
+        eq(staffMember.institutionId, institutionId),
+        or(
+          eq(salaryRun.kind, "last"),
+          and(isNull(salaryLine.id), between(staffMember.lastDay, `${month}-01`, monthEnd(month))),
+        ),
+      ),
+    )
+    .orderBy(asc(staffMember.lastDay), asc(staffMember.fullName));

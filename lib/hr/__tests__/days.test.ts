@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  daysAfter,
   daysLabel,
   daysText,
   lastWorkingDay,
@@ -28,6 +29,7 @@ describe("working days", () => {
 
 it("months count over the turn of the year", () => {
   expect(monthBefore("2028-01")).toBe("2027-12");
+  expect(daysAfter("2027-12-25", 14)).toBe("2028-01-08");
   expect(monthsFrom("2027-11", 4)).toEqual(["2027-11", "2027-12", "2028-01", "2028-02"]);
 });
 

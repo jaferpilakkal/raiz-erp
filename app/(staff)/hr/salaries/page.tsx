@@ -28,7 +28,7 @@ import {
 import { requireUser } from "@/lib/auth";
 import { authorize } from "@/lib/authz";
 import { today } from "@/lib/db/applications";
-import { draftOf, salaryMonths, seenIn, sheetOf, type SheetRow } from "@/lib/db/hr/salaries";
+import { draftOf, leaversOf, salaryMonths, seenIn, sheetOf, type SheetRow } from "@/lib/db/hr/salaries";
 import { hrScope } from "@/lib/db/hr/scope";
 import { formatDate, formatFils, formatMonth } from "@/lib/format";
 import { monthsFrom } from "@/lib/hr/days";
@@ -71,7 +71,10 @@ export default async function SalariesPage({
       </Page>
     );
   const run = runs.find((r) => r.month === month);
-  const rows: SheetRow[] = run ? await sheetOf(run.id) : await draftOf(one.id, month);
+  const [rows, leavers] = await Promise.all([
+    run ? sheetOf(run.id) : (draftOf(one.id, month) as Promise<SheetRow[]>),
+    reads ? leaversOf(one.id, month) : [],
+  ]);
 
   const here = `/hr/salaries?institution=${one.id}&month=${month}`;
   const name = formatMonth(month);
@@ -210,6 +213,18 @@ export default async function SalariesPage({
           </EmptyState>
         }
       />
+      {leavers.length > 0 && (
+        <ul className="mt-3 grid gap-1 text-sm text-muted-foreground" data-testid="leavers">
+          {leavers.map((l) => (
+            <li key={l.id}>
+              {`${l.name} is not here: the last salary ${l.finalizedOn ? "was" : "is"} finalized on its own. `}
+              <Link href={`/hr/staff/${l.id}/last-salary`} prefetch={false} className="underline">
+                Last salary
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
       {add && (
         <Dialog title={`${add.label}, ${name}`} closeHref={here} closeButton={false}>
           <DialogForm action={add.action.bind(null, one.id)} submit="Add" closeHref={here}>

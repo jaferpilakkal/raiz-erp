@@ -15,7 +15,7 @@ const amount = { inputMode: "decimal", autoComplete: "off", className: "w-32 tex
 function Person({ people }: { people: Who[] }) {
   return (
     <Field label="Who" required>
-      <Select name="staffId" defaultValue="" required>
+      <Select name="staffId" defaultValue={people.length === 1 ? people[0].id : ""} required>
         <option value="">Choose</option>
         {people.map((p) => (
           <option key={p.id} value={p.id}>
@@ -40,7 +40,7 @@ const Reason = ({ label = "Reason" }: { label?: string }) => (
 /** Add bonus (H7): one amount for everyone ticked; each can be changed. */
 export function BonusFields({ people }: { people: Who[] }) {
   const [each, setEach] = useState("");
-  const [ticked, setTicked] = useState<Record<string, boolean>>({});
+  const [ticked, setTicked] = useState<Record<string, boolean>>(people.length === 1 ? { [people[0].id]: true } : {});
   const [own, setOwn] = useState<Record<string, string>>({});
   return (
     <>

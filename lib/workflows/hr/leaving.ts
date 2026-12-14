@@ -2,6 +2,7 @@
 import { and, eq, gte, inArray } from "drizzle-orm";
 import { today } from "@/lib/db/applications";
 import type { Tx } from "@/lib/db/client";
+import { lastSalaryOf } from "@/lib/db/hr/salaries";
 import { academicYear, division, staffAccess, staffMember, userProfile } from "@/lib/db/schema";
 import { formatDate } from "@/lib/format";
 import type { ComeBackInput, LeavingInput } from "@/lib/validators/hr";
@@ -61,6 +62,9 @@ export function makeActiveAgain(actorId: string, id: string, { joinedOn }: ComeB
         "before_leaving",
         `The new joining date comes after ${formatDate(m.lastDay)}, their last working day.`,
       );
+    const last = await lastSalaryOf(m, today(), tx);
+    if (last && !last.run?.paidOn)
+      return fail("last_salary", "Their last salary is not finalized and paid yet. Do that first.");
     if (await paidSince(tx, id, joinedOn))
       return fail("salary_finalized", "That month is already paid to them. Choose a joining date in a later month.");
     await endWork(tx, m); // if the daily run has not been there yet

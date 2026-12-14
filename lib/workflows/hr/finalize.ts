@@ -5,7 +5,7 @@ import type { Open } from "@/lib/books/rules";
 import { today } from "@/lib/db/applications";
 import { moneyAccounts } from "@/lib/db/books/owed";
 import type { Tx } from "@/lib/db/client";
-import { draftOf, salaryMonths, seenIn, type DraftRow } from "@/lib/db/hr/salaries";
+import { draftOf, lastSalaryOf, salaryMonths, seenIn, type DraftRow } from "@/lib/db/hr/salaries";
 import {
   institution,
   salaryAdvance,
@@ -166,6 +166,7 @@ async function fix(
   return done;
 }
 
+const STALE = fail("stale", "The figures have changed since you opened this. Reload the page and look at them again.");
 const people = (n: number) => `${n} ${n === 1 ? "person" : "people"}`;
 
 /** The month fixed for good, for everybody in it, as the screen showed it. */
@@ -187,8 +188,7 @@ export function finalizeMonth(actorId: string, { institutionId, month, seen }: F
       if (month > today().slice(0, 7)) return fail("future", `${formatMonth(month)} has not started yet.`);
       const rows = await draftOf(institutionId, month, { q: tx });
       if (!rows.length) return fail("nobody", `Nobody has a salary in ${formatMonth(month)}.`);
-      if (seenIn(rows) !== seen)
-        return fail("stale", "The figures have changed since you opened this. Reload the page and look at them again.");
+      if (seenIn(rows) !== seen) return STALE;
       const what = `${formatMonth(month)}, ${people(rows.length)}`;
       return fix(tx, { actorId, institutionId, kind: "month", month, what, rows });
     },
@@ -277,4 +277,25 @@ export function payAdvance(actorId: string, id: string, { from, date }: PayAdvan
     await tx.update(salaryAdvance).set({ paidOn: date, itemId }).where(eq(salaryAdvance.id, id));
     return done;
   });
+}
+
+/** The last salary of whoever left (H5): it does not wait for the month, and is one person's run of its own. */
+export function finalizeLast(actorId: string, staffId: string, { seen }: { seen: string }): Promise<BooksResult> {
+  return run(
+    actorId,
+    "salary",
+    async (tx) => {
+      const m = await lockStaff(tx, staffId);
+      const last = m && (await lastSalaryOf(m, today(), tx));
+      if (!m || !last) return NOT_THERE;
+      if (last.run) return fail("finalized", "This last salary is finalized already. Reload the page.");
+      if (m.lastDay! > today()) return fail("future", `Their last working day is ${formatDate(m.lastDay!)}: it can be finalized from then on.`); // prettier-ignore
+      if (last.before) return fail("order", `Finalize ${formatMonth(last.before)} first, with everybody else.`);
+      const rows = await draftOf(m.institutionId, last.month, { only: staffId, q: tx });
+      if (seenIn(rows) !== seen) return STALE;
+      const what = `${m.fullName}, last salary`;
+      return fix(tx, { actorId, institutionId: m.institutionId, kind: "last", month: last.month, what, rows });
+    },
+    REFUSALS,
+  );
 }

@@ -16,6 +16,7 @@ import {
   comeBackInput,
   deductionInput,
   finalizeInput,
+  finalizeLastInput,
   holidaysInput,
   hrListsInput,
   joinInput,
@@ -31,7 +32,7 @@ import {
 } from "@/lib/validators/hr";
 import { formToObject, staffAccessInput } from "@/lib/validators/masters";
 import type { BooksResult } from "@/lib/workflows/books/run";
-import { finalizeMonth, markPaid, payAdvance } from "@/lib/workflows/hr/finalize";
+import { finalizeLast, finalizeMonth, markPaid, payAdvance } from "@/lib/workflows/hr/finalize";
 import { addLeave, removeLeave, saveHolidays, verifyLeave } from "@/lib/workflows/hr/leave";
 import { makeActiveAgain, removeStaff, takeBackLeaving } from "@/lib/workflows/hr/leaving";
 import { saveHrLists } from "@/lib/workflows/hr/lists";
@@ -272,6 +273,16 @@ export async function finalizeMonthAction(
   form: FormData,
 ): Promise<ActionResult> {
   return guarded("hr.manage", finalizeInput, form, async () => institutionId, finalizeMonth, { institutionId });
+}
+/** H5: the last salary of whoever left. */
+export async function finalizeLastAction(
+  staffId: string,
+  _prev: ActionResult | undefined,
+  form: FormData,
+): Promise<ActionResult> {
+  return guarded("hr.manage", finalizeLastInput, form, employer(staffId), (actorId, data) =>
+    finalizeLast(actorId, staffId, data),
+  );
 }
 export async function markPaidAction(
   runId: string,

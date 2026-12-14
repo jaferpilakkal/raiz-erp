@@ -43,7 +43,7 @@ import { nextMonth } from "@/lib/books/dates";
 import { stamp } from "@/lib/books/seen";
 import { today } from "@/lib/db/applications";
 import { holidaysOf, leavesOf } from "@/lib/db/hr/leave";
-import { advancesOf, personSlips } from "@/lib/db/hr/salaries";
+import { advancesOf, lastSalaryOf, personSlips } from "@/lib/db/hr/salaries";
 import { loginOf, sectionOf, staffRecord } from "@/lib/db/hr/staff";
 import { formatIban, formatMonth, formatPhone } from "@/lib/format";
 import { leftText } from "@/lib/hr/expiry";
@@ -79,12 +79,13 @@ export default async function StaffProfilePage({
   const active = !m.lastDay || m.lastDay >= day;
   const here = `/hr/staff/${id}`;
   const year = schoolYear(day);
-  const [login, leaves, holidays, advances, slips] = await Promise.all([
+  const [login, leaves, holidays, advances, slips, last] = await Promise.all([
     loginOf(m.userId),
     leavesOf(id, year),
     holidaysOf(m.institutionId, year),
     advancesOf([id]),
     personSlips(id),
+    lastSalaryOf(m, day),
   ]);
   const leave = leaveTotals(leaves, year, holidays);
   const manages = institutionsFor(user, "staff.manage"); // null: every institution
@@ -132,19 +133,27 @@ export default async function StaffProfilePage({
           </MetaList>
         }
         actions={
-          !closed &&
-          (active && m.lastDay ? (
-            <ActionForm action={takeBackLeavingAction.bind(null, id)} submit="Take back the leaving" />
-          ) : (
-            <Link
-              href={`${here}?dialog=${active ? "remove" : "active"}`}
-              scroll={false}
-              className={buttonVariants({ variant: "secondary" })}
-            >
-              {active ? "Remove staff member" : "Make active again"}
-              <LinkPending />
-            </Link>
-          ))
+          <div className="flex flex-wrap gap-2">
+            {last && (
+              <Link href={`${here}/last-salary`} className={buttonVariants({ variant: "secondary" })}>
+                Last salary
+                <LinkPending />
+              </Link>
+            )}
+            {!closed &&
+              (active && m.lastDay ? (
+                <ActionForm action={takeBackLeavingAction.bind(null, id)} submit="Take back the leaving" />
+              ) : (
+                <Link
+                  href={`${here}?dialog=${active ? "remove" : "active"}`}
+                  scroll={false}
+                  className={buttonVariants({ variant: "secondary" })}
+                >
+                  {active ? "Remove staff member" : "Make active again"}
+                  <LinkPending />
+                </Link>
+              ))}
+          </div>
         }
       />
       <div className="grid gap-x-8 gap-y-6 lg:grid-cols-2">

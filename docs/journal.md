@@ -44,6 +44,9 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   signing in waited for the general dashboard, where HR does not start. Then the new HR test itself, twice: it left a page
   before its save was done, and looked a field up by a label that also holds the list's choices. Reading it through found
   one fault in the app: a figure's dialog stayed open and empty after its last part was removed (`2f6fcc9`).
+- **Codex, round 1** (on `d776314`): a month in which everybody had left stopped every month after it (fixed with a test: a
+  month that is over with nobody in it is passed over); and it asks that the owner sees the change to
+  `.github/workflows/captures.yml` (a branch `shots/hr…` photographs the HR portal alone; told to the owner).
 - **Pictures**: `docs/ui-audit/tools/capture-hr.sh` fills a local database with the drawing's people through HR's own
   workflows and sets the app's clock to 25 and 29 October 2027, so each figure can be held against the drawing. A push to
   `shots/hr<anything>` takes them at 1440, 375 and 1536 × 600.

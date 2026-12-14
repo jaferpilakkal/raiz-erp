@@ -1,6 +1,6 @@
 // The month's salaries (H7), its advances (H9), and what Finalize and the last salary are worked out from. The draft is
 // never stored: it is worked out on each read, by the function Finalize uses (plan M18, decision 3).
-import { and, asc, between, desc, eq, gt, gte, inArray, isNotNull, isNull, lte, min, or, sql, sum } from "drizzle-orm";
+import { and, asc, between, desc, eq, gt, gte, inArray, isNull, lte, min, or, sql, sum } from "drizzle-orm";
 import { monthEnd, nextMonth } from "@/lib/books/dates";
 import { stamp } from "@/lib/books/seen";
 import { db, type Db, type Tx } from "@/lib/db/client";
@@ -29,7 +29,18 @@ const ym = (c: typeof salaryRun.month | typeof staffSalary.fromMonth | typeof sa
 /** Integer fils added up in the database. */
 const fils = (c: typeof bookLine.amountFils | typeof salaryAdvancePart.fils) => sum(c).mapWith(Number);
 
-/** The months finalized for an institution, the newest first, and the ones still a draft: after the last one only its next. */
+/** Who is in a month's salaries: employed to its end. A leaver's last salary is on its own. */
+const inMonthTo = (institutionId: string, end: string) =>
+  and(
+    eq(staffMember.institutionId, institutionId),
+    lte(staffMember.joinedOn, end),
+    or(isNull(staffMember.lastDay), gt(staffMember.lastDay, end)),
+  );
+
+/**
+ * The months finalized for an institution, the newest first, and the ones still a draft: after the last one only its
+ * next. A month that is over with nobody in it has nothing to finalize, so it is passed over.
+ */
 export async function salaryMonths(institutionId: string, today: string, q: Db | Tx = db()) {
   const runs = await q
     .select({
@@ -48,7 +59,10 @@ export async function salaryMonths(institutionId: string, today: string, q: Db |
     .where(and(eq(salaryRun.institutionId, institutionId), eq(salaryRun.kind, "month")))
     .orderBy(desc(salaryRun.month));
   const now = today.slice(0, 7);
-  return { runs, drafts: runs.length ? [nextMonth(runs[0].month)] : [now, monthBefore(now)] };
+  if (!runs.length) return { runs, drafts: [now, monthBefore(now)] };
+  let next = nextMonth(runs[0].month);
+  while (next < now && !(await q.$count(staffMember, inMonthTo(institutionId, monthEnd(next))))) next = nextMonth(next);
+  return { runs, drafts: [next] };
 }
 export type SalaryMonths = Awaited<ReturnType<typeof salaryMonths>>;
 
@@ -118,12 +132,9 @@ export async function draftOf(
     .from(staffMember)
     .innerJoin(hrListItem, eq(hrListItem.id, staffMember.jobTitleId))
     .where(
-      and(
-        eq(staffMember.institutionId, institutionId),
-        isNotNull(staffMember.joinedOn),
-        lte(staffMember.joinedOn, end),
-        only ? eq(staffMember.id, only) : or(isNull(staffMember.lastDay), gt(staffMember.lastDay, end)),
-      ),
+      only
+        ? and(eq(staffMember.id, only), eq(staffMember.institutionId, institutionId), lte(staffMember.joinedOn, end))
+        : inMonthTo(institutionId, end),
     )
     .orderBy(asc(sql`lower(${staffMember.fullName})`), asc(staffMember.id));
   const ids = members.map((m) => m.id);

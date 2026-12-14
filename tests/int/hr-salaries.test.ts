@@ -3,7 +3,7 @@ import { and, eq, inArray } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { db } from "@/lib/db/client";
 import { advanceList, draftOf, salaryMonths } from "@/lib/db/hr/salaries";
-import { salaryAdjustment, salaryAdvance, salaryLine, salaryRun, staffSalary } from "@/lib/db/schema";
+import { salaryAdjustment, salaryAdvance, salaryLine, salaryRun, staffMember, staffSalary } from "@/lib/db/schema";
 import { withActor } from "@/lib/db/with-actor";
 import { below85, type Column } from "@/lib/payroll";
 import { advanceInput, arrearInput, bonusInput, deductionInput } from "@/lib/validators/hr";
@@ -188,5 +188,18 @@ describe("a finalized month never changes (the database's own rules)", () => {
         tx.insert(salaryRun).values({ institutionId: b.id, kind: "month", month: "2027-09-01", finalizedOn: "2027-09-30" }), // prettier-ignore
       ),
     ).toContain("salary_run_month");
+  });
+
+  it("a month that is over with nobody in it is passed over, so whoever joins later can be paid", async () => {
+    await withActor(SUPER, "test", (tx) =>
+      tx
+        .update(staffMember)
+        .set({ lastDay: "2027-10-15", leavingReason: "resigned" })
+        .where(eq(staffMember.id, person)),
+    );
+    expect((await salaryMonths(b.id, "2027-10-25")).drafts).toEqual(["2027-10"]); // somebody may still join
+    expect((await salaryMonths(b.id, "2027-12-10")).drafts).toEqual(["2027-12"]);
+    await testStaff(b.id, { fullName: "Huda Example", joinedOn: "2027-11-08" });
+    expect((await salaryMonths(b.id, "2027-12-10")).drafts).toEqual(["2027-11"]);
   });
 });

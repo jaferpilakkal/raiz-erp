@@ -180,7 +180,7 @@ test("the month's draft fills itself, and HR adds a bonus and an advance", async
   await bonus.getByLabel(`Amount for ${NAME}`).fill("250.50");
   await bonus.getByRole("button", { name: "Add" }).click();
   // a figure shows where it comes from, and what was added by mistake is taken off again
-  await row.getByRole("link", { name: `250.50, bonus of ${NAME}` }).click();
+  await row.getByRole("link", { name: new RegExp(`^250\\.50.*bonus of ${NAME}`) }).click();
   const from = page.getByRole("dialog", { name: new RegExp(`^${NAME}: bonus`) });
   await expect(from).toContainText("Open day");
   await from.getByRole("button", { name: "Remove" }).click();

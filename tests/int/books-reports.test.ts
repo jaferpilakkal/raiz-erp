@@ -2,9 +2,10 @@ import "./setup";
 import { and, eq } from "drizzle-orm";
 import { NextRequest } from "next/server";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import { BALANCES, EXPENSES, INCOME, PROFIT, SHEET, TRIAL_TOTAL, VAT } from "@/lib/books/__tests__/golden";
+import { BALANCES, EXPENSES, INCOME, NEEDS_ACTION, ON_ITS_WAY, OWED_BY, OWED_TO, PROFIT, RESULTS, SHEET, TRIAL_TOTAL, VAT } from "@/lib/books/__tests__/golden"; // prettier-ignore
 import type { ReportName } from "@/lib/books/reports";
 import { move, type Place } from "@/lib/books/rules";
+import { accountsDashboard } from "@/lib/db/books/dashboard";
 import { closedDays, reportOf } from "@/lib/db/books/reports";
 import { db } from "@/lib/db/client";
 import { bookAccount, exportLog, institution } from "@/lib/db/schema";
@@ -41,6 +42,36 @@ beforeAll(async () => {
   of = [school, other].map((b) => names.find((n) => n.id === b.id)!);
 }, 180_000);
 afterAll(() => cleanBooks([school.id, other.id]));
+
+describe("the dashboard on 14 October 2027 (A1)", () => {
+  const started = () => of.map((i) => ({ ...i, goLive: GO_LIVE }));
+  const result = (r: { income: number; expenses: number; left: number }) => aed([r.income, r.expenses, r.left]);
+  const kinds = (list: { label: string; fils: number }[]) => Object.fromEntries(list.map((o) => [o.label, o.fils / 100])); // prettier-ignore
+
+  it("is the wireframe's, figure by figure", async () => {
+    const d = await accountsDashboard(db(), started().slice(0, 1), DAY);
+    const own = ([name, amount]: [string, number]) => [name === of[1].name ? "Raiz Global" : name, amount];
+    expect(d.actions.map((a) => [a.tag, a.text.replace(/ \(.*\)$/, "")])).toEqual(NEEDS_ACTION);
+    expect(d.money.map((m) => [m.name, m.fils / 100])).toEqual([
+      ["Cash in hand", BALANCES["Cash in hand"]],
+      ["Example Bank", BALANCES["Example Bank"]],
+    ]);
+    expect(d.waiting.map((w) => [w.name, w.fils / 100, w.days, w.late])).toEqual(ON_ITS_WAY);
+    expect({ today: result(d.today), month: result(d.month), year: result(d.year) }).toEqual({ today: RESULTS.today, month: RESULTS.month, year: RESULTS.year }); // prettier-ignore
+    expect(d.since).toBe(GO_LIVE);
+    expect(d.months.map((m) => [m.month, m.income / 100, m.expenses / 100])).toEqual(RESULTS.months);
+    expect(Object.fromEntries(Object.entries(kinds(d.owedTo)).map(own))).toEqual(OWED_TO);
+    expect(kinds(d.owedBy)).toEqual(OWED_BY);
+  });
+
+  it("shows the super admin both, each line with its institution, without what they owe each other", async () => {
+    const d = await accountsDashboard(db(), started(), DAY);
+    expect(new Set(d.actions.map((a) => a.institution))).toEqual(new Set(of.map((i) => i.name)));
+    expect(d.money.reduce((t, m) => t + m.fils, 0) / 100).toBe(SHEET[0][1][3]);
+    expect(d.year.left / 100).toBe(SHEET[6][1][3]);
+    expect(kinds(d.owedTo)).toEqual({ People: 1_000, Customers: 840, "Deposits paid": 12_000 });
+  });
+});
 
 describe("the wireframe's September and October 2027 (A9)", () => {
   it("both sides of the trial balance are 337,551.00, account by account", async () => {

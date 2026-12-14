@@ -2,7 +2,6 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { BooksHeader } from "@/components/books/BooksHeader";
 import { DialogForm } from "@/components/books/DialogForm";
-import { Figure } from "@/components/books/Figure";
 import { SettleForm } from "@/components/books/SettleForm";
 import { Dialog } from "@/components/Dialog";
 import { Badge } from "@/components/ui/badge";
@@ -10,6 +9,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { DateText } from "@/components/ui/date-text";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Field } from "@/components/ui/field";
+import { Figure, Figures } from "@/components/ui/figures";
 import { Textarea } from "@/components/ui/input";
 import { MetaList } from "@/components/ui/meta-list";
 import { Money } from "@/components/ui/money";
@@ -112,26 +112,23 @@ export default async function OnItsWayPage({
         }
       />
       <div className="grid gap-8">
-        <div className="grid gap-4 sm:grid-cols-3" data-testid="totals">
+        <Figures testId="totals">
           {WAITING_KEYS.map((key) => {
             const t = oldest(
               waiting.filter((w) => w.key === key),
               today(),
             );
             return (
-              <Figure
-                key={key}
-                label={names[key]!}
-                fils={t.fils}
-                note={
-                  t.days !== null && (
-                    <span className={t.late ? "font-semibold text-destructive" : undefined}>oldest {days(t.days)}</span>
-                  )
-                }
-              />
+              <Figure key={key} label={names[key]!} value={<Money value={t.fils} fils />}>
+                {t.days !== null && (
+                  <p className={`text-xs ${t.late ? "font-semibold text-destructive" : "text-muted-foreground"}`}>
+                    oldest {days(t.days)}
+                  </p>
+                )}
+              </Figure>
             );
           })}
-        </div>
+        </Figures>
         <Table
           label="Money on its way"
           testId="waiting"

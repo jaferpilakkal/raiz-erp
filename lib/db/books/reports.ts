@@ -13,7 +13,7 @@ const idsOf = (of: Of[]) =>
   );
 
 /** What each account's lines come to, month by month, up to a day and from another one when it is given. */
-async function sumsOf(
+export async function sumsOf(
   q: Db | Tx,
   of: Of[],
   { from, to, only = sql`true` }: { from?: string; to: string; only?: SQL },
@@ -28,7 +28,7 @@ async function sumsOf(
   return rows.map((r) => ({ ...r, fils: Number(r.fils) }));
 }
 
-const COUNTS = sql`a.type in ('income', 'expense')`;
+export const COUNTS = sql`a.type in ('income', 'expense')`;
 /** VAT as it came about: not what the books opened with, nor what an adjustment paid of it to the government. */
 const VAT = sql`a.key in ('vat_owed', 'vat_reclaim') and not exists (
   select 1 from book_entry o where o.id = coalesce(e.reverses_id, e.id) and (o.kind = 'opening' or (

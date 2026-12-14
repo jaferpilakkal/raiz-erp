@@ -419,6 +419,24 @@ test("the bank's lines are ticked against its statement, and the month says what
   await expect(page.getByTestId("month-checks").getByRole("link", { name: /^Close / })).toHaveCount(0);
 });
 
+test("the dashboard says what waits and leads there", async ({ page }) => {
+  await signIn(page, "admin.lc@raiz.test");
+  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Accounts dashboard" }).click();
+  await expect(page.getByRole("heading", { name: "Accounts dashboard", level: 1 })).toBeVisible();
+  await expect(page.getByTestId("money-today").getByRole("row", { name: /^Total/ })).toContainText(/\d\.\d\d$/);
+  await expect(page.getByTestId("on-its-way").getByRole("row")).toHaveCount(4); // the heading and the three kinds
+  for (const id of ["result-today", "result-month", "result-year"])
+    await expect(page.getByTestId(id)).toContainText("Income");
+  await expect(page.getByTestId("owed-to")).toContainText("Deposits paid");
+  await page.getByRole("link", { name: "Owed by the school, all" }).click();
+  await expect(page.getByRole("heading", { name: "Owed & advances", level: 1 })).toBeVisible();
+  await signOut(page);
+
+  await signIn(page, "admin@raiz.test");
+  await page.goto("/accounts?institution=all");
+  await expect(page.getByTestId("money-today")).toContainText("Raiz Learning Centre");
+});
+
 test("the reports read the same books, and all institutions together is the super admin's", async ({ page }) => {
   await signIn(page, "admin.lc@raiz.test");
   await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Reports" }).click();
@@ -451,6 +469,7 @@ test("an officer has no Accounts", async ({ page }) => {
   await signIn(page, "officer.lc@raiz.test");
   await expect(page.getByRole("link", { name: "Setup & categories" })).toHaveCount(0);
   for (const path of [
+    "/accounts",
     "/accounts/setup",
     "/accounts/add",
     "/accounts/entries",
@@ -491,8 +510,8 @@ test.describe("on a phone", () => {
     await expect(page.getByTestId("to-check")).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
   });
-  for (const path of ["owed", "money", "money/book", "month-close", "reports"])
-    test(`${path} fits the width`, async ({ page }) => {
+  for (const path of ["", "owed", "money", "money/book", "month-close", "reports"])
+    test(`${path || "the dashboard"} fits the width`, async ({ page }) => {
       await signIn(page, "admin.lc@raiz.test");
       await page.goto(`/accounts/${path}`);
       await expect(page.getByRole("table").first()).toBeVisible();

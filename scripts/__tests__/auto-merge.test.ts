@@ -8,7 +8,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 // race to a concurrent run ("Merge already in progress") must succeed, and only once the PR really is merged.
 const WORKFLOW = readFileSync(resolve(__dirname, "../../.github/workflows/auto-merge.yml"), "utf8");
 const START = 'if ! gh pr merge "$PR" --merge; then';
-const END = "gh workflow run ci.yml --ref main";
+const END = 'gh workflow run ci.yml --ref "$base"';
 const step = () => {
   const from = WORKFLOW.indexOf(START);
   const to = WORKFLOW.indexOf(END, from);
@@ -21,12 +21,12 @@ const step = () => {
 let dir: string;
 beforeEach(() => {
   dir = mkdtempSync(join(tmpdir(), "auto-merge-"));
-  // gh: logs its arguments; `pr merge` exits with $MERGE_EXIT, `pr view` prints $STATE. sleep: returns at once.
+  // gh: logs its arguments; `pr merge` exits with $MERGE_EXIT, `pr view` prints $BASE or $STATE. sleep: returns at once.
   // Both executable, or Linux falls through to the real gh on PATH (as on CI's runners).
   writeFileSync(
     join(dir, "gh"),
     '#!/bin/bash\necho "$*" >> "$LOG"\n' +
-      'case "$1 $2" in\n  "pr merge") exit "${MERGE_EXIT:-0}" ;;\n  "pr view") echo "$STATE" ;;\nesac\n',
+      'case "$1 $2" in\n  "pr merge") exit "${MERGE_EXIT:-0}" ;;\n  "pr view") case "$*" in *baseRefName*) echo "$BASE" ;; *) echo "$STATE" ;; esac ;;\nesac\n',
     { mode: 0o755 },
   );
   writeFileSync(join(dir, "sleep"), "#!/bin/bash\nexit 0\n", { mode: 0o755 });
@@ -34,14 +34,23 @@ beforeEach(() => {
 });
 afterEach(() => rmSync(dir, { recursive: true, force: true }));
 
-const run = (env: { MERGE_EXIT: string; STATE: string }) => {
+const VIEW_BASE = "pr view 9 --json baseRefName --jq .baseRefName";
+const run = (env: { MERGE_EXIT: string; STATE: string; BASE?: string }) => {
   const log = join(dir, "gh.log");
   writeFileSync(log, "");
   // No GitHub credentials reach the step: if a stub were ever missed, a real gh could not act on a real PR.
   const clean = { ...process.env };
   for (const k of ["GH_TOKEN", "GITHUB_TOKEN", "GH_ENTERPRISE_TOKEN"]) delete clean[k];
   const r = spawnSync("bash", [join(dir, "step.sh")], {
-    env: { ...clean, ...env, PR: "9", LOG: log, GH_CONFIG_DIR: dir, PATH: `${dir}${delimiter}${process.env.PATH}` },
+    env: {
+      ...clean,
+      BASE: "main",
+      ...env,
+      PR: "9",
+      LOG: log,
+      GH_CONFIG_DIR: dir,
+      PATH: `${dir}${delimiter}${process.env.PATH}`,
+    },
     encoding: "utf8",
   });
   return { status: r.status, calls: readFileSync(log, "utf8").split("\n").filter(Boolean) };
@@ -51,7 +60,13 @@ describe("auto-merge.yml merge step", { timeout: 30_000 }, () => {
   it("merges, then starts CI on main", () => {
     const r = run({ MERGE_EXIT: "0", STATE: "OPEN" });
     expect(r.status).toBe(0);
-    expect(r.calls).toEqual(["pr merge 9 --merge", "workflow run ci.yml --ref main"]);
+    expect(r.calls).toEqual(["pr merge 9 --merge", VIEW_BASE, "workflow run ci.yml --ref main"]);
+  });
+
+  it("a PR into a long-lived branch starts CI on that branch, not on main (ADR-043)", () => {
+    const r = run({ MERGE_EXIT: "0", STATE: "OPEN", BASE: "accounts" });
+    expect(r.status).toBe(0);
+    expect(r.calls).toEqual(["pr merge 9 --merge", VIEW_BASE, "workflow run ci.yml --ref accounts"]);
   });
 
   it("a merge refused because another run merged it first succeeds, and leaves CI on main to that run", () => {
@@ -64,6 +79,6 @@ describe("auto-merge.yml merge step", { timeout: 30_000 }, () => {
     const r = run({ MERGE_EXIT: "1", STATE: "OPEN" });
     expect(r.status).toBe(1);
     expect(r.calls.filter((c) => c.startsWith("pr view"))).toHaveLength(6);
-    expect(r.calls).not.toContain("workflow run ci.yml --ref main");
+    expect(r.calls.filter((c) => c.startsWith("workflow run"))).toEqual([]);
   });
 });

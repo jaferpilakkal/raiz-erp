@@ -135,6 +135,14 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   reasons (`docs/ui-audit/08-second-brand-audit.md`). The dashboard's waiting list is six rows, as in the approved sample.
 - **Review**: Codex, one P2, agreed: the dashboard's overpaid figure had no test; `tests/int/dashboard.test.ts` has it.
 
+### Auto-merge starts CI on the branch a PR went into, branch `claude/accounts-ci`
+- **Asked**: the Accounts portal is built on the long-lived branch `accounts` (ADR-043, PR #207): its PRs need the same
+  gates as those into `main`.
+- **Found**: CI, the Codex review and Auto-merge work for a PR into `accounts` as they are (#212 merged by itself on
+  13 Dec 2026); but after any merge Auto-merge started CI on `main`, never on the branch merged into.
+- **Fix**: it reads the PR's base and starts CI there. For a PR into `main` nothing changes.
+- **Tested**: `scripts/__tests__/auto-merge.test.ts`, a PR into `accounts`; the new test failed before the change.
+
 ### Parent form: the page of a sent form keeps another child's answers, branch `claude/draft-per-form`
 - **Asked**: Codex's review of the merge of `main` into `accounts`
   ([#223](https://github.com/jaferpilakkal/raiz-erp/pull/223)), one finding on `main`'s code, agreed: after one child's
@@ -622,7 +630,6 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   the form's own mail (neither sent: a live check mails no real address). The PC then slept; the round of what
   already worked (dashboard, submissions, a review page, students, fee accounts, a fee page, payments, refund
   requests) was looked at 11:49 UAE on `00060a0`, each without an error page or a console error.
-
 
 ### The owner's changes of 8 Dec 2026, PR 4: today's collection, branch `claude/8dec-today`
 - **Asked**: the same brief as PR 1 (the build of `docs/plans/changes-8dec.md`, PRs 1 to 6 in order); lease

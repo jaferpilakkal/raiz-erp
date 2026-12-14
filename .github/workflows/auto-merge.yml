@@ -15,7 +15,7 @@ on:
 permissions:
   contents: write
   pull-requests: write
-  actions: write # dispatch CI on main after the merge
+  actions: write # dispatch CI on the PR's base after the merge
   checks: read
   statuses: read
 
@@ -88,5 +88,7 @@ jobs:
             done
             exit 1
           fi
-          # A merge made with GITHUB_TOKEN triggers no push workflows, so run CI on main explicitly.
-          gh workflow run ci.yml --ref main
+          # A merge made with GITHUB_TOKEN triggers no push workflows, so run CI on the branch it merged into:
+          # main, or a long-lived branch such as `accounts` (ADR-043).
+          base=$(gh pr view "$PR" --json baseRefName --jq .baseRefName)
+          gh workflow run ci.yml --ref "$base"

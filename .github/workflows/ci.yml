@@ -6,7 +6,7 @@ on:
   push:
     branches: [main]
   pull_request:
-  workflow_dispatch: # Auto-merge runs CI on main after it merges
+  workflow_dispatch: # Auto-merge runs CI on the branch it merged into
 
 # check and e2e run on Avrea's runners (ADR-032): GitHub's included minutes for this private repo ran out in two weeks.
 # Same image as GitHub's ubuntu-latest (Docker included), billed to Avrea's monthly credit, not to GitHub's minutes.

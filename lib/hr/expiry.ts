@@ -14,9 +14,9 @@ export function expiryStep(today: string, expires: string): ExpiryStep | null {
   return left < 0 ? "expired" : left <= 30 ? "30" : left <= 60 ? "60" : null;
 }
 
-const STEP_ROLE: Record<ExpiryStep, Role> = { "60": "neutral", "30": "warning", expired: "danger" };
+const STEP_ROLE = { "60": "neutral", "30": "warning", expired: "danger" } as const satisfies Record<ExpiryStep, Role>;
 /** How soon a date comes, once it is within 60 days: "54 days", "last day today", "expired". */
-export function leftText(today: string, expires: string): { text: string; role: Role } | null {
+export function leftText(today: string, expires: string) {
   const step = expiryStep(today, expires);
   const left = daysLeft(today, expires);
   const text = left < 0 ? "expired" : left === 0 ? "last day today" : `${left} day${left === 1 ? "" : "s"}`;

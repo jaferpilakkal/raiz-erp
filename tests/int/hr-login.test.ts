@@ -125,22 +125,23 @@ describe("leaving", () => {
     expect(code(await takeBackLeaving(SUPER, id))).toBe("ok");
     expect((await staffRecord(id))!.member).toMatchObject({ lastDay: null, leavingReason: null, isActive: true });
   });
-  it("the day after, the login, the roles and the class are gone, and the record stays", async () => {
+  it("once it is over, the login, the roles and the class are gone, and the record stays", async () => {
     const { id, userId } = await withLogin("ibrahim");
     await withActor(SUPER, "test", (tx) =>
       tx.update(division).set({ classTeacherId: id }).where(eq(division.id, room)),
     );
     // a last day that is still ahead, then the day passes: refused before the daily run has written anything
-    await withActor(SUPER, "test", (tx) =>
-      tx
-        .update(staffMember)
-        .set({ lastDay: inDays(-1), leavingReason: "resigned" })
-        .where(eq(staffMember.id, id)),
-    );
+    const left = (lastDay: string) =>
+      withActor(SUPER, "test", (tx) =>
+        tx.update(staffMember).set({ lastDay, leavingReason: "resigned" }).where(eq(staffMember.id, id)),
+      );
+    await left(inDays(-1));
     expect(await loadAuthUser(userId)).toBeNull();
     expect(await rolesOf(userId)).toEqual(["teacher"]);
     expect(code(await takeBackLeaving(SUPER, id))).toBe("over");
     expect(code(await makeActiveAgain(SUPER, id, { joinedOn: inDays(-1) }))).toBe("before_leaving");
+    expect(code(await makeActiveAgain(SUPER, id, { joinedOn: inDays(0) }))).toBe("last_salary");
+    await left(inDays(-70)); // before HR paid anybody here: no last salary waits
     expect(code(await makeActiveAgain(SUPER, id, { joinedOn: inDays(0) }))).toBe("ok");
     const back = (await staffRecord(id))!;
     expect(back.member).toMatchObject({ joinedOn: today(), lastDay: null, isActive: true, userId });

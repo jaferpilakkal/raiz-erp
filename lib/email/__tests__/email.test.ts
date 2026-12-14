@@ -102,17 +102,24 @@ describe("message (ADR-029: the mail says little)", () => {
     lines: ["Term 1: AED 1,200"],
     term: 2,
     requestedBy: "Officer Example",
+    month: "Oct 2027",
+  };
+  /** What the subject names where it is not the student. */
+  const ABOUT: Partial<Record<(typeof emailKind.enumValues)[number], string>> = {
+    form_received: "REF-7K2M",
+    salary_slip: "Oct 2027",
+    staff_expiry: "Staff documents",
   };
   const text = (kind: (typeof emailKind.enumValues)[number]) => {
     const m = message(kind, facts);
     return `${m.subject}\n${m.text}`;
   };
 
-  it.each(emailKind.enumValues)("%s names the student, is signed by the institution and has no link", (kind) => {
+  it.each(emailKind.enumValues)("%s names what it is about, is signed by the institution and has no link", (kind) => {
     const m = message(kind, facts);
     // the form's own mail is set off by whoever sends the public form: its reference, and nothing they typed
-    if (kind === "form_received") expect(`${m.subject}${m.text}`).not.toContain("Aisha");
-    expect(m.subject).toContain(kind === "form_received" ? "REF-7K2M" : "Aisha Example");
+    if (ABOUT[kind]) expect(`${m.subject}${m.text}`).not.toContain("Aisha");
+    expect(m.subject).toContain(ABOUT[kind] ?? "Aisha Example");
     expect(m.text.endsWith("\nRaiz Learning Centre\n+971 2 555 0102")).toBe(true);
     expect(message(kind, { ...facts, phone: null }).text.endsWith("\nRaiz Learning Centre")).toBe(true);
     expect(`${m.subject}${m.text}`).not.toMatch(/https?:|www\./);

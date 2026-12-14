@@ -1,9 +1,10 @@
 // When someone leaves (H5, §3.5): the last working day and the reason are recorded, nothing is deleted.
-import { and, eq, gte, inArray } from "drizzle-orm";
+import { and, eq, gte, inArray, lt } from "drizzle-orm";
 import { today } from "@/lib/db/applications";
-import type { Tx } from "@/lib/db/client";
+import { db, type Tx } from "@/lib/db/client";
 import { lastSalaryOf } from "@/lib/db/hr/salaries";
 import { academicYear, division, staffAccess, staffMember, userProfile } from "@/lib/db/schema";
+import { withActor } from "@/lib/db/with-actor";
 import { formatDate } from "@/lib/format";
 import type { ComeBackInput, LeavingInput } from "@/lib/validators/hr";
 import { done, fail, run, type BooksResult } from "@/lib/workflows/books/run";
@@ -74,4 +75,14 @@ export function makeActiveAgain(actorId: string, id: string, { joinedOn }: ComeB
       .where(eq(staffMember.id, id));
     return done;
   });
+}
+
+/** The daily run (ADR-047): the day after somebody's last working day, what `endWork` ends. */
+export async function endLeavers(day: string) {
+  const gone = and(lt(staffMember.lastDay, day), eq(staffMember.isActive, true));
+  for (const { id } of await db().select({ id: staffMember.id }).from(staffMember).where(gone))
+    await withActor(null, "leaving", async (tx) => {
+      const m = await lockStaff(tx, id);
+      if (m?.lastDay && m.lastDay < day) await endWork(tx, m, day); // unless they were made active again just now
+    });
 }

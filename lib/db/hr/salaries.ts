@@ -35,6 +35,7 @@ export async function salaryMonths(institutionId: string, today: string, q: Db |
       id: salaryRun.id,
       month: ym(salaryRun.month),
       finalizedOn: salaryRun.finalizedOn,
+      finalizedAt: salaryRun.finalizedAt,
       finalizedBy: userProfile.fullName,
       paidOn: salaryPaid.paidOn,
       /** Accounts had started: the money leaves its accounts. */
@@ -277,8 +278,13 @@ export async function sheetOf(runId: string, q: Db | Tx = db()): Promise<SheetRo
     .sort((a, b) => a.name.localeCompare(b.name) || a.id.localeCompare(b.id));
 }
 
-/** What the slips print: of one line, or of every line of a run. Null when the id is neither. */
-export async function slipsOf(id: string): Promise<{ institutionId: string; slips: SlipLine[] } | null> {
+/**
+ * What the slips print: of one line, or of every line of a run. Null when the id is neither. `ownerId` is the login whose
+ * own slip it is, once it is paid (§3.13).
+ */
+export async function slipsOf(
+  id: string,
+): Promise<{ institutionId: string; ownerId: string | null; slips: SlipLine[] } | null> {
   const rows = await db()
     .select({
       institutionId: salaryRun.institutionId,
@@ -286,14 +292,19 @@ export async function slipsOf(id: string): Promise<{ institutionId: string; slip
       pay: salaryLine.pay,
       net: salaryLine.net,
       carried: salaryLine.carried,
+      userId: staffMember.userId,
+      paidOn: salaryPaid.paidOn,
     })
     .from(salaryLine)
     .innerJoin(salaryRun, eq(salaryRun.id, salaryLine.runId))
+    .innerJoin(staffMember, eq(staffMember.id, salaryLine.staffId))
+    .leftJoin(salaryPaid, eq(salaryPaid.runId, salaryLine.runId))
     .where(or(eq(salaryLine.id, id), eq(salaryLine.runId, id)));
   if (!rows.length) return null;
   const slips = rows.map((r) => ({ ...r, snapshot: r.snapshot as SlipSnapshot }));
   return {
     institutionId: rows[0].institutionId,
+    ownerId: rows.length === 1 && rows[0].paidOn ? rows[0].userId : null,
     slips: slips.sort((a, b) => a.snapshot.name.localeCompare(b.snapshot.name)),
   };
 }
@@ -320,6 +331,7 @@ export const advancesToPay = (q: Db | Tx, institutionId: string) =>
       fils: salaryAdvance.fils,
       months: salaryAdvance.months,
       addedOn: salaryAdvance.addedOn,
+      addedAt: salaryAdvance.addedAt,
       addedBy: userProfile.fullName,
     })
     .from(salaryAdvance)
@@ -378,6 +390,7 @@ export async function lastSalaryOf(
       kind: salaryRun.kind,
       month: ym(salaryLine.month),
       finalizedOn: salaryRun.finalizedOn,
+      finalizedAt: salaryRun.finalizedAt,
       paidOn: salaryPaid.paidOn,
       inBooks: sql<boolean>`${salaryRun.itemId} is not null`,
     })

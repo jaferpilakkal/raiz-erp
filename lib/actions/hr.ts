@@ -5,10 +5,12 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth";
 import { authorize, type Action } from "@/lib/authz";
+import { slipLines } from "@/lib/db/email";
 import { appraisalOf } from "@/lib/db/hr/appraisals";
 import { leaveInstitution } from "@/lib/db/hr/leave";
 import { adjustmentInstitution, advanceInstitution, runInstitution } from "@/lib/db/hr/salaries";
 import { staffInstitution } from "@/lib/db/hr/scope";
+import { emailAfter } from "@/lib/email/after";
 import { fills } from "@/lib/hr/appraisal";
 import {
   addStaffInput,
@@ -299,13 +301,18 @@ export async function markPaidAction(
   _prev: ActionResult | undefined,
   form: FormData,
 ): Promise<ActionResult> {
-  return guarded(
+  const r = await guarded(
     "hr.manage",
     paidInput,
     form,
     async () => (isId(runId) ? runInstitution(runId) : null),
     (actorId, data) => markPaid(actorId, runId, data),
   );
+  if (r.ok) {
+    const jobs = (await slipLines(runId)).map((lineId) => ({ kind: "salary_slip" as const, lineId }));
+    emailAfter(jobs, await requireUser());
+  }
+  return r;
 }
 /** The accountant's part of an advance (A6). */
 export async function payAdvanceAction(

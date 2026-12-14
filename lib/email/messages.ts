@@ -5,9 +5,9 @@ import { formatMoney, formatPhone } from "@/lib/format";
 
 export type EmailKind = (typeof emailKind.enumValues)[number];
 
-/** The facts a kind may print. `student` and `institution` are in every mail; the rest belong to one kind each. */
+/** The facts a kind may print. `institution` is in every mail, `student` in every one about a student; the rest belong to one kind each. */
 export type MailFacts = {
-  student: string;
+  student?: string;
   institution: string;
   /** The institution's number (Masters), under its name at the foot of the parents' mails. */
   phone?: string | null;
@@ -22,11 +22,16 @@ export type MailFacts = {
   creditNoteNo?: string;
   /** fee_reminder, refund_requested: whole dirhams. */
   amount?: number;
-  /** fee_reminder: what the amount is made of ("Term 1: AED 1,000"), or what it runs to ("Due to Oct"). */
+  /**
+   * fee_reminder: what the amount is made of ("Term 1: AED 1,000"), or what it runs to ("Due to Oct"); staff_expiry:
+   * each document that ends.
+   */
   lines?: string[];
   /** refund_requested: the term and who asked. */
   term?: number;
   requestedBy?: string;
+  /** salary_slip: "October 2027". */
+  month?: string;
 };
 
 const BODY: Record<EmailKind, (f: MailFacts) => { subject: string; lines: string[] }> = {
@@ -90,6 +95,14 @@ const BODY: Record<EmailKind, (f: MailFacts) => { subject: string; lines: string
       `${f.requestedBy} asked for a refund of ${formatMoney(f.amount ?? 0)} for ${f.student}, Term ${f.term}.`,
       "It waits for your decision on the Refund requests page.",
     ],
+  }),
+  salary_slip: (f) => ({
+    subject: `Salary slip · ${f.month}`,
+    lines: [`The salary of ${f.month} is paid. The salary slip is attached.`],
+  }),
+  staff_expiry: (f) => ({
+    subject: "Staff documents that end soon",
+    lines: [...(f.lines ?? []), "Each stays on the HR dashboard until its new date is added."],
   }),
 };
 

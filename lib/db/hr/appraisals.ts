@@ -52,6 +52,7 @@ const columns = {
   note: appraisal.note,
   finishedOn: appraisal.finishedOn,
   snapshot: sql<AppraisalSnapshot | null>`${appraisal.snapshot}`,
+  movedAt: appraisal.movedAt,
 };
 
 async function read(where: SQL | undefined, q: Db | Tx = db()) {
@@ -76,6 +77,7 @@ export const appraisalList = (institutionId: string, year: string) =>
   read(and(or(eq(staffMember.institutionId, institutionId), exists(teachesAt(institutionId))), eq(yearOf, year)));
 export const appraisalOf = async (id: string, q?: Db | Tx) => (await read(eq(appraisal.id, id), q))[0] ?? null;
 export const appraisalsOf = (staffId: string) => read(eq(appraisal.staffId, staffId));
+export const appraisalsToFill = () => read(eq(appraisal.state, "to_fill"));
 
 /** The years the lists offer, the newest first: this one and those that have something. */
 export async function appraisalYears(institutionId: string, today: string): Promise<string[]> {

@@ -34,7 +34,7 @@ export type Action = {
 
 const days = (n: number) => `${n} day${n === 1 ? "" : "s"}`;
 const sum = (of: { fils: number }[]) => of.reduce((t, o) => t + o.fils, 0);
-const due = (n: number): Pick<Action, "tag" | "role"> =>
+export const due = (n: number): Pick<Action, "tag" | "role"> =>
   n < 0
     ? { tag: "Late", role: "danger" }
     : n < 2

@@ -274,7 +274,7 @@ export function payAdvance(actorId: string, id: string, { from, date }: PayAdvan
         date,
       });
     }
-    await tx.update(salaryAdvance).set({ paidOn: date, itemId }).where(eq(salaryAdvance.id, id));
+    await tx.update(salaryAdvance).set({ paidOn: date, paidAt: new Date(), itemId }).where(eq(salaryAdvance.id, id));
     return done;
   });
 }

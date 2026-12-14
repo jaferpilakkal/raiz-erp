@@ -42,6 +42,7 @@ import {
   salaryPaid,
   salaryPart,
   salaryRun,
+  staffExpiryMail,
   staffFile,
   staffLeave,
   staffMember,
@@ -157,6 +158,7 @@ export async function wipeIn(tx: Tx, expected: number): Promise<Counts> {
   for (const [t, g] of guards)
     await tx.execute(sql`alter table ${sql.identifier(t)} disable trigger ${sql.identifier(g)}`);
   for (const t of [
+    emailSend, // a mail names its slip, document, form or student
     // the salaries name their items in the books, so they go first; adjustments once no month is finalized
     salaryPaid,
     salaryAdvancePart,
@@ -180,7 +182,6 @@ export async function wipeIn(tx: Tx, expected: number): Promise<Counts> {
     books,
   ])
     await tx.delete(t).where(sql`true`);
-  await tx.delete(emailSend).where(sql`true`);
   await tx.delete(documentPrint).where(sql`true`);
   await tx.delete(document).where(sql`true`);
   await tx.delete(termEntry).where(sql`true`);
@@ -201,6 +202,7 @@ export async function wipeIn(tx: Tx, expected: number): Promise<Counts> {
   await tx.delete(hrStart).where(sql`true`); // the real staff are joined to the logins again (HR setup)
   await tx.delete(staffLeave).where(sql`true`); // the holidays stay, as HR's other lists
   await tx.delete(staffFile).where(sql`true`);
+  await tx.delete(staffExpiryMail).where(sql`true`);
   await tx.delete(staffWarning).where(sql`true`);
   await tx.delete(staffSalary).where(sql`true`); // allowances cascade
   await tx.delete(staffMember).where(isNotNull(staffMember.joinedOn));

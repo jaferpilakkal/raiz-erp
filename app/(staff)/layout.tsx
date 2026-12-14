@@ -1,20 +1,28 @@
 import { LogOut } from "lucide-react";
+import { Suspense } from "react";
+import { Bell } from "@/components/Bell";
 import { Toaster } from "@/components/ui/toast";
 import { StaffNav, type NavLink } from "@/components/StaffNav";
 import { logoutAction } from "@/lib/actions/auth";
-import { requireUser } from "@/lib/auth";
+import { requireUser, type SessionUser } from "@/lib/auth";
 import { may, roleText } from "@/lib/authz";
+import { DASHBOARD_SCOPE } from "@/lib/db/applications";
+import { bell } from "@/lib/db/bell";
 import { pendingRefundRequests } from "@/lib/db/refund-requests";
+import { formatDateTime } from "@/lib/format";
+
+/** Streamed in after the page: it is worked out from every record it is about. */
+async function StaffBell({ user }: { user: SessionUser }) {
+  const items = await bell(user);
+  return <Bell items={items.map(({ key, text, at, fresh }) => ({ key, text, when: formatDateTime(at), fresh }))} />;
+}
 
 export default async function StaffLayout({ children }: { children: React.ReactNode }) {
   const user = await requireUser();
   const has = (a: Parameters<typeof may>[1]) => may(user, a);
   const offered: (NavLink | false)[] = [
-    (has("application.review") || has("enrolment.allocate") || has("fee.read")) && {
-      href: "/dashboard",
-      label: "Dashboard",
-      icon: "dashboard",
-    },
+    DASHBOARD_SCOPE.some(has) && { href: "/dashboard", label: "Dashboard", icon: "dashboard" },
+    (!user.superAdmin || user.staffId !== null) && { href: "/my", label: "My page", icon: "my" },
     has("application.review") && {
       href: "/submissions",
       label: "Submissions",
@@ -99,6 +107,7 @@ export default async function StaffLayout({ children }: { children: React.ReactN
       icon: "accounts-setup",
       group: "Accounts",
     },
+    has("hr.read") && { href: "/hr", label: "HR dashboard", icon: "hr", group: "HR" },
     has("hr.read") && { href: "/hr/staff", label: "Staff", icon: "hr-staff", group: "HR" },
     has("hr.read") && { href: "/hr/leave", label: "Leave", icon: "hr-leave", group: "HR" },
     has("hr.sheet") && { href: "/hr/salaries", label: "Salaries", icon: "hr-salaries", group: "HR" },
@@ -136,6 +145,11 @@ export default async function StaffLayout({ children }: { children: React.ReactN
       </a>
       <StaffNav
         links={links}
+        bell={
+          <Suspense fallback={null}>
+            <StaffBell user={user} />
+          </Suspense>
+        }
         name={user.fullName}
         role={roleText(user)}
         signOut={

@@ -328,6 +328,9 @@ export const salaryAdvance = pgTable(
     addedBy: uuid("added_by").references(() => userProfile.userId, { onDelete: "set null" }),
     /** Null: to pay out. Nobody owes it yet, and HR can still remove it. */
     paidOn: date("paid_on"),
+    /** When it was added and when it was paid out, to the moment: the bell tells what is new. */
+    addedAt: timestamp("added_at", { withTimezone: true }).notNull().defaultNow(),
+    paidAt: timestamp("paid_at", { withTimezone: true }),
     /** What the person owes in the books; null where Accounts had not started on that day. */
     itemId: uuid("item_id").references(() => bookItem.id),
   },
@@ -518,5 +521,27 @@ export const staffWarning = pgTable(
     index("staff_warning_staff").on(t.staffId, t.givenOn),
     check("staff_warning_reason", notBlank(t.reason)),
     check("staff_warning_path", sql`${t.path} ~ '^staff/[0-9a-f-]{36}/[A-Za-z0-9._-]+\\.pdf$'`),
+  ],
+);
+
+/**
+ * What the daily mail has told HR: a person's document or contract, the date on it and the step it had reached (§3.7).
+ * A new date starts the steps again.
+ */
+export const staffExpiryMail = pgTable(
+  "staff_expiry_mail",
+  {
+    staffId: uuid("staff_id")
+      .notNull()
+      .references(() => staffMember.id),
+    /** A `staff_file_kind`, or "contract". */
+    paper: text("paper").notNull(),
+    endsOn: date("ends_on").notNull(),
+    step: text("step").notNull(),
+    sentAt: timestamp("sent_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.staffId, t.paper, t.endsOn, t.step] }),
+    check("staff_expiry_mail_step", sql`${t.step} in ('60', '30', 'expired')`),
   ],
 );

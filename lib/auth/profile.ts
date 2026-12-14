@@ -8,7 +8,9 @@ import { institution, staffAccess, staffMember, userProfile } from "@/lib/db/sch
  * The staff member's grants (a role per institution) and whether they are a Super Admin. Null when there is no active
  * profile, no role at all, or their last working day is over (HR, plan M18 decision 11).
  */
-export async function loadAuthUser(userId: string): Promise<(AuthUser & { fullName: string }) | null> {
+export async function loadAuthUser(
+  userId: string,
+): Promise<(AuthUser & { fullName: string; staffId: string | null }) | null> {
   // both at once: this runs on every staff request, and each round trip to the database counts
   const [[profile], rows] = await Promise.all([
     db()
@@ -17,6 +19,7 @@ export async function loadAuthUser(userId: string): Promise<(AuthUser & { fullNa
         fullName: userProfile.fullName,
         role: userProfile.role,
         isActive: userProfile.isActive,
+        staffId: staffMember.id,
         lastDay: staffMember.lastDay,
       })
       .from(userProfile)
@@ -38,6 +41,7 @@ export async function loadAuthUser(userId: string): Promise<(AuthUser & { fullNa
     grants: rows,
     institutionIds: [...new Set(rows.map((r) => r.institutionId))],
     fullName: profile.fullName,
+    staffId: profile.staffId,
   };
 }
 

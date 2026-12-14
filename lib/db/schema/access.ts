@@ -1,4 +1,4 @@
-import { boolean, pgEnum, pgSchema, pgTable, primaryKey, text, uuid } from "drizzle-orm/pg-core";
+import { boolean, pgEnum, pgSchema, pgTable, primaryKey, text, timestamp, uuid } from "drizzle-orm/pg-core";
 import { institution } from "./masters";
 
 // the same list as ROLES in lib/authz (a unit test keeps them equal)
@@ -22,6 +22,14 @@ export const userProfile = pgTable("user_profile", {
   fullName: text("full_name").notNull(),
   role: userRole("role"), // null for new staff: read only as "is Super Admin"; their roles are in staff_access
   isActive: boolean("is_active").notNull().default(true),
+});
+
+/** How far somebody has read their bell; its items are worked out from the records (plan M18, decision 13). */
+export const bellRead = pgTable("bell_read", {
+  userId: uuid("user_id")
+    .primaryKey()
+    .references(() => userProfile.userId, { onDelete: "cascade" }),
+  readTo: timestamp("read_to", { withTimezone: true }).notNull(),
 });
 
 export const staffAccess = pgTable(

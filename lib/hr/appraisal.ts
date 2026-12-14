@@ -30,6 +30,10 @@ export function fills(user: AuthUser, of: { institutionId: string; held: Held })
   return user.grants.some((g) => g.role === filler && at.includes(g.institutionId));
 }
 
+/** Whether the bell asks this user to fill it in: HR starts them all, so it is not told about its own. */
+export const asked = (user: AuthUser, of: { institutionId: string; held: Held }) =>
+  user.superAdmin ? fillerOf(of.held) === "super_admin" : fillerOf(of.held) !== "hr" && fills(user, of);
+
 /** The average to one decimal, halves up: 4, 5, 4, 4, 4 is "4.2". */
 export const average = (marks: readonly Mark[]) =>
   (Math.round((marks.reduce((s, m) => s + m.mark, 0) * 10) / marks.length) / 10).toFixed(1);

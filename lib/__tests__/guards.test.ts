@@ -15,6 +15,7 @@ describe("no unguarded action (ADR-003)", () => {
   // / a reset request has no session and answers the same for any email / a staff member sets only their own password,
   // with the session an invite or reset link opened (requireUser; M9b) / a parent form's document file is only staged
   // under a random token (ADR-038: rate limit, its bytes checked; the save that uses it authorizes its own record)
+  // / the bell opens and marks read only what it lists for the signed-in user themselves (requireUser; M18)
   const PUBLIC = new Set([
     "loginAction",
     "logoutAction",
@@ -22,6 +23,7 @@ describe("no unguarded action (ADR-003)", () => {
     "uploadPartAction",
     "forgotPasswordAction",
     "setPasswordAction",
+    "openBellItemAction",
   ]);
   /** A top-level function's own body: from its declaration to the next top-level declaration. */
   const body = (src: string, name: string) => {
@@ -154,6 +156,7 @@ describe("portal write boundary (blueprint §8, data-model §10 'Ownership for t
     "salary_part",
     "salary_advance_part",
     "salary_paid",
+    "staff_expiry_mail",
   ];
   // Masters writes a class teacher's bare name, until HR has joined the names to their records (plan M18, decision 10)
   const HR_TOO = new Set(["lib/workflows/masters.ts staff_member"]);

@@ -19,7 +19,7 @@ export function changedSince(
   return fail("stale", "Someone else saved this since you opened it. Reload the page to see their changes.");
 }
 
-/** Thrown inside a save to undo what it has written so far, and answer with a sentence. */
+/** Thrown inside a save where there is nothing to return: answered as a refusal too. */
 export class Refused extends Error {
   constructor(
     readonly code: string,
@@ -50,7 +50,11 @@ export async function run(
   refusals: Record<string, string> = {},
 ): Promise<BooksResult> {
   try {
-    return await withActor(actorId, reason, fn);
+    return await withActor(actorId, reason, async (tx) => {
+      const r = await fn(tx);
+      if (!r.ok) throw new Refused(r.error.code, r.error.message); // a refusal undoes what was written before it
+      return r;
+    });
   } catch (e) {
     if (e instanceof Refused) return fail(e.code, e.message);
     const { code, constraint } = pgError(e);

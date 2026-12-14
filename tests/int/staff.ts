@@ -1,7 +1,8 @@
-import { and, eq, inArray, sql } from "drizzle-orm";
+import { and, eq, inArray, or, sql } from "drizzle-orm";
 import { db } from "@/lib/db/client";
 import {
   appraisal,
+  emailSend,
   hrListItem,
   salaryAdjustment,
   salaryAdvance,
@@ -10,6 +11,7 @@ import {
   salaryPaid,
   salaryPart,
   salaryRun,
+  staffExpiryMail,
   staffFile,
   staffLeave,
   staffMember,
@@ -100,6 +102,10 @@ export async function cleanStaff(institutionIds: string[]) {
       .select({ id: salaryRun.id })
       .from(salaryRun)
       .where(inArray(salaryRun.institutionId, institutionIds));
+    await tx
+      .delete(emailSend)
+      .where(or(inArray(emailSend.salaryLineId, lines), inArray(emailSend.institutionId, institutionIds)));
+    await tx.delete(staffExpiryMail).where(inArray(staffExpiryMail.staffId, ids));
     await tx.delete(salaryPaid).where(inArray(salaryPaid.runId, runs));
     await tx.delete(salaryAdvancePart).where(inArray(salaryAdvancePart.lineId, lines));
     await tx.delete(salaryPart).where(inArray(salaryPart.lineId, lines));

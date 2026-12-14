@@ -201,6 +201,18 @@ describe("Day close (A4, plan M17 decision 8)", () => {
     // the closed page shows the count, not a box that already took the difference
     expect(closed.boxes[0]).toMatchObject({ shouldHold: 14_653_00, counted: 14_603_00, reason: "Wrong change given" });
     expect((await page()).day).toBe(TODAY);
+    // a box that Setup adds later is counted from today on, and does not appear on the closed day
+    const [box] = await withActor(SUPER, "test", (tx) =>
+      tx
+        .insert(bookAccount)
+        .values({ institutionId: a.id, type: "petty_cash", name: "Example box", holder: "Example" })
+        .returning({ id: bookAccount.id }),
+    );
+    expect((await page()).boxes).toHaveLength(2);
+    expect((await page(DAY)).boxes).toHaveLength(1);
+    await withActor(SUPER, "test", (tx) =>
+      tx.update(bookAccount).set({ isActive: false }).where(eq(bookAccount.id, box.id)),
+    );
   });
 
   it("takes no more cash that day, but a purchase found later takes the place of the shortage", async () => {

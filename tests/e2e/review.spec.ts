@@ -53,6 +53,11 @@ test("the officer opens a form from the queue, confirms it, and a correction beh
   await expect(page.getByRole("heading", { name, level: 1 })).toBeVisible();
   await expect(page.getByTestId("review-status")).toHaveText("Submitted");
 
+  // a form is part of Submissions, so the menu keeps it marked
+  await expect(
+    page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Submissions" }),
+  ).toHaveAttribute("aria-current", "page");
+
   // Officer confirms is on the Fees tab, with approval (13e.3); Details leads there from the start (13 Dec 2026)
   await page.getByRole("link", { name: "Continue to fees" }).click();
   // Officer confirms: next free number and today's date (Asia/Dubai) are offered; Continue saves them

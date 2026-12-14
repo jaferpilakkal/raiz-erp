@@ -137,6 +137,9 @@ for (const [size, viewport, acc, off] of [
     await unlock(page, "Fee lines and months");
     await page.getByLabel("Transportation fee Dec").uncheck();
     const lines = page.getByTestId("fee-lines");
+    // on a phone the months scroll sideways and the fee's name stays in place
+    const fee = lines.getByTestId("fee-line-open").filter({ hasText: "Transportation fee" });
+    await expect(fee.locator("td").first()).toBeInViewport({ ratio: 0.5 });
     await expect(page.getByTestId("open-term-2")).toContainText(aed(term2 - 330)); // Term 2 falls by a month's transport
     await expect(page.getByTestId("open-term-2")).toContainText(`was ${aed(term2)}`);
     expect(await overflow(page)).toBeLessThanOrEqual(0);

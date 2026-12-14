@@ -8,6 +8,7 @@ test.describe.configure({ mode: "serial" });
 const NAME = `Khadija Example ${RUN}`;
 const TODAY = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Dubai" });
 const inDays = (n: number) => new Date(Date.parse(TODAY) + n * 86_400_000).toISOString().slice(0, 10);
+const EMAIL = `khadija-${RUN}@example.com`;
 let profile = "";
 
 test.afterAll(async () => {
@@ -16,6 +17,7 @@ test.afterAll(async () => {
   await sql`delete from staff_file where staff_id in (${people})`;
   await sql`delete from staff_salary where staff_id in (${people})`;
   await sql`delete from staff_member where full_name = ${NAME}`;
+  await sql`delete from auth.users where email = ${EMAIL}`; // the profile and the roles go with it
   await sql`delete from hr_list_item where name = ${`Nurse ${RUN}`}`;
   await sql.end();
 });
@@ -30,6 +32,7 @@ test("HR adds a staff member, and the profile opens", async ({ page }) => {
   await page.getByLabel("Nationality").fill("Indian");
   await page.getByLabel("Mobile").fill("50 000 0002");
   await page.getByLabel("Emergency contact number").fill("50 000 0003");
+  await page.getByLabel("Email").fill(EMAIL);
   await page.getByLabel("Job title").selectOption("Office assistant");
   await page.getByLabel("Department").selectOption("Office");
   await page.getByLabel("Joining date").fill(TODAY);
@@ -93,11 +96,46 @@ test("HR keeps the short lists, and a new job title can be chosen", async ({ pag
   await expect(page.getByText(`Nurse ${RUN}`)).toBeVisible();
 });
 
+test("an admin gives the login its first role; HR removes the person and takes it back", async ({ page }) => {
+  await signIn(page, "hr.lc@raiz.test");
+  await page.goto(profile);
+  await expect(page.getByRole("switch", { name: "Unlock Login and roles" })).toHaveCount(0); // not HR's to give
+  await page.getByRole("link", { name: "Remove staff member" }).click();
+  const dialog = page.getByRole("dialog", { name: `Remove ${NAME}?` });
+  await dialog.getByLabel("Last working day").fill(inDays(30));
+  await dialog.getByLabel("Reason").selectOption("Resigned");
+  await dialog.getByRole("button", { name: "Remove staff member" }).click();
+  await expect(page.getByRole("listitem").filter({ hasText: "Last working day" })).toBeVisible();
+  await page.getByRole("button", { name: "Take back the leaving" }).click();
+  await expect(page.getByRole("link", { name: "Remove staff member" })).toBeVisible();
+  await signOut(page);
+
+  await signIn(page, "admin.lc@raiz.test"); // an admin gives roles in their own institution
+  await page.goto(profile);
+  await unlock(page, "Login and roles");
+  await expect(page.getByText(`The first role sends an invitation to ${EMAIL}.`)).toBeVisible();
+  await page.getByRole("group", { name: "Raiz Learning Centre" }).getByLabel("Teacher").check();
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByRole("switch", { name: "Unlock Login and roles" })).toBeVisible();
+  await page.goto("/hr/staff");
+  await expect(page.getByTestId("staff").getByRole("row", { name: new RegExp(NAME) })).toContainText("Teacher");
+});
+
+test("the super admin sees the list to check once", async ({ page }) => {
+  await signIn(page, "admin@raiz.test");
+  await page.goto("/hr/setup");
+  const accountant = page
+    .getByTestId("join")
+    .getByRole("row", { name: /accountant/i })
+    .first();
+  await expect(accountant.getByRole("combobox")).toContainText("Nobody: this login ends");
+});
+
 test("the institution admin reads a profile and changes nothing; the coordinator has none", async ({ page }) => {
   await signIn(page, "admin.lc@raiz.test");
   await page.goto(profile);
   await expect(page.getByRole("heading", { name: NAME, level: 1 })).toBeVisible();
-  await expect(page.getByRole("switch")).toHaveCount(0);
+  await expect(page.getByRole("switch")).toHaveCount(1); // Login and roles, as in Masters
   await page.goto("/hr/staff");
   await expect(page.getByRole("link", { name: "Add staff" })).toHaveCount(0);
   await signOut(page);

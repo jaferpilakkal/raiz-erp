@@ -1,5 +1,6 @@
 import { and, asc, count, eq, inArray, ne, sql } from "drizzle-orm";
 import type { Tx } from "@/lib/db/client";
+import { classTeacherOf } from "@/lib/db/hr/staff";
 import { inScope, refreshDocuments, refreshDocumentsIn } from "@/lib/documents/refresh";
 import { division, enrolment, grade, institutionProgram, staffMember, student } from "@/lib/db/schema";
 import { withActor } from "@/lib/db/with-actor";
@@ -24,14 +25,12 @@ const fail = (code: string, message: string, fields?: Record<string, string>): F
 });
 const TEACHER = "Pick an active class teacher of this institution.";
 
-/** No FK ties a class teacher to the division's centre (staff_member is per centre), so this does. */
+/** No FK ties a class teacher to the division's centre, so this does. */
 async function teacherOfCentre(tx: Tx, institutionId: string, teacherId: string) {
   const [m] = await tx
     .select({ id: staffMember.id })
     .from(staffMember)
-    .where(
-      and(eq(staffMember.id, teacherId), eq(staffMember.institutionId, institutionId), eq(staffMember.isActive, true)),
-    );
+    .where(and(eq(staffMember.id, teacherId), classTeacherOf(institutionId)));
   return Boolean(m);
 }
 

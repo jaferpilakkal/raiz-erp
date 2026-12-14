@@ -16,6 +16,7 @@ import { unlockAction } from "@/lib/actions/unlock";
 import { requireUser } from "@/lib/auth";
 import { institutionsFor, may, ROLE_LABEL } from "@/lib/authz";
 import { db } from "@/lib/db/client";
+import { hrStarted } from "@/lib/db/hr/start";
 import { institution, staffAccess, userProfile } from "@/lib/db/schema";
 import { GRANT_ROLES } from "@/lib/validators/masters";
 
@@ -37,7 +38,8 @@ export default async function StaffAccessPage({ searchParams }: { searchParams: 
     .where(mine ? inArray(institution.id, [...mine]) : undefined)
     .orderBy(asc(institution.name));
   const shown = insts.map((i) => i.id);
-  const [people, access] = await Promise.all([
+  const [started, people, access] = await Promise.all([
+    hrStarted(),
     db().select().from(userProfile).orderBy(asc(userProfile.fullName)),
     db().select().from(staffAccess).where(inArray(staffAccess.institutionId, shown)),
   ]);
@@ -112,22 +114,29 @@ export default async function StaffAccessPage({ searchParams }: { searchParams: 
         />
       )}
 
-      <Section title="Invite staff">
-        <ActionForm
-          action={inviteStaffAction}
-          submit="Send invite"
-          primary
-          className="grid max-w-xl gap-4 text-sm [&>button]:justify-self-start"
-        >
-          <Field label="Email" required>
-            <Input name="email" type="email" required />
-          </Field>
-          <Field label="Full name" required>
-            <Input name="fullName" required />
-          </Field>
-          <RoleInstitutions roles={ROLES} lines={linesOf()} superAdmin={me.superAdmin ? false : undefined} />
-        </ActionForm>
-      </Section>
+      {started ? (
+        <p className="text-sm text-muted-foreground">
+          A new login starts from a staff record: HR adds the person, and an admin gives the first role on their
+          profile.
+        </p>
+      ) : (
+        <Section title="Invite staff">
+          <ActionForm
+            action={inviteStaffAction}
+            submit="Send invite"
+            primary
+            className="grid max-w-xl gap-4 text-sm [&>button]:justify-self-start"
+          >
+            <Field label="Email" required>
+              <Input name="email" type="email" required />
+            </Field>
+            <Field label="Full name" required>
+              <Input name="fullName" required />
+            </Field>
+            <RoleInstitutions roles={ROLES} lines={linesOf()} superAdmin={me.superAdmin ? false : undefined} />
+          </ActionForm>
+        </Section>
+      )}
     </>
   );
 }

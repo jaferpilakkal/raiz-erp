@@ -79,6 +79,7 @@ const SECTIONS: Record<
       salary: "hr.manage",
       bank: "hr.manage",
       documents: "hr.manage",
+      login: "staff.manage", // saveStaffLoginAction: whoever gives roles today
     },
   },
   // HR, Setup (H13); the record is the institution

@@ -1,4 +1,4 @@
-import { and, asc, countDistinct, eq, inArray, isNull, sql } from "drizzle-orm";
+import { and, asc, countDistinct, eq, inArray, isNull, or, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { z } from "zod";
 import { visibleInstitutions } from "@/lib/auth/profile";
@@ -7,6 +7,7 @@ import type { CardSnapshot } from "@/lib/documents/cards";
 import { currentYear } from "./applications";
 import { db } from "./client";
 import { latestDocument } from "./documents";
+import { classTeacherOf } from "./hr/staff";
 import {
   academicYear,
   division,
@@ -179,9 +180,15 @@ export async function divisionScreen(
   const [teachers, roll] = await Promise.all([
     teachersOf
       ? db()
-          .select({ id: staffMember.id, fullName: staffMember.fullName, isActive: staffMember.isActive })
+          .select({
+            id: staffMember.id,
+            fullName: staffMember.fullName,
+            isActive: sql<boolean>`(${classTeacherOf(teachersOf)})`, // can be chosen
+          })
           .from(staffMember)
-          .where(eq(staffMember.institutionId, teachersOf))
+          .where(
+            or(classTeacherOf(teachersOf), sel?.classTeacherId ? eq(staffMember.id, sel.classTeacherId) : undefined),
+          )
           .orderBy(asc(staffMember.fullName))
       : [],
     sel ? rollOf(sel.id) : [],

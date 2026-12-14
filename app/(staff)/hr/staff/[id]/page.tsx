@@ -1,33 +1,50 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { z } from "zod";
+import { ActionForm } from "@/components/ActionForm";
+import { DialogForm } from "@/components/books/DialogForm";
 import { Seen } from "@/components/books/Seen";
+import { Dialog } from "@/components/Dialog";
 import { SalaryFields } from "@/components/hr/SalaryFields";
 import { BankFields, FileFields, JobFields, PersonFields } from "@/components/hr/StaffFields";
+import { LinkPending } from "@/components/LinkPending";
 import { LockSection } from "@/components/LockSection";
+import { RoleInstitutions } from "@/components/RoleInstitutions";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
+import { DateField } from "@/components/ui/date-field";
 import { DateText } from "@/components/ui/date-text";
 import { DescriptionList } from "@/components/ui/description-list";
 import { Field } from "@/components/ui/field";
 import { InstitutionName } from "@/components/ui/institution-name";
+import { MetaList } from "@/components/ui/meta-list";
 import { Page } from "@/components/ui/page";
 import { PageHeader } from "@/components/ui/page-header";
 import { Select } from "@/components/ui/select";
 import { STATUS_ROLE } from "@/components/ui/status-roles";
 import { Table } from "@/components/ui/table";
 import { Tag } from "@/components/ui/tag";
-import { saveSalaryAction, saveStaffAction, saveStaffFilesAction } from "@/lib/actions/hr";
+import {
+  makeActiveAgainAction,
+  removeStaffAction,
+  saveSalaryAction,
+  saveStaffAction,
+  saveStaffFilesAction,
+  saveStaffLoginAction,
+  takeBackLeavingAction,
+} from "@/lib/actions/hr";
 import { unlockAction } from "@/lib/actions/unlock";
 import { requireUser } from "@/lib/auth";
-import { authorize } from "@/lib/authz";
+import { authorize, institutionsFor, ROLE_LABEL } from "@/lib/authz";
 import { nextMonth } from "@/lib/books/dates";
 import { stamp } from "@/lib/books/seen";
 import { today } from "@/lib/db/applications";
-import { sectionOf, staffRecord } from "@/lib/db/hr/staff";
+import { loginOf, sectionOf, staffRecord } from "@/lib/db/hr/staff";
 import { formatIban, formatMonth, formatPhone } from "@/lib/format";
 import { leftText } from "@/lib/hr/expiry";
-import { CONTRACT_TYPE, FILE_KINDS, FILE_LABEL, GENDER } from "@/lib/hr/labels";
+import { CONTRACT_TYPE, FILE_KINDS, FILE_LABEL, GENDER, LEAVING_REASON } from "@/lib/hr/labels";
 import type { StaffSection } from "@/lib/validators/hr";
+import { GRANT_ROLES } from "@/lib/validators/masters";
 
 /** The months a new salary may start from: a year back, as far as the joining month, to a year ahead. */
 function startMonths(joinedOn: string, now: string): string[] {
@@ -39,8 +56,14 @@ function startMonths(joinedOn: string, now: string): string[] {
 }
 
 /** H3, a staff profile: everything about one person, each part read-only behind its own switch. */
-export default async function StaffProfilePage({ params }: { params: Promise<{ id: string }> }) {
-  const { id } = await params;
+export default async function StaffProfilePage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ dialog?: string | string[] }>;
+}) {
+  const [{ id }, { dialog }] = await Promise.all([params, searchParams]);
   const user = await requireUser();
   const r = z.uuid().safeParse(id).success ? await staffRecord(id) : null;
   if (!r || !authorize(user, "hr.read", r.member).ok) notFound();
@@ -48,6 +71,9 @@ export default async function StaffProfilePage({ params }: { params: Promise<{ i
   const day = today();
   const closed = !authorize(user, "hr.manage", m).ok;
   const active = !m.lastDay || m.lastDay >= day;
+  const here = `/hr/staff/${id}`;
+  const login = await loginOf(m.userId);
+  const manages = institutionsFor(user, "staff.manage"); // null: every institution
   const listed = (item: string | null) => lists.find((l) => l.id === item)?.name;
   const unlock = (section: string) => unlockAction.bind(null, "staff", section, id);
   const part = (section: StaffSection) => ({
@@ -81,9 +107,30 @@ export default async function StaffProfilePage({ params }: { params: Promise<{ i
           <Badge role={active ? STATUS_ROLE.active : STATUS_ROLE.withdrawn}>{active ? "Active" : "Inactive"}</Badge>
         }
         meta={
-          <p className="text-sm text-muted-foreground">
+          <MetaList>
             <InstitutionName name={r.institutionName} />
-          </p>
+            {m.lastDay && (
+              <>
+                Last working day <DateText value={m.lastDay} />
+              </>
+            )}
+            {m.leavingReason && LEAVING_REASON[m.leavingReason]}
+          </MetaList>
+        }
+        actions={
+          !closed &&
+          (active && m.lastDay ? (
+            <ActionForm action={takeBackLeavingAction.bind(null, id)} submit="Take back the leaving" />
+          ) : (
+            <Link
+              href={`${here}?dialog=${active ? "remove" : "active"}`}
+              scroll={false}
+              className={buttonVariants({ variant: "secondary" })}
+            >
+              {active ? "Remove staff member" : "Make active again"}
+              <LinkPending />
+            </Link>
+          ))
         }
       />
       <div className="grid gap-x-8 gap-y-6 lg:grid-cols-2">
@@ -220,6 +267,41 @@ export default async function StaffProfilePage({ params }: { params: Promise<{ i
           }
         />
         <LockSection
+          title="Login and roles"
+          closed={!active || login.superAdmin || !authorize(user, "staff.manage", m).ok}
+          onUnlock={unlock("login")}
+          onSave={saveStaffLoginAction.bind(null, id)}
+          view={
+            login.superAdmin ? (
+              <p className="text-sm">Super Admin, all institutions</p>
+            ) : (
+              <DescriptionList
+                inline
+                items={login.places.map((p) => ({
+                  label: p.name,
+                  value: p.held.map((role) => ROLE_LABEL[role]).join(", ") || "none",
+                }))}
+              />
+            )
+          }
+          fields={
+            <>
+              <RoleInstitutions
+                roles={GRANT_ROLES.map((role) => [role, ROLE_LABEL[role]])}
+                lines={login.places.filter((p) => !manages || manages.includes(p.id))}
+              />
+              <p className="text-sm text-muted-foreground">
+                {m.userId
+                  ? "Without a role there is no login."
+                  : m.email
+                    ? `The first role sends an invitation to ${m.email}.`
+                    : "A login needs an email. Add it under Person first."}{" "}
+                The job title gives no role.
+              </p>
+            </>
+          }
+        />
+        <LockSection
           title="Documents"
           closed={closed}
           onUnlock={unlock("documents")}
@@ -266,6 +348,49 @@ export default async function StaffProfilePage({ params }: { params: Promise<{ i
           }
         />
       </div>
+      {!closed && dialog === "remove" && active && !m.lastDay && (
+        <Dialog title={`Remove ${m.fullName}?`} closeHref={here} closeButton={false}>
+          <DialogForm action={removeStaffAction.bind(null, id)} submit="Remove staff member" closeHref={here}>
+            <Field label="Last working day" required>
+              <DateField name="lastDay" required />
+            </Field>
+            <Field label="Reason" required>
+              <Select name="reason" defaultValue="" required>
+                <option value="">Choose</option>
+                {Object.entries(LEAVING_REASON).map(([value, label]) => (
+                  <option key={value} value={value}>
+                    {label}
+                  </option>
+                ))}
+              </Select>
+            </Field>
+            <div className="grid gap-2 text-sm">
+              <p className="font-semibold">After that day, Raiz</p>
+              <ul className="grid list-disc gap-1 pl-5">
+                <li>moves them to Inactive and ends their login, if they have one;</li>
+                <li>takes them off any class-teacher place;</li>
+                <li>takes them out of the month&apos;s draft: their last salary is worked out on its own.</li>
+              </ul>
+              <p className="text-muted-foreground">
+                Stays for good: their record, documents, leave and salary slips. Until the last working day the leaving
+                can be taken back.
+              </p>
+            </div>
+          </DialogForm>
+        </Dialog>
+      )}
+      {!closed && dialog === "active" && !active && (
+        <Dialog title={`Make ${m.fullName} active again?`} closeHref={here} closeButton={false}>
+          <DialogForm action={makeActiveAgainAction.bind(null, id)} submit="Make active again" closeHref={here}>
+            <Field label="New joining date" required>
+              <DateField name="joinedOn" required />
+            </Field>
+            <p className="text-sm text-muted-foreground">
+              The same record goes on, so the history stays together. An admin gives the login its roles again.
+            </p>
+          </DialogForm>
+        </Dialog>
+      )}
     </Page>
   );
 }

@@ -6,11 +6,24 @@ import { z } from "zod";
 import { requireUser } from "@/lib/auth";
 import { authorize, type Action } from "@/lib/authz";
 import { staffInstitution } from "@/lib/db/hr/scope";
-import { addStaffInput, hrListsInput, salaryInput, staffFilesInput, staffInputs, type StaffSection } from "@/lib/validators/hr"; // prettier-ignore
-import { formToObject } from "@/lib/validators/masters";
+import {
+  addStaffInput,
+  comeBackInput,
+  hrListsInput,
+  joinInput,
+  leavingInput,
+  salaryInput,
+  staffFilesInput,
+  staffInputs,
+  type StaffSection,
+} from "@/lib/validators/hr";
+import { formToObject, staffAccessInput } from "@/lib/validators/masters";
 import type { BooksResult } from "@/lib/workflows/books/run";
+import { makeActiveAgain, removeStaff, takeBackLeaving } from "@/lib/workflows/hr/leaving";
 import { saveHrLists } from "@/lib/workflows/hr/lists";
+import { saveStaffLogin } from "@/lib/workflows/hr/login";
 import { addStaff, saveSalary, saveStaffFiles, saveStaffSection } from "@/lib/workflows/hr/staff";
+import { confirmJoin } from "@/lib/workflows/hr/start";
 import type { ActionResult } from "./auth";
 
 // Unknown, malformed and out-of-scope ids get the same answer, so a crafted id tells the caller nothing.
@@ -90,4 +103,57 @@ export async function saveStaffFilesAction(staffId: string, form: FormData): Pro
 /** The short lists of Setup (H13). */
 export async function saveHrListsAction(institutionId: string, form: FormData): Promise<ActionResult> {
   return guarded("hr.manage", hrListsInput, form, async () => institutionId, saveHrLists, { institutionId });
+}
+
+/** Login and roles on a profile (H3): whoever gives roles today, each role in an institution they manage. */
+export async function saveStaffLoginAction(staffId: string, form: FormData): Promise<ActionResult> {
+  const parsed = staffAccessInput.pick({ grants: true }).safeParse(formToObject(form));
+  if (!parsed.success) return { ok: false, error: { code: "invalid", message: "Check the roles." } };
+  const user = await requireUser();
+  const places = [await employer(staffId)(), ...parsed.data.grants.map((g) => g.institutionId)];
+  if (places.some((institutionId) => !institutionId || !authorize(user, "staff.manage", { institutionId }).ok))
+    return NOT_FOUND;
+  const r = await saveStaffLogin(user, staffId, parsed.data.grants);
+  if (r.ok) revalidatePath("/hr", "layout");
+  return r;
+}
+
+/** Remove a staff member (H5): the last working day and the reason. */
+export async function removeStaffAction(
+  staffId: string,
+  _prev: ActionResult | undefined,
+  form: FormData,
+): Promise<ActionResult> {
+  return guarded("hr.manage", leavingInput, form, employer(staffId), (actorId, data) =>
+    removeStaff(actorId, staffId, data),
+  );
+}
+
+export async function takeBackLeavingAction(
+  staffId: string,
+  _prev: ActionResult | undefined,
+  form: FormData,
+): Promise<ActionResult> {
+  return guarded("hr.manage", z.object({}), form, employer(staffId), (actorId) => takeBackLeaving(actorId, staffId));
+}
+
+export async function makeActiveAgainAction(
+  staffId: string,
+  _prev: ActionResult | undefined,
+  form: FormData,
+): Promise<ActionResult> {
+  return guarded("hr.manage", comeBackInput, form, employer(staffId), (actorId, data) =>
+    makeActiveAgain(actorId, staffId, data),
+  );
+}
+
+/** Once, when HR starts (H13): the Super Admin has checked every line of the list. */
+export async function confirmJoinAction(_prev: ActionResult | undefined, form: FormData): Promise<ActionResult> {
+  const parsed = joinInput.safeParse(formToObject(form));
+  if (!parsed.success) return { ok: false, error: { code: "invalid", message: parsed.error.issues[0].message } };
+  const user = await requireUser();
+  if (!authorize(user, "masters.manage").ok) return NOT_FOUND; // the Super Admin's
+  const r = await confirmJoin(user.id, parsed.data);
+  if (r.ok) revalidatePath("/", "layout");
+  return r;
 }

@@ -1,4 +1,4 @@
-import { asc, inArray } from "drizzle-orm";
+import { asc, inArray, isNull } from "drizzle-orm";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { notFound } from "next/navigation";
@@ -12,13 +12,17 @@ import { unlockAction } from "@/lib/actions/unlock";
 import { requireUser } from "@/lib/auth";
 import { institutionsFor, may } from "@/lib/authz";
 import { db } from "@/lib/db/client";
+import { hrStarted } from "@/lib/db/hr/start";
 import { institution, staffMember } from "@/lib/db/schema";
 
-/** Class teachers are names without a login, one list per centre (requirements §5); screen 8 picks from them. */
+/**
+ * Class teachers are names without a login, one list per centre (requirements §5); screen 8 picks from them. Gone once
+ * HR has joined them to their staff records (plan M18, decision 10).
+ */
 export default async function StaffMembersPage() {
   // the page checks too: a layout alone is not re-run on every request
   const user = await requireUser();
-  if (!may(user, "institution.settings")) notFound();
+  if (!may(user, "institution.settings") || (await hrStarted())) notFound();
   const mine = institutionsFor(user, "institution.settings"); // null: all
   const [insts, members] = await Promise.all([
     db()
@@ -26,7 +30,7 @@ export default async function StaffMembersPage() {
       .from(institution)
       .where(mine ? inArray(institution.id, [...mine]) : undefined)
       .orderBy(asc(institution.name)),
-    db().select().from(staffMember).orderBy(asc(staffMember.fullName)),
+    db().select().from(staffMember).where(isNull(staffMember.joinedOn)).orderBy(asc(staffMember.fullName)),
   ]);
   return insts.map((i) => {
     const own = members.filter((m) => m.institutionId === i.id);

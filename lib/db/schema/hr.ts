@@ -187,6 +187,20 @@ export const staffFile = pgTable(
   ],
 );
 
+/**
+ * One row once today's logins are joined to their staff records (H13, checked once by the Super Admin). From then on the
+ * database refuses a role for a login without a record.
+ */
+export const hrStart = pgTable(
+  "hr_start",
+  {
+    one: boolean("one").primaryKey().default(true),
+    confirmedBy: uuid("confirmed_by").references(() => userProfile.userId, { onDelete: "set null" }),
+    confirmedAt: timestamp("confirmed_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [check("hr_start_one", sql`${t.one}`)],
+);
+
 /** What the bank's salary file needs of an institution (H13). */
 export const hrSetting = pgTable(
   "hr_setting",

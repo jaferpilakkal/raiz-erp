@@ -135,8 +135,16 @@ describe("portal write boundary (blueprint §8, data-model §10 'Ownership for t
     "bank_match_line",
   ];
   // the HR portal's own tables: lib/workflows/hr/ writes these, and what it shares (plan M18)
-  const HR = ["staff_member", "hr_list_item", "staff_salary", "staff_salary_allowance", "staff_file", "hr_setting"];
-  // shortcut: Masters still writes a class teacher's name, until that page goes with the one join (plan M18, task 3)
+  const HR = [
+    "staff_member",
+    "hr_list_item",
+    "staff_salary",
+    "staff_salary_allowance",
+    "staff_file",
+    "hr_setting",
+    "hr_start",
+  ];
+  // Masters writes a class teacher's bare name, until HR has joined the names to their records (plan M18, decision 10)
   const HR_TOO = new Set(["lib/workflows/masters.ts staff_member"]);
   const COLLECTION_MAY = new Set([...MONEY, "export_log", "document", "fee_plan_line", "discount", "fee_plan"]);
   const TABLES = new Map(

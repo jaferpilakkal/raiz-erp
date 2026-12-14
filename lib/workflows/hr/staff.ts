@@ -17,18 +17,19 @@ import { dropParts, joinStaged, removeDocuments, storeDocuments, type Stored } f
 import { allowanceNamed } from "./lists";
 
 const BUCKET = "staff-files";
-const NOT_THERE = fail("not_found", "This person is not available to you.");
+export const NOT_THERE = fail("not_found", "This person is not available to you.");
 const REFUSALS: Record<string, string> = {
   staff_member_email: "That email is already on another staff record.",
   staff_member_job_title_fk: "Choose a job title of this institution.",
   staff_member_department_fk: "Choose a department of this institution.",
+  staff_member_left: "The joining date cannot be after the last working day.",
   staff_member_wrong_list: "Choose the job title and the department from their lists.",
   staff_salary_wrong_list: "Choose an allowance of this institution.",
   staff_salary_allowance_allowance_id_hr_list_item_id_fk: "Choose an allowance of this institution.",
 };
 
 /** The person, locked for the rest of the save; a bare name is nobody's record yet. */
-async function lockStaff(tx: Tx, id: string) {
+export async function lockStaff(tx: Tx, id: string) {
   const [m] = await tx.select().from(staffMember).where(eq(staffMember.id, id)).for("update");
   return m?.joinedOn ? { ...m, joinedOn: m.joinedOn } : null;
 }

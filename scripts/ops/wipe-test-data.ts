@@ -27,6 +27,7 @@ import {
   enrolment,
   feeChangeNote,
   feePlan,
+  hrStart,
   monthClose,
   numberCounter,
   payment,
@@ -166,6 +167,7 @@ export async function wipeIn(tx: Tx, expected: number): Promise<Counts> {
   // the staff records: the logins, the class teachers' bare names and HR's lists stay, as the other masters
   const records = tx.select({ id: staffMember.id }).from(staffMember).where(isNotNull(staffMember.joinedOn));
   await tx.update(division).set({ classTeacherId: null }).where(inArray(division.classTeacherId, records));
+  await tx.delete(hrStart).where(sql`true`); // the real staff are joined to the logins again (HR setup)
   await tx.delete(staffFile).where(sql`true`);
   await tx.delete(staffSalary).where(sql`true`); // allowances cascade
   await tx.delete(staffMember).where(isNotNull(staffMember.joinedOn));

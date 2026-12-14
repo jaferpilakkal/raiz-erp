@@ -1,0 +1,71 @@
+// When someone leaves (H5, §3.5): the last working day and the reason are recorded, nothing is deleted.
+import { and, eq, gte, inArray } from "drizzle-orm";
+import { today } from "@/lib/db/applications";
+import type { Tx } from "@/lib/db/client";
+import { academicYear, division, staffAccess, staffMember, userProfile } from "@/lib/db/schema";
+import { formatDate } from "@/lib/format";
+import type { ComeBackInput, LeavingInput } from "@/lib/validators/hr";
+import { done, fail, run, type BooksResult } from "@/lib/workflows/books/run";
+import { lockStaff, NOT_THERE } from "./staff";
+
+/**
+ * What ends once the last working day is over: the roles, and the class of this year and any after it. The login itself
+ * is refused from that day on by `loadAuthUser`. Safe to run twice; the daily run does it for a day that passed.
+ */
+export async function endWork(tx: Tx, m: { id: string; userId: string | null }, day = today()) {
+  await tx.update(staffMember).set({ isActive: false }).where(eq(staffMember.id, m.id));
+  if (m.userId) await tx.delete(staffAccess).where(eq(staffAccess.userId, m.userId));
+  const years = tx.select({ id: academicYear.id }).from(academicYear).where(gte(academicYear.endDate, day));
+  await tx
+    .update(division)
+    .set({ classTeacherId: null })
+    .where(and(eq(division.classTeacherId, m.id), inArray(division.academicYearId, years)));
+}
+
+export function removeStaff(actorId: string, id: string, { lastDay, reason }: LeavingInput): Promise<BooksResult> {
+  return run(actorId, "leaving", async (tx) => {
+    const m = await lockStaff(tx, id);
+    if (!m) return NOT_THERE;
+    if (m.lastDay)
+      return fail("leaving", `Their last working day is ${formatDate(m.lastDay)} already. Reload the page.`);
+    if (lastDay < m.joinedOn) return fail("before_joining", `They joined on ${formatDate(m.joinedOn)}: the last working day cannot be before it.`); // prettier-ignore
+    const [login] = m.userId ? await tx.select().from(userProfile).where(eq(userProfile.userId, m.userId)) : [];
+    if (login?.role === "super_admin")
+      return fail("super_admin", "Take away their Super Admin first, in Masters, Staff access.");
+    await tx.update(staffMember).set({ lastDay, leavingReason: reason }).where(eq(staffMember.id, id));
+    if (lastDay < today()) await endWork(tx, m);
+    return done;
+  });
+}
+
+/** Changed plans: until the last working day is over the leaving can be taken back. */
+export function takeBackLeaving(actorId: string, id: string): Promise<BooksResult> {
+  return run(actorId, "leaving", async (tx) => {
+    const m = await lockStaff(tx, id);
+    if (!m) return NOT_THERE;
+    if (!m.lastDay || m.lastDay < today())
+      return fail("over", "This can no longer be taken back. Reload the page: somebody who left is made active again.");
+    await tx.update(staffMember).set({ lastDay: null, leavingReason: null }).where(eq(staffMember.id, id));
+    return done;
+  });
+}
+
+/** Coming back: a new joining date on the same record. The roles, the probation and the contract start anew. */
+export function makeActiveAgain(actorId: string, id: string, { joinedOn }: ComeBackInput): Promise<BooksResult> {
+  return run(actorId, "leaving", async (tx) => {
+    const m = await lockStaff(tx, id);
+    if (!m) return NOT_THERE;
+    if (!m.lastDay || m.lastDay >= today()) return fail("not_left", "This person has not left. Reload the page.");
+    if (joinedOn <= m.lastDay)
+      return fail(
+        "before_leaving",
+        `The new joining date comes after ${formatDate(m.lastDay)}, their last working day.`,
+      );
+    await endWork(tx, m); // if the daily run has not been there yet
+    await tx
+      .update(staffMember)
+      .set({ joinedOn, lastDay: null, leavingReason: null, probationEnds: null, contractEnds: null, isActive: true })
+      .where(eq(staffMember.id, id));
+    return done;
+  });
+}

@@ -1,5 +1,5 @@
 // The staff list and a staff profile (H2, H3). A row without a joining date is only a name (ADR-046) and is not listed.
-import { and, asc, desc, eq, gte, inArray, isNotNull, isNull, lt, or, sql } from "drizzle-orm";
+import { and, asc, desc, eq, exists, gte, inArray, isNotNull, isNull, lt, or, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { ROLE_LABEL, type Role } from "@/lib/authz";
 import { db, type Db, type Tx } from "@/lib/db/client";
@@ -17,6 +17,27 @@ import type { StaffFilters, StaffSection } from "@/lib/validators/hr";
 
 /** Employed on a day: their last working day is not over yet. */
 export const employedOn = (day: string) => or(isNull(staffMember.lastDay), gte(staffMember.lastDay, day));
+
+/** Who can be given a division (§4.2): whoever has the Teacher role there, or a name typed in Masters before HR. */
+export const classTeacherOf = (institutionId: string) =>
+  and(
+    eq(staffMember.isActive, true),
+    or(
+      and(isNull(staffMember.joinedOn), eq(staffMember.institutionId, institutionId)),
+      exists(
+        db()
+          .select({ one: sql`1` })
+          .from(staffAccess)
+          .where(
+            and(
+              eq(staffAccess.userId, staffMember.userId),
+              eq(staffAccess.institutionId, institutionId),
+              eq(staffAccess.role, "teacher"),
+            ),
+          ),
+      ),
+    ),
+  )!;
 
 /** An institution's short lists (H13), in their order. */
 export const hrLists = (institutionId: string, q: Db | Tx = db()) =>
@@ -136,6 +157,19 @@ export const SECTION_COLUMNS = {
   bank: ["bank", "iban"],
 } as const satisfies Record<StaffSection, readonly (keyof Member)[]>;
 export const sectionOf = (m: Member, section: StaffSection) => SECTION_COLUMNS[section].map((c) => m[c]);
+
+/** The login of a record and its roles at each institution of the group (H3). */
+export async function loginOf(userId: string | null) {
+  const [places, held, profile] = await Promise.all([
+    db().select({ id: institution.id, name: institution.name }).from(institution).orderBy(asc(institution.name)),
+    userId ? db().select().from(staffAccess).where(eq(staffAccess.userId, userId)) : [],
+    userId ? db().select({ role: userProfile.role }).from(userProfile).where(eq(userProfile.userId, userId)) : [],
+  ]);
+  return {
+    superAdmin: profile[0]?.role === "super_admin",
+    places: places.map((p) => ({ ...p, held: held.filter((h) => h.institutionId === p.id).map((h) => h.role) })),
+  };
+}
 
 /** Everything on one person's page (H3); null for an unknown id or a bare name. */
 export async function staffRecord(id: string) {

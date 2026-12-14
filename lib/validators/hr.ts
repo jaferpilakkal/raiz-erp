@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { contractType, hrListKind, staffFileKind, staffGender } from "@/lib/db/schema";
+import { contractType, hrListKind, leavingReason, staffFileKind, staffGender } from "@/lib/db/schema";
 import { blank, day, email, emiratesId, phone } from "./application";
 import { list } from "./books";
 import { partTokens } from "./documents";
@@ -135,6 +135,28 @@ export const hrListsInput = z.object({
     .default({}),
 });
 export type HrListsInput = z.output<typeof hrListsInput>;
+
+/** Removing a staff member (H5), and coming back. */
+export const leavingInput = z.object({
+  lastDay: day,
+  reason: z.enum(leavingReason.enumValues, { error: "Choose a reason" }),
+});
+export type LeavingInput = z.output<typeof leavingInput>;
+export const comeBackInput = z.object({ joinedOn: day });
+export type ComeBackInput = z.output<typeof comeBackInput>;
+
+/** The one join (H13): each login's and each name's staff record, or nobody's, every line ticked. */
+const joined = z
+  .record(
+    id,
+    z.object({
+      to: z.union([z.uuid(), z.literal("none")], { error: "Choose a staff record on every line" }),
+      ok: z.literal("on", { error: "Tick every line once you have checked it" }),
+    }),
+  )
+  .default({});
+export const joinInput = z.object({ login: joined, name: joined });
+export type JoinInput = z.output<typeof joinInput>;
 
 /** The staff list's filters (H2); an unknown value is no filter. */
 const chosen = z.uuid().optional().catch(undefined);

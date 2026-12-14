@@ -87,6 +87,8 @@ to the villa). Note shown to the parent: "Fees are calculated by the admission o
 - **The typed answers are kept on the parent's own phone or computer** until the form is sent, so a call or a closed page
   loses nothing: never the photo or a document, never on the school's side, gone once the form is sent, when the parent
   presses **Start again**, or after seven days. The form says so beside Review.
+- **The school's number** at the foot of the form and of the page after it (owner, 14 Dec 2026): "Questions? Call the
+  school on +971 50 902 8343", which dials when tapped. One number for both institutions, the one on the letterhead.
 
 ### 4.3 Submissions and dashboard (screens 2, 4)
 - Dashboard counters: Submitted · awaiting approval (with oldest age), Needs info, Approved · awaiting division,
@@ -708,3 +710,4 @@ section above by the pull request that builds it):
 7. The parent form says where the letter and receipts are sent and which institution has which grades, shows how far the
    parent is, and keeps the typed answers on the phone until the form is sent.
 8. Raiz Global is green and Raiz Learning Centre purple wherever a colour stands for them.
+9. The parent form, and the page after it, show the school's number to call (the owner, 14 Dec 2026).

@@ -58,9 +58,14 @@ permission or the database: **no migration**.
 
 ## Left out, with why
 
-- **A contact number on the parent form** (audit P3): the school must say which number parents should call. Asked of the owner.
-- **"Learning Centre" in the logo for Raiz Global's parents** (audit P3): the brand has no separate Raiz Global logo. The
-  owner can ask the designer, with the original white-and-green logo and one confirmed purple.
+- ~~A contact number on the parent form~~ (audit P3): the owner chose the school's number, 14 Dec 2026; built
+  (`app/(public)/layout.tsx`).
+- **"Learning Centre" in the logo for Raiz Global's parents** (audit P3): the designer's folder has no separate Raiz Global
+  logo, so both institutions' parents see the one logo.
+- **The dark logo and the purple: settled** (the owner, 14 Dec 2026: "You can take the logo from design"). `logo-deep.png`
+  is the designer's own version on purple (the bag, the mug, the brand book's page 5): green mark, white "Raiz", green
+  "Learning Centre", the mark's shape equal to the one in the Illustrator banner. The purple stays the brand book's
+  `#743c9d`; the banner and the brochure print `#6e4098`, a difference nobody sees.
 
 ## Pull requests
 

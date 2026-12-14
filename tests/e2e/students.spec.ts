@@ -147,6 +147,25 @@ test("a coordinator opens a student from the roll, renames them and adds a photo
   await expect(page.getByTestId("card-counts").getByRole("row", { name: /Photo missing/ })).toContainText("0");
   await signOut(page);
 
+  // an enrolled student has two ways on: neither is chosen beforehand, nor again after a refusal (Codex, PR #233)
+  await signIn(page, "officer.lc@raiz.test");
+  await page.goto(`/students?q=${encodeURIComponent(second)}`);
+  await page.getByRole("link", { name: second, exact: true }).click();
+  const box = page.getByTestId("change-status");
+  const status = box.getByLabel("New status");
+  const update = box.getByRole("button", { name: "Update status" });
+  await expect(status.locator("option")).toHaveText(["Choose…", "Completed", "Withdrawn"]);
+  await expect(status).toHaveValue("");
+  await update.click(); // the browser holds it back: a status must be chosen
+  await expect(status).toBeFocused();
+  await status.selectOption("withdrawn");
+  await update.click();
+  await expect(box.getByRole("alert")).toHaveText("Write the reason for the withdrawal");
+  await expect(status).toHaveValue("");
+  await page.reload();
+  await expect(box).toContainText("Enrolled"); // neither click changed it
+  await signOut(page);
+
   // another centre's officer: the row is not listed and opening it by id shows nothing
   await signIn(page, "officer@raiz.test");
   await page.goto(`/students?status=all&q=${encodeURIComponent(renamed)}`);

@@ -1365,7 +1365,8 @@ the sign-in photo showed another school's uniforms. Six wording and flow finding
    `#361f53`; the greys carry a little of the purple. Screens, charts and printed documents use the same four. Green never
    carries text.
 2. **Poppins everywhere, in two weights** (400, 600). The reason for Inter was that Poppins figures did not line up; a
-   digits-only cut of "Poppins Tabular" (made for the PDFs, ADR-035) now stands first in the staff screens' font list.
+   digits-only cut of "Poppins Tabular" (made for the PDFs, ADR-035) now draws amounts and number columns
+   (`tabular-nums`); all other numbers keep Poppins' own digits (14 Dec 2026: equal ones left gaps in plain text).
 3. **An institution keeps its own colour on every screen**: Raiz Global (Raiz Buds) green, Raiz Learning Centre (Raiz
    Junior Scholar) purple, as their brochures and uniforms have them, never by position in a list, always beside the name.
 4. **The brand's shapes are part of the interface**: a label with a line heads a part of a staff page, instead of a box

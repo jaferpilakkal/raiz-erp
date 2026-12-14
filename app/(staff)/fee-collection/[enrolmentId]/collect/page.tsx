@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { z } from "zod";
 import { CollectForm } from "@/components/CollectForm";
+import { InstitutionName } from "@/components/ui/institution-name";
 import { MetaList } from "@/components/ui/meta-list";
 import { Page } from "@/components/ui/page";
 import { PageHeader } from "@/components/ui/page-header";
@@ -35,6 +36,7 @@ export default async function CollectPage({ params }: { params: Promise<{ enrolm
           <MetaList>
             {owed.admissionNo}
             {formatClass(owed.grade)}
+            <InstitutionName name={owed.institutionName} />
             {owed.fatherName ? `Father ${owed.fatherName}` : null}
           </MetaList>
         }

@@ -454,12 +454,12 @@ test("the reports read the same books, and all institutions together is the supe
   expect((await download).suggestedFilename()).toBe("trial-balance.xlsx");
   await page.getByRole("link", { name: "Day close history" }).click();
   await expect(report.getByRole("row").nth(1)).toContainText("Cash in hand: Short 50.00");
-  await expect(page.getByText("All institutions together")).toHaveCount(0);
+  await expect(page.getByText("All institutions")).toHaveCount(0);
   await signOut(page);
 
   await signIn(page, "admin@raiz.test");
   await page.goto("/accounts/reports?report=balance-sheet");
-  await page.getByLabel("Institution").selectOption({ label: "All institutions together" });
+  await page.getByLabel("Institution").selectOption({ label: "All institutions" });
   await expect(page).toHaveURL(/institution=all/);
   await expect(page.getByRole("heading", { name: "Balance sheet" })).toBeVisible();
   await expect(report).toContainText("What the school has");

@@ -20,7 +20,12 @@ export function FilterBar({
 }) {
   return (
     <form role="search" aria-label={label} method="get" className="flex flex-col gap-2">
-      <div className={`flex flex-wrap gap-2 ${align === "end" ? "items-end" : "items-center"}`}>{children}</div>
+      {/* on a phone two equal columns, the search across both; from sm as wide as each needs */}
+      <div
+        className={`flex flex-wrap gap-2 max-sm:grid max-sm:grid-cols-2 max-sm:[&>*]:w-full max-sm:[&>*:has([name=q],[type=search])]:col-span-2 max-sm:[&_select]:w-full max-sm:[&_[data-slot=date-field]]:w-full ${align === "end" ? "items-end" : "items-center"}`}
+      >
+        {children}
+      </div>
       {applied.length > 0 && (
         <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
           <span>Showing</span>

@@ -139,9 +139,9 @@ export function rolesOf(user: AuthUser): Role[] {
   ];
 }
 
-/** "admission officer, accountant"; the sidebar's role line is the same text. */
+/** "Admission Officer, Accountant": the sidebar's role line. */
 export function roleText(user: AuthUser): string {
   return rolesOf(user)
-    .map((r) => ROLE_LABEL[r].toLowerCase())
+    .map((r) => ROLE_LABEL[r])
     .join(", ");
 }

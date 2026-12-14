@@ -9,7 +9,7 @@ import { ReloadOnChange } from "@/components/ReloadOnChange";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { DateText } from "@/components/ui/date-text";
-import { EmptyState } from "@/components/ui/empty-state";
+import { EmptyList, EmptyState } from "@/components/ui/empty-state";
 import { ExportMenu } from "@/components/ui/export-menu";
 import { Field } from "@/components/ui/field";
 import { FilterBar } from "@/components/ui/filter-bar";
@@ -58,6 +58,7 @@ export default async function EntriesPage({
   const back = href(opened && { open: opened.id });
   const label = (id?: string) => [...offered.categories, ...offered.accounts].find((o) => o.value === id)?.label;
   const applied = [label(f.category), label(f.account), f.who].filter((x): x is string => !!x);
+  const clearHref = `/accounts/entries?institution=${one.id}`;
 
   const columns: Column<EntryRow>[] = [
     { key: "date", header: "Date", type: "date", cell: (e) => <DateText value={e.date} /> },
@@ -167,7 +168,7 @@ export default async function EntriesPage({
       ) : (
         <div className="grid gap-4">
           <ReloadOnChange>
-            <FilterBar label="Entries" applied={applied} clearHref={`/accounts/entries?institution=${one.id}`}>
+            <FilterBar label="Entries" applied={applied} clearHref={clearHref}>
               <input type="hidden" name="institution" value={one.id} />
               <Field label="Month">
                 <Select name="month" defaultValue={month} className="w-auto">
@@ -206,7 +207,9 @@ export default async function EntriesPage({
                 </tr>
               )
             }
-            empty={<EmptyState centered>Nothing in the books here.</EmptyState>}
+            empty={
+              <EmptyList what="entries" none="Nothing in the books here." applied={applied} clearHref={clearHref} />
+            }
           />
           {rows.length === MOST && (
             <p className="text-sm text-muted-foreground">

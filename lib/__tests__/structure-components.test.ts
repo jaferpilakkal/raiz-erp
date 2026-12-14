@@ -96,6 +96,24 @@ describe("Table", () => {
     expect(out).not.toContain("2 rows");
     expect(html(Table, { ...base, showCount: true })).toContain("2 rows");
   });
+  it("marks the open row, and only it", () => {
+    const out = html(Table, { ...base, rowCurrent: (r: Row) => r.id === "b" });
+    expect(out.match(/aria-current="true"/g)).toHaveLength(1);
+    expect(out).toMatch(/<tr[^>]*aria-current="true"[^>]*bg-accent[^>]*>.*Bilal/);
+  });
+  it("gives the cells of a figure column digits of one width, not its header", () => {
+    const out = html(Table, base);
+    expect(out).toMatch(/<td[^>]*tabular-nums/);
+    expect(out).not.toMatch(/<th[^>]*tabular-nums/);
+  });
+  it("with `select`: the box that ticks all is closed when no row can be ticked, open when one can", () => {
+    const all = (blocked: (r: Row) => string | null) =>
+      html(Table, { ...base, select: { form: "bulk", name: (r: Row) => r.id, allLabel: "All rows", blocked } }).match(
+        /<input[^>]*aria-label="All rows"[^>]*>/,
+      )![0];
+    expect(all(() => "Why")).toMatch(/ disabled=""/);
+    expect(all((r) => (r.id === "b" ? "Why" : null))).not.toMatch(/ disabled=""/);
+  });
   it("with `select`: row boxes join the bulk form, a blocked row's box is disabled, the bar is hidden until a tick", () => {
     const out = html(Table, {
       ...base,

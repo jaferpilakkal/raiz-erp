@@ -1,4 +1,3 @@
-import { MetaList } from "@/components/ui/meta-list";
 import { Page } from "@/components/ui/page";
 import { Section } from "@/components/ui/section";
 import { FileInput } from "@/components/ui/file-input";
@@ -87,10 +86,7 @@ export default async function ReviewPage({ params }: { params: Promise<{ id: str
   const confirmView = (
     <dl className={`${recordGrid} sm:grid-cols-2`} data-testid="officer-confirms">
       <Val label="Program and grade">
-        <MetaList>
-          {r.programName}
-          {formatGrade(r.gradeName)}
-        </MetaList>
+        {r.programName}, <span className="whitespace-nowrap">{formatGrade(r.gradeName)}</span>
       </Val>
       <Val label="Admission type">{formatAdmissionType(r.admissionType)}</Val>
       <Val label="Admission number">

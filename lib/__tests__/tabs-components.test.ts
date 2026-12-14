@@ -31,7 +31,6 @@ describe("Tabs", () => {
   });
   it("carries a Count and never a scroll box", () => {
     const out = html(createElement(Tabs, { items: [{ href: "/a", label: "All", count: 12 }], label: "Status" }));
-    expect(out).toContain("tabular-nums");
     expect(out).toContain(">12<");
     expect(out).toContain('aria-label="Status"');
     expect(out).not.toContain("overflow-x");

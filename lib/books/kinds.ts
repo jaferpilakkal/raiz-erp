@@ -20,6 +20,7 @@ const LABEL: Record<Exclude<EntryKind, FormKind>, string> = {
   transfer_in: "Transfer from the other institution",
   salary: "Salary",
   advance: "Salary advance",
+  salary_paid: "Salaries paid",
 };
 export const entryLabel = (kind: EntryKind) =>
   kind in FORMS ? FORMS[kind as FormKind].label : LABEL[kind as keyof typeof LABEL];
@@ -36,6 +37,7 @@ export const BY_RAIZ: Partial<Record<EntryKind, string>> = {
   transfer_in: "Reversed where it was entered",
   salary: "Put right in HR",
   advance: "Put right in HR",
+  salary_paid: "Put right in HR",
 };
 export const mayReverse = (kind: EntryKind) => kind !== "reversal" && !(kind in BY_RAIZ);
 

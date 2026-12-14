@@ -18,6 +18,15 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### M17 task 15, what HR posts, branch `claude/accounts-salaries` into `accounts`
+- **Asked**: plan M17, task 15; the owner, 13 Dec 2026, evening: salary counts in the month worked, not when it is paid.
+- **Plan**: migration `m17_salaries_to_pay` (the account "Salaries to pay", owed by the school, for every institution; the
+  entry kind `salary_paid`). `lib/workflows/books/people.ts`: `payOutAdvance`, `postSalaryMonth`, `paySalaries`, called
+  inside HR's own transactions the way Fee collection calls `fees`. No screen: HR brings them. The opening balances
+  take "Salaries to pay", as drawn.
+- **Decided**: built before task 13, since the fictional month the reports are checked with has September's salary.
+- **Tested**: the posting rule here; `tests/int/books-people.test.ts` in CI.
+
 ### M17 task 12, Bank match and month close (A8), branch `claude/accounts-bank-match` into `accounts`
 - **Asked**: plan M17, task 12 (decision 10).
 - **Plan**: migration `m17_bank_match` (`bank_match`, `bank_match_line`; a finished match never changes, by trigger).

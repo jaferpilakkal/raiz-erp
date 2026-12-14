@@ -86,7 +86,7 @@ describe("the accounts list", () => {
       .leftJoin(bookAccount, and(eq(bookAccount.institutionId, institution.id), eq(bookAccount.key, "cash")))
       .where(isNull(bookAccount.id));
     expect(without).toEqual([]);
-    expect(Object.keys(a.account)).toHaveLength(24);
+    expect(Object.keys(a.account)).toHaveLength(25);
   });
   it("what an account is never changes, its name may", async () => {
     const set = (v: Partial<typeof bookAccount.$inferInsert>) =>

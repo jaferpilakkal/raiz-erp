@@ -211,6 +211,7 @@ export const bookEntryKind = pgEnum("book_entry_kind", [
   "transfer_in", // the other half of a transfer between the institutions
   "salary",
   "advance",
+  "salary_paid",
 ]);
 
 /** One event in the books. Never changed or deleted (trigger): a mistake is reversed by a new entry. */

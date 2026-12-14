@@ -26,6 +26,8 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   take "Salaries to pay", as drawn.
 - **Decided**: built before task 13, since the fictional month the reports are checked with has September's salary.
 - **Tested**: the posting rule here; `tests/int/books-people.test.ts` in CI.
+- **Codex (#237)**: a salary that goes to paying back an advance in full left nothing to pay, and was refused with an
+  error; it is posted now, and HR gets no open item for it.
 
 ### M17 task 12, Bank match and month close (A8), branch `claude/accounts-bank-match` into `accounts`
 - **Asked**: plan M17, task 12 (decision 10).

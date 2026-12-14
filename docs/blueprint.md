@@ -23,13 +23,13 @@ client. Details live elsewhere: tables in `docs/data-model.md`, code structure i
 |---|---|---|---|
 | Admission (1) | Super admin, admission officer, academic coordinator; parents fill the form with no login | Admission form, review, fees, letter, divisions, class teacher, ID and OT cards, student status | Phase 1: built; goes live with Fee collection (Release 1) |
 | Fee collection (2) | Accountant (new role), admission officer at admission, super admin | Collect fee, receipt (tax invoice), refunds, refund letter | Phase 2: wireframe v0.4 agreed; milestones M10–M16 |
-| Accounts (8) | Accountant, super admin | Income from the fee register by mode, expenses by category, monthly report and cash balance, yearly records, monthly VAT register | Later |
-| HR (9) | HR / office, super admin | Employees, salary sheet, leave approval, appraisals and warnings, offer letters, employee documents | Later |
-| Teacher (3) | Teachers (their own login) | Class students, attendance, mark lists, mentoring record, timetable, lesson updates, leave requests | Later |
-| Transport coordination (4) | Transport coordinator | Students who need transport, bus assignment | Later |
-| Bus / van (5) | Driver or bus attendant | Pick-up and drop order, list and attendance per bus, call and WhatsApp, live location that parents can see | Later |
-| Store (7) | Storekeeper | Uniform measurements and distribution, books and notebooks distribution, stock register | Later |
-| Parents (6) | Parents (their own login) | Payment history, fees due, transport status, bus live location, daily lesson updates, mark lists, appraisals and warnings, complaint box | Later |
+| Accounts (8) | Accountant, super admin | Income from the fee register by mode, expenses by category, monthly report and cash balance, yearly records, monthly VAT register | Being built (M17) |
+| HR (9) | HR / office, super admin | Employees, salary sheet, leave approval, appraisals and warnings, offer letters, employee documents | Drawing approved 14 Dec 2026 |
+| Teacher (3) | Teachers (their own login) | Class students, attendance, mark lists, mentoring record, timetable, lesson updates, leave requests | Next to draw |
+| Transport coordination (4) | Transport coordinator | Students who need transport, bus assignment | In this handover |
+| Bus / van (5) | Driver or bus attendant | Pick-up and drop order, list and attendance per bus, call and WhatsApp, live location that parents can see | In this handover |
+| Store (7) | Storekeeper | Uniform measurements and distribution, books and notebooks distribution, stock register | Needed; the client settles its details later (14 Dec 2026) |
+| Parents (6) | Parents (their own login) | Payment history, fees due, transport status, bus live location, daily lesson updates, mark lists, appraisals and warnings, complaint box | In this handover |
 
 ## 3. Shared data and its owner
 **The rule: every kind of data has exactly one owning portal, which writes it. Other portals read it, or ask the
@@ -100,7 +100,7 @@ change log.
 **Settled for the five portals after Release 1** (the owner, 9–11 Dec 2026, `docs/remaining-portals.md`):
 - D1, D2, D4, D5, D7 and D9;
 - D3, by ADR-040;
-- D8 in part: remarks and appreciations are in, appraisals are later.
+- D8 in part: remarks and appreciations are in; appraisals and warnings are in for staff (14 Dec 2026), later for students.
 
 D6 stays deferred. The text below is kept as written.
 Each needs a decision record (ADR) before the portal that needs it is built; the "when" says by which point.
@@ -140,18 +140,19 @@ Admission ──> Fee collection ──> Accounts (income, VAT register)
      │         └──> Bus / van <── Transport coord. ┤
      └──> Store (reads fees paid)                  └──> Parents (reads almost everything)
 ```
-**Proposed order, for the client to confirm by priority:**
+**Order. All of it is one handover, by 3 January 2027** (the owner, 13 Dec 2026, ADR-045); no portal waits for Release 1
+or for next year:
 1. **Release 1 = Phase 1 — Admission and Phase 2 — Fee collection, one go-live** (the owner, 24 Nov 2026: what Raiz
-   needs now). Phase 2 is built now; one acceptance test covers both; the test data is wiped; both go live together,
-   and the 2027–28 applications and payments taken outside the system are carried over.
-2. Everything below goes live after Release 1. Accounts is built meanwhile on its own branch (the owner, 13 Dec 2026,
-   ADR-043); the next portal is drawn while one is built.
+   needs first). Built. One acceptance test covers both; the test data is wiped; and the 2027–28 applications and
+   payments taken outside the system are carried over.
+2. Each portal below is built once its drawing is approved, and merged into `main` when it is finished. Two can be built
+   at the same time when neither changes the other's tables; the next one is drawn meanwhile.
 3. **Accounts.** Receipts carry VAT from Phase 2, so a monthly VAT register is needed soon after.
 4. **HR.** Brings the one staff record (D2) that Teacher and Bus need.
 5. **Teacher.**
 6. **Transport coordination and Bus / van,** together. Live location needs a phone app or GPS devices in the
    vehicles: the costliest item on the client's list.
-7. **Store.**
+7. **Store:** needed, and it stands alone; the client settles its details later (the owner, 14 Dec 2026).
 8. **Parents,** last, because it shows what the others produce. It can open in steps (fees first).
 
 ## 8. Rules that keep the portals connected

@@ -215,7 +215,7 @@ tr.open>td{background:var(--panel)} tr.open td td{background:transparent}
 
 <nav class="side">
   <h1>RAIZ ERP</h1>
-  <div class="sub">Accounts portal wireframe<br><b style="color:#fff">v1.0 · full books · approved</b><br>13 Dec 2026</div>
+  <div class="sub">Accounts portal wireframe<br><b style="color:#fff">v1.1 · full books · approved</b><br>13 Dec 2026</div>
 
   <div class="grp">Overview</div>
   <a data-s="scope" class="on">A0 · What it does &amp; who does it</a>
@@ -267,7 +267,7 @@ tr.open>td{background:var(--panel)} tr.open td td{background:transparent}
     <div class="act"><b>Sets up</b><span>Go-live date, opening balances, accounts, petty-cash boxes, directors</span></div>
     <div class="act"><b>Adjustment entries</b><span>Corrections no form covers</span></div>
     <div class="role">HR</div>
-    <div class="act"><b>Adds a salary advance</b><span>It waits for the accountant to pay it out</span></div><div class="act"><b>Marks salaries Paid</b><span>Posts the month here ⚙</span></div><div class="no">No access to Accounts</div>
+    <div class="act"><b>Adds a salary advance</b><span>It waits for the accountant to pay it out</span></div><div class="act"><b>Finalizes salaries, then marks them Paid</b><span>Both arrive here ⚙</span></div><div class="no">No access to Accounts</div>
     <div class="role">Collectors</div>
     <div class="act"><b>Take fees in Fee collection</b><span>See their own flagged payments</span></div><div class="no">—</div><div class="no">—</div>
   </div>
@@ -309,11 +309,11 @@ tr.open>td{background:var(--panel)} tr.open td td{background:transparent}
           <tr><td>Nomod waiting <span class="tag r">9 days</span></td><td class="num">10,500.00</td></tr>
           <tr><td>Cheques waiting <span class="small">7 days</span></td><td class="num">2,100.00</td></tr></table></div>
       </div>
-      <div class="cols c3" style="margin-bottom:15px"><div class="kpi"><div class="l">Today</div><table><tr><td>Income</td><td class="num">1,200.00</td></tr><tr><td>Expenses</td><td class="num">960.00</td></tr><tr><td><b>Left</b></td><td class="num"><b>240.00</b></td></tr></table></div><div class="kpi"><div class="l">October so far</div><table><tr><td>Income</td><td class="num">77,000.00</td></tr><tr><td>Expenses</td><td class="num">69,966.00</td></tr><tr><td><b>Left</b></td><td class="num"><b>7,034.00</b></td></tr></table></div><div class="kpi"><div class="l">This year · since 1 Sep 2027</div><table><tr><td>Income</td><td class="num">218,200.00</td></tr><tr><td>Expenses</td><td class="num">143,928.50</td></tr><tr><td><b>Left</b></td><td class="num"><b>74,271.50</b></td></tr></table></div></div>
+      <div class="cols c3" style="margin-bottom:15px"><div class="kpi"><div class="l">Today</div><table><tr><td>Income</td><td class="num">1,200.00</td></tr><tr><td>Expenses</td><td class="num">960.00</td></tr><tr><td><b>Left</b></td><td class="num"><b>240.00</b></td></tr></table></div><div class="kpi"><div class="l">October so far</div><table><tr><td>Income</td><td class="num">77,000.00</td></tr><tr><td>Expenses</td><td class="num">11,966.00</td></tr><tr><td><b>Left</b></td><td class="num"><b>65,034.00</b></td></tr></table></div><div class="kpi"><div class="l">This year · since 1 Sep 2027</div><table><tr><td>Income</td><td class="num">218,200.00</td></tr><tr><td>Expenses</td><td class="num">85,928.50</td></tr><tr><td><b>Left</b></td><td class="num"><b>132,271.50</b></td></tr></table></div></div>
       <div class="cols c3">
         <div class="box"><h4>Income and expenses by month</h4>
-          <div class="bars"><div><i style="height:100%"></i><i class="x" style="height:52%"></i></div><div><i style="height:54%"></i><i class="x" style="height:49%"></i></div></div>
-          <div class="blab"><span>Sep<br>141,200.00<br>73,962.50</span><span>Oct so far<br>77,000.00<br>69,966.00</span></div><p class="small">Light = income, dark = expenses.</p></div>
+          <div class="bars"><div><i style="height:100%"></i><i class="x" style="height:52%"></i></div><div><i style="height:54%"></i><i class="x" style="height:8%"></i></div></div>
+          <div class="blab"><span>Sep<br>141,200.00<br>73,962.50</span><span>Oct so far<br>77,000.00<br>11,966.00</span></div><p class="small">Light = income, dark = expenses.</p></div>
         <div class="box"><h4>Owed to the school <a class="lk r" data-go="owed">All</a></h4><table>
           <tr><td>Raiz Global</td><td class="num">1,050.00</td></tr><tr><td>People</td><td class="num">1,000.00</td></tr><tr><td>Customers</td><td class="num">840.00</td></tr><tr><td>Deposits paid</td><td class="num">12,000.00</td></tr></table>
           <p class="small">Fees still owed are in Fee collection, not here.</p></div>
@@ -351,7 +351,8 @@ tr.open>td{background:var(--panel)} tr.open td td{background:transparent}
       <tr><td>13 Oct</td><td>Transfer</td><td>Cash in hand → Bank</td><td class="num">20,000.00</td><td><span class="btn sm">Reverse</span></td></tr>
       <tr><td>12 Oct</td><td>A person paid for the school</td><td>Printer ink · Sara Example · Office Items</td><td class="num">200.00</td><td><span class="btn sm">Reverse</span></td></tr>
       <tr><td>11 Oct</td><td>Paid for the other institution</td><td>Cleaning items for Raiz Global · from Bank</td><td class="num">1,050.00</td><td><span class="btn sm">Reverse</span></td></tr>
-      <tr><td>1 Oct</td><td>Salary · September ⚙</td><td>12 staff · net 57,500.00 from Bank · <u>open the salary sheet</u> (read-only)</td><td class="num">58,000.00</td><td class="small">put right in HR</td></tr>
+      <tr><td>1 Oct</td><td>Salaries paid · September ⚙</td><td>from Bank · no expense today, it was counted on 30 Sep</td><td class="num">57,500.00</td><td class="small">put right in HR</td></tr>
+      <tr><td>30 Sep</td><td>Salary · September ⚙</td><td>12 staff · 57,500.00 to pay · <u>open the salary sheet</u> (read-only)</td><td class="num">58,000.00</td><td class="small">put right in HR</td></tr>
     </table></div></div>
   <div class="dlg"><div class="dh">Reverse this entry?</div><div class="db">Printer toner · 1,010.00 · 14 Oct 2027
     <div class="fld" style="margin-top:9px"><label>Reason</label><div class="inp">Entered twice</div></div>
@@ -450,9 +451,9 @@ tr.open>td{background:var(--panel)} tr.open td td{background:transparent}
       <tr><th>When</th><th>Who</th><th>What</th><th class="num">Owed after</th></tr>
       <tr><td>10 Sep</td><td>HR</td><td>Add advance</td><td class="num">0.00</td></tr>
       <tr><td>10 Sep</td><td>Accountant</td><td>Pay out, from cash</td><td class="num">1,000.00</td></tr>
-      <tr><td>30 Sep</td><td>HR</td><td>Finalize September: 500.00 comes off the net pay</td><td class="num">1,000.00</td></tr>
-      <tr><td>1 Oct</td><td>HR</td><td>Paid: posted here ⚙</td><td class="num">500.00</td></tr>
-      <tr><td>1 Nov</td><td>HR</td><td>Paid, for October</td><td class="num">0.00</td></tr></table>
+      <tr><td>30 Sep</td><td>HR</td><td>Finalize September: 500.00 comes off the net pay, posted here ⚙</td><td class="num">500.00</td></tr>
+      <tr><td>1 Oct</td><td>HR</td><td>Paid: the net pay leaves the bank ⚙</td><td class="num">500.00</td></tr>
+      <tr><td>29 Oct</td><td>HR</td><td>Finalize October: the last 500.00</td><td class="num">0.00</td></tr></table>
       <p class="small">An advance is never an expense: the expense is the month's pay before the advance comes off. HR cannot Finalize while an advance is still waiting to be paid out. A loan is an advance over more months.</p></div>
   </div>
   <div class="cols c2">
@@ -472,7 +473,7 @@ tr.open>td{background:var(--panel)} tr.open td td{background:transparent}
       <tr><td>Sara Example <span class="tag">staff</span></td><td>Paid for printer ink</td><td>2 days</td><td class="num">200.00</td></tr>
       <tr><td>Example Canteen Services <span class="tag">vendor</span></td><td>Deposit held</td><td>8 days</td><td class="num">2,000.00</td></tr>
       <tr class="tot"><td colspan="3">Total</td><td class="num">4,951.00</td></tr></table>
-      <p class="small">Filter by age: under 30 days, 30–60, over 60. VAT is in the reports (A9).</p></div>
+      <p class="small">Filter by age: under 30 days, 30–60, over 60. VAT is in the reports (A9). From Finalize until Paid, the month's salaries stand here too, as <b>Salaries to pay</b>.</p></div>
   </div>
 </section>
 
@@ -500,7 +501,7 @@ tr.open>td{background:var(--panel)} tr.open td td{background:transparent}
     <div class="frame"><div class="topbar"><div class="logo">R</div><b>Bank match</b><span class="pill">Raiz Learning Centre ▾</span><span class="pill">Bank — Example Bank ▾</span><span class="pill">September 2027 ▾</span></div>
       <div class="body"><div class="row r3"><div class="fld"><label>Statement's closing balance</label><div class="inp">220,235.50</div></div><div class="fld"><label>Raiz's balance of ticked lines ⚙</label><div class="inp ro">220,235.50</div></div><div class="fld"><label>Difference</label><div style="padding-top:4px"><span class="tag g">0.00 · matched</span></div></div></div>
         <div class="scroll"><table><tr><th></th><th>Date</th><th>What</th><th class="num">In</th><th class="num">Out</th></tr>
-          <tr><td>☑</td><td>1 Sep</td><td>Salary, August ⚙</td><td></td><td class="num">58,000.00</td></tr>
+          <tr><td>☑</td><td>1 Sep</td><td>Salaries paid, August ⚙</td><td></td><td class="num">58,000.00</td></tr>
           <tr><td>☑</td><td>20 Sep</td><td>Card payout</td><td class="num">31,027.50</td><td></td></tr>
           <tr><td>☑</td><td>22 Sep</td><td>Nomod payout</td><td class="num">20,475.00</td><td></td></tr>
           <tr><td>☑</td><td>25 Sep</td><td>Cash taken to the bank</td><td class="num">38,000.00</td><td></td></tr>
@@ -511,9 +512,10 @@ tr.open>td{background:var(--panel)} tr.open td td{background:transparent}
     <div class="box"><h4>Close September 2027</h4><table>
       <tr><td><span class="tag g">✓</span></td><td>Every day is closed (30 of 30)</td></tr>
       <tr><td><span class="tag g">✓</span></td><td>Nothing in To check without a note</td></tr>
-      <tr><td><span class="tag g">✓</span></td><td>Every bank account is matched</td></tr></table>
+      <tr><td><span class="tag g">✓</span></td><td>Every bank account is matched</td></tr>
+      <tr><td><span class="tag g">✓</span></td><td>September's salaries are finalized in HR</td></tr></table>
       <div class="btns" style="margin:12px 0"><span class="btn p">Close September</span></div>
-      <p class="small">Opens only when all three are ✓. After it, nothing dated in September can be added in any way. A mistake found later is fixed with an entry in an open month that names the one it fixes.</p>
+      <p class="small">Opens only when all four are ✓. After it, nothing dated in September can be added in any way. A mistake found later is fixed with an entry in an open month that names the one it fixes.</p>
       <p class="small">Card, Nomod or cheque money still waiting does not stop the close.</p>
       <h4 style="margin-top:16px">Year end ⚙</h4><p class="small">The year runs 1 April to 31 March. On 1 April the year's profit moves to "Profit kept from earlier years". Nothing to press.</p></div>
   </div>
@@ -528,10 +530,10 @@ tr.open>td{background:var(--panel)} tr.open td td{background:transparent}
     <div class="frame"><div class="topbar"><div class="logo">R</div><b>Profit and loss</b><span class="pill">Raiz Learning Centre ▾</span><span class="spacer"></span><span class="btn sm">Export</span></div><div class="body scroll"><table>
       <tr><th></th><th class="num">Sep</th><th class="num">1–14 Oct</th><th class="num">Year</th></tr>
       <tr><td>Fees</td><td class="num">140,000.00</td><td class="num">76,200.00</td><td class="num">216,200.00</td></tr><tr><td>Others</td><td class="num">1,200.00</td><td class="num">800.00</td><td class="num">2,000.00</td></tr>
-      <tr class="tot"><td>Income</td><td class="num">141,200.00</td><td class="num">77,000.00</td><td class="num">218,200.00</td></tr><tr><td>Salary</td><td class="num">58,000.00</td><td class="num">58,000.00</td><td class="num">116,000.00</td></tr><tr><td>Rent</td><td class="num">9,500.00</td><td class="num">9,500.00</td><td class="num">19,000.00</td></tr><tr><td>Student Transportation</td><td class="num">2,200.00</td><td class="num">0.00</td><td class="num">2,200.00</td></tr><tr><td>Office Items</td><td class="num">860.00</td><td class="num">620.00</td><td class="num">1,480.00</td></tr><tr><td>Utilities - Water &amp; Electricity</td><td class="num">1,240.00</td><td class="num">0.00</td><td class="num">1,240.00</td></tr><tr><td>Refund</td><td class="num">1,000.00</td><td class="num">500.00</td><td class="num">1,500.00</td></tr><tr><td>Refreshments</td><td class="num">120.00</td><td class="num">80.00</td><td class="num">200.00</td></tr><tr><td>Car Fuel</td><td class="num">0.00</td><td class="num">180.00</td><td class="num">180.00</td></tr><tr><td>Utilities - Printer</td><td class="num">0.00</td><td class="num">960.00</td><td class="num">960.00</td></tr><tr><td>Card and Nomod fees</td><td class="num">997.50</td><td class="num">126.00</td><td class="num">1,123.50</td></tr><tr><td>Bank charges</td><td class="num">25.00</td><td class="num">0.00</td><td class="num">25.00</td></tr><tr><td>Cash over/short</td><td class="num">20.00</td><td class="num">0.00</td><td class="num">20.00</td></tr><tr class="tot"><td>Expenses</td><td class="num">73,962.50</td><td class="num">69,966.00</td><td class="num">143,928.50</td></tr>
-      <tr class="tot"><td>Profit</td><td class="num">67,237.50</td><td class="num">7,034.00</td><td class="num">74,271.50</td></tr></table></div></div>
+      <tr class="tot"><td>Income</td><td class="num">141,200.00</td><td class="num">77,000.00</td><td class="num">218,200.00</td></tr><tr><td>Salary</td><td class="num">58,000.00</td><td class="num">0.00</td><td class="num">58,000.00</td></tr><tr><td>Rent</td><td class="num">9,500.00</td><td class="num">9,500.00</td><td class="num">19,000.00</td></tr><tr><td>Student Transportation</td><td class="num">2,200.00</td><td class="num">0.00</td><td class="num">2,200.00</td></tr><tr><td>Office Items</td><td class="num">860.00</td><td class="num">620.00</td><td class="num">1,480.00</td></tr><tr><td>Utilities - Water &amp; Electricity</td><td class="num">1,240.00</td><td class="num">0.00</td><td class="num">1,240.00</td></tr><tr><td>Refund</td><td class="num">1,000.00</td><td class="num">500.00</td><td class="num">1,500.00</td></tr><tr><td>Refreshments</td><td class="num">120.00</td><td class="num">80.00</td><td class="num">200.00</td></tr><tr><td>Car Fuel</td><td class="num">0.00</td><td class="num">180.00</td><td class="num">180.00</td></tr><tr><td>Utilities - Printer</td><td class="num">0.00</td><td class="num">960.00</td><td class="num">960.00</td></tr><tr><td>Card and Nomod fees</td><td class="num">997.50</td><td class="num">126.00</td><td class="num">1,123.50</td></tr><tr><td>Bank charges</td><td class="num">25.00</td><td class="num">0.00</td><td class="num">25.00</td></tr><tr><td>Cash over/short</td><td class="num">20.00</td><td class="num">0.00</td><td class="num">20.00</td></tr><tr class="tot"><td>Expenses</td><td class="num">73,962.50</td><td class="num">11,966.00</td><td class="num">85,928.50</td></tr>
+      <tr class="tot"><td>Profit</td><td class="num">67,237.50</td><td class="num">65,034.00</td><td class="num">132,271.50</td></tr></table></div></div>
     <div class="frame"><div class="topbar"><div class="logo">R</div><b>Trial balance</b><span class="pill">Raiz Learning Centre ▾</span><span class="pill">14 Oct 2027 ▾</span><span class="spacer"></span><span class="btn sm">Export</span></div><div class="body scroll"><table>
-      <tr><th>Account</th><th class="num">Debit</th><th class="num">Credit</th></tr><tr><td>Cash in hand</td><td class="num">15,913.00</td><td class="num"></td></tr><tr><td>Bank — Example Bank</td><td class="num">200,689.50</td><td class="num"></td></tr><tr><td>Card waiting</td><td class="num">6,825.00</td><td class="num"></td></tr><tr><td>Nomod waiting</td><td class="num">10,500.00</td><td class="num"></td></tr><tr><td>Cheques waiting</td><td class="num">2,100.00</td><td class="num"></td></tr><tr><td>To check</td><td class="num"></td><td class="num">315.00</td></tr><tr><td>Owed by customers</td><td class="num">840.00</td><td class="num"></td></tr><tr><td>Owed by people</td><td class="num">1,000.00</td><td class="num"></td></tr><tr><td>Owed by Raiz Global</td><td class="num">1,050.00</td><td class="num"></td></tr><tr><td>Deposits paid</td><td class="num">12,000.00</td><td class="num"></td></tr><tr><td>VAT to reclaim</td><td class="num">705.00</td><td class="num"></td></tr><tr><td>Bills owed</td><td class="num"></td><td class="num">2,751.00</td></tr><tr><td>Owed to people</td><td class="num"></td><td class="num">200.00</td></tr><tr><td>Deposits held</td><td class="num"></td><td class="num">2,000.00</td></tr><tr><td>VAT owed</td><td class="num"></td><td class="num">12,735.00</td></tr><tr><td>Opening balances</td><td class="num"></td><td class="num">159,350.00</td></tr><tr><td>Fees</td><td class="num"></td><td class="num">216,200.00</td></tr><tr><td>Others</td><td class="num"></td><td class="num">2,000.00</td></tr><tr><td>Salary</td><td class="num">116,000.00</td><td class="num"></td></tr><tr><td>Rent</td><td class="num">19,000.00</td><td class="num"></td></tr><tr><td>Student Transportation</td><td class="num">2,200.00</td><td class="num"></td></tr><tr><td>Office Items</td><td class="num">1,480.00</td><td class="num"></td></tr><tr><td>Utilities - Water &amp; Electricity</td><td class="num">1,240.00</td><td class="num"></td></tr><tr><td>Refund</td><td class="num">1,500.00</td><td class="num"></td></tr><tr><td>Refreshments</td><td class="num">200.00</td><td class="num"></td></tr><tr><td>Car Fuel</td><td class="num">180.00</td><td class="num"></td></tr><tr><td>Utilities - Printer</td><td class="num">960.00</td><td class="num"></td></tr><tr><td>Card and Nomod fees</td><td class="num">1,123.50</td><td class="num"></td></tr><tr><td>Bank charges</td><td class="num">25.00</td><td class="num"></td></tr><tr><td>Cash over/short</td><td class="num">20.00</td><td class="num"></td></tr><tr class="tot"><td>Total <span class="tag g">equal</span></td><td class="num">395,551.00</td><td class="num">395,551.00</td></tr></table>
+      <tr><th>Account</th><th class="num">Debit</th><th class="num">Credit</th></tr><tr><td>Cash in hand</td><td class="num">15,913.00</td><td class="num"></td></tr><tr><td>Bank — Example Bank</td><td class="num">200,689.50</td><td class="num"></td></tr><tr><td>Card waiting</td><td class="num">6,825.00</td><td class="num"></td></tr><tr><td>Nomod waiting</td><td class="num">10,500.00</td><td class="num"></td></tr><tr><td>Cheques waiting</td><td class="num">2,100.00</td><td class="num"></td></tr><tr><td>To check</td><td class="num"></td><td class="num">315.00</td></tr><tr><td>Owed by customers</td><td class="num">840.00</td><td class="num"></td></tr><tr><td>Owed by people</td><td class="num">1,000.00</td><td class="num"></td></tr><tr><td>Owed by Raiz Global</td><td class="num">1,050.00</td><td class="num"></td></tr><tr><td>Deposits paid</td><td class="num">12,000.00</td><td class="num"></td></tr><tr><td>VAT to reclaim</td><td class="num">705.00</td><td class="num"></td></tr><tr><td>Bills owed</td><td class="num"></td><td class="num">2,751.00</td></tr><tr><td>Owed to people</td><td class="num"></td><td class="num">200.00</td></tr><tr><td>Deposits held</td><td class="num"></td><td class="num">2,000.00</td></tr><tr><td>VAT owed</td><td class="num"></td><td class="num">12,735.00</td></tr><tr><td>Opening balances</td><td class="num"></td><td class="num">101,350.00</td></tr><tr><td>Fees</td><td class="num"></td><td class="num">216,200.00</td></tr><tr><td>Others</td><td class="num"></td><td class="num">2,000.00</td></tr><tr><td>Salary</td><td class="num">58,000.00</td><td class="num"></td></tr><tr><td>Rent</td><td class="num">19,000.00</td><td class="num"></td></tr><tr><td>Student Transportation</td><td class="num">2,200.00</td><td class="num"></td></tr><tr><td>Office Items</td><td class="num">1,480.00</td><td class="num"></td></tr><tr><td>Utilities - Water &amp; Electricity</td><td class="num">1,240.00</td><td class="num"></td></tr><tr><td>Refund</td><td class="num">1,500.00</td><td class="num"></td></tr><tr><td>Refreshments</td><td class="num">200.00</td><td class="num"></td></tr><tr><td>Car Fuel</td><td class="num">180.00</td><td class="num"></td></tr><tr><td>Utilities - Printer</td><td class="num">960.00</td><td class="num"></td></tr><tr><td>Card and Nomod fees</td><td class="num">1,123.50</td><td class="num"></td></tr><tr><td>Bank charges</td><td class="num">25.00</td><td class="num"></td></tr><tr><td>Cash over/short</td><td class="num">20.00</td><td class="num"></td></tr><tr class="tot"><td>Total <span class="tag g">equal</span></td><td class="num">337,551.00</td><td class="num">337,551.00</td></tr></table>
       <p class="small">For the outside accountant: the only report that uses their words.</p></div></div>
   </div>
   <div class="frame"><div class="topbar"><div class="logo">R</div><b>Balance sheet</b><span class="pill">14 Oct 2027 ▾</span><span class="pill">Both institutions ▾</span><span class="small">both together: super admin only</span><span class="spacer"></span><span class="btn sm">Export</span></div><div class="body scroll"><table>
@@ -541,8 +543,8 @@ tr.open>td{background:var(--panel)} tr.open td td{background:transparent}
     <tr><td>Owed to the school, with VAT to reclaim</td><td class="num">15,595.00</td><td class="num">50.00</td><td class="num">−1,050.00</td><td class="num">14,595.00</td></tr>
     <tr class="tot"><td>What the school has</td><td class="num">251,622.50</td><td class="num">72,050.00</td><td class="num">−1,050.00</td><td class="num">322,622.50</td></tr>
     <tr><td>Owed by the school, with VAT and To check</td><td class="num">18,001.00</td><td class="num">4,050.00</td><td class="num">−1,050.00</td><td class="num">21,001.00</td></tr>
-    <tr><td>Opening balances</td><td class="num">159,350.00</td><td class="num">81,000.00</td><td></td><td class="num">240,350.00</td></tr>
-    <tr><td>Profit this year</td><td class="num">74,271.50</td><td class="num">−13,000.00</td><td></td><td class="num">61,271.50</td></tr>
+    <tr><td>Opening balances</td><td class="num">101,350.00</td><td class="num">51,000.00</td><td></td><td class="num">152,350.00</td></tr>
+    <tr><td>Profit this year</td><td class="num">132,271.50</td><td class="num">17,000.00</td><td></td><td class="num">149,271.50</td></tr>
     <tr class="tot"><td>What it owes + its own money</td><td class="num">251,622.50</td><td class="num">72,050.00</td><td class="num">−1,050.00</td><td class="num">322,622.50</td></tr></table></div></div>
   <div class="cols c2">
     <div class="box"><h4>VAT summary</h4><table><tr><th></th><th class="num">Sep</th><th class="num">1–14 Oct</th></tr>
@@ -569,7 +571,8 @@ tr.open>td{background:var(--panel)} tr.open td td{background:transparent}
         <tr><td>Cash in hand</td><td class="num">2,000.00</td><td></td></tr><tr><td>Bank — Example Bank</td><td class="num">150,000.00</td><td></td></tr>
         <tr><td>Deposits paid: Ejari, DEWA</td><td class="num">12,000.00</td><td></td></tr><tr><td>VAT to reclaim</td><td class="num">400.00</td><td></td></tr>
         <tr><td>Unpaid bill: Example Bus Company</td><td></td><td class="num">3,150.00</td></tr><tr><td>VAT owed</td><td></td><td class="num">1,900.00</td></tr>
-        <tr><td>The rest: the school's own money ⚙</td><td></td><td class="num">159,350.00</td></tr>
+        <tr><td>Salaries to pay: August</td><td></td><td class="num">58,000.00</td></tr>
+        <tr><td>The rest: the school's own money ⚙</td><td></td><td class="num">101,350.00</td></tr>
         <tr class="tot"><td>Total</td><td class="num">164,400.00</td><td class="num">164,400.00</td></tr></table>
       <p class="small">Fee payments before this date are not brought in. Fees still owed stay in Fee collection.</p></div>
     <div><div class="box"><h4>Money accounts <span class="lock">🔒<span class="sw"></span></span></h4><table>
@@ -595,7 +598,7 @@ tr.open>td{background:var(--panel)} tr.open td td{background:transparent}
     <tr><td>VAT</td><td>Kept out of both income and expenses. It waits in VAT owed and VAT to reclaim. If VAT on a purchase cannot be reclaimed, the tick is left off and the whole amount is the expense.</td></tr>
     <tr><td>VAT on other income</td><td>A VAT tick, the same as on expenses. Ticked, the VAT goes to VAT owed.</td></tr>
     <tr><td>Fees recorded late</td><td>A fee recorded later, for a day already closed counts on the day it is recorded, marked "late".</td></tr>
-    <tr><td>Salary</td><td>Counts in the month it is paid: September's salary, paid in October, is an October expense.</td></tr>
+    <tr><td>Salary</td><td>Counts in the month worked: September's salary is a September expense, even when it is paid on 1 October. Changed by the owner on 13 December, after the approval.</td></tr>
     <tr><td>Cash count</td><td>Once a day the whole cash box is counted against the cash book's balance.</td></tr>
     <tr><td>When things count</td><td>Fees on the day paid; everything else on its bill date.</td></tr>
     <tr><td>Cheques</td><td>Rare. A Cheque mode comes with this portal; a post-dated cheque counts on its own date.</td></tr>
@@ -607,7 +610,7 @@ tr.open>td{background:var(--panel)} tr.open td td{background:transparent}
     <tr><td>Advances and loans</td><td>Start in HR, paid out here, recovered through payroll. No separate loans.</td></tr>
     <tr><td>Adjustment entries</td><td>Super admin only.</td></tr>
   </table></div></div>
-  <div class="box" style="margin-top:15px"><h4>Next</h4><ul class="tight"><li>The build plan is written from this wireframe.</li><li>It is built now, apart from the live site, and goes live after Release 1 (Admission and Fee collection).</li></ul></div>
+  <div class="box" style="margin-top:15px"><h4>Next</h4><ul class="tight"><li>The build plan is written from this wireframe.</li><li>It is being built now, and joins the live site as soon as it is finished.</li></ul></div>
 </section>
 
 </main>

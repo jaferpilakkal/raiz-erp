@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { BooksHeader } from "@/components/books/BooksHeader";
+import { ChooseAccountDialog } from "@/components/books/ChooseAccountDialog";
 import { DayForm } from "@/components/books/DayForm";
 import { DialogForm } from "@/components/books/DialogForm";
 import { SettleFlagDialog } from "@/components/books/SettleFlagDialog";
@@ -13,9 +14,8 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { Field } from "@/components/ui/field";
 import { Textarea } from "@/components/ui/input";
 import { Page } from "@/components/ui/page";
-import { Select } from "@/components/ui/select";
 import { ROW_LINK } from "@/components/ui/table";
-import { chooseAccountAction, flagReceiptAction } from "@/lib/actions/books";
+import { flagReceiptAction } from "@/lib/actions/books";
 import { requireUser } from "@/lib/auth";
 import { today } from "@/lib/db/applications";
 import { dayPage } from "@/lib/db/books/day";
@@ -99,21 +99,13 @@ export default async function DayClosePage({
         <DayForm key={here} institutionId={one.id} page={page} modes={MODE_LABEL} here={here} />
       </div>
       {choosing && (
-        <Dialog title={`Account of ${choosing.no}`} closeHref={here} closeButton={false}>
-          <DialogForm action={chooseAccountAction.bind(null, one.id)} submit="Save" closeHref={here}>
-            <input type="hidden" name="item" value={choosing.unplaced!} />
-            <Field label="Where the money is" required>
-              <Select name="account" defaultValue="" required>
-                <option value="">Choose</option>
-                {page.places.map((p) => (
-                  <option key={p.value} value={p.value}>
-                    {p.label}
-                  </option>
-                ))}
-              </Select>
-            </Field>
-          </DialogForm>
-        </Dialog>
+        <ChooseAccountDialog
+          institutionId={one.id}
+          item={choosing.unplaced!}
+          no={choosing.no}
+          places={page.places}
+          closeHref={here}
+        />
       )}
       {flagging && (
         <Dialog title={`Flag ${flagging.no}`} closeHref={here} closeButton={false}>

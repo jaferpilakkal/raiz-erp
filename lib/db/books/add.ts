@@ -10,7 +10,10 @@ import { formatFils } from "@/lib/format";
 import { peopleWithLogin } from "./people";
 
 const MONEY = ["cash", "bank", "petty_cash"];
-/** Open items that can stand in for a money account: a counted difference, an amount nobody has placed yet. */
+/**
+ * Open items that can stand in for a money account: a counted difference, an amount nobody has placed yet. Not a
+ * receipt's own money: its account choice keeps the receipt with its money, and its day's count right.
+ */
 const STAND_INS: AccountKey[] = ["cash_over_short", "to_check"];
 
 /** Every item of the institution that is still open, the one due or started first on top. */
@@ -25,6 +28,7 @@ export async function openItems(q: Db | Tx, institutionId: string): Promise<Open
       who: sql<string | null>`coalesce(${bookParty.name}, ${userProfile.fullName}, ${of.name})`,
       what: bookItem.what,
       dueOn: bookItem.dueOn,
+      receipt: sql<boolean>`${bookItem.paymentId} is not null or ${bookItem.refundId} is not null`,
       fils,
     })
     .from(bookItem)
@@ -72,7 +76,9 @@ export async function formChoices(q: Db | Tx, institutionId: string): Promise<Ch
     names: Object.fromEntries(own.filter((a) => a.key).map((a) => [a.key, a.name])),
     money: [
       ...own.filter((a) => MONEY.includes(a.type) && a.isActive).map((a) => ({ value: a.id, label: a.name })),
-      ...open.filter((o) => STAND_INS.includes(o.key)).map((o) => ({ value: o.item, label: o.what, left: o.fils })),
+      ...open
+        .filter((o) => STAND_INS.includes(o.key) && !o.receipt)
+        .map((o) => ({ value: o.item, label: o.what, left: o.fils })),
     ],
     categories: categoriesOf(institutionId),
     income: ["others", "fees"].flatMap((key) =>

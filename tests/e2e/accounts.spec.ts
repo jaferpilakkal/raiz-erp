@@ -223,11 +223,12 @@ test("the super admin saves an adjustment entry once both sides are equal", asyn
 });
 
 /** The officer takes 100 from this file's pupil: the receipt's number. */
-async function take100(page: Page, mode: "Cash" | "POS") {
+async function take100(page: Page, mode: "Cash" | "POS" | "Other") {
   await page.goto(`/fee-collection/${paidBy}/collect`);
   await page.getByLabel("Amount (AED)").fill("100");
   await page.getByRole("group", { name: "Payment method" }).getByText(mode, { exact: true }).click();
-  if (mode === "POS") await page.getByLabel("Reference").fill("POS-1");
+  if (mode !== "Cash") await page.getByLabel("Reference").fill("REF-1");
+  if (mode === "Other") await page.getByLabel("Note").fill("Example voucher");
   await savePayment(page);
   const no = (await page.getByTestId("receipt-no").textContent())!.trim();
   await page.getByRole("button", { name: "Close", exact: true }).click();
@@ -301,7 +302,7 @@ test("a card payment waits until its payout is settled; one that matches nothing
 });
 
 test("a day closes once its cash is counted and every receipt is ticked or flagged", async ({ page }) => {
-  test.setTimeout(60_000);
+  test.setTimeout(90_000);
   await signIn(page, "officer.lc@raiz.test");
   const no = await take100(page, "Cash");
   await signOut(page);
@@ -359,6 +360,18 @@ test("a day closes once its cash is counted and every receipt is ticked or flagg
   await dialog.getByRole("button", { name: "Settle" }).click();
   await expect(page.getByText("Flag settled.")).toBeVisible();
   await expect(page.getByTestId("flags")).toHaveCount(0);
+
+  // money taken another way after the close: where it is, is still said on Money on its way
+  const late = await take100(page, "Other");
+  await signOut(page);
+  await signIn(page, "admin.lc@raiz.test");
+  await page.goto("/accounts/on-its-way");
+  await page.getByRole("link", { name: `Sort out ${late}` }).click();
+  await dialog.getByRole("link", { name: "Choose its account" }).click();
+  await dialog.getByLabel("Where the money is").selectOption({ label: "Cash in hand" });
+  await dialog.getByRole("button", { name: "Save" }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(page.getByRole("link", { name: `Sort out ${late}` })).toHaveCount(0);
 });
 
 test("Owed leads to a supplier's book, and a money account to its own", async ({ page }) => {

@@ -32,6 +32,8 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   save over somebody else's is refused, as the opening balances and every other lock switch do. And cash taken by mode
   Other in the evening after the count, its account chosen later, was set against that day's surplus; it belongs to the
   next day's count. Found beside it: cancelling a receipt whose cash was chosen later took the shortage of another day.
+  Once a day was closed, the account of such a payment could only be given by a plain transfer, which keeps no link to
+  its receipt: Sort out on Money on its way now asks "Choose its account", and the Add forms no longer offer that money.
 - **Staging**: none. The owner asked about it first, then for the live site; production holds test data only (ADR-045).
 
 ### M17 tasks 16 to 18, the whole portal looked at, reviewed and recorded, branch `claude/accounts-finish` into `accounts`

@@ -148,6 +148,8 @@ test("a coordinator opens a student from the roll, renames them and adds a photo
   await expect(list).toHaveAttribute("data-more", "true");
   await list.evaluate((el) => (el.scrollLeft = el.scrollWidth));
   await expect(list).not.toHaveAttribute("data-more", "true");
+  // one box scrolls, not a second one around it
+  expect(await page.getByTestId("students").evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0);
   await list.evaluate((el) => (el.scrollLeft = 0));
   await expect(list).toHaveAttribute("data-more", "true");
   await page.setViewportSize({ width: 1280, height: 800 });

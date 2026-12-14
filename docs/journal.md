@@ -48,6 +48,20 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   warnings, and the salary slip in the staff member's login and by email (§3.11 to §3.13). Three new screens, H10 to H12.
 - **PR**: [#217](https://github.com/jaferpilakkal/raiz-erp/pull/217). **Approved** by the owner, 14 Dec 2026 ("Approved"): the drawing is v1.0.
 
+### Brand redesign, the close: the live check and the last two faults, branch `claude/brand-records`
+- **PR 6** ([#233](https://github.com/jaferpilakkal/raiz-erp/pull/233)) merged as `904fb1a`, 14 Dec 2026. Codex gave six
+  remarks in four rounds, all P2 and all "this has no test" (the fifth round was clean): each got one, and the branch was
+  swept for the rest
+  (the open row, the closed box that ticks all, the fading edge, the menu's mark and role line, "Not counting").
+- **Live check** (the production site, read only, 1440 and 375 px): dashboard, submissions, a form and its letter,
+  divisions, students, a student's fees, Collect fee, Staff access, sign-in and the parent form. No page wider than the
+  screen. Two faults, fixed here: two scroll bars under a wide list on a phone (hidden texts for screen readers stretched the
+  outer box; `Table`'s own box holds them now), and "Grade 4" broken over two lines in Officer confirms.
+- **Scores, before and after**: brand 14 to 23 of 28, ease of use 25 to 29 of 40, build 18 to 19 of 20
+  (`docs/ui-audit/08-second-brand-audit.md`).
+- **Not checked live**: anything that writes (unlocking, approving, a payment, a mail); the browser tests do those on
+  fictional data.
+
 ### Brand redesign, PR 6: the second audit and the rules for new portals, branch `claude/brand-final`
 - **Asked**: the owner, 13 Dec 2026: "test live, audit again and finalize", then every new portal follows the same design
   (the approved plan, `docs/plans/brand-redesign.md`, 6.1 to 6.3).

@@ -34,6 +34,11 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   applied, and theirs reach production after this one.
 - **Tests**: the validator, the letter, card, receipt, credit note and mail builders; `tests/int/documents.test.ts` and
   `email.test.ts`; `tests/e2e/masters.spec.ts` (change the number, see it on the form) and `admission.spec.ts`.
+- **In CI**: the Vercel preview could not build, because the page after the form was made at build time and now reads the
+  database; both parent pages are rendered on each visit. The duplicate admission number test in `review.spec.ts` ran past
+  its 30 s once, in a slow run (4.4 min against 3.3), and passed on one rerun; the cause was not proven.
+- **Merged** ([#246](https://github.com/jaferpilakkal/raiz-erp/pull/246), `9f7610b`); `db-push` applied the one migration
+  and then said the database is up to date. Looked at live: the form and the page after it, Masters.
 
 ### The portals still to draw: all drawn first, branch `claude/hr-wireframe`
 - **Asked**: the owner, 14 Dec 2026: draw all the remaining portals now, check them against each other, then build one by

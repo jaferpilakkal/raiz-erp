@@ -209,7 +209,7 @@ test("the month is finalized and paid, and the slip is the person's own", async 
   const finalize = page.getByRole("dialog", { name: `Finalize ${MONTH}?` });
   await expect(finalize).toContainText("has no ministry number and is left out of the bank file");
   await finalize.getByRole("button", { name: `Finalize ${MONTH}` }).click();
-  await expect(page.getByRole("heading", { level: 1 }).locator("..")).toContainText("Finalized");
+  await expect(page.getByText(/^Finalized /)).toBeVisible();
   await page.goto("/hr");
   await expect(page.getByTestId("needs-action")).toContainText(`The salaries of ${MONTH} are not marked Paid yet`);
   await page.getByRole("link", { name: `Open the salaries of ${MONTH}` }).click();

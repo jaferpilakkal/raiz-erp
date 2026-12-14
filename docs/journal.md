@@ -31,6 +31,14 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   with the salaries; naming an acting class teacher belongs to the Teachers portal.
 - **Found by the tests, reaches Accounts too**: a save that was refused half way kept what it had written before the refusal
   (the list of logins to join). `lib/workflows/books/run.ts` now undoes everything on a refusal, for HR and for Accounts.
+- **Review** (`/code-review high` over the whole difference with `main`, five findings, all fixed in `2986030` with tests):
+  a leaving could be taken back after the last salary was final; a joining date moved later was not checked against the
+  months already paid; Finalize did not notice money moved between two people; a refused second warning with the same file
+  took the first one's file; a month with bonuses waiting could be passed over.
+- **Every screen beside the drawing** (also `2986030`): the coordinator's fill-in form was jumbled, the profile's advances
+  ran past the edge, the sections of HR setup touched, and Paid did not name who has no email. Added or put right.
+- **CI**: on `67d8ae1` `check` green, `e2e` red: four old tests list the menu exactly and did not know HR's entries, and
+  signing in waited for the general dashboard, where HR does not start.
 - **Pictures**: `docs/ui-audit/tools/capture-hr.sh` fills a local database with the drawing's people through HR's own
   workflows and sets the app's clock to 25 and 29 October 2027, so each figure can be held against the drawing. A push to
   `shots/hr<anything>` takes them at 1440, 375 and 1536 × 600.

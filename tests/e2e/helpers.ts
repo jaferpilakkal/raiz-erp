@@ -9,7 +9,9 @@ export async function signIn(page: Page, email: string) {
   await page.fill('input[name="email"]', email);
   await page.fill('input[name="password"]', PASSWORD);
   await page.click('button:has-text("Sign in")');
-  await expect(page.getByTestId("dashboard-shell")).toBeVisible();
+  // HR starts on its own dashboard, and a teacher on My page
+  const own = page.getByRole("heading", { name: /^(HR dashboard|My page)$/, level: 1 });
+  await expect(page.getByTestId("dashboard-shell").or(own)).toBeVisible();
 }
 
 export async function signOut(page: Page) {

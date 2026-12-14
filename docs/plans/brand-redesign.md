@@ -93,7 +93,7 @@ Each merges and reaches the live site on its own. Tick a task in the commit that
 
 ### PR 6: finalise
 - [ ] 6.1 Live check: every changed screen on the live site, desktop and phone.
-- [ ] 6.2 The audit again with the same two methods, beside 14 / 28, 25 / 40 and 18 / 20; what it finds is fixed.
-- [ ] 6.3 The design rules packaged for every new portal: `docs/design-system.md` (philosophy, colours, type, shapes, voice,
+- [x] 6.2 The audit again with the same two methods, beside 14 / 28, 25 / 40 and 18 / 20; what it finds is fixed.
+- [x] 6.3 The design rules packaged for every new portal: `docs/design-system.md` (philosophy, colours, type, shapes, voice,
   institution identity, the new portal checklist), `DESIGN.md` at the root pointing to it for design tools, `PRODUCT.md`,
   `CLAUDE.md`, `docs/blueprint.md`; every rule a program can check is in a guard that fails the build.

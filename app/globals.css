@@ -5,9 +5,8 @@
 /* Raiz design system (docs/design-system.md, ADR-018, ADR-044): the brand book's colours and type. Light only. */
 
 @theme inline {
-  /* --font-ui is Poppins; under [data-density="dense"] (the staff portal) its figures are all one width */
-  --font-sans: var(--font-ui), ui-sans-serif, system-ui, sans-serif;
-  --font-heading: var(--font-ui), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-poppins), ui-sans-serif, system-ui, sans-serif;
+  --font-heading: var(--font-poppins), ui-sans-serif, system-ui, sans-serif;
   --font-mono: ui-monospace, "SFMono-Regular", Consolas, monospace;
 
   /* the six type steps (docs/plans/ui-redesign.md 4.1); sizes are set per density below */
@@ -156,7 +155,6 @@
    portal, which mirror the printed paper) is the default; dense (staff) overrides */
 :root,
 [data-density="comfortable"] {
-  --font-ui: var(--font-poppins);
   --step-xs: 0.8125rem;
   --step-xs-lh: 1.125rem;
   --step-sm: 0.875rem;
@@ -172,9 +170,8 @@
   font-variant-numeric: normal;
 }
 
-/* the staff portal: Poppins with figures of one width (app/fonts, only the digits 0 to 9), smaller steps */
+/* the staff portal: smaller steps */
 [data-density="dense"] {
-  --font-ui: var(--font-figures), var(--font-poppins);
   --step-xs: 0.75rem;
   --step-xs-lh: 1rem;
   --step-sm: 0.8125rem;
@@ -192,9 +189,12 @@
 @layer base {
   /* in the base layer, so a type utility on the same element (a preview's text-xs) still wins */
   [data-density] {
-    font-family: var(--font-ui), ui-sans-serif, system-ui, sans-serif;
     font-size: var(--step-base);
     line-height: var(--step-base-lh);
+  }
+  /* digits of one width (app/fonts, only 0 to 9) where amounts stand under each other; elsewhere they leave gaps at a 1 */
+  .tabular-nums {
+    font-family: var(--font-figures), var(--font-poppins), ui-sans-serif, system-ui, sans-serif;
   }
   * {
     @apply border-border;
@@ -263,11 +263,43 @@
       line-height: 1.25rem;
     }
   }
+  /* a date is shown by a text over its input (DateField): the size of the boxes beside it */
+  [data-density="comfortable"] [data-slot="date-field"] {
+    font-size: 1rem;
+  }
+  @media (width < 40rem) {
+    [data-density="dense"] [data-slot="date-field"] {
+      font-size: 1rem;
+    }
+  }
   input[type="checkbox"],
   input[type="radio"] {
     accent-color: var(--primary);
     width: 1.125rem;
     height: 1.125rem;
+  }
+  /* drawn here, so every browser shows the same single edge; with forced colours the browser draws its own */
+  @media (forced-colors: none) {
+    input[type="checkbox"] {
+      appearance: none;
+      border: 1px solid var(--input);
+      border-radius: 3px;
+      background: var(--card) center / contain no-repeat;
+    }
+    input[type="checkbox"]:checked {
+      border-color: var(--primary);
+      background-color: var(--primary);
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 8.5 2.5 2.5L12 5.5'/%3E%3C/svg%3E");
+    }
+    input[type="search"]::-webkit-search-cancel-button {
+      appearance: none;
+      width: 1rem;
+      height: 1rem;
+      cursor: pointer;
+      background: var(--muted-foreground);
+      mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='m4 4 8 8M12 4l-8 8'/%3E%3C/svg%3E")
+        center / contain no-repeat;
+    }
   }
   button:not(:disabled),
   summary,
@@ -308,6 +340,15 @@
   .tnum,
   td {
     font-variant-numeric: tabular-nums;
+  }
+  /* two weights only: what is bold is the semibold */
+  b,
+  strong {
+    font-weight: 600;
+  }
+  /* a box with more to its right (ScrollBox); not while focused, or the fade would cut the focus ring */
+  [data-more]:not(:focus-visible) {
+    mask-image: linear-gradient(to right, black calc(100% - 2.5rem), transparent);
   }
 }
 

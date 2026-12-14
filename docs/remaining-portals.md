@@ -3,7 +3,8 @@
 What the five portals besides Release 1 (Admission + Fee collection) must do: **Accounts, HR, Teachers, Transportation, Parents**, plus
 **circulars**, which they share. The owner settled every point from 9 to 11 Dec 2026, some after asking the client.
 How each answer was reached is in `docs/remaining-portals-history.md` (history only); where the two differ, this file
-wins. The ninth portal, **Store**, is not covered here (blueprint §2).
+wins. The ninth portal, **Store**, is needed too, but the client settles its details later (the owner, 14 Dec 2026); it
+stands alone, so nothing here waits for it.
 
 Everything here is decided. What still needs the client is in §8; the last flags, settled on 11 Dec, are listed in §9.
 The features the owner added on 12 Dec 2026, after comparing Raiz with ERPNext, Frappe and Odoo, are in §10. Accounts
@@ -25,6 +26,9 @@ The features the owner added on 12 Dec 2026, after comparing Raiz with ERPNext, 
   Online fee payment and the monthly reminder (§10.1) come with Parents. Circulars arrive with Teachers (for teachers) and with Parents (for parents).
 - **Wireframe first.** As in Phases 1 and 2, each portal gets a wireframe agreed for the client before it is built.
   The wireframe draws what this file says; it adds nothing this file lacks.
+- **All drawings first** (the owner, 14 Dec 2026): Teachers, Transportation, Parents and year end are drawn before HR is
+  built, checked against each other and against Accounts and HR, then built one by one in the order above. Building
+  Accounts goes on meanwhile. A change found later changes these notes and every drawing it touches together.
 - **How each portal is worked** (the owner, 13 Dec 2026):
   1. the written summary is confirmed with the owner before a wireframe is drawn;
   2. work stops at the wireframe until the owner approves it, and again when the portal is complete;
@@ -40,7 +44,9 @@ The features the owner added on 12 Dec 2026, after comparing Raiz with ERPNext, 
   - money records are insert-only, so a mistake is put right with a new record;
   - documents come from completing a step;
   - deferred work stays deferred;
-  - all data access is server-side.
+  - all data access is server-side;
+  - every screen looks like the rest of Raiz ERP, from its wireframe on: the "New portal checklist" in
+    `docs/design-system.md` (the owner, 13 Dec 2026, ADR-044).
 - **Files:** PDF, JPG or PNG, under 2 MB, stored privately like today's documents.
 
 ---
@@ -705,7 +711,7 @@ colleagues' feedback, targets and weights.
   Everyone with access to the student's profile sees them, the parent included.
 - **Upload report cards** (a PDF per student per term) and **the timetable** (one file per division). The timetable
   stays a file made outside Raiz (client, 12 Dec 2026).
-- **Subjects and marks** (§10.5): for the wireframe, final only once the client agrees.
+- **No marks in Raiz:** the uploaded report card is all (§10.5).
 
 ### 4.7 Every teacher's login
 Their own leave, the remarks and appreciations about them, and teachers' circulars.
@@ -864,8 +870,7 @@ Students, pick-up points and parents' phones, for the supervisor.
 - **Nomod** (before Parents is built): an API key from the school's Nomod account, and a webhook set up in Nomod's
   settings for completed payments (§10.1).
 - **Leaving certificate:** a sample of the TC the school issues today (§10.6).
-- **Subjects and marks:** whether the client wants marks in Raiz at all, and if so the grading scale and how
-  internal marks combine with the term exam (§10.5).
+- **Store:** what it must do; the client informs the owner later.
 
 ## 9. The final flags, settled 11 Dec 2026
 
@@ -916,12 +921,8 @@ before the first year end on 31 March 2028:
 - students who leave become **Alumni**;
 - class teachers, transport places and the leave year roll over to the new year.
 
-### 10.5 Subjects and marks (wireframe first; final after the client agrees)
-The client keeps most academics outside Raiz, so uploading report-card PDFs stays. For the wireframe:
-- the class teacher sets their division's **subjects**;
-- **internal (CE) marks** per subject each month;
-- **end-of-term exam marks** per subject;
-- Raiz **prints the report card** from these marks.
+### 10.5 Subjects and marks: not in Raiz
+The client does not need marks (the owner, 14 Dec 2026). The class teacher uploads each report card as a PDF (§4.6).
 
 ### 10.6 Leaving certificate (TC)
 - When a student is marked Withdrawn or Completed, the office can generate a **leaving certificate**: numbered,

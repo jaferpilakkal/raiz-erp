@@ -131,7 +131,11 @@ export default async function RefundRequestsPage({
         />
       </ScrollBox>
       {approving && (
-        <Dialog title={`Refund for ${approving.studentName}, Term ${approving.term}`} closeHref={BACK}>
+        <Dialog
+          title={`Refund for ${approving.studentName}, Term ${approving.term}`}
+          closeHref={BACK}
+          closeButton={false}
+        >
           <div className="mb-3 text-sm" data-testid="request-facts">
             <MetaList>
               <Money value={approving.amount} />

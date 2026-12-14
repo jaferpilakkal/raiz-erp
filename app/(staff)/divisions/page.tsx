@@ -122,7 +122,7 @@ export default async function DivisionsPage({
               : "This institution runs no grades yet."}
         </EmptyState>
       ) : (
-        <div className="grid items-start gap-5 lg:grid-cols-2">
+        <div className="grid items-start gap-5 lg:grid-cols-[6fr_5fr]">
           <div className="grid min-w-0 gap-5">
             <div className="min-w-0" data-testid="divisions">
               <Section title={grade ? `${formatGrade(grade.name)} divisions` : "All divisions"}>
@@ -163,7 +163,14 @@ export default async function DivisionsPage({
                           ]
                         : []),
                       ...(s.allGrades
-                        ? [{ key: "grade", header: "Grade", cell: (x: Row) => formatGrade(x.grade) }]
+                        ? [
+                            {
+                              key: "grade",
+                              header: "Grade",
+                              type: "date" as const,
+                              cell: (x: Row) => formatGrade(x.grade),
+                            },
+                          ]
                         : []),
                       { key: "teacher", header: "Class teacher", cell: (x) => x.teacher ?? <Empty /> },
                       { key: "allocated", header: "Allocated", type: "numeric", cell: (x) => x.allocated },
@@ -272,7 +279,9 @@ export default async function DivisionsPage({
                       ]}
                     />
                   </ScrollBox>
-                  {s.divisions.length === 0 && <p className={`mt-4 text-sm ${quiet}`}>Create a division first.</p>}
+                  {s.divisions.length === 0 && s.queue.length > 0 && (
+                    <p className={`mt-4 text-sm ${quiet}`}>Create a division first.</p>
+                  )}
                 </Section>
               </div>
             )}

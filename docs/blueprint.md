@@ -28,7 +28,7 @@ client. Details live elsewhere: tables in `docs/data-model.md`, code structure i
 | Teacher (3) | Teachers (their own login) | Class students, attendance, mark lists, mentoring record, timetable, lesson updates, leave requests | Next to draw |
 | Transport coordination (4) | Transport coordinator | Students who need transport, bus assignment | In this handover |
 | Bus / van (5) | Driver or bus attendant | Pick-up and drop order, list and attendance per bus, call and WhatsApp, live location that parents can see | In this handover |
-| Store (7) | Storekeeper | Uniform measurements and distribution, books and notebooks distribution, stock register | Not settled yet: in this handover or later (asked 13 Dec 2026) |
+| Store (7) | Storekeeper | Uniform measurements and distribution, books and notebooks distribution, stock register | Needed; the client settles its details later (14 Dec 2026) |
 | Parents (6) | Parents (their own login) | Payment history, fees due, transport status, bus live location, daily lesson updates, mark lists, appraisals and warnings, complaint box | In this handover |
 
 ## 3. Shared data and its owner
@@ -72,7 +72,7 @@ these, as Phase 1 did.
 | Numbering in each institution's own format | `lib/applications/admission-no.ts` (ADR-019) | Built for admission numbers; receipts reuse the rules |
 | Email to parents | — | Phase 2 slice 6, then reused; WhatsApp later |
 | CSV exports, logged | `export_log` | Built |
-| Design system, app shell, sidebar | `docs/design-system.md`, `StaffNav` | Built; each portal adds a sidebar group |
+| Design system, app shell, sidebar | `docs/design-system.md` (start at its "New portal checklist"), `components/ui/`, `StaffNav` | Built in the brand's look (ADR-044); each portal adds a sidebar group and follows the checklist from its wireframe on |
 | Fee calculation (pure, golden tests) | `lib/fees` | Built; Phase 2 adds the collection maths beside it |
 | Backups, restore, CI gates, smoke test | `.github/workflows`, `docs/runbooks` | Built |
 | Logins for parents, teachers and drivers | — | Later: phone sign-in for parents, ADR-002 revisited (D7) |
@@ -152,7 +152,7 @@ or for next year:
 5. **Teacher.**
 6. **Transport coordination and Bus / van,** together. Live location needs a phone app or GPS devices in the
    vehicles: the costliest item on the client's list.
-7. **Store:** nothing about it has been settled; the owner says whether it is part of this handover.
+7. **Store:** needed, and it stands alone; the client settles its details later (the owner, 14 Dec 2026).
 8. **Parents,** last, because it shows what the others produce. It can open in steps (fees first).
 
 ## 8. Rules that keep the portals connected

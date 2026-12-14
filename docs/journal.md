@@ -18,6 +18,14 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### The portals still to draw: all drawn first, branch `claude/hr-wireframe`
+- **Asked**: the owner, 14 Dec 2026: draw all the remaining portals now, check them against each other, then build one by
+  one, or draw and build each in turn? Recommended: all first, with Accounts still being built. The owner: "Yes, all
+  first."
+- **Decided in the same message**: Store is needed but waits for the client's details ("it does not connect to any other
+  portal, so they will finalze it and inform later"); "Clients do not need mark. Keep only report card upload". Subjects
+  and marks (§10.5) are out.
+
 ### HR wireframe v0.1, branch `claude/hr-wireframe`
 - **Asked**: the owner, 13 Dec 2026, in an app session: "summary approved", with the answers to its three questions
   (§3.9), and "is removing a staff included in hr portal?": yes, §3.5, now its own screen (H5).
@@ -39,6 +47,29 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 - **v0.3**, 14 Dec 2026: the owner asked for "appraisals and salary slip", and said yes to the summary: appraisals,
   warnings, and the salary slip in the staff member's login and by email (§3.11 to §3.13). Three new screens, H10 to H12.
 - **PR**: [#217](https://github.com/jaferpilakkal/raiz-erp/pull/217). **Approved** by the owner, 14 Dec 2026 ("Approved"): the drawing is v1.0.
+
+### Brand redesign, PR 6: the second audit and the rules for new portals, branch `claude/brand-final`
+- **Asked**: the owner, 13 Dec 2026: "test live, audit again and finalize", then every new portal follows the same design
+  (the approved plan, `docs/plans/brand-redesign.md`, 6.1 to 6.3).
+- **The second audit**: pictures of 63 screens at 1440 and 375 px, judged by a reviewer who had not built them: brand
+  21 / 28 (it was 14), ease of use 28 / 40 (25). 22 findings fixed, 6 left with their reasons:
+  `docs/ui-audit/08-second-brand-audit.md`. No right, figure or stored value changes; no migration. The fee notes in a
+  student's Activity are drawn as the other lines (`noteLines`), the dashboard also reads the year's overpaid money.
+- **The rules**: `DESIGN.md` (the summary a design tool reads), the sixteen-point "New portal checklist" in
+  `docs/design-system.md`, named from `CLAUDE.md`, `docs/workflow.md`, `docs/blueprint.md` and
+  `docs/remaining-portals.md`; rows in both wireframes' decision logs; three tests in `guards.test.ts` that fail when a
+  staff page has no template, a second dark tile, or brand yellow or green of its own.
+- **Also**: institutions by their full name on Students; "Super Admin" under the name in the menu.
+- **Seen on the live site** (14 Dec 2026, #216 to #224 live; sign-in, the parent form and the staff lists at 1440 and 375
+  px): admission numbers and grades broken over two lines, gaps at each "1" in plain text, a date's text too small on the
+  parent form. Fixed here: equal-width digits are now for amounts and number columns only (`tabular-nums`), and the
+  `--font-ui` variable is gone. Sign-in and the parent form: axe finds nothing, the largest picture shows after 0.3 to
+  0.7 s (4 s on the first load after a quiet spell, while the server wakes).
+- **Pictures**: 62 screens at both widths from the Captures run of this branch, 105 browser tests passed there.
+- **The last look** ([#233](https://github.com/jaferpilakkal/raiz-erp/pull/233)): a fresh reviewer on new pictures: brand
+  **23 / 28**, ease of use **29 / 40**, nothing that blocks or misleads. Eight small faults fixed, the rest left with their
+  reasons (`docs/ui-audit/08-second-brand-audit.md`). The dashboard's waiting list is six rows, as in the approved sample.
+- **Review**: Codex, one P2, agreed: the dashboard's overpaid figure had no test; `tests/int/dashboard.test.ts` has it.
 
 ### Parent form: the page of a sent form keeps another child's answers, branch `claude/draft-per-form`
 - **Asked**: Codex's review of the merge of `main` into `accounts`

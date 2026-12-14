@@ -411,7 +411,7 @@ ul.tight li{margin-bottom:3px}
           <span class="tag">Not due</span></div>
         <div class="kpi" style="background:var(--panel)"><div class="l">Year</div><div class="v">9,325</div>
           <table><tr><td>Paid</td><td class="n">5,317</td></tr><tr><td>Due now</td><td class="n"><b>1,292</b></td></tr>
-          <tr><td>Still to come</td><td class="n">2,716</td></tr></table></div>
+          <tr><td>Not yet due</td><td class="n">2,716</td></tr></table></div>
       </div>
 
       <div class="box" style="margin-bottom:15px"><h4>Fee lines and months <span class="lock">🔒<span class="sw"></span></span></h4>
@@ -921,6 +921,7 @@ ul.tight li{margin-bottom:3px}
       <tr><td><b>Email</b> (owner, 8 Dec 2026)</td><td>In Release 1: the receipt on payment, refund letter and credit note on refund, the credit note on cancelling, the fee reminder; Send again stays. Replaces "after go-live". ADR-041.</td></tr>
       <tr><td><b>F1 opens on Pending</b> (owner, 9 Dec 2026)</td><td>F1 opens on the Pending tab; "All" stays one tab away and is kept once chosen. A filter dropdown applies when chosen; the find box is unchanged.</td></tr>
       <tr><td><b>The find box looks in every tab</b> (owner, 12 Dec 2026)</td><td>A student is found whichever payment tab is open; "All" is the tab shown while there is text in the box, and opening a tab ends the search.</td></tr>
+      <tr><td><b>Words</b> (owner, 13 Dec 2026)</td><td>"Nothing due" replaces "Fully paid" (tab, filter, exports); what the tab counts is unchanged. What a family owes today is "Pending now" on every screen. What is left for later is "Not yet due". After a payment: "Next student". Voiding a receipt: "Cancel receipt" and "Keep receipt". Requirements P2.13, ADR-044.</td></tr>
       <tr><td><b>Paying ahead before the year</b> (owner, 10 Dec 2026, Q32 B)</td><td>While nothing is due yet, F3 does not ask for a payment that stays within the first term that still owes; only what goes past it asks.</td></tr>
       <tr><td><b>Who is emailed</b> (owner, 10 Dec 2026, Q33)</td><td>The form's required Email ID (the student's own after approval) and the mother's Email ID, the same address once; the father's is not written to. Replaces "the father's and mother's email on file" on F4 and F8.</td></tr>
     </table></div>

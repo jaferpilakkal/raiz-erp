@@ -18,6 +18,25 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### Re-registration and year end drawn, all drawings and portal links checked, branch `claude/portal-wireframes`
+- **Asked**: the owner, 14 Dec 2026: "Draw it. and along with that, Again check the new drawings inclduing HR are consistent
+  with the notes , Also, importantly, make another review of all portals inter connections are consistent, database relations
+  are also taken into considerations (which change affects others), and give me the final report". This confirms the
+  re-registration plan (`docs/remaining-portals.md` §10.4).
+- **Done**: `raiz-year-end-wireframe.html` v0.1 (Y0 to Y12). A second reader checked about 350 rules of the notes against the
+  drawings and found 38 points; nearly all were right and are corrected in the drawings, the notes or both. New on the
+  drawings: the student's page for the office (T12), families and their requests (P11), online payments to match (P12),
+  Add arrear (H7), sign in and forgot password (P1). The links between the portals were traced through the tables on `main`
+  and on `accounts`: `docs/blueprint.md` §3, §5, §5.1.
+- **The gaps that mattered most**: on a day a class teacher is away nobody could record the class's absences (now the
+  coordinator does); an advance could not be booked for staff without a login (§5.1); approving next year's answer would have
+  changed this year's bus area (§5.1).
+- **Left as they are**: example names and numbers that differ from the Release 1 drawings (another Aisha, another receipt
+  format); both are made up.
+- **Checked**: every changed screen looked at; a script opened all 68 screens at 1280 and 375 px: nothing wider than the
+  screen, no cut table, no dead link, no page error.
+- **PR**: #247, waits for the owner's approval before the label `approved`.
+
 ### Teachers, Transportation and Parents wireframes v0.1, branch `claude/portal-wireframes`
 - **Asked**: the owner, 14 Dec 2026, answering seven questions on the summary of the four portals: no lesson updates (no
   subjects or subject teachers; the timetable is an upload); no complaint box; pick-up order with Call and WhatsApp, no bus

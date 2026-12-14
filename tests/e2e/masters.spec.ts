@@ -132,6 +132,14 @@ test("Staff access offers the four roles per institution and the Super Admin tic
     for (const role of ["Institution Admin", "Admission Officer", "Academic Coordinator", "Accountant"])
       await expect(line.getByLabel(role)).toHaveCount(1);
   }
+  // the person whose roles are open is marked in the list
+  const person = page
+    .getByRole("table", { name: "Staff access" })
+    .getByRole("row")
+    .filter({ hasText: "Demo Officer (Both)" });
+  await expect(person).not.toHaveAttribute("aria-current", "true");
+  await person.getByRole("link").click();
+  await expect(person).toHaveAttribute("aria-current", "true");
 });
 
 test("Copy fees from asks once in the app's dialog; cancel copies nothing", async ({ page }) => {

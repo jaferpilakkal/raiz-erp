@@ -10,8 +10,8 @@ const poppins = Poppins({
   weight: ["400", "600"],
 });
 
-// Poppins' ten digits at one width, so columns of money line up: it stands before Poppins on staff screens
-// (data-density="dense") and holds nothing but the digits. Made from lib/documents/pdf/fonts (its README says how)
+// Poppins' ten digits at one width, so columns of money line up: `tabular-nums` puts it before Poppins
+// (app/globals.css). It holds nothing but the digits. Made from lib/documents/pdf/fonts (its README says how)
 const figures = localFont({
   variable: "--font-figures",
   src: [

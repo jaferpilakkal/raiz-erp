@@ -78,7 +78,8 @@ export function StaffNav({
   role: string;
   signOut: ReactNode;
 }) {
-  const path = usePathname();
+  // a form is opened from Submissions, so its pages are part of it
+  const path = usePathname().replace(/^\/applications(?=\/)/, "/submissions");
   const [open, setOpen] = useState(false);
   const nav = useRef<HTMLElement>(null);
   // a menu longer than the window opens at the page one is on

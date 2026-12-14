@@ -5,6 +5,7 @@ import { DateText } from "@/components/ui/date-text";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ExportMenu } from "@/components/ui/export-menu";
 import { Field } from "@/components/ui/field";
+import { InstitutionName } from "@/components/ui/institution-name";
 import { Money } from "@/components/ui/money";
 import { Page } from "@/components/ui/page";
 import { Section } from "@/components/ui/section";
@@ -139,7 +140,15 @@ function ClosedDays({ days, together }: { days: ClosedDay[]; together: boolean }
       empty={<EmptyState centered>No day closed in these dates.</EmptyState>}
       columns={[
         { key: "day", header: "Day", type: "date", cell: (d) => <DateText value={d.day} /> },
-        ...(together ? [{ key: "institution", header: "Institution", cell: (d: ClosedDay) => d.institution }] : []),
+        ...(together
+          ? [
+              {
+                key: "institution",
+                header: "Institution",
+                cell: (d: ClosedDay) => <InstitutionName name={d.institution} />,
+              },
+            ]
+          : []),
         { key: "closedBy", header: "Closed by", cell: (d) => d.closedBy },
         {
           key: "difference",

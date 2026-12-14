@@ -7,6 +7,7 @@ import {
   can,
   institutionsFor,
   may,
+  roleText,
   type Action,
   type AuthUser,
   type Grant,
@@ -219,5 +220,14 @@ describe("no way round the grants", () => {
     for (const r of ROLES.filter((x) => x !== "super_admin"))
       for (const a of ACTIONS.filter((x) => !global.includes(x)))
         expect(ok(user([at(r, A)]), a, B), `${r} ${a}`).toBe(false);
+  });
+});
+
+describe("the menu's role line", () => {
+  it("names each role once, as it is written elsewhere", () => {
+    expect(roleText(superAdmin())).toBe("Super Admin");
+    expect(roleText(user([at("accountant", A), at("admission_officer", A), at("accountant", B)]))).toBe(
+      "Admission Officer, Accountant",
+    );
   });
 });

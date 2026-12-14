@@ -6,7 +6,7 @@ import { feeInput, type PlanRow } from "@/lib/applications/fee-plan";
 import { institutionsFor, may, type AuthUser } from "@/lib/authz";
 import { computeFeePlan } from "@/lib/fees";
 import { MODE } from "@/lib/documents/receipt";
-import { formatAed, formatDate } from "@/lib/format";
+import { formatAed } from "@/lib/format";
 import {
   isDue,
   joinTicks,
@@ -367,14 +367,13 @@ export async function studentFees(user: AuthUser, enrolmentId: string, today: st
     activity: [
       ...log
         .filter((a) => a.title === "Fees changed" || a.reason === "approve")
-        .map((a) => ({ ...a, text: null as string | null })),
+        .map((a) => ({ ...a, notes: [] as string[] })),
       ...notes.map((n) => ({
         at: n.createdAt,
         actorName: n.actorName,
-        title: null as string | null,
         reason: null as string | null,
         changes: [] as { label: string; from: string; to: string }[],
-        text: noteLine(n) as string | null,
+        ...noteLines(n),
       })),
       ...payments.map((p) => ({
         at: p.createdAt,
@@ -382,7 +381,7 @@ export async function studentFees(user: AuthUser, enrolmentId: string, today: st
         title: `collected ${formatAed(p.amount)} · ${MODE[p.mode]} · ${p.receiptNo}`,
         reason: null,
         changes: [],
-        text: null,
+        notes: [],
       })),
       // money moved after it was paid (M14): a cancellation, a carry, a refund, each with who and when
       ...payments.flatMap((p) =>
@@ -396,7 +395,7 @@ export async function studentFees(user: AuthUser, enrolmentId: string, today: st
                   : `cancelled receipt ${p.receiptNo} · ${p.cancelled.creditNoteNo} · ${p.cancelled.reason}`,
                 reason: null,
                 changes: [],
-                text: null,
+                notes: [],
               },
             ]
           : [],
@@ -412,7 +411,7 @@ export async function studentFees(user: AuthUser, enrolmentId: string, today: st
               : `carried ${formatAed(-m.amount)} from Term ${m.term} to Term ${m.term + 1}`,
           reason: null,
           changes: [],
-          text: null,
+          notes: [],
         })),
     ].sort((a, b) => +b.at - +a.at),
   };
@@ -552,6 +551,7 @@ export async function owedFor(user: AuthUser, enrolmentId: string, today: string
   if (!f) return null;
   return {
     institutionId: f.header.institutionId,
+    institutionName: f.header.institutionName,
     studentName: f.header.studentName,
     admissionNo: f.header.admissionNo,
     grade: f.header.grade,
@@ -608,19 +608,15 @@ export async function feeNotes(enrolmentId: string) {
     .orderBy(desc(feeChangeNote.createdAt));
 }
 
-/** "15 Nov · Accountant unlocked fee lines · unticked December transport (330) · reason: family away · Term 2 3,622 → 3,292". */
-export function noteLine(n: { createdAt: Date; actorName: string | null; summary: string; note: string | null }) {
+/** "unlocked fee lines", then "unticked December transport (330)", "reason: family away", "Term 2 3,622 → 3,292". */
+export function noteLines(n: { summary: string; note: string | null }): { title: string; notes: string[] } {
   const parts = n.summary.split(" · ");
   if (n.note) {
     const i = parts.findIndex((p) => /^Term \d/.test(p)); // the reason goes before the term figures
     parts.splice(i < 0 ? parts.length : i, 0, `reason: ${n.note}`);
   }
-  const who = n.actorName ?? "System";
-  const did = n.summary.startsWith("Withdrawn")
-    ? who
-    : `${who} unlocked ${n.summary.startsWith("officer discount") ? "discounts" : "fee lines"}`;
-  const uae = new Date(n.createdAt.getTime() + 4 * 3_600_000).toISOString().slice(0, 10);
-  return [formatDate(uae).replace(/ \d{4}$/, ""), did, ...parts].join(" · ");
+  if (n.summary.startsWith("Withdrawn")) return { title: parts[0]!, notes: parts.slice(1) };
+  return { title: `unlocked ${n.summary.startsWith("officer discount") ? "discounts" : "fee lines"}`, notes: parts };
 }
 
 /** The enrolment a payment belongs to, so an action can check its institution before the workflow runs. */

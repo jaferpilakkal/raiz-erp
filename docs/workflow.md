@@ -162,7 +162,7 @@ screenshot. Use the built-in browser pane for quick checks and Playwright (plugi
 | Planning | `superpowers:brainstorming` (scope questions), `superpowers:writing-plans`, `superpowers:executing-plans` | |
 | Discipline | `superpowers:test-driven-development`, `superpowers:systematic-debugging`, `superpowers:verification-before-completion` | |
 | Review | `/code-review high`, `superpowers:code-reviewer`, `/security-review`, `/simplify` | at milestone ends; Codex reviews every PR independently (§10) |
-| UI craft | `frontend-design:frontend-design`, `design-skills:accessibility-audit`, `vercel-react-best-practices` | wireframe wins over taste |
+| UI craft | `frontend-design:frontend-design`, `design-skills:accessibility-audit`, `vercel-react-best-practices` | the wireframe decides what is on a screen, `docs/design-system.md` how it looks; both win over taste. A new portal starts from its "New portal checklist"; Impeccable reads `DESIGN.md` and `PRODUCT.md` |
 | Architecture | `engineering:architecture`, `engineering:system-design`, `engineering:testing-strategy` | for new ADRs |
 | Memory across sessions | `docs/status.md` first; Claude auto-memory and cognee for user preferences only | repo docs are the source of truth |
 Learned 13 Nov 2026: `pnpm e2e` runs one worker (specs share seeded users; Supabase sign-out is global per user).

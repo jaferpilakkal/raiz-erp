@@ -131,6 +131,8 @@ describe("portal write boundary (blueprint §8, data-model §10 'Ownership for t
     "day_close_collector",
     "receipt_flag",
     "month_close",
+    "bank_match",
+    "bank_match_line",
   ];
   const COLLECTION_MAY = new Set([...MONEY, "export_log", "document", "fee_plan_line", "discount", "fee_plan"]);
   const TABLES = new Map(

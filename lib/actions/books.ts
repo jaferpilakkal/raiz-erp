@@ -5,13 +5,16 @@ import type { z } from "zod";
 import { requireUser } from "@/lib/auth";
 import { authorize, type Action, type AuthUser } from "@/lib/authz";
 import { today } from "@/lib/db/applications";
-import { formatDate } from "@/lib/format";
+import { formatDate, formatMonth } from "@/lib/format";
 import { FORMS } from "@/lib/books/forms";
 import {
   accountChoiceInput,
   adjustmentInput,
+  bankLineInput,
   closeDayInput,
+  closeMonthInput,
   entryInput,
+  finishMatchInput,
   flagInput,
   itemNoteInput,
   moneyAccountsInput,
@@ -20,10 +23,12 @@ import {
   reverseInput,
   settleFlagInput,
   settleInput,
+  tickInput,
 } from "@/lib/validators/books";
 import { formToObject } from "@/lib/validators/masters";
 import { chooseAccount, closeDay, flagReceipt, settleFlag } from "@/lib/workflows/books/day";
 import { addAdjustment, addEntry } from "@/lib/workflows/books/entries";
+import { addBankLine, closeMonth, finishMatch, tickLine } from "@/lib/workflows/books/month";
 import { reverseEntry } from "@/lib/workflows/books/reverse";
 import type { BooksResult } from "@/lib/workflows/books/run";
 import { saveItemNote, settlePayout } from "@/lib/workflows/books/settle";
@@ -164,4 +169,35 @@ export async function saveItemNoteAction(
 ): Promise<ActionResult> {
   const r = await guarded("accounts.use", itemNoteInput, institutionId, form, saveItemNote);
   return r.ok ? { ok: true, message: "Note saved." } : r;
+}
+
+/** Bank match (A8): each tick is kept as it is made. */
+export async function tickLineAction(institutionId: string, form: FormData) {
+  return guarded("accounts.use", tickInput, institutionId, form, tickLine);
+}
+export async function finishMatchAction(
+  institutionId: string,
+  _prev: ActionResult | undefined,
+  form: FormData,
+): Promise<ActionResult> {
+  const r = await guarded("accounts.use", finishMatchInput, institutionId, form, (id, d) =>
+    finishMatch(id, d, today()),
+  );
+  return r.ok ? { ok: true, message: `${formatMonth(String(form.get("month")))} is matched.` } : r;
+}
+export async function addBankLineAction(
+  institutionId: string,
+  _prev: ActionResult | undefined,
+  form: FormData,
+): Promise<ActionResult> {
+  const r = await guarded("accounts.use", bankLineInput, institutionId, form, (id, d) => addBankLine(id, d, today()));
+  return r.ok ? { ok: true, message: "Added and ticked." } : r;
+}
+export async function closeMonthAction(
+  institutionId: string,
+  _prev: ActionResult | undefined,
+  form: FormData,
+): Promise<ActionResult> {
+  const r = await guarded("accounts.use", closeMonthInput, institutionId, form, (id, d) => closeMonth(id, d, today()));
+  return r.ok ? { ok: true, message: `${formatMonth(String(form.get("month")))} is closed.` } : r;
 }

@@ -18,6 +18,26 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### M17 task 12, Bank match and month close (A8), branch `claude/accounts-bank-match` into `accounts`
+- **Asked**: plan M17, task 12 (decision 10).
+- **Plan**: migration `m17_bank_match` (`bank_match`, `bank_match_line`; a finished match never changes, by trigger).
+  `/accounts/month-close`, one page: a bank account's month against its statement, each tick kept as it is made, then
+  "Close <month>" once its days, To check and every bank account are done, then the line about the year end.
+- **Found**: a fee recorded late is dated later here than on the statement, so its month could never be matched; the
+  match offers it in the month the bank had it. The quiet days at a month's end had no close of their own, so a late fee
+  would have been dated in the closed month; the month close closes them too.
+- **Decided**: the months of an account are matched in order; a month can be matched and closed from its last day on. The
+  bank charge dated in the month is the one way to add what only the statement has.
+- **Also here**: the plan follows the owner's evening decisions (salary counts in the month worked; no portal waits for
+  Release 1, ADR-045). Salary itself is task 15.
+- **Tested**: the date helpers here; `tests/int/books-month.test.ts` (last month comes to 220,235.50, each reason a month
+  does not close, and the database's refusal afterwards) and `tests/e2e/accounts.spec.ts` in CI.
+- **Codex (#236)**: a bank account switched off with a line its statement had not shown yet was never matched again; one
+  whose first money was a fee recorded late began a month too late. Both months are worked out from the lines now. A late
+  transfer whose account was chosen afterwards was missing from the month the bank had it; every fee is offered from the
+  day it was received.
+  The database's own locks on a finished match, a closed day's counts and a settled flag had no test of their own.
+
 ### M17 task 11, Owed (A6), money accounts and books (A7), branch `claude/accounts-owed` into `accounts`
 - **Asked**: plan M17, task 11.
 - **Plan**: no new table. `/accounts/owed`: two lists from the open items, an age filter, each with its export.

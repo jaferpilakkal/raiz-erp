@@ -122,6 +122,7 @@ for (const [size, viewport] of [
         "Money on its way",
         "Owed & advances",
         "Money accounts",
+        "Bank match & month close",
         "Setup & categories",
       ]);
       await page.goto("/fee-collection");

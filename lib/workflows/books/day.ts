@@ -3,7 +3,8 @@
 import { and, eq, getTableColumns, inArray, isNull, sum } from "drizzle-orm";
 import { countsOn, nextDay } from "@/lib/books/dates";
 import { cashDifference, entry } from "@/lib/books/rules";
-import { boxesOf, dayDocuments, firstBusyDay, firstOpenDay, receiptsOf } from "@/lib/db/books/day";
+import { boxesOf, dayDocuments, firstBusyDay, firstOpenDay, receiptsOf, type Box } from "@/lib/db/books/day";
+import type { Tx } from "@/lib/db/client";
 import {
   bookAccount,
   bookEntry,
@@ -22,6 +23,37 @@ import type { AccountChoiceInput, CloseDayInput, FlagInput, SettleFlagInput } fr
 import { counted } from "./fees";
 import { openBooks, postEntry } from "./post";
 import { done, fail, refused, run, type BooksResult } from "./run";
+
+/**
+ * Closes the days from `first` to `last` with the counts of the last one, and returns its id. The days before it had
+ * nothing to count: their boxes stay as full as they were in the morning of the last.
+ */
+export async function closeDays(
+  tx: Tx,
+  { actorId, institutionId, first, last }: { actorId: string; institutionId: string; first: string; last: string },
+  counts: (Box & { counted: number; reason?: string })[],
+): Promise<string> {
+  const days: string[] = [];
+  for (let d = first; d <= last; d = nextDay(d)) days.push(d);
+  const closed = await tx
+    .insert(dayClose)
+    .values(days.map((day) => ({ institutionId, day, closedBy: actorId })))
+    .returning({ id: dayClose.id, day: dayClose.day });
+  if (counts.length)
+    await tx.insert(dayCloseBox).values(
+      closed.flatMap(({ id, day }) =>
+        counts.map((c) => ({
+          institutionId,
+          dayCloseId: id,
+          accountId: c.id,
+          expectedFils: day === last ? c.shouldHold : c.rows[0].fils,
+          countedFils: day === last ? c.counted : c.rows[0].fils,
+          reason: day === last && c.counted !== c.shouldHold ? c.reason : null,
+        })),
+      ),
+    );
+  return closed.find((d) => d.day === last)!.id;
+}
 
 export function closeDay(actorId: string, input: CloseDayInput, today: string): Promise<BooksResult> {
   const { institutionId, day } = input;
@@ -61,27 +93,7 @@ export function closeDay(actorId: string, input: CloseDayInput, today: string): 
           cashDifference({ account: c.id }, c.difference, `Cash difference, ${formatDate(day)}`),
         );
 
-    // the days before with nothing to count close with it, their boxes as full as this morning
-    const days: string[] = [];
-    for (let d = first; d <= day; d = nextDay(d)) days.push(d);
-    const closed = await tx
-      .insert(dayClose)
-      .values(days.map((d) => ({ institutionId, day: d, closedBy: actorId })))
-      .returning({ id: dayClose.id, day: dayClose.day });
-    if (counts.length)
-      await tx.insert(dayCloseBox).values(
-        closed.flatMap((d) =>
-          counts.map((c) => ({
-            institutionId,
-            dayCloseId: d.id,
-            accountId: c.id,
-            expectedFils: d.day === day ? c.shouldHold : c.rows[0].fils,
-            countedFils: d.day === day ? c.counted : c.rows[0].fils,
-            reason: d.day === day && c.difference ? c.reason : null,
-          })),
-        ),
-      );
-    const dayCloseId = closed.find((d) => d.day === day)!.id;
+    const dayCloseId = await closeDays(tx, { actorId, institutionId, first, last: day }, counts);
     const handed = receiptsOf(documents).flatMap((c) => {
       const handedFils = c.counted ? input.handed[c.collectorId]?.[c.mode as "cash" | "pos"] : undefined;
       return handedFils === undefined

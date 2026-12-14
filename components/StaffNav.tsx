@@ -3,6 +3,7 @@
 import {
   BookText,
   CalendarCheck,
+  CalendarRange,
   ChevronsUpDown,
   CirclePlus,
   GraduationCap,
@@ -46,6 +47,7 @@ const ICONS = {
   "accounts-on-its-way": Hourglass,
   "accounts-owed": Scale,
   "accounts-money": Landmark,
+  "accounts-month": CalendarRange,
   "accounts-setup": SlidersHorizontal,
   masters: Settings,
   "fee-structure": Table2,

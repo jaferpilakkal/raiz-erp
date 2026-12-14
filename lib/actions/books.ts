@@ -27,7 +27,13 @@ import { addAdjustment, addEntry } from "@/lib/workflows/books/entries";
 import { reverseEntry } from "@/lib/workflows/books/reverse";
 import type { BooksResult } from "@/lib/workflows/books/run";
 import { saveItemNote, settlePayout } from "@/lib/workflows/books/settle";
-import { saveCategories, saveDirectors, saveMoneyAccounts, saveOpening } from "@/lib/workflows/books/setup";
+import {
+  saveCategories,
+  saveDirectors,
+  saveMoneyAccounts,
+  saveOpening,
+  saveSupplier,
+} from "@/lib/workflows/books/setup";
 import type { ActionResult } from "./auth";
 
 /** validate → authorize in the form's institution → one workflow → typed result. */
@@ -64,6 +70,11 @@ export async function saveDirectorsAction(institutionId: string, form: FormData)
 /** The accountant's and the admins' own list (§2.13). */
 export async function saveCategoriesAction(institutionId: string, form: FormData) {
   return guarded("accounts.use", namesInput, institutionId, form, saveCategories);
+}
+
+/** A supplier's or customer's name, behind the switch on their book (A7). */
+export async function saveSupplierAction(institutionId: string, form: FormData) {
+  return guarded("accounts.use", namesInput, institutionId, form, saveSupplier);
 }
 
 /** One of the Add forms (A2): the form's name travels in it, so one action serves them all. */

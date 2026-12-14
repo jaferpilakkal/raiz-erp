@@ -33,6 +33,7 @@ export type EntryRow = {
   fils: number;
   to: Side[];
   from: Side[];
+  lines: { accountId: string; partyId: string | null; fils: number }[];
   bill: { beforeVat: number; vat: number; deduction: number; extra: number } | null;
   deductionReason: string | null;
   extraReason: string | null;
@@ -60,7 +61,12 @@ const parties = (q: Db | Tx, institutionId: string) => {
 };
 
 /** The entries the filters leave, newest first; at most `limit` of them. */
-export async function entriesList(q: Db | Tx, institutionId: string, f: EntryFilters, limit?: number) {
+export async function entriesList(
+  q: Db | Tx,
+  institutionId: string,
+  f: EntryFilters & { party?: string },
+  limit?: number,
+) {
   const people = await parties(q, institutionId);
   const nameOf = new Map(people.map((p) => [p.id, p.name]));
   const lineWith = (cond: SQL) =>
@@ -78,6 +84,7 @@ export async function entriesList(q: Db | Tx, institutionId: string, f: EntryFil
     f.month ? lt(bookEntry.entryDate, sql`(${`${f.month}-01`}::date + interval '1 month')::date`) : undefined,
     f.category ? lineWith(eq(bookLine.accountId, f.category)) : undefined,
     f.account ? lineWith(eq(bookLine.accountId, f.account)) : undefined,
+    f.party ? lineWith(eq(bookItem.partyId, f.party)) : undefined,
     f.who
       ? or(
           eq(bookEntry.purchasedFrom, f.who),
@@ -118,6 +125,7 @@ export async function entriesList(q: Db | Tx, institutionId: string, f: EntryFil
   const lines = q
     .select({
       entryId: bookLine.entryId,
+      accountId: bookLine.accountId,
       fils: bookLine.amountFils,
       account: bookAccount.name,
       key: bookAccount.key,
@@ -166,6 +174,7 @@ export async function entriesList(q: Db | Tx, institutionId: string, f: EntryFil
       fils: to.reduce((sum, s) => sum + s.fils, 0),
       to,
       from,
+      lines: named.map(({ accountId, partyId, fils }) => ({ accountId, partyId, fils })),
       bill:
         e.beforeVatFils === null
           ? null

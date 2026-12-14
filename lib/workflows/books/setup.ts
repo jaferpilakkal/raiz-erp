@@ -143,23 +143,25 @@ export function saveMoneyAccounts(actorId: string, input: MoneyAccountsInput): P
   });
 }
 
-/** Directors: names only, no login. */
-export function saveDirectors(actorId: string, { institutionId, name, active, newName }: NamesInput) {
-  return save(actorId, async (tx) => {
+/** Names without a login: the directors (Setup), or a supplier or customer on their own book (A7). */
+const saveParties = (kind: "director" | "outside") => (actorId: string, input: NamesInput) =>
+  save(actorId, async (tx) => {
+    const { institutionId, name, active, newName } = input;
     const own = await tx
       .select()
       .from(bookParty)
-      .where(and(eq(bookParty.institutionId, institutionId), eq(bookParty.kind, "director")))
+      .where(and(eq(bookParty.institutionId, institutionId), eq(bookParty.kind, kind)))
       .for("update");
     for (const p of own) {
       const set = { name: name[p.id], isActive: p.id in active };
       if (set.name && (set.name !== p.name || set.isActive !== p.isActive))
         await tx.update(bookParty).set(set).where(eq(bookParty.id, p.id));
     }
-    if (newName) await tx.insert(bookParty).values({ institutionId, kind: "director", name: newName });
+    if (newName) await tx.insert(bookParty).values({ institutionId, kind, name: newName });
     return done;
   });
-}
+export const saveDirectors = saveParties("director");
+export const saveSupplier = saveParties("outside");
 
 /** Expense categories, the accountant's and the admins'. One Raiz itself posts to takes a new name but stays on. */
 export function saveCategories(actorId: string, { institutionId, name, active, newName }: NamesInput) {

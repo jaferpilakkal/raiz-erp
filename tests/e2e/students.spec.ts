@@ -96,6 +96,9 @@ test("a coordinator opens a student from the roll, renames them and adds a photo
   await page.getByTestId("roll").getByRole("link", { name: first }).click();
   await expect(page.getByTestId("record-title")).toContainText(first);
   await expect(page.getByTestId("record-title")).toContainText(`Grade 3 ${division}`);
+  const openRow = page.getByTestId("students").locator('tr[aria-current="true"]'); // the open student, marked in the list
+  await expect(openRow).toHaveCount(1);
+  await expect(openRow).toContainText(first);
   await expect(page.getByTestId("change-status")).toHaveCount(0); // officers change status
   await expect(page.getByTestId("opened")).toContainText("Photo missing");
 
@@ -132,6 +135,8 @@ test("a coordinator opens a student from the roll, renames them and adds a photo
   await student.getByLabel("Name").fill("Typed for the wrong child");
   await page.getByRole("link", { name: second, exact: true }).click();
   await expect(page.getByTestId("record-title")).toContainText(second);
+  await expect(openRow).toHaveCount(1);
+  await expect(openRow).toContainText(second);
   await expect(student.getByRole("switch")).toHaveAttribute("aria-checked", "false");
   await expect(student.getByLabel("Name")).toHaveCount(0);
 

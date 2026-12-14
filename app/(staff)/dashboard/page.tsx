@@ -43,7 +43,7 @@ const Note = ({ children }: { children?: ReactNode }) => (
 );
 const count = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
 
-const QUEUE = 20; // the awaiting list shows this many, oldest first, and says so when there are more
+const QUEUE = 6; // the awaiting list shows this many, oldest first, and links to the rest: the fees stay in view
 
 export default async function DashboardPage({
   searchParams,

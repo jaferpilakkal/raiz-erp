@@ -47,7 +47,9 @@ test("the officer opens a form from the queue, confirms it, and a correction beh
   const name = await parentSubmits(browser, "Raiz Learning Centre", "Queue");
   await signIn(page, "officer.lc@raiz.test");
 
-  await page.getByTestId("awaiting").getByRole("link", { name: name, exact: true }).click();
+  // the dashboard shows the six that wait longest; the whole queue is the Submissions list
+  await page.goto("/submissions?status=submitted");
+  await page.getByRole("link", { name, exact: true }).click();
   await expect(page.getByRole("heading", { name, level: 1 })).toBeVisible();
   await expect(page.getByTestId("review-status")).toHaveText("Submitted");
 

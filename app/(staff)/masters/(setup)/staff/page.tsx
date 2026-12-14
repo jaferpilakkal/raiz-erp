@@ -76,18 +76,14 @@ export default async function StaffAccessPage({ searchParams }: { searchParams: 
           label="Staff access"
           rows={staff}
           rowId={(s) => s.userId}
+          rowCurrent={(s) => s.userId === sel?.userId}
           empty={null}
           columns={[
             {
               key: "staff",
               header: "Staff",
               cell: (s) => (
-                <Link
-                  prefetch={false}
-                  href={`?user=${s.userId}`}
-                  aria-current={s.userId === sel?.userId ? "true" : undefined}
-                  className={ROW_LINK}
-                >
+                <Link prefetch={false} href={`?user=${s.userId}`} className={ROW_LINK}>
                   {s.fullName}
                   <LinkPending />
                 </Link>

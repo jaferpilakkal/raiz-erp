@@ -36,6 +36,10 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   `--font-ui` variable is gone. Sign-in and the parent form: axe finds nothing, the largest picture shows after 0.3 to
   0.7 s (4 s on the first load after a quiet spell, while the server wakes).
 - **Pictures**: 62 screens at both widths from the Captures run of this branch, 105 browser tests passed there.
+- **The last look** ([#233](https://github.com/jaferpilakkal/raiz-erp/pull/233)): a fresh reviewer on new pictures: brand
+  **23 / 28**, ease of use **29 / 40**, nothing that blocks or misleads. Eight small faults fixed, the rest left with their
+  reasons (`docs/ui-audit/08-second-brand-audit.md`). The dashboard's waiting list is six rows, as in the approved sample.
+- **Review**: Codex, one P2, agreed: the dashboard's overpaid figure had no test; `tests/int/dashboard.test.ts` has it.
 
 ### Parent form: the page of a sent form keeps another child's answers, branch `claude/draft-per-form`
 - **Asked**: Codex's review of the merge of `main` into `accounts`

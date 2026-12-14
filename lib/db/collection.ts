@@ -551,6 +551,7 @@ export async function owedFor(user: AuthUser, enrolmentId: string, today: string
   if (!f) return null;
   return {
     institutionId: f.header.institutionId,
+    institutionName: f.header.institutionName,
     studentName: f.header.studentName,
     admissionNo: f.header.admissionNo,
     grade: f.header.grade,

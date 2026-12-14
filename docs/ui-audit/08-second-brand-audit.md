@@ -55,3 +55,36 @@ raise.
 - **Payment methods as round buttons in the refund box**: the five do not fit side by side in a box 448 px wide.
 - **"Submitted" is the status, "Awaiting approval" the officer's queue**: both are the wireframe's.
 - **Numbers on the month columns on a phone**: a column is 20 px wide there; the table a screen reader gets has them.
+
+## The last look (14 Dec 2026)
+
+After the fixes above, a fresh reviewer scored new pictures of all 62 screens at both widths without seeing the earlier
+scores.
+
+| | Before | Second audit | Last look |
+|---|---|---|---|
+| Brand | 14 / 28 | 21 / 28 | **23 / 28** |
+| Ease of use | 25 / 40 | 28 / 40 | **29 / 40** |
+
+Nothing that blocks or misleads. The two parts scored 4 of 4: shapes, and photos. Consistency scored 2 of 4, for several
+names for one thing; the first four rows below are its answer, made after the score.
+
+| Found | Fixed |
+|---|---|
+| "Paid back by" in the refund box, "Refund method" elsewhere | "Refund method" (the printed letter keeps its agreed words) |
+| "All my institutions" in three lists, "All institutions" in the others; cut off on a phone | "All institutions" |
+| No page marked in the menu while a form is open | Submissions is marked |
+| The open person not marked on Staff access | the row is tinted, as in the other lists |
+| No institution on Collect fee | its name behind its bar |
+| The dashboard's waiting list ran to 20 rows and pushed the fees down | six, as in the approved sample, and the link to the rest |
+| On a phone the unlocked fee lines hid the fees' names | the name stays in place while the rest scrolls |
+| Digits of one width in column headers ("1 0 months") | in the cells only |
+
+Left, with the reason:
+
+- **"Not due" on a term, "Not yet due" on the year's figure**: the term's states are the agreed ones (requirements, P2.2).
+- **A record opens under its list**: the link goes on to it (`#student`, `#division`); the pictures open the address without it.
+- **No institution on the payments log's rows**: the receipt number starts with it, and the table has no room at 1440 px.
+- **"Email is not set up"**: shows only while the server has no mail settings.
+- **Tight word spaces in the pictures**: GitHub's browser draws at 100% without sub-pixel spacing.
+- **Round buttons, the dark tile, 66 forms against 65 in the figures** (a withdrawn form has no figure): see above.

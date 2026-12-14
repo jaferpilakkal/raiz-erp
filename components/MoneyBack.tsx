@@ -78,9 +78,9 @@ const REFUND_KINDS = {
 };
 
 /**
- * The refund box's form (F5): Amount, Date, Paid back by, Reference, Reason; saves and closes the box. The officer's
+ * The refund box's form (F5): Amount, Date, Refund method, Reference, Reason; saves and closes the box. The officer's
  * request (`kind="request"`) is its Amount and Reason; approving one (`kind="approve"`, with `requestId`) is its
- * Date, Paid back by and Reference, the amount and the reason being the request's.
+ * Date, Refund method and Reference, the amount and the reason being the request's.
  */
 export function RefundForm({
   enrolmentId,
@@ -177,7 +177,7 @@ export function RefundForm({
         {pays && (
           <>
             <fieldset>
-              <legend className="mb-1 text-sm font-semibold">Paid back by</legend>
+              <legend className="mb-1 text-sm font-semibold">Refund method</legend>
               <div className="flex flex-wrap gap-x-5">
                 {modes.map(([value, label]) => (
                   <Radio

@@ -165,7 +165,7 @@ export default async function StudentsPage({
           {multi && (
             <Field label="Institution">
               <Select className="w-auto" name="institution" defaultValue={f.institutionId ?? ""}>
-                <option value="">All my institutions</option>
+                <option value="">All institutions</option>
                 {institutions.map((i) => (
                   <option key={i.id} value={i.id}>
                     {i.name}

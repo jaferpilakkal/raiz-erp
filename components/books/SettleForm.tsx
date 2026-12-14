@@ -53,13 +53,15 @@ export function SettleForm({
     into: from ?? (banks.length === 1 ? banks[0]!.value : ""),
     arrived: "",
     note: "",
-    ticks: suggested(of(kind)),
+    ticks: null as string[] | null, // until somebody ticks, what the payout most likely covers
   });
   const [v, setV] = useState(() => start(first));
   const set = (part: Partial<typeof v>) => setV((old) => ({ ...old, ...part }));
 
   const cheque = v.kind === "cheque_waiting";
-  const covered = of(v.kind).filter((w) => v.ticks.includes(w.item));
+  const chosen = v.ticks ?? suggested(of(v.kind));
+  const covered = of(v.kind).filter((w) => chosen.includes(w.item));
+  const ticks = covered.map((w) => w.item);
   const total = covered.reduce((sum, w) => sum + w.fils, 0);
   const to = banks.find((o) => o.value === v.into);
   const left = to?.left === undefined ? undefined : -to.left;
@@ -71,7 +73,7 @@ export function SettleForm({
       : null;
   const shown = lines && sides(lines, { names, money: into, open: covered.map((w) => ({ ...w, partyId: null, who: null, what: w.no, dueOn: null })) }); // prettier-ignore
   const tick = (items: string[], on: boolean) =>
-    set({ ticks: on ? [...new Set([...v.ticks, ...items])] : v.ticks.filter((t) => !items.includes(t)) });
+    set({ ticks: on ? [...new Set([...ticks, ...items])] : ticks.filter((t) => !items.includes(t)) });
 
   return (
     <ActionForm
@@ -99,7 +101,7 @@ export function SettleForm({
         value={v.kind}
         onChange={(kind) => setV({ ...start(kind as WaitingKey), date: v.date, into: v.into })}
       />
-      {v.ticks.map((item) => (
+      {ticks.map((item) => (
         <input key={item} type="hidden" name={`item.${item}`} value="on" />
       ))}
       <div className="grid w-full gap-x-6 gap-y-4 sm:grid-cols-2">
@@ -121,7 +123,7 @@ export function SettleForm({
             {cheque ? "Cheques that cleared" : "Payments it covers"}
           </legend>
           {byDay(of(v.kind), today).map((row) => {
-            const on = row.items.filter((item) => v.ticks.includes(item)).length;
+            const on = row.items.filter((item) => ticks.includes(item)).length;
             return (
               <div key={row.id} className="grid gap-1">
                 <div className="flex items-center justify-between gap-4 text-sm">
@@ -147,7 +149,7 @@ export function SettleForm({
                       .map((w) => (
                         <div key={w.item} className="flex items-center justify-between gap-4">
                           <Checkbox
-                            checked={v.ticks.includes(w.item)}
+                            checked={ticks.includes(w.item)}
                             onChange={(e) => tick([w.item], e.target.checked)}
                             label={w.no}
                           />

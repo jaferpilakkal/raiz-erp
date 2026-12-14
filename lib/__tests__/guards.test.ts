@@ -143,6 +143,8 @@ describe("portal write boundary (blueprint §8, data-model §10 'Ownership for t
     "staff_file",
     "hr_setting",
     "hr_start",
+    "holiday",
+    "staff_leave",
   ];
   // Masters writes a class teacher's bare name, until HR has joined the names to their records (plan M18, decision 10)
   const HR_TOO = new Set(["lib/workflows/masters.ts staff_member"]);

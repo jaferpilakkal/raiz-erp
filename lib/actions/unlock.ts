@@ -83,7 +83,7 @@ const SECTIONS: Record<
     },
   },
   // HR, Setup (H13); the record is the institution
-  hr: { scope: async (id) => id, sections: { lists: "hr.manage", bank_file: "hr.manage" } },
+  hr: { scope: async (id) => id, sections: { holidays: "hr.manage", lists: "hr.manage", bank_file: "hr.manage" } },
   // the masters pages (lib/actions/masters.ts)
   masters: {
     scope: null,

@@ -18,24 +18,26 @@ import type { StaffFilters, StaffSection } from "@/lib/validators/hr";
 /** Employed on a day: their last working day is not over yet. */
 export const employedOn = (day: string) => or(isNull(staffMember.lastDay), gte(staffMember.lastDay, day));
 
+/** The Teacher role of a person's login at an institution: whoever has it is on that institution's teachers list. */
+export const teachesAt = (institutionId: string) =>
+  db()
+    .select({ one: sql`1` })
+    .from(staffAccess)
+    .where(
+      and(
+        eq(staffAccess.userId, staffMember.userId),
+        eq(staffAccess.institutionId, institutionId),
+        eq(staffAccess.role, "teacher"),
+      ),
+    );
+
 /** Who can be given a division (§4.2): whoever has the Teacher role there, or a name typed in Masters before HR. */
 export const classTeacherOf = (institutionId: string) =>
   and(
     eq(staffMember.isActive, true),
     or(
       and(isNull(staffMember.joinedOn), eq(staffMember.institutionId, institutionId)),
-      exists(
-        db()
-          .select({ one: sql`1` })
-          .from(staffAccess)
-          .where(
-            and(
-              eq(staffAccess.userId, staffMember.userId),
-              eq(staffAccess.institutionId, institutionId),
-              eq(staffAccess.role, "teacher"),
-            ),
-          ),
-      ),
+      exists(teachesAt(institutionId)),
     ),
   )!;
 
@@ -52,7 +54,7 @@ const title = alias(hrListItem, "title");
 const department = alias(hrListItem, "department");
 
 /** The roles of each login, as the lists show them: "Teacher", "Accountant". */
-async function rolesByUser(userIds: string[]) {
+export async function rolesByUser(userIds: string[]) {
   const roles = new Map<string, string>();
   if (!userIds.length) return roles;
   const held = await db()

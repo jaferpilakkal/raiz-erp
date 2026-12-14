@@ -5,6 +5,7 @@ import {
   check,
   date,
   foreignKey,
+  index,
   integer,
   pgEnum,
   pgTable,
@@ -222,5 +223,63 @@ export const hrSetting = pgTable(
     }),
     check("hr_setting_employer_no", sql`${t.employerNo} ~ '^[0-9]{13}$'`),
     check("hr_setting_routing_code", sql`${t.routingCode} ~ '^[0-9]{9}$'`),
+  ],
+);
+
+/** A holiday of one institution (H13): its days are never leave. Saturday and Sunday are a rule (lib/hr/days), not rows. */
+export const holiday = pgTable(
+  "holiday",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    institutionId: uuid("institution_id")
+      .notNull()
+      .references(() => institution.id, { onDelete: "cascade" }),
+    fromDate: date("from_date").notNull(),
+    toDate: date("to_date").notNull(),
+    name: text("name").notNull(),
+  },
+  (t) => [
+    index("holiday_institution").on(t.institutionId, t.fromDate),
+    check("holiday_dates", sql`${t.fromDate} <= ${t.toDate}`),
+    check("holiday_named", notBlank(t.name)),
+  ],
+);
+
+export const leaveDecision = pgEnum("leave_decision", ["paid_medical", "paid_special", "unpaid"]);
+export const unpaidFrom = pgEnum("unpaid_from", ["total", "allowances", "basic"]);
+
+/**
+ * A person's leave (H6, §1.4), entered by whoever heard of it and verified by HR. One nobody verified when the month is
+ * finalized counts as unpaid, off basic. One entered by mistake is removed, never deleted.
+ */
+export const staffLeave = pgTable(
+  "staff_leave",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    staffId: uuid("staff_id")
+      .notNull()
+      .references(() => staffMember.id),
+    fromDate: date("from_date").notNull(),
+    toDate: date("to_date").notNull(),
+    halfDay: boolean("half_day").notNull().default(false),
+    /** A teacher's: the coordinator names an acting class teacher (Teachers portal). */
+    longLeave: boolean("long_leave").notNull().default(false),
+    enteredBy: uuid("entered_by").references(() => userProfile.userId, { onDelete: "set null" }),
+    enteredAt: timestamp("entered_at", { withTimezone: true }).notNull().defaultNow(),
+    /** Null: to verify. */
+    decision: leaveDecision("decision"),
+    unpaidFrom: unpaidFrom("unpaid_from"),
+    reason: text("reason"),
+    verifiedBy: uuid("verified_by").references(() => userProfile.userId, { onDelete: "set null" }),
+    verifiedAt: timestamp("verified_at", { withTimezone: true }),
+    removedAt: timestamp("removed_at", { withTimezone: true }),
+  },
+  (t) => [
+    index("staff_leave_staff").on(t.staffId, t.fromDate),
+    check("staff_leave_dates", sql`${t.fromDate} <= ${t.toDate}`),
+    check("staff_leave_half", sql`not ${t.halfDay} or (${t.fromDate} = ${t.toDate} and not ${t.longLeave})`),
+    check("staff_leave_verified", sql`(${t.decision} is null) = (${t.verifiedAt} is null)`),
+    check("staff_leave_unpaid", sql`(${t.decision} is not distinct from 'unpaid') = (${t.unpaidFrom} is not null)`),
+    check("staff_leave_reason", sql`(${t.decision} is not distinct from 'paid_special') = (${notBlank(t.reason)})`),
   ],
 );

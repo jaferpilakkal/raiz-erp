@@ -14,6 +14,7 @@ let profile = "";
 test.afterAll(async () => {
   const sql = postgres(process.env.DATABASE_URL!);
   const people = sql`select id from staff_member where full_name = ${NAME}`;
+  await sql`delete from staff_leave where staff_id in (${people})`;
   await sql`delete from staff_file where staff_id in (${people})`;
   await sql`delete from staff_salary where staff_id in (${people})`;
   await sql`delete from staff_member where full_name = ${NAME}`;
@@ -119,6 +120,35 @@ test("an admin gives the login its first role; HR removes the person and takes i
   await expect(page.getByRole("switch", { name: "Unlock Login and roles" })).toBeVisible();
   await page.goto("/hr/staff");
   await expect(page.getByTestId("staff").getByRole("row", { name: new RegExp(NAME) })).toContainText("Teacher");
+});
+
+test("leave is entered on the day, counted in working days, and verified", async ({ page }) => {
+  // a Monday to the Tuesday of the week after: eight working days, at least two weeks ahead
+  const day = new Date(Date.parse(inDays(14)));
+  day.setUTCDate(day.getUTCDate() + ((8 - day.getUTCDay()) % 7));
+  const [from, to] = [0, 8].map((n) => new Date(day.getTime() + n * 86_400_000).toISOString().slice(0, 10));
+  await signIn(page, "hr.lc@raiz.test");
+  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Leave" }).click();
+  await page.getByRole("link", { name: "Add leave" }).click();
+  const add = page.getByRole("dialog", { name: "Add leave" });
+  await add.getByLabel("Who").selectOption({ label: NAME });
+  await add.getByLabel("From").fill(from);
+  await add.getByLabel("To", { exact: true }).fill(to);
+  await expect(add.getByText(/Counts \d+ working days/)).toBeVisible();
+  await add.getByRole("button", { name: "Add leave" }).click();
+  const row = page.getByTestId("leave").getByRole("row", { name: new RegExp(NAME) });
+  await expect(row).toContainText("To verify");
+  await row.getByRole("link", { name: /^Verify the leave of/ }).click();
+  const verify = page.getByRole("dialog", { name: new RegExp(`^Verify: ${NAME}`) });
+  await verify.getByLabel("Unpaid").check();
+  await verify.getByLabel("basic salary").check();
+  await verify.getByRole("button", { name: "Verify" }).click();
+  await expect(row).toContainText("Unpaid");
+  await expect(row).toContainText("off basic salary");
+  // the year's totals on the profile lead back to the list
+  await page.goto(profile);
+  await page.getByRole("link", { name: "All leave" }).click();
+  await expect(row).toContainText("off basic salary");
 });
 
 test("the super admin sees the list to check once", async ({ page }) => {

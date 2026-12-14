@@ -134,7 +134,10 @@ export async function addStaff(
   return { ...saved, id };
 }
 
-const STALE = fail("stale", "Someone else saved this since you opened it. Reload the page to see their changes.");
+export const STALE = fail(
+  "stale",
+  "Someone else saved this since you opened it. Reload the page to see their changes.",
+);
 
 /** One section of the record: its own columns and nothing else. */
 export async function saveStaffSection<S extends StaffSection>(

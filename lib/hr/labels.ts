@@ -1,4 +1,4 @@
-import type { contractType, hrListKind, leavingReason, staffFileKind, staffGender } from "@/lib/db/schema";
+import type { contractType, hrListKind, leavingReason, staffFileKind, staffGender, unpaidFrom } from "@/lib/db/schema"; // prettier-ignore
 
 /** A person's own documents, in the drawing's order (H4). */
 export type StaffFileKind = (typeof staffFileKind.enumValues)[number];
@@ -21,6 +21,12 @@ export const LEAVING_REASON: Record<(typeof leavingReason.enumValues)[number], s
   resigned: "Resigned",
   contract_ended: "Contract ended",
   terminated: "Terminated",
+};
+/** What an unpaid day of leave is taken off. */
+export const UNPAID_FROM: Record<(typeof unpaidFrom.enumValues)[number], string> = {
+  total: "total salary",
+  allowances: "allowances",
+  basic: "basic salary",
 };
 /** HR's short lists (H13), in the drawing's order. */
 export const LIST_LABEL: Record<(typeof hrListKind.enumValues)[number], string> = {

@@ -1,5 +1,15 @@
 import { z } from "zod";
-import { contractType, hrListKind, leavingReason, staffFileKind, staffGender } from "@/lib/db/schema";
+import { daysBetween } from "@/lib/books/dates";
+import {
+  contractType,
+  hrListKind,
+  leaveDecision,
+  leavingReason,
+  staffFileKind,
+  staffGender,
+  unpaidFrom as unpaidFromEnum,
+} from "@/lib/db/schema";
+import { schoolYear } from "@/lib/hr/days";
 import { blank, day, email, emiratesId, phone } from "./application";
 import { list } from "./books";
 import { partTokens } from "./documents";
@@ -158,11 +168,98 @@ const joined = z
 export const joinInput = z.object({ login: joined, name: joined });
 export type JoinInput = z.output<typeof joinInput>;
 
-/** The staff list's filters (H2); an unknown value is no filter. */
+const ticked = z.literal("on").optional();
+/** A leave (H6): whole days, or half of one. */
+export const leaveInput = z
+  .object({
+    staffId: z.uuid("Choose a person"),
+    length: z.enum(["days", "half"], { error: "Choose whole days or half a day" }),
+    from: day,
+    to: optional(day),
+    long: ticked,
+  })
+  .transform(({ length, to, long, ...d }) => {
+    const half = length === "half";
+    return { ...d, half, to: half || !to ? d.from : to, long: !half && long === "on" };
+  })
+  .superRefine((d, ctx) => {
+    if (d.to < d.from)
+      ctx.addIssue({ code: "custom", path: ["to"], message: "The last day cannot be before the first" });
+    if (daysBetween(d.from, d.to) > 366)
+      ctx.addIssue({ code: "custom", path: ["to"], message: "A leave is at most a year long" });
+  });
+export type LeaveInput = z.output<typeof leaveInput>;
+
+/** How a leave is paid, each choice with its proof; "none" takes the decision back. */
+export const verifyInput = z
+  .object({
+    decision: z.enum([...leaveDecision.enumValues, "none"], { error: "Choose how the leave is paid" }),
+    certificate: ticked,
+    reason: optional(z.string().trim().max(300, "Keep the reason under 300 characters")),
+    unpaidFrom: optional(z.enum(unpaidFromEnum.enumValues)),
+    seen,
+  })
+  .superRefine((d, ctx) => {
+    const missing = (path: string, message: string) => ctx.addIssue({ code: "custom", path: [path], message });
+    if (d.decision === "paid_medical" && !d.certificate)
+      missing("certificate", "Tick that a valid medical certificate was received");
+    if (d.decision === "paid_special" && !d.reason) missing("reason", "Write the special reason");
+    if (d.decision === "unpaid" && !d.unpaidFrom) missing("unpaidFrom", "Choose what the unpaid days are taken off");
+  })
+  .transform(({ decision, reason, unpaidFrom, seen }) => ({
+    decision: decision === "none" ? null : decision,
+    reason: decision === "paid_special" ? reason : null,
+    unpaidFrom: decision === "unpaid" ? unpaidFrom : null,
+    seen,
+  }));
+export type VerifyInput = z.output<typeof verifyInput>;
+
+/** A school year's holidays (H13), all in one form; `year` is the one it starts in. */
+export const holidaysInput = z
+  .object({
+    institutionId: id,
+    year: z.string().regex(/^2\d{3}$/, "Choose a school year"),
+    from: z.record(id, day).default({}),
+    to: z.record(id, day).default({}),
+    name: z.record(id, need("Each holiday's name", 80)).default({}),
+    remove: z.record(id, z.literal("on")).default({}),
+    newFrom: optional(day),
+    newTo: optional(day),
+    newName: optional(z.string().trim().max(80, "Keep the holiday's name under 80 characters")),
+    seen,
+  })
+  .transform((d, ctx) => {
+    const refuse = (message: string, path: string) => ctx.addIssue({ code: "custom", path: [path], message });
+    const year = schoolYear(`${d.year}-04-01`);
+    const rows: Record<string, { from: string; to: string; name: string }> = {};
+    for (const [key, name] of Object.entries(d.name))
+      if (d.from[key] && d.to[key]) rows[key] = { name, from: d.from[key], to: d.to[key] };
+    const { newFrom, newTo, newName } = d;
+    if ((newFrom || newTo || newName) && !(newFrom && newName))
+      refuse("Give the new holiday a name and its first day", newName ? "newFrom" : "newName");
+    const added = newFrom && newName ? { from: newFrom, to: newTo ?? newFrom, name: newName } : null;
+    for (const h of [...Object.values(rows), ...(added ? [added] : [])]) {
+      if (h.to < h.from) refuse(`${h.name}: the last day cannot be before the first`, "to");
+      if (h.to < year.from || h.from > year.to) refuse(`${h.name} is not in this school year`, "from");
+    }
+    return { institutionId: d.institutionId, year, rows, added, removed: Object.keys(d.remove), seen: d.seen };
+  });
+export type HolidaysInput = z.output<typeof holidaysInput>;
+
+/** An unknown value is no filter. */
 const chosen = z.uuid().optional().catch(undefined);
+/** The staff list's filters (H2). */
 export const staffFilters = z.object({
   status: z.enum(["active", "inactive"]).catch("active").default("active"),
   department: chosen,
   jobTitle: chosen,
 });
 export type StaffFilters = z.output<typeof staffFilters>;
+
+/** The leave list's filters (H6). */
+export const leaveFilters = z.object({
+  from: z.string().regex(/^2\d{3}-(0[1-9]|1[0-2])$/).optional().catch(undefined), // prettier-ignore
+  person: chosen,
+  state: z.enum(["open", "paid", "unpaid"]).optional().catch(undefined),
+});
+export type LeaveFilters = z.output<typeof leaveFilters>;

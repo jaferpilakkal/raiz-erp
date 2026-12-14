@@ -20,6 +20,7 @@ import { InstitutionName } from "@/components/ui/institution-name";
 import { MetaList } from "@/components/ui/meta-list";
 import { Page } from "@/components/ui/page";
 import { PageHeader } from "@/components/ui/page-header";
+import { Section } from "@/components/ui/section";
 import { Select } from "@/components/ui/select";
 import { STATUS_ROLE } from "@/components/ui/status-roles";
 import { Table } from "@/components/ui/table";
@@ -39,9 +40,11 @@ import { authorize, institutionsFor, ROLE_LABEL } from "@/lib/authz";
 import { nextMonth } from "@/lib/books/dates";
 import { stamp } from "@/lib/books/seen";
 import { today } from "@/lib/db/applications";
+import { holidaysOf, leavesOf } from "@/lib/db/hr/leave";
 import { loginOf, sectionOf, staffRecord } from "@/lib/db/hr/staff";
 import { formatIban, formatMonth, formatPhone } from "@/lib/format";
 import { leftText } from "@/lib/hr/expiry";
+import { daysText, leaveTotals, schoolYear } from "@/lib/hr/days";
 import { CONTRACT_TYPE, FILE_KINDS, FILE_LABEL, GENDER, LEAVING_REASON } from "@/lib/hr/labels";
 import type { StaffSection } from "@/lib/validators/hr";
 import { GRANT_ROLES } from "@/lib/validators/masters";
@@ -72,7 +75,13 @@ export default async function StaffProfilePage({
   const closed = !authorize(user, "hr.manage", m).ok;
   const active = !m.lastDay || m.lastDay >= day;
   const here = `/hr/staff/${id}`;
-  const login = await loginOf(m.userId);
+  const year = schoolYear(day);
+  const [login, leaves, holidays] = await Promise.all([
+    loginOf(m.userId),
+    leavesOf(id, year),
+    holidaysOf(m.institutionId, year),
+  ]);
+  const leave = leaveTotals(leaves, year, holidays);
   const manages = institutionsFor(user, "staff.manage"); // null: every institution
   const listed = (item: string | null) => lists.find((l) => l.id === item)?.name;
   const unlock = (section: string) => unlockAction.bind(null, "staff", section, id);
@@ -347,6 +356,28 @@ export default async function StaffProfilePage({
             </>
           }
         />
+        <Section
+          title={`Leave, ${formatMonth(year.from)} to ${formatMonth(year.to)}`}
+          actions={
+            <Link
+              href={`/hr/leave?${new URLSearchParams({ institution: m.institutionId, person: id, from: year.from.slice(0, 7) })}`}
+              className={buttonVariants({ variant: "secondary", size: "sm" })}
+            >
+              All leave
+              <LinkPending />
+            </Link>
+          }
+        >
+          <DescriptionList
+            inline
+            items={[
+              { label: "Days off", value: daysText(leave.off) },
+              { label: "Paid", value: daysText(leave.paid) },
+              { label: "Unpaid", value: daysText(leave.unpaid) },
+              ...(leave.open ? [{ label: "To verify", value: daysText(leave.open) }] : []),
+            ]}
+          />
+        </Section>
       </div>
       {!closed && dialog === "remove" && active && !m.lastDay && (
         <Dialog title={`Remove ${m.fullName}?`} closeHref={here} closeButton={false}>

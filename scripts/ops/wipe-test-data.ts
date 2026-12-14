@@ -35,6 +35,7 @@ import {
   refund,
   refundRequest,
   staffFile,
+  staffLeave,
   staffMember,
   staffSalary,
   student,
@@ -168,6 +169,7 @@ export async function wipeIn(tx: Tx, expected: number): Promise<Counts> {
   const records = tx.select({ id: staffMember.id }).from(staffMember).where(isNotNull(staffMember.joinedOn));
   await tx.update(division).set({ classTeacherId: null }).where(inArray(division.classTeacherId, records));
   await tx.delete(hrStart).where(sql`true`); // the real staff are joined to the logins again (HR setup)
+  await tx.delete(staffLeave).where(sql`true`); // the holidays stay, as HR's other lists
   await tx.delete(staffFile).where(sql`true`);
   await tx.delete(staffSalary).where(sql`true`); // allowances cascade
   await tx.delete(staffMember).where(isNotNull(staffMember.joinedOn));

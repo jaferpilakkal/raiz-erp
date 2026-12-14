@@ -2,22 +2,29 @@ import { notFound } from "next/navigation";
 import { ActionForm } from "@/components/ActionForm";
 import { BooksHeader } from "@/components/books/BooksHeader";
 import { Seen } from "@/components/books/Seen";
+import { HolidayFields } from "@/components/hr/HolidayFields";
 import { LockSection } from "@/components/LockSection";
 import { NameFields } from "@/components/NameFields";
 import { Checkbox } from "@/components/ui/checkbox";
+import { DateText } from "@/components/ui/date-text";
 import { DescriptionList } from "@/components/ui/description-list";
+import { Field } from "@/components/ui/field";
 import { Page } from "@/components/ui/page";
 import { Section } from "@/components/ui/section";
 import { Select } from "@/components/ui/select";
 import { Table } from "@/components/ui/table";
-import { confirmJoinAction, saveHrListsAction } from "@/lib/actions/hr";
+import { confirmJoinAction, saveHolidaysAction, saveHrListsAction } from "@/lib/actions/hr";
 import { unlockAction } from "@/lib/actions/unlock";
 import { requireUser } from "@/lib/auth";
 import { authorize } from "@/lib/authz";
-import { seenOf } from "@/lib/books/seen";
+import { seenOf, stamp } from "@/lib/books/seen";
+import { today } from "@/lib/db/applications";
+import { holidaysOf } from "@/lib/db/hr/leave";
 import { hrScope } from "@/lib/db/hr/scope";
 import { hrLists, type HrListItem } from "@/lib/db/hr/staff";
 import { hrStarted, joinList } from "@/lib/db/hr/start";
+import { formatMonth, formatYear } from "@/lib/format";
+import { schoolYear } from "@/lib/hr/days";
 import { proposed } from "@/lib/hr/join";
 import { LIST_LABEL } from "@/lib/hr/labels";
 
@@ -29,23 +36,86 @@ const ADD: Record<HrListItem["kind"], string> = {
   appraisal_other: "Add point for other staff",
 };
 
-/** H13, HR setup: the short lists HR keeps, and what is done once when HR starts. */
+/** H13, HR setup: the holidays of the year, the short lists HR keeps, and what is done once when HR starts. */
 export default async function HrSetupPage({
   searchParams,
 }: {
-  searchParams: Promise<{ institution?: string | string[] }>;
+  searchParams: Promise<{ institution?: string | string[]; year?: string | string[] }>;
 }) {
   const user = await requireUser();
-  const { institution } = await searchParams;
+  const { institution, year: asked } = await searchParams;
   const scope = await hrScope(user, typeof institution === "string" ? institution : undefined);
   if (!scope) notFound();
   const { all, one } = scope;
-  const lists = await hrLists(one.id);
+  const now = Number(schoolYear(today()).from.slice(0, 4));
+  const start = [now - 1, now, now + 1].find((y) => String(y) === asked) ?? now;
+  const year = schoolYear(`${start}-04-01`);
+  const [lists, holidays] = await Promise.all([hrLists(one.id), holidaysOf(one.id, year)]);
   const once = user.superAdmin && !(await hrStarted()) && (await joinList());
   const kinds = Object.entries(LIST_LABEL) as [HrListItem["kind"], string][];
   return (
     <Page template="settings">
-      <BooksHeader title="HR setup" all={all} one={one} />
+      <BooksHeader
+        title="HR setup"
+        all={all}
+        one={one}
+        pick={
+          <Field label="School year">
+            <Select name="year" defaultValue={start} className="w-auto">
+              {[now - 1, now, now + 1].map((y) => (
+                <option key={y} value={y}>
+                  {formatYear(`${y}-${y + 1}`)}
+                </option>
+              ))}
+            </Select>
+          </Field>
+        }
+      />
+      <LockSection
+        key={`${one.id} ${start}`}
+        title={`Holidays, ${formatMonth(year.from)} to ${formatMonth(year.to)}`}
+        closed={!authorize(user, "hr.manage", { institutionId: one.id }).ok}
+        onUnlock={unlockAction.bind(null, "hr", "holidays", one.id)}
+        onSave={saveHolidaysAction.bind(null, one.id, String(start))}
+        view={
+          <>
+            <Table
+              label="Holidays"
+              testId="holidays"
+              rows={holidays}
+              rowId={(h) => h.id}
+              empty="No holidays in this school year yet."
+              columns={[
+                {
+                  key: "days",
+                  header: "Days",
+                  cell: (h) => (
+                    <>
+                      <DateText value={h.from} />
+                      {h.to !== h.from && (
+                        <>
+                          {" to "}
+                          <DateText value={h.to} />
+                        </>
+                      )}
+                    </>
+                  ),
+                },
+                { key: "name", header: "Holiday", cell: (h) => h.name },
+              ]}
+            />
+            <p className="mt-3 text-sm text-muted-foreground">
+              These days, and every Saturday and Sunday, are never leave. One list for each institution and year.
+            </p>
+          </>
+        }
+        fields={
+          <>
+            <Seen value={stamp(holidays)} />
+            <HolidayFields rows={holidays} />
+          </>
+        }
+      />
       <LockSection
         key={one.id}
         title="Short lists"

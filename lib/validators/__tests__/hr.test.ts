@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addStaffInput, hrListsInput, salaryInput, staffFilters } from "@/lib/validators/hr";
+import { addStaffInput, holidaysInput, hrListsInput, leaveInput, salaryInput, staffFilters, verifyInput } from "@/lib/validators/hr"; // prettier-ignore
 
 const ID = "11111111-1111-4111-8111-111111111111";
 // H4's form as it is posted: everything is text
@@ -87,4 +87,36 @@ it("the short lists take one new name each, and no list of their own making", ()
 it("a filter nobody offers is no filter", () => {
   expect(staffFilters.parse({ status: "x", department: "y" })).toEqual({ status: "active" });
   expect(staffFilters.parse({ status: "inactive", jobTitle: ID })).toEqual({ status: "inactive", jobTitle: ID });
+});
+
+describe("leave", () => {
+  const staffId = crypto.randomUUID();
+  const said = (r: { success: boolean; error?: { issues: { message: string }[] } }) =>
+    r.success ? "ok" : r.error!.issues.map((i) => i.message).join(". ");
+  it("half a day is one date and never a long leave", () => {
+    expect(leaveInput.parse({ staffId, length: "half", from: "2027-10-20", to: "2027-10-25", long: "on" })).toEqual({
+      staffId,
+      half: true,
+      from: "2027-10-20",
+      to: "2027-10-20",
+      long: false,
+    });
+    expect(said(leaveInput.safeParse({ staffId, length: "days", from: "2027-10-20", to: "2027-10-19" }))).toMatch("cannot be before"); // prettier-ignore
+    expect(said(leaveInput.safeParse({ staffId, length: "days", from: "2027-10-20", to: "2029-10-19" }))).toMatch("at most a year"); // prettier-ignore
+  });
+  it("each way of paying asks for its own proof, and drops what belongs to another", () => {
+    expect(said(verifyInput.safeParse({ decision: "paid_medical" }))).toMatch("medical certificate");
+    expect(said(verifyInput.safeParse({ decision: "paid_special", reason: " " }))).toMatch("special reason");
+    expect(said(verifyInput.safeParse({ decision: "unpaid" }))).toMatch("taken off");
+    expect(said(verifyInput.safeParse({}))).toMatch("Choose how the leave is paid");
+    expect(verifyInput.parse({ decision: "unpaid", unpaidFrom: "basic", reason: "Funeral" })).toMatchObject({ reason: null, unpaidFrom: "basic" }); // prettier-ignore
+    expect(verifyInput.parse({ decision: "none", unpaidFrom: "basic" })).toMatchObject({ decision: null, unpaidFrom: null }); // prettier-ignore
+  });
+  it("a holiday has a name, its days in order, and is in the year it is written in", () => {
+    const base = { institutionId: staffId, year: "2027" };
+    expect(holidaysInput.parse({ ...base, newFrom: "2028-01-01", newName: "New Year" }).added).toEqual({ from: "2028-01-01", to: "2028-01-01", name: "New Year" }); // prettier-ignore
+    expect(said(holidaysInput.safeParse({ ...base, newFrom: "2028-01-01" }))).toMatch("a name and its first day");
+    expect(said(holidaysInput.safeParse({ ...base, newFrom: "2028-01-02", newTo: "2028-01-01", newName: "New Year" }))).toMatch("cannot be before"); // prettier-ignore
+    expect(said(holidaysInput.safeParse({ ...base, newFrom: "2028-04-01", newName: "Too late" }))).toMatch("not in this school year"); // prettier-ignore
+  });
 });

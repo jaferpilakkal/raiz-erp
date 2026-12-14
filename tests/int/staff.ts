@@ -1,6 +1,6 @@
 import { and, eq, inArray } from "drizzle-orm";
 import { db } from "@/lib/db/client";
-import { hrListItem, staffFile, staffMember, staffSalary, staffSalaryAllowance } from "@/lib/db/schema";
+import { hrListItem, staffFile, staffLeave, staffMember, staffSalary, staffSalaryAllowance } from "@/lib/db/schema";
 import { withActor } from "@/lib/db/with-actor";
 import { uaeIban } from "@/lib/validators/masters";
 import { SUPER } from "./books";
@@ -77,6 +77,7 @@ export async function cleanStaff(institutionIds: string[]) {
   ).map((s) => s.id);
   if (!ids.length) return;
   await withActor(SUPER, "cleanup", async (tx) => {
+    await tx.delete(staffLeave).where(inArray(staffLeave.staffId, ids));
     await tx.delete(staffFile).where(inArray(staffFile.staffId, ids));
     await tx.delete(staffSalary).where(inArray(staffSalary.staffId, ids)); // its allowances cascade
     await tx.delete(staffMember).where(inArray(staffMember.id, ids));

@@ -5,20 +5,25 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth";
 import { authorize, type Action } from "@/lib/authz";
+import { leaveInstitution } from "@/lib/db/hr/leave";
 import { staffInstitution } from "@/lib/db/hr/scope";
 import {
   addStaffInput,
   comeBackInput,
+  holidaysInput,
   hrListsInput,
   joinInput,
+  leaveInput,
   leavingInput,
   salaryInput,
   staffFilesInput,
   staffInputs,
   type StaffSection,
+  verifyInput,
 } from "@/lib/validators/hr";
 import { formToObject, staffAccessInput } from "@/lib/validators/masters";
 import type { BooksResult } from "@/lib/workflows/books/run";
+import { addLeave, removeLeave, saveHolidays, verifyLeave } from "@/lib/workflows/hr/leave";
 import { makeActiveAgain, removeStaff, takeBackLeaving } from "@/lib/workflows/hr/leaving";
 import { saveHrLists } from "@/lib/workflows/hr/lists";
 import { saveStaffLogin } from "@/lib/workflows/hr/login";
@@ -156,4 +161,38 @@ export async function confirmJoinAction(_prev: ActionResult | undefined, form: F
   const r = await confirmJoin(user.id, parsed.data);
   if (r.ok) revalidatePath("/", "layout");
   return r;
+}
+
+/** Add leave (H6): HR for anyone, the coordinator and the institution admin for a teacher (the workflow tells them apart). */
+export async function addLeaveAction(_prev: ActionResult | undefined, form: FormData): Promise<ActionResult> {
+  const user = await requireUser();
+  return guarded("leave.enter", leaveInput, form, employer(String(form.get("staffId") ?? "")), (_id, data) =>
+    addLeave(user, data),
+  );
+}
+
+const employerOfLeave = (id: string) => async () => (isId(id) ? leaveInstitution(id) : null);
+/** Verify a leave, change that, or take it back (H6). */
+export async function verifyLeaveAction(
+  id: string,
+  _prev: ActionResult | undefined,
+  form: FormData,
+): Promise<ActionResult> {
+  return guarded("hr.manage", verifyInput, form, employerOfLeave(id), (actorId, data) =>
+    verifyLeave(actorId, id, data),
+  );
+}
+
+export async function removeLeaveAction(
+  id: string,
+  _prev: ActionResult | undefined,
+  form: FormData,
+): Promise<ActionResult> {
+  return guarded("hr.manage", z.object({}), form, employerOfLeave(id), (actorId) => removeLeave(actorId, id));
+}
+
+/** A school year's holidays (H13). */
+export async function saveHolidaysAction(institutionId: string, year: string, form: FormData): Promise<ActionResult> {
+  const own = async () => (isId(institutionId) ? institutionId : null);
+  return guarded("hr.manage", holidaysInput, form, own, saveHolidays, { institutionId, year });
 }

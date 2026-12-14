@@ -3,6 +3,7 @@
 import {
   BookText,
   CalendarCheck,
+  CalendarOff,
   CalendarRange,
   ChartColumn,
   ChevronsUpDown,
@@ -56,6 +57,7 @@ const ICONS = {
   "accounts-reports": ChartColumn,
   "accounts-setup": SlidersHorizontal,
   "hr-staff": Users,
+  "hr-leave": CalendarOff,
   "hr-setup": ListPlus,
   masters: Settings,
   "fee-structure": Table2,

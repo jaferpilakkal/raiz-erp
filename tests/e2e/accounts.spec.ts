@@ -249,15 +249,19 @@ test("a card payment waits until its payout is settled; one that matches nothing
     join application a on a.id = e.application_id where a.student_name = ${name}`;
   await sql`update institution set trn = '100000000000003' where id = ${RLC}`; // fictional
   await take100(page, "POS");
+  const second = await take100(page, "POS");
   await signOut(page);
 
   await signIn(page, "admin.lc@raiz.test");
   await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Money on its way" }).click();
-  await expect(page.getByTestId("totals")).toContainText("Card waitingAED 100.00oldest 0 days");
+  await expect(page.getByTestId("totals")).toContainText("Card waitingAED 200.00oldest 0 days");
   const waiting = page.getByTestId("waiting").getByRole("row", { name: /Card \(POS\)/ });
-  await expect(waiting).toContainText("1 receipt");
-  // the oldest day is ticked already; more than it comes to is refused
-  await expect(page.getByTestId("covers").getByRole("checkbox")).toBeChecked();
+  await expect(waiting).toContainText("2 receipts");
+  // the oldest day is ticked already; more than what is left ticked comes to is refused
+  const covers = page.getByTestId("covers");
+  await expect(covers.getByRole("checkbox")).toBeChecked();
+  await covers.getByText("Only some of them").click();
+  await covers.getByRole("checkbox", { name: second }).uncheck();
   await page.getByLabel("Into").selectOption({ label: "Example Bank" });
   await page.getByLabel("Amount that arrived (AED)").fill("100.01");
   await expect(page.getByText("Not more than 100.00.")).toBeVisible();
@@ -269,6 +273,13 @@ test("a card payment waits until its payout is settled; one that matches nothing
   ]);
   await page.getByRole("button", { name: "Settle", exact: true }).click();
   await expect(page.getByText("Settled.")).toBeVisible();
+  await expect(waiting).toContainText("1 receipt");
+
+  // the next payout of the same kind, with nothing reloaded: what is left is ticked
+  await expect(covers.getByRole("checkbox")).toBeChecked();
+  await page.getByLabel("Into").selectOption({ label: "Example Bank" });
+  await page.getByLabel("Amount that arrived (AED)").fill("98.50");
+  await page.getByRole("button", { name: "Settle", exact: true }).click();
   await expect(waiting).toHaveCount(0);
 
   // nothing to tick: the money waits under its note, and is sorted out from there

@@ -57,6 +57,8 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   after it cleared takes its money out of the bank again by the same form.
 - **Tested**: unit tests here (the wireframe's six rows and 4,137.00 + 63.00); `tests/int/books-settle.test.ts` and
   `tests/e2e/accounts.spec.ts` in CI.
+- **Codex (#232)**: after a payout was settled, the form still held its payments, so the next one of the same kind was
+  refused; what is ticked follows what still waits.
 
 ### M17 task 9, Day close (A4), branch `claude/accounts-day-close` into `accounts`
 - **Asked**: plan M17, task 9 (decision 8).

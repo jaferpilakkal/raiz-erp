@@ -47,8 +47,8 @@ describe("roles and the permission table", () => {
       }
     }
   });
-  it("the accountant reads fees and the payments log and refunds (owner, 8 Dec 2026), nothing else", () => {
-    expect([...can.accountant].sort()).toEqual(["fee.read", "fee.refund", "payment.log"]);
+  it("the accountant reads fees and the payments log, refunds (owner, 8 Dec 2026) and keeps the books, nothing else", () => {
+    expect([...can.accountant].sort()).toEqual(["accounts.use", "fee.read", "fee.refund", "payment.log"]);
   });
   it("the officer holds fee collection, carry, the log and asking for a refund; refunding is the accountant's and the admins', cancelling the admins'", () => {
     for (const a of ["fee.read", "fee.collect", "fee.adjust", "fee.carry", "payment.log"] as const) {
@@ -61,6 +61,15 @@ describe("roles and the permission table", () => {
       expect([role, can[role].has("refund.request")]).toEqual([role, admin(role) || role === "admission_officer"]);
     }
   });
+  it("the books are kept by the accountant and the admins, each in their own institution (plan M17, decision 13)", () => {
+    for (const role of ROLES)
+      expect([role, can[role].has("accounts.use")]).toEqual([
+        role,
+        ["super_admin", "accountant", "institution_admin"].includes(role),
+      ]);
+    expect(ok(user([at("accountant")]), "accounts.use", A)).toBe(true);
+    expect(ok(user([at("accountant")]), "accounts.use", B)).toBe(false);
+  });
   it("the coordinator holds no fee action and the permissions Phase 1 gave them", () => {
     expect([...can.academic_coordinator].sort()).toEqual([
       "division.manage",
@@ -69,13 +78,14 @@ describe("roles and the permission table", () => {
       "student.unlock.details",
     ]);
   });
-  it("the institution admin holds everything but masters.manage; staff.manage and institution.settings are admin only", () => {
-    expect([...can.institution_admin].sort()).toEqual(ACTIONS.filter((a) => a !== "masters.manage").sort());
+  it("the institution admin holds everything but masters.manage and accounts.manage; staff.manage and institution.settings are admin only", () => {
+    const superAdminOnly = ["masters.manage", "accounts.manage"];
+    expect([...can.institution_admin].sort()).toEqual(ACTIONS.filter((a) => !superAdminOnly.includes(a)).sort());
     for (const a of ["staff.manage", "institution.settings"] as const) {
       for (const role of ROLES) expect(can[role].has(a)).toBe(role === "super_admin" || role === "institution_admin");
     }
-    expect(can.super_admin.has("masters.manage")).toBe(true);
-    for (const role of ROLES.filter((r) => r !== "super_admin")) expect(can[role].has("masters.manage")).toBe(false);
+    for (const a of ["masters.manage", "accounts.manage"] as const)
+      for (const role of ROLES) expect([role, a, can[role].has(a)]).toEqual([role, a, role === "super_admin"]);
   });
   it("coordinator cannot unlock fees, discounts or masters, or correct an approved form (ADR-003, ADR-023)", () => {
     for (const a of ["feePlan.unlock", "discount.unlock", "masters.manage", "application.correct"] as const) {

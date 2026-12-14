@@ -24,6 +24,9 @@ import { formatClass } from "@/lib/format";
 import { parsePaymentsFilters } from "@/lib/validators/payments";
 import { ScrollBox } from "@/components/ui/scroll-box";
 import { ExportMenu } from "@/components/ui/export-menu";
+import { SettleFlagDialog } from "@/components/books/SettleFlagDialog";
+import { Alert } from "@/components/ui/alert";
+import { openFlags } from "@/lib/db/books/day";
 
 /** Fee collection › Payments log (F6): From, To, Method (the `mode` parameter), Taken by as URL parameters, received by method, refunds and net, the table, Export (CSV, Excel, PDF). */
 export default async function PaymentsLogPage({
@@ -33,8 +36,9 @@ export default async function PaymentsLogPage({
 }) {
   const user = await requireUser();
   if (!may(user, "payment.log")) notFound();
-  const f = parsePaymentsFilters(await searchParams, today());
-  const { rows, totals, takers } = await paymentsLog(user, f);
+  const sp = await searchParams;
+  const f = parsePaymentsFilters(sp, today());
+  const [{ rows, totals, takers }, flags] = await Promise.all([paymentsLog(user, f), openFlags(user)]);
   const qs = new URLSearchParams({ from: f.from, to: f.to });
   if (f.mode) qs.set("mode", f.mode);
   if (f.takenBy) qs.set("by", f.takenBy);
@@ -42,6 +46,7 @@ export default async function PaymentsLogPage({
   const narrowed =
     f.institutionId && (await visibleInstitutions(user, "payment.log")).find((i) => i.id === f.institutionId)?.name;
   if (f.institutionId) qs.set("institution", f.institutionId);
+  const settling = flags.find((x) => x.id === sp.settle);
   const applied = [
     ...(f.institutionId ? [narrowed ?? "One institution"] : []),
     ...(f.mode ? [MODE_LABEL[f.mode]] : []),
@@ -149,6 +154,27 @@ export default async function PaymentsLogPage({
         count={rows.length}
         actions={<ExportMenu href={`/api/fee-collection/payments/export?${qs}`} />}
       />
+      {flags.length > 0 && (
+        <Alert tone="warning" testId="flags">
+          <p className="font-semibold">Flagged at the day close: to settle</p>
+          <ul className="mt-2 grid gap-1">
+            {flags.map((x) => (
+              <li key={x.id}>
+                {x.no}, <DateText value={x.day} />, {x.collector}: {x.note}{" "}
+                <Link
+                  href={`/fee-collection/payments?${qs}&settle=${x.id}`}
+                  scroll={false}
+                  prefetch={false}
+                  className={ROW_LINK}
+                  aria-label={`Settle the flag on ${x.no}`}
+                >
+                  Settle
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </Alert>
+      )}
       <ReloadOnChange>
         <FilterBar label="Payments" applied={applied} clearHref="/fee-collection/payments">
           {f.institutionId && <input type="hidden" name="institution" value={f.institutionId} />}
@@ -182,7 +208,7 @@ export default async function PaymentsLogPage({
       </ReloadOnChange>
 
       <dl className="flex flex-wrap items-baseline gap-x-8 gap-y-2" data-testid="payments-totals">
-        {PAYMENT_MODES.map((m) => (
+        {PAYMENT_MODES.filter((m) => m !== "cheque" || totals.byMode[m]).map((m) => (
           <div key={m}>
             <dt className="text-xs text-muted-foreground">{MODE_LABEL[m]}</dt>
             <dd className="font-semibold">
@@ -214,6 +240,7 @@ export default async function PaymentsLogPage({
           empty={<EmptyState centered>Nothing in this period.</EmptyState>}
         />
       </ScrollBox>
+      {settling && <SettleFlagDialog flag={settling} closeHref={`/fee-collection/payments?${qs}`} />}
     </Page>
   );
 }

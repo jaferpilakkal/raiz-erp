@@ -15,14 +15,19 @@ export const RECEIPT_TEMPLATE = "receipt-v2"; // the documents' frame (plan doc-
 export const RECEIPT_TEMPLATES = ["receipt-v1", RECEIPT_TEMPLATE];
 
 export type Text = string | null;
-export type PaymentMode = "pos" | "cash" | "nomod" | "account_transfer" | "other";
+export type PaymentMode = "pos" | "cash" | "nomod" | "account_transfer" | "other" | "cheque";
 export const MODE: Record<PaymentMode, string> = {
   pos: "POS",
   cash: "Cash",
   nomod: "Nomod",
   account_transfer: "Account transfer",
+  cheque: "Cheque",
   other: "Other",
 };
+/** What a payment can be taken by, as a form's choices; a cheque only once the institution's books have started (M17). */
+export const modesFor = (cheques: boolean) => Object.entries(MODE).filter(([m]) => cheques || m !== "cheque");
+/** Money is never paid back by cheque. */
+export const REFUND_MODES = modesFor(false);
 
 export type ReceiptFacts = {
   institution: {

@@ -43,6 +43,9 @@ export const formatDate = (iso: string) => {
   return `${d} ${MONTHS[m - 1]} ${y}`;
 };
 
+/** "2027-10" → "Oct 2027". */
+export const formatMonth = (month: string) => `${MONTHS[Number(month.slice(5, 7)) - 1]} ${month.slice(0, 4)}`;
+
 /** A moment, shown in the display time zone (Asia/Dubai): "14 Nov 2026, 13:05". */
 export const formatDateTime = (d: Date) =>
   d.toLocaleString("en-GB", {

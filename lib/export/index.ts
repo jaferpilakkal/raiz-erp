@@ -2,6 +2,7 @@
 // same table. No I/O beyond building the file: who may export what, and the export_log row, are the workflows'.
 import writeXlsx from "write-excel-file/node";
 import { toCsv } from "@/lib/applications/csv";
+import { formatFils } from "@/lib/format";
 import type { ExportFormat } from "./formats";
 
 export type Cell = string | number | null;
@@ -48,6 +49,14 @@ export async function renderList(format: ExportFormat, list: ListExport): Promis
   if (format === "xlsx") return toXlsx(headers, list.rows);
   if (format === "pdf") return (await import("./pdf")).listPdf(list.title, list.filters, list.columns, list.rows);
   return Buffer.from(toCsv([headers, ...list.rows]));
+}
+
+/** Fils in a list: Excel adds up a number, not text; the CSV keeps two decimals without thousands commas, paper has them. */
+export function filsCell(fils: number | null, format: ExportFormat): Cell {
+  if (fils === null) return "";
+  if (format === "xlsx") return fils / 100;
+  const text = `${fils < 0 ? "-" : ""}${formatFils(Math.abs(fils))}`; // the sign goes in front of a refund's figures
+  return format === "pdf" ? text : text.replaceAll(",", "");
 }
 
 const TYPE: Record<ExportFormat, string> = {

@@ -17,7 +17,7 @@ import { requireUser } from "@/lib/auth";
 import { institutionsFor } from "@/lib/authz";
 import { today } from "@/lib/db/applications";
 import { refundRequests, type RefundRequestRow } from "@/lib/db/refund-requests";
-import { MODE } from "@/lib/documents/receipt";
+import { REFUND_MODES } from "@/lib/documents/receipt";
 import { formatClass } from "@/lib/format";
 
 const BACK = "/fee-collection/refund-requests";
@@ -150,7 +150,7 @@ export default async function RefundRequestsPage({
             term={approving.term}
             overpaid={approving.amount}
             today={today()}
-            modes={Object.entries(MODE)}
+            modes={REFUND_MODES}
             closeHref={BACK}
           />
         </Dialog>

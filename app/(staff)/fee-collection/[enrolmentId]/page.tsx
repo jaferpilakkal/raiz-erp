@@ -34,7 +34,7 @@ import { studentFees } from "@/lib/db/collection";
 import { lastSends, parentAddresses } from "@/lib/db/email";
 import { termRequests } from "@/lib/db/refund-requests";
 import { REASON_LABEL, SHORT_ACTIVITY } from "@/lib/db/review";
-import { MODE } from "@/lib/documents/receipt";
+import { MODE, REFUND_MODES } from "@/lib/documents/receipt";
 import { emailOn } from "@/lib/email/mailer";
 import { uniqueAddresses } from "@/lib/email/messages";
 import { discountLabel } from "@/lib/fees";
@@ -690,7 +690,7 @@ export default async function StudentFeesPage({
             term={refundTerm.n}
             overpaid={refundTerm.overpaid}
             today={today()}
-            modes={Object.entries(MODE)}
+            modes={REFUND_MODES}
             closeHref={back}
           />
         </Dialog>
@@ -710,7 +710,7 @@ export default async function StudentFeesPage({
             term={requestTerm.n}
             overpaid={requestTerm.overpaid}
             today={today()}
-            modes={Object.entries(MODE)}
+            modes={REFUND_MODES}
             closeHref={back}
           />
         </Dialog>

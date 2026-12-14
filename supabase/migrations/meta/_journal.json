@@ -330,6 +330,48 @@
       "when": 1797163200000,
       "tag": "20261213120000_institution_phone",
       "breakpoints": true
+    },
+    {
+      "idx": 47,
+      "version": "7",
+      "when": 1797168689121,
+      "tag": "20261213133129_m17_books",
+      "breakpoints": true
+    },
+    {
+      "idx": 48,
+      "version": "7",
+      "when": 1797170141616,
+      "tag": "20261213135541_m17_unlock_books",
+      "breakpoints": true
+    },
+    {
+      "idx": 49,
+      "version": "7",
+      "when": 1797170598866,
+      "tag": "20261213140318_m17_cheque",
+      "breakpoints": true
+    },
+    {
+      "idx": 50,
+      "version": "7",
+      "when": 1797174095364,
+      "tag": "20261213150135_m17_day_close",
+      "breakpoints": true
+    },
+    {
+      "idx": 51,
+      "version": "7",
+      "when": 1797176598784,
+      "tag": "20261213154318_m17_bank_match",
+      "breakpoints": true
+    },
+    {
+      "idx": 52,
+      "version": "7",
+      "when": 1797190898977,
+      "tag": "20261213194138_m17_salaries_to_pay",
+      "breakpoints": true
     }
   ]
 }

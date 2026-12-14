@@ -18,6 +18,24 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### The Accounts portal goes live, branch `claude/accounts-live` into `main`
+- **Asked** (the owner, 14 Dec 2026): "bring the accounts portal live", after the portal's page with its screens and the
+  question whether it may go to the live site. That is the approval ADR-045 asks for.
+- **Plan**: `main` (`1f7d03f`) taken into the finished `accounts` (`1b1e6b4`) on this branch, one PR into `main`, then
+  the six migrations by `db-push` as soon as it is merged, Supabase's advisors, and a live check.
+- **Clashes**: four files. `institution_phone` (#246) keeps its place as migration 46 and the six of Accounts follow; their
+  snapshots hold the new column, the first names it as its parent. `CLAUDE.md`, journal and status keep both sides.
+- **Reach**: the migrations add tables and two keys on `payment` and `refund`, and allow Cheque as a way to pay. Nothing
+  posts to the books of an institution until its super admin starts them in Setup, so Fee collection works as before.
+- **Codex (#249)**: two people with the same list of Setup open (money accounts, directors, categories) or the same
+  supplier: the second save undid the first. The form now carries what it was opened with (`lib/books/seen.ts`), and a
+  save over somebody else's is refused, as the opening balances and every other lock switch do. And cash taken by mode
+  Other in the evening after the count, its account chosen later, was set against that day's surplus; it belongs to the
+  next day's count. Found beside it: cancelling a receipt whose cash was chosen later took the shortage of another day.
+  Once a day was closed, the account of such a payment could only be given by a plain transfer, which keeps no link to
+  its receipt: Sort out on Money on its way now asks "Choose its account", and the Add forms no longer offer that money.
+- **Staging**: none. The owner asked about it first, then for the live site; production holds test data only (ADR-045).
+
 ### Re-registration and year end drawn, all drawings and portal links checked, branch `claude/portal-wireframes`
 - **Asked**: the owner, 14 Dec 2026: "Draw it. and along with that, Again check the new drawings inclduing HR are consistent
   with the notes , Also, importantly, make another review of all portals inter connections are consistent, database relations
@@ -52,6 +70,253 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 - **Checked**: every screen looked at in a browser; none wider than a 375 px phone; no dead link, no duplicate id, no
   "edit"; names, dates, leave and money compared between the three drawings and the HR wireframe.
 - **PR**: waits for the owner's approval before the label `approved`.
+
+### M17 tasks 16 to 18, the whole portal looked at, reviewed and recorded, branch `claude/accounts-finish` into `accounts`
+- **Asked**: plan M17, tasks 16, 17 and 18.
+- **The owner, 14 Dec 2026**: "Yes, for all tasks", asked after three review rounds on
+  [#231](https://github.com/jaferpilakkal/raiz-erp/pull/231): the Accounts tasks are fixed and reviewed until nothing is
+  found, without stopping to ask (the answer came through the session that started this one). The rule of three rounds (`docs/workflow.md` §10) stays for every other PR, and the owner
+  still approves the finished portal.
+- **Looked at**: all tasks together on a trial branch (PR #225, never merged), seeded with the fictional month by the real
+  workflows; 39 screens, each at 1440 and 375 px and at 1536 × 600, 117 pictures, against the wireframe. Every figure
+  that it draws was the same. Looked at once more on 14 Dec with the brand redesign of `main` in it: nothing to put right.
+- **Put right**: a closed day was wider than a phone; Details shrank to a word a line on a phone; the bank match's first
+  label wrapped; a menu longer than the window hid the page one was on; a supplier's book named the bank accounts of
+  the opening list as if it were theirs; a book marked Accounts dashboard in the menu, so it lives under
+  `/accounts/money/book` now.
+- **Found by the browser tests of all tasks together**: Collect fee did not open with Cheque as its sixth way to pay; a
+  chosen report was forgotten when the institution shown first had no books yet. Three tests were wrong, not the pages.
+- **Reviews**: `/code-review high` found four points; a read-only pass on security, the closes and the Fee collection hooks
+  found six. Codex found 14 in the pull requests, each written in its task's entry: one in #213, two in #226, three in
+  #231, one in #232, four in #236 and one each in #237, #238 and #240. No way into another institution's books, and no
+  way to write into a closed day or month. All fixed, with tests except the lock order of "Choose account". Of the
+  passes: cash taken in the evening after the count is not set against that day's surplus; the opening list stays once
+  a bank month is matched; only the super admin reverses an adjustment entry; a payout is not dated before a payment it
+  covers. One is text only: `docs/remaining-portals.md` §2 still said salary counts when it is paid; #217
+  brought the new text.
+- **Not done, for the day it goes live**: the six migrations on production, Supabase's advisors after them, and a live
+  check. Nobody has used the portal by hand yet: what is checked is its tests, its browser tests and its pictures.
+- **For HR's build**: `payOutAdvance` and `paySalaries` take the account they are given; HR's workflow checks that it is
+  one of the institution's money accounts in use.
+
+### The brand redesign taken into the Accounts portal, branch `claude/accounts-main-redesign` into `accounts`
+- **Asked**: ADR-043: what `main` gets reaches `accounts` the same day. `main` at `dc24a7e` holds the finished redesign (#233,
+  #239) and the "New portal checklist" (`docs/design-system.md`).
+- **Clashes**: four files. `Table` keeps its column type `fils` and takes the digits of one width from the new rule; the
+  checklist is `main`'s, with the line on `fils`; journal and status keep both sides.
+- **Put right after the checklist**: the picker says "All institutions", as every other filter; Entries emptied by its
+  filters says so and has the button that clears them; the day close history shows an institution by its colour and name.
+- **Tested**: the new guards (a template on every staff page, one dark tile, no brand yellow or green inside a page) pass
+  on the Accounts pages here; all else in CI.
+
+### M17 task 14, the Accounts dashboard, branch `claude/accounts-dashboard` into `accounts`
+- **Asked**: plan M17, task 14 (A1, `docs/remaining-portals.md` §2.12).
+- **Plan**: `lib/books/dashboard.ts`, no I/O, works out the Needs action lines and the figures; `lib/db/books/dashboard`
+  reads them with the reads the other screens use, so a line leads to the screen that shows the same thing. The super
+  admin may choose all institutions together.
+- **Decided**: the link is named "Accounts dashboard", for the sidebar has a Dashboard already, and that one stays the
+  page after sign-in. Today is not called open until tomorrow. Each bank account not matched for an earlier month has a
+  line of its own (§2.12; the drawing has its bank matched). An advance to pay out and the bell come with HR.
+  The column chart draws a second bar per month; `components/books/Figure.tsx` went, the house `Figures` took its place.
+- **Tested**: unit tests with the wireframe's list, line by line, and the limits (5, 7 and 30 days); the fictional month
+  through the workflows gives every figure of A1, in CI.
+- **Codex (#240)**: the line of a bank not matched yet opened the first bank; it opens its own bank and month now.
+
+### M17 task 13, Reports and the fictional month, branch `claude/accounts-reports` into `accounts`
+- **Asked**: plan M17, task 13 (A9, decisions 11, 12 and 15).
+- **Plan**: `lib/books/reports.ts`, no I/O, turns the sums of the books' lines by account and month into the profit and
+  loss, trial balance, balance sheet and VAT summary; the page `/accounts/reports` and each export read the same rows.
+  Nothing is stored and nothing is posted at the year's end. All institutions together needs `accounts.manage`.
+- **The fictional month**: `tests/int/fictional-month.ts` posts the wireframe's September and October 2027 of both
+  institutions through the real workflows, day closes and salary included. Its figures stand once, in
+  `lib/books/__tests__/golden.ts`, for the unit tests and for this one.
+- **Decided**: the VAT summary leaves out what the books opened with and an adjustment that pays VAT to the
+  government, or a month would show VAT that never came about in it. Days asked for before the go-live, after today or
+  backwards are moved to the nearest that make sense.
+- **Tested**: unit tests with every figure of A9 here; the same through the workflows, and the exports, in CI.
+- **Codex (#238)**: that VAT paid to the government does not change a month's VAT had no test.
+
+### M17 task 15, what HR posts, branch `claude/accounts-salaries` into `accounts`
+- **Asked**: plan M17, task 15; the owner, 13 Dec 2026, evening: salary counts in the month worked, not when it is paid.
+- **Plan**: migration `m17_salaries_to_pay` (the account "Salaries to pay", owed by the school, for every institution; the
+  entry kind `salary_paid`). `lib/workflows/books/people.ts`: `payOutAdvance`, `postSalaryMonth`, `paySalaries`, called
+  inside HR's own transactions the way Fee collection calls `fees`. No screen: HR brings them. The opening balances
+  take "Salaries to pay", as drawn.
+- **Decided**: built before task 13, since the fictional month the reports are checked with has September's salary.
+- **Tested**: the posting rule here; `tests/int/books-people.test.ts` in CI.
+- **Codex (#237)**: a salary that goes to paying back an advance in full left nothing to pay, and was refused with an
+  error; it is posted now, and HR gets no open item for it.
+
+### M17 task 12, Bank match and month close (A8), branch `claude/accounts-bank-match` into `accounts`
+- **Asked**: plan M17, task 12 (decision 10).
+- **Plan**: migration `m17_bank_match` (`bank_match`, `bank_match_line`; a finished match never changes, by trigger).
+  `/accounts/month-close`, one page: a bank account's month against its statement, each tick kept as it is made, then
+  "Close <month>" once its days, To check and every bank account are done, then the line about the year end.
+- **Found**: a fee recorded late is dated later here than on the statement, so its month could never be matched; the
+  match offers it in the month the bank had it. The quiet days at a month's end had no close of their own, so a late fee
+  would have been dated in the closed month; the month close closes them too.
+- **Decided**: the months of an account are matched in order; a month can be matched and closed from its last day on. The
+  bank charge dated in the month is the one way to add what only the statement has.
+- **Also here**: the plan follows the owner's evening decisions (salary counts in the month worked; no portal waits for
+  Release 1, ADR-045). Salary itself is task 15.
+- **Tested**: the date helpers here; `tests/int/books-month.test.ts` (last month comes to 220,235.50, each reason a month
+  does not close, and the database's refusal afterwards) and `tests/e2e/accounts.spec.ts` in CI.
+- **Codex (#236)**: a bank account switched off with a line its statement had not shown yet was never matched again; one
+  whose first money was a fee recorded late began a month too late. Both months are worked out from the lines now. A late
+  transfer whose account was chosen afterwards was missing from the month the bank had it; every fee is offered from the
+  day it was received.
+  The database's own locks on a finished match, a closed day's counts and a settled flag had no test of their own.
+
+### M17 task 11, Owed (A6), money accounts and books (A7), branch `claude/accounts-owed` into `accounts`
+- **Asked**: plan M17, task 11.
+- **Plan**: no new table. `/accounts/owed`: two lists from the open items, an age filter, each with its export.
+  `/accounts/money`: each money account at go-live and today, and Transfer. `/accounts/money/book`: the book of any account,
+  supplier, person or the other institution, a month or all of it, the balance after every line.
+- **Decided**: one export route serves every Accounts list (`/api/books/<list>/export`). A day's fee payments are one line
+  in a book, as drawn. A book reads the way it grows: what the school owes a supplier goes up with a bill. An amount that
+  was there at go-live says "from go-live", since its real age is not known. A supplier's or customer's name is changed, or
+  no longer offered, behind the switch on their own book. Salary advances to pay out join this screen with the HR portal.
+- **Tested**: unit tests here (the wireframe's October cash book and the ages); `tests/int/books-owed.test.ts` and
+  `tests/e2e/accounts.spec.ts` in CI.
+
+### M17 task 10, Money on its way (A5), branch `claude/accounts-on-its-way` into `accounts`
+- **Asked**: plan M17, task 10.
+- **Plan**: no new table: what waits is the open items of the three waiting accounts. `/accounts/on-its-way` shows the
+  three totals, a row a day and kind, the settle form and To check; `settlePayout` takes the ticked payments off and
+  books the gap as Card and Nomod fees.
+- **Decided**: the oldest day is ticked when the form opens, with whatever the provider has to take back; a day opens to
+  its receipts, for a payout that covers only some. A cheque is settled in full and never turns red. A payout with
+  nothing ticked needs a note and waits in To check; Sort out writes that note again and leads to the form that uses the
+  amount (Settle, Other income, Transfer, Expense), where To check is offered as the account. A cheque that comes back
+  after it cleared takes its money out of the bank again by the same form.
+- **Tested**: unit tests here (the wireframe's six rows and 4,137.00 + 63.00); `tests/int/books-settle.test.ts` and
+  `tests/e2e/accounts.spec.ts` in CI.
+- **Codex (#232)**: after a payout was settled, the form still held its payments, so the next one of the same kind was
+  refused; what is ticked follows what still waits.
+
+### M17 task 9, Day close (A4), branch `claude/accounts-day-close` into `accounts`
+- **Asked**: plan M17, task 9 (decision 8).
+- **Plan**: migration `m17_day_close` (`day_close_box`, `day_close_collector`, `receipt_flag`); `/accounts/day-close`, one
+  page per day: the boxes against the books, what each collector handed over, every payment, refund and cancelled
+  receipt ticked or flagged. `closeDay` works the figures out again with the books held for writing, so nothing can be
+  entered between the count and the close; the difference is posted, then the day and the empty days before it close.
+- **Decided**: Close is never greyed out: the browser points at what is not counted or ticked, and the server asks the
+  same. When something was entered meanwhile the close is refused with the new figures. The accounts offered for a
+  payment in To check are the banks and Cash in hand. A settled flag stays on its line with its note. The collector sees
+  their open flags at the top of Payments, whatever the dates chosen there, and settles them with a note there.
+  A receipt cancelled on its own day is not counted as handed over.
+- **Codex (#231)**: a collector moved to another institution still saw their old flags; they see them only where they may
+  open Payments now. A closed day showed the boxes of today's Setup; it shows the ones counted then.
+  A cheque on its way could be put in an account without being settled, past the page; the server refuses it now.
+- **Tested**: unit tests here (the wireframe's 14,653.00 and short 50.00); `tests/int/books-day.test.ts` and
+  `tests/e2e/accounts.spec.ts` in CI.
+
+### M17 task 8, Entries and Reverse (A3), branch `claude/accounts-entries` into `accounts`
+- **Asked**: plan M17, task 8.
+- **Plan**: `/accounts/entries`, one month at a time unless All months is chosen, narrowed by category, account and person
+  or supplier. A row opens in place (`?open=`) to both sides, the photo and who saved it; Reverse asks why in the house
+  dialog (`?reverse=`). `reverseEntry` posts the opposite lines today, in both books when the entry is in both.
+- **Who may be reversed**: what was entered by hand, once. What Raiz posted says where it is put right. The half of an
+  entry in the other institution's books is reversed from where it was entered. A cash entry cannot be reversed on a day
+  whose cash is already counted: it waits for the next day. A bill that was paid asks for the payment to be reversed first.
+- **Shared**: the two-sides part of the Add form is now `Sides`; `filsCell` writes fils into any list's export.
+- **With it, a fault of task 5**: Collect fee did not open where the books had started, since Cheque is its sixth way to
+  pay and the shared switch took five. It takes six now; the card payment in `tests/e2e/accounts.spec.ts` (task 10) walks
+  that page.
+- **Tested**: unit tests here; `tests/int/books-entries.test.ts` and `tests/e2e/accounts.spec.ts` in CI.
+
+### M17 task 7, Add: money in, not moving now, the adjustment entry (A2), branch `claude/accounts-add-in` into `accounts`
+- **Asked**: plan M17, task 7.
+- **Plan**: the five forms of Money in and the three of No money moving now join the table of task 6, with the same page
+  and the same save. The adjustment entry is a form of its own, for the super admin: two or more accounts or open items,
+  an amount on one side of each, saved only when the sides are equal and the note says why.
+- **Decided here**: "Fees taken outside Raiz" counts in the income account Fees; income to collect later needs its note,
+  which names the open item. The menu's links to Settle a payout, Bank match and Reverse come with their screens.
+- **Found by a test**: zod runs a whole-form rule even after a row of it failed; the rule now sits on the rows.
+- **Tested**: as task 6.
+
+### M17 task 6, Add: money out (A2), branch `claude/accounts-add` into `accounts`
+- **Asked**: plan M17, task 6.
+- **Plan**: `/accounts/add`, the forms in the drawing's three groups; the eight of Money out. One table (`FORMS`) says
+  what each form asks and one function (`formLines`) gives its lines: the page shows its two sides from it before saving
+  and `addEntry` posts the same. The values chosen are looked up again in what the books offer (`formChoices`), so
+  nothing else can be posted. An open cash difference or an amount in To check stands in for a money account while
+  something is left of it. Paid for the other institution, and a Transfer to it, write both books in one transaction.
+- **The bill photo** goes the way the form's documents go (staged, then one PDF in the private bucket) and opens only
+  through `/api/books/bill/[id]`.
+- **House part that grew**: `ActionForm` can keep what was chosen after a refusal (React's own reset emptied pickers).
+- **Tested**: unit tests with the wireframe's names and figures under each form, and of the validator, here;
+  `tests/int/books-add.test.ts` and `tests/e2e/accounts.spec.ts` in CI.
+
+### M17 task 5, Cheque mode, branch `claude/accounts-cheque` into `accounts`
+- **Asked**: plan M17, task 5 (decision 7).
+- **Plan**: Collect fee offers Cheque where the institution's books have started, with the cheque's number as its
+  reference; `collectPayment` refuses it elsewhere. The money waits in Cheques waiting. Until it is settled it cannot be
+  carried, refunded or asked back (`cheque_waiting`), so a bounced cheque's receipt can always be cancelled. A refund is
+  never paid by cheque, and the go-live import takes none.
+- **Left as it was**: the Payments log shows a Cheque total only on a day that has one.
+- **With it, Codex's two findings on task 4 (#226)**: an opening list opened before somebody else's save is refused
+  (`stale`) instead of replacing theirs; a bank account being switched off waits for the entries being written, so none
+  can reach it afterwards. Both in `tests/int/books-setup.test.ts`.
+- **Tested**: `tests/int/cheques.test.ts` in CI; the validator here.
+
+### M17 task 4, Setup (A10), branch `claude/accounts-setup` into `accounts`
+- **Asked**: plan M17, task 4.
+- **Plan**: `/accounts/setup` in the settings template, four sections behind the switch: Go-live with the opening
+  balances, Money accounts, Directors, Expense categories. The first three are the super admin's (`accounts.manage`),
+  the categories whoever keeps the books' (`accounts.use`). Saving the opening list again, until the first day is
+  closed, reverses the old entry and posts the new one: entries never change.
+- **House parts that grew**: `Money` and `Table` show fils (a column of type `fils`), because the books keep them.
+- **Tested**: unit tests of the form here; `tests/int/books-setup.test.ts` (the wireframe's list, 164,400.00 on each
+  side) and `tests/e2e/accounts.spec.ts` in CI.
+- **CI**: the first run failed in five other specs, whose fees now reached the books this one had started; the spec
+  clears them at its end.
+- **Merged**: PR #226, 14 Dec 2026, as `5c8c287`; its two findings are fixed with task 5.
+
+### M17 task 3, Fee collection posts by itself, branch `claude/accounts-posting` into `accounts`
+- **Asked**: plan M17, task 3 (decisions 4, 5 and 6).
+- **Plan**: `lib/workflows/books/`: `post.ts` is the one way into the books, `fees.ts` posts a payment, a refund and a
+  cancelled receipt inside Fee collection's own transactions, `start.ts` starts the books and brings in what Fee
+  collection received since the go-live date through the same three functions.
+- **Found while writing**: holding payments back with a share lock while the books start could deadlock with a cancel,
+  which locks its payment's row first; the lock is exclusive.
+- **Tested**: typecheck, lint and unit tests here; `tests/int/books-fees.test.ts` in CI.
+
+### M17 task 2, the posting rules, branch `claude/accounts-rules` into `accounts`
+- **Asked**: plan M17, task 2.
+- **Plan**: `lib/books`, no I/O: `rules.ts` turns each form and each event of Fee collection into lines that add up to
+  zero; `money.ts` reads typed amounts and works out 5% VAT; `dates.ts` says which day an entry counts on.
+- **Found**: Codex on #207 (`c319327`): cash received before a close whose receipt is recorded after it would be counted
+  twice, once in that day's surplus and once by the receipt. `againstDifference` sets it against the surplus first; a
+  surplus is therefore an open item too, as a shortage is (plan, decisions 5 and 8).
+- **Tested**: 48 unit tests with the wireframe's figures.
+
+### M17 task 1, the books' tables and rules, branch `claude/accounts-books` into `accounts`
+- **Asked**: plan M17, task 1 (decisions 1, 2 and 13).
+- **Plan**: eight tables in the migration `m17_books`; the rules that must hold whatever the code does are triggers: two
+  equal sides at commit, rows that never change, no cash in a closed day, nothing in a closed month or before go-live,
+  no open item past zero. Every institution gets its 47 accounts by trigger. `accounts.use` and `accounts.manage` in the
+  permission table; the write-boundary guard and the wipe script know the new tables.
+- **Found while writing**: a bill with only some of its figures filled passed the check, because a comparison with null
+  does not fail one; the check now wants all four or none.
+- **Tested**: unit tests here; the integration tests (`tests/int/books-schema.test.ts`, with two people at the same
+  moment) in CI, because the PC has no memory left for the local stack.
+- **PR**: [#213](https://github.com/jaferpilakkal/raiz-erp/pull/213). First CI run (`b11e345`): one older test listed
+  the tables a new institution logs and missed `book_account` (`770c8ba`); then green.
+- **Review**, Codex, one P2, right: an entry or open item could name the other institution's payment or refund, because
+  those keys checked the id alone. Now composite keys with the institution, with a test for each; the migration was
+  generated again (it has run nowhere but CI). drizzle-kit writes the two new UNIQUE constraints after the foreign keys
+  that need them, so they were moved up by hand.
+
+### M17, the Accounts portal: its plan, branch `claude/accounts-plan` into `accounts`
+- **Asked**: the owner, 13 Dec 2026: building starts now, apart from the live site (ADR-043). The task came from the
+  session that drew the wireframe.
+- **Plan**: `docs/plans/M17.md`, 18 tasks from the wireframe v1.0 and `docs/remaining-portals.md` §2. One mechanism, the
+  open item, carries bills, debts, deposits, waiting payments, To check and cash differences. The gaps the drawing
+  leaves are decided there (decisions 4, 8, 9 and 14) and told to the owner.
+- **Branch**: `accounts`, cut from `claude/accounts-wireframe` at `c319327` (PR #207 not merged yet).
+- **PR**: [#212](https://github.com/jaferpilakkal/raiz-erp/pull/212), commit `60f4de4`: the first PR with the base
+  `accounts`. CI and the Codex review start by themselves; Codex found nothing.
 
 ### A phone number for each institution, in Masters, branch `claude/school-phone`
 - **Asked** (the owner, 14 Dec 2026): "There should be an option to change that number. add that to masters and keep

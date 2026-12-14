@@ -1,0 +1,106 @@
+import { describe, expect, it } from "vitest";
+import { lateFirst, needsAction, owedByKind, resultByMonth, resultOf, type Pending } from "../dashboard";
+import type { Owed } from "../owed";
+import type { Sum } from "../reports";
+import type { Waiting } from "../waiting";
+import { NEEDS_ACTION, OWED_BY, OWED_TO, RESULTS } from "./golden";
+
+const TODAY = "2027-10-14";
+const NAMES = { card_waiting: "Card waiting", nomod_waiting: "Nomod waiting", cheque_waiting: "Cheques waiting" };
+const wait = (key: Waiting["key"], day: string, aed: number): Waiting => ({ item: day, key, day, no: "", reference: null, fils: aed * 100 }); // prettier-ignore
+const owe = (key: Owed["key"], who: string | null, aed: number, more: Partial<Owed> = {}): Owed => ({
+  ...{ item: `${key} ${who}`, key, partyId: null, who, kind: null, what: "", reference: null, dueOn: null },
+  ...{ openedOn: "2027-10-08", atStart: false, fils: aed * 100, ...more },
+});
+// the wireframe's A1
+const OWED = [
+  owe("bills", "Example Stationers", -441, { dueOn: "2027-10-20" }),
+  owe("bills", "Example Bus Company", -2310, { dueOn: "2027-10-15" }),
+  owe("people_owe", "Ahmed Example", 500, { openedOn: "2027-09-10", what: "advance" }),
+  owe("people_owe", "Khalid Example", 500),
+  owe("owe_people", "Sara Example", -200),
+  owe("other_owes", "Raiz Global", 1050),
+  owe("customers", "Community Club Example", 840, { dueOn: "2027-10-15" }),
+  owe("deposits_paid", "DEWA", 12_000, { openedOn: "2027-09-01", atStart: true }),
+  owe("deposits_held", "Example Canteen Services", -2000),
+];
+const PENDING: Pending = {
+  institutionId: "i1",
+  waiting: [
+    wait("nomod_waiting", "2027-10-05", 6300),
+    wait("nomod_waiting", "2027-10-12", 2100),
+    wait("card_waiting", "2027-10-11", 4200),
+    wait("cheque_waiting", "2027-10-07", 2100),
+  ],
+  toCheck: [{ fils: -315_00 }],
+  owed: OWED,
+  openDay: "2027-10-13",
+  openMonth: "2027-09",
+  banks: [{ id: "b1", name: "Example Bank", next: "2027-09" }],
+};
+const texts = (p: Partial<Pending>, today = TODAY) =>
+  needsAction({ ...PENDING, ...p }, NAMES, today).map((a) => [a.tag, a.text.replace(" (advance)", "")]);
+
+describe("what needs action (A1, §2.12)", () => {
+  it("is the wireframe's list, what is late first", () => expect(texts({})).toEqual(NEEDS_ACTION));
+
+  it("leads to the screen that settles it, in the books it is about", () => {
+    expect(needsAction(PENDING, NAMES, TODAY).map((a) => a.href.replace("institution=i1", "i"))).toEqual([
+      "/accounts/on-its-way?i",
+      "/accounts/day-close?i&day=2027-10-13",
+      "/accounts/add?i&form=pay_bill",
+      "/accounts/add?i&form=pay_bill",
+      "/accounts/on-its-way?i",
+      "/accounts/owed?i",
+      "/accounts/month-close?i&account=b1&month=2027-09",
+      "/accounts/month-close?i",
+    ]);
+  });
+
+  it("a line goes with its cause", () => {
+    const done = { waiting: [], toCheck: [], owed: [], openDay: null, openMonth: "2027-10", banks: [{ id: "b1", name: "Example Bank", next: "2027-10" }] }; // prettier-ignore
+    expect(texts(done)).toEqual([]);
+  });
+
+  it("a payout is late after 5 days, a bill shows 7 days ahead, a person's balance after 30 days", () => {
+    const only = { toCheck: [], openDay: null, openMonth: "2027-10", banks: [], waiting: [], owed: [] };
+    expect(texts({ ...only, waiting: [wait("card_waiting", "2027-10-09", 100)] })).toEqual([]);
+    expect(texts({ ...only, waiting: [wait("card_waiting", "2027-10-08", 100)] })).toHaveLength(1);
+    const bill = (dueOn: string) => texts({ ...only, owed: [owe("bills", "Example", -100, { dueOn })] })[0]?.[0];
+    expect(["2027-10-22", "2027-10-21", "2027-10-14", "2027-10-13"].map(bill)).toEqual([undefined, "7 days", "Today", "Late"]); // prettier-ignore
+    const person = (openedOn: string) => texts({ ...only, owed: [owe("owe_people", "Sara Example", -200, { openedOn, what: "ink" })] }); // prettier-ignore
+    expect(person("2027-09-14")).toEqual([]);
+    expect(person("2027-09-13")).toEqual([["31 days", "The school owes Sara Example 200.00 (ink)"]]);
+  });
+
+  it("a day left open for longer is late, and several institutions' late lines come first", () => {
+    expect(texts({ openDay: "2027-10-12" }).slice(0, 2)).toEqual([NEEDS_ACTION[0], ["Late", "12 Oct 2027 is not closed"]]); // prettier-ignore
+    const [a, b] = [{ role: "neutral" }, { role: "danger" }] as const;
+    expect(lateFirst([a, b, a])).toEqual([b, a, a]);
+  });
+});
+
+describe("the dashboard's figures", () => {
+  const sum = (type: Sum["type"], month: string, aed: number): Sum => ({ institutionId: "i1", key: null, name: type, type, sort: 0, month, fils: aed * 100 }); // prettier-ignore
+  it("income, expenses and what is left, by month and for the year", () => {
+    const sums = RESULTS.months.flatMap(([month, income, expenses]) => [
+      sum("income", month as string, -(income as number)),
+      sum("expense", month as string, expenses as number),
+    ]);
+    const r = resultOf(sums);
+    expect([r.income, r.expenses, r.left].map((f) => f / 100)).toEqual(RESULTS.year);
+    const months = resultByMonth(sums, "2027-09-01", TODAY);
+    expect(months.map((m) => [m.month, m.income / 100, m.expenses / 100])).toEqual(RESULTS.months);
+    expect(months.map((m) => m.soFar)).toEqual([false, true]);
+    expect(resultOf([])).toEqual({ income: 0, expenses: 0, left: 0 });
+  });
+
+  it("what is owed by kind; together without what the institutions owe each other", () => {
+    const aed = (rows: { label: string; fils: number }[]) => Object.fromEntries(rows.map((r) => [r.label, r.fils / 100])); // prettier-ignore
+    expect(aed(owedByKind(OWED, "to"))).toEqual(OWED_TO);
+    expect(aed(owedByKind(OWED, "by"))).toEqual(OWED_BY);
+    const both = [...OWED, owe("owe_other", "Raiz Learning Centre", -1000)];
+    expect(aed(owedByKind(both, "to", true))).toEqual({ ...OWED_TO, "Raiz Global": 50 });
+    expect(aed(owedByKind(both, "by", true))).toEqual(OWED_BY);
+  });
+});

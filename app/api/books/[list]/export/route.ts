@@ -1,0 +1,28 @@
+import { NextResponse, type NextRequest } from "next/server";
+import { getUser } from "@/lib/auth";
+import { today } from "@/lib/db/applications";
+import { reportScope } from "@/lib/db/books/scope";
+import { isReport } from "@/lib/books/reports";
+import { exportResponse, parseFormat } from "@/lib/export";
+import { exportList, exportReport, isBooksList } from "@/lib/workflows/books/export";
+
+/**
+ * "Export" on an Accounts list or report: its filters and `format` from the query string → accounts.use in that
+ * institution, accounts.manage for a report of all together → audited export.
+ */
+export async function GET(req: NextRequest, { params }: { params: Promise<{ list: string }> }) {
+  const user = await getUser();
+  if (!user) return new NextResponse(null, { status: 401 });
+  const sp = Object.fromEntries(req.nextUrl.searchParams);
+  const { list } = await params;
+  const scope = await reportScope(user, sp.institution);
+  const together = isReport(list) && scope?.together;
+  // another institution's books are refused, never answered with the user's own
+  if (!scope || (sp.institution && scope.one.id !== sp.institution && !together))
+    return new NextResponse(null, { status: 403 });
+  const format = parseFormat(sp.format);
+  const file = isReport(list)
+    ? await exportReport(user.id, list, scope.of, sp, today(), format)
+    : isBooksList(list) && (await exportList(user.id, list, scope.one, sp, today(), format));
+  return file ? exportResponse(file, format, list) : new NextResponse(null, { status: 404 });
+}

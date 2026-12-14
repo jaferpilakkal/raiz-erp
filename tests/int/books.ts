@@ -1,0 +1,217 @@
+import { eq, inArray, sql } from "drizzle-orm";
+import type { AuthUser } from "@/lib/authz";
+import { cashDifference } from "@/lib/books/rules";
+import { seenOf } from "@/lib/books/seen";
+import { today } from "@/lib/db/applications";
+import { db } from "@/lib/db/client";
+import {
+  bookAccount,
+  bookParty,
+  books,
+  dayClose,
+  enrolment,
+  feePlan,
+  feePlanLine,
+  institution,
+  institutionProgram,
+  student,
+} from "@/lib/db/schema";
+import { withActor } from "@/lib/db/with-actor";
+import { computeFeePlan } from "@/lib/fees";
+import { collectInput } from "@/lib/validators/collection";
+import { postEntry } from "@/lib/workflows/books/post";
+import { collectPayment } from "@/lib/workflows/collection/collect";
+import { gradeId, JUNIOR, YEAR } from "./forms";
+import { rolesFor } from "./users";
+
+/** Demo Super Admin (seed). */
+export const SUPER = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+
+export type TestBooks = { id: string; account: Record<string, string> };
+
+/** The fields of a list behind the switch as its page sends them now: with what its rows are at this moment. */
+export async function opened(fields: Record<string, string>): Promise<Record<string, string>> {
+  const ids = Object.keys(fields).flatMap((k) => (k.startsWith("name.") ? [k.slice(5)] : []));
+  const rows = [
+    ...(await db().select().from(bookAccount).where(inArray(bookAccount.id, ids))),
+    ...(await db().select().from(bookParty).where(inArray(bookParty.id, ids))),
+  ];
+  return { seen: seenOf(rows), ...fields };
+}
+
+/** A throwaway institution that runs Raiz Junior Scholar, its accounts by key; its books started on `goLive`, or not. */
+export async function testBooks(name: string, goLive: string | null): Promise<TestBooks> {
+  const tag = `${name}${Date.now() % 1e6}`;
+  return withActor(SUPER, "test", async (tx) => {
+    const [{ id }] = await tx
+      .insert(institution)
+      .values({
+        name: `Example ${tag}`,
+        shortCode: tag,
+        receiptNoFormat: `${tag}-{YYYY}-{N}`,
+        creditNoteFormat: `${tag}-CN-{YYYY}-{N}`,
+        trn: "100000000000003",
+      })
+      .returning({ id: institution.id });
+    await tx.insert(institutionProgram).values({ institutionId: id, programId: JUNIOR });
+    if (goLive) await tx.insert(books).values({ institutionId: id, goLive, startedBy: SUPER });
+    const rows = await tx.select().from(bookAccount).where(eq(bookAccount.institutionId, id));
+    return { id, account: Object.fromEntries(rows.filter((r) => r.key).map((r) => [r.key, r.id])) };
+  });
+}
+
+/** A Grade 7 pupil who owes 9,000 of tuition, by term 2,700, 3,600 and 2,700 (30/40/30): the enrolment's id. */
+export async function pupil(institutionId: string, name?: string): Promise<string> {
+  const tuition = { annualNew: 9000, annualRereg: 9000 };
+  const plan = computeFeePlan({
+    structure: { tuition, feeTypes: [] },
+    admissionType: "re_registration",
+    transport: null,
+  });
+  const at = {
+    institutionId,
+    academicYearId: YEAR,
+    gradeId: await gradeId("GRADE-7"),
+    admissionType: "re_registration" as const,
+  };
+  return withActor(SUPER, "test", async (tx) => {
+    const [fp] = await tx
+      .insert(feePlan)
+      .values({ ...at, frozenAt: new Date() })
+      .returning({ id: feePlan.id });
+    await tx.insert(feePlanLine).values(
+      plan.lines.map((l, i) => ({
+        feePlanId: fp.id,
+        kind: "tuition" as const,
+        label: l.label,
+        chargeBasis: l.basis,
+        amount: l.amount,
+        standardAmount: l.amount,
+        sortOrder: i,
+        monthMask: l.months,
+        term: l.term ?? null,
+      })),
+    );
+    const no = `BOOKS-${crypto.randomUUID().slice(0, 13).toUpperCase()}`;
+    const [s] = await tx
+      .insert(student)
+      .values({
+        admissionNo: no,
+        fullName: name ?? `Example ${no}`,
+        dob: "2015-01-01",
+        gender: "girl",
+        status: "active",
+      })
+      .returning({ id: student.id });
+    const [e] = await tx
+      .insert(enrolment)
+      .values({
+        ...at,
+        studentId: s.id,
+        programId: JUNIOR,
+        admissionDate: "2027-04-01",
+        feePlanId: fp.id,
+        status: "approved",
+      })
+      .returning({ id: enrolment.id });
+    return e.id;
+  });
+}
+
+/** Brings the pupil's tuition down, so that what they paid is overpaid. */
+export const lowerTuition = (enrolmentId: string, amount: number) =>
+  withActor(SUPER, "test", (tx) =>
+    tx.execute(sql`update fee_plan_line set amount = ${amount}, is_overridden = true where kind = 'tuition'
+      and fee_plan_id = (select fee_plan_id from enrolment where id = ${enrolmentId})`),
+  );
+
+/** Deletes the institutions' books, pupils and payments; money rows are insert-only by trigger, so with the triggers off. */
+export async function cleanBooks(ids: string[]) {
+  const of = inArray(sql`institution_id`, ids);
+  const pupils = sql`(select id from enrolment where ${of})`;
+  await db().transaction(async (tx) => {
+    await tx.execute(sql`set local session_replication_role = replica`);
+    for (const t of [
+      "receipt_flag",
+      "bank_match_line",
+      "bank_match",
+      "day_close_box",
+      "day_close_collector",
+      "book_line",
+      "book_entry",
+      "book_item",
+      "book_party",
+      "day_close",
+      "month_close",
+      "books",
+      "book_account",
+    ])
+      // prettier-ignore
+      await tx.execute(sql`delete from ${sql.identifier(t)} where ${of}`);
+    await tx.execute(sql`delete from unlock_event where ${inArray(sql`record_id`, ids)}`);
+    await tx.execute(sql`delete from document where enrolment_id in ${pupils}`);
+    await tx.execute(sql`delete from term_entry where enrolment_id in ${pupils}`);
+    await tx.execute(sql`delete from student where id in (select student_id from enrolment where ${of})`);
+    await tx.execute(sql`delete from fee_plan_line where fee_plan_id in (select id from fee_plan where ${of})`);
+    for (const t of ["refund", "payment", "number_counter", "enrolment", "fee_plan", "institution_program"])
+      await tx.execute(sql`delete from ${sql.identifier(t)} where ${of}`);
+    await tx.delete(institution).where(inArray(institution.id, ids));
+  });
+}
+
+/** The Super Admin as the workflows take them. */
+export const ADMIN: AuthUser = { id: SUPER, ...rolesFor("super_admin", []), isActive: true, institutionIds: [] };
+/** Dates count back from the machine's, since a cancel is dated by the database's clock. */
+export const TODAY = today();
+export const ago = (days: number) => new Date(Date.parse(TODAY) - days * 86_400_000).toISOString().slice(0, 10);
+
+/** A fee payment through the real workflow. */
+export const pay = (enrolmentId: string, amount: number, receivedOn = TODAY, mode = "cash") =>
+  collectPayment(
+    ADMIN,
+    collectInput.parse({
+      enrolmentId,
+      amount,
+      mode,
+      reference: mode === "cash" ? "" : "REF-1",
+      note: mode === "other" ? "Example voucher" : "",
+      receivedOn,
+    }),
+    TODAY,
+  );
+export async function paid(...args: Parameters<typeof pay>) {
+  const r = await pay(...args);
+  if (!r.ok) throw new Error(r.code);
+  return r;
+}
+
+export type Row = { kind: string; day: string; late: boolean; lines: Record<string, number> };
+/** Every entry of the institution in the order it counts, its lines in AED by account key or name. */
+export async function entries(institutionId: string): Promise<Row[]> {
+  return db().execute<Row>(sql`
+    select e.kind, e.entry_date::text as day, e.late, jsonb_object_agg(coalesce(a.key, a.name), l.aed) as lines
+    from book_entry e
+      join (select entry_id, account_id, sum(amount_fils) / 100.0 as aed from book_line group by 1, 2) l on l.entry_id = e.id
+      join book_account a on a.id = l.account_id
+    where e.institution_id = ${institutionId} group by e.id order by e.entry_date, e.created_at, e.kind`);
+}
+/** An account's balance in AED. */
+export const balance = async (b: TestBooks, key: string) =>
+  Number(
+    (
+      await db().execute<{ aed: string | null }>(
+        sql`select sum(amount_fils) / 100.0 as aed from book_line where account_id = ${b.account[key]}`,
+      )
+    )[0].aed ?? 0,
+  );
+/** Closes a day as A4 does: the difference of the count as its own entry, then the day. */
+export const close = (b: TestBooks, day: string, difference = 0) =>
+  withActor(SUPER, "test", async (tx) => {
+    if (difference)
+      await postEntry(
+        tx,
+        { institutionId: b.id, kind: "cash_difference", entryDate: day, what: "Cash difference", createdBy: SUPER },
+        cashDifference({ key: "cash" }, difference, `Cash difference, ${day}`),
+      );
+    await tx.insert(dayClose).values({ institutionId: b.id, day, closedBy: SUPER });
+  });

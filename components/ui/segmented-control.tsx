@@ -1,5 +1,5 @@
 /**
- * Native radios drawn as one joined control, for 2 to 5 choices. The radios are real (arrow keys, form submit); the
+ * Native radios drawn as one joined control, for 2 to 6 choices. The radios are real (arrow keys, form submit); the
  * drawn label shows the checked one, and the focus ring follows the keyboard. Pass `value` and `onChange` from a client
  * component to control it, or `defaultValue` to leave it to the form.
  */
@@ -21,11 +21,11 @@ export function SegmentedControl({
   /** Marks the group as one the form needs an answer for (`aria-required` on the group). */
   required?: boolean;
 }) {
-  if (options.length < 2 || options.length > 5) throw new Error("SegmentedControl takes 2 to 5 choices");
+  if (options.length < 2 || options.length > 6) throw new Error("SegmentedControl takes 2 to 6 choices");
   return (
     <fieldset className="m-0 min-w-0 border-0 p-0" aria-required={required || undefined}>
       <legend className="sr-only">{legend}</legend>
-      {/* stacked below sm, so five choices never wrap into a broken row on a phone */}
+      {/* stacked below sm, so six choices never wrap into a broken row on a phone */}
       <div className="flex flex-col overflow-hidden rounded-md border border-input sm:inline-flex sm:flex-row">
         {options.map((o) => (
           <label

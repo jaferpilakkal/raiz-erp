@@ -1,0 +1,351 @@
+import { z } from "zod";
+import { FORM_KINDS, FORMS, TO_CHECK, type Ask } from "@/lib/books/forms";
+import { yearStart } from "@/lib/books/dates";
+import { filsFrom } from "@/lib/books/money";
+import { OPENING_KINDS, type OpeningKind } from "@/lib/books/opening";
+import { AGES, type Age } from "@/lib/books/owed";
+import { REPORTS, type ReportName } from "@/lib/books/reports";
+import { billTotals } from "@/lib/books/rules";
+import { WAITING_KEYS } from "@/lib/books/waiting";
+import { partTokens } from "@/lib/validators/documents";
+
+// The Accounts portal's forms (plan M17). Amounts arrive as typed ("1,000.00") and leave as integer fils.
+
+const id = z.uuid();
+const text = (max: number, message: string) =>
+  z.string().trim().min(1, message).max(max, `Keep it under ${max} characters`);
+const optional = (max: number) =>
+  z
+    .string()
+    .trim()
+    .max(max, `Keep it under ${max} characters`)
+    .default("")
+    .transform((s) => s || undefined);
+const amount = (mayBeNone: boolean) =>
+  z
+    .string()
+    .trim()
+    .default("")
+    .transform((s, ctx) => {
+      const n = s ? filsFrom(s) : 0;
+      if (n || (mayBeNone && n === 0)) return n;
+      ctx.addIssue({ code: "custom", message: "Enter each amount in dirhams, like 1,000.00" });
+      return z.NEVER;
+    });
+
+export const openingInput = z.object({
+  institutionId: id,
+  goLive: z.iso.date("Choose the day Accounts starts on"),
+  /** The opening entry the form was filled from; empty before the first save. */
+  replaces: z
+    .union([z.literal(""), id])
+    .default("")
+    .transform((s) => s || null),
+  /** By account: cash, the banks and petty-cash boxes, VAT to reclaim and VAT owed. */
+  balance: z.record(id, amount(true)).default({}),
+  row: z
+    .record(
+      z.string(),
+      z
+        .object({
+          kind: z.enum(Object.keys(OPENING_KINDS) as [OpeningKind, ...OpeningKind[]]),
+          who: optional(120),
+          what: optional(160),
+          amount: amount(false),
+          dueOn: z
+            .union([z.literal(""), z.iso.date()])
+            .default("")
+            .transform((s) => s || undefined),
+        })
+        .superRefine((r, ctx) => {
+          if (OPENING_KINDS[r.kind].who && !r.who)
+            ctx.addIssue({ code: "custom", path: ["who"], message: "Say who each bill, debt and deposit is with" });
+        }),
+    )
+    .default({})
+    .transform((rows) => Object.values(rows)),
+});
+export type OpeningInput = z.output<typeof openingInput>;
+
+const name = text(80, "Enter each name");
+/** Rows of one list behind the switch: names by id, and the ids whose box is ticked. */
+const list = {
+  institutionId: id,
+  name: z.record(id, name).default({}),
+  active: z.record(id, z.literal("on")).default({}),
+  /** `seenOf` the rows the form was opened with. */
+  seen: z.string().max(64).default(""),
+};
+
+export const moneyAccountsInput = z
+  .object({
+    ...list,
+    holder: z.record(id, name).default({}),
+    newBank: optional(80),
+    newBox: optional(80),
+    newBoxHolder: optional(80),
+  })
+  .superRefine((d, ctx) => {
+    if (d.newBox && !d.newBoxHolder)
+      ctx.addIssue({ code: "custom", path: ["newBoxHolder"], message: "Say who holds the petty-cash box" });
+    if (d.newBoxHolder && !d.newBox)
+      ctx.addIssue({ code: "custom", path: ["newBox"], message: "Give the petty-cash box a name" });
+  });
+export type MoneyAccountsInput = z.output<typeof moneyAccountsInput>;
+
+export const namesInput = z.object({ ...list, newName: optional(80) });
+export type NamesInput = z.output<typeof namesInput>;
+
+const chosen = z
+  .union([z.literal(""), id])
+  .default("")
+  .transform((s) => s || undefined);
+
+/** One of the Add forms (A2). What its form does not ask is dropped, so a crafted field never reaches the books. */
+export const entryInput = z
+  .object({
+    institutionId: id,
+    form: z.enum(FORM_KINDS),
+    date: z.iso.date("Choose the date"),
+    dueOn: z
+      .union([z.literal(""), z.iso.date()])
+      .default("")
+      .transform((s) => s || undefined),
+    reference: optional(60),
+    category: chosen,
+    person: chosen,
+    party: chosen,
+    money: chosen,
+    to: z.union([z.literal(TO_CHECK), chosen]),
+    what: optional(160),
+    who: optional(120),
+    purchasedFrom: optional(120),
+    note: optional(300),
+    amount: amount(true),
+    beforeVat: amount(true),
+    vat: amount(true),
+    deduction: amount(true),
+    deductionReason: optional(160),
+    extra: amount(true),
+    extraReason: optional(160),
+    item: z.record(id, z.literal("on")).default({}),
+    doc: z.object({ bill: partTokens }).default({ bill: [] }),
+  })
+  .transform((d, ctx) => {
+    const { fields } = FORMS[d.form];
+    const refuse = (path: string, message: string) => ctx.addIssue({ code: "custom", path: [path], message });
+    const asks = (a: Ask) => fields.some((f) => f.ask === a);
+    const typed = (a: Ask) => (a === "figures" ? d.beforeVat : a in d ? d[a as keyof typeof d] : true);
+    for (const f of fields) if (!f.optional && !typed(f.ask)) refuse(f.ask, `Fill in: ${f.label}.`);
+
+    const [deduction, extra] = asks("extras") ? [d.deduction, d.extra] : [0, 0];
+    const bill = asks("figures") ? { beforeVat: d.beforeVat, vat: d.vat, deduction, extra } : undefined;
+    if (asks("extras")) {
+      if (!!deduction !== !!d.deductionReason)
+        refuse("deductionReason", "Give the deduction its amount and its reason.");
+      if (!!extra !== !!d.extraReason) refuse("extraReason", "Give the extra charges their amount and their reason.");
+    }
+    if (bill?.beforeVat && billTotals(bill).cost <= 0) refuse("deduction", "The deduction takes the whole bill away.");
+    const kept = <K extends Ask & keyof typeof d>(a: K) => (asks(a) ? d[a] : undefined);
+    return {
+      institutionId: d.institutionId,
+      kind: d.form,
+      date: d.date,
+      dueOn: kept("dueOn"),
+      reference: kept("reference"),
+      category: kept("category"),
+      person: kept("person"),
+      party: kept("party"),
+      money: kept("money"),
+      to: kept("to"),
+      what: kept("what"),
+      who: kept("who"),
+      purchasedFrom: kept("purchasedFrom"),
+      note: kept("note"),
+      fils: asks("amount") ? d.amount : undefined,
+      bill,
+      deductionReason: deduction ? d.deductionReason : undefined,
+      extraReason: extra ? d.extraReason : undefined,
+      items: Object.keys(d.item),
+      photo: asks("photo") ? d.doc.bill : [],
+    };
+  });
+export type EntryInput = z.output<typeof entryInput>;
+
+/** An adjustment entry (§2.10): two or more accounts or open items, an amount on one side of each, the sides equal. */
+export const adjustmentInput = z.object({
+  institutionId: id,
+  date: z.iso.date("Choose the date"),
+  note: text(300, "Say in the note why this is needed."),
+  row: z
+    .record(
+      z.string(),
+      z
+        .object({ place: z.uuid("Choose the account of each row."), to: amount(true), from: amount(true) })
+        .refine((r) => !r.to !== !r.from, "Give each row an amount on one side."),
+    )
+    .default({})
+    .transform((rows) => Object.values(rows).map((r) => ({ place: r.place, fils: r.to - r.from })))
+    .refine((rows) => rows.length > 1, "Choose two or more accounts.")
+    .refine((rows) => rows.reduce((sum, r) => sum + r.fils, 0) === 0, "Both sides have to be equal."),
+});
+export type AdjustmentInput = z.output<typeof adjustmentInput>;
+
+export const reverseInput = z.object({
+  institutionId: id,
+  entryId: id,
+  reason: text(300, "Say why it is reversed."),
+});
+export type ReverseInput = z.output<typeof reverseInput>;
+
+const counted = (none: string | undefined) =>
+  z
+    .string()
+    .trim()
+    .transform((s, ctx) => {
+      if (!s && !none) return undefined;
+      const n = filsFrom(s);
+      if (n !== null) return n;
+      ctx.addIssue({ code: "custom", message: s || !none ? "Type what was counted in dirhams, like 1,000.00." : none });
+      return z.NEVER;
+    });
+/** Day close (A4): each box counted against what the page showed, what each collector handed over, and the ticks. */
+export const closeDayInput = z.object({
+  institutionId: id,
+  day: z.iso.date("Choose the day"),
+  box: z
+    .record(
+      id,
+      z.object({
+        shown: z.coerce.number().int(),
+        counted: counted("Count the cash first.").transform((n) => n!),
+        reason: optional(300),
+      }),
+    )
+    .default({}),
+  handed: z.record(id, z.partialRecord(z.enum(["cash", "pos"]), counted(undefined))).default({}),
+  tick: z.record(id, z.literal("on")).default({}),
+});
+export type CloseDayInput = z.output<typeof closeDayInput>;
+
+/** The account a payment or refund in To check belongs to. */
+export const accountChoiceInput = z.object({
+  institutionId: id,
+  item: id,
+  account: z.uuid("Choose the account."),
+});
+export type AccountChoiceInput = z.output<typeof accountChoiceInput>;
+
+export const flagInput = z.object({
+  institutionId: id,
+  entryId: id,
+  note: text(300, "Say what is not right."),
+});
+export type FlagInput = z.output<typeof flagInput>;
+
+export const settleFlagInput = z.object({
+  institutionId: id,
+  flagId: id,
+  note: text(300, "Say how it was settled."),
+});
+export type SettleFlagInput = z.output<typeof settleFlagInput>;
+
+/** A payout, or a cheque that cleared (A5): the payments it covers, or a note when none matches. */
+export const settleInput = z
+  .object({
+    institutionId: id,
+    kind: z.enum(WAITING_KEYS),
+    date: z.iso.date("Choose the date"),
+    into: z.uuid("Choose the account it reached."),
+    arrived: amount(true),
+    item: z.record(id, z.literal("on")).default({}),
+    note: optional(300),
+  })
+  .transform(({ item, ...d }) => ({ ...d, items: Object.keys(item) }));
+export type SettleInput = z.output<typeof settleInput>;
+
+export const itemNoteInput = z.object({
+  institutionId: id,
+  item: id,
+  note: text(300, "Write the note."),
+});
+export type ItemNoteInput = z.output<typeof itemNoteInput>;
+
+const month = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, "Choose the month");
+/** Bank match and month close (A8): an account and its month, then what is done there. */
+const match = { institutionId: id, account: id, month };
+export const tickInput = z.object({ ...match, line: id, on: z.enum(["yes", "no"]).transform((s) => s === "yes") });
+export type TickInput = z.output<typeof tickInput>;
+export const finishMatchInput = z.object({
+  ...match,
+  statement: z
+    .string()
+    .trim()
+    .min(1, "Enter the statement's closing balance.")
+    // an account may be overdrawn
+    .transform((s, ctx) => {
+      const n = filsFrom(s.replace(/^[-−]/, ""));
+      if (n !== null) return /^[-−]/.test(s) ? 0 - n : n;
+      ctx.addIssue({ code: "custom", message: "Enter the statement's closing balance in dirhams, like 220,235.50" });
+      return z.NEVER;
+    }),
+});
+export type FinishMatchInput = z.output<typeof finishMatchInput>;
+export const bankLineInput = z.object({
+  ...match,
+  kind: z.enum(["bank_charge", "bank_interest"], "Choose what it is."),
+  date: z.iso.date("Choose the date"),
+  amount: amount(false),
+});
+export type BankLineInput = z.output<typeof bankLineInput>;
+export const closeMonthInput = z.object({ institutionId: id, month });
+export type CloseMonthInput = z.output<typeof closeMonthInput>;
+
+// a blank or unknown value (an "All" picker sends "") is dropped, never an error: the page and its export read alike
+const picked = <T extends z.ZodType>(t: T) => t.optional().catch(undefined);
+const entryQuery = z.object({
+  month: picked(z.union([z.literal("all"), month])),
+  category: picked(id),
+  account: picked(id),
+  who: picked(z.string().trim().min(1).max(120)),
+});
+export type EntryFilters = { month: string | null; category?: string; account?: string; who?: string };
+
+/** The query string of the bank match (A8): a bank account and a month. */
+export const parseMatchQuery = (sp: Record<string, string | string[] | undefined>) => ({
+  account: picked(id).parse(sp.account),
+  month: picked(month).parse(sp.month),
+});
+
+/**
+ * The query string of a report (A9): this year so far unless other days are asked for, never before the books started
+ * or after today.
+ */
+export function parseReportQuery(sp: Record<string, string | string[] | undefined>, today: string, goLive: string) {
+  const day = (k: string, other: string) => {
+    const d = picked(z.iso.date()).parse(sp[k]) ?? other;
+    return d > today ? today : d < goLive ? goLive : d;
+  };
+  const to = day("to", today);
+  const from = day("from", yearStart(to));
+  const report = picked(z.enum(Object.keys(REPORTS) as [ReportName, ...ReportName[]])).parse(sp.report);
+  return { report: report ?? "profit-and-loss", from: from > to ? to : from, to, on: day("on", today) };
+}
+export type ReportQuery = ReturnType<typeof parseReportQuery>;
+
+/** The query string of a book (A7): whose it is, and its month. */
+export const parseBookQuery = (sp: Record<string, string | string[] | undefined>, today: string) => ({
+  of: picked(id).parse(sp.of),
+  month: parseEntryFilters(sp, today).month,
+});
+export const parseAge = (value: unknown): Age | undefined =>
+  typeof value === "string" && Object.hasOwn(AGES, value) ? (value as Age) : undefined;
+
+/** The query string of Entries (A3) and of its export: this month unless another, or `all`, is asked for. */
+export function parseEntryFilters(sp: Record<string, string | string[] | undefined>, today: string): EntryFilters {
+  const one = (k: string) => (Array.isArray(sp[k]) ? sp[k][0] : sp[k]);
+  const { month, ...rest } = entryQuery.parse(
+    Object.fromEntries(Object.keys(entryQuery.shape).map((k) => [k, one(k)])),
+  );
+  return { ...rest, month: month === "all" ? null : (month ?? today.slice(0, 7)) };
+}

@@ -1,4 +1,6 @@
-_Last updated: 14 Dec 2026, 22:50 UAE (the Accounts build session, lease `owner-20261214T1717Z`, branch `claude/accounts-live`: **the owner asked for the Accounts portal to go live**; one PR brings `accounts`, with the newest `main` in it, into `main`; then `db-push` for its six migrations and the live check (journal); **for the owner**: each institution's Setup in Accounts (bank accounts, start date, opening balances); for Release 1: the UAT (Next 3) and go-live)._
+_Last updated: 14 Dec 2026, 23:15 UAE (the Accounts build session, lease `owner-20261214T1717Z` released after this: **the Accounts portal is live** (#249, `a1052ea`; its six migrations applied on production; advisors and live check passed, journal); nothing posts to an institution's books until its super admin starts them; **for the owner**: Accounts > Setup for each institution (bank accounts, then the start date, which cannot change later, and the opening balances); for Release 1: the UAT (Next 3) and go-live; **in progress**: HR's build plan (M18), in a session of its own)._
+
+_Earlier: 14 Dec 2026, 22:50 UAE (the Accounts build session, lease `owner-20261214T1717Z`, branch `claude/accounts-live`: **the owner asked for the Accounts portal to go live**; one PR brings `accounts`, with the newest `main` in it, into `main`; then `db-push` for its six migrations and the live check (journal); **for the owner**: each institution's Setup in Accounts (bank accounts, start date, opening balances); for Release 1: the UAT (Next 3) and go-live)._
 
 _Earlier: 14 Dec 2026, 21:45 UAE (the owner's session on the portals, branch `claude/portal-wireframes`, PR #247; the lease is with the Accounts session, also the owner's: **the owner approved all five drawings**: HR v1.1; Teachers, Transportation, Parents, and Re-registration and year end v1.0; **next: HR's build plan**, in a session of its own, starting from `docs/blueprint.md` §5 and §5.1 and from the tables Accounts brings; **for the client**: the same admission number from KG 2 to Grade 1, the leaving certificate while fees are owed, and the rest of `docs/remaining-portals.md` §8)._
 
@@ -1058,10 +1060,10 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
    **merged as `a92ca5b` (#188)**, live check passed. **The plan is done.**
 0d. **The five portals besides Release 1** (the owner, 9–11 Dec 2026): requirements final in
    `docs/remaining-portals.md` (Accounts, HR, Teachers, Transportation then live tracking, Parents; circulars; a bell).
-   **One handover by 3 January 2027, no portal waits** (ADR-045). **Accounts** (M17, wireframe v1.1) is finished and goes live
-   with the branch `claude/accounts-live` (journal): after its merge, `db-push` for the six migrations, the advisors, the
-   live check. HR: wireframe v1.0, has the owner's approval, then its plan. Next to draw: Teachers, once the owner has
-   confirmed its summary.
+   **One handover by 3 January 2027, no portal waits** (ADR-045). **Accounts** (M17, wireframe v1.1) is live since
+   14 Dec 2026 (journal); the owner starts each institution's books in its Setup. HR, Teachers, Transportation, Parents
+   and Re-registration and year end are drawn and approved (14 Dec 2026). **HR (M18) is next**: its plan, then its build,
+   from the links and table changes in `docs/blueprint.md` §5 and §5.1.
 0b. **The roles change** (the owner's decisions of 7 Dec 2026 in an app session, held until the redesign's critique
    closed; settled, never asked again; to be written into requirements, a new ADR and F9's decision log by the plan):
    several roles per person, given per institution (a role column on `staff_access`, backfilled from

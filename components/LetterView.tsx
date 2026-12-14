@@ -76,6 +76,9 @@ export function LetterView({ snap, urls }: { snap: LetterSnapshot; urls: LetterU
             {snap.institution.address && (
               <div className="text-[10px] text-muted-foreground">{snap.institution.address}</div>
             )}
+            {snap.institution.phone && (
+              <div className="text-[10px] text-muted-foreground">{snap.institution.phone}</div>
+            )}
           </div>
           {urls.logo && <img src={urls.logo} alt="" className="h-11 max-w-44 object-contain object-right" />}
         </div>

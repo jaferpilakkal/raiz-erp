@@ -95,6 +95,30 @@ test("super admin sets a logo and letterhead behind the switch; an SVG is refuse
   await expect(inst.getByRole("img", { name: "Raiz Global logo" })).toBeVisible();
 });
 
+test("each institution has its own phone number, changed behind the switch and shown to parents", async ({ page }) => {
+  await signIn(page, "admin@raiz.test");
+  const inst = section(page, /^Raiz Global$/);
+  const save = async (typed: string) => {
+    await page.goto(`/masters?id=${RZG}`);
+    await unlock(page, inst);
+    await inst.getByLabel("Phone number").fill(typed);
+    await inst.getByRole("button", { name: "Save" }).click();
+  };
+  await save("12345");
+  await expect(inst.getByRole("alert")).toHaveText("Enter the UAE phone number, like 50 000 0000 or 2 000 0000");
+  try {
+    await save("50 000 0199");
+    await expect(inst.getByRole("switch")).toHaveAttribute("aria-checked", "false");
+    await expect(inst).toContainText("+971 50 000 0199");
+    await page.goto("/apply");
+    await expect(page.getByRole("link", { name: "+971 50 000 0199" })).toHaveAttribute("href", "tel:+971500000199");
+    await expect(page.getByRole("link", { name: "+971 2 555 0102" })).toBeVisible(); // the other one is untouched
+  } finally {
+    await save("50 000 0101"); // the seed's
+    await expect(inst.getByRole("switch")).toHaveAttribute("aria-checked", "false");
+  }
+});
+
 test("the Receipts box: RLC's TRN and IBAN behind the switch, each institution's Next, a format in use refused", async ({
   page,
 }) => {

@@ -50,7 +50,7 @@ Enrolled → Completed · Withdrawn. Student (lifelong): Active → Withdrawn ·
 - **Programs are a global catalogue** linked many-to-many to institutions. No "shared/specific" flag; the link decides.
   Today: Raiz Global ↔ Raiz Buds (PRE-KG, KG-1, KG-2); Raiz Learning Centre (main) ↔ Raiz Junior Scholar (GRADE-1 … 9).
 - A grade name means the same thing everywhere within its program ("KG-1 means KG-1 everywhere").
-- Institution record: name, short code, trade licence no., logo, letterhead (used on the letter), address.
+- Institution record: name, short code, trade licence no., logo, letterhead (used on the letter), address, phone number (§4.2).
 - Super admin creates institutions, links or creates programs, maintains grades and academic years. Staff access is
   given by the super admin, and for their own institutions by an institution admin (§5, 7 Dec 2026).
 
@@ -87,6 +87,12 @@ to the villa). Note shown to the parent: "Fees are calculated by the admission o
 - **The typed answers are kept on the parent's own phone or computer** until the form is sent, so a call or a closed page
   loses nothing: never the photo or a document, never on the school's side, gone once the form is sent, when the parent
   presses **Start again**, or after seven days. The form says so beside Review.
+- **The school's number** at the foot of the form and of the page after it (owner, 14 Dec 2026): "Questions? Call the
+  school." with each institution's name and number, which dials when tapped. Each institution has its own number, changed
+  in Masters behind the switch (owner, 14 Dec 2026; an institution without one is not listed). The same number stands
+  wherever the school's contact details do: under the address on a letter without a letterhead, a receipt and a credit
+  note; on the ID card's return line; and under the institution's name at the foot of every email to parents. Money
+  documents already issued keep what they say (ADR-026). An uploaded letterhead prints its own number.
 
 ### 4.3 Submissions and dashboard (screens 2, 4)
 - Dashboard counters: Submitted · awaiting approval (with oldest age), Needs info, Approved · awaiting division,
@@ -204,7 +210,7 @@ Shawamekh 380, Shamkha 480, Al Falah 480, Riyad City 480, MBZ / Shabiya 480, Sam
 
 ### 4.9 ID card and OT card (screen 9) — generated automatically on allocation
 - ID card (student): institution · academic year, photo, name, admission no., grade · division, QR, "If found, return
-  to the school office".
+  to the school office" and that institution's number.
 - OT card (parent): "Parent card", institution · year, student name, class (grade · division), parent name, area, QR,
   "Present at pickup".
 - **QR payload** (owner, 8 Dec 2026, replaces "admission number only"): on both cards, plain text lines with the
@@ -319,7 +325,7 @@ Added by engineering (12 Nov 2026):
   prints empty rows. Without transport the letter says "NO" and still prints the area (asked of everyone), with no
   pick/drop point and no monthly fee; the pick/drop point is the form's pickup point, else the villa. Without a
   letterhead the letter prints the institution's logo, name and address. A change to anything the letter prints makes
-  a new version, including the institution's name, address, logo or letterhead and the names of its program, grade
+  a new version, including the institution's name, address, phone number, logo or letterhead and the names of its program, grade
   or academic year; each version keeps the letterhead it was made with. The Letter tab opens once the form is
   approved; Print opens the browser's print dialog for the PDF. Coordinators can download a letter (`document.read`)
   but do not open the review screens. Logo and letterhead: JPEG, PNG or WebP up to 2 MB, stored as PNG up to 2000 px.
@@ -708,3 +714,4 @@ section above by the pull request that builds it):
 7. The parent form says where the letter and receipts are sent and which institution has which grades, shows how far the
    parent is, and keeps the typed answers on the phone until the form is sent.
 8. Raiz Global is green and Raiz Learning Centre purple wherever a colour stands for them.
+9. The parent form, and the page after it, show each institution's number to call, set in Masters (the owner, 14 Dec 2026).

@@ -33,6 +33,7 @@ const facts = (amount: number, split: [number, number, number], over: Partial<Re
     institution: {
       name: "Raiz Learning Centre",
       address: "Example Avenue, Abu Dhabi",
+      phone: "+97125550102",
       trn: "100000000000003",
       logoPath: null,
       bankName: "Example Bank",

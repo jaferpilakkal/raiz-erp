@@ -49,6 +49,28 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   "edit"; names, dates, leave and money compared between the three drawings and the HR wireframe.
 - **PR**: waits for the owner's approval before the label `approved`.
 
+### A phone number for each institution, in Masters, branch `claude/school-phone`
+- **Asked** (the owner, 14 Dec 2026): "There should be an option to change that number. add that to masters and keep
+  seperate numbers for both institutions, and add that number to any where else if support or school contact comes across
+  the project".
+- **Built**: `institution.phone`, a UAE mobile or landline, on the institution record behind the switch (screen 10). Shown
+  on the two parent pages (each institution by name), in the foot of every email to parents, on the ID card's return line,
+  and under the address on letters without a letterhead, receipts and credit notes. Left alone: the refund letter and the
+  term statement (they print no contact details) and the mail staff get about a refund request.
+- **Documents**: a changed number is a changed printed detail, so it writes new versions of that institution's letters (the
+  ones that print it) and ID cards; money documents already issued stay as they are. No number means no key in the
+  snapshot, so a letter under a letterhead gets no needless version.
+- **Migration** `20261213120000_institution_phone`: adds the column and fills both with the number shown until now. It is
+  dated before the Accounts branch's migrations on purpose: `supabase db push` refuses a migration older than the last one
+  applied, and theirs reach production after this one.
+- **Tests**: the validator, the letter, card, receipt, credit note and mail builders; `tests/int/documents.test.ts` and
+  `email.test.ts`; `tests/e2e/masters.spec.ts` (change the number, see it on the form) and `admission.spec.ts`.
+- **In CI**: the Vercel preview could not build, because the page after the form was made at build time and now reads the
+  database; both parent pages are rendered on each visit. The duplicate admission number test in `review.spec.ts` ran past
+  its 30 s once, in a slow run (4.4 min against 3.3), and passed on one rerun; the cause was not proven.
+- **Merged** ([#246](https://github.com/jaferpilakkal/raiz-erp/pull/246), `9f7610b`); `db-push` applied the one migration
+  and then said the database is up to date. Looked at live: the form and the page after it, Masters.
+
 ### The portals still to draw: all drawn first, branch `claude/hr-wireframe`
 - **Asked**: the owner, 14 Dec 2026: draw all the remaining portals now, check them against each other, then build one by
   one, or draw and build each in turn? Recommended: all first, with Accounts still being built. The owner: "Yes, all
@@ -78,6 +100,34 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 - **v0.3**, 14 Dec 2026: the owner asked for "appraisals and salary slip", and said yes to the summary: appraisals,
   warnings, and the salary slip in the staff member's login and by email (§3.11 to §3.13). Three new screens, H10 to H12.
 - **PR**: [#217](https://github.com/jaferpilakkal/raiz-erp/pull/217). **Approved** by the owner, 14 Dec 2026 ("Approved"): the drawing is v1.0.
+
+### Parent form: the school's number, branch `claude/parent-phone`
+- **Asked**: whether the parent form shows the school's number, +971 50 902 8343, for parents who need help (the number on
+  the letterhead and the banner); the owner, 14 Dec 2026: "Yes, show it".
+- **Built**: one line at the foot of the two parent pages (`app/(public)/layout.tsx`), a link that dials. The number is in
+  the code, not in Masters: one number for both institutions, and no screen for it was asked for.
+- **Tests**: `tests/e2e/admission.spec.ts`, the link on the form and on the page after it, at 375 px.
+- **Merged** ([#244](https://github.com/jaferpilakkal/raiz-erp/pull/244), `0eb8d9e`) and looked at live, 1440 and 375 px.
+  The line above it was wider than the form's own lines; put right on `claude/parent-phone-line`.
+
+### Brand redesign: the owner's three answers, branch `claude/brand-answers`
+- **Asked** (the owner, 14 Dec 2026): merge the picture workflow ("yes merge it"); "You can take the logo from design";
+  for the parent form's phone number, "student phone number, if not father's".
+- **Merged**: [#235](https://github.com/jaferpilakkal/raiz-erp/pull/235), Codex clean on `fc25003`.
+- **The logo and the purple**: compared with the designer's files, nothing to change (`docs/plans/brand-redesign.md`, "Left
+  out"); both points are closed, the designer is not asked.
+- **The phone number**: the question was which number of the *school* a parent can call; the answer names the family's, so
+  nothing is built and it is asked again. The sent form's page must not show a number from the form: its address holds only
+  the reference, and anyone with it could read the number.
+
+### Pictures of every screen from GitHub, branch `claude/captures`
+- **Why**: the brand redesign was checked with pictures of every screen that this PC is too small to make (the local
+  stack, the build and the browser tests together). The workflow made them from throwaway branches; it stays for the
+  portals to come.
+- **What**: `.github/workflows/captures.yml`. It runs only on a push to `shots/**`, may only read the repository, holds no
+  secret and works on a local database with fictional data. Nothing merges from such a branch.
+- **Put to the owner** ([#235](https://github.com/jaferpilakkal/raiz-erp/pull/235)), as it adds a workflow
+  (`AGENTS.md`); the owner, 14 Dec 2026: "yes merge it".
 
 ### Brand redesign, the close: the live check and the last two faults, branch `claude/brand-records`
 - **PR 6** ([#233](https://github.com/jaferpilakkal/raiz-erp/pull/233)) merged as `904fb1a`, 14 Dec 2026. Codex gave six

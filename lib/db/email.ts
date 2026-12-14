@@ -32,6 +32,7 @@ export async function formMail(applicationId: string) {
       student: application.studentName,
       reference: application.reference,
       institution: institution.name,
+      phone: institution.phone,
       email: application.email,
       motherEmail: application.motherEmail,
     })
@@ -55,6 +56,7 @@ export async function enrolmentMail(of: { enrolmentId: string } | { applicationI
       student: student.fullName,
       email: student.email,
       institution: institution.name,
+      phone: institution.phone,
       grade: grade.name,
       division: division.name,
     })

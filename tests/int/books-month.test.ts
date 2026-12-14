@@ -1,5 +1,5 @@
 import "./setup";
-import { and, eq } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { monthEnd } from "@/lib/books/dates";
 import { entry, move, type Line } from "@/lib/books/rules";
@@ -185,6 +185,31 @@ describe("Bank match (A8, plan M17 decision 10)", () => {
       [5_250_00, false],
       [10_00, false],
     ]);
+  });
+});
+
+describe("A finished match, past the screens", () => {
+  it("is kept by the database: its statement and its ticks", async () => {
+    const write = (q: ReturnType<typeof sql>) =>
+      withActor(SUPER, "test", (tx) => tx.execute(q)).then(
+        () => "written",
+        (e: { cause?: Error }) => e.cause?.message,
+      );
+    const ticked = (await match()).lines[0].id;
+    const left = await lineOf(5_250_00, THIS);
+    const finished = sql`account_id = ${bank} and month = ${on(1)}`;
+    for (const q of [
+      sql`update bank_match set statement_fils = 1 where ${finished}`,
+      sql`delete from bank_match where ${finished}`,
+      sql`insert into bank_match_line (institution_id, match_id, account_id, line_id)
+        select institution_id, id, account_id, ${left}::uuid from bank_match where ${finished}`,
+      sql`update bank_match_line set line_id = ${left} where line_id = ${ticked}`,
+      sql`delete from bank_match_line where line_id = ${ticked}`,
+    ])
+      expect(await write(q)).toBe("books_match_finished");
+    for (const q of [sql`truncate bank_match cascade`, sql`truncate bank_match_line`])
+      expect(await write(q)).toMatch(/rows are kept/);
+    expect((await match()).finished).toMatchObject({ statement: 220_235_50 });
   });
 });
 

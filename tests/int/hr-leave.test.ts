@@ -63,6 +63,9 @@ describe("holidays (H13)", () => {
     expect(await holidays(row)).toBe("ok");
     expect(await holidays({ ...row, seen: "older" })).toBe("stale");
     expect((await holidaysOf(a.id))[1].from).toBe("2028-03-28");
+    const seen = stamp(await holidaysOf(a.id, schoolYear("2027-04-01")));
+    const named = (name: string) => holidays({ ...row, from: { [spring.id]: "2028-03-28" }, name: { [spring.id]: name }, seen }); // prettier-ignore
+    expect((await Promise.all([named("Eid"), named("Spring")])).sort()).toEqual(["ok", "stale"]); // at the same moment
     expect(await holidays({ ...row, remove: { [spring.id]: "on" } })).toBe("ok");
     expect((await holidaysOf(a.id)).map((h) => h.name)).toEqual(["National Day"]);
   });

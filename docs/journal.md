@@ -47,6 +47,9 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 - **Codex, round 1** (on `d776314`): a month in which everybody had left stopped every month after it (fixed with a test: a
   month that is over with nobody in it is passed over); and it asks that the owner sees the change to
   `.github/workflows/captures.yml` (a branch `shots/hr…` photographs the HR portal alone; told to the owner).
+- **Codex, round 2** (on `e6096f9`): two saves of the holidays at the same moment could undo each other (fixed with a test:
+  one at a time, the second is refused). The browser test found that the address of a whole month's slips opened for the one
+  person in it; it is now HR's alone, whoever is in it.
 - **Pictures**: `docs/ui-audit/tools/capture-hr.sh` fills a local database with the drawing's people through HR's own
   workflows and sets the app's clock to 25 and 29 October 2027, so each figure can be held against the drawing. A push to
   `shots/hr<anything>` takes them at 1440, 375 and 1536 × 600.

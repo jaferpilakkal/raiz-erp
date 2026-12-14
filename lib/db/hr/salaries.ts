@@ -299,6 +299,7 @@ export async function slipsOf(
 ): Promise<{ institutionId: string; ownerId: string | null; slips: SlipLine[] } | null> {
   const rows = await db()
     .select({
+      id: salaryLine.id,
       institutionId: salaryRun.institutionId,
       snapshot: salaryLine.snapshot,
       pay: salaryLine.pay,
@@ -316,7 +317,7 @@ export async function slipsOf(
   const slips = rows.map((r) => ({ ...r, snapshot: r.snapshot as SlipSnapshot }));
   return {
     institutionId: rows[0].institutionId,
-    ownerId: rows.length === 1 && rows[0].paidOn ? rows[0].userId : null,
+    ownerId: rows[0].id === id && rows[0].paidOn ? rows[0].userId : null,
     slips: slips.sort((a, b) => a.snapshot.name.localeCompare(b.snapshot.name)),
   };
 }

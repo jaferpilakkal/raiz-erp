@@ -1,7 +1,7 @@
 // Leave (H6, remaining-portals §1.4) and the holidays (H13): the only writer of staff_leave and holiday. Whoever heard of
 // a leave enters it; HR verifies how it is paid. What a late change does to a finalized month comes out by itself, as an
 // arrear, so nothing here looks at salaries.
-import { and, eq, exists, gte, isNull, lte } from "drizzle-orm";
+import { and, eq, exists, gte, isNull, lte, sql } from "drizzle-orm";
 import { authorize, type AuthUser } from "@/lib/authz";
 import { stamp } from "@/lib/books/seen";
 import type { Tx } from "@/lib/db/client";
@@ -105,6 +105,8 @@ export function removeLeave(actorId: string, id: string): Promise<BooksResult> {
 export function saveHolidays(actorId: string, input: HolidaysInput): Promise<BooksResult> {
   const { institutionId, year, rows, removed, added, seen } = input;
   return run(actorId, "unlock", async (tx) => {
+    // one save at a time, so the second of two sees what the first changed
+    await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`holidays:${institutionId}`}))`);
     const own = await holidaysOf(institutionId, year, tx);
     if (seen !== stamp(own)) return STALE;
     for (const h of own) {

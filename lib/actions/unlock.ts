@@ -4,6 +4,7 @@ import { z } from "zod";
 import { requireUser } from "@/lib/auth";
 import { authorize, may, type Action } from "@/lib/authz";
 import { divisionInstitution } from "@/lib/db/divisions";
+import { staffInstitution } from "@/lib/db/hr/scope";
 import { institutionOf } from "@/lib/db/review";
 import { unlockRecord } from "@/lib/db/schema";
 import { inCollectionScope } from "@/lib/db/collection";
@@ -69,6 +70,19 @@ const SECTIONS: Record<
       supplier: "accounts.use", // a supplier's or customer's name on their book
     },
   },
+  // a staff profile (H3, lib/actions/hr.ts)
+  staff: {
+    scope: staffInstitution,
+    sections: {
+      person: "hr.manage",
+      job: "hr.manage",
+      salary: "hr.manage",
+      bank: "hr.manage",
+      documents: "hr.manage",
+    },
+  },
+  // HR, Setup (H13); the record is the institution
+  hr: { scope: async (id) => id, sections: { lists: "hr.manage", bank_file: "hr.manage" } },
   // the masters pages (lib/actions/masters.ts)
   masters: {
     scope: null,

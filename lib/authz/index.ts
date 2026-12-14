@@ -5,6 +5,8 @@ export const ROLES = [
   "academic_coordinator",
   "accountant",
   "institution_admin",
+  "hr",
+  "teacher",
 ] as const;
 export type Role = (typeof ROLES)[number];
 
@@ -14,6 +16,8 @@ export const ROLE_LABEL: Record<Role, string> = {
   academic_coordinator: "Academic Coordinator",
   accountant: "Accountant",
   institution_admin: "Institution Admin",
+  hr: "HR",
+  teacher: "Teacher",
 };
 
 /** One role at one institution (staff_access). Super Admin is not a grant: it is global (`AuthUser.superAdmin`). */
@@ -56,6 +60,12 @@ export const ACTIONS = [
   // the Accounts portal (plan M17, decision 13)
   "accounts.use",
   "accounts.manage", // go-live, opening balances, money accounts, directors, adjustments, both institutions together
+  // the HR portal (plan M18, decision 9)
+  "hr.read", // staff records, leave, salaries, appraisals and warnings
+  "hr.manage",
+  "hr.sheet", // a finalized month's salary sheet
+  "leave.enter", // a teacher's, for the coordinator and the institution admin; anyone's needs hr.manage
+  "appraisal.fill", // whose is decided by the person's roles
 ] as const;
 export type Action = (typeof ACTIONS)[number];
 
@@ -80,11 +90,20 @@ const officer: Action[] = [
   "refund.request",
   "payment.log",
 ];
-const coordinator: Action[] = ["division.manage", "enrolment.allocate", "student.unlock.details", "document.read"];
+const coordinator: Action[] = [
+  "division.manage",
+  "enrolment.allocate",
+  "student.unlock.details",
+  "document.read",
+  "leave.enter",
+  "appraisal.fill",
+];
 // refunds, never cancels a receipt (owner, 8 Dec 2026; before that read-only)
-const accountant: Action[] = ["fee.read", "fee.refund", "payment.log", "accounts.use"];
-const superAdminOnly: readonly Action[] = ["masters.manage", "accounts.manage"];
-const institutionAdmin: Action[] = ACTIONS.filter((a) => !superAdminOnly.includes(a));
+const accountant: Action[] = ["fee.read", "fee.refund", "payment.log", "accounts.use", "hr.sheet"];
+const hr: Action[] = ["hr.read", "hr.manage", "hr.sheet", "leave.enter", "appraisal.fill"];
+// in HR the institution admin reads, and enters teachers' leave (the HR drawing, H0 and H14)
+const notTheInstitutionAdmins: readonly Action[] = ["masters.manage", "accounts.manage", "hr.manage", "appraisal.fill"];
+const institutionAdmin: Action[] = ACTIONS.filter((a) => !notTheInstitutionAdmins.includes(a));
 
 /** What each role may do; read through `authorize`, `may` and `institutionsFor`, never by a page. */
 export const can: Record<Role, ReadonlySet<Action>> = {
@@ -93,6 +112,8 @@ export const can: Record<Role, ReadonlySet<Action>> = {
   academic_coordinator: new Set(coordinator),
   accountant: new Set(accountant),
   institution_admin: new Set(institutionAdmin),
+  hr: new Set(hr),
+  teacher: new Set(), // My page only, until the Teachers portal
 };
 
 /** A grant's role has the action. A `super_admin` grant row gives nothing: Super Admin is `user_profile.role` alone. */

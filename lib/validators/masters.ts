@@ -232,7 +232,14 @@ export const yearsInput = z.object({
 export type YearsInput = z.input<typeof yearsInput>;
 
 /** The roles ticked per institution on the Staff screen; Super Admin is the separate tick, not a grant. */
-export const GRANT_ROLES = ["institution_admin", "admission_officer", "academic_coordinator", "accountant"] as const;
+export const GRANT_ROLES = [
+  "institution_admin",
+  "admission_officer",
+  "academic_coordinator",
+  "accountant",
+  "hr",
+  "teacher",
+] as const;
 export type GrantRole = (typeof GRANT_ROLES)[number];
 
 /** "grants.<institutionId>.<role>" = "on" from the form → one { institutionId, role } per tick. */

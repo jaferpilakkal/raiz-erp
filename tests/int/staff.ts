@@ -1,0 +1,83 @@
+import { and, eq, inArray } from "drizzle-orm";
+import { db } from "@/lib/db/client";
+import { hrListItem, staffFile, staffMember, staffSalary, staffSalaryAllowance } from "@/lib/db/schema";
+import { withActor } from "@/lib/db/with-actor";
+import { ibanRest } from "@/lib/hr/iban";
+import { SUPER } from "./books";
+
+/** Fictional IBANs whose check digits fit, as many as a test needs. */
+export function iban(n: number): string {
+  const bban = String(n).padStart(19, "0");
+  return `AE${String(98 - ibanRest("00", bban)).padStart(2, "0")}${bban}`;
+}
+
+/** One line of an institution's short list, by its name. */
+export async function listItem(
+  institutionId: string,
+  kind: typeof hrListItem.$inferSelect.kind,
+  name: string,
+): Promise<string> {
+  const [item] = await db()
+    .select({ id: hrListItem.id })
+    .from(hrListItem)
+    .where(and(eq(hrListItem.institutionId, institutionId), eq(hrListItem.kind, kind), eq(hrListItem.name, name)));
+  return item.id;
+}
+
+let made = 0;
+/** A complete staff record's values: a fictional office assistant who joined long ago. */
+export async function staffValues(
+  institutionId: string,
+  over: Partial<typeof staffMember.$inferInsert> = {},
+): Promise<typeof staffMember.$inferInsert> {
+  return {
+    institutionId,
+    fullName: "Khadija Example",
+    dob: "1996-06-09",
+    gender: "female",
+    nationality: "Indian",
+    mobile: "+971500000002",
+    emergencyMobile: "+971500000003",
+    jobTitleId: await listItem(institutionId, "job_title", "Office assistant"),
+    departmentId: await listItem(institutionId, "department", "Office"),
+    joinedOn: "2025-01-15",
+    bank: "Example Bank",
+    iban: iban(++made),
+    ...over,
+  };
+}
+
+/** A complete staff record with a salary from its first month: basic, then what Housing comes to. */
+export async function testStaff(
+  institutionId: string,
+  over: Partial<typeof staffMember.$inferInsert> = {},
+  [basic, housing] = [2200, 900],
+): Promise<string> {
+  const values = await staffValues(institutionId, over);
+  const allowanceId = await listItem(institutionId, "allowance", "Housing");
+  return withActor(SUPER, "test", async (tx) => {
+    const [{ id }] = await tx.insert(staffMember).values(values).returning({ id: staffMember.id });
+    const [salary] = await tx
+      .insert(staffSalary)
+      .values({ staffId: id, fromMonth: `${values.joinedOn!.slice(0, 7)}-01`, basic })
+      .returning({ id: staffSalary.id });
+    await tx.insert(staffSalaryAllowance).values({ salaryId: salary.id, allowanceId, amount: housing });
+    return id;
+  });
+}
+
+/** Everything HR wrote for the test institutions; before `cleanBooks`, which removes the institutions. */
+export async function cleanStaff(institutionIds: string[]) {
+  const ids = (
+    await db()
+      .select({ id: staffMember.id })
+      .from(staffMember)
+      .where(inArray(staffMember.institutionId, institutionIds))
+  ).map((s) => s.id);
+  if (!ids.length) return;
+  await withActor(SUPER, "cleanup", async (tx) => {
+    await tx.delete(staffFile).where(inArray(staffFile.staffId, ids));
+    await tx.delete(staffSalary).where(inArray(staffSalary.staffId, ids)); // its allowances cascade
+    await tx.delete(staffMember).where(inArray(staffMember.id, ids));
+  });
+}

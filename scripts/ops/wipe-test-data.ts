@@ -5,7 +5,7 @@
 // Flags: [--confirm <project ref>] (required for a Supabase project) [--wipe <the number of applications counted>]
 import { parseArgs } from "node:util";
 import { pathToFileURL } from "node:url";
-import { sql } from "drizzle-orm";
+import { inArray, isNotNull, sql } from "drizzle-orm";
 import { supabaseAdmin } from "@/lib/auth/supabase";
 import { db, type Db, type Tx } from "@/lib/db/client";
 import {
@@ -20,6 +20,7 @@ import {
   dayClose,
   dayCloseBox,
   dayCloseCollector,
+  division,
   document,
   documentPrint,
   emailSend,
@@ -32,6 +33,9 @@ import {
   receiptFlag,
   refund,
   refundRequest,
+  staffFile,
+  staffMember,
+  staffSalary,
   student,
   termEntry,
 } from "@/lib/db/schema";
@@ -56,14 +60,16 @@ export type Counts = {
   emails: number;
   /** Entries of the Accounts portal, in books started on test data. */
   bookEntries: number;
+  /** HR's staff records. A class teacher's bare name, from Masters, is no record and stays. */
+  staffRecords: number;
   /** Objects in the form's buckets: photos, documents and staged document files (ADR-038). */
   files: number;
   counters: number;
 };
 
 /**
- * Everything a form and its processing made, and the receipt and credit-note counters. Masters, divisions, staff,
- * exports and the audit log are not counted.
+ * Everything a form and its processing made, the staff records, and the receipt and credit-note counters. Masters,
+ * divisions, staff logins, exports and the audit log are not counted.
  */
 export async function countTestData(exec: Db | Tx): Promise<Counts> {
   const [c] = await exec.execute<Counts>(sql`select
@@ -80,7 +86,8 @@ export async function countTestData(exec: Db | Tx): Promise<Counts> {
     (select count(*) from document_print)::int as prints,
     (select count(*) from email_send)::int as emails,
     (select count(*) from book_entry)::int as "bookEntries",
-    (select count(*) from storage.objects where bucket_id in ('photos', 'documents', 'uploads'))::int as files,
+    (select count(*) from staff_member where joined_on is not null)::int as "staffRecords",
+    (select count(*) from storage.objects where bucket_id in ('photos', 'documents', 'uploads', 'staff-files'))::int as files,
     (select count(*) from number_counter)::int as counters`);
   return c;
 }
@@ -156,12 +163,18 @@ export async function wipeIn(tx: Tx, expected: number): Promise<Counts> {
   // (NO ACTION) are checked at the statement's end, when both are gone. Guardians cascade.
   await tx.execute(sql`with forms as (delete from ${application}) delete from ${student}`);
   await tx.delete(feePlan).where(sql`true`); // lines and discounts cascade
+  // the staff records: the logins, the class teachers' bare names and HR's lists stay, as the other masters
+  const records = tx.select({ id: staffMember.id }).from(staffMember).where(isNotNull(staffMember.joinedOn));
+  await tx.update(division).set({ classTeacherId: null }).where(inArray(division.classTeacherId, records));
+  await tx.delete(staffFile).where(sql`true`);
+  await tx.delete(staffSalary).where(sql`true`); // allowances cascade
+  await tx.delete(staffMember).where(isNotNull(staffMember.joinedOn));
   await tx.delete(numberCounter).where(sql`true`); // numbering restarts at each institution's first number (M10)
   return before;
 }
 
-/** The buckets that hold only what forms and students sent: photos, documents and staged document files. */
-export const FORM_BUCKETS = ["photos", "documents", "uploads"] as const;
+/** The buckets that hold only what forms, students and staff records have: photos, documents and staged files. */
+export const FORM_BUCKETS = ["photos", "documents", "uploads", "staff-files"] as const;
 
 /**
  * Every object in the form's buckets (every photo version a document printed, every document, every staged file).
@@ -187,7 +200,7 @@ export async function removeFiles(exec: Db | Tx): Promise<number> {
 
 const show = (c: Counts) =>
   `${c.applications} applications, ${c.students} students, ${c.guardians} guardians, ${c.enrolments} enrolments, ` +
-  `${c.feePlans} fee plans, ${c.documents} documents, ${c.payments} payments, ${c.refunds} refunds, ${c.termEntries} term entries, ${c.feeNotes} fee change notes, ${c.prints} prints, ${c.emails} emails, ${c.bookEntries} entries in the books, ${c.files} files (photos and documents), ${c.counters} number counters`;
+  `${c.feePlans} fee plans, ${c.documents} documents, ${c.payments} payments, ${c.refunds} refunds, ${c.termEntries} term entries, ${c.feeNotes} fee change notes, ${c.prints} prints, ${c.emails} emails, ${c.bookEntries} entries in the books, ${c.staffRecords} staff records, ${c.files} files (photos and documents), ${c.counters} number counters`;
 
 /** The whole run. Exported so the tests can drive it. */
 export async function main(argv: string[]): Promise<void> {

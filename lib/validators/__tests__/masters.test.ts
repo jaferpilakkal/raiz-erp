@@ -92,7 +92,7 @@ describe("checkbox groups and codes", () => {
     for (const role of ROLES.filter((r) => r !== "super_admin"))
       expect(staffAccessInput.safeParse({ userId: A, grants: { [A]: { [role]: "on" } } }).success).toBe(true);
     expect(staffAccessInput.safeParse({ userId: A, grants: { [A]: { super_admin: "on" } } }).success).toBe(false);
-    expect(staffAccessInput.safeParse({ userId: A, grants: { [A]: { teacher: "on" } } }).success).toBe(false);
+    expect(staffAccessInput.safeParse({ userId: A, grants: { [A]: { driver: "on" } } }).success).toBe(false);
   });
   const numbers = { admissionNoFormat: "RZ-{YYYY}-{NNN}", admissionNoStart: "1" };
   it("short code is upper-cased and letters only", () => {

@@ -372,6 +372,20 @@
       "when": 1797190898977,
       "tag": "20261213194138_m17_salaries_to_pay",
       "breakpoints": true
+    },
+    {
+      "idx": 53,
+      "version": "7",
+      "when": 1797271904800,
+      "tag": "20261214181144_m18_enums",
+      "breakpoints": true
+    },
+    {
+      "idx": 54,
+      "version": "7",
+      "when": 1797271912017,
+      "tag": "20261214181152_m18_staff",
+      "breakpoints": true
     }
   ]
 }

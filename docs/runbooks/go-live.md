@@ -179,7 +179,7 @@ Previews must never reach production: set these for the Production environment o
 - [ ] A fictional staff account; the e2e journey against the production address with fictional data only.
 - [ ] The fictional data wiped, with the owner's OK at the time. The method is the owner's decision of 19 Nov 2026: a
       reviewed script, `scripts/ops/wipe-test-data.ts`. It deletes every form and what it made (students, guardians,
-      enrolments, fee plans, documents, every photo); masters, divisions, class teachers, staff accounts, the export
+      enrolments, fee plans, documents, every photo) and every staff record of the HR portal; masters, HR's lists, divisions, class teachers, staff accounts, the export
       log and the audit log stay, and the audit log records each delete with the reason "test data wipe". In a new
       PowerShell window in the repository, on `main`, with the three values set as in B10:
       ```powershell

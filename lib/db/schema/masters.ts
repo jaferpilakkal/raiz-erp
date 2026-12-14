@@ -40,6 +40,7 @@ export const institution = pgTable(
     shortCode: text("short_code").notNull().unique(),
     tradeLicenceNo: text("trade_licence_no"),
     address: text("address"),
+    phone: text("phone"), // "+971…": the number parents call, printed wherever the address is
     logoPath: text("logo_path"),
     letterheadPath: text("letterhead_path"),
     // ADR-019: each institution's own admission-number format and starting number (screen 10)

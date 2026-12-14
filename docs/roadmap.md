@@ -327,7 +327,7 @@ first, production only after it is built and tested end to end (the owner, 27 No
 term totals match the client's sheet for every student; the smoke test covers fee collection.
 **Tests.** carry-over script dry run and its report; smoke test.
 
-## M17 — Accounts portal  (built from 13 Dec 2026 on its own branch, live after Release 1; ADR-043; spec `docs/remaining-portals.md` §2, ADR-042)
+## M17 — Accounts portal  (built 13 and 14 Dec 2026 on the branch `accounts`, in `main` since 14 Dec 2026; ADR-045; spec `docs/remaining-portals.md` §2, ADR-042)
 **Objective.** Each institution keeps its own full books in the ERP, with the reports its outside accountant needs.
 **Prerequisites.** The wireframe `docs/wireframes/raiz-accounts-wireframe.html` approved by the owner
 on 13 Dec 2026; then the plan `docs/plans/M17.md`, written from it (the cashbook plan of 11 Dec

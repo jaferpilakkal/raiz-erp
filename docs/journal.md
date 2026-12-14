@@ -18,6 +18,17 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### The Accounts portal goes live, branch `claude/accounts-live` into `main`
+- **Asked** (the owner, 14 Dec 2026): "bring the accounts portal live", after the portal's page with its screens and the
+  question whether it may go to the live site. That is the approval ADR-045 asks for.
+- **Plan**: `main` (`1f7d03f`) taken into the finished `accounts` (`1b1e6b4`) on this branch, one PR into `main`, then
+  the six migrations by `db-push` as soon as it is merged, Supabase's advisors, and a live check.
+- **Clashes**: four files. `institution_phone` (#246) keeps its place as migration 46 and the six of Accounts follow; their
+  snapshots hold the new column, the first names it as its parent. `CLAUDE.md`, journal and status keep both sides.
+- **Reach**: the migrations add tables and two keys on `payment` and `refund`, and allow Cheque as a way to pay. Nothing
+  posts to the books of an institution until its super admin starts them in Setup, so Fee collection works as before.
+- **Staging**: none. The owner asked about it first, then for the live site; production holds test data only (ADR-045).
+
 ### M17 tasks 16 to 18, the whole portal looked at, reviewed and recorded, branch `claude/accounts-finish` into `accounts`
 - **Asked**: plan M17, tasks 16, 17 and 18.
 - **The owner, 14 Dec 2026**: "Yes, for all tasks", asked after three review rounds on
@@ -39,8 +50,8 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   way to write into a closed day or month. All fixed, with tests except the lock order of "Choose account". Of the
   passes: cash taken in the evening after the count is not set against that day's surplus; the opening list stays once
   a bank month is matched; only the super admin reverses an adjustment entry; a payout is not dated before a payment it
-  covers. One is text only: `docs/remaining-portals.md` §2 still says salary counts when it is paid, and PR #217 brings
-  the new text.
+  covers. One is text only: `docs/remaining-portals.md` §2 still said salary counts when it is paid; #217
+  brought the new text.
 - **Not done, for the day it goes live**: the six migrations on production, Supabase's advisors after them, and a live
   check. Nobody has used the portal by hand yet: what is checked is its tests, its browser tests and its pictures.
 - **For HR's build**: `payOutAdvance` and `paySalaries` take the account they are given; HR's workflow checks that it is
@@ -265,6 +276,86 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 - **PR**: [#212](https://github.com/jaferpilakkal/raiz-erp/pull/212), commit `60f4de4`: the first PR with the base
   `accounts`. CI and the Codex review start by themselves; Codex found nothing.
 
+### A phone number for each institution, in Masters, branch `claude/school-phone`
+- **Asked** (the owner, 14 Dec 2026): "There should be an option to change that number. add that to masters and keep
+  seperate numbers for both institutions, and add that number to any where else if support or school contact comes across
+  the project".
+- **Built**: `institution.phone`, a UAE mobile or landline, on the institution record behind the switch (screen 10). Shown
+  on the two parent pages (each institution by name), in the foot of every email to parents, on the ID card's return line,
+  and under the address on letters without a letterhead, receipts and credit notes. Left alone: the refund letter and the
+  term statement (they print no contact details) and the mail staff get about a refund request.
+- **Documents**: a changed number is a changed printed detail, so it writes new versions of that institution's letters (the
+  ones that print it) and ID cards; money documents already issued stay as they are. No number means no key in the
+  snapshot, so a letter under a letterhead gets no needless version.
+- **Migration** `20261213120000_institution_phone`: adds the column and fills both with the number shown until now. It is
+  dated before the Accounts branch's migrations on purpose: `supabase db push` refuses a migration older than the last one
+  applied, and theirs reach production after this one.
+- **Tests**: the validator, the letter, card, receipt, credit note and mail builders; `tests/int/documents.test.ts` and
+  `email.test.ts`; `tests/e2e/masters.spec.ts` (change the number, see it on the form) and `admission.spec.ts`.
+- **In CI**: the Vercel preview could not build, because the page after the form was made at build time and now reads the
+  database; both parent pages are rendered on each visit. The duplicate admission number test in `review.spec.ts` ran past
+  its 30 s once, in a slow run (4.4 min against 3.3), and passed on one rerun; the cause was not proven.
+- **Merged** ([#246](https://github.com/jaferpilakkal/raiz-erp/pull/246), `9f7610b`); `db-push` applied the one migration
+  and then said the database is up to date. Looked at live: the form and the page after it, Masters.
+
+### The portals still to draw: all drawn first, branch `claude/hr-wireframe`
+- **Asked**: the owner, 14 Dec 2026: draw all the remaining portals now, check them against each other, then build one by
+  one, or draw and build each in turn? Recommended: all first, with Accounts still being built. The owner: "Yes, all
+  first."
+- **Decided in the same message**: Store is needed but waits for the client's details ("it does not connect to any other
+  portal, so they will finalze it and inform later"); "Clients do not need mark. Keep only report card upload". Subjects
+  and marks (§10.5) are out.
+
+### HR wireframe v0.1, branch `claude/hr-wireframe`
+- **Asked**: the owner, 13 Dec 2026, in an app session: "summary approved", with the answers to its three questions
+  (§3.9), and "is removing a staff included in hr portal?": yes, §3.5, now its own screen (H5).
+- **Plan**: `docs/wireframes/raiz-hr-wireframe.html`, 12 screens (H0 to H11) over one made-up October 2027: 12 people,
+  a joiner, a leaver, unpaid leave, a bonus, two advances. It uses the same staff and advances as the Accounts wireframe.
+- **Found while drawing**: with Finalize on the last working day, "counts in the month paid" can put two salaries in one
+  month; HR can change their own salary. Both are asked on H11 with a suggested answer (§3.10). Settled by the lead:
+  someone without a ministry number is paid by hand from an account of their own on Paid; the leave year is the school
+  year.
+- **Checked**: the month computed in fils, both sides of its Accounts entry equal; every screen at 1280 and 375 px; no
+  dead link, no console error.
+- **The owner's answers**, 13 Dec 2026: a salary counts in the month worked "for now"; HR may change their own record,
+  because the super admin watches. Same message: "other portals dont wait until next year, I have to handover the
+  complete project within 3 weeks, So remove such rules" (ADR-045). They also asked to confirm how staff, roles and
+  teachers work: written into §1.2 and §4.1.
+- **v0.2, and the Accounts wireframe v1.1**: Finalize now posts the salary and Paid takes the money out; the example books
+  were worked out again (October so far: expenses 11,966.00, profit 65,034.00); a month closes only once its salaries are
+  finalized. H3 and H4 say how a role, the teacher's too, is given.
+- **v0.3**, 14 Dec 2026: the owner asked for "appraisals and salary slip", and said yes to the summary: appraisals,
+  warnings, and the salary slip in the staff member's login and by email (§3.11 to §3.13). Three new screens, H10 to H12.
+- **PR**: [#217](https://github.com/jaferpilakkal/raiz-erp/pull/217). **Approved** by the owner, 14 Dec 2026 ("Approved"): the drawing is v1.0.
+
+### Parent form: the school's number, branch `claude/parent-phone`
+- **Asked**: whether the parent form shows the school's number, +971 50 902 8343, for parents who need help (the number on
+  the letterhead and the banner); the owner, 14 Dec 2026: "Yes, show it".
+- **Built**: one line at the foot of the two parent pages (`app/(public)/layout.tsx`), a link that dials. The number is in
+  the code, not in Masters: one number for both institutions, and no screen for it was asked for.
+- **Tests**: `tests/e2e/admission.spec.ts`, the link on the form and on the page after it, at 375 px.
+- **Merged** ([#244](https://github.com/jaferpilakkal/raiz-erp/pull/244), `0eb8d9e`) and looked at live, 1440 and 375 px.
+  The line above it was wider than the form's own lines; put right on `claude/parent-phone-line`.
+
+### Brand redesign: the owner's three answers, branch `claude/brand-answers`
+- **Asked** (the owner, 14 Dec 2026): merge the picture workflow ("yes merge it"); "You can take the logo from design";
+  for the parent form's phone number, "student phone number, if not father's".
+- **Merged**: [#235](https://github.com/jaferpilakkal/raiz-erp/pull/235), Codex clean on `fc25003`.
+- **The logo and the purple**: compared with the designer's files, nothing to change (`docs/plans/brand-redesign.md`, "Left
+  out"); both points are closed, the designer is not asked.
+- **The phone number**: the question was which number of the *school* a parent can call; the answer names the family's, so
+  nothing is built and it is asked again. The sent form's page must not show a number from the form: its address holds only
+  the reference, and anyone with it could read the number.
+
+### Pictures of every screen from GitHub, branch `claude/captures`
+- **Why**: the brand redesign was checked with pictures of every screen that this PC is too small to make (the local
+  stack, the build and the browser tests together). The workflow made them from throwaway branches; it stays for the
+  portals to come.
+- **What**: `.github/workflows/captures.yml`. It runs only on a push to `shots/**`, may only read the repository, holds no
+  secret and works on a local database with fictional data. Nothing merges from such a branch.
+- **Put to the owner** ([#235](https://github.com/jaferpilakkal/raiz-erp/pull/235)), as it adds a workflow
+  (`AGENTS.md`); the owner, 14 Dec 2026: "yes merge it".
+
 ### Brand redesign, the close: the live check and the last two faults, branch `claude/brand-records`
 - **PR 6** ([#233](https://github.com/jaferpilakkal/raiz-erp/pull/233)) merged as `904fb1a`, 14 Dec 2026. Codex gave six
   remarks in four rounds, all P2 and all "this has no test" (the fifth round was clean): each got one, and the branch was
@@ -301,6 +392,14 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   **23 / 28**, ease of use **29 / 40**, nothing that blocks or misleads. Eight small faults fixed, the rest left with their
   reasons (`docs/ui-audit/08-second-brand-audit.md`). The dashboard's waiting list is six rows, as in the approved sample.
 - **Review**: Codex, one P2, agreed: the dashboard's overpaid figure had no test; `tests/int/dashboard.test.ts` has it.
+
+### Auto-merge starts CI on the branch a PR went into, branch `claude/accounts-ci`
+- **Asked**: the Accounts portal is built on the long-lived branch `accounts` (ADR-043, PR #207): its PRs need the same
+  gates as those into `main`.
+- **Found**: CI, the Codex review and Auto-merge work for a PR into `accounts` as they are (#212 merged by itself on
+  13 Dec 2026); but after any merge Auto-merge started CI on `main`, never on the branch merged into.
+- **Fix**: it reads the PR's base and starts CI there. For a PR into `main` nothing changes.
+- **Tested**: `scripts/__tests__/auto-merge.test.ts`, a PR into `accounts`; the new test failed before the change.
 
 ### Parent form: the page of a sent form keeps another child's answers, branch `claude/draft-per-form`
 - **Asked**: Codex's review of the merge of `main` into `accounts`
@@ -789,7 +888,6 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   the form's own mail (neither sent: a live check mails no real address). The PC then slept; the round of what
   already worked (dashboard, submissions, a review page, students, fee accounts, a fee page, payments, refund
   requests) was looked at 11:49 UAE on `00060a0`, each without an error page or a console error.
-
 
 ### The owner's changes of 8 Dec 2026, PR 4: today's collection, branch `claude/8dec-today`
 - **Asked**: the same brief as PR 1 (the build of `docs/plans/changes-8dec.md`, PRs 1 to 6 in order); lease

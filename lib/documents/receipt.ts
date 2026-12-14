@@ -3,7 +3,7 @@
 // reach a receipt already issued.
 import type { FeePlan } from "@/lib/fees";
 import { isDue, monthFigures, MONTHS_OF_TERM, type Term } from "@/lib/fees/terms";
-import { dirhamsInWords, formatAed, formatDate, formatFils } from "@/lib/format";
+import { dirhamsInWords, formatAed, formatDate, formatFils, printedPhone } from "@/lib/format";
 
 export const RECEIPT_TEMPLATE = "receipt-v2"; // the documents' frame (plan doc-redesign), 1 Dec 2026
 /**
@@ -33,6 +33,7 @@ export type ReceiptFacts = {
   institution: {
     name: string;
     address: Text;
+    phone: Text;
     trn: Text;
     logoPath: Text;
     bankName: Text;
@@ -82,6 +83,7 @@ export type ReceiptSnapshot = {
   institution: {
     name: string;
     address: string;
+    phone?: string; // absent when none is printed
     trn: string;
     logo: Text; // storage path
     bank: { name: string; accountName: string; accountNo: string; iban: string };
@@ -186,6 +188,7 @@ export function buildReceiptSnapshot(f: ReceiptFacts): ReceiptSnapshot {
     institution: {
       name: i.name,
       address: plain(i.address),
+      ...printedPhone(i.phone),
       trn: plain(i.trn),
       logo: i.logoPath,
       bank: {

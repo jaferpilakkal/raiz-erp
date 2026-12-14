@@ -359,6 +359,15 @@ clean (WCAG 2.0 to 2.2 A/AA), beside the sample pages; then at a short window (1
 pinned (sidebar, side panel, dialog) taller than the window without its own scroll, and no `overflow-hidden` box that cuts
 its content off.
 
-`docs/ui-audit/tools/capture.sh` photographs every screen at both widths, on a local database the e2e suite has filled with
-fictional data. A new screen adds its line to `docs/ui-audit/tools/shots.mjs`. If a style change seems to have no effect after `pnpm
+GitHub takes the pictures (`.github/workflows/captures.yml`): it builds the commit, fills a fresh local database with
+fictional data by running the e2e suite, and photographs every screen at both widths (`docs/ui-audit/tools/capture.sh`,
+which a PC with the local stack can run too).
+
+```sh
+git push origin HEAD:refs/heads/shots/<name>     # starts it, about 10 minutes
+gh run download <run id> -n captures             # the pictures, and e2e.log
+git push origin --delete shots/<name>            # when done
+```
+
+A new screen adds its line to `docs/ui-audit/tools/shots.mjs`. If a style change seems to have no effect after `pnpm
 build`, delete `.next` and build again: Turbopack once kept an older compiled `globals.css`.

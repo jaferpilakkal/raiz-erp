@@ -6,6 +6,7 @@ import { notFound } from "next/navigation";
 import { LinkPending } from "@/components/LinkPending";
 import { LockSection } from "@/components/LockSection";
 import { NumberSetting } from "@/components/NumberSetting";
+import { localPhone, PhoneInput } from "@/components/PhoneInput";
 import { buttonVariants } from "@/components/ui/button";
 import { ROW_LINK } from "@/components/ui/table";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -32,7 +33,7 @@ import { suggestAdmissionNo } from "@/lib/db/review";
 import { academicYear, institution, institutionProgram, numberCounter, program } from "@/lib/db/schema";
 import { signedUrl } from "@/lib/documents/read";
 import { termOf } from "@/lib/fees/terms";
-import { formatIban, formatTrn } from "@/lib/format";
+import { formatIban, formatPhone, formatTrn } from "@/lib/format";
 import { ProgramCatalogue } from "./program-catalogue";
 
 const Asset = ({ url, alt }: { url: string | null; alt: string }) =>
@@ -174,6 +175,7 @@ export default async function InstitutionsPage({ searchParams }: { searchParams:
                     { label: "Short code", value: sel.shortCode },
                     { label: "Trade licence no.", value: sel.tradeLicenceNo },
                     { label: "Address", value: sel.address },
+                    { label: "Phone number", value: sel.phone && formatPhone(sel.phone) },
                     { label: "Programs run here", value: <NameList names={ran.map((p) => p.name)} noun="program" /> },
                     {
                       label: "Admission numbers",
@@ -207,6 +209,13 @@ export default async function InstitutionsPage({ searchParams }: { searchParams:
                 </Field>
                 <Field label="Address">
                   <Input name="address" defaultValue={sel?.address ?? ""} />
+                </Field>
+                <Field
+                  label="Phone number"
+                  htmlFor="institution-phone"
+                  hint="Parents see it on the form, emails and documents."
+                >
+                  <PhoneInput id="institution-phone" name="phone" defaultValue={localPhone(sel?.phone)} />
                 </Field>
                 <NumberSetting
                   formatName="admissionNoFormat"

@@ -342,6 +342,7 @@ describe("masters changes reach the letters that print them, and only those (the
         shortCode: rlc.shortCode,
         tradeLicenceNo: rlc.tradeLicenceNo,
         address: rlc.address,
+        phone: rlc.phone?.replace("+971", ""),
         admissionNoFormat: rlc.admissionNoFormat,
         admissionNoStart: rlc.admissionNoStart,
         programs: [JUNIOR],
@@ -354,11 +355,14 @@ describe("masters changes reach the letters that print them, and only those (the
       expect(await save({ address: "Another Example Avenue, Abu Dhabi" })).toEqual({ ok: true });
       expect(await count(lcLetter)).toBe(lc + 1);
       expect(snap((await letters(lcLetter)).at(-1)!).institution.address).toBe("Another Example Avenue, Abu Dhabi");
+      // the number prints under the address: its change is a new version too
+      expect(await save({ address: "Another Example Avenue, Abu Dhabi", phone: "2 555 0199" })).toEqual({ ok: true });
+      expect(snap((await letters(lcLetter)).at(-1)!).institution.phone).toBe("+971 2 555 0199");
       expect(await count(globalLetter)).toBe(global);
     } finally {
       await save({});
     }
-    expect(await count(lcLetter)).toBe(lc + 2); // the address back is printed again
+    expect(await count(lcLetter)).toBe(lc + 3); // the address and number back is printed again
   });
 
   it("the year runs 1 April – 31 March (M10), and its dates print nowhere: moving them writes no version", async () => {
@@ -458,6 +462,7 @@ describe("logo and letterhead on the institution record (screen 10, moved here f
       shortCode: rlc.shortCode,
       tradeLicenceNo: rlc.tradeLicenceNo,
       address: rlc.address,
+      phone: rlc.phone?.replace("+971", ""),
       admissionNoFormat: rlc.admissionNoFormat,
       admissionNoStart: rlc.admissionNoStart,
       programs: [JUNIOR],

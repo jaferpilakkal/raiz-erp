@@ -2,7 +2,7 @@
 // page out. The snapshot builder IS the list of printed details: whatever it reads, a change to it is a new version.
 import { createHash } from "node:crypto";
 import type { FeePlan, LetterLine } from "@/lib/fees";
-import { formatAed } from "@/lib/format";
+import { formatAed, printedPhone } from "@/lib/format";
 
 /** Bump when the PDF layout changes; old versions keep the template they were made with (ADR-008). */
 export const LETTER_TEMPLATE = "letter-4"; // letter-4: letter-3 on the designer's letterhead page (plan changes-9dec), 10 Dec 2026
@@ -10,7 +10,7 @@ export const LETTER_TEMPLATE = "letter-4"; // letter-4: letter-3 on the designer
 type Text = string | null;
 export type LetterFacts = {
   yearLabel: string;
-  institution: { name: string; address: Text; logoPath: Text; letterheadPath: Text };
+  institution: { name: string; address: Text; phone: Text; logoPath: Text; letterheadPath: Text };
   admissionDate: Text; // ISO date
   programName: string;
   admissionNo: string;
@@ -49,7 +49,7 @@ export type LetterFacts = {
 export type LetterRow = { label: string; value: string; wide?: true };
 export type LetterSnapshot = {
   title: string;
-  institution: { name: string; address: string; letterhead: Text; logo: Text }; // storage paths
+  institution: { name: string; address: string; phone?: string; letterhead: Text; logo: Text }; // storage paths; phone: absent when none is printed
   photo: Text; // storage path in the photos bucket
   sections: { title: string; rows: LetterRow[] }[];
   fees: LetterLine[]; // the engine's letter lines, unchanged
@@ -84,6 +84,7 @@ export function buildLetterSnapshot(f: LetterFacts): LetterSnapshot {
       : {
           name: f.institution.name,
           address: plain(f.institution.address),
+          ...printedPhone(f.institution.phone),
           letterhead: null,
           logo: f.institution.logoPath,
         },

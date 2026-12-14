@@ -16,7 +16,8 @@ vi.mock("next/cache", () => ({ revalidatePath: () => {} }));
 vi.mock("@/lib/documents/read", () => ({
   signedUrl: async (bucket: string, path: string | null) => path && `https://files.test/${bucket}/${path}`,
 }));
-const { saveStaffAction, saveHrListsAction } = await import("@/lib/actions/hr");
+const { saveStaffAction, saveHrListsAction, addLeaveAction, startAppraisalAction, addWarningAction } =
+  await import("@/lib/actions/hr");
 const { unlockAction } = await import("@/lib/actions/unlock");
 const { GET } = await import("@/app/api/staff-files/[id]/[kind]/route");
 
@@ -44,6 +45,20 @@ const saveBank = async (id = person) => {
 };
 const photo = async (id = person) =>
   (await GET(new Request("http://localhost"), { params: Promise.resolve({ id, kind: "photo" }) })).status;
+
+it("a form that names two people is checked for the one it would be saved for", async () => {
+  const theirs = await testStaff(b.id);
+  as("hr", a.id);
+  for (const action of [addLeaveAction, startAppraisalAction, addWarningAction]) {
+    const form = new FormData();
+    const fields = { reason: "Late", givenOn: "2026-01-12", length: "days", from: "2026-01", to: "2026-12" };
+    for (const [k, v] of Object.entries(fields)) form.set(k, v);
+    if (action === addLeaveAction) for (const k of ["from", "to"]) form.set(k, "2026-01-12");
+    form.append("staffId", person);
+    form.append("staffId", theirs);
+    expect(code(await action(undefined, form)), action.name).toBe("not_found");
+  }
+});
 
 describe("a staff record", () => {
   it.each<[string, () => void, string, boolean]>([

@@ -63,7 +63,7 @@ async function guarded<S extends z.ZodType, R extends BooksResult>(
   action: Action,
   schema: S,
   form: FormData,
-  institution: () => Promise<string | null>,
+  institution: (data: z.output<S>) => Promise<string | null>,
   workflow: (actorId: string, data: z.output<S>) => Promise<R>,
   add: Record<string, string> = {},
 ): Promise<R | Refused> {
@@ -74,7 +74,7 @@ async function guarded<S extends z.ZodType, R extends BooksResult>(
     return { ok: false, error: { code: "invalid", message: [...new Set(Object.values(fields))].join(". "), fields } };
   }
   const user = await requireUser();
-  const institutionId = await institution();
+  const institutionId = await institution(parsed.data);
   if (!institutionId || !authorize(user, action, { institutionId }).ok) return NOT_FOUND;
   const r = await workflow(user.id, parsed.data);
   if (r.ok) revalidatePath("/hr", "layout");
@@ -83,6 +83,9 @@ async function guarded<S extends z.ZodType, R extends BooksResult>(
 
 const isId = (v: string) => z.uuid().safeParse(v).success;
 const employer = (staffId: string) => async () => (isId(staffId) ? staffInstitution(staffId) : null);
+
+/** Of the person the form names: the checked value, which is what is saved, never the form's own (it may hold two). */
+const employerNamed = (d: { staffId: string }) => staffInstitution(d.staffId);
 
 /** The photo of a form, read only once its sender may save it; its bytes are checked by the workflow. */
 async function photoOf(form: FormData): Promise<Buffer | null> {
@@ -189,9 +192,7 @@ export async function confirmJoinAction(_prev: ActionResult | undefined, form: F
 /** Add leave (H6): HR for anyone, the coordinator and the institution admin for a teacher (the workflow tells them apart). */
 export async function addLeaveAction(_prev: ActionResult | undefined, form: FormData): Promise<ActionResult> {
   const user = await requireUser();
-  return guarded("leave.enter", leaveInput, form, employer(String(form.get("staffId") ?? "")), (_id, data) =>
-    addLeave(user, data),
-  );
+  return guarded("leave.enter", leaveInput, form, employerNamed, (_id, data) => addLeave(user, data));
 }
 
 const employerOfLeave = (id: string) => async () => (isId(id) ? leaveInstitution(id) : null);
@@ -333,7 +334,7 @@ export async function payAdvanceAction(
 
 /** H10. Who starts, finishes, sends back and removes an appraisal is HR; who fills it in follows from the person's roles. */
 export async function startAppraisalAction(_prev: ActionResult | undefined, form: FormData): Promise<ActionResult> {
-  return guarded("hr.manage", startAppraisalInput, form, employer(String(form.get("staffId") ?? "")), startAppraisal);
+  return guarded("hr.manage", startAppraisalInput, form, employerNamed, startAppraisal);
 }
 const employerOfAppraisal = (id: string) => async () =>
   isId(id) ? ((await appraisalOf(id))?.institutionId ?? null) : null;
@@ -379,7 +380,7 @@ export async function removeAppraisalAction(
 
 /** H11: a written warning, and a person's warnings behind the switch of the profile. */
 export async function addWarningAction(_prev: ActionResult | undefined, form: FormData): Promise<ActionResult> {
-  return guarded("hr.manage", addWarningInput, form, employer(String(form.get("staffId") ?? "")), addWarning);
+  return guarded("hr.manage", addWarningInput, form, employerNamed, addWarning);
 }
 export async function saveWarningsAction(staffId: string, form: FormData): Promise<ActionResult> {
   return guarded("hr.manage", warningsInput, form, employer(staffId), (actorId, data) =>

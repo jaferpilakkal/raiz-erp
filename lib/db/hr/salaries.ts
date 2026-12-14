@@ -2,6 +2,7 @@
 // never stored: it is worked out on each read, by the function Finalize uses (plan M18, decision 3).
 import { and, asc, between, desc, eq, gt, gte, inArray, isNotNull, isNull, lte, min, or, sql, sum } from "drizzle-orm";
 import { monthEnd, nextMonth } from "@/lib/books/dates";
+import { stamp } from "@/lib/books/seen";
 import { db, type Db, type Tx } from "@/lib/db/client";
 import {
   bookLine,
@@ -252,9 +253,9 @@ export const adjustmentInstitution = async (id: string): Promise<string | null> 
       .where(eq(salaryAdjustment.id, id))
   )[0]?.id ?? null;
 
-/** What HR saw when it pressed Finalize: the same three figures, or somebody has changed something since. */
-export const seenIn = (rows: { line: { pay: number; net: number } }[]) =>
-  [rows.length, rows.reduce((s, r) => s + r.line.pay, 0), rows.reduce((s, r) => s + r.line.net, 0)].join("-");
+/** What HR saw when it pressed Finalize: everybody's own figures, or somebody has changed something since. */
+export const seenIn = (rows: { id: string; line: Record<(typeof FIGURES)[number][0], number> }[]) =>
+  stamp(rows.map((r) => [r.id, ...FIGURES.map(([key]) => r.line[key])]).sort());
 
 /** One person on the sheet, of a draft or of a finalized month. */
 export type SheetRow = Pick<

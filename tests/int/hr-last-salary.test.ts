@@ -1,8 +1,10 @@
 import "./setup";
 import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, expect, it, vi } from "vitest";
+import { stamp } from "@/lib/books/seen";
 import { db } from "@/lib/db/client";
 import { advancesOf, draftOf, lastSalaryOf, leaversOf, salariesIn, seenIn, sheetOf } from "@/lib/db/hr/salaries";
+import { sectionOf } from "@/lib/db/hr/staff";
 import { bookAccount, salaryAdjustment, staffMember } from "@/lib/db/schema";
 import { withActor } from "@/lib/db/with-actor";
 import {
@@ -16,6 +18,7 @@ import {
 import { finalizeLast, finalizeMonth, markPaid, payAdvance } from "@/lib/workflows/hr/finalize";
 import { makeActiveAgain, removeStaff, takeBackLeaving } from "@/lib/workflows/hr/leaving";
 import { addAdjustments, removeAdjustment } from "@/lib/workflows/hr/salary";
+import { saveStaffSection } from "@/lib/workflows/hr/staff";
 import { cleanBooks, entries, SUPER, testBooks, type TestBooks } from "./books";
 import { code } from "./forms";
 import { advance, leaveTaken, unpaid } from "./october";
@@ -93,6 +96,7 @@ it("finalized on its own and paid, beside the month", async () => {
   expect(code(await finalizeLast(SUPER, who.Ibrahim, { seen: "1-1-1" }))).toBe("stale");
   expect(await finalize(who.Ibrahim)).toBe("ok");
   expect(await finalize(who.Ibrahim)).toBe("finalized");
+  expect(code(await takeBackLeaving(SUPER, who.Ibrahim))).toBe("last_salary"); // still his last day, but it is fixed
   expect((await entries(a.id)).at(-1)).toMatchObject({ kind: "salary", lines: { salary: 1676.67, salaries_to_pay: -1676.67 } }); // prettier-ignore
   const run = (await last(who.Ibrahim, "2027-10-15"))!.run!;
   expect((await sheetOf(run.id)).map((r) => [r.name, r.line.net])).toEqual([["Ibrahim Example", 1676_67]]);
@@ -128,4 +132,17 @@ it("a leaving written down after the month was paid: what was paid too much is s
   const before = (await entries(a.id)).length;
   expect(await finalize(who.Rana, "2027-11")).toBe("ok");
   expect((await entries(a.id)).length).toBe(before);
+});
+
+it("whoever came back joins again after the months already paid", async () => {
+  on("2027-11-02");
+  expect(code(await makeActiveAgain(SUPER, who.Ibrahim, comeBackInput.parse({ joinedOn: "2027-11-01" })))).toBe("ok");
+  const job = async (joinedOn: string) => {
+    const m = await member(who.Ibrahim);
+    const { jobTitleId, departmentId, contractType, probationEnds, contractEnds, ministryNo } = m;
+    const same = { jobTitleId: jobTitleId!, departmentId: departmentId!, contractType, probationEnds, contractEnds, ministryNo }; // prettier-ignore
+    return code(await saveStaffSection(SUPER, m.id, "job", { ...same, joinedOn, seen: stamp(sectionOf(m, "job")) }));
+  };
+  expect(await job("2027-10-20")).toBe("salary_finalized");
+  expect(await job("2027-11-03")).toBe("ok");
 });

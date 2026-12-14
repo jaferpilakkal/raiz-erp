@@ -186,6 +186,10 @@ export function finalizeMonth(actorId: string, { institutionId, month, seen }: F
       if (!drafts.includes(month))
         return fail("finalized", `${formatMonth(month)} is finalized already. Reload the page.`);
       if (month > today().slice(0, 7)) return fail("future", `${formatMonth(month)} has not started yet.`);
+      // before the first Finalize the month before is open too, and closes unpaid with this one
+      const [older] = drafts.filter((d) => d < month);
+      if (older && (await draftOf(institutionId, older, { q: tx })).some((r) => r.added.length))
+        return fail("order", `A bonus, deduction or arrear is added to ${formatMonth(older)}. Finalize that month first, or remove it there.`); // prettier-ignore
       const rows = await draftOf(institutionId, month, { q: tx });
       if (!rows.length) return fail("nobody", `Nobody has a salary in ${formatMonth(month)}.`);
       if (seenIn(rows) !== seen) return STALE;

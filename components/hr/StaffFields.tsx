@@ -124,7 +124,10 @@ export function FileFields({ files = [] }: { files?: StaffFileRow[] }) {
   return FILE_KINDS.map((kind) => {
     const f = files.find((x) => x.kind === kind);
     return (
-      <div key={kind} className="grid content-start gap-3 border-b border-border pb-4 sm:grid-cols-3">
+      <div
+        key={kind}
+        className="grid grid-cols-[repeat(auto-fill,minmax(15rem,1fr))] content-start gap-3 border-b border-border pb-4"
+      >
         <DocumentUpload
           docKey={kind}
           label={kind === "spouse_emirates_id" ? `${FILE_LABEL[kind]}, if applicable` : FILE_LABEL[kind]}

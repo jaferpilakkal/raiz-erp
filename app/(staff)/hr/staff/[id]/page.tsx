@@ -101,8 +101,9 @@ export default async function StaffProfilePage({
       target="_blank"
       rel="noreferrer"
       className={buttonVariants({ variant: "link" })}
+      aria-label={label}
     >
-      {label}
+      Open
     </a>
   );
 
@@ -139,7 +140,9 @@ export default async function StaffProfilePage({
             )}
             {!closed &&
               (active && m.lastDay ? (
-                <ActionForm action={takeBackLeavingAction.bind(null, id)} submit="Take back the leaving" />
+                !last?.run && (
+                  <ActionForm action={takeBackLeavingAction.bind(null, id)} submit="Take back the leaving" />
+                )
               ) : (
                 <Link
                   href={`${here}?dialog=${active ? "remove" : "active"}`}
@@ -443,7 +446,7 @@ export default async function StaffProfilePage({
             testId="person-advances"
             rows={advances}
             rowId={(a) => a.id}
-            columns={ADVANCE_COLUMNS}
+            columns={ADVANCE_COLUMNS.filter((c) => c.key !== "added")}
             empty={<EmptyState>No advance.</EmptyState>}
           />
         </Section>
@@ -454,7 +457,7 @@ export default async function StaffProfilePage({
             rows={slips}
             rowId={(s) => s.lineId}
             columns={[
-              { key: "month", header: "Month", cell: (s) => formatMonth(s.month) },
+              { key: "month", header: "Month", type: "date", cell: (s) => formatMonth(s.month) },
               { key: "net", header: "Received", type: "fils", cell: (s) => s.net },
               { key: "paid", header: "Paid", type: "date", cell: (s) => (s.paidOn ? <DateText value={s.paidOn} /> : "Not paid yet") }, // prettier-ignore
               {

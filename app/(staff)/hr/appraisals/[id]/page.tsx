@@ -102,12 +102,14 @@ export default async function AppraisalPage({
             keeps
             primary
           >
-            <MarkFields
-              points={points}
-              before={Object.fromEntries((a.marks ?? []).map((m) => [m.point, m.mark]))}
-              wentWell={a.wentWell}
-              improve={a.improve}
-            />
+            <div className="grid w-full gap-4">
+              <MarkFields
+                points={points}
+                before={Object.fromEntries((a.marks ?? []).map((m) => [m.point, m.mark]))}
+                wentWell={a.wentWell}
+                improve={a.improve}
+              />
+            </div>
           </ActionForm>
         ) : a.state === "to_fill" ? (
           <p className="text-sm">It is not filled in yet.</p>
@@ -115,6 +117,7 @@ export default async function AppraisalPage({
           <>
             <Section title="Marks, out of 5">
               <DescriptionList
+                inline
                 items={[
                   ...a.marks!.map((m) => ({ label: m.point, value: m.mark })),
                   { label: "Average", value: <strong>{average(a.marks!)}</strong> },

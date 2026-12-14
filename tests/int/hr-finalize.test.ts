@@ -16,14 +16,15 @@ import {
   sheetOf,
   slipsOf,
 } from "@/lib/db/hr/salaries";
-import { bookAccount, books, exportLog, salaryAdvance, salaryLine, salaryRun } from "@/lib/db/schema";
+import { bookAccount, books, exportLog, salaryAdjustment, salaryAdvance, salaryLine, salaryRun } from "@/lib/db/schema";
 import { withActor } from "@/lib/db/with-actor";
 import { slipOf } from "@/lib/documents/slip";
-import { finalizeInput, paidInput, payAdvanceInput } from "@/lib/validators/hr";
+import { bonusInput, finalizeInput, paidInput, payAdvanceInput } from "@/lib/validators/hr";
 import { partyOfStaff } from "@/lib/workflows/books/party";
 import { postEntry } from "@/lib/workflows/books/post";
 import { exportSheet } from "@/lib/workflows/hr/export";
 import { finalizeMonth, markPaid, payAdvance } from "@/lib/workflows/hr/finalize";
+import { addAdjustments } from "@/lib/workflows/hr/salary";
 import { balance, cleanBooks, entries, SUPER, testBooks, type TestBooks } from "./books";
 import { code } from "./forms";
 import { advance, leaveTaken, octoberEntries, octoberStaff, unpaid, type Staff } from "./october";
@@ -109,6 +110,10 @@ describe("October 2027 (H8)", () => {
     const rows = await draftOf(a.id, "2027-10");
     expect(aed(rows)).toEqual([56_613.34, 55_313.34]);
     expect(code(await finalize(a.id, "2027-10", "12-1-1"))).toBe("stale");
+    // 100 moved from one person to another: the totals are the same, the month is not
+    const moved = rows.map((r, i) => ({ ...r, line: { ...r.line, net: r.line.net + (i === 0 ? -100_00 : i === 1 ? 100_00 : 0) } })); // prettier-ignore
+    expect(aed(moved)).toEqual(aed(rows));
+    expect(code(await finalize(a.id, "2027-10", seenIn(moved)))).toBe("stale");
     const pressed = await Promise.all([1, 2].map(() => finalize(a.id, "2027-10", seenIn(rows))));
     expect(pressed.map(code).sort()).toEqual(["finalized", "ok"]);
     const run = (await runOf("2027-10"))!;
@@ -193,6 +198,11 @@ describe("a school whose Accounts starts later", () => {
         move({ key: "opening" }, { opens: { key: "people_owe", what, partyId } }, 600_00),
       );
     });
+    // September is open too until the first Finalize, and would close with October: what is added to it is paid first
+    const bonus = bonusInput.parse({ institutionId: b.id, month: "2027-09", what: "Eid", who: { [dana]: { ok: "on", amount: "100" } } }); // prettier-ignore
+    expect(code(await addAdjustments(SUPER, bonus))).toBe("ok");
+    expect(code(await finalize(b.id, "2027-10"))).toBe("order");
+    await db().delete(salaryAdjustment).where(eq(salaryAdjustment.staffId, dana));
     expect(code(await finalize(b.id, "2027-10"))).toBe("ok");
     expect((await entries(b.id)).at(-1)).toMatchObject({ lines: { salary: 4000, people_owe: -300, salaries_to_pay: -3700 } }); // prettier-ignore
     expect(await owedItems(db(), b.id, "owed_to")).toMatchObject([{ who: "Dana Example", fils: 300_00 }]);

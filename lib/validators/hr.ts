@@ -327,7 +327,7 @@ export const advanceInput = z
 export type AdvanceInput = z.output<typeof advanceInput>;
 
 /** Finalize (H8): `seen` is what the sheet came to when the button was pressed. */
-export const finalizeInput = z.object({ institutionId: id, month: aMonth, seen: z.string().max(60) });
+export const finalizeInput = z.object({ institutionId: id, month: aMonth, seen: z.string().max(64) });
 export type FinalizeInput = z.output<typeof finalizeInput>;
 const account = z.uuid("Choose the account").optional();
 export const paidInput = z.object({ paidOn: day, bankFrom: account, handFrom: account });

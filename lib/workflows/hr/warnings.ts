@@ -2,6 +2,7 @@
 import { and, eq, isNull } from "drizzle-orm";
 import { stamp } from "@/lib/books/seen";
 import { today } from "@/lib/db/applications";
+import { db } from "@/lib/db/client";
 import { warningsOf } from "@/lib/db/hr/appraisals";
 import { staffWarning } from "@/lib/db/schema";
 import { formatDate } from "@/lib/format";
@@ -17,11 +18,14 @@ export async function addWarning(
   actorId: string,
   { staffId, givenOn, reason, doc }: AddWarningInput,
 ): Promise<BooksResult> {
-  // prettier-ignore
-  const stored = await storeFiles(staffId, doc);
+  // the same file for a second warning is the same stored file, which a refusal leaves to the first
+  const rows = await db()
+    .select({ path: staffWarning.path })
+    .from(staffWarning)
+    .where(eq(staffWarning.staffId, staffId));
+  const kept = rows.flatMap((w) => w.path ?? []);
+  const stored = await storeFiles(staffId, doc, kept);
   if (!stored.ok) return stored;
-  // shortcut: the same file used twice for one person is one stored file, so a failed second save takes it away from
-  // the first; give each its own name if that ever happens
   const saved = await run(actorId, "warning", async (tx) => {
     const m = await lockStaff(tx, staffId);
     if (!m) return NOT_THERE;
@@ -30,11 +34,11 @@ export async function addWarning(
     await tx.insert(staffWarning).values({ staffId, givenOn, reason, path: stored.docs[0]?.path, addedBy: actorId });
     return done;
   }).catch(async (e) => {
-    await dropFiles(stored.docs);
+    await dropFiles(stored.docs, kept);
     throw e;
   });
   if (saved.ok) await dropParts(stored.docs);
-  else await dropFiles(stored.docs);
+  else await dropFiles(stored.docs, kept);
   return saved;
 }
 

@@ -47,6 +47,8 @@ export function takeBackLeaving(actorId: string, id: string): Promise<BooksResul
     if (!m) return NOT_THERE;
     if (!m.lastDay || m.lastDay < today())
       return fail("over", "This can no longer be taken back. Reload the page: somebody who left is made active again.");
+    if ((await lastSalaryOf(m, today(), tx))?.run)
+      return fail("last_salary", "Their last salary is finalized. Make them active again once it is paid and they have left."); // prettier-ignore
     await tx.update(staffMember).set({ lastDay: null, leavingReason: null }).where(eq(staffMember.id, id));
     return done;
   });

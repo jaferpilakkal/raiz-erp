@@ -6,7 +6,7 @@ import { APPRAISAL_STATE, average, periodText } from "@/lib/hr/appraisal";
 
 /** An appraisal's columns as H10, a profile and My page list them. */
 export const APPRAISAL_COLUMNS = {
-  period: { key: "period", header: "Period", cell: (a) => periodText(a.from, a.to) },
+  period: { key: "period", header: "Period", type: "date", cell: (a) => periodText(a.from, a.to) },
   state: {
     key: "state",
     header: "State",

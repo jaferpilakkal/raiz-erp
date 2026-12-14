@@ -6,11 +6,12 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { seenOf, stamp } from "@/lib/books/seen";
 import { db } from "@/lib/db/client";
 import { filesOf, hrLists, salariesOf, sectionOf, staffList, staffRecord } from "@/lib/db/hr/staff";
-import { changeLog, staffMember } from "@/lib/db/schema";
+import { changeLog, staffMember, staffWarning } from "@/lib/db/schema";
 import { withActor } from "@/lib/db/with-actor";
-import { addStaffInput, staffFilters } from "@/lib/validators/hr";
+import { addStaffInput, addWarningInput, staffFilters } from "@/lib/validators/hr";
 import { saveHrLists } from "@/lib/workflows/hr/lists";
 import { addStaff, saveSalary, saveStaffFiles, saveStaffSection } from "@/lib/workflows/hr/staff";
+import { addWarning } from "@/lib/workflows/hr/warnings";
 import { cleanBooks, SUPER, testBooks, type TestBooks } from "./books";
 import { code, OFFICER } from "./forms";
 import { cleanStaff, iban, listItem, testStaff } from "./staff";
@@ -194,6 +195,17 @@ describe("the profile's sections", () => {
     expect(code(await save({ seen: "old" }))).toBe("stale");
     expect(code(await saveStaffFiles(OFFICER, randomUUID(), { doc: {}, emiratesId: null, expiresOn: {}, seen: "" }))).toBe("not_found"); // prettier-ignore
   });
+});
+
+it("a second warning with the same file, refused, leaves the first one's file where it is", async () => {
+  const id = await testStaff(a.id); // joined 15 January 2025
+  const add = async (givenOn: string) =>
+    code(await addWarning(OFFICER, addWarningInput.parse({ staffId: id, givenOn, reason: "Late again", doc: { warning: [staged()] } }))); // prettier-ignore
+  expect(await add("2026-01-15")).toBe("ok");
+  const [{ path }] = await db().select().from(staffWarning).where(eq(staffWarning.staffId, id));
+  expect(filesStored()).toContain(`staff-files/${path}`);
+  expect(await add("2025-01-01")).toBe("before_joining");
+  expect(filesStored()).toContain(`staff-files/${path}`);
 });
 
 it("the list shows who works here on the day, whoever left under Inactive, and never a bare name", async () => {

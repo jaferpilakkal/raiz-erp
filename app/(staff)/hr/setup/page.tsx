@@ -71,90 +71,92 @@ export default async function HrSetupPage({
           </Field>
         }
       />
-      <LockSection
-        key={`${one.id} ${start}`}
-        title={`Holidays, ${formatMonth(year.from)} to ${formatMonth(year.to)}`}
-        closed={!authorize(user, "hr.manage", { institutionId: one.id }).ok}
-        onUnlock={unlockAction.bind(null, "hr", "holidays", one.id)}
-        onSave={saveHolidaysAction.bind(null, one.id, String(start))}
-        view={
-          <>
-            <Table
-              label="Holidays"
-              testId="holidays"
-              rows={holidays}
-              rowId={(h) => h.id}
-              empty="No holidays in this school year yet."
-              columns={[
-                {
-                  key: "days",
-                  header: "Days",
-                  cell: (h) => (
-                    <>
-                      <DateText value={h.from} />
-                      {h.to !== h.from && (
-                        <>
-                          {" to "}
-                          <DateText value={h.to} />
-                        </>
-                      )}
-                    </>
-                  ),
-                },
-                { key: "name", header: "Holiday", cell: (h) => h.name },
-              ]}
+      <div className="flex flex-col gap-6">
+        <LockSection
+          key={`${one.id} ${start}`}
+          title={`Holidays, ${formatMonth(year.from)} to ${formatMonth(year.to)}`}
+          closed={!authorize(user, "hr.manage", { institutionId: one.id }).ok}
+          onUnlock={unlockAction.bind(null, "hr", "holidays", one.id)}
+          onSave={saveHolidaysAction.bind(null, one.id, String(start))}
+          view={
+            <>
+              <Table
+                label="Holidays"
+                testId="holidays"
+                rows={holidays}
+                rowId={(h) => h.id}
+                empty="No holidays in this school year yet."
+                columns={[
+                  {
+                    key: "days",
+                    header: "Days",
+                    cell: (h) => (
+                      <>
+                        <DateText value={h.from} />
+                        {h.to !== h.from && (
+                          <>
+                            {" to "}
+                            <DateText value={h.to} />
+                          </>
+                        )}
+                      </>
+                    ),
+                  },
+                  { key: "name", header: "Holiday", cell: (h) => h.name },
+                ]}
+              />
+              <p className="mt-3 text-sm text-muted-foreground">
+                These days, and every Saturday and Sunday, are never leave. One list for each institution and year.
+              </p>
+            </>
+          }
+          fields={
+            <>
+              <Seen value={stamp(holidays)} />
+              <HolidayFields rows={holidays} />
+            </>
+          }
+        />
+        <LockSection
+          key={one.id}
+          title="Short lists"
+          closed={!authorize(user, "hr.manage", { institutionId: one.id }).ok}
+          onUnlock={unlockAction.bind(null, "hr", "lists", one.id)}
+          onSave={saveHrListsAction.bind(null, one.id)}
+          view={
+            <DescriptionList
+              inline
+              items={kinds.map(([kind, label]) => ({
+                label,
+                value: lists
+                  .filter((l) => l.kind === kind && l.isActive)
+                  .map((l) => l.name)
+                  .join(" · "),
+              }))}
             />
-            <p className="mt-3 text-sm text-muted-foreground">
-              These days, and every Saturday and Sunday, are never leave. One list for each institution and year.
-            </p>
-          </>
-        }
-        fields={
-          <>
-            <Seen value={stamp(holidays)} />
-            <HolidayFields rows={holidays} />
-          </>
-        }
-      />
-      <LockSection
-        key={one.id}
-        title="Short lists"
-        closed={!authorize(user, "hr.manage", { institutionId: one.id }).ok}
-        onUnlock={unlockAction.bind(null, "hr", "lists", one.id)}
-        onSave={saveHrListsAction.bind(null, one.id)}
-        view={
-          <DescriptionList
-            inline
-            items={kinds.map(([kind, label]) => ({
-              label,
-              value: lists
-                .filter((l) => l.kind === kind && l.isActive)
-                .map((l) => l.name)
-                .join(" · "),
-            }))}
-          />
-        }
-        fields={
-          <>
-            <Seen value={seenOf(lists)} />
-            <p className="text-sm text-muted-foreground">One already used is switched off, never deleted.</p>
-            <div className="grid gap-6 lg:grid-cols-2">
-              {kinds.map(([kind, label]) => (
-                <div key={kind} className="grid content-start gap-2">
-                  <h3 className="text-sm font-semibold">{label}</h3>
-                  <NameFields
-                    label={label}
-                    add={ADD[kind]}
-                    newName={`newName.${kind}`}
-                    rows={lists.filter((l) => l.kind === kind)}
-                  />
-                </div>
-              ))}
-            </div>
-          </>
-        }
-      />
-      {once && <Once list={once} />}
+          }
+          fields={
+            <>
+              <Seen value={seenOf(lists)} />
+              <p className="text-sm text-muted-foreground">One already used is switched off, never deleted.</p>
+              <div className="grid gap-6 lg:grid-cols-2">
+                {kinds.map(([kind, label]) => (
+                  <div key={kind} className="grid content-start gap-2">
+                    <h3 className="text-sm font-semibold">{label}</h3>
+                    <NameFields
+                      label={label}
+                      add={ADD[kind]}
+                      newName={`newName.${kind}`}
+                      rows={lists.filter((l) => l.kind === kind)}
+                    />
+                  </div>
+                ))}
+              </div>
+            </>
+          }
+        />
+        {once && <Once list={once} />}
+      </div>
     </Page>
   );
 }
@@ -202,6 +204,7 @@ function Once({ list: { logins, names, records } }: { list: Awaited<ReturnType<t
                 header: "Staff record",
                 cell: (r) => (
                   <Select
+                    className="min-w-48"
                     name={`${r.key}.to`}
                     defaultValue={r.to ?? ""}
                     aria-label={`Staff record of ${r.who}`}

@@ -48,11 +48,12 @@ export default async function MyPage() {
       <Section title="My salary slips">
         <Table
           label="My salary slips"
+          caption="A slip appears once the salary is paid. It also comes by email."
           testId="my-slips"
           rows={slips.filter((s) => s.paidOn)}
           rowId={(s) => s.lineId}
           columns={[
-            { key: "month", header: "Month", cell: (s) => formatMonth(s.month) },
+            { key: "month", header: "Month", type: "date", cell: (s) => formatMonth(s.month) },
             { key: "paid", header: "Paid on", type: "date", cell: (s) => <DateText value={s.paidOn} /> },
             { key: "net", header: "Received", type: "fils", cell: (s) => s.net },
             {

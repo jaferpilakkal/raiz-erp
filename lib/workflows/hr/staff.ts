@@ -177,8 +177,12 @@ export async function saveStaffSection<S extends StaffSection>(
       if (!m) return NOT_THERE;
       const { seen, ...columns } = input as StaffSave[StaffSection];
       if (seen !== stamp(sectionOf(m, section))) return STALE;
-      if ("joinedOn" in columns && columns.joinedOn !== m.joinedOn && (await paidSince(tx, id, m.joinedOn)))
-        return fail("salary_finalized", "The joining date stays: a month with this person is finalized.");
+      if ("joinedOn" in columns && columns.joinedOn !== m.joinedOn) {
+        // from the earlier of the two: whoever came back was paid for months before they joined again
+        const since = columns.joinedOn < m.joinedOn ? columns.joinedOn : m.joinedOn;
+        if (await paidSince(tx, id, since))
+          return fail("salary_finalized", "This joining date cannot be taken: a month with this person is finalized.");
+      }
       await tx
         .update(staffMember)
         .set({ ...columns, ...(image && { photoPath: image.path }) })

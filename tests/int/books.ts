@@ -1,10 +1,12 @@
 import { eq, inArray, sql } from "drizzle-orm";
 import type { AuthUser } from "@/lib/authz";
 import { cashDifference } from "@/lib/books/rules";
+import { seenOf } from "@/lib/books/seen";
 import { today } from "@/lib/db/applications";
 import { db } from "@/lib/db/client";
 import {
   bookAccount,
+  bookParty,
   books,
   dayClose,
   enrolment,
@@ -26,6 +28,16 @@ import { rolesFor } from "./users";
 export const SUPER = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 
 export type TestBooks = { id: string; account: Record<string, string> };
+
+/** The fields of a list behind the switch as its page sends them now: with what its rows are at this moment. */
+export async function opened(fields: Record<string, string>): Promise<Record<string, string>> {
+  const ids = Object.keys(fields).flatMap((k) => (k.startsWith("name.") ? [k.slice(5)] : []));
+  const rows = [
+    ...(await db().select().from(bookAccount).where(inArray(bookAccount.id, ids))),
+    ...(await db().select().from(bookParty).where(inArray(bookParty.id, ids))),
+  ];
+  return { seen: seenOf(rows), ...fields };
+}
 
 /** A throwaway institution that runs Raiz Junior Scholar, its accounts by key; its books started on `goLive`, or not. */
 export async function testBooks(name: string, goLive: string | null): Promise<TestBooks> {

@@ -12,7 +12,7 @@ import { bookAccount, exportLog } from "@/lib/db/schema";
 import { withActor } from "@/lib/db/with-actor";
 import { saveOpening } from "@/lib/workflows/books/setup";
 import { csvRows } from "../xlsx";
-import { ago, cleanBooks, paid, pupil, SUPER, TODAY, testBooks, type TestBooks } from "./books";
+import { ago, cleanBooks, opened, paid, pupil, SUPER, TODAY, testBooks, type TestBooks } from "./books";
 import { authUserFor } from "./users";
 
 // M17 task 11, Owed (A6) and the books (A7): an opening list, then entries through the real Add action.
@@ -152,7 +152,7 @@ describe("the books (A7)", () => {
   it("a supplier takes a new name behind the switch, everywhere at once", async () => {
     const bus = await party("Example Bus Company");
     const club = await party("Community Club Example");
-    const rename = (fields: Record<string, string>) => saveSupplierAction(a.id, form(fields));
+    const rename = async (f: Record<string, string>) => saveSupplierAction(a.id, form(await opened(f)));
     expect(await unlockAction("books", "supplier", a.id)).toEqual({ ok: true });
     expect(await rename({ [`name.${bus}`]: "Community Club Example", [`active.${bus}`]: "on" })).toMatchObject({
       ok: false,

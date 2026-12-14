@@ -4,6 +4,7 @@
 import { and, eq, inArray, isNotNull, sum } from "drizzle-orm";
 import { OPENING_KINDS } from "@/lib/books/opening";
 import { opposite, type Line } from "@/lib/books/rules";
+import { seenOf } from "@/lib/books/seen";
 import { currentOpening } from "@/lib/db/books/setup";
 import type { Tx } from "@/lib/db/client";
 import { bankMatch, bookAccount, bookLine, bookParty, books, dayClose } from "@/lib/db/schema";
@@ -21,6 +22,13 @@ const REFUSALS: Record<string, string> = {
 };
 
 const save = (actorId: string, fn: (tx: Tx) => Promise<BooksResult>) => run(actorId, "unlock", fn, REFUSALS);
+
+/** The refusal when one of the form's rows, locked by now, is no longer what the form was opened with. */
+function changedSince(own: Parameters<typeof seenOf>[0], { name, seen }: Pick<NamesInput, "name" | "seen">) {
+  const shown = own.filter((r) => name[r.id]);
+  if (!shown.length || seenOf(shown) === seen) return null;
+  return fail("stale", "Someone else saved this since you opened it. Reload the page to see their changes.");
+}
 
 /** The typed list as lines: the accounts by id, then one open item per row. */
 async function openingLines(tx: Tx, { institutionId, balance, row }: OpeningInput): Promise<Line[] | null> {
@@ -131,6 +139,8 @@ export function saveMoneyAccounts(actorId: string, input: MoneyAccountsInput): P
       .from(bookAccount)
       .where(and(eq(bookAccount.institutionId, institutionId), inArray(bookAccount.type, ["bank", "petty_cash"])))
       .for("update");
+    const stale = changedSince(own, input);
+    if (stale) return stale;
     const next = own
       .filter((a) => name[a.id])
       .map((a) => ({ a, name: name[a.id], isActive: a.id in active, holder: a.holder && (holder[a.id] ?? a.holder) }))
@@ -159,6 +169,8 @@ const saveParties = (kind: "director" | "outside") => (actorId: string, input: N
       .from(bookParty)
       .where(and(eq(bookParty.institutionId, institutionId), eq(bookParty.kind, kind)))
       .for("update");
+    const stale = changedSince(own, input);
+    if (stale) return stale;
     for (const p of own) {
       const set = { name: name[p.id], isActive: p.id in active };
       if (set.name && (set.name !== p.name || set.isActive !== p.isActive))
@@ -171,13 +183,16 @@ export const saveDirectors = saveParties("director");
 export const saveSupplier = saveParties("outside");
 
 /** Expense categories, the accountant's and the admins'. One Raiz itself posts to takes a new name but stays on. */
-export function saveCategories(actorId: string, { institutionId, name, active, newName }: NamesInput) {
+export function saveCategories(actorId: string, input: NamesInput) {
   return save(actorId, async (tx) => {
+    const { institutionId, name, active, newName } = input;
     const own = await tx
       .select()
       .from(bookAccount)
       .where(and(eq(bookAccount.institutionId, institutionId), eq(bookAccount.type, "expense")))
       .for("update");
+    const stale = changedSince(own, input);
+    if (stale) return stale;
     for (const a of own) {
       const set = { name: name[a.id], isActive: !!a.key || a.id in active };
       if (set.name && (set.name !== a.name || set.isActive !== a.isActive))

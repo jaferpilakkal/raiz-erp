@@ -9,7 +9,7 @@ import { db } from "@/lib/db/client";
 import { bookAccount, bookParty, dayClose, unlockEvent } from "@/lib/db/schema";
 import { withActor } from "@/lib/db/with-actor";
 import { openBooks, postEntry } from "@/lib/workflows/books/post";
-import { cleanBooks, SUPER, testBooks, type TestBooks } from "./books";
+import { cleanBooks, opened, SUPER, testBooks, type TestBooks } from "./books";
 import { rolesFor } from "./users";
 
 // M17 task 4, Setup (A10): the real actions with only the session stubbed.
@@ -180,7 +180,7 @@ describe("the opening balances", () => {
 
 describe("the lists", () => {
   it("a bank account takes a new name, and is switched off only once it is empty", async () => {
-    const save = (fields: Record<string, string>) => actions.saveMoneyAccountsAction(a.id, form(fields));
+    const save = async (f: Record<string, string>) => actions.saveMoneyAccountsAction(a.id, form(await opened(f)));
     expect(code(await save({ [`name.${bank}`]: "Example Bank" }))).toBe("has_money"); // not ticked: switched off
     expect(code(await save({ newBank: "example bank" }))).toBe("book_account_name");
     expect(code(await save({ newBox: "Petty cash", newBoxHolder: "Kavya Example" }))).toBe("ok");
@@ -197,7 +197,7 @@ describe("the lists", () => {
     const { id } = await account(a, "Second Bank");
     const { off } = await withActor(SUPER, "test", async (tx) => {
       await openBooks(tx, a.id);
-      const off = actions.saveMoneyAccountsAction(a.id, form({ [`name.${id}`]: "Second Bank" }));
+      const off = actions.saveMoneyAccountsAction(a.id, form(await opened({ [`name.${id}`]: "Second Bank" })));
       await new Promise((r) => setTimeout(r, 300)); // it is at the lock by now
       await postEntry(
         tx,
@@ -214,7 +214,7 @@ describe("the lists", () => {
   it("a category is renamed or switched off; one the books need stays on", async () => {
     const rent = await account(a, "Rent");
     const salary = await account(a, "Salary");
-    const save = (fields: Record<string, string>) => actions.saveCategoriesAction(a.id, form(fields));
+    const save = async (f: Record<string, string>) => actions.saveCategoriesAction(a.id, form(await opened(f)));
     expect(code(await save({ [`name.${rent.id}`]: "School rent", [`name.${salary.id}`]: "Salaries" }))).toBe("ok");
     expect(await account(a, "School rent")).toMatchObject({ id: rent.id, isActive: false });
     expect(await account(a, "Salaries")).toMatchObject({ id: salary.id, isActive: true });
@@ -224,12 +224,30 @@ describe("the lists", () => {
     expect(code(await save({ newName: "salaries" }))).toBe("book_account_name");
   });
   it("a director is a name on the list", async () => {
-    const save = (fields: Record<string, string>) => actions.saveDirectorsAction(a.id, form(fields));
+    const save = async (f: Record<string, string>) => actions.saveDirectorsAction(a.id, form(await opened(f)));
     expect(code(await save({ newName: "Khalid Example" }))).toBe("ok");
     const [d] = (await booksSetup(a.id)).directors;
     expect(d).toMatchObject({ name: "Khalid Example", isActive: true });
     expect(code(await save({ [`name.${d.id}`]: "Khalid Example" }))).toBe("ok");
     expect((await booksSetup(a.id)).directors[0]).toMatchObject({ isActive: false });
     expect(code(await save({ newName: "Khalid example" }))).toBe("book_party_name");
+  });
+  it("two people open a list: the second save is refused, and the first one's change stays", async () => {
+    const [rent, gifts] = [await account(a, "School rent"), await account(a, "Donation")];
+    const list = {
+      [`name.${rent.id}`]: "School rent",
+      [`active.${rent.id}`]: "on",
+      [`name.${gifts.id}`]: "Donation",
+      [`active.${gifts.id}`]: "on",
+    };
+    const [first, second] = [await opened(list), await opened(list)];
+    const save = (f: Record<string, string>) => actions.saveCategoriesAction(a.id, form(f));
+    expect(code(await save({ ...first, [`name.${rent.id}`]: "Rent" }))).toBe("ok");
+    expect(code(await save({ ...second, [`name.${gifts.id}`]: "Gifts" }))).toBe("stale");
+    expect(await account(a, "Rent")).toMatchObject({ id: rent.id });
+    expect(await account(a, "Donation")).toMatchObject({ id: gifts.id });
+    const [d] = (await booksSetup(a.id)).directors;
+    expect(code(await actions.saveDirectorsAction(a.id, form({ [`name.${d.id}`]: "Other" })))).toBe("stale");
+    expect(code(await actions.saveMoneyAccountsAction(a.id, form({ [`name.${bank}`]: "Other" })))).toBe("stale");
   });
 });

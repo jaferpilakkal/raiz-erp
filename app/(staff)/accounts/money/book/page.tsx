@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { BooksHeader } from "@/components/books/BooksHeader";
+import { Seen } from "@/components/books/Seen";
 import { LockSection } from "@/components/LockSection";
 import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -18,6 +19,7 @@ import { unlockAction } from "@/lib/actions/unlock";
 import { requireUser } from "@/lib/auth";
 import { entryLabel } from "@/lib/books/kinds";
 import type { BookRow } from "@/lib/books/owed";
+import { seenOf } from "@/lib/books/seen";
 import { today } from "@/lib/db/applications";
 import { entryFilters } from "@/lib/db/books/entries";
 import { bookList, bookOf } from "@/lib/db/books/owed";
@@ -159,6 +161,7 @@ export default async function BookPage({
             grid
             fields={
               <>
+                <Seen value={seenOf([{ id, ...book.party }])} />
                 <Field label="Name" required>
                   <Input name={`name.${id}`} defaultValue={book.party.name} maxLength={80} required />
                 </Field>

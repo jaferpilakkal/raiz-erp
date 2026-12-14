@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import { AddRow } from "@/components/AddRow";
 import { BooksHeader } from "@/components/books/BooksHeader";
 import { OpeningFields, type OpeningRow } from "@/components/books/OpeningFields";
+import { Seen } from "@/components/books/Seen";
 import { LockSection } from "@/components/LockSection";
 import { Checkbox } from "@/components/ui/checkbox";
 import { DateText } from "@/components/ui/date-text";
@@ -22,6 +23,7 @@ import { unlockAction } from "@/lib/actions/unlock";
 import { requireUser } from "@/lib/auth";
 import { authorize } from "@/lib/authz";
 import { OPENING_KINDS, type OpeningKind } from "@/lib/books/opening";
+import { seenOf } from "@/lib/books/seen";
 import { db } from "@/lib/db/client";
 import { peopleWithLogin } from "@/lib/db/books/people";
 import { booksScope } from "@/lib/db/books/scope";
@@ -71,40 +73,45 @@ function NameFields({
   rows: { id: string; name: string; isActive: boolean; fixed?: boolean }[];
 }) {
   return (
-    <Table
-      label={label}
-      rows={rows}
-      rowId={(r) => r.id}
-      empty={null}
-      columns={[
-        {
-          key: "name",
-          header: "Name",
-          cell: (r) => <Input name={`name.${r.id}`} defaultValue={r.name} aria-label="Name" maxLength={80} required />,
-        },
-        {
-          key: "active",
-          header: "In use",
-          cell: (r) =>
-            r.fixed ? (
-              <Tag>Needed by the books</Tag>
-            ) : (
-              <Checkbox name={`active.${r.id}`} defaultChecked={r.isActive} aria-label={`${r.name} in use`} />
+    <>
+      <Seen value={seenOf(rows)} />
+      <Table
+        label={label}
+        rows={rows}
+        rowId={(r) => r.id}
+        empty={null}
+        columns={[
+          {
+            key: "name",
+            header: "Name",
+            cell: (r) => (
+              <Input name={`name.${r.id}`} defaultValue={r.name} aria-label="Name" maxLength={80} required />
             ),
-        },
-      ]}
-      after={
-        <AddRow
-          label={add}
-          colSpan={2}
-          cells={
-            <td colSpan={2}>
-              <Input name="newName" aria-label="New name" maxLength={80} />
-            </td>
-          }
-        />
-      }
-    />
+          },
+          {
+            key: "active",
+            header: "In use",
+            cell: (r) =>
+              r.fixed ? (
+                <Tag>Needed by the books</Tag>
+              ) : (
+                <Checkbox name={`active.${r.id}`} defaultChecked={r.isActive} aria-label={`${r.name} in use`} />
+              ),
+          },
+        ]}
+        after={
+          <AddRow
+            label={add}
+            colSpan={2}
+            cells={
+              <td colSpan={2}>
+                <Input name="newName" aria-label="New name" maxLength={80} />
+              </td>
+            }
+          />
+        }
+      />
+    </>
   );
 }
 
@@ -240,6 +247,7 @@ export default async function BooksSetupPage({
           }
           fields={
             <div className="flex flex-col gap-3">
+              <Seen value={seenOf(s.money.filter((a) => a.type !== "cash"))} />
               <Table
                 label="Money accounts"
                 rows={s.money.filter((a) => a.type !== "cash")}

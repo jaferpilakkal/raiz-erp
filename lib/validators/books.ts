@@ -73,6 +73,8 @@ const list = {
   institutionId: id,
   name: z.record(id, name).default({}),
   active: z.record(id, z.literal("on")).default({}),
+  /** `seenOf` the rows the form was opened with. */
+  seen: z.string().max(64).default(""),
 };
 
 export const moneyAccountsInput = z

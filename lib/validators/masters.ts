@@ -258,5 +258,5 @@ export type StaffMembersInput = z.input<typeof staffMembersInput>;
 
 export const copyFeesInput = z
   .object({ fromInstitutionId: id, toInstitutionId: id, academicYearId: id })
-  .refine((c) => c.fromInstitutionId !== c.toInstitutionId, { message: "Pick another centre to copy from" });
+  .refine((c) => c.fromInstitutionId !== c.toInstitutionId, { message: "Pick another institution to copy from" });
 export type CopyFeesInput = z.input<typeof copyFeesInput>;

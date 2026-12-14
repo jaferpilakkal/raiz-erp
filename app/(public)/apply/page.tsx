@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
-import { AdmissionForm } from "@/components/AdmissionForm";
+import { ParentForm } from "@/components/ParentForm";
+import { ParentHeader } from "@/components/ParentHeader";
 import { submitPublicApplicationAction } from "@/lib/actions/applications";
 import { admissionOptions } from "@/lib/db/admission-options";
 import { currentYear } from "@/lib/db/applications";
-import { MetaList } from "@/components/ui/meta-list";
 import { formatYear } from "@/lib/format";
 
 export const metadata: Metadata = { title: "Admission Form | Raiz" };
@@ -12,19 +12,25 @@ export const dynamic = "force-dynamic"; // reads the current academic year and t
 export default async function ApplyPage() {
   const [year, options] = await Promise.all([currentYear(), admissionOptions()]);
   return (
-    <main className="mx-auto w-full max-w-4xl p-4 sm:p-6">
-      <h1 className="mb-1 text-3xl font-semibold text-brand-deep">Admission form {year && formatYear(year.label)}</h1>
-      <div className="mb-8">
-        <MetaList>
-          {"Raiz Global"}
-          {"Raiz Learning Centre"}
-        </MetaList>
-      </div>
-      {year ? (
-        <AdmissionForm action={submitPublicApplicationAction} options={options} />
-      ) : (
-        <p>Admissions are not open yet.</p>
-      )}
-    </main>
+    <>
+      <ParentHeader>
+        <h1 className="text-2xl tracking-tight md:text-4xl">
+          Admission form{" "}
+          {year && (
+            <strong className="font-semibold whitespace-nowrap text-brand-yellow max-md:block">
+              {formatYear(year.label)}
+            </strong>
+          )}
+        </h1>
+        <p className="text-sm max-md:hidden">Raiz Global and Raiz Learning Centre</p>
+      </ParentHeader>
+      <main className="mx-auto w-full max-w-5xl px-4 pb-16 sm:px-6">
+        {year ? (
+          <ParentForm action={submitPublicApplicationAction} options={options} />
+        ) : (
+          <p className="py-10">Admissions are not open yet.</p>
+        )}
+      </main>
+    </>
   );
 }

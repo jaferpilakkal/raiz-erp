@@ -109,7 +109,7 @@ export async function saveFeeTable(actorId: string, input: FeeTableInput): Promi
           )
       : [];
     if (types.length !== typeIds.length)
-      return fail("fee_type_mismatch", "A fee type belongs to another centre or year.");
+      return fail("fee_type_mismatch", "A fee type belongs to another institution or year.");
 
     for (const [gradeId, t] of Object.entries(tuition)) {
       if (t.annualNew === null || t.annualRereg === null) {
@@ -176,7 +176,7 @@ export async function saveFeeTypes(actorId: string, input: FeeTypesInput): Promi
           )
       : [];
     if (types.length !== typeIds.length)
-      return fail("fee_type_mismatch", "A fee type belongs to another centre or year.");
+      return fail("fee_type_mismatch", "A fee type belongs to another institution or year.");
     // the grades this institution runs: "All grades" means these, chosen ones must be among them
     const run = add
       ? (
@@ -502,7 +502,7 @@ export async function saveStaffMembers(actorId: string, input: StaffMembersInput
   });
 }
 
-/** "Copy from another centre": tuition, fee types with amounts and zones for one year, into a centre with none yet. */
+/** "Copy fees from another institution": tuition, fee types with amounts and zones for one year, into a centre with none yet. */
 export async function copyFees(actorId: string, input: CopyFeesInput): Promise<MasterResult> {
   const { fromInstitutionId: from, toInstitutionId: to, academicYearId: year } = copyFeesInput.parse(input);
   return withActor(actorId, "copy_fees", async (tx) => {
@@ -516,7 +516,7 @@ export async function copyFees(actorId: string, input: CopyFeesInput): Promise<M
       ),
     );
     if (t.length || f.length || z.length)
-      return fail("already_has_fees", "This centre already has fees for this year.");
+      return fail("already_has_fees", "This institution already has fees for this year.");
 
     const programs = (await tx.select().from(institutionProgram).where(eq(institutionProgram.institutionId, to))).map(
       (r) => r.programId,

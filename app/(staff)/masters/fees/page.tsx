@@ -440,7 +440,7 @@ export default async function FeesPage({ searchParams }: { searchParams: Promise
               ]}
             />
           ) : (
-            <EmptyState>No transport zones for this centre and year.</EmptyState>
+            <EmptyState>No transport zones for this institution and year.</EmptyState>
           )
         }
         fields={

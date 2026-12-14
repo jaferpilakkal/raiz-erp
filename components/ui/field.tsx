@@ -12,6 +12,7 @@ function Field({
   required = false,
   hint,
   error,
+  aside,
   className,
   children,
 }: {
@@ -20,6 +21,8 @@ function Field({
   required?: boolean;
   hint?: React.ReactNode;
   error?: React.ReactNode;
+  /** A small control at the end of the label's line ("Same as mobile"), outside the label. */
+  aside?: React.ReactNode;
   className?: string;
   children: React.ReactNode;
 }) {
@@ -39,7 +42,7 @@ function Field({
   // The label wraps its control but not the mark: e2e and assistive technology read the label's text exactly as
   // written. `display: contents` lets the mark sit in the label's row of the grid while staying outside the element.
   return (
-    <div data-slot="field" className={cn("grid grid-cols-[auto_1fr] gap-y-1 text-sm", className)}>
+    <div data-slot="field" className={cn("grid grid-cols-[auto_1fr] content-start gap-y-1 text-sm", className)}>
       <label htmlFor={htmlFor} className="contents">
         <span className="col-start-1 row-start-1 font-semibold">{label}</span>
         <span className="col-span-2 row-start-2 flex flex-col gap-1">{control}</span>
@@ -49,6 +52,7 @@ function Field({
           *
         </span>
       )}
+      {aside && <div className="col-start-2 row-start-1 self-end justify-self-end">{aside}</div>}
       {hint && (
         <p id={hintId} className="col-span-2 text-xs text-muted-foreground">
           {hint}

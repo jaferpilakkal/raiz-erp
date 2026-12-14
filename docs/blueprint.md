@@ -24,7 +24,7 @@ client. Details live elsewhere: tables in `docs/data-model.md`, code structure i
 | Admission (1) | Super admin, admission officer, academic coordinator; parents fill the form with no login | Admission form, review, fees, letter, divisions, class teacher, ID and OT cards, student status | Phase 1: built; goes live with Fee collection (Release 1) |
 | Fee collection (2) | Accountant (new role), admission officer at admission, super admin | Collect fee, receipt (tax invoice), refunds, refund letter | Phase 2: wireframe v0.4 agreed; milestones M10–M16 |
 | Accounts (8) | Accountant, super admin | Income from the fee register by mode, expenses by category, monthly report and cash balance, yearly records, monthly VAT register | Being built (M17) |
-| HR (9) | HR / office, super admin | Employees, salary sheet, leave approval, appraisals and warnings, offer letters, employee documents | Drawn, waits for the owner's approval |
+| HR (9) | HR / office, super admin | Employees, salary sheet, leave approval, appraisals and warnings, offer letters, employee documents | Drawing approved 14 Dec 2026 |
 | Teacher (3) | Teachers (their own login) | Class students, attendance, mark lists, mentoring record, timetable, lesson updates, leave requests | Next to draw |
 | Transport coordination (4) | Transport coordinator | Students who need transport, bus assignment | In this handover |
 | Bus / van (5) | Driver or bus attendant | Pick-up and drop order, list and attendance per bus, call and WhatsApp, live location that parents can see | In this handover |
@@ -100,7 +100,7 @@ change log.
 **Settled for the five portals after Release 1** (the owner, 9–11 Dec 2026, `docs/remaining-portals.md`):
 - D1, D2, D4, D5, D7 and D9;
 - D3, by ADR-040;
-- D8 in part: remarks and appreciations are in, appraisals are later.
+- D8 in part: remarks and appreciations are in; appraisals and warnings are in for staff (14 Dec 2026), later for students.
 
 D6 stays deferred. The text below is kept as written.
 Each needs a decision record (ADR) before the portal that needs it is built; the "when" says by which point.

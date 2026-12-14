@@ -119,7 +119,7 @@ export default async function DivisionsPage({
             ? "No institution assigned yet."
             : !s.year
               ? "No academic year is current."
-              : "This centre runs no grades yet."}
+              : "This institution runs no grades yet."}
         </EmptyState>
       ) : (
         <div className="grid items-start gap-5 lg:grid-cols-2">

@@ -36,7 +36,50 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 - **v0.2, and the Accounts wireframe v1.1**: Finalize now posts the salary and Paid takes the money out; the example books
   were worked out again (October so far: expenses 11,966.00, profit 65,034.00); a month closes only once its salaries are
   finalized. H3 and H4 say how a role, the teacher's too, is given.
-- **PR**: [#217](https://github.com/jaferpilakkal/raiz-erp/pull/217), waits for the owner's approval.
+- **v0.3**, 14 Dec 2026: the owner asked for "appraisals and salary slip", and said yes to the summary: appraisals,
+  warnings, and the salary slip in the staff member's login and by email (§3.11 to §3.13). Three new screens, H10 to H12.
+- **PR**: [#217](https://github.com/jaferpilakkal/raiz-erp/pull/217). **Approved** by the owner, 14 Dec 2026 ("Approved"): the drawing is v1.0.
+
+### Parent form: the page of a sent form keeps another child's answers, branch `claude/draft-per-form`
+- **Asked**: Codex's review of the merge of `main` into `accounts`
+  ([#223](https://github.com/jaferpilakkal/raiz-erp/pull/223)), one finding on `main`'s code, agreed: after one child's
+  form was sent and a second child's begun in the same tab, going Back to the first one's "received" page removed the
+  second child's answers.
+- **Fixed**: `forgetSentDraft` removes the kept answers once for each reference; a test for it.
+
+### Brand redesign, PR 5: the parent form, branch `claude/brand-parent`
+- **Asked**: the approved plan, `docs/plans/brand-redesign.md`, corrections 17 to 19 (ADR-044).
+- **Built**: a purple head with the logo, the pupils and the ribbon (`ParentHeader`); each part under a yellow label with
+  its place ("3 of 7"); one order of boxes on a phone and on a computer; a line under Institution with each one's grades;
+  "Same as mobile" beside the WhatsApp number; the typed answers kept in the parent's browser until the form is sent, 7
+  days at most, with "Start again" (`ParentForm`, `lib/applications/draft.ts`: text only, never the photo, a document, its
+  token or the bots' box).
+- **Not changed**: the fields, options, checks and what is stored; the office's Manual entry keeps nothing and takes the
+  staff look; no migration.
+- **Checked**: every screen photographed at 1440 and 375 px and looked at; its new e2e test passes. Put right: a box beside
+  one with a hint sat lower than it, "Change" on the check page fell to the foot of its part, the notice of the earlier
+  answers showed there too, and the country code had the browser's own arrow. Looked at again after the fixes: 105 of 105
+  end-to-end tests passed; the country code's arrow sat in its corner, put right in `Select` for every dropdown.
+
+### Brand redesign, PR 3 and 4: words, next steps and the dashboard, branch `claude/brand-words`
+- **Asked**: the approved plan, `docs/plans/brand-redesign.md`, corrections 7 to 12, 15 and 16 (ADR-044). One pull request
+  for both: the dashboard's dark tile and lines are the parts PR 3 makes (`components/ui/figures.tsx`).
+- **Built**: "Pending now" for what is owed today, on the one dark tile a page may have (a student's fees, Collect fee, the
+  dashboard); the three terms by lines with a bar of what is paid; "Nothing due" for "Fully paid" (tab, filter, export
+  title); after a payment "Next student"; "Cancel receipt" and "Cancel payment"; the father's name on Collect fee; an
+  application's "Continue to fees" from the moment the form arrives; "institution" for "centre" in every message. The
+  dashboard: figures, then the waiting list with "This intake", then fees, then the charts; `ChartShare` for `ChartRing`;
+  a bar as long as its percent; students by grade as columns in the institution's colour.
+- **Not changed**: what a tab counts, its address (`payment=paid`), any figure, right or stored value; the printed
+  receipt and statement; no migration. The dashboard's line "Signed in as …" went: the menu's foot says it on every page.
+- **Checked** on `592746f`: every screen photographed at 1440 and 375 px and looked at. Put right: a chart with one grade
+  was one slab (a column is at most 64 px now); a chart's note sat beside its title and broke it in two (it is under
+  the title now); on a phone the four admission counts are two to a row and a receipt number stays on one line; "Keep
+  receipt" is a button beside "Cancel receipt"; the activity's lines start with a capital, and an application's Activity
+  lost its boxes and its long dash.
+- **PR**: [#220](https://github.com/jaferpilakkal/raiz-erp/pull/220); CI and e2e green on `ca6c62f`.
+- **Review**, round 1 (Codex on `ca6c62f`), one finding, agreed: on a phone the students-by-grade columns had no number
+  a sighted person could read. A figure of three signs at most now stands above its column at any width.
 
 ### Brand redesign, PR 2: the look, branch `claude/brand-look`
 - **Asked**: the approved plan, `docs/plans/brand-redesign.md`, corrections 1 to 6, 13 and 14 (ADR-044).
@@ -54,7 +97,8 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 - **PR**: [#216](https://github.com/jaferpilakkal/raiz-erp/pull/216). CI on `1e9aee0`: `check` green; e2e 100 passed, one
   failed: a test's "Clear" also matched the empty list's new "Clear filters", so it asks for the exact word now.
 - **Review**, round 1 (Codex on `1e9aee0`): one finding, the notice that the owner reads a change under `.github/`. The
-  workflow is taken out to its own PR (branch `claude/captures`), as in #177.
+  workflow is taken out to its own PR (branch `claude/captures`), as in #177. Round 2 on `08a007e`: clean. Merged as
+  `6140b65`, the smoke test green.
 
 ### Accounts wireframe v1.0, full books, branch `claude/accounts-wireframe`
 - **Asked**: the owner, 11 Dec 2026 (v0.1, a cashbook); then 13 Dec 2026, in an app session, after confirming the

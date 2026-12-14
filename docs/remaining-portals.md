@@ -32,8 +32,8 @@ The features the owner added on 12 Dec 2026, after comparing Raiz with ERPNext, 
      it is answered.
 
   The Accounts wireframe was approved by the owner on 13 Dec 2026, who then asked for building to start at once
-  (ADR-043). The HR wireframe, `docs/wireframes/raiz-hr-wireframe.html` v0.2, has their two answers (§3.10) and waits for
-  their approval.
+  (ADR-043). The HR wireframe, `docs/wireframes/raiz-hr-wireframe.html` v1.0, has their answers (§3.10 to §3.13); they
+  approved it on 14 Dec 2026.
 - **Project rules hold in every portal:**
   - every saved record sits behind the 🔒 switch, and the word "edit" never appears;
   - workflow actions are ordinary buttons;
@@ -57,7 +57,7 @@ Roles are given per institution, and a person with several roles gets all their 
 | Institution admin (own institution) | all | read-only, salaries included | all | all | management circulars; contact-detail requests |
 | Accountant (own institution) | all, plus today's fee rights | — | — | — | — |
 | HR (staff employed by own institution) | — | all | — | — | — |
-| Academic coordinator (own institution) | — | adds teachers' leave only | all | — | academic circulars |
+| Academic coordinator (own institution) | — | adds teachers' leave, fills in teachers' appraisals (§3.11); no salaries | all | — | academic circulars |
 | Transport coordinator (own institution) | — | — | — | all; sees only the transport amount of a change | transport requests |
 | Teacher / class teacher | — | — | own login (§4.6, §4.7) | — | leave requests (class teacher) |
 | Parent | — | — | — | — | own family only (§6) |
@@ -175,7 +175,8 @@ an hour**: a rolling hour, set by the sender's reputation.
   items.
 - Opening it lists the items, newest first. Each item opens the page it is about, and opening it marks it read.
 - **Things to act on** (the same as the dashboard's "Needs action"):
-  - **HR:** unverified leaves, documents expiring, payroll due;
+  - **HR:** unverified leaves, documents expiring, payroll due, appraisals due or ready to finish (§3.11);
+  - **academic coordinator:** appraisals to fill in;
   - **transport coordinator** (and super admin): new transport requests;
   - **class teacher:** new leave requests;
   - **accountant:** salary advances to pay out (§3.6);
@@ -184,7 +185,8 @@ an hour**: a rolling hour, set by the sender's reputation.
   - **parent:** a new circular, a leave or transport request decided, a new remark or appreciation about their child,
     an absence recorded without an approved request (§10.3), the monthly fee reminder (§10.2);
   - **HR:** a salary advance paid out;
-  - **teacher:** a new teachers' circular, a new remark or appreciation about them.
+  - **teacher:** a new teachers' circular, a new remark or appreciation about them;
+  - **every staff member with a login:** a new salary slip, a finished appraisal, a warning (§3.13).
 
 **"Needs action" on the dashboard**
 - The dashboard keeps its "Needs action" list: the same items, as the **work queue**.
@@ -534,7 +536,7 @@ the UAE sick-leave pay steps by itself (owner, 12 Dec 2026). A certified sick da
   employed ÷ 30, less unpaid leave and deductions, plus or minus arrears, less what is left of an advance. It has its own
   Finalize and Paid, and the person leaves the month's draft. The law gives 14 days after the contract ends (Federal
   Decree-Law 33 of 2021, art. 53); HR's dashboard shows the date.
-- **Nothing is deleted.** The record, documents, leaves and payslips stay, under the "Inactive" filter. HR can take the
+- **Nothing is deleted.** The record, documents, leaves and salary slips stay, under the "Inactive" filter. HR can take the
   leaving back until the last working day; after it, **Make active again** starts a new joining date on the same record.
 - **Gratuity is not in the system.** UAE law requires it, so it is worked out outside.
 
@@ -568,7 +570,7 @@ the UAE sick-leave pay steps by itself (owner, 12 Dec 2026). A certified sick da
      moved here by the lead, 13 Dec 2026): it fixes the net pay and
      makes the bank file, so it would take back money the person never got. The accountant records the payout, or HR
      removes the advance.
-   - Finalizing makes each person's **payslip** (PDF), the bank's **WPS salary file** and an Excel sheet.
+   - Finalizing makes each person's **salary slip** (PDF), the bank's **WPS salary file** and an Excel sheet.
 4. **Paid** (added 12 Dec 2026, replacing "finalized counts as paid"):
    - once the bank has sent the salaries (the same day or the 1st), HR presses **Paid**, picks the account the money left (one for the bank file and, when
      somebody is paid by hand, one for that money) and the date
@@ -608,9 +610,7 @@ As §1.6.
   - punches never change salary;
   - HR sees who punched when, and a list of "worked day, no punch, no leave" from which a leave is added in one
     click.
-- Staff see their own payslips in their login.
 - Staff ask for leave in their login.
-- Appraisals (blueprint D8).
 
 ### 3.9 The owner's last answers (13 Dec 2026, with the approved summary)
 1. **Payday.** Finalize on the last working day of the month; the payment may still go out on the 1st of the next
@@ -626,6 +626,35 @@ part is built (§8).
 1. **The month a salary counts in:** the month worked, "for now" (§2.2, §2.6). It replaces "the month it is paid".
 2. **HR's own record:** HR may change it like any other. The super admin watches, and the change log shows who changed
    what.
+
+### 3.11 Appraisals (the owner, 14 Dec 2026)
+A simple yearly appraisal, after the manager's part of ERPNext, Odoo and Zoho. Left out: staff scoring themselves,
+colleagues' feedback, targets and weights.
+
+1. **Start:** HR picks a staff member and the period. HR's dashboard shows who has had no appraisal for a year, counted
+   from the last finished one, or else from joining.
+2. **Who fills it in:** the academic coordinator for anyone with the teacher role in their institution; HR for other
+   staff; the super admin for HR and the coordinators.
+3. **Fill in:** 1 to 5 for each point, what went well, what to improve. Raiz works out the average, to one decimal. HR
+   keeps two short lists of points, for teachers and for other staff. The coordinator sees the appraisals they fill in
+   and never a salary.
+4. **Finish:** HR checks it and presses Finish, or sends it back with a note. Finish makes a PDF, kept in the profile,
+   and the staff member sees it in their login (§3.13). A finished appraisal never changes; HR can start a new one. One
+   that is not finished can be removed.
+5. **A raise, if any:** on Finish HR can add the new salary and the month it starts: an ordinary new salary line (§3.3),
+   from a month not yet finalized. The appraisal's PDF does not show it.
+
+### 3.12 Warnings (the owner, 14 Dec 2026; "Appraisals and Warnings" on the client's list)
+- HR or the super admin adds one: the staff member, the date, the reason and an optional file. It is kept in the profile
+  behind the 🔒 switch, and the staff member sees it in their login.
+- It changes nothing else: a deduction is added by hand (§3.6).
+
+### 3.13 Salary slip and what staff see in their login (the owner, 14 Dec 2026)
+- Finalize makes each person's salary slip (§3.6). Once HR presses **Paid**, the staff member sees it in their login, and
+  Raiz emails it to whoever has an email address. HR prints it for the others. A last salary is the same.
+- **My page**, for every staff member with a login: their own salary slips, finished appraisals and warnings. Nothing on
+  it can be changed, and nobody sees another person's. Teachers' leave, remarks and circulars (§4.7) join it with the
+  Teachers portal.
 
 ---
 

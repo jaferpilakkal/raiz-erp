@@ -77,18 +77,18 @@ Each merges and reaches the live site on its own. Tick a task in the commit that
 - Check: unit, int and e2e green; every staff screen looked at at 1440 and 375 px; axe clean; no sideways scroll.
 
 ### PR 3: words and next steps (corrections 7 to 12)
-- [ ] 3.1 "Nothing due", "Pending now" and the dark tile, what is left per term.
-- [ ] 3.2 Receipt dialog, Collect fee, the application's next step, "institution".
-- [ ] 3.3 Requirements, UAT, tests.
+- [x] 3.1 "Nothing due", "Pending now" and the dark tile, what is left per term.
+- [x] 3.2 Receipt dialog, Collect fee, the application's next step, "institution".
+- [x] 3.3 Requirements, UAT, tests.
 - Check: as PR 2, plus the Fee accounts export's title read in CSV, Excel and PDF.
 
 ### PR 4: the dashboard (corrections 15, 16)
-- [ ] 4.1 Order, tiles, `ChartShare`, one scale; `ChartRing` deleted.
+- [x] 4.1 Order, tiles, `ChartShare`, one scale; `ChartRing` deleted.
 - Check: as PR 2, for an officer, a coordinator, an accountant and the super admin.
 
 ### PR 5: the parent form (corrections 17 to 19)
-- [ ] 5.1 Header, labels, progress, the four lines of wording.
-- [ ] 5.2 Answers kept until sent.
+- [x] 5.1 Header, labels, progress, the four lines of wording.
+- [x] 5.2 Answers kept until sent.
 - Check: as PR 2 at 375 px first; the draft survives a reload, is gone after sending, and never holds a file.
 
 ### PR 6: finalise

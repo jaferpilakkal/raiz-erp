@@ -59,7 +59,7 @@ permission or the database: **no migration**.
 ## Left out, with why
 
 - ~~A contact number on the parent form~~ (audit P3): the owner chose the school's number, 14 Dec 2026; built
-  (`app/(public)/layout.tsx`).
+  (`app/(public)/layout.tsx`), then one per institution from Masters.
 - **"Learning Centre" in the logo for Raiz Global's parents** (audit P3): the designer's folder has no separate Raiz Global
   logo, so both institutions' parents see the one logo.
 - **The dark logo and the purple: settled** (the owner, 14 Dec 2026: "You can take the logo from design"). `logo-deep.png`

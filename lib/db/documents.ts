@@ -57,7 +57,13 @@ export async function letterFacts(exec: Db | Tx, enrolmentId: string): Promise<L
   if (!p.input || !p.plan?.frozenAt) throw new Error("letterFacts: the enrolment's plan is not frozen");
   return {
     yearLabel: year.label,
-    institution: { name: i.name, address: i.address, logoPath: i.logoPath, letterheadPath: i.letterheadPath },
+    institution: {
+      name: i.name,
+      address: i.address,
+      phone: i.phone,
+      logoPath: i.logoPath,
+      letterheadPath: i.letterheadPath,
+    },
     admissionDate: e.admissionDate,
     programName: r.programName,
     admissionNo: s.admissionNo,
@@ -195,7 +201,7 @@ export async function refundFacts(
     .where(eq(refund.id, refundId));
   if (!r) throw new Error("refundFacts: no such refund");
   const { f, i, s } = r;
-  const inst = { name: i.name, address: i.address, trn: i.trn, logoPath: i.logoPath };
+  const inst = { name: i.name, address: i.address, phone: i.phone, trn: i.trn, logoPath: i.logoPath };
   const stu = {
     fullName: s.fullName,
     admissionNo: s.admissionNo,
@@ -266,7 +272,7 @@ export async function cancelFacts(exec: Db | Tx, paymentId: string, issuedOn: st
       ? { beforeVatFils: p.beforeVatFils, vatFils: p.vatFils }
       : vatSplit(p.amount);
   return {
-    institution: { name: i.name, address: i.address, trn: i.trn, logoPath: i.logoPath },
+    institution: { name: i.name, address: i.address, phone: i.phone, trn: i.trn, logoPath: i.logoPath },
     student: {
       fullName: s.fullName,
       admissionNo: s.admissionNo,
@@ -294,6 +300,7 @@ export async function cardFacts(exec: Db | Tx, enrolmentId: string): Promise<Car
       studentName: student.fullName,
       photoPath: student.photoPath,
       institutionName: institution.name,
+      institutionPhone: institution.phone,
       yearLabel: academicYear.label,
       gradeName: grade.name,
       divisionName: division.name,

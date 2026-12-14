@@ -108,6 +108,9 @@ export function formatPhone(stored: string): string {
   return land ? `+971 ${land[1]} ${land[2]} ${land[3]}` : stored;
 }
 
+/** The institution's number as documents print it: no key without one, so a letter's hash moves only when it prints. */
+export const printedPhone = (stored: string | null) => (stored ? { phone: formatPhone(stored) } : {});
+
 /** 15 digits → "100 0000 0000 0003"; anything else as stored. */
 export const formatTrn = (trn: string) =>
   /^\d{15}$/.test(trn) ? trn.replace(/^(\d{3})(\d{4})(\d{4})(\d{4})$/, "$1 $2 $3 $4") : trn;

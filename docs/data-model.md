@@ -45,8 +45,8 @@ change_log  ← trigger on every audited table
 ### Masters
 - **academic_year**: `id`, `label` text unique (`2027-2028`), `start_date`, `end_date`, `is_current` bool. Partial
   unique index: at most one `is_current = true`.
-- **institution**: `id`, `name`, `short_code` unique (`RZG`, `RLC`), `trade_licence_no`, `address`, `logo_path`,
-  `letterhead_path`, `admission_no_format` (default `RZ-{YYYY}-{NNN}`) and `admission_no_start` (default 1, CHECK
+- **institution**: `id`, `name`, `short_code` unique (`RZG`, `RLC`), `trade_licence_no`, `address`,
+  `phone` ("+971…", nullable; migration `institution_phone`), `logo_path`, `letterhead_path`, `admission_no_format` (default `RZ-{YYYY}-{NNN}`) and `admission_no_start` (default 1, CHECK
   ≥ 1) for "next free" (ADR-019), `is_main` bool, `is_active`.
 - **program**: `id`, `name` unique (`Raiz Buds`, `Raiz Junior Scholar`), `is_active`.
 - **institution_program**: `institution_id`, `program_id`; PK (both).

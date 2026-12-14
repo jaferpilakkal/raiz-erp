@@ -33,12 +33,22 @@ const photo = () =>
     .png()
     .toBuffer();
 
-const lc = { name: "Raiz Learning Centre", address: "Example Avenue, Abu Dhabi", trn: "100000000000003" };
-const rg = { name: "Raiz Global", address: "Example Street, Abu Dhabi", trn: "100000000000003" };
+const lc = {
+  name: "Raiz Learning Centre",
+  address: "Example Avenue, Abu Dhabi",
+  phone: "+97125550102",
+  trn: "100000000000003",
+};
+const rg = {
+  name: "Raiz Global",
+  address: "Example Street, Abu Dhabi",
+  phone: "+971500000101",
+  trn: "100000000000003",
+};
 
 const letterFacts: LetterFacts = {
   yearLabel: "2027-2028",
-  institution: { name: lc.name, address: lc.address, logoPath: "logo", letterheadPath: null },
+  institution: { name: lc.name, address: lc.address, phone: lc.phone, logoPath: "logo", letterheadPath: null },
   admissionDate: "2026-11-11",
   programName: "Raiz Junior Scholar",
   admissionNo: "RZ-2024-118",
@@ -86,6 +96,7 @@ const letterFacts: LetterFacts = {
 
 const card = (over: Partial<CardFacts>): CardFacts => ({
   institutionName: lc.name,
+  institutionPhone: lc.phone,
   yearLabel: "2027-2028",
   admissionNo: "RZ-2024-118",
   studentName: "Aisha Rahman",

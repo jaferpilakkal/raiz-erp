@@ -99,6 +99,14 @@ describe("checkbox groups and codes", () => {
     expect(institutionInput.parse({ name: "X", shortCode: " rzg ", ...numbers }).shortCode).toBe("RZG");
     expect(institutionInput.safeParse({ name: "X", shortCode: "R1", ...numbers }).success).toBe(false);
   });
+  it("the school's phone: a UAE mobile or landline typed any usual way, stored with +971; blank is none", () => {
+    const phone = (v?: string) => institutionInput.safeParse({ name: "X", shortCode: "RG", ...numbers, phone: v });
+    expect(phone("050 000 0101").data?.phone).toBe("+971500000101");
+    expect(phone("+971 2 555 0102").data?.phone).toBe("+97125550102");
+    for (const none of ["", "  ", undefined]) expect(phone(none).data?.phone).toBeNull();
+    for (const bad of ["50 000 010", "12345", "+44 7700 900000", "call us"])
+      expect(phone(bad).success, bad).toBe(false);
+  });
   it("admission numbers from the form: the format is checked, the first number is a whole number from 1 (ADR-019)", () => {
     const fields = (format: string, start: string) =>
       formToObject(

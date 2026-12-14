@@ -2,8 +2,8 @@
 -- Staff password for all three users (local only): Test-pass-12345
 
 -- The institutions, the year and the fee structure come from migration m9b_masters. Fictional details for local use:
-update public.institution set trade_licence_no = 'TL-DEMO-0001', address = 'Example Street, Abu Dhabi' where short_code = 'RZG';
-update public.institution set trade_licence_no = 'TL-DEMO-0002', address = 'Example Avenue, Abu Dhabi' where short_code = 'RLC';
+update public.institution set trade_licence_no = 'TL-DEMO-0001', address = 'Example Street, Abu Dhabi', phone = '+971500000101' where short_code = 'RZG';
+update public.institution set trade_licence_no = 'TL-DEMO-0002', address = 'Example Avenue, Abu Dhabi', phone = '+97125550102' where short_code = 'RLC';
 
 -- Three fictional staff: super admin, admission officer (Raiz Global), academic coordinator (Raiz Learning Centre).
 insert into auth.users (instance_id, id, aud, role, email, encrypted_password, email_confirmed_at,

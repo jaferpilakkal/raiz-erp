@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, isNotNull, sql } from "drizzle-orm";
 import { db } from "./client";
 import { area, grade, institution, institutionProgram, program } from "./schema";
 
@@ -8,6 +8,14 @@ export type AdmissionOptions = {
   grades: { id: string; name: string; programId: string }[];
   areas: { id: string; name: string }[];
 };
+
+/** The numbers the parent pages show: the active institutions that have one in Masters. */
+export const schoolPhones = () =>
+  db()
+    .select({ name: institution.name, phone: sql<string>`${institution.phone}` })
+    .from(institution)
+    .where(and(eq(institution.isActive, true), isNotNull(institution.phone)))
+    .orderBy(asc(institution.name));
 
 /** What the admission form's dropdowns offer. `institutionIds` limits the list (manual entry: the caller's institutions). */
 export async function admissionOptions(institutionIds?: readonly string[] | null): Promise<AdmissionOptions> {

@@ -18,6 +18,36 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### The portals still to draw: all drawn first, branch `claude/hr-wireframe`
+- **Asked**: the owner, 14 Dec 2026: draw all the remaining portals now, check them against each other, then build one by
+  one, or draw and build each in turn? Recommended: all first, with Accounts still being built. The owner: "Yes, all
+  first."
+- **Decided in the same message**: Store is needed but waits for the client's details ("it does not connect to any other
+  portal, so they will finalze it and inform later"); "Clients do not need mark. Keep only report card upload". Subjects
+  and marks (§10.5) are out.
+
+### HR wireframe v0.1, branch `claude/hr-wireframe`
+- **Asked**: the owner, 13 Dec 2026, in an app session: "summary approved", with the answers to its three questions
+  (§3.9), and "is removing a staff included in hr portal?": yes, §3.5, now its own screen (H5).
+- **Plan**: `docs/wireframes/raiz-hr-wireframe.html`, 12 screens (H0 to H11) over one made-up October 2027: 12 people,
+  a joiner, a leaver, unpaid leave, a bonus, two advances. It uses the same staff and advances as the Accounts wireframe.
+- **Found while drawing**: with Finalize on the last working day, "counts in the month paid" can put two salaries in one
+  month; HR can change their own salary. Both are asked on H11 with a suggested answer (§3.10). Settled by the lead:
+  someone without a ministry number is paid by hand from an account of their own on Paid; the leave year is the school
+  year.
+- **Checked**: the month computed in fils, both sides of its Accounts entry equal; every screen at 1280 and 375 px; no
+  dead link, no console error.
+- **The owner's answers**, 13 Dec 2026: a salary counts in the month worked "for now"; HR may change their own record,
+  because the super admin watches. Same message: "other portals dont wait until next year, I have to handover the
+  complete project within 3 weeks, So remove such rules" (ADR-045). They also asked to confirm how staff, roles and
+  teachers work: written into §1.2 and §4.1.
+- **v0.2, and the Accounts wireframe v1.1**: Finalize now posts the salary and Paid takes the money out; the example books
+  were worked out again (October so far: expenses 11,966.00, profit 65,034.00); a month closes only once its salaries are
+  finalized. H3 and H4 say how a role, the teacher's too, is given.
+- **v0.3**, 14 Dec 2026: the owner asked for "appraisals and salary slip", and said yes to the summary: appraisals,
+  warnings, and the salary slip in the staff member's login and by email (§3.11 to §3.13). Three new screens, H10 to H12.
+- **PR**: [#217](https://github.com/jaferpilakkal/raiz-erp/pull/217). **Approved** by the owner, 14 Dec 2026 ("Approved"): the drawing is v1.0.
+
 ### Parent form: the school's number, branch `claude/parent-phone`
 - **Asked**: whether the parent form shows the school's number, +971 50 902 8343, for parents who need help (the number on
   the letterhead and the banner); the owner, 14 Dec 2026: "Yes, show it".

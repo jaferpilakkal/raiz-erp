@@ -1,4 +1,8 @@
-_Last updated: 14 Dec 2026, 17:00 UAE (the owner's session on the brand redesign, branch `claude/parent-phone`; the lease stays with the Accounts session, also the owner's: **the brand redesign is finished and live** (ADR-044); the parent form shows the school's number (#244, live), the last open question of the redesign; no migration; **for the owner**: the UAT (Next 3) and go-live)._
+_Last updated: 14 Dec 2026, 18:00 UAE (the owner's session on the portals, branch `claude/hr-wireframe`; the lease is with the Accounts session, also the owner's: **the HR wireframe is approved (v1.0)**; the owner chose to have **Teachers, Transportation, Parents and year end drawn before HR is built**, checked against each other, then built one by one; **Store waits for the client's details; no marks, only report-card files**; next: the owner confirms one summary of the four, then they are drawn)._
+
+_Earlier: 14 Dec 2026, 15:30 UAE (the owner's session on the HR portal, branch `claude/hr-wireframe`; the lease is with the Accounts session, also the owner's: **the owner added appraisals, warnings and the salary slip in the staff member's login** (`docs/remaining-portals.md` §3.11 to §3.13); HR wireframe v1.0, 15 screens, **approved by the owner**; next: HR's build plan and the Teachers summary; **the owner's**: say whether Store is part of the handover; for Release 1: the UAT (Next 3) and go-live)._
+
+_Earlier: 14 Dec 2026, 17:00 UAE (the owner's session on the brand redesign, branch `claude/parent-phone`; the lease stays with the Accounts session, also the owner's: **the brand redesign is finished and live** (ADR-044); the parent form shows the school's number (#244, live), the last open question of the redesign; no migration; **for the owner**: the UAT (Next 3) and go-live)._
 
 _Earlier: 14 Dec 2026, 16:15 UAE (the owner's session on the brand redesign, branch `claude/brand-answers`; the lease stays with the Accounts session, also the owner's: **the brand redesign is finished and live** (ADR-044), #235 (the workflow that photographs every screen) is merged on the owner's word, and the dark logo and the purple are settled: both are already the designer's own (`docs/plans/brand-redesign.md`, "Left out"); **for the owner**: which phone number of the school the parent form shows; the UAT (Next 3) and go-live)._
 
@@ -6,7 +10,11 @@ _Earlier: 14 Dec 2026, 15:10 UAE (the owner's session on the brand redesign, bra
 
 _Earlier: 14 Dec 2026, 13:20 UAE (the owner's session on the brand redesign, branch `claude/brand-final`; the lease stays with the Accounts session, also the owner's: **#216 (the look), #220 (words, the dashboard) and #221 (the parent form, with #224 after it) are merged and live**; the last one on this branch: the second audit (brand 14 to 21 of 28, ease of use 25 to 28 of 40; `docs/ui-audit/08-second-brand-audit.md`), its fixes, and the rules for new portals (`DESIGN.md`, the checklist in `docs/design-system.md`, guard tests); no migration in any; **next**: the rest of the live check; still open for the owner: the phone number the parent form should show, and from the designer the logo file for dark backgrounds and one confirmed purple)._
 
+_Earlier: 13 Dec 2026, 20:30 UAE (the owner's session on the HR portal, branch `claude/hr-wireframe`; the lease is with the Accounts session, also the owner's: **no portal waits any more**: the owner hands over the complete project by 3 January 2027 (ADR-045 replaces ADR-043's wait for sign-off); **a salary counts in the month worked** (§2.2, Accounts wireframe v1.1); HR wireframe v0.2 with the owner's two answers (§3.10); **next, the owner's**: approve the HR wireframe, say whether Store is part of the handover; for Release 1: the UAT (Next 3) and go-live)._
+
 _Earlier: 13 Dec 2026, 19:30 UAE (the owner's session on the brand redesign, branch `claude/brand-parent`; the lease stays with the Accounts session, also the owner's: **PR 2, the look, is open as #216**; PR 3 and 4 (words, next steps, the dashboard) on `claude/brand-words` and PR 5 (the parent form) on this branch are built, their pictures being looked at; no migration in any; **next**: the live check and a second audit; still open for the owner: the phone number the parent form should show, the PR with the picture workflow (`claude/captures`) to read; the UAT (Next 3) and go-live)._
+
+_Earlier: 13 Dec 2026, 18:40 UAE (the owner's session on the HR portal, branch `claude/hr-wireframe`; the lease is with the Accounts session, also the owner's: **the HR wireframe is drawn** (v0.1, 12 screens, `docs/wireframes/raiz-hr-wireframe.html`) after the owner approved the HR summary; **next, the owner's**: approve it and answer its two questions (`docs/remaining-portals.md` §3.10); for Release 1: the UAT (Next 3) and go-live)._
 
 _Earlier: 13 Dec 2026, 18:30 UAE (the owner's session on the HR portal, branch `claude/accounts-wireframe`; the lease is with the Accounts session, also the owner's: **the owner approved the HR summary** and answered its three questions (`docs/remaining-portals.md` §3.9); the Accounts wireframe is approved (v1.0) and is being built on the branch `accounts` (ADR-043, plan `docs/plans/M17.md` there); **next**: the HR wireframe, for the owner's approval; for Release 1, the owner's: the UAT (Next 3) and go-live)._
 
@@ -1034,12 +1042,11 @@ progress; B9–B12 (one UAT of both portals, the wipe, sign-off) with M16.
    the pupils' photo on the sign-in panel) **merged as `2d4463e` (#186)**; the logo and letterhead uploaded for both
    institutions on screen 10; live check passed (10 Dec 2026). The sign-in header centred (the owner, task 12):
    **merged as `a92ca5b` (#188)**, live check passed. **The plan is done.**
-0d. **The five portals after Release 1** (the owner, 9–11 Dec 2026): requirements final in
+0d. **The five portals besides Release 1** (the owner, 9–11 Dec 2026): requirements final in
    `docs/remaining-portals.md` (Accounts, HR, Teachers, Transportation then live tracking, Parents; circulars; a bell).
-   **Accounts is built now on the branch `accounts`** (ADR-043). First its plan, `docs/plans/M17.md`, in a fresh session,
-   from: `docs/remaining-portals.md` §0, §1 and §2, the wireframe `docs/wireframes/raiz-accounts-wireframe.html` v1.0,
-   ADR-042 and ADR-043, roadmap M17, `docs/data-model.md`, `docs/standards.md`. HR is drawn meanwhile, once its summary
-   is confirmed (§3.9).
+   **One handover by 3 January 2027, no portal waits** (ADR-045). Accounts is being built on the branch `accounts` (plan
+   `docs/plans/M17.md` there, wireframe v1.1) and is merged into `main` when finished. HR: wireframe v1.0, has the
+   owner's approval, then its plan. Next to draw: Teachers, once the owner has confirmed its summary.
 0b. **The roles change** (the owner's decisions of 7 Dec 2026 in an app session, held until the redesign's critique
    closed; settled, never asked again; to be written into requirements, a new ADR and F9's decision log by the plan):
    several roles per person, given per institution (a role column on `staff_access`, backfilled from

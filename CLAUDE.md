@@ -43,10 +43,10 @@ fit together (shared data and its owner, cross-portal flows, build order) is `do
   phase's code, schema or UI (at most a one-line pointer).
 - **Money records never change** (Phase 2, ADR-026): payments, refunds and term entries are insert-only; corrections
   are new rows (cancel, carry, refund). Receipt and credit-note numbers are gap-free per institution (ADR-027).
-- **Release 1 = Admission + Fee collection, one go-live** (the owner, 24 Nov 2026). Until then production holds
-  test data only, is where each milestone is tried, and is wiped before go-live. The other portals go live after it
-  (`docs/blueprint.md` §7). Accounts is built now, on its own branch: nothing of it reaches `main` or the live site
-  before Release 1 is signed off (ADR-043).
+- **The complete project is handed over by 3 January 2027** (the owner, 13 Dec 2026, ADR-045). No portal waits for
+  next year, for Release 1 (Admission + Fee collection) or for its sign-off: each is built once the owner has approved
+  its drawing, and merged into `main` when it is finished. Until real data goes in, production holds test data only, is
+  where each finished portal is tried, and is wiped before go-live.
 - **Fee figures match the client's FEE QUOTATIONS sheet exactly.** The fee engine's golden tests are the contract.
 - **Fictional example data only** in code, tests, seeds, docs and screenshots. Never copy real parent data from the
   admission-form response sheet.
@@ -117,8 +117,9 @@ Playwright · GitHub Actions (CI's `check` and `e2e` on Avrea's runners, ADR-032
 | The brand and design audit of 13 Dec 2026 with six sample pages, and the plan that builds them (ADR-044) | `docs/design/brand-audit/`, `docs/plans/brand-redesign.md` |
 | How all nine portals fit together: shared data and owners, cross-portal flows, build order, open decisions | `docs/blueprint.md` |
 | Phase 2 — Fee collection: the wireframe v0.4, agreed by the owner for the client on 24 Nov 2026 | `docs/wireframes/raiz-fee-wireframe.html` |
-| Accounts portal (built on its own branch, live after Release 1, ADR-043): the wireframe v1.0, full books, approved by the owner on 13 Dec 2026 | `docs/wireframes/raiz-accounts-wireframe.html` |
-| What the five portals after Release 1 must do (Accounts, HR, Teachers, Transportation, Parents), final 11 Dec 2026 | `docs/remaining-portals.md` (how it was settled: `docs/remaining-portals-history.md`) |
+| Accounts portal (built on the branch `accounts`, merged when finished, ADR-045): the wireframe v1.1, full books, approved by the owner on 13 Dec 2026 | `docs/wireframes/raiz-accounts-wireframe.html` |
+| HR portal: the wireframe v1.0, approved by the owner on 14 Dec 2026 | `docs/wireframes/raiz-hr-wireframe.html` |
+| What the five portals besides Release 1 must do (Accounts, HR, Teachers, Transportation, Parents), final 11 Dec 2026 | `docs/remaining-portals.md` (how it was settled: `docs/remaining-portals-history.md`) |
 | Out of Phase 1 | `docs/deferred-items.md` |
 | Design-phase record (historical, do not update) | `docs/handoff.md` |
 

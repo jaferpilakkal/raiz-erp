@@ -1,0 +1,629 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RAIZ ERP — HR Portal Wireframe</title>
+<style>
+:root{
+  --bg:#ececed; --panel:#f7f7f8; --card:#fff;
+  --line:#b9b9c2; --line2:#e3e3e8; --ink:#17171a; --mut:#6c6c77;
+  --note:#8a5a00; --noteBg:#fdf6e9; --noteLine:#e6cf9e;
+  --ok:#1f6b3f; --okBg:#eef7f1; --okLine:#bfe0cb;
+  --warn:#9b2c2c; --warnBg:#fcf2f2; --warnLine:#e3c3c3;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);
+  font:13px/1.5 "Inter",-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{display:flex;min-height:100vh}
+
+/* sidebar */
+.side{width:252px;flex:0 0 252px;background:#1d1d21;color:#d9d9de;padding:18px 0;
+      position:sticky;top:0;height:100vh;overflow:auto}
+.side h1{font-size:13px;letter-spacing:.1em;margin:0 18px 2px;color:#fff;text-transform:uppercase}
+.side .sub{font-size:11px;color:#8a8a95;margin:0 18px 16px;line-height:1.45}
+.side .grp{font-size:9.5px;letter-spacing:.14em;text-transform:uppercase;color:#71717d;margin:16px 18px 5px}
+.side a{display:block;padding:6.5px 18px;color:#c6c6cf;text-decoration:none;font-size:12.5px;
+        border-left:3px solid transparent;cursor:pointer}
+.side a:hover{background:#26262c;color:#fff}
+.side a.on{background:#2e2e36;color:#fff;border-left-color:#fff}
+.main{flex:1;padding:24px 30px 80px;max-width:1200px;min-width:0}
+@media(max-width:760px){
+  .wrap{display:block}
+  .side{width:auto;height:auto;position:static}
+  .main{padding:16px 12px 60px}
+}
+
+/* screen chrome */
+.screen{display:none}.screen.on{display:block}
+.crumb{font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--mut);margin-bottom:5px}
+.shead{margin:0 0 5px;font-size:19px;font-weight:650;letter-spacing:-.01em}
+.sdesc{margin:0 0 16px;color:var(--mut);max-width:74ch}
+
+/* primitives */
+.frame{background:var(--card);border:1px solid var(--line);border-radius:4px;overflow:hidden;margin-bottom:16px}
+.topbar{display:flex;align-items:center;gap:9px;padding:8px 12px;border-bottom:1px solid var(--line2);
+        background:var(--panel);font-size:12px;flex-wrap:wrap}
+.logo{width:21px;height:21px;border:1px solid var(--line);border-radius:3px;display:grid;
+      place-items:center;font-size:8.5px;color:var(--mut);background:#fff}
+.spacer{flex:1}
+.pill{border:1px solid var(--line);border-radius:999px;padding:1.5px 9px;font-size:11px;color:var(--mut);background:#fff}
+.tabs{display:flex;border-bottom:1px solid var(--line2);background:#fff;overflow:auto}
+.tab{padding:9px 13px;font-size:12px;color:var(--mut);border-bottom:2px solid transparent;white-space:nowrap}
+.tab.on{color:var(--ink);border-bottom-color:var(--ink);font-weight:600}
+.body{padding:15px}
+.cols{display:grid;gap:15px}
+.c2{grid-template-columns:1fr 1fr}.c3{grid-template-columns:repeat(3,1fr)}
+.c4{grid-template-columns:repeat(4,1fr)}.c21{grid-template-columns:2fr 1fr}.c12{grid-template-columns:1fr 2fr}
+@media(max-width:920px){.cols{grid-template-columns:1fr!important}}
+
+.box{border:1px solid var(--line2);border-radius:3px;padding:12px;background:#fff}
+.box h4{margin:0 0 9px;font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--mut);font-weight:650}
+.box h4 .r{float:right;text-transform:none;letter-spacing:0;font-weight:400;font-size:11px}
+.box.ok{border-color:var(--okLine);background:var(--okBg)} .box.ok h4{color:var(--ok)}
+.box.am{border-color:var(--noteLine);background:var(--noteBg)} .box.am h4{color:var(--note)}
+.box.rd{border-color:var(--warnLine);background:var(--warnBg)} .box.rd h4{color:var(--warn)}
+
+/* the lock toggle: deliberately small and quiet */
+.lock{float:right;display:inline-flex;align-items:center;gap:4px;font-size:10px;color:#b0b0b8;
+      text-transform:none;letter-spacing:0;font-weight:400}
+.lock .sw{width:20px;height:11px;border-radius:999px;background:#dedee3;position:relative;display:inline-block}
+.lock .sw::after{content:"";position:absolute;top:2px;left:2px;width:7px;height:7px;border-radius:50%;background:#fff}
+.lock.on{color:var(--note)}
+.lock.on .sw{background:var(--note)}
+.lock.on .sw::after{left:11px}
+
+.fld{margin-bottom:9px}
+.fld label{display:block;font-size:11px;color:var(--mut);margin-bottom:3px}
+.val{padding:3px 0 5px;font-size:12.5px;color:var(--ink);border-bottom:1px solid var(--line2);min-height:24px}
+.inp{height:29px;border:1px solid var(--line);border-radius:3px;background:#fff;display:flex;
+     align-items:center;padding:0 9px;color:#4a4a54;font-size:12px;gap:6px}
+.inp.e{color:#a7a7b0}
+.inp.sel::after{content:"▾";margin-left:auto;color:var(--mut)}
+.inp.ta{height:56px;align-items:flex-start;padding-top:6px}
+.inp.ro{background:#f2f2f4;color:var(--mut)}
+.row{display:grid;gap:9px}
+.row>*,.cols>*{min-width:0}
+.val,code{overflow-wrap:anywhere}
+.r2{grid-template-columns:1fr 1fr}.r3{grid-template-columns:repeat(3,1fr)}.r4{grid-template-columns:repeat(4,1fr)}
+@media(max-width:600px){.r3,.r4{grid-template-columns:1fr 1fr}}
+.radio{display:flex;gap:14px;font-size:12px;padding:5px 0;flex-wrap:wrap}
+.radio span::before{content:"○ ";color:var(--mut)}
+.radio span.on::before{content:"● ";color:var(--ink)}
+.std{display:block;font-size:10.5px;color:#a7a7b0}
+
+.btn{display:inline-flex;align-items:center;gap:5px;height:29px;padding:0 12px;border:1px solid var(--line);
+     border-radius:3px;background:#fff;font-size:12px;color:var(--ink)}
+.btn.p{background:#1d1d21;color:#fff;border-color:#1d1d21}
+.btn.sm{height:24px;padding:0 9px;font-size:11px}
+.btns{display:flex;gap:7px;flex-wrap:wrap;align-items:center}
+
+table{width:100%;border-collapse:collapse;font-size:12px}
+th{text-align:left;font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--mut);
+   font-weight:650;padding:7px 9px;border-bottom:1px solid var(--line);background:var(--panel);white-space:nowrap}
+th .x{font-weight:400;text-transform:none;letter-spacing:0}
+td{padding:7px 9px;border-bottom:1px solid var(--line2);color:#3b3b42}
+tr:last-child td{border-bottom:0}
+td.n,th.n{text-align:right;white-space:nowrap}
+tr.tot td{border-top:1px solid var(--line);font-weight:650;color:var(--ink)}
+tr.x td{color:#a7a7b0;text-decoration:line-through}
+.scroll{overflow-x:auto}
+
+/* month ticks */
+td.m,th.m{text-align:center;white-space:nowrap;padding:7px 5px;font-size:11.5px}
+td.m.off{color:#b3b3bb;text-decoration:line-through}
+.tb{border-left:1px solid var(--line)}
+.ck::before{content:"☑ ";color:var(--ink)}
+.un::before{content:"☐ ";color:var(--mut)}
+
+.tag{display:inline-block;font-size:10.5px;padding:1px 7px;border-radius:999px;
+     border:1px solid var(--line2);background:var(--panel);color:var(--mut);white-space:nowrap}
+.tag.g{background:var(--okBg);border-color:var(--okLine);color:var(--ok)}
+.tag.r{background:var(--warnBg);border-color:var(--warnLine);color:var(--warn)}
+.tag.y{background:var(--noteBg);border-color:var(--noteLine);color:var(--note)}
+.tag.k{background:#1d1d21;border-color:#1d1d21;color:#fff}
+
+.kpi{border:1px solid var(--line2);border-radius:3px;padding:10px 12px;background:#fff}
+.kpi .l{font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--mut)}
+.kpi .v{font-size:21px;font-weight:650;margin-top:2px;letter-spacing:-.02em}
+.kpi .d{font-size:11px;color:var(--mut)}
+.kpi table td{padding:3px 0;border:0;font-size:11.5px}
+
+.note{border:1px solid var(--noteLine);background:var(--noteBg);color:var(--note);
+      border-radius:3px;padding:9px 11px;font-size:12px;margin:0 0 13px}
+.auto-b{border:1px dashed var(--ok);background:var(--okBg);color:var(--ok);border-radius:3px;
+        padding:9px 11px;font-size:12px;margin:0 0 13px}
+.note ul,.auto-b ul{margin:5px 0 0 16px;padding:0}
+.note li,.auto-b li{margin-bottom:2px}
+
+/* swimlane */
+.lane{display:grid;grid-template-columns:150px 1fr 1fr 1fr;border:1px solid var(--line);
+      border-radius:4px;overflow:hidden;background:#fff;font-size:12px}
+.lane>div{border-right:1px solid var(--line2);border-bottom:1px solid var(--line2);padding:10px 11px;min-height:54px}
+.lane>div:nth-child(4n){border-right:0}
+.lane .hd{background:var(--panel);font-weight:650;font-size:10.5px;letter-spacing:.08em;
+          text-transform:uppercase;color:var(--mut);min-height:0;padding:8px 11px}
+.lane .role{background:var(--panel);font-weight:600;color:var(--ink);font-size:11.5px}
+.lane .act b{display:block;font-size:11.5px;margin-bottom:2px}
+.lane .act span{color:var(--mut);font-size:11px}
+.lane .no{background:#fafafb;color:#b3b3bb;font-size:11px}
+.lane .out{background:var(--okBg);color:var(--ok);font-size:11px}
+@media(max-width:760px){.lane{grid-template-columns:1fr}.lane>div{border-right:0}}
+
+.small{font-size:11.5px;color:var(--mut)}
+ul.tight{margin:5px 0 0 17px;padding:0}
+ul.tight li{margin-bottom:3px}
+
+/* suggestions under the search box */
+.sugg{border:1px solid var(--line);border-top:0;border-radius:0 0 3px 3px;background:#fff;
+      box-shadow:0 4px 10px rgba(0,0,0,.06)}
+.sugg div{padding:6px 9px;border-bottom:1px solid var(--line2);font-size:12px}
+.sugg div:last-child{border-bottom:0}
+.sugg b{background:#fff4c2}
+
+/* dialog */
+.dlg{max-width:560px;border:1px solid var(--line);border-radius:5px;background:#fff;
+     box-shadow:0 8px 24px rgba(0,0,0,.08);margin-bottom:16px}
+.dlg .dh{padding:10px 14px;border-bottom:1px solid var(--line2);font-weight:650}
+.dlg .db{padding:14px}
+.dlg .df{padding:10px 14px;border-top:1px solid var(--line2);display:flex;gap:7px;justify-content:flex-end}
+
+/* printed documents */
+.doc{background:#fff;border:1px solid var(--line);border-radius:3px;padding:22px 26px;font-size:11.5px;max-width:720px}
+.doc .dh{text-align:center;font-weight:700;letter-spacing:.06em;font-size:13px;
+         border-bottom:2px solid var(--ink);padding-bottom:9px;margin-bottom:13px}
+.doc .lh{display:flex;gap:10px;align-items:center;margin-bottom:12px}
+.doc .lh .logo{width:38px;height:38px}
+.doc .sec{font-size:10px;letter-spacing:.1em;text-transform:uppercase;font-weight:700;
+          background:#ececee;padding:4px 8px;margin:13px 0 8px}
+.doc .dr{display:grid;grid-template-columns:120px 1fr 110px 1fr;gap:5px 10px;padding:3px 0;align-items:center}
+@media(max-width:600px){.doc{padding:14px}.doc .dr{grid-template-columns:100px 1fr}}
+.doc .k{color:var(--mut);font-size:10.5px}
+.doc .v{border-bottom:1px dotted var(--line);min-height:16px;color:#2a2a30}
+.doc table td,.doc table th{padding:5px 7px}
+.doc .sign{display:grid;grid-template-columns:1fr 1fr;gap:40px;margin-top:26px}
+.doc .sign div{border-top:1px solid var(--ink);padding-top:5px;font-size:10.5px;color:var(--mut)}
+.doc .stamp{display:inline-block;border:2px solid var(--warn);color:var(--warn);font-weight:700;
+            letter-spacing:.12em;padding:2px 10px;transform:rotate(-4deg)}
+.dlg{max-width:none}
+table.pay td:first-child{min-width:150px} table.pay th,table.pay td{padding-left:6px;padding-right:6px}
+@media(max-width:600px){.r2{grid-template-columns:1fr}}
+</style>
+<style>
+.bars{display:flex;align-items:flex-end;gap:6px;height:120px;padding:6px 0;border-bottom:1px solid var(--line2)}
+.bars div{flex:1;display:flex;gap:2px;align-items:flex-end;height:100%}
+.bars i{flex:1;background:#c9c9d1;display:block}
+.bars i.x{background:#7c7c88}
+.blab{display:flex;gap:6px;font-size:10px;color:var(--mut)}
+.blab span{flex:1;text-align:center}
+.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+
+td.num{font-size:12px} th.num{font-size:inherit}
+.lk{color:var(--ink);text-decoration:underline;cursor:pointer;text-transform:none;letter-spacing:0;font-weight:500;white-space:nowrap}
+.btn[data-go]{cursor:pointer}
+.addc{grid-template-columns:290px 1fr;align-items:start}
+.mg{padding:9px 13px 3px;font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--mut);font-weight:650}
+button.mi{display:block;width:100%;text-align:left;font:inherit;font-size:12.5px;border:0;background:none;padding:6px 13px;cursor:pointer;color:var(--ink);border-left:3px solid transparent}
+button.mi:hover{background:var(--panel)} button.mi.on{background:var(--panel);border-left-color:var(--ink);font-weight:600}
+button.mi:focus-visible,.side a:focus-visible,.lk:focus-visible,.btn:focus-visible{outline:2px solid #3b6fd4;outline-offset:-2px}
+.sides{display:grid;grid-template-columns:1fr 1fr;gap:18px;padding:11px 14px;background:var(--okBg);border-top:1px dashed var(--okLine);font-size:12px}
+.sides b{font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--ok)}
+.sides p{margin:4px 0 0;display:flex;justify-content:space-between;gap:10px} .sides i{font-style:normal;font-variant-numeric:tabular-nums;white-space:nowrap}
+tr.open>td{background:var(--panel)} tr.open td td{background:transparent}
+@media(max-width:600px){.sides{grid-template-columns:1fr}}
+.dlg{max-width:none}
+table.pay td:first-child{min-width:150px} table.pay th,table.pay td{padding-left:6px;padding-right:6px}
+@media(max-width:600px){.r2{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<nav class="side">
+  <h1>RAIZ ERP</h1>
+  <div class="sub">HR portal wireframe<br><b style="color:#fff">v1.0 · approved</b><br>14 Dec 2026</div>
+
+  <div class="grp">Overview</div>
+  <a data-s="scope" class="on">H0 · What it does &amp; who does it</a>
+  <div class="grp">Every day</div>
+  <a data-s="dash">H1 · Dashboard</a>
+  <div class="grp">Staff</div>
+  <a data-s="staff">H2 · Staff list</a>
+  <a data-s="profile">H3 · A staff profile</a>
+  <a data-s="new">H4 · Add a staff member</a>
+  <a data-s="remove">H5 · Remove a staff member</a>
+  <div class="grp">Leave</div>
+  <a data-s="leave">H6 · Leave</a>
+  <div class="grp">Salary</div>
+  <a data-s="pay">H7 · The month's salaries</a>
+  <a data-s="final">H8 · Finalize &amp; Paid</a>
+  <a data-s="adv">H9 · Advances</a>
+  <div class="grp">Appraisals</div>
+  <a data-s="appr">H10 · Appraisals</a>
+  <a data-s="warn">H11 · Warnings</a>
+  <div class="grp">Staff login</div>
+  <a data-s="mine">H12 · My page</a>
+  <div class="grp">Settings</div>
+  <a data-s="setup">H13 · Lists, holidays &amp; start</a>
+  <div class="grp">For you</div>
+  <a data-s="decisions">H14 · Decisions</a>
+
+  <div class="sub" style="margin-top:20px">⚙ = done by the system, no button.<br>
+  <span class="lock" style="float:none">🔒<span class="sw"></span></span> = locked; switch on to change.<br><br>
+  Amounts in AED. All names and figures are made up; they add up across the screens and agree with the Accounts wireframe.<br><br>
+  Grey sketch style: the real screens follow the design system.</div>
+</nav>
+
+<main class="main">
+
+<!-- ============ H0 ============ -->
+<section class="screen on" id="scope">
+  <div class="crumb">Overview</div>
+  <h2 class="shead">H0 · What it does &amp; who does it</h2>
+  <p class="sdesc">One record for each staff member, their leave, and one salary run a month for each institution. The month's salaries then arrive in Accounts by themselves.</p>
+  <div class="cols c3" style="margin-bottom:16px">
+    <div class="box"><h4>1 · The staff record</h4>Details, salary, bank, documents and login in one place (H2 to H4). Someone who leaves is made inactive, never deleted (H5).</div>
+    <div class="box"><h4>2 · Leave</h4>Entered on the day, then HR decides: paid or unpaid (H6). Unpaid days come off the salary by themselves.</div>
+    <div class="box"><h4>3 · The month's salaries</h4>A draft fills itself all month (H7). HR finalizes it on the last working day, the bank pays, and HR presses Paid (H8).</div>
+  </div>
+  <div class="lane">
+    <div class="hd">Role</div><div class="hd">Staff records</div><div class="hd">Leave</div><div class="hd">Salaries</div>
+    <div class="role">HR<br><span class="small" style="font-weight:400">own institution</span></div>
+    <div class="act"><b>Adds, changes, removes staff</b><span>Documents too. Starts and finishes appraisals, adds warnings</span></div><div class="act"><b>Enters and verifies leave</b><span>Keeps the holiday list</span></div><div class="act"><b>Bonus, deduction, advance, Finalize, Paid</b></div>
+    <div class="role">Super admin<br><span class="small" style="font-weight:400">both institutions</span></div>
+    <div class="act"><b>All HR does</b><span>Gives logins and roles in both. Appraises HR and the coordinators</span></div><div class="act"><b>All HR does</b></div><div class="act"><b>All HR does</b></div>
+    <div class="role">Institution admin<br><span class="small" style="font-weight:400">own institution</span></div>
+    <div class="act"><b>Reads everything, salaries included</b><span>Gives logins and roles, as today</span></div><div class="act"><b>Reads</b></div><div class="act"><b>Reads</b></div>
+    <div class="role">Academic coordinator<br><span class="small" style="font-weight:400">own institution</span></div>
+    <div class="act"><b>Fills in teachers' appraisals</b><span>Sees no salaries</span></div><div class="act"><b>Enters teachers' leave</b><span>HR verifies it</span></div><div class="no">—</div>
+    <div class="role">Accountant<br><span class="small" style="font-weight:400">own institution</span></div>
+    <div class="no">—</div><div class="no">—</div><div class="act"><b>Pays out advances, in Accounts</b><span>Opens a paid month's salary sheet, read-only</span></div>
+    <div class="role">Every staff member<br><span class="small" style="font-weight:400">with a login</span></div>
+    <div class="act"><b>Sees their own appraisals and warnings</b><span>On My page (H12)</span></div><div class="no">—</div><div class="act"><b>Sees their own salary slips</b></div>
+  </div>
+  <div class="cols c2" style="margin-top:16px">
+    <div class="box"><h4>Rules on every screen</h4><ul class="tight">
+      <li>Each person is employed, and paid, by one institution. They may hold roles in both.</li>
+      <li>A salary change starts from a month. Past months keep the salary they were paid on.</li>
+      <li>One day's pay is the salary ÷ 30, half a day ÷ 60, worked out in fils.</li>
+      <li>A finalized month never changes. A mistake is put right next month as an <b>arrear</b>, plus or minus.</li>
+      <li>Every saved part is read-only behind its quiet 🔒 switch.</li></ul></div>
+    <div class="box"><h4>Not in this portal</h4><ul class="tight">
+      <li>Later: attendance from the fingerprint device, staff asking for leave in their login.</li>
+      <li>Not planned: gratuity (worked out outside), leave allowances and balances, the law's sick-leave pay steps.</li>
+      <li>Bus drivers and supervisors are contractors, so they are not staff here.</li></ul></div>
+  </div>
+</section>
+
+<!-- ============ H1 ============ -->
+<section class="screen" id="dash">
+  <div class="crumb">Every day</div>
+  <h2 class="shead">H1 · Dashboard</h2>
+  <p class="sdesc">HR's home page: what needs doing, who is away today, and where this month's salaries stand.</p>
+  <div class="frame"><div class="topbar"><div class="logo">R</div><b>HR</b><span class="pill">Raiz Learning Centre</span><span class="spacer"></span><span class="pill">🔔 5</span><span class="pill">HR · Rana Example</span><span class="btn" data-go="leave">+ Add leave</span><span class="btn p" data-go="new">+ Add staff</span></div>
+    <div class="body">
+      <div class="cols c21" style="margin-bottom:15px">
+        <div class="box am"><h4>Needs action · Monday 25 October 2027</h4><div class="scroll"><table>
+          <tr><td><span class="tag r">Expired</span></td><td>Bilal Example's Emirates ID, 20 October</td><td><a class="lk" data-go="profile">Open</a></td></tr>
+          <tr><td><span class="tag y">4 days</span></td><td>Finalize October's salaries on <b>Friday 29 October</b>, the last working day</td><td><a class="lk" data-go="pay">Salaries</a></td></tr>
+          <tr><td><span class="tag y">4 days</span></td><td>Ibrahim Example's last salary is due by <b>29 October</b> (he left on 15 October)</td><td><a class="lk" data-go="remove">Last salary</a></td></tr>
+          <tr><td><span class="tag y">To verify</span></td><td>Leave: Noor Example, 21 to 22 October</td><td><a class="lk" data-go="leave">Verify</a></td></tr>
+          <tr><td><span class="tag y">To verify</span></td><td>Leave: Yusuf Example, today</td><td><a class="lk" data-go="leave">Verify</a></td></tr>
+          <tr><td><span class="tag y">15 days</span></td><td>Omar Example's visa ends 9 November</td><td><a class="lk" data-go="profile">Open</a></td></tr>
+          <tr><td><span class="tag">54 days</span></td><td>Sara Example's contract ends 18 December</td><td><a class="lk" data-go="profile">Open</a></td></tr>
+          <tr><td><span class="tag y">To finish</span></td><td>Salma Example's appraisal, filled in by Maryam</td><td><a class="lk" data-go="appr">Open</a></td></tr>
+          <tr><td><span class="tag">Due</span></td><td>Bilal Example has had no appraisal since 20 October 2026</td><td><a class="lk" data-go="appr">Start</a></td></tr>
+        </table></div><p class="small">A document shows grey from 60 days before, amber from 30, red once expired. HR also gets one email at each step.</p></div>
+        <div><div class="box" style="margin-bottom:15px"><h4>Away today</h4><table><tr><td>Yusuf Example</td><td class="small">Teacher, Arabic</td><td><span class="tag y">To verify</span></td></tr></table></div>
+          <div class="box"><h4>October's salaries <a class="lk r" data-go="pay">Open</a></h4><table>
+            <tr><td>State</td><td class="num"><span class="tag">Draft</span></td></tr><tr><td>People in it</td><td class="num">12</td></tr><tr><td>Advances to take back</td><td class="num">1,300.00</td></tr></table>
+            <p class="small">September: 58,000.00, paid on 1 October.</p></div></div>
+      </div>
+      <div class="cols c3">
+        <div class="kpi"><div class="l">Active staff</div><div class="v">12</div><div class="d">Academic 8 · Office 4</div></div>
+        <div class="kpi"><div class="l">Joined this month</div><div class="v">1</div><div class="d">Khadija Example, 18 October</div></div>
+        <div class="kpi"><div class="l">Left this month</div><div class="v">1</div><div class="d">Ibrahim Example, 15 October</div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ H2 ============ -->
+<section class="screen" id="staff">
+  <div class="crumb">Staff</div>
+  <h2 class="shead">H2 · Staff list</h2>
+  <p class="sdesc">Active staff by default. Someone who left is under "Inactive", with everything kept.</p>
+  <div class="frame"><div class="topbar"><div class="logo">R</div><b>Staff</b><span class="pill">Raiz Learning Centre</span><span class="spacer"></span><span class="btn p" data-go="new">+ Add staff</span></div>
+    <div class="topbar" style="background:#fff"><span class="pill">Active ▾</span><span class="pill">All departments ▾</span><span class="pill">All job titles ▾</span><span class="small">12 people</span><span class="spacer"></span><span class="small">the super admin also picks the institution</span></div>
+    <div class="body scroll"><table><tr><th>Name</th><th>Job title</th><th>Department</th><th>Joined</th><th>Login role</th><th>Documents</th></tr><tr><td><a class="lk" data-go="profile">Maryam Example</a></td><td>Academic coordinator</td><td>Academic</td><td>1 Aug 2023</td><td>Academic coordinator</td><td></td></tr><tr><td><a class="lk" data-go="profile">Ahmed Example</a></td><td>Teacher, Maths</td><td>Academic</td><td>1 Sep 2024</td><td>Teacher</td><td></td></tr><tr><td><a class="lk" data-go="profile">Omar Example</a></td><td>Teacher, Science</td><td>Academic</td><td>15 Jan 2025</td><td>Teacher</td><td><span class="tag y">Visa, 15 days</span></td></tr><tr><td><a class="lk" data-go="profile">Sara Example</a></td><td>Teacher, English</td><td>Academic</td><td>19 Dec 2025</td><td>Teacher</td><td><span class="tag">Contract, 54 days</span></td></tr><tr><td><a class="lk" data-go="profile">Salma Example</a></td><td>Teacher, Islamic</td><td>Academic</td><td>1 Sep 2025</td><td>Teacher</td><td></td></tr><tr><td><a class="lk" data-go="profile">Yusuf Example</a></td><td>Teacher, Arabic</td><td>Academic</td><td>1 Sep 2024</td><td>Teacher</td><td><span class="small">no Emirates ID yet</span></td></tr><tr><td><a class="lk" data-go="profile">Noor Example</a></td><td>Class teacher, Grade 2</td><td>Academic</td><td>1 Apr 2026</td><td>Class teacher</td><td></td></tr><tr><td><a class="lk" data-go="profile">Bilal Example</a></td><td>Teacher, PE</td><td>Academic</td><td>1 Sep 2025</td><td>Teacher</td><td><span class="tag r">Emirates ID expired</span></td></tr><tr><td><a class="lk" data-go="profile">Rana Example</a></td><td>HR officer</td><td>Office</td><td>1 Feb 2024</td><td>HR</td><td></td></tr><tr><td><a class="lk" data-go="profile">Lina Example</a></td><td>Accountant</td><td>Office</td><td>1 Mar 2025</td><td>Accountant</td><td></td></tr><tr><td><a class="lk" data-go="profile">Hana Example</a></td><td>Admission officer</td><td>Office</td><td>1 Jun 2025</td><td>Admission officer</td><td></td></tr><tr><td><a class="lk" data-go="profile">Khadija Example</a></td><td>Office assistant</td><td>Office</td><td>18 Oct 2027</td><td>—</td><td><span class="small">no ministry number yet</span></td></tr></table></div></div>
+  <div class="frame"><div class="topbar" style="background:#fff"><span class="pill">Inactive ▾</span><span class="small">1 person</span></div>
+    <div class="body scroll"><table><tr><th>Name</th><th>Job title</th><th>Joined</th><th>Last working day</th><th>Reason</th></tr><tr><td><a class="lk" data-go="remove">Ibrahim Example</a></td><td>Office assistant</td><td>1 Aug 2024</td><td>15 Oct 2027</td><td>Resigned</td></tr></table></div></div>
+</section>
+
+<!-- ============ H3 ============ -->
+<section class="screen" id="profile">
+  <div class="crumb">Staff</div>
+  <h2 class="shead">H3 · A staff profile</h2>
+  <p class="sdesc">Everything about one person on one page. Each part is read-only until its switch is turned on; saving turns it off again.</p>
+  <div class="frame"><div class="topbar"><div class="logo">R</div><b>Omar Example</b><span class="pill">Raiz Learning Centre</span><span class="tag g">Active</span><span class="spacer"></span><span class="btn" data-go="remove">Remove staff member</span></div>
+    <div class="body">
+      <div class="cols c2">
+        <div class="box"><h4>Person <span class="lock">🔒<span class="sw"></span></span></h4><div class="row r2"><div class="fld"><label>Full name</label><div class="val">Omar Example</div></div><div class="fld"><label>Date of birth</label><div class="val">3 Mar 1992</div></div><div class="fld"><label>Gender</label><div class="val">Male</div></div><div class="fld"><label>Nationality</label><div class="val">Jordanian</div></div><div class="fld"><label>Mobile</label><div class="val">+971 50 000 0000</div></div><div class="fld"><label>Email</label><div class="val">omar@example.com</div></div><div class="fld"><label>Emergency contact number</label><div class="val">+971 50 000 0001</div></div><div class="fld"><label>Photo</label><div class="val">added</div></div></div></div>
+        <div class="box"><h4>Job <span class="lock">🔒<span class="sw"></span></span></h4><div class="row r2"><div class="fld"><label>Job title</label><div class="val">Teacher, Science</div></div><div class="fld"><label>Department</label><div class="val">Academic</div></div><div class="fld"><label>Employed by</label><div class="val">Raiz Learning Centre</div></div><div class="fld"><label>Joining date</label><div class="val">15 Jan 2025</div></div><div class="fld"><label>Contract type</label><div class="val">Full time</div></div><div class="fld"><label>Probation ends</label><div class="val">14 Jul 2025</div></div><div class="fld"><label>Contract ends</label><div class="val">—</div></div><div class="fld"><label>Ministry person number</label><div class="val">00000000000001</div></div></div></div>
+        <div class="box"><h4>Salary <span class="lock on">🔓<span class="sw"></span></span></h4><div class="scroll"><table><tr><th>From</th><th class="num">Basic</th><th class="num">Housing</th><th class="num">Transport</th><th class="num">Total</th></tr>
+          <tr><td>September 2027 <span class="tag g">now</span></td><td class="num">3,400</td><td class="num">1,000</td><td class="num">600</td><td class="num"><b>5,000</b></td></tr>
+          <tr><td>January 2025</td><td class="num">3,100</td><td class="num">1,000</td><td class="num">600</td><td class="num">4,700</td></tr></table></div>
+          <div style="border-top:1px dashed var(--line);margin-top:10px;padding-top:10px"><b>New salary</b><div class="row r4" style="margin-top:7px"><div class="fld"><label>From</label><div class="inp sel">Jan 2028</div></div><div class="fld"><label>Basic</label><div class="inp ">3,700</div></div><div class="fld"><label>Housing</label><div class="inp ">1,000</div></div><div class="fld"><label>Transport</label><div class="inp ">600</div></div></div>
+          <div class="btns"><span class="btn sm">Add allowance</span><span class="spacer"></span><span class="btn sm">Cancel</span><span class="btn sm p">Save</span></div></div>
+          <p class="small">The switch is on here, to show a raise. Months already finalized keep the old salary.</p></div>
+        <div class="box"><h4>Bank <span class="lock">🔒<span class="sw"></span></span></h4><div class="row r2"><div class="fld"><label>Bank</label><div class="val">Example Bank</div></div><div class="fld"><label>IBAN</label><div class="val">AE00 0000 0000 0000 0000 001</div></div></div><p class="small">Needed for the bank's salary file.</p>
+          <h4 style="margin-top:16px">Login and roles <span class="lock">🔒<span class="sw"></span></span></h4><table><tr><td>Raiz Learning Centre</td><td>Teacher</td></tr><tr><td>Raiz Global</td><td class="small">none</td></tr></table><p class="small">Given by an admin, as today. One person can have several roles, and many people the same one. The first role emails an invitation.<br><b>Teacher</b> is a role like the others. Giving it here, or the coordinator adding him to the teachers list, is the same thing: he is on that list while he has it. The job title gives no role.</p></div>
+        <div class="box"><h4>Documents <span class="lock">🔒<span class="sw"></span></span></h4><div class="scroll"><table><tr><th>Document</th><th>Number</th><th>Expires</th><th></th></tr>
+          <tr><td>Emirates ID</td><td>784-0000-0000000-0</td><td>2 Feb 2029</td><td><u>open</u></td></tr><tr><td>Visa</td><td></td><td>9 Nov 2027 <span class="tag y">15 days</span></td><td><u>open</u></td></tr><tr><td>Passport</td><td></td><td>11 May 2031</td><td><u>open</u></td></tr><tr><td>Work permit</td><td></td><td>30 Jan 2029</td><td><u>open</u></td></tr>
+          <tr><td>Spouse's Emirates ID</td><td class="small" colspan="3">if applicable</td></tr></table></div>
+          <h4 style="margin-top:16px">Appraisals <a class="lk r" data-go="appr">Open</a></h4><table><tr><td>January to December 2026, by Maryam Example</td><td class="num">4.4 of 5</td><td><u>open</u></td></tr></table>
+          <h4 style="margin-top:16px">Warnings <span class="lock">🔒<span class="sw"></span></span></h4><p class="small">None.</p></div>
+        <div class="box"><h4>Leave, April 2027 to March 2028 <a class="lk r" data-go="leave">All leave</a></h4><table><tr><td>Days off</td><td class="num">3</td></tr><tr><td>Paid</td><td class="num">2</td></tr><tr><td>Unpaid</td><td class="num">1</td></tr></table>
+          <h4 style="margin-top:16px">Advances <a class="lk r" data-go="adv">Open</a></h4><table><tr><td>800.00, paid out 15 October</td><td>comes off October's salary</td></tr></table>
+          <h4 style="margin-top:16px">Salary slips</h4><table><tr><td>September 2027</td><td class="num">5,000.00</td><td><u>open</u></td></tr></table></div>
+      </div>
+    </div></div>
+</section>
+
+<!-- ============ H4 ============ -->
+<section class="screen" id="new">
+  <div class="crumb">Staff</div>
+  <h2 class="shead">H4 · Add a staff member</h2>
+  <p class="sdesc">One form. Only what is needed to employ and pay someone is required; the rest can come later.</p>
+  <div class="frame"><div class="topbar"><div class="logo">R</div><b>Add a staff member</b><span class="pill">Raiz Learning Centre</span></div>
+    <div class="body"><div class="cols c2">
+      <div class="box"><h4>Person</h4><div class="row r2"><div class="fld"><label>Full name <span style="color:var(--warn)">*</span></label><div class="inp ">Khadija Example</div></div><div class="fld"><label>Date of birth <span style="color:var(--warn)">*</span></label><div class="inp ">9 Jun 1996</div></div><div class="fld"><label>Gender <span style="color:var(--warn)">*</span></label><div class="inp sel">Female</div></div><div class="fld"><label>Nationality <span style="color:var(--warn)">*</span></label><div class="inp sel">Indian</div></div><div class="fld"><label>Mobile <span style="color:var(--warn)">*</span></label><div class="inp ">+971 50 000 0002</div></div><div class="fld"><label>Emergency contact number <span style="color:var(--warn)">*</span></label><div class="inp ">+971 50 000 0003</div></div><div class="fld"><label>Email</label><div class="inp e">needed only for a login</div></div><div class="fld"><label>Photo</label><div class="inp e">Choose a photo</div></div></div></div>
+      <div class="box"><h4>Job</h4><div class="row r2"><div class="fld"><label>Job title <span style="color:var(--warn)">*</span></label><div class="inp sel">Office assistant</div></div><div class="fld"><label>Department <span style="color:var(--warn)">*</span></label><div class="inp sel">Office</div></div><div class="fld"><label>Employed by <span style="color:var(--warn)">*</span></label><div class="inp sel">Raiz Learning Centre</div></div><div class="fld"><label>Joining date <span style="color:var(--warn)">*</span></label><div class="inp ">18 Oct 2027</div></div><div class="fld"><label>Contract type</label><div class="inp sel e">Choose</div></div><div class="fld"><label>Probation ends</label><div class="inp e">Date</div></div><div class="fld"><label>Contract ends</label><div class="inp e">Date</div></div><div class="fld"><label>Ministry person number</label><div class="inp e">14 digits, once it arrives</div></div></div></div>
+      <div class="box"><h4>Salary and bank</h4><div class="row r2"><div class="fld"><label>Basic salary <span style="color:var(--warn)">*</span></label><div class="inp ">2,200</div></div><div class="fld"><label>Housing allowance</label><div class="inp ">900</div></div><div class="fld"><label>Transport allowance</label><div class="inp ">400</div></div><div class="fld"><label>Total ⚙</label><div class="inp ro">3,500</div></div><div class="fld"><label>Bank <span style="color:var(--warn)">*</span></label><div class="inp sel">Example Bank</div></div><div class="fld"><label>IBAN <span style="color:var(--warn)">*</span></label><div class="inp ">AE00 0000 0000 0000 0000 002</div></div></div><span class="btn sm">Add allowance</span></div>
+      <div class="box"><h4>Documents <span class="r">all optional · PDF, JPG or PNG, under 2 MB</span></h4><div class="scroll"><table><tr><th>Document</th><th>File</th><th>Expires</th></tr>
+        <tr><td>Emirates ID</td><td><span class="btn sm">Choose</span></td><td class="small">date, and the number</td></tr><tr><td>Passport</td><td><span class="btn sm">Choose</span></td><td class="small">date</td></tr><tr><td>Visa</td><td><span class="btn sm">Choose</span></td><td class="small">date</td></tr><tr><td>Work permit</td><td><span class="btn sm">Choose</span></td><td class="small">date</td></tr><tr><td>Spouse's Emirates ID</td><td><span class="btn sm">Choose</span></td><td class="small">if applicable</td></tr></table></div></div>
+    </div>
+    <p class="small"><span style="color:var(--warn)">*</span> required. She joined on 18 October, so October pays 14 days out of 30. A missing Emirates ID or ministry number only shows a quiet note on the staff list.</p>
+    <p class="small">No role is asked here. Without one she has no login; an admin gives roles later, on her profile (H3).</p>
+    <div class="btns"><span class="spacer"></span><span class="btn">Cancel</span><span class="btn p">Add staff member</span></div></div></div>
+</section>
+
+<!-- ============ H5 ============ -->
+<section class="screen" id="remove">
+  <div class="crumb">Staff</div>
+  <h2 class="shead">H5 · Remove a staff member</h2>
+  <p class="sdesc">When someone leaves, HR records the last working day and the reason. The person becomes inactive; nothing about them is deleted.</p>
+  <div class="cols c2" style="align-items:start">
+    <div><div class="dlg"><div class="dh">1 · Remove Ibrahim Example?</div><div class="db">
+      <div class="row r2"><div class="fld"><label>Last working day</label><div class="inp ">15 Oct 2027</div></div><div class="fld"><label>Reason</label><div class="inp sel">Resigned</div></div></div><p class="small" style="margin-top:0">Reasons: resigned, contract ended, terminated.</p>
+      <b>After 15 October, Raiz ⚙</b><ul class="tight"><li>moves him to "Inactive" and ends his login, if he has one;</li><li>takes a teacher off the teachers list and any class-teacher place;</li><li>takes him out of the month's draft: his last salary is worked out on its own, beside this.</li></ul>
+      <p class="small" style="margin-bottom:0">Stays for good: his record, documents, leave and salary slips.</p></div>
+      <div class="df"><span class="btn">Cancel</span><span class="btn p">Remove staff member</span></div></div>
+      <div class="box"><h4>Changed plans, or coming back</h4><ul class="tight"><li>Until the last working day, the same button reads <b>Take back the leaving</b>.</li><li>After it, the profile has <b>Make active again</b>: a new joining date on the same record, so the history stays together.</li></ul></div></div>
+    <div class="frame"><div class="topbar"><div class="logo">R</div><b>2 · Last salary</b><span class="pill">Raiz Learning Centre</span><span class="tag y">Due by 29 Oct 2027</span></div><div class="body"><b>Ibrahim Example</b> · Office assistant · 3,500 a month
+      <table style="margin-top:9px"><tr><td>1 to 15 October: 15 days of 30</td><td class="num">1,750.00</td></tr><tr><td>Unpaid leave: 1 day, off basic (2,200 ÷ 30)</td><td class="num">−73.33</td></tr><tr><td>Arrears from September</td><td class="num">0.00</td></tr><tr><td>Advance still owed</td><td class="num">0.00</td></tr><tr class="tot"><td>To receive</td><td class="num">1,676.67</td></tr></table>
+      <div class="btns" style="margin-top:12px"><span class="btn sm">Add deduction</span><span class="btn sm">Add bonus</span><span class="spacer"></span><span class="btn p">Finalize last salary</span></div>
+      <p class="small">It does not wait for the month. Finalize makes his salary slip and bank file and counts it in October; <b>Paid</b> then takes the money from the bank and sends him the slip, as on H8. The law gives 14 days after the last day.</p>
+      <p class="small">If he still owed an advance, the last salary would take what it can. The rest stays in Accounts as owed by him until he pays it back.</p></div></div>
+  </div>
+</section>
+
+<!-- ============ H6 ============ -->
+<section class="screen" id="leave">
+  <div class="crumb">Leave</div>
+  <h2 class="shead">H6 · Leave</h2>
+  <p class="sdesc">A leave is entered on the day. It stays "to verify" until HR decides how it is paid. Only working days count.</p>
+  <div class="frame"><div class="topbar"><div class="logo">R</div><b>Leave</b><span class="pill">Raiz Learning Centre</span><span class="pill">October 2027 ▾</span><span class="pill">Everyone ▾</span><span class="pill">All states ▾</span><span class="spacer"></span><span class="btn p">+ Add leave</span></div>
+    <div class="body scroll"><table><tr><th>Who</th><th>Dates</th><th>Days</th><th>Entered by</th><th>State</th><th></th></tr>
+      <tr><td>Yusuf Example</td><td>25 Oct</td><td>1</td><td>Maryam (coordinator)</td><td><span class="tag y">To verify</span></td><td><span class="btn sm p">Verify</span></td></tr>
+      <tr><td>Noor Example</td><td>21 to 22 Oct</td><td>2</td><td>Maryam (coordinator)</td><td><span class="tag y">To verify</span></td><td><span class="btn sm p">Verify</span></td></tr>
+      <tr><td>Bilal Example</td><td>20 Oct, half day</td><td>½</td><td>Maryam (coordinator)</td><td><span class="tag r">Unpaid</span> <span class="small">off basic</span></td><td><span class="btn sm">Change</span></td></tr>
+      <tr><td>Sara Example</td><td>12 to 13 Oct</td><td>2</td><td>Maryam (coordinator)</td><td><span class="tag g">Paid</span> <span class="small">medical certificate received</span></td><td><span class="btn sm">Change</span></td></tr>
+      <tr><td>Salma Example</td><td>7 Oct</td><td>1</td><td>Rana (HR)</td><td><span class="tag r">Unpaid</span> <span class="small">off allowances</span></td><td><span class="btn sm">Change</span></td></tr>
+      <tr><td>Ibrahim Example</td><td>5 Oct</td><td>1</td><td>Rana (HR)</td><td><span class="tag r">Unpaid</span> <span class="small">off basic</span></td><td><span class="btn sm">Change</span></td></tr>
+    </table></div></div>
+  <div class="cols c2" style="align-items:start">
+    <div class="dlg"><div class="dh">Add leave</div><div class="db"><div class="fld"><label>Who</label><div class="inp sel">Yusuf Example</div></div><div class="radio"><span class="on">Whole days</span><span>Half a day</span></div><div class="row r2"><div class="fld"><label>From</label><div class="inp ">25 Oct 2027</div></div><div class="fld"><label>To</label><div class="inp ">25 Oct 2027</div></div></div>
+      <p class="small">Counts 1 working day ⚙. Weekends and holidays are never leave.</p><p style="margin:0">☐ Long leave <span class="small">for teachers: the coordinator then names an acting class teacher, and the teacher returns by themselves on the end date.</span></p></div>
+      <div class="df"><span class="btn">Cancel</span><span class="btn p">Add leave</span></div></div>
+    <div class="dlg"><div class="dh">Verify: Yusuf Example, 25 October, 1 day</div><div class="db">
+      <p style="margin:0 0 4px">○ <b>Paid, medical</b></p><p class="small" style="margin:0 0 9px 17px">☐ Valid medical certificate received, copy kept on paper</p>
+      <p style="margin:0 0 4px">● <b>Paid, special reason</b></p><div style="margin:0 0 9px 17px"><div class="fld"><label>Reason</label><div class="inp ">Family funeral</div></div></div>
+      <p style="margin:0 0 4px">○ <b>Unpaid</b>, taken off:</p><p class="small" style="margin:0 0 0 17px">○ total salary · ○ allowances · ○ basic salary</p>
+      <p class="small" style="margin-bottom:0">Raiz keeps who verified it and when.</p></div><div class="df"><span class="btn">Cancel</span><span class="btn p">Verify</span></div></div>
+  </div>
+  <div class="box"><h4>What happens to the salary ⚙</h4><ul class="tight"><li>An unpaid day takes off the chosen figure ÷ 30; half a day ÷ 60.</li><li>A leave nobody verified by Finalize counts as unpaid, off basic.</li><li>A leave verified, changed or added after Finalize becomes an arrear in the next month, plus or minus.</li></ul></div>
+</section>
+
+<!-- ============ H7 ============ -->
+<section class="screen" id="pay">
+  <div class="crumb">Salary</div>
+  <h2 class="shead">H7 · The month's salaries</h2>
+  <p class="sdesc">The draft is open all month and fills itself from salaries, leave and advances. HR adds bonuses, deductions and advances until it is finalized.</p>
+  <div class="frame"><div class="topbar"><div class="logo">R</div><b>Salaries</b><span class="pill">Raiz Learning Centre</span><span class="pill">October 2027 ▾</span><span class="tag">Draft</span><span class="spacer"></span><span class="btn">Add bonus</span><span class="btn">Add deduction</span><span class="btn">Add advance</span><span class="btn p" data-go="final">Finalize…</span></div>
+    <div class="body scroll"><table class="pay"><tr><th>Who</th><th class="num">Basic</th><th class="num">Allowances</th><th class="num">Unpaid leave</th><th class="num">Bonus</th><th class="num">Deduction</th><th class="num">Arrears</th><th class="num">Month's pay</th><th class="num">Advance</th><th class="num">To receive</th></tr><tr><td>Maryam Example<span class="std">Academic coordinator</span></td><td class="num">4,500.00</td><td class="num">2,500.00</td><td class="num"></td><td class="num"></td><td class="num"></td><td class="num"></td><td class="num"><b>7,000.00</b></td><td class="num"></td><td class="num"><b>7,000.00</b></td></tr><tr><td>Ahmed Example<span class="std">Teacher, Maths</span></td><td class="num">3,600.00</td><td class="num">1,900.00</td><td class="num"></td><td class="num">300.00</td><td class="num"></td><td class="num"></td><td class="num"><b>5,800.00</b></td><td class="num">−500.00</td><td class="num"><b>5,300.00</b></td></tr><tr><td>Omar Example<span class="std">Teacher, Science</span></td><td class="num">3,400.00</td><td class="num">1,600.00</td><td class="num"></td><td class="num"></td><td class="num"></td><td class="num"></td><td class="num"><b>5,000.00</b></td><td class="num">−800.00</td><td class="num"><b>4,200.00</b><br><span class="tag y">84%</span></td></tr><tr><td>Sara Example<span class="std">Teacher, English</span></td><td class="num">3,600.00</td><td class="num">1,400.00</td><td class="num"></td><td class="num">300.00</td><td class="num"></td><td class="num"></td><td class="num"><b>5,300.00</b></td><td class="num"></td><td class="num"><b>5,300.00</b></td></tr><tr><td>Salma Example<span class="std">Teacher, Islamic</span></td><td class="num">3,400.00</td><td class="num">1,600.00</td><td class="num">−53.33</td><td class="num">300.00</td><td class="num"></td><td class="num"></td><td class="num"><b>5,246.67</b></td><td class="num"></td><td class="num"><b>5,246.67</b></td></tr><tr><td>Yusuf Example<span class="std">Teacher, Arabic</span></td><td class="num">3,200.00</td><td class="num">1,300.00</td><td class="num"></td><td class="num"></td><td class="num"></td><td class="num">−53.33</td><td class="num"><b>4,446.67</b></td><td class="num"></td><td class="num"><b>4,446.67</b></td></tr><tr><td>Noor Example<span class="std">Class teacher, Grade 2</span></td><td class="num">3,200.00</td><td class="num">1,300.00</td><td class="num">−213.33</td><td class="num"></td><td class="num"></td><td class="num"></td><td class="num"><b>4,286.67</b></td><td class="num"></td><td class="num"><b>4,286.67</b></td></tr><tr><td>Bilal Example<span class="std">Teacher, PE</span></td><td class="num">3,000.00</td><td class="num">1,500.00</td><td class="num">−50.00</td><td class="num"></td><td class="num"></td><td class="num"></td><td class="num"><b>4,450.00</b></td><td class="num"></td><td class="num"><b>4,450.00</b></td></tr><tr><td>Rana Example<span class="std">HR officer</span></td><td class="num">3,500.00</td><td class="num">1,500.00</td><td class="num"></td><td class="num"></td><td class="num"></td><td class="num"></td><td class="num"><b>5,000.00</b></td><td class="num"></td><td class="num"><b>5,000.00</b></td></tr><tr><td>Lina Example<span class="std">Accountant</span></td><td class="num">3,200.00</td><td class="num">1,300.00</td><td class="num"></td><td class="num"></td><td class="num"></td><td class="num"></td><td class="num"><b>4,500.00</b></td><td class="num"></td><td class="num"><b>4,500.00</b></td></tr><tr><td>Hana Example<span class="std">Admission officer</span></td><td class="num">2,800.00</td><td class="num">1,200.00</td><td class="num"></td><td class="num"></td><td class="num">−50.00</td><td class="num"></td><td class="num"><b>3,950.00</b></td><td class="num"></td><td class="num"><b>3,950.00</b></td></tr><tr><td>Khadija Example<span class="std">Office assistant · joined 18 Oct</span></td><td class="num">1,026.67</td><td class="num">606.66</td><td class="num"></td><td class="num"></td><td class="num"></td><td class="num"></td><td class="num"><b>1,633.33</b></td><td class="num"></td><td class="num"><b>1,633.33</b></td></tr><tr class="tot"><td>12 people</td><td class="num">38,426.67</td><td class="num">17,706.66</td><td class="num">−316.66</td><td class="num">900.00</td><td class="num">−50.00</td><td class="num">−53.33</td><td class="num">56,613.34</td><td class="num">−1,300.00</td><td class="num">55,313.34</td></tr></table></div></div>
+  <p class="small">Shown as on Friday 29 October. Ibrahim Example is not here: his last salary was finalized on its own (H5). Pressing a figure shows where it comes from.</p>
+  <div class="cols c3" style="align-items:start">
+    <div class="dlg"><div class="dh">Add bonus</div><div class="db"><div class="fld"><label>Amount for each</label><div class="inp ">300</div></div><div class="fld"><label>What for</label><div class="inp ">Open day</div></div><p style="margin:0">☑ Ahmed Example · 300<br>☑ Sara Example · 300<br>☑ Salma Example · 300<br>☐ Omar Example<br><span class="small">and the rest of the list</span></p><p class="small" style="margin-bottom:0">One amount for everyone ticked; each can be changed.</p></div><div class="df"><span class="btn">Cancel</span><span class="btn p">Add</span></div></div>
+    <div class="dlg"><div class="dh">Add deduction</div><div class="db"><div class="fld"><label>Who</label><div class="inp sel">Hana Example</div></div><div class="fld"><label>Amount</label><div class="inp ">50</div></div><div class="fld"><label>Reason</label><div class="inp ">Lost entry card</div></div></div><div class="df"><span class="btn">Cancel</span><span class="btn p">Add</span></div></div>
+    <div class="dlg"><div class="dh">Add advance</div><div class="db"><div class="fld"><label>Who</label><div class="inp sel">Omar Example</div></div><div class="fld"><label>Amount</label><div class="inp ">800</div></div><div class="fld"><label>Take back over</label><div class="inp sel">1 month</div></div><p class="small" style="margin-bottom:0">It goes to the accountant, who pays it out (H9).</p></div><div class="df"><span class="btn">Cancel</span><span class="btn p">Add</span></div></div>
+  </div>
+  <div class="cols c2">
+    <div class="box"><h4>Where four figures come from</h4><table>
+      <tr><td>Noor, unpaid leave<span class="std">2 days nobody verified, off basic: 3,200 ÷ 30 × 2</span></td><td class="num">−213.33</td></tr>
+      <tr><td>Salma, unpaid leave<span class="std">1 day off allowances: 1,600 ÷ 30</span></td><td class="num">−53.33</td></tr>
+      <tr><td>Yusuf, arrear<span class="std">half a day on 30 September, entered after September was finalized: 3,200 ÷ 60</span></td><td class="num">−53.33</td></tr>
+      <tr><td>Khadija, basic and allowances<span class="std">joined 18 October: 3,500 ÷ 30 × 14 days</span></td><td class="num">1,633.33</td></tr></table></div>
+    <div class="box"><h4>Rules</h4><ul class="tight"><li>Nobody's salary goes below 0. What is left over becomes a minus arrear next month.</li><li>A bonus belongs to its month, not to the staff record.</li><li>A loan is an advance taken back over more months, with no interest.</li><li>The law asks for the person's written consent before a loan is taken back, and limits all deductions together to half the salary. HR checks both; Raiz does not.</li></ul></div>
+  </div>
+</section>
+
+<!-- ============ H8 ============ -->
+<section class="screen" id="final">
+  <div class="crumb">Salary</div>
+  <h2 class="shead">H8 · Finalize &amp; Paid</h2>
+  <p class="sdesc">On the last working day HR finalizes the month. The bank pays the same day or on the 1st, and HR then presses Paid.</p>
+  <div class="btns" style="margin-bottom:15px"><span class="tag g">Draft, all October</span> → <span class="tag g">Finalized, Friday 29 October: October's expense in Accounts ⚙</span> → <span class="tag k">Paid, Monday 1 November: the money leaves the bank ⚙</span></div>
+  <div class="cols c2" style="align-items:start">
+    <div class="dlg"><div class="dh">1 · Finalize October 2027?</div><div class="db">
+      <p style="margin-top:0"><b>12 people, 55,313.34 to pay.</b> After this, October never changes.</p>
+      <div class="box am"><h4>Look at these first</h4><ul class="tight" style="margin-top:0">
+        <li><b>1 leave not verified:</b> Noor Example, 2 days. It counts as unpaid, off basic. <a class="lk" data-go="leave">Verify</a></li>
+        <li><b>1 person receives less than 85%</b> of the pay: Omar Example, 84%, because of his advance.</li>
+        <li><b>1 person has no ministry number:</b> Khadija Example. She is left out of the bank file; pay her 1,633.33 by hand.</li></ul></div>
+      <p class="small" style="margin-bottom:0">None of these stops Finalize. One thing does: an advance in this month that is <b>not paid out yet</b>. Then the accountant pays it out, or HR removes it.</p></div>
+      <div class="df"><span class="btn">Cancel</span><span class="btn p">Finalize October</span></div></div>
+    <div><div class="box" style="margin-bottom:15px"><h4>2 · Finalized: what Raiz makes ⚙</h4><table>
+        <tr><td>Salary slips (PDF)</td><td>12, one each</td><td><u>open</u></td></tr><tr><td>Bank salary file (WPS)</td><td>11 people, 53,680.01</td><td><u>download</u></td></tr><tr><td>Salary sheet (Excel)</td><td>everyone, every column</td><td><u>download</u></td></tr></table>
+        <p class="small">HR sends the bank file to the bank. Its exact layout comes from the client's bank.</p></div>
+      <div class="dlg"><div class="dh">3 · Is October paid?</div><div class="db"><div class="row r2"><div class="fld"><label>Paid on</label><div class="inp ">1 Nov 2027</div></div><div></div><div class="fld"><label>Bank file, 53,680.01, from</label><div class="inp sel">Bank — Example Bank</div></div><div class="fld"><label>By hand, 1,633.33, from</label><div class="inp sel">Cash in hand</div></div></div><p class="small" style="margin-bottom:0">Press Paid once the bank has sent the money. The 1st of the next month is the last day the law allows.</p><p class="small" style="margin-bottom:0">Raiz then shows each person their salary slip in their login and emails it ⚙. Khadija Example has no email: <u>print her slip</u>.</p></div><div class="df"><span class="btn">Not yet</span><span class="btn p">Paid</span></div></div></div>
+    <div class="doc"><div class="lh"><div class="logo">RLC</div><div><b>Raiz Learning Centre</b><br><span class="small">Salary slip · October 2027</span></div></div>
+      <div class="dr"><span class="k">Name</span><span class="v">Omar Example</span><span class="k">Job title</span><span class="v">Teacher, Science</span><span class="k">Joined</span><span class="v">15 Jan 2025</span><span class="k">Paid to</span><span class="v">AE00 … 0001</span></div>
+      <div class="sec">Pay</div><table><tr><td>Basic salary</td><td class="num">3,400.00</td></tr><tr><td>Housing allowance</td><td class="num">1,000.00</td></tr><tr><td>Transport allowance</td><td class="num">600.00</td></tr><tr class="tot"><td>The month's pay</td><td class="num">5,000.00</td></tr></table>
+      <div class="sec">Taken off</div><table><tr><td>Advance of 15 October, part 1 of 1</td><td class="num">−800.00</td></tr><tr class="tot"><td>To receive (AED)</td><td class="num">4,200.00</td></tr></table></div>
+    <div class="box"><h4>4 · What arrives in Accounts ⚙</h4><p style="margin:0 0 6px"><b>On Finalize, 29 October</b></p><div class="cols c2"><div><b>Where it went</b><table><tr><td>Salary</td><td class="num">56,613.34</td></tr></table></div><div><b>Where it came from</b><table><tr><td>Salaries to pay</td><td class="num">55,313.34</td></tr><tr><td>Owed by Ahmed Example</td><td class="num">500.00</td></tr><tr><td>Owed by Omar Example</td><td class="num">800.00</td></tr></table></div></div>
+      <p style="margin:12px 0 6px"><b>On Paid, 1 November</b></p><div class="cols c2"><div><b>Where it went</b><table><tr><td>Salaries to pay</td><td class="num">55,313.34</td></tr></table></div><div><b>Where it came from</b><table><tr><td>Bank</td><td class="num">53,680.01</td></tr><tr><td>Cash in hand</td><td class="num">1,633.33</td></tr></table></div></div>
+      <p class="small">October's salary counts in October, the month worked, whenever it is paid. The advances were never an expense; they are paid back here.</p></div>
+  </div>
+</section>
+
+<!-- ============ H9 ============ -->
+<section class="screen" id="adv">
+  <div class="crumb">Salary</div>
+  <h2 class="shead">H9 · Advances</h2>
+  <p class="sdesc">HR adds an advance, the accountant pays it out, and the salary takes it back. A loan is the same thing over more months.</p>
+  <div class="frame"><div class="topbar"><div class="logo">R</div><b>Advances</b><span class="pill">Raiz Learning Centre</span><span class="pill">Open ▾</span><span class="spacer"></span><span class="btn p">+ Add advance</span></div>
+    <div class="body scroll"><table><tr><th>Who</th><th>Added</th><th class="num">Amount</th><th>Taken back over</th><th>State</th><th class="num">Still owed</th><th></th></tr>
+      <tr><td>Salma Example</td><td>29 Oct 2027</td><td class="num">1,200.00</td><td>3 months, from November</td><td><span class="tag y">To pay out</span></td><td class="num">0.00</td><td><span class="btn sm">Remove</span></td></tr>
+      <tr><td>Omar Example</td><td>14 Oct 2027</td><td class="num">800.00</td><td>1 month, October</td><td><span class="tag">Paid out 15 Oct</span></td><td class="num">800.00</td><td></td></tr>
+      <tr><td>Ahmed Example</td><td>10 Sep 2027</td><td class="num">1,000.00</td><td>2 months, last in October</td><td><span class="tag">Paid out 10 Sep</span></td><td class="num">500.00</td><td></td></tr></table></div></div>
+  <div class="box"><h4>From start to end</h4><div class="scroll"><table><tr><th>Step</th><th>Who</th><th>What happens</th></tr>
+    <tr><td>Add advance</td><td>HR</td><td>The accountant sees it in Needs action. Nobody owes anything yet, and HR can still remove it.</td></tr>
+    <tr><td>Pay out</td><td>Accountant</td><td>Chooses the account and the date. HR gets a bell. From now the person owes it.</td></tr>
+    <tr><td>Finalize</td><td>HR</td><td>This month's part comes off what the person receives, and off what they owe. At zero the advance shows "Recovered". Refused while an advance in that month is not paid out.</td></tr>
+    <tr><td>Paid</td><td>HR</td><td>The net pay leaves the bank. Nothing more happens to the advance.</td></tr></table></div>
+    <p class="small">Shown on 29 October, before October is finalized. After Finalize, Omar and Ahmed owe nothing.</p></div>
+</section>
+
+<!-- ============ H10 ============ -->
+<section class="screen" id="appr">
+  <div class="crumb">Appraisals</div>
+  <h2 class="shead">H10 · Appraisals</h2>
+  <p class="sdesc">Once a year, each person gets marks from 1 to 5 and a few words. HR starts and finishes it; the coordinator fills it in for teachers.</p>
+  <div class="frame"><div class="topbar"><div class="logo">R</div><b>Appraisals</b><span class="pill">Raiz Learning Centre</span><span class="pill">2027 ▾</span><span class="pill">All states ▾</span><span class="spacer"></span><span class="btn p">+ Start appraisal</span></div>
+    <div class="body scroll"><table><tr><th>Who</th><th>Period</th><th>Filled in by</th><th>State</th><th class="num">Average</th><th></th></tr>
+      <tr><td>Salma Example</td><td>Sep 2026 to Aug 2027</td><td>Maryam (coordinator)</td><td><span class="tag y">To finish</span></td><td class="num">4.2</td><td><span class="btn sm p">Open</span></td></tr>
+      <tr><td>Ahmed Example</td><td>Oct 2026 to Sep 2027</td><td>Maryam (coordinator)</td><td><span class="tag">To fill in</span></td><td></td><td><span class="btn sm">Remove</span></td></tr>
+      <tr><td>Hana Example</td><td>Jun 2026 to May 2027</td><td>Rana (HR)</td><td><span class="tag g">Finished 7 Jun</span></td><td class="num">4.0</td><td><u>open</u></td></tr>
+      <tr><td>Rana Example</td><td>Feb 2026 to Jan 2027</td><td>Super admin</td><td><span class="tag g">Finished 8 Feb</span></td><td class="num">4.6</td><td><u>open</u></td></tr>
+      <tr><td>Omar Example</td><td>Jan to Dec 2026</td><td>Maryam (coordinator)</td><td><span class="tag g">Finished 14 Jan</span></td><td class="num">4.4</td><td><u>open</u></td></tr></table></div></div>
+  <div class="cols c2" style="align-items:start">
+    <div><div class="dlg" style="margin-bottom:15px"><div class="dh">1 · Start appraisal · HR</div><div class="db"><div class="fld"><label>Who</label><div class="inp sel">Salma Example</div></div><div class="row r2"><div class="fld"><label>From</label><div class="inp sel">Sep 2026</div></div><div class="fld"><label>To</label><div class="inp sel">Aug 2027</div></div></div><p class="small" style="margin-bottom:0">Filled in by Maryam Example ⚙, because Salma is a teacher. Other staff: HR. HR and the coordinators: the super admin.</p></div><div class="df"><span class="btn">Cancel</span><span class="btn p">Start</span></div></div>
+      <div class="dlg"><div class="dh">2 · Fill in · the coordinator</div><div class="db"><b>Salma Example</b> · Teacher, Islamic · Sep 2026 to Aug 2027
+        <div class="scroll"><table style="margin:9px 0"><tr><th>Point</th><th>1 = weak, 5 = very good</th></tr><tr><td>Lessons and preparation</td><td><div class="radio" style="padding:0"><span>1</span><span>2</span><span>3</span><span class="on">4</span><span>5</span></div></td></tr><tr><td>Work with the children</td><td><div class="radio" style="padding:0"><span>1</span><span>2</span><span>3</span><span>4</span><span class="on">5</span></div></td></tr><tr><td>Punctuality</td><td><div class="radio" style="padding:0"><span>1</span><span>2</span><span>3</span><span class="on">4</span><span>5</span></div></td></tr><tr><td>Teamwork</td><td><div class="radio" style="padding:0"><span>1</span><span>2</span><span>3</span><span class="on">4</span><span>5</span></div></td></tr><tr><td>Records and reports</td><td><div class="radio" style="padding:0"><span>1</span><span>2</span><span>3</span><span class="on">4</span><span>5</span></div></td></tr><tr class="tot"><td>Average ⚙</td><td>4.2 of 5</td></tr></table></div>
+        <div class="fld"><label>What went well</label><div class="inp ">Children look forward to her lessons.</div></div><div class="fld"><label>What to improve</label><div class="inp ">Send the weekly plan on time.</div></div><p class="small" style="margin-bottom:0">The coordinator never sees a salary.</p></div><div class="df"><span class="btn">Cancel</span><span class="btn p">Send to HR</span></div></div></div>
+    <div><div class="dlg" style="margin-bottom:15px"><div class="dh">3 · Finish Salma Example's appraisal? · HR</div><div class="db"><p style="margin-top:0"><b>4.2 of 5</b>, filled in by Maryam Example on 22 October. After Finish it never changes, and Salma sees it in her login.</p>
+        <p style="margin:0 0 7px">☑ <b>Add a raise</b> <span class="small">now 3,400 + 1,600 = 5,000</span></p><div class="row r4"><div class="fld"><label>From</label><div class="inp sel">Jan 2028</div></div><div class="fld"><label>Basic</label><div class="inp ">3,700</div></div><div class="fld"><label>Housing</label><div class="inp ">1,000</div></div><div class="fld"><label>Transport</label><div class="inp ">600</div></div></div>
+        <p class="small" style="margin-bottom:0">The raise goes to the salary on her profile (H3). The appraisal's PDF does not show it.</p></div><div class="df"><span class="btn">Send back to Maryam</span><span class="spacer"></span><span class="btn">Cancel</span><span class="btn p">Finish</span></div></div>
+      <div class="doc"><div class="lh"><div class="logo">RLC</div><div><b>Raiz Learning Centre</b><br><span class="small">Appraisal · September 2026 to August 2027</span></div></div>
+        <div class="dr"><span class="k">Name</span><span class="v">Salma Example</span><span class="k">Job title</span><span class="v">Teacher, Islamic</span><span class="k">Filled in by</span><span class="v">Maryam Example</span><span class="k">Finished</span><span class="v">25 Oct 2027</span></div>
+        <div class="sec">Marks, out of 5</div><table><tr><td>Lessons and preparation</td><td class="num">4</td></tr><tr><td>Work with the children</td><td class="num">5</td></tr><tr><td>Punctuality</td><td class="num">4</td></tr><tr><td>Teamwork</td><td class="num">4</td></tr><tr><td>Records and reports</td><td class="num">4</td></tr><tr class="tot"><td>Average</td><td class="num">4.2</td></tr></table>
+        <div class="sec">What went well</div><p style="margin:6px 0">Children look forward to her lessons.</p><div class="sec">What to improve</div><p style="margin:6px 0">Send the weekly plan on time.</p></div></div>
+  </div>
+</section>
+
+<!-- ============ H11 ============ -->
+<section class="screen" id="warn">
+  <div class="crumb">Appraisals</div>
+  <h2 class="shead">H11 · Warnings</h2>
+  <p class="sdesc">A written warning, kept in the profile. HR or the super admin adds it, and the staff member sees it.</p>
+  <div class="frame"><div class="topbar"><div class="logo">R</div><b>Warnings</b><span class="pill">Raiz Learning Centre</span><span class="pill">2027 ▾</span><span class="spacer"></span><span class="btn p">+ Add warning</span></div>
+    <div class="body scroll"><table><tr><th>Who</th><th>Date</th><th>Reason</th><th>File</th><th>Added by</th></tr>
+      <tr><td><a class="lk" data-go="profile">Bilal Example</a></td><td>6 Oct 2027</td><td>Late three times in one week</td><td><u>open</u></td><td>Rana (HR)</td></tr></table></div></div>
+  <div class="cols c2" style="align-items:start">
+    <div class="dlg"><div class="dh">Add warning</div><div class="db"><div class="row r2"><div class="fld"><label>Who</label><div class="inp sel">Bilal Example</div></div><div class="fld"><label>Date</label><div class="inp ">6 Oct 2027</div></div></div><div class="fld"><label>Reason</label><div class="inp ">Late three times in one week</div></div><div class="fld"><label>File, if any · PDF, JPG or PNG, under 2 MB</label><span class="btn sm">Choose</span></div></div><div class="df"><span class="btn">Cancel</span><span class="btn p">Add warning</span></div></div>
+    <div class="box"><h4>What it does</h4><ul class="tight"><li>Bilal gets a bell and sees it on My page (H12).</li><li>It stays in his profile, behind the quiet 🔒 switch.</li><li>It does not touch the salary. A deduction is added by hand (H7).</li></ul></div>
+  </div>
+</section>
+
+<!-- ============ H12 ============ -->
+<section class="screen" id="mine">
+  <div class="crumb">Staff login</div>
+  <h2 class="shead">H12 · My page</h2>
+  <p class="sdesc">What every staff member with a login sees about themselves. Nothing here can be changed, and nobody sees another person's.</p>
+  <div class="frame"><div class="topbar"><div class="logo">R</div><b>My page</b><span class="pill">Raiz Learning Centre</span><span class="spacer"></span><span class="pill">🔔 1</span><span class="pill">Teacher · Omar Example</span></div>
+    <div class="body"><div class="cols c2">
+      <div class="box"><h4>My salary slips</h4><div class="scroll"><table><tr><th>Month</th><th>Paid on</th><th class="num">Received</th><th></th></tr>
+        <tr><td>September 2027</td><td>1 Oct 2027</td><td class="num">5,000.00</td><td><u>download</u></td></tr><tr><td>August 2027</td><td>1 Sep 2027</td><td class="num">4,700.00</td><td><u>download</u></td></tr></table></div><p class="small">Each slip appears once the salary is marked Paid. It also comes by email.</p></div>
+      <div><div class="box" style="margin-bottom:15px"><h4>My appraisals</h4><table><tr><td>January to December 2026</td><td class="num">4.4 of 5</td><td><u>open</u></td></tr></table></div>
+        <div class="box"><h4>My warnings</h4><p class="small">None.</p></div></div>
+    </div></div></div>
+  <p class="small">A teacher's own leave, the remarks about them and teachers' circulars join this page with the Teachers portal. Someone without a login gets the slip by email, or printed by HR.</p>
+</section>
+
+<!-- ============ H13 ============ -->
+<section class="screen" id="setup">
+  <div class="crumb">Settings</div>
+  <h2 class="shead">H13 · Lists, holidays &amp; start</h2>
+  <p class="sdesc">Short lists HR keeps, the holidays of the year, and what is done once when the portal starts.</p>
+  <div class="cols c2">
+    <div class="box"><h4>Holidays, April 2027 to March 2028 <span class="lock">🔒<span class="sw"></span></span></h4><table><tr><td>Every Saturday and Sunday</td><td class="small">weekend</td></tr><tr><td>2 to 3 December 2027</td><td class="small">National Day</td></tr><tr><td>13 to 31 December 2027</td><td class="small">school holiday</td></tr><tr><td>1 January 2028</td><td class="small">New Year</td></tr></table><div class="btns" style="margin-top:9px"><span class="btn sm">Add holiday</span></div><p class="small">These days are never leave. One list for each institution and year. Dates here are examples.</p></div>
+    <div class="box"><h4>Short lists <span class="lock">🔒<span class="sw"></span></span></h4><p style="margin:0 0 8px"><b>Job titles:</b> Academic coordinator · Teacher, Maths · Teacher, Science · Class teacher · HR officer · Accountant · Admission officer · Office assistant</p><p style="margin:0 0 8px"><b>Departments:</b> Academic · Office</p><p style="margin:0 0 8px"><b>Allowances:</b> Housing · Transport</p><p style="margin:0 0 8px"><b>Appraisal points, teachers:</b> Lessons and preparation · Work with the children · Punctuality · Teamwork · Records and reports</p><p style="margin:0 0 8px"><b>Appraisal points, other staff:</b> Quality of work · Reliability · Punctuality · Teamwork · Service to parents</p><p class="small">One already used is switched off, never deleted. The points are examples until the client sends their own form.</p></div>
+    <div class="box"><h4>For the bank's salary file <span class="lock">🔒<span class="sw"></span></span></h4><div class="row r2"><div class="fld"><label>Employer number (labour ministry)</label><div class="val">0000000000001</div></div><div class="fld"><label>Pays from</label><div class="val">Bank — Example Bank</div></div><div class="fld"><label>The bank's routing code</label><div class="val">000000000</div></div></div><p class="small">The file's layout is set up once the client gives the bank's name and its empty form.</p></div>
+    <div class="box am"><h4>Once, when HR starts</h4><p style="margin:0 0 8px">Each login that exists today is joined to its staff record. You check this list once.</p><div class="scroll"><table><tr><th>Login today</th><th>Staff record</th><th></th></tr><tr><td>lina@example.com · Accountant</td><td>Lina Example</td><td>☑</td></tr><tr><td>hana@example.com · Admission officer</td><td>Hana Example</td><td>☑</td></tr><tr><td>Class teacher "Ms Noor" · Grade 2</td><td>Noor Example</td><td>☐</td></tr></table></div><p class="small">After this, every new login starts from a staff record.</p></div>
+  </div>
+</section>
+
+<!-- ============ H14 ============ -->
+<section class="screen" id="decisions">
+  <div class="crumb">For you</div>
+  <h2 class="shead">H14 · Decisions</h2>
+  <p class="sdesc">What was settled while drawing, then what you already agreed. You approved the drawing on 14 December 2026.</p>
+  <div class="box" style="margin-bottom:15px"><h4>Settled while drawing · say if you disagree</h4><div class="scroll"><table>
+    <tr><td>Removing staff</td><td>Nothing is deleted. The leaving can be taken back until the last day; after it, "Make active again" continues the same record.</td></tr>
+    <tr><td>No ministry number yet</td><td>A new person's number can arrive late. They are left out of the bank file and paid by hand; Paid asks which account that money left.</td></tr>
+    <tr><td>The year for leave and holidays</td><td>The school year, April to March, as everywhere in Raiz.</td></tr>
+    <tr><td>Joining or leaving in the middle of a month</td><td>Pays the days employed, out of 30.</td></tr>
+    <tr><td>Appraisal points</td><td>Two short lists: one for teachers, one for other staff.</td></tr>
+    <tr><td>When HR disagrees with an appraisal</td><td>HR sends it back with a note. HR does not change the marks.</td></tr>
+    <tr><td>When staff see the salary slip</td><td>Once the salary is marked Paid, not at Finalize.</td></tr></table></div></div>
+  <div class="box"><h4>Agreed · 9 to 14 December 2026</h4><div class="scroll"><table>
+    <tr><td>Finalize</td><td>On the last working day of the month. The payment may still go out on the 1st of the next month.</td></tr>
+    <tr><td>Last salary</td><td>One person's last salary can be finalized on its own.</td></tr>
+    <tr><td>Below 85%</td><td>A small note to HR. It stops nothing.</td></tr>
+    <tr><td>Leave</td><td>Always starts unverified. Paid with a certificate or a special reason, otherwise unpaid from total, allowances or basic.</td></tr>
+    <tr><td>Not verified by Finalize</td><td>Unpaid, off basic.</td></tr>
+    <tr><td>Sick leave</td><td>A certified sick day is paid in full, probation included. Raiz does not apply the law's pay steps.</td></tr>
+    <tr><td>Advances and loans</td><td>Start in HR, paid out by the accountant, taken back by the salary. No separate loans.</td></tr>
+    <tr><td>Half-salary limit</td><td>Raiz does not check it.</td></tr>
+    <tr><td>The month a salary counts in</td><td>The month worked. From Finalize until Paid, Accounts shows it as "Salaries to pay".</td></tr>
+    <tr><td>HR's own salary and leave</td><td>HR may change them like anyone's. The super admin watches, and the change log keeps who changed what.</td></tr>
+    <tr><td>Adding staff and roles</td><td>HR or the super admin adds a person, without a role. Admins give roles after that: several to one person, or one role to many. Teacher is one of them.</td></tr>
+    <tr><td>Paid</td><td>Pressed once the bank has sent the money; it then leaves the bank in Accounts too.</td></tr>
+    <tr><td>Appraisals</td><td>Yearly, marks from 1 to 5. The coordinator fills them in for teachers, HR for other staff, the super admin for HR and the coordinators. A raise can be added on Finish.</td></tr>
+    <tr><td>Warnings</td><td>Date, reason and an optional file, shown to the staff member.</td></tr>
+    <tr><td>Salary slip</td><td>In the staff member's login, and by email.</td></tr>
+    <tr><td>Gratuity</td><td>Not in the system.</td></tr></table></div></div>
+</section>
+
+</main>
+</div>
+
+<script>
+(function () {
+  var nav = document.querySelectorAll('.side a'), scr = document.querySelectorAll('.screen');
+  function go(id) {
+    nav.forEach(function (a) { a.classList.toggle('on', a.dataset.s === id); });
+    scr.forEach(function (s) { s.classList.toggle('on', s.id === id); });
+    window.scrollTo(0, 0);
+  }
+  document.querySelectorAll('[data-s],[data-go]').forEach(function (a) {
+    a.tabIndex = 0; a.setAttribute('role', 'button');
+    var f = function () { go(a.dataset.s || a.dataset.go); };
+    a.addEventListener('click', f);
+    a.addEventListener('keydown', function (e) { if (e.key === 'Enter') f(); });
+  });
+})();
+</script>
+</body>
+</html>

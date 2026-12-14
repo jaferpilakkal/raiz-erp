@@ -1324,7 +1324,8 @@ their Excel exports.
 ---
 
 ## ADR-043 — Accounts is built before go-live, on its own branch
-**Status:** Accepted (the owner, 13 Dec 2026: "I would suggest building to start now") · **Date:** 13 Dec 2026 ·
+**Status:** Accepted (the owner, 13 Dec 2026: "I would suggest building to start now"); points 2 and 4 replaced by
+ADR-045 the same day · **Date:** 13 Dec 2026 ·
 changes ADR-042's and the blueprint's order (building only after Release 1 is live)
 
 **Context.** What is left for Release 1 is mostly the owner's and the client's: the restore drill, the real tax number
@@ -1386,3 +1387,34 @@ parent chose to send it).
 
 **Consequences.** The look agreed on 1 Dec 2026 (`docs/design/redesign/`) stays the base for structure, density, tables and
 page templates; its surface is replaced. A third institution is purple until it is given a colour.
+
+---
+
+## ADR-045 — One handover of the complete project, by 3 January 2027: no portal waits
+**Status:** Accepted (the owner, 13 Dec 2026: "other portals dont wait until next year, I have to handover the complete
+project within 3 weeks, So remove such rules") · **Date:** 13 Dec 2026 · replaces ADR-043 points 2 and 4, and the
+blueprint's "everything below goes live after Release 1"
+
+**Context.** The plan had two steps: Admission and Fee collection first, the other portals after their sign-off or next
+year. The owner hands over the complete project within three weeks, so waiting for the first step leaves no time for the
+second.
+
+**Decision.**
+1. **No portal waits** for next year, for go-live or for Release 1's sign-off. It is built as soon as the owner has
+   approved its drawing.
+2. **A finished portal is merged into `main`,** with its migrations through `db-push`, once its tests pass and the owner
+   has approved it; then it is tried on the live site like each milestone before. Accounts stays on `accounts` until it
+   is finished; a portal that needs its tables starts from that branch.
+3. **Two portals can be built at the same time** when neither changes the other's tables.
+4. **Production holds test data only until the handover's go-live,** then is wiped once. If the owner puts real families'
+   data in earlier, what is merged after that day goes through staging first (ADR-030).
+5. **Unchanged:** the owner confirms each summary and approves each drawing and each finished portal; fixes to Admission
+   and Fee collection come first; CI, Codex and the definition of done hold for every PR.
+
+**Alternatives.** Keeping the branches apart until sign-off (no time left to try the portals). Merging unfinished screens
+(the client would test half-built pages).
+
+**Consequences.** The client's acceptance test must cover every portal, and what only the client has (the bank and its
+salary-file form, a sample staff form, the Nomod key, phones and SIMs for the buses, the leaving certificate) is needed
+within these weeks. Store, the ninth portal, is needed too; the client settles its details later, and no other portal
+waits for it (the owner, 14 Dec 2026).

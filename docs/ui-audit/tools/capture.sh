@@ -1,6 +1,7 @@
 #!/bin/bash
 # UI audit: capture every route of the LOCAL app (local Supabase stack, seed users, the e2e suite's leftover data).
-# Never point this at a remote database. Run from the repo root once the app is built:
+# Never point this at a remote database. GitHub runs it for any commit pushed to shots/<name>
+# (.github/workflows/captures.yml). To run it here, from the repo root:
 #   pnpm db:reset && pnpm build && pnpm e2e ; bash docs/ui-audit/tools/capture.sh
 # Output: docs/ui-audit/evidence/{shots,full,html,metrics.json}, and the same again at 375 px in evidence-375
 set -u

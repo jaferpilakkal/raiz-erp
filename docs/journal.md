@@ -18,6 +18,15 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### Pictures of every screen from GitHub, branch `claude/captures`
+- **Why**: the brand redesign was checked with pictures of every screen that this PC is too small to make (the local
+  stack, the build and the browser tests together). The workflow made them from throwaway branches; it stays for the
+  portals to come.
+- **What**: `.github/workflows/captures.yml`. It runs only on a push to `shots/**`, may only read the repository, holds no
+  secret and works on a local database with fictional data. Nothing merges from such a branch.
+- **Put to the owner** ([#235](https://github.com/jaferpilakkal/raiz-erp/pull/235)), as it adds a workflow
+  (`AGENTS.md`); the owner, 14 Dec 2026: "yes merge it".
+
 ### Brand redesign, the close: the live check and the last two faults, branch `claude/brand-records`
 - **PR 6** ([#233](https://github.com/jaferpilakkal/raiz-erp/pull/233)) merged as `904fb1a`, 14 Dec 2026. Codex gave six
   remarks in four rounds, all P2 and all "this has no test" (the fifth round was clean): each got one, and the branch was

@@ -3,6 +3,7 @@ import { FORM_KINDS, FORMS, TO_CHECK, type Ask } from "@/lib/books/forms";
 import { filsFrom } from "@/lib/books/money";
 import { OPENING_KINDS, type OpeningKind } from "@/lib/books/opening";
 import { billTotals } from "@/lib/books/rules";
+import { WAITING_KEYS } from "@/lib/books/waiting";
 import { partTokens } from "@/lib/validators/documents";
 
 // The Accounts portal's forms (plan M17). Amounts arrive as typed ("1,000.00") and leave as integer fils.
@@ -243,6 +244,27 @@ export const settleFlagInput = z.object({
   note: text(300, "Say how it was settled."),
 });
 export type SettleFlagInput = z.output<typeof settleFlagInput>;
+
+/** A payout, or a cheque that cleared (A5): the payments it covers, or a note when none matches. */
+export const settleInput = z
+  .object({
+    institutionId: id,
+    kind: z.enum(WAITING_KEYS),
+    date: z.iso.date("Choose the date"),
+    into: z.uuid("Choose the account it reached."),
+    arrived: amount(true),
+    item: z.record(id, z.literal("on")).default({}),
+    note: optional(300),
+  })
+  .transform(({ item, ...d }) => ({ ...d, items: Object.keys(item) }));
+export type SettleInput = z.output<typeof settleInput>;
+
+export const itemNoteInput = z.object({
+  institutionId: id,
+  item: id,
+  note: text(300, "Write the note."),
+});
+export type ItemNoteInput = z.output<typeof itemNoteInput>;
 
 // a blank or unknown value (an "All" picker sends "") is dropped, never an error: the page and its export read alike
 const picked = <T extends z.ZodType>(t: T) => t.optional().catch(undefined);

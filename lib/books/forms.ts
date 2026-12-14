@@ -368,8 +368,8 @@ export function bySide(lines: Side[]): { to: Side[]; from: Side[] } {
 }
 
 /** The two sides of what a form is about to post, by name. */
-export function sides(lines: Line[], c: Choices, who?: string) {
-  const offered = [...c.money, ...c.categories, ...c.income, ...(c.other?.categories ?? [])];
+export function sides(lines: Line[], c: Pick<Choices, "names" | "money" | "open"> & Partial<Choices>, who?: string) {
+  const offered = [...c.money, ...(c.categories ?? []), ...(c.income ?? []), ...(c.other?.categories ?? [])];
   const nameOf = (at: Place) => {
     if ("key" in at) return c.names[at.key] ?? at.key;
     if ("opens" in at) return sideName(at.opens.key, c.names[at.opens.key] ?? at.opens.key, who);

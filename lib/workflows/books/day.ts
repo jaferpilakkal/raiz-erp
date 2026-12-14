@@ -1,6 +1,6 @@
 // Day close (A4): the cash counted against the books, each document of the day ticked or flagged, then the day is
 // closed and no cash can be dated in it again. Until then, the account of a payment is chosen here too.
-import { and, eq, inArray, isNull, sum } from "drizzle-orm";
+import { and, eq, getTableColumns, inArray, isNull, sum } from "drizzle-orm";
 import { countsOn, nextDay } from "@/lib/books/dates";
 import { cashDifference, entry } from "@/lib/books/rules";
 import { boxesOf, dayDocuments, firstBusyDay, firstOpenDay, receiptsOf } from "@/lib/db/books/day";
@@ -102,10 +102,12 @@ export function chooseAccount(
   return run(actorId, "books", async (tx) => {
     const b = await openBooks(tx, institutionId);
     if (!b) return refused("books_not_started");
+    // only what lies in To check: a cheque or a payout on its way reaches the bank by being settled
     const [it] = await tx
-      .select()
+      .select(getTableColumns(bookItem))
       .from(bookItem)
-      .where(and(eq(bookItem.id, item), eq(bookItem.institutionId, institutionId)));
+      .innerJoin(bookAccount, eq(bookAccount.id, bookItem.accountId))
+      .where(and(eq(bookItem.id, item), eq(bookItem.institutionId, institutionId), eq(bookAccount.key, "to_check")));
     const [to] = await tx
       .select({ id: bookAccount.id, key: bookAccount.key })
       .from(bookAccount)

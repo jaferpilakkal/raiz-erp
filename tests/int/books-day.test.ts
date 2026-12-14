@@ -6,7 +6,7 @@ import { entry } from "@/lib/books/rules";
 import { formChoices } from "@/lib/db/books/add";
 import { dayPage, openFlags } from "@/lib/db/books/day";
 import { db } from "@/lib/db/client";
-import { bookAccount, dayClose, dayCloseBox, dayCloseCollector, receiptFlag } from "@/lib/db/schema";
+import { bookAccount, bookItem, dayClose, dayCloseBox, dayCloseCollector, receiptFlag } from "@/lib/db/schema";
 import { withActor } from "@/lib/db/with-actor";
 import { formatDate } from "@/lib/format";
 import { cancelInput, collectInput } from "@/lib/validators/collection";
@@ -269,6 +269,16 @@ describe("Day close (A4, plan M17 decision 8)", () => {
     const item = (await page(TODAY)).documents.at(-1)!.unplaced!;
     expect(await send(chooseAccountAction, { item, account: a.account.cash })).toBe("ok");
     expect((await page(TODAY)).boxes[0].shouldHold).toBe(14_653_00);
+  });
+
+  it("leaves a cheque that has not cleared where it is", async () => {
+    await take(lina, 0, 50, "cheque", TODAY);
+    const [cheque] = await db()
+      .select({ id: bookItem.id })
+      .from(bookItem)
+      .where(and(eq(bookItem.institutionId, a.id), eq(bookItem.accountId, a.account.cheque_waiting)));
+    expect(await send(chooseAccountAction, { item: cheque.id, account: a.account.cash })).toBe("not_found");
+    expect(await balance(a, "cheque_waiting")).toBe(50);
   });
 
   it("sets cash chosen for a payment of a counted day against that day's surplus first", async () => {

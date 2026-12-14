@@ -17,6 +17,7 @@ import {
   payment,
   refund,
   student,
+  staffMember,
   userProfile,
 } from "@/lib/db/schema";
 import type { EntryFilters } from "@/lib/validators/books";
@@ -53,9 +54,9 @@ const COUNTS = ["income", "expense"];
 const parties = (q: Db | Tx, institutionId: string) => {
   const of = alias(institution, "of");
   return q
-    .select({ id: bookParty.id, name: sql<string>`coalesce(${bookParty.name}, ${userProfile.fullName}, ${of.name})` })
+    .select({ id: bookParty.id, name: sql<string>`coalesce(${bookParty.name}, ${staffMember.fullName}, ${of.name})` })
     .from(bookParty)
-    .leftJoin(userProfile, eq(userProfile.userId, bookParty.userId))
+    .leftJoin(staffMember, eq(staffMember.id, bookParty.staffId))
     .leftJoin(of, eq(of.id, bookParty.otherId))
     .where(eq(bookParty.institutionId, institutionId));
 };

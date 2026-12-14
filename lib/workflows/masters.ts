@@ -1,8 +1,9 @@
 import { createHash } from "node:crypto";
-import { and, asc, eq, inArray, max, ne } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull, max, ne } from "drizzle-orm";
 import { sameFormat } from "@/lib/applications/admission-no";
 import { supabaseAdmin } from "@/lib/auth/supabase";
 import { db, type Tx } from "@/lib/db/client";
+import { hrStarted, withoutRecord } from "@/lib/db/hr/start";
 import {
   academicYear,
   area,
@@ -425,7 +426,11 @@ export async function saveAcademicYears(actorId: string, input: YearsInput): Pro
  * change) and their roles per institution, replacing the lines of the institutions the actor manages and leaving
  * every other line as it is. All rules are checked first, in one transaction, then the lines are written.
  */
-export async function saveStaffAccess(actor: AuthUser, input: StaffAccessInput): Promise<MasterResult> {
+export async function saveStaffAccess(
+  actor: AuthUser,
+  input: StaffAccessInput,
+  { mayEnd = false } = {},
+): Promise<MasterResult> {
   const { userId, superAdmin } = input;
   const grants = distinct(input.grants);
   const managed = await managedBy(actor);
@@ -462,8 +467,10 @@ export async function saveStaffAccess(actor: AuthUser, input: StaffAccessInput):
       );
       if (dropsOwnAdmin && !nextSuper) return fail("self_demotion", "You cannot take away your own admin role.");
     }
-    const refused = await checkResult({ superAdmin: nextSuper, grants: [...kept, ...wanted] }, tx);
+    const refused = await checkResult({ superAdmin: nextSuper, grants: [...kept, ...wanted] }, tx, mayEnd);
     if (refused) return refused;
+    if (wanted.length && (await withoutRecord(userId, tx)))
+      return fail("no_record", "This login has no staff record. Add the person in HR first, and give the role there.");
 
     if (nextSuper !== wasSuper)
       await tx
@@ -488,15 +495,21 @@ export async function saveStaffAccess(actor: AuthUser, input: StaffAccessInput):
   });
 }
 
-/** A centre's class teachers (no login in Phase 1); a row of another centre is left alone. Never deleted, only off. */
+/**
+ * A centre's class teachers by name alone; a row of another centre, or a staff record of HR, is left alone. Never
+ * deleted, only off. The page goes once HR has joined the names to their records (plan M18, decision 10).
+ */
 export async function saveStaffMembers(actorId: string, input: StaffMembersInput): Promise<MasterResult> {
   const { institutionId, name, active, newMember } = staffMembersInput.parse(input);
   return withActor(actorId, "unlock", async (tx) => {
+    if (await hrStarted(tx)) return fail("started", "Staff are added in HR now.");
     for (const [memberId, fullName] of Object.entries(name))
       await tx
         .update(staffMember)
         .set({ fullName, isActive: active.includes(memberId) })
-        .where(and(eq(staffMember.id, memberId), eq(staffMember.institutionId, institutionId)));
+        .where(
+          and(eq(staffMember.id, memberId), eq(staffMember.institutionId, institutionId), isNull(staffMember.joinedOn)),
+        );
     if (newMember.name) await tx.insert(staffMember).values({ institutionId, fullName: newMember.name });
     return ok;
   });

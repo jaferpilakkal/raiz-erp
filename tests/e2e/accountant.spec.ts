@@ -113,6 +113,7 @@ for (const [size, viewport] of [
       await expect(nav).toContainText("Finance");
       await expect(nav.getByRole("link")).toHaveText([
         "Dashboard",
+        "My page",
         "Fee accounts",
         "Payments",
         /^Refund requests/,
@@ -126,6 +127,7 @@ for (const [size, viewport] of [
         "Bank match & month close",
         "Reports",
         "Setup & categories",
+        "Salaries",
       ]);
       await page.goto("/fee-collection");
       await expect(page.getByRole("heading", { name: "Fee accounts", level: 1 })).toBeVisible();

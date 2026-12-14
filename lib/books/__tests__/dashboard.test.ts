@@ -33,6 +33,7 @@ const PENDING: Pending = {
     wait("cheque_waiting", "2027-10-07", 2100),
   ],
   toCheck: [{ fils: -315_00 }],
+  advances: [{ id: "s1", who: "Omar Example", fils: 800_00 }],
   owed: OWED,
   openDay: "2027-10-13",
   openMonth: "2027-09",
@@ -48,6 +49,7 @@ describe("what needs action (A1, §2.12)", () => {
     expect(needsAction(PENDING, NAMES, TODAY).map((a) => a.href.replace("institution=i1", "i"))).toEqual([
       "/accounts/on-its-way?i",
       "/accounts/day-close?i&day=2027-10-13",
+      "/accounts/owed?i&pay=s1",
       "/accounts/add?i&form=pay_bill",
       "/accounts/add?i&form=pay_bill",
       "/accounts/on-its-way?i",
@@ -58,12 +60,12 @@ describe("what needs action (A1, §2.12)", () => {
   });
 
   it("a line goes with its cause", () => {
-    const done = { waiting: [], toCheck: [], owed: [], openDay: null, openMonth: "2027-10", banks: [{ id: "b1", name: "Example Bank", next: "2027-10" }] }; // prettier-ignore
+    const done = { waiting: [], toCheck: [], advances: [], owed: [], openDay: null, openMonth: "2027-10", banks: [{ id: "b1", name: "Example Bank", next: "2027-10" }] }; // prettier-ignore
     expect(texts(done)).toEqual([]);
   });
 
   it("a payout is late after 5 days, a bill shows 7 days ahead, a person's balance after 30 days", () => {
-    const only = { toCheck: [], openDay: null, openMonth: "2027-10", banks: [], waiting: [], owed: [] };
+    const only = { toCheck: [], advances: [], openDay: null, openMonth: "2027-10", banks: [], waiting: [], owed: [] };
     expect(texts({ ...only, waiting: [wait("card_waiting", "2027-10-09", 100)] })).toEqual([]);
     expect(texts({ ...only, waiting: [wait("card_waiting", "2027-10-08", 100)] })).toHaveLength(1);
     const bill = (dueOn: string) => texts({ ...only, owed: [owe("bills", "Example", -100, { dueOn })] })[0]?.[0];

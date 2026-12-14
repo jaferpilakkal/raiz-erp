@@ -1,6 +1,7 @@
 import { supabaseAdmin } from "@/lib/auth/supabase";
 import { eq } from "drizzle-orm";
-import { db } from "@/lib/db/client";
+import { db, type Tx } from "@/lib/db/client";
+import { hrStarted } from "@/lib/db/hr/start";
 import { staffAccess, userProfile } from "@/lib/db/schema";
 import { withActor } from "@/lib/db/with-actor";
 import type { AuthUser, Grant } from "@/lib/authz";
@@ -11,7 +12,9 @@ import { checkReach, checkResult, distinct, managedBy } from "./staff-rules";
 export type InviteResult =
   { ok: true; data: { userId: string } } | { ok: false; error: { code: string; message: string } };
 
-type Profile = { fullName: string; superAdmin: boolean; grants: readonly Grant[] };
+/** `link` ties the new login to its staff record (HR), in the same transaction and before its roles. */
+type Link = (tx: Tx, userId: string) => Promise<void>;
+type Profile = { fullName: string; superAdmin: boolean; grants: readonly Grant[]; link?: Link };
 
 const ALREADY = {
   ok: false as const,
@@ -57,6 +60,7 @@ function saveProfile(actorId: string | null, reason: string, userId: string, inp
     await tx
       .insert(userProfile)
       .values({ userId, fullName: input.fullName, role: input.superAdmin ? "super_admin" : null });
+    await input.link?.(tx, userId);
     if (!input.superAdmin && input.grants.length) {
       await tx.insert(staffAccess).values(input.grants.map((g) => ({ userId, ...g })));
     }
@@ -67,17 +71,26 @@ function saveProfile(actorId: string | null, reason: string, userId: string, inp
  * Invites by email, then creates user_profile + staff_access in one audited transaction. The rules of giving roles
  * (staff-rules.ts) are checked before the invite is sent, so a refused invite creates no account.
  */
-export async function inviteStaff(actor: AuthUser, input: StaffInviteInput): Promise<InviteResult> {
+export async function inviteStaff(actor: AuthUser, input: StaffInviteInput, link?: Link): Promise<InviteResult> {
   const grants = distinct(input.grants);
   const want = { superAdmin: input.superAdmin, grants: input.superAdmin ? [] : grants };
   const refused = checkReach(actor, await managedBy(actor), want) ?? (await checkResult(want));
   if (refused && !refused.ok) return { ok: false, error: refused.error };
+  if (!link && (await hrStarted()))
+    return {
+      ok: false,
+      error: {
+        code: "from_record",
+        message: "A new login starts from a staff record now: add the person in HR, then give the role there.",
+      },
+    };
   const { data, error } = await supabaseAdmin().auth.admin.inviteUserByEmail(input.email);
+  if (error?.code === "email_exists") return ALREADY;
   if (error || !data.user) {
     return { ok: false, error: { code: "invite_failed", message: error?.message ?? "Invite failed" } };
   }
   const userId = data.user.id;
-  const saved = await saveNew(actor.id, "invite", userId, { fullName: input.fullName, ...want });
+  const saved = await saveNew(actor.id, "invite", userId, { fullName: input.fullName, ...want, link });
   return saved.ok ? { ok: true, data: { userId } } : saved;
 }
 

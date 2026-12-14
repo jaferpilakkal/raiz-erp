@@ -77,6 +77,7 @@ export const RESULTS = {
 export const NEEDS_ACTION = [
   ["Late", "Nomod waiting for 9 days: 6,300.00"],
   ["Today", "13 Oct 2027 is not closed"],
+  ["Today", "Salary advance to pay out: Omar Example, 800.00"],
   ["Tomorrow", "Bill due 15 Oct 2027: Example Bus Company, 2,310.00"],
   ["6 days", "Bill due 20 Oct 2027: Example Stationers, 441.00"],
   ["Open", "1 item in To check: 315.00 not explained"],

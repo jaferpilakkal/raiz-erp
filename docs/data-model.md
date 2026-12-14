@@ -649,5 +649,38 @@ any change to an entry, a line, a close, a finished match or a settled flag. An 
 row, so neither can miss the other.
 
 **Who writes what**: `lib/workflows/books` writes these tables and nothing else. Fee collection calls its `fees` functions,
-and HR will call its `people` functions, inside their own transactions. Balances and reports are worked out on
+and HR its `people` functions, inside their own transactions. Balances and reports are worked out on
 every read (`lib/books`, no I/O); none is stored.
+
+## 14. The HR portal (M18; ADR-046, ADR-047; plan `docs/plans/M18.md`)
+A person works for one institution. Salaries are whole dirhams; a month's figures are integer fils. Every table is audited
+and has RLS on with no policy.
+
+- **staff_member** (the table of Phase 1's class-teacher names, grown): one person, with a login (`user_id`) or without. A
+  row without `joined_on` is only a name; with it, `staff_member_complete` asks for everything a salary needs. `last_day`
+  with its reason is the leaving; the login is refused from the day after, whatever `is_active` still says.
+- **hr_list_item**: the short lists of H13 (job titles, departments, allowances, appraisal points). One already used is
+  switched off, never deleted. **hr_setting**: what the bank's file needs of an institution. **holiday**: its days off.
+- **staff_salary**, **staff_salary_allowance**: a salary "from" a month. A raise is a new row.
+- **staff_file**: Emirates ID, passport, visa, work permit, spouse's ID: number, end date, file.
+- **staff_leave**: entered by whoever hears of it; `decision` null is "to verify". Removed, never deleted.
+- **salary_adjustment** (a bonus, a deduction or an arrear of a month that is open), **salary_advance** (added by HR, paid
+  out by the accountant, taken back by the salaries).
+- **salary_run** (a month of an institution, or one person's last salary), **salary_line** (one person in it, with the
+  `snapshot` the slip prints), **salary_part** (the days and leaves a line settled: what a later change is measured
+  against), **salary_advance_part**, **salary_paid**. All insert-only.
+- **appraisal**: to fill in, to finish, finished; a finished one never changes and keeps what its PDF prints.
+  **staff_warning**: removed, never deleted.
+- **hr_start**: one row once today's logins are joined to their records. From then on the database refuses a role for a
+  login without a record. **bell_read**: the moment each login has read its bell to; the items themselves are worked out.
+  **staff_expiry_mail**: which end date was told to HR at which step (60 days, 30, over), so nothing is told twice.
+
+**What the database refuses**: a change to a run, a line, a part, a payment or a finished appraisal; a line whose columns do
+not add up; a second salary for one person in one month; a month finalized twice. Two leaves of one person never overlap:
+the workflow locks the person first.
+
+**What is worked out, not stored**: the draft of an open month (`lib/payroll`), an advance's rest, the days of a leave that
+count, what ends soon, the dashboard and the bell.
+
+**Who writes what**: `lib/workflows/hr` writes these tables and nothing else does; the books only through Accounts' `people`
+functions, in the same transaction. Where an institution's books have not started, nothing is posted.

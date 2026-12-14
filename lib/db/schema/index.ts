@@ -6,3 +6,4 @@ export * from "./documents";
 export * from "./collection";
 export * from "./email";
 export * from "./books";
+export * from "./hr";

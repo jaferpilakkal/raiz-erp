@@ -1,6 +1,9 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { BooksHeader } from "@/components/books/BooksHeader";
+import { PayAdvanceForm } from "@/components/books/PayAdvanceForm";
+import { Dialog } from "@/components/Dialog";
+import { Badge } from "@/components/ui/badge";
 import { DateText } from "@/components/ui/date-text";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ExportMenu } from "@/components/ui/export-menu";
@@ -15,9 +18,10 @@ import { Tag } from "@/components/ui/tag";
 import { requireUser } from "@/lib/auth";
 import { AGES, owedRows } from "@/lib/books/owed";
 import { today } from "@/lib/db/applications";
-import { owedItems } from "@/lib/db/books/owed";
+import { moneyAccounts, owedItems } from "@/lib/db/books/owed";
 import { booksScope } from "@/lib/db/books/scope";
 import { db } from "@/lib/db/client";
+import { advancesToPay } from "@/lib/db/hr/salaries";
 import { parseAge } from "@/lib/validators/books";
 
 type Row = ReturnType<typeof owedRows>[number];
@@ -26,7 +30,7 @@ type Row = ReturnType<typeof owedRows>[number];
 export default async function OwedPage({
   searchParams,
 }: {
-  searchParams: Promise<{ institution?: string; age?: string }>;
+  searchParams: Promise<{ institution?: string; age?: string; pay?: string }>;
 }) {
   const user = await requireUser();
   const q = await searchParams;
@@ -35,9 +39,15 @@ export default async function OwedPage({
   const { one } = scope;
   const age = parseAge(q.age);
   const kept = new URLSearchParams({ institution: one.id, ...(age && { age }) });
-  const [to, by] = await Promise.all(
-    (["owed_to", "owed_by"] as const).map(async (side) => owedRows(await owedItems(db(), one.id, side), today(), age)),
-  );
+  const [[to, by], advances] = await Promise.all([
+    Promise.all(
+      (["owed_to", "owed_by"] as const).map(async (side) => owedRows(await owedItems(db(), one.id, side), today(), age)), // prettier-ignore
+    ),
+    advancesToPay(db(), one.id),
+  ]);
+  const here = `/accounts/owed?${kept}`;
+  const paying = advances.find((a) => a.id === q.pay);
+  const accounts = paying && one.goLive && one.goLive <= today() ? await moneyAccounts(db(), one.id, today()) : [];
 
   const columns: Column<Row>[] = [
     {
@@ -108,6 +118,63 @@ export default async function OwedPage({
           )
         }
       />
+      {advances.length > 0 && (
+        <Section
+          title="Salary advances to pay out"
+          className="mb-8"
+          actions={<Badge role="warning">{`${advances.length} waiting`}</Badge>}
+        >
+          <Table
+            label="Salary advances to pay out"
+            testId="advances-to-pay"
+            caption="Added by HR. The month's salaries wait until each one is paid out."
+            rows={advances}
+            rowId={(a) => a.id}
+            columns={[
+              { key: "who", header: "Person", cell: (a) => a.who },
+              {
+                key: "added",
+                header: "Added by HR",
+                cell: (a) => (
+                  <MetaList>
+                    <DateText value={a.addedOn} />
+                    {a.addedBy}
+                  </MetaList>
+                ),
+              },
+              { key: "amount", header: "Amount", type: "fils", cell: (a) => a.fils },
+              { key: "over", header: "Taken back over", cell: (a) => `${a.months} month${a.months === 1 ? "" : "s"}` },
+              {
+                key: "pay",
+                header: "",
+                type: "actions",
+                cell: (a) => (
+                  <Link
+                    href={`${here}&pay=${a.id}`}
+                    scroll={false}
+                    prefetch={false}
+                    className={ROW_LINK}
+                    aria-label={`Pay out the advance of ${a.who}`}
+                  >
+                    Pay out
+                  </Link>
+                ),
+              },
+            ]}
+            empty={null}
+          />
+        </Section>
+      )}
+      {paying && (
+        <Dialog title="Pay out an advance" closeHref={here} closeButton={false}>
+          <PayAdvanceForm
+            advance={paying}
+            accounts={accounts.map((a) => ({ value: a.id, label: a.name }))}
+            today={today()}
+            closeHref={here}
+          />
+        </Dialog>
+      )}
       {one.goLive === null ? (
         <EmptyState>Accounts has not started here yet. The super admin starts it in Setup &amp; categories.</EmptyState>
       ) : (

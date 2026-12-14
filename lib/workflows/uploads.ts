@@ -70,14 +70,17 @@ export const docColumns = (docs: Joined[]) =>
  * Stores the joined documents; on a refusal removes what this call stored and returns false, except `keep`: the
  * record's own files, which a re-sent file of the same content overwrote in place (same content, same name).
  */
-export async function storeDocuments(docs: Stored[], keep: string[] = []): Promise<boolean> {
+export async function storeDocuments(docs: Stored[], keep: string[] = [], bucket = DOCUMENTS_BUCKET): Promise<boolean> {
   const stored: string[] = [];
   for (const d of docs) {
     const { error } = await supabaseAdmin()
-      .storage.from(DOCUMENTS_BUCKET)
+      .storage.from(bucket)
       .upload(d.path, d.pdf, { contentType: "application/pdf", upsert: true });
     if (error) {
-      await removeDocuments(stored.filter((p) => !keep.includes(p)));
+      await removeDocuments(
+        stored.filter((p) => !keep.includes(p)),
+        bucket,
+      );
       return false;
     }
     stored.push(d.path);
@@ -85,8 +88,8 @@ export async function storeDocuments(docs: Stored[], keep: string[] = []): Promi
   return true;
 }
 
-export async function removeDocuments(paths: string[]) {
-  if (paths.length) await supabaseAdmin().storage.from(DOCUMENTS_BUCKET).remove(paths);
+export async function removeDocuments(paths: string[], bucket = DOCUMENTS_BUCKET) {
+  if (paths.length) await supabaseAdmin().storage.from(bucket).remove(paths);
 }
 
 /** After the commit: the parts are not needed any more. A failure here is left to the daily sweep, never to the save. */

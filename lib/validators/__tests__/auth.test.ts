@@ -34,6 +34,6 @@ describe("inviteInput", () => {
   it("takes every role of ROLES, the accountant included, and no other", () => {
     const invite = (role: string) => inviteInput.safeParse({ email: "sam@raiz.test", fullName: "Sam Example", role });
     for (const role of ROLES) expect(invite(role).success).toBe(true);
-    expect(invite("teacher").success).toBe(false);
+    expect(invite("driver").success).toBe(false);
   });
 });

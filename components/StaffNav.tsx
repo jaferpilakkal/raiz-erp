@@ -1,30 +1,39 @@
 "use client";
 
 import {
+  Banknote,
   BookText,
+  BriefcaseBusiness,
   CalendarCheck,
+  CalendarOff,
   CalendarRange,
   ChartColumn,
   ChevronsUpDown,
   CirclePlus,
   Gauge,
   GraduationCap,
+  HandCoins,
   Hourglass,
   Inbox,
   Landmark,
   LayoutDashboard,
   ListChecks,
+  ListPlus,
+  type LucideIcon,
   Menu,
   Receipt,
   Rows3,
   Scale,
-  Undo2,
   Settings,
   SlidersHorizontal,
   Table2,
+  Undo2,
+  UserRound,
+  Users,
   Wallet,
   X,
-  type LucideIcon,
+  ClipboardCheck,
+  TriangleAlert,
 } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
@@ -32,10 +41,12 @@ import { usePathname } from "next/navigation";
 import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
 import { LinkPending } from "@/components/LinkPending";
 import { Ribbon } from "@/components/Ribbon";
+import { useFold } from "@/components/use-fold";
 
 // one icon per link (docs/design-system.md → Icons); the layout is a server component, so it names the icon
 const ICONS = {
   dashboard: LayoutDashboard,
+  my: UserRound,
   submissions: Inbox,
   allocation: ListChecks,
   divisions: Rows3,
@@ -53,27 +64,38 @@ const ICONS = {
   "accounts-month": CalendarRange,
   "accounts-reports": ChartColumn,
   "accounts-setup": SlidersHorizontal,
+  hr: BriefcaseBusiness,
+  "hr-staff": Users,
+  "hr-leave": CalendarOff,
+  "hr-salaries": Banknote,
+  "hr-advances": HandCoins,
+  "hr-appraisals": ClipboardCheck,
+  "hr-warnings": TriangleAlert,
+  "hr-setup": ListPlus,
   masters: Settings,
   "fee-structure": Table2,
 } satisfies Record<string, LucideIcon>;
 
 export type NavIcon = keyof typeof ICONS;
 
-/** A sidebar link; links of one `group` sit together under its heading (Admissions, Academics, Finance, Accounts, Settings). */
+/** A sidebar link; links of one `group` sit together under its heading (Admissions, Academics, Finance, Accounts, HR, Settings). */
 /** `count` is what waits behind the link (pending refund requests); nothing is drawn for 0. */
 export type NavLink = { href: string; label: string; icon: NavIcon; group?: string; count?: number };
 
 /**
  * The staff frame's sidebar (docs/design-system.md → App shell): deep purple, the logo with its green mark, the
  * links the role may use, the ribbon, and who is signed in. Below `lg` it folds into a top bar with a Menu button.
+ * The bell stands beside the logo at every width.
  */
 export function StaffNav({
   links,
+  bell,
   name,
   role,
   signOut,
 }: {
   links: NavLink[];
+  bell: ReactNode;
   name: string;
   role: string;
   signOut: ReactNode;
@@ -93,12 +115,13 @@ export function StaffNav({
     .sort((a, b) => b.href.length - a.href.length)[0]?.href;
 
   return (
-    <aside className="bg-sidebar text-sidebar-foreground [--ring:var(--sidebar-ring)] lg:sticky lg:top-0 lg:flex lg:h-screen lg:flex-col lg:overflow-y-auto lg:gap-6 lg:px-3 lg:pt-5 lg:pb-3">
-      <div className="flex items-center justify-between gap-3 px-4 max-lg:py-3 lg:px-2">
-        <Link prefetch={false} href="/dashboard" className="rounded-md">
+    <aside className="bg-sidebar text-sidebar-foreground [--ring:var(--sidebar-ring)] lg:sticky lg:top-0 lg:z-20 lg:flex lg:h-screen lg:flex-col lg:overflow-y-auto lg:gap-6 lg:px-3 lg:pt-5 lg:pb-3">
+      <div className="relative flex items-center gap-3 px-4 max-lg:py-3 lg:px-2">
+        <Link prefetch={false} href="/dashboard" className="mr-auto rounded-md">
           <Image src="/brand/logo-deep.png" alt="Raiz Learning Centre" width={126} height={42} priority />
           <LinkPending />
         </Link>
+        {bell}
         <button
           type="button"
           aria-expanded={open}
@@ -163,35 +186,12 @@ const initials = (name: string) =>
 
 /** Who is signed in: name and role (they wrap, never cut off); the button opens a small menu holding Sign out. */
 function AccountMenu({ name, role, signOut }: { name: string; role: string; signOut: ReactNode }) {
-  const [open, setOpen] = useState(false);
-  const box = useRef<HTMLDivElement>(null);
-  const trigger = useRef<HTMLButtonElement>(null);
-
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key !== "Escape") return;
-      setOpen(false);
-      trigger.current?.focus();
-    };
-    const onDown = (e: MouseEvent) => {
-      if (!box.current?.contains(e.target as Node)) setOpen(false);
-    };
-    document.addEventListener("keydown", onKey);
-    document.addEventListener("mousedown", onDown);
-    return () => {
-      document.removeEventListener("keydown", onKey);
-      document.removeEventListener("mousedown", onDown);
-    };
-  }, [open]);
-
+  const { open, setOpen, box, trigger, onBlur } = useFold();
   return (
     <div
       ref={box}
       className="relative text-sm max-lg:border-t max-lg:border-sidebar-border max-lg:pt-4"
-      onBlur={(e) => {
-        if (!box.current?.contains(e.relatedTarget as Node | null)) setOpen(false); // Tab out of the menu folds it
-      }}
+      onBlur={onBlur}
     >
       <button
         ref={trigger}

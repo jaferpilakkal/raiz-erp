@@ -16,6 +16,8 @@ const schema = z.object({
   SMTP_USER: blank(z.string()),
   SMTP_PASSWORD: blank(z.string()),
   MAIL_FROM: blank(z.email()),
+  // The daily run (ADR-047): Vercel sends it with the call. Without it nothing runs by the clock.
+  CRON_SECRET: blank(z.string()),
 });
 
 export type Env = z.infer<typeof schema>;

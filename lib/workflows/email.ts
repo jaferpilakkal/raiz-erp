@@ -6,15 +6,16 @@ import type { AuthUser } from "@/lib/authz";
 import { db, type Tx } from "@/lib/db/client";
 import { collectionList, type CollectionFilters } from "@/lib/db/collection";
 import { latestDocument } from "@/lib/db/documents";
-import { enrolmentMail, formMail, parentAddresses, requestMail } from "@/lib/db/email";
+import { enrolmentMail, formMail, hrMail, parentAddresses, requestMail, slipMail } from "@/lib/db/email";
 import { changeLog, document, emailSend } from "@/lib/db/schema";
 import { withActor } from "@/lib/db/with-actor";
 import type { LetterSnapshot } from "@/lib/documents/letter";
 import type { ReceiptSnapshot } from "@/lib/documents/receipt";
+import { slipFileName } from "@/lib/documents/slip";
 import { emailOn, withMailbox } from "@/lib/email/mailer";
 import { message, uniqueAddresses, type MailFacts } from "@/lib/email/messages";
 import { MONTH_SHORT } from "@/lib/fees/terms";
-import { formatClass, formatMoney } from "@/lib/format";
+import { formatClass, formatMoney, formatMonth } from "@/lib/format";
 import { recordPrints } from "./collection/print";
 
 // loaded when a mail is built: a static import pulls react-pdf into scripts/ops (tsx runs them as CommonJS, and
@@ -28,14 +29,27 @@ export type EmailJob =
   | { kind: "allocated"; enrolmentId: string }
   | { kind: "fee_reminder"; enrolmentId: string; amount: number; lines: string[] }
   | { kind: "receipt" | "refund" | "cancelled"; documentIds: string[] }
-  | { kind: "refund_requested"; requestId: string };
+  | { kind: "refund_requested"; requestId: string }
+  | { kind: "salary_slip"; lineId: string }
+  | { kind: "staff_expiry"; institutionId: string; lines: string[] };
 
 /** `off`: email is not set up. `gone`: the subject no longer exists. `no_address`: nobody to write to; no row. */
 export type SendOutcome =
   { state: "off" | "gone" | "no_address" } | { state: "sent" | "failed"; sent: string[]; failed: string[] };
 
 type Doc = typeof document.$inferSelect;
-type Plan = { to: (string | null)[]; facts: MailFacts; applicationId?: string; enrolmentId?: string; documents: Doc[] };
+type File = { filename: string; content: Buffer };
+type Plan = {
+  to: (string | null)[];
+  facts: MailFacts;
+  applicationId?: string;
+  enrolmentId?: string;
+  salaryLineId?: string;
+  institutionId?: string;
+  documents: Doc[];
+  /** Attached to a mail that has no `documents`. */
+  files?: File[];
+};
 
 async function plan(job: EmailJob): Promise<Plan | null> {
   switch (job.kind) {
@@ -124,6 +138,29 @@ async function plan(job: EmailJob): Promise<Plan | null> {
         }
       );
     }
+    case "salary_slip": {
+      const s = await slipMail(job.lineId);
+      if (!s) return null;
+      const { slipsPdf } = await pdfs();
+      return {
+        to: s.to,
+        salaryLineId: job.lineId,
+        documents: [],
+        files: [{ filename: slipFileName(s.slips), content: await slipsPdf(s.slips) }],
+        facts: { institution: s.institution, month: formatMonth(s.month) },
+      };
+    }
+    case "staff_expiry": {
+      const h = await hrMail(job.institutionId);
+      return (
+        h && {
+          to: h.to,
+          institutionId: job.institutionId,
+          documents: [],
+          facts: { institution: h.institution, lines: job.lines },
+        }
+      );
+    }
   }
 }
 
@@ -148,7 +185,7 @@ export async function sendEmail(job: EmailJob, by: { id: string } | null): Promi
   if (!to.length) return { state: "no_address" };
 
   const { subject, text } = message(job.kind, p.facts);
-  const deliver = async (attachments?: { filename: string; content: Buffer }[]) =>
+  const deliver = async (attachments?: File[]) =>
     (await withMailbox(async (send) => {
       const attempts: Attempt[] = [];
       for (const address of to)
@@ -189,7 +226,7 @@ export async function sendEmail(job: EmailJob, by: { id: string } | null): Promi
               content: await letterPdf(snap, letter.templateVersion),
             },
           ]
-        : undefined,
+        : p.files,
     );
   }
 
@@ -201,6 +238,8 @@ export async function sendEmail(job: EmailJob, by: { id: string } | null): Promi
         documentId: p.documents[0]?.id,
         applicationId: p.applicationId,
         enrolmentId: p.enrolmentId,
+        salaryLineId: p.salaryLineId,
+        institutionId: p.institutionId,
         toAddress: a.to,
         status: a.error ? ("failed" as const) : ("sent" as const),
         error: a.error,

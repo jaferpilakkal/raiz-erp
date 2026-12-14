@@ -120,6 +120,7 @@ Previews must never reach production: set these for the Production environment o
 | `SMTP_USER` | the mailbox, `office@raizlearning.ae` |
 | `SMTP_PASSWORD` | the mailbox's app password (typed here only, never in chat or the repository) |
 | `MAIL_FROM` | the same mailbox; the parent sees the institution's name on it |
+| `CRON_SECRET` | a long random text, made and copied by `node scripts/ops/cron-secret.mjs` (it never shows it); Vercel sends it with the daily run (ADR-047) |
 - [x] The five mail settings set (the owner; the app's own mail to parents and staff, the owner's changes of
       8 Dec 2026, PR 5). Without `SMTP_HOST` and `MAIL_FROM` the app sends nothing and its screens say "Email is not
       set up". Checked by PR 5's live check (10 Dec 2026: production sends; the mails went to `@example.com`) and by UAT
@@ -179,7 +180,7 @@ Previews must never reach production: set these for the Production environment o
 - [ ] A fictional staff account; the e2e journey against the production address with fictional data only.
 - [ ] The fictional data wiped, with the owner's OK at the time. The method is the owner's decision of 19 Nov 2026: a
       reviewed script, `scripts/ops/wipe-test-data.ts`. It deletes every form and what it made (students, guardians,
-      enrolments, fee plans, documents, every photo); masters, divisions, class teachers, staff accounts, the export
+      enrolments, fee plans, documents, every photo) and every staff record of the HR portal; masters, HR's lists, divisions, class teachers, staff accounts, the export
       log and the audit log stay, and the audit log records each delete with the reason "test data wipe". In a new
       PowerShell window in the repository, on `main`, with the three values set as in B10:
       ```powershell

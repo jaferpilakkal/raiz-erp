@@ -202,7 +202,7 @@ export default async function EntriesPage({
               e === opened && (
                 <tr className="border-b border-border" data-testid="entry-open">
                   <td colSpan={columns.length} className="px-3 py-4">
-                    <EntryDetail entry={e} />
+                    <EntryDetail entry={e} institutionId={one.id} />
                   </td>
                 </tr>
               )
@@ -243,7 +243,7 @@ export default async function EntriesPage({
 }
 
 /** Both sides of an entry, the bill as it was typed, its photo, and who saved it when. */
-function EntryDetail({ entry: e }: { entry: EntryRow }) {
+function EntryDetail({ entry: e, institutionId }: { entry: EntryRow; institutionId: string }) {
   return (
     <div className="grid gap-3">
       <Sides to={e.to} from={e.from} />
@@ -266,6 +266,14 @@ function EntryDetail({ entry: e }: { entry: EntryRow }) {
       )}
       {e.note && e.note !== e.what && <p className="text-sm">{e.note}</p>}
       <MetaList>
+        {e.kind === "salary" && (
+          <Link
+            href={`/hr/salaries?${new URLSearchParams({ institution: institutionId, month: e.date.slice(0, 7) })}`}
+            className={ROW_LINK}
+          >
+            Salary sheet
+          </Link>
+        )}
         {e.hasPhoto && (
           <a href={`/api/books/bill/${e.id}`} target="_blank" rel="noreferrer" className={ROW_LINK}>
             Bill photo

@@ -18,6 +18,54 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### HR portal (M18): built, branch `claude/hr-staff` into `hr`
+- **Plan**: `docs/plans/M18.md`, tasks 1 to 13, in one PR (#252) instead of one each: they build on each other within hours,
+  and each push runs the whole suite.
+- **Commits**: `faaa741` roles and tables, `1d56d7b` staff list, Add staff, profile, `784c127` logins, leaving, the one join,
+  `5e607b5` holidays and leave, `60a3e5f` the arithmetic of a month, `74ddff4` `main` with Accounts taken in, `2c3adc2` the
+  draft and advances, `4e45bb2` Finalize, Paid, slips and the books, `994a8a7` the last salary, `881eee0` appraisals and
+  warnings, `3a67ae6` My page, the bell, the daily run, the dashboard, `67fa153` the pictures on the drawing's month.
+- **Built differently from the plan**: the two kinds of email came with tasks 10 and 11, in their own migration; a slip's
+  `snapshot` stands on its `salary_line` and an appraisal's on the appraisal, so there is no `staff_document` table; "Employed
+  by" never changes after Add staff (Remove and Add staff at the other institution instead); the bank's settings of H13 came
+  with the salaries; naming an acting class teacher belongs to the Teachers portal.
+- **Found by the tests, reaches Accounts too**: a save that was refused half way kept what it had written before the refusal
+  (the list of logins to join). `lib/workflows/books/run.ts` now undoes everything on a refusal, for HR and for Accounts.
+- **Review** (`/code-review high` over the whole difference with `main`, five findings, all fixed in `2986030` with tests):
+  a leaving could be taken back after the last salary was final; a joining date moved later was not checked against the
+  months already paid; Finalize did not notice money moved between two people; a refused second warning with the same file
+  took the first one's file; a month with bonuses waiting could be passed over.
+- **Security review** (an independent read of the whole difference; one finding, medium, fixed with a test): a hand-made
+  form naming two people was checked for the first and saved for the second, so HR of one institution could have written a
+  warning, an appraisal or a leave for somebody at the other. The check now uses the value that is saved.
+- **Every screen beside the drawing** (also `2986030`): the coordinator's fill-in form was jumbled, the profile's advances
+  ran past the edge, the sections of HR setup touched, and Paid did not name who has no email. Added or put right.
+- **CI**: on `67d8ae1` `check` green, `e2e` red: four old tests list the menu exactly and did not know HR's entries, and
+  signing in waited for the general dashboard, where HR does not start. Then the new HR test itself, twice: it left a page
+  before its save was done, and looked a field up by a label that also holds the list's choices. Reading it through found
+  one fault in the app: a figure's dialog stayed open and empty after its last part was removed (`2f6fcc9`).
+- **Codex, round 1** (on `d776314`): a month in which everybody had left stopped every month after it (fixed with a test: a
+  month that is over with nobody in it is passed over); and it asks that the owner sees the change to
+  `.github/workflows/captures.yml` (a branch `shots/hr…` photographs the HR portal alone; told to the owner).
+- **Codex, round 2** (on `e6096f9`): two saves of the holidays at the same moment could undo each other (fixed with a test:
+  one at a time, the second is refused). The browser test found that the address of a whole month's slips opened for the one
+  person in it; it is now HR's alone, whoever is in it.
+- **Pictures**: `docs/ui-audit/tools/capture-hr.sh` fills a local database with the drawing's people through HR's own
+  workflows and sets the app's clock to 25 and 29 October 2027, so each figure can be held against the drawing. A push to
+  `shots/hr<anything>` takes them at 1440, 375 and 1536 × 600.
+
+### HR portal (M18): the build plan, branch `claude/m18-hr-plan-e83ecc`
+- **Asked**: the owner, 14 Dec 2026, through the portals session: HR's drawing v1.1 is approved; write its build plan, build
+  it, show pictures of the finished portal and wait for their approval before it is live.
+- **Plan**: `docs/plans/M18.md`, 16 tasks, one PR each into a new branch `hr` (as Accounts had `accounts`), so nothing
+  half-built reaches the live site. ADR-046 (the staff record carries the login; a month is settled by parts), ADR-047 (one
+  daily run by the clock, on Vercel). Roadmap § M18.
+- **Read for it**: the drawing screen by screen, `docs/remaining-portals.md` §1 and §3, blueprint §5.1, the tables on
+  `main` and on `accounts`. Found: the nightly `backup` workflow already runs by the clock, but the mailbox's password is
+  only in Vercel, so the emails need a run there.
+- **Waits for the client**: the bank's name and empty salary file (only the file HR downloads for the bank), the sample staff
+  file (only a check of the staff record). Six small gaps of the drawing are decided in the plan, told to the owner.
+
 ### The Accounts portal goes live, branch `claude/accounts-live` into `main`
 - **Asked** (the owner, 14 Dec 2026): "bring the accounts portal live", after the portal's page with its screens and the
   question whether it may go to the live site. That is the approval ADR-045 asks for.

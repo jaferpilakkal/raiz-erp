@@ -5,11 +5,14 @@ import { InstitutionName } from "@/components/ui/institution-name";
 import { PageHeader } from "@/components/ui/page-header";
 import { ScopeBar } from "@/components/ui/scope-bar";
 import { Select } from "@/components/ui/select";
-import { ALL, type BooksOf } from "@/lib/db/books/scope";
+import { ALL } from "@/lib/db/books/scope";
 
-/** An Accounts screen's title and whose books it shows: a picker for whoever keeps more than one. */
+type Of = { id: string; name: string };
+
+/** An Accounts or HR screen's title and the institution it is about: a picker for whoever has more than one. */
 export function BooksHeader({
   title,
+  count,
   all,
   one,
   actions,
@@ -18,8 +21,9 @@ export function BooksHeader({
   together,
 }: {
   title: string;
-  all: BooksOf[];
-  one: BooksOf;
+  count?: number;
+  all: Of[];
+  one: Of;
   actions?: ReactNode;
   /** More pickers beside the institution: they reload the page too. */
   pick?: ReactNode;
@@ -32,6 +36,7 @@ export function BooksHeader({
     <div className="mb-5 flex flex-col gap-3">
       <PageHeader
         title={title}
+        count={count}
         actions={actions}
         meta={
           all.length === 1 && (

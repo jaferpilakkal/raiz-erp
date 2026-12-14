@@ -1,13 +1,25 @@
-// Every save of the books runs here: one transaction with the actor set, its refusals answered in sentences.
+// Every save of the books and of HR runs here: one transaction with the actor set, its refusals answered in sentences.
+import { seenOf } from "@/lib/books/seen";
 import type { Tx } from "@/lib/db/client";
 import { withActor } from "@/lib/db/with-actor";
 import { pgError } from "@/lib/workflows/form";
 
-export type BooksResult = { ok: true } | { ok: false; error: { code: string; message: string } };
+export type Refusal = { ok: false; error: { code: string; message: string } };
+export type BooksResult = { ok: true } | Refusal;
 export const done: BooksResult = { ok: true };
-export const fail = (code: string, message: string): BooksResult => ({ ok: false, error: { code, message } });
+export const fail = (code: string, message: string): Refusal => ({ ok: false, error: { code, message } });
 
-/** Thrown inside a save to undo what it has written so far, and answer with a sentence. */
+/** The refusal when one of the form's rows, locked by now, is no longer what the form was opened with. */
+export function changedSince(
+  own: Parameters<typeof seenOf>[0],
+  { name, seen }: { name: Record<string, string>; seen: string },
+) {
+  const shown = own.filter((r) => name[r.id]);
+  if (!shown.length || seenOf(shown) === seen) return null;
+  return fail("stale", "Someone else saved this since you opened it. Reload the page to see their changes.");
+}
+
+/** Thrown inside a save where there is nothing to return: answered as a refusal too. */
 export class Refused extends Error {
   constructor(
     readonly code: string,
@@ -38,7 +50,11 @@ export async function run(
   refusals: Record<string, string> = {},
 ): Promise<BooksResult> {
   try {
-    return await withActor(actorId, reason, fn);
+    return await withActor(actorId, reason, async (tx) => {
+      const r = await fn(tx);
+      if (!r.ok) throw new Refused(r.error.code, r.error.message); // a refusal undoes what was written before it
+      return r;
+    });
   } catch (e) {
     if (e instanceof Refused) return fail(e.code, e.message);
     const { code, constraint } = pgError(e);

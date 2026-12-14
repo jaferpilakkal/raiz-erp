@@ -49,7 +49,7 @@ test("the account menu folds on Escape and when Tab leaves it", async ({ page })
 const sidebars = [
   {
     email: "admin@raiz.test",
-    headings: ["Admissions", "Academics", "Finance", "Accounts", "Settings"],
+    headings: ["Admissions", "Academics", "Finance", "Accounts", "HR", "Settings"],
     links: [
       ["Dashboard", "/dashboard"],
       ["Submissions", "/submissions"],
@@ -69,6 +69,14 @@ const sidebars = [
       ["Bank match & month close", "/accounts/month-close"],
       ["Reports", "/accounts/reports"],
       ["Setup & categories", "/accounts/setup"],
+      ["HR dashboard", "/hr"],
+      ["Staff", "/hr/staff"],
+      ["Leave", "/hr/leave"],
+      ["Salaries", "/hr/salaries"],
+      ["Advances", "/hr/advances"],
+      ["Appraisals", "/hr/appraisals"],
+      ["Warnings", "/hr/warnings"],
+      ["HR setup", "/hr/setup"],
       ["Masters", "/masters"],
       ["Fee structure", "/masters/fees"],
     ],
@@ -78,6 +86,7 @@ const sidebars = [
     headings: ["Admissions", "Academics", "Finance"],
     links: [
       ["Dashboard", "/dashboard"],
+      ["My page", "/my"],
       ["Submissions", "/submissions"],
       ["Students", "/students"],
       ["Fee accounts", "/fee-collection"],
@@ -86,12 +95,14 @@ const sidebars = [
   },
   {
     email: "coordinator@raiz.test",
-    headings: ["Academics"],
+    headings: ["Academics", "HR"],
     links: [
       ["Dashboard", "/dashboard"],
+      ["My page", "/my"],
       ["Allocation", "/allocate"],
       ["Divisions", "/divisions"],
       ["Students", "/students"],
+      ["Appraisals", "/hr/appraisals"], // the teachers' they fill in (M18)
     ],
   },
 ];

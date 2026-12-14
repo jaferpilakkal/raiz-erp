@@ -36,9 +36,12 @@ export function distinct(grants: readonly Grant[]): Grant[] {
 export async function checkResult(
   final: { superAdmin: boolean; grants: readonly Grant[] },
   q: Db | Tx = db(),
+  /** On a staff record the last role can go: the login ends with it. */
+  mayEnd = false,
 ): Promise<StaffResult | null> {
   if (final.superAdmin) return null;
-  if (!final.grants.length) return staffFail("no_role", "Give at least one role, or make them a Super Admin.");
+  if (!final.grants.length)
+    return mayEnd ? null : staffFail("no_role", "Give at least one role, or make them a Super Admin.");
   const all = await allInstitutionIds(q);
   if (all.length && all.every((i) => final.grants.some((g) => g.institutionId === i && g.role === "institution_admin")))
     return staffFail("admin_of_all", ADMIN_OF_ALL);

@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { FileInput } from "@/components/ui/file-input";
 import { uploadPartAction, type UploadResult } from "@/lib/actions/uploads";
+import type { StaffFileKind } from "@/lib/hr/labels";
 import { shrinkPhoto } from "@/lib/uploads/shrink";
 import { MAX_PART_BYTES, MAX_PARTS, type DocumentKey } from "@/lib/validators/documents";
 
@@ -23,8 +24,8 @@ export function DocumentUpload({
   className,
   fileClassName,
 }: {
-  /** One of the form's documents, or the photo of a bill (Accounts). */
-  docKey: DocumentKey | "bill";
+  /** One of the form's documents, the photo of a bill (Accounts), a staff member's document or a warning's file (HR). */
+  docKey: DocumentKey | StaffFileKind | "bill" | "warning";
   label: string;
   /** The tokens a refused submit sent back. */
   tokens?: string;

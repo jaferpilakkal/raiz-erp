@@ -141,6 +141,7 @@ export async function cleanBooks(ids: string[]) {
       "book_entry",
       "book_item",
       "book_party",
+      "staff_member", // a login the books named, with just its name
       "day_close",
       "month_close",
       "books",

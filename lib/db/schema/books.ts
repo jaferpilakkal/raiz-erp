@@ -18,6 +18,7 @@ import {
 } from "drizzle-orm/pg-core";
 import { userProfile } from "./access";
 import { payment, paymentMode, refund } from "./collection";
+import { staffMember } from "./hr";
 import { institution } from "./masters";
 
 // ---- M17, the Accounts portal: full double-entry books per institution (plan M17, ADR-042) ----
@@ -102,7 +103,7 @@ export const bookParty = pgTable(
       .references(() => institution.id),
     kind: bookPartyKind("kind").notNull(),
     name: text("name"),
-    userId: uuid("user_id").references(() => userProfile.userId),
+    staffId: uuid("staff_id").references(() => staffMember.id),
     otherId: uuid("other_id").references(() => institution.id),
     isActive: boolean("is_active").notNull().default(true),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
@@ -110,14 +111,14 @@ export const bookParty = pgTable(
   (t) => [
     unique("book_party_id_institution").on(t.id, t.institutionId),
     uniqueIndex("book_party_name").on(t.institutionId, sql`lower(${t.name})`),
-    unique("book_party_user").on(t.institutionId, t.userId),
+    unique("book_party_staff").on(t.institutionId, t.staffId),
     unique("book_party_other").on(t.institutionId, t.otherId),
     check(
       "book_party_who",
       sql`case ${t.kind}
-        when 'staff' then ${t.userId} is not null and ${t.otherId} is null and ${t.name} is null
-        when 'institution' then ${t.otherId} is not null and ${t.otherId} <> ${t.institutionId} and ${t.userId} is null and ${t.name} is null
-        else ${notBlank(t.name)} and ${t.userId} is null and ${t.otherId} is null
+        when 'staff' then ${t.staffId} is not null and ${t.otherId} is null and ${t.name} is null
+        when 'institution' then ${t.otherId} is not null and ${t.otherId} <> ${t.institutionId} and ${t.staffId} is null and ${t.name} is null
+        else ${notBlank(t.name)} and ${t.staffId} is null and ${t.otherId} is null
       end`,
     ),
   ],

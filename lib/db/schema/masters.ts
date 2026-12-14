@@ -15,6 +15,7 @@ import {
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
+import { staffMember } from "./hr";
 
 export const academicYear = pgTable(
   "academic_year",
@@ -66,7 +67,7 @@ export const institution = pgTable(
   ],
 );
 
-// ---- M2: programs, grades, fee structure, zones, staff members, divisions (docs/data-model.md §3) ----
+// ---- M2: programs, grades, fee structure, zones, divisions (docs/data-model.md §3) ----
 
 const money = (name: string) => integer(name).notNull();
 const nonNegative = (table: string, col: AnyPgColumn) => check(`${table}_${col.name}_non_negative`, sql`${col} >= 0`);
@@ -210,15 +211,6 @@ export const feeTypeAmount = pgTable(
   },
   (t) => [primaryKey({ columns: [t.feeTypeId, t.gradeId] }), nonNegative("fee_type_amount", t.amount)],
 );
-
-export const staffMember = pgTable("staff_member", {
-  id: uuid("id").primaryKey().defaultRandom(),
-  institutionId: uuid("institution_id")
-    .notNull()
-    .references(() => institution.id),
-  fullName: text("full_name").notNull(),
-  isActive: boolean("is_active").notNull().default(true),
-});
 
 export const division = pgTable(
   "division",

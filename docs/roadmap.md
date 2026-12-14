@@ -345,6 +345,23 @@ their institution.
 one branch found what no single task's tests could (Cheque did not open in Collect fee); the fictional month posted
 through the real workflows is the test that caught the most; a close and an entry must lock the same row.
 
+## M18 — HR portal  (built on the branch `hr` after Accounts, merged into `main` on the owner's approval; ADR-045; spec `docs/remaining-portals.md` §3)
+**Objective.** One record for each staff member, their leave, and one salary run a month for each institution that arrives
+in Accounts by itself.
+**Prerequisites.** The wireframe `docs/wireframes/raiz-hr-wireframe.html` v1.1, approved by the owner on 14 Dec 2026;
+Accounts (M17) in `main` for the parts that touch the books. Plan: `docs/plans/M18.md`.
+**Scope.** The staff record with salary lines, files and an optional login; leaving, the last salary and coming back;
+holidays and leave with HR's verification; the month's draft, bonus, deduction, advance and arrear; Finalize, Paid, slips
+and the salary sheet; appraisals and warnings; My page; the bell; the first job that runs by the clock (ADR-047).
+**Not in this milestone.** The bank's salary file until the client gives its form; attendance from the fingerprint device,
+staff asking for leave, gratuity (`docs/remaining-portals.md` §3.8); the coordinator's leave screen (Teachers).
+**Done means.** The drawing's October 2027 comes out to the fils; a finalized month never changes and a late leave comes
+out right in the next; Finalize and Paid post their two entries, and Accounts closes a month only after its salaries;
+every login belongs to a staff record; nobody sees a salary they may not see; the clock run twice sends one email.
+**Built 14 and 15 Dec 2026** on `hr` (PR #252), tasks 1 to 14. Learned: the arithmetic written first and alone, held by the
+drawing's own month, kept every later task simple; pictures of every screen beside the drawing found what no test could (a
+jumbled form on one role's screen); a check must use the value that is saved, not the form's own field.
+
 ## UI-R — UI redesign of both portals  (after the audit of 1 Dec 2026; before go-live, Q12 A; plan: `docs/plans/ui-redesign.md`)
 **Objective.** The staff portal reads as a professional back-office product: dense, calm, consistent. No rule,
 permission, flow, route or data changes (ADR-036). It ships before go-live: the client's UAT and go-live follow its

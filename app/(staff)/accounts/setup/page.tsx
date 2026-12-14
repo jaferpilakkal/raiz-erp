@@ -4,6 +4,7 @@ import { BooksHeader } from "@/components/books/BooksHeader";
 import { OpeningFields, type OpeningRow } from "@/components/books/OpeningFields";
 import { Seen } from "@/components/books/Seen";
 import { LockSection } from "@/components/LockSection";
+import { NameFields } from "@/components/NameFields";
 import { Checkbox } from "@/components/ui/checkbox";
 import { DateText } from "@/components/ui/date-text";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -25,7 +26,7 @@ import { authorize } from "@/lib/authz";
 import { OPENING_KINDS, type OpeningKind } from "@/lib/books/opening";
 import { seenOf } from "@/lib/books/seen";
 import { db } from "@/lib/db/client";
-import { peopleWithLogin } from "@/lib/db/books/people";
+import { peopleOf } from "@/lib/db/books/people";
 import { booksScope } from "@/lib/db/books/scope";
 import { booksSetup, type BooksSetup } from "@/lib/db/books/setup";
 import { formatFils } from "@/lib/format";
@@ -62,59 +63,6 @@ function OpeningName({ r }: { r: Opening }) {
   );
 }
 
-/** A list of names behind the switch: directors or categories. The ones in `fixed` are Raiz's own and stay on. */
-function NameFields({
-  label,
-  add,
-  rows,
-}: {
-  label: string;
-  add: string;
-  rows: { id: string; name: string; isActive: boolean; fixed?: boolean }[];
-}) {
-  return (
-    <>
-      <Seen value={seenOf(rows)} />
-      <Table
-        label={label}
-        rows={rows}
-        rowId={(r) => r.id}
-        empty={null}
-        columns={[
-          {
-            key: "name",
-            header: "Name",
-            cell: (r) => (
-              <Input name={`name.${r.id}`} defaultValue={r.name} aria-label="Name" maxLength={80} required />
-            ),
-          },
-          {
-            key: "active",
-            header: "In use",
-            cell: (r) =>
-              r.fixed ? (
-                <Tag>Needed by the books</Tag>
-              ) : (
-                <Checkbox name={`active.${r.id}`} defaultChecked={r.isActive} aria-label={`${r.name} in use`} />
-              ),
-          },
-        ]}
-        after={
-          <AddRow
-            label={add}
-            colSpan={2}
-            cells={
-              <td colSpan={2}>
-                <Input name="newName" aria-label="New name" maxLength={80} />
-              </td>
-            }
-          />
-        }
-      />
-    </>
-  );
-}
-
 /** Accounts › Setup (A10): the super admin's, once per institution; the categories are the accountant's and the admins'. */
 export default async function BooksSetupPage({
   searchParams,
@@ -127,7 +75,7 @@ export default async function BooksSetupPage({
   if (!scope) notFound();
   const { all, one } = scope;
   const manages = authorize(user, "accounts.manage", { institutionId: one.id }).ok;
-  const [s, staff] = await Promise.all([booksSetup(one.id), peopleWithLogin(db(), one.id)]);
+  const [s, staff] = await Promise.all([booksSetup(one.id), peopleOf(db(), one.id)]);
 
   const balanceOf = (id: string) => {
     const line = s.opening.find((r) => r.accountId === id);
@@ -349,11 +297,14 @@ export default async function BooksSetupPage({
             )
           }
           fields={
-            <NameFields
-              label="Directors"
-              add="Add director"
-              rows={s.directors.map((d) => ({ ...d, name: d.name ?? "" }))}
-            />
+            <>
+              <Seen value={seenOf(s.directors)} />
+              <NameFields
+                label="Directors"
+                add="Add director"
+                rows={s.directors.map((d) => ({ ...d, name: d.name ?? "" }))}
+              />
+            </>
           }
         />
 
@@ -377,11 +328,14 @@ export default async function BooksSetupPage({
             </div>
           }
           fields={
-            <NameFields
-              label="Expense categories"
-              add="Add category"
-              rows={s.categories.map((c) => ({ ...c, fixed: !!c.key }))}
-            />
+            <>
+              <Seen value={seenOf(s.categories)} />
+              <NameFields
+                label="Expense categories"
+                add="Add category"
+                rows={s.categories.map((c) => ({ ...c, fixed: !!c.key }))}
+              />
+            </>
           }
         />
       </div>

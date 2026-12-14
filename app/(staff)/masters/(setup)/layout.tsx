@@ -3,6 +3,7 @@ import { PageHeader } from "@/components/ui/page-header";
 import { Tabs } from "@/components/ui/tabs";
 import { requireUser } from "@/lib/auth";
 import { may } from "@/lib/authz";
+import { hrStarted } from "@/lib/db/hr/start";
 
 export default async function SetupLayout({ children }: { children: React.ReactNode }) {
   const user = await requireUser();
@@ -13,7 +14,8 @@ export default async function SetupLayout({ children }: { children: React.ReactN
     shared && { href: "/masters/grades", label: "Grades" },
     shared && { href: "/masters/years", label: "Academic years" },
     may(user, "staff.manage") && { href: "/masters/staff", label: "Staff access" },
-    may(user, "institution.settings") && { href: "/masters/staff-members", label: "Staff members" },
+    may(user, "institution.settings") &&
+      !(await hrStarted()) && { href: "/masters/staff-members", label: "Staff members" },
   ].filter((t): t is { href: string; label: string } => Boolean(t));
   return (
     <Page template="settings">

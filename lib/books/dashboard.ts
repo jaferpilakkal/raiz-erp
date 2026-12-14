@@ -15,6 +15,8 @@ export type Pending = {
   institutionId: string;
   waiting: Waiting[];
   toCheck: { fils: number }[];
+  /** Salary advances HR added that nobody has paid out. */
+  advances: { id: string; who: string; fils: number }[];
   owed: Owed[];
   /** The first day before today with something to count that nobody has closed. */
   openDay: string | null;
@@ -32,7 +34,7 @@ export type Action = {
 
 const days = (n: number) => `${n} day${n === 1 ? "" : "s"}`;
 const sum = (of: { fils: number }[]) => of.reduce((t, o) => t + o.fils, 0);
-const due = (n: number): Pick<Action, "tag" | "role"> =>
+export const due = (n: number): Pick<Action, "tag" | "role"> =>
   n < 0
     ? { tag: "Late", role: "danger" }
     : n < 2
@@ -61,6 +63,8 @@ export function needsAction(p: Pending, names: Partial<Record<AccountKey, string
       link: "Day close",
       href: to("day-close", { day: p.openDay }),
     });
+  for (const a of p.advances)
+    list.push({ ...due(0), text: `Salary advance to pay out: ${a.who}, ${formatFils(a.fils)}`, link: "Pay out", href: to("owed", { pay: a.id }) }); // prettier-ignore
   const bills = p.owed.filter((o) => o.key === "bills" && o.dueOn && daysTo(o.dueOn, today) <= BILL_AHEAD);
   for (const b of bills.sort((a, z) => a.dueOn!.localeCompare(z.dueOn!)))
     list.push({

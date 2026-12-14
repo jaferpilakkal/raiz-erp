@@ -43,6 +43,7 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   does not close, and the database's refusal afterwards) and `tests/e2e/accounts.spec.ts` in CI.
 - **Codex (#236)**: a bank account switched off with a line its statement had not shown yet was never matched again; one
   whose first money was a fee recorded late began a month too late. Both months are worked out from the lines now.
+  The database's own locks on a finished match, a closed day's counts and a settled flag had no test of their own.
 
 ### M17 task 11, Owed (A6), money accounts and books (A7), branch `claude/accounts-owed` into `accounts`
 - **Asked**: plan M17, task 11.

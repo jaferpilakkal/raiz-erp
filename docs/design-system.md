@@ -182,7 +182,7 @@ fee figures.
 
 **The staff sidebar** (deep purple, 14.5 rem; the logo with its green mark at the top; the current page in brand purple with
 a yellow icon; the thin ribbon above the account): Dashboard; Admissions (Submissions); Academics (Allocation, Divisions, Students);
-Finance (Fee accounts, Payments, Refund requests for whoever may refund, with a yellow count of what waits); Settings (Masters, Fee structure). Addresses do not change; Fee structure is still
+Finance (Fee accounts, Payments, Refund requests for whoever may refund, with a yellow count of what waits); Accounts (Accounts dashboard, Add, Entries, Day close, Money on its way, Owed & advances, Money accounts, Bank match & month close, Reports, Setup & categories, M17); Settings (Masters, Fee structure). Addresses do not change; Fee structure is still
 `/masters/fees`. Below 1024 px the sidebar folds into a top bar with a Menu button. Content sits in a column with a
 skip link to it.
 
@@ -286,6 +286,8 @@ the owner approves what will be built.
    `Count`, a note an `Alert`.
 9. A list is a `Table` straight on the page, in a `ScrollBox`; money columns are headed "(AED)", right-aligned, figures
    only. What can be done with ticked rows is the bar at the foot (`SelectAll`). An empty list says why (`EmptyList`).
+   Whole dirhams are a column of type `money`; the books keep fils, so a column of Accounts is of type `fils` (two
+   decimals, a true minus). A report of many money columns says "Amounts in AED" once, in the table's caption.
 10. Charts are the parts under "Charts": an institution's colour or the status colours, the numbers as text.
 11. Build from `components/ui/` and nothing else. A part that is missing is added there, with its row here, not inside a
     page.

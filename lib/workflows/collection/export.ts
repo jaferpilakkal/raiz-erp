@@ -5,9 +5,9 @@ import { MODE_LABEL, paymentsLog, termsLabel, type PaymentsFilters } from "@/lib
 import { exportLog } from "@/lib/db/schema";
 import { academicYears } from "@/lib/db/students";
 import { withActor } from "@/lib/db/with-actor";
-import { renderList, type ExportFormat, type ListExport } from "@/lib/export";
+import { filsCell, renderList, type ExportFormat, type ListExport } from "@/lib/export";
 import { amountLabel } from "@/lib/fees/terms";
-import { formatClass, formatDate, formatFils, formatPhone, formatYear } from "@/lib/format";
+import { formatClass, formatDate, formatPhone, formatYear } from "@/lib/format";
 
 const PAYMENT_LABEL = { pending: "Pending", paid: "Nothing due", overpaid: "Overpaid", all: null } as const;
 
@@ -114,9 +114,6 @@ export async function exportPending(
   return file;
 }
 
-// a refund's figures are negative: the sign goes in front, formatFils works on whole positive fils
-const signed = (fils: number) => `${fils < 0 ? "-" : ""}${formatFils(Math.abs(fils))}`;
-
 /** The Payments log's Export (F6, plan M12 decision 15; ADR-041): every column plus the amount before VAT and the VAT (refunds and cancellations are rows too, M14), recorded in export_log. */
 export async function exportPayments(
   user: AuthUser,
@@ -124,9 +121,6 @@ export async function exportPayments(
   format: ExportFormat = "csv",
 ): Promise<Buffer> {
   const { rows, takers } = await paymentsLog(user, f);
-  // Excel adds up a number, not text; the CSV keeps two decimals without thousands commas, paper has them
-  const fils = (n: number | null) =>
-    n === null ? "" : format === "xlsx" ? n / 100 : format === "pdf" ? signed(n) : signed(n).replaceAll(",", "");
   const narrowed =
     f.institutionId && (await visibleInstitutions(user, "payment.log")).find((i) => i.id === f.institutionId)?.name;
   const file = await renderList(format, {
@@ -164,8 +158,8 @@ export async function exportPayments(
       // a cancelled receipt and its cancellation count nowhere, so they carry no amount; a refund is negative
       r.amount,
       // an imported payment has no VAT split
-      fils(r.beforeVatFils),
-      fils(r.vatFils),
+      filsCell(r.beforeVatFils, format),
+      filsCell(r.vatFils, format),
       r.takenBy,
       r.note ?? "",
     ]),

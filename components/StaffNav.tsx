@@ -1,16 +1,26 @@
 "use client";
 
 import {
+  BookText,
+  CalendarCheck,
+  CalendarRange,
+  ChartColumn,
   ChevronsUpDown,
+  CirclePlus,
+  Gauge,
   GraduationCap,
+  Hourglass,
   Inbox,
+  Landmark,
   LayoutDashboard,
   ListChecks,
   Menu,
   Receipt,
   Rows3,
+  Scale,
   Undo2,
   Settings,
+  SlidersHorizontal,
   Table2,
   Wallet,
   X,
@@ -33,13 +43,23 @@ const ICONS = {
   "fee-accounts": Wallet,
   payments: Receipt,
   "refund-requests": Undo2,
+  accounts: Gauge,
+  "accounts-add": CirclePlus,
+  "accounts-entries": BookText,
+  "accounts-day-close": CalendarCheck,
+  "accounts-on-its-way": Hourglass,
+  "accounts-owed": Scale,
+  "accounts-money": Landmark,
+  "accounts-month": CalendarRange,
+  "accounts-reports": ChartColumn,
+  "accounts-setup": SlidersHorizontal,
   masters: Settings,
   "fee-structure": Table2,
 } satisfies Record<string, LucideIcon>;
 
 export type NavIcon = keyof typeof ICONS;
 
-/** A sidebar link; links of one `group` sit together under its heading (Admissions, Academics, Finance, Settings). */
+/** A sidebar link; links of one `group` sit together under its heading (Admissions, Academics, Finance, Accounts, Settings). */
 /** `count` is what waits behind the link (pending refund requests); nothing is drawn for 0. */
 export type NavLink = { href: string; label: string; icon: NavIcon; group?: string; count?: number };
 
@@ -61,6 +81,12 @@ export function StaffNav({
   // a form is opened from Submissions, so its pages are part of it
   const path = usePathname().replace(/^\/applications(?=\/)/, "/submissions");
   const [open, setOpen] = useState(false);
+  const nav = useRef<HTMLElement>(null);
+  // a menu longer than the window opens at the page one is on
+  useEffect(() => {
+    // a block body: newer browsers return a promise here, which React would take for a cleanup
+    nav.current?.querySelector("[aria-current=page]")?.scrollIntoView({ block: "nearest" });
+  }, [path]);
   // the longest matching link is the current one, so /masters/fees marks Fees, not Masters
   const current = links
     .filter((l) => path === l.href || path.startsWith(`${l.href}/`))
@@ -85,7 +111,7 @@ export function StaffNav({
         </button>
       </div>
       <div id="staff-menu" className={`${open ? "flex" : "hidden"} flex-col gap-4 max-lg:p-4 lg:flex lg:flex-1`}>
-        <nav aria-label="Main" className="flex flex-col gap-1">
+        <nav ref={nav} aria-label="Main" className="flex flex-col gap-1">
           {links.map((l, i) => {
             const Icon = ICONS[l.icon];
             return (

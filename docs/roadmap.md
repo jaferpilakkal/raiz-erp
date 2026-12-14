@@ -327,7 +327,7 @@ first, production only after it is built and tested end to end (the owner, 27 No
 term totals match the client's sheet for every student; the smoke test covers fee collection.
 **Tests.** carry-over script dry run and its report; smoke test.
 
-## M17 — Accounts portal  (built from 13 Dec 2026 on the branch `accounts`, merged into `main` when finished; ADR-045; spec `docs/remaining-portals.md` §2, ADR-042)
+## M17 — Accounts portal  (built 13 and 14 Dec 2026 on the branch `accounts`, in `main` since 14 Dec 2026; ADR-045; spec `docs/remaining-portals.md` §2, ADR-042)
 **Objective.** Each institution keeps its own full books in the ERP, with the reports its outside accountant needs.
 **Prerequisites.** The wireframe `docs/wireframes/raiz-accounts-wireframe.html` approved by the owner
 on 13 Dec 2026; then the plan `docs/plans/M17.md`, written from it (the cashbook plan of 11 Dec
@@ -341,6 +341,9 @@ accounts they need, HR brings the rest.
 **Done means.** Every entry's two sides are equal and the trial balance and balance sheet agree on any date; a fee
 payment shows once as income; a closed day or month never changes; the accountant and the institution admin see only
 their institution.
+**Built 13 and 14 Dec 2026** on `accounts`, in 15 tasks (PRs #212 to #240). Learned: the trial of all tasks together on
+one branch found what no single task's tests could (Cheque did not open in Collect fee); the fictional month posted
+through the real workflows is the test that caught the most; a close and an entry must lock the same row.
 
 ## M18 — HR portal  (built on the branch `hr` after Accounts, merged into `main` on the owner's approval; ADR-045; spec `docs/remaining-portals.md` §3)
 **Objective.** One record for each staff member, their leave, and one salary run a month for each institution that arrives

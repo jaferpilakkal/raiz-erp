@@ -55,7 +55,8 @@ const amountField = z
       .transform(Number),
   )
   .pipe(z.number().min(1, "Enter an amount").max(9_999_999, "That is too large"));
-const modeField = z.enum(["pos", "cash", "nomod", "account_transfer", "other"]);
+const refundMode = z.enum(["pos", "cash", "nomod", "account_transfer", "other"]);
+const collectMode = z.enum([...refundMode.options, "cheque"]);
 const referenceField = z.string().trim().max(100, "Keep the reference under 100 characters").default("");
 const needsReference = (d: { mode: string; reference: string }, ctx: z.RefinementCtx) => {
   if (d.mode !== "cash" && !d.reference)
@@ -71,7 +72,7 @@ export const collectInput = z
   .strictObject({
     enrolmentId: z.uuid(),
     amount: amountField,
-    mode: modeField,
+    mode: collectMode,
     reference: referenceField,
     note: z.string().trim().max(300, "Keep the note under 300 characters").default(""),
     receivedOn: z.iso.date(),
@@ -167,7 +168,7 @@ export const refundInput = (today: string) =>
       term: term123,
       amount: amountField,
       refundedOn: notAfter(today),
-      mode: modeField,
+      mode: refundMode,
       reference: referenceField,
       reason: moneyReason,
     })
@@ -186,7 +187,7 @@ export type RefundRequestInput = z.output<typeof refundRequestInput>;
 /** Approving a request: the refund's own date, method and reference; its term, amount and reason are the request's. */
 export const approveRequestInput = (today: string) =>
   z
-    .strictObject({ requestId: z.uuid(), refundedOn: notAfter(today), mode: modeField, reference: referenceField })
+    .strictObject({ requestId: z.uuid(), refundedOn: notAfter(today), mode: refundMode, reference: referenceField })
     .superRefine(needsReference);
 export type ApproveRequestInput = z.output<ReturnType<typeof approveRequestInput>>;
 

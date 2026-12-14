@@ -47,7 +47,7 @@ export const numberCounter = pgTable(
   ],
 );
 
-export const paymentMode = pgEnum("payment_mode", ["pos", "cash", "nomod", "account_transfer", "other"]);
+export const paymentMode = pgEnum("payment_mode", ["pos", "cash", "nomod", "account_transfer", "other", "cheque"]);
 export const termEntryKind = pgEnum("term_entry_kind", ["payment", "cancellation", "carry_out", "carry_in", "refund"]);
 export const printVia = pgEnum("print_via", ["print", "download", "email"]);
 
@@ -88,6 +88,7 @@ export const payment = pgTable(
       foreignColumns: [enrolment.id, enrolment.institutionId, enrolment.academicYearId],
     }),
     unique("payment_id_enrolment").on(t.id, t.enrolmentId),
+    unique("payment_id_institution").on(t.id, t.institutionId),
     // a cancelled imported payment frees its sheet number for the corrected row (M16 Q8 A)
     uniqueIndex("payment_receipt_no_unique")
       .on(t.receiptNo)
@@ -150,6 +151,7 @@ export const refund = pgTable(
       foreignColumns: [enrolment.id, enrolment.institutionId, enrolment.academicYearId],
     }),
     unique("refund_id_enrolment").on(t.id, t.enrolmentId),
+    unique("refund_id_institution").on(t.id, t.institutionId),
     check("refund_term", sql`${t.term} between 1 and 3`),
     check("refund_amount", sql`${t.amount} > 0 and ${t.amount} <= 9999999`),
     check("refund_reference", sql`${t.mode} = 'cash' or nullif(trim(${t.reference}), '') is not null`),

@@ -132,6 +132,16 @@ describe("ChartColumns", () => {
     expect(text(none)).toBe("No money yet.");
   });
 
+  it("a second bar beside the first is measured against the same highest value, and has its own column in the table", () => {
+    const month = (value: number, spent: number) => ({ label: "Sep", value, text: `in ${value}`, second: { value: spent, text: `out ${spent}`, tone: "neutral" as const } }); // prettier-ignore
+    const draw = (...columns: ReturnType<typeof month>[]) =>
+      renderToStaticMarkup(createElement(ChartColumns, { label: "Both", head: ["Month", "Income", "Expenses"], columns, empty: "None." })); // prettier-ignore
+    const html = draw(month(200, 50), month(100, 0));
+    expect([...html.matchAll(/style="height:([\d.]+)%"/g)].map((m) => Number(m[1]))).toEqual([100, 25, 50, 0]);
+    expect(text(html)).toContain("MonthIncomeExpensesSepin 200out 50");
+    expect(text(draw(month(0, 50)))).not.toBe("None."); // a month of expenses alone is no empty chart
+  });
+
   it("a figure of three signs at most stands above its column at any width, a longer one only in a wide chart", () => {
     const draw = (value: number) =>
       renderToStaticMarkup(

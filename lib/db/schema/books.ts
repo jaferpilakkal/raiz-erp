@@ -1,0 +1,520 @@
+import { sql } from "drizzle-orm";
+import {
+  type AnyPgColumn,
+  bigint,
+  boolean,
+  check,
+  date,
+  foreignKey,
+  index,
+  pgEnum,
+  pgTable,
+  smallint,
+  text,
+  timestamp,
+  unique,
+  uniqueIndex,
+  uuid,
+} from "drizzle-orm/pg-core";
+import { userProfile } from "./access";
+import { payment, paymentMode, refund } from "./collection";
+import { institution } from "./masters";
+
+// ---- M17, the Accounts portal: full double-entry books per institution (plan M17, ADR-042) ----
+// Amounts are integer fils. The rules the tables cannot say are triggers in the migration: two equal sides per entry,
+// rows that never change, closed days and months, an open item that cannot pass zero.
+
+const fils = (name: string) => bigint(name, { mode: "number" });
+const notBlank = (col: AnyPgColumn) => sql`nullif(trim(${col}), '') is not null`;
+
+/** An institution's books, from the day they start. No row: nothing posts yet. */
+export const books = pgTable("books", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  institutionId: uuid("institution_id")
+    .notNull()
+    .unique()
+    .references(() => institution.id),
+  goLive: date("go_live").notNull(),
+  startedBy: uuid("started_by")
+    .notNull()
+    .references(() => userProfile.userId),
+  startedAt: timestamp("started_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+// in the order the reports list them
+export const bookAccountType = pgEnum("book_account_type", [
+  "cash",
+  "bank",
+  "petty_cash",
+  "waiting",
+  "to_check",
+  "owed_to",
+  "owed_by",
+  "own",
+  "income",
+  "expense",
+]);
+
+/**
+ * The accounts list (remaining-portals §2.3). Raiz's own accounts are made with the institution (trigger) and found by
+ * `key`, so a new name never breaks a posting; the rest are added in Setup. One already used is switched off, not deleted.
+ */
+export const bookAccount = pgTable(
+  "book_account",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    institutionId: uuid("institution_id")
+      .notNull()
+      .references(() => institution.id, { onDelete: "cascade" }),
+    type: bookAccountType("type").notNull(),
+    key: text("key"),
+    name: text("name").notNull(),
+    /** Every line names an open item: who owes it, which payment it is. */
+    byItem: boolean("by_item").notNull().default(false),
+    /** The person who keeps a petty-cash box. */
+    holder: text("holder"),
+    sort: smallint("sort").notNull().default(1000),
+    isActive: boolean("is_active").notNull().default(true),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    unique("book_account_id_institution").on(t.id, t.institutionId),
+    unique("book_account_key").on(t.institutionId, t.key),
+    uniqueIndex("book_account_name").on(t.institutionId, sql`lower(${t.name})`),
+    check("book_account_named", notBlank(t.name)),
+    check("book_account_holder", sql`(${t.type} = 'petty_cash') = (${t.holder} is not null)`),
+    check("book_account_cash", sql`(${t.type} = 'cash') = (${t.key} is not distinct from 'cash')`),
+  ],
+);
+
+export const bookPartyKind = pgEnum("book_party_kind", ["outside", "director", "staff", "institution"]);
+
+/**
+ * Who owes the school or is owed by it. One list for suppliers, customers and whoever gave or holds a deposit
+ * (`outside`), so a name is typed once. Staff and the other institution take their name from their own record.
+ */
+export const bookParty = pgTable(
+  "book_party",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    institutionId: uuid("institution_id")
+      .notNull()
+      .references(() => institution.id),
+    kind: bookPartyKind("kind").notNull(),
+    name: text("name"),
+    userId: uuid("user_id").references(() => userProfile.userId),
+    otherId: uuid("other_id").references(() => institution.id),
+    isActive: boolean("is_active").notNull().default(true),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    unique("book_party_id_institution").on(t.id, t.institutionId),
+    uniqueIndex("book_party_name").on(t.institutionId, sql`lower(${t.name})`),
+    unique("book_party_user").on(t.institutionId, t.userId),
+    unique("book_party_other").on(t.institutionId, t.otherId),
+    check(
+      "book_party_who",
+      sql`case ${t.kind}
+        when 'staff' then ${t.userId} is not null and ${t.otherId} is null and ${t.name} is null
+        when 'institution' then ${t.otherId} is not null and ${t.otherId} <> ${t.institutionId} and ${t.userId} is null and ${t.name} is null
+        else ${notBlank(t.name)} and ${t.userId} is null and ${t.otherId} is null
+      end`,
+    ),
+  ],
+);
+
+/**
+ * One thing still open: a bill, a person's debt, a deposit, a payment on its way to the bank, an amount to check, a
+ * cash difference. Its balance is the sum of the lines that name it and never passes zero (trigger). Only `note` changes.
+ */
+export const bookItem = pgTable(
+  "book_item",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    institutionId: uuid("institution_id").notNull(),
+    accountId: uuid("account_id").notNull(),
+    partyId: uuid("party_id"),
+    /** 1: owed to the school (its lines add up to more than zero); -1: owed by it. */
+    side: smallint("side").notNull(),
+    what: text("what").notNull(),
+    openedOn: date("opened_on").notNull(),
+    dueOn: date("due_on"),
+    reference: text("reference"),
+    note: text("note"),
+    paymentId: uuid("payment_id"),
+    refundId: uuid("refund_id"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    foreignKey({
+      name: "book_item_account_fk",
+      columns: [t.accountId, t.institutionId],
+      foreignColumns: [bookAccount.id, bookAccount.institutionId],
+    }),
+    foreignKey({
+      name: "book_item_party_fk",
+      columns: [t.partyId, t.institutionId],
+      foreignColumns: [bookParty.id, bookParty.institutionId],
+    }),
+    // the same institution's payment or refund, never the other's
+    foreignKey({
+      name: "book_item_payment_fk",
+      columns: [t.paymentId, t.institutionId],
+      foreignColumns: [payment.id, payment.institutionId],
+    }),
+    foreignKey({
+      name: "book_item_refund_fk",
+      columns: [t.refundId, t.institutionId],
+      foreignColumns: [refund.id, refund.institutionId],
+    }),
+    unique("book_item_id_account").on(t.id, t.accountId, t.institutionId),
+    index("book_item_account").on(t.accountId),
+    index("book_item_party").on(t.partyId),
+    index("book_item_payment").on(t.paymentId),
+    index("book_item_refund").on(t.refundId),
+    check("book_item_side", sql`${t.side} in (1, -1)`),
+    check("book_item_what", notBlank(t.what)),
+  ],
+);
+
+export const bookEntryKind = pgEnum("book_entry_kind", [
+  // the forms (A2)
+  "expense",
+  "pay_bill",
+  "transfer",
+  "to_person",
+  "repay_person",
+  "deposit_paid",
+  "deposit_return",
+  "paid_for_other",
+  "other_income",
+  "receive_owed",
+  "from_person",
+  "deposit_back",
+  "deposit_taken",
+  "settle",
+  "bill",
+  "income_later",
+  "person_paid",
+  "bank_charge",
+  "bank_interest",
+  "adjustment",
+  "reversal",
+  // what Raiz posts by itself
+  "opening",
+  "fee",
+  "fee_cancel",
+  "refund",
+  "account_choice",
+  "cash_difference",
+  "paid_by_other", // the other half of paid_for_other, in the books of the institution it was paid for
+  "transfer_in", // the other half of a transfer between the institutions
+  "salary",
+  "advance",
+  "salary_paid",
+]);
+
+/** One event in the books. Never changed or deleted (trigger): a mistake is reversed by a new entry. */
+export const bookEntry = pgTable(
+  "book_entry",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    institutionId: uuid("institution_id")
+      .notNull()
+      .references(() => institution.id),
+    kind: bookEntryKind("kind").notNull(),
+    /** The day it counts on. */
+    entryDate: date("entry_date").notNull(),
+    /** Its own day was closed already, so it counts on the day it was recorded (§2.2). */
+    late: boolean("late").notNull().default(false),
+    what: text("what").notNull(),
+    partyId: uuid("party_id"),
+    purchasedFrom: text("purchased_from"),
+    note: text("note"),
+    // a bill's figures as typed; the lines hold what they come to
+    beforeVatFils: fils("before_vat_fils"),
+    vatFils: fils("vat_fils"),
+    deductionFils: fils("deduction_fils"),
+    deductionReason: text("deduction_reason"),
+    extraFils: fils("extra_fils"),
+    extraReason: text("extra_reason"),
+    billPath: text("bill_path"),
+    paymentId: uuid("payment_id"),
+    refundId: uuid("refund_id"),
+    reversesId: uuid("reverses_id").unique(),
+    /** The same event in the other institution's books. */
+    pairId: uuid("pair_id"),
+    createdBy: uuid("created_by")
+      .notNull()
+      .references(() => userProfile.userId),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    unique("book_entry_id_institution").on(t.id, t.institutionId),
+    foreignKey({
+      name: "book_entry_party_fk",
+      columns: [t.partyId, t.institutionId],
+      foreignColumns: [bookParty.id, bookParty.institutionId],
+    }),
+    foreignKey({
+      name: "book_entry_payment_fk",
+      columns: [t.paymentId, t.institutionId],
+      foreignColumns: [payment.id, payment.institutionId],
+    }),
+    foreignKey({
+      name: "book_entry_refund_fk",
+      columns: [t.refundId, t.institutionId],
+      foreignColumns: [refund.id, refund.institutionId],
+    }),
+    foreignKey({
+      name: "book_entry_reverses_fk",
+      columns: [t.reversesId, t.institutionId],
+      foreignColumns: [t.id, t.institutionId],
+    }),
+    index("book_entry_institution_date").on(t.institutionId, t.entryDate),
+    index("book_entry_pair").on(t.pairId),
+    // a payment, its cancel, its account and a refund each post once
+    uniqueIndex("book_entry_payment_once")
+      .on(t.paymentId, t.kind)
+      .where(sql`${t.paymentId} is not null`),
+    uniqueIndex("book_entry_refund_once")
+      .on(t.refundId, t.kind)
+      .where(sql`${t.refundId} is not null`),
+    check("book_entry_what", notBlank(t.what)),
+    check("book_entry_reversal", sql`(${t.kind} = 'reversal') = (${t.reversesId} is not null)`),
+    check(
+      "book_entry_source",
+      sql`case
+        when ${t.kind} in ('fee', 'fee_cancel') then ${t.paymentId} is not null and ${t.refundId} is null
+        when ${t.kind} = 'refund' then ${t.refundId} is not null and ${t.paymentId} is null
+        when ${t.kind} = 'account_choice' then (${t.paymentId} is null) <> (${t.refundId} is null)
+        else ${t.paymentId} is null and ${t.refundId} is null
+      end`,
+    ),
+    check("book_entry_note", sql`${t.kind} <> 'adjustment' or ${notBlank(t.note)}`),
+    // all four or none: a comparison with null would pass a check
+    check(
+      "book_entry_bill",
+      sql`num_nonnulls(${t.beforeVatFils}, ${t.vatFils}, ${t.deductionFils}, ${t.extraFils}) in (0, 4)
+        and (${t.beforeVatFils} is null or (${t.beforeVatFils} > 0 and ${t.vatFils} >= 0 and ${t.deductionFils} >= 0 and ${t.extraFils} >= 0))`,
+    ),
+    check(
+      "book_entry_bill_reasons",
+      sql`(coalesce(${t.deductionFils}, 0) > 0) = (${t.deductionReason} is not null)
+        and (coalesce(${t.extraFils}, 0) > 0) = (${t.extraReason} is not null)`,
+    ),
+  ],
+);
+
+/** One side of an entry: plus is where the money or value went, minus where it came from. */
+export const bookLine = pgTable(
+  "book_line",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    entryId: uuid("entry_id").notNull(),
+    institutionId: uuid("institution_id").notNull(),
+    accountId: uuid("account_id").notNull(),
+    itemId: uuid("item_id"),
+    amountFils: fils("amount_fils").notNull(),
+  },
+  (t) => [
+    foreignKey({
+      name: "book_line_entry_fk",
+      columns: [t.entryId, t.institutionId],
+      foreignColumns: [bookEntry.id, bookEntry.institutionId],
+    }),
+    foreignKey({
+      name: "book_line_account_fk",
+      columns: [t.accountId, t.institutionId],
+      foreignColumns: [bookAccount.id, bookAccount.institutionId],
+    }),
+    // an item's lines are on the item's own account
+    foreignKey({
+      name: "book_line_item_fk",
+      columns: [t.itemId, t.accountId, t.institutionId],
+      foreignColumns: [bookItem.id, bookItem.accountId, bookItem.institutionId],
+    }),
+    unique("book_line_id_account").on(t.id, t.accountId),
+    index("book_line_entry").on(t.entryId),
+    index("book_line_account").on(t.accountId),
+    index("book_line_item").on(t.itemId),
+    check("book_line_amount", sql`${t.amountFils} <> 0`),
+  ],
+);
+
+/** A closed day: nothing that moves cash can be dated in it (trigger). Never opened again. */
+export const dayClose = pgTable(
+  "day_close",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    institutionId: uuid("institution_id")
+      .notNull()
+      .references(() => institution.id),
+    day: date("day").notNull(),
+    closedBy: uuid("closed_by")
+      .notNull()
+      .references(() => userProfile.userId),
+    closedAt: timestamp("closed_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    unique("day_close_once").on(t.institutionId, t.day),
+    unique("day_close_id_institution").on(t.id, t.institutionId),
+  ],
+);
+
+/** What a cash or petty-cash box should have held when its day closed, and what was counted in it. */
+export const dayCloseBox = pgTable(
+  "day_close_box",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    institutionId: uuid("institution_id").notNull(),
+    dayCloseId: uuid("day_close_id").notNull(),
+    accountId: uuid("account_id").notNull(),
+    expectedFils: fils("expected_fils").notNull(),
+    countedFils: fils("counted_fils").notNull(),
+    reason: text("reason"),
+  },
+  (t) => [
+    foreignKey({
+      name: "day_close_box_day_fk",
+      columns: [t.dayCloseId, t.institutionId],
+      foreignColumns: [dayClose.id, dayClose.institutionId],
+    }),
+    foreignKey({
+      name: "day_close_box_account_fk",
+      columns: [t.accountId, t.institutionId],
+      foreignColumns: [bookAccount.id, bookAccount.institutionId],
+    }),
+    unique("day_close_box_once").on(t.dayCloseId, t.accountId),
+    check("day_close_box_reason", sql`(${t.countedFils} <> ${t.expectedFils}) = (${t.reason} is not null)`),
+  ],
+);
+
+/** What a collector handed over, cash or the card machine's day total, beside their receipts. It books nothing. */
+export const dayCloseCollector = pgTable(
+  "day_close_collector",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    institutionId: uuid("institution_id").notNull(),
+    dayCloseId: uuid("day_close_id").notNull(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => userProfile.userId),
+    mode: paymentMode("mode").notNull(),
+    receiptsFils: fils("receipts_fils").notNull(),
+    handedFils: fils("handed_fils").notNull(),
+  },
+  (t) => [
+    foreignKey({
+      name: "day_close_collector_day_fk",
+      columns: [t.dayCloseId, t.institutionId],
+      foreignColumns: [dayClose.id, dayClose.institutionId],
+    }),
+    unique("day_close_collector_once").on(t.dayCloseId, t.userId, t.mode),
+  ],
+);
+
+/**
+ * A payment, refund or cancelled receipt that is not right, by its entry: the collector and the admins see it until a
+ * note settles it, or its receipt is cancelled. Only the settling is written later (trigger).
+ */
+export const receiptFlag = pgTable(
+  "receipt_flag",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    institutionId: uuid("institution_id").notNull(),
+    entryId: uuid("entry_id").notNull().unique(),
+    note: text("note").notNull(),
+    flaggedBy: uuid("flagged_by")
+      .notNull()
+      .references(() => userProfile.userId),
+    flaggedAt: timestamp("flagged_at", { withTimezone: true }).notNull().defaultNow(),
+    settledNote: text("settled_note"),
+    settledBy: uuid("settled_by").references(() => userProfile.userId),
+    settledAt: timestamp("settled_at", { withTimezone: true }),
+  },
+  (t) => [
+    foreignKey({
+      name: "receipt_flag_entry_fk",
+      columns: [t.entryId, t.institutionId],
+      foreignColumns: [bookEntry.id, bookEntry.institutionId],
+    }),
+    check("receipt_flag_note", notBlank(t.note)),
+    check(
+      "receipt_flag_settled",
+      sql`num_nonnulls(${t.settledNote}, ${t.settledBy}, ${t.settledAt}) in (0, 3) and (${t.settledNote} is null or ${notBlank(t.settledNote)})`,
+    ),
+  ],
+);
+
+/** A closed month, by its first day: nothing at all can be dated in it (trigger). Never opened again. */
+export const monthClose = pgTable(
+  "month_close",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    institutionId: uuid("institution_id")
+      .notNull()
+      .references(() => institution.id),
+    month: date("month").notNull(),
+    closedBy: uuid("closed_by")
+      .notNull()
+      .references(() => userProfile.userId),
+    closedAt: timestamp("closed_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    unique("month_close_once").on(t.institutionId, t.month),
+    check("month_close_first_day", sql`extract(day from ${t.month}) = 1`),
+  ],
+);
+
+/** A bank account's match with its statement for one month (A8). Once finished it never changes (trigger). */
+export const bankMatch = pgTable(
+  "bank_match",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    institutionId: uuid("institution_id").notNull(),
+    accountId: uuid("account_id").notNull(),
+    month: date("month").notNull(),
+    /** The statement's closing balance, which the ticked lines came to when it was finished. */
+    statementFils: fils("statement_fils"),
+    finishedBy: uuid("finished_by").references(() => userProfile.userId),
+    finishedAt: timestamp("finished_at", { withTimezone: true }),
+  },
+  (t) => [
+    foreignKey({
+      name: "bank_match_account_fk",
+      columns: [t.accountId, t.institutionId],
+      foreignColumns: [bookAccount.id, bookAccount.institutionId],
+    }),
+    unique("bank_match_once").on(t.accountId, t.month),
+    unique("bank_match_id_account").on(t.id, t.accountId, t.institutionId),
+    check("bank_match_first_day", sql`extract(day from ${t.month}) = 1`),
+    check("bank_match_finished", sql`num_nonnulls(${t.statementFils}, ${t.finishedBy}, ${t.finishedAt}) in (0, 3)`),
+  ],
+);
+
+/** A line of the books that the statement shows: ticked once, in one month. The unticked stay for the next month. */
+export const bankMatchLine = pgTable(
+  "bank_match_line",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    institutionId: uuid("institution_id").notNull(),
+    matchId: uuid("match_id").notNull(),
+    accountId: uuid("account_id").notNull(),
+    lineId: uuid("line_id").notNull().unique(),
+  },
+  (t) => [
+    // the match's own account, and a line of that account
+    foreignKey({
+      name: "bank_match_line_match_fk",
+      columns: [t.matchId, t.accountId, t.institutionId],
+      foreignColumns: [bankMatch.id, bankMatch.accountId, bankMatch.institutionId],
+    }),
+    foreignKey({
+      name: "bank_match_line_line_fk",
+      columns: [t.lineId, t.accountId],
+      foreignColumns: [bookLine.id, bookLine.accountId],
+    }),
+    index("bank_match_line_match").on(t.matchId),
+  ],
+);

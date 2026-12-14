@@ -118,6 +118,22 @@ describe("portal write boundary (blueprint §8, data-model §10 'Ownership for t
     "fee_change_note",
     "document_print",
   ];
+  // the Accounts portal's own tables: lib/workflows/books/ writes these and nothing else (plan M17, decision 3)
+  const BOOKS = [
+    "books",
+    "book_account",
+    "book_party",
+    "book_item",
+    "book_entry",
+    "book_line",
+    "day_close",
+    "day_close_box",
+    "day_close_collector",
+    "receipt_flag",
+    "month_close",
+    "bank_match",
+    "bank_match_line",
+  ];
   const COLLECTION_MAY = new Set([...MONEY, "export_log", "document", "fee_plan_line", "discount", "fee_plan"]);
   const TABLES = new Map(
     Object.entries(schema)
@@ -150,13 +166,15 @@ describe("portal write boundary (blueprint §8, data-model §10 'Ownership for t
           ? path === "lib/workflows/email.ts"
             ? []
             : [`${path}: writes email_send, which only lib/workflows/email.ts may`]
-          : path.startsWith("lib/workflows/collection/")
-            ? COLLECTION_MAY.has(t)
-              ? []
-              : [`${path}: fee collection writes ${t}, a table it does not own`]
-            : MONEY.includes(t)
-              ? [`${path}: writes ${t}, a fee collection table`]
-              : [],
+          : t !== "export_log" && path.startsWith("lib/workflows/books/") !== BOOKS.includes(t)
+            ? [`${path}: writes ${t}; the books' tables and lib/workflows/books/ belong together`]
+            : path.startsWith("lib/workflows/collection/")
+              ? COLLECTION_MAY.has(t)
+                ? []
+                : [`${path}: fee collection writes ${t}, a table it does not own`]
+              : MONEY.includes(t)
+                ? [`${path}: writes ${t}, a fee collection table`]
+                : [],
     );
   const tree = ["lib", "app"].flatMap((dir) =>
     readdirSync(dir, { recursive: true, encoding: "utf8" })
@@ -189,6 +207,12 @@ describe("portal write boundary (blueprint §8, data-model §10 'Ownership for t
     const raw = `await tx.execute(sql\`insert into ${t} (id) values (1)\`);`;
     expect(violations("lib/workflows/collection/pay.ts", raw)).toEqual([]);
   });
+  it("lets the books write each of their tables, and the log of exports", () => {
+    for (const t of [...BOOKS, "export_log"])
+      expect(
+        violations("lib/workflows/books/post.ts", `await tx.execute(sql\`insert into ${t} (id) values (1)\`);`),
+      ).toEqual([]);
+  });
   it.each(["payment", "term_entry", "document_print"])("refuses a Phase 1 workflow writing %s", (t) => {
     expect(violations("lib/workflows/approve.ts", `await tx.execute(sql\`delete from ${t}\`);`)).toHaveLength(1);
   });
@@ -200,6 +224,8 @@ describe("portal write boundary (blueprint §8, data-model §10 'Ownership for t
       "lib/workflows/approve.ts",
       "await tx.execute(sql`insert into payment (id) values (1)`);",
     ],
+    ["fee collection writing the books", "lib/workflows/collection/pay.ts", "await tx.insert(bookEntry).values(v);"],
+    ["the books writing a payment", "lib/workflows/books/post.ts", "await tx.insert(payment).values(v);"],
     ["a target that is not a table", "lib/workflows/review.ts", "await tx.delete(notATable).where(w);"],
     ["fee collection writing the mail log", "lib/workflows/collection/pay.ts", "await tx.insert(emailSend).values(v);"],
     [

@@ -1,0 +1,134 @@
+// The Accounts dashboard (A1): what waits for the accountant, and the figures from sums and open items. Pure: no I/O.
+import { formatDate, formatFils, formatMonth } from "@/lib/format";
+import { monthEnd, nextMonth } from "./dates";
+import type { Owed } from "./owed";
+import type { Sum } from "./reports";
+import type { AccountKey } from "./rules";
+import { daysTo, isLate, oldest, WAITING_KEYS, type Waiting } from "./waiting";
+
+/** A bill shows this many days before it is due, a person's balance once it is this old (§2.12). */
+const BILL_AHEAD = 7;
+const PERSON_AFTER = 30;
+
+/** What one institution's books hold that somebody may have to act on. */
+export type Pending = {
+  institutionId: string;
+  waiting: Waiting[];
+  toCheck: { fils: number }[];
+  owed: Owed[];
+  /** The first day before today with something to count that nobody has closed. */
+  openDay: string | null;
+  /** The month after the last closed one. */
+  openMonth: string;
+  banks: { id: string; name: string; next: string | null }[];
+};
+export type Action = {
+  tag: string;
+  role: "danger" | "warning" | "neutral";
+  text: string;
+  link: string;
+  href: string;
+};
+
+const days = (n: number) => `${n} day${n === 1 ? "" : "s"}`;
+const sum = (of: { fils: number }[]) => of.reduce((t, o) => t + o.fils, 0);
+const due = (n: number): Pick<Action, "tag" | "role"> =>
+  n < 0
+    ? { tag: "Late", role: "danger" }
+    : n < 2
+      ? { tag: n ? "Tomorrow" : "Today", role: "warning" }
+      : { tag: days(n), role: "neutral" };
+
+/** The work queue: a line is there as long as its cause is, what is late first. */
+export function needsAction(p: Pending, names: Partial<Record<AccountKey, string>>, today: string): Action[] {
+  const to = (screen: string, more: Record<string, string> = {}) =>
+    `/accounts/${screen}?${new URLSearchParams({ institution: p.institutionId, ...more })}`;
+  const open = { tag: "Open", role: "neutral" } as const;
+  const list: Action[] = [];
+
+  for (const key of WAITING_KEYS) {
+    const late = oldest(
+      p.waiting.filter((w) => w.key === key && w.fils > 0 && isLate(w, today)),
+      today,
+    );
+    if (late.days !== null)
+      list.push({ ...due(-1), text: `${names[key]} for ${days(late.days)}: ${formatFils(late.fils)}`, link: "Settle", href: to("on-its-way") }); // prettier-ignore
+  }
+  if (p.openDay)
+    list.push({
+      ...due(daysTo(today, p.openDay) > 1 ? -1 : 0),
+      text: `${formatDate(p.openDay)} is not closed`,
+      link: "Day close",
+      href: to("day-close", { day: p.openDay }),
+    });
+  const bills = p.owed.filter((o) => o.key === "bills" && o.dueOn && daysTo(o.dueOn, today) <= BILL_AHEAD);
+  for (const b of bills.sort((a, z) => a.dueOn!.localeCompare(z.dueOn!)))
+    list.push({
+      ...due(daysTo(b.dueOn!, today)),
+      text: `Bill due ${formatDate(b.dueOn!)}: ${b.who}, ${formatFils(Math.abs(b.fils))}`,
+      link: "Pay",
+      href: to("add", { form: "pay_bill" }),
+    });
+  if (p.toCheck.length) {
+    const n = p.toCheck.length;
+    const fils = p.toCheck.reduce((t, c) => t + Math.abs(c.fils), 0);
+    list.push({ ...open, text: `${n} item${n === 1 ? "" : "s"} in To check: ${formatFils(fils)} not explained`, link: "Look", href: to("on-its-way") }); // prettier-ignore
+  }
+  for (const o of p.owed.filter((o) => o.key === "people_owe" || o.key === "owe_people")) {
+    const age = daysTo(today, o.openedOn);
+    const what = `${formatFils(Math.abs(o.fils))} (${o.what})`;
+    if (age > PERSON_AFTER)
+      list.push({
+        ...{ tag: days(age), role: "neutral" },
+        text: o.key === "people_owe" ? `${o.who} owes ${what}` : `The school owes ${o.who} ${what}`,
+        link: "Look",
+        href: to("owed"),
+      });
+  }
+  const month = today.slice(0, 7);
+  for (const b of p.banks)
+    if (b.next && b.next < month)
+      list.push({ ...open, text: `${b.name} is not matched for ${formatMonth(b.next)}`, link: "Bank match", href: to("month-close", { account: b.id, month: b.next }) }); // prettier-ignore
+  if (p.openMonth < month)
+    list.push({ ...open, text: `${formatMonth(p.openMonth)} is not closed`, link: "Month close", href: to("month-close") }); // prettier-ignore
+  return lateFirst(list);
+}
+export const lateFirst = <A extends Pick<Action, "role">>(list: A[]) => [
+  ...list.filter((a) => a.role === "danger"),
+  ...list.filter((a) => a.role !== "danger"),
+];
+
+export type Result = { income: number; expenses: number; left: number };
+/** Income, expenses and what is left of them; the sums are those of the days asked about. */
+export function resultOf(sums: Sum[]): Result {
+  const income = 0 - sum(sums.filter((s) => s.type === "income"));
+  const expenses = sum(sums.filter((s) => s.type === "expense"));
+  return { income, expenses, left: income - expenses };
+}
+
+/** The same for each month from one day to another: "Sep", and "Oct so far" while it runs. */
+export function resultByMonth(sums: Sum[], from: string, to: string) {
+  const months: (Result & { month: string; soFar: boolean })[] = [];
+  for (let month = from.slice(0, 7); month <= to.slice(0, 7); month = nextMonth(month))
+    months.push({ month, soFar: to < monthEnd(month), ...resultOf(sums.filter((s) => s.month === month)) });
+  return months;
+}
+
+const KINDS: Record<"to" | "by", [AccountKey, string][]> = {
+  to: [["other_owes", ""], ["people_owe", "People"], ["customers", "Customers"], ["deposits_paid", "Deposits paid"]], // prettier-ignore
+  by: [["owe_other", ""], ["bills", "Suppliers"], ["deposits_held", "Deposits held"], ["owe_people", "People"], ["salaries_to_pay", "Salaries to pay"]], // prettier-ignore
+};
+/**
+ * What is owed on one side, by kind; the other institution by its name. Of several institutions together, what they owe
+ * each other is left out as far as both books say so. `items` are those of both sides.
+ */
+export function owedByKind(items: Owed[], side: "to" | "by", together = false): { label: string; fils: number }[] {
+  const of = (key: AccountKey) => items.filter((o) => o.key === key);
+  const shared = together ? Math.max(Math.min(sum(of("other_owes")), 0 - sum(of("owe_other"))), 0) : 0;
+  return KINDS[side]
+    .map(([key, label]) => ({
+      label: label || (of(key)[0]?.who ?? ""),
+      fils: Math.abs(sum(of(key))) - (label ? 0 : shared),
+    }))
+    .filter((k) => k.fils !== 0);
+}

@@ -41,6 +41,21 @@ describe("collectInput amount", () => {
         "Whole dirhams only, like 350",
       );
   });
+  it("a cheque is taken with its number, and never pays a refund (M17)", () => {
+    const cheque = { ...ok, amount: "350", mode: "cheque" };
+    expect(collectInput.safeParse(cheque).success).toBe(false);
+    expect(collectInput.safeParse({ ...cheque, reference: "000123" }).success).toBe(true);
+    const refund = {
+      enrolmentId: ID,
+      term: 1,
+      amount: 350,
+      refundedOn: "2027-11-15",
+      reference: "000123",
+      reason: "Left",
+    };
+    expect(refundInput("2027-11-15").safeParse({ ...refund, mode: "cheque" }).success).toBe(false);
+    expect(refundInput("2027-11-15").safeParse({ ...refund, mode: "pos" }).success).toBe(true);
+  });
 });
 
 describe("feeLinesInput and discountInput", () => {

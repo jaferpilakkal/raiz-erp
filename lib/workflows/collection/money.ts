@@ -19,6 +19,7 @@ import {
 } from "@/lib/documents/refund";
 import { contentHash } from "@/lib/documents/letter";
 import { vatSplit } from "@/lib/fees/terms";
+import { postCancel, postRefund } from "@/lib/workflows/books/fees";
 import { NoNumbersLeft, takeNumber } from "./numbers";
 import type {
   ApproveRequestInput,
@@ -29,7 +30,7 @@ import type {
   RefundRequestInput,
 } from "@/lib/validators/collection";
 
-export type CarryCode = "out_of_scope" | "no_next_term" | "not_overpaid" | "changed";
+export type CarryCode = "out_of_scope" | "no_next_term" | "not_overpaid" | "cheque_waiting" | "changed";
 export type CarryResult = { ok: true; carryId: string; amount: number } | { ok: false; code: CarryCode };
 const refuse = (code: CarryCode): CarryResult => ({ ok: false, code });
 
@@ -91,6 +92,20 @@ async function overpaidOf(tx: Tx, e: Locked, term: number): Promise<number> {
 }
 
 /**
+ * What cheques that have not cleared put into the term (M17 decision 7): carried or refunded, it would be gone if the
+ * cheque bounced. A cheque has cleared once its item in Cheques waiting is settled.
+ */
+async function unclearedIn(tx: Tx, enrolmentId: string, term: number): Promise<number> {
+  const [r] = await tx.execute<{ sum: number }>(sql`
+    select coalesce(sum(t.amount), 0)::int as sum
+    from term_entry t join payment p on p.id = t.payment_id and p.mode = 'cheque'
+    where t.enrolment_id = ${enrolmentId} and t.term = ${term} and exists (
+      select 1 from book_item i join book_line l on l.item_id = i.id
+      where i.payment_id = p.id group by i.id having sum(l.amount_fils) <> 0)`);
+  return r.sum;
+}
+
+/**
  * Moves the whole overpaid amount of a term to the next one: `carry_out` −x on the term, `carry_in` +x on the next,
  * one `carry_id`. No payment, no number, no VAT, no document (decision 2).
  */
@@ -107,6 +122,7 @@ export async function carryOverpaid(actor: AuthUser, input: CarryInput): Promise
     if (overpaid <= 0) return refuse("not_overpaid");
     // nothing moves money back (Q5 A), so only the figure the user was asked about is moved
     if (overpaid !== input.amount) return refuse("changed");
+    if (await unclearedIn(tx, e.id, term)) return refuse("cheque_waiting");
 
     const carryId = crypto.randomUUID();
     await tx.insert(termEntry).values([
@@ -117,7 +133,8 @@ export async function carryOverpaid(actor: AuthUser, input: CarryInput): Promise
   });
 }
 
-export type RefundCode = "out_of_scope" | "invalid" | "not_overpaid" | "over_overpaid" | "no_trn" | "no_numbers_left";
+export type RefundCode =
+  "out_of_scope" | "invalid" | "not_overpaid" | "over_overpaid" | "cheque_waiting" | "no_trn" | "no_numbers_left";
 export type RefundResult =
   | { ok: true; refundId: string; creditNoteNo: string; letterId: string; creditNoteId: string }
   | { ok: false; code: RefundCode };
@@ -153,6 +170,7 @@ async function refundIn(tx: Tx, actor: AuthUser, e: Locked, input: RefundInput, 
   const overpaid = await overpaidOf(tx, e, input.term);
   if (overpaid <= 0) return refuseRefund("not_overpaid");
   if (input.amount > overpaid) return refuseRefund("over_overpaid");
+  if (input.amount > overpaid - (await unclearedIn(tx, e.id, input.term))) return refuseRefund("cheque_waiting");
 
   const creditNoteNo = await takeNumber(tx, {
     institutionId: e.institutionId,
@@ -205,10 +223,11 @@ async function refundIn(tx: Tx, actor: AuthUser, e: Locked, input: RefundInput, 
   };
   const letterId = await store("refund_letter", buildRefundSnapshot(facts.letter), REFUND_LETTER_TEMPLATE);
   const creditNoteId = await store("credit_note", buildCreditNoteSnapshot(facts.creditNote), CREDIT_NOTE_TEMPLATE);
+  await postRefund(tx, r!.id, today);
   return { ok: true, refundId: r!.id, creditNoteNo, letterId, creditNoteId };
 }
 
-export type RequestCode = "out_of_scope" | "not_overpaid" | "over_overpaid" | "already_requested";
+export type RequestCode = "out_of_scope" | "not_overpaid" | "over_overpaid" | "cheque_waiting" | "already_requested";
 export type RequestResult = { ok: true; requestId: string } | { ok: false; code: RequestCode };
 const refuseRequest = (code: RequestCode): RequestResult => ({ ok: false, code });
 
@@ -226,6 +245,7 @@ export async function requestRefund(actor: AuthUser, input: RefundRequestInput):
     const overpaid = await overpaidOf(tx, e, input.term);
     if (overpaid <= 0) return refuseRequest("not_overpaid");
     if (input.amount > overpaid) return refuseRequest("over_overpaid");
+    if (input.amount > overpaid - (await unclearedIn(tx, e.id, input.term))) return refuseRequest("cheque_waiting");
     // the enrolment is locked, so no second request slips in between this read and the insert (the partial unique
     // index refuses it in the database too)
     const [open] = await tx
@@ -412,6 +432,7 @@ export async function cancelReceipt(actor: AuthUser, input: CancelInput, today: 
         .update(payment)
         .set({ cancelledAt: new Date(), cancelledBy: actor.id, cancelReason: input.reason, creditNoteNo })
         .where(eq(payment.id, p.id));
+      await postCancel(tx, p.id, today);
       if (!creditNoteNo) return { ok: true, creditNoteNo: null, creditNoteId: null };
       const snapshot = buildCreditNoteSnapshot(await cancelFacts(tx, p.id, today));
       const [d] = await tx

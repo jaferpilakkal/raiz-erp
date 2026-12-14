@@ -407,8 +407,9 @@ describe("institutions, programs, grades and years", () => {
     const [{ isCurrent: seededStillCurrent }] = await db().select().from(academicYear).where(eq(academicYear.id, YEAR));
     expect(seededStillCurrent).toBe(false); // only one current year
     const logs = await logsAfter(before);
+    // a new institution gets its accounts list with it (m17_books)
     expect(new Set(logs.map((l) => l.tableName))).toEqual(
-      new Set(["institution", "program", "institution_program", "grade", "academic_year"]),
+      new Set(["institution", "book_account", "program", "institution_program", "grade", "academic_year"]),
     );
     expect(logs.every((l) => l.actorUserId === ADMIN && l.reason === "unlock")).toBe(true);
   });

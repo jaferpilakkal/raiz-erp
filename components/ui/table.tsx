@@ -204,9 +204,7 @@ export function Table<R>({
         </table>
       </ScrollBox>
       {showCount && (
-        <p className="text-xs text-subtle-foreground tabular-nums">
-          {rows.length === 1 ? "1 row" : `${rows.length} rows`}
-        </p>
+        <p className="text-xs text-subtle-foreground">{rows.length === 1 ? "1 row" : `${rows.length} rows`}</p>
       )}
       {select && <BulkBar form={select.form}>{bulk}</BulkBar>}
     </div>

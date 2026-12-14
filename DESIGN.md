@@ -107,7 +107,7 @@ the ERP: the same purple, the same letters, the same roots. A person at the desk
 the frame and the type, and the working area stays white, quiet and quick to read.
 
 1. The brand book's four colours, exactly, each with one job.
-2. One typeface, Poppins, in two weights; figures of one width, so money lines up.
+2. One typeface, Poppins, in two weights; amounts in digits of one width, so money lines up.
 3. Lines and space, not boxes. A box means: this is open for changes, or this floats.
 4. One thing stands out on a page: one primary button, and one dark tile, always "Pending now".
 5. An institution has its colour, always beside its name: Raiz Global green, Raiz Learning Centre purple.

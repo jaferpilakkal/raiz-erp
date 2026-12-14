@@ -30,6 +30,12 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   `docs/remaining-portals.md`; rows in both wireframes' decision logs; three tests in `guards.test.ts` that fail when a
   staff page has no template, a second dark tile, or brand yellow or green of its own.
 - **Also**: institutions by their full name on Students; "Super Admin" under the name in the menu.
+- **Seen on the live site** (14 Dec 2026, #216 to #224 live; sign-in, the parent form and the staff lists at 1440 and 375
+  px): admission numbers and grades broken over two lines, gaps at each "1" in plain text, a date's text too small on the
+  parent form. Fixed here: equal-width digits are now for amounts and number columns only (`tabular-nums`), and the
+  `--font-ui` variable is gone. Sign-in and the parent form: axe finds nothing, the largest picture shows after 0.3 to
+  0.7 s (4 s on the first load after a quiet spell, while the server wakes).
+- **Pictures**: 62 screens at both widths from the Captures run of this branch, 105 browser tests passed there.
 
 ### Parent form: the page of a sent form keeps another child's answers, branch `claude/draft-per-form`
 - **Asked**: Codex's review of the merge of `main` into `accounts`

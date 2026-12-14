@@ -18,7 +18,7 @@ the brand sits in the frame and the type, and the working area stays white, quie
 Five rules decide everything else:
 
 1. **The brand book's four colours, exactly, each with one job.** Nothing is "a purple like Raiz's".
-2. **One typeface, Poppins, in the two weights the brand prints.** Figures are all one width, so money lines up.
+2. **One typeface, Poppins, in the two weights the brand prints.** Amounts have digits of one width, so money lines up.
 3. **Lines and space, not boxes.** A part of a page is a purple label with a line running on from it, as the brand book
    sets its own pages. A box means one thing only: this is open for changes, or this floats.
 4. **One thing stands out on a page.** One primary button; one dark tile, and it is always "Pending now".
@@ -47,8 +47,10 @@ Tokens in `app/globals.css`; the printed documents take the same four from `lib/
 - **Poppins**, Regular (400) and SemiBold (600), nothing else; `font-medium` and `font-bold` fail the build. SemiBold is for
   titles, part labels, the current tab, a student's name in a list, and the figure that matters. Not for a table's
   header, which is Regular in secondary text.
-- **Figures.** Staff screens read their digits from a digits-only cut of Poppins Tabular (`app/fonts`, the same figures the
-  receipts print), so columns line up with no class to remember.
+- **Figures.** Amounts and number columns (`Money`, a table's `money` and `numeric` columns) have digits of one width, so
+  they line up: the class `tabular-nums` reads them from a digits-only cut of Poppins Tabular (`app/fonts`, the same
+  figures the receipts print). Every other number keeps Poppins' own digits: equal ones leave a gap at each "1"
+  ("+97 1").
 - Sizes: the six steps, set per density.
 
 | Step | Staff (dense) | Parent form, sign-in (comfortable) | For |
@@ -102,7 +104,7 @@ Tokens in `app/globals.css`; the printed documents take the same four from `lib/
 | What | File |
 |---|---|
 | Colours, type steps, densities, radius, shadows, base styles for inputs, focus, tables | `app/globals.css` |
-| Typefaces: Poppins through `next/font`, and its equal-width digits for the staff screens | `app/layout.tsx`, `app/fonts/` (made as `lib/documents/pdf/fonts/README.md` says) |
+| Typefaces: Poppins through `next/font`, and its equal-width digits for amounts | `app/layout.tsx`, `app/fonts/` (made as `lib/documents/pdf/fonts/README.md` says) |
 | Density: `data-density="dense"` on the staff frame, `"comfortable"` on the parent pages and sign-in | `app/(staff)/layout.tsx`, `app/(public)/layout.tsx`, `components/AuthShell.tsx` |
 | Staff frame: sidebar, current page, who is signed in, sign out, phone menu | `components/StaffNav.tsx`, `app/(staff)/layout.tsx` |
 | Sign in, Forgot password, Set password frame: the brand purple with the logo, the tagline "Get Rooted with Raiz!", the pupils and the ribbon (on a phone a band above the form) | `components/AuthShell.tsx`, `components/Ribbon.tsx`, `lib/ribbon.ts`, `public/brand/pupils.webp` |

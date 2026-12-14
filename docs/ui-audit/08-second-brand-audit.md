@@ -42,6 +42,8 @@ raise.
 | Three empty messages at once on Divisions | one per panel |
 | Bold text in two weights | one semibold |
 | Seen on the live site: admission numbers and grades broken over two lines (Submissions, Divisions), a scroll bar under the divisions | one line each; the list has the wider side |
+| Seen on the live site: digits of one width left gaps at a "1" in plain text ("+97 1 50") | only amounts and number columns have them |
+| Seen on the live site: a date's text smaller than the boxes beside it on the parent form | the same size |
 
 ## Left as it is, and why
 

@@ -18,6 +18,16 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### Brand redesign: the owner's three answers, branch `claude/brand-answers`
+- **Asked** (the owner, 14 Dec 2026): merge the picture workflow ("yes merge it"); "You can take the logo from design";
+  for the parent form's phone number, "student phone number, if not father's".
+- **Merged**: [#235](https://github.com/jaferpilakkal/raiz-erp/pull/235), Codex clean on `fc25003`.
+- **The logo and the purple**: compared with the designer's files, nothing to change (`docs/plans/brand-redesign.md`, "Left
+  out"); both points are closed, the designer is not asked.
+- **The phone number**: the question was which number of the *school* a parent can call; the answer names the family's, so
+  nothing is built and it is asked again. The sent form's page must not show a number from the form: its address holds only
+  the reference, and anyone with it could read the number.
+
 ### Pictures of every screen from GitHub, branch `claude/captures`
 - **Why**: the brand redesign was checked with pictures of every screen that this PC is too small to make (the local
   stack, the build and the browser tests together). The workflow made them from throwaway branches; it stays for the

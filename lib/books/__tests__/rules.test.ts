@@ -202,11 +202,11 @@ const FORMS: [string, Line[] | null, [string, number][]][] = [
   ],
   [
     "September's salaries, 500.00 of an advance taken back",
-    rule.salary(5800000, [{ item: "Ahmed Example", fils: 50000 }], BANK),
+    rule.salary(5800000, [{ item: "Ahmed Example", fils: 50000 }], { key: "salaries_to_pay" }),
     [
       ["salary", 58000],
       ["Ahmed Example", -500],
-      ["bank", -57500],
+      ["salaries_to_pay", -57500],
     ],
   ],
   [

@@ -16,6 +16,7 @@ export const ACCOUNT_KEYS = [
   "deposits_held",
   "owe_other",
   "vat_owed",
+  "salaries_to_pay",
   "opening",
   "fees",
   "others",
@@ -115,10 +116,10 @@ export function againstDifference(lines: Line[], difference: Open | null): Line[
   });
 }
 
-/** A salary month: `gross` before advances come off, each advance recovered, the rest from `from` (§2.6). */
-export const salary = (gross: number, recovered: Open[], from: Place): Line[] =>
+/** A month's salaries finalized: `gross` before advances come off, each advance recovered, the rest still `owed` (§2.6). */
+export const salary = (gross: number, recovered: Open[], owed: Place): Line[] =>
   entry([{ key: "salary" }, gross], ...recovered.map((o): [Place, number] => [{ item: o.item }, -o.fils]), [
-    from,
+    owed,
     total(recovered) - gross,
   ]);
 

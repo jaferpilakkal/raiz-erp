@@ -18,6 +18,23 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### M17 task 9, Day close (A4), branch `claude/accounts-day-close` into `accounts`
+- **Asked**: plan M17, task 9 (decision 8).
+- **Plan**: migration `m17_day_close` (`day_close_box`, `day_close_collector`, `receipt_flag`); `/accounts/day-close`, one
+  page per day: the boxes against the books, what each collector handed over, every payment, refund and cancelled
+  receipt ticked or flagged. `closeDay` works the figures out again with the books held for writing, so nothing can be
+  entered between the count and the close; the difference is posted, then the day and the empty days before it close.
+- **Decided**: Close is never greyed out: the browser points at what is not counted or ticked, and the server asks the
+  same. When something was entered meanwhile the close is refused with the new figures. The accounts offered for a
+  payment in To check are the banks and Cash in hand. A settled flag stays on its line with its note. The collector sees
+  their open flags at the top of Payments, whatever the dates chosen there, and settles them with a note there.
+  A receipt cancelled on its own day is not counted as handed over.
+- **Codex (#231)**: a collector moved to another institution still saw their old flags; they see them only where they may
+  open Payments now. A closed day showed the boxes of today's Setup; it shows the ones counted then.
+  A cheque on its way could be put in an account without being settled, past the page; the server refuses it now.
+- **Tested**: unit tests here (the wireframe's 14,653.00 and short 50.00); `tests/int/books-day.test.ts` and
+  `tests/e2e/accounts.spec.ts` in CI.
+
 ### M17 task 8, Entries and Reverse (A3), branch `claude/accounts-entries` into `accounts`
 - **Asked**: plan M17, task 8.
 - **Plan**: `/accounts/entries`, one month at a time unless All months is chosen, narrowed by category, account and person

@@ -1,6 +1,6 @@
 // What Fee collection's money posts by itself (plan M17, decisions 4 and 5), inside Fee collection's own transactions.
 // Nothing happens for an institution whose books have not started, or for money received before they did.
-import { and, eq, sql, sum } from "drizzle-orm";
+import { and, eq, isNull, sql, sum } from "drizzle-orm";
 import { countsOn } from "@/lib/books/dates";
 import {
   againstDifference,
@@ -13,7 +13,7 @@ import {
   type Place,
 } from "@/lib/books/rules";
 import type { Tx } from "@/lib/db/client";
-import { bookAccount, bookEntry, bookItem, bookLine, payment, refund } from "@/lib/db/schema";
+import { bookAccount, bookEntry, bookItem, bookLine, payment, receiptFlag, refund } from "@/lib/db/schema";
 import { openBooks, postEntry } from "./post";
 
 type Mode = (typeof payment.$inferSelect)["mode"];
@@ -57,8 +57,11 @@ async function differenceOf(tx: Tx, institutionId: string, day: string): Promise
   return { item: d.id, fils: Number(fils) };
 }
 
-/** Cash of a day already counted is in that day's difference, so it is first set against it (§2.8). */
-const counted = async (tx: Tx, institutionId: string, day: string, closedTo: string | null, lines: Line[]) =>
+/**
+ * Cash of a day already counted is in that day's difference, so it is first set against it (§2.8). What is paid or given
+ * back in the evening after the count is not: those notes were not in the box yet.
+ */
+export const counted = async (tx: Tx, institutionId: string, day: string, closedTo: string | null, lines: Line[]) =>
   closedTo && day <= closedTo ? againstDifference(lines, await differenceOf(tx, institutionId, day)) : lines;
 
 export async function postPayment(tx: Tx, paymentId: string, today: string): Promise<void> {
@@ -83,7 +86,7 @@ export async function postPayment(tx: Tx, paymentId: string, today: string): Pro
       paymentId,
       createdBy: p.createdBy,
     },
-    await counted(tx, p.institutionId, p.receivedOn, b.closedTo, lines),
+    p.receivedOn < today ? await counted(tx, p.institutionId, p.receivedOn, b.closedTo, lines) : lines,
   );
 }
 
@@ -97,6 +100,7 @@ export async function postRefund(tx: Tx, refundId: string, today: string): Promi
     reference: r.reference ?? undefined,
     refundId,
   });
+  const lines = refundLines(r.beforeVatFils, r.vatFils, from);
   await postEntry(
     tx,
     {
@@ -108,7 +112,7 @@ export async function postRefund(tx: Tx, refundId: string, today: string): Promi
       refundId,
       createdBy: r.createdBy,
     },
-    await counted(tx, r.institutionId, r.refundedOn, b.closedTo, refundLines(r.beforeVatFils, r.vatFils, from)),
+    r.refundedOn < today ? await counted(tx, r.institutionId, r.refundedOn, b.closedTo, lines) : lines,
   );
 }
 
@@ -122,7 +126,7 @@ export async function postCancel(tx: Tx, paymentId: string, day: string): Promis
   const b = await openBooks(tx, p.institutionId);
   if (!b) return;
   const [fee] = await tx
-    .select({ on: bookEntry.entryDate })
+    .select({ id: bookEntry.id, on: bookEntry.entryDate })
     .from(bookEntry)
     .where(and(eq(bookEntry.paymentId, paymentId), eq(bookEntry.kind, "fee")));
   if (!fee) return; // received before the books started, or carried over from the sheet
@@ -168,4 +172,9 @@ export async function postCancel(tx: Tx, paymentId: string, day: string): Promis
     },
     await counted(tx, p.institutionId, fee.on, b.closedTo, lines),
   );
+  // a flag on the receipt is settled with it (§2.8)
+  await tx
+    .update(receiptFlag)
+    .set({ settledNote: "Receipt cancelled", settledBy: p.cancelledBy!, settledAt: new Date() })
+    .where(and(eq(receiptFlag.entryId, fee.id), isNull(receiptFlag.settledAt)));
 }

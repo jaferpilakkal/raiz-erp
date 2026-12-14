@@ -114,6 +114,9 @@ export async function cleanBooks(ids: string[]) {
   await db().transaction(async (tx) => {
     await tx.execute(sql`set local session_replication_role = replica`);
     for (const t of [
+      "receipt_flag",
+      "day_close_box",
+      "day_close_collector",
       "book_line",
       "book_entry",
       "book_item",
@@ -145,7 +148,14 @@ export const ago = (days: number) => new Date(Date.parse(TODAY) - days * 86_400_
 export const pay = (enrolmentId: string, amount: number, receivedOn = TODAY, mode = "cash") =>
   collectPayment(
     ADMIN,
-    collectInput.parse({ enrolmentId, amount, mode, reference: mode === "cash" ? "" : "REF-1", receivedOn }),
+    collectInput.parse({
+      enrolmentId,
+      amount,
+      mode,
+      reference: mode === "cash" ? "" : "REF-1",
+      note: mode === "other" ? "Example voucher" : "",
+      receivedOn,
+    }),
     TODAY,
   );
 export async function paid(...args: Parameters<typeof pay>) {

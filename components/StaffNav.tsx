@@ -2,6 +2,7 @@
 
 import {
   BookText,
+  CalendarCheck,
   ChevronsUpDown,
   CirclePlus,
   GraduationCap,
@@ -38,6 +39,7 @@ const ICONS = {
   "refund-requests": Undo2,
   "accounts-add": CirclePlus,
   "accounts-entries": BookText,
+  "accounts-day-close": CalendarCheck,
   "accounts-setup": SlidersHorizontal,
   masters: Settings,
   "fee-structure": Table2,

@@ -5,16 +5,22 @@ import type { z } from "zod";
 import { requireUser } from "@/lib/auth";
 import { authorize, type Action, type AuthUser } from "@/lib/authz";
 import { today } from "@/lib/db/applications";
+import { formatDate } from "@/lib/format";
 import { FORMS } from "@/lib/books/forms";
 import {
+  accountChoiceInput,
   adjustmentInput,
+  closeDayInput,
   entryInput,
+  flagInput,
   moneyAccountsInput,
   namesInput,
   openingInput,
   reverseInput,
+  settleFlagInput,
 } from "@/lib/validators/books";
 import { formToObject } from "@/lib/validators/masters";
+import { chooseAccount, closeDay, flagReceipt, settleFlag } from "@/lib/workflows/books/day";
 import { addAdjustment, addEntry } from "@/lib/workflows/books/entries";
 import { reverseEntry } from "@/lib/workflows/books/reverse";
 import type { BooksResult } from "@/lib/workflows/books/run";
@@ -87,4 +93,44 @@ export async function reverseEntryAction(
     reverseEntry(id, d, today(), authorize(user, "accounts.manage", d).ok),
   );
   return r.ok ? { ok: true, message: "Reversed: the opposite entry is dated today." } : r;
+}
+
+/** Day close (A4). What was entered during the count comes with the refusal, so the figures are looked at again. */
+export async function closeDayAction(
+  institutionId: string,
+  _prev: ActionResult | undefined,
+  form: FormData,
+): Promise<ActionResult> {
+  const r = await guarded("accounts.use", closeDayInput, institutionId, form, (id, d) => closeDay(id, d, today()));
+  if (!r.ok && r.error.code === "moved") revalidatePath("/accounts", "layout");
+  return r.ok ? { ok: true, message: `${formatDate(String(form.get("day")))} is closed.` } : r;
+}
+export async function chooseAccountAction(
+  institutionId: string,
+  _prev: ActionResult | undefined,
+  form: FormData,
+): Promise<ActionResult> {
+  const r = await guarded("accounts.use", accountChoiceInput, institutionId, form, (id, d) =>
+    chooseAccount(id, d, today()),
+  );
+  return r.ok ? { ok: true, message: "Account chosen." } : r;
+}
+export async function flagReceiptAction(
+  institutionId: string,
+  _prev: ActionResult | undefined,
+  form: FormData,
+): Promise<ActionResult> {
+  const r = await guarded("accounts.use", flagInput, institutionId, form, flagReceipt);
+  return r.ok ? { ok: true, message: "Flagged." } : r;
+}
+/** Open to the collector too (§2.13): the workflow keeps them to the flags on what they took themselves. */
+export async function settleFlagAction(
+  institutionId: string,
+  _prev: ActionResult | undefined,
+  form: FormData,
+): Promise<ActionResult> {
+  const anyone = authorize(await requireUser(), "accounts.use", { institutionId }).ok;
+  const r = await guarded("payment.log", settleFlagInput, institutionId, form, (id, d) => settleFlag(id, d, anyone));
+  if (r.ok) revalidatePath("/fee-collection/payments");
+  return r.ok ? { ok: true, message: "Flag settled." } : r;
 }

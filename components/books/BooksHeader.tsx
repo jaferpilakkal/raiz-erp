@@ -13,12 +13,15 @@ export function BooksHeader({
   all,
   one,
   actions,
+  pick,
   keep = {},
 }: {
   title: string;
   all: BooksOf[];
   one: BooksOf;
   actions?: ReactNode;
+  /** More pickers beside the institution: they reload the page too. */
+  pick?: ReactNode;
   /** What stays chosen in the address when the institution changes. */
   keep?: Record<string, string>;
 }) {
@@ -35,21 +38,24 @@ export function BooksHeader({
           )
         }
       />
-      {all.length > 1 && (
+      {(all.length > 1 || pick) && (
         <PickerForm key={one.id}>
           {Object.entries(keep).map(([name, value]) => (
             <input key={name} type="hidden" name={name} value={value} />
           ))}
           <ScopeBar label="Scope">
-            <Field label="Institution">
-              <Select name="institution" defaultValue={one.id} className="w-auto">
-                {all.map((i) => (
-                  <option key={i.id} value={i.id}>
-                    {i.name}
-                  </option>
-                ))}
-              </Select>
-            </Field>
+            {all.length > 1 && (
+              <Field label="Institution">
+                <Select name="institution" defaultValue={one.id} className="w-auto">
+                  {all.map((i) => (
+                    <option key={i.id} value={i.id}>
+                      {i.name}
+                    </option>
+                  ))}
+                </Select>
+              </Field>
+            )}
+            {pick}
           </ScopeBar>
         </PickerForm>
       )}

@@ -192,6 +192,58 @@ export const reverseInput = z.object({
 });
 export type ReverseInput = z.output<typeof reverseInput>;
 
+const counted = (none: string | undefined) =>
+  z
+    .string()
+    .trim()
+    .transform((s, ctx) => {
+      if (!s && !none) return undefined;
+      const n = filsFrom(s);
+      if (n !== null) return n;
+      ctx.addIssue({ code: "custom", message: s || !none ? "Type what was counted in dirhams, like 1,000.00." : none });
+      return z.NEVER;
+    });
+/** Day close (A4): each box counted against what the page showed, what each collector handed over, and the ticks. */
+export const closeDayInput = z.object({
+  institutionId: id,
+  day: z.iso.date("Choose the day"),
+  box: z
+    .record(
+      id,
+      z.object({
+        shown: z.coerce.number().int(),
+        counted: counted("Count the cash first.").transform((n) => n!),
+        reason: optional(300),
+      }),
+    )
+    .default({}),
+  handed: z.record(id, z.partialRecord(z.enum(["cash", "pos"]), counted(undefined))).default({}),
+  tick: z.record(id, z.literal("on")).default({}),
+});
+export type CloseDayInput = z.output<typeof closeDayInput>;
+
+/** The account a payment or refund in To check belongs to. */
+export const accountChoiceInput = z.object({
+  institutionId: id,
+  item: id,
+  account: z.uuid("Choose the account."),
+});
+export type AccountChoiceInput = z.output<typeof accountChoiceInput>;
+
+export const flagInput = z.object({
+  institutionId: id,
+  entryId: id,
+  note: text(300, "Say what is not right."),
+});
+export type FlagInput = z.output<typeof flagInput>;
+
+export const settleFlagInput = z.object({
+  institutionId: id,
+  flagId: id,
+  note: text(300, "Say how it was settled."),
+});
+export type SettleFlagInput = z.output<typeof settleFlagInput>;
+
 // a blank or unknown value (an "All" picker sends "") is dropped, never an error: the page and its export read alike
 const picked = <T extends z.ZodType>(t: T) => t.optional().catch(undefined);
 const entryQuery = z.object({

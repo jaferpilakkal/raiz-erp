@@ -2,7 +2,7 @@ import { Cog } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { BooksHeader } from "@/components/books/BooksHeader";
-import { ReverseForm } from "@/components/books/ReverseForm";
+import { DialogForm } from "@/components/books/DialogForm";
 import { Sides } from "@/components/books/Sides";
 import { Dialog } from "@/components/Dialog";
 import { ReloadOnChange } from "@/components/ReloadOnChange";
@@ -13,11 +13,13 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { ExportMenu } from "@/components/ui/export-menu";
 import { Field } from "@/components/ui/field";
 import { FilterBar } from "@/components/ui/filter-bar";
+import { Textarea } from "@/components/ui/input";
 import { MetaList } from "@/components/ui/meta-list";
 import { Money } from "@/components/ui/money";
 import { Page } from "@/components/ui/page";
 import { Select } from "@/components/ui/select";
 import { ROW_LINK, Table, type Column } from "@/components/ui/table";
+import { reverseEntryAction } from "@/lib/actions/books";
 import { requireUser } from "@/lib/auth";
 import { may } from "@/lib/authz";
 import { BY_RAIZ, entryLabel, mayReverse } from "@/lib/books/kinds";
@@ -222,7 +224,15 @@ export default async function EntriesPage({
               <DateText value={reversing.date} />
             </MetaList>
           </div>
-          <ReverseForm institutionId={one.id} entryId={reversing.id} closeHref={back} />
+          <DialogForm action={reverseEntryAction.bind(null, one.id)} submit="Reverse" closeHref={back}>
+            <input type="hidden" name="entryId" value={reversing.id} />
+            <Field label="Reason" htmlFor="reverse-reason" required>
+              <Textarea id="reverse-reason" name="reason" required maxLength={300} rows={2} />
+            </Field>
+            <p className="text-sm text-muted-foreground">
+              The opposite entry is added today; this one stays. Then add the right one.
+            </p>
+          </DialogForm>
         </Dialog>
       )}
     </Page>

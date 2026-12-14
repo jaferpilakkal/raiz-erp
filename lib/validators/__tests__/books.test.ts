@@ -4,6 +4,7 @@ import {
   closeDayInput,
   entryInput,
   parseEntryFilters,
+  parseReportQuery,
   moneyAccountsInput,
   openingInput,
 } from "../books";
@@ -138,5 +139,18 @@ describe("closing a day (A4)", () => {
   it("leaves out what a collector did not hand over yet, and refuses a mode with nothing to count", () => {
     expect(read({ handed: { [ID]: { cash: "4,200", pos: "" } } }).data?.handed[ID]).toEqual({ cash: 4200_00 });
     expect(read({ handed: { [ID]: { nomod: "1" } } }).success).toBe(false);
+  });
+});
+
+describe("the days of a report (A9)", () => {
+  const read = (q: Record<string, string>, goLive = "2026-06-01") => parseReportQuery(q, "2027-10-14", goLive);
+  it("are this year so far unless others are asked for", () => {
+    expect(read({})).toEqual({ report: "profit-and-loss", from: "2027-04-01", to: "2027-10-14", on: "2027-10-14" });
+    expect(read({ report: "vat-summary", to: "2027-03-31" })).toMatchObject({ report: "vat-summary", from: "2026-06-01", to: "2027-03-31" }); // prettier-ignore
+  });
+  it("never begin before the books, end after today or run backwards; nonsense is dropped", () => {
+    expect(read({ from: "2000-01-01", on: "2000-01-01" }, "2027-09-01")).toMatchObject({ from: "2027-09-01", on: "2027-09-01" }); // prettier-ignore
+    expect(read({ to: "2099-01-01", on: "x", report: "x" })).toMatchObject({ to: "2027-10-14", on: "2027-10-14", report: "profit-and-loss" }); // prettier-ignore
+    expect(read({ from: "2027-10-10", to: "2027-09-10" })).toMatchObject({ from: "2027-09-10", to: "2027-09-10" });
   });
 });

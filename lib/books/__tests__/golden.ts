@@ -1,0 +1,64 @@
+// The wireframe's September and October 2027 of Raiz Learning Centre (docs/wireframes/raiz-accounts-wireframe.html v1.1,
+// A9), in AED: the contract of the reports (plan M17, decision 15). The unit tests read it, and so does the fictional
+// month posted through the real workflows.
+
+/** By account: September, 1 to 14 October. */
+export const INCOME: Record<string, [number, number]> = {
+  Fees: [140_000, 76_200],
+  Others: [1_200, 800],
+};
+export const EXPENSES: Record<string, [number, number]> = {
+  Salary: [58_000, 0],
+  Rent: [9_500, 9_500],
+  "Student Transportation": [2_200, 0],
+  "Office Items": [860, 620],
+  "Utilities - Water & Electricity": [1_240, 0],
+  Refund: [1_000, 500],
+  Refreshments: [120, 80],
+  "Car Fuel": [0, 180],
+  "Utilities - Printer": [0, 960],
+  "Card and Nomod fees": [997.5, 126],
+  "Bank charges": [25, 0],
+  "Cash over/short": [20, 0],
+};
+export const PROFIT = [67_237.5, 65_034, 132_271.5];
+
+/** The trial balance on 14 October 2027 without the income and expenses: more than zero is a debit. */
+export const BALANCES: Record<string, number> = {
+  "Cash in hand": 15_913,
+  "Example Bank": 200_689.5,
+  "Card waiting": 6_825,
+  "Nomod waiting": 10_500,
+  "Cheques waiting": 2_100,
+  "To check": -315,
+  "Owed by customers": 840,
+  "Owed by people": 1_000,
+  "Owed by the other institution": 1_050,
+  "Deposits paid": 12_000,
+  "VAT to reclaim": 705,
+  "Bills owed": -2_751,
+  "Owed to people": -200,
+  "Deposits held": -2_000,
+  "VAT owed": -12_735,
+  "Opening balances": -101_350,
+};
+export const TRIAL_TOTAL = 337_551;
+
+/** VAT owed, to reclaim and the difference: September, 1 to 14 October. */
+export const VAT = [
+  [7_010, 3_825],
+  [221, 84],
+  [6_789, 3_741],
+];
+
+/** The balance sheet's rows: Raiz Learning Centre, Raiz Global, owed to each other, together. */
+export const SHEET: [string, (number | null)[]][] = [
+  ["Money: cash and bank", [216_602.5, 72_000, null, 288_602.5]],
+  ["Money on its way", [19_425, 0, null, 19_425]],
+  ["Owed to the school, with VAT to reclaim", [15_595, 50, -1_050, 14_595]],
+  ["What the school has", [251_622.5, 72_050, -1_050, 322_622.5]],
+  ["Owed by the school, with VAT and To check", [18_001, 4_050, -1_050, 21_001]],
+  ["Opening balances", [101_350, 51_000, null, 152_350]],
+  ["Profit this year", [132_271.5, 17_000, null, 149_271.5]],
+  ["What it owes and its own money", [251_622.5, 72_050, -1_050, 322_622.5]],
+];

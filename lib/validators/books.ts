@@ -1,8 +1,10 @@
 import { z } from "zod";
 import { FORM_KINDS, FORMS, TO_CHECK, type Ask } from "@/lib/books/forms";
+import { yearStart } from "@/lib/books/dates";
 import { filsFrom } from "@/lib/books/money";
 import { OPENING_KINDS, type OpeningKind } from "@/lib/books/opening";
 import { AGES, type Age } from "@/lib/books/owed";
+import { REPORTS, type ReportName } from "@/lib/books/reports";
 import { billTotals } from "@/lib/books/rules";
 import { WAITING_KEYS } from "@/lib/books/waiting";
 import { partTokens } from "@/lib/validators/documents";
@@ -312,6 +314,22 @@ export const parseMatchQuery = (sp: Record<string, string | string[] | undefined
   account: picked(id).parse(sp.account),
   month: picked(month).parse(sp.month),
 });
+
+/**
+ * The query string of a report (A9): this year so far unless other days are asked for, never before the books started
+ * or after today.
+ */
+export function parseReportQuery(sp: Record<string, string | string[] | undefined>, today: string, goLive: string) {
+  const day = (k: string, other: string) => {
+    const d = picked(z.iso.date()).parse(sp[k]) ?? other;
+    return d > today ? today : d < goLive ? goLive : d;
+  };
+  const to = day("to", today);
+  const from = day("from", yearStart(to));
+  const report = picked(z.enum(Object.keys(REPORTS) as [ReportName, ...ReportName[]])).parse(sp.report);
+  return { report: report ?? "profit-and-loss", from: from > to ? to : from, to, on: day("on", today) };
+}
+export type ReportQuery = ReturnType<typeof parseReportQuery>;
 
 /** The query string of a book (A7): whose it is, and its month. */
 export const parseBookQuery = (sp: Record<string, string | string[] | undefined>, today: string) => ({

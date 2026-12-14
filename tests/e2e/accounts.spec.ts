@@ -419,6 +419,34 @@ test("the bank's lines are ticked against its statement, and the month says what
   await expect(page.getByTestId("month-checks").getByRole("link", { name: /^Close / })).toHaveCount(0);
 });
 
+test("the reports read the same books, and all institutions together is the super admin's", async ({ page }) => {
+  await signIn(page, "admin.lc@raiz.test");
+  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Reports" }).click();
+  await expect(page.getByRole("heading", { name: "Reports", level: 1 })).toBeVisible();
+  const report = page.getByTestId("report");
+  await expect(report.getByRole("row", { name: /^Profit/ })).toBeVisible();
+  await page.getByRole("link", { name: "Trial balance" }).click();
+  await expect(page.getByRole("heading", { name: "Trial balance" })).toBeVisible();
+  const [debit, credit] = await report.getByRole("row", { name: /^Total/ }).getByRole("cell").allInnerTexts().then((t) => t.slice(1)); // prettier-ignore
+  expect(debit).toMatch(/^\d/);
+  expect(credit).toBe(debit);
+  const download = page.waitForEvent("download");
+  await page.getByTestId("export").click();
+  await page.getByTestId("export-xlsx").click();
+  expect((await download).suggestedFilename()).toBe("trial-balance.xlsx");
+  await page.getByRole("link", { name: "Day close history" }).click();
+  await expect(report.getByRole("row").nth(1)).toContainText("Cash in hand: Short 50.00");
+  await expect(page.getByText("All institutions together")).toHaveCount(0);
+  await signOut(page);
+
+  await signIn(page, "admin@raiz.test");
+  await page.goto("/accounts/reports?report=balance-sheet");
+  await page.getByLabel("Institution").selectOption({ label: "All institutions together" });
+  await expect(page).toHaveURL(/institution=all/);
+  await expect(page.getByRole("heading", { name: "Balance sheet" })).toBeVisible();
+  await expect(report).toContainText("What the school has");
+});
+
 test("an officer has no Accounts", async ({ page }) => {
   await signIn(page, "officer.lc@raiz.test");
   await expect(page.getByRole("link", { name: "Setup & categories" })).toHaveCount(0);
@@ -432,6 +460,7 @@ test("an officer has no Accounts", async ({ page }) => {
     "/accounts/money",
     "/accounts/money/book",
     "/accounts/month-close",
+    "/accounts/reports",
   ])
     expect((await page.goto(path))?.status()).toBe(404);
 });
@@ -462,7 +491,7 @@ test.describe("on a phone", () => {
     await expect(page.getByTestId("to-check")).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
   });
-  for (const path of ["owed", "money", "money/book", "month-close"])
+  for (const path of ["owed", "money", "money/book", "month-close", "reports"])
     test(`${path} fits the width`, async ({ page }) => {
       await signIn(page, "admin.lc@raiz.test");
       await page.goto(`/accounts/${path}`);

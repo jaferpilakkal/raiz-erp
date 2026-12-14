@@ -5,7 +5,7 @@ import { InstitutionName } from "@/components/ui/institution-name";
 import { PageHeader } from "@/components/ui/page-header";
 import { ScopeBar } from "@/components/ui/scope-bar";
 import { Select } from "@/components/ui/select";
-import type { BooksOf } from "@/lib/db/books/scope";
+import { ALL, type BooksOf } from "@/lib/db/books/scope";
 
 /** An Accounts screen's title and whose books it shows: a picker for whoever keeps more than one. */
 export function BooksHeader({
@@ -15,6 +15,7 @@ export function BooksHeader({
   actions,
   pick,
   keep = {},
+  together,
 }: {
   title: string;
   all: BooksOf[];
@@ -24,6 +25,8 @@ export function BooksHeader({
   pick?: ReactNode;
   /** What stays chosen in the address when the institution changes. */
   keep?: Record<string, string>;
+  /** Offers all institutions together, and whether they are chosen. */
+  together?: boolean;
 }) {
   return (
     <div className="mb-5 flex flex-col gap-3">
@@ -39,19 +42,20 @@ export function BooksHeader({
         }
       />
       {(all.length > 1 || pick) && (
-        <PickerForm key={one.id}>
+        <PickerForm key={together ? ALL : one.id}>
           {Object.entries(keep).map(([name, value]) => (
             <input key={name} type="hidden" name={name} value={value} />
           ))}
           <ScopeBar label="Scope">
             {all.length > 1 && (
               <Field label="Institution">
-                <Select name="institution" defaultValue={one.id} className="w-auto">
+                <Select name="institution" defaultValue={together ? ALL : one.id} className="w-auto">
                   {all.map((i) => (
                     <option key={i.id} value={i.id}>
                       {i.name}
                     </option>
                   ))}
+                  {together !== undefined && <option value={ALL}>All institutions together</option>}
                 </Select>
               </Field>
             )}

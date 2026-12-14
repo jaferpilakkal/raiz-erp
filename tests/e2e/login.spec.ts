@@ -66,6 +66,7 @@ const sidebars = [
       ["Owed & advances", "/accounts/owed"],
       ["Money accounts", "/accounts/money"],
       ["Bank match & month close", "/accounts/month-close"],
+      ["Reports", "/accounts/reports"],
       ["Setup & categories", "/accounts/setup"],
       ["Masters", "/masters"],
       ["Fee structure", "/masters/fees"],

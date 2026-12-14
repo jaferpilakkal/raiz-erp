@@ -2,15 +2,17 @@
 import type { Side } from "@/lib/books/forms";
 import { entryLabel } from "@/lib/books/kinds";
 import { AGES, owedRows } from "@/lib/books/owed";
+import { ON_A_DAY, REPORTS, type ReportName } from "@/lib/books/reports";
 import { entriesList, entryFilters } from "@/lib/db/books/entries";
 import { bookOf, owedItems } from "@/lib/db/books/owed";
-import type { BooksOf } from "@/lib/db/books/scope";
+import { closedDays, reportOf } from "@/lib/db/books/reports";
+import { firstDay, type BooksOf, type Started } from "@/lib/db/books/scope";
 import { db } from "@/lib/db/client";
 import { exportLog } from "@/lib/db/schema";
 import { withActor } from "@/lib/db/with-actor";
 import { filsCell, renderList, type Cell, type ExportFormat } from "@/lib/export";
 import { formatDate, formatDateTime, formatFils, formatMonth } from "@/lib/format";
-import { parseAge, parseBookQuery, parseEntryFilters } from "@/lib/validators/books";
+import { parseAge, parseBookQuery, parseEntryFilters, parseReportQuery } from "@/lib/validators/books";
 
 export type Query = Record<string, string | string[] | undefined>;
 type Listed = {
@@ -94,6 +96,41 @@ const book: List = async (of, q, today, w) => {
   };
 };
 
+/** A report as its screen shows it; the closed days name each box beside its difference. */
+async function reportList(report: ReportName, of: Started[], q: Query, today: string, w: Write): Promise<Listed> {
+  const asked = parseReportQuery(q, today, firstDay(of));
+  const { from, to, on } = asked;
+  const title = REPORTS[report];
+  const day = ON_A_DAY.includes(report);
+  const filters = [day ? `On ${formatDate(on)}` : `${formatDate(from)} to ${formatDate(to)}`];
+  const chosen = day ? { on } : { from, to };
+  if (report === "day-close-history")
+    return {
+      title,
+      filters,
+      chosen,
+      columns: ["Institution", "Day", "Closed by", "Box", "Difference", "Reason"],
+      rows: (await closedDays(db(), of, asked)).flatMap((d) =>
+        (d.differences.length ? d.differences : [{ box: "", fils: 0, reason: "" }]).map((b) => [
+          d.institution,
+          w.date(d.day),
+          d.closedBy,
+          b.box,
+          w.fils(b.fils),
+          b.reason,
+        ]),
+      ),
+    };
+  const { columns, rows } = await reportOf(db(), report, of, asked);
+  return {
+    title,
+    filters,
+    chosen,
+    columns: ["AED", ...columns],
+    rows: rows.map((r) => [r.label, ...r.fils.map((f) => (f === null ? "" : w.fils(f)))]),
+  };
+}
+
 const LISTS = {
   entries,
   "owed-to-the-school": owed("owed_to", "Owed to the school"),
@@ -102,6 +139,11 @@ const LISTS = {
 } satisfies Record<string, List>;
 export type BooksList = keyof typeof LISTS;
 export const isBooksList = (name: string): name is BooksList => Object.hasOwn(LISTS, name);
+
+const writeAs = (format: ExportFormat): Write => ({
+  date: (d) => (d && format === "pdf" ? formatDate(d) : (d ?? "")),
+  fils: (n) => filsCell(n, format),
+});
 
 /** The list as a file; null when what it is about is not in these books. */
 export async function exportList(
@@ -112,24 +154,40 @@ export async function exportList(
   today: string,
   format: ExportFormat,
 ): Promise<Buffer | null> {
-  const write: Write = {
-    date: (d) => (d && format === "pdf" ? formatDate(d) : (d ?? "")),
-    fils: (n) => filsCell(n, format),
-  };
-  const made = await LISTS[list](of, q, today, write);
-  if (!made) return null;
+  const made = await LISTS[list](of, q, today, writeAs(format));
+  return made && fileOf(actorId, list, [of], made, format);
+}
+
+/** A report of one institution's books, or of all together, as a file; null when none of them has started. */
+export async function exportReport(
+  actorId: string,
+  report: ReportName,
+  of: Started[],
+  q: Query,
+  today: string,
+  format: ExportFormat,
+): Promise<Buffer | null> {
+  if (!of.length) return null;
+  return fileOf(actorId, report, of, await reportList(report, of, q, today, writeAs(format)), format);
+}
+
+async function fileOf(actorId: string, name: string, of: BooksOf[], made: Listed, format: ExportFormat) {
   const { title, filters, chosen, columns, rows } = made;
   const file = await renderList(format, {
     title,
-    filters: [of.name, ...filters].filter((x): x is string => !!x),
+    filters: [of.map((i) => i.name).join(" and "), ...filters].filter((x): x is string => !!x),
     columns,
     rows,
   });
   await withActor(actorId, "export", (tx) =>
     tx.insert(exportLog).values({
       actorUserId: actorId,
-      what: `book_${list.replaceAll("-", "_")}`,
-      filters: { ...chosen, institutionId: of.id, format },
+      what: `book_${name.replaceAll("-", "_")}`,
+      filters: {
+        ...chosen,
+        ...(of.length > 1 ? { institutionIds: of.map((i) => i.id) } : { institutionId: of[0].id }),
+        format,
+      },
       rowCount: rows.length,
     }),
   );

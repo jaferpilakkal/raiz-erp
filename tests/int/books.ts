@@ -49,7 +49,7 @@ export async function testBooks(name: string, goLive: string | null): Promise<Te
 }
 
 /** A Grade 7 pupil who owes 9,000 of tuition, by term 2,700, 3,600 and 2,700 (30/40/30): the enrolment's id. */
-export async function pupil(institutionId: string): Promise<string> {
+export async function pupil(institutionId: string, name?: string): Promise<string> {
   const tuition = { annualNew: 9000, annualRereg: 9000 };
   const plan = computeFeePlan({
     structure: { tuition, feeTypes: [] },
@@ -83,7 +83,13 @@ export async function pupil(institutionId: string): Promise<string> {
     const no = `BOOKS-${crypto.randomUUID().slice(0, 13).toUpperCase()}`;
     const [s] = await tx
       .insert(student)
-      .values({ admissionNo: no, fullName: `Example ${no}`, dob: "2015-01-01", gender: "girl", status: "active" })
+      .values({
+        admissionNo: no,
+        fullName: name ?? `Example ${no}`,
+        dob: "2015-01-01",
+        gender: "girl",
+        status: "active",
+      })
       .returning({ id: student.id });
     const [e] = await tx
       .insert(enrolment)

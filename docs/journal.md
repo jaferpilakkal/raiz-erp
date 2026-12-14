@@ -18,6 +18,20 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### M17 task 13, Reports and the fictional month, branch `claude/accounts-reports` into `accounts`
+- **Asked**: plan M17, task 13 (A9, decisions 11, 12 and 15).
+- **Plan**: `lib/books/reports.ts`, no I/O, turns the sums of the books' lines by account and month into the profit and
+  loss, trial balance, balance sheet and VAT summary; the page `/accounts/reports` and each export read the same rows.
+  Nothing is stored and nothing is posted at the year's end. All institutions together needs `accounts.manage`.
+- **The fictional month**: `tests/int/fictional-month.ts` posts the wireframe's September and October 2027 of both
+  institutions through the real workflows, day closes and salary included. Its figures stand once, in
+  `lib/books/__tests__/golden.ts`, for the unit tests and for this one.
+- **Decided**: the VAT summary leaves out what the books opened with and an adjustment that pays VAT to the
+  government, or a month would show VAT that never came about in it. Days asked for before the go-live, after today or
+  backwards are moved to the nearest that make sense.
+- **Tested**: unit tests with every figure of A9 here; the same through the workflows, and the exports, in CI.
+- **Codex (#238)**: that VAT paid to the government does not change a month's VAT had no test.
+
 ### M17 task 15, what HR posts, branch `claude/accounts-salaries` into `accounts`
 - **Asked**: plan M17, task 15; the owner, 13 Dec 2026, evening: salary counts in the month worked, not when it is paid.
 - **Plan**: migration `m17_salaries_to_pay` (the account "Salaries to pay", owed by the school, for every institution; the

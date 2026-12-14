@@ -1,12 +1,12 @@
 // A staff record (H3, H4): the only writer of staff_member, staff_salary and staff_file. Every action has authorized the
 // actor in the person's institution; a section's save runs behind its 🔒 switch (audit reason "unlock").
 import { createHash, randomUUID } from "node:crypto";
-import { and, asc, eq } from "drizzle-orm";
+import { and, asc, eq, gte } from "drizzle-orm";
 import { supabaseAdmin } from "@/lib/auth/supabase";
 import { stamp } from "@/lib/books/seen";
 import type { Tx } from "@/lib/db/client";
 import { filesOf, salariesOf, sectionOf } from "@/lib/db/hr/staff";
-import { staffFile, staffMember, staffSalary, staffSalaryAllowance } from "@/lib/db/schema";
+import { salaryLine, staffFile, staffMember, staffSalary, staffSalaryAllowance } from "@/lib/db/schema";
 import { formatMonth } from "@/lib/format";
 import { FILE_LABEL, type StaffFileKind } from "@/lib/hr/labels";
 import { processPhoto } from "@/lib/uploads/photo";
@@ -26,12 +26,24 @@ const REFUSALS: Record<string, string> = {
   staff_member_wrong_list: "Choose the job title and the department from their lists.",
   staff_salary_wrong_list: "Choose an allowance of this institution.",
   staff_salary_allowance_allowance_id_hr_list_item_id_fk: "Choose an allowance of this institution.",
+  salary_month_finalized:
+    "That month is finalized: choose a later first month. What was paid too little comes as an arrear.",
 };
 
 /** The person, locked for the rest of the save; a bare name is nobody's record yet. */
 export async function lockStaff(tx: Tx, id: string) {
   const [m] = await tx.select().from(staffMember).where(eq(staffMember.id, id)).for("update");
   return m?.joinedOn ? { ...m, joinedOn: m.joinedOn } : null;
+}
+
+/** A finalized month they are in, from the month of `day` on. */
+export async function paidSince(tx: Tx, staffId: string, day: string): Promise<boolean> {
+  const [line] = await tx
+    .select({ id: salaryLine.id })
+    .from(salaryLine)
+    .where(and(eq(salaryLine.staffId, staffId), gte(salaryLine.month, firstDay(day))))
+    .limit(1);
+  return !!line;
 }
 
 const firstDay = (month: string) => `${month.slice(0, 7)}-01`;
@@ -157,6 +169,8 @@ export async function saveStaffSection<S extends StaffSection>(
       if (!m) return NOT_THERE;
       const { seen, ...columns } = input as StaffSave[StaffSection];
       if (seen !== stamp(sectionOf(m, section))) return STALE;
+      if ("joinedOn" in columns && columns.joinedOn !== m.joinedOn && (await paidSince(tx, id, m.joinedOn)))
+        return fail("salary_finalized", "The joining date stays: a month with this person is finalized.");
       await tx
         .update(staffMember)
         .set({ ...columns, ...(image && { photoPath: image.path }) })

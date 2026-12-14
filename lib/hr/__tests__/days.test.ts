@@ -5,6 +5,8 @@ import {
   lastWorkingDay,
   leaveDays,
   leaveTotals,
+  monthBefore,
+  monthsFrom,
   paidDays,
   schoolYear,
   workingDays,
@@ -22,6 +24,11 @@ describe("working days", () => {
     expect(lastWorkingDay("2027-12", [{ from: "2027-12-13", to: "2027-12-31" }])).toBe("2027-12-10");
     expect(lastWorkingDay("2027-12", [{ from: "2027-12-01", to: "2027-12-31" }])).toBeNull();
   });
+});
+
+it("months count over the turn of the year", () => {
+  expect(monthBefore("2028-01")).toBe("2027-12");
+  expect(monthsFrom("2027-11", 4)).toEqual(["2027-11", "2027-12", "2028-01", "2028-02"]);
 });
 
 describe("paid days of 30", () => {

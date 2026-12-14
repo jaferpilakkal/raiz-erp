@@ -6,7 +6,7 @@ import { academicYear, division, staffAccess, staffMember, userProfile } from "@
 import { formatDate } from "@/lib/format";
 import type { ComeBackInput, LeavingInput } from "@/lib/validators/hr";
 import { done, fail, run, type BooksResult } from "@/lib/workflows/books/run";
-import { lockStaff, NOT_THERE } from "./staff";
+import { lockStaff, NOT_THERE, paidSince } from "./staff";
 
 /**
  * What ends once the last working day is over: the roles, and the class of this year and any after it. The login itself
@@ -61,6 +61,8 @@ export function makeActiveAgain(actorId: string, id: string, { joinedOn }: ComeB
         "before_leaving",
         `The new joining date comes after ${formatDate(m.lastDay)}, their last working day.`,
       );
+    if (await paidSince(tx, id, joinedOn))
+      return fail("salary_finalized", "That month is already paid to them. Choose a joining date in a later month.");
     await endWork(tx, m); // if the daily run has not been there yet
     await tx
       .update(staffMember)

@@ -28,6 +28,8 @@ export const UNPAID_FROM: Record<(typeof unpaidFrom.enumValues)[number], string>
   allowances: "allowances",
   basic: "basic salary",
 };
+/** The longest an advance is taken back over (H9). */
+export const MOST_MONTHS = 24;
 /** HR's short lists (H13), in the drawing's order. */
 export const LIST_LABEL: Record<(typeof hrListKind.enumValues)[number], string> = {
   job_title: "Job titles",

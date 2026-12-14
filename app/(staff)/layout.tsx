@@ -101,6 +101,8 @@ export default async function StaffLayout({ children }: { children: React.ReactN
     },
     has("hr.read") && { href: "/hr/staff", label: "Staff", icon: "hr-staff", group: "HR" },
     has("hr.read") && { href: "/hr/leave", label: "Leave", icon: "hr-leave", group: "HR" },
+    has("hr.read") && { href: "/hr/salaries", label: "Salaries", icon: "hr-salaries", group: "HR" },
+    has("hr.read") && { href: "/hr/advances", label: "Advances", icon: "hr-advances", group: "HR" },
     has("hr.read") && { href: "/hr/setup", label: "HR setup", icon: "hr-setup", group: "HR" },
     (has("masters.manage") || has("institution.settings")) && {
       href: "/masters",

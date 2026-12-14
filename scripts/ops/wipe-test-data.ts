@@ -34,6 +34,13 @@ import {
   receiptFlag,
   refund,
   refundRequest,
+  salaryAdjustment,
+  salaryAdvance,
+  salaryAdvancePart,
+  salaryLine,
+  salaryPaid,
+  salaryPart,
+  salaryRun,
   staffFile,
   staffLeave,
   staffMember,
@@ -94,6 +101,16 @@ export async function countTestData(exec: Db | Tx): Promise<Counts> {
   return c;
 }
 
+/** What keeps a finalized month as it is (m18_salaries), switched off only to wipe test data. */
+export const SALARY_GUARDS = [
+  ["salary_paid", "salary_paid_no_change"],
+  ["salary_advance_part", "salary_advance_part_no_change"],
+  ["salary_part", "salary_part_no_change"],
+  ["salary_line", "salary_line_no_change"],
+  ["salary_run", "salary_run_no_change"],
+  ["salary_advance", "salary_advance_guard"],
+] as const;
+
 /**
  * Deletes every form and what it made, in one transaction (the caller's, with the actor set): the audit trigger
  * records each delete with the reason "test data wipe", and nothing earlier in the audit log goes. Refuses, deleting
@@ -132,10 +149,19 @@ export async function wipeIn(tx: Tx, expected: number): Promise<Counts> {
     ["fee_change_note", "fee_change_note_no_change"],
     ["refund", "refund_no_change"],
     ["payment", "payment_guard"],
+    ...SALARY_GUARDS,
   ] as const;
   for (const [t, g] of guards)
     await tx.execute(sql`alter table ${sql.identifier(t)} disable trigger ${sql.identifier(g)}`);
   for (const t of [
+    // the salaries name their items in the books, so they go first; adjustments once no month is finalized
+    salaryPaid,
+    salaryAdvancePart,
+    salaryPart,
+    salaryLine,
+    salaryRun,
+    salaryAdjustment,
+    salaryAdvance,
     receiptFlag,
     bankMatchLine,
     bankMatch,

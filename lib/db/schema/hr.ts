@@ -7,6 +7,7 @@ import {
   foreignKey,
   index,
   integer,
+  jsonb,
   pgEnum,
   pgTable,
   primaryKey,
@@ -18,7 +19,7 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 import { userProfile } from "./access";
-import { bookAccount } from "./books";
+import { bookAccount, bookItem } from "./books";
 import { institution } from "./masters";
 
 // ---- M18, the HR portal (plan M18, ADR-046) ----
@@ -283,3 +284,169 @@ export const staffLeave = pgTable(
     check("staff_leave_reason", sql`(${t.decision} is not distinct from 'paid_special') = (${notBlank(t.reason)})`),
   ],
 );
+
+// ---- Salaries (plan M18, decisions 2 to 6). Amounts are integer fils; a finalized month never changes. ----
+
+export const salaryAdjustmentKind = pgEnum("salary_adjustment_kind", ["bonus", "deduction", "arrear"]);
+
+/** What HR adds to a month that is not finalized yet (H7). An arrear may be minus; a deduction is written as it is said. */
+export const salaryAdjustment = pgTable(
+  "salary_adjustment",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    staffId: uuid("staff_id")
+      .notNull()
+      .references(() => staffMember.id),
+    kind: salaryAdjustmentKind("kind").notNull(),
+    month: date("month").notNull(),
+    fils: integer("fils").notNull(),
+    what: text("what").notNull(),
+    enteredBy: uuid("entered_by").references(() => userProfile.userId, { onDelete: "set null" }),
+    enteredAt: timestamp("entered_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index("salary_adjustment_staff_month").on(t.staffId, t.month),
+    check("salary_adjustment_month", firstOfMonth(t.month)),
+    check("salary_adjustment_fils", sql`${t.fils} <> 0 and (${t.kind} = 'arrear' or ${t.fils} > 0)`),
+    check("salary_adjustment_what", notBlank(t.what)),
+  ],
+);
+
+/** An advance, or a loan over more months (H9). HR adds it, the accountant pays it out, the salary takes it back. */
+export const salaryAdvance = pgTable(
+  "salary_advance",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    staffId: uuid("staff_id")
+      .notNull()
+      .references(() => staffMember.id),
+    fils: integer("fils").notNull(),
+    /** Taken back over this many months, from `first_month`. */
+    months: smallint("months").notNull(),
+    firstMonth: date("first_month").notNull(),
+    addedOn: date("added_on").notNull(),
+    addedBy: uuid("added_by").references(() => userProfile.userId, { onDelete: "set null" }),
+    /** Null: to pay out. Nobody owes it yet, and HR can still remove it. */
+    paidOn: date("paid_on"),
+    /** What the person owes in the books; null where Accounts had not started on that day. */
+    itemId: uuid("item_id").references(() => bookItem.id),
+  },
+  (t) => [
+    index("salary_advance_staff").on(t.staffId),
+    check("salary_advance_fils", sql`${t.fils} > 0`),
+    check("salary_advance_months", sql`${t.months} between 1 and 24`),
+    check("salary_advance_first", firstOfMonth(t.firstMonth)),
+    check("salary_advance_item", sql`${t.itemId} is null or ${t.paidOn} is not null`),
+  ],
+);
+
+export const salaryRunKind = pgEnum("salary_run_kind", ["month", "last"]);
+
+/** A month finalized for an institution (H8), or one person's last salary (H5). Insert-only. */
+export const salaryRun = pgTable(
+  "salary_run",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    institutionId: uuid("institution_id")
+      .notNull()
+      .references(() => institution.id),
+    kind: salaryRunKind("kind").notNull(),
+    month: date("month").notNull(),
+    finalizedOn: date("finalized_on").notNull(),
+    finalizedBy: uuid("finalized_by").references(() => userProfile.userId),
+    finalizedAt: timestamp("finalized_at", { withTimezone: true }).notNull().defaultNow(),
+    /** Salaries to pay, in the books; null where nothing was posted. */
+    itemId: uuid("item_id").references(() => bookItem.id),
+  },
+  (t) => [
+    unique("salary_run_id_month").on(t.id, t.month),
+    uniqueIndex("salary_run_month")
+      .on(t.institutionId, t.month)
+      .where(sql`${t.kind} = 'month'`),
+    check("salary_run_first", firstOfMonth(t.month)),
+  ],
+);
+
+/** One person in one run: the columns of H7 in fils, and `snapshot`, what the slip and the sheet print. Insert-only. */
+export const salaryLine = pgTable(
+  "salary_line",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    runId: uuid("run_id").notNull(),
+    month: date("month").notNull(),
+    staffId: uuid("staff_id")
+      .notNull()
+      .references(() => staffMember.id),
+    basic: integer("basic").notNull(),
+    allowances: integer("allowances").notNull(),
+    leave: integer("leave").notNull(),
+    bonus: integer("bonus").notNull(),
+    deduction: integer("deduction").notNull(),
+    arrears: integer("arrears").notNull(),
+    advance: integer("advance").notNull(),
+    pay: integer("pay").notNull(),
+    net: integer("net").notNull(),
+    /** 0 or less: what the next month takes off first. */
+    carried: integer("carried").notNull(),
+    /** Left out of the bank's file: no ministry person number. */
+    byHand: boolean("by_hand").notNull(),
+    snapshot: jsonb("snapshot").notNull(),
+  },
+  (t) => [
+    // nobody has two salaries in one month (plan M18, gap 6)
+    unique("salary_line_staff_month").on(t.staffId, t.month),
+    foreignKey({
+      name: "salary_line_run_fk",
+      columns: [t.runId, t.month],
+      foreignColumns: [salaryRun.id, salaryRun.month],
+    }),
+    check(
+      "salary_line_adds_up",
+      sql`${t.basic} + ${t.allowances} + ${t.leave} + ${t.bonus} + ${t.deduction} + ${t.arrears} = ${t.pay} + ${t.carried}
+        and ${t.net} = ${t.pay} + ${t.advance} and ${t.pay} >= 0 and ${t.net} >= 0 and ${t.advance} <= 0 and ${t.carried} <= 0
+        and (${t.pay} = 0 or ${t.carried} = 0)`,
+    ),
+  ],
+);
+
+/** What a line settled: the days employed in a month (`leave_id` null), or one leave's days in it. Insert-only. */
+export const salaryPart = pgTable(
+  "salary_part",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    lineId: uuid("line_id")
+      .notNull()
+      .references(() => salaryLine.id),
+    month: date("month").notNull(),
+    leaveId: uuid("leave_id").references(() => staffLeave.id),
+    fils: integer("fils").notNull(),
+  },
+  (t) => [index("salary_part_line").on(t.lineId), check("salary_part_month", firstOfMonth(t.month))],
+);
+
+/** What a line took back of an advance. Insert-only. */
+export const salaryAdvancePart = pgTable(
+  "salary_advance_part",
+  {
+    lineId: uuid("line_id")
+      .notNull()
+      .references(() => salaryLine.id),
+    advanceId: uuid("advance_id")
+      .notNull()
+      .references(() => salaryAdvance.id),
+    fils: integer("fils").notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.lineId, t.advanceId] }), check("salary_advance_part_fils", sql`${t.fils} > 0`)],
+);
+
+/** A run marked Paid: the day, and the accounts the bank file and the rest by hand left from. Insert-only. */
+export const salaryPaid = pgTable("salary_paid", {
+  runId: uuid("run_id")
+    .primaryKey()
+    .references(() => salaryRun.id),
+  paidOn: date("paid_on").notNull(),
+  paidBy: uuid("paid_by").references(() => userProfile.userId),
+  paidAt: timestamp("paid_at", { withTimezone: true }).notNull().defaultNow(),
+  bankFrom: uuid("bank_from").references(() => bookAccount.id),
+  handFrom: uuid("hand_from").references(() => bookAccount.id),
+});

@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  Banknote,
   BookText,
   CalendarCheck,
   CalendarOff,
@@ -10,6 +11,7 @@ import {
   CirclePlus,
   Gauge,
   GraduationCap,
+  HandCoins,
   Hourglass,
   Inbox,
   Landmark,
@@ -58,6 +60,8 @@ const ICONS = {
   "accounts-setup": SlidersHorizontal,
   "hr-staff": Users,
   "hr-leave": CalendarOff,
+  "hr-salaries": Banknote,
+  "hr-advances": HandCoins,
   "hr-setup": ListPlus,
   masters: Settings,
   "fee-structure": Table2,

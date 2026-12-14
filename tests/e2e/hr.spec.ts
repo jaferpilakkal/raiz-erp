@@ -14,6 +14,8 @@ let profile = "";
 test.afterAll(async () => {
   const sql = postgres(process.env.DATABASE_URL!);
   const people = sql`select id from staff_member where full_name = ${NAME}`;
+  await sql`delete from salary_adjustment where staff_id in (${people})`;
+  await sql`delete from salary_advance where staff_id in (${people})`;
   await sql`delete from staff_leave where staff_id in (${people})`;
   await sql`delete from staff_file where staff_id in (${people})`;
   await sql`delete from staff_salary where staff_id in (${people})`;
@@ -149,6 +151,42 @@ test("leave is entered on the day, counted in working days, and verified", async
   await page.goto(profile);
   await page.getByRole("link", { name: "All leave" }).click();
   await expect(row).toContainText("off basic salary");
+});
+
+test("the month's draft fills itself, and HR adds a bonus and an advance", async ({ page }) => {
+  await signIn(page, "hr.lc@raiz.test");
+  const menu = page.getByRole("navigation", { name: "Main" });
+  await menu.getByRole("link", { name: "Salaries" }).click();
+  const row = page.getByTestId("salaries").getByRole("row", { name: new RegExp(NAME) });
+  await expect(row).toContainText("joined");
+  await page.getByRole("link", { name: "Add bonus" }).click();
+  const bonus = page.getByRole("dialog", { name: /^Add bonus/ });
+  await bonus.getByLabel("Amount for each (AED)").fill("300");
+  await bonus.getByLabel("What for").fill("Open day");
+  await bonus.getByLabel(NAME, { exact: true }).check();
+  await expect(bonus.getByLabel(`Amount for ${NAME}`)).toHaveValue("300");
+  await bonus.getByLabel(`Amount for ${NAME}`).fill("250.50");
+  await bonus.getByRole("button", { name: "Add" }).click();
+  // a figure shows where it comes from, and what was added by mistake is taken off again
+  await row.getByRole("link", { name: `250.50, bonus of ${NAME}` }).click();
+  const from = page.getByRole("dialog", { name: new RegExp(`^${NAME}: bonus`) });
+  await expect(from).toContainText("Open day");
+  await from.getByRole("button", { name: "Remove" }).click();
+  await expect(row.getByRole("link", { name: /bonus/ })).toHaveCount(0);
+
+  await page.getByRole("link", { name: "Add advance" }).click();
+  const advance = page.getByRole("dialog", { name: "Add advance" });
+  await advance.getByLabel("Who").selectOption({ label: NAME });
+  await advance.getByLabel("Amount (AED)").fill("800");
+  await advance.getByLabel("Take back over").selectOption("2 months");
+  await advance.getByRole("button", { name: "Add" }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await menu.getByRole("link", { name: "Advances" }).click();
+  const owed = page.getByTestId("advances").getByRole("row", { name: new RegExp(NAME) });
+  await expect(owed).toContainText("To pay out");
+  await expect(owed).toContainText("2 months, from");
+  await owed.getByRole("button", { name: "Remove" }).click();
+  await expect(owed).toHaveCount(0);
 });
 
 test("the super admin sees the list to check once", async ({ page }) => {

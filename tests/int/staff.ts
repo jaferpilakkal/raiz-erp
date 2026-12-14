@@ -1,6 +1,20 @@
-import { and, eq, inArray } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 import { db } from "@/lib/db/client";
-import { hrListItem, staffFile, staffLeave, staffMember, staffSalary, staffSalaryAllowance } from "@/lib/db/schema";
+import {
+  hrListItem,
+  salaryAdjustment,
+  salaryAdvance,
+  salaryAdvancePart,
+  salaryLine,
+  salaryPaid,
+  salaryPart,
+  salaryRun,
+  staffFile,
+  staffLeave,
+  staffMember,
+  staffSalary,
+  staffSalaryAllowance,
+} from "@/lib/db/schema";
 import { withActor } from "@/lib/db/with-actor";
 import { uaeIban } from "@/lib/validators/masters";
 import { SUPER } from "./books";
@@ -77,9 +91,25 @@ export async function cleanStaff(institutionIds: string[]) {
   ).map((s) => s.id);
   if (!ids.length) return;
   await withActor(SUPER, "cleanup", async (tx) => {
+    // as cleanBooks: a finalized month is insert-only by trigger, and the books name the person
+    await tx.execute(sql`set local session_replication_role = replica`);
+    const lines = tx.select({ id: salaryLine.id }).from(salaryLine).where(inArray(salaryLine.staffId, ids));
+    const runs = tx
+      .select({ id: salaryRun.id })
+      .from(salaryRun)
+      .where(inArray(salaryRun.institutionId, institutionIds));
+    await tx.delete(salaryPaid).where(inArray(salaryPaid.runId, runs));
+    await tx.delete(salaryAdvancePart).where(inArray(salaryAdvancePart.lineId, lines));
+    await tx.delete(salaryPart).where(inArray(salaryPart.lineId, lines));
+    await tx.delete(salaryLine).where(inArray(salaryLine.staffId, ids));
+    await tx.delete(salaryRun).where(inArray(salaryRun.institutionId, institutionIds));
+    await tx.delete(salaryAdjustment).where(inArray(salaryAdjustment.staffId, ids));
+    await tx.delete(salaryAdvance).where(inArray(salaryAdvance.staffId, ids));
     await tx.delete(staffLeave).where(inArray(staffLeave.staffId, ids));
     await tx.delete(staffFile).where(inArray(staffFile.staffId, ids));
-    await tx.delete(staffSalary).where(inArray(staffSalary.staffId, ids)); // its allowances cascade
+    const salaries = tx.select({ id: staffSalary.id }).from(staffSalary).where(inArray(staffSalary.staffId, ids));
+    await tx.delete(staffSalaryAllowance).where(inArray(staffSalaryAllowance.salaryId, salaries));
+    await tx.delete(staffSalary).where(inArray(staffSalary.staffId, ids));
     await tx.delete(staffMember).where(inArray(staffMember.id, ids));
   });
 }

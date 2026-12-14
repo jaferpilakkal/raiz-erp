@@ -9,7 +9,9 @@ import {
   staffGender,
   unpaidFrom as unpaidFromEnum,
 } from "@/lib/db/schema";
+import { filsFrom } from "@/lib/books/money";
 import { schoolYear } from "@/lib/hr/days";
+import { MOST_MONTHS } from "@/lib/hr/labels";
 import { blank, day, email, emiratesId, phone } from "./application";
 import { list } from "./books";
 import { partTokens } from "./documents";
@@ -263,3 +265,63 @@ export const leaveFilters = z.object({
   state: z.enum(["open", "paid", "unpaid"]).optional().catch(undefined),
 });
 export type LeaveFilters = z.output<typeof leaveFilters>;
+
+// ---- Salaries (H7) and advances (H9): amounts arrive as typed ("300", "53.33") and leave as integer fils ----
+const money = z.string({ error: "Enter an amount, like 300 or 53.33" }).transform((typed, ctx) => {
+  const fils = filsFrom(typed);
+  if (fils && fils <= 100_000_000) return fils; // a million dirhams: more is a slip of the finger
+  ctx.addIssue({ code: "custom", message: "Enter an amount, like 300 or 53.33" });
+  return z.NEVER;
+});
+const aMonth = z.string().regex(/^2\d{3}-(0[1-9]|1[0-2])$/, "Choose a month");
+const what = (label: string) => need(label, 160);
+
+/** A bonus for everyone ticked: each person's own amount. */
+export const bonusInput = z
+  .object({
+    institutionId: id,
+    month: aMonth,
+    what: what("What the bonus is for"),
+    who: z.record(id, z.object({ ok: ticked, amount: z.string().default("") })).default({}),
+  })
+  .transform(({ who, ...d }, ctx) => {
+    const rows = Object.entries(who).flatMap(([staffId, w]) => {
+      if (!w.ok) return [];
+      const fils = money.safeParse(w.amount);
+      if (fils.success) return [{ staffId, fils: fils.data }];
+      ctx.addIssue({ code: "custom", path: ["who"], message: "Enter an amount for everyone ticked" });
+      return [];
+    });
+    if (!rows.length) ctx.addIssue({ code: "custom", path: ["who"], message: "Tick who gets it" });
+    return { ...d, kind: "bonus" as const, rows };
+  });
+export const deductionInput = z
+  .object({ institutionId: id, month: aMonth, staffId: z.uuid("Choose a person"), amount: money, what: what("Reason") })
+  .transform(({ staffId, amount, ...d }) => ({ ...d, kind: "deduction" as const, rows: [{ staffId, fils: amount }] }));
+/** Only for a bonus, deduction or advance of a finalized month: one from leave is made by itself. */
+export const arrearInput = z
+  .object({
+    institutionId: id,
+    month: aMonth,
+    staffId: z.uuid("Choose a person"),
+    sign: z.enum(["plus", "minus"], { error: "Choose plus or minus" }),
+    amount: money,
+    what: what("Reason"),
+  })
+  .transform(({ staffId, amount, sign, ...d }) => ({
+    ...d,
+    kind: "arrear" as const,
+    rows: [{ staffId, fils: sign === "minus" ? -amount : amount }],
+  }));
+export type AdjustmentsInput = z.output<typeof bonusInput> | z.output<typeof deductionInput> | z.output<typeof arrearInput>; // prettier-ignore
+
+export const advanceInput = z
+  .object({
+    institutionId: id,
+    staffId: z.uuid("Choose a person"),
+    amount: money,
+    months: z.coerce.number({ error: "Choose over how many months" }).int().min(1).max(MOST_MONTHS),
+    first: aMonth,
+  })
+  .transform(({ amount, ...d }) => ({ ...d, fils: amount }));
+export type AdvanceInput = z.output<typeof advanceInput>;

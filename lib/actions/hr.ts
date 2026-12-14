@@ -6,10 +6,15 @@ import { z } from "zod";
 import { requireUser } from "@/lib/auth";
 import { authorize, type Action } from "@/lib/authz";
 import { leaveInstitution } from "@/lib/db/hr/leave";
+import { adjustmentInstitution, advanceInstitution } from "@/lib/db/hr/salaries";
 import { staffInstitution } from "@/lib/db/hr/scope";
 import {
   addStaffInput,
+  advanceInput,
+  arrearInput,
+  bonusInput,
   comeBackInput,
+  deductionInput,
   holidaysInput,
   hrListsInput,
   joinInput,
@@ -27,6 +32,7 @@ import { addLeave, removeLeave, saveHolidays, verifyLeave } from "@/lib/workflow
 import { makeActiveAgain, removeStaff, takeBackLeaving } from "@/lib/workflows/hr/leaving";
 import { saveHrLists } from "@/lib/workflows/hr/lists";
 import { saveStaffLogin } from "@/lib/workflows/hr/login";
+import { addAdjustments, addAdvance, removeAdjustment, removeAdvance } from "@/lib/workflows/hr/salary";
 import { addStaff, saveSalary, saveStaffFiles, saveStaffSection } from "@/lib/workflows/hr/staff";
 import { confirmJoin } from "@/lib/workflows/hr/start";
 import type { ActionResult } from "./auth";
@@ -195,4 +201,62 @@ export async function removeLeaveAction(
 export async function saveHolidaysAction(institutionId: string, year: string, form: FormData): Promise<ActionResult> {
   const own = async () => (isId(institutionId) ? institutionId : null);
   return guarded("hr.manage", holidaysInput, form, own, saveHolidays, { institutionId, year });
+}
+
+/** Add bonus, Add deduction, Add arrear (H7), in the month that is open. */
+export async function addBonusAction(
+  institutionId: string,
+  _prev: ActionResult | undefined,
+  form: FormData,
+): Promise<ActionResult> {
+  return guarded("hr.manage", bonusInput, form, async () => institutionId, addAdjustments, { institutionId });
+}
+export async function addDeductionAction(
+  institutionId: string,
+  _prev: ActionResult | undefined,
+  form: FormData,
+): Promise<ActionResult> {
+  return guarded("hr.manage", deductionInput, form, async () => institutionId, addAdjustments, { institutionId });
+}
+export async function addArrearAction(
+  institutionId: string,
+  _prev: ActionResult | undefined,
+  form: FormData,
+): Promise<ActionResult> {
+  return guarded("hr.manage", arrearInput, form, async () => institutionId, addAdjustments, { institutionId });
+}
+export async function removeAdjustmentAction(
+  id: string,
+  _prev: ActionResult | undefined,
+  form: FormData,
+): Promise<ActionResult> {
+  return guarded(
+    "hr.manage",
+    z.object({}),
+    form,
+    async () => (isId(id) ? adjustmentInstitution(id) : null),
+    (actorId) => removeAdjustment(actorId, id),
+  );
+}
+
+/** An advance (H9): the accountant pays it out, the salary takes it back. */
+export async function addAdvanceAction(
+  institutionId: string,
+  _prev: ActionResult | undefined,
+  form: FormData,
+): Promise<ActionResult> {
+  return guarded("hr.manage", advanceInput, form, async () => institutionId, addAdvance, { institutionId });
+}
+export async function removeAdvanceAction(
+  id: string,
+  _prev: ActionResult | undefined,
+  form: FormData,
+): Promise<ActionResult> {
+  return guarded(
+    "hr.manage",
+    z.object({}),
+    form,
+    async () => (isId(id) ? advanceInstitution(id) : null),
+    (actorId) => removeAdvance(actorId, id),
+  );
 }

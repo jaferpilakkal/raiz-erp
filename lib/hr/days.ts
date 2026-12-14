@@ -1,5 +1,5 @@
 // Working days and days employed (remaining-portals §1.4, §3.6). Pure. Days are "2027-10-25", months "2027-10".
-import { daysBetween, monthEnd, nextDay, yearStart } from "@/lib/books/dates";
+import { daysBetween, monthEnd, nextDay, nextMonth, yearStart } from "@/lib/books/dates";
 
 export type Holiday = { from: string; to: string };
 
@@ -73,3 +73,9 @@ export function leaveTotals(
 export const daysText = (n: number) => `${Math.floor(n) || (n % 1 ? "" : "0")}${n % 1 ? "½" : ""}`;
 /** "half a day", "1 day", "28 days". */
 export const daysLabel = (n: number) => (n === 0.5 ? "half a day" : `${daysText(n)} ${n === 1 ? "day" : "days"}`);
+
+export const monthBefore = (month: string) =>
+  new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5)) - 2, 1)).toISOString().slice(0, 7);
+/** A month and the ones after it, `n` together. */
+export const monthsFrom = (month: string, n: number): string[] =>
+  n ? [month, ...monthsFrom(nextMonth(month), n - 1)] : [];

@@ -1,6 +1,8 @@
 import { schoolPhones } from "@/lib/db/admission-options";
 import { formatPhone } from "@/lib/format";
 
+export const dynamic = "force-dynamic"; // a number changed in Masters shows at once, and no build reads the database
+
 /** The parent-facing pages (form, confirmation), each under its `ParentHeader` (docs/design-system.md). */
 export default async function PublicLayout({ children }: { children: React.ReactNode }) {
   const phones = await schoolPhones(); // each institution's own, from Masters (the owner, 14 Dec 2026)

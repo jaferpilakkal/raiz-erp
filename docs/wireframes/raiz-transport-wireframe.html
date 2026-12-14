@@ -1,0 +1,792 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RAIZ ERP — Transportation portal</title>
+<style>
+/* Sample pages for the brand audit of 13 Dec 2026. Prototypes: the app does not use this file. */
+
+@font-face {
+  font-family: "Poppins";
+  src: url("../design/brand-audit/assets/fonts/Poppins-Regular.ttf");
+  font-weight: 400;
+}
+@font-face {
+  font-family: "Poppins";
+  src: url("../design/brand-audit/assets/fonts/Poppins-SemiBold.ttf");
+  font-weight: 600;
+}
+/* the cut the app already uses in its PDFs: every digit the same width, so columns of money line up */
+@font-face {
+  font-family: "Poppins Tabular";
+  src: url("../design/brand-audit/assets/fonts/PoppinsTabular-Regular.ttf");
+  font-weight: 400;
+}
+@font-face {
+  font-family: "Poppins Tabular";
+  src: url("../design/brand-audit/assets/fonts/PoppinsTabular-SemiBold.ttf");
+  font-weight: 600;
+}
+
+:root {
+  /* brand book swatches */
+  --purple: #743c9d;
+  --purple-dark: #5c2e7e;
+  --deep: #361f53;
+  --green: #00ab7b;
+  --yellow: #ffd43f;
+  /* neutrals, tinted from the deep purple */
+  --ink: #231b2e;
+  --muted: #5d5569;
+  --line: #e6e1ec;
+  --edge: #8b8398;
+  --tint: #f8f6fb;
+  --tint-2: #efe9f5;
+  --lilac: #d3c7e1;
+  /* status: as in the app */
+  --ok: #2e9467;
+  --warn: #c77700;
+  --bad: #d92d20;
+  --info: #2e6fd9;
+  --off: #8b8398;
+  --bad-text: #b42318;
+  --r: 8px;
+  --font: "Poppins", system-ui, sans-serif;
+  --num: "Poppins Tabular", "Poppins", system-ui, sans-serif;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+html {
+  -webkit-text-size-adjust: 100%;
+}
+body {
+  margin: 0;
+  background: #fff;
+  color: var(--ink);
+  font: 400 13px/20px var(--font);
+  accent-color: var(--purple);
+  caret-color: var(--purple);
+}
+::selection {
+  background: var(--yellow);
+  color: var(--deep);
+}
+h1,
+h2,
+h3,
+p,
+dl,
+dd,
+ul,
+ol,
+fieldset,
+figure {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+ul,
+ol {
+  list-style: none;
+}
+h1,
+h2,
+h3 {
+  font-weight: 600;
+  text-wrap: balance;
+}
+a {
+  color: var(--purple);
+  text-underline-offset: 3px;
+  text-decoration-thickness: 1px;
+}
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+:focus-visible {
+  outline: 2px solid var(--purple);
+  outline-offset: 2px;
+}
+.num {
+  font-family: var(--num);
+}
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.ico {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* buttons */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 0 16px;
+  border: 1px solid var(--edge);
+  border-radius: var(--r);
+  background: #fff;
+  color: var(--ink);
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 0.15s ease-out, border-color 0.15s ease-out;
+}
+.btn:hover {
+  background: var(--tint-2);
+}
+.btn:active {
+  background: var(--lilac);
+}
+.btn.primary {
+  border-color: var(--purple);
+  background: var(--purple);
+  color: #fff;
+}
+.btn.primary:hover {
+  border-color: var(--purple-dark);
+  background: var(--purple-dark);
+}
+.btn.primary:active {
+  background: var(--deep);
+}
+.btn:disabled {
+  opacity: 0.5;
+  pointer-events: none;
+}
+.btn.small {
+  min-height: 32px;
+  padding: 0 12px;
+  font-weight: 400;
+}
+.btn.icon {
+  width: 32px;
+  min-height: 32px;
+  padding: 0;
+  border-color: var(--line);
+  color: var(--muted);
+}
+
+/* fields */
+.field {
+  display: grid;
+  gap: 6px;
+  align-content: start;
+  min-width: 0;
+}
+.field > label,
+.field > .label {
+  font-weight: 600;
+}
+.req {
+  color: var(--bad-text);
+}
+.in,
+select.in {
+  width: 100%;
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--edge);
+  border-radius: var(--r);
+  background-color: #fff;
+}
+select.in {
+  appearance: none;
+  padding-right: 32px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%235d5569' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' viewBox='0 0 24 24'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 10px center;
+}
+.in::placeholder {
+  color: #6f667c;
+  opacity: 1;
+}
+.in:hover {
+  border-color: var(--purple);
+}
+.in:focus-visible {
+  border-color: var(--purple);
+  outline: 3px solid var(--lilac);
+  outline-offset: 0;
+}
+.hint {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 18px;
+}
+
+/* the ribbon: lib/ribbon.ts, the two lines at the foot of the letterhead */
+.ribbon {
+  display: block;
+  width: 100%;
+  fill: none;
+}
+.ribbon .y {
+  stroke: var(--yellow);
+}
+.ribbon .g {
+  stroke: var(--green);
+}
+
+/* ---------- staff shell ---------- */
+.staff {
+  display: grid;
+  grid-template-columns: 232px minmax(0, 1fr);
+  min-height: 100vh;
+  background: linear-gradient(to right, var(--deep) 232px, #fff 232px);
+}
+.side {
+  position: sticky;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--purple) transparent;
+  background: var(--deep);
+  color: var(--lilac);
+  padding: 22px 12px 12px;
+}
+.side > img {
+  width: 126px;
+  height: 42px;
+  margin: 0 0 20px 8px;
+}
+.side nav {
+  display: grid;
+  gap: 2px;
+}
+.side nav p {
+  margin: 14px 0 2px 12px;
+  font-size: 12px;
+  line-height: 16px;
+}
+.side nav a {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 34px;
+  padding: 0 12px;
+  border-radius: var(--r);
+  color: #e9e2f1;
+  text-decoration: none;
+  transition: background-color 0.15s ease-out;
+}
+.side nav a:hover {
+  background: rgb(255 255 255 / 0.08);
+}
+.side nav a[aria-current] {
+  background: var(--purple);
+  color: #fff;
+  font-weight: 600;
+}
+.side nav a[aria-current] .ico {
+  color: var(--yellow);
+}
+.side nav b {
+  margin-left: auto;
+  padding: 0 8px;
+  border-radius: 99px;
+  background: var(--yellow);
+  color: var(--deep);
+  font-size: 12px;
+}
+.side :focus-visible {
+  outline-color: var(--yellow);
+  outline-offset: -2px;
+}
+.side .ribbon {
+  flex: none;
+  width: calc(100% + 24px);
+  height: 26px;
+  margin: auto -12px 10px;
+}
+.side .ribbon path {
+  vector-effect: non-scaling-stroke;
+  stroke-width: 2.5px;
+}
+.me {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 8px;
+  border: 0;
+  border-radius: var(--r);
+  background: none;
+  text-align: left;
+  cursor: pointer;
+}
+.me:hover {
+  background: rgb(255 255 255 / 0.08);
+}
+.me > span:first-child {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--yellow);
+  color: var(--deep);
+  font-size: 12px;
+  font-weight: 600;
+}
+.me strong {
+  display: block;
+  color: #fff;
+}
+.me small {
+  font-size: 12px;
+}
+.me .ico {
+  margin-left: auto;
+}
+.topbar {
+  display: none;
+}
+.page {
+  display: grid;
+  gap: 24px;
+  align-content: start;
+  min-width: 0;
+  padding: 26px 32px 48px;
+}
+.head {
+  display: flex;
+  align-items: end;
+  gap: 8px 24px;
+}
+.head > div:first-child {
+  min-width: 0;
+  margin-right: auto;
+}
+.head h1 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  color: var(--deep);
+  font-size: 24px;
+  line-height: 32px;
+  letter-spacing: -0.01em;
+}
+.head h1 > small {
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+.crumb {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 2px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  color: var(--muted);
+}
+.meta li:not(:last-child)::after {
+  content: "·";
+  margin: 0 8px;
+}
+.acts {
+  display: flex;
+  gap: 8px;
+}
+
+/* the brand book's label and line: it names a part of the page without drawing a box round it */
+.rule {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--purple);
+  font-size: 14px;
+  line-height: 24px;
+}
+.rule::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--line);
+}
+.rule small {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 400;
+}
+.rule .btn {
+  order: 1;
+}
+.part {
+  display: grid;
+  gap: 12px;
+  align-content: start;
+  min-width: 0;
+}
+
+/* status: a dot and the word, as in the app */
+.st {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 400;
+  letter-spacing: 0;
+  white-space: nowrap;
+}
+.st::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--off);
+}
+.st.ok::before {
+  background: var(--ok);
+}
+.st.warn::before {
+  background: var(--warn);
+}
+.st.bad::before {
+  background: var(--bad);
+}
+.st.info::before {
+  background: var(--info);
+}
+/* an institution: an upright bar, never a dot, always beside its name */
+.inst {
+  white-space: nowrap;
+}
+.inst::before {
+  content: "";
+  display: inline-block;
+  width: 4px;
+  height: 14px;
+  margin-right: 8px;
+  vertical-align: -2px;
+  border-radius: 2px;
+  background: var(--purple);
+}
+.inst.rg::before {
+  background: var(--green);
+}
+
+/* tabs */
+.tabs {
+  display: flex;
+  gap: 4px;
+  overflow-x: auto;
+  border-bottom: 1px solid var(--line);
+  scrollbar-width: none;
+}
+.tabs a,
+.tabs button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 12px;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  background: none;
+  color: var(--muted);
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.tabs a:hover,
+.tabs button:hover {
+  color: var(--purple);
+}
+.tabs [aria-current],
+.tabs [aria-pressed="true"] {
+  border-color: var(--purple);
+  color: var(--deep);
+  font-weight: 600;
+}
+.tabs :focus-visible {
+  outline-offset: -3px;
+}
+
+/* tables */
+.scroll {
+  overflow-x: auto;
+  min-width: 0;
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+th,
+td {
+  height: 36px;
+  padding: 0 12px;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  white-space: nowrap;
+}
+th {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 400;
+}
+tbody tr:hover {
+  background: var(--tint);
+}
+td a {
+  color: var(--purple);
+  font-weight: 600;
+  text-decoration: none;
+}
+td a:hover {
+  text-decoration: underline;
+}
+.r {
+  text-align: right;
+}
+td.r,
+tfoot .r {
+  font-family: var(--num);
+}
+.none {
+  color: #6f667c;
+}
+tfoot td,
+tfoot th {
+  border: 0;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 600;
+}
+td strong {
+  font-weight: 600;
+}
+
+/* the owed tile: deep purple means "what is owed now", on every screen that shows it */
+.owed {
+  display: grid;
+  align-content: start;
+  gap: 2px;
+  padding: 16px 20px;
+  border-radius: 12px;
+  background: var(--deep);
+  color: #fff;
+}
+.owed p:first-child {
+  color: var(--lilac);
+}
+.big {
+  font-size: 26px;
+  line-height: 34px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+.owed a {
+  color: #fff;
+}
+.owed :focus-visible {
+  outline-color: var(--yellow);
+}
+
+/* figures in a row, split by lines instead of boxes */
+.figs {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.figs > div:not(.owed) {
+  padding: 4px 20px;
+  border-left: 1px solid var(--line);
+}
+.figs > div:not(.owed):first-child {
+  padding-left: 0;
+  border: 0;
+}
+.figs > .owed + div {
+  border: 0;
+}
+.figs p:first-child {
+  color: var(--muted);
+}
+.figs .owed p:first-child {
+  color: var(--lilac);
+}
+.pairs {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 2px 12px;
+}
+.pairs dd {
+  font-family: var(--num);
+  text-align: right;
+}
+
+
+/* the wireframe around the screens */
+body{background:#eeebf2;font-size:13px}
+.wf{display:grid;grid-template-columns:250px minmax(0,1fr);min-height:100vh}
+.idx{position:sticky;top:0;height:100vh;overflow-y:auto;background:#fff;border-right:1px solid var(--line);padding:20px 14px}
+.idx h1{font-size:16px;line-height:22px;color:var(--deep)}
+.idx>p{color:var(--muted);font-size:12px;line-height:18px;margin:2px 0 8px}
+.idx .grp{margin:14px 0 2px 10px;color:var(--muted);font-size:12px}
+.idx button{display:block;width:100%;min-height:30px;padding:4px 10px;border:0;border-radius:6px;background:none;text-align:left;cursor:pointer}
+.idx button:hover{background:var(--tint)}
+.idx button[aria-current]{background:var(--tint-2);color:var(--deep);font-weight:600}
+.scrs{padding:28px 32px 64px;min-width:0}
+.scr{display:none}.scr.on{display:grid;grid-template-columns:minmax(0,1fr);gap:20px;align-content:start}
+.cap h2{font-size:20px;line-height:28px;color:var(--deep)}
+.cap p{color:var(--muted);max-width:72ch}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;align-items:start}
+.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;align-items:start}
+.col{display:grid;grid-template-columns:minmax(0,1fr);gap:20px;align-content:start;min-width:0}
+.two.pair{grid-template-columns:375px minmax(0,1fr)}
+.lab{margin-bottom:-12px;color:var(--muted);font-size:12px}
+/* one app window */
+.win{display:grid;grid-template-columns:196px minmax(0,1fr);background:#fff;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.win .side{position:static;height:auto;min-height:100%;padding:16px 8px 8px}
+.win .side>img{width:108px;height:36px;margin:0 0 12px 8px}
+.win .side nav a{min-height:30px;padding:0 10px;gap:10px;cursor:default}
+.win .side nav a[data-go]{cursor:pointer}
+.win .side nav p{margin:10px 0 2px 10px}
+.win .side .ribbon{width:calc(100% + 16px);height:20px;margin:auto -8px 8px;padding-top:0}
+.win .me{cursor:default}.win .me>span:first-child{width:30px;height:30px}
+.win .page{padding:20px 24px 28px;gap:20px}
+.head h1{flex-wrap:wrap}.head h1,.head h3{color:var(--deep)}
+.acts{align-items:center}
+.bell{position:relative;display:inline-grid;place-items:center;width:32px;height:32px;color:var(--muted)}
+.bell b{position:absolute;top:-2px;right:-2px;min-width:16px;padding:0 4px;border-radius:8px;background:var(--yellow);color:var(--deep);font-size:11px;line-height:16px;text-align:center}
+.btn{cursor:pointer;min-height:34px}.btn.red{color:var(--bad-text);border-color:var(--bad-text)}
+td .btn{margin:4px 4px 4px 0}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.in{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.in.area{min-height:64px;align-items:start;padding-top:8px}
+.in.ph{color:var(--hint,#6f667c)}
+.in .ico{color:var(--muted)}
+.dl{display:grid;grid-template-columns:minmax(110px,auto) minmax(0,1fr);gap:6px 20px}
+.dl dt{color:var(--muted)}
+.list{display:grid}.list>li{display:flex;align-items:center;gap:12px;min-height:40px;padding:6px 0;border-bottom:1px solid var(--line)}
+.list>li>:last-child:not(:first-child){margin-left:auto}
+.list .who{min-width:0}.list small,.sub{display:block;color:var(--muted);font-size:12px;line-height:18px}
+.lk{color:var(--purple);font-weight:600;cursor:pointer;text-decoration:none;background:none;border:0;padding:0}
+.lk:hover{text-decoration:underline}
+.lockb{order:1;margin-left:auto}
+.rule .btn.icon{width:30px;min-height:30px}
+.box{border:1px solid var(--line);border-radius:8px;padding:16px;background:#fff}
+.box>h3{margin-bottom:8px;color:var(--deep);font-size:14px}
+.ul{display:grid;gap:5px}.ul li{padding-left:14px;position:relative}.ul li::before{content:"";position:absolute;left:2px;top:8px;width:5px;height:5px;border-radius:50%;background:var(--purple)}
+.dlg{border-radius:8px;background:#fff;box-shadow:0 8px 28px rgb(54 31 83/.16);overflow:hidden}
+.dlg>h3{padding:14px 18px 0;color:var(--deep);font-size:16px;line-height:24px}
+.dlg>div{display:grid;gap:12px;padding:12px 18px 16px}
+.dlg>footer{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;padding:12px 18px;border-top:1px solid var(--line)}
+.dlg>footer .l{margin-right:auto}
+.alert{display:grid;gap:4px;padding:10px 14px;border-left:4px solid var(--info);background:var(--tint)}
+.alert.warn{border-color:var(--warn)}.alert.ok{border-color:var(--ok)}
+.rad{display:flex;flex-wrap:wrap;gap:6px 18px}
+.rad span::before,.chk span::before{content:"";display:inline-block;width:14px;height:14px;margin-right:7px;vertical-align:-2px;border:1.5px solid var(--edge);border-radius:50%;background:#fff}
+.rad .on::before{border:4.5px solid var(--purple)}
+.chk{display:flex;flex-wrap:wrap;gap:6px 16px}.chk span::before{border-radius:4px}
+.chk .on::before{border-color:var(--purple);background:var(--purple) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='4'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E") center/10px no-repeat}
+.chk .past{color:#6f667c}.chk .past::before{border-style:dashed;background:var(--tint)}
+.avatar{display:grid;place-items:center;flex:none;width:40px;height:40px;border-radius:50%;background:var(--tint-2);color:var(--deep);font-weight:600}
+.avatar.lg{width:72px;height:72px;font-size:20px}
+.person{display:flex;align-items:center;gap:16px}
+.matrix{background:#fff;border:1px solid var(--line);border-radius:8px}
+.matrix td,.matrix th{white-space:normal;vertical-align:top;padding:9px 12px}
+.matrix td:first-child{font-weight:600;width:210px}
+.wrapc td{white-space:normal;padding-top:8px;padding-bottom:8px}
+.sc{overflow-x:auto;min-width:0}
+.owed{border-radius:8px}
+/* a parent's page */
+.par{background:#fff;border:1px solid var(--line);border-radius:8px;overflow:hidden;font-size:16px;line-height:24px}
+.par .ph1{position:relative;overflow:hidden;display:flex;justify-content:space-between;gap:16px;min-height:112px;padding:18px 24px 30px;background:var(--purple);color:#fff}
+.par .ph1 img{height:40px;width:auto}.par .ph1 .ribbon{position:absolute;left:0;bottom:-6px;height:40px}
+.par .ph1>div{position:relative;z-index:1;display:grid;gap:8px;align-content:start;justify-items:end;font-size:14px}
+.par .ph1 a{color:#fff;cursor:pointer}
+.par .pnav{display:flex;gap:4px;overflow-x:auto;padding:0 16px;border-bottom:1px solid var(--line)}
+.par .pnav a{display:flex;align-items:center;gap:8px;min-height:48px;padding:0 12px;border-bottom:3px solid transparent;color:var(--muted);font-size:14px;text-decoration:none;white-space:nowrap;cursor:pointer}
+.par .pnav a[aria-current]{border-color:var(--purple);color:var(--deep);font-weight:600}
+.par .pb{display:grid;gap:26px;padding:24px;max-width:900px}
+.par .lab2{justify-self:start;padding:4px 12px;border-radius:8px;background:var(--yellow);color:var(--deep);font-size:16px;font-weight:600}
+.par .part{gap:14px}.par .btn{min-height:44px;font-size:15px}.par .in{min-height:44px;font-size:15px}
+.par td,.par th{height:44px;font-size:14px}.par .hint,.par .sub,.par small{font-size:14px;line-height:20px}
+.par .st{font-size:14px}.par h3{font-size:18px;line-height:26px;color:var(--deep)}
+.par .rad,.par .chk{gap:12px 22px}.par .list>li{min-height:52px}
+.kid{display:grid;gap:14px;padding:18px;border:1px solid var(--line);border-radius:8px}
+.par{container-type:inline-size}
+@container (max-width:560px){.par .pnav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:0;padding:0}.par .pnav a{flex-direction:column;justify-content:center;gap:2px;min-height:56px;padding:0 2px;font-size:12px;line-height:16px}}
+.par .pb>.btn{justify-self:start}.phone .pb>.btn{justify-self:stretch}
+.phone{width:375px;max-width:100%}
+.phone .pb{padding:18px 16px}
+.mail{background:#fff;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.mail>p{padding:10px 18px;border-bottom:1px solid var(--line);color:var(--muted);font-size:12px}.mail>p b{display:block;color:var(--ink);font-size:14px}
+.mail>div{display:grid;gap:10px;padding:16px 18px}
+.mapv{display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:8px;background:#f3f5ef}
+.print{background:#fff;border:1px solid var(--line);padding:24px;font-size:12px;line-height:18px}
+.print h3{display:flex;justify-content:space-between;align-items:end;padding-bottom:8px;border-bottom:2px solid var(--purple);color:var(--deep);font-size:14px}
+.figs{grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px 0}
+.figs .big{font-size:22px;line-height:30px}
+@media(max-width:1100px){.two,.two.pair,.three{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:860px){.wf{display:block}.idx{position:static;height:auto;max-height:230px;border-right:0;border-bottom:1px solid var(--line)}.scrs{padding:18px 12px 48px}
+.win{display:block}.win .side{display:none}.win .page{padding:16px 14px 22px}.head{flex-wrap:wrap}.head .acts{width:100%;flex-wrap:wrap}.figs{grid-template-columns:repeat(2,minmax(0,1fr))}.figs>div:not(.owed){padding:0 8px;border:0}.figs>.owed{grid-column:1/-1}
+.par .ph1{padding:14px 16px 28px}.par .pb{padding:18px 14px}.dl{grid-template-columns:minmax(0,1fr) minmax(0,1.3fr)}.list>li{flex-wrap:wrap}}
+</style>
+</head>
+<body>
+<div class="wf">
+<nav class="idx" aria-label="Screens"><h1>Transportation portal</h1><p><strong>v0.1 · for your approval</strong><br>14 December 2026</p><p class="grp">Overview</p><button type="button" data-s="scope">R0 · What it does and who does it</button><p class="grp">Transport coordinator</p><button type="button" data-s="dash">R1 · Dashboard</button><button type="button" data-s="studs">R2 · Students</button><button type="button" data-s="stud">R3 · A student’s transport</button><button type="button" data-s="add">R4 · Add a student during the year</button><button type="button" data-s="buses">R5 · Buses</button><button type="button" data-s="bus">R6 · A bus, and its list</button><button type="button" data-s="routes">R7 · Routes</button><button type="button" data-s="reqs">R8 · Parents’ requests</button><button type="button" data-s="print">R9 · The printed bus list</button><button type="button" data-s="live">R10 · Live map</button><p class="grp">For you</p><button type="button" data-s="decisions">R11 · Decisions</button><p style="margin-top:16px">In the approved Raiz look. Boxes with a shadow are windows that open from the page above them.<br><br>The small lock is the quiet switch: a saved part is read-only until it is switched on.<br><br>All names and figures are made up.</p></nav>
+<main class="scrs">
+<section class="scr" id="scope"><div class="cap"><h2>R0 · What it does and who does it</h2><p>The transport coordinator puts each student on a bus. Their fees follow by themselves.</p></div>
+<div class="sc matrix"><div class="sc"><table class="wrapc"><thead><tr><th>Who</th><th>What they do</th></tr></thead><tbody><tr><td>Transport coordinator<span class="sub">own institution</span></td><td>Buses, routes, placing students, transport months and areas, parents’ requests, the live map. Sees only the transport amount of a change, never the rest of the fees</td></tr><tr><td>Institution admin, super admin</td><td>The same. A new parents’ request also reaches the super admin</td></tr><tr><td>Admission and fee officers</td><td>See a student’s transport on the fee account, read only, with a link here</td></tr><tr><td>Parents</td><td>See the bus, route and pick-up point, ask for changes, and follow the bus on the map</td></tr><tr><td>Drivers and supervisors</td><td>No login. They get the printed bus list</td></tr></tbody></table></div></div>
+<div class="two"><div class="box"><h3>How it meets the other portals</h3><ul class="ul"><li>A student who asked for transport on the admission form is here as soon as the admission is approved.</li><li>Every change here changes the student’s fee account the same moment, and the parent’s fees page with it.</li><li>A new area prints a new OT card.</li><li>The parent gets an email when a request is answered.</li><li>A student who leaves the school leaves the bus, and the coming months stop.</li></ul></div>
+<div class="box"><h3>Not in Raiz</h3><ul class="ul"><li>Bus attendance.</li><li>Expiry dates of driver or bus papers.</li><li>A one-way price. Each area has one price, both ways.</li><li>Bus running costs by bus. They are ordinary expenses in Accounts.</li></ul></div></div></section>
+<section class="scr" id="dash"><div class="cap"><h2>R1 · Dashboard</h2><p>What waits, and how full each bus is.</p></div><div class="win"><div class="side"><img src="../design/brand-audit/assets/logo-deep.png" alt="Raiz Learning Centre" width="108" height="36"><nav aria-label="Menu"><p>Transport</p><a data-go="dash" aria-current=page><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/></svg>Dashboard</a><a data-go="studs"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><path d="M16 3.128a4 4 0 0 1 0 7.744"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><circle cx="9" cy="7" r="4"/></svg>Students<b>3</b></a><a data-go="buses"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6v6"/><path d="M15 6v6"/><path d="M2 12h19.6"/><path d="M18 18h3s.5-1.7.8-2.8c.1-.4.2-.8.2-1.2 0-.4-.1-.8-.2-1.2l-1.4-5C20.1 6.8 19.1 6 18 6H4a2 2 0 0 0-2 2v10h3"/><circle cx="7" cy="18" r="2"/><path d="M9 18h5"/><circle cx="16" cy="18" r="2"/></svg>Buses</a><a data-go="routes"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5h8.5a1 1 0 010 7h-11a1 1 0 000 7H15"/><circle cx="18" cy="19" r="3"/><circle cx="6" cy="5" r="3"/></svg>Routes</a><a data-go="reqs"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg>Requests<b>2</b></a><a data-go="live"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.106 5.553a2 2 0 0 0 1.788 0l3.659-1.83A1 1 0 0 1 21 4.619v12.764a1 1 0 0 1-.553.894l-4.553 2.277a2 2 0 0 1-1.788 0l-4.212-2.106a2 2 0 0 0-1.788 0l-3.659 1.83A1 1 0 0 1 3 19.381V6.618a1 1 0 0 1 .553-.894l4.553-2.277a2 2 0 0 1 1.788 0z"/><path d="M15 5.764v15"/><path d="M9 3.236v15"/></svg>Live map</a><p>Me</p><a><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>My page</a></nav><svg class="ribbon" viewBox="0 0 600 80" preserveAspectRatio="none" aria-hidden="true"><path class="y" stroke-width="12" d="M-10 40 C 110 24, 230 56, 330 66 S 520 44, 610 26"/><path class="g" stroke-width="12" d="M-10 64 C 90 60, 180 74, 290 50 S 470 6, 610 14"/></svg><div class="me"><span aria-hidden="true">HE</span><span><strong>Hari Example</strong><small>Transport coordinator</small></span></div></div><div class="page"><div class="head"><div><h1>Dashboard</h1><ul class="meta"><li>Monday 25 October 2027</li><li><span class="inst">Raiz Learning Centre</span></li></ul></div><div class="acts"><span class="bell" aria-label="2 unread"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.268 21a2 2 0 0 0 3.464 0"/><path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"/></svg><b>2</b></span></div></div><div class="figs"><div><p>Students with transport</p><p class="big">62</p></div><div><p>Not assigned</p><p class="big">3</p></div><div><p>Requests to answer</p><p class="big">2</p></div></div><div class="two"><div class="col"><section class="part"><h3 class="rule">Needs action</h3><ul class="list"><li><span class="who"><strong>Layla Nair</strong><small>Asks to start in November, from Al Wathba</small></span><a class="lk" data-go="reqs">Open</a></li><li><span class="who"><strong>Yusuf Saleh</strong><small>Asks to stop from December</small></span><a class="lk" data-go="reqs">Open</a></li><li><span class="who"><strong>3 students not assigned</strong><small>One moved area last week</small></span><a class="lk" data-go="studs">Open</a></li></ul></section></div><div class="col"><section class="part"><h3 class="rule">Seats</h3><div class="sc"><table class=""><thead><tr><th>Bus</th><th class="r">Students</th><th class="r">Seats</th><th>Status</th></tr></thead><tbody><tr><td><a class="lk" data-go="bus">Bus 1</a></td><td class=r>22</td><td class=r>22</td><td><span class="st warn">Full</span></td></tr><tr><td><a class="lk" data-go="bus">Bus 2</a></td><td class=r>25</td><td class=r>30</td><td><span class="st ok">Has room</span></td></tr><tr><td><a class="lk" data-go="bus">Bus 3</a></td><td class=r>12</td><td class=r>22</td><td><span class="st ok">Has room</span></td></tr></tbody></table></div></section></div></div></div></div></section>
+<section class="scr" id="studs"><div class="cap"><h2>R2 · Students</h2><p>Everyone marked “transport required”, from approval until they leave.</p></div><div class="win"><div class="side"><img src="../design/brand-audit/assets/logo-deep.png" alt="Raiz Learning Centre" width="108" height="36"><nav aria-label="Menu"><p>Transport</p><a data-go="dash"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/></svg>Dashboard</a><a data-go="studs" aria-current=page><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><path d="M16 3.128a4 4 0 0 1 0 7.744"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><circle cx="9" cy="7" r="4"/></svg>Students<b>3</b></a><a data-go="buses"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6v6"/><path d="M15 6v6"/><path d="M2 12h19.6"/><path d="M18 18h3s.5-1.7.8-2.8c.1-.4.2-.8.2-1.2 0-.4-.1-.8-.2-1.2l-1.4-5C20.1 6.8 19.1 6 18 6H4a2 2 0 0 0-2 2v10h3"/><circle cx="7" cy="18" r="2"/><path d="M9 18h5"/><circle cx="16" cy="18" r="2"/></svg>Buses</a><a data-go="routes"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5h8.5a1 1 0 010 7h-11a1 1 0 000 7H15"/><circle cx="18" cy="19" r="3"/><circle cx="6" cy="5" r="3"/></svg>Routes</a><a data-go="reqs"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg>Requests<b>2</b></a><a data-go="live"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.106 5.553a2 2 0 0 0 1.788 0l3.659-1.83A1 1 0 0 1 21 4.619v12.764a1 1 0 0 1-.553.894l-4.553 2.277a2 2 0 0 1-1.788 0l-4.212-2.106a2 2 0 0 0-1.788 0l-3.659 1.83A1 1 0 0 1 3 19.381V6.618a1 1 0 0 1 .553-.894l4.553-2.277a2 2 0 0 1 1.788 0z"/><path d="M15 5.764v15"/><path d="M9 3.236v15"/></svg>Live map</a><p>Me</p><a><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>My page</a></nav><svg class="ribbon" viewBox="0 0 600 80" preserveAspectRatio="none" aria-hidden="true"><path class="y" stroke-width="12" d="M-10 40 C 110 24, 230 56, 330 66 S 520 44, 610 26"/><path class="g" stroke-width="12" d="M-10 64 C 90 60, 180 74, 290 50 S 470 6, 610 14"/></svg><div class="me"><span aria-hidden="true">HE</span><span><strong>Hari Example</strong><small>Transport coordinator</small></span></div></div><div class="page"><div class="head"><div><h1>Students <small>62</small></h1><ul class="meta"><li><span class="inst">Raiz Learning Centre</span></li></ul></div><div class="acts"><button class="btn primary" type="button" data-go="add"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg>Add student</button></div></div><div class="tabs"><a>All</a><a aria-current="page">Not assigned</a></div><div class="row"><div class="field"><span class="label">Grade</span><span class="in "><span>All grades</span><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/></svg></span></div><div class="field"><span class="label">Division</span><span class="in "><span>All divisions</span><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/></svg></span></div><div class="field"><span class="label">Area</span><span class="in "><span>All areas</span><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/></svg></span></div><div class="field"><span class="label">Bus</span><span class="in "><span>All buses</span><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/></svg></span></div><div class="field"><span class="label">Route</span><span class="in "><span>All routes</span><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/></svg></span></div></div><div class="sc"><table class=""><thead><tr><th>Student</th><th>Class</th><th>Area</th><th>Pick-up and drop point</th><th></th></tr></thead><tbody><tr><td><a class="lk" data-go="stud">Adam Faris</a></td><td>Grade 3 A</td><td>Shamkha</td><td>Villa 40, near the mosque</td><td><button class="btn small" type="button">Place</button></td></tr><tr><td><a class="lk" data-go="stud">Mariam Yousef</a></td><td><span class="st ">Approved, no division yet</span></td><td>Baniyas</td><td>East 3, Building 9</td><td><button class="btn small" type="button">Place</button></td></tr><tr><td><a class="lk" data-go="stud">Omar Haddad</a></td><td>Grade 5 A</td><td>Al Wathba</td><td><span class="none">–</span></td><td><button class="btn small" type="button">Place</button></td></tr></tbody></table></div></div></div><div class="two"><div class="col"><div class="dlg"><h3>Place Mariam Yousef</h3><div><p>Baniyas, East 3, Building 9</p><div class="field"><span class="label">Route<span class=req> *</span></span><span class="in "><span>Baniyas, Bus 1, 22 of 22 seats</span><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/></svg></span><p class=hint>Only routes that cover Baniyas are listed.</p></div><div class="alert warn">Bus 1 is full. You can still place Mariam with a reason.</div><div class="field"><span class="label">Reason<span class=req> *</span></span><span class="in "><span>Her brother rides Bus 1</span></span></div></div><footer><button class="btn " type="button">Cancel</button><button class="btn primary" type="button">Place</button></footer></div></div><div class="col"><div class="box"><h3>Placing a student</h3><ul class="ul"><li>The route sets the bus. There is nothing else to choose.</li><li>Placing on a bus never changes fees. The area does.</li><li>An approved student can be placed before a division is given.</li><li>The student goes to the end of the route’s pick-up order; move them on the route’s page (R6).</li></ul></div></div></div></section>
+<section class="scr" id="stud"><div class="cap"><h2>R3 · A student’s transport</h2><p>One page with everything about one student’s bus. Each change shows its effect on the fees before it is saved.</p></div><div class="win"><div class="side"><img src="../design/brand-audit/assets/logo-deep.png" alt="Raiz Learning Centre" width="108" height="36"><nav aria-label="Menu"><p>Transport</p><a data-go="dash"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/></svg>Dashboard</a><a data-go="studs" aria-current=page><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><path d="M16 3.128a4 4 0 0 1 0 7.744"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><circle cx="9" cy="7" r="4"/></svg>Students<b>3</b></a><a data-go="buses"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6v6"/><path d="M15 6v6"/><path d="M2 12h19.6"/><path d="M18 18h3s.5-1.7.8-2.8c.1-.4.2-.8.2-1.2 0-.4-.1-.8-.2-1.2l-1.4-5C20.1 6.8 19.1 6 18 6H4a2 2 0 0 0-2 2v10h3"/><circle cx="7" cy="18" r="2"/><path d="M9 18h5"/><circle cx="16" cy="18" r="2"/></svg>Buses</a><a data-go="routes"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5h8.5a1 1 0 010 7h-11a1 1 0 000 7H15"/><circle cx="18" cy="19" r="3"/><circle cx="6" cy="5" r="3"/></svg>Routes</a><a data-go="reqs"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg>Requests<b>2</b></a><a data-go="live"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.106 5.553a2 2 0 0 0 1.788 0l3.659-1.83A1 1 0 0 1 21 4.619v12.764a1 1 0 0 1-.553.894l-4.553 2.277a2 2 0 0 1-1.788 0l-4.212-2.106a2 2 0 0 0-1.788 0l-3.659 1.83A1 1 0 0 1 3 19.381V6.618a1 1 0 0 1 .553-.894l4.553-2.277a2 2 0 0 1 1.788 0z"/><path d="M15 5.764v15"/><path d="M9 3.236v15"/></svg>Live map</a><p>Me</p><a><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>My page</a></nav><svg class="ribbon" viewBox="0 0 600 80" preserveAspectRatio="none" aria-hidden="true"><path class="y" stroke-width="12" d="M-10 40 C 110 24, 230 56, 330 66 S 520 44, 610 26"/><path class="g" stroke-width="12" d="M-10 64 C 90 60, 180 74, 290 50 S 470 6, 610 14"/></svg><div class="me"><span aria-hidden="true">HE</span><span><strong>Hari Example</strong><small>Transport coordinator</small></span></div></div><div class="page"><div class="head"><div><p class="crumb"><a class="lk" data-go="studs">Students</a><span>/</span><span>Hamdan Khalil</span></p><h1>Hamdan Khalil</h1><ul class="meta"><li>RZ-2027-019</li><li>Grade 2 A</li><li><span class="inst">Raiz Learning Centre</span></li></ul></div><div class="acts"><button class="btn " type="button">Change area</button><button class="btn " type="button">Stop transport</button></div></div><div class="two"><div class="col"><section class="part"><h3 class="rule">Transport<button class="btn icon" type="button" aria-label="Unlock to change" title="Unlock to change"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></button></h3><dl class="dl"><dt>Area</dt><dd>Baniyas</dd><dt>Pick-up and drop point</dt><dd>West 2, Villa 17</dd><dt>Route</dt><dd>Baniyas, Bus 1</dd><dt>Pick-up order</dt><dd>7</dd><dt>Parent</dt><dd>Sami Khalil, +971 50 000 0102</dd></dl><p class="acts" style="display:flex;gap:8px"><button class="btn small" type="button"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M13.832 16.568a1 1 0 0 0 1.213-.303l.355-.465A2 2 0 0 1 17 15h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2A18 18 0 0 1 2 4a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v3a2 2 0 0 1-.8 1.6l-.468.351a1 1 0 0 0-.292 1.233 14 14 0 0 0 6.392 6.384"/></svg>Call</button><button class="btn small" type="button"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M2.992 16.342a2 2 0 0 1 .094 1.167l-1.065 3.29a1 1 0 0 0 1.236 1.168l3.413-.998a2 2 0 0 1 1.099.092 10 10 0 1 0-4.777-4.719"/></svg>WhatsApp</button></p><p class="hint">With the lock on: another route, another place in the order, or off the bus. None of these changes the fees.</p></section></div><div class="col"><section class="part"><h3 class="rule">Months, 2027 to 2028<button class="btn icon" type="button" aria-label="Unlock to change" title="Unlock to change"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></button></h3><div class="chk"><span class="past">Apr</span><span class="past">May</span><span class="past">Jun</span><span class="past">Sep</span><span class="on">Oct</span><span class="on">Nov</span><span class="on">Dec</span><span class="on">Jan</span><span class="on">Feb</span><span class="on">Mar</span></div><p class="hint">Dashed months are past and billed. AED 330 a month.</p></section><section class="part"><h3 class="rule">Activity</h3><ul class="list"><li><span class="who">Placed on the Baniyas route<small>Hari Example, 2 April 2027</small></span></li></ul></section></div></div></div></div><div class="three"><div class="dlg"><h3>Change area</h3><div><div class="field"><span class="label">New area<span class=req> *</span></span><span class="in "><span>Shamkha, AED 480 a month</span><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/></svg></span></div><div class="field"><span class="label">Pick-up and drop point<span class=req> *</span></span><span class="in "><span>Villa 40, near the mosque</span></span></div><div class="field"><span class="label">From<span class=req> *</span></span><span class="in "><span>November 2027</span><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/></svg></span></div><div class="field"><span class="label">New route<span class=req> *</span></span><span class="in "><span>Shamkha, Bus 2, 25 of 30 seats</span><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/></svg></span><p class=hint>His Baniyas route does not cover Shamkha.</p></div><div class="alert "><strong>Transport fees: +AED 750</strong><span>November to March, 5 months, AED 150 more each.</span></div><p class="hint">A new OT card is made.</p></div><footer><button class="btn " type="button">Cancel</button><button class="btn primary" type="button">Save change</button></footer></div><div class="dlg"><h3>Stop transport</h3><div><div class="field"><span class="label">Last month<span class=req> *</span></span><span class="in "><span>November 2027</span><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/></svg></span></div><div class="alert "><strong>Transport fees: −AED 1,320</strong><span>December to March, 4 months.</span></div><p class="hint">Hamdan leaves Bus 1 after 30 November. If the family has already paid for those months, it shows as overpaid in Fee accounts and the fee officer carries or refunds it.</p></div><footer><button class="btn " type="button">Cancel</button><button class="btn primary" type="button">Stop transport</button></footer></div><div class="dlg"><h3>Skip months</h3><div><div class="chk"><span class="past">Apr</span><span class="past">May</span><span class="past">Jun</span><span class="past">Sep</span><span class="on">Oct</span><span class="on">Nov</span><span class="on">Dec</span><span class="">Jan</span><span class="on">Feb</span><span class="on">Mar</span></div><div class="alert "><strong>Transport fees: −AED 330</strong><span>January is not billed.</span></div><p class="hint">Only coming months can be skipped. Hamdan keeps his seat on Bus 1.</p></div><footer><button class="btn " type="button">Cancel</button><button class="btn primary" type="button">Save months</button></footer></div></div></section>
+<section class="scr" id="add"><div class="cap"><h2>R4 · Add a student during the year</h2><p>For a student who did not ask for transport on the admission form.</p></div><div class="win"><div class="side"><img src="../design/brand-audit/assets/logo-deep.png" alt="Raiz Learning Centre" width="108" height="36"><nav aria-label="Menu"><p>Transport</p><a data-go="dash"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/></svg>Dashboard</a><a data-go="studs" aria-current=page><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><path d="M16 3.128a4 4 0 0 1 0 7.744"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><circle cx="9" cy="7" r="4"/></svg>Students<b>3</b></a><a data-go="buses"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6v6"/><path d="M15 6v6"/><path d="M2 12h19.6"/><path d="M18 18h3s.5-1.7.8-2.8c.1-.4.2-.8.2-1.2 0-.4-.1-.8-.2-1.2l-1.4-5C20.1 6.8 19.1 6 18 6H4a2 2 0 0 0-2 2v10h3"/><circle cx="7" cy="18" r="2"/><path d="M9 18h5"/><circle cx="16" cy="18" r="2"/></svg>Buses</a><a data-go="routes"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5h8.5a1 1 0 010 7h-11a1 1 0 000 7H15"/><circle cx="18" cy="19" r="3"/><circle cx="6" cy="5" r="3"/></svg>Routes</a><a data-go="reqs"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg>Requests<b>2</b></a><a data-go="live"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.106 5.553a2 2 0 0 0 1.788 0l3.659-1.83A1 1 0 0 1 21 4.619v12.764a1 1 0 0 1-.553.894l-4.553 2.277a2 2 0 0 1-1.788 0l-4.212-2.106a2 2 0 0 0-1.788 0l-3.659 1.83A1 1 0 0 1 3 19.381V6.618a1 1 0 0 1 .553-.894l4.553-2.277a2 2 0 0 1 1.788 0z"/><path d="M15 5.764v15"/><path d="M9 3.236v15"/></svg>Live map</a><p>Me</p><a><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>My page</a></nav><svg class="ribbon" viewBox="0 0 600 80" preserveAspectRatio="none" aria-hidden="true"><path class="y" stroke-width="12" d="M-10 40 C 110 24, 230 56, 330 66 S 520 44, 610 26"/><path class="g" stroke-width="12" d="M-10 64 C 90 60, 180 74, 290 50 S 470 6, 610 14"/></svg><div class="me"><span aria-hidden="true">HE</span><span><strong>Hari Example</strong><small>Transport coordinator</small></span></div></div><div class="page"><div class="head"><div><p class="crumb"><a class="lk" data-go="studs">Students</a><span>/</span><span>Add student</span></p><h1>Add student</h1><ul class="meta"><li><span class="inst">Raiz Learning Centre</span></li></ul></div><div class="acts"></div></div><div class="two"><div class="col"><div class="field"><span class="label">Student<span class=req> *</span></span><span class="in "><span>Layla Nair, RZ-2027-023, Grade 2 A</span><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/></svg></span><p class=hint>Search by name or admission number.</p></div><div class="field"><span class="label">Area<span class=req> *</span></span><span class="in "><span>Al Wathba, AED 380 a month</span><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/></svg></span><p class=hint>An area without a price cannot be chosen until Masters has one.</p></div><div class="field"><span class="label">Pick-up and drop point<span class=req> *</span></span><span class="in "><span>Villa 8, behind the clinic</span></span></div><div class="field"><span class="label">Route</span><span class="in "><span>Al Wathba, Bus 3, 12 of 22 seats</span><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/></svg></span><p class=hint>Can be left for later. The student then shows as “Not assigned”.</p></div></div><div class="col"><div class="field"><span class="label">Months</span></div><div class="chk"><span class="past">Apr</span><span class="past">May</span><span class="past">Jun</span><span class="past">Sep</span><span class="">Oct</span><span class="on">Nov</span><span class="on">Dec</span><span class="on">Jan</span><span class="on">Feb</span><span class="on">Mar</span></div><p class="hint">Past months are off and coming months are on. The current month is on at first; here October was taken off because Layla starts in November.</p><div class="alert "><strong>Transport fees: +AED 1,900</strong><span>November to March, 5 months at AED 380.</span></div><p><button class="btn primary" type="button">Add to transport</button></p></div></div></div></div></section>
+<section class="scr" id="buses"><div class="cap"><h2>R5 · Buses</h2><p>Each institution keeps its own list. A bus used by both is entered in both.</p></div><div class="win"><div class="side"><img src="../design/brand-audit/assets/logo-deep.png" alt="Raiz Learning Centre" width="108" height="36"><nav aria-label="Menu"><p>Transport</p><a data-go="dash"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/></svg>Dashboard</a><a data-go="studs"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><path d="M16 3.128a4 4 0 0 1 0 7.744"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><circle cx="9" cy="7" r="4"/></svg>Students<b>3</b></a><a data-go="buses" aria-current=page><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6v6"/><path d="M15 6v6"/><path d="M2 12h19.6"/><path d="M18 18h3s.5-1.7.8-2.8c.1-.4.2-.8.2-1.2 0-.4-.1-.8-.2-1.2l-1.4-5C20.1 6.8 19.1 6 18 6H4a2 2 0 0 0-2 2v10h3"/><circle cx="7" cy="18" r="2"/><path d="M9 18h5"/><circle cx="16" cy="18" r="2"/></svg>Buses</a><a data-go="routes"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5h8.5a1 1 0 010 7h-11a1 1 0 000 7H15"/><circle cx="18" cy="19" r="3"/><circle cx="6" cy="5" r="3"/></svg>Routes</a><a data-go="reqs"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg>Requests<b>2</b></a><a data-go="live"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.106 5.553a2 2 0 0 0 1.788 0l3.659-1.83A1 1 0 0 1 21 4.619v12.764a1 1 0 0 1-.553.894l-4.553 2.277a2 2 0 0 1-1.788 0l-4.212-2.106a2 2 0 0 0-1.788 0l-3.659 1.83A1 1 0 0 1 3 19.381V6.618a1 1 0 0 1 .553-.894l4.553-2.277a2 2 0 0 1 1.788 0z"/><path d="M15 5.764v15"/><path d="M9 3.236v15"/></svg>Live map</a><p>Me</p><a><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>My page</a></nav><svg class="ribbon" viewBox="0 0 600 80" preserveAspectRatio="none" aria-hidden="true"><path class="y" stroke-width="12" d="M-10 40 C 110 24, 230 56, 330 66 S 520 44, 610 26"/><path class="g" stroke-width="12" d="M-10 64 C 90 60, 180 74, 290 50 S 470 6, 610 14"/></svg><div class="me"><span aria-hidden="true">HE</span><span><strong>Hari Example</strong><small>Transport coordinator</small></span></div></div><div class="page"><div class="head"><div><h1>Buses <small>3</small></h1><ul class="meta"><li><span class="inst">Raiz Learning Centre</span></li></ul></div><div class="acts"><button class="btn primary" type="button"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg>Add bus</button></div></div><div class="sc"><table class=""><thead><tr><th>Bus</th><th>Plate</th><th>Driver</th><th>Supervisor</th><th>Routes</th><th class="r">Students</th><th class="r">Seats</th></tr></thead><tbody><tr><td><a class="lk" data-go="bus">Bus 1</a></td><td>AD 00001</td><td>Rashid Example</td><td>Fatima Example</td><td>Baniyas</td><td class=r>22</td><td class=r>22</td></tr><tr><td><a class="lk" data-go="bus">Bus 2</a></td><td>AD 00002</td><td>Imtiaz Example</td><td>Leena Example</td><td>Shamkha, Al Falah</td><td class=r>25</td><td class=r>30</td></tr><tr><td><a class="lk" data-go="bus">Bus 3</a></td><td>AD 00003</td><td>Joseph Example</td><td>Huda Example</td><td>Al Wathba</td><td class=r>12</td><td class=r>22</td></tr></tbody></table></div></div></div><div class="box"><h3>Removing a bus</h3><ul class="ul"><li>A bus with students cannot be removed until they are moved.</li><li>The seats are counted over all routes of the bus.</li></ul></div></section>
+<section class="scr" id="bus"><div class="cap"><h2>R6 · A bus, and its list</h2><p>The papers of the bus, and the students in pick-up order. The list prints for the supervisor.</p></div><div class="win"><div class="side"><img src="../design/brand-audit/assets/logo-deep.png" alt="Raiz Learning Centre" width="108" height="36"><nav aria-label="Menu"><p>Transport</p><a data-go="dash"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/></svg>Dashboard</a><a data-go="studs"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><path d="M16 3.128a4 4 0 0 1 0 7.744"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><circle cx="9" cy="7" r="4"/></svg>Students<b>3</b></a><a data-go="buses" aria-current=page><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6v6"/><path d="M15 6v6"/><path d="M2 12h19.6"/><path d="M18 18h3s.5-1.7.8-2.8c.1-.4.2-.8.2-1.2 0-.4-.1-.8-.2-1.2l-1.4-5C20.1 6.8 19.1 6 18 6H4a2 2 0 0 0-2 2v10h3"/><circle cx="7" cy="18" r="2"/><path d="M9 18h5"/><circle cx="16" cy="18" r="2"/></svg>Buses</a><a data-go="routes"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5h8.5a1 1 0 010 7h-11a1 1 0 000 7H15"/><circle cx="18" cy="19" r="3"/><circle cx="6" cy="5" r="3"/></svg>Routes</a><a data-go="reqs"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg>Requests<b>2</b></a><a data-go="live"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.106 5.553a2 2 0 0 0 1.788 0l3.659-1.83A1 1 0 0 1 21 4.619v12.764a1 1 0 0 1-.553.894l-4.553 2.277a2 2 0 0 1-1.788 0l-4.212-2.106a2 2 0 0 0-1.788 0l-3.659 1.83A1 1 0 0 1 3 19.381V6.618a1 1 0 0 1 .553-.894l4.553-2.277a2 2 0 0 1 1.788 0z"/><path d="M15 5.764v15"/><path d="M9 3.236v15"/></svg>Live map</a><p>Me</p><a><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>My page</a></nav><svg class="ribbon" viewBox="0 0 600 80" preserveAspectRatio="none" aria-hidden="true"><path class="y" stroke-width="12" d="M-10 40 C 110 24, 230 56, 330 66 S 520 44, 610 26"/><path class="g" stroke-width="12" d="M-10 64 C 90 60, 180 74, 290 50 S 470 6, 610 14"/></svg><div class="me"><span aria-hidden="true">HE</span><span><strong>Hari Example</strong><small>Transport coordinator</small></span></div></div><div class="page"><div class="head"><div><p class="crumb"><a class="lk" data-go="buses">Buses</a><span>/</span><span>Bus 1</span></p><h1>Bus 1</h1><ul class="meta"><li>AD 00001</li><li>22 of 22 seats</li><li><span class="inst">Raiz Learning Centre</span></li></ul></div><div class="acts"><button class="btn primary" type="button" data-go="print"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6"/><rect x="6" y="14" width="12" height="8" rx="1"/></svg>Print list</button><button class="btn " type="button">Remove bus</button></div></div><div class="two"><div class="col"><section class="part"><h3 class="rule">Driver<button class="btn icon" type="button" aria-label="Unlock to change" title="Unlock to change"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></button></h3><dl class="dl"><dt>Name</dt><dd>Rashid Example</dd><dt>Mobile</dt><dd>+971 50 000 0201</dd><dt>Licence</dt><dd><a class="lk">licence.pdf</a></dd><dt>Emirates ID</dt><dd><a class="lk">eid.pdf</a></dd></dl></section><section class="part"><h3 class="rule">Supervisor<button class="btn icon" type="button" aria-label="Unlock to change" title="Unlock to change"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></button></h3><dl class="dl"><dt>Name</dt><dd>Fatima Example</dd><dt>Mobile</dt><dd>+971 50 000 0202</dd><dt>Photo</dt><dd><a class="lk">photo.jpg</a></dd></dl></section></div><div class="col"><section class="part"><h3 class="rule">Bus<button class="btn icon" type="button" aria-label="Unlock to change" title="Unlock to change"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></button></h3><dl class="dl"><dt>Number</dt><dd>Bus 1</dd><dt>Plate</dt><dd>AD 00001</dd><dt>Seats</dt><dd>22</dd><dt>Mulkiyah</dt><dd><a class="lk">mulkiyah.pdf</a></dd><dt>Photos</dt><dd><a class="lk">front.jpg</a>, <a class="lk">side.jpg</a></dd></dl></section><section class="part"><h3 class="rule">Trip times<button class="btn icon" type="button" aria-label="Unlock to change" title="Unlock to change"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></button></h3><dl class="dl"><dt>Morning</dt><dd>6:15 to 7:45</dd><dt>Afternoon</dt><dd>13:30 to 15:15</dd><dt>Tracking phone</dt><dd><span class="st ok">Connected</span></dd></dl><p class="hint">Parents see the bus only at these times.</p></section></div></div><section class="part"><h3 class="rule">Students on the Baniyas route<button class="btn icon" type="button" aria-label="Unlock to change" title="Unlock to change"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></button></h3><div class="sc"><table class=""><thead><tr><th class="r">Order</th><th>Student</th><th>Class</th><th>Pick-up and drop point</th><th>Parent</th><th></th></tr></thead><tbody><tr><td class=r>1</td><td><a class="lk" data-go="stud">Aisha Rahman</a></td><td>Grade 2 A</td><td>Villa 12</td><td>Imran Rahman<span class="sub">+971 50 000 0101</span></td><td><button class="btn icon" type="button" aria-label="Call" title="Call" style="width:34px;margin:2px 4px 2px 0"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M13.832 16.568a1 1 0 0 0 1.213-.303l.355-.465A2 2 0 0 1 17 15h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2A18 18 0 0 1 2 4a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v3a2 2 0 0 1-.8 1.6l-.468.351a1 1 0 0 0-.292 1.233 14 14 0 0 0 6.392 6.384"/></svg></button><button class="btn icon" type="button" aria-label="WhatsApp" title="WhatsApp" style="width:34px;margin:2px 4px 2px 0"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M2.992 16.342a2 2 0 0 1 .094 1.167l-1.065 3.29a1 1 0 0 0 1.236 1.168l3.413-.998a2 2 0 0 1 1.099.092 10 10 0 1 0-4.777-4.719"/></svg></button></td></tr><tr><td class=r>2</td><td><a class="lk" data-go="stud">Bilal Rahman</a></td><td>Grade 4 B</td><td>Villa 12</td><td>Imran Rahman<span class="sub">+971 50 000 0101</span></td><td><button class="btn icon" type="button" aria-label="Call" title="Call" style="width:34px;margin:2px 4px 2px 0"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M13.832 16.568a1 1 0 0 0 1.213-.303l.355-.465A2 2 0 0 1 17 15h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2A18 18 0 0 1 2 4a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v3a2 2 0 0 1-.8 1.6l-.468.351a1 1 0 0 0-.292 1.233 14 14 0 0 0 6.392 6.384"/></svg></button><button class="btn icon" type="button" aria-label="WhatsApp" title="WhatsApp" style="width:34px;margin:2px 4px 2px 0"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M2.992 16.342a2 2 0 0 1 .094 1.167l-1.065 3.29a1 1 0 0 0 1.236 1.168l3.413-.998a2 2 0 0 1 1.099.092 10 10 0 1 0-4.777-4.719"/></svg></button></td></tr><tr><td class=r>3</td><td><a class="lk" data-go="stud">Sara Mathew</a></td><td>Grade 1 A</td><td>East 1, Building 4</td><td>Jacob Mathew<span class="sub">+971 50 000 0107</span></td><td><button class="btn icon" type="button" aria-label="Call" title="Call" style="width:34px;margin:2px 4px 2px 0"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M13.832 16.568a1 1 0 0 0 1.213-.303l.355-.465A2 2 0 0 1 17 15h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2A18 18 0 0 1 2 4a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v3a2 2 0 0 1-.8 1.6l-.468.351a1 1 0 0 0-.292 1.233 14 14 0 0 0 6.392 6.384"/></svg></button><button class="btn icon" type="button" aria-label="WhatsApp" title="WhatsApp" style="width:34px;margin:2px 4px 2px 0"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M2.992 16.342a2 2 0 0 1 .094 1.167l-1.065 3.29a1 1 0 0 0 1.236 1.168l3.413-.998a2 2 0 0 1 1.099.092 10 10 0 1 0-4.777-4.719"/></svg></button></td></tr></tbody></table></div><p class="hint">3 of 22 shown in this drawing. Switch the lock on to change the order.</p></section></div></div></section>
+<section class="scr" id="routes"><div class="cap"><h2>R7 · Routes</h2><p>A route belongs to one bus and covers one or more areas.</p></div><div class="win"><div class="side"><img src="../design/brand-audit/assets/logo-deep.png" alt="Raiz Learning Centre" width="108" height="36"><nav aria-label="Menu"><p>Transport</p><a data-go="dash"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/></svg>Dashboard</a><a data-go="studs"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><path d="M16 3.128a4 4 0 0 1 0 7.744"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><circle cx="9" cy="7" r="4"/></svg>Students<b>3</b></a><a data-go="buses"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6v6"/><path d="M15 6v6"/><path d="M2 12h19.6"/><path d="M18 18h3s.5-1.7.8-2.8c.1-.4.2-.8.2-1.2 0-.4-.1-.8-.2-1.2l-1.4-5C20.1 6.8 19.1 6 18 6H4a2 2 0 0 0-2 2v10h3"/><circle cx="7" cy="18" r="2"/><path d="M9 18h5"/><circle cx="16" cy="18" r="2"/></svg>Buses</a><a data-go="routes" aria-current=page><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5h8.5a1 1 0 010 7h-11a1 1 0 000 7H15"/><circle cx="18" cy="19" r="3"/><circle cx="6" cy="5" r="3"/></svg>Routes</a><a data-go="reqs"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg>Requests<b>2</b></a><a data-go="live"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.106 5.553a2 2 0 0 0 1.788 0l3.659-1.83A1 1 0 0 1 21 4.619v12.764a1 1 0 0 1-.553.894l-4.553 2.277a2 2 0 0 1-1.788 0l-4.212-2.106a2 2 0 0 0-1.788 0l-3.659 1.83A1 1 0 0 1 3 19.381V6.618a1 1 0 0 1 .553-.894l4.553-2.277a2 2 0 0 1 1.788 0z"/><path d="M15 5.764v15"/><path d="M9 3.236v15"/></svg>Live map</a><p>Me</p><a><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>My page</a></nav><svg class="ribbon" viewBox="0 0 600 80" preserveAspectRatio="none" aria-hidden="true"><path class="y" stroke-width="12" d="M-10 40 C 110 24, 230 56, 330 66 S 520 44, 610 26"/><path class="g" stroke-width="12" d="M-10 64 C 90 60, 180 74, 290 50 S 470 6, 610 14"/></svg><div class="me"><span aria-hidden="true">HE</span><span><strong>Hari Example</strong><small>Transport coordinator</small></span></div></div><div class="page"><div class="head"><div><h1>Routes <small>4</small></h1><ul class="meta"><li><span class="inst">Raiz Learning Centre</span></li></ul></div><div class="acts"><button class="btn primary" type="button"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg>Add route</button></div></div><div class="sc"><table class=""><thead><tr><th>Route</th><th>Bus</th><th>Areas</th><th class="r">Students</th></tr></thead><tbody><tr><td><strong>Al Falah</strong></td><td>Bus 2</td><td>Al Falah</td><td class=r>9</td></tr><tr><td><strong>Al Wathba</strong></td><td>Bus 3</td><td>Al Wathba</td><td class=r>12</td></tr><tr><td><strong>Baniyas</strong></td><td>Bus 1</td><td>Baniyas</td><td class=r>22</td></tr><tr><td><strong>Shamkha</strong></td><td>Bus 2</td><td>Shamkha, Riyad City</td><td class=r>16</td></tr></tbody></table></div></div></div><div class="two"><div class="col"><div class="dlg"><h3>Add route</h3><div><div class="field"><span class="label">Name<span class=req> *</span></span><span class="in "><span>Shawamekh</span></span></div><div class="field"><span class="label">Bus<span class=req> *</span></span><span class="in "><span>Bus 3, AD 00003</span><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/></svg></span></div><div class="field"><span class="label">Areas<span class=req> *</span></span><span class="in "><span>Shawamekh, Al Wathba</span><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/></svg></span><p class=hint>An area can be on several routes.</p></div></div><footer><button class="btn " type="button">Cancel</button><button class="btn primary" type="button">Save route</button></footer></div></div><div class="col"><div class="box"><h3>Changing a route</h3><ul class="ul"><li>Giving a route to another bus moves all its students with it. No fee changes.</li><li>An area cannot be taken off a route while a student from it rides there.</li><li>A route with students cannot be removed until they are moved.</li></ul></div></div></div></section>
+<section class="scr" id="reqs"><div class="cap"><h2>R8 · Parents’ requests</h2><p>Sent from the parent’s login. Accepting makes the change; nothing is typed twice.</p></div><div class="win"><div class="side"><img src="../design/brand-audit/assets/logo-deep.png" alt="Raiz Learning Centre" width="108" height="36"><nav aria-label="Menu"><p>Transport</p><a data-go="dash"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/></svg>Dashboard</a><a data-go="studs"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><path d="M16 3.128a4 4 0 0 1 0 7.744"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><circle cx="9" cy="7" r="4"/></svg>Students<b>3</b></a><a data-go="buses"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6v6"/><path d="M15 6v6"/><path d="M2 12h19.6"/><path d="M18 18h3s.5-1.7.8-2.8c.1-.4.2-.8.2-1.2 0-.4-.1-.8-.2-1.2l-1.4-5C20.1 6.8 19.1 6 18 6H4a2 2 0 0 0-2 2v10h3"/><circle cx="7" cy="18" r="2"/><path d="M9 18h5"/><circle cx="16" cy="18" r="2"/></svg>Buses</a><a data-go="routes"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5h8.5a1 1 0 010 7h-11a1 1 0 000 7H15"/><circle cx="18" cy="19" r="3"/><circle cx="6" cy="5" r="3"/></svg>Routes</a><a data-go="reqs" aria-current=page><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg>Requests<b>2</b></a><a data-go="live"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.106 5.553a2 2 0 0 0 1.788 0l3.659-1.83A1 1 0 0 1 21 4.619v12.764a1 1 0 0 1-.553.894l-4.553 2.277a2 2 0 0 1-1.788 0l-4.212-2.106a2 2 0 0 0-1.788 0l-3.659 1.83A1 1 0 0 1 3 19.381V6.618a1 1 0 0 1 .553-.894l4.553-2.277a2 2 0 0 1 1.788 0z"/><path d="M15 5.764v15"/><path d="M9 3.236v15"/></svg>Live map</a><p>Me</p><a><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>My page</a></nav><svg class="ribbon" viewBox="0 0 600 80" preserveAspectRatio="none" aria-hidden="true"><path class="y" stroke-width="12" d="M-10 40 C 110 24, 230 56, 330 66 S 520 44, 610 26"/><path class="g" stroke-width="12" d="M-10 64 C 90 60, 180 74, 290 50 S 470 6, 610 14"/></svg><div class="me"><span aria-hidden="true">HE</span><span><strong>Hari Example</strong><small>Transport coordinator</small></span></div></div><div class="page"><div class="head"><div><h1>Requests <small>2</small></h1><ul class="meta"><li><span class="inst">Raiz Learning Centre</span></li></ul></div><div class="acts"></div></div><div class="tabs"><a aria-current="page">To answer</a><a>Answered</a></div><div class="sc"><table class=""><thead><tr><th>Student</th><th>Asks to</th><th>Details</th><th>Sent</th><th></th></tr></thead><tbody><tr><td><strong>Layla Nair</strong></td><td>Start</td><td>Al Wathba, Villa 8, from November</td><td>24 Oct</td><td><button class="btn primary small" type="button">Accept</button><button class="btn small" type="button">Decline</button></td></tr><tr><td><strong>Yusuf Saleh</strong></td><td>Stop</td><td>From December</td><td>23 Oct</td><td><button class="btn primary small" type="button">Accept</button><button class="btn small" type="button">Decline</button></td></tr></tbody></table></div></div></div><div class="two"><div class="col"><div class="dlg"><h3>Accept: Layla Nair starts transport</h3><div><dl class="dl"><dt>Area</dt><dd>Al Wathba, AED 380 a month</dd><dt>Pick-up and drop point</dt><dd>Villa 8, behind the clinic</dd><dt>Months</dt><dd>November to March</dd></dl><div class="field"><span class="label">Route</span><span class="in "><span>Al Wathba, Bus 3, 12 of 22 seats</span><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/></svg></span></div><div class="alert "><strong>Transport fees: +AED 1,900</strong></div></div><footer><button class="btn " type="button">Cancel</button><button class="btn primary" type="button">Accept</button></footer></div></div><div class="col"><div class="dlg"><h3>Decline Yusuf Saleh’s request?</h3><div><div class="field"><span class="label">Reason for the parent<span class=req> *</span></span><span class="in area"><span>Please call me first, the December bus is already planned.</span></span></div><p class="hint">The parent gets an email with your reason.</p></div><footer><button class="btn " type="button">Cancel</button><button class="btn red" type="button">Decline</button></footer></div></div></div></section>
+<section class="scr" id="print"><div class="cap"><h2>R9 · The printed bus list</h2><p>For the supervisor, who has no login. One page for each route.</p></div><div class="print"><h3><span>Raiz Learning Centre<br><small>Bus 1, AD 00001. Baniyas route</small></span><img src="../design/brand-audit/assets/logo-deep.png" alt="" height="30" style="filter:invert(1) hue-rotate(180deg)"></h3>
+<p style="padding:10px 0">Driver Rashid Example, +971 50 000 0201. Supervisor Fatima Example, +971 50 000 0202. Printed 25 October 2027. 22 students.</p><div class="sc"><table class=""><thead><tr><th class="r">Order</th><th>Student</th><th>Class</th><th>Pick-up and drop point</th><th>Parent</th><th>Mobile</th></tr></thead><tbody><tr><td class=r>1</td><td>Aisha Rahman</td><td>Grade 2 A</td><td>Villa 12</td><td>Imran Rahman</td><td>+971 50 000 0101</td></tr><tr><td class=r>2</td><td>Bilal Rahman</td><td>Grade 4 B</td><td>Villa 12</td><td>Imran Rahman</td><td>+971 50 000 0101</td></tr><tr><td class=r>3</td><td>Sara Mathew</td><td>Grade 1 A</td><td>East 1, Building 4</td><td>Jacob Mathew</td><td>+971 50 000 0107</td></tr></tbody></table></div></div></section>
+<section class="scr" id="live"><div class="cap"><h2>R10 · Live map</h2><p>A phone in each bus sends its position. The coordinator sees every bus; a parent sees only their child’s.</p></div><div class="win"><div class="side"><img src="../design/brand-audit/assets/logo-deep.png" alt="Raiz Learning Centre" width="108" height="36"><nav aria-label="Menu"><p>Transport</p><a data-go="dash"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/></svg>Dashboard</a><a data-go="studs"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><path d="M16 3.128a4 4 0 0 1 0 7.744"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><circle cx="9" cy="7" r="4"/></svg>Students<b>3</b></a><a data-go="buses"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6v6"/><path d="M15 6v6"/><path d="M2 12h19.6"/><path d="M18 18h3s.5-1.7.8-2.8c.1-.4.2-.8.2-1.2 0-.4-.1-.8-.2-1.2l-1.4-5C20.1 6.8 19.1 6 18 6H4a2 2 0 0 0-2 2v10h3"/><circle cx="7" cy="18" r="2"/><path d="M9 18h5"/><circle cx="16" cy="18" r="2"/></svg>Buses</a><a data-go="routes"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5h8.5a1 1 0 010 7h-11a1 1 0 000 7H15"/><circle cx="18" cy="19" r="3"/><circle cx="6" cy="5" r="3"/></svg>Routes</a><a data-go="reqs"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg>Requests<b>2</b></a><a data-go="live" aria-current=page><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.106 5.553a2 2 0 0 0 1.788 0l3.659-1.83A1 1 0 0 1 21 4.619v12.764a1 1 0 0 1-.553.894l-4.553 2.277a2 2 0 0 1-1.788 0l-4.212-2.106a2 2 0 0 0-1.788 0l-3.659 1.83A1 1 0 0 1 3 19.381V6.618a1 1 0 0 1 .553-.894l4.553-2.277a2 2 0 0 1 1.788 0z"/><path d="M15 5.764v15"/><path d="M9 3.236v15"/></svg>Live map</a><p>Me</p><a><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>My page</a></nav><svg class="ribbon" viewBox="0 0 600 80" preserveAspectRatio="none" aria-hidden="true"><path class="y" stroke-width="12" d="M-10 40 C 110 24, 230 56, 330 66 S 520 44, 610 26"/><path class="g" stroke-width="12" d="M-10 64 C 90 60, 180 74, 290 50 S 470 6, 610 14"/></svg><div class="me"><span aria-hidden="true">HE</span><span><strong>Hari Example</strong><small>Transport coordinator</small></span></div></div><div class="page"><div class="head"><div><h1>Live map</h1><ul class="meta"><li>Monday 25 October 2027, 14:02</li><li><span class="inst">Raiz Learning Centre</span></li></ul></div><div class="acts"></div></div><svg class="mapv" viewBox="0 0 720 330" role="img" aria-label="Map with the bus positions"><rect width="720" height="330" fill="#eceee6"/><path d="M0 40H396" stroke="#fff" stroke-width="5" fill="none"/><path d="M118 165H396" stroke="#fff" stroke-width="5" fill="none"/><path d="M250 0V330" stroke="#fff" stroke-width="5" fill="none"/><path d="M396 165H720" stroke="#fff" stroke-width="5" fill="none"/><path d="M500 92V330" stroke="#fff" stroke-width="5" fill="none"/><path d="M0 285H602" stroke="#fff" stroke-width="5" fill="none"/><path d="M0 92H720" stroke="#fff" stroke-width="12" fill="none"/><path d="M0 238H720" stroke="#fff" stroke-width="12" fill="none"/><path d="M118 0V330" stroke="#fff" stroke-width="12" fill="none"/><path d="M396 0V330" stroke="#fff" stroke-width="12" fill="none"/><path d="M602 0V330" stroke="#fff" stroke-width="12" fill="none"/><path d="M0 318L300 150L720 40" stroke="#fff" stroke-width="12" fill="none"/><rect x="262" y="104" width="120" height="52" rx="6" fill="#dfe9d6"/><rect x="512" y="250" width="80" height="60" rx="6" fill="#dfe9d6"/><path d="M620 250q40-18 100 0v80H620z" fill="#d7e6f0"/><text x="20" y="78" font-size="12" fill="#6f667c">Baniyas</text><text x="410" y="78" font-size="12" fill="#6f667c">Shamkha</text><text x="20" y="224" font-size="12" fill="#6f667c">Al Wathba</text><text x="410" y="224" font-size="12" fill="#6f667c">Al Falah</text><g transform="translate(330 196)"><rect x="-32" y="-14" width="64" height="26" rx="6" fill="#361f53"/><text y="3" font-size="12" fill="#fff" text-anchor="middle">School</text></g><g transform="translate(118 92)"><rect x="-25.0" y="-15" width="50.0" height="28" rx="14" fill="#743c9d" stroke="#fff" stroke-width="3"/><text y="4" font-size="12" font-weight="600" fill="#fff" text-anchor="middle">Bus 1</text></g><g transform="translate(500 92)"><rect x="-25.0" y="-15" width="50.0" height="28" rx="14" fill="#743c9d" stroke="#fff" stroke-width="3"/><text y="4" font-size="12" font-weight="600" fill="#fff" text-anchor="middle">Bus 2</text></g><g transform="translate(150 238)"><rect x="-25.0" y="-15" width="50.0" height="28" rx="14" fill="#743c9d" stroke="#fff" stroke-width="3"/><text y="4" font-size="12" font-weight="600" fill="#fff" text-anchor="middle">Bus 3</text></g><text x="712" y="324" font-size="10" fill="#6f667c" text-anchor="end">Map: OpenStreetMap</text></svg><div class="sc"><table class=""><thead><tr><th>Bus</th><th>Driver</th><th>Last position</th><th>Trip</th><th>Phone</th></tr></thead><tbody><tr><td>Bus 1</td><td>Rashid Example</td><td>14:02</td><td>Afternoon</td><td><span class="st ok">Sending</span></td></tr><tr><td>Bus 2</td><td>Imtiaz Example</td><td>14:02</td><td>Afternoon</td><td><span class="st ok">Sending</span></td></tr><tr><td>Bus 3</td><td>Joseph Example</td><td>13:41</td><td>Afternoon</td><td><span class="st bad">No signal for 21 minutes</span></td></tr></tbody></table></div></div></div><div class="box"><h3>How tracking works</h3><ul class="ul"><li>An Android phone in the bus runs the free app Traccar Client and stays on the charger.</li><li>Raiz accepts positions only from phones registered to a bus. A bus used by both institutions has one phone.</li><li>Positions are kept for 30 days.</li><li>The school provides the phones and a data SIM for each bus.</li></ul></div></section>
+<section class="scr" id="decisions"><div class="cap"><h2>R11 · Decisions</h2><p>What was settled while drawing, then what you already agreed.</p></div><section class="part"><h3 class="rule">Settled while drawing: say if you disagree</h3><div class="sc matrix"><table class="wrapc"><tbody><tr><td>From approval</td><td>A student is on the list as soon as the admission is approved, not only after a division is given.</td></tr><tr><td>New area, old route</td><td>When the route does not cover the new area, the coordinator picks a new route in the same step.</td></tr><tr><td>Skipped month</td><td>The student keeps the seat.</td></tr><tr><td>Seats</td><td>Counted over all routes of the bus. A bus that makes two separate trips needs its seats entered for both trips together.</td></tr><tr><td>Route given to another bus</td><td>All its students move with it.</td></tr><tr><td>New placing</td><td>Goes to the end of the pick-up order.</td></tr><tr><td>No signal</td><td>The live map says since when. A parent sees “No position right now”.</td></tr></tbody></table></div></section><section class="part"><h3 class="rule">Agreed, 9 to 14 December 2026</h3><div class="sc matrix"><table class="wrapc"><tbody><tr><td>Institutions</td><td>Kept apart. A shared bus is entered in both.</td></tr><tr><td>Fees</td><td>Change by themselves, whole months only. The coordinator sees only the transport amount.</td></tr><tr><td>Price</td><td>One for each area, both ways.</td></tr><tr><td>Full bus</td><td>Warns; a reason lets it through.</td></tr><tr><td>Pick-up order</td><td>A number for each student, with Call and WhatsApp.</td></tr><tr><td>Bus attendance</td><td>Not in Raiz.</td></tr><tr><td>Requests</td><td>Start, stop or skip months. The parent is emailed the answer.</td></tr><tr><td>Tracking</td><td>Traccar Client on an Android phone, OpenStreetMap, 30 days kept.</td></tr></tbody></table></div></section></section>
+</main>
+</div>
+<script>
+const all=[...document.querySelectorAll('.scr')],b=[...document.querySelectorAll('[data-s]')];
+function show(id){all.forEach(x=>x.classList.toggle('on',x.id===id));b.forEach(x=>x.dataset.s===id?x.setAttribute('aria-current','page'):x.removeAttribute('aria-current'));scrollTo(0,0)}
+document.addEventListener('click',e=>{const t=e.target.closest('[data-s],[data-go]');if(t)show(t.dataset.s||t.dataset.go)});
+show(location.hash.slice(1)||all[0].id);
+</script>
+</body>
+</html>

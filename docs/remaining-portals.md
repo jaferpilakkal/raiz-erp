@@ -37,7 +37,8 @@ The features the owner added on 12 Dec 2026, after comparing Raiz with ERPNext, 
 
   The Accounts wireframe was approved by the owner on 13 Dec 2026, who then asked for building to start at once
   (ADR-043). The HR wireframe, `docs/wireframes/raiz-hr-wireframe.html` v1.0, has their answers (§3.10 to §3.13); they
-  approved it on 14 Dec 2026.
+  approved it on 14 Dec 2026. Teachers, Transportation and Parents are drawn (v0.1, 14 Dec 2026) and wait for the
+  owner's approval; what was settled while drawing them is in §11.
 - **Project rules hold in every portal:**
   - every saved record sits behind the 🔒 switch, and the word "edit" never appears;
   - workflow actions are ordinary buttons;
@@ -96,7 +97,9 @@ The admission officer and today's roles keep their Release 1 rights.
 - **One login per family,** for one parent: the primary contact's email on the admission form. The office can
   change it.
 - **Siblings** are joined into one family, so one login sees every child (blueprint D1).
-- **A family's access to a child ends** when the child is withdrawn or completes school.
+- **When a child leaves** (the owner, 14 Dec 2026): leave, transport and circulars stop on the leaving day. Fees and documents stay open to
+  the parent until nothing is owed either way; then the child is no longer shown, and a family with no other child
+  loses its login.
 
 ### 1.3 Parent invitations and email
 
@@ -189,7 +192,8 @@ an hour**: a rolling hour, set by the sender's reputation.
   - **office:** contact-detail requests.
 - **Things that happened:**
   - **parent:** a new circular, a leave or transport request decided, a new remark or appreciation about their child,
-    an absence recorded without an approved request (§10.3), the monthly fee reminder (§10.2);
+    an absence recorded without an approved request (§10.3), a new report card, a contact or health request answered,
+    the monthly fee reminder (§10.2);
   - **HR:** a salary advance paid out;
   - **teacher:** a new teachers' circular, a new remark or appreciation about them;
   - **every staff member with a login:** a new salary slip, a finished appraisal, a warning (§3.13).
@@ -683,6 +687,8 @@ colleagues' feedback, targets and weights.
 - A teacher is class teacher of **one** division at most; there are no assistants.
 - Removing a division frees its teacher, who stays a teacher.
 - A division may have none.
+- **When the class teacher changes,** waiting leave requests go to the new one, who also sees the earlier absences and
+  remarks.
 
 ### 4.3 Teacher status
 - **Active**, **Inactive**, or **On long leave** (from §1.4.8).
@@ -698,11 +704,13 @@ colleagues' feedback, targets and weights.
 ### 4.5 Parents' leave requests
 - They go to the division's class teacher: the acting one during a long leave.
 - With no class teacher, they go to the coordinator.
+- **Approving records the days** as absences with approved leave. A request approved after the absence was recorded turns
+  it into an approved one.
 
 ### 4.6 Class teacher's login
 - **Their division:** its students, with contact details and parents' names.
 - **A student's profile,** without fees, payment details, the child's and parents' identity documents (Emirates ID,
-  passport) or the office's notes. Everything else on the record is shown.
+  passport) or the office's notes. Everything else on the record is shown, the health section included (§10.7).
 - **Approve or reject parents' leave requests.** The parent is emailed the decision.
 - **Record absences:** full or half day, with a reason. Approved requests count as approved absences. The total
   shows in the student's profile (coordinator, class teacher, parent). An absence without an approved request emails
@@ -712,6 +720,8 @@ colleagues' feedback, targets and weights.
 - **Upload report cards** (a PDF per student per term) and **the timetable** (one file per division). The timetable
   stays a file made outside Raiz (client, 12 Dec 2026).
 - **No marks in Raiz:** the uploaded report card is all (§10.5).
+- **No lesson updates** (the owner, 14 Dec 2026): Raiz has no subjects and no subject teachers. Mentoring on the client's list is the remarks
+  and appreciations above.
 
 ### 4.7 Every teacher's login
 Their own leave, the remarks and appreciations about them, and teachers' circulars.
@@ -727,8 +737,8 @@ Their own leave, the remarks and appreciations about them, and teachers' circula
 - **Every change here can change a student's fees, so the fee rules are strict (§5.5).**
 
 ### 5.1 Students who need transport
-- A list of every enrolled student marked "transport required". A student joins it on enrolment and leaves it on
-  withdrawal, when billing stops too.
+- A list of every student marked "transport required". A student joins it when the admission is **approved**, before a
+  division is given, and leaves it on withdrawal, when billing stops too.
 - **Filters:** grade, division, area, bus, route, and **not assigned**.
 
 ### 5.2 Buses
@@ -755,6 +765,9 @@ Their own leave, the remarks and appreciations about them, and teachers' circula
   - change their area and their **one pick-up and drop point**;
   - take them off "transport required".
 - **A full bus warns,** and the coordinator may go ahead with a reason.
+- **A new area the route does not cover:** the coordinator picks a new route in the same step.
+- **A skipped month** keeps the student's seat.
+- **Pick-up order** (the owner, 14 Dec 2026): each student on a route has an order number, set by the coordinator.
 
 ### 5.5 Fee effects
 - **Fees change automatically.** The coordinator has no access to fee collection: before saving, they see only the
@@ -798,7 +811,8 @@ Their own leave, the remarks and appreciations about them, and teachers' circula
 - The parent is emailed the decision.
 
 ### 5.8 Printable list per bus
-Students, pick-up points and parents' phones, for the supervisor.
+Students in pick-up order, pick-up points and parents' phones, for the supervisor, who has no login. On the coordinator's
+screen each student has **Call** and **WhatsApp** buttons (the owner, 14 Dec 2026). **There is no bus attendance.**
 
 ### 5.9 Live bus tracking (the step after this portal)
 - **The device:** an Android phone in each bus runs **Traccar Client**, a free, open-source app. It sends the
@@ -817,13 +831,14 @@ Students, pick-up points and parents' phones, for the supervisor.
 **Who:** one parent per family (§1.2), seeing each of their children.
 
 - **Profile:** the child's name, photo, admission number, grade, division and class teacher, and the guardians'
-  contacts. Read-only.
-- **Change my contact details:** a request to the office (institution admin, admission officer). They update the
+  contacts and the health section (§10.7). Read-only.
+- **Change my contact details or health notes:** a request to the office (institution admin, admission officer). They update the
   record behind the switch.
 - **Fees:**
   - total, pending, and this month's amount due;
   - **Pay now:** a Nomod payment link for the pending amount (§10.1);
-  - **payment history**, with each receipt to download.
+  - **payment history**, with each receipt to download;
+  - children in different institutions are paid separately, because each institution keeps its own books.
 - **Downloads:** admission letter, ID card, OT card, timetable, report cards.
 - **Leave:**
   - the child's absences and leave as the class teacher recorded them;
@@ -835,6 +850,8 @@ Students, pick-up points and parents' phones, for the supervisor.
   - the live bus location once tracking exists (§5.9).
 - **Remarks and appreciations** from the class teacher.
 - **Circulars** (§1.7).
+- **No complaint box and no lesson updates** (the owner, 14 Dec 2026).
+- **Next year's re-registration** (§10.4).
 
 ---
 
@@ -870,6 +887,8 @@ Students, pick-up points and parents' phones, for the supervisor.
 - **Nomod** (before Parents is built): an API key from the school's Nomod account, and a webhook set up in Nomod's
   settings for completed payments (§10.1).
 - **Leaving certificate:** a sample of the TC the school issues today (§10.6).
+- **The admission number from KG 2 to Grade 1:** does a child who moves from Raiz Global to Raiz Learning Centre keep the
+  same admission number? The owner's answer is yes; the client confirms it (§10.4).
 - **Store:** what it must do; the client informs the owner later.
 
 ## 9. The final flags, settled 11 Dec 2026
@@ -914,12 +933,32 @@ and drivers (they are contractors, §1.2), a timetable builder (§4.6) and a fix
 
 ### 10.4 Year end and promotion
 The deferred plan (`docs/deferred-items.md`, Promotion) is now in scope and built with the portals, so it is ready
-before the first year end on 31 March 2028:
-- pick a grade or division and move it up to the next grade, leaving out students held back or leaving;
-- a new fee plan from next year's structure (re-registration rate, no registration fee), with sibling eligibility
-  checked again;
-- students who leave become **Alumni**;
-- class teachers, transport places and the leave year roll over to the new year.
+before the first year end on 31 March 2028.
+
+**Decided** (the owner, 14 Dec 2026):
+- **Who moves up is decided by re-registration**, each year, without filling in the whole form again.
+- **KG 2 to Grade 1** is a move from Raiz Global to Raiz Learning Centre: the same admission number (the client still
+  confirms this, §8), the re-registration rate, no registration fee. Money still owed for the old year stays with Raiz
+  Global.
+- **Unpaid fees do not stop a child moving up.** They stay under the old year, where the parent still sees and pays them.
+
+**The plan** (worked out on 14 Dec 2026, **waits for the owner's confirmation** before it is drawn):
+1. **Open it.** The super admin sets next year's fees in Masters, starting from a copy of this year's. The institution
+   admin opens re-registration with a first and a last day, per institution.
+2. **Mark who stays.** Every child goes to the next grade unless the coordinator marks "Stays in the same grade".
+3. **The parent answers** for each child, after an email and a bell: **Re-register** or **Not coming back** (with the
+   reason). The page shows what Raiz already has and next year's fees. The parent changes only what is different:
+   contacts, address and area, transport, health, the Emirates ID and the photo.
+4. **The office follows up.** A list shows Not answered, Re-registered and Not coming back. The office can send a reminder,
+   or answer for a parent who phones.
+5. **The admission officer approves,** many at once. Each answer is an ordinary re-registration submission, already filled
+   in. Approving rechecks the sibling discount, makes next year's enrolment and fee plan and emails the letter.
+6. **The coordinator gives divisions and class teachers** as today, a whole class at a time. The cards are made then.
+7. **On 31 March** the old year's enrolments become Completed. Children who are not coming back, and those who finish
+   Grade 9, become **Alumni** and get the leaving certificate (§10.6). A child nobody answered for stays on a list until
+   the institution admin decides; nothing happens to them by itself.
+8. **Transport** carries over where the area is the same and transport is still wanted; others show as "not assigned".
+   Months start fresh from April. Staff leave counts again from zero.
 
 ### 10.5 Subjects and marks: not in Raiz
 The client does not need marks (the owner, 14 Dec 2026). The class teacher uploads each report card as a PDF (§4.6).
@@ -933,3 +972,21 @@ The client does not need marks (the owner, 14 Dec 2026). The class teacher uploa
   medical answers on the admission form.
 - The office keeps it, behind the switch. The class teacher sees it (§4.6), and the parent sees it read-only and can
   ask the office to change it (§6).
+
+## 11. Settled while drawing Teachers, Transportation and Parents (14 Dec 2026)
+
+These fill gaps the drawings showed. Each stands on its drawing's last screen for the owner to accept or change; they are
+final once the owner approves the drawings.
+
+| Where | What was settled |
+|---|---|
+| Teachers | The absence email goes out only for an absence of the same day, and not while a leave request for that day waits. |
+| Teachers | A replaced report card or timetable stays in the record; the parent sees the newest. |
+| Transportation | Seats are counted over all routes of a bus. |
+| Transportation | A route given to another bus takes its students with it. A newly placed student goes to the end of the order. |
+| Transportation | With no signal, the map says since when; a parent sees "No position right now". |
+| Parents | A parent pays either **this month** (all that should be paid up to the end of the month) or **everything pending**; no other amount can be typed. This widens §10.1, which says the pending amount, for the families who pay month by month. |
+| Parents | Children of the same institution are paid in one payment, with a receipt for each child. |
+| Parents | The school carries Nomod's fee; the parent pays exactly what is pending. |
+| Parents | The reminder of the 28th (§10.2) goes to families who have not paid up to the end of that month. One that pays month by month and is up to date gets none. |
+| Parents | A parent can take back a request while it waits. A new home address is asked for under Contacts; the transport coordinator then sets the new area. |

@@ -25,11 +25,11 @@ client. Details live elsewhere: tables in `docs/data-model.md`, code structure i
 | Fee collection (2) | Accountant (new role), admission officer at admission, super admin | Collect fee, receipt (tax invoice), refunds, refund letter | Phase 2: wireframe v0.4 agreed; milestones M10–M16 |
 | Accounts (8) | Accountant, super admin | Income from the fee register by mode, expenses by category, monthly report and cash balance, yearly records, monthly VAT register | Being built (M17) |
 | HR (9) | HR / office, super admin | Employees, salary sheet, leave approval, appraisals and warnings, offer letters, employee documents | Drawing approved 14 Dec 2026 |
-| Teacher (3) | Teachers (their own login) | Class students, attendance, mark lists, mentoring record, timetable, lesson updates, leave requests | Next to draw |
-| Transport coordination (4) | Transport coordinator | Students who need transport, bus assignment | In this handover |
-| Bus / van (5) | Driver or bus attendant | Pick-up and drop order, list and attendance per bus, call and WhatsApp, live location that parents can see | In this handover |
+| Teacher (3) | Teachers (their own login) | Class students, absences, remarks (mentoring), report cards and timetable as files, leave requests. No marks, no lesson updates (14 Dec 2026) | Drawn, waits for approval |
+| Transport coordination (4) | Transport coordinator | Students who need transport, bus assignment | Drawn, waits for approval |
+| Bus / van (5) | Driver or bus attendant | Pick-up and drop order, list per bus, call and WhatsApp, live location that parents can see. No login and no bus attendance (14 Dec 2026) | Drawn with Transportation |
 | Store (7) | Storekeeper | Uniform measurements and distribution, books and notebooks distribution, stock register | Needed; the client settles its details later (14 Dec 2026) |
-| Parents (6) | Parents (their own login) | Payment history, fees due, transport status, bus live location, daily lesson updates, mark lists, appraisals and warnings, complaint box | In this handover |
+| Parents (6) | Parents (their own login) | Payment history, fees due, online payment, transport status, bus live location, remarks, report cards, circulars. No lesson updates, marks or complaint box (14 Dec 2026) | Drawn, waits for approval |
 
 ## 3. Shared data and its owner
 **The rule: every kind of data has exactly one owning portal, which writes it. Other portals read it, or ask the
@@ -49,9 +49,8 @@ owner's workflow to change it.** This is what keeps interconnected portals from 
 | Payments, receipts, credit notes, refunds | Fee collection | Accounts, Parents | Phase 2 |
 | Which months a student uses transport, and the area | Fee collection now (month ticks); Transport coordination later | Bus, Parents | Partly — see D4 |
 | Routes, vehicles, stops, bus assignments | Transport coordination | Bus, Parents | Later |
-| Trip attendance, live location | Bus | Transport, Parents | Later |
-| Attendance, marks, lessons, mentoring, timetable | Teacher | Parents | Later |
-| Student appraisals and warnings, complaints | Open — see D8 | Parents | Later |
+| Live location | Transport coordination | Parents | Later |
+| Absences, remarks, report cards, timetable | Teacher | Parents | Later |
 | Stock, uniform and book distribution | Store | Accounts | Later |
 | Expenses, cash balance, VAT register | Accounts | — | Later (full books in the ERP, ADR-042) |
 | Salaries, leave, offer letters, employee documents | HR | Accounts (salary costs) | Later |
@@ -122,12 +121,14 @@ Each needs a decision record (ADR) before the portal that needs it is built; the
 - **D5 — What the Accounts portal holds.** Decided 12–13 Dec 2026 (ADR-042): full books in the ERP, per institution
   (`docs/remaining-portals.md` §2). The VAT return, e-invoicing and a fixed-asset register stay outside.
 - **D6 — The year-end move up.** Promotion (deferred, from AY 2028–29) touches enrolment, fee plan, unpaid balances,
-  divisions and transport. When: designed during 2027, before the 2028–29 intake opens.
+  divisions and transport. **Settled 14 Dec 2026:** by yearly re-registration; the plan is `docs/remaining-portals.md`
+  §10.4.
 - **D7 — Logins beyond the office.** Parents (phone number and a one-time code), teachers and drivers on their phones.
   The first users outside the office change the security picture (ADR-002 revisited). Sending codes by SMS or
   WhatsApp costs money per message. When: before Parents; earlier if Teacher comes first.
 - **D8 — Student appraisals, warnings and complaints.** Parents see them; the client's list does not say who writes
-  them (teachers, the office) or who answers complaints. When: before Teacher or Parents.
+  them (teachers, the office) or who answers complaints. **Settled 14 Dec 2026:** the class teacher writes remarks and
+  appreciations; there is no complaint box.
 - **D9 — One or both institutions.** Phase 1 scopes everything by institution. HR and Accounts may need both
   together (shared staff, one company's books). When: before HR and Accounts.
 

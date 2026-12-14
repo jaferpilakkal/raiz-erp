@@ -1,0 +1,792 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RAIZ ERP — Teachers portal</title>
+<style>
+/* Sample pages for the brand audit of 13 Dec 2026. Prototypes: the app does not use this file. */
+
+@font-face {
+  font-family: "Poppins";
+  src: url("../design/brand-audit/assets/fonts/Poppins-Regular.ttf");
+  font-weight: 400;
+}
+@font-face {
+  font-family: "Poppins";
+  src: url("../design/brand-audit/assets/fonts/Poppins-SemiBold.ttf");
+  font-weight: 600;
+}
+/* the cut the app already uses in its PDFs: every digit the same width, so columns of money line up */
+@font-face {
+  font-family: "Poppins Tabular";
+  src: url("../design/brand-audit/assets/fonts/PoppinsTabular-Regular.ttf");
+  font-weight: 400;
+}
+@font-face {
+  font-family: "Poppins Tabular";
+  src: url("../design/brand-audit/assets/fonts/PoppinsTabular-SemiBold.ttf");
+  font-weight: 600;
+}
+
+:root {
+  /* brand book swatches */
+  --purple: #743c9d;
+  --purple-dark: #5c2e7e;
+  --deep: #361f53;
+  --green: #00ab7b;
+  --yellow: #ffd43f;
+  /* neutrals, tinted from the deep purple */
+  --ink: #231b2e;
+  --muted: #5d5569;
+  --line: #e6e1ec;
+  --edge: #8b8398;
+  --tint: #f8f6fb;
+  --tint-2: #efe9f5;
+  --lilac: #d3c7e1;
+  /* status: as in the app */
+  --ok: #2e9467;
+  --warn: #c77700;
+  --bad: #d92d20;
+  --info: #2e6fd9;
+  --off: #8b8398;
+  --bad-text: #b42318;
+  --r: 8px;
+  --font: "Poppins", system-ui, sans-serif;
+  --num: "Poppins Tabular", "Poppins", system-ui, sans-serif;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+html {
+  -webkit-text-size-adjust: 100%;
+}
+body {
+  margin: 0;
+  background: #fff;
+  color: var(--ink);
+  font: 400 13px/20px var(--font);
+  accent-color: var(--purple);
+  caret-color: var(--purple);
+}
+::selection {
+  background: var(--yellow);
+  color: var(--deep);
+}
+h1,
+h2,
+h3,
+p,
+dl,
+dd,
+ul,
+ol,
+fieldset,
+figure {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+ul,
+ol {
+  list-style: none;
+}
+h1,
+h2,
+h3 {
+  font-weight: 600;
+  text-wrap: balance;
+}
+a {
+  color: var(--purple);
+  text-underline-offset: 3px;
+  text-decoration-thickness: 1px;
+}
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+:focus-visible {
+  outline: 2px solid var(--purple);
+  outline-offset: 2px;
+}
+.num {
+  font-family: var(--num);
+}
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.ico {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* buttons */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 0 16px;
+  border: 1px solid var(--edge);
+  border-radius: var(--r);
+  background: #fff;
+  color: var(--ink);
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 0.15s ease-out, border-color 0.15s ease-out;
+}
+.btn:hover {
+  background: var(--tint-2);
+}
+.btn:active {
+  background: var(--lilac);
+}
+.btn.primary {
+  border-color: var(--purple);
+  background: var(--purple);
+  color: #fff;
+}
+.btn.primary:hover {
+  border-color: var(--purple-dark);
+  background: var(--purple-dark);
+}
+.btn.primary:active {
+  background: var(--deep);
+}
+.btn:disabled {
+  opacity: 0.5;
+  pointer-events: none;
+}
+.btn.small {
+  min-height: 32px;
+  padding: 0 12px;
+  font-weight: 400;
+}
+.btn.icon {
+  width: 32px;
+  min-height: 32px;
+  padding: 0;
+  border-color: var(--line);
+  color: var(--muted);
+}
+
+/* fields */
+.field {
+  display: grid;
+  gap: 6px;
+  align-content: start;
+  min-width: 0;
+}
+.field > label,
+.field > .label {
+  font-weight: 600;
+}
+.req {
+  color: var(--bad-text);
+}
+.in,
+select.in {
+  width: 100%;
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--edge);
+  border-radius: var(--r);
+  background-color: #fff;
+}
+select.in {
+  appearance: none;
+  padding-right: 32px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%235d5569' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' viewBox='0 0 24 24'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 10px center;
+}
+.in::placeholder {
+  color: #6f667c;
+  opacity: 1;
+}
+.in:hover {
+  border-color: var(--purple);
+}
+.in:focus-visible {
+  border-color: var(--purple);
+  outline: 3px solid var(--lilac);
+  outline-offset: 0;
+}
+.hint {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 18px;
+}
+
+/* the ribbon: lib/ribbon.ts, the two lines at the foot of the letterhead */
+.ribbon {
+  display: block;
+  width: 100%;
+  fill: none;
+}
+.ribbon .y {
+  stroke: var(--yellow);
+}
+.ribbon .g {
+  stroke: var(--green);
+}
+
+/* ---------- staff shell ---------- */
+.staff {
+  display: grid;
+  grid-template-columns: 232px minmax(0, 1fr);
+  min-height: 100vh;
+  background: linear-gradient(to right, var(--deep) 232px, #fff 232px);
+}
+.side {
+  position: sticky;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--purple) transparent;
+  background: var(--deep);
+  color: var(--lilac);
+  padding: 22px 12px 12px;
+}
+.side > img {
+  width: 126px;
+  height: 42px;
+  margin: 0 0 20px 8px;
+}
+.side nav {
+  display: grid;
+  gap: 2px;
+}
+.side nav p {
+  margin: 14px 0 2px 12px;
+  font-size: 12px;
+  line-height: 16px;
+}
+.side nav a {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 34px;
+  padding: 0 12px;
+  border-radius: var(--r);
+  color: #e9e2f1;
+  text-decoration: none;
+  transition: background-color 0.15s ease-out;
+}
+.side nav a:hover {
+  background: rgb(255 255 255 / 0.08);
+}
+.side nav a[aria-current] {
+  background: var(--purple);
+  color: #fff;
+  font-weight: 600;
+}
+.side nav a[aria-current] .ico {
+  color: var(--yellow);
+}
+.side nav b {
+  margin-left: auto;
+  padding: 0 8px;
+  border-radius: 99px;
+  background: var(--yellow);
+  color: var(--deep);
+  font-size: 12px;
+}
+.side :focus-visible {
+  outline-color: var(--yellow);
+  outline-offset: -2px;
+}
+.side .ribbon {
+  flex: none;
+  width: calc(100% + 24px);
+  height: 26px;
+  margin: auto -12px 10px;
+}
+.side .ribbon path {
+  vector-effect: non-scaling-stroke;
+  stroke-width: 2.5px;
+}
+.me {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 8px;
+  border: 0;
+  border-radius: var(--r);
+  background: none;
+  text-align: left;
+  cursor: pointer;
+}
+.me:hover {
+  background: rgb(255 255 255 / 0.08);
+}
+.me > span:first-child {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--yellow);
+  color: var(--deep);
+  font-size: 12px;
+  font-weight: 600;
+}
+.me strong {
+  display: block;
+  color: #fff;
+}
+.me small {
+  font-size: 12px;
+}
+.me .ico {
+  margin-left: auto;
+}
+.topbar {
+  display: none;
+}
+.page {
+  display: grid;
+  gap: 24px;
+  align-content: start;
+  min-width: 0;
+  padding: 26px 32px 48px;
+}
+.head {
+  display: flex;
+  align-items: end;
+  gap: 8px 24px;
+}
+.head > div:first-child {
+  min-width: 0;
+  margin-right: auto;
+}
+.head h1 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  color: var(--deep);
+  font-size: 24px;
+  line-height: 32px;
+  letter-spacing: -0.01em;
+}
+.head h1 > small {
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+.crumb {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 2px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  color: var(--muted);
+}
+.meta li:not(:last-child)::after {
+  content: "·";
+  margin: 0 8px;
+}
+.acts {
+  display: flex;
+  gap: 8px;
+}
+
+/* the brand book's label and line: it names a part of the page without drawing a box round it */
+.rule {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--purple);
+  font-size: 14px;
+  line-height: 24px;
+}
+.rule::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--line);
+}
+.rule small {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 400;
+}
+.rule .btn {
+  order: 1;
+}
+.part {
+  display: grid;
+  gap: 12px;
+  align-content: start;
+  min-width: 0;
+}
+
+/* status: a dot and the word, as in the app */
+.st {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 400;
+  letter-spacing: 0;
+  white-space: nowrap;
+}
+.st::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--off);
+}
+.st.ok::before {
+  background: var(--ok);
+}
+.st.warn::before {
+  background: var(--warn);
+}
+.st.bad::before {
+  background: var(--bad);
+}
+.st.info::before {
+  background: var(--info);
+}
+/* an institution: an upright bar, never a dot, always beside its name */
+.inst {
+  white-space: nowrap;
+}
+.inst::before {
+  content: "";
+  display: inline-block;
+  width: 4px;
+  height: 14px;
+  margin-right: 8px;
+  vertical-align: -2px;
+  border-radius: 2px;
+  background: var(--purple);
+}
+.inst.rg::before {
+  background: var(--green);
+}
+
+/* tabs */
+.tabs {
+  display: flex;
+  gap: 4px;
+  overflow-x: auto;
+  border-bottom: 1px solid var(--line);
+  scrollbar-width: none;
+}
+.tabs a,
+.tabs button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 12px;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  background: none;
+  color: var(--muted);
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.tabs a:hover,
+.tabs button:hover {
+  color: var(--purple);
+}
+.tabs [aria-current],
+.tabs [aria-pressed="true"] {
+  border-color: var(--purple);
+  color: var(--deep);
+  font-weight: 600;
+}
+.tabs :focus-visible {
+  outline-offset: -3px;
+}
+
+/* tables */
+.scroll {
+  overflow-x: auto;
+  min-width: 0;
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+th,
+td {
+  height: 36px;
+  padding: 0 12px;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  white-space: nowrap;
+}
+th {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 400;
+}
+tbody tr:hover {
+  background: var(--tint);
+}
+td a {
+  color: var(--purple);
+  font-weight: 600;
+  text-decoration: none;
+}
+td a:hover {
+  text-decoration: underline;
+}
+.r {
+  text-align: right;
+}
+td.r,
+tfoot .r {
+  font-family: var(--num);
+}
+.none {
+  color: #6f667c;
+}
+tfoot td,
+tfoot th {
+  border: 0;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 600;
+}
+td strong {
+  font-weight: 600;
+}
+
+/* the owed tile: deep purple means "what is owed now", on every screen that shows it */
+.owed {
+  display: grid;
+  align-content: start;
+  gap: 2px;
+  padding: 16px 20px;
+  border-radius: 12px;
+  background: var(--deep);
+  color: #fff;
+}
+.owed p:first-child {
+  color: var(--lilac);
+}
+.big {
+  font-size: 26px;
+  line-height: 34px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+.owed a {
+  color: #fff;
+}
+.owed :focus-visible {
+  outline-color: var(--yellow);
+}
+
+/* figures in a row, split by lines instead of boxes */
+.figs {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.figs > div:not(.owed) {
+  padding: 4px 20px;
+  border-left: 1px solid var(--line);
+}
+.figs > div:not(.owed):first-child {
+  padding-left: 0;
+  border: 0;
+}
+.figs > .owed + div {
+  border: 0;
+}
+.figs p:first-child {
+  color: var(--muted);
+}
+.figs .owed p:first-child {
+  color: var(--lilac);
+}
+.pairs {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 2px 12px;
+}
+.pairs dd {
+  font-family: var(--num);
+  text-align: right;
+}
+
+
+/* the wireframe around the screens */
+body{background:#eeebf2;font-size:13px}
+.wf{display:grid;grid-template-columns:250px minmax(0,1fr);min-height:100vh}
+.idx{position:sticky;top:0;height:100vh;overflow-y:auto;background:#fff;border-right:1px solid var(--line);padding:20px 14px}
+.idx h1{font-size:16px;line-height:22px;color:var(--deep)}
+.idx>p{color:var(--muted);font-size:12px;line-height:18px;margin:2px 0 8px}
+.idx .grp{margin:14px 0 2px 10px;color:var(--muted);font-size:12px}
+.idx button{display:block;width:100%;min-height:30px;padding:4px 10px;border:0;border-radius:6px;background:none;text-align:left;cursor:pointer}
+.idx button:hover{background:var(--tint)}
+.idx button[aria-current]{background:var(--tint-2);color:var(--deep);font-weight:600}
+.scrs{padding:28px 32px 64px;min-width:0}
+.scr{display:none}.scr.on{display:grid;grid-template-columns:minmax(0,1fr);gap:20px;align-content:start}
+.cap h2{font-size:20px;line-height:28px;color:var(--deep)}
+.cap p{color:var(--muted);max-width:72ch}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;align-items:start}
+.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;align-items:start}
+.col{display:grid;grid-template-columns:minmax(0,1fr);gap:20px;align-content:start;min-width:0}
+.two.pair{grid-template-columns:375px minmax(0,1fr)}
+.lab{margin-bottom:-12px;color:var(--muted);font-size:12px}
+/* one app window */
+.win{display:grid;grid-template-columns:196px minmax(0,1fr);background:#fff;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.win .side{position:static;height:auto;min-height:100%;padding:16px 8px 8px}
+.win .side>img{width:108px;height:36px;margin:0 0 12px 8px}
+.win .side nav a{min-height:30px;padding:0 10px;gap:10px;cursor:default}
+.win .side nav a[data-go]{cursor:pointer}
+.win .side nav p{margin:10px 0 2px 10px}
+.win .side .ribbon{width:calc(100% + 16px);height:20px;margin:auto -8px 8px;padding-top:0}
+.win .me{cursor:default}.win .me>span:first-child{width:30px;height:30px}
+.win .page{padding:20px 24px 28px;gap:20px}
+.head h1{flex-wrap:wrap}.head h1,.head h3{color:var(--deep)}
+.acts{align-items:center}
+.bell{position:relative;display:inline-grid;place-items:center;width:32px;height:32px;color:var(--muted)}
+.bell b{position:absolute;top:-2px;right:-2px;min-width:16px;padding:0 4px;border-radius:8px;background:var(--yellow);color:var(--deep);font-size:11px;line-height:16px;text-align:center}
+.btn{cursor:pointer;min-height:34px}.btn.red{color:var(--bad-text);border-color:var(--bad-text)}
+td .btn{margin:4px 4px 4px 0}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.in{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.in.area{min-height:64px;align-items:start;padding-top:8px}
+.in.ph{color:var(--hint,#6f667c)}
+.in .ico{color:var(--muted)}
+.dl{display:grid;grid-template-columns:minmax(110px,auto) minmax(0,1fr);gap:6px 20px}
+.dl dt{color:var(--muted)}
+.list{display:grid}.list>li{display:flex;align-items:center;gap:12px;min-height:40px;padding:6px 0;border-bottom:1px solid var(--line)}
+.list>li>:last-child:not(:first-child){margin-left:auto}
+.list .who{min-width:0}.list small,.sub{display:block;color:var(--muted);font-size:12px;line-height:18px}
+.lk{color:var(--purple);font-weight:600;cursor:pointer;text-decoration:none;background:none;border:0;padding:0}
+.lk:hover{text-decoration:underline}
+.lockb{order:1;margin-left:auto}
+.rule .btn.icon{width:30px;min-height:30px}
+.box{border:1px solid var(--line);border-radius:8px;padding:16px;background:#fff}
+.box>h3{margin-bottom:8px;color:var(--deep);font-size:14px}
+.ul{display:grid;gap:5px}.ul li{padding-left:14px;position:relative}.ul li::before{content:"";position:absolute;left:2px;top:8px;width:5px;height:5px;border-radius:50%;background:var(--purple)}
+.dlg{border-radius:8px;background:#fff;box-shadow:0 8px 28px rgb(54 31 83/.16);overflow:hidden}
+.dlg>h3{padding:14px 18px 0;color:var(--deep);font-size:16px;line-height:24px}
+.dlg>div{display:grid;gap:12px;padding:12px 18px 16px}
+.dlg>footer{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;padding:12px 18px;border-top:1px solid var(--line)}
+.dlg>footer .l{margin-right:auto}
+.alert{display:grid;gap:4px;padding:10px 14px;border-left:4px solid var(--info);background:var(--tint)}
+.alert.warn{border-color:var(--warn)}.alert.ok{border-color:var(--ok)}
+.rad{display:flex;flex-wrap:wrap;gap:6px 18px}
+.rad span::before,.chk span::before{content:"";display:inline-block;width:14px;height:14px;margin-right:7px;vertical-align:-2px;border:1.5px solid var(--edge);border-radius:50%;background:#fff}
+.rad .on::before{border:4.5px solid var(--purple)}
+.chk{display:flex;flex-wrap:wrap;gap:6px 16px}.chk span::before{border-radius:4px}
+.chk .on::before{border-color:var(--purple);background:var(--purple) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='4'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E") center/10px no-repeat}
+.chk .past{color:#6f667c}.chk .past::before{border-style:dashed;background:var(--tint)}
+.avatar{display:grid;place-items:center;flex:none;width:40px;height:40px;border-radius:50%;background:var(--tint-2);color:var(--deep);font-weight:600}
+.avatar.lg{width:72px;height:72px;font-size:20px}
+.person{display:flex;align-items:center;gap:16px}
+.matrix{background:#fff;border:1px solid var(--line);border-radius:8px}
+.matrix td,.matrix th{white-space:normal;vertical-align:top;padding:9px 12px}
+.matrix td:first-child{font-weight:600;width:210px}
+.wrapc td{white-space:normal;padding-top:8px;padding-bottom:8px}
+.sc{overflow-x:auto;min-width:0}
+.owed{border-radius:8px}
+/* a parent's page */
+.par{background:#fff;border:1px solid var(--line);border-radius:8px;overflow:hidden;font-size:16px;line-height:24px}
+.par .ph1{position:relative;overflow:hidden;display:flex;justify-content:space-between;gap:16px;min-height:112px;padding:18px 24px 30px;background:var(--purple);color:#fff}
+.par .ph1 img{height:40px;width:auto}.par .ph1 .ribbon{position:absolute;left:0;bottom:-6px;height:40px}
+.par .ph1>div{position:relative;z-index:1;display:grid;gap:8px;align-content:start;justify-items:end;font-size:14px}
+.par .ph1 a{color:#fff;cursor:pointer}
+.par .pnav{display:flex;gap:4px;overflow-x:auto;padding:0 16px;border-bottom:1px solid var(--line)}
+.par .pnav a{display:flex;align-items:center;gap:8px;min-height:48px;padding:0 12px;border-bottom:3px solid transparent;color:var(--muted);font-size:14px;text-decoration:none;white-space:nowrap;cursor:pointer}
+.par .pnav a[aria-current]{border-color:var(--purple);color:var(--deep);font-weight:600}
+.par .pb{display:grid;gap:26px;padding:24px;max-width:900px}
+.par .lab2{justify-self:start;padding:4px 12px;border-radius:8px;background:var(--yellow);color:var(--deep);font-size:16px;font-weight:600}
+.par .part{gap:14px}.par .btn{min-height:44px;font-size:15px}.par .in{min-height:44px;font-size:15px}
+.par td,.par th{height:44px;font-size:14px}.par .hint,.par .sub,.par small{font-size:14px;line-height:20px}
+.par .st{font-size:14px}.par h3{font-size:18px;line-height:26px;color:var(--deep)}
+.par .rad,.par .chk{gap:12px 22px}.par .list>li{min-height:52px}
+.kid{display:grid;gap:14px;padding:18px;border:1px solid var(--line);border-radius:8px}
+.par{container-type:inline-size}
+@container (max-width:560px){.par .pnav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:0;padding:0}.par .pnav a{flex-direction:column;justify-content:center;gap:2px;min-height:56px;padding:0 2px;font-size:12px;line-height:16px}}
+.par .pb>.btn{justify-self:start}.phone .pb>.btn{justify-self:stretch}
+.phone{width:375px;max-width:100%}
+.phone .pb{padding:18px 16px}
+.mail{background:#fff;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.mail>p{padding:10px 18px;border-bottom:1px solid var(--line);color:var(--muted);font-size:12px}.mail>p b{display:block;color:var(--ink);font-size:14px}
+.mail>div{display:grid;gap:10px;padding:16px 18px}
+.mapv{display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:8px;background:#f3f5ef}
+.print{background:#fff;border:1px solid var(--line);padding:24px;font-size:12px;line-height:18px}
+.print h3{display:flex;justify-content:space-between;align-items:end;padding-bottom:8px;border-bottom:2px solid var(--purple);color:var(--deep);font-size:14px}
+.figs{grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px 0}
+.figs .big{font-size:22px;line-height:30px}
+@media(max-width:1100px){.two,.two.pair,.three{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:860px){.wf{display:block}.idx{position:static;height:auto;max-height:230px;border-right:0;border-bottom:1px solid var(--line)}.scrs{padding:18px 12px 48px}
+.win{display:block}.win .side{display:none}.win .page{padding:16px 14px 22px}.head{flex-wrap:wrap}.head .acts{width:100%;flex-wrap:wrap}.figs{grid-template-columns:repeat(2,minmax(0,1fr))}.figs>div:not(.owed){padding:0 8px;border:0}.figs>.owed{grid-column:1/-1}
+.par .ph1{padding:14px 16px 28px}.par .pb{padding:18px 14px}.dl{grid-template-columns:minmax(0,1fr) minmax(0,1.3fr)}.list>li{flex-wrap:wrap}}
+</style>
+</head>
+<body>
+<div class="wf">
+<nav class="idx" aria-label="Screens"><h1>Teachers portal</h1><p><strong>v0.1 · for your approval</strong><br>14 December 2026</p><p class="grp">Overview</p><button type="button" data-s="scope">T0 · What it does and who does it</button><p class="grp">Academic coordinator</p><button type="button" data-s="dash">T1 · Dashboard</button><button type="button" data-s="list">T2 · Teachers</button><button type="button" data-s="prof">T3 · A teacher's profile</button><button type="button" data-s="leave">T4 · Teachers' leave</button><button type="button" data-s="circ">T5 · Circulars</button><p class="grp">Class teacher</p><button type="button" data-s="cls">T6 · My class</button><button type="button" data-s="stu">T7 · A student</button><button type="button" data-s="reqs">T8 · Leave requests</button><button type="button" data-s="abs">T9 · Record absence</button><button type="button" data-s="cards">T10 · Report cards and timetable</button><p class="grp">Every teacher</p><button type="button" data-s="mine">T11 · My page</button><p class="grp">For you</p><button type="button" data-s="decisions">T12 · Decisions</button><p style="margin-top:16px">In the approved Raiz look. Boxes with a shadow are windows that open from the page above them.<br><br>The small lock is the quiet switch: a saved part is read-only until it is switched on.<br><br>All names and figures are made up.</p></nav>
+<main class="scrs">
+<section class="scr" id="scope"><div class="cap"><h2>T0 · What it does and who does it</h2><p>The coordinator looks after the teachers. Each class teacher looks after one class. Every teacher has their own page.</p></div>
+<div class="sc matrix"><div class="sc"><table class="wrapc"><thead><tr><th>Who</th><th>Teachers</th><th>Students</th><th>Circulars</th></tr></thead><tbody><tr><td>Academic coordinator<span class="sub">own institution</span></td><td>Teachers list, class teachers, teachers' leave, remarks about teachers</td><td>Every student's leave and remarks, read only. Answers leave requests when a class has no teacher</td><td>Posts for parents (Academic) and for teachers</td></tr><tr><td>Class teacher<span class="sub">own class</span></td><td>Own page</td><td>Absences, leave requests, remarks, report cards, timetable. Sees no fees and no ID documents</td><td>Reads teachers' circulars</td></tr><tr><td>Every teacher</td><td>Own leave, and the remarks about them</td><td><span class="none">–</span></td><td>Reads teachers' circulars</td></tr><tr><td>Institution admin, super admin</td><td>As the coordinator</td><td>As the coordinator</td><td>Posts for parents (Management) and for teachers</td></tr><tr><td>HR</td><td>Verifies teachers' leave</td><td><span class="none">–</span></td><td><span class="none">–</span></td></tr><tr><td>Parents</td><td><span class="none">–</span></td><td>See the absences, remarks and report cards of their own child</td><td>Read those for their child</td></tr></tbody></table></div></div>
+<div class="two"><div class="box"><h3>How it meets the other portals</h3><ul class="ul"><li>The teachers list is everyone with the teacher role. HR adds the person; the coordinator can give the role here.</li><li>A teacher's leave entered here appears in HR the same moment. HR verifies it and the salary follows.</li><li>An absence, remark, report card or timetable shows in the Parents portal at once.</li><li>When HR removes someone from staff, they leave the teachers list and their class the same moment.</li></ul></div>
+<div class="box"><h3>Not in Raiz</h3><ul class="ul"><li>Marks and subjects. Report cards are uploaded as files.</li><li>Lesson updates.</li><li>A timetable maker. The timetable is one uploaded file for each class.</li><li>A daily register. Only absences are recorded.</li></ul></div></div></section>
+<section class="scr" id="dash"><div class="cap"><h2>T1 · Dashboard</h2><p>Today's divisions and students stay as they are. Two parts are new.</p></div><div class="win"><div class="side"><img src="../design/brand-audit/assets/logo-deep.png" alt="Raiz Learning Centre" width="108" height="36"><nav aria-label="Menu"><a data-go="dash" aria-current=page><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/></svg>Dashboard</a><p>Academics</p><a><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 5h8"/><path d="M13 12h8"/><path d="M13 19h8"/><path d="m3 17 2 2 4-4"/><path d="m3 7 2 2 4-4"/></svg>Allocation</a><a><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M21 9H3"/><path d="M21 15H3"/></svg>Divisions</a><a><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z"/><path d="M22 10v6"/><path d="M6 12.5V16a6 3 0 0 0 12 0v-3.5"/></svg>Students</a><p>Teachers</p><a data-go="list"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><path d="M16 3.128a4 4 0 0 1 0 7.744"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><circle cx="9" cy="7" r="4"/></svg>Teachers</a><a data-go="leave"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 2v3"/><path d="m2 2 20 20"/><path d="M21 9h-5.5"/><path d="M3 9h6"/><path d="M3.586 3.586A2 2 0 003 5v14a2 2 0 002 2h14a2 2 0 001.414-.586"/><path d="M8.656 3H19a2 2 0 012 2v10.344"/></svg>Teachers' leave</a><a data-go="circ"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 6a13 13 0 0 0 8.4-2.8A1 1 0 0 1 21 4v12a1 1 0 0 1-1.6.8A13 13 0 0 0 11 14H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2z"/><path d="M6 14a12 12 0 0 0 2.4 7.2 2 2 0 0 0 3.2-2.4A8 8 0 0 1 10 14"/><path d="M8 6v8"/></svg>Circulars</a><a data-go="reqs"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg>Leave requests<b>1</b></a><p>Me</p><a data-go="mine"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>My page</a></nav><svg class="ribbon" viewBox="0 0 600 80" preserveAspectRatio="none" aria-hidden="true"><path class="y" stroke-width="12" d="M-10 40 C 110 24, 230 56, 330 66 S 520 44, 610 26"/><path class="g" stroke-width="12" d="M-10 64 C 90 60, 180 74, 290 50 S 470 6, 610 14"/></svg><div class="me"><span aria-hidden="true">ME</span><span><strong>Maryam Example</strong><small>Academic coordinator</small></span></div></div><div class="page"><div class="head"><div><h1>Dashboard</h1><ul class="meta"><li>Monday 25 October 2027</li><li><span class="inst">Raiz Learning Centre</span></li></ul></div><div class="acts"><span class="bell" aria-label="2 unread"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.268 21a2 2 0 0 0 3.464 0"/><path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"/></svg><b>2</b></span></div></div><div class="two"><div class="col"><section class="part"><h3 class="rule">Needs action</h3><ul class="list"><li><span class="who"><span class="st warn">To answer</span><small>Leave request for Grade 4 A, which has no class teacher</small></span><a class="lk" data-go="reqs">Open</a></li><li><span class="who"><span class="st warn">To fill in</span><small>Appraisal of Ahmed Example, started by HR</small></span><a class="lk">Open</a></li><li><span class="who"><span class="st ">No teacher</span><small>Grade 4 A has no class teacher</small></span><a class="lk">Choose</a></li></ul></section></div><div class="col"><section class="part"><h3 class="rule">Teachers away today<a class="lk" data-go="leave">Add leave</a></h3><ul class="list"><li><span class="who"><strong>Yusuf Example</strong><small>Arabic. Full day, entered 7:40</small></span><span class="st warn">To verify</span></li></ul></section><section class="part"><h3 class="rule">Coming up</h3><ul class="list"><li><span class="who"><strong>Sara Example</strong><small>On long leave 1 November to 10 December. Bilal Example acts for Grade 1 A</small></span><span class="st info">Planned</span></li></ul></section></div></div></div></div></section>
+<section class="scr" id="list"><div class="cap"><h2>T2 · Teachers</h2><p>Everyone with the teacher role in this institution. Adding a person here gives them the role; taking them off takes it away.</p></div><div class="win"><div class="side"><img src="../design/brand-audit/assets/logo-deep.png" alt="Raiz Learning Centre" width="108" height="36"><nav aria-label="Menu"><a data-go="dash"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/></svg>Dashboard</a><p>Academics</p><a><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 5h8"/><path d="M13 12h8"/><path d="M13 19h8"/><path d="m3 17 2 2 4-4"/><path d="m3 7 2 2 4-4"/></svg>Allocation</a><a><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M21 9H3"/><path d="M21 15H3"/></svg>Divisions</a><a><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z"/><path d="M22 10v6"/><path d="M6 12.5V16a6 3 0 0 0 12 0v-3.5"/></svg>Students</a><p>Teachers</p><a data-go="list" aria-current=page><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><path d="M16 3.128a4 4 0 0 1 0 7.744"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><circle cx="9" cy="7" r="4"/></svg>Teachers</a><a data-go="leave"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 2v3"/><path d="m2 2 20 20"/><path d="M21 9h-5.5"/><path d="M3 9h6"/><path d="M3.586 3.586A2 2 0 003 5v14a2 2 0 002 2h14a2 2 0 001.414-.586"/><path d="M8.656 3H19a2 2 0 012 2v10.344"/></svg>Teachers' leave</a><a data-go="circ"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 6a13 13 0 0 0 8.4-2.8A1 1 0 0 1 21 4v12a1 1 0 0 1-1.6.8A13 13 0 0 0 11 14H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2z"/><path d="M6 14a12 12 0 0 0 2.4 7.2 2 2 0 0 0 3.2-2.4A8 8 0 0 1 10 14"/><path d="M8 6v8"/></svg>Circulars</a><a data-go="reqs"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg>Leave requests<b>1</b></a><p>Me</p><a data-go="mine"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>My page</a></nav><svg class="ribbon" viewBox="0 0 600 80" preserveAspectRatio="none" aria-hidden="true"><path class="y" stroke-width="12" d="M-10 40 C 110 24, 230 56, 330 66 S 520 44, 610 26"/><path class="g" stroke-width="12" d="M-10 64 C 90 60, 180 74, 290 50 S 470 6, 610 14"/></svg><div class="me"><span aria-hidden="true">ME</span><span><strong>Maryam Example</strong><small>Academic coordinator</small></span></div></div><div class="page"><div class="head"><div><h1>Teachers <small>7</small></h1><ul class="meta"><li><span class="inst">Raiz Learning Centre</span></li></ul></div><div class="acts"><button class="btn primary" type="button"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg>Add teacher</button></div></div><div class="sc"><table class=""><thead><tr><th>Teacher</th><th>Job title</th><th>Class teacher of</th><th>Status</th><th class="r">Days off this year</th></tr></thead><tbody><tr><td><a class="lk" data-go="prof">Ahmed Example</a></td><td>Teacher, Maths</td><td>Grade 7 A</td><td><span class="st ok">Active</span></td><td class=r>1</td></tr><tr><td><a class="lk" data-go="prof">Bilal Example</a></td><td>Teacher, PE</td><td><span class="none">–</span></td><td><span class="st ok">Active</span></td><td class=r>2.5</td></tr><tr><td><a class="lk" data-go="prof">Noor Example</a></td><td>Class teacher, Grade 2</td><td>Grade 2 A</td><td><span class="st ok">Active</span></td><td class=r>4</td></tr><tr><td><a class="lk" data-go="prof">Omar Example</a></td><td>Teacher, Science</td><td>Grade 5 A</td><td><span class="st ok">Active</span></td><td class=r>3</td></tr><tr><td><a class="lk" data-go="prof">Salma Example</a></td><td>Teacher, Islamic</td><td>Grade 3 A</td><td><span class="st ok">Active</span></td><td class=r>2</td></tr><tr><td><a class="lk" data-go="prof">Sara Example</a></td><td>Teacher, English</td><td>Grade 1 A</td><td><span class="st ok">Active</span></td><td class=r>2</td></tr><tr><td><a class="lk" data-go="prof">Yusuf Example</a></td><td>Teacher, Arabic</td><td><span class="none">–</span></td><td><span class="st warn">Away today</span></td><td class=r>1.5</td></tr></tbody></table></div></div></div><div class="two"><div class="col"><div class="dlg"><h3>Add teacher</h3><div><div class="field"><span class="label">Staff member<span class=req> *</span></span><span class="in "><span>Khalid Example, Librarian</span><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/></svg></span><p class=hint>Any active person on the staff list, also one employed by Raiz Global.</p></div><div class="field"><span class="label">Email<span class=req> *</span></span><span class="in "><span>khalid@example.com</span></span><p class=hint>They have no login yet, so Raiz sends an invitation.</p></div></div><footer><button class="btn " type="button">Cancel</button><button class="btn primary" type="button">Add teacher</button></footer></div></div><div class="col"><div class="dlg"><h3>Take Omar Example off the teachers list?</h3><div><p>He stays on the staff list and keeps his other roles. Grade 5 A will have no class teacher. His remarks and leave stay on his record.</p></div><footer><button class="btn " type="button">Cancel</button><button class="btn red" type="button">Take off the list</button></footer></div></div></div></section>
+<section class="scr" id="prof"><div class="cap"><h2>T3 · A teacher's profile</h2><p>What the coordinator sees of a teacher: their class, leave and remarks. Never a salary or a document.</p></div><div class="win"><div class="side"><img src="../design/brand-audit/assets/logo-deep.png" alt="Raiz Learning Centre" width="108" height="36"><nav aria-label="Menu"><a data-go="dash"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/></svg>Dashboard</a><p>Academics</p><a><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 5h8"/><path d="M13 12h8"/><path d="M13 19h8"/><path d="m3 17 2 2 4-4"/><path d="m3 7 2 2 4-4"/></svg>Allocation</a><a><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M21 9H3"/><path d="M21 15H3"/></svg>Divisions</a><a><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z"/><path d="M22 10v6"/><path d="M6 12.5V16a6 3 0 0 0 12 0v-3.5"/></svg>Students</a><p>Teachers</p><a data-go="list" aria-current=page><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><path d="M16 3.128a4 4 0 0 1 0 7.744"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><circle cx="9" cy="7" r="4"/></svg>Teachers</a><a data-go="leave"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 2v3"/><path d="m2 2 20 20"/><path d="M21 9h-5.5"/><path d="M3 9h6"/><path d="M3.586 3.586A2 2 0 003 5v14a2 2 0 002 2h14a2 2 0 001.414-.586"/><path d="M8.656 3H19a2 2 0 012 2v10.344"/></svg>Teachers' leave</a><a data-go="circ"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 6a13 13 0 0 0 8.4-2.8A1 1 0 0 1 21 4v12a1 1 0 0 1-1.6.8A13 13 0 0 0 11 14H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2z"/><path d="M6 14a12 12 0 0 0 2.4 7.2 2 2 0 0 0 3.2-2.4A8 8 0 0 1 10 14"/><path d="M8 6v8"/></svg>Circulars</a><a data-go="reqs"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg>Leave requests<b>1</b></a><p>Me</p><a data-go="mine"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>My page</a></nav><svg class="ribbon" viewBox="0 0 600 80" preserveAspectRatio="none" aria-hidden="true"><path class="y" stroke-width="12" d="M-10 40 C 110 24, 230 56, 330 66 S 520 44, 610 26"/><path class="g" stroke-width="12" d="M-10 64 C 90 60, 180 74, 290 50 S 470 6, 610 14"/></svg><div class="me"><span aria-hidden="true">ME</span><span><strong>Maryam Example</strong><small>Academic coordinator</small></span></div></div><div class="page"><div class="head"><div><p class="crumb"><a class="lk" data-go="list">Teachers</a><span>/</span><span>Omar Example</span></p><h1>Omar Example</h1><ul class="meta"><li>Teacher, Science</li><li>Grade 5 A</li><li><span class="inst">Raiz Learning Centre</span></li></ul></div><div class="acts"><button class="btn primary" type="button"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg>Add remark</button><button class="btn " type="button">Take off the list</button></div></div><div class="two"><div class="col"><section class="part"><h3 class="rule">Teacher</h3><dl class="dl"><dt>Status</dt><dd><span class="st ok">Active</span></dd><dt>Mobile</dt><dd>+971 50 000 0000</dd><dt>Email</dt><dd>omar@example.com</dd><dt>Class teacher of</dt><dd>Grade 5 A, since 1 April 2027</dd></dl></section><section class="part"><h3 class="rule">Leave, April 2027 to March 2028</h3><dl class="dl"><dt>Days off</dt><dd>3</dd><dt>Paid</dt><dd>2</dd><dt>Unpaid</dt><dd>1</dd></dl><p><a class="lk" data-go="leave">Add leave</a></p></section></div><div class="col"><section class="part"><h3 class="rule">Remarks and appreciations<button class="btn icon" type="button" aria-label="Unlock to change" title="Unlock to change"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></button></h3><ul class="list"><li><span class="who"><span class="st ok">Appreciation</span><small>Ran the science fair with every class taking part.</small><small>Maryam Example, 14 October 2027</small></span><a class="lk">photo.jpg</a></li><li><span class="who"><span class="st warn">Remark</span><small>Please hand in the weekly plan by Thursday.</small><small>Maryam Example, 9 September 2027</small></span></li></ul></section></div></div></div></div><div class="two"><div class="col"><div class="dlg"><h3>Add remark</h3><div><div class="rad"><span class=on>Appreciation</span><span>Remark</span></div><div class="field"><span class="label">Text<span class=req> *</span></span><span class="in area"><span>Ran the science fair with every class taking part.</span></span></div><div class="field"><span class="label">File</span><span class="in "><span>photo.jpg</span></span><p class=hint>PDF, JPG or PNG, under 2 MB.</p></div><p class="hint">Omar gets a bell and sees it on his page.</p></div><footer><button class="btn " type="button">Cancel</button><button class="btn primary" type="button">Save</button></footer></div></div><div class="col"><div class="box"><h3>Class teacher</h3><ul class="ul"><li>Chosen on the division, as today, from this list.</li><li>A teacher has one class at most. A class can have none for a while.</li><li>When the teacher of a class changes, waiting leave requests go to the new one.</li></ul></div></div></div></section>
+<section class="scr" id="leave"><div class="cap"><h2>T4 · Teachers' leave</h2><p>The coordinator enters it, HR verifies it. It is the same leave HR sees on its own page (H6).</p></div><div class="win"><div class="side"><img src="../design/brand-audit/assets/logo-deep.png" alt="Raiz Learning Centre" width="108" height="36"><nav aria-label="Menu"><a data-go="dash"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/></svg>Dashboard</a><p>Academics</p><a><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 5h8"/><path d="M13 12h8"/><path d="M13 19h8"/><path d="m3 17 2 2 4-4"/><path d="m3 7 2 2 4-4"/></svg>Allocation</a><a><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M21 9H3"/><path d="M21 15H3"/></svg>Divisions</a><a><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z"/><path d="M22 10v6"/><path d="M6 12.5V16a6 3 0 0 0 12 0v-3.5"/></svg>Students</a><p>Teachers</p><a data-go="list"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><path d="M16 3.128a4 4 0 0 1 0 7.744"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><circle cx="9" cy="7" r="4"/></svg>Teachers</a><a data-go="leave" aria-current=page><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 2v3"/><path d="m2 2 20 20"/><path d="M21 9h-5.5"/><path d="M3 9h6"/><path d="M3.586 3.586A2 2 0 003 5v14a2 2 0 002 2h14a2 2 0 001.414-.586"/><path d="M8.656 3H19a2 2 0 012 2v10.344"/></svg>Teachers' leave</a><a data-go="circ"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 6a13 13 0 0 0 8.4-2.8A1 1 0 0 1 21 4v12a1 1 0 0 1-1.6.8A13 13 0 0 0 11 14H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2z"/><path d="M6 14a12 12 0 0 0 2.4 7.2 2 2 0 0 0 3.2-2.4A8 8 0 0 1 10 14"/><path d="M8 6v8"/></svg>Circulars</a><a data-go="reqs"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg>Leave requests<b>1</b></a><p>Me</p><a data-go="mine"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>My page</a></nav><svg class="ribbon" viewBox="0 0 600 80" preserveAspectRatio="none" aria-hidden="true"><path class="y" stroke-width="12" d="M-10 40 C 110 24, 230 56, 330 66 S 520 44, 610 26"/><path class="g" stroke-width="12" d="M-10 64 C 90 60, 180 74, 290 50 S 470 6, 610 14"/></svg><div class="me"><span aria-hidden="true">ME</span><span><strong>Maryam Example</strong><small>Academic coordinator</small></span></div></div><div class="page"><div class="head"><div><h1>Teachers' leave</h1><ul class="meta"><li>October 2027</li><li><span class="inst">Raiz Learning Centre</span></li></ul></div><div class="acts"><button class="btn primary" type="button"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg>Add leave</button></div></div><div class="sc"><table class=""><thead><tr><th>Teacher</th><th>From</th><th>To</th><th class="r">Days</th><th>Kind</th><th>HR</th></tr></thead><tbody><tr><td>Yusuf Example</td><td>25 Oct</td><td>25 Oct</td><td class=r>1</td><td>Full day</td><td><span class="st warn">To verify</span></td></tr><tr><td>Noor Example</td><td>21 Oct</td><td>22 Oct</td><td class=r>2</td><td>Full days</td><td><span class="st warn">To verify</span></td></tr><tr><td>Sara Example</td><td>1 Nov</td><td>10 Dec</td><td class=r>28</td><td>Long leave</td><td><span class="st warn">To verify</span></td></tr><tr><td>Bilal Example</td><td>20 Oct</td><td>20 Oct</td><td class=r>0.5</td><td>Half day</td><td><span class="st ">Unpaid</span></td></tr><tr><td>Sara Example</td><td>12 Oct</td><td>13 Oct</td><td class=r>2</td><td>Full days</td><td><span class="st ok">Paid</span></td></tr><tr><td>Salma Example</td><td>7 Oct</td><td>7 Oct</td><td class=r>1</td><td>Full day</td><td><span class="st ">Unpaid</span></td></tr></tbody></table></div></div></div><div class="two"><div class="col"><div class="dlg"><h3>Add leave</h3><div><div class="field"><span class="label">Teacher<span class=req> *</span></span><span class="in "><span>Sara Example</span><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/></svg></span></div><div class="rad"><span class=on>Full days</span><span>Half day</span></div><div class="row"><div class="field"><span class="label">From<span class=req> *</span></span><span class="in "><span>1 Nov 2027</span><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 2v3"/><path d="M16 2v3"/><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/><path d="M8 13h.01"/><path d="M12 13h.01"/><path d="M16 13h.01"/><path d="M8 17h.01"/><path d="M12 17h.01"/><path d="M16 17h.01"/></svg></span></div><div class="field"><span class="label">To<span class=req> *</span></span><span class="in "><span>10 Dec 2027</span><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 2v3"/><path d="M16 2v3"/><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/><path d="M8 13h.01"/><path d="M12 13h.01"/><path d="M16 13h.01"/><path d="M8 17h.01"/><path d="M12 17h.01"/><path d="M16 17h.01"/></svg></span></div></div><div class="chk"><span class="on">Long leave</span></div><div class="field"><span class="label">Acting class teacher of Grade 1 A<span class=req> *</span></span><span class="in "><span>Bilal Example</span><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/></svg></span><p class=hint>Asked only for a long leave of a class teacher.</p></div><div class="field"><span class="label">Note</span><span class="in "><span></span></span></div></div><footer><button class="btn " type="button">Cancel</button><button class="btn primary" type="button">Save leave</button></footer></div></div><div class="col"><div class="box"><h3>Long leave</h3><ul class="ul"><li>For those dates Sara shows as “On long leave” and holds no class.</li><li>Bilal sees Grade 1 A as his own class until 10 December: absences, requests, remarks, report cards.</li><li>On 11 December Sara has her class back by itself.</li><li>Days that are weekends or holidays are not counted.</li><li>The coordinator sees “To verify”, “Paid” or “Unpaid”. The amount stays with HR.</li></ul></div></div></div></section>
+<section class="scr" id="circ"><div class="cap"><h2>T5 · Circulars</h2><p>Notices for parents or teachers. They show in the reader’s login with a bell. No email goes out.</p></div><div class="win"><div class="side"><img src="../design/brand-audit/assets/logo-deep.png" alt="Raiz Learning Centre" width="108" height="36"><nav aria-label="Menu"><a data-go="dash"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/></svg>Dashboard</a><p>Academics</p><a><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 5h8"/><path d="M13 12h8"/><path d="M13 19h8"/><path d="m3 17 2 2 4-4"/><path d="m3 7 2 2 4-4"/></svg>Allocation</a><a><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M21 9H3"/><path d="M21 15H3"/></svg>Divisions</a><a><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z"/><path d="M22 10v6"/><path d="M6 12.5V16a6 3 0 0 0 12 0v-3.5"/></svg>Students</a><p>Teachers</p><a data-go="list"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><path d="M16 3.128a4 4 0 0 1 0 7.744"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><circle cx="9" cy="7" r="4"/></svg>Teachers</a><a data-go="leave"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 2v3"/><path d="m2 2 20 20"/><path d="M21 9h-5.5"/><path d="M3 9h6"/><path d="M3.586 3.586A2 2 0 003 5v14a2 2 0 002 2h14a2 2 0 001.414-.586"/><path d="M8.656 3H19a2 2 0 012 2v10.344"/></svg>Teachers' leave</a><a data-go="circ" aria-current=page><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 6a13 13 0 0 0 8.4-2.8A1 1 0 0 1 21 4v12a1 1 0 0 1-1.6.8A13 13 0 0 0 11 14H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2z"/><path d="M6 14a12 12 0 0 0 2.4 7.2 2 2 0 0 0 3.2-2.4A8 8 0 0 1 10 14"/><path d="M8 6v8"/></svg>Circulars</a><a data-go="reqs"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg>Leave requests<b>1</b></a><p>Me</p><a data-go="mine"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>My page</a></nav><svg class="ribbon" viewBox="0 0 600 80" preserveAspectRatio="none" aria-hidden="true"><path class="y" stroke-width="12" d="M-10 40 C 110 24, 230 56, 330 66 S 520 44, 610 26"/><path class="g" stroke-width="12" d="M-10 64 C 90 60, 180 74, 290 50 S 470 6, 610 14"/></svg><div class="me"><span aria-hidden="true">ME</span><span><strong>Maryam Example</strong><small>Academic coordinator</small></span></div></div><div class="page"><div class="head"><div><h1>Circulars <small>4</small></h1><ul class="meta"><li><span class="inst">Raiz Learning Centre</span></li></ul></div><div class="acts"><button class="btn primary" type="button"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg>New circular</button></div></div><div class="tabs"><a aria-current="page">For parents</a><a>For teachers</a></div><div class="sc"><table class=""><thead><tr><th>Title</th><th>From</th><th>For</th><th>Posted</th><th>Status</th></tr></thead><tbody><tr><td><strong>Sports day on 18 November</strong></td><td>Academic</td><td>Grades 1 to 5</td><td>24 Oct</td><td><span class="st ok">Posted</span></td></tr><tr><td><strong>National Day holiday</strong></td><td>Management</td><td>Everyone</td><td>20 Oct</td><td><span class="st ok">Posted</span></td></tr><tr><td><strong>Library books due</strong></td><td>Academic</td><td>Grade 2 A</td><td>11 Oct</td><td><span class="st ok">Posted</span></td></tr><tr><td><strong>Swimming on Tuesday</strong></td><td>Academic</td><td>Grade 4</td><td>4 Oct</td><td><span class="st ">Withdrawn</span></td></tr></tbody></table></div></div></div><div class="two"><div class="col"><div class="dlg"><h3>New circular</h3><div><div class="rad"><span class=on>Parents</span><span>Teachers</span></div><div class="field"><span class="label">Title<span class=req> *</span></span><span class="in "><span>Sports day on 18 November</span></span></div><div class="field"><span class="label">Text<span class=req> *</span></span><span class="in area"><span>Children come in their sports uniform. Gates open at 7:30.</span></span></div><div class="field"><span class="label">For<span class=req> *</span></span><span class="in "><span>Grades 1, 2, 3, 4, 5</span><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/></svg></span><p class=hint>The whole institution, or chosen grades, or chosen classes.</p></div><div class="row"><div class="field"><span class="label">File</span><span class="in "><span>programme.pdf</span></span></div><div class="field"><span class="label">or a link</span><span class="in "><span></span></span></div></div></div><footer><button class="btn " type="button">Cancel</button><button class="btn primary" type="button">Post</button></footer></div></div><div class="col"><div class="box"><h3>After posting</h3><ul class="ul"><li>It is a saved record behind the quiet lock.</li><li>Withdraw hides it from readers. It is never deleted.</li><li>What the coordinator posts shows as “Academic”; what the institution admin posts, as “Management”.</li><li>A parent sees it once, with the names of their children it is for.</li></ul></div></div></div></section>
+<section class="scr" id="cls"><div class="cap"><h2>T6 · My class</h2><p>The class teacher’s first page: the class, who is away, and what waits. It works on a phone.</p></div><div class="win"><div class="side"><img src="../design/brand-audit/assets/logo-deep.png" alt="Raiz Learning Centre" width="108" height="36"><nav aria-label="Menu"><p>My class</p><a data-go="cls" aria-current=page><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M21 9H3"/><path d="M21 15H3"/></svg>Grade 2 A</a><a data-go="reqs"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg>Leave requests<b>2</b></a><a data-go="abs"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 2v3"/><path d="m2 2 20 20"/><path d="M21 9h-5.5"/><path d="M3 9h6"/><path d="M3.586 3.586A2 2 0 003 5v14a2 2 0 002 2h14a2 2 0 001.414-.586"/><path d="M8.656 3H19a2 2 0 012 2v10.344"/></svg>Absences</a><a data-go="cards"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"/><path d="M14 2v5a1 1 0 0 0 1 1h5"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/></svg>Report cards</a><p>Me</p><a data-go="mine"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>My page</a></nav><svg class="ribbon" viewBox="0 0 600 80" preserveAspectRatio="none" aria-hidden="true"><path class="y" stroke-width="12" d="M-10 40 C 110 24, 230 56, 330 66 S 520 44, 610 26"/><path class="g" stroke-width="12" d="M-10 64 C 90 60, 180 74, 290 50 S 470 6, 610 14"/></svg><div class="me"><span aria-hidden="true">NE</span><span><strong>Noor Example</strong><small>Teacher</small></span></div></div><div class="page"><div class="head"><div><h1>Grade 2 A</h1><ul class="meta"><li>22 students</li><li>Class teacher Noor Example</li><li><span class="inst">Raiz Learning Centre</span></li></ul></div><div class="acts"><button class="btn primary" type="button" data-go="abs"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg>Record absence</button><span class="bell" aria-label="2 unread"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.268 21a2 2 0 0 0 3.464 0"/><path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"/></svg><b>2</b></span></div></div><div class="figs"><div><p>Away today</p><p class="big">2</p></div><div><p>Leave requests</p><p class="big">2</p></div><div><p>Report cards, Term 1</p><p class="big">20 of 22</p></div></div><section class="part"><h3 class="rule">Students<button class="btn small" type="button" data-go="cards"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12"/><path d="m17 8-5-5-5 5"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/></svg>Timetable</button></h3><div class="sc"><table class=""><thead><tr><th>Student</th><th>Admission no.</th><th>Parent</th><th>Mobile</th><th class="r">Days away</th><th>Note</th></tr></thead><tbody><tr><td><a class="lk" data-go="stu">Aisha Rahman</a></td><td>RZ-2027-014</td><td>Imran Rahman</td><td>+971 50 000 0101</td><td class=r>2</td><td><span class="none">–</span></td></tr><tr><td><a class="lk" data-go="stu">Hamdan Khalil</a></td><td>RZ-2027-019</td><td>Sami Khalil</td><td>+971 50 000 0102</td><td class=r>5</td><td><span class="st warn">Away today</span></td></tr><tr><td><a class="lk" data-go="stu">Layla Nair</a></td><td>RZ-2027-023</td><td>Priya Nair</td><td>+971 50 000 0103</td><td class=r>0</td><td><span class="none">–</span></td></tr><tr><td><a class="lk" data-go="stu">Meera Thomas</a></td><td>RZ-2027-031</td><td>Anil Thomas</td><td>+971 50 000 0104</td><td class=r>1</td><td><span class="st info">Asthma</span></td></tr><tr><td><a class="lk" data-go="stu">Yusuf Saleh</a></td><td>RZ-2027-036</td><td>Huda Saleh</td><td>+971 50 000 0105</td><td class=r>3</td><td><span class="st warn">Away today</span></td></tr></tbody></table></div><p class="hint">5 of 22 shown in this drawing.</p></section></div></div></section>
+<section class="scr" id="stu"><div class="cap"><h2>T7 · A student</h2><p>Everything the class teacher needs. Fees, payment details, Emirates ID, passport and the office’s notes are not shown.</p></div><div class="win"><div class="side"><img src="../design/brand-audit/assets/logo-deep.png" alt="Raiz Learning Centre" width="108" height="36"><nav aria-label="Menu"><p>My class</p><a data-go="cls" aria-current=page><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M21 9H3"/><path d="M21 15H3"/></svg>Grade 2 A</a><a data-go="reqs"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg>Leave requests<b>2</b></a><a data-go="abs"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 2v3"/><path d="m2 2 20 20"/><path d="M21 9h-5.5"/><path d="M3 9h6"/><path d="M3.586 3.586A2 2 0 003 5v14a2 2 0 002 2h14a2 2 0 001.414-.586"/><path d="M8.656 3H19a2 2 0 012 2v10.344"/></svg>Absences</a><a data-go="cards"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"/><path d="M14 2v5a1 1 0 0 0 1 1h5"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/></svg>Report cards</a><p>Me</p><a data-go="mine"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>My page</a></nav><svg class="ribbon" viewBox="0 0 600 80" preserveAspectRatio="none" aria-hidden="true"><path class="y" stroke-width="12" d="M-10 40 C 110 24, 230 56, 330 66 S 520 44, 610 26"/><path class="g" stroke-width="12" d="M-10 64 C 90 60, 180 74, 290 50 S 470 6, 610 14"/></svg><div class="me"><span aria-hidden="true">NE</span><span><strong>Noor Example</strong><small>Teacher</small></span></div></div><div class="page"><div class="head"><div><p class="crumb"><a class="lk" data-go="cls">Grade 2 A</a><span>/</span><span>Aisha Rahman</span></p><h1>Aisha Rahman</h1><ul class="meta"><li>RZ-2027-014</li><li>Grade 2 A</li><li>Girl, born 11 June 2020</li></ul></div><div class="acts"><button class="btn primary" type="button"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg>Add remark</button></div></div><div class="two"><div class="col"><section class="part"><h3 class="rule">Parents</h3><dl class="dl"><dt>Father</dt><dd>Imran Rahman, +971 50 000 0101</dd><dt>Mother</dt><dd>Sana Rahman, +971 50 000 0111</dd><dt>Home</dt><dd>Baniyas, Villa 12</dd><dt>Bus</dt><dd>Bus 1, Baniyas route</dd></dl></section><section class="part"><h3 class="rule">Health</h3><dl class="dl"><dt>Conditions</dt><dd>None</dd><dt>Allergies</dt><dd>Peanuts</dd><dt>Medication</dt><dd><span class="none">–</span></dd></dl><p class="hint">Kept by the office.</p></section><section class="part"><h3 class="rule">Report cards</h3><ul class="list"><li><span class="who"><strong>Term 1</strong><small>Uploaded 2 July 2027</small></span><a class="lk">Open</a></li></ul></section></div><div class="col"><section class="part"><h3 class="rule">Absences, April 2027 to March 2028<button class="btn icon" type="button" aria-label="Unlock to change" title="Unlock to change"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></button></h3><dl class="dl"><dt>Days away</dt><dd>2</dd><dt>With approved leave</dt><dd>1</dd><dt>Without</dt><dd>1</dd></dl><div class="sc"><table class=""><thead><tr><th>Date</th><th>Day</th><th>Reason</th><th>Leave</th></tr></thead><tbody><tr><td>14 Sep</td><td>Full</td><td>Fever</td><td><span class="st ok">Approved</span></td></tr><tr><td>6 Oct</td><td>Full</td><td>Not told</td><td><span class="st bad">None</span></td></tr></tbody></table></div></section><section class="part"><h3 class="rule">Remarks and appreciations<button class="btn icon" type="button" aria-label="Unlock to change" title="Unlock to change"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></button></h3><ul class="list"><li><span class="who"><span class="st ok">Appreciation</span><small>Read a whole story to the class.</small><small>Noor Example, 19 October 2027</small></span></li></ul></section></div></div></div></div><div class="two"><div class="col"><div class="dlg"><h3>Add remark</h3><div><div class="rad"><span class=on>Appreciation</span><span>Remark</span></div><div class="field"><span class="label">Text<span class=req> *</span></span><span class="in area"><span>Read a whole story to the class.</span></span></div><div class="field"><span class="label">File</span><span class="in "><span></span></span><p class=hint>PDF, JPG or PNG, under 2 MB.</p></div><div class="alert ">Aisha’s parent sees this at once in their login.</div></div><footer><button class="btn " type="button">Cancel</button><button class="btn primary" type="button">Save</button></footer></div></div><div class="col"><div class="box"><h3>Who sees it</h3><ul class="ul"><li>The parent, the class teacher, the coordinator and the admins.</li><li>Only the class teacher writes remarks about a student.</li><li>When a child changes class, the new teacher sees everything written before.</li></ul></div></div></div></section>
+<section class="scr" id="reqs"><div class="cap"><h2>T8 · Leave requests</h2><p>Sent by parents. The class teacher answers; the parent gets an email.</p></div><div class="win"><div class="side"><img src="../design/brand-audit/assets/logo-deep.png" alt="Raiz Learning Centre" width="108" height="36"><nav aria-label="Menu"><p>My class</p><a data-go="cls"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M21 9H3"/><path d="M21 15H3"/></svg>Grade 2 A</a><a data-go="reqs" aria-current=page><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg>Leave requests<b>2</b></a><a data-go="abs"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 2v3"/><path d="m2 2 20 20"/><path d="M21 9h-5.5"/><path d="M3 9h6"/><path d="M3.586 3.586A2 2 0 003 5v14a2 2 0 002 2h14a2 2 0 001.414-.586"/><path d="M8.656 3H19a2 2 0 012 2v10.344"/></svg>Absences</a><a data-go="cards"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"/><path d="M14 2v5a1 1 0 0 0 1 1h5"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/></svg>Report cards</a><p>Me</p><a data-go="mine"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>My page</a></nav><svg class="ribbon" viewBox="0 0 600 80" preserveAspectRatio="none" aria-hidden="true"><path class="y" stroke-width="12" d="M-10 40 C 110 24, 230 56, 330 66 S 520 44, 610 26"/><path class="g" stroke-width="12" d="M-10 64 C 90 60, 180 74, 290 50 S 470 6, 610 14"/></svg><div class="me"><span aria-hidden="true">NE</span><span><strong>Noor Example</strong><small>Teacher</small></span></div></div><div class="page"><div class="head"><div><h1>Leave requests <small>2</small></h1><ul class="meta"><li>Grade 2 A</li></ul></div><div class="acts"></div></div><div class="tabs"><a aria-current="page">To answer</a><a>Answered</a></div><div class="sc"><table class=""><thead><tr><th>Student</th><th>Dates</th><th class="r">School days</th><th>Reason</th><th></th></tr></thead><tbody><tr><td><strong>Layla Nair</strong></td><td>28 to 29 Oct</td><td class=r>2</td><td>Family travel</td><td><button class="btn primary small" type="button">Approve</button><button class="btn small" type="button">Reject</button></td></tr><tr><td><strong>Hamdan Khalil</strong></td><td>25 to 26 Oct</td><td class=r>2</td><td>Fever <a class="lk">doctor-note.pdf</a></td><td><button class="btn primary small" type="button">Approve</button><button class="btn small" type="button">Reject</button></td></tr></tbody></table></div></div></div><div class="two"><div class="col"><div class="dlg"><h3>Reject Layla Nair’s request?</h3><div><div class="field"><span class="label">Reason for the parent<span class=req> *</span></span><span class="in area"><span>The science test is on 28 October. Please call me.</span></span></div></div><footer><button class="btn " type="button">Cancel</button><button class="btn red" type="button">Reject request</button></footer></div></div><div class="col"><div class="box"><h3>What happens</h3><ul class="ul"><li>Approve: those school days are recorded as absences with approved leave. Nobody types them again.</li><li>Hamdan was already recorded as away today. Approving turns that absence into an approved one.</li><li>Reject: nothing is recorded. If the child stays away, it is an absence without leave.</li><li>A class with no teacher: the coordinator answers.</li></ul></div></div></div></section>
+<section class="scr" id="abs"><div class="cap"><h2>T9 · Record absence</h2><p>Only children who are away are recorded. Everyone else was there.</p></div><div class="win"><div class="side"><img src="../design/brand-audit/assets/logo-deep.png" alt="Raiz Learning Centre" width="108" height="36"><nav aria-label="Menu"><p>My class</p><a data-go="cls"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M21 9H3"/><path d="M21 15H3"/></svg>Grade 2 A</a><a data-go="reqs"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg>Leave requests<b>2</b></a><a data-go="abs" aria-current=page><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 2v3"/><path d="m2 2 20 20"/><path d="M21 9h-5.5"/><path d="M3 9h6"/><path d="M3.586 3.586A2 2 0 003 5v14a2 2 0 002 2h14a2 2 0 001.414-.586"/><path d="M8.656 3H19a2 2 0 012 2v10.344"/></svg>Absences</a><a data-go="cards"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"/><path d="M14 2v5a1 1 0 0 0 1 1h5"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/></svg>Report cards</a><p>Me</p><a data-go="mine"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>My page</a></nav><svg class="ribbon" viewBox="0 0 600 80" preserveAspectRatio="none" aria-hidden="true"><path class="y" stroke-width="12" d="M-10 40 C 110 24, 230 56, 330 66 S 520 44, 610 26"/><path class="g" stroke-width="12" d="M-10 64 C 90 60, 180 74, 290 50 S 470 6, 610 14"/></svg><div class="me"><span aria-hidden="true">NE</span><span><strong>Noor Example</strong><small>Teacher</small></span></div></div><div class="page"><div class="head"><div><h1>Absences</h1><ul class="meta"><li>Grade 2 A</li><li>Monday 25 October 2027</li></ul></div><div class="acts"><button class="btn primary" type="button"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg>Record absence</button></div></div><div class="sc"><table class=""><thead><tr><th>Student</th><th>Day</th><th>Reason</th><th>Leave</th><th>Parent</th></tr></thead><tbody><tr><td><strong>Hamdan Khalil</strong></td><td>Full day</td><td>Fever</td><td><span class="st warn">Asked, to answer</span></td><td>No email: a request is waiting</td></tr><tr><td><strong>Yusuf Saleh</strong></td><td>Full day</td><td>Not told</td><td><span class="st bad">None</span></td><td>Emailed at 8:20</td></tr></tbody></table></div></div></div><div class="two"><div class="col"><div class="dlg"><h3>Record absence</h3><div><div class="row"><div class="field"><span class="label">Date<span class=req> *</span></span><span class="in "><span>25 Oct 2027</span><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 2v3"/><path d="M16 2v3"/><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/><path d="M8 13h.01"/><path d="M12 13h.01"/><path d="M16 13h.01"/><path d="M8 17h.01"/><path d="M12 17h.01"/><path d="M16 17h.01"/></svg></span></div><div class="field"><span class="label">Students<span class=req> *</span></span><span class="in "><span>Yusuf Saleh</span><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/></svg></span><p class=hint>One or more.</p></div></div><div class="rad"><span class=on>Full day</span><span>Half day</span></div><div class="field"><span class="label">Reason</span><span class="in "><span>Not told</span></span></div><div class="alert warn">No leave was asked for. Raiz emails the parent today.</div></div><footer><button class="btn " type="button">Cancel</button><button class="btn primary" type="button">Save</button></footer></div></div><div class="col"><div class="box"><h3>Rules</h3><ul class="ul"><li>Weekends and holidays cannot be chosen.</li><li>Days before today can be recorded too; only an absence of today sends the email.</li><li>Wrongly recorded: switch the lock on and remove it. The change log keeps who did it.</li></ul></div></div></div></section>
+<section class="scr" id="cards"><div class="cap"><h2>T10 · Report cards and timetable</h2><p>Files made outside Raiz, uploaded by the class teacher. Parents see them at once.</p></div><div class="win"><div class="side"><img src="../design/brand-audit/assets/logo-deep.png" alt="Raiz Learning Centre" width="108" height="36"><nav aria-label="Menu"><p>My class</p><a data-go="cls"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M21 9H3"/><path d="M21 15H3"/></svg>Grade 2 A</a><a data-go="reqs"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg>Leave requests<b>2</b></a><a data-go="abs"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 2v3"/><path d="m2 2 20 20"/><path d="M21 9h-5.5"/><path d="M3 9h6"/><path d="M3.586 3.586A2 2 0 003 5v14a2 2 0 002 2h14a2 2 0 001.414-.586"/><path d="M8.656 3H19a2 2 0 012 2v10.344"/></svg>Absences</a><a data-go="cards" aria-current=page><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"/><path d="M14 2v5a1 1 0 0 0 1 1h5"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/></svg>Report cards</a><p>Me</p><a data-go="mine"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>My page</a></nav><svg class="ribbon" viewBox="0 0 600 80" preserveAspectRatio="none" aria-hidden="true"><path class="y" stroke-width="12" d="M-10 40 C 110 24, 230 56, 330 66 S 520 44, 610 26"/><path class="g" stroke-width="12" d="M-10 64 C 90 60, 180 74, 290 50 S 470 6, 610 14"/></svg><div class="me"><span aria-hidden="true">NE</span><span><strong>Noor Example</strong><small>Teacher</small></span></div></div><div class="page"><div class="head"><div><h1>Report cards</h1><ul class="meta"><li>Grade 2 A</li><li>Term 1</li></ul></div><div class="acts"></div></div><div class="tabs"><a aria-current="page">Term 1</a><a>Term 2</a><a>Term 3</a></div><div class="sc"><table class=""><thead><tr><th>Student</th><th>Report card</th><th>Uploaded</th><th></th></tr></thead><tbody><tr><td><strong>Aisha Rahman</strong></td><td><a class="lk">aisha-term1.pdf</a></td><td>2 Jul 2027</td><td><button class="btn small" type="button">Replace</button></td></tr><tr><td><strong>Hamdan Khalil</strong></td><td><span class="none">–</span></td><td><span class="none">–</span></td><td><button class="btn small" type="button"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12"/><path d="m17 8-5-5-5 5"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/></svg>Upload</button></td></tr><tr><td><strong>Layla Nair</strong></td><td><span class="none">–</span></td><td><span class="none">–</span></td><td><button class="btn small" type="button"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12"/><path d="m17 8-5-5-5 5"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/></svg>Upload</button></td></tr></tbody></table></div><section class="part"><h3 class="rule">Timetable of Grade 2 A</h3><ul class="list"><li><span class="who"><a class="lk">grade-2a-timetable.pdf</a><small>Uploaded 4 September 2027</small></span><button class="btn small" type="button">Replace</button></li></ul></section></div></div><div class="box"><h3>Rules</h3><ul class="ul"><li>A report card is a PDF; the timetable a PDF, JPG or PNG. Each under 2 MB.</li><li>Replace keeps the old file in the record; the parent sees only the newest.</li><li>No marks are typed into Raiz.</li></ul></div></section>
+<section class="scr" id="mine"><div class="cap"><h2>T11 · My page</h2><p>The page from the HR portal (H12) with three more parts for a teacher: leave, remarks and circulars.</p></div><div class="win"><div class="side"><img src="../design/brand-audit/assets/logo-deep.png" alt="Raiz Learning Centre" width="108" height="36"><nav aria-label="Menu"><p>Me</p><a data-go="mine" aria-current=page><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>My page</a></nav><svg class="ribbon" viewBox="0 0 600 80" preserveAspectRatio="none" aria-hidden="true"><path class="y" stroke-width="12" d="M-10 40 C 110 24, 230 56, 330 66 S 520 44, 610 26"/><path class="g" stroke-width="12" d="M-10 64 C 90 60, 180 74, 290 50 S 470 6, 610 14"/></svg><div class="me"><span aria-hidden="true">OE</span><span><strong>Omar Example</strong><small>Teacher</small></span></div></div><div class="page"><div class="head"><div><h1>My page</h1><ul class="meta"><li><span class="inst">Raiz Learning Centre</span></li></ul></div><div class="acts"><span class="bell" aria-label="1 unread"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.268 21a2 2 0 0 0 3.464 0"/><path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"/></svg><b>1</b></span></div></div><div class="two"><div class="col"><section class="part"><h3 class="rule">My leave, April 2027 to March 2028</h3><dl class="dl"><dt>Days off</dt><dd>3</dd><dt>Paid</dt><dd>2</dd><dt>Unpaid</dt><dd>1</dd></dl></section><section class="part"><h3 class="rule">Remarks about me</h3><ul class="list"><li><span class="who"><span class="st ok">Appreciation</span><small>Ran the science fair with every class taking part.</small><small>14 October 2027</small></span></li><li><span class="who"><span class="st warn">Remark</span><small>Please hand in the weekly plan by Thursday.</small><small>9 September 2027</small></span></li></ul></section></div><div class="col"><section class="part"><h3 class="rule">Circulars</h3><ul class="list"><li><span class="who"><strong>Staff meeting on Thursday</strong><small>Management, 24 October 2027</small></span><span class="st info">New</span></li><li><span class="who"><strong>New lesson plan form</strong><small>Academic, 3 October 2027</small></span></li></ul></section><section class="part"><h3 class="rule">From HR</h3><ul class="list"><li><span class="who"><strong>Salary slips</strong><small>September 2027 is the newest</small></span><a class="lk">Open</a></li><li><span class="who"><strong>Appraisals</strong><small>January to December 2026</small></span><a class="lk">Open</a></li><li><span class="who"><strong>Warnings</strong><small>None</small></span></li></ul></section></div></div></div></div><p class="hint">Omar is also class teacher of Grade 5 A, so his menu has “My class” above “My page”, as Noor’s has on T6.</p></section>
+<section class="scr" id="decisions"><div class="cap"><h2>T12 · Decisions</h2><p>What was settled while drawing, then what you already agreed.</p></div><section class="part"><h3 class="rule">Settled while drawing: say if you disagree</h3><div class="sc matrix"><table class="wrapc"><tbody><tr><td>Approved leave</td><td>The days are recorded as absences by themselves.</td></tr><tr><td>Absence email</td><td>Only for today’s absences, and not while a leave request for that day waits.</td></tr><tr><td>Replaced files</td><td>The old report card or timetable stays in the record; the parent sees the newest.</td></tr><tr><td>Change of class</td><td>The new class teacher sees earlier remarks and absences, and gets the waiting requests.</td></tr><tr><td>Health</td><td>The class teacher sees conditions, allergies and medication, read only.</td></tr></tbody></table></div></section><section class="part"><h3 class="rule">Agreed, 9 to 14 December 2026</h3><div class="sc matrix"><table class="wrapc"><tbody><tr><td>Teachers list</td><td>Everyone with the teacher role. The coordinator adds and takes off; only HR removes a person from staff.</td></tr><tr><td>Class teacher</td><td>One class at most, no assistants. An acting class teacher during a long leave.</td></tr><tr><td>Attendance</td><td>Absences only, full or half day.</td></tr><tr><td>Remarks</td><td>The coordinator about teachers, the class teacher about students, each with an optional file. The person, or the parent, sees all of them.</td></tr><tr><td>Report cards, timetable</td><td>Uploaded files. No marks, no subjects.</td></tr><tr><td>Lesson updates</td><td>Not in Raiz.</td></tr><tr><td>Circulars</td><td>For parents: the whole institution, grades or classes. For teachers: all of them. No email.</td></tr><tr><td>Sign in</td><td>Email and password.</td></tr></tbody></table></div></section></section>
+</main>
+</div>
+<script>
+const all=[...document.querySelectorAll('.scr')],b=[...document.querySelectorAll('[data-s]')];
+function show(id){all.forEach(x=>x.classList.toggle('on',x.id===id));b.forEach(x=>x.dataset.s===id?x.setAttribute('aria-current','page'):x.removeAttribute('aria-current'));scrollTo(0,0)}
+document.addEventListener('click',e=>{const t=e.target.closest('[data-s],[data-go]');if(t)show(t.dataset.s||t.dataset.go)});
+show(location.hash.slice(1)||all[0].id);
+</script>
+</body>
+</html>

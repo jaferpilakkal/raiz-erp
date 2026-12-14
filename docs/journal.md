@@ -18,6 +18,18 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### Teachers, Transportation and Parents wireframes v0.1, branch `claude/portal-wireframes`
+- **Asked**: the owner, 14 Dec 2026, answering seven questions on the summary of the four portals: no lesson updates (no
+  subjects or subject teachers; the timetable is an upload); no complaint box; pick-up order with Call and WhatsApp, no bus
+  attendance; KG 2 to Grade 1 keeps the admission number (to be confirmed with the client), at the re-registration rate;
+  unpaid fees do not stop a child moving up; the year end "is decided by reregistration next year, (no complete form
+  filling needed), plan this"; a leaving child's fees and documents stay open until nothing is owed.
+- **Done**: the answers in `docs/remaining-portals.md` §1.2 to §6, §8 and §10.4; the re-registration plan (§10.4), which
+  waits for the owner; three drawings in the brand look (ADR-044); the gaps they showed in §11.
+- **Checked**: every screen looked at in a browser; none wider than a 375 px phone; no dead link, no duplicate id, no
+  "edit"; names, dates, leave and money compared between the three drawings and the HR wireframe.
+- **PR**: waits for the owner's approval before the label `approved`.
+
 ### The portals still to draw: all drawn first, branch `claude/hr-wireframe`
 - **Asked**: the owner, 14 Dec 2026: draw all the remaining portals now, check them against each other, then build one by
   one, or draw and build each in turn? Recommended: all first, with Accounts still being built. The owner: "Yes, all

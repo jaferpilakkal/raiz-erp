@@ -131,7 +131,7 @@ test("an admin gives the login its first role; HR removes the person and takes i
   await expect(page.getByText(`The first role sends an invitation to ${EMAIL}.`)).toBeVisible();
   await page.getByRole("group", { name: "Raiz Learning Centre" }).getByLabel("Teacher").check();
   await page.getByRole("button", { name: "Save" }).click();
-  await expect(page.getByRole("switch", { name: "Unlock Login and roles" })).toBeVisible();
+  await expect(page.getByRole("switch", { name: "Unlock Login and roles" })).not.toBeChecked(); // saved, locked again
   await page.goto("/hr/staff");
   await expect(page.getByTestId("staff").getByRole("row", { name: new RegExp(NAME) })).toContainText("Teacher");
 });
@@ -145,7 +145,7 @@ test("leave is entered on the day, counted in working days, and verified", async
   await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Leave" }).click();
   await page.getByRole("link", { name: "Add leave" }).click();
   const add = page.getByRole("dialog", { name: "Add leave" });
-  await add.getByLabel("Who").selectOption({ label: NAME });
+  await add.getByLabel("Who", { exact: true }).selectOption({ label: NAME });
   await add.getByLabel("From").fill(from);
   await add.getByLabel("To", { exact: true }).fill(to);
   await expect(add.getByText(/Counts \d+ working days/)).toBeVisible();
@@ -184,6 +184,7 @@ test("the month's draft fills itself, and HR adds a bonus and an advance", async
   const from = page.getByRole("dialog", { name: new RegExp(`^${NAME}: bonus`) });
   await expect(from).toContainText("Open day");
   await from.getByRole("button", { name: "Remove" }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0); // nothing is left to explain
   await expect(row.getByRole("link", { name: /bonus/ })).toHaveCount(0);
 
   await page.getByRole("link", { name: "Add advance" }).click();
@@ -260,11 +261,8 @@ test("the month is finalized and paid, and the slip is the person's own", async 
 test("the super admin sees the list to check once", async ({ page }) => {
   await signIn(page, "admin@raiz.test");
   await page.goto("/hr/setup");
-  const accountant = page
-    .getByTestId("join")
-    .getByRole("row", { name: /accountant/i })
-    .first();
-  await expect(accountant.getByRole("combobox")).toContainText("Nobody: this login ends");
+  const officer = page.getByTestId("join").getByRole("row", { name: /^officer@raiz\.test/ });
+  await expect(officer.getByRole("combobox")).toContainText("Nobody: this login ends");
 });
 
 test("the institution admin reads a profile and changes nothing; the coordinator has none", async ({ page }) => {

@@ -240,7 +240,7 @@ export default async function SalariesPage({
           </DialogForm>
         </Dialog>
       )}
-      {asked && about && (
+      {asked && about && (asked.line[about[0]] !== 0 || about[0] === "pay" || about[0] === "net") && (
         <Dialog title={`${asked.name}: ${about[2]}, ${name}`} closeHref={here}>
           <WhereFrom row={asked} of={about[0]} removes={open} leaves={`/hr/leave?institution=${one.id}`} slip={reads} />
         </Dialog>

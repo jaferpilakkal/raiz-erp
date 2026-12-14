@@ -35,6 +35,9 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   a leaving could be taken back after the last salary was final; a joining date moved later was not checked against the
   months already paid; Finalize did not notice money moved between two people; a refused second warning with the same file
   took the first one's file; a month with bonuses waiting could be passed over.
+- **Security review** (an independent read of the whole difference; one finding, medium, fixed with a test): a hand-made
+  form naming two people was checked for the first and saved for the second, so HR of one institution could have written a
+  warning, an appraisal or a leave for somebody at the other. The check now uses the value that is saved.
 - **Every screen beside the drawing** (also `2986030`): the coordinator's fill-in form was jumbled, the profile's advances
   ran past the edge, the sections of HR setup touched, and Paid did not name who has no email. Added or put right.
 - **CI**: on `67d8ae1` `check` green, `e2e` red: four old tests list the menu exactly and did not know HR's entries, and

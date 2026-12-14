@@ -3,8 +3,8 @@ import { cn } from "cn";
 
 // The native element, 16 px, in a 24 px target with its label beside it. `className` goes to the target, the rest to
 // the input. Without a label (a row's select box) the input carries its own `aria-label`.
-// the ring is the control edge (--input, 3.4:1 on white) the native box lacks when unticked
-export const box = "size-4 shrink-0 rounded-[3px] accent-primary ring-1 ring-input disabled:opacity-50";
+// app/globals.css draws it: one edge (--input, 3.4:1 on white), and a white tick on purple
+export const box = "size-4 shrink-0 disabled:opacity-50";
 
 function Checkbox({
   label,

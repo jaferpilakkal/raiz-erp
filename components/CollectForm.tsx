@@ -130,7 +130,7 @@ export function CollectForm({
           {AND.format(ahead.map((a, i) => `${formatMoney(a.amount)}${i ? "" : " goes ahead"} to Term ${a.term}`))}.
         </span>
       </ConfirmDialog>
-      <div className="order-1 col-span-2 grid gap-4 lg:col-span-3 lg:col-start-1 lg:row-start-1">
+      <div className="order-1 col-span-2 grid gap-4 lg:col-span-3 lg:col-start-1 lg:row-start-1 lg:pr-5">
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="grid gap-2 sm:col-span-2">
             <Field label="Amount (AED)" htmlFor="amount" required className="sm:max-w-80">
@@ -282,24 +282,18 @@ export function CollectForm({
                 header: "This payment",
                 type: "numeric",
                 cell: ({ t, share }) => (
-                  <span className="font-semibold" data-testid={`share-${t.n}`}>
-                    <Money value={share} />
-                  </span>
-                ),
-              },
-              {
-                key: "clears",
-                header: "Clears",
-                type: "status",
-                cell: ({ t, share }) =>
-                  share > 0 && share === t.owed ? (
-                    <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
-                      <Check aria-hidden="true" className="size-3.5" />
-                      clears it
+                  <>
+                    <span className="font-semibold" data-testid={`share-${t.n}`}>
+                      <Money value={share} />
                     </span>
-                  ) : (
-                    ""
-                  ),
+                    {share > 0 && share === t.owed && (
+                      <span className="flex items-center justify-end gap-1 text-xs text-muted-foreground">
+                        <Check aria-hidden="true" className="size-3.5" />
+                        clears it
+                      </span>
+                    )}
+                  </>
+                ),
               },
             ]}
             totals={{ term: "Total", share: <Money value={over ? 0 : amount} /> }}

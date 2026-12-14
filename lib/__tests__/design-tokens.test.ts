@@ -20,14 +20,6 @@ const comfortable = block(':root,\n[data-density="comfortable"]');
 const root = { ...block(":root"), ...comfortable };
 const dense = block('[data-density="dense"]');
 
-/** Follow `var(--x)` through the declarations to the name it ends at; a name that refers to itself fails. */
-function resolveVar(value: string, scope: Record<string, string>, seen: string[] = []): string {
-  const ref = value.match(/^var\((--[\w-]+)/)?.[1];
-  if (!ref) return value;
-  expect(seen, `${ref} refers to itself`).not.toContain(ref);
-  return scope[ref] === undefined ? ref : resolveVar(scope[ref], scope, [...seen, ref]);
-}
-
 function luminance(hex: string): number {
   const [r, g, b] = [1, 3, 5].map((i) => {
     const c = parseInt(hex.slice(i, i + 2), 16) / 255;
@@ -45,10 +37,9 @@ const c = (name: string) => {
 };
 
 describe("design tokens", () => {
-  it("the UI font is Poppins; under dense its equal-width figures stand before it; no variable refers to itself", () => {
-    expect(resolveVar(root["--font-ui"], root)).toBe("--font-poppins");
-    expect(dense["--font-ui"]).toBe("var(--font-figures), var(--font-poppins)");
-    expect(css).toMatch(/--font-sans:\s*var\(--font-ui\)/);
+  it("the UI font is Poppins; its equal-width figures stand before it where amounts line up", () => {
+    expect(css).toMatch(/--font-sans:\s*var\(--font-poppins\)/);
+    expect(css).toMatch(/\.tabular-nums \{\s*font-family: var\(--font-figures\), var\(--font-poppins\)/);
     for (const [name, value] of Object.entries({ ...root, ...dense })) expect(value).not.toContain(`var(${name})`);
     expect(layout).toMatch(/Poppins\(\{[^}]*variable:\s*"--font-poppins"/);
     // digits only: without the range, the figures' face would be asked for letters it does not have
@@ -66,7 +57,6 @@ describe("design tokens", () => {
   });
 
   it("the document previews inside the staff portal keep the printed face and sizes (comfortable, not dense)", () => {
-    expect(resolveVar(comfortable["--font-ui"], root)).toBe("--font-poppins");
     expect(comfortable["--step-xs"]).toBe("0.8125rem");
     for (const file of ["LetterView", "CardView", "TermStatementSheet"])
       expect(readFileSync(resolve(__dirname, `../../components/${file}.tsx`), "utf8"), file).toContain(

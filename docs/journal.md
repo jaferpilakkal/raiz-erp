@@ -18,6 +18,16 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### The brand redesign taken into the Accounts portal, branch `claude/accounts-main-redesign` into `accounts`
+- **Asked**: ADR-043: what `main` gets reaches `accounts` the same day. `main` at `dc24a7e` holds the finished redesign (#233,
+  #239) and the "New portal checklist" (`docs/design-system.md`).
+- **Clashes**: four files. `Table` keeps its column type `fils` and takes the digits of one width from the new rule; the
+  checklist is `main`'s, with the line on `fils`; journal and status keep both sides.
+- **Put right after the checklist**: the picker says "All institutions", as every other filter; Entries emptied by its
+  filters says so and has the button that clears them; the day close history shows an institution by its colour and name.
+- **Tested**: the new guards (a template on every staff page, one dark tile, no brand yellow or green inside a page) pass
+  on the Accounts pages here; all else in CI.
+
 ### M17 task 14, the Accounts dashboard, branch `claude/accounts-dashboard` into `accounts`
 - **Asked**: plan M17, task 14 (A1, `docs/remaining-portals.md` §2.12).
 - **Plan**: `lib/books/dashboard.ts`, no I/O, works out the Needs action lines and the figures; `lib/db/books/dashboard`
@@ -29,6 +39,7 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   The column chart draws a second bar per month; `components/books/Figure.tsx` went, the house `Figures` took its place.
 - **Tested**: unit tests with the wireframe's list, line by line, and the limits (5, 7 and 30 days); the fictional month
   through the workflows gives every figure of A1, in CI.
+- **Codex (#240)**: the line of a bank not matched yet opened the first bank; it opens its own bank and month now.
 
 ### M17 task 13, Reports and the fictional month, branch `claude/accounts-reports` into `accounts`
 - **Asked**: plan M17, task 13 (A9, decisions 11, 12 and 15).
@@ -42,6 +53,7 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   government, or a month would show VAT that never came about in it. Days asked for before the go-live, after today or
   backwards are moved to the nearest that make sense.
 - **Tested**: unit tests with every figure of A9 here; the same through the workflows, and the exports, in CI.
+- **Codex (#238)**: that VAT paid to the government does not change a month's VAT had no test.
 
 ### M17 task 15, what HR posts, branch `claude/accounts-salaries` into `accounts`
 - **Asked**: plan M17, task 15; the owner, 13 Dec 2026, evening: salary counts in the month worked, not when it is paid.
@@ -51,6 +63,8 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   take "Salaries to pay", as drawn.
 - **Decided**: built before task 13, since the fictional month the reports are checked with has September's salary.
 - **Tested**: the posting rule here; `tests/int/books-people.test.ts` in CI.
+- **Codex (#237)**: a salary that goes to paying back an advance in full left nothing to pay, and was refused with an
+  error; it is posted now, and HR gets no open item for it.
 
 ### M17 task 12, Bank match and month close (A8), branch `claude/accounts-bank-match` into `accounts`
 - **Asked**: plan M17, task 12 (decision 10).
@@ -66,6 +80,11 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   Release 1, ADR-045). Salary itself is task 15.
 - **Tested**: the date helpers here; `tests/int/books-month.test.ts` (last month comes to 220,235.50, each reason a month
   does not close, and the database's refusal afterwards) and `tests/e2e/accounts.spec.ts` in CI.
+- **Codex (#236)**: a bank account switched off with a line its statement had not shown yet was never matched again; one
+  whose first money was a fee recorded late began a month too late. Both months are worked out from the lines now. A late
+  transfer whose account was chosen afterwards was missing from the month the bank had it; every fee is offered from the
+  day it was received.
+  The database's own locks on a finished match, a closed day's counts and a settled flag had no test of their own.
 
 ### M17 task 11, Owed (A6), money accounts and books (A7), branch `claude/accounts-owed` into `accounts`
 - **Asked**: plan M17, task 11.
@@ -91,6 +110,8 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   after it cleared takes its money out of the bank again by the same form.
 - **Tested**: unit tests here (the wireframe's six rows and 4,137.00 + 63.00); `tests/int/books-settle.test.ts` and
   `tests/e2e/accounts.spec.ts` in CI.
+- **Codex (#232)**: after a payout was settled, the form still held its payments, so the next one of the same kind was
+  refused; what is ticked follows what still waits.
 
 ### M17 task 9, Day close (A4), branch `claude/accounts-day-close` into `accounts`
 - **Asked**: plan M17, task 9 (decision 8).
@@ -215,6 +236,43 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 - **Branch**: `accounts`, cut from `claude/accounts-wireframe` at `c319327` (PR #207 not merged yet).
 - **PR**: [#212](https://github.com/jaferpilakkal/raiz-erp/pull/212), commit `60f4de4`: the first PR with the base
   `accounts`. CI and the Codex review start by themselves; Codex found nothing.
+
+### Brand redesign, the close: the live check and the last two faults, branch `claude/brand-records`
+- **PR 6** ([#233](https://github.com/jaferpilakkal/raiz-erp/pull/233)) merged as `904fb1a`, 14 Dec 2026. Codex gave six
+  remarks in four rounds, all P2 and all "this has no test" (the fifth round was clean): each got one, and the branch was
+  swept for the rest
+  (the open row, the closed box that ticks all, the fading edge, the menu's mark and role line, "Not counting").
+- **Live check** (the production site, read only, 1440 and 375 px): dashboard, submissions, a form and its letter,
+  divisions, students, a student's fees, Collect fee, Staff access, sign-in and the parent form. No page wider than the
+  screen. Two faults, fixed here: two scroll bars under a wide list on a phone (hidden texts for screen readers stretched the
+  outer box; `Table`'s own box holds them now), and "Grade 4" broken over two lines in Officer confirms.
+- **Scores, before and after**: brand 14 to 23 of 28, ease of use 25 to 29 of 40, build 18 to 19 of 20
+  (`docs/ui-audit/08-second-brand-audit.md`).
+- **Not checked live**: anything that writes (unlocking, approving, a payment, a mail); the browser tests do those on
+  fictional data.
+
+### Brand redesign, PR 6: the second audit and the rules for new portals, branch `claude/brand-final`
+- **Asked**: the owner, 13 Dec 2026: "test live, audit again and finalize", then every new portal follows the same design
+  (the approved plan, `docs/plans/brand-redesign.md`, 6.1 to 6.3).
+- **The second audit**: pictures of 63 screens at 1440 and 375 px, judged by a reviewer who had not built them: brand
+  21 / 28 (it was 14), ease of use 28 / 40 (25). 22 findings fixed, 6 left with their reasons:
+  `docs/ui-audit/08-second-brand-audit.md`. No right, figure or stored value changes; no migration. The fee notes in a
+  student's Activity are drawn as the other lines (`noteLines`), the dashboard also reads the year's overpaid money.
+- **The rules**: `DESIGN.md` (the summary a design tool reads), the sixteen-point "New portal checklist" in
+  `docs/design-system.md`, named from `CLAUDE.md`, `docs/workflow.md`, `docs/blueprint.md` and
+  `docs/remaining-portals.md`; rows in both wireframes' decision logs; three tests in `guards.test.ts` that fail when a
+  staff page has no template, a second dark tile, or brand yellow or green of its own.
+- **Also**: institutions by their full name on Students; "Super Admin" under the name in the menu.
+- **Seen on the live site** (14 Dec 2026, #216 to #224 live; sign-in, the parent form and the staff lists at 1440 and 375
+  px): admission numbers and grades broken over two lines, gaps at each "1" in plain text, a date's text too small on the
+  parent form. Fixed here: equal-width digits are now for amounts and number columns only (`tabular-nums`), and the
+  `--font-ui` variable is gone. Sign-in and the parent form: axe finds nothing, the largest picture shows after 0.3 to
+  0.7 s (4 s on the first load after a quiet spell, while the server wakes).
+- **Pictures**: 62 screens at both widths from the Captures run of this branch, 105 browser tests passed there.
+- **The last look** ([#233](https://github.com/jaferpilakkal/raiz-erp/pull/233)): a fresh reviewer on new pictures: brand
+  **23 / 28**, ease of use **29 / 40**, nothing that blocks or misleads. Eight small faults fixed, the rest left with their
+  reasons (`docs/ui-audit/08-second-brand-audit.md`). The dashboard's waiting list is six rows, as in the approved sample.
+- **Review**: Codex, one P2, agreed: the dashboard's overpaid figure had no test; `tests/int/dashboard.test.ts` has it.
 
 ### Parent form: the page of a sent form keeps another child's answers, branch `claude/draft-per-form`
 - **Asked**: Codex's review of the merge of `main` into `accounts`

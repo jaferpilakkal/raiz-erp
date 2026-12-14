@@ -270,10 +270,18 @@ for (const [size, viewport, carry, refund, cancel, refunder, who, asks] of [
     const a = await overpay(browser, viewport, enrolment);
     await closeAll(a.ctx);
     const { ctx, page } = await adminPage(browser, viewport, refunder);
+    // the dashboard says what "Collected this year" leaves out
+    await expect(page.getByTestId("collected-overpaid")).toHaveText(/^Not counting AED [\d,]+ overpaid$/);
     await page.goto(`/fee-collection/${enrolment}`);
     await page.getByTestId("refund-2").click();
+    await page.getByRole("dialog").getByRole("link", { name: "Cancel" }).click(); // beside Record refund: closes the box
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await page.getByTestId("refund-2").click();
     await expect(page.getByLabel("Amount (AED)")).toHaveValue("330");
-    await page.getByRole("radio", { name: /transfer/i }).check();
+    await page
+      .getByRole("group", { name: "Refund method" })
+      .getByRole("radio", { name: /transfer/i })
+      .check();
     await page.getByLabel("Reference").fill(`RF-${RUN}`);
     await page.getByLabel("Reason").fill("family left in December");
     // above the overpaid: an inline error, and the form does not submit while it stands

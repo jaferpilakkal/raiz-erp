@@ -16,6 +16,7 @@ import { Field } from "@/components/ui/field";
 import { FileInput } from "@/components/ui/file-input";
 import { Help, Hint } from "@/components/ui/help";
 import { Input } from "@/components/ui/input";
+import { InstitutionName } from "@/components/ui/institution-name";
 import { NameList } from "@/components/ui/name-list";
 import { Section } from "@/components/ui/section";
 import { Tag } from "@/components/ui/tag";
@@ -139,7 +140,7 @@ export default async function InstitutionsPage({ searchParams }: { searchParams:
                     aria-current={i.id === sel?.id ? "true" : undefined}
                     className={ROW_LINK}
                   >
-                    {i.name}
+                    <InstitutionName name={i.name} />
                     <LinkPending />
                   </Link>
                   {i.isMain && <Tag>Main</Tag>}

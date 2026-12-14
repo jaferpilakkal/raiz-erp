@@ -679,14 +679,16 @@ describe("F2: the activity and the switches (M13 task 8)", () => {
     await save(id, { rows: [{ id: t.id, mask: 1023 & ~DEC }], reason: "family away in December" });
     await setDiscount(id, { name: "Staff child", percent: 5, reason: "staff child" });
     const f = await totals(id);
-    const text = f.activity.flatMap((a) => (a.text ? [a.text] : []));
-    expect(text).toHaveLength(2);
-    expect(text[0]).toMatch(
-      /^\d{1,2} \w{3} · .+ unlocked discounts · officer discount Staff child 5% · reason: staff child · Term/,
-    );
-    expect(text[1]).toMatch(
-      /^\d{1,2} \w{3} · .+ unlocked fee lines · unticked December transport \(330\) · reason: family away in December · Term 2 3,622 → 3,292$/,
-    );
+    const changes = f.activity.filter((a) => a.title?.startsWith("unlocked"));
+    expect(changes.map((a) => a.title)).toEqual(["unlocked discounts", "unlocked fee lines"]);
+    expect(changes.every((a) => a.actorName)).toBe(true);
+    expect(changes[0]!.notes.slice(0, 2)).toEqual(["officer discount Staff child 5%", "reason: staff child"]);
+    expect(changes[0]!.notes[2]).toMatch(/^Term/);
+    expect(changes[1]!.notes).toEqual([
+      "unticked December transport (330)",
+      "reason: family away in December",
+      "Term 2 3,622 → 3,292",
+    ]);
     expect(f.activity.filter((a) => a.title?.startsWith("collected"))).toHaveLength(2); // the payments sit in the same list
     expect(f.plan!.version).toBe(await versionOf(id));
     expect(f.plan!.zones.length).toBeGreaterThan(0);

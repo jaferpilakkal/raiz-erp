@@ -36,7 +36,7 @@ const PENDING: Pending = {
   owed: OWED,
   openDay: "2027-10-13",
   openMonth: "2027-09",
-  banks: [{ name: "Example Bank", next: "2027-09" }],
+  banks: [{ id: "b1", name: "Example Bank", next: "2027-09" }],
 };
 const texts = (p: Partial<Pending>, today = TODAY) =>
   needsAction({ ...PENDING, ...p }, NAMES, today).map((a) => [a.tag, a.text.replace(" (advance)", "")]);
@@ -52,13 +52,13 @@ describe("what needs action (A1, §2.12)", () => {
       "/accounts/add?i&form=pay_bill",
       "/accounts/on-its-way?i",
       "/accounts/owed?i",
-      "/accounts/month-close?i",
+      "/accounts/month-close?i&account=b1&month=2027-09",
       "/accounts/month-close?i",
     ]);
   });
 
   it("a line goes with its cause", () => {
-    const done = { waiting: [], toCheck: [], owed: [], openDay: null, openMonth: "2027-10", banks: [{ name: "Example Bank", next: "2027-10" }] }; // prettier-ignore
+    const done = { waiting: [], toCheck: [], owed: [], openDay: null, openMonth: "2027-10", banks: [{ id: "b1", name: "Example Bank", next: "2027-10" }] }; // prettier-ignore
     expect(texts(done)).toEqual([]);
   });
 

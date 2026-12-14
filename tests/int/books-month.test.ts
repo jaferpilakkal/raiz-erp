@@ -1,5 +1,5 @@
 import "./setup";
-import { eq } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { monthEnd } from "@/lib/books/dates";
 import { entry, move, type Line } from "@/lib/books/rules";
@@ -8,9 +8,13 @@ import { db } from "@/lib/db/client";
 import { bankMatch, bookAccount, bookItem } from "@/lib/db/schema";
 import { withActor } from "@/lib/db/with-actor";
 import { openingInput } from "@/lib/validators/books";
+import { cancelInput } from "@/lib/validators/collection";
+import { chooseAccount } from "@/lib/workflows/books/day";
+import { finishMatch, tickLine } from "@/lib/workflows/books/month";
 import { postEntry } from "@/lib/workflows/books/post";
 import { saveOpening } from "@/lib/workflows/books/setup";
-import { ago, cleanBooks, close, entries, paid, pupil, SUPER, testBooks, TODAY, type TestBooks } from "./books";
+import { cancelReceipt } from "@/lib/workflows/collection/money";
+import { ADMIN, ago, cleanBooks, close, entries, paid, pupil, SUPER, testBooks, TODAY, type TestBooks } from "./books";
 import { authUserFor } from "./users";
 
 // M17 task 12, Bank match and month close (A8): the wireframe's September through the real actions, on last month.
@@ -133,6 +137,59 @@ describe("Bank match (A8, plan M17 decision 10)", () => {
     await cleanBooks([one.id]);
   });
 
+  it("starts where the bank's first money was, and goes on until the last line of a switched-off account", async () => {
+    const one = await testBooks("BKO", on(1));
+    const pupilOf = await pupil(one.id);
+    const [{ id: account }] = await withActor(SUPER, "test", (tx) =>
+      tx
+        .insert(bookAccount)
+        .values({ institutionId: one.id, type: "bank", name: "Example Bank" })
+        .returning({ id: bookAccount.id }),
+    );
+    const next = async () => (await banksOf(db(), one.id))[0].next;
+    expect(await next()).toBeNull();
+    await close(one, on(10));
+    await paid(pupilOf, 2100, on(9), "account_transfer"); // counts today, and is the first money the account ever had
+    expect(await next()).toBe(MONTH);
+    // the same for one that waited in To check until its account was chosen, which is cancelled today
+    const { paymentId } = await paid(pupilOf, 1050, on(8), "other");
+    const [{ item }] = await db()
+      .select({ item: bookItem.id })
+      .from(bookItem)
+      .where(eq(bookItem.institutionId, one.id));
+    expect(await chooseAccount(SUPER, { institutionId: one.id, item, account }, TODAY)).toEqual({ ok: true });
+    expect((await cancelReceipt(ADMIN, cancelInput.parse({ paymentId, reason: "Example" }), TODAY)).ok).toBe(true);
+
+    // moved out on the last day, which only the next statement shows; the account is switched off then
+    await withActor(SUPER, "test", async (tx) => {
+      const of = { institutionId: one.id, entryDate: LAST, what: "Moved", note: "Moved", createdBy: SUPER };
+      await postEntry(tx, { ...of, kind: "adjustment" }, move({ account }, { key: "others" }, 2100_00));
+      await tx.update(bookAccount).set({ isActive: false }).where(eq(bookAccount.id, account));
+    });
+    const of = { institutionId: one.id, account };
+    const ticks = async (month: string, fils: number[]) => {
+      const { lines } = await matchOf(db(), one.id, account, month);
+      for (const f of fils) {
+        const line = lines.find((l) => l.fils === f)!.id;
+        expect(await tickLine(SUPER, { ...of, month, line, on: true })).toEqual({ ok: true });
+      }
+      return lines.map((l) => l.fils);
+    };
+    expect(await ticks(MONTH, [2100_00, 1050_00])).toEqual([-2100_00, 2100_00, 1050_00]); // the cancel is this month's
+    expect(await finishMatch(SUPER, { ...of, month: MONTH, statement: 3150_00 }, TODAY)).toEqual({ ok: true });
+    expect(await next()).toBe(THIS);
+    expect(await ticks(THIS, [-2100_00, -1050_00])).toHaveLength(2);
+    expect(await next()).toBe(THIS); // until that month is finished too
+    await withActor(SUPER, "test", (tx) =>
+      tx
+        .update(bankMatch)
+        .set({ statementFils: 0, finishedBy: SUPER, finishedAt: new Date() })
+        .where(and(eq(bankMatch.accountId, account), eq(bankMatch.month, `${THIS}-01`))),
+    );
+    expect(await next()).toBeNull();
+    await cleanBooks([one.id]);
+  });
+
   it("is closed then: nothing in it changes, and the line left over is offered next month", async () => {
     const m = await match();
     expect(m.finished).toMatchObject({ statement: 220_235_50 });
@@ -145,6 +202,31 @@ describe("Bank match (A8, plan M17 decision 10)", () => {
       [5_250_00, false],
       [10_00, false],
     ]);
+  });
+});
+
+describe("A finished match, past the screens", () => {
+  it("is kept by the database: its statement and its ticks", async () => {
+    const write = (q: ReturnType<typeof sql>) =>
+      withActor(SUPER, "test", (tx) => tx.execute(q)).then(
+        () => "written",
+        (e: { cause?: Error }) => e.cause?.message,
+      );
+    const ticked = (await match()).lines[0].id;
+    const left = await lineOf(5_250_00, THIS);
+    const finished = sql`account_id = ${bank} and month = ${on(1)}`;
+    for (const q of [
+      sql`update bank_match set statement_fils = 1 where ${finished}`,
+      sql`delete from bank_match where ${finished}`,
+      sql`insert into bank_match_line (institution_id, match_id, account_id, line_id)
+        select institution_id, id, account_id, ${left}::uuid from bank_match where ${finished}`,
+      sql`update bank_match_line set line_id = ${left} where line_id = ${ticked}`,
+      sql`delete from bank_match_line where line_id = ${ticked}`,
+    ])
+      expect(await write(q)).toBe("books_match_finished");
+    for (const q of [sql`truncate bank_match cascade`, sql`truncate bank_match_line`])
+      expect(await write(q)).toMatch(/rows are kept/);
+    expect((await match()).finished).toMatchObject({ statement: 220_235_50 });
   });
 });
 

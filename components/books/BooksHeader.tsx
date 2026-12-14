@@ -55,7 +55,7 @@ export function BooksHeader({
                       {i.name}
                     </option>
                   ))}
-                  {together !== undefined && <option value={ALL}>All institutions together</option>}
+                  {together !== undefined && <option value={ALL}>All institutions</option>}
                 </Select>
               </Field>
             )}

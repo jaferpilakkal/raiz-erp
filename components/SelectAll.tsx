@@ -6,10 +6,11 @@ import { Checkbox } from "@/components/ui/checkbox";
 const boxes = (form: string) => document.querySelectorAll<HTMLInputElement>(`input[type=checkbox][form="${form}"]`);
 
 /** The ☐ in a list's header: ticks or clears every enabled row box that belongs to the form `form`. */
-export function SelectAll({ form, label }: { form: string; label: string }) {
+export function SelectAll({ form, label, disabled }: { form: string; label: string; disabled?: boolean }) {
   return (
     <Checkbox
       aria-label={label}
+      disabled={disabled}
       onChange={(e) => {
         for (const box of boxes(form))
           if (!box.disabled && box.checked !== e.currentTarget.checked) {

@@ -1418,3 +1418,55 @@ second.
 salary-file form, a sample staff form, the Nomod key, phones and SIMs for the buses, the leaving certificate) is needed
 within these weeks. Store, the ninth portal, is needed too; the client settles its details later, and no other portal
 waits for it (the owner, 14 Dec 2026).
+
+---
+
+## ADR-046 — HR: the staff record carries the login, and a salary month is settled by parts
+**Status:** Accepted (the lead, 14 Dec 2026, from the approved HR drawing v1.1 and `docs/remaining-portals.md` §1.2, §3) ·
+**Date:** 14 Dec 2026 · plan `docs/plans/M18.md`
+
+**Context.** A person was two things: a login (`user_profile`) or a class teacher's name (`staff_member`), and the books know
+whoever owes the school only by login. HR pays people who have no login. A salary month is fixed once finalized, while
+leave can still be verified, changed or removed after it, any number of times.
+
+**Decision.**
+1. **`staff_member` becomes the staff record,** with an optional `user_id`. Divisions keep pointing at it, the books point at
+   it (`book_party.staff_id`), and after the owner has checked the joined list once a trigger refuses a role for a login
+   without one. Super admins have no role rows and stay outside the rule.
+2. **The draft of a month is worked out on every read and never stored.** Finalize runs the same function in its own
+   transaction and writes insert-only lines.
+3. **Each line records what it settled** (`salary_part`: which month, which leave, how much). An arrear is what that month
+   should have come to, as the records stand now, less what is already settled.
+4. **Salary slips and appraisals have their own table** (`staff_document`); `document` stays the students'.
+
+**Alternatives.** A new person table above both (every existing key would move for no gain). A stored draft (must be kept in
+step with leave, raises and advances). An arrear written by each late change (a change undone, or made twice before the
+next month, would count wrongly).
+
+**Consequences.** A past leave or holiday list corrected late moves money in the next month by itself; HR sees where each
+arrear comes from. Salary lines of finalized months must stay as they are, which the workflow enforces.
+
+---
+
+## ADR-047 — One daily run by the clock, on Vercel
+**Status:** Accepted (the lead, 14 Dec 2026; blueprint §5.1 asks for one runner for all portals) · **Date:** 14 Dec 2026 ·
+plan `docs/plans/M18.md`
+
+**Context.** HR's expiry emails are the first thing the app must do without anybody pressing a button; fee reminders, parent
+invitations and the year's change follow in later portals. The nightly `backup` workflow on GitHub runs by the clock too,
+but the mailbox's password is only in Vercel.
+
+**Decision.**
+1. **Vercel Cron calls `GET /api/cron` once a day,** at 03:00 UTC (between 07:00 and 08:00 in the UAE). The Hobby plan allows
+   one run a day, at any minute of the hour; it costs nothing.
+2. **The call carries `CRON_SECRET`,** which Vercel sends by itself. Without the secret set, or with another, the answer is 401
+   and nothing runs.
+3. **`lib/jobs` is a list of functions.** Vercel may skip a run or make it twice, so each job looks at what is still undone
+   and records what it did under a unique key; one that fails is reported to Sentry and the others still run.
+4. **Nothing depends on it for safety**: a leaver's login is refused from their last day on every request, not by the run.
+
+**Alternatives.** `pg_cron` in Supabase (cannot send the app's mails without a call back into it). A GitHub workflow (a second
+place for the mailbox's password). A queue service (a dependency and a cost nothing needs yet).
+
+**Consequences.** Work that needs more than one run a day, such as the invitations sent 40 an hour when the Parents portal
+starts, needs another trigger then. The owner sets the secret once in Vercel.

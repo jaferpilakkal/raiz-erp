@@ -18,6 +18,35 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### HR portal (M18): built, branch `claude/hr-staff` into `hr`
+- **Plan**: `docs/plans/M18.md`, tasks 1 to 13, in one PR (#252) instead of one each: they build on each other within hours,
+  and each push runs the whole suite.
+- **Commits**: `faaa741` roles and tables, `1d56d7b` staff list, Add staff, profile, `784c127` logins, leaving, the one join,
+  `5e607b5` holidays and leave, `60a3e5f` the arithmetic of a month, `74ddff4` `main` with Accounts taken in, `2c3adc2` the
+  draft and advances, `4e45bb2` Finalize, Paid, slips and the books, `994a8a7` the last salary, `881eee0` appraisals and
+  warnings, `3a67ae6` My page, the bell, the daily run, the dashboard, `67fa153` the pictures on the drawing's month.
+- **Built differently from the plan**: the two kinds of email came with tasks 10 and 11, in their own migration; a slip's
+  `snapshot` stands on its `salary_line` and an appraisal's on the appraisal, so there is no `staff_document` table; "Employed
+  by" never changes after Add staff (Remove and Add staff at the other institution instead); the bank's settings of H13 came
+  with the salaries; naming an acting class teacher belongs to the Teachers portal.
+- **Found by the tests, reaches Accounts too**: a save that was refused half way kept what it had written before the refusal
+  (the list of logins to join). `lib/workflows/books/run.ts` now undoes everything on a refusal, for HR and for Accounts.
+- **Pictures**: `docs/ui-audit/tools/capture-hr.sh` fills a local database with the drawing's people through HR's own
+  workflows and sets the app's clock to 25 and 29 October 2027, so each figure can be held against the drawing. A push to
+  `shots/hr<anything>` takes them at 1440, 375 and 1536 × 600.
+
+### HR portal (M18): the build plan, branch `claude/m18-hr-plan-e83ecc`
+- **Asked**: the owner, 14 Dec 2026, through the portals session: HR's drawing v1.1 is approved; write its build plan, build
+  it, show pictures of the finished portal and wait for their approval before it is live.
+- **Plan**: `docs/plans/M18.md`, 16 tasks, one PR each into a new branch `hr` (as Accounts had `accounts`), so nothing
+  half-built reaches the live site. ADR-046 (the staff record carries the login; a month is settled by parts), ADR-047 (one
+  daily run by the clock, on Vercel). Roadmap § M18.
+- **Read for it**: the drawing screen by screen, `docs/remaining-portals.md` §1 and §3, blueprint §5.1, the tables on
+  `main` and on `accounts`. Found: the nightly `backup` workflow already runs by the clock, but the mailbox's password is
+  only in Vercel, so the emails need a run there.
+- **Waits for the client**: the bank's name and empty salary file (only the file HR downloads for the bank), the sample staff
+  file (only a check of the staff record). Six small gaps of the drawing are decided in the plan, told to the owner.
+
 ### The Accounts portal goes live, branch `claude/accounts-live` into `main`
 - **Asked** (the owner, 14 Dec 2026): "bring the accounts portal live", after the portal's page with its screens and the
   question whether it may go to the live site. That is the approval ADR-045 asks for.
@@ -35,6 +64,16 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   Once a day was closed, the account of such a payment could only be given by a plain transfer, which keeps no link to
   its receipt: Sort out on Money on its way now asks "Choose its account", and the Add forms no longer offer that money.
 - **Staging**: none. The owner asked about it first, then for the live site; production holds test data only (ADR-045).
+- **Merged**: #249 as `a1052ea`, 14 Dec 2026, 23:04 UAE: `check` and `e2e` green and nothing found by Codex on the last
+  commit, after one finding in each of three rounds, all fixed (above). CI on `main` green (run 49367846316).
+- **Migrations**: `db-push` from `main`: a dry run listing exactly the six (run 49367896831), applied (49368119500), and a
+  last dry run, "Remote database is up to date" (49368315396). Security advisors: nothing new (row security on and no
+  policy on every table, as intended; leaked-password protection as before). Performance: notes on indexes only.
+- **Live check** (the owner's signed-in browser, looked at, nothing saved): the ten Accounts screens of Raiz Global,
+  dashboard, submissions, one form, students, fee accounts, one student's fees, Collect fee and Payments, at 1280 px;
+  Accounts, Setup, the dashboard and one student's fees also at 375 px, where every screen of both institutions was opened and measured: none is wider.
+  No page errors. Collect fee offers Cheque only once the books have started, as planned. **Not seen live**: the screens
+  with books in them, since starting an institution's books cannot be undone and is the owner's.
 
 ### Re-registration and year end drawn, all drawings and portal links checked, branch `claude/portal-wireframes`
 - **Asked**: the owner, 14 Dec 2026: "Draw it. and along with that, Again check the new drawings inclduing HR are consistent

@@ -137,7 +137,8 @@ async function fill() {
   // a year of appraisals, each started, filled in and finished on its days
   const appraise = async (n: Name, from: string, to: string, started: string, marks: number[], filled?: string, finished?: string) => {
     on(started);
-    await ok(startAppraisal(users.Rana, startAppraisalInput.parse({ staffId: s[n], from, to })));
+    const hr = n === "Rana" ? SUPER : users.Rana; // nobody has a hand in their own
+    await ok(startAppraisal(hr, startAppraisalInput.parse({ staffId: s[n], from, to })));
     const x = (await appraisalsOf(s[n])).find((a) => a.state !== "finished")!;
     if (!filled) return;
     on(filled);
@@ -152,7 +153,7 @@ async function fill() {
     if (!finished) return;
     on(finished);
     const seen = finishStamp((await appraisalsOf(s[n])).find((a) => a.id === x.id)!, await salariesOf(s[n]));
-    await ok(finishAppraisal(users.Rana, x.id, finishAppraisalInput.parse({ seen })));
+    await ok(finishAppraisal(hr, x.id, finishAppraisalInput.parse({ seen })));
   }; // prettier-ignore
   await appraise("Bilal", "2025-09", "2026-08", "2026-10-01", [4, 4, 3, 4, 4], "2026-10-12", "2026-10-20");
   await appraise("Omar", "2026-01", "2026-12", "2027-01-04", [4, 5, 4, 5, 4], "2027-01-11", "2027-01-14");

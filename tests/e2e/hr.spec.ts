@@ -1,7 +1,8 @@
 import { expect, test } from "@playwright/test";
 import postgres from "postgres";
 import sharp from "sharp";
-import { RUN, signIn, signOut, unlock } from "./helpers";
+import { formatMonth } from "../../lib/format";
+import { PASSWORD, RUN, signIn, signOut, unlock } from "./helpers";
 
 // M18: the HR portal at Raiz Learning Centre. Fictional people only.
 test.describe.configure({ mode: "serial" });
@@ -9,11 +10,22 @@ const NAME = `Khadija Example ${RUN}`;
 const TODAY = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Dubai" });
 const inDays = (n: number) => new Date(Date.parse(TODAY) + n * 86_400_000).toISOString().slice(0, 10);
 const EMAIL = `khadija-${RUN}@example.com`;
+const MONTH = formatMonth(TODAY);
+const RLC = "22222222-2222-4222-8222-222222222222";
+const MAILPIT = process.env.MAILPIT_URL ?? "http://127.0.0.1:44324";
 let profile = "";
 
 test.afterAll(async () => {
   const sql = postgres(process.env.DATABASE_URL!);
   const people = sql`select id from staff_member where full_name = ${NAME}`;
+  await sql.begin(async (tx) => {
+    await tx`set local session_replication_role = replica`; // a finalized month never changes, by trigger
+    await tx`delete from email_send where salary_line_id in (select id from salary_line where staff_id in (${people}))`;
+    await tx`delete from salary_paid where run_id in (select id from salary_run where institution_id = ${RLC})`;
+    await tx`delete from salary_part where line_id in (select id from salary_line where staff_id in (${people}))`;
+    await tx`delete from salary_line where staff_id in (${people})`;
+    await tx`delete from salary_run where institution_id = ${RLC}`;
+  });
   await sql`delete from salary_adjustment where staff_id in (${people})`;
   await sql`delete from salary_advance where staff_id in (${people})`;
   await sql`delete from staff_leave where staff_id in (${people})`;
@@ -187,6 +199,62 @@ test("the month's draft fills itself, and HR adds a bonus and an advance", async
   await expect(owed).toContainText("2 months, from");
   await owed.getByRole("button", { name: "Remove" }).click();
   await expect(owed).toHaveCount(0);
+});
+
+test("the month is finalized and paid, and the slip is the person's own", async ({ page }) => {
+  await signIn(page, "hr.lc@raiz.test");
+  await page.goto("/hr");
+  await page.getByRole("link", { name: `Open the salaries of ${MONTH}` }).click();
+  await page.getByRole("link", { name: "Finalize" }).click();
+  const finalize = page.getByRole("dialog", { name: `Finalize ${MONTH}?` });
+  await expect(finalize).toContainText("has no ministry number and is left out of the bank file");
+  await finalize.getByRole("button", { name: `Finalize ${MONTH}` }).click();
+  await expect(page.getByRole("heading", { level: 1 }).locator("..")).toContainText("Finalized");
+  await page.goto("/hr");
+  await expect(page.getByTestId("needs-action")).toContainText(`The salaries of ${MONTH} are not marked Paid yet`);
+  await page.getByRole("link", { name: `Open the salaries of ${MONTH}` }).click();
+  const [slips] = await Promise.all([
+    page.waitForEvent("popup"),
+    page.getByRole("link", { name: "Salary slips (PDF)" }).click(),
+  ]);
+  await slips.close();
+  await page.getByRole("link", { name: "Paid", exact: true }).click();
+  const paid = page.getByRole("dialog", { name: `Is ${MONTH} paid?` });
+  await paid.getByRole("button", { name: "Paid", exact: true }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Paid", exact: true })).toHaveCount(0);
+  await signOut(page);
+
+  // the slip comes by email, once
+  const found = async () => {
+    const r = await fetch(`${MAILPIT}/api/v1/messages?limit=500`);
+    const { messages } = (await r.json()) as { messages: { Subject: string; Attachments: number; To: { Address: string }[] }[] }; // prettier-ignore
+    return messages.filter((m) => m.Subject === `Salary slip · ${MONTH}` && m.To[0].Address === EMAIL).map((m) => m.Attachments); // prettier-ignore
+  };
+  await expect.poll(found, { timeout: 30_000 }).toEqual([1]);
+
+  // the invitation's link is passwords.spec's; here the login gets its password straight away
+  const sql = postgres(process.env.DATABASE_URL!);
+  await sql`update auth.users set encrypted_password = extensions.crypt(${PASSWORD}, extensions.gen_salt('bf')),
+    email_confirmed_at = now() where email = ${EMAIL}`;
+  const [{ id: run }] = await sql`select id from salary_run where institution_id = ${RLC}`;
+  await sql.end();
+  await signIn(page, EMAIL);
+  await expect(page).toHaveURL(/\/my$/); // a teacher has no dashboard: this is their first page
+  const row = page.getByTestId("my-slips").getByRole("row", { name: new RegExp(MONTH) });
+  const slip = (await row.getByRole("link").getAttribute("href"))!;
+  const pdf = await page.request.get(slip);
+  expect([pdf.status(), pdf.headers()["content-type"]]).toEqual([200, "application/pdf"]);
+  expect((await page.request.get(`/api/salary-slips/${run}`)).status()).toBe(404); // everybody's
+  for (const path of ["/hr", profile, "/hr/salaries"]) expect((await page.goto(path))?.status(), path).toBe(404);
+
+  await page.goto("/my");
+  await page.getByRole("button", { name: "Notifications, 1 new" }).click();
+  await page.getByRole("button", { name: `Your salary slip of ${MONTH}` }).click();
+  await expect(page.getByRole("button", { name: "Notifications", exact: true })).toBeVisible(); // read
+  await signOut(page);
+  await signIn(page, "officer@raiz.test"); // another institution's: nothing of it
+  expect((await page.request.get(slip)).status()).toBe(404);
 });
 
 test("the super admin sees the list to check once", async ({ page }) => {

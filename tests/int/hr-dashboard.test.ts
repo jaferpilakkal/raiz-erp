@@ -5,13 +5,13 @@ import { db } from "@/lib/db/client";
 import { hrDashboard } from "@/lib/db/hr/dashboard";
 import { leaveStamp } from "@/lib/db/hr/leave";
 import { draftOf, salaryMonths, seenIn } from "@/lib/db/hr/salaries";
-import { appraisal, staffFile, staffLeave, staffMember, userProfile } from "@/lib/db/schema";
+import { appraisal, staffAccess, staffFile, staffLeave, staffMember, userProfile } from "@/lib/db/schema";
 import { withActor } from "@/lib/db/with-actor";
 import { finalizeInput, paidInput, payAdvanceInput, verifyInput } from "@/lib/validators/hr";
 import { finalizeMonth, markPaid, payAdvance } from "@/lib/workflows/hr/finalize";
 import { verifyLeave } from "@/lib/workflows/hr/leave";
 import { cleanBooks, SUPER, testBooks, type TestBooks } from "./books";
-import { code } from "./forms";
+import { code, OFFICER } from "./forms";
 import { advance, leaveTaken, octoberEntries, octoberStaff, type Staff } from "./october";
 import { cleanStaff } from "./staff";
 
@@ -38,6 +38,11 @@ beforeAll(async () => {
   on(TODAY);
   await payOut(await octoberEntries(a.id, s), "2027-10-14");
   await leaveTaken(a.id, s.Yusuf, TODAY);
+  await withActor(SUPER, "test", async (tx) => {
+    // a long leave is a teacher's
+    await tx.insert(staffAccess).values({ userId: OFFICER, institutionId: a.id, role: "teacher" });
+    await tx.update(staffMember).set({ userId: OFFICER }).where(eq(staffMember.id, s.Sara));
+  });
   await leaveTaken(a.id, s.Sara, "2027-11-01", { to: "2027-12-10", long: "on" });
   await withActor(SUPER, "test", async (tx) => {
     await tx.insert(staffFile).values([
@@ -66,6 +71,7 @@ beforeAll(async () => {
   });
 });
 afterAll(async () => {
+  await db().delete(staffAccess).where(eq(staffAccess.institutionId, a.id));
   await cleanStaff([a.id]);
   await cleanBooks([a.id]);
   vi.useRealTimers();
@@ -105,7 +111,9 @@ it("who is away, the month's salaries, and who joined and left", async () => {
 it("a line goes with its cause, and the next one comes", async () => {
   const leave = and(eq(staffLeave.staffId, s.Yusuf), isNull(staffLeave.decision));
   const [l] = await db().select().from(staffLeave).where(leave);
-  await ok(verifyLeave(SUPER, l.id, verifyInput.parse({ seen: leaveStamp(l), decision: "paid_medical" })));
+  await ok(
+    verifyLeave(SUPER, l.id, verifyInput.parse({ seen: leaveStamp(l), decision: "paid_medical", certificate: "on" })),
+  );
   expect((await lines()).filter(([tag]) => tag === "To verify")).toHaveLength(2);
   expect((await lines("2027-10-24"))[1]).not.toContain("Finalize"); // from the 25th on
 

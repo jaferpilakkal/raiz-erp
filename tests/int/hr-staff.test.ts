@@ -1,0 +1,225 @@
+import "./setup";
+import { randomUUID } from "node:crypto";
+import { eq } from "drizzle-orm";
+import sharp from "sharp";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { seenOf, stamp } from "@/lib/books/seen";
+import { db } from "@/lib/db/client";
+import { filesOf, hrLists, salariesOf, sectionOf, staffList, staffRecord } from "@/lib/db/hr/staff";
+import { changeLog, staffMember } from "@/lib/db/schema";
+import { withActor } from "@/lib/db/with-actor";
+import { addStaffInput, staffFilters } from "@/lib/validators/hr";
+import { saveHrLists } from "@/lib/workflows/hr/lists";
+import { addStaff, saveSalary, saveStaffFiles, saveStaffSection } from "@/lib/workflows/hr/staff";
+import { cleanBooks, SUPER, testBooks, type TestBooks } from "./books";
+import { code, OFFICER } from "./forms";
+import { cleanStaff, iban, listItem, testStaff } from "./staff";
+
+// M18 task 2: Add staff, the profile's sections and the short lists (H2, H3, H4, H13). Storage is a map.
+const store = vi.hoisted(() => new Map<string, Buffer>());
+vi.mock("@/lib/auth/supabase", () => ({
+  supabaseAdmin: () => ({
+    storage: {
+      from: (bucket: string) => ({
+        upload: async (path: string, bytes: Buffer) => {
+          store.set(`${bucket}/${path}`, Buffer.from(bytes));
+          return { error: null };
+        },
+        download: async (path: string) => {
+          const bytes = store.get(`${bucket}/${path}`);
+          return bytes ? { data: new Blob([new Uint8Array(bytes)]), error: null } : { data: null, error: new Error() };
+        },
+        remove: async (paths: string[]) => {
+          for (const p of paths) store.delete(`${bucket}/${p}`);
+          return { error: null };
+        },
+      }),
+    },
+  }),
+}));
+
+let a: TestBooks;
+let b: TestBooks;
+let jpeg: Buffer;
+beforeAll(async () => {
+  [a, b] = [await testBooks("HSA", null), await testBooks("HSB", null)];
+  jpeg = await sharp({ create: { width: 40, height: 40, channels: 3, background: "#456" } })
+    .jpeg()
+    .toBuffer();
+});
+afterAll(async () => {
+  await cleanStaff([a.id, b.id]);
+  await cleanBooks([a.id, b.id]);
+});
+
+const TODAY = "2027-10-25";
+const staged = () => {
+  const token = `${randomUUID()}.jpg`;
+  store.set(`uploads/parts/${token}`, jpeg);
+  return token;
+};
+const filesStored = () => [...store.keys()].filter((k) => k.startsWith("staff-files/"));
+/** H4's form for an institution. */
+const form = async (institutionId: string, over: object = {}) =>
+  addStaffInput.parse({
+    institutionId,
+    fullName: "Khadija Example",
+    dob: "1996-06-09",
+    gender: "female",
+    nationality: "Indian",
+    mobile: "50 000 0002",
+    emergencyMobile: "50 000 0003",
+    jobTitleId: await listItem(institutionId, "job_title", "Office assistant"),
+    departmentId: await listItem(institutionId, "department", "Office"),
+    joinedOn: "2027-10-18",
+    basic: "2200",
+    allowance: {
+      [await listItem(institutionId, "allowance", "Housing")]: "900",
+      [await listItem(institutionId, "allowance", "Transport")]: "400",
+    },
+    bank: "Example Bank",
+    iban: iban(501),
+    ...over,
+  });
+const added = async (over: object = {}, photo: Buffer | null = null) => {
+  const r = await addStaff(OFFICER, await form(a.id, over), photo);
+  if (!r.ok) throw new Error(r.error.message);
+  return (await staffRecord(r.id!))!;
+};
+
+describe("Add a staff member", () => {
+  it("keeps the record, the salary from the month of joining, the documents and the photo", async () => {
+    const r = await added(
+      { doc: { visa: `${staged()} ${staged()}` }, emiratesId: "784 1996 0000000 1", expiresOn: { visa: "2027-11-09" } },
+      jpeg,
+    );
+    expect(r.member).toMatchObject({ fullName: "Khadija Example", joinedOn: "2027-10-18", userId: null });
+    expect(r.member.photoPath).toMatch(new RegExp(`^staff/${r.member.id}/photo-`));
+    expect(r.salaries).toMatchObject([{ month: "2027-10", basic: 2200, total: 3500 }]);
+    expect(r.files).toMatchObject([
+      { kind: "emirates_id", number: "784-1996-0000000-1", expiresOn: null, path: null },
+      { kind: "visa", number: null, expiresOn: "2027-11-09" },
+    ]);
+    expect(filesStored()).toContain(`staff-files/${r.files[1].path}`);
+    expect([...store.keys()].filter((k) => k.startsWith("uploads/"))).toEqual([]); // the parts are gone
+  });
+  it("refuses an email that is another person's, and keeps none of its files", async () => {
+    await added({ email: "khadija@example.com" });
+    const before = filesStored();
+    const again = await addStaff(OFFICER, await form(a.id, { email: "KHADIJA@example.com", doc: { visa: staged() } }), null); // prettier-ignore
+    expect(code(again)).toBe("staff_member_email");
+    expect(filesStored()).toEqual(before);
+  });
+  it("refuses another institution's job title, and a photo that is none", async () => {
+    const foreign = await form(b.id);
+    expect(code(await addStaff(OFFICER, { ...foreign, institutionId: a.id }, null))).toMatch(/_fk$|wrong_list/);
+    expect(code(await addStaff(OFFICER, await form(a.id), Buffer.from("not a photo")))).toBe("not_an_image");
+  });
+  it("a new allowance joins the list once, also when it was switched off", async () => {
+    const first = await added({ newAllowance: "Phone", newAllowanceAmount: "100" });
+    const phone = await listItem(a.id, "allowance", "Phone");
+    expect(first.salaries[0].allowances[phone]).toBe(100);
+    const second = await added({ newAllowance: "phone", newAllowanceAmount: "50" });
+    expect(second.salaries[0].allowances[phone]).toBe(50);
+    expect((await hrLists(a.id)).filter((l) => l.name.toLowerCase() === "phone")).toHaveLength(1);
+  });
+});
+
+describe("the profile's sections", () => {
+  const section = async (id: string, s: "person" | "job" | "bank") => sectionOf((await staffRecord(id))!.member, s);
+  it("a save changes its own columns, is in the log as an unlock, and refuses a page opened before another's save", async () => {
+    const id = await testStaff(a.id);
+    const seen = stamp(await section(id, "bank"));
+    const save = (bank: string) => saveStaffSection(OFFICER, id, "bank", { bank, iban: iban(777), seen });
+    expect(code(await save("First Bank"))).toBe("ok");
+    expect(code(await save("Second Bank"))).toBe("stale");
+    const [log] = await db().select().from(changeLog).where(eq(changeLog.rowId, id)).orderBy(changeLog.id).offset(1);
+    expect(log).toMatchObject({ actorUserId: OFFICER, reason: "unlock", changedColumns: ["bank", "iban"] });
+  });
+  it("joining earlier than was written brings the first salary along", async () => {
+    const id = await testStaff(a.id); // joined 15 January 2025
+    const { jobTitleId, departmentId } = (await staffRecord(id))!.member;
+    const job = async (joinedOn: string) =>
+      saveStaffSection(OFFICER, id, "job", {
+        jobTitleId: jobTitleId!,
+        departmentId: departmentId!,
+        joinedOn,
+        contractType: "full_time",
+        probationEnds: null,
+        contractEnds: null,
+        ministryNo: "00000000000001",
+        seen: stamp(await section(id, "job")),
+      });
+    expect(code(await job("2024-12-20"))).toBe("ok");
+    expect((await salariesOf(id)).map((s) => s.month)).toEqual(["2024-12"]);
+    expect(code(await job("2025-02-01"))).toBe("ok"); // later: the line from December still covers it
+    expect((await salariesOf(id)).map((s) => s.month)).toEqual(["2024-12"]);
+  });
+  it("a raise starts from its month, the same month again replaces it, none before joining", async () => {
+    const id = await testStaff(a.id); // 2,200 + housing 900
+    const housing = await listItem(a.id, "allowance", "Housing");
+    const raise = async (fromMonth: string, basic: number, amount: number) =>
+      saveSalary(OFFICER, id, {
+        fromMonth,
+        basic,
+        allowance: { [housing]: amount },
+        newAllowance: null,
+        newAllowanceAmount: null,
+        seen: stamp(await salariesOf(id)),
+      });
+    expect(code(await raise("2028-01", 3700, 1000))).toBe("ok");
+    expect((await salariesOf(id)).map((s) => [s.month, s.total])).toEqual([
+      ["2028-01", 4700],
+      ["2025-01", 3100],
+    ]);
+    expect(code(await raise("2028-01", 3700, 0))).toBe("ok");
+    expect((await salariesOf(id))[0]).toMatchObject({ total: 3700, allowances: {} });
+    expect(code(await raise("2024-12", 1, 0))).toBe("before_joining");
+  });
+  it("a document is renewed, and one left with nothing is none", async () => {
+    const id = await testStaff(a.id);
+    const save = async (over: object) =>
+      saveStaffFiles(OFFICER, id, {
+        doc: {},
+        emiratesId: null,
+        expiresOn: {},
+        seen: stamp(await filesOf(id)),
+        ...over,
+      });
+    expect(code(await save({ doc: { passport: [staged()] }, expiresOn: { visa: "2027-11-09" } }))).toBe("ok");
+    const [passport, visa] = await filesOf(id);
+    expect([passport.kind, visa.kind]).toEqual(["passport", "visa"]);
+    expect(code(await save({ expiresOn: { passport: "2031-05-11" } }))).toBe("ok");
+    expect(await filesOf(id)).toEqual([{ ...passport, expiresOn: "2031-05-11" }]);
+    expect(code(await save({ seen: "old" }))).toBe("stale");
+    expect(code(await saveStaffFiles(OFFICER, randomUUID(), { doc: {}, emiratesId: null, expiresOn: {}, seen: "" }))).toBe("not_found"); // prettier-ignore
+  });
+});
+
+it("the list shows who works here on the day, whoever left under Inactive, and never a bare name", async () => {
+  await withActor(SUPER, "test", (tx) =>
+    tx.insert(staffMember).values({ institutionId: b.id, fullName: "Ms Example" }),
+  );
+  const here = await testStaff(b.id, { fullName: "Noor Example", lastDay: TODAY, leavingReason: "resigned" });
+  const left = await testStaff(b.id, { fullName: "Ibrahim Example", lastDay: "2027-10-15", leavingReason: "resigned" });
+  const ids = async (f: object) => (await staffList(b.id, staffFilters.parse(f), TODAY)).map((r) => r.id);
+  expect(await ids({})).toEqual([here]);
+  expect(await ids({ status: "inactive" })).toEqual([left]);
+  expect(await ids({ department: await listItem(b.id, "department", "Academic") })).toEqual([]);
+  expect(await ids({ jobTitle: await listItem(b.id, "job_title", "Office assistant") })).toEqual([here]);
+});
+
+it("the short lists: renamed, switched off, added; not over somebody else's change", async () => {
+  const lists = await hrLists(b.id);
+  const all = { institutionId: b.id, name: Object.fromEntries(lists.map((l) => [l.id, l.name])) };
+  const on = (but?: string) => Object.fromEntries(lists.filter((l) => l.id !== but).map((l) => [l.id, "on" as const]));
+  const pe = lists.find((l) => l.name === "Teacher, PE")!.id;
+  const save = (over: object) =>
+    saveHrLists(OFFICER, { ...all, active: on(pe), newName: { job_title: "Nurse" }, seen: seenOf(lists), ...over });
+  expect(code(await save({ newName: { department: "office" } }))).toBe("hr_list_item_name");
+  expect(code(await save({}))).toBe("ok");
+  const after = await hrLists(b.id);
+  expect(after.find((l) => l.id === pe)?.isActive).toBe(false);
+  expect(after.filter((l) => l.kind === "job_title").at(-1)?.name).toBe("Nurse");
+  expect(code(await save({}))).toBe("stale");
+});

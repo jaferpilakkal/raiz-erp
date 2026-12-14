@@ -2,14 +2,15 @@ import { and, eq, inArray } from "drizzle-orm";
 import { db } from "@/lib/db/client";
 import { hrListItem, staffFile, staffMember, staffSalary, staffSalaryAllowance } from "@/lib/db/schema";
 import { withActor } from "@/lib/db/with-actor";
-import { ibanRest } from "@/lib/hr/iban";
+import { uaeIban } from "@/lib/validators/masters";
 import { SUPER } from "./books";
 
 /** Fictional IBANs whose check digits fit, as many as a test needs. */
-export function iban(n: number): string {
-  const bban = String(n).padStart(19, "0");
-  return `AE${String(98 - ibanRest("00", bban)).padStart(2, "0")}${bban}`;
-}
+export const iban = (n: number) =>
+  Array.from(
+    { length: 98 },
+    (_, check) => `AE${String(check + 1).padStart(2, "0")}${String(n).padStart(19, "0")}`,
+  ).find((v) => uaeIban.safeParse(v).success)!;
 
 /** One line of an institution's short list, by its name. */
 export async function listItem(

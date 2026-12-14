@@ -13,7 +13,6 @@ import {
   staffSalaryAllowance,
 } from "@/lib/db/schema";
 import { withActor } from "@/lib/db/with-actor";
-import { isUaeIban } from "@/lib/hr/iban";
 import { cleanBooks, SUPER, testBooks, type TestBooks } from "./books";
 import { broken, OFFICER } from "./forms";
 import { cleanStaff, iban, listItem, staffValues, testStaff } from "./staff";
@@ -146,8 +145,4 @@ describe("salary, documents and the bank details", () => {
       ["update", OFFICER, ["iban"]],
     ]);
   });
-});
-
-it("the tests' own IBANs fit", () => {
-  for (const n of [1, 2, 9999]) expect(isUaeIban(iban(n))).toBe(true);
 });

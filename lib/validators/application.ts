@@ -32,7 +32,7 @@ export const phoneDigits = (v: string) =>
     .replace(/[\s\-().]/g, "")
     .replace(/^(?:\+|00)971/, "")
     .replace(/^0/, "");
-const phone = z
+export const phone = z
   .string()
   .transform(phoneDigits)
   .pipe(z.string().regex(/^5\d{8}$/, phoneText))
@@ -43,13 +43,15 @@ const optPhone = z.preprocess(blank, phone.optional()).transform((v) => v ?? nul
 export const day = z.iso.date("Enter a valid date").refine((d) => d >= "0001-01-01", "Enter a valid date");
 
 /** 15 digits starting 784, typed with or without dashes/spaces (a phone's number pad has no dash); stored dashed. */
-const emiratesId = z
+export const emiratesId = z
   .string()
   .transform((v) => v.replace(/[\s-]/g, ""))
   .pipe(z.string().regex(/^784\d{12}$/, "Enter the 15-digit Emirates ID, starting 784"))
   .transform((d) => `${d.slice(0, 3)}-${d.slice(3, 7)}-${d.slice(7, 14)}-${d.slice(14)}`);
 
-const email = z.preprocess(blank, z.email("Enter a valid email").max(200).optional()).transform((v) => v ?? null);
+export const email = z
+  .preprocess(blank, z.email("Enter a valid email").max(200).optional())
+  .transform((v) => v ?? null);
 
 /** The form's fields, one rule each; the review screen's lock-switch sections pick from these (M4). */
 export const applicationFields = z.object({

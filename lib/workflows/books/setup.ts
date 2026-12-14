@@ -4,14 +4,13 @@
 import { and, eq, inArray, isNotNull, sum } from "drizzle-orm";
 import { OPENING_KINDS } from "@/lib/books/opening";
 import { opposite, type Line } from "@/lib/books/rules";
-import { seenOf } from "@/lib/books/seen";
 import { currentOpening } from "@/lib/db/books/setup";
 import type { Tx } from "@/lib/db/client";
 import { bankMatch, bookAccount, bookLine, bookParty, books, dayClose } from "@/lib/db/schema";
 import type { MoneyAccountsInput, NamesInput, OpeningInput } from "@/lib/validators/books";
 import { partyNamed, personNamed } from "./party";
 import { linesOf, postEntry } from "./post";
-import { done, fail, run, type BooksResult } from "./run";
+import { changedSince, done, fail, run, type BooksResult } from "./run";
 import { postOpening, startBooks } from "./start";
 
 const REFUSALS: Record<string, string> = {
@@ -22,13 +21,6 @@ const REFUSALS: Record<string, string> = {
 };
 
 const save = (actorId: string, fn: (tx: Tx) => Promise<BooksResult>) => run(actorId, "unlock", fn, REFUSALS);
-
-/** The refusal when one of the form's rows, locked by now, is no longer what the form was opened with. */
-function changedSince(own: Parameters<typeof seenOf>[0], { name, seen }: Pick<NamesInput, "name" | "seen">) {
-  const shown = own.filter((r) => name[r.id]);
-  if (!shown.length || seenOf(shown) === seen) return null;
-  return fail("stale", "Someone else saved this since you opened it. Reload the page to see their changes.");
-}
 
 /** The typed list as lines: the accounts by id, then one open item per row. */
 async function openingLines(tx: Tx, { institutionId, balance, row }: OpeningInput): Promise<Line[] | null> {

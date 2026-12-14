@@ -14,17 +14,19 @@ import {
   Landmark,
   LayoutDashboard,
   ListChecks,
+  ListPlus,
+  type LucideIcon,
   Menu,
   Receipt,
   Rows3,
   Scale,
-  Undo2,
   Settings,
   SlidersHorizontal,
   Table2,
+  Undo2,
+  Users,
   Wallet,
   X,
-  type LucideIcon,
 } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
@@ -53,13 +55,15 @@ const ICONS = {
   "accounts-month": CalendarRange,
   "accounts-reports": ChartColumn,
   "accounts-setup": SlidersHorizontal,
+  "hr-staff": Users,
+  "hr-setup": ListPlus,
   masters: Settings,
   "fee-structure": Table2,
 } satisfies Record<string, LucideIcon>;
 
 export type NavIcon = keyof typeof ICONS;
 
-/** A sidebar link; links of one `group` sit together under its heading (Admissions, Academics, Finance, Accounts, Settings). */
+/** A sidebar link; links of one `group` sit together under its heading (Admissions, Academics, Finance, Accounts, HR, Settings). */
 /** `count` is what waits behind the link (pending refund requests); nothing is drawn for 0. */
 export type NavLink = { href: string; label: string; icon: NavIcon; group?: string; count?: number };
 

@@ -1,0 +1,242 @@
+// A staff record (H3, H4): the only writer of staff_member, staff_salary and staff_file. Every action has authorized the
+// actor in the person's institution; a section's save runs behind its 🔒 switch (audit reason "unlock").
+import { createHash, randomUUID } from "node:crypto";
+import { and, asc, eq } from "drizzle-orm";
+import { supabaseAdmin } from "@/lib/auth/supabase";
+import { stamp } from "@/lib/books/seen";
+import type { Tx } from "@/lib/db/client";
+import { filesOf, salariesOf, sectionOf } from "@/lib/db/hr/staff";
+import { staffFile, staffMember, staffSalary, staffSalaryAllowance } from "@/lib/db/schema";
+import { formatMonth } from "@/lib/format";
+import { FILE_LABEL, type StaffFileKind } from "@/lib/hr/labels";
+import { processPhoto } from "@/lib/uploads/photo";
+import type { AddStaffInput, SalaryInput, StaffFilesInput, StaffSave, StaffSection } from "@/lib/validators/hr";
+import { PHOTO_ERROR } from "@/lib/workflows/applications";
+import { done, fail, Refused, run, type BooksResult } from "@/lib/workflows/books/run";
+import { dropParts, joinStaged, removeDocuments, storeDocuments, type Stored } from "@/lib/workflows/uploads";
+import { allowanceNamed } from "./lists";
+
+const BUCKET = "staff-files";
+const NOT_THERE = fail("not_found", "This person is not available to you.");
+const REFUSALS: Record<string, string> = {
+  staff_member_email: "That email is already on another staff record.",
+  staff_member_job_title_fk: "Choose a job title of this institution.",
+  staff_member_department_fk: "Choose a department of this institution.",
+  staff_member_wrong_list: "Choose the job title and the department from their lists.",
+  staff_salary_wrong_list: "Choose an allowance of this institution.",
+  staff_salary_allowance_allowance_id_hr_list_item_id_fk: "Choose an allowance of this institution.",
+};
+
+/** The person, locked for the rest of the save; a bare name is nobody's record yet. */
+async function lockStaff(tx: Tx, id: string) {
+  const [m] = await tx.select().from(staffMember).where(eq(staffMember.id, id)).for("update");
+  return m?.joinedOn ? { ...m, joinedOn: m.joinedOn } : null;
+}
+
+const firstDay = (month: string) => `${month.slice(0, 7)}-01`;
+
+/** A salary line with its allowances, those of 0 left out. */
+async function writeSalary(
+  tx: Tx,
+  { id, institutionId }: { id: string; institutionId: string },
+  month: string,
+  { basic, allowance, newAllowance, newAllowanceAmount }: Pick<AddStaffInput, "basic" | "allowance" | "newAllowance" | "newAllowanceAmount">, // prettier-ignore
+) {
+  const amounts = new Map(Object.entries(allowance));
+  if (newAllowance) {
+    const added = await allowanceNamed(tx, institutionId, newAllowance);
+    if (amounts.get(added)) throw new Refused("twice", `${newAllowance} is already there: change its amount instead.`);
+    amounts.set(added, newAllowanceAmount!);
+  }
+  const [salary] = await tx
+    .insert(staffSalary)
+    .values({ staffId: id, fromMonth: firstDay(month), basic })
+    .onConflictDoUpdate({ target: [staffSalary.staffId, staffSalary.fromMonth], set: { basic } })
+    .returning({ id: staffSalary.id });
+  await tx.delete(staffSalaryAllowance).where(eq(staffSalaryAllowance.salaryId, salary.id));
+  const rows = [...amounts].filter(([, amount]) => amount).map(([allowanceId, amount]) => ({ salaryId: salary.id, allowanceId, amount })); // prettier-ignore
+  if (rows.length) await tx.insert(staffSalaryAllowance).values(rows);
+}
+
+type Doc = Stored & { kind: StaffFileKind };
+/** The chosen files, each document's parts joined into one PDF named from its content, stored before the save opens. */
+async function storeFiles(staffId: string, doc: StaffFilesInput["doc"], keep: string[] = []) {
+  const docs: Doc[] = [];
+  for (const [key, tokens] of Object.entries(doc)) {
+    if (!tokens?.length) continue;
+    const kind = key as StaffFileKind;
+    const pdf = await joinStaged(tokens);
+    if (!pdf) return fail("invalid", `${FILE_LABEL[kind]}: choose the file again.`);
+    const hash = createHash("sha256").update(pdf).digest("hex").slice(0, 12);
+    docs.push({ kind, tokens, pdf, path: `staff/${staffId}/${kind}-${hash}.pdf` });
+  }
+  if (!(await storeDocuments(docs, keep, BUCKET)))
+    return fail("document_not_stored", "We could not store the documents. Please try again.");
+  return { ok: true as const, docs };
+}
+const dropFiles = (docs: Stored[], keep: string[] = []) =>
+  removeDocuments(docs.map((d) => d.path).filter((p) => !keep.includes(p)), BUCKET); // prettier-ignore
+
+/** A person's photo, re-encoded as a student's is, under a name made from its content. */
+async function storePhoto(staffId: string, bytes: Buffer) {
+  const r = await processPhoto(bytes);
+  if (!r.ok) return fail(r.reason, PHOTO_ERROR[r.reason]);
+  const path = `staff/${staffId}/photo-${createHash("sha256").update(r.jpeg).digest("hex").slice(0, 12)}.jpg`;
+  const { error } = await supabaseAdmin()
+    .storage.from("photos")
+    .upload(path, r.jpeg, { contentType: "image/jpeg", upsert: true });
+  return error
+    ? fail("photo_not_stored", "We could not store the photo. Please try again.")
+    : { ok: true as const, path };
+}
+
+/** Add a staff member (H4): the record, the salary it starts on and whatever documents came with it. */
+export async function addStaff(
+  actorId: string,
+  input: AddStaffInput,
+  photo: Buffer | null,
+): Promise<BooksResult & { id?: string }> {
+  const { doc, emiratesId, expiresOn, basic, allowance, newAllowance, newAllowanceAmount, ...columns } = input;
+  const id = randomUUID();
+  const stored = await storeFiles(id, doc);
+  if (!stored.ok) return stored;
+  // shortcut: a photo whose save then fails leaves an unused file, as a student's does; harmless
+  const image = photo && (await storePhoto(id, photo));
+  if (image && !image.ok) {
+    await dropFiles(stored.docs);
+    return image;
+  }
+  const saved = await run(
+    actorId,
+    "add_staff",
+    async (tx) => {
+      await tx.insert(staffMember).values({ id, ...columns, photoPath: image?.path });
+      await writeSalary(tx, { id, institutionId: input.institutionId }, input.joinedOn, {
+        basic,
+        allowance,
+        newAllowance,
+        newAllowanceAmount,
+      });
+      await writeFiles(tx, id, { emiratesId, expiresOn }, stored.docs);
+      return done;
+    },
+    REFUSALS,
+  ).catch(async (e) => {
+    await dropFiles(stored.docs);
+    throw e;
+  });
+  if (!saved.ok) {
+    await dropFiles(stored.docs);
+    return saved;
+  }
+  await dropParts(stored.docs);
+  return { ...saved, id };
+}
+
+const STALE = fail("stale", "Someone else saved this since you opened it. Reload the page to see their changes.");
+
+/** One section of the record: its own columns and nothing else. */
+export async function saveStaffSection<S extends StaffSection>(
+  actorId: string,
+  id: string,
+  section: S,
+  input: StaffSave[S],
+  photo: Buffer | null = null,
+): Promise<BooksResult> {
+  const image = photo && (await storePhoto(id, photo));
+  if (image && !image.ok) return image;
+  return run(
+    actorId,
+    "unlock",
+    async (tx) => {
+      const m = await lockStaff(tx, id);
+      if (!m) return NOT_THERE;
+      const { seen, ...columns } = input as StaffSave[StaffSection];
+      if (seen !== stamp(sectionOf(m, section))) return STALE;
+      await tx
+        .update(staffMember)
+        .set({ ...columns, ...(image && { photoPath: image.path }) })
+        .where(eq(staffMember.id, id));
+      // joined earlier than was written: the first salary starts with the person
+      const joined = "joinedOn" in columns && firstDay(columns.joinedOn);
+      if (joined) {
+        const [first] = await tx
+          .select()
+          .from(staffSalary)
+          .where(eq(staffSalary.staffId, id))
+          .orderBy(asc(staffSalary.fromMonth))
+          .limit(1);
+        if (first && first.fromMonth > joined)
+          await tx.update(staffSalary).set({ fromMonth: joined }).where(eq(staffSalary.id, first.id));
+      }
+      return done;
+    },
+    REFUSALS,
+  );
+}
+
+/** A raise, or any change (§3.3): a salary from a month on. The months before it keep theirs. */
+export function saveSalary(actorId: string, id: string, input: SalaryInput): Promise<BooksResult> {
+  return run(
+    actorId,
+    "unlock",
+    async (tx) => {
+      const m = await lockStaff(tx, id);
+      if (!m) return NOT_THERE;
+      if (input.seen !== stamp(await salariesOf(id, tx))) return STALE;
+      const from = firstDay(input.fromMonth);
+      if (from < firstDay(m.joinedOn))
+        return fail("before_joining", `The salary starts in ${formatMonth(m.joinedOn)} at the earliest, the month of joining.`); // prettier-ignore
+      await writeSalary(tx, m, from, input);
+      return done;
+    },
+    REFUSALS,
+  );
+}
+
+/** Each document's number, date and new file; one left with nothing is no document. */
+async function writeFiles(
+  tx: Tx,
+  staffId: string,
+  { emiratesId, expiresOn }: Pick<StaffFilesInput, "emiratesId" | "expiresOn">,
+  docs: Doc[],
+) {
+  const own = await filesOf(staffId, tx);
+  for (const kind of Object.keys(FILE_LABEL) as StaffFileKind[]) {
+    const before = own.find((f) => f.kind === kind);
+    const row = {
+      number: kind === "emirates_id" ? emiratesId : null,
+      expiresOn: kind === "spouse_emirates_id" ? null : (expiresOn[kind] ?? null),
+      path: docs.find((d) => d.kind === kind)?.path ?? before?.path ?? null,
+    };
+    const which = and(eq(staffFile.staffId, staffId), eq(staffFile.kind, kind));
+    if (!row.number && !row.expiresOn && !row.path) {
+      if (before) await tx.delete(staffFile).where(which);
+    } else if (before) await tx.update(staffFile).set(row).where(which);
+    else await tx.insert(staffFile).values({ staffId, kind, ...row });
+  }
+}
+
+/** The documents behind their switch. A renewed file replaces what the record shows; the old one stays stored. */
+export async function saveStaffFiles(actorId: string, id: string, input: StaffFilesInput): Promise<BooksResult> {
+  const kept = (await filesOf(id)).flatMap((f) => f.path ?? []);
+  const stored = await storeFiles(id, input.doc, kept);
+  if (!stored.ok) return stored;
+  const saved = await run(
+    actorId,
+    "unlock",
+    async (tx) => {
+      if (!(await lockStaff(tx, id))) return NOT_THERE;
+      if (input.seen !== stamp(await filesOf(id, tx))) return STALE;
+      await writeFiles(tx, id, input, stored.docs);
+      return done;
+    },
+    REFUSALS,
+  ).catch(async (e) => {
+    await dropFiles(stored.docs, kept);
+    throw e;
+  });
+  if (saved.ok) await dropParts(stored.docs);
+  else await dropFiles(stored.docs, kept);
+  return saved;
+}

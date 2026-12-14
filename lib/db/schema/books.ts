@@ -333,6 +333,7 @@ export const bookLine = pgTable(
       columns: [t.itemId, t.accountId, t.institutionId],
       foreignColumns: [bookItem.id, bookItem.accountId, bookItem.institutionId],
     }),
+    unique("book_line_id_account").on(t.id, t.accountId),
     index("book_line_entry").on(t.entryId),
     index("book_line_account").on(t.accountId),
     index("book_line_item").on(t.itemId),
@@ -462,5 +463,57 @@ export const monthClose = pgTable(
   (t) => [
     unique("month_close_once").on(t.institutionId, t.month),
     check("month_close_first_day", sql`extract(day from ${t.month}) = 1`),
+  ],
+);
+
+/** A bank account's match with its statement for one month (A8). Once finished it never changes (trigger). */
+export const bankMatch = pgTable(
+  "bank_match",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    institutionId: uuid("institution_id").notNull(),
+    accountId: uuid("account_id").notNull(),
+    month: date("month").notNull(),
+    /** The statement's closing balance, which the ticked lines came to when it was finished. */
+    statementFils: fils("statement_fils"),
+    finishedBy: uuid("finished_by").references(() => userProfile.userId),
+    finishedAt: timestamp("finished_at", { withTimezone: true }),
+  },
+  (t) => [
+    foreignKey({
+      name: "bank_match_account_fk",
+      columns: [t.accountId, t.institutionId],
+      foreignColumns: [bookAccount.id, bookAccount.institutionId],
+    }),
+    unique("bank_match_once").on(t.accountId, t.month),
+    unique("bank_match_id_account").on(t.id, t.accountId, t.institutionId),
+    check("bank_match_first_day", sql`extract(day from ${t.month}) = 1`),
+    check("bank_match_finished", sql`num_nonnulls(${t.statementFils}, ${t.finishedBy}, ${t.finishedAt}) in (0, 3)`),
+  ],
+);
+
+/** A line of the books that the statement shows: ticked once, in one month. The unticked stay for the next month. */
+export const bankMatchLine = pgTable(
+  "bank_match_line",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    institutionId: uuid("institution_id").notNull(),
+    matchId: uuid("match_id").notNull(),
+    accountId: uuid("account_id").notNull(),
+    lineId: uuid("line_id").notNull().unique(),
+  },
+  (t) => [
+    // the match's own account, and a line of that account
+    foreignKey({
+      name: "bank_match_line_match_fk",
+      columns: [t.matchId, t.accountId, t.institutionId],
+      foreignColumns: [bankMatch.id, bankMatch.accountId, bankMatch.institutionId],
+    }),
+    foreignKey({
+      name: "bank_match_line_line_fk",
+      columns: [t.lineId, t.accountId],
+      foreignColumns: [bookLine.id, bookLine.accountId],
+    }),
+    index("bank_match_line_match").on(t.matchId),
   ],
 );

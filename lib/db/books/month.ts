@@ -1,0 +1,152 @@
+// The end of a month (A8): each bank account matched to its statement, and whether the month can be closed.
+import { and, eq, max, sql } from "drizzle-orm";
+import { daysBetween, monthEnd, nextDay, nextMonth } from "@/lib/books/dates";
+import type { EntryKind } from "@/lib/books/kinds";
+import type { Db, Tx } from "@/lib/db/client";
+import { bankMatch, monthClose, userProfile } from "@/lib/db/schema";
+import { firstBusyDay, firstOpenDay } from "./day";
+import { entriesList } from "./entries";
+
+// What was in the bank when Accounts started counts as ticked: the opening list, and the one it replaced with its reversal.
+const OPENING = sql`(e.kind = 'opening' or exists (
+  select 1 from book_entry o where o.id = e.reverses_id and o.kind = 'opening'))`;
+/**
+ * Lines a statement to `day` may show: dated up to it, or a fee recorded late that the bank had by then (decision 4
+ * gives it a later day here than it has on the statement).
+ */
+const upTo = (day: string) => sql`(e.entry_date <= ${day} or (e.late and exists (
+  select 1 from payment p where p.id = e.payment_id and p.received_on <= ${day}
+  union all select 1 from refund r where r.id = e.refund_id and r.refunded_on <= ${day})))`;
+
+export type Bank = { id: string; name: string; matchedTo: string | null; next: string | null };
+/**
+ * Every bank account: the last month matched, and the next one to match. `next` is null while nothing is in it yet, and
+ * once a switched-off account has nothing left to match.
+ */
+export async function banksOf(q: Db | Tx, institutionId: string): Promise<Bank[]> {
+  const rows = await q.execute<{
+    id: string;
+    name: string;
+    isActive: boolean;
+    matchedTo: string | null;
+    first: string | null;
+    last: string | null;
+  }>(sql`
+    select a.id, a.name, a.is_active as "isActive",
+      (select to_char(max(m.month), 'YYYY-MM') from bank_match m
+        where m.account_id = a.id and m.finished_at is not null) as "matchedTo",
+      to_char(d.first, 'YYYY-MM') as first, to_char(d.last, 'YYYY-MM') as last
+    from book_account a left join lateral (
+        select min(e.entry_date) as first, max(e.entry_date) as last
+        from book_line l join book_entry e on e.id = l.entry_id where l.account_id = a.id) d on true
+    where a.institution_id = ${institutionId} and a.type = 'bank'
+    order by a.sort, a.created_at`);
+  return rows.map(({ first, last, isActive, ...b }) => {
+    const next = b.matchedTo ? nextMonth(b.matchedTo) : first;
+    return { ...b, next: isActive || (next && last && last >= next) ? next : null };
+  });
+}
+
+/** What the lines ticked in the months before `month` come to, with what the bank held when Accounts started. */
+export async function carriedTo(q: Db | Tx, accountId: string, month: string): Promise<number> {
+  const [row] = await q.execute<{ fils: string | null }>(sql`
+    select sum(l.amount_fils) as fils from book_line l join book_entry e on e.id = l.entry_id
+    where l.account_id = ${accountId} and (${OPENING} or exists (
+      select 1 from bank_match_line t join bank_match m on m.id = t.match_id
+      where t.line_id = l.id and m.month < ${`${month}-01`}))`);
+  return Number(row.fils ?? 0);
+}
+
+export type MatchLine = {
+  id: string;
+  entryId: string;
+  date: string;
+  kind: EntryKind;
+  details: string[];
+  fils: number;
+  ticked: boolean;
+};
+/** One account and month: finished, the lines it holds; else every line the statement may show. */
+export async function matchOf(q: Db | Tx, institutionId: string, accountId: string, month: string) {
+  const [match] = await q
+    .select({
+      id: bankMatch.id,
+      statement: bankMatch.statementFils,
+      finishedAt: bankMatch.finishedAt,
+      by: userProfile.fullName,
+    })
+    .from(bankMatch)
+    .leftJoin(userProfile, eq(userProfile.userId, bankMatch.finishedBy))
+    .where(
+      and(
+        eq(bankMatch.institutionId, institutionId),
+        eq(bankMatch.accountId, accountId),
+        eq(bankMatch.month, `${month}-01`),
+      ),
+    );
+  const finished = match?.finishedAt ? { by: match.by!, at: match.finishedAt, statement: match.statement! } : null;
+  const [carried, found] = await Promise.all([
+    carriedTo(q, accountId, month),
+    q.execute<{ id: string; entryId: string; fils: string; ticked: boolean }>(sql`
+      select l.id, l.entry_id as "entryId", l.amount_fils as fils, t.id is not null as ticked
+      from book_line l join book_entry e on e.id = l.entry_id left join bank_match_line t on t.line_id = l.id
+      where l.institution_id = ${institutionId} and l.account_id = ${accountId}
+        and ${
+          finished
+            ? sql`t.match_id = ${match.id}`
+            : sql`not ${OPENING} and ${upTo(monthEnd(month))}
+          and (t.id is null or t.match_id = ${match?.id ?? null})`
+        }
+      order by e.entry_date, e.created_at, l.id`),
+  ]);
+  const entries = found.length
+    ? await entriesList(q, institutionId, { month: null, ids: [...new Set(found.map((l) => l.entryId))] })
+    : [];
+  const byId = new Map(entries.map((e) => [e.id, e]));
+  const lines = found.map(({ fils, ...l }): MatchLine => {
+    const { date, kind, details } = byId.get(l.entryId)!;
+    return { ...l, date, kind, details, fils: Number(fils) };
+  });
+  return { carried, lines, finished };
+}
+
+/** The first month still open, from the go-live month on. */
+export async function firstOpenMonth(q: Db | Tx, institutionId: string, goLive: string): Promise<string> {
+  const [{ month }] = await q
+    .select({ month: max(monthClose.month) })
+    .from(monthClose)
+    .where(eq(monthClose.institutionId, institutionId));
+  return month ? nextMonth(month.slice(0, 7)) : goLive.slice(0, 7);
+}
+
+/** The next month to close and what it waits for (§2.9): its days, To check without a note, each bank account. */
+export async function monthToClose(q: Db | Tx, institutionId: string, goLive: string, today: string) {
+  const month = await firstOpenMonth(q, institutionId, goLive);
+  const from = goLive > `${month}-01` ? goLive : `${month}-01`;
+  const to = monthEnd(month);
+  const until = to < today ? to : today;
+  const open = await firstOpenDay(q, institutionId, goLive);
+  const [busy, [{ toCheck }], banks] = await Promise.all([
+    open > until ? null : firstBusyDay(q, institutionId, open, until),
+    q.execute<{ toCheck: number }>(sql`
+      select count(*)::int as "toCheck" from (
+        select i.id from book_item i join book_account a on a.id = i.account_id and a.key = 'to_check'
+          join book_line l on l.item_id = i.id
+        where i.institution_id = ${institutionId} and i.opened_on <= ${to} and nullif(trim(i.note), '') is null
+        group by i.id having sum(l.amount_fils) <> 0) t`),
+    banksOf(q, institutionId),
+  ]);
+  const over = to <= today;
+  const unmatched = banks.filter((b) => b.next && b.next <= month);
+  return {
+    month,
+    over,
+    /** The first day nobody has closed and somebody must; days with nothing to count close with the month. */
+    openDay: busy,
+    days: { closed: Math.max(daysBetween(from, busy ?? nextDay(until)) - 1, 0), of: daysBetween(from, to) },
+    toCheck,
+    unmatched,
+    ready: over && !busy && !toCheck && !unmatched.length,
+  };
+}
+export type MonthToClose = Awaited<ReturnType<typeof monthToClose>>;

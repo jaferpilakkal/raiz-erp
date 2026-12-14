@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { countsOn, nextDay, yearStart } from "../dates";
+import { countsOn, daysBetween, monthEnd, nextDay, nextMonth, yearStart } from "../dates";
 import { filsFrom, vatOf } from "../money";
 import * as rule from "../rules";
 import type { Line, Place } from "../rules";
@@ -280,6 +280,12 @@ describe("the day an entry counts on", () => {
     expect(countsOn("2027-10-31", "2027-10-31", "2027-10-31")).toEqual({ date: "2027-11-01", late: true });
   });
   it("the financial year starts on 1 April", () => {
+    expect(["2027-09", "2027-12", "2028-02"].map((m) => [monthEnd(m), nextMonth(m)])).toEqual([
+      ["2027-09-30", "2027-10"],
+      ["2027-12-31", "2028-01"],
+      ["2028-02-29", "2028-03"],
+    ]);
+    expect(daysBetween("2027-09-01", "2027-09-30")).toBe(30);
     expect(["2027-10-14", "2028-03-31", "2028-04-01"].map(yearStart)).toEqual([
       "2027-04-01",
       "2027-04-01",

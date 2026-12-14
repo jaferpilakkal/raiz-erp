@@ -1,0 +1,200 @@
+import "./setup";
+import { eq } from "drizzle-orm";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { monthEnd } from "@/lib/books/dates";
+import { entry, move, type Line } from "@/lib/books/rules";
+import { banksOf, matchOf, monthToClose } from "@/lib/db/books/month";
+import { db } from "@/lib/db/client";
+import { bankMatch, bookAccount, bookItem } from "@/lib/db/schema";
+import { withActor } from "@/lib/db/with-actor";
+import { openingInput } from "@/lib/validators/books";
+import { postEntry } from "@/lib/workflows/books/post";
+import { saveOpening } from "@/lib/workflows/books/setup";
+import { ago, cleanBooks, close, entries, paid, pupil, SUPER, testBooks, TODAY, type TestBooks } from "./books";
+import { authUserFor } from "./users";
+
+// M17 task 12, Bank match and month close (A8): the wireframe's September through the real actions, on last month.
+const session = vi.hoisted(() => ({ user: null as unknown }));
+vi.mock("@/lib/auth", () => ({ requireUser: async () => session.user, getUser: async () => session.user }));
+vi.mock("next/cache", () => ({ revalidatePath: () => undefined }));
+const { addBankLineAction, addEntryAction, closeMonthAction, finishMatchAction, tickLineAction } =
+  await import("@/lib/actions/books");
+
+const THIS = TODAY.slice(0, 7);
+const MONTH = ago(Number(TODAY.slice(8))).slice(0, 7);
+const on = (day: number) => `${MONTH}-${String(day).padStart(2, "0")}`;
+const LAST = monthEnd(MONTH);
+const LINES = [-58_000_00, 31_027_50, 20_475_00, 74_658_00, 5_250_00, 2_100_00];
+let a: TestBooks;
+let bank: string;
+let child: string;
+
+type Action = typeof finishMatchAction;
+const send = async (action: Action, fields: Record<string, string>) => {
+  const f = new FormData();
+  for (const [k, v] of Object.entries(fields)) f.set(k, v);
+  const r = await action(a.id, undefined, f);
+  return r.ok ? "ok" : r.error.code;
+};
+const tick = async (line: string, to = "yes", month = MONTH) => {
+  const f = new FormData();
+  for (const [k, v] of Object.entries({ account: bank, month, line, on: to })) f.set(k, v);
+  const r = await tickLineAction(a.id, f);
+  return r.ok ? "ok" : r.error.code;
+};
+const finish = (statement: string, month = MONTH) => send(finishMatchAction, { account: bank, month, statement });
+const closing = () => send(closeMonthAction, { month: MONTH });
+const post = (day: string, what: string, lines: Line[], kind: "opening" | "adjustment" = "adjustment") =>
+  withActor(SUPER, "test", (tx) =>
+    postEntry(tx, { institutionId: a.id, kind, entryDate: day, what, note: what, createdBy: SUPER }, lines),
+  );
+const match = (month = MONTH) => matchOf(db(), a.id, bank, month);
+const lineOf = async (fils: number, month = MONTH) => (await match(month)).lines.find((l) => l.fils === fils)!.id;
+const state = () => monthToClose(db(), a.id, on(1), TODAY);
+
+beforeAll(async () => {
+  a = await testBooks("BKM", on(1));
+  session.user = authUserFor(SUPER, "accountant", a.id);
+  child = await pupil(a.id);
+  [{ id: bank }] = await withActor(SUPER, "test", (tx) =>
+    tx
+      .insert(bookAccount)
+      .values({ institutionId: a.id, type: "bank", name: "Example Bank" })
+      .returning({ id: bookAccount.id }),
+  );
+  const at = { account: bank };
+  await post(on(1), "Opening balances", entry([at, 150_000_00], [{ key: "opening" }, -150_000_00]), "opening");
+  await post(on(1), "Salaries paid", move(at, { key: "opening" }, 58_000_00));
+  await post(on(20), "Card payout", move({ key: "others" }, at, 31_027_50));
+  await post(on(22), "Nomod payout", move({ key: "others" }, at, 20_475_00));
+  await post(on(25), "Fees by transfer", move({ key: "others" }, at, 74_658_00));
+  await post(LAST, "A transfer of the last day", move({ key: "others" }, at, 5_250_00));
+  await close(a, on(10));
+  await paid(child, 2100, on(9), "account_transfer"); // recorded late: it counts today, the bank has it since the 9th
+}, 60_000);
+afterAll(() => cleanBooks([a.id]));
+
+describe("Bank match (A8, plan M17 decision 10)", () => {
+  it("starts from what the bank held at the go-live and offers the month's lines", async () => {
+    const m = await match();
+    expect([m.carried, m.finished]).toEqual([150_000_00, null]);
+    expect(m.lines.map((l) => l.fils)).toEqual(LINES);
+    expect(m.lines.at(-1)).toMatchObject({ kind: "fee", date: TODAY });
+    expect(await banksOf(db(), a.id)).toMatchObject([{ id: bank, matchedTo: null, next: MONTH }]);
+  });
+
+  it("keeps each tick, and takes it off again", async () => {
+    for (const fils of LINES) expect(await tick(await lineOf(fils))).toBe("ok");
+    const last = await lineOf(5_250_00);
+    expect(await tick(last)).toBe("ok"); // ticked twice, as in two windows
+    expect(await tick(last, "no")).toBe("ok");
+    expect((await match()).lines.filter((l) => !l.ticked).map((l) => l.id)).toEqual([last]);
+  });
+
+  it("takes the months in order, and only lines of the account", async () => {
+    expect(await tick(await lineOf(5_250_00), "yes", THIS)).toBe("order");
+    expect(await finish("0", THIS)).toBe(monthEnd(THIS) > TODAY ? "not_over" : "order");
+    expect(await tick(crypto.randomUUID())).toBe("not_found");
+  });
+
+  it("finishes only when the ticked lines come to the statement", async () => {
+    expect(await finish("220,235.50")).toBe("difference"); // the bank charge is not in the books yet
+    const charge = { account: bank, month: MONTH, kind: "bank_charge", date: LAST, amount: "25" };
+    expect(await send(addBankLineAction, { ...charge, date: TODAY })).toBe("date");
+    expect(await send(addBankLineAction, charge)).toBe("ok");
+    expect((await entries(a.id)).filter((e) => e.kind === "bank_charge")).toEqual([
+      { kind: "bank_charge", day: LAST, late: false, lines: { bank_charges: 25, "Example Bank": -25 } },
+    ]);
+    expect(await send(addBankLineAction, { ...charge, kind: "bank_interest", amount: "10" })).toBe("ok");
+    expect(await finish("220,235.50")).toBe("difference");
+    expect(await tick(await lineOf(10_00), "no")).toBe("ok");
+    expect(await finish("220,235.50")).toBe("ok");
+  });
+
+  it("keeps the opening list as it is from then on", async () => {
+    const one = await testBooks("BKN", on(1));
+    const [{ id: theirs }] = await withActor(SUPER, "test", async (tx) => {
+      const bankOf = await tx
+        .insert(bookAccount)
+        .values({ institutionId: one.id, type: "bank", name: "Example Bank" })
+        .returning({ id: bookAccount.id });
+      await tx.insert(bankMatch).values({
+        institutionId: one.id,
+        accountId: bankOf[0].id,
+        month: on(1),
+        statementFils: 0,
+        finishedBy: SUPER,
+        finishedAt: new Date(),
+      });
+      return bankOf;
+    });
+    const list = openingInput.parse({ institutionId: one.id, goLive: on(1), balance: { [theirs]: "1,000.00" } });
+    expect(await saveOpening(SUPER, list, TODAY)).toMatchObject({ ok: false, error: { code: "matched" } });
+    await cleanBooks([one.id]);
+  });
+
+  it("is closed then: nothing in it changes, and the line left over is offered next month", async () => {
+    const m = await match();
+    expect(m.finished).toMatchObject({ statement: 220_235_50 });
+    expect(m.lines).toHaveLength(6);
+    expect(await tick(m.lines[0].id, "no")).toBe("order");
+    expect(await finish("1")).toBe("order");
+    const next = await match(THIS);
+    expect(next.carried).toBe(220_235_50);
+    expect(next.lines.map((l) => [l.fils, l.ticked])).toEqual([
+      [5_250_00, false],
+      [10_00, false],
+    ]);
+  });
+});
+
+describe("Month close (A8)", () => {
+  it("waits for its days, for To check and for every bank account", async () => {
+    await paid(child, 1050, on(27), "other"); // nobody has said where this money went
+    expect(await state()).toMatchObject({ month: MONTH, over: true, openDay: on(27), toCheck: 1, unmatched: [] });
+    expect((await state()).days).toEqual({ closed: 26, of: Number(LAST.slice(8)) });
+    expect(await closing()).toBe("day_open");
+    await close(a, on(27));
+    expect(await closing()).toBe("to_check");
+    await withActor(SUPER, "test", (tx) =>
+      tx.update(bookItem).set({ note: "Asked the parent" }).where(eq(bookItem.institutionId, a.id)),
+    );
+    const [second] = await withActor(SUPER, "test", (tx) =>
+      tx
+        .insert(bookAccount)
+        .values({ institutionId: a.id, type: "bank", name: "Second Example Bank" })
+        .returning({ id: bookAccount.id }),
+    );
+    expect((await state()).ready).toBe(true); // nothing in it, so no statement to match
+    await post(on(28), "Moved", move({ key: "others" }, { account: second.id }, 100_00));
+    expect(await state()).toMatchObject({ ready: false, unmatched: [{ name: "Second Example Bank" }] });
+    expect(await closing()).toBe("unmatched");
+    const [line] = (await matchOf(db(), a.id, second.id, MONTH)).lines;
+    const of = { account: second.id, month: MONTH };
+    const f = new FormData();
+    for (const [k, v] of Object.entries({ ...of, line: line.id, on: "yes" })) f.set(k, v);
+    expect(await tickLineAction(a.id, f)).toEqual({ ok: true });
+    expect(await send(finishMatchAction, { ...of, statement: "100" })).toBe("ok");
+  });
+
+  it("closes in order, once, with the quiet days at its end", async () => {
+    expect(await send(closeMonthAction, { month: THIS })).toBe("earlier_open");
+    expect(await closing()).toBe("ok");
+    expect(await closing()).toBe("closed");
+    expect(await state()).toMatchObject({ month: THIS });
+  });
+
+  it("is refused by the database to anything dated in it", async () => {
+    const said = (e: unknown) => String((e as { cause?: Error }).cause?.message);
+    const into = (lines: Line[]) => post(on(15), "Late", lines).catch(said);
+    expect(await into(move({ key: "others" }, { account: bank }, 100))).toBe("books_month_closed");
+    expect(await into(move({ key: "others" }, { key: "cash" }, 100))).toBe("books_month_closed");
+    const rent = { form: "transfer", date: on(15), money: a.account.cash, to: bank, amount: "10" };
+    expect(await send(addEntryAction as Action, rent)).toBe("books_month_closed");
+  });
+
+  it("a fee of that month recorded now counts today, marked late", async () => {
+    await paid(child, 1050, on(29), "pos");
+    expect((await entries(a.id)).at(-1)).toMatchObject({ kind: "fee", day: TODAY, late: true });
+  });
+});

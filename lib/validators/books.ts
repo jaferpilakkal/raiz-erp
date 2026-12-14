@@ -267,15 +267,51 @@ export const itemNoteInput = z.object({
 });
 export type ItemNoteInput = z.output<typeof itemNoteInput>;
 
+const month = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, "Choose the month");
+/** Bank match and month close (A8): an account and its month, then what is done there. */
+const match = { institutionId: id, account: id, month };
+export const tickInput = z.object({ ...match, line: id, on: z.enum(["yes", "no"]).transform((s) => s === "yes") });
+export type TickInput = z.output<typeof tickInput>;
+export const finishMatchInput = z.object({
+  ...match,
+  statement: z
+    .string()
+    .trim()
+    .min(1, "Enter the statement's closing balance.")
+    // an account may be overdrawn
+    .transform((s, ctx) => {
+      const n = filsFrom(s.replace(/^[-−]/, ""));
+      if (n !== null) return /^[-−]/.test(s) ? 0 - n : n;
+      ctx.addIssue({ code: "custom", message: "Enter the statement's closing balance in dirhams, like 220,235.50" });
+      return z.NEVER;
+    }),
+});
+export type FinishMatchInput = z.output<typeof finishMatchInput>;
+export const bankLineInput = z.object({
+  ...match,
+  kind: z.enum(["bank_charge", "bank_interest"], "Choose what it is."),
+  date: z.iso.date("Choose the date"),
+  amount: amount(false),
+});
+export type BankLineInput = z.output<typeof bankLineInput>;
+export const closeMonthInput = z.object({ institutionId: id, month });
+export type CloseMonthInput = z.output<typeof closeMonthInput>;
+
 // a blank or unknown value (an "All" picker sends "") is dropped, never an error: the page and its export read alike
 const picked = <T extends z.ZodType>(t: T) => t.optional().catch(undefined);
 const entryQuery = z.object({
-  month: picked(z.union([z.literal("all"), z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/)])),
+  month: picked(z.union([z.literal("all"), month])),
   category: picked(id),
   account: picked(id),
   who: picked(z.string().trim().min(1).max(120)),
 });
 export type EntryFilters = { month: string | null; category?: string; account?: string; who?: string };
+
+/** The query string of the bank match (A8): a bank account and a month. */
+export const parseMatchQuery = (sp: Record<string, string | string[] | undefined>) => ({
+  account: picked(id).parse(sp.account),
+  month: picked(month).parse(sp.month),
+});
 
 /** The query string of a book (A7): whose it is, and its month. */
 export const parseBookQuery = (sp: Record<string, string | string[] | undefined>, today: string) => ({

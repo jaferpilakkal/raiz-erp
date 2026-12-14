@@ -64,7 +64,7 @@ const parties = (q: Db | Tx, institutionId: string) => {
 export async function entriesList(
   q: Db | Tx,
   institutionId: string,
-  f: EntryFilters & { party?: string },
+  f: EntryFilters & { party?: string; ids?: string[] },
   limit?: number,
 ) {
   const people = await parties(q, institutionId);
@@ -85,6 +85,7 @@ export async function entriesList(
     f.category ? lineWith(eq(bookLine.accountId, f.category)) : undefined,
     f.account ? lineWith(eq(bookLine.accountId, f.account)) : undefined,
     f.party ? lineWith(eq(bookItem.partyId, f.party)) : undefined,
+    f.ids ? inArray(bookEntry.id, f.ids) : undefined,
     f.who
       ? or(
           eq(bookEntry.purchasedFrom, f.who),

@@ -10,6 +10,8 @@ import { supabaseAdmin } from "@/lib/auth/supabase";
 import { db, type Db, type Tx } from "@/lib/db/client";
 import {
   application,
+  bankMatch,
+  bankMatchLine,
   bookEntry,
   bookItem,
   bookLine,
@@ -107,6 +109,8 @@ export async function wipeIn(tx: Tx, expected: number): Promise<Counts> {
     ["book_line", "book_line_no_change"],
     ["book_entry", "book_entry_no_change"],
     ["book_item", "book_item_guard"],
+    ["bank_match_line", "bank_match_line_guard"],
+    ["bank_match", "bank_match_guard"],
     ["day_close_box", "day_close_box_no_change"],
     ["day_close_collector", "day_close_collector_no_change"],
     ["day_close", "day_close_no_change"],
@@ -124,6 +128,8 @@ export async function wipeIn(tx: Tx, expected: number): Promise<Counts> {
     await tx.execute(sql`alter table ${sql.identifier(t)} disable trigger ${sql.identifier(g)}`);
   for (const t of [
     receiptFlag,
+    bankMatchLine,
+    bankMatch,
     bookLine,
     bookEntry,
     bookItem,

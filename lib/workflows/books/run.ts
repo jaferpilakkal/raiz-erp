@@ -24,6 +24,7 @@ const REFUSALS: Record<string, string> = {
   books_month_closed: "That month is closed. Use a date in an open month.",
   books_day_closed:
     "The cash of that day is counted and closed. Use the day you found it; if that count was short, take it from that day's cash difference.",
+  books_match_finished: "That month is matched already. Reload the page.",
   books_item_passed: "That is more than is still open. Somebody may have entered it already: look again.",
 };
 

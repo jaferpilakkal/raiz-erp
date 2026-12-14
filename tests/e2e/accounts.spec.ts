@@ -16,6 +16,8 @@ test.afterAll(async () => {
     await tx`set local session_replication_role = replica`;
     // the other specs' fees would reach books that have started, and their staff could not be deleted then
     for (const t of [
+      "bank_match_line",
+      "bank_match",
       "receipt_flag",
       "day_close_box",
       "day_close_collector",
@@ -379,6 +381,33 @@ test("Owed leads to a supplier's book, and a money account to its own", async ({
   expect((await download).suggestedFilename()).toBe("book.xlsx");
 });
 
+test("the bank's lines are ticked against its statement, and the month says what it waits for", async ({ page }) => {
+  await signIn(page, "admin.lc@raiz.test");
+  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Bank match & month close" }).click();
+  await expect(page.getByRole("heading", { name: "Bank match & month close", level: 1 })).toBeVisible();
+  const ticked = page.getByTestId("ticked");
+  await expect(ticked).toContainText("150,000.00"); // the opening balance of the one bank account
+
+  await page.getByRole("link", { name: "Add bank charge or interest" }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByLabel("Amount (AED)").fill("25");
+  await dialog.getByRole("button", { name: "Add and tick" }).click();
+  await expect(ticked).toContainText("149,975.00");
+  const charge = page.getByRole("checkbox", { name: /^Bank charge of .* is on the statement$/ });
+  await expect(charge).toBeChecked();
+  const saved = page.waitForResponse((r) => r.request().method() === "POST");
+  await charge.click();
+  await expect(ticked).toContainText("150,000.00"); // shown at once, saved a moment later
+  await (await saved).finished();
+  await page.reload();
+  await expect(charge).not.toBeChecked(); // kept as it was made
+
+  await page.getByLabel("Statement's closing balance (AED)").fill("150,000.00");
+  await expect(page.getByTestId("difference")).toContainText("0.00, matched");
+  await expect(page.getByTestId("month-checks")).toContainText("Every bank account is matched");
+  await expect(page.getByTestId("month-checks").getByRole("link", { name: /^Close / })).toHaveCount(0);
+});
+
 test("an officer has no Accounts", async ({ page }) => {
   await signIn(page, "officer.lc@raiz.test");
   await expect(page.getByRole("link", { name: "Setup & categories" })).toHaveCount(0);
@@ -391,6 +420,7 @@ test("an officer has no Accounts", async ({ page }) => {
     "/accounts/owed",
     "/accounts/money",
     "/accounts/money/book",
+    "/accounts/month-close",
   ])
     expect((await page.goto(path))?.status()).toBe(404);
 });
@@ -421,7 +451,7 @@ test.describe("on a phone", () => {
     await expect(page.getByTestId("to-check")).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
   });
-  for (const path of ["owed", "money", "money/book"])
+  for (const path of ["owed", "money", "money/book", "month-close"])
     test(`${path} fits the width`, async ({ page }) => {
       await signIn(page, "admin.lc@raiz.test");
       await page.goto(`/accounts/${path}`);

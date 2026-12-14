@@ -32,6 +32,9 @@ Designed in `docs/wireframes/raiz-fee-wireframe.html` (v0.4, agreed 24 Nov 2026;
 
 ## Promotion (from AY 2028–29; planned 12 Dec 2026, see `docs/remaining-portals.md` §10.4)
 
+No longer deferred: it is yearly re-registration, confirmed by the owner on 14 Dec 2026 (`docs/remaining-portals.md` §10.4)
+and drawn (`docs/wireframes/raiz-year-end-wireframe.html`). What stood here:
+
 From next year a returning student is promoted, not re-entered:
 
 - Select a cohort (grade or division) and roll it to the next grade in the program.

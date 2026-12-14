@@ -1,0 +1,790 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RAIZ ERP — Parents portal</title>
+<style>
+/* Sample pages for the brand audit of 13 Dec 2026. Prototypes: the app does not use this file. */
+
+@font-face {
+  font-family: "Poppins";
+  src: url("../design/brand-audit/assets/fonts/Poppins-Regular.ttf");
+  font-weight: 400;
+}
+@font-face {
+  font-family: "Poppins";
+  src: url("../design/brand-audit/assets/fonts/Poppins-SemiBold.ttf");
+  font-weight: 600;
+}
+/* the cut the app already uses in its PDFs: every digit the same width, so columns of money line up */
+@font-face {
+  font-family: "Poppins Tabular";
+  src: url("../design/brand-audit/assets/fonts/PoppinsTabular-Regular.ttf");
+  font-weight: 400;
+}
+@font-face {
+  font-family: "Poppins Tabular";
+  src: url("../design/brand-audit/assets/fonts/PoppinsTabular-SemiBold.ttf");
+  font-weight: 600;
+}
+
+:root {
+  /* brand book swatches */
+  --purple: #743c9d;
+  --purple-dark: #5c2e7e;
+  --deep: #361f53;
+  --green: #00ab7b;
+  --yellow: #ffd43f;
+  /* neutrals, tinted from the deep purple */
+  --ink: #231b2e;
+  --muted: #5d5569;
+  --line: #e6e1ec;
+  --edge: #8b8398;
+  --tint: #f8f6fb;
+  --tint-2: #efe9f5;
+  --lilac: #d3c7e1;
+  /* status: as in the app */
+  --ok: #2e9467;
+  --warn: #c77700;
+  --bad: #d92d20;
+  --info: #2e6fd9;
+  --off: #8b8398;
+  --bad-text: #b42318;
+  --r: 8px;
+  --font: "Poppins", system-ui, sans-serif;
+  --num: "Poppins Tabular", "Poppins", system-ui, sans-serif;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+html {
+  -webkit-text-size-adjust: 100%;
+}
+body {
+  margin: 0;
+  background: #fff;
+  color: var(--ink);
+  font: 400 13px/20px var(--font);
+  accent-color: var(--purple);
+  caret-color: var(--purple);
+}
+::selection {
+  background: var(--yellow);
+  color: var(--deep);
+}
+h1,
+h2,
+h3,
+p,
+dl,
+dd,
+ul,
+ol,
+fieldset,
+figure {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+ul,
+ol {
+  list-style: none;
+}
+h1,
+h2,
+h3 {
+  font-weight: 600;
+  text-wrap: balance;
+}
+a {
+  color: var(--purple);
+  text-underline-offset: 3px;
+  text-decoration-thickness: 1px;
+}
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+:focus-visible {
+  outline: 2px solid var(--purple);
+  outline-offset: 2px;
+}
+.num {
+  font-family: var(--num);
+}
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.ico {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* buttons */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 0 16px;
+  border: 1px solid var(--edge);
+  border-radius: var(--r);
+  background: #fff;
+  color: var(--ink);
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 0.15s ease-out, border-color 0.15s ease-out;
+}
+.btn:hover {
+  background: var(--tint-2);
+}
+.btn:active {
+  background: var(--lilac);
+}
+.btn.primary {
+  border-color: var(--purple);
+  background: var(--purple);
+  color: #fff;
+}
+.btn.primary:hover {
+  border-color: var(--purple-dark);
+  background: var(--purple-dark);
+}
+.btn.primary:active {
+  background: var(--deep);
+}
+.btn:disabled {
+  opacity: 0.5;
+  pointer-events: none;
+}
+.btn.small {
+  min-height: 32px;
+  padding: 0 12px;
+  font-weight: 400;
+}
+.btn.icon {
+  width: 32px;
+  min-height: 32px;
+  padding: 0;
+  border-color: var(--line);
+  color: var(--muted);
+}
+
+/* fields */
+.field {
+  display: grid;
+  gap: 6px;
+  align-content: start;
+  min-width: 0;
+}
+.field > label,
+.field > .label {
+  font-weight: 600;
+}
+.req {
+  color: var(--bad-text);
+}
+.in,
+select.in {
+  width: 100%;
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--edge);
+  border-radius: var(--r);
+  background-color: #fff;
+}
+select.in {
+  appearance: none;
+  padding-right: 32px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%235d5569' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' viewBox='0 0 24 24'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 10px center;
+}
+.in::placeholder {
+  color: #6f667c;
+  opacity: 1;
+}
+.in:hover {
+  border-color: var(--purple);
+}
+.in:focus-visible {
+  border-color: var(--purple);
+  outline: 3px solid var(--lilac);
+  outline-offset: 0;
+}
+.hint {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 18px;
+}
+
+/* the ribbon: lib/ribbon.ts, the two lines at the foot of the letterhead */
+.ribbon {
+  display: block;
+  width: 100%;
+  fill: none;
+}
+.ribbon .y {
+  stroke: var(--yellow);
+}
+.ribbon .g {
+  stroke: var(--green);
+}
+
+/* ---------- staff shell ---------- */
+.staff {
+  display: grid;
+  grid-template-columns: 232px minmax(0, 1fr);
+  min-height: 100vh;
+  background: linear-gradient(to right, var(--deep) 232px, #fff 232px);
+}
+.side {
+  position: sticky;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--purple) transparent;
+  background: var(--deep);
+  color: var(--lilac);
+  padding: 22px 12px 12px;
+}
+.side > img {
+  width: 126px;
+  height: 42px;
+  margin: 0 0 20px 8px;
+}
+.side nav {
+  display: grid;
+  gap: 2px;
+}
+.side nav p {
+  margin: 14px 0 2px 12px;
+  font-size: 12px;
+  line-height: 16px;
+}
+.side nav a {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 34px;
+  padding: 0 12px;
+  border-radius: var(--r);
+  color: #e9e2f1;
+  text-decoration: none;
+  transition: background-color 0.15s ease-out;
+}
+.side nav a:hover {
+  background: rgb(255 255 255 / 0.08);
+}
+.side nav a[aria-current] {
+  background: var(--purple);
+  color: #fff;
+  font-weight: 600;
+}
+.side nav a[aria-current] .ico {
+  color: var(--yellow);
+}
+.side nav b {
+  margin-left: auto;
+  padding: 0 8px;
+  border-radius: 99px;
+  background: var(--yellow);
+  color: var(--deep);
+  font-size: 12px;
+}
+.side :focus-visible {
+  outline-color: var(--yellow);
+  outline-offset: -2px;
+}
+.side .ribbon {
+  flex: none;
+  width: calc(100% + 24px);
+  height: 26px;
+  margin: auto -12px 10px;
+}
+.side .ribbon path {
+  vector-effect: non-scaling-stroke;
+  stroke-width: 2.5px;
+}
+.me {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 8px;
+  border: 0;
+  border-radius: var(--r);
+  background: none;
+  text-align: left;
+  cursor: pointer;
+}
+.me:hover {
+  background: rgb(255 255 255 / 0.08);
+}
+.me > span:first-child {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--yellow);
+  color: var(--deep);
+  font-size: 12px;
+  font-weight: 600;
+}
+.me strong {
+  display: block;
+  color: #fff;
+}
+.me small {
+  font-size: 12px;
+}
+.me .ico {
+  margin-left: auto;
+}
+.topbar {
+  display: none;
+}
+.page {
+  display: grid;
+  gap: 24px;
+  align-content: start;
+  min-width: 0;
+  padding: 26px 32px 48px;
+}
+.head {
+  display: flex;
+  align-items: end;
+  gap: 8px 24px;
+}
+.head > div:first-child {
+  min-width: 0;
+  margin-right: auto;
+}
+.head h1 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  color: var(--deep);
+  font-size: 24px;
+  line-height: 32px;
+  letter-spacing: -0.01em;
+}
+.head h1 > small {
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+.crumb {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 2px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  color: var(--muted);
+}
+.meta li:not(:last-child)::after {
+  content: "·";
+  margin: 0 8px;
+}
+.acts {
+  display: flex;
+  gap: 8px;
+}
+
+/* the brand book's label and line: it names a part of the page without drawing a box round it */
+.rule {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--purple);
+  font-size: 14px;
+  line-height: 24px;
+}
+.rule::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--line);
+}
+.rule small {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 400;
+}
+.rule .btn {
+  order: 1;
+}
+.part {
+  display: grid;
+  gap: 12px;
+  align-content: start;
+  min-width: 0;
+}
+
+/* status: a dot and the word, as in the app */
+.st {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 400;
+  letter-spacing: 0;
+  white-space: nowrap;
+}
+.st::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--off);
+}
+.st.ok::before {
+  background: var(--ok);
+}
+.st.warn::before {
+  background: var(--warn);
+}
+.st.bad::before {
+  background: var(--bad);
+}
+.st.info::before {
+  background: var(--info);
+}
+/* an institution: an upright bar, never a dot, always beside its name */
+.inst {
+  white-space: nowrap;
+}
+.inst::before {
+  content: "";
+  display: inline-block;
+  width: 4px;
+  height: 14px;
+  margin-right: 8px;
+  vertical-align: -2px;
+  border-radius: 2px;
+  background: var(--purple);
+}
+.inst.rg::before {
+  background: var(--green);
+}
+
+/* tabs */
+.tabs {
+  display: flex;
+  gap: 4px;
+  overflow-x: auto;
+  border-bottom: 1px solid var(--line);
+  scrollbar-width: none;
+}
+.tabs a,
+.tabs button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 12px;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  background: none;
+  color: var(--muted);
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.tabs a:hover,
+.tabs button:hover {
+  color: var(--purple);
+}
+.tabs [aria-current],
+.tabs [aria-pressed="true"] {
+  border-color: var(--purple);
+  color: var(--deep);
+  font-weight: 600;
+}
+.tabs :focus-visible {
+  outline-offset: -3px;
+}
+
+/* tables */
+.scroll {
+  overflow-x: auto;
+  min-width: 0;
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+th,
+td {
+  height: 36px;
+  padding: 0 12px;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  white-space: nowrap;
+}
+th {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 400;
+}
+tbody tr:hover {
+  background: var(--tint);
+}
+td a {
+  color: var(--purple);
+  font-weight: 600;
+  text-decoration: none;
+}
+td a:hover {
+  text-decoration: underline;
+}
+.r {
+  text-align: right;
+}
+td.r,
+tfoot .r {
+  font-family: var(--num);
+}
+.none {
+  color: #6f667c;
+}
+tfoot td,
+tfoot th {
+  border: 0;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 600;
+}
+td strong {
+  font-weight: 600;
+}
+
+/* the owed tile: deep purple means "what is owed now", on every screen that shows it */
+.owed {
+  display: grid;
+  align-content: start;
+  gap: 2px;
+  padding: 16px 20px;
+  border-radius: 12px;
+  background: var(--deep);
+  color: #fff;
+}
+.owed p:first-child {
+  color: var(--lilac);
+}
+.big {
+  font-size: 26px;
+  line-height: 34px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+.owed a {
+  color: #fff;
+}
+.owed :focus-visible {
+  outline-color: var(--yellow);
+}
+
+/* figures in a row, split by lines instead of boxes */
+.figs {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.figs > div:not(.owed) {
+  padding: 4px 20px;
+  border-left: 1px solid var(--line);
+}
+.figs > div:not(.owed):first-child {
+  padding-left: 0;
+  border: 0;
+}
+.figs > .owed + div {
+  border: 0;
+}
+.figs p:first-child {
+  color: var(--muted);
+}
+.figs .owed p:first-child {
+  color: var(--lilac);
+}
+.pairs {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 2px 12px;
+}
+.pairs dd {
+  font-family: var(--num);
+  text-align: right;
+}
+
+
+/* the wireframe around the screens */
+body{background:#eeebf2;font-size:13px}
+.wf{display:grid;grid-template-columns:250px minmax(0,1fr);min-height:100vh}
+.idx{position:sticky;top:0;height:100vh;overflow-y:auto;background:#fff;border-right:1px solid var(--line);padding:20px 14px}
+.idx h1{font-size:16px;line-height:22px;color:var(--deep)}
+.idx>p{color:var(--muted);font-size:12px;line-height:18px;margin:2px 0 8px}
+.idx .grp{margin:14px 0 2px 10px;color:var(--muted);font-size:12px}
+.idx button{display:block;width:100%;min-height:30px;padding:4px 10px;border:0;border-radius:6px;background:none;text-align:left;cursor:pointer}
+.idx button:hover{background:var(--tint)}
+.idx button[aria-current]{background:var(--tint-2);color:var(--deep);font-weight:600}
+.scrs{padding:28px 32px 64px;min-width:0}
+.scr{display:none}.scr.on{display:grid;grid-template-columns:minmax(0,1fr);gap:20px;align-content:start}
+.cap h2{font-size:20px;line-height:28px;color:var(--deep)}
+.cap p{color:var(--muted);max-width:72ch}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;align-items:start}
+.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;align-items:start}
+.col{display:grid;grid-template-columns:minmax(0,1fr);gap:20px;align-content:start;min-width:0}
+.two.pair{grid-template-columns:375px minmax(0,1fr)}
+.lab{margin-bottom:-12px;color:var(--muted);font-size:12px}
+/* one app window */
+.win{display:grid;grid-template-columns:196px minmax(0,1fr);background:#fff;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.win .side{position:static;height:auto;min-height:100%;padding:16px 8px 8px}
+.win .side>img{width:108px;height:36px;margin:0 0 12px 8px}
+.win .side nav a{min-height:30px;padding:0 10px;gap:10px;cursor:default}
+.win .side nav a[data-go]{cursor:pointer}
+.win .side nav p{margin:10px 0 2px 10px}
+.win .side .ribbon{width:calc(100% + 16px);height:20px;margin:auto -8px 8px;padding-top:0}
+.win .me{cursor:default}.win .me>span:first-child{width:30px;height:30px}
+.win .page{padding:20px 24px 28px;gap:20px}
+.head h1{flex-wrap:wrap}.head h1,.head h3{color:var(--deep)}
+.acts{align-items:center}
+.bell{position:relative;display:inline-grid;place-items:center;width:32px;height:32px;color:var(--muted)}
+.bell b{position:absolute;top:-2px;right:-2px;min-width:16px;padding:0 4px;border-radius:8px;background:var(--yellow);color:var(--deep);font-size:11px;line-height:16px;text-align:center}
+.btn{cursor:pointer;min-height:34px}.btn.red{color:var(--bad-text);border-color:var(--bad-text)}
+td .btn{margin:4px 4px 4px 0}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.in{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.in.area{min-height:64px;align-items:start;padding-top:8px}
+.in.ph{color:var(--hint,#6f667c)}
+.in .ico{color:var(--muted)}
+.dl{display:grid;grid-template-columns:minmax(110px,auto) minmax(0,1fr);gap:6px 20px}
+.dl dt{color:var(--muted)}
+.list{display:grid}.list>li{display:flex;align-items:center;gap:12px;min-height:40px;padding:6px 0;border-bottom:1px solid var(--line)}
+.list>li>:last-child:not(:first-child){margin-left:auto}
+.list .who{min-width:0}.list small,.sub{display:block;color:var(--muted);font-size:12px;line-height:18px}
+.lk{color:var(--purple);font-weight:600;cursor:pointer;text-decoration:none;background:none;border:0;padding:0}
+.lk:hover{text-decoration:underline}
+.lockb{order:1;margin-left:auto}
+.rule .btn.icon{width:30px;min-height:30px}
+.box{border:1px solid var(--line);border-radius:8px;padding:16px;background:#fff}
+.box>h3{margin-bottom:8px;color:var(--deep);font-size:14px}
+.ul{display:grid;gap:5px}.ul li{padding-left:14px;position:relative}.ul li::before{content:"";position:absolute;left:2px;top:8px;width:5px;height:5px;border-radius:50%;background:var(--purple)}
+.dlg{border-radius:8px;background:#fff;box-shadow:0 8px 28px rgb(54 31 83/.16);overflow:hidden}
+.dlg>h3{padding:14px 18px 0;color:var(--deep);font-size:16px;line-height:24px}
+.dlg>div{display:grid;gap:12px;padding:12px 18px 16px}
+.dlg>footer{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;padding:12px 18px;border-top:1px solid var(--line)}
+.dlg>footer .l{margin-right:auto}
+.alert{display:grid;gap:4px;padding:10px 14px;border-left:4px solid var(--info);background:var(--tint)}
+.alert.warn{border-color:var(--warn)}.alert.ok{border-color:var(--ok)}
+.rad{display:flex;flex-wrap:wrap;gap:6px 18px}
+.rad span::before,.chk span::before{content:"";display:inline-block;width:14px;height:14px;margin-right:7px;vertical-align:-2px;border:1.5px solid var(--edge);border-radius:50%;background:#fff}
+.rad .on::before{border:4.5px solid var(--purple)}
+.chk{display:flex;flex-wrap:wrap;gap:6px 16px}.chk span::before{border-radius:4px}
+.chk .on::before{border-color:var(--purple);background:var(--purple) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='4'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E") center/10px no-repeat}
+.chk .past{color:#6f667c}.chk .past::before{border-style:dashed;background:var(--tint)}
+.avatar{display:grid;place-items:center;flex:none;width:40px;height:40px;border-radius:50%;background:var(--tint-2);color:var(--deep);font-weight:600}
+.avatar.lg{width:72px;height:72px;font-size:20px}
+.person{display:flex;align-items:center;gap:16px}
+.matrix{background:#fff;border:1px solid var(--line);border-radius:8px}
+.matrix td,.matrix th{white-space:normal;vertical-align:top;padding:9px 12px}
+.matrix td:first-child{font-weight:600;width:210px}
+.wrapc td{white-space:normal;padding-top:8px;padding-bottom:8px}
+.sc{overflow-x:auto;min-width:0}
+.owed{border-radius:8px}
+/* a parent's page */
+.par{background:#fff;border:1px solid var(--line);border-radius:8px;overflow:hidden;font-size:16px;line-height:24px}
+.par .ph1{position:relative;overflow:hidden;display:flex;justify-content:space-between;gap:16px;min-height:112px;padding:18px 24px 30px;background:var(--purple);color:#fff}
+.par .ph1 img{height:40px;width:auto}.par .ph1 .ribbon{position:absolute;left:0;bottom:-6px;height:40px}
+.par .ph1>div{position:relative;z-index:1;display:grid;gap:8px;align-content:start;justify-items:end;font-size:14px}
+.par .ph1 a{color:#fff;cursor:pointer}
+.par .pnav{display:flex;gap:4px;overflow-x:auto;padding:0 16px;border-bottom:1px solid var(--line)}
+.par .pnav a{display:flex;align-items:center;gap:8px;min-height:48px;padding:0 12px;border-bottom:3px solid transparent;color:var(--muted);font-size:14px;text-decoration:none;white-space:nowrap;cursor:pointer}
+.par .pnav a[aria-current]{border-color:var(--purple);color:var(--deep);font-weight:600}
+.par .pb{display:grid;gap:26px;padding:24px;max-width:900px}
+.par .lab2{justify-self:start;padding:4px 12px;border-radius:8px;background:var(--yellow);color:var(--deep);font-size:16px;font-weight:600}
+.par .part{gap:14px}.par .btn{min-height:44px;font-size:15px}.par .in{min-height:44px;font-size:15px}
+.par td,.par th{height:44px;font-size:14px}.par .hint,.par .sub,.par small{font-size:14px;line-height:20px}
+.par .st{font-size:14px}.par h3{font-size:18px;line-height:26px;color:var(--deep)}
+.par .rad,.par .chk{gap:12px 22px}.par .list>li{min-height:52px}
+.kid{display:grid;gap:14px;padding:18px;border:1px solid var(--line);border-radius:8px}
+.par{container-type:inline-size}
+@container (max-width:560px){.par .pnav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:0;padding:0}.par .pnav a{flex-direction:column;justify-content:center;gap:2px;min-height:56px;padding:0 2px;font-size:12px;line-height:16px}}
+.par .pb>.btn{justify-self:start}.phone .pb>.btn{justify-self:stretch}
+.phone{width:375px;max-width:100%}
+.phone .pb{padding:18px 16px}
+.mail{background:#fff;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.mail>p{padding:10px 18px;border-bottom:1px solid var(--line);color:var(--muted);font-size:12px}.mail>p b{display:block;color:var(--ink);font-size:14px}
+.mail>div{display:grid;gap:10px;padding:16px 18px}
+.mapv{display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:8px;background:#f3f5ef}
+.print{background:#fff;border:1px solid var(--line);padding:24px;font-size:12px;line-height:18px}
+.print h3{display:flex;justify-content:space-between;align-items:end;padding-bottom:8px;border-bottom:2px solid var(--purple);color:var(--deep);font-size:14px}
+.figs{grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px 0}
+.figs .big{font-size:22px;line-height:30px}
+@media(max-width:1100px){.two,.two.pair,.three{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:860px){.wf{display:block}.idx{position:static;height:auto;max-height:230px;border-right:0;border-bottom:1px solid var(--line)}.scrs{padding:18px 12px 48px}
+.win{display:block}.win .side{display:none}.win .page{padding:16px 14px 22px}.head{flex-wrap:wrap}.head .acts{width:100%;flex-wrap:wrap}.figs{grid-template-columns:repeat(2,minmax(0,1fr))}.figs>div:not(.owed){padding:0 8px;border:0}.figs>.owed{grid-column:1/-1}
+.par .ph1{padding:14px 16px 28px}.par .pb{padding:18px 14px}.dl{grid-template-columns:minmax(0,1fr) minmax(0,1.3fr)}.list>li{flex-wrap:wrap}}
+</style>
+</head>
+<body>
+<div class="wf">
+<nav class="idx" aria-label="Screens"><h1>Parents portal</h1><p><strong>v1.0 · approved</strong><br>14 December 2026</p><p class="grp">Overview</p><button type="button" data-s="scope">P0 · What a parent can do</button><p class="grp">Signing in</p><button type="button" data-s="start">P1 · Invitation and sign in</button><p class="grp">Every day</p><button type="button" data-s="home">P2 · Home</button><button type="button" data-s="kid">P3 · A child’s page</button><p class="grp">Fees</p><button type="button" data-s="fees">P4 · Fees</button><button type="button" data-s="pay">P5 · Paying online</button><p class="grp">Every day</p><button type="button" data-s="leave">P6 · Absences and leave</button><button type="button" data-s="bus">P7 · Transport</button><button type="button" data-s="circ">P8 · Circulars</button><button type="button" data-s="bell">P9 · The bell, and emails</button><button type="button" data-s="left">P10 · A child who has left</button><p class="grp">In the office</p><button type="button" data-s="office">P11 · Families, and what they ask</button><button type="button" data-s="match">P12 · Online payments, for the fee officer</button><p class="grp">For you</p><button type="button" data-s="decisions">P13 · Decisions</button><p style="margin-top:16px">In the approved Raiz look. Boxes with a shadow are windows that open from the page above them.<br><br>The small lock is the quiet switch: a saved part is read-only until it is switched on.<br><br>All names and figures are made up.</p></nav>
+<main class="scrs">
+<section class="scr" id="scope"><div class="cap"><h2>P0 · What a parent can do</h2><p>One login for each family. It shows every child, in both institutions. It is made for the phone first.</p></div><div class="two"><div class="col"><div class="box"><h3>A parent can</h3><ul class="ul"><li>See each child’s class, class teacher, absences, remarks, report cards and timetable.</li><li>See the fees, pay online and download every receipt.</li><li>Ask for leave, and for transport to start, stop or skip months.</li><li>Follow the bus on the map during its trips.</li><li>Read circulars from the school.</li><li>Download the admission letter, the ID card and the OT card.</li><li>Ask the office to change a phone number, an address or a health note.</li><li>Once a year, say whether the child comes back (drawn in “Re-registration and year end”).</li></ul></div></div><div class="col"><div class="box"><h3>A parent cannot</h3><ul class="ul"><li>Change the record. A change is asked for, and the office makes it.</li><li>See another family, or another child in the class.</li><li>Write to a teacher in Raiz. Remarks come one way.</li><li>Send a complaint through Raiz.</li></ul></div></div></div><div class="box"><h3>Where each thing comes from</h3><div class="sc"><div class="sc"><table class="wrapc"><thead><tr><th>On the parent’s page</th><th>Comes from</th><th>Who enters it</th></tr></thead><tbody><tr><td>Class, class teacher</td><td>Admission portal, Teachers</td><td>Academic coordinator</td></tr><tr><td>Fees and receipts</td><td>Fee collection</td><td>Fee officer, or the parent’s own online payment</td></tr><tr><td>Absences, remarks, report cards, timetable</td><td>Teachers</td><td>Class teacher</td></tr><tr><td>Bus, route, pick-up point, map</td><td>Transportation</td><td>Transport coordinator</td></tr><tr><td>Circulars</td><td>Circulars</td><td>Management, academic coordinator</td></tr><tr><td>Health, contacts</td><td>The student’s page</td><td>Admission officer, institution admin</td></tr></tbody></table></div></div></div></section>
+<section class="scr" id="start"><div class="cap"><h2>P1 · Invitation and sign in</h2><p>The invitation goes out with the admission letter. A family that already has a login gets only the letter.</p></div><div class="three"><div class="col"><div class="mail"><p>From Raiz Learning Centre to imran@example.com<b>Aisha Rahman is admitted to Raiz Learning Centre</b></p><div><p>Dear Imran Rahman,</p><p>Aisha is admitted to Grade 2 for 2027 to 2028. Her admission letter is attached.</p><p>You can follow her year, her fees and her bus in your Raiz login. Choose a password to start.</p><p><button class="btn primary" type="button">Choose a password</button></p></div></div></div><div class="col"><div class="par phone"><header class="ph1"><img src="../design/brand-audit/assets/logo-white.png" alt="Raiz"><svg class="ribbon" viewBox="0 0 600 80" preserveAspectRatio="none" aria-hidden="true"><path class="y" stroke-width="12" d="M-10 40 C 110 24, 230 56, 330 66 S 520 44, 610 26"/><path class="g" stroke-width="12" d="M-10 64 C 90 60, 180 74, 290 50 S 470 6, 610 14"/></svg><div></div></header><div class="pb"><div><h2 style="font-size:24px;line-height:32px;color:var(--deep)">Choose your password</h2><p class=hint>imran@example.com</p></div><div class="field"><span class="label">Password<span class=req> *</span></span><span class="in "><span>••••••••••••</span></span><p class=hint>At least 12 characters.</p></div><div class="field"><span class="label">Password again<span class=req> *</span></span><span class="in "><span>••••••••••••</span></span></div><button class="btn primary" type="button" data-go="home">Save and open Raiz</button></div></div></div><div class="col"><div class="par phone"><header class="ph1"><img src="../design/brand-audit/assets/logo-white.png" alt="Raiz"><svg class="ribbon" viewBox="0 0 600 80" preserveAspectRatio="none" aria-hidden="true"><path class="y" stroke-width="12" d="M-10 40 C 110 24, 230 56, 330 66 S 520 44, 610 26"/><path class="g" stroke-width="12" d="M-10 64 C 90 60, 180 74, 290 50 S 470 6, 610 14"/></svg><div></div></header><div class="pb"><div><h2 style="font-size:24px;line-height:32px;color:var(--deep)">Sign in</h2></div><div class="field"><span class="label">Email<span class=req> *</span></span><span class="in "><span>imran@example.com</span></span></div><div class="field"><span class="label">Password<span class=req> *</span></span><span class="in "><span>••••••••••••</span></span></div><button class="btn primary" type="button" data-go="home">Sign in</button><p><a class="lk">Forgot password</a></p><p class="hint">Raiz emails a link to choose a new one.</p></div></div></div></div><div class="box"><h3>Good to know</h3><ul class="ul"><li>The link in the invitation works once. The office can send a new one (P11).</li><li>The login is the email of the parent named as first contact on the admission form.</li><li>A brother or sister joins the same login by itself once the office has confirmed them as siblings, also when one is at Raiz Global and the other at Raiz Learning Centre.</li></ul></div></section>
+<section class="scr" id="home"><div class="cap"><h2>P2 · Home</h2><p>What needs the parent first, then the children. Left as on a phone, right as on a computer. Pay now opens Fees, where each institution is paid on its own.</p></div><div class="two pair"><div class="col"><div class="par phone"><header class="ph1"><img src="../design/brand-audit/assets/logo-white.png" alt="Raiz"><svg class="ribbon" viewBox="0 0 600 80" preserveAspectRatio="none" aria-hidden="true"><path class="y" stroke-width="12" d="M-10 40 C 110 24, 230 56, 330 66 S 520 44, 610 26"/><path class="g" stroke-width="12" d="M-10 64 C 90 60, 180 74, 290 50 S 470 6, 610 14"/></svg><div><span>Imran Rahman</span><span class="bell" style="color:#fff" aria-label="3 unread" data-go="bell" role="link"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.268 21a2 2 0 0 0 3.464 0"/><path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"/></svg><b>3</b></span></div></header><nav class="pnav" aria-label="Menu"><a data-go="home" aria-current=page><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>Home</a><a data-go="fees"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/></svg>Fees</a><a data-go="leave"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 2v3"/><path d="M16 2v3"/><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/><path d="M8 13h.01"/><path d="M12 13h.01"/><path d="M16 13h.01"/><path d="M8 17h.01"/><path d="M12 17h.01"/><path d="M16 17h.01"/></svg>Leave</a><a data-go="bus"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6v6"/><path d="M15 6v6"/><path d="M2 12h19.6"/><path d="M18 18h3s.5-1.7.8-2.8c.1-.4.2-.8.2-1.2 0-.4-.1-.8-.2-1.2l-1.4-5C20.1 6.8 19.1 6 18 6H4a2 2 0 0 0-2 2v10h3"/><circle cx="7" cy="18" r="2"/><path d="M9 18h5"/><circle cx="16" cy="18" r="2"/></svg>Transport</a><a data-go="circ"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 6a13 13 0 0 0 8.4-2.8A1 1 0 0 1 21 4v12a1 1 0 0 1-1.6.8A13 13 0 0 0 11 14H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2z"/><path d="M6 14a12 12 0 0 0 2.4 7.2 2 2 0 0 0 3.2-2.4A8 8 0 0 1 10 14"/><path d="M8 6v8"/></svg>Circulars</a></nav><div class="pb"><h2 class="lab2">Good morning, Imran</h2><ul class="list"><li><span class="who"><span class="st warn">To pay by 31 October</span><small>AED 2,340</small></span><button class="btn primary" type="button" data-go="fees">Pay now</button></li><li><span class="who"><span class="st bad">Bilal was away today</span><small>No leave was asked for</small></span><a class="lk" data-go="leave">See</a></li></ul><div class="kid"><div class="person"><span class="avatar">AR</span><div><h3>Aisha Rahman</h3><p class="sub">Grade 2 A, class teacher Noor Example</p><p class="sub"><span class="inst">Raiz Learning Centre</span></p></div></div><div class="rad"><a class="lk" data-go="kid">Open Aisha’s page</a></div></div><div class="kid"><div class="person"><span class="avatar">BR</span><div><h3>Bilal Rahman</h3><p class="sub">Grade 4 B, class teacher Yusuf Example</p><p class="sub"><span class="inst">Raiz Learning Centre</span></p></div></div><div class="rad"><a class="lk" data-go="kid">Open Bilal’s page</a></div></div><div class="kid"><div class="person"><span class="avatar">ZR</span><div><h3>Zayd Rahman</h3><p class="sub">KG 1 A, class teacher Mona Example</p><p class="sub"><span class="inst rg">Raiz Global</span></p></div></div><div class="rad"><a class="lk" data-go="kid">Open Zayd’s page</a></div></div><section class="part"><h3 class="rule">Latest circulars</h3><ul class="list"><li><span class=who><strong>Sports day on 18 November</strong><small>Academic, for Aisha and Bilal</small></span><span class="st info">New</span></li></ul></section></div></div></div><div class="col"><div class="par"><header class="ph1"><img src="../design/brand-audit/assets/logo-white.png" alt="Raiz"><svg class="ribbon" viewBox="0 0 600 80" preserveAspectRatio="none" aria-hidden="true"><path class="y" stroke-width="12" d="M-10 40 C 110 24, 230 56, 330 66 S 520 44, 610 26"/><path class="g" stroke-width="12" d="M-10 64 C 90 60, 180 74, 290 50 S 470 6, 610 14"/></svg><div><span>Imran Rahman</span><span class="bell" style="color:#fff" aria-label="3 unread" data-go="bell" role="link"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.268 21a2 2 0 0 0 3.464 0"/><path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"/></svg><b>3</b></span></div></header><nav class="pnav" aria-label="Menu"><a data-go="home" aria-current=page><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>Home</a><a data-go="fees"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/></svg>Fees</a><a data-go="leave"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 2v3"/><path d="M16 2v3"/><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/><path d="M8 13h.01"/><path d="M12 13h.01"/><path d="M16 13h.01"/><path d="M8 17h.01"/><path d="M12 17h.01"/><path d="M16 17h.01"/></svg>Leave</a><a data-go="bus"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6v6"/><path d="M15 6v6"/><path d="M2 12h19.6"/><path d="M18 18h3s.5-1.7.8-2.8c.1-.4.2-.8.2-1.2 0-.4-.1-.8-.2-1.2l-1.4-5C20.1 6.8 19.1 6 18 6H4a2 2 0 0 0-2 2v10h3"/><circle cx="7" cy="18" r="2"/><path d="M9 18h5"/><circle cx="16" cy="18" r="2"/></svg>Transport</a><a data-go="circ"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 6a13 13 0 0 0 8.4-2.8A1 1 0 0 1 21 4v12a1 1 0 0 1-1.6.8A13 13 0 0 0 11 14H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2z"/><path d="M6 14a12 12 0 0 0 2.4 7.2 2 2 0 0 0 3.2-2.4A8 8 0 0 1 10 14"/><path d="M8 6v8"/></svg>Circulars</a></nav><div class="pb"><h2 class="lab2">Good morning, Imran</h2><ul class="list"><li><span class="who"><span class="st warn">To pay by 31 October</span><small>AED 2,340</small></span><button class="btn primary" type="button" data-go="fees">Pay now</button></li><li><span class="who"><span class="st bad">Bilal was away today</span><small>No leave was asked for</small></span><a class="lk" data-go="leave">See</a></li></ul><div class="kid"><div class="person"><span class="avatar">AR</span><div><h3>Aisha Rahman</h3><p class="sub">Grade 2 A, class teacher Noor Example</p><p class="sub"><span class="inst">Raiz Learning Centre</span></p></div></div><div class="rad"><a class="lk" data-go="kid">Open Aisha’s page</a></div></div><div class="kid"><div class="person"><span class="avatar">BR</span><div><h3>Bilal Rahman</h3><p class="sub">Grade 4 B, class teacher Yusuf Example</p><p class="sub"><span class="inst">Raiz Learning Centre</span></p></div></div><div class="rad"><a class="lk" data-go="kid">Open Bilal’s page</a></div></div><div class="kid"><div class="person"><span class="avatar">ZR</span><div><h3>Zayd Rahman</h3><p class="sub">KG 1 A, class teacher Mona Example</p><p class="sub"><span class="inst rg">Raiz Global</span></p></div></div><div class="rad"><a class="lk" data-go="kid">Open Zayd’s page</a></div></div><section class="part"><h3 class="rule">Latest circulars</h3><ul class="list"><li><span class=who><strong>Sports day on 18 November</strong><small>Academic, for Aisha and Bilal</small></span><span class="st info">New</span></li></ul></section></div></div></div></div></section>
+<section class="scr" id="kid"><div class="cap"><h2>P3 · A child’s page</h2><p>Everything the school keeps and shares about one child. Read only. The letters in the circle stand for the photo.</p></div><div class="par"><header class="ph1"><img src="../design/brand-audit/assets/logo-white.png" alt="Raiz"><svg class="ribbon" viewBox="0 0 600 80" preserveAspectRatio="none" aria-hidden="true"><path class="y" stroke-width="12" d="M-10 40 C 110 24, 230 56, 330 66 S 520 44, 610 26"/><path class="g" stroke-width="12" d="M-10 64 C 90 60, 180 74, 290 50 S 470 6, 610 14"/></svg><div><span>Imran Rahman</span><span class="bell" style="color:#fff" aria-label="3 unread" data-go="bell" role="link"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.268 21a2 2 0 0 0 3.464 0"/><path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"/></svg><b>3</b></span></div></header><nav class="pnav" aria-label="Menu"><a data-go="home" aria-current=page><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>Home</a><a data-go="fees"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/></svg>Fees</a><a data-go="leave"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 2v3"/><path d="M16 2v3"/><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/><path d="M8 13h.01"/><path d="M12 13h.01"/><path d="M16 13h.01"/><path d="M8 17h.01"/><path d="M12 17h.01"/><path d="M16 17h.01"/></svg>Leave</a><a data-go="bus"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6v6"/><path d="M15 6v6"/><path d="M2 12h19.6"/><path d="M18 18h3s.5-1.7.8-2.8c.1-.4.2-.8.2-1.2 0-.4-.1-.8-.2-1.2l-1.4-5C20.1 6.8 19.1 6 18 6H4a2 2 0 0 0-2 2v10h3"/><circle cx="7" cy="18" r="2"/><path d="M9 18h5"/><circle cx="16" cy="18" r="2"/></svg>Transport</a><a data-go="circ"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 6a13 13 0 0 0 8.4-2.8A1 1 0 0 1 21 4v12a1 1 0 0 1-1.6.8A13 13 0 0 0 11 14H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2z"/><path d="M6 14a12 12 0 0 0 2.4 7.2 2 2 0 0 0 3.2-2.4A8 8 0 0 1 10 14"/><path d="M8 6v8"/></svg>Circulars</a></nav><div class="pb"><div class="person"><span class="avatar lg">AR</span><div><div><h2 style="font-size:24px;line-height:32px;color:var(--deep)">Aisha Rahman</h2><p class=hint>RZ-2027-014, Grade 2 A</p></div><p><span class="inst">Raiz Learning Centre</span></p></div></div><section class="part"><h3 class="rule">School</h3><dl class="dl"><dt>Class teacher</dt><dd>Noor Example</dd><dt>Days away this year</dt><dd>2 <a class="lk" data-go="leave">See</a></dd><dt>Bus</dt><dd>Bus 1, Baniyas route <a class="lk" data-go="bus">See</a></dd></dl></section><section class="part"><h3 class="rule">Remarks and appreciations</h3><ul class="list"><li><span class="who"><span class="st ok">Appreciation</span><br>Read a whole story to the class.<small>Noor Example, 19 October 2027</small></span></li></ul></section><section class="part"><h3 class="rule">Report cards and timetable</h3><ul class="list"><li><span class="who"><strong>Report card, Term 1</strong><small>2 July 2027</small></span><button class="btn " type="button"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/></svg>Download</button></li><li><span class="who"><strong>Timetable of Grade 2 A</strong><small>4 September 2027</small></span><button class="btn " type="button"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/></svg>Download</button></li></ul></section><section class="part"><h3 class="rule">Documents</h3><ul class="list"><li><span class="who"><strong>Admission letter</strong></span><button class="btn " type="button"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/></svg>Download</button></li><li><span class="who"><strong>ID card</strong></span><button class="btn " type="button"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/></svg>Download</button></li><li><span class="who"><strong>OT card</strong></span><button class="btn " type="button"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/></svg>Download</button></li></ul></section><section class="part"><h3 class="rule">Health</h3><dl class="dl"><dt>Conditions</dt><dd>None</dd><dt>Allergies</dt><dd>Peanuts</dd><dt>Medication</dt><dd><span class="none">–</span></dd><dt>Notes</dt><dd>Sits away from shared snacks</dd></dl></section><section class="part"><h3 class="rule">Contacts</h3><dl class="dl"><dt>Father</dt><dd>Imran Rahman, +971 50 000 0101</dd><dt>Mother</dt><dd>Sana Rahman, +971 50 000 0111</dd><dt>Home</dt><dd>Baniyas, Villa 12</dd></dl><p><button class="btn " type="button">Ask for a change</button></p></section><section class="part"><h3 class="rule">What you asked for</h3><ul class="list"><li><span class="who"><strong>New phone number</strong><small>Sent 25 October</small><span class="st warn">Waiting</span></span><button class="btn small" type="button">Take back</button></li><li><span class="who"><strong>Health: peanuts</strong><small>Sent 2 September</small><span class="st ok">Done</span></span></li></ul></section></div></div><div class="two"><div class="col"><div class="dlg"><h3>Ask for a change</h3><div><div class="rad"><span class=on>Contacts</span><span>Health</span></div><div class="field"><span class="label">What should change?<span class=req> *</span></span><span class="in area"><span>My new number is +971 50 000 0120.</span></span></div><p class="hint">The office makes the change and you get a bell.</p></div><footer><button class="btn " type="button">Cancel</button><button class="btn primary" type="button">Send</button></footer></div></div><div class="col"><div class="box"><h3>What happens next</h3><ul class="ul"><li>The admission officer or the institution admin answers it (P11).</li><li>A new phone number or address is changed for every child of the family at once. Health is one child’s own.</li><li>A new address: the transport coordinator then sets the bus area, and the fee change is shown before it is saved.</li></ul></div></div></div></section>
+<section class="scr" id="fees"><div class="cap"><h2>P4 · Fees</h2><p>The same figures as Fee accounts, the same minute. Each institution is paid separately because each keeps its own books.</p></div><div class="par"><header class="ph1"><img src="../design/brand-audit/assets/logo-white.png" alt="Raiz"><svg class="ribbon" viewBox="0 0 600 80" preserveAspectRatio="none" aria-hidden="true"><path class="y" stroke-width="12" d="M-10 40 C 110 24, 230 56, 330 66 S 520 44, 610 26"/><path class="g" stroke-width="12" d="M-10 64 C 90 60, 180 74, 290 50 S 470 6, 610 14"/></svg><div><span>Imran Rahman</span><span class="bell" style="color:#fff" aria-label="3 unread" data-go="bell" role="link"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.268 21a2 2 0 0 0 3.464 0"/><path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"/></svg><b>3</b></span></div></header><nav class="pnav" aria-label="Menu"><a data-go="home"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>Home</a><a data-go="fees" aria-current=page><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/></svg>Fees</a><a data-go="leave"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 2v3"/><path d="M16 2v3"/><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/><path d="M8 13h.01"/><path d="M12 13h.01"/><path d="M16 13h.01"/><path d="M8 17h.01"/><path d="M12 17h.01"/><path d="M16 17h.01"/></svg>Leave</a><a data-go="bus"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6v6"/><path d="M15 6v6"/><path d="M2 12h19.6"/><path d="M18 18h3s.5-1.7.8-2.8c.1-.4.2-.8.2-1.2 0-.4-.1-.8-.2-1.2l-1.4-5C20.1 6.8 19.1 6 18 6H4a2 2 0 0 0-2 2v10h3"/><circle cx="7" cy="18" r="2"/><path d="M9 18h5"/><circle cx="16" cy="18" r="2"/></svg>Transport</a><a data-go="circ"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 6a13 13 0 0 0 8.4-2.8A1 1 0 0 1 21 4v12a1 1 0 0 1-1.6.8A13 13 0 0 0 11 14H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2z"/><path d="M6 14a12 12 0 0 0 2.4 7.2 2 2 0 0 0 3.2-2.4A8 8 0 0 1 10 14"/><path d="M8 6v8"/></svg>Circulars</a></nav><div class="pb"><div><h2 style="font-size:24px;line-height:32px;color:var(--deep)">Fees</h2><p class=hint>April 2027 to March 2028, all amounts in AED</p></div><div class="figs"><div class="owed"><p>Pending now</p><p class="big">7,020</p></div><div><p>To pay by the end of October</p><p class="big">2,340</p></div></div><section class="part"><h3 class="rule">Raiz Learning Centre</h3><div class="sc"><table class=""><thead><tr><th></th><th class="r">This month</th><th class="r">Pending now</th><th class="r">Paid</th><th class="r">Year</th></tr></thead><tbody><tr><td><strong>Aisha</strong>, Grade 2</td><td class=r>930</td><td class=r>2,790</td><td class=r>4,520</td><td class=r>10,100</td></tr><tr><td><strong>Bilal</strong>, Grade 4</td><td class=r>870</td><td class=r>2,610</td><td class=r>4,380</td><td class=r>9,600</td></tr><tr><td><strong>Together</strong></td><td class=r><strong>1,800</strong></td><td class=r><strong>5,400</strong></td><td class=r>8,900</td><td class=r>19,700</td></tr></tbody></table></div><div class="rad"><span class=on>This month, AED 1,800</span><span>Everything pending, AED 5,400</span></div><p><button class="btn primary" type="button" data-go="pay"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect width="20" height="14" x="2" y="5" rx="2"/><line x1="2" x2="22" y1="10" y2="10"/><path d="M6 14h2"/></svg>Pay AED 1,800 now</button></p></section><section class="part"><h3 class="rule">Raiz Global</h3><div class="sc"><table class=""><thead><tr><th></th><th class="r">This month</th><th class="r">Pending now</th><th class="r">Paid</th><th class="r">Year</th></tr></thead><tbody><tr><td><strong>Zayd</strong>, KG 1</td><td class=r>540</td><td class=r>1,620</td><td class=r>3,060</td><td class=r>6,300</td></tr></tbody></table></div><div class="rad"><span class=on>This month, AED 540</span><span>Everything pending, AED 1,620</span></div><p><button class="btn primary" type="button" data-go="pay"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect width="20" height="14" x="2" y="5" rx="2"/><line x1="2" x2="22" y1="10" y2="10"/><path d="M6 14h2"/></svg>Pay AED 540 now</button></p></section><section class="part"><h3 class="rule">Payments</h3><div class="sc"><table class=""><thead><tr><th>Date</th><th>For</th><th>Method</th><th class="r">Amount</th><th>Receipt</th></tr></thead><tbody><tr><td>6 Sep 2027</td><td>Aisha</td><td>Nomod</td><td class=r>930</td><td><a class="lk">RLC-0342</a></td></tr><tr><td>6 Sep 2027</td><td>Bilal</td><td>Nomod</td><td class=r>870</td><td><a class="lk">RLC-0343</a></td></tr><tr><td>6 Sep 2027</td><td>Zayd</td><td>Nomod</td><td class=r>540</td><td><a class="lk">RG-0118</a></td></tr><tr><td>5 Apr 2027</td><td>Aisha</td><td>Cash</td><td class=r>3,590</td><td><a class="lk">RLC-0021</a></td></tr><tr><td>5 Apr 2027</td><td>Bilal</td><td>Cash</td><td class=r>3,510</td><td><a class="lk">RLC-0022</a></td></tr><tr><td>5 Apr 2027</td><td>Zayd</td><td>Cash</td><td class=r>2,520</td><td><a class="lk">RG-0009</a></td></tr></tbody></table></div></section></div></div><div class="two"><div class="col"><section class="part box"><h3 class="rule">Aisha, by term</h3><div class="sc"><table class=""><thead><tr><th>Term</th><th class="r">Total</th><th class="r">Paid</th><th class="r">Left</th><th>Status</th></tr></thead><tbody><tr><td>Term 1<span class="sub">April to June</span></td><td class=r>3,590</td><td class=r>3,590</td><td class=r>0</td><td><span class="st ok">Paid</span></td></tr><tr><td>Term 2<span class="sub">Sep to December</span></td><td class=r>3,720</td><td class=r>930</td><td class=r>2,790</td><td><span class="st warn">Pending</span></td></tr><tr><td>Term 3<span class="sub">January to March</span></td><td class=r>2,790</td><td class=r>0</td><td class=r>2,790</td><td><span class="st ">Later</span></td></tr></tbody></table></div></section></div><div class="col"><div class="box"><h3>How the two amounts differ</h3><ul class="ul"><li><strong>Pending now</strong> is everything of the terms that have begun.</li><li><strong>This month</strong> is for families who pay month by month: what should be paid up to the end of this month.</li><li>Opening a child’s row shows the terms and the fee lines.</li></ul></div></div></div></section>
+<section class="scr" id="pay"><div class="cap"><h2>P5 · Paying online</h2><p>Nomod takes the card. Raiz never sees the card number.</p></div><div class="three"><div class="par phone"><header class="ph1"><img src="../design/brand-audit/assets/logo-white.png" alt="Raiz"><svg class="ribbon" viewBox="0 0 600 80" preserveAspectRatio="none" aria-hidden="true"><path class="y" stroke-width="12" d="M-10 40 C 110 24, 230 56, 330 66 S 520 44, 610 26"/><path class="g" stroke-width="12" d="M-10 64 C 90 60, 180 74, 290 50 S 470 6, 610 14"/></svg><div><span>Imran Rahman</span><span class="bell" style="color:#fff" aria-label="3 unread" data-go="bell" role="link"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.268 21a2 2 0 0 0 3.464 0"/><path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"/></svg><b>3</b></span></div></header><nav class="pnav" aria-label="Menu"><a data-go="home"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>Home</a><a data-go="fees" aria-current=page><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/></svg>Fees</a><a data-go="leave"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 2v3"/><path d="M16 2v3"/><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/><path d="M8 13h.01"/><path d="M12 13h.01"/><path d="M16 13h.01"/><path d="M8 17h.01"/><path d="M12 17h.01"/><path d="M16 17h.01"/></svg>Leave</a><a data-go="bus"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6v6"/><path d="M15 6v6"/><path d="M2 12h19.6"/><path d="M18 18h3s.5-1.7.8-2.8c.1-.4.2-.8.2-1.2 0-.4-.1-.8-.2-1.2l-1.4-5C20.1 6.8 19.1 6 18 6H4a2 2 0 0 0-2 2v10h3"/><circle cx="7" cy="18" r="2"/><path d="M9 18h5"/><circle cx="16" cy="18" r="2"/></svg>Transport</a><a data-go="circ"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 6a13 13 0 0 0 8.4-2.8A1 1 0 0 1 21 4v12a1 1 0 0 1-1.6.8A13 13 0 0 0 11 14H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2z"/><path d="M6 14a12 12 0 0 0 2.4 7.2 2 2 0 0 0 3.2-2.4A8 8 0 0 1 10 14"/><path d="M8 6v8"/></svg>Circulars</a></nav><div class="pb"><div><h2 style="font-size:24px;line-height:32px;color:var(--deep)">Pay AED 1,800</h2><p class=hint>Raiz Learning Centre</p></div><ul class="list"><li><span class="who"><strong>Aisha</strong><small>Term 2</small></span><strong>930</strong></li><li><span class="who"><strong>Bilal</strong><small>Term 2</small></span><strong>870</strong></li></ul><button class="btn primary" type="button" data-go="pay">Continue to Nomod</button><p class="hint">You pay on Nomod’s page and come back here.</p></div></div><div class="par phone"><header class="ph1"><img src="../design/brand-audit/assets/logo-white.png" alt="Raiz"><svg class="ribbon" viewBox="0 0 600 80" preserveAspectRatio="none" aria-hidden="true"><path class="y" stroke-width="12" d="M-10 40 C 110 24, 230 56, 330 66 S 520 44, 610 26"/><path class="g" stroke-width="12" d="M-10 64 C 90 60, 180 74, 290 50 S 470 6, 610 14"/></svg><div><span>Imran Rahman</span><span class="bell" style="color:#fff" aria-label="3 unread" data-go="bell" role="link"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.268 21a2 2 0 0 0 3.464 0"/><path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"/></svg><b>3</b></span></div></header><nav class="pnav" aria-label="Menu"><a data-go="home"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>Home</a><a data-go="fees" aria-current=page><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/></svg>Fees</a><a data-go="leave"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 2v3"/><path d="M16 2v3"/><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/><path d="M8 13h.01"/><path d="M12 13h.01"/><path d="M16 13h.01"/><path d="M8 17h.01"/><path d="M12 17h.01"/><path d="M16 17h.01"/></svg>Leave</a><a data-go="bus"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6v6"/><path d="M15 6v6"/><path d="M2 12h19.6"/><path d="M18 18h3s.5-1.7.8-2.8c.1-.4.2-.8.2-1.2 0-.4-.1-.8-.2-1.2l-1.4-5C20.1 6.8 19.1 6 18 6H4a2 2 0 0 0-2 2v10h3"/><circle cx="7" cy="18" r="2"/><path d="M9 18h5"/><circle cx="16" cy="18" r="2"/></svg>Transport</a><a data-go="circ"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 6a13 13 0 0 0 8.4-2.8A1 1 0 0 1 21 4v12a1 1 0 0 1-1.6.8A13 13 0 0 0 11 14H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2z"/><path d="M6 14a12 12 0 0 0 2.4 7.2 2 2 0 0 0 3.2-2.4A8 8 0 0 1 10 14"/><path d="M8 6v8"/></svg>Circulars</a></nav><div class="pb"><h2 class="lab2">Thank you</h2><p>We received <strong>AED 1,800</strong> on 29 October 2027.</p><ul class="list"><li><span class="who"><strong>RLC-0447</strong><small>Aisha, AED 930</small></span><button class="btn " type="button"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/></svg>Receipt</button></li><li><span class="who"><strong>RLC-0448</strong><small>Bilal, AED 870</small></span><button class="btn " type="button"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/></svg>Receipt</button></li></ul><p class="hint">The receipts are also in your email.</p></div></div><div class="par phone"><header class="ph1"><img src="../design/brand-audit/assets/logo-white.png" alt="Raiz"><svg class="ribbon" viewBox="0 0 600 80" preserveAspectRatio="none" aria-hidden="true"><path class="y" stroke-width="12" d="M-10 40 C 110 24, 230 56, 330 66 S 520 44, 610 26"/><path class="g" stroke-width="12" d="M-10 64 C 90 60, 180 74, 290 50 S 470 6, 610 14"/></svg><div><span>Imran Rahman</span><span class="bell" style="color:#fff" aria-label="3 unread" data-go="bell" role="link"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.268 21a2 2 0 0 0 3.464 0"/><path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"/></svg><b>3</b></span></div></header><nav class="pnav" aria-label="Menu"><a data-go="home"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>Home</a><a data-go="fees" aria-current=page><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/></svg>Fees</a><a data-go="leave"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 2v3"/><path d="M16 2v3"/><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/><path d="M8 13h.01"/><path d="M12 13h.01"/><path d="M16 13h.01"/><path d="M8 17h.01"/><path d="M12 17h.01"/><path d="M16 17h.01"/></svg>Leave</a><a data-go="bus"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6v6"/><path d="M15 6v6"/><path d="M2 12h19.6"/><path d="M18 18h3s.5-1.7.8-2.8c.1-.4.2-.8.2-1.2 0-.4-.1-.8-.2-1.2l-1.4-5C20.1 6.8 19.1 6 18 6H4a2 2 0 0 0-2 2v10h3"/><circle cx="7" cy="18" r="2"/><path d="M9 18h5"/><circle cx="16" cy="18" r="2"/></svg>Transport</a><a data-go="circ"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 6a13 13 0 0 0 8.4-2.8A1 1 0 0 1 21 4v12a1 1 0 0 1-1.6.8A13 13 0 0 0 11 14H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2z"/><path d="M6 14a12 12 0 0 0 2.4 7.2 2 2 0 0 0 3.2-2.4A8 8 0 0 1 10 14"/><path d="M8 6v8"/></svg>Circulars</a></nav><div class="pb"><div><h2 style="font-size:24px;line-height:32px;color:var(--deep)">Waiting for Nomod</h2></div><div class="alert warn">Nomod has not confirmed this payment yet. This can take a few minutes.</div><p>You can close this page. The receipt comes by email once it is confirmed. Please do not pay a second time.</p><button class="btn " type="button" data-go="fees">Back to Fees</button></div></div></div><div class="box"><h3>What follows by itself</h3><ul class="ul"><li>One payment, one receipt for each child. The oldest term is paid first, as at the counter.</li><li>The fee officer sees it in Payments with the method Nomod; the accountant sees it under “Nomod waiting” until the bank gets the money.</li><li>Nomod’s own fee is the school’s expense. The parent pays exactly the amount shown.</li><li>A payment that Raiz cannot match goes to the officer’s list “Payments to match” (P12).</li></ul></div></section>
+<section class="scr" id="leave"><div class="cap"><h2>P6 · Absences and leave</h2><p>What the class teacher recorded, and the parent’s own requests.</p></div><div class="par"><header class="ph1"><img src="../design/brand-audit/assets/logo-white.png" alt="Raiz"><svg class="ribbon" viewBox="0 0 600 80" preserveAspectRatio="none" aria-hidden="true"><path class="y" stroke-width="12" d="M-10 40 C 110 24, 230 56, 330 66 S 520 44, 610 26"/><path class="g" stroke-width="12" d="M-10 64 C 90 60, 180 74, 290 50 S 470 6, 610 14"/></svg><div><span>Imran Rahman</span><span class="bell" style="color:#fff" aria-label="3 unread" data-go="bell" role="link"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.268 21a2 2 0 0 0 3.464 0"/><path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"/></svg><b>3</b></span></div></header><nav class="pnav" aria-label="Menu"><a data-go="home"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>Home</a><a data-go="fees"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/></svg>Fees</a><a data-go="leave" aria-current=page><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 2v3"/><path d="M16 2v3"/><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/><path d="M8 13h.01"/><path d="M12 13h.01"/><path d="M16 13h.01"/><path d="M8 17h.01"/><path d="M12 17h.01"/><path d="M16 17h.01"/></svg>Leave</a><a data-go="bus"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6v6"/><path d="M15 6v6"/><path d="M2 12h19.6"/><path d="M18 18h3s.5-1.7.8-2.8c.1-.4.2-.8.2-1.2 0-.4-.1-.8-.2-1.2l-1.4-5C20.1 6.8 19.1 6 18 6H4a2 2 0 0 0-2 2v10h3"/><circle cx="7" cy="18" r="2"/><path d="M9 18h5"/><circle cx="16" cy="18" r="2"/></svg>Transport</a><a data-go="circ"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 6a13 13 0 0 0 8.4-2.8A1 1 0 0 1 21 4v12a1 1 0 0 1-1.6.8A13 13 0 0 0 11 14H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2z"/><path d="M6 14a12 12 0 0 0 2.4 7.2 2 2 0 0 0 3.2-2.4A8 8 0 0 1 10 14"/><path d="M8 6v8"/></svg>Circulars</a></nav><div class="pb"><div><h2 style="font-size:24px;line-height:32px;color:var(--deep)">Leave</h2></div><div class="tabs"><a aria-current="page">Aisha</a><a>Bilal</a><a>Zayd</a></div><button class="btn primary" type="button"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg>Ask for leave</button><section class="part"><h3 class="rule">Requests</h3><ul class="list"><li><span class="who"><strong>8 to 9 November, 2 school days</strong><small>Family travel</small><span class="st warn">Waiting</span></span><button class="btn small" type="button">Take back</button></li><li><span class="who"><strong>14 September, 1 school day</strong><small>Fever</small><span class="st ok">Approved</span></span></li></ul></section><section class="part"><h3 class="rule">Days away, April 2027 to March 2028</h3><dl class="dl"><dt>Days away</dt><dd>2</dd><dt>With approved leave</dt><dd>1</dd><dt>Without</dt><dd>1</dd></dl><div class="sc"><table class=""><thead><tr><th>Date</th><th>Day</th><th>Reason</th><th>Leave</th></tr></thead><tbody><tr><td>6 Oct</td><td>Full day</td><td>Not told</td><td><span class="st bad">None</span></td></tr><tr><td>14 Sep</td><td>Full day</td><td>Fever</td><td><span class="st ok">Approved</span></td></tr></tbody></table></div></section></div></div><div class="two"><div class="col"><div class="dlg"><h3>Ask for leave</h3><div><div class="field"><span class="label">Child<span class=req> *</span></span><span class="in "><span>Aisha Rahman</span><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/></svg></span></div><div class="rad"><span class=on>Full days</span><span>Half day</span></div><div class="row"><div class="field"><span class="label">From<span class=req> *</span></span><span class="in "><span>8 Nov 2027</span><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 2v3"/><path d="M16 2v3"/><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/><path d="M8 13h.01"/><path d="M12 13h.01"/><path d="M16 13h.01"/><path d="M8 17h.01"/><path d="M12 17h.01"/><path d="M16 17h.01"/></svg></span></div><div class="field"><span class="label">To<span class=req> *</span></span><span class="in "><span>9 Nov 2027</span><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 2v3"/><path d="M16 2v3"/><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/><path d="M8 13h.01"/><path d="M12 13h.01"/><path d="M16 13h.01"/><path d="M8 17h.01"/><path d="M12 17h.01"/><path d="M16 17h.01"/></svg></span></div></div><div class="field"><span class="label">Reason<span class=req> *</span></span><span class="in area"><span>Family travel</span></span></div><div class="field"><span class="label">Doctor’s note</span><span class="in "><span></span></span><p class=hint>PDF, JPG or PNG, under 2 MB.</p></div></div><footer><button class="btn " type="button">Cancel</button><button class="btn primary" type="button">Send</button></footer></div></div><div class="col"><div class="box"><h3>Rules</h3><ul class="ul"><li>The class teacher answers. You get an email and a bell.</li><li>A request can be taken back while it waits.</li><li>It can be for days that have passed: approving it turns an absence into an approved one.</li><li>Weekends and holidays are not counted.</li></ul></div></div></div></section>
+<section class="scr" id="bus"><div class="cap"><h2>P7 · Transport</h2><p>The child’s bus, the map during its trips, and one form for every change.</p></div><div class="two"><div class="par"><header class="ph1"><img src="../design/brand-audit/assets/logo-white.png" alt="Raiz"><svg class="ribbon" viewBox="0 0 600 80" preserveAspectRatio="none" aria-hidden="true"><path class="y" stroke-width="12" d="M-10 40 C 110 24, 230 56, 330 66 S 520 44, 610 26"/><path class="g" stroke-width="12" d="M-10 64 C 90 60, 180 74, 290 50 S 470 6, 610 14"/></svg><div><span>Imran Rahman</span><span class="bell" style="color:#fff" aria-label="3 unread" data-go="bell" role="link"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.268 21a2 2 0 0 0 3.464 0"/><path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"/></svg><b>3</b></span></div></header><nav class="pnav" aria-label="Menu"><a data-go="home"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>Home</a><a data-go="fees"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/></svg>Fees</a><a data-go="leave"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 2v3"/><path d="M16 2v3"/><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/><path d="M8 13h.01"/><path d="M12 13h.01"/><path d="M16 13h.01"/><path d="M8 17h.01"/><path d="M12 17h.01"/><path d="M16 17h.01"/></svg>Leave</a><a data-go="bus" aria-current=page><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6v6"/><path d="M15 6v6"/><path d="M2 12h19.6"/><path d="M18 18h3s.5-1.7.8-2.8c.1-.4.2-.8.2-1.2 0-.4-.1-.8-.2-1.2l-1.4-5C20.1 6.8 19.1 6 18 6H4a2 2 0 0 0-2 2v10h3"/><circle cx="7" cy="18" r="2"/><path d="M9 18h5"/><circle cx="16" cy="18" r="2"/></svg>Transport</a><a data-go="circ"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 6a13 13 0 0 0 8.4-2.8A1 1 0 0 1 21 4v12a1 1 0 0 1-1.6.8A13 13 0 0 0 11 14H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2z"/><path d="M6 14a12 12 0 0 0 2.4 7.2 2 2 0 0 0 3.2-2.4A8 8 0 0 1 10 14"/><path d="M8 6v8"/></svg>Circulars</a></nav><div class="pb"><div><h2 style="font-size:24px;line-height:32px;color:var(--deep)">Transport</h2></div><div class="tabs"><a aria-current="page">Aisha</a><a>Bilal</a><a>Zayd</a></div><svg class="mapv" viewBox="0 0 720 330" role="img" aria-label="Map with the bus positions"><rect width="720" height="330" fill="#eceee6"/><path d="M0 40H396" stroke="#fff" stroke-width="5" fill="none"/><path d="M118 165H396" stroke="#fff" stroke-width="5" fill="none"/><path d="M250 0V330" stroke="#fff" stroke-width="5" fill="none"/><path d="M396 165H720" stroke="#fff" stroke-width="5" fill="none"/><path d="M500 92V330" stroke="#fff" stroke-width="5" fill="none"/><path d="M0 285H602" stroke="#fff" stroke-width="5" fill="none"/><path d="M0 92H720" stroke="#fff" stroke-width="12" fill="none"/><path d="M0 238H720" stroke="#fff" stroke-width="12" fill="none"/><path d="M118 0V330" stroke="#fff" stroke-width="12" fill="none"/><path d="M396 0V330" stroke="#fff" stroke-width="12" fill="none"/><path d="M602 0V330" stroke="#fff" stroke-width="12" fill="none"/><path d="M0 318L300 150L720 40" stroke="#fff" stroke-width="12" fill="none"/><rect x="262" y="104" width="120" height="52" rx="6" fill="#dfe9d6"/><rect x="512" y="250" width="80" height="60" rx="6" fill="#dfe9d6"/><path d="M620 250q40-18 100 0v80H620z" fill="#d7e6f0"/><text x="20" y="78" font-size="12" fill="#6f667c">Baniyas</text><text x="410" y="78" font-size="12" fill="#6f667c">Shamkha</text><text x="20" y="224" font-size="12" fill="#6f667c">Al Wathba</text><text x="410" y="224" font-size="12" fill="#6f667c">Al Falah</text><g transform="translate(330 196)"><rect x="-32" y="-14" width="64" height="26" rx="6" fill="#361f53"/><text y="3" font-size="12" fill="#fff" text-anchor="middle">School</text></g><g transform="translate(64 92)"><circle r="9" fill="#ffd43f" stroke="#361f53" stroke-width="3"/><text x="14" y="26" font-size="12" font-weight="600" fill="#361f53">Pick-up point</text></g><g transform="translate(118 92)"><rect x="-25.0" y="-15" width="50.0" height="28" rx="14" fill="#743c9d" stroke="#fff" stroke-width="3"/><text y="4" font-size="12" font-weight="600" fill="#fff" text-anchor="middle">Bus 1</text></g><text x="712" y="324" font-size="10" fill="#6f667c" text-anchor="end">Map: OpenStreetMap</text></svg><p class="hint">Bus 1 at 14:02. The map works from 6:15 to 7:45 and from 13:30 to 15:15.</p><section class="part"><h3 class="rule">Aisha’s bus</h3><dl class="dl"><dt>Bus</dt><dd>Bus 1, AD 00001</dd><dt>Route</dt><dd>Baniyas</dd><dt>Pick-up and drop point</dt><dd>Villa 12</dd><dt>Months</dt><dd>April to June, September to March</dd></dl></section><p><button class="btn primary" type="button">Ask for a change</button></p><section class="part"><h3 class="rule">What you asked for</h3><ul class="list"><li><span class="who"><strong>Skip January</strong><small>Sent 25 October</small><span class="st warn">Waiting</span></span><button class="btn small" type="button">Take back</button></li></ul></section></div></div><div class="col"><div class="dlg"><h3>Ask for a change</h3><div><div class="field"><span class="label">Child<span class=req> *</span></span><span class="in "><span>Aisha Rahman</span><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/></svg></span></div><div class="rad"><span>Stop</span><span class=on>Skip months</span></div><div class="chk"><span class="">Nov</span><span class="">Dec</span><span class="on">Jan</span><span class="">Feb</span><span class="">Mar</span></div><div class="field"><span class="label">Note</span><span class="in area"><span>We travel in January.</span></span></div><div class="alert ">If the school accepts, January’s AED 330 comes off your fees.</div></div><footer><button class="btn " type="button">Cancel</button><button class="btn primary" type="button">Send</button></footer></div><div class="dlg"><h3>Start transport for Zayd</h3><div><div class="field"><span class="label">Area<span class=req> *</span></span><span class="in "><span>Baniyas, AED 330 a month</span><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/></svg></span></div><div class="field"><span class="label">Pick-up and drop point<span class=req> *</span></span><span class="in "><span>Villa 12</span></span></div><div class="field"><span class="label">From<span class=req> *</span></span><span class="in "><span>November 2027</span><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/></svg></span></div><div class="alert ">If the school accepts, AED 1,650 is added to your fees: November to March.</div></div><footer><button class="btn " type="button">Cancel</button><button class="btn primary" type="button">Send</button></footer></div><div class="dlg"><h3>Stop transport for Bilal</h3><div><div class="field"><span class="label">Last month<span class=req> *</span></span><span class="in "><span>November 2027</span><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/></svg></span></div><div class="alert ">If the school accepts, AED 1,320 comes off your fees: December to March.</div></div><footer><button class="btn " type="button">Cancel</button><button class="btn primary" type="button">Send</button></footer></div><div class="box"><h3>Rules</h3><ul class="ul"><li>The transport coordinator answers. You get an email and a bell.</li><li>Fees change only when the request is accepted.</li><li>Moving home is asked for under Contacts on the child’s page.</li><li>When the bus sends no signal, the map says “No position right now”.</li></ul></div></div></div></section>
+<section class="scr" id="circ"><div class="cap"><h2>P8 · Circulars</h2><p>Circulars from the school for this family’s children.</p></div><div class="two"><div class="col"><div class="par"><header class="ph1"><img src="../design/brand-audit/assets/logo-white.png" alt="Raiz"><svg class="ribbon" viewBox="0 0 600 80" preserveAspectRatio="none" aria-hidden="true"><path class="y" stroke-width="12" d="M-10 40 C 110 24, 230 56, 330 66 S 520 44, 610 26"/><path class="g" stroke-width="12" d="M-10 64 C 90 60, 180 74, 290 50 S 470 6, 610 14"/></svg><div><span>Imran Rahman</span><span class="bell" style="color:#fff" aria-label="3 unread" data-go="bell" role="link"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.268 21a2 2 0 0 0 3.464 0"/><path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"/></svg><b>3</b></span></div></header><nav class="pnav" aria-label="Menu"><a data-go="home"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>Home</a><a data-go="fees"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/></svg>Fees</a><a data-go="leave"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 2v3"/><path d="M16 2v3"/><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/><path d="M8 13h.01"/><path d="M12 13h.01"/><path d="M16 13h.01"/><path d="M8 17h.01"/><path d="M12 17h.01"/><path d="M16 17h.01"/></svg>Leave</a><a data-go="bus"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6v6"/><path d="M15 6v6"/><path d="M2 12h19.6"/><path d="M18 18h3s.5-1.7.8-2.8c.1-.4.2-.8.2-1.2 0-.4-.1-.8-.2-1.2l-1.4-5C20.1 6.8 19.1 6 18 6H4a2 2 0 0 0-2 2v10h3"/><circle cx="7" cy="18" r="2"/><path d="M9 18h5"/><circle cx="16" cy="18" r="2"/></svg>Transport</a><a data-go="circ" aria-current=page><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 6a13 13 0 0 0 8.4-2.8A1 1 0 0 1 21 4v12a1 1 0 0 1-1.6.8A13 13 0 0 0 11 14H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2z"/><path d="M6 14a12 12 0 0 0 2.4 7.2 2 2 0 0 0 3.2-2.4A8 8 0 0 1 10 14"/><path d="M8 6v8"/></svg>Circulars</a></nav><div class="pb"><div><h2 style="font-size:24px;line-height:32px;color:var(--deep)">Circulars</h2></div><div class="row"><div class="field"><span class="label">From</span><span class="in "><span>All</span><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/></svg></span></div><div class="field"><span class="label">Child</span><span class="in "><span>All</span><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/></svg></span></div></div><ul class="list"><li><span class="who"><strong>Sports day on 18 November</strong><small>Academic, 24 October 2027. For Aisha and Bilal</small></span><span class="st info">New</span></li><li><span class="who"><strong>National Day holiday</strong><small>Management, 20 October 2027. For Aisha and Bilal</small></span><a class="lk" data-go="circ">Open</a></li><li><span class="who"><strong>Library books due</strong><small>Academic, 11 October 2027. For Aisha</small></span><a class="lk" data-go="circ">Open</a></li></ul></div></div></div><div class="col"><div class="par"><header class="ph1"><img src="../design/brand-audit/assets/logo-white.png" alt="Raiz"><svg class="ribbon" viewBox="0 0 600 80" preserveAspectRatio="none" aria-hidden="true"><path class="y" stroke-width="12" d="M-10 40 C 110 24, 230 56, 330 66 S 520 44, 610 26"/><path class="g" stroke-width="12" d="M-10 64 C 90 60, 180 74, 290 50 S 470 6, 610 14"/></svg><div><span>Imran Rahman</span><span class="bell" style="color:#fff" aria-label="3 unread" data-go="bell" role="link"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.268 21a2 2 0 0 0 3.464 0"/><path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"/></svg><b>3</b></span></div></header><nav class="pnav" aria-label="Menu"><a data-go="home"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>Home</a><a data-go="fees"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/></svg>Fees</a><a data-go="leave"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 2v3"/><path d="M16 2v3"/><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/><path d="M8 13h.01"/><path d="M12 13h.01"/><path d="M16 13h.01"/><path d="M8 17h.01"/><path d="M12 17h.01"/><path d="M16 17h.01"/></svg>Leave</a><a data-go="bus"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6v6"/><path d="M15 6v6"/><path d="M2 12h19.6"/><path d="M18 18h3s.5-1.7.8-2.8c.1-.4.2-.8.2-1.2 0-.4-.1-.8-.2-1.2l-1.4-5C20.1 6.8 19.1 6 18 6H4a2 2 0 0 0-2 2v10h3"/><circle cx="7" cy="18" r="2"/><path d="M9 18h5"/><circle cx="16" cy="18" r="2"/></svg>Transport</a><a data-go="circ" aria-current=page><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 6a13 13 0 0 0 8.4-2.8A1 1 0 0 1 21 4v12a1 1 0 0 1-1.6.8A13 13 0 0 0 11 14H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2z"/><path d="M6 14a12 12 0 0 0 2.4 7.2 2 2 0 0 0 3.2-2.4A8 8 0 0 1 10 14"/><path d="M8 6v8"/></svg>Circulars</a></nav><div class="pb"><div><h2 style="font-size:24px;line-height:32px;color:var(--deep)">Sports day on 18 November</h2><p class=hint>Academic, 24 October 2027. For Aisha and Bilal</p></div><p>Children come in their sports uniform. Gates open at 7:30.</p><p><button class="btn " type="button"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/></svg>programme.pdf</button></p></div></div></div></div></section>
+<section class="scr" id="bell"><div class="cap"><h2>P9 · The bell, and emails</h2><p>The bell shows everything new. An email goes out only for the things in the list.</p></div><div class="two"><div class="col"><div class="par"><header class="ph1"><img src="../design/brand-audit/assets/logo-white.png" alt="Raiz"><svg class="ribbon" viewBox="0 0 600 80" preserveAspectRatio="none" aria-hidden="true"><path class="y" stroke-width="12" d="M-10 40 C 110 24, 230 56, 330 66 S 520 44, 610 26"/><path class="g" stroke-width="12" d="M-10 64 C 90 60, 180 74, 290 50 S 470 6, 610 14"/></svg><div><span>Imran Rahman</span><span class="bell" style="color:#fff" aria-label="3 unread" data-go="bell" role="link"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.268 21a2 2 0 0 0 3.464 0"/><path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"/></svg><b>3</b></span></div></header><nav class="pnav" aria-label="Menu"><a data-go="home"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>Home</a><a data-go="fees"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/></svg>Fees</a><a data-go="leave"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 2v3"/><path d="M16 2v3"/><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/><path d="M8 13h.01"/><path d="M12 13h.01"/><path d="M16 13h.01"/><path d="M8 17h.01"/><path d="M12 17h.01"/><path d="M16 17h.01"/></svg>Leave</a><a data-go="bus"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6v6"/><path d="M15 6v6"/><path d="M2 12h19.6"/><path d="M18 18h3s.5-1.7.8-2.8c.1-.4.2-.8.2-1.2 0-.4-.1-.8-.2-1.2l-1.4-5C20.1 6.8 19.1 6 18 6H4a2 2 0 0 0-2 2v10h3"/><circle cx="7" cy="18" r="2"/><path d="M9 18h5"/><circle cx="16" cy="18" r="2"/></svg>Transport</a><a data-go="circ"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 6a13 13 0 0 0 8.4-2.8A1 1 0 0 1 21 4v12a1 1 0 0 1-1.6.8A13 13 0 0 0 11 14H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2z"/><path d="M6 14a12 12 0 0 0 2.4 7.2 2 2 0 0 0 3.2-2.4A8 8 0 0 1 10 14"/><path d="M8 6v8"/></svg>Circulars</a></nav><div class="pb"><div><h2 style="font-size:24px;line-height:32px;color:var(--deep)">New for you</h2></div><ul class="list"><li><span class="who"><strong>Bilal was recorded away today</strong><small>Today, 8:20</small></span><a class="lk" data-go="leave">Open</a></li><li><span class="who"><strong>New circular: Sports day on 18 November</strong><small>24 October 2027</small></span><a class="lk" data-go="circ">Open</a></li><li><span class="who"><strong>New appreciation for Aisha</strong><small>19 October 2027</small></span><a class="lk" data-go="kid">Open</a></li><li><span class="who">Your transport request for Bilal was accepted<small>12 October 2027, read</small></span><a class="lk" data-go="bus">Open</a></li><li><span class="who">Report card of Aisha, Term 1<small>2 July 2027, read</small></span><a class="lk" data-go="kid">Open</a></li></ul></div></div></div><div class="col"><div class="box"><h3>Emails a parent gets</h3><div class="sc"><div class="sc"><table class="wrapc"><thead><tr><th>When</th><th>What</th></tr></thead><tbody><tr><td>Admission approved</td><td>Letter, and the invitation</td></tr><tr><td>Payment received</td><td>Receipt</td></tr><tr><td>28th of each month</td><td>What is to pay for each child, with a link. Nothing to families who have paid up to this month</td></tr><tr><td>Child recorded away today</td><td>If no leave was asked for</td></tr><tr><td>Leave request answered</td><td>Approved, or rejected with the reason</td></tr><tr><td>Transport request answered</td><td>Accepted, or declined with the reason</td></tr><tr><td>Refund</td><td>Refund letter, credit note</td></tr><tr><td>Re-registration opens, and when the school reminds</td><td>Please answer for each child</td></tr><tr><td>As today</td><td>Form received, more information needed, not accepted, class given, receipt cancelled, a reminder sent by hand, a new password</td></tr></tbody></table></div></div></div><div class="mail"><p>From Raiz Learning Centre to imran@example.com<b>October fees: AED 2,340</b></p><div><p>Dear Imran Rahman,</p><p>To pay by the end of October: Aisha AED 930 and Bilal AED 870 to Raiz Learning Centre, Zayd AED 540 to Raiz Global.</p><p>All that is pending for Term 2: AED 7,020.</p><p><button class="btn primary" type="button" data-go="fees">Pay now</button></p></div></div><p class="hint">Sent on 28 October 2027. It rings the bell too. Pay now opens Fees after signing in.</p></div></div></section>
+<section class="scr" id="left"><div class="cap"><h2>P10 · A child who has left</h2><p>The login stays open for fees and documents until nothing is owed by either side.</p></div><div class="two"><div class="col"><div class="par"><header class="ph1"><img src="../design/brand-audit/assets/logo-white.png" alt="Raiz"><svg class="ribbon" viewBox="0 0 600 80" preserveAspectRatio="none" aria-hidden="true"><path class="y" stroke-width="12" d="M-10 40 C 110 24, 230 56, 330 66 S 520 44, 610 26"/><path class="g" stroke-width="12" d="M-10 64 C 90 60, 180 74, 290 50 S 470 6, 610 14"/></svg><div><span>Imran Rahman</span><span class="bell" style="color:#fff" aria-label="3 unread" data-go="bell" role="link"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.268 21a2 2 0 0 0 3.464 0"/><path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"/></svg><b>3</b></span></div></header><nav class="pnav" aria-label="Menu"><a data-go="home" aria-current=page><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>Home</a><a data-go="fees"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/></svg>Fees</a><a data-go="leave"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 2v3"/><path d="M16 2v3"/><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/><path d="M8 13h.01"/><path d="M12 13h.01"/><path d="M16 13h.01"/><path d="M8 17h.01"/><path d="M12 17h.01"/><path d="M16 17h.01"/></svg>Leave</a><a data-go="bus"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6v6"/><path d="M15 6v6"/><path d="M2 12h19.6"/><path d="M18 18h3s.5-1.7.8-2.8c.1-.4.2-.8.2-1.2 0-.4-.1-.8-.2-1.2l-1.4-5C20.1 6.8 19.1 6 18 6H4a2 2 0 0 0-2 2v10h3"/><circle cx="7" cy="18" r="2"/><path d="M9 18h5"/><circle cx="16" cy="18" r="2"/></svg>Transport</a><a data-go="circ"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 6a13 13 0 0 0 8.4-2.8A1 1 0 0 1 21 4v12a1 1 0 0 1-1.6.8A13 13 0 0 0 11 14H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2z"/><path d="M6 14a12 12 0 0 0 2.4 7.2 2 2 0 0 0 3.2-2.4A8 8 0 0 1 10 14"/><path d="M8 6v8"/></svg>Circulars</a></nav><div class="pb"><div class="kid"><div class="person"><span class="avatar">BR</span><div><h3>Bilal Rahman</h3><p class="sub">Left on 30 November 2027</p><p class="sub"><span class="inst">Raiz Learning Centre</span></p></div></div><ul class="list"><li><span class="who"><span class="st warn">Fees pending</span><small>AED 870, for November</small></span><button class="btn primary" type="button" data-go="fees">Pay now</button></li><li><span class="who"><strong>Leaving certificate</strong><small>Made on 2 December 2027</small></span><button class="btn " type="button"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/></svg>Download</button></li><li><span class="who"><strong>Receipts and report cards</strong></span><a class="lk" data-go="fees">Open</a></li></ul><div class="rad"></div></div></div></div></div><div class="col"><div class="box"><h3>Rules</h3><ul class="ul"><li>Leave, transport and new circulars stop on the leaving day.</li><li>Fees and documents stay until the family owes nothing and the school owes nothing back.</li><li>The leaving certificate also comes by email, because a family that owes nothing is closed on the leaving day.</li><li>After that the child is no longer shown. If it was the only child, the login closes.</li><li>Other children in the family are not affected.</li></ul></div></div></div></section>
+<section class="scr" id="office"><div class="cap"><h2>P11 · Families, and what they ask</h2><p>One record for each family, with its login and its children. For the admission officer and the institution admin.</p></div><div class="win"><div class="side"><img src="../design/brand-audit/assets/logo-deep.png" alt="Raiz Learning Centre" width="108" height="36"><nav aria-label="Menu"><a><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/></svg>Dashboard</a><p>Admission</p><a><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg>Submissions</a><a><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect width="8" height="4" x="8" y="2" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M12 11h4"/><path d="M12 16h4"/><path d="M8 11h.01"/><path d="M8 16h.01"/></svg>Re-registration</a><a><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z"/><path d="M22 10v6"/><path d="M6 12.5V16a6 3 0 0 0 12 0v-3.5"/></svg>Students</a><a data-go="office" aria-current=page><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><path d="M16 3.128a4 4 0 0 1 0 7.744"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><circle cx="9" cy="7" r="4"/></svg>Families<b>2</b></a><p>Fees</p><a><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/></svg>Fee accounts</a><a data-go="match"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect width="20" height="14" x="2" y="5" rx="2"/><line x1="2" x2="22" y1="10" y2="10"/><path d="M6 14h2"/></svg>Payments<b>2</b></a><p>Me</p><a><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>My page</a></nav><svg class="ribbon" viewBox="0 0 600 80" preserveAspectRatio="none" aria-hidden="true"><path class="y" stroke-width="12" d="M-10 40 C 110 24, 230 56, 330 66 S 520 44, 610 26"/><path class="g" stroke-width="12" d="M-10 64 C 90 60, 180 74, 290 50 S 470 6, 610 14"/></svg><div class="me"><span aria-hidden="true">HE</span><span><strong>Hana Example</strong><small>Admission officer</small></span></div></div><div class="page"><div class="head"><div><h1>Families <small>312</small></h1><ul class="meta"><li>Both institutions</li></ul></div><div class="acts"><button class="btn " type="button"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m22 7-8.991 5.727a2 2 0 0 1-2.009 0L2 7"/><rect x="2" y="4" width="20" height="16" rx="2"/></svg>Invite all 140 who have no login</button><span class="bell" aria-label="Bell"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.268 21a2 2 0 0 0 3.464 0"/><path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"/></svg></span></div></div><div class="tabs"><a aria-current="page">Requests 2</a><a>All families</a><a>No login yet 140</a></div><div class="sc"><table class=""><thead><tr><th>Family</th><th>About</th><th>What they ask</th><th>Sent</th><th></th></tr></thead><tbody><tr><td><strong>Imran Rahman</strong><span class="sub">Aisha, Bilal, Zayd</span></td><td>Contacts</td><td>My new number is +971 50 000 0120.</td><td>25 Oct</td><td><button class="btn primary small" type="button">Answer</button></td></tr><tr><td><strong>Sami Khalil</strong><span class="sub">Hamdan</span></td><td>Health</td><td>He now uses an inhaler.</td><td>24 Oct</td><td><button class="btn primary small" type="button">Answer</button></td></tr></tbody></table></div><section class="part"><h3 class="rule">Imran Rahman’s family<button class="btn icon" type="button" aria-label="Unlock to change" title="Unlock to change"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></button></h3><div class="two"><div class="col"><dl class="dl"><dt>Login</dt><dd>imran@example.com</dd><dt>First contact</dt><dd>Imran Rahman, father</dd><dt>Last signed in</dt><dd>25 October 2027</dd></dl><p class="acts" style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn small" type="button">Send a new invitation</button><button class="btn small" type="button">Add a child</button></p></div><div class="col"><div class="sc"><table class=""><thead><tr><th>Child</th><th>Class</th></tr></thead><tbody><tr><td>Aisha Rahman</td><td>Grade 2 A<span class="sub"><span class="inst">Raiz Learning Centre</span></span></td></tr><tr><td>Bilal Rahman</td><td>Grade 4 B<span class="sub"><span class="inst">Raiz Learning Centre</span></span></td></tr><tr><td>Zayd Rahman</td><td>KG 1 A<span class="sub"><span class="inst rg">Raiz Global</span></span></td></tr></tbody></table></div></div></div></section><section class="part"><h3 class="rule">Emails sent</h3><div class="sc"><table class=""><thead><tr><th>Date</th><th>What</th><th>State</th></tr></thead><tbody><tr><td>25 Oct 2027</td><td>Bilal was recorded away today</td><td><span class="st ok">Sent</span></td></tr><tr><td>12 Oct 2027</td><td>Transport request for Bilal accepted</td><td><span class="st ok">Sent</span></td></tr><tr><td>6 Sep 2027</td><td>Receipts RLC-0342, RLC-0343 and RG-0118</td><td><span class="st ok">Sent</span></td></tr></tbody></table></div></section></div></div><div class="two"><div class="col"><div class="dlg"><h3>Imran Rahman’s request</h3><div><p>My new number is +971 50 000 0120.</p><div class="field"><span class="label">Father’s mobile<span class=req> *</span></span><span class="in "><span>+971 50 000 0120</span></span></div><p class="hint">Changed for Aisha, Bilal and Zayd together. Each child gets new cards, because their QR code holds the number.</p></div><footer><button class="btn " type="button">Decline…</button><button class="btn primary" type="button">Save and answer</button></footer></div></div><div class="col"><div class="box"><h3>Rules</h3><ul class="ul"><li>Either institution’s office can answer. The change counts for every child of the family.</li><li>Declining asks for a reason, and the parent sees it.</li><li>The login email is changed behind the lock. A new invitation goes to the new address.</li><li>Children join a family when the office confirms them as siblings. “Add a child” is for the ones Raiz does not know yet.</li><li>At the start all families are invited at once; Raiz sends about 40 emails an hour.</li></ul></div></div></div></section>
+<section class="scr" id="match"><div class="cap"><h2>P12 · Online payments, for the fee officer</h2><p>Almost every online payment needs nobody. This page is for the ones that do.</p></div><div class="win"><div class="side"><img src="../design/brand-audit/assets/logo-deep.png" alt="Raiz Learning Centre" width="108" height="36"><nav aria-label="Menu"><a><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/></svg>Dashboard</a><p>Admission</p><a><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg>Submissions</a><a><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect width="8" height="4" x="8" y="2" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M12 11h4"/><path d="M12 16h4"/><path d="M8 11h.01"/><path d="M8 16h.01"/></svg>Re-registration</a><a><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z"/><path d="M22 10v6"/><path d="M6 12.5V16a6 3 0 0 0 12 0v-3.5"/></svg>Students</a><a data-go="office"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><path d="M16 3.128a4 4 0 0 1 0 7.744"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><circle cx="9" cy="7" r="4"/></svg>Families<b>2</b></a><p>Fees</p><a><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/></svg>Fee accounts</a><a data-go="match" aria-current=page><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect width="20" height="14" x="2" y="5" rx="2"/><line x1="2" x2="22" y1="10" y2="10"/><path d="M6 14h2"/></svg>Payments<b>2</b></a><p>Me</p><a><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>My page</a></nav><svg class="ribbon" viewBox="0 0 600 80" preserveAspectRatio="none" aria-hidden="true"><path class="y" stroke-width="12" d="M-10 40 C 110 24, 230 56, 330 66 S 520 44, 610 26"/><path class="g" stroke-width="12" d="M-10 64 C 90 60, 180 74, 290 50 S 470 6, 610 14"/></svg><div class="me"><span aria-hidden="true">HE</span><span><strong>Hana Example</strong><small>Admission officer</small></span></div></div><div class="page"><div class="head"><div><h1>Payments</h1><ul class="meta"><li><span class="inst">Raiz Learning Centre</span></li></ul></div><div class="acts"><span class="bell" aria-label="Bell"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.268 21a2 2 0 0 0 3.464 0"/><path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"/></svg></span></div></div><div class="tabs"><a>All</a><a aria-current="page">Payments to match 2</a></div><div class="sc"><table class=""><thead><tr><th>Paid</th><th class="r">AED</th><th>What Nomod says</th><th>Why it waits</th><th></th></tr></thead><tbody><tr><td>29 Oct 2027, 19:12</td><td class=r>930</td><td>Meera Thomas, Term 2</td><td>Already paid at the counter at 18:40</td><td><button class="btn primary small" type="button">Decide</button></td></tr><tr><td>27 Oct 2027, 9:05</td><td class=r>500</td><td>No name</td><td>The link was not made by Raiz</td><td><button class="btn primary small" type="button">Decide</button></td></tr></tbody></table></div></div></div><div class="two"><div class="col"><div class="dlg"><h3>AED 500, paid on 27 October</h3><div><div class="rad"><span class=on>For a student</span><span>Pay it back</span></div><div class="field"><span class="label">Student<span class=req> *</span></span><span class="in "><span>Layla Nair, RZ-2027-023, owes 1,800</span><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/></svg></span></div><p class="hint">The receipt is made and emailed, as for every payment.</p></div><footer><button class="btn " type="button">Cancel</button><button class="btn primary" type="button">Save</button></footer></div></div><div class="col"><div class="dlg"><h3>Payment link for Layla Nair</h3><div><div class="rad"><span class=on>This month, AED 600</span><span>Everything pending, AED 1,800</span></div><p class="hint">For a family that has no login yet, or asks for it on WhatsApp. The same link as in the parent’s Fees.</p></div><footer><button class="btn " type="button">Cancel</button><button class="btn primary" type="button">Copy the link</button></footer></div></div></div><div class="box"><h3>Rules</h3><ul class="ul"><li>Until it is decided, such a payment has no receipt and is not counted as fees.</li><li>“Pay it back” is done in Nomod by someone who may refund, who then marks it here.</li><li>The payment link is a button on the student’s fee account.</li><li>Accounts counts the money only from the moment it belongs to a student.</li></ul></div></section>
+<section class="scr" id="decisions"><div class="cap"><h2>P13 · Decisions</h2><p>What was settled while drawing, then what you already agreed.</p></div><section class="part"><h3 class="rule">Settled while drawing, approved 14 December 2026</h3><div class="sc matrix"><table class="wrapc"><tbody><tr><td>Two amounts to pay</td><td>A parent chooses “This month” or “Everything pending”, because some families pay month by month. No other amount can be typed.</td></tr><tr><td>One payment, many children</td><td>Children of the same institution are paid together, with a receipt each. Raiz Global and Raiz Learning Centre are paid separately.</td></tr><tr><td>Nomod’s fee</td><td>The school carries it. The parent pays exactly what is pending.</td></tr><tr><td>Reminder on the 28th</td><td>Goes to families who have not paid up to the end of this month. A family that pays month by month and is up to date gets none, even if the term is not fully paid.</td></tr><tr><td>New report card</td><td>Rings the bell, no email.</td></tr><tr><td>Taking a request back</td><td>Possible while it waits.</td></tr><tr><td>New home address</td><td>Asked for under Contacts. The office changes it for the whole family; the transport coordinator then sets the new area.</td></tr><tr><td>One family record</td><td>Shared by both institutions. A phone number or address is changed once, for every child.</td></tr><tr><td>An online payment nobody can place</td><td>Waits under “Payments to match”. It is given to a student or paid back.</td></tr><tr><td>Payment link</td><td>The office can copy it for a family without a login.</td></tr><tr><td>Leaving certificate</td><td>Also sent by email.</td></tr></tbody></table></div></section><section class="part"><h3 class="rule">Agreed, 9 to 14 December 2026</h3><div class="sc matrix"><table class="wrapc"><tbody><tr><td>Login</td><td>One for each family, by email and password.</td></tr><tr><td>Invitation</td><td>With the admission letter.</td></tr><tr><td>Changes</td><td>Asked for; the office makes them.</td></tr><tr><td>Complaints, lesson updates, marks</td><td>Not in Raiz.</td></tr><tr><td>Leaving</td><td>Fees and documents stay open until nothing is owed.</td></tr><tr><td>Circulars</td><td>In the login only, no email.</td></tr><tr><td>Reminder</td><td>By email on the 28th of each month.</td></tr></tbody></table></div></section></section>
+</main>
+</div>
+<script>
+const all=[...document.querySelectorAll('.scr')],b=[...document.querySelectorAll('[data-s]')];
+function show(id){all.forEach(x=>x.classList.toggle('on',x.id===id));b.forEach(x=>x.dataset.s===id?x.setAttribute('aria-current','page'):x.removeAttribute('aria-current'));scrollTo(0,0)}
+document.addEventListener('click',e=>{const t=e.target.closest('[data-s],[data-go]');if(t)show(t.dataset.s||t.dataset.go)});
+show(location.hash.slice(1)||all[0].id);
+</script>
+</body>
+</html>

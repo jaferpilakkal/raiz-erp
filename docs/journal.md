@@ -41,6 +41,8 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   Release 1, ADR-045). Salary itself is task 15.
 - **Tested**: the date helpers here; `tests/int/books-month.test.ts` (last month comes to 220,235.50, each reason a month
   does not close, and the database's refusal afterwards) and `tests/e2e/accounts.spec.ts` in CI.
+- **Codex (#236)**: a bank account switched off with a line its statement had not shown yet was never matched again; one
+  whose first money was a fee recorded late began a month too late. Both months are worked out from the lines now.
 
 ### M17 task 11, Owed (A6), money accounts and books (A7), branch `claude/accounts-owed` into `accounts`
 - **Asked**: plan M17, task 11.
@@ -66,6 +68,8 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
   after it cleared takes its money out of the bank again by the same form.
 - **Tested**: unit tests here (the wireframe's six rows and 4,137.00 + 63.00); `tests/int/books-settle.test.ts` and
   `tests/e2e/accounts.spec.ts` in CI.
+- **Codex (#232)**: after a payout was settled, the form still held its payments, so the next one of the same kind was
+  refused; what is ticked follows what still waits.
 
 ### M17 task 9, Day close (A4), branch `claude/accounts-day-close` into `accounts`
 - **Asked**: plan M17, task 9 (decision 8).

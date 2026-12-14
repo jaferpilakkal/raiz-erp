@@ -1,5 +1,5 @@
 import "./setup";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { monthEnd } from "@/lib/books/dates";
 import { entry, move, type Line } from "@/lib/books/rules";
@@ -8,6 +8,7 @@ import { db } from "@/lib/db/client";
 import { bankMatch, bookAccount, bookItem } from "@/lib/db/schema";
 import { withActor } from "@/lib/db/with-actor";
 import { openingInput } from "@/lib/validators/books";
+import { finishMatch, tickLine } from "@/lib/workflows/books/month";
 import { postEntry } from "@/lib/workflows/books/post";
 import { saveOpening } from "@/lib/workflows/books/setup";
 import { ago, cleanBooks, close, entries, paid, pupil, SUPER, testBooks, TODAY, type TestBooks } from "./books";
@@ -130,6 +131,45 @@ describe("Bank match (A8, plan M17 decision 10)", () => {
     });
     const list = openingInput.parse({ institutionId: one.id, goLive: on(1), balance: { [theirs]: "1,000.00" } });
     expect(await saveOpening(SUPER, list, TODAY)).toMatchObject({ ok: false, error: { code: "matched" } });
+    await cleanBooks([one.id]);
+  });
+
+  it("starts where the bank's first money was, and goes on until the last line of a switched-off account", async () => {
+    const one = await testBooks("BKO", on(1));
+    const pupilOf = await pupil(one.id);
+    const [{ id: account }] = await withActor(SUPER, "test", (tx) =>
+      tx
+        .insert(bookAccount)
+        .values({ institutionId: one.id, type: "bank", name: "Example Bank" })
+        .returning({ id: bookAccount.id }),
+    );
+    const next = async () => (await banksOf(db(), one.id))[0].next;
+    expect(await next()).toBeNull();
+    await close(one, on(10));
+    await paid(pupilOf, 2100, on(9), "account_transfer"); // counts today, and is the first money the account ever had
+    expect(await next()).toBe(MONTH);
+
+    // moved out on the last day, which only the next statement shows; the account is switched off then
+    await withActor(SUPER, "test", async (tx) => {
+      const of = { institutionId: one.id, entryDate: LAST, what: "Moved", note: "Moved", createdBy: SUPER };
+      await postEntry(tx, { ...of, kind: "adjustment" }, move({ account }, { key: "others" }, 2100_00));
+      await tx.update(bookAccount).set({ isActive: false }).where(eq(bookAccount.id, account));
+    });
+    const lines = (await matchOf(db(), one.id, account, MONTH)).lines;
+    const of = { institutionId: one.id, account, month: MONTH };
+    const [came, went] = [2100_00, -2100_00].map((fils) => lines.find((l) => l.fils === fils)!.id);
+    expect(await tickLine(SUPER, { ...of, line: came, on: true })).toEqual({ ok: true });
+    expect(await finishMatch(SUPER, { ...of, statement: 2100_00 }, TODAY)).toEqual({ ok: true });
+    expect(await next()).toBe(THIS);
+    expect(await tickLine(SUPER, { ...of, month: THIS, line: went, on: true })).toEqual({ ok: true });
+    expect(await next()).toBe(THIS); // until that month is finished too
+    await withActor(SUPER, "test", (tx) =>
+      tx
+        .update(bankMatch)
+        .set({ statementFils: 0, finishedBy: SUPER, finishedAt: new Date() })
+        .where(and(eq(bankMatch.accountId, account), eq(bankMatch.month, `${THIS}-01`))),
+    );
+    expect(await next()).toBeNull();
     await cleanBooks([one.id]);
   });
 

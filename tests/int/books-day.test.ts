@@ -6,7 +6,7 @@ import { entry } from "@/lib/books/rules";
 import { formChoices } from "@/lib/db/books/add";
 import { dayPage, openFlags } from "@/lib/db/books/day";
 import { db } from "@/lib/db/client";
-import { bookAccount, dayClose, dayCloseBox, dayCloseCollector, receiptFlag } from "@/lib/db/schema";
+import { bookAccount, bookItem, dayClose, dayCloseBox, dayCloseCollector, receiptFlag } from "@/lib/db/schema";
 import { withActor } from "@/lib/db/with-actor";
 import { formatDate } from "@/lib/format";
 import { cancelInput, collectInput } from "@/lib/validators/collection";
@@ -201,6 +201,18 @@ describe("Day close (A4, plan M17 decision 8)", () => {
     // the closed page shows the count, not a box that already took the difference
     expect(closed.boxes[0]).toMatchObject({ shouldHold: 14_653_00, counted: 14_603_00, reason: "Wrong change given" });
     expect((await page()).day).toBe(TODAY);
+    // a box that Setup adds later is counted from today on, and does not appear on the closed day
+    const [box] = await withActor(SUPER, "test", (tx) =>
+      tx
+        .insert(bookAccount)
+        .values({ institutionId: a.id, type: "petty_cash", name: "Example box", holder: "Example" })
+        .returning({ id: bookAccount.id }),
+    );
+    expect((await page()).boxes).toHaveLength(2);
+    expect((await page(DAY)).boxes).toHaveLength(1);
+    await withActor(SUPER, "test", (tx) =>
+      tx.update(bookAccount).set({ isActive: false }).where(eq(bookAccount.id, box.id)),
+    );
   });
 
   it("takes no more cash that day, but a purchase found later takes the place of the shortage", async () => {
@@ -219,6 +231,8 @@ describe("Day close (A4, plan M17 decision 8)", () => {
     const [flag] = await openFlags(lina);
     expect(flag).toMatchObject({ note: "Cash is 50 short", day: DAY, collector: "Demo Officer (Both)" });
     expect((await openFlags(keeper)).map((f) => f.id)).toEqual([flag.id]);
+    // moved to another institution, they no longer see it
+    expect(await openFlags(authUserFor(lina.id, "admission_officer", crypto.randomUUID()))).toEqual([]);
     const settle = { flagId: flag.id, note: "Wrong change, agreed" };
     session.user = hana;
     expect(await send(settleFlagAction, settle)).toBe("settled");
@@ -255,6 +269,16 @@ describe("Day close (A4, plan M17 decision 8)", () => {
     const item = (await page(TODAY)).documents.at(-1)!.unplaced!;
     expect(await send(chooseAccountAction, { item, account: a.account.cash })).toBe("ok");
     expect((await page(TODAY)).boxes[0].shouldHold).toBe(14_653_00);
+  });
+
+  it("leaves a cheque that has not cleared where it is", async () => {
+    await take(lina, 0, 50, "cheque", TODAY);
+    const [cheque] = await db()
+      .select({ id: bookItem.id })
+      .from(bookItem)
+      .where(and(eq(bookItem.institutionId, a.id), eq(bookItem.accountId, a.account.cheque_waiting)));
+    expect(await send(chooseAccountAction, { item: cheque.id, account: a.account.cash })).toBe("not_found");
+    expect(await balance(a, "cheque_waiting")).toBe(50);
   });
 
   it("sets cash chosen for a payment of a counted day against that day's surplus first", async () => {

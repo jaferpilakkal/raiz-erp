@@ -79,6 +79,7 @@ const SECTIONS: Record<
       salary: "hr.manage",
       bank: "hr.manage",
       documents: "hr.manage",
+      warnings: "hr.manage",
       login: "staff.manage", // saveStaffLoginAction: whoever gives roles today
     },
   },

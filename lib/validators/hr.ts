@@ -336,3 +336,42 @@ export type PaidInput = z.output<typeof paidInput>;
 export const payAdvanceInput = z.object({ from: account, date: day });
 export type PayAdvanceInput = z.output<typeof payAdvanceInput>;
 export const finalizeLastInput = finalizeInput.pick({ seen: true });
+
+// ---- Appraisals (H10) and warnings (H11) ----
+export const startAppraisalInput = z
+  .object({ staffId: z.uuid("Choose a person"), from: aMonth, to: aMonth })
+  .refine((d) => d.from <= d.to, { path: ["to"], message: "The last month cannot be before the first" });
+export type StartAppraisalInput = z.output<typeof startAppraisalInput>;
+export const fillAppraisalInput = z.object({
+  marks: z.record(id, z.coerce.number().int().min(1).max(5), { error: "Give each point a mark from 1 to 5" }),
+  wentWell: need("What went well", 2000),
+  improve: need("What to improve", 2000),
+});
+export type FillAppraisalInput = z.output<typeof fillAppraisalInput>;
+export const sendBackInput = z.object({ note: need("What to change", 1000) });
+/** Finish, with the new salary when a raise is ticked: the same fields as on the profile. */
+export const finishAppraisalInput = z.looseObject({ seen, raise: ticked }).transform((d, ctx) => {
+  if (!d.raise) return { seen: d.seen, raise: null };
+  const raise = salaryInput.safeParse(d);
+  if (raise.success) return { seen: d.seen, raise: raise.data };
+  for (const i of raise.error.issues) ctx.addIssue({ code: "custom", path: i.path, message: i.message });
+  return z.NEVER;
+});
+export type FinishAppraisalInput = z.output<typeof finishAppraisalInput>;
+
+export const addWarningInput = z.object({
+  staffId: z.uuid("Choose a person"),
+  givenOn: day,
+  reason: need("Reason", 500),
+  doc: z.object({ warning: partTokens }).default({ warning: [] }),
+});
+export type AddWarningInput = z.output<typeof addWarningInput>;
+export const warningsInput = z.object({
+  seen,
+  givenOn: z.record(id, day).default({}),
+  reason: z.record(id, need("Reason", 500)).default({}),
+  gone: z.record(id, z.literal("on")).default({}),
+});
+export type WarningsInput = z.output<typeof warningsInput>;
+/** The year a list shows. */
+export const yearFilter = z.object({ year: z.string().regex(/^2\d{3}$/).optional().catch(undefined) }); // prettier-ignore

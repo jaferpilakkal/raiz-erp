@@ -1,6 +1,7 @@
 import { and, eq, inArray, sql } from "drizzle-orm";
 import { db } from "@/lib/db/client";
 import {
+  appraisal,
   hrListItem,
   salaryAdjustment,
   salaryAdvance,
@@ -14,6 +15,7 @@ import {
   staffMember,
   staffSalary,
   staffSalaryAllowance,
+  staffWarning,
 } from "@/lib/db/schema";
 import { withActor } from "@/lib/db/with-actor";
 import { uaeIban } from "@/lib/validators/masters";
@@ -106,6 +108,8 @@ export async function cleanStaff(institutionIds: string[]) {
     await tx.delete(salaryAdjustment).where(inArray(salaryAdjustment.staffId, ids));
     await tx.delete(salaryAdvance).where(inArray(salaryAdvance.staffId, ids));
     await tx.delete(staffLeave).where(inArray(staffLeave.staffId, ids));
+    await tx.delete(appraisal).where(inArray(appraisal.staffId, ids));
+    await tx.delete(staffWarning).where(inArray(staffWarning.staffId, ids));
     await tx.delete(staffFile).where(inArray(staffFile.staffId, ids));
     const salaries = tx.select({ id: staffSalary.id }).from(staffSalary).where(inArray(staffSalary.staffId, ids));
     await tx.delete(staffSalaryAllowance).where(inArray(staffSalaryAllowance.salaryId, salaries));

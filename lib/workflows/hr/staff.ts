@@ -18,7 +18,7 @@ import { allowanceNamed } from "./lists";
 
 const BUCKET = "staff-files";
 export const NOT_THERE = fail("not_found", "This person is not available to you.");
-const REFUSALS: Record<string, string> = {
+export const STAFF_REFUSALS: Record<string, string> = {
   staff_member_email: "That email is already on another staff record.",
   staff_member_job_title_fk: "Choose a job title of this institution.",
   staff_member_department_fk: "Choose a department of this institution.",
@@ -71,15 +71,23 @@ async function writeSalary(
   if (rows.length) await tx.insert(staffSalaryAllowance).values(rows);
 }
 
-type Doc = Stored & { kind: StaffFileKind };
+type Doc<K = StaffFileKind> = Stored & { kind: K };
 /** The chosen files, each document's parts joined into one PDF named from its content, stored before the save opens. */
-async function storeFiles(staffId: string, doc: StaffFilesInput["doc"], keep: string[] = []) {
-  const docs: Doc[] = [];
-  for (const [key, tokens] of Object.entries(doc)) {
+export async function storeFiles<K extends StaffFileKind | "warning">(
+  staffId: string,
+  doc: Partial<Record<K, string[]>>,
+  keep: string[] = [],
+) {
+  const docs: Doc<K>[] = [];
+  for (const kind of Object.keys(doc) as K[]) {
+    const tokens = doc[kind];
     if (!tokens?.length) continue;
-    const kind = key as StaffFileKind;
     const pdf = await joinStaged(tokens);
-    if (!pdf) return fail("invalid", `${FILE_LABEL[kind]}: choose the file again.`);
+    if (!pdf)
+      return fail(
+        "invalid",
+        `${kind === "warning" ? "File" : FILE_LABEL[kind as StaffFileKind]}: choose the file again.`,
+      );
     const hash = createHash("sha256").update(pdf).digest("hex").slice(0, 12);
     docs.push({ kind, tokens, pdf, path: `staff/${staffId}/${kind}-${hash}.pdf` });
   }
@@ -87,7 +95,7 @@ async function storeFiles(staffId: string, doc: StaffFilesInput["doc"], keep: st
     return fail("document_not_stored", "We could not store the documents. Please try again.");
   return { ok: true as const, docs };
 }
-const dropFiles = (docs: Stored[], keep: string[] = []) =>
+export const dropFiles = (docs: Stored[], keep: string[] = []) =>
   removeDocuments(docs.map((d) => d.path).filter((p) => !keep.includes(p)), BUCKET); // prettier-ignore
 
 /** A person's photo, re-encoded as a student's is, under a name made from its content. */
@@ -133,7 +141,7 @@ export async function addStaff(
       await writeFiles(tx, id, { emiratesId, expiresOn }, stored.docs);
       return done;
     },
-    REFUSALS,
+    STAFF_REFUSALS,
   ).catch(async (e) => {
     await dropFiles(stored.docs);
     throw e;
@@ -189,8 +197,20 @@ export async function saveStaffSection<S extends StaffSection>(
       }
       return done;
     },
-    REFUSALS,
+    STAFF_REFUSALS,
   );
+}
+
+/** A salary from a month on, on the profile or as an appraisal's raise; the refusal, if any. */
+export async function addSalary(
+  tx: Tx,
+  m: { id: string; institutionId: string; joinedOn: string },
+  input: Omit<SalaryInput, "seen">,
+) {
+  if (firstDay(input.fromMonth) < firstDay(m.joinedOn))
+    return fail("before_joining", `The salary starts in ${formatMonth(m.joinedOn)} at the earliest, the month of joining.`); // prettier-ignore
+  await writeSalary(tx, m, input.fromMonth, input);
+  return null;
 }
 
 /** A raise, or any change (§3.3): a salary from a month on. The months before it keep theirs. */
@@ -202,13 +222,9 @@ export function saveSalary(actorId: string, id: string, input: SalaryInput): Pro
       const m = await lockStaff(tx, id);
       if (!m) return NOT_THERE;
       if (input.seen !== stamp(await salariesOf(id, tx))) return STALE;
-      const from = firstDay(input.fromMonth);
-      if (from < firstDay(m.joinedOn))
-        return fail("before_joining", `The salary starts in ${formatMonth(m.joinedOn)} at the earliest, the month of joining.`); // prettier-ignore
-      await writeSalary(tx, m, from, input);
-      return done;
+      return (await addSalary(tx, m, input)) ?? done;
     },
-    REFUSALS,
+    STAFF_REFUSALS,
   );
 }
 
@@ -249,7 +265,7 @@ export async function saveStaffFiles(actorId: string, id: string, input: StaffFi
       await writeFiles(tx, id, input, stored.docs);
       return done;
     },
-    REFUSALS,
+    STAFF_REFUSALS,
   ).catch(async (e) => {
     await dropFiles(stored.docs, kept);
     throw e;

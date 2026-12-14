@@ -54,7 +54,7 @@ export default async function SalariesPage({
 }) {
   const user = await requireUser();
   const sp = await searchParams;
-  const scope = await hrScope(user, typeof sp.institution === "string" ? sp.institution : undefined, "hr.sheet");
+  const scope = await hrScope(user, typeof sp.institution === "string" ? sp.institution : undefined, ["hr.sheet"]);
   if (!scope) notFound();
   const { all, one } = scope;
   const { runs, drafts } = await salaryMonths(one.id, today());

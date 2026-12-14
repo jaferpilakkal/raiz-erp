@@ -30,6 +30,8 @@ import {
   Users,
   Wallet,
   X,
+  ClipboardCheck,
+  TriangleAlert,
 } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
@@ -62,6 +64,8 @@ const ICONS = {
   "hr-leave": CalendarOff,
   "hr-salaries": Banknote,
   "hr-advances": HandCoins,
+  "hr-appraisals": ClipboardCheck,
+  "hr-warnings": TriangleAlert,
   "hr-setup": ListPlus,
   masters: Settings,
   "fee-structure": Table2,

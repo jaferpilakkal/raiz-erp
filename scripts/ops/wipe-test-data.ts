@@ -10,6 +10,7 @@ import { supabaseAdmin } from "@/lib/auth/supabase";
 import { db, type Db, type Tx } from "@/lib/db/client";
 import {
   application,
+  appraisal,
   bankMatch,
   bankMatchLine,
   bookEntry,
@@ -45,6 +46,7 @@ import {
   staffLeave,
   staffMember,
   staffSalary,
+  staffWarning,
   student,
   termEntry,
 } from "@/lib/db/schema";
@@ -149,6 +151,7 @@ export async function wipeIn(tx: Tx, expected: number): Promise<Counts> {
     ["fee_change_note", "fee_change_note_no_change"],
     ["refund", "refund_no_change"],
     ["payment", "payment_guard"],
+    ["appraisal", "appraisal_guard"],
     ...SALARY_GUARDS,
   ] as const;
   for (const [t, g] of guards)
@@ -162,6 +165,7 @@ export async function wipeIn(tx: Tx, expected: number): Promise<Counts> {
     salaryRun,
     salaryAdjustment,
     salaryAdvance,
+    appraisal,
     receiptFlag,
     bankMatchLine,
     bankMatch,
@@ -197,6 +201,7 @@ export async function wipeIn(tx: Tx, expected: number): Promise<Counts> {
   await tx.delete(hrStart).where(sql`true`); // the real staff are joined to the logins again (HR setup)
   await tx.delete(staffLeave).where(sql`true`); // the holidays stay, as HR's other lists
   await tx.delete(staffFile).where(sql`true`);
+  await tx.delete(staffWarning).where(sql`true`);
   await tx.delete(staffSalary).where(sql`true`); // allowances cascade
   await tx.delete(staffMember).where(isNotNull(staffMember.joinedOn));
   await tx.delete(numberCounter).where(sql`true`); // numbering restarts at each institution's first number (M10)

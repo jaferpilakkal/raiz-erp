@@ -24,8 +24,8 @@ export function DocumentUpload({
   className,
   fileClassName,
 }: {
-  /** One of the form's documents, the photo of a bill (Accounts) or a staff member's document (HR). */
-  docKey: DocumentKey | StaffFileKind | "bill";
+  /** One of the form's documents, the photo of a bill (Accounts), a staff member's document or a warning's file (HR). */
+  docKey: DocumentKey | StaffFileKind | "bill" | "warning";
   label: string;
   /** The tokens a refused submit sent back. */
   tokens?: string;

@@ -10,7 +10,7 @@ export async function GET(req: NextRequest) {
   if (!user) return new NextResponse(null, { status: 401 });
   const sp = req.nextUrl.searchParams;
   const asked = sp.get("institution") ?? undefined;
-  const scope = await hrScope(user, asked, "hr.sheet");
+  const scope = await hrScope(user, asked, ["hr.sheet"]);
   // another institution's sheet is refused, never answered with the user's own
   if (!scope || (asked && scope.one.id !== asked)) return new NextResponse(null, { status: 403 });
   const format = parseFormat(sp.get("format") ?? undefined);

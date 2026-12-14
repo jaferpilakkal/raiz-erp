@@ -6,8 +6,10 @@ import { DialogForm } from "@/components/books/DialogForm";
 import { Seen } from "@/components/books/Seen";
 import { Dialog } from "@/components/Dialog";
 import { ADVANCE_COLUMNS } from "@/components/hr/advances";
-import { SalaryFields } from "@/components/hr/SalaryFields";
+import { APPRAISAL_COLUMNS } from "@/components/hr/appraisals";
+import { NewSalary } from "@/components/hr/NewSalary";
 import { BankFields, FileFields, JobFields, PersonFields } from "@/components/hr/StaffFields";
+import { WARNING_COLUMNS, WarningFields } from "@/components/hr/warnings";
 import { LinkPending } from "@/components/LinkPending";
 import { LockSection } from "@/components/LockSection";
 import { RoleInstitutions } from "@/components/RoleInstitutions";
@@ -34,32 +36,26 @@ import {
   saveStaffAction,
   saveStaffFilesAction,
   saveStaffLoginAction,
+  saveWarningsAction,
   takeBackLeavingAction,
 } from "@/lib/actions/hr";
 import { unlockAction } from "@/lib/actions/unlock";
 import { requireUser } from "@/lib/auth";
 import { authorize, institutionsFor, ROLE_LABEL } from "@/lib/authz";
-import { nextMonth } from "@/lib/books/dates";
 import { stamp } from "@/lib/books/seen";
 import { today } from "@/lib/db/applications";
+import { appraisalsOf, warningsOf } from "@/lib/db/hr/appraisals";
 import { holidaysOf, leavesOf } from "@/lib/db/hr/leave";
 import { advancesOf, lastSalaryOf, personSlips } from "@/lib/db/hr/salaries";
 import { loginOf, sectionOf, staffRecord } from "@/lib/db/hr/staff";
 import { formatIban, formatMonth, formatPhone } from "@/lib/format";
+import { periodText } from "@/lib/hr/appraisal";
 import { leftText } from "@/lib/hr/expiry";
 import { daysText, leaveTotals, schoolYear } from "@/lib/hr/days";
 import { CONTRACT_TYPE, FILE_KINDS, FILE_LABEL, GENDER, LEAVING_REASON } from "@/lib/hr/labels";
 import type { StaffSection } from "@/lib/validators/hr";
 import { GRANT_ROLES } from "@/lib/validators/masters";
-
-/** The months a new salary may start from: a year back, as far as the joining month, to a year ahead. */
-function startMonths(joinedOn: string, now: string): string[] {
-  const yearAgo = `${Number(now.slice(0, 4)) - 1}${now.slice(4, 7)}`;
-  const months = [joinedOn.slice(0, 7) > yearAgo ? joinedOn.slice(0, 7) : yearAgo];
-  const last = `${Number(now.slice(0, 4)) + 1}${now.slice(4, 7)}`;
-  while (months.at(-1)! < last) months.push(nextMonth(months.at(-1)!));
-  return months;
-}
+import { warningsStamp } from "@/lib/workflows/hr/warnings";
 
 /** H3, a staff profile: everything about one person, each part read-only behind its own switch. */
 export default async function StaffProfilePage({
@@ -79,13 +75,15 @@ export default async function StaffProfilePage({
   const active = !m.lastDay || m.lastDay >= day;
   const here = `/hr/staff/${id}`;
   const year = schoolYear(day);
-  const [login, leaves, holidays, advances, slips, last] = await Promise.all([
+  const [login, leaves, holidays, advances, slips, last, appraisals, warnings] = await Promise.all([
     loginOf(m.userId),
     leavesOf(id, year),
     holidaysOf(m.institutionId, year),
     advancesOf([id]),
     personSlips(id),
     lastSalaryOf(m, day),
+    appraisalsOf(id),
+    warningsOf(id),
   ]);
   const leave = leaveTotals(leaves, year, holidays);
   const manages = institutionsFor(user, "staff.manage"); // null: every institution
@@ -111,7 +109,6 @@ export default async function StaffProfilePage({
   const current = salaries.find((s) => s.month <= day.slice(0, 7));
   const allowances = lists.filter((l) => l.kind === "allowance");
   const paid = allowances.filter((a) => salaries.some((s) => s.allowances[a.id]));
-  const newest = salaries[0];
 
   return (
     <Page template="record" className="grid gap-5">
@@ -250,22 +247,7 @@ export default async function StaffProfilePage({
               <p className="text-sm text-muted-foreground">
                 A new salary counts from its month on. The months before it keep theirs.
               </p>
-              <Field label="From" required>
-                <Select name="fromMonth" defaultValue="" className="w-auto" required>
-                  <option value="">Choose</option>
-                  {startMonths(m.joinedOn!, day).map((month) => (
-                    <option key={month} value={month}>
-                      {formatMonth(month)}
-                    </option>
-                  ))}
-                </Select>
-              </Field>
-              <SalaryFields
-                basic={newest?.basic}
-                allowances={allowances
-                  .filter((a) => a.isActive || newest?.allowances[a.id])
-                  .map((a) => ({ ...a, amount: newest?.allowances[a.id] ?? 0 }))}
-              />
+              <NewSalary salaries={salaries} lists={lists} joinedOn={m.joinedOn!} today={day} />
             </>
           }
         />
@@ -367,6 +349,69 @@ export default async function StaffProfilePage({
             <>
               <Seen value={stamp(files)} />
               <FileFields files={files} />
+            </>
+          }
+        />
+        <Section
+          title="Appraisals"
+          actions={
+            <Link
+              href={`/hr/appraisals?institution=${m.institutionId}`}
+              className={buttonVariants({ variant: "secondary", size: "sm" })}
+            >
+              All appraisals
+              <LinkPending />
+            </Link>
+          }
+        >
+          <Table
+            label="Appraisals"
+            testId="appraisals"
+            rows={appraisals}
+            rowId={(a) => a.id}
+            empty={<EmptyState>None.</EmptyState>}
+            columns={[
+              APPRAISAL_COLUMNS.period,
+              APPRAISAL_COLUMNS.state,
+              APPRAISAL_COLUMNS.average,
+              {
+                key: "open",
+                header: "",
+                type: "actions",
+                cell: (a) =>
+                  a.state !== "to_fill" && (
+                    <Link
+                      href={`/hr/appraisals/${a.id}`}
+                      prefetch={false}
+                      className={ROW_LINK}
+                      aria-label={`Open the appraisal for ${periodText(a.from, a.to)}`}
+                    >
+                      Open
+                    </Link>
+                  ),
+              },
+            ]}
+          />
+        </Section>
+        <LockSection
+          title="Warnings"
+          closed={closed}
+          onUnlock={unlock("warnings")}
+          onSave={saveWarningsAction.bind(null, id)}
+          view={
+            <Table
+              label="Warnings"
+              testId="warnings"
+              rows={warnings}
+              rowId={(w) => w.id}
+              empty={<EmptyState>None.</EmptyState>}
+              columns={WARNING_COLUMNS}
+            />
+          }
+          fields={
+            <>
+              <Seen value={warningsStamp(warnings)} />
+              <WarningFields warnings={warnings} today={day} />
             </>
           }
         />

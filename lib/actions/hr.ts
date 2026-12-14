@@ -5,18 +5,23 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth";
 import { authorize, type Action } from "@/lib/authz";
+import { appraisalOf } from "@/lib/db/hr/appraisals";
 import { leaveInstitution } from "@/lib/db/hr/leave";
 import { adjustmentInstitution, advanceInstitution, runInstitution } from "@/lib/db/hr/salaries";
 import { staffInstitution } from "@/lib/db/hr/scope";
+import { fills } from "@/lib/hr/appraisal";
 import {
   addStaffInput,
+  addWarningInput,
   advanceInput,
   arrearInput,
   bonusInput,
   comeBackInput,
   deductionInput,
+  fillAppraisalInput,
   finalizeInput,
   finalizeLastInput,
+  finishAppraisalInput,
   holidaysInput,
   hrListsInput,
   joinInput,
@@ -25,13 +30,17 @@ import {
   paidInput,
   payAdvanceInput,
   salaryInput,
+  sendBackInput,
   staffFilesInput,
   staffInputs,
+  startAppraisalInput,
   type StaffSection,
   verifyInput,
+  warningsInput,
 } from "@/lib/validators/hr";
 import { formToObject, staffAccessInput } from "@/lib/validators/masters";
 import type { BooksResult } from "@/lib/workflows/books/run";
+import { fillAppraisal, finishAppraisal, removeAppraisal, sendBackAppraisal, startAppraisal } from "@/lib/workflows/hr/appraisals"; // prettier-ignore
 import { finalizeLast, finalizeMonth, markPaid, payAdvance } from "@/lib/workflows/hr/finalize";
 import { addLeave, removeLeave, saveHolidays, verifyLeave } from "@/lib/workflows/hr/leave";
 import { makeActiveAgain, removeStaff, takeBackLeaving } from "@/lib/workflows/hr/leaving";
@@ -40,6 +49,7 @@ import { saveStaffLogin } from "@/lib/workflows/hr/login";
 import { addAdjustments, addAdvance, removeAdjustment, removeAdvance } from "@/lib/workflows/hr/salary";
 import { addStaff, saveSalary, saveStaffFiles, saveStaffSection } from "@/lib/workflows/hr/staff";
 import { confirmJoin } from "@/lib/workflows/hr/start";
+import { addWarning, saveWarnings } from "@/lib/workflows/hr/warnings";
 import type { ActionResult } from "./auth";
 
 // Unknown, malformed and out-of-scope ids get the same answer, so a crafted id tells the caller nothing.
@@ -312,4 +322,60 @@ export async function payAdvanceAction(
   );
   if (r.ok) revalidatePath("/accounts", "layout");
   return r;
+}
+
+/** H10. Who starts, finishes, sends back and removes an appraisal is HR; who fills it in follows from the person's roles. */
+export async function startAppraisalAction(_prev: ActionResult | undefined, form: FormData): Promise<ActionResult> {
+  return guarded("hr.manage", startAppraisalInput, form, employer(String(form.get("staffId") ?? "")), startAppraisal);
+}
+const employerOfAppraisal = (id: string) => async () =>
+  isId(id) ? ((await appraisalOf(id))?.institutionId ?? null) : null;
+export async function fillAppraisalAction(
+  id: string,
+  _prev: ActionResult | undefined,
+  form: FormData,
+): Promise<ActionResult> {
+  const user = await requireUser();
+  // a coordinator fills in for the institution the person teaches at, which need not be the one that employs them
+  const place = async () => {
+    const a = isId(id) ? await appraisalOf(id) : null;
+    const at = a && fills(user, a) && [a.institutionId, ...a.held.map((h) => h.institutionId)];
+    return (at || []).find((institutionId) => authorize(user, "appraisal.fill", { institutionId }).ok) ?? null;
+  };
+  return guarded("appraisal.fill", fillAppraisalInput, form, place, (_id, data) => fillAppraisal(user, id, data));
+}
+export async function sendBackAppraisalAction(
+  id: string,
+  _prev: ActionResult | undefined,
+  form: FormData,
+): Promise<ActionResult> {
+  return guarded("hr.manage", sendBackInput, form, employerOfAppraisal(id), (actorId, data) =>
+    sendBackAppraisal(actorId, id, data),
+  );
+}
+export async function finishAppraisalAction(
+  id: string,
+  _prev: ActionResult | undefined,
+  form: FormData,
+): Promise<ActionResult> {
+  return guarded("hr.manage", finishAppraisalInput, form, employerOfAppraisal(id), (actorId, data) =>
+    finishAppraisal(actorId, id, data),
+  );
+}
+export async function removeAppraisalAction(
+  id: string,
+  _prev: ActionResult | undefined,
+  form: FormData,
+): Promise<ActionResult> {
+  return guarded("hr.manage", z.object({}), form, employerOfAppraisal(id), (actorId) => removeAppraisal(actorId, id));
+}
+
+/** H11: a written warning, and a person's warnings behind the switch of the profile. */
+export async function addWarningAction(_prev: ActionResult | undefined, form: FormData): Promise<ActionResult> {
+  return guarded("hr.manage", addWarningInput, form, employer(String(form.get("staffId") ?? "")), addWarning);
+}
+export async function saveWarningsAction(staffId: string, form: FormData): Promise<ActionResult> {
+  return guarded("hr.manage", warningsInput, form, employer(staffId), (actorId, data) =>
+    saveWarnings(actorId, staffId, data),
+  );
 }

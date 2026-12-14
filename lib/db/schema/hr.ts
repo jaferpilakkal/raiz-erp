@@ -450,3 +450,73 @@ export const salaryPaid = pgTable("salary_paid", {
   bankFrom: uuid("bank_from").references(() => bookAccount.id),
   handFrom: uuid("hand_from").references(() => bookAccount.id),
 });
+
+/** To fill in, then to finish by HR, then finished for good. */
+export const appraisalState = pgEnum("appraisal_state", ["to_fill", "to_finish", "finished"]);
+
+/**
+ * A yearly appraisal (H10, §3.11). Who fills it in follows from the person's roles (lib/hr/appraisal) and is never
+ * chosen. Finished, it never changes: `snapshot` is what its PDF prints.
+ */
+export const appraisal = pgTable(
+  "appraisal",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    staffId: uuid("staff_id")
+      .notNull()
+      .references(() => staffMember.id),
+    /** The first day of the first and of the last month it is about. */
+    fromMonth: date("from_month").notNull(),
+    toMonth: date("to_month").notNull(),
+    state: appraisalState("state").notNull().default("to_fill"),
+    startedOn: date("started_on").notNull(),
+    startedBy: uuid("started_by").references(() => userProfile.userId, { onDelete: "set null" }),
+    /** `Mark[]` (lib/hr/appraisal): each point as it was called when it was marked. */
+    marks: jsonb("marks"),
+    wentWell: text("went_well"),
+    improve: text("improve"),
+    filledOn: date("filled_on"),
+    filledBy: uuid("filled_by").references(() => userProfile.userId, { onDelete: "set null" }),
+    /** HR's note when it was sent back. */
+    note: text("note"),
+    finishedOn: date("finished_on"),
+    finishedBy: uuid("finished_by").references(() => userProfile.userId, { onDelete: "set null" }),
+    snapshot: jsonb("snapshot"),
+    /** When it last changed hands: started, filled in, sent back or finished. The bell goes by it. */
+    movedAt: timestamp("moved_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index("appraisal_staff").on(t.staffId),
+    check("appraisal_months", sql`${firstOfMonth(t.fromMonth)} and ${firstOfMonth(t.toMonth)} and ${t.fromMonth} <= ${t.toMonth}`), // prettier-ignore
+    check(
+      "appraisal_filled",
+      sql`${t.state} = 'to_fill' or (${t.marks} is not null and ${notBlank(t.wentWell)} and ${notBlank(t.improve)} and ${t.filledOn} is not null)`,
+    ),
+    check(
+      "appraisal_finished",
+      sql`(${t.state} = 'finished') = (${t.finishedOn} is not null) and (${t.state} = 'finished') = (${t.snapshot} is not null)`,
+    ),
+  ],
+);
+
+/** A written warning (H11, §3.12). One given by mistake is removed, never deleted. */
+export const staffWarning = pgTable(
+  "staff_warning",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    staffId: uuid("staff_id")
+      .notNull()
+      .references(() => staffMember.id),
+    givenOn: date("given_on").notNull(),
+    reason: text("reason").notNull(),
+    path: text("path"),
+    addedBy: uuid("added_by").references(() => userProfile.userId, { onDelete: "set null" }),
+    addedAt: timestamp("added_at", { withTimezone: true }).notNull().defaultNow(),
+    removedAt: timestamp("removed_at", { withTimezone: true }),
+  },
+  (t) => [
+    index("staff_warning_staff").on(t.staffId, t.givenOn),
+    check("staff_warning_reason", notBlank(t.reason)),
+    check("staff_warning_path", sql`${t.path} ~ '^staff/[0-9a-f-]{36}/[A-Za-z0-9._-]+\\.pdf$'`),
+  ],
+);

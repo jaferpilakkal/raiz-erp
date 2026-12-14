@@ -145,6 +145,8 @@ describe("portal write boundary (blueprint §8, data-model §10 'Ownership for t
     "hr_start",
     "holiday",
     "staff_leave",
+    "appraisal",
+    "staff_warning",
     "salary_adjustment",
     "salary_advance",
     "salary_run",

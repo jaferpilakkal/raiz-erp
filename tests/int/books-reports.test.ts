@@ -8,13 +8,14 @@ import { move, type Place } from "@/lib/books/rules";
 import { accountsDashboard } from "@/lib/db/books/dashboard";
 import { closedDays, reportOf } from "@/lib/db/books/reports";
 import { db } from "@/lib/db/client";
-import { bookAccount, exportLog, institution } from "@/lib/db/schema";
+import { bookAccount, exportLog, institution, salaryAdvance } from "@/lib/db/schema";
 import { withActor } from "@/lib/db/with-actor";
 import { parseReportQuery } from "@/lib/validators/books";
 import { postEntry } from "@/lib/workflows/books/post";
 import { reverseEntry } from "@/lib/workflows/books/reverse";
 import { ADMIN, cleanBooks, SUPER, testBooks, type TestBooks } from "./books";
 import { DAY, fictionalMonth, GO_LIVE } from "./fictional-month";
+import { cleanStaff, testStaff } from "./staff";
 import { authUserFor } from "./users";
 
 // M17 task 13, Reports (A9): the wireframe's two months through the real workflows, and each figure it prints. This is
@@ -40,8 +41,15 @@ beforeAll(async () => {
   await fictionalMonth(ADMIN, school.id, other.id);
   const names = await db().select({ id: institution.id, name: institution.name }).from(institution);
   of = [school, other].map((b) => names.find((n) => n.id === b.id)!);
+  // HR's part of the drawing's day (M18): an advance nobody has paid out
+  const staffId = await testStaff(school.id, { fullName: "Omar Example" });
+  const advance = { staffId, fils: 800_00, months: 1, firstMonth: "2027-10-01", addedOn: DAY };
+  await withActor(SUPER, "test", (tx) => tx.insert(salaryAdvance).values(advance));
 }, 180_000);
-afterAll(() => cleanBooks([school.id, other.id]));
+afterAll(async () => {
+  await cleanStaff([school.id]);
+  await cleanBooks([school.id, other.id]);
+});
 
 describe("the dashboard on 14 October 2027 (A1)", () => {
   const started = () => of.map((i) => ({ ...i, goLive: GO_LIVE }));

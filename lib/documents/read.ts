@@ -13,6 +13,8 @@ import { CARD_TEMPLATES, renderCardsPdf } from "./pdf/cards";
 import { renderCreditNotePdf, renderRefundLetterPdf } from "./pdf/refund";
 import { renderReceiptPdf } from "./pdf/receipt";
 import { renderSlipsPdf } from "./pdf/slip";
+import { renderAppraisalPdf } from "./pdf/appraisal";
+import type { AppraisalSnapshot } from "./appraisal";
 import {
   CREDIT_NOTE_TEMPLATES,
   REFUND_LETTER_TEMPLATES,
@@ -161,3 +163,7 @@ export function letterFileName(snap: LetterSnapshot, version: number) {
 /** Salary slips (H8) of one institution's month, a page each. */
 export const slipsPdf = async (slips: SlipLine[]) =>
   renderSlipsPdf(slips, await image("institution-assets", slips[0].snapshot.institution.logo));
+
+/** A finished appraisal's PDF (H10). */
+export const appraisalPdf = async (snap: AppraisalSnapshot) =>
+  renderAppraisalPdf(snap, await image("institution-assets", snap.institution.logo));

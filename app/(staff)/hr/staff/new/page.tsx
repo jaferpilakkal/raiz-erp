@@ -22,7 +22,7 @@ export default async function AddStaffPage({
 }) {
   const user = await requireUser();
   const { institution } = await searchParams;
-  const scope = await hrScope(user, typeof institution === "string" ? institution : undefined, "hr.manage");
+  const scope = await hrScope(user, typeof institution === "string" ? institution : undefined, ["hr.manage"]);
   if (!scope) notFound();
   const { all, one } = scope;
   const lists = await hrLists(one.id);

@@ -10,9 +10,13 @@ import { entriesList } from "./entries";
 // What was in the bank when Accounts started counts as ticked: the opening list, and the one it replaced with its reversal.
 const OPENING = sql`(e.kind = 'opening' or exists (
   select 1 from book_entry o where o.id = e.reverses_id and o.kind = 'opening'))`;
-/** The day a statement may show a line: its own, or for a fee recorded late the day the bank had it (decision 4). */
-const SHOWN = sql`(case when e.late then least(e.entry_date, (select p.received_on from payment p where p.id = e.payment_id),
-  (select r.refunded_on from refund r where r.id = e.refund_id)) else e.entry_date end)`;
+/**
+ * The day from which a statement may show a line: its own, or the day a fee was received or a refund given, when it
+ * counts later here: recorded late (decision 4), or its account chosen afterwards. A cancel has its own day.
+ */
+const SHOWN = sql`least(e.entry_date,
+  (select p.received_on from payment p where p.id = e.payment_id and e.kind <> 'fee_cancel'),
+  (select r.refunded_on from refund r where r.id = e.refund_id))`;
 
 export type Bank = { id: string; name: string; matchedTo: string | null; next: string | null };
 /**

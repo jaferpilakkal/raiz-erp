@@ -18,6 +18,18 @@ the milestone notes in `docs/roadmap.md` say what a milestone built and learned.
 
 ## Entries
 
+### M17 task 14, the Accounts dashboard, branch `claude/accounts-dashboard` into `accounts`
+- **Asked**: plan M17, task 14 (A1, `docs/remaining-portals.md` §2.12).
+- **Plan**: `lib/books/dashboard.ts`, no I/O, works out the Needs action lines and the figures; `lib/db/books/dashboard`
+  reads them with the reads the other screens use, so a line leads to the screen that shows the same thing. The super
+  admin may choose all institutions together.
+- **Decided**: the link is named "Accounts dashboard", for the sidebar has a Dashboard already, and that one stays the
+  page after sign-in. Today is not called open until tomorrow. Each bank account not matched for an earlier month has a
+  line of its own (§2.12; the drawing has its bank matched). An advance to pay out and the bell come with HR.
+  The column chart draws a second bar per month; `components/books/Figure.tsx` went, the house `Figures` took its place.
+- **Tested**: unit tests with the wireframe's list, line by line, and the limits (5, 7 and 30 days); the fictional month
+  through the workflows gives every figure of A1, in CI.
+
 ### M17 task 13, Reports and the fictional month, branch `claude/accounts-reports` into `accounts`
 - **Asked**: plan M17, task 13 (A9, decisions 11, 12 and 15).
 - **Plan**: `lib/books/reports.ts`, no I/O, turns the sums of the books' lines by account and month into the profit and

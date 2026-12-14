@@ -116,6 +116,7 @@ for (const [size, viewport] of [
         "Fee accounts",
         "Payments",
         /^Refund requests/,
+        "Accounts dashboard",
         "Add",
         "Entries",
         "Day close",

@@ -62,3 +62,32 @@ export const SHEET: [string, (number | null)[]][] = [
   ["Profit this year", [132_271.5, 17_000, null, 149_271.5]],
   ["What it owes and its own money", [251_622.5, 72_050, -1_050, 322_622.5]],
 ];
+
+/** The dashboard (A1) on 14 October 2027: income, expenses, what is left. */
+export const RESULTS = {
+  today: [1_200, 960, 240],
+  month: [77_000, 11_966, 65_034],
+  year: [218_200, 85_928.5, 132_271.5],
+  months: [
+    ["2027-09", 141_200, 73_962.5],
+    ["2027-10", 77_000, 11_966],
+  ],
+};
+/** What waits for somebody. An advance to pay out comes with HR; the bank's September is not matched here. */
+export const NEEDS_ACTION = [
+  ["Late", "Nomod waiting for 9 days: 6,300.00"],
+  ["Today", "13 Oct 2027 is not closed"],
+  ["Tomorrow", "Bill due 15 Oct 2027: Example Bus Company, 2,310.00"],
+  ["6 days", "Bill due 20 Oct 2027: Example Stationers, 441.00"],
+  ["Open", "1 item in To check: 315.00 not explained"],
+  ["34 days", "Ahmed Example owes 500.00"],
+  ["Open", "Example Bank is not matched for Sep 2027"],
+  ["Open", "Sep 2027 is not closed"],
+];
+export const ON_ITS_WAY = [
+  ["Card waiting", 6_825, 3, false],
+  ["Nomod waiting", 10_500, 9, true],
+  ["Cheques waiting", 2_100, 7, false],
+];
+export const OWED_TO = { "Raiz Global": 1_050, People: 1_000, Customers: 840, "Deposits paid": 12_000 };
+export const OWED_BY = { Suppliers: 2_751, "Deposits held": 2_000, People: 200 };

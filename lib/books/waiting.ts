@@ -21,13 +21,13 @@ export type Waiting = {
 
 /** Card and Nomod money is late after this many days (§2.6); a cheque clears when it clears. */
 const LATE_AFTER = 5;
-const daysTo = (today: string, day: string) => (Date.parse(today) - Date.parse(day)) / 86_400_000;
+export const daysTo = (today: string, day: string) => (Date.parse(today) - Date.parse(day)) / 86_400_000;
+export const isLate = (w: Waiting, today: string) => w.key !== "cheque_waiting" && daysTo(today, w.day) > LATE_AFTER;
 const total = (items: { fils: number }[]) => items.reduce((sum, w) => sum + w.fils, 0);
 
 export function oldest(items: Waiting[], today: string) {
   const first = items.reduce<Waiting | null>((old, w) => (old && old.day <= w.day ? old : w), null);
-  const days = first && daysTo(today, first.day);
-  return { fils: total(items), days, late: !!first && first.key !== "cheque_waiting" && days! > LATE_AFTER };
+  return { fils: total(items), days: first && daysTo(today, first.day), late: !!first && isLate(first, today) };
 }
 
 /** The list: a row for each day and kind, a cheque by itself, the oldest first. */

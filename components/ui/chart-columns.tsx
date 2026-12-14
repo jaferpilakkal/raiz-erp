@@ -14,6 +14,8 @@ export type Column = {
   wide?: boolean;
   /** An institution's colour; the page then passes a `legend`. */
   tone?: ChartTone;
+  /** A second bar beside the first (a month's income and its expenses); the page passes a `legend`, and `head` has three. */
+  second?: { value: number; text: string; tone: ChartTone };
 };
 
 // capped, so that a chart with one or two columns is not a slab
@@ -37,12 +39,12 @@ export function ChartColumns({
   label: string;
   columns: Column[];
   /** The two headers of the table a screen reader gets. */
-  head?: [string, string];
+  head?: [string, string, string?];
   legend?: { tone: ChartTone; label: string }[];
   empty: string;
 }) {
-  if (!columns.some((c) => c.value !== 0)) return <EmptyState>{empty}</EmptyState>;
-  const max = Math.max(...columns.map((c) => c.value), 1);
+  if (!columns.some((c) => c.value !== 0 || c.second?.value)) return <EmptyState>{empty}</EmptyState>;
+  const max = Math.max(...columns.flatMap((c) => [c.value, c.second?.value ?? 0]), 1);
   const figure = columns.every((c) => compact(c.value).length <= 3) ? "" : "hidden @min-[31rem]:block";
   return (
     <div className="@container">
@@ -56,11 +58,17 @@ export function ChartColumns({
           >
             <span className={`tnum text-xs text-muted-foreground ${figure}`}>
               {c.value === 0 ? "" : compact(c.value)}
+              {c.second && <span className="block">{c.second.value === 0 ? "" : compact(c.second.value)}</span>}
             </span>
-            <span
-              className={`mt-1 block w-full rounded-t-sm ${TONE_BG[c.tone ?? "purple"]}`}
-              style={{ height: `${c.value > 0 ? Math.max((c.value / max) * 80, 2) : 0}%` }}
-            />
+            <span className={`mt-1 flex items-end gap-0.5 ${c.second ? "h-[70%]" : "h-4/5"}`}>
+              {[{ value: c.value, tone: c.tone ?? "purple" }, ...(c.second ? [c.second] : [])].map((b, i) => (
+                <span
+                  key={i}
+                  className={`block w-full rounded-t-sm ${TONE_BG[b.tone]}`}
+                  style={{ height: `${b.value > 0 ? Math.max((b.value / max) * 100, 2.5) : 0}%` }}
+                />
+              ))}
+            </span>
           </li>
         ))}
       </ol>
@@ -88,6 +96,7 @@ export function ChartColumns({
           <tr>
             <th scope="col">{head[0]}</th>
             <th scope="col">{head[1]}</th>
+            {head[2] && <th scope="col">{head[2]}</th>}
           </tr>
         </thead>
         <tbody>
@@ -95,6 +104,7 @@ export function ChartColumns({
             <tr key={c.name ?? c.label}>
               <th scope="row">{c.name ?? c.label}</th>
               <td>{c.text}</td>
+              {c.second && <td>{c.second.text}</td>}
             </tr>
           ))}
         </tbody>

@@ -1,0 +1,65 @@
+// What the Accounts dashboard (A1) shows: each institution's open items and days, and what both its years' sums say.
+import { lateFirst, needsAction, owedByKind, resultByMonth, resultOf } from "@/lib/books/dashboard";
+import { yearStart } from "@/lib/books/dates";
+import { oldest, WAITING_KEYS } from "@/lib/books/waiting";
+import type { Db, Tx } from "@/lib/db/client";
+import { firstBusyDay, firstOpenDay } from "./day";
+import { banksOf, firstOpenMonth } from "./month";
+import { moneyAccounts, owedItems } from "./owed";
+import { COUNTS, sumsOf } from "./reports";
+import { firstDay, type Started } from "./scope";
+import { onItsWay } from "./waiting";
+
+/** One institution's, or several together; each has started by `today`. */
+export async function accountsDashboard(q: Db | Tx, of: Started[], today: string) {
+  const since = [yearStart(today), firstDay(of)].sort()[1];
+  const [year, day, each] = await Promise.all([
+    sumsOf(q, of, { from: since, to: today, only: COUNTS }),
+    sumsOf(q, of, { from: today, to: today, only: COUNTS }),
+    Promise.all(
+      of.map(async (i) => {
+        const [{ waiting, toCheck, names }, to, by, money, banks, openMonth, open] = await Promise.all([
+          onItsWay(q, i.id),
+          owedItems(q, i.id, "owed_to"),
+          owedItems(q, i.id, "owed_by"),
+          moneyAccounts(q, i.id, today),
+          banksOf(q, i.id),
+          firstOpenMonth(q, i.id, i.goLive),
+          firstOpenDay(q, i.id, i.goLive),
+        ]);
+        const busy = await firstBusyDay(q, i.id, open, today);
+        const pending = { institutionId: i.id, waiting, toCheck, owed: [...to, ...by], openMonth, banks };
+        const openDay = busy === today ? null : busy; // today is closed in the evening
+        return {
+          ...{ waiting, names, owed: pending.owed },
+          actions: needsAction({ ...pending, openDay }, names, today).map((a) => ({
+            ...a,
+            institution: i.name,
+          })),
+          money: money.map((m) => ({ id: m.id, name: m.name, institution: i.name, fils: m.now })),
+        };
+      }),
+    ),
+  ]);
+  const together = of.length > 1;
+  const owed = each.flatMap((e) => e.owed);
+  return {
+    since,
+    actions: lateFirst(each.flatMap((e) => e.actions)),
+    money: each.flatMap((e) => e.money),
+    waiting: WAITING_KEYS.map((key) => ({
+      key,
+      name: each[0].names[key]!,
+      ...oldest(
+        each.flatMap((e) => e.waiting).filter((w) => w.key === key),
+        today,
+      ),
+    })),
+    today: resultOf(day),
+    month: resultOf(year.filter((s) => s.month === today.slice(0, 7))),
+    year: resultOf(year),
+    months: resultByMonth(year, since, today),
+    owedTo: owedByKind(owed, "to", together),
+    owedBy: owedByKind(owed, "by", together),
+  };
+}
